@@ -1,4 +1,5 @@
 import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords, withCall, wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the long press view";
 
@@ -22,14 +23,9 @@ const steps: Readonly<Record<string, string>> = {
 type Vars = { phase: TlaValue; called: TlaValue };
 
 export function state({ phase }: Vars): string {
-  const told = phases[stringIn(phase, where)];
-  if (told === undefined) throw new Error(`${where} knows no such phase.`);
-  return told;
+  return wordsFor(phases, stringIn(phase, where), where);
 }
 
 export function step(action: string, _: Vars, to: Vars): string {
-  const told = steps[action.split("_")[0]];
-  if (told === undefined) throw new Error(`${action} is no action of the long press model.`);
-  const called = stringIn(to.called, where);
-  return called === "none" ? `${told}, and nothing runs` : `${told}, and ${called} runs`;
+  return withCall(stepWords(steps, action, where), stringIn(to.called, where));
 }

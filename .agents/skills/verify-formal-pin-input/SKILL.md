@@ -35,7 +35,7 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Three cells, two characters the type takes and one it refuses. A character is typed in place of the one a cell shows, or after it. One typed before it is left to the entries of `verify-component-spec`.
 - Keys can follow each other before the cells show the code again. A press on another cell, a paste, a form reset and a press elsewhere come after it: in the code that is a task of its own after the event, so that every listener of the event sees the typed text first.
 - The browser replay walks from step to step on one `PinInput` and starts again only after a step that leaves the page.

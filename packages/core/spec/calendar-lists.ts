@@ -37,7 +37,11 @@ const listEntriesOf = (list: List): readonly FunctionEntry[] => {
   const { level, part, format, controlProps, columns, starts, labels, inside } = list;
   const id = `Calendar.${kebab[part]}` as const;
   const last = starts.length;
-  const node = (props: Props = {}) => unbuilt("Calendar", { level, date: shown, ...props });
+  const node = (props: Props = {}) =>
+    unbuilt(
+      "Calendar",
+      Object.defineProperties({ level, date: shown }, Object.getOwnPropertyDescriptors(props)),
+    );
   const about = `prop ${controlProps}` as const;
   return [
     {

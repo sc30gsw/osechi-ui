@@ -6,7 +6,7 @@ import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
-const { DatePicker, createCalendar } = await builtLibraries<LibraryExports>();
+const { DatePicker, OsechiProvider, createCalendar } = await builtLibraries<LibraryExports>();
 
 type PickerProps = ComponentProps<typeof DatePicker>;
 
@@ -220,7 +220,8 @@ test("the class, the style and the attributes go on the outermost element, with 
     expect(outer?.id).toBe("picker");
     expect(page.host.querySelectorAll(".mine")).toHaveLength(1);
     expect(outer?.classList.contains("mine")).toBe(true);
-    expect(outer).toHaveStyle("outline-width: 3px; --sx-m: 0.4375rem");
+    expect(outer).toHaveStyle("outline-width: 3px");
+    expect(outer?.classList.contains("sx-m")).toBe(true);
   }
   expect(plain.one("[data-calendar]")).toBe(plain.host.firstElementChild);
   expect(boxed.one("[data-calendar]").parentElement).toBe(boxed.host.firstElementChild);
@@ -240,6 +241,17 @@ test("a change of type empties the value the picker holds, or starts again from 
   expect(page.marked("selected")).toEqual(["1", "2"]);
   await expect.poll(() => onChange.mock.lastCall).toEqual([["2022-04-01", "2022-04-02"]]);
   expect(onChange).toHaveBeenCalledTimes(3);
+});
+
+test("a highest level that the theme gives to every calendar holds in a DatePicker too", () => {
+  const drawn = "Calendar";
+  using page = mounted(() => (
+    <OsechiProvider theme={{ components: { [drawn]: { defaultProps: { maxLevel: "year" } } } }}>
+      <DatePicker {...april} defaultLevel="year" />
+    </OsechiProvider>
+  ));
+  expect(page.label()).toBe("2022");
+  expect(page.host.querySelector("button[data-level-control]")).toBeNull();
 });
 
 test("another prop given together with the same type leaves the dates the picker holds", async () => {

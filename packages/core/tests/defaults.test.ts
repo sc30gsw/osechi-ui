@@ -7,8 +7,10 @@ type Indexed = ControlledProps<string | null> & { [key: string]: unknown; loop?:
 
 declare const ofProps: ReturnType<typeof defaultsOf<Props>>;
 declare const ofIndexed: ReturnType<typeof defaultsOf<Indexed>>;
+declare const ofAReading: ReturnType<typeof defaultsOf<{ value?: number }>>;
 type Taken<D extends object> = Parameters<typeof ofProps<D>>[0];
 type TakenBesideAnIndexSignature<D extends object> = Parameters<typeof ofIndexed<D>>[0];
+type TakenByAReading<D extends object> = Parameters<typeof ofAReading<D>>[0];
 type Made<D extends object> = ReturnType<typeof ofProps<D>>;
 type TakenAsDefaults<Given> = typeof withDefaults extends (defaults: Given, props: Props) => unknown
   ? true
@@ -23,6 +25,11 @@ test("defaultsOf refuses a default for value and defaultValue, even in a props t
   expectTypeOf<{ defaultValue: "inbox" }>().not.toExtend<
     TakenBesideAnIndexSignature<{ defaultValue: "inbox" }>
   >();
+});
+
+test("defaultsOf takes a default for the value of a component that only shows it, which has no defaultValue", () => {
+  expectTypeOf<{ value: 0 }>().toExtend<TakenByAReading<{ value: 0 }>>();
+  expectTypeOf<{ value: "none" }>().not.toExtend<TakenByAReading<{ value: "none" }>>();
 });
 
 test("defaultsOf refuses a key that is not a prop, a literal the prop's type does not take, a widened value, and onChange, since no literal is a function", () => {

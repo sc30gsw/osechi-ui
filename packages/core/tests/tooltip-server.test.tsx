@@ -1,0 +1,89 @@
+import { type JSX, renderToString } from "@solidjs/web";
+import { expect, test } from "vite-plus/test";
+import { OsechiProvider, Popover, Tooltip } from "#/dist/index.js";
+import { elementsOf } from "#/tests/markup.ts";
+
+const rendered = (view: () => JSX.Element) =>
+  renderToString(() => <OsechiProvider>{view()}</OsechiProvider>);
+
+function buttonOf(html: string) {
+  const [button] = elementsOf(html).filter(({ tag }) => tag === "button");
+  return Object.fromEntries(button.attributes);
+}
+
+const save = () => <button class="mine">Save</button>;
+
+test("the server writes the target as it is, and nothing of a closed tooltip", () => {
+  const html = rendered(() => (
+    <Tooltip label="Saves the page" withinPortal={false}>
+      {save()}
+    </Tooltip>
+  ));
+  expect(html).not.toContain("Saves the page");
+  expect(buttonOf(html)).toMatchObject({ class: "mine" });
+  expect(buttonOf(html)).not.toHaveProperty("aria-describedby");
+});
+
+test("the server writes an open tooltip in place, and nothing of one in a portal", () => {
+  const opened = (withinPortal: boolean) =>
+    rendered(() => (
+      <Tooltip label="Saves the page" opened withinPortal={withinPortal}>
+        {save()}
+      </Tooltip>
+    ));
+  expect(opened(false)).toContain("Saves the page");
+  expect(opened(true)).not.toContain("Saves the page");
+});
+
+test("the server renders a tooltip for a target elsewhere without reading the page, and its label not yet", () => {
+  const html = rendered(() => (
+    <>
+      <Tooltip label="By a selector" opened target="#save" withinPortal={false} />
+      <Tooltip
+        label="By a function"
+        opened
+        target={() => document.querySelector("#save")}
+        withinPortal={false}
+      />
+      {save()}
+    </>
+  ));
+  expect(html).not.toContain("By a selector");
+  expect(html).not.toContain("By a function");
+});
+
+test("the server writes a floating tooltip in place with no role, and nothing of one in a portal", () => {
+  const floating = (withinPortal: boolean) =>
+    rendered(() => (
+      <Tooltip.Floating label="Drop here" withinPortal={withinPortal}>
+        {save()}
+      </Tooltip.Floating>
+    ));
+  expect(floating(false)).toContain("Drop here");
+  expect(floating(false)).not.toContain('role="tooltip"');
+  expect(floating(true)).not.toContain("Drop here");
+});
+
+test("a Tooltip.Group adds nothing to the page", () => {
+  expect(rendered(() => <Tooltip.Group openDelay={500}>{save()}</Tooltip.Group>)).toBe(
+    rendered(save),
+  );
+});
+
+test("the server renders a Popover on a target that has shown tooltips in place", () => {
+  const html = rendered(() => (
+    <Popover>
+      <Popover.Target>
+        <Tooltip.Floating label="Beside" withinPortal={false}>
+          <Tooltip label="Tip" opened withinPortal={false}>
+            {save()}
+          </Tooltip>
+        </Tooltip.Floating>
+      </Popover.Target>
+      <Popover.Dropdown>Content</Popover.Dropdown>
+    </Popover>
+  ));
+  expect(html).toContain("Beside");
+  expect(html).toContain("Tip");
+  expect(buttonOf(html)).toMatchObject({ class: "mine" });
+});

@@ -40,10 +40,9 @@ const loadsWithoutFocusInside = "[data-loading]:not(:has(:focus-visible))";
 const dragged = ":is([data-accept], [data-reject])";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
-const corners = `var(--dropzone-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]})))`;
-
 const styles = stylex.create({
   root: {
+    "--dropzone-radius": `var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]}))`,
     WebkitTapHighlightColor: "transparent",
     WebkitUserSelect: "none",
     backgroundColor: {
@@ -61,9 +60,9 @@ const styles = stylex.create({
       "[data-uploading]": primaryColors["6"],
       '[data-accept][data-variant="light"]': variantColors.color,
     },
-    borderRadius: corners,
+    borderRadius: "var(--dropzone-radius)",
     borderStyle: { default: "dashed", [dragged]: "solid" },
-    borderWidth: "1px",
+    borderWidth: "0.0625rem",
     boxShadow: { default: tokens["--osechi-shadow-xs"], "[data-disabled]": "none" },
     boxSizing: "border-box",
     color: {
@@ -152,6 +151,7 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
     },
     carried: useContext(DropzoneCarrier) ?? undefined,
     keep: [...dropzoneOwnKeys, "autoFocus", "variant", "children"],
+    drawnByComponents: ["progress"],
     variables: { "dropzone-radius": "radius" },
     own: {
       get role() {
@@ -197,7 +197,9 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
     <div {...root} {...bound}>
       <LoadingOverlay
         visible={props.loading}
-        overlayProps={{ radius: corners }}
+        aria-busy="false"
+        loadingLabel={props.loadingLabel}
+        overlayProps={{ radius: "var(--dropzone-radius)" }}
         unstyled={props.unstyled}
         loaderProps={props.loaderProps}
       />

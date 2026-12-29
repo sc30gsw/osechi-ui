@@ -7,6 +7,7 @@ export const monthFixtures = {
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
+    partsMissingFromServerMarkup: ["weekControl"],
     elementProps: {},
     props: { month: "2026-01-15", withWeekNumbers: true },
     rendersWith: ["month"],

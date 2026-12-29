@@ -1,15 +1,21 @@
-export { createDataGridColumnHelper } from "#/src/create-data-grid-column-helper.ts";
+export { DataGrid, type DataGridProps } from "#/src/DataGrid.tsx";
 export { createDataGrid } from "#/src/create-data-grid.ts";
-export type {
-  DataGridCell,
-  DataGridColumn,
-  DataGridColumnDef,
-  DataGridColumnHelper,
-  DataGridColumnMeta,
-  DataGridFeatures,
-  DataGridOptions,
-  DataGridRow,
-  DataGridStore,
-  DataGridTable,
-  DataGridTableOptions,
+export { createDataGridColumnHelper } from "#/src/create-data-grid-column-helper.ts";
+export {
+  type DataGridAlign,
+  type DataGridCell,
+  type DataGridColumn,
+  type DataGridColumnDef,
+  type DataGridColumnHelper,
+  type DataGridColumnMeta,
+  type DataGridEmptyStatePayload,
+  type DataGridFeatures,
+  type DataGridHeader,
+  type DataGridOptions,
+  type DataGridRow,
+  type DataGridRowProps,
+  type DataGridSize,
+  type DataGridStore,
+  type DataGridTable,
+  type DataGridTableOptions,
 } from "#/src/types.ts";

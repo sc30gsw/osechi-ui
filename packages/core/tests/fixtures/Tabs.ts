@@ -38,7 +38,7 @@ export const tabsFixtures = {
     tag: "button",
     booleanAttribute: "disabled",
     takesDisplay: true,
-    polymorphic: false,
+    polymorphic: true,
     elementProps: { children: true, leftSection: true, rightSection: true },
     props: { value: "first", leftSection: "Left", rightSection: "Right", children: "Label" },
   },

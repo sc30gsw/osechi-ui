@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, pixelsInRem, unbuilt } from "#/spec/fixtures.ts";
 import type {
   FunctionEntry,
   FunctionSpec,
@@ -712,7 +712,7 @@ export const monthSpec: FunctionSpec<typeof reference> = {
         const whole = ([day, weekday]: readonly [string, string]) => [
           day,
           weekday,
-          `${Number.parseFloat(day) / 16}rem`,
+          pixelsInRem(Number.parseFloat(day)),
         ];
         expect(drawn(), "no size").toEqual(whole(sizes.sm));
         for (const [size, expected] of Object.entries(sizes)) {
@@ -729,7 +729,7 @@ export const monthSpec: FunctionSpec<typeof reference> = {
       fixture: april({ size: 45, withWeekNumbers: true }),
       assert: (rendered) => {
         const weekNumber = rendered.at({ part: "weekNumber" });
-        expect(computed(rendered.root, "--wn-size"), "--wn-size").toBe("2.8125rem");
+        expect(computed(rendered.root, "--wn-size"), "--wn-size").toBe(pixelsInRem(45));
         expect(drawnSize(rendered), "a number").toEqual(["45px", "15px"]);
         expect(computed(weekNumber, "width"), "week number").toBe("45px");
         rendered.update({ size: "3rem" });

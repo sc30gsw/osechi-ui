@@ -11,6 +11,7 @@ export { PickerControl, type PickerControlProps } from "#/src/PickerControl.tsx"
 export { PickerInputBase, type PickerInputBaseProps } from "#/src/PickerInputBase.tsx";
 export { QuarterPicker, type QuarterPickerProps } from "#/src/QuarterPicker.tsx";
 export { QuarterPickerInput, type QuarterPickerInputProps } from "#/src/QuarterPickerInput.tsx";
+export { TimeGrid, type TimeGridProps } from "#/src/TimeGrid.tsx";
 export { TimeInput, type TimeInputProps } from "#/src/TimeInput.tsx";
 export { WeekPicker, type WeekPickerProps } from "#/src/WeekPicker.tsx";
 export { WeekPickerInput, type WeekPickerInputProps } from "#/src/WeekPickerInput.tsx";
@@ -48,6 +49,7 @@ export { HiddenDatesInput, type HiddenDatesInputProps } from "#/src/hidden-dates
 export { isSameMonth } from "#/src/is-same-month.ts";
 export { isTimeAfter } from "#/src/is-time-after.ts";
 export { isTimeBefore } from "#/src/is-time-before.ts";
+export { TimeValue, type TimeValueProps } from "#/src/time-value.tsx";
 export { toDateString } from "#/src/to-date-string.ts";
 export { toDateTimeString } from "#/src/to-date-time-string.ts";
 export {

@@ -42,8 +42,6 @@ export function CalendarSection() {
           ref={refOf("Calendar")}
           defaultDate={heldFirst.date}
           {...calendarBounds}
-          p="md"
-          class="danger"
           getDayProps={(day) => ({
             selected: day === chosen(),
             onClick: () => setChosen(day),
@@ -78,7 +76,7 @@ export function CalendarSection() {
         />
       </div>
       <div role="group" aria-label={calendarNames.today}>
-        <Calendar withNativeLevelSelect />
+        <Calendar withNativeLevelSelect p="md" class="danger" />
       </div>
       <div role="group" aria-label={calendarNames.modelled}>
         <Calendar

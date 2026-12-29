@@ -21,12 +21,15 @@ export function state(vars: Vars): string {
 
 const askers: Readonly<Record<string, string>> = {
   resize: "a handle moves",
+  toEnd: "Home or End is pressed",
+  reset: "a handle is double-clicked",
+  fit: "the container is measured again",
   collapse: "a pane is asked to close",
   expand: "a pane is asked to open",
 };
 
 export function step(action: string, from: Vars, to: Vars): string {
-  const asker = askers[action];
+  const asker = askers[action.split("(", 1)[0]];
   if (asker === undefined) throw new Error(`${action} is no action of the splitter panes model.`);
   const [before, after] = [closedIn(from), closedIn(to)];
   const changes = names.flatMap((name) => {

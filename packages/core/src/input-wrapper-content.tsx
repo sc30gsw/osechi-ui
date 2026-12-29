@@ -1,13 +1,8 @@
-import { isServer, type JSX, type ValidComponent } from "@solidjs/web";
-import { children, createSignal, For, onCleanup, Show, untrack } from "solid-js";
-import {
-  type ClaimChange,
-  claimStep,
-  fieldHolderOf,
-  holdsTheField,
-  inputWiring,
-  wrapperMessage,
-} from "#/src/input-states.ts";
+import type { JSX, ValidComponent } from "@solidjs/web";
+import { children, For, Show, untrack } from "solid-js";
+import type { Ticket } from "#/src/field-box.ts";
+import { createFieldClaims } from "#/src/field-claims.ts";
+import { inputWiring, wrapperMessage } from "#/src/input-states.ts";
 import {
   type ClaimingInput,
   type InputCarriers,
@@ -50,22 +45,15 @@ type InputWrapperContentProps = {
   readonly withAria: boolean;
   readonly size: ScaleValue<"font-size"> | null | undefined;
   readonly variant: string | undefined;
+  readonly box?: Ticket;
   readonly children: JSX.Element;
 };
 
 export function InputWrapperContent(props: InputWrapperContentProps): JSX.Element {
-  let alive: readonly ClaimingInput[] = [];
-  const [claims, setClaims] = createSignal(0, { ownedWrite: true });
-  const claimant = (): ClaimingInput | undefined => {
-    claims();
-    return fieldHolderOf(alive);
-  };
-  const move = (change: ClaimChange<ClaimingInput>) => {
-    const step = claimStep(alive, change);
-    alive = step.alive;
-    if (!isServer && step.holderChanged) setClaims((count) => count + 1);
-  };
-  const inputId = (nextInputId = props.generatedId) => props.id ?? claimant()?.id() ?? nextInputId;
+  const claims = createFieldClaims<ClaimingInput>();
+  const claimant = claims.holder;
+  const inputId = (nextInputId = props.generatedId) =>
+    claimant()?.idFromItsTarget?.() ?? props.id ?? claimant()?.id() ?? nextInputId;
   const labelId = (nextInputId?: string) =>
     textId(props.wrapper.labelProps?.id) ?? `${inputId(nextInputId)}-label`;
   const ids: PartIds = {
@@ -104,15 +92,8 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
     labelledBy: () => (wiring().labelledBy ? ids.label() : undefined),
   };
   const claim = (input: ClaimingInput) => {
-    move({ joins: input });
-    if (!isServer) onCleanup(() => move({ leaves: input }));
-    return {
-      ...field,
-      held: () => {
-        claims();
-        return holdsTheField(alive, input);
-      },
-    };
+    const holdsAField = props.box?.take() ?? false;
+    return { ...field, holdsAField, held: holdsAField ? () => false : claims.claim(input) };
   };
   return (
     <InputWrapperContext

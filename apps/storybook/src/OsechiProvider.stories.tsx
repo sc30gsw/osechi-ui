@@ -4,8 +4,10 @@ import {
   colorSchemeAttribute,
   createColorScheme,
   createTheme,
+  defaultTheme,
   Group,
   localStorageColorSchemeManager,
+  mergeThemes,
   OptionalPortal,
   type OsechiColorScheme,
   type OsechiColorSchemeManager,
@@ -13,7 +15,11 @@ import {
   OsechiProvider,
   type OsechiProviderProps,
   type OsechiTheme,
+  px,
+  rem,
+  SimpleGrid,
   Text,
+  useTheme,
 } from "@osechi/core";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
@@ -375,6 +381,89 @@ export const FontWeights: Story = {
   },
 };
 
+export const Scale: Story = {
+  ...onItsOwnText(createTheme({ scale: 1.5 })),
+  play: async ({ canvas }) => {
+    const sizesOf = (name: string) => {
+      const { fontSize, height, paddingLeft } = getComputedStyle(
+        canvas.getByRole("button", { name }),
+      );
+      return [fontSize, height, paddingLeft].map((size) => Number.parseFloat(size));
+    };
+    await expect(sizesOf("Themed button")).toEqual(
+      sizesOf("Button of the page").map((size) => size * 1.5),
+    );
+  },
+};
+
+declare module "@osechi/core" {
+  interface OsechiBreakpoints {
+    banquet: true;
+  }
+}
+
+const dishes = ["Black beans", "Rolled omelette", "Herring roe"];
+
+export const Breakpoints: Story = {
+  args: { theme: createTheme({ breakpoints: { banquet: "10em", md: "400em" } }) },
+  render: (args) => (
+    <>
+      <SimpleGrid cols={{ base: 1, banquet: 2, xs: 3 }} aria-label="Grid of the page" role="group">
+        <For each={dishes}>{(dish) => <Box p="md">{dish}</Box>}</For>
+      </SimpleGrid>
+      <OnItsOwnElement {...args}>
+        <SimpleGrid
+          cols={{ base: 1, banquet: 2, md: 3 }}
+          aria-label="Grid under the theme"
+          role="group"
+        >
+          <For each={dishes}>{(dish) => <Box p="md">{dish}</Box>}</For>
+        </SimpleGrid>
+        <Text visibleFrom="md">Shown from the theme's md</Text>
+      </OnItsOwnElement>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const columnsOf = (name: string) =>
+      getComputedStyle(canvas.getByRole("group", { name })).gridTemplateColumns.split(" ").length;
+    await expect(columnsOf("Grid of the page")).toBe(
+      matchMedia("(min-width: 36em)").matches ? 3 : 1,
+    );
+    await expect(columnsOf("Grid under the theme")).toBe(2);
+    await expect(canvas.getByText("Shown from the theme's md")).not.toBeVisible();
+  },
+};
+
+function PageFrame(props: { children: string }) {
+  const theme = useTheme();
+  const space = () => mergeThemes(defaultTheme, theme()).spacing.md;
+  return (
+    <Box role="group" aria-label="Frame" style={{ padding: space(), "min-height": rem(120) }}>
+      <Text>{props.children}</Text>
+      <output aria-label="Space in the frame">{px(space())}px</output>
+    </Box>
+  );
+}
+
+export const ReadInAComponent: Story = {
+  args: {
+    theme: mergeThemes(createTheme({ spacing: { md: "1rem" } }), { spacing: { md: "3rem" } }),
+  },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <PageFrame>A frame of the app's own, with the theme's medium space</PageFrame>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const { padding, minHeight } = getComputedStyle(canvas.getByRole("group", { name: "Frame" }));
+    await expect(padding).toBe("48px");
+    await expect(minHeight).toBe("120px");
+    await expect(canvas.getByRole("status", { name: "Space in the frame" })).toHaveTextContent(
+      "48px",
+    );
+  },
+};
+
 export const CursorType: Story = {
   ...onItsOwnText(createTheme({ cursorType: "default" })),
   play: async ({ canvas }) => {
@@ -382,6 +471,29 @@ export const CursorType: Story = {
       getComputedStyle(canvas.getByRole("button", { name })).cursor;
     await expect(cursorOf("Button of the page")).toBe("pointer");
     await expect(cursorOf("Themed button")).toBe("default");
+  },
+};
+
+export const DisabledOpacity: Story = {
+  args: {
+    theme: createTheme({ disabledOpacity: 0.25 }),
+    cssVariablesSelector: `[${textScope}]`,
+  },
+  render: (args) => (
+    <Group>
+      <Button disabled>Disabled on the page</Button>
+      <OnItsOwnElement {...args}>
+        <Group {...{ [textScope]: "" }}>
+          <Button disabled>Disabled and themed</Button>
+        </Group>
+      </OnItsOwnElement>
+    </Group>
+  ),
+  play: async ({ canvas }) => {
+    const opacityOf = (name: string) =>
+      getComputedStyle(canvas.getByRole("button", { name })).opacity;
+    await expect(opacityOf("Disabled on the page")).toBe("0.5");
+    await expect(opacityOf("Disabled and themed")).toBe("0.25");
   },
 };
 

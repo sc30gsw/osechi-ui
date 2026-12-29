@@ -252,13 +252,14 @@ export async function opened(
   }
   const { prepare, ready } = readinessOf[until];
   await prepare(page);
-  const deadline = Date.now() + timeout;
   const heard = heardFrom(page);
   try {
-    await page.goto(url, { waitUntil: "commit", timeout }).catch((cause: unknown) => {
-      throw withWhatThePageSaid(heard.said, cause);
-    });
-    await ready(page, { deadline, timeout, said: heard.said });
+    await page
+      .goto(url, { waitUntil: "commit", timeout: hydrationTimeout })
+      .catch((cause: unknown) => {
+        throw withWhatThePageSaid(heard.said, cause);
+      });
+    await ready(page, { deadline: Date.now() + timeout, timeout, said: heard.said });
   } finally {
     heard.stop();
   }

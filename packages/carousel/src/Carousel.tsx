@@ -3,6 +3,7 @@ import {
   carousel,
   carrierOf,
   containerKeysOf,
+  themeWidthsOf,
   type ContainerProp,
   createBehaviour,
   createParts,
@@ -101,7 +102,7 @@ const controlLook = {
   borderColor: "transparent",
   borderRadius: controlSize,
   borderStyle: "solid",
-  borderWidth: "1px",
+  borderWidth: "0.0625rem",
   boxShadow: tokens["--osechi-shadow-sm"],
   boxSizing: "border-box",
   color: tokens["--osechi-color-text"],
@@ -467,8 +468,12 @@ export function Carousel(rawProps: CarouselProps) {
   };
 
   const queryContainer = createQueryContainer(createUniqueId(), () => {
-    if (props.type !== "container") return undefined;
-    return [...new Map([...containerKeysOf(props.slideGap), ...containerKeysOf(props.slideSize)])];
+    if (props.type !== "container") return themeWidthsOf(theme());
+    const keyed = new Map([
+      ...containerKeysOf(props.slideGap, theme()),
+      ...containerKeysOf(props.slideSize, theme()),
+    ]);
+    return { query: "container", widths: [...keyed] };
   });
   const track = variablesResolver(
     carouselVariables,

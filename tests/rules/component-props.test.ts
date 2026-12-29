@@ -30,6 +30,8 @@ type ProbeProps = {
   shape?: { width: number };
   propsBag?: { size?: string; onClick?: () => void };
   callbacks?: { get: () => void; set: () => void };
+  holder?: { size: string; methods: { get: () => void } };
+  partialHolder?: { size: string; methods?: { get: () => void } };
   tag?: "div" | "span" | ((props: object) => JSX.Element) | (string & {});
   handler?: () => void;
 };
@@ -64,6 +66,8 @@ test("a prop's control is a select only for a closed union of literals or litera
     shape: { type: "object" },
     propsBag: { type: false },
     callbacks: { type: false },
+    holder: { type: false },
+    partialHolder: { type: "object" },
     tag: select("div", "span"),
     handler: { type: false },
   });
@@ -514,6 +518,7 @@ type NoOpProps = {
   list?: () => File[];
   read?: (from: string) => Promise<File[]>;
   save?: () => Promise<void>;
+  scale?: (from: number) => number;
   text?: () => string;
   later?: () => Promise<string>;
 };
@@ -535,7 +540,7 @@ test("a hash import and Storybook's relative import of component-props are one m
   expect(hashed.libraryComponentProps()).toBe(relative.libraryComponentProps());
 });
 
-test("a prop whose callbacks return nothing or a union of literals has a no-op to substitute, as has one that returns a list or a promise of these, and one that returns another type has none", () => {
+test("a prop whose callbacks return nothing or a union of literals has a no-op to substitute, as has one that returns a number, a list or a promise of these, and one that returns another type has none", () => {
   const [props] = Object.values(componentPropsOf([virtualFile(noOpProbe, ".tsx")]));
   const substitutes = Object.fromEntries(props.map(({ name, substitute }) => [name, substitute]));
 
@@ -554,6 +559,7 @@ test("a prop whose callbacks return nothing or a union of literals has a no-op t
     list: { kind: "no-op", noOp: { returns: { gives: [] } } },
     read: { kind: "no-op", noOp: { returns: { resolves: { gives: [] } } } },
     save: { kind: "no-op", noOp: { returns: { resolves: "nothing" } } },
+    scale: { kind: "no-op", noOp: { returns: { gives: 0 } } },
     text: undefined,
     later: undefined,
   });

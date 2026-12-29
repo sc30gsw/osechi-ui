@@ -26,12 +26,15 @@ export function DatePickersSection() {
     month: "",
     quarters: "",
     laterQuarter: "",
+    monthOfAnyYear: "",
     year: "",
+    own: "",
   });
   const [held, setHeld] = createSignal<DateStringValue | null>("2026-03-12");
   const [quarterLevel, setQuarterLevel] =
     createSignal<NonNullable<QuarterPickerProps["level"]>>("year");
   const [lastQuarter, setLastQuarter] = createSignal("");
+  const [monthsLevel, setMonthsLevel] = createSignal<"year" | "decade">("decade");
   const [takesBack, setTakesBack] = createSignal(false);
   const [isOneDayEnough, setOneDayEnough] = createSignal(false);
   const tell = (picker: Picker) => (value: string | null | readonly (string | null)[]) =>
@@ -50,8 +53,6 @@ export function DatePickersSection() {
           ref={refOf("DatePicker")}
           {...pickersFrom}
           defaultValue="2026-03-10"
-          p="md"
-          class="danger"
           onChange={tell("day")}
         />
         <Told of="day" />
@@ -116,6 +117,7 @@ export function DatePickersSection() {
           ref={refOf("MonthPicker")}
           {...pickersFrom}
           type="range"
+          defaultLevel="year"
           onChange={tell("month")}
         />
         <Told of="month" />
@@ -145,9 +147,26 @@ export function DatePickersSection() {
         />
         <Told of="laterQuarter" />
       </div>
+      <div role="group" aria-label={pickerNames.monthOfAnyYear}>
+        <MonthPicker
+          {...pickersFrom}
+          level={monthsLevel()}
+          maxLevel="decade"
+          onLevelChange={(level) => setMonthsLevel(level)}
+          onChange={(month) => {
+            tell("monthOfAnyYear")(month);
+            setMonthsLevel("decade");
+          }}
+        />
+        <Told of="monthOfAnyYear" />
+      </div>
       <div role="group" aria-label={pickerNames.year}>
         <YearPicker ref={refOf("YearPicker")} {...pickersFrom} onChange={tell("year")} />
         <Told of="year" />
+      </div>
+      <div role="group" aria-label={pickerNames.own}>
+        <DatePicker {...pickersFrom} p="md" class="danger" onChange={tell("own")} />
+        <Told of="own" />
       </div>
     </section>
   );

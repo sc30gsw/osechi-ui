@@ -42,7 +42,7 @@ It runs TLC, the differential replay, and the page replay, which builds the libr
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The app sets `opened` to false in `onClose` and opens the Modal from a button, as the playground does.
 - The app switches the three props only while the Modal is closed. The playground's switches are on the page behind the dialog, which an open Modal makes inert.
 - The exit transition's end is the model's one internal step. The page replay acts only once it has ended and counts it through `onExitTransitionEnd`.

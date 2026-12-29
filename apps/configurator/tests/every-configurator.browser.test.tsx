@@ -60,15 +60,20 @@ function tabStopsWithoutTheFocusRing(shown: Element): string[] {
       element.focus({ focusVisible: true });
       if (document.activeElement !== element) return [];
       const around = element.parentElement ?? element;
+      const fieldBox = element.closest("[data-field-box]");
+      for (const animation of (fieldBox ?? around).getAnimations({ subtree: true })) {
+        if (animation instanceof CSSTransition) animation.finish();
+      }
       const drawnFor = element.matches("input") ? element.nextElementSibling : null;
       return [
         outlineOf(element),
         outlineOf(around, "::after"),
         ...(drawnFor === null ? [] : [outlineOf(drawnFor)]),
+        ...(fieldBox === null ? [] : [outlineOf(fieldBox)]),
       ].includes("solid 2px")
         ? []
         : [
-            `${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, the ::after of the part around it, or the part right after an input, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
+            `${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, the ::after of the part around it, the part right after an input, or the box of a PillsInput, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
           ];
     });
 }

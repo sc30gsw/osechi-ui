@@ -18,13 +18,12 @@ import {
 import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
-import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { children, createMemo, For, Show, untrack } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
-import { miniCalendarLook } from "#/src/internal-arrow-look.ts";
+import { miniCalendarLook } from "#/src/internal-arrow-look.tsx";
 import { isOutOfBounds } from "#/src/internal-bounds.ts";
 import { dateLabel, defaultLabelFormats } from "#/src/internal-labels.ts";
 import { pagesPerTurn, type Turn } from "#/src/internal-pages.ts";
@@ -58,7 +57,6 @@ const own = stylex.create({
     display: "flex",
   },
   day: {
-    "--mini-calendar-month-opacity": { default: 0.65, "[data-selected]": 1 },
     WebkitTapHighlightColor: "transparent",
     WebkitUserSelect: "none",
     alignItems: "center",
@@ -80,7 +78,7 @@ const own = stylex.create({
         ":active:not(:disabled, [data-disabled])": primaryColors["7"],
       },
     },
-    borderRadius: `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`,
+    borderRadius: `var(${defaultRadius.property}, ${tokens["--osechi-radius-lg"]})`,
     borderStyle: "none",
     borderWidth: 0,
     boxSizing: "border-box",
@@ -97,21 +95,12 @@ const own = stylex.create({
     gap: "0.5em",
     lineHeight: 1,
     minWidth: "3em",
-    opacity: {
-      default: null,
-      ":disabled": statuses.disabledOpacity,
-      "[data-disabled]": statuses.disabledOpacity,
-    },
+    opacity: { default: null, ":disabled": 0.3, "[data-disabled]": 0.3 },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
     outlineWidth: focusRing.width,
     padding: "0.75em",
-    textDecorationLine: {
-      default: "none",
-      ":disabled": "line-through",
-      "[data-disabled]": "line-through",
-    },
     touchAction: "manipulation",
     transform: { default: null, ":active:not(:disabled, [data-disabled])": "scale(0.95)" },
     transitionDuration: tokens["--osechi-duration-normal"],
@@ -125,7 +114,7 @@ const own = stylex.create({
   dayMonth: {
     fontSize: "0.75em",
     fontWeight: tokens["--osechi-font-weight-medium"],
-    opacity: "var(--mini-calendar-month-opacity)",
+    opacity: 0.65,
   },
   dayNumber: {
     fontSize: "0.9em",

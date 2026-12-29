@@ -595,18 +595,64 @@ test("messageOf gives a thrown function its tag, not its source", () => {
   expect(messageOf(() => "secret")).toBe("[object Function]");
 });
 
-test("the rules under a parent whose value is no object run nothing, its root rule included", () => {
+test("under a parent whose value is no object only its root rule runs", () => {
   const rule = vi.fn(() => "ran");
-  const rules = { a: { [formRootRule]: rule, b: rule } };
+  const root = vi.fn(() => "root");
+  const rules = { a: { [formRootRule]: root, b: rule } };
 
   for (const parent of [undefined, null, 1, "text"]) {
     const values: unknown = { a: parent };
     expect(validateValues(rules as FormValidateInput<unknown>, values)).toStrictEqual({
-      hasErrors: false,
-      errors: {},
+      hasErrors: true,
+      errors: { a: "root" },
     });
+    expect(root).toHaveBeenLastCalledWith(parent, values, "a", expect.any(AbortSignal));
   }
   expect(rule).not.toHaveBeenCalled();
+});
+
+test("validateFieldValue of an object or a list runs its root rule alone, and one with none runs only the rules inside it", () => {
+  const ran: string[] = [];
+  const rule = (_value: unknown, _values: unknown, path: string) => {
+    ran.push(path);
+    return `bad:${path}`;
+  };
+  const values = { rows: [{ id: 1 }, { id: 2 }], team: { lead: "a", size: 1 }, name: "" };
+  const rules = {
+    name: rule,
+    rows: { [formRootRule]: rule, id: rule },
+    team: { lead: rule, size: rule },
+  };
+  const judged = (path: string) => {
+    ran.length = 0;
+    return { result: validateFieldValue(path, rules, values), ran: [...ran] };
+  };
+
+  expect(judged("rows")).toStrictEqual({
+    result: { hasError: true, error: "bad:rows" },
+    ran: ["rows"],
+  });
+  expect(judged("rows.1")).toStrictEqual({
+    result: { hasError: true, error: "bad:rows.1.id" },
+    ran: ["rows.1.id"],
+  });
+  expect(judged("team")).toStrictEqual({
+    result: { hasError: true, error: "bad:team.lead" },
+    ran: ["team.lead", "team.size"],
+  });
+});
+
+test("validateFieldValue with a function as validate gives the error of exactly the path before one inside it", () => {
+  const validate = () => ({ "rows.0.id": "inside", rows: "exact", rowsBeside: "beside" });
+
+  expect(validateFieldValue("rows", validate, {})).toStrictEqual({
+    hasError: true,
+    error: "exact",
+  });
+  expect(validateFieldValue("rows.0", validate, {})).toStrictEqual({
+    hasError: true,
+    error: "inside",
+  });
 });
 
 test("validateFieldValue of an unsafe path runs no rule for it", () => {

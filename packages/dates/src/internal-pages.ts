@@ -4,8 +4,6 @@ import { addPeriods } from "#/src/internal-periods.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { CalendarLevel, DateStringValue } from "#/src/types.ts";
 
-const levels = ["month", "year", "decade"] as const satisfies readonly CalendarLevel[];
-
 export const pagesPerTurn = { previous: -1, next: 1 } as const;
 
 export type Turn = keyof typeof pagesPerTurn;
@@ -21,15 +19,6 @@ export type ShownPages = {
   readonly numberOfColumns?: number;
   readonly columnsToScroll?: number;
 };
-
-export function clampLevel(
-  level: CalendarLevel = "month",
-  minLevel: CalendarLevel = "month",
-  maxLevel: CalendarLevel = "decade",
-): CalendarLevel {
-  const raised = Math.max(levels.indexOf(level), levels.indexOf(minLevel));
-  return levels[Math.min(raised, levels.indexOf(maxLevel))];
-}
 
 export function pageDates(
   date: DateStringValue,

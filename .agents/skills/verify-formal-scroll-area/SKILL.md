@@ -37,7 +37,7 @@ node scripts/run-skill-checks.ts verify-formal-scroll-area
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The browser fires a scroll event when content that shrinks moves the area back to its start.
 - The UI SDK measures the area after each change of its content's size. The model assumes that a change is always measured, as the fairness of `measure`. The model lets any other step come between the two, and the browser takes both in one frame.
 

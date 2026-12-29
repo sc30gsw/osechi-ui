@@ -1,12 +1,10 @@
 import { createMediaQuery } from "@osechi/primitives";
 import { type Accessor, createMemo, mapArray } from "solid-js";
 import { access, type MaybeAccessor } from "#/src/access.ts";
-import {
-  type Breakpoint,
-  breakpointWidths,
-  isBreakpoint,
-  pixelsPerRem,
-} from "#/src/style-prop-table.ts";
+import { ownWidthOf, pixelsOf } from "#/src/query-width.ts";
+import { type Breakpoint, type BreakpointSet, pixelsPerRem } from "#/src/style-prop-table.ts";
+import { breakpointsOf } from "#/src/theme-breakpoints.ts";
+import { useTheme } from "#/src/theme-context.ts";
 
 type Width = number | `${number}${"px" | "em" | "rem"}`;
 
@@ -16,25 +14,21 @@ export type MatchesValues<T> = {
   readonly base?: T;
 } & { readonly [Name in Breakpoint]?: T } & { readonly [Own in Width]: T | undefined };
 
-function emOf(key: string): number {
-  const width = isBreakpoint(key) ? breakpointWidths[key] : key;
-  return Number.parseFloat(width) / (width.endsWith("em") ? 1 : pixelsPerRem);
-}
-
-function breakpointsIn(values: object): readonly string[] {
-  return Object.keys(values)
-    .filter((key) => !Number.isNaN(emOf(key)))
-    .toSorted((left, right) => emOf(left) - emOf(right));
+function minWidthOf(key: string, { widths }: BreakpointSet): string | undefined {
+  const named = widths.find(([name]) => name === key)?.[1];
+  const own = ownWidthOf(key);
+  return named ?? (own === undefined ? undefined : `${pixelsOf(own) / pixelsPerRem}em`);
 }
 
 /**
  * The value listed for the widest breakpoint that the viewport has reached: `base` below the
  * narrowest one listed, and `undefined` there without a `base`. It follows the viewport, and
- * `values` when that is an accessor. The breakpoints are the library's, the ones the style props
- * use, and any width of your own: `1200` or `"1200px"`, `"50em"` or `"50rem"`. A width in pixels
- * counts at a text size of 16 pixels, so every breakpoint moves with the text size that a reader
- * sets in the browser. Where two are the same width, the later key wins, and JavaScript puts a
- * whole number before every other key.
+ * `values` when that is an accessor. The breakpoints are the theme's, the ones the style props
+ * use, so call it below the provider, and any width of your own: `1200` or `"1200px"`, `"50em"` or
+ * `"50rem"`. A width of your own in pixels counts at a text size of 16 pixels, so it moves with the
+ * text size that a reader sets in the browser, as every breakpoint does but one that the theme
+ * gives in pixels. Where two are the same width, the later key wins, and JavaScript puts a whole
+ * number before every other key.
  *
  * A breakpoint listed with `undefined` gives `undefined`, where a style prop skips it. So the value
  * is typed without `undefined` only when there is a `base` and no value listed may be `undefined`.
@@ -59,17 +53,26 @@ export function createMatches<T, Name extends Breakpoint | Width | "base">(
   values: MaybeAccessor<{ readonly [Key in Name]?: T }>,
 ): Accessor<T | undefined>;
 export function createMatches<T>(values: MaybeAccessor<MatchesValues<T>>): Accessor<T | undefined> {
+  const theme = useTheme();
+  const widthOf = (key: string) => minWidthOf(key, breakpointsOf(theme()));
   const followed = mapArray(
-    () => breakpointsIn(access(values)),
+    () =>
+      Object.keys(access(values))
+        .flatMap((key) => {
+          const width = widthOf(key);
+          return width === undefined ? [] : [{ key, pixels: pixelsOf(width) }];
+        })
+        .toSorted((left, right) => left.pixels - right.pixels)
+        .map(({ key }) => key),
     (key) => {
-      const query = `(min-width: ${emOf(key)}em)`;
+      const query = () => `(min-width: ${widthOf(key) ?? "0px"})`;
       return { key, query, matches: createMediaQuery(query) };
     },
   );
   const widest = createMemo(() => {
     const listed = followed();
     if (listed.filter(({ matches }) => matches()).length === 0) return "base";
-    return listed.findLast(({ query }) => window.matchMedia(query).matches)?.key ?? "base";
+    return listed.findLast(({ query }) => window.matchMedia(query()).matches)?.key ?? "base";
   });
   return createMemo(() => Reflect.get(access(values), widest()));
 }

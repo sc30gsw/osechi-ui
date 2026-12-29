@@ -17,7 +17,7 @@ describe("LoadingOverlay in a freshly hydrated page", () => {
     const page = playwrightPage(hydrated);
     const section = inSection(page, "loading-overlay");
     const overlay = section.getByTestId("loading-overlay-live");
-    const loader = overlay.getByRole("status", { name: "Loading", exact: true });
+    const loader = overlay.locator(".osechi-LoadingOverlay-loader");
     const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
     const coversTheField = () =>
       section.getByRole("textbox", { name: "Your name", exact: true }).evaluate((field) => {
@@ -37,7 +37,19 @@ describe("LoadingOverlay in a freshly hydrated page", () => {
       "Loading: after (on). A loader sits over the form, which takes no press.",
     );
     await loader.waitFor();
+    expect(await overlay.getAttribute("role")).toBe("status");
     expect(await coversTheField()).toBe(true);
+
+    await caption(browser, "LoadingOverlay", "Own label: before (off). A reader hears Loading.");
+    expect(await overlay.textContent()).toBe("Loading");
+    await toggle("Own label");
+    await caption(
+      browser,
+      "LoadingOverlay",
+      "Own label: after (on). A reader hears Saving your profile. Nothing looks different.",
+    );
+    expect(await overlay.textContent()).toBe("Saving your profile");
+    await toggle("Own label");
 
     await caption(browser, "LoadingOverlay", "Dots loader: before (off). The loader is an oval.");
     expect(await loader.getAttribute("data-type")).toBe("oval");
@@ -103,7 +115,7 @@ describe("LoadingOverlay in a freshly hydrated page", () => {
       "loading-overlay-cancellable",
     );
     const cancel = card.getByRole("button", { name: "Cancel", exact: true });
-    const note = card.getByText("Opening the profile", { exact: true });
+    const note = card.getByText("One moment", { exact: true });
     const created = async () =>
       Promise.all([cancel, note].map((content) => content.getAttribute("data-created")));
 

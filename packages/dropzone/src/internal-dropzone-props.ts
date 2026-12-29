@@ -17,6 +17,8 @@ export type DropzoneOwnProps = {
   disabled?: boolean;
   /** Covers the content with a `LoadingOverlay`, and takes no files while it does. */
   loading?: boolean;
+  /** What a screen reader hears while `loading`, "Loading" unless given. It is not seen. Give `""` when the `children` of `loaderProps` say it. */
+  loadingLabel?: string;
   /** The props of the `Loader` that `loading` shows. */
   loaderProps?: LoaderProps;
   /** How much of an upload is done, from 0 to 100. While it is a number, the `Dropzone` takes no files, shows `Dropzone.Uploading` in place of `Dropzone.Idle`, and draws a `Progress` along its bottom edge. */
@@ -78,6 +80,7 @@ export const dropzoneOwnKeys = [
   "rejectColor",
   "disabled",
   "loading",
+  "loadingLabel",
   "loaderProps",
   "progress",
   "progressProps",

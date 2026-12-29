@@ -1,8 +1,15 @@
-import { type DatePickerType, type DatePickerValue, WeekPicker } from "@osechi/dates";
+import { Button } from "@osechi/core";
+import {
+  createCalendar,
+  type DatePickerType,
+  type DatePickerValue,
+  WeekPicker,
+} from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal } from "solid-js";
 import { expect, fn, type within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { calendarStoriesOf } from "#/calendar-stories.tsx";
 import { configuratorOf } from "#/configurator-story.tsx";
 
 const meta = {
@@ -17,6 +24,7 @@ type Story = ComponentStory<typeof meta>;
 type Canvas = ReturnType<typeof within>;
 
 const told = fn();
+const stories = calendarStoriesOf(WeekPicker, ["#"]);
 
 const week = (canvas: Canvas, number: number) =>
   canvas.getByRole("button", { name: new RegExp(`^${number}, `) });
@@ -42,6 +50,8 @@ export const Default: Story = {
     await userEvent.click(week(canvas, 12));
     await expect(picked(canvas)).toEqual(["12"]);
     await expect(told.mock.calls.flat()).toEqual(["2026-03-09", "2026-03-16"]);
+    await userEvent.click(week(canvas, 12));
+    await expect(picked(canvas)).toEqual(["12"]);
   },
 };
 
@@ -57,7 +67,8 @@ export const SeveralWeeks: Story = {
   args: { type: "multiple", defaultValue: ["2026-03-10"] },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(week(canvas, 13));
-    await expect(picked(canvas)).toEqual(["11", "13"]);
+    await userEvent.click(week(canvas, 12));
+    await expect(picked(canvas)).toEqual(["11", "12", "13"]);
   },
 };
 
@@ -128,10 +139,12 @@ export const HeldByTheApp: Story = {
 export const WeeksThatAreOff: Story = {
   args: {
     minDate: "2026-03-04",
+    maxDate: "2026-03-29",
     getWeekControlProps: (first) => ({ disabled: first === "2026-03-16" }),
   },
   play: async ({ canvas, userEvent }) => {
     await expect(week(canvas, 12)).toBeDisabled();
+    await expect(week(canvas, 14)).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "18 March 2026" })).toBeDisabled();
     week(canvas, 11).focus();
     await userEvent.keyboard("{ArrowDown}");
@@ -145,3 +158,80 @@ export const Large: Story = {
     await expect(week(canvas, 11)).toHaveStyle({ height: "48px" });
   },
 };
+
+export const RangeNotOfOne: Story = {
+  args: { type: "range", allowSingleDateInRange: false, defaultValue: ["2026-03-12", null] },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(week(canvas, 11));
+    await expect(picked(canvas)).toEqual([]);
+  },
+};
+
+export const ControlledFromOutside: Story = {
+  args: { defaultDate: undefined },
+  render: (args) => {
+    const calendar = createCalendar({ defaultDate: "2026-03-14" });
+    return (
+      <>
+        <Button onClick={calendar.previous}>Back</Button>
+        <Button onClick={calendar.next}>Onward</Button>
+        <WeekPicker {...args} controller={calendar} defaultValue="2026-04-01" />
+      </>
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Onward" }));
+    await expect(canvas.getByRole("button", { name: "April 2026" })).toBeVisible();
+    await expect(picked(canvas)).toEqual(["14"]);
+  },
+};
+
+export const DefaultPages: Story = { ...stories.defaults, play: stories.defaults.play };
+
+export const LowestYear: Story = { ...stories.lowestYear, play: stories.lowestYear.play };
+
+export const TurnsThePage: Story = { ...stories.turnsThePage, play: stories.turnsThePage.play };
+
+export const EveryTurn: Story = { ...stories.everyTurn, play: stories.everyTurn.play };
+
+export const Picks: Story = { ...stories.picks, play: stories.picks.play };
+
+export const HeldPage: Story = { ...stories.heldPage, play: stories.heldPage.play };
+
+export const EveryLevel: Story = { ...stories.everyLevel, play: stories.everyLevel.play };
+
+export const LowestAndHighest: Story = {
+  ...stories.lowestAndHighest,
+  play: stories.lowestAndHighest.play,
+};
+
+export const OneLevel: Story = { ...stories.oneLevel, play: stories.oneLevel.play };
+
+export const YearKeys: Story = { ...stories.yearKeys, play: stories.yearKeys.play };
+
+export const NoYearKeys: Story = { ...stories.noYearKeys, play: stories.noYearKeys.play };
+
+export const NativeSelects: Story = { ...stories.nativeSelects, play: stories.nativeSelects.play };
+
+export const Named: Story = { ...stories.named, play: stories.named.play };
+
+export const Japanese: Story = { ...stories.japanese, play: stories.japanese.play };
+
+export const FullWidth: Story = { ...stories.fullWidth, play: stories.fullWidth.play };
+
+export const NoCellSpacing: Story = { ...stories.noCellSpacing, play: stories.noCellSpacing.play };
+
+export const CustomControls: Story = {
+  ...stories.customControls,
+  play: stories.customControls.play,
+};
+
+export const CustomDays: Story = { ...stories.customDays, play: stories.customDays.play };
+
+export const EveryFirstDay: Story = { ...stories.everyFirstDay, play: stories.everyFirstDay.play };
+
+export const OutsideDays: Story = { ...stories.outsideDays, play: stories.outsideDays.play };
+
+export const NoWeekdays: Story = { ...stories.noWeekdays, play: stories.noWeekdays.play };
+
+export const Today: Story = { ...stories.today, play: stories.today.play };

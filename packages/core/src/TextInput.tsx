@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { agentField } from "#/src/agent-fields.ts";
 import { InputBase } from "#/src/InputBase.tsx";
 import {
   type InputBaseOwnProps,
@@ -39,7 +40,7 @@ export function TextInput(rawProps: TextInputProps) {
   return (
     <InputBase
       {...root}
-      renderRoot={(control) => <input {...control} />}
+      renderRoot={(control) => agentField("input", <input {...control} />)}
       size={props.size}
       variant={props.variant}
     />

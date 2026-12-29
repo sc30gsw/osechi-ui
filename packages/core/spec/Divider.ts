@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, testColours, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Props, Reference } from "#/spec/format.ts";
 import { sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -159,7 +159,7 @@ export const dividerSpec: FunctionSpec<typeof reference> = {
       about: "variable --divider-size",
       fixture: divider({ size: 10 }),
       assert: ({ root, update }) => {
-        expect(computed(root, "--divider-size"), "a number").toBe("0.625rem");
+        expect(computed(root, "--divider-size"), "a number").toBe(pixelsInRem(10));
         expect(computed(root, "border-top-width"), "a number").toBe("10px");
         update({ size: "7" });
         expect(computed(root, "border-top-width"), "digits").toBe("7px");

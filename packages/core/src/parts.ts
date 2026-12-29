@@ -10,7 +10,7 @@ import {
   type FilledColorOption,
 } from "#/src/colors.ts";
 import { type CarriedStyling, wrappedThemeOf } from "#/src/carried-styling.ts";
-import { staticClassesOf, useStaticClasses } from "#/src/static-classes.ts";
+import { useStaticClasses } from "#/src/static-classes.ts";
 import { type Variables } from "#/src/variables.ts";
 import { withoutImportantOn } from "#/src/css-syntax.ts";
 import { isGiven } from "#/src/is-given.ts";
@@ -19,10 +19,12 @@ import {
   carriedAttributes,
   dataOf,
   givenAttributes,
+  givenToAComponent,
   isWritten,
   nothingRefused,
 } from "#/src/part-attributes.ts";
 import { focusOnceAdded } from "#/src/focus-once-added.ts";
+import { FieldBox } from "#/src/field-box.ts";
 import { ownershipOf } from "#/src/part-ownership.ts";
 import { type MovingPanel, panelMotionClass } from "#/src/panel-motion.ts";
 import {
@@ -30,9 +32,11 @@ import {
   consumerClasses,
   consumerStyle,
   givenPartStyles,
+  isUnstyled,
   libraryClass,
   partClass,
   partStyle,
+  staticPartClasses,
   type PartStyling,
   themeClasses,
   themeStyle,
@@ -49,6 +53,7 @@ import {
   classesOf,
   inOrder,
   mergedStyle,
+  readPerPart,
   type Style,
   styleOf,
   withConsumerStyle,
@@ -150,6 +155,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
     ]?: () => Props[Name];
   };
   readonly wraps?: readonly string[];
+  readonly drawnByComponents?: readonly (keyof Styles & string)[];
   readonly handsOnStylesApi?: true;
   readonly outerPart?: () => OtherPart<Styles> | undefined;
 };
@@ -311,13 +317,30 @@ export function createParts(
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
   const resolvers = [...own, stylePropResolver(rest, theme)];
   const outerStyleProps = () => wrappedThemeOf(props)?.rootStyleProps?.() ?? [];
+  const outerAttributes = () => wrappedThemeOf(props)?.rootAttributes ?? {};
   const rootStyleProps = () => [rest, ...outerStyleProps()];
   const wraps = options?.wraps;
-  const rootIsGivenAFunction = () => typeof componentOf(props) === "function";
+  const rootIsGivenAFunction = () => {
+    const given = componentOf(props);
+    return typeof given === "function" && given !== FieldBox;
+  };
   const wrapsAComponent = () => handsRootToWrapped() || rootIsGivenAFunction();
   const handsOnStylesApi = () =>
     handsRootToWrapped() || (options?.handsOnStylesApi === true && rootIsGivenAFunction());
-  const wrappedParts = () => (wraps ?? []).filter((name) => name !== rootPart);
+  const wrappedParts = (wraps ?? []).filter((name) => name !== rootPart);
+  const handedOn = {
+    classes: readPerPart(wrappedParts, (name) => [
+      libraryClass(styling, name),
+      staticPartClasses(styling, name),
+      consumerClasses(styling, name),
+    ]),
+    styles: readPerPart(wrappedParts, (name) => consumerStyle(styling, name)),
+    theme: {
+      classes: readPerPart(wrappedParts, (name) => themeClasses(styling, name)),
+      styles: readPerPart(wrappedParts, (name) => themeStyle(styling, name)),
+      rootStyleProps,
+    },
+  };
   const stylesApi = merge(
     omit(rest, (key) => !isPassedToAComponentRoot(key)),
     wraps === undefined
@@ -333,38 +356,26 @@ export function createParts(
           },
         }
       : {
-          get classes() {
-            return Object.fromEntries(
-              wrappedParts().map((name) => [
-                name,
-                [
-                  libraryClass(styling, name),
-                  staticClassesOf(styling.staticClasses(), [[component, name]]),
-                  consumerClasses(styling, name),
-                ],
-              ]),
-            );
-          },
-          get styles() {
-            return Object.fromEntries(
-              wrappedParts().map((name) => [name, consumerStyle(styling, name)]),
-            );
-          },
+          classes: handedOn.classes,
+          styles: handedOn.styles,
           get wrappedTheme() {
-            return {
-              classes: Object.fromEntries(
-                wrappedParts().map((name) => [name, themeClasses(styling, name)]),
-              ),
-              styles: Object.fromEntries(
-                wrappedParts().map((name) => [name, themeStyle(styling, name)]),
-              ),
-              rootStyleProps,
-            };
+            const { classes, styles } = handedOn.theme;
+            return isInside()
+              ? { classes, styles }
+              : { ...handedOn.theme, rootAttributes: outerAttributes() };
           },
           get attributes() {
             const given = isRecord(props.attributes) ? props.attributes : {};
+            const carried = wrappedParts.flatMap((name) => {
+              const attributes = carriedAttributes(options?.carried, name, nothingRefused);
+              const own = isRecord(given[name]) ? given[name] : {};
+              return Object.keys(attributes).length === 0
+                ? []
+                : [[name, { ...attributes, ...own }] as const];
+            });
             return {
               ...given,
+              ...Object.fromEntries(carried),
               root: {
                 ...dataOf(carriedAttributes(options?.carried, rootPart, ownership.owned)),
                 ...(isRecord(given.root) ? given.root : {}),
@@ -373,6 +384,9 @@ export function createParts(
           },
           get mod() {
             return isInside() ? undefined : mods();
+          },
+          get unstyled() {
+            return isUnstyled(props, options?.carried);
           },
         },
   );
@@ -397,16 +411,22 @@ export function createParts(
     const holder = withFallback(given, fallback);
     return wraps === undefined && forwards === undefined ? focusOnceAdded(rest, holder) : holder;
   };
+  const givenTo = (name: string, sources: readonly (() => PartAttributes)[]) =>
+    options?.drawnByComponents?.includes(name) === true
+      ? [() => givenToAComponent(Object.assign({}, ...sources.map((read) => read())))]
+      : sources;
   const ownData = [
     mods,
-    () => carriedAttributes(options?.carried, rootName(), ownership.owned),
-    () => {
-      const given = givenAttributes(props, rootName(), ownership.owned);
-      return handsOnStylesApi() ? dataOf(given) : given;
-    },
+    ...givenTo(rootPart, [
+      () => carriedAttributes(options?.carried, rootName(), ownership.owned),
+      () => {
+        const given = givenAttributes(props, rootName(), ownership.owned);
+        return handsOnStylesApi() ? dataOf(given) : given;
+      },
+    ]),
+    outerAttributes,
   ];
-  const rootData =
-    wraps === undefined ? ownData : ownData.map((read) => () => (isInside() ? read() : {}));
+  const rootData = ownData.map((read) => () => (handsRootToWrapped() ? {} : read()));
   const root = merge(
     ...(control === undefined && forwards === undefined ? heldByTheConsumer(rootData) : rootData),
     {
@@ -424,7 +444,7 @@ export function createParts(
             options?.keptStyle?.() ?? {},
             ...resolvers.map(({ resolved }) => resolved().properties),
             outerStyleProps().reduce(
-              hiddenOverStyles,
+              (themed, given) => hiddenOverStyles(themed, given, theme()),
               themedUnder(rootStyleProps, themeStyle(styling, rootName()), theme()),
             ),
             consumerStyle(styling, rootName()),
@@ -432,7 +452,7 @@ export function createParts(
           styleOf(props.style, theme()),
           options?.winningStyle?.(),
         );
-        const given = hiddenOverDisplay(styled, rest);
+        const given = hiddenOverDisplay(styled, rest, theme());
         const hiddenByStyle = options?.hiddenByStyle?.() === true;
         if (!hiddenByStyle && !options?.hiddenByAttribute?.()) return given;
         const yielding = typeof given === "string" ? withoutImportantOn("display", given) : given;
@@ -451,12 +471,14 @@ export function createParts(
     const givenToPart = readGiven && createMemo(readGiven, { lazy: true });
     const attributes = [
       () => givenToPart?.() ?? {},
-      () =>
-        control === name
-          ? ownership.withoutKept(carriedAttributes(options?.carried, name, nothingRefused))
-          : carriedAttributes(options?.carried, name, nothingRefused),
-      () => attributesOfOption(name),
-      () => givenAttributes(props, name, refusedOn(name)),
+      ...givenTo(name, [
+        () =>
+          control === name
+            ? ownership.withoutKept(carriedAttributes(options?.carried, name, nothingRefused))
+            : carriedAttributes(options?.carried, name, nothingRefused),
+        () => attributesOfOption(name),
+        () => givenAttributes(props, name, refusedOn(name)),
+      ]),
     ];
     const own = {
       get class() {
@@ -473,18 +495,19 @@ export function createParts(
     return fallenBackOn(name, given);
   };
   const controlPart = control === undefined ? undefined : partOf(control);
-  const insidePart = merge(stylesApi, {
-    get class() {
-      return partClass(styling, rootPart);
-    },
-    get style() {
-      return withConsumerStyle(partStyle(styling, rootPart));
-    },
-  });
+  const insidePart = () =>
+    merge(stylesApi, {
+      get class() {
+        return partClass(styling, rootPart);
+      },
+      get style() {
+        return withConsumerStyle(partStyle(styling, rootPart));
+      },
+    });
   const forwardedPart = forwardedPartOf(component, options, () => ownership.over(ownership.own));
   const part = (name: string, given?: GivenToPart): Part => {
     if (forwardedPart !== undefined && name === forwards) return forwardedPart;
-    if (name === rootPart) return insidePart;
+    if (name === rootPart) return insidePart();
     return controlPart !== undefined && name === control ? controlPart : partOf(name, given);
   };
   return { root: fallenBackOn(rootPart, root), part };

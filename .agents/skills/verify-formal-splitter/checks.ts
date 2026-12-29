@@ -7,7 +7,7 @@ const primitive = "packages/primitives/src/internal-splitter.ts";
 const differential = "tests/formal-splitter-differential.test.ts";
 const page = "packages/primitives/tests/create-splitter.browser.test.tsx";
 const panesReplay =
-  "the splitter panes model takes, from each state it reaches, the sizes and the collapses that resizedPanes, collapsedPane and expandedPane give";
+  "the splitter panes model takes, from each state it reaches, the sizes and the collapses that each function deciding sizes gives";
 const dragReplay =
   "the splitter drag model takes, from each state it reaches, the step that gripAfter gives for each press, move, frame, release, cancel and loss of the handle";
 const spec = "packages/primitives/tests/primitive-spec.browser.test.ts";
@@ -59,8 +59,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "  if (most < resize.panels[grower].min - sizeTolerance) return resize.sizes;\n",
-          with: "",
+          replace: "  return grown < min - sizeTolerance\n",
+          with: "  return grown < 0\n",
         },
       ],
       steps: [kernelRun(panesReplay)],
@@ -72,7 +72,7 @@ export default skillChecks({
         {
           file: primitive,
           replace:
-            '          if (isOff && state.drag?.element === element) signalDrag({ kind: "letGo" });',
+            '          if (isOff && state.drag?.element === element) signalDrag(state.drag, "letGo");',
           with: "          if (isOff && state.drag?.element === element) return;",
         },
       ],
@@ -84,8 +84,8 @@ export default skillChecks({
       edits: [
         {
           file: primitive,
-          replace: "      if (next.ends && !leaving()) {",
-          with: "      if (next.ends) {",
+          replace: "    if (next.grip === undefined && isHeld()) letGoOf(drag, next.ends);",
+          with: "    if (next.grip === undefined) letGoOf(drag, next.ends);",
         },
       ],
       steps: [
@@ -97,7 +97,7 @@ export default skillChecks({
     },
     {
       name: "the model lets a second pointer take the handle over",
-      why: "The model's rule that a drag starts only with none going on must fail when any press starts one.",
+      why: "The model's rule that a stray pointer changes nothing must fail when any press takes the handle.",
       edits: [{ file: splitterDrag, replace: "  /\\ IF holder \\in {Free, p}", with: "  /\\ IF TRUE" }],
       steps: [
         {
@@ -106,7 +106,7 @@ export default skillChecks({
             fail: [
               {
                 file: splitterDrag,
-                saying: "Action property aDragStartsOnlyWithNoneGoingOn is violated",
+                saying: "Action property aStrayPointerChangesNothing is violated",
               },
             ],
           },

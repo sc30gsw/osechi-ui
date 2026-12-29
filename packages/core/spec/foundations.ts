@@ -2,6 +2,7 @@ import { expect } from "vite-plus/test";
 import {
   backgroundOf,
   brandShades,
+  breakpointPixels,
   computed,
   fixture,
   testColours,
@@ -25,9 +26,12 @@ const reference = {
     "theme.autoContrast",
     "theme.luminanceThreshold",
     "theme.spacing",
+    "theme.scale",
+    "theme.breakpoints",
     "theme.fontWeights",
     "theme.fontSmoothing",
     "theme.cursorType",
+    "theme.disabledOpacity",
     "theme.focusRing",
     "theme.focusClassName",
     "theme.activeClassName",
@@ -41,6 +45,8 @@ const reference = {
 function radiusOf(element: HTMLElement): string {
   return getComputedStyle(element).borderTopLeftRadius;
 }
+
+const ownBreakpoints = { md: "500px", tablet: "35em" } as const;
 
 type Theme = { readonly primaryColor?: string };
 
@@ -304,6 +310,178 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a theme's scale multiplies each length of the library, and a number of pixels an app gives, as a number or as a string, and leaves a length in another unit",
+      about: "prop theme.scale",
+      fixture: fixture("OsechiProvider", { theme: { scale: 2 } }, [
+        fixture("Box", { p: 16, m: "md", w: "10rem", bd: "3px solid red" }, "Box"),
+        fixture("Button", {}, "Button"),
+        fixture("Button", { size: "compact-sm" }, "Compact"),
+        fixture("Badge", {}, "Badge"),
+        fixture("Day", { date: "2022-02-03" }),
+        fixture("Overlay", { blur: "4px" }),
+        fixture("InputDescription", { size: "sm" }, "Description"),
+        fixture("Stack", { gap: "12px" }, "Stack"),
+        fixture("Paper", { withBorder: true }, "Paper"),
+      ]),
+      assert: ({ container, update }) => {
+        const sizes = () => {
+          const [box, button, compact, badge, day, overlay, description, stack, paper] = [
+            ...container.querySelectorAll(":scope > :not(style)"),
+          ].map((element) => getComputedStyle(element));
+          const pixels = (written: string | undefined) => Number.parseFloat(written ?? "");
+          return {
+            scaled: [
+              box?.paddingTop,
+              box?.marginTop,
+              box?.borderTopWidth,
+              button?.height,
+              button?.fontSize,
+              button?.paddingLeft,
+              compact?.height,
+              badge?.height,
+              day?.height,
+              overlay?.backdropFilter.slice("blur(".length),
+              description?.fontSize,
+              stack?.rowGap,
+              paper?.borderTopWidth,
+            ].map(pixels),
+            width: box?.width,
+          };
+        };
+        const large = sizes();
+        update({ theme: {} });
+        const plain = sizes();
+        expect(plain.scaled.every((size) => size > 0)).toBe(true);
+        expect(large.scaled).toEqual(plain.scaled.map((size) => size * 2));
+        expect(large.width, "a width written as a string").toBe(plain.width);
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's scale multiplies the lengths that a Combobox writes for its size",
+      about: "prop theme.scale",
+      fixture: fixture("OsechiProvider", { theme: { scale: 2 } }, [
+        fixture("Combobox", {}, [
+          fixture("Combobox.Options", {}, [fixture("Combobox.Empty", {}, "None")]),
+          fixture("Combobox.Chevron", { size: "md" }),
+        ]),
+      ]),
+      assert: ({ container }) => {
+        const styleOf = (selector: string) => {
+          const element = container.querySelector(selector);
+          if (element === null) throw new Error(`Nothing matches ${selector}.`);
+          return getComputedStyle(element);
+        };
+        expect(styleOf("[role=listbox] > *").padding).toBe("12px 20px");
+        expect(styleOf("[data-combobox-chevron]").height).toBe("40px");
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's breakpoints give the library's names other widths and add names of the app's own, in a style prop, a component's responsive prop, a grid that follows its container, hiddenFrom and visibleFrom, in the order of the widths",
+      about: "prop theme.breakpoints",
+      fixture: fixture("OsechiProvider", { theme: { breakpoints: ownBreakpoints } }, [
+        unbuilt("Box", { p: { base: 1, tablet: 3, md: 2, lg: "inherit" }, pt: 5 }, "Box"),
+        unbuilt("Flex", { direction: { tablet: "column" }, gap: { md: 4 } }, "Flex"),
+        unbuilt("SimpleGrid", { cols: { base: 1, md: 2, tablet: 3 } }, "Grid"),
+        unbuilt("Box", { hiddenFrom: "tablet" }, "Hidden from"),
+        unbuilt("Box", { visibleFrom: "md" }, "Visible from"),
+        unbuilt("Box", { w: 600 }, [
+          unbuilt("SimpleGrid", { type: "container", cols: { base: 1, md: 2, tablet: 3 } }, "Grid"),
+        ]),
+      ]),
+      assert: async ({ container, atWidth }) => {
+        const look = () => {
+          const [box, flex, grid, hidden, visible, inBox] = [
+            ...container.querySelectorAll<HTMLElement>(":scope > :not(style)"),
+          ];
+          const read = (element: Element | null | undefined, property: string) =>
+            element ? getComputedStyle(element).getPropertyValue(property) : undefined;
+          const columns = (element: Element | null | undefined) =>
+            read(element, "grid-template-columns")?.split(" ").length;
+          return {
+            padding: [read(box, "padding-bottom"), read(box, "padding-top")],
+            flex: [read(flex, "flex-direction"), read(flex, "row-gap")],
+            columns: columns(grid),
+            shown: [read(hidden, "display"), read(visible, "display")],
+            columnsOfTheContainer: columns(inBox?.querySelector(".osechi-SimpleGrid-root")),
+          };
+        };
+        const columnsOfTheContainer = 3;
+        const seen: unknown[] = [];
+        for (const width of [499, 500, 559, 560]) {
+          await atWidth(width, () => void seen.push(look()));
+        }
+        const below = {
+          padding: ["1px", "5px"],
+          flex: ["row", "normal"],
+          columns: 1,
+          shown: ["block", "none"],
+          columnsOfTheContainer,
+        };
+        const atMd = {
+          padding: ["2px", "5px"],
+          flex: ["row", "4px"],
+          columns: 2,
+          shown: ["block", "block"],
+          columnsOfTheContainer,
+        };
+        const atTablet = {
+          padding: ["3px", "5px"],
+          flex: ["column", "4px"],
+          columns: 3,
+          shown: ["none", "block"],
+          columnsOfTheContainer,
+        };
+        expect(seen).toEqual([below, atMd, atMd, atTablet]);
+      },
+      status: "holds",
+    },
+    {
+      says: "hiddenFrom at a breakpoint of the theme's hides a root whose style gives it a display, and shows it with that display below",
+      about: "prop theme.breakpoints",
+      fixture: fixture("OsechiProvider", { theme: { breakpoints: ownBreakpoints } }, [
+        unbuilt("Box", { hiddenFrom: "tablet", style: { display: "flex" } }, "Box"),
+      ]),
+      assert: async ({ container, atWidth }) => {
+        const display = () =>
+          computed(container.querySelector(":scope > :not(style)") ?? container, "display");
+        await atWidth(559, () => expect(display(), "below tablet").toBe("flex"));
+        await atWidth(560, () => expect(display(), "from tablet").toBe("none"));
+      },
+      status: "holds",
+    },
+    {
+      says: "an inner theme's breakpoints move the widths inside it alone, one it does not give keeps the outer width, and inherit false gives the library's back",
+      about: "prop theme.breakpoints",
+      fixture: fixture("OsechiProvider", { theme: { breakpoints: ownBreakpoints } }, [
+        unbuilt("Box", { p: { base: 1, md: 2, tablet: 3 } }, "Outer"),
+        fixture("OsechiProvider", { theme: { breakpoints: { md: "600px", tablet: "junk" } } }, [
+          unbuilt("Box", { p: { base: 1, md: 2, tablet: 3 } }, "Inner"),
+        ]),
+        fixture("OsechiProvider", { inherit: false }, [
+          unbuilt("Box", { p: { base: 1, md: 2, tablet: 3 } }, "Library"),
+        ]),
+      ]),
+      assert: async ({ container, atWidth }) => {
+        const paddings = () =>
+          [...container.querySelectorAll(":scope > :not(style)")].map((element) =>
+            computed(element, "padding-top"),
+          );
+        const seen: unknown[] = [];
+        for (const width of [500, 560, 600, breakpointPixels.md]) {
+          await atWidth(width, () => void seen.push(paddings()));
+        }
+        expect(seen).toEqual([
+          ["2px", "1px", "1px"],
+          ["3px", "3px", "1px"],
+          ["3px", "2px", "1px"],
+          ["3px", "2px", "2px"],
+        ]);
+      },
+      status: "holds",
+    },
+    {
       says: "primary names each shade of a longer palette that primaryColor names, in its token, a style prop and a component",
       about: "prop theme.colors",
       fixture: fixture(
@@ -325,6 +503,27 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         );
         expect(box, "bg").toBe("rgb(4, 5, 6)");
         expect(button, "color").toBe("rgb(1, 2, 3)");
+      },
+      status: "holds",
+    },
+    {
+      says: "a scale of an inner provider multiplies the library's lengths under its selector alone, in place of the outer scale, and keeps the sizes of the outer theme",
+      about: "prop theme.scale",
+      fixture: fixture("OsechiProvider", { theme: { scale: 2, spacing: { md: "10px" } } }, [
+        fixture("Box", { p: "xl" }, [fixture("Button", {}, "Outer")]),
+        fixture("OsechiProvider", { theme: { scale: 3 }, cssVariablesSelector: "[data-inner]" }, [
+          fixture("Box", { p: "xl", mt: "md", "data-inner": "" }, [fixture("Button", {}, "Inner")]),
+        ]),
+      ]),
+      assert: ({ container }) => {
+        const [outer = container, inner = container] = container.querySelectorAll("button");
+        const heightOf = (button: Element) => Number.parseFloat(computed(button, "height"));
+        const around = (button: Element, property: string) =>
+          computed(button.parentElement ?? button, property);
+        expect(around(outer, "padding-top"), "outer").toBe("64px");
+        expect(around(inner, "padding-top"), "inner").toBe("96px");
+        expect(around(inner, "margin-top"), "the outer theme's md").toBe("10px");
+        expect(heightOf(inner) / heightOf(outer), "a height that a media query sets").toBe(1.5);
       },
       status: "holds",
     },
@@ -448,6 +647,25 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a theme's disabledOpacity is the opacity of a disabled Button and TextInput, 0 included, one that is no number leaves the 0.5, and a Button that is not disabled stays opaque",
+      about: "prop theme.disabledOpacity",
+      fixture: fixture("OsechiProvider", { theme: { disabledOpacity: 0.3 } }, [
+        fixture("Button", {}, "Save"),
+        fixture("Button", { disabled: true }, "Sold out"),
+        fixture("TextInput", { disabled: true, "aria-label": "Dish" }),
+      ]),
+      assert: ({ container, update }) => {
+        const opacities = () =>
+          [...container.querySelectorAll("button, input")].map((each) => computed(each, "opacity"));
+        expect(opacities(), "0.3").toEqual(["1", "0.3", "0.3"]);
+        update({ theme: { disabledOpacity: 0 } });
+        expect(opacities(), "0").toEqual(["1", "0", "0"]);
+        update({ theme: { disabledOpacity: "faint" } });
+        expect(opacities(), "no number").toEqual(["1", "0.5", "0.5"]);
+      },
+      status: "holds",
+    },
+    {
       says: "a theme's focusRing of always draws the ring of a Button that a pointer focused, never draws none at the keyboard's focus, and auto draws it at the keyboard's alone",
       about: "prop theme.focusRing",
       fixture: fixture("OsechiProvider", { theme: { focusRing: "always" } }, [
@@ -493,6 +711,38 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         update({ theme: { focusClassName: "own-focus" } });
         expect(lines(true), "the app's own class").toEqual(["0px", "0px", "1px", "1px"]);
         expect(plain.classList.contains("own-focus"), "the class").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      says: "a chosen card with the focus shows one line: the ring of a theme's focusRing, or its own where the theme draws none",
+      about: "prop theme.focusRing",
+      fixture: fixture("OsechiProvider", { theme: {} }, [
+        fixture("CheckboxCard", { checked: true, style: { transition: "none" } }, "Bus"),
+        fixture("RadioCard", { checked: true, style: { transition: "none" } }, "Train"),
+      ]),
+      assert: ({ container, update }) => {
+        const lines = (focusVisible: boolean) =>
+          [...container.querySelectorAll("button")].map((card) => {
+            const chosen = computed(card, "border-top-color");
+            card.focus({ focusVisible });
+            const own = computed(card, "border-top-color") === chosen;
+            const ring = computed(card, "outline-style") === "solid";
+            card.blur();
+            return { own, ring };
+          });
+        const own = { own: true, ring: false };
+        const ring = { own: false, ring: true };
+        expect(lines(true), "auto, the keyboard").toEqual([ring, ring]);
+        update({ theme: { focusRing: "always" } });
+        expect(lines(false), "always, a press").toEqual([ring, ring]);
+        update({ theme: { focusRing: "never" } });
+        expect(lines(true), "never").toEqual([own, own]);
+        update({ theme: { focusClassName: "own-focus" } });
+        expect(lines(true), "the app's own class").toEqual([own, own]);
+        for (const card of container.querySelectorAll("button")) {
+          expect(computed(card, "outline-offset"), "nothing of the ring is left").toBe("0px");
+        }
       },
       status: "holds",
     },

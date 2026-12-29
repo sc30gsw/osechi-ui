@@ -38,7 +38,7 @@ node scripts/run-skill-checks.ts verify-formal-scrub
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The browser runs the task that ends a drag at some time. The model asks this as fairness.
 - The browser replay holds back `requestAnimationFrame` and `setTimeout` and runs their callbacks when the model takes the step. A frame and a task never wait together.
 

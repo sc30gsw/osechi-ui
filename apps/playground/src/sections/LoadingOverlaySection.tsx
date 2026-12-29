@@ -4,7 +4,14 @@ import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
-const toggles = ["Loading", "Fade slowly", "Dots loader", "Own content", "Blur the form"] as const;
+const toggles = [
+  "Loading",
+  "Fade slowly",
+  "Dots loader",
+  "Own content",
+  "Own label",
+  "Blur the form",
+] as const;
 
 type Toggle = (typeof toggles)[number];
 
@@ -27,6 +34,7 @@ function CancellableOverlay() {
       <Button onClick={() => setOpening(true)}>Open the profile</Button>
       <LoadingOverlay
         visible={opening()}
+        loadingLabel="Opening the profile"
         loaderProps={{
           children: (
             <Button ref={countButton} onClick={() => setOpening(false)}>
@@ -34,7 +42,7 @@ function CancellableOverlay() {
             </Button>
           ),
         }}
-        overlayProps={{ children: <span ref={countNote}>Opening the profile</span> }}
+        overlayProps={{ children: <span ref={countNote}>One moment</span> }}
       />
     </div>
   );
@@ -55,6 +63,7 @@ export function LoadingOverlaySection() {
           ref={refOf("LoadingOverlay")}
           data-testid="loading-overlay-live"
           visible={has("Loading")}
+          loadingLabel={has("Own label") ? "Saving your profile" : undefined}
           transitionProps={{ duration: has("Fade slowly") ? 600 : 0, keepMounted: true }}
           loaderProps={{
             type: has("Dots loader") ? "dots" : "oval",

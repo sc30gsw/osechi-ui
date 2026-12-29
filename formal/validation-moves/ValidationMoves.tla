@@ -41,21 +41,30 @@ StartForm ==
        ELSE IF Current(t) /\ runs[t].scope = "form" THEN Stale ELSE runs[t]]
   /\ UNCHANGED <<rows, made, moves, waiting, errors>>
 
-StartField(at) ==
+Cleared(at) == {e \in errors : e[1] # at}
+
+JudgeField(at) ==
   /\ Room
   /\ runs' = [t \in Tickets |->
        IF t = Ticket
        THEN [phase |-> "current", scope |-> "field", spots |-> <<at>>, judged |-> <<rows[at]>>]
        ELSE IF FieldRunAt(t, at) THEN Stale ELSE runs[t]]
   /\ waiting' = {w \in waiting : w[1] # at}
-  /\ UNCHANGED <<rows, made, moves, errors>>
+  /\ UNCHANGED <<rows, made, moves>>
+
+StartField(at) == JudgeField(at) /\ UNCHANGED errors
 
 Edit(at) ==
   /\ at \in DOMAIN rows
   /\ waiting' = waiting \cup {<<at, rows[at]>>}
-  /\ UNCHANGED <<rows, made, moves, runs, errors>>
+  /\ runs' = [t \in Tickets |-> IF FieldRunAt(t, at) THEN Stale ELSE runs[t]]
+  /\ errors' = Cleared(at)
+  /\ UNCHANGED <<rows, made, moves>>
 
-Fire(at) == (\E w \in waiting : w[1] = at) /\ StartField(at)
+Fire(at) ==
+  /\ \E w \in waiting : w[1] = at
+  /\ JudgeField(at)
+  /\ errors' = Cleared(at)
 
 Written(t) ==
   LET run == runs[t]
@@ -115,9 +124,9 @@ Reorder(from, onto) ==
 
 Replace(at) ==
   /\ at \in DOMAIN rows
-  /\ UNCHANGED made
-  /\ LET To(spot) == spot
-     IN Move(rows, To)
+  /\ made' = made + 1
+  /\ LET To(spot) == IF spot = at THEN 0 ELSE spot
+     IN Move([rows EXCEPT ![at] = made + 1], To)
 
 validate == StartForm /\ TRUE
 
@@ -195,6 +204,9 @@ oneCurrentFieldRunPerRow ==
 
 aDebounceWaitsOnTheRowItWasSetFor ==
   \A w \in waiting : w[1] \in DOMAIN rows /\ rows[w[1]] = w[2]
+
+aRowThatWaitsHasNoRunOfItsOwn ==
+  \A w \in waiting, t \in Tickets : ~FieldRunAt(t, w[1])
 
 aResultKeepsTheErrorsOfTheRowsItDidNotJudge ==
   [][\A t \in Tickets :

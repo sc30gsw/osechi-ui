@@ -9,6 +9,7 @@ export const fieldsetFixtures = {
     polymorphic: false,
     elementProps: { children: true, legend: true },
     props: { legend: "Legend", children: "Content" },
+    drawings: [{ legend: "Legend" }],
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

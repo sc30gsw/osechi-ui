@@ -26,7 +26,8 @@ export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("status", { name: "Loading" })).toBeVisible();
+    await expect(canvas.getByRole("status")).toBeVisible();
+    await expect(canvas.getByRole("status")).toHaveTextContent("Loading");
     await expect(getComputedStyle(canvas.getByTestId("loading-overlay")).zIndex).toBe("400");
   },
 };
@@ -97,7 +98,7 @@ export const LeavesAndEntersCallingItsHandlers: Story = {
 export const LoaderProps: Story = {
   args: { loaderProps: { type: "bars", color: "teal", size: "lg" } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("status", { name: "Loading" })).toHaveAttribute(
+    await expect(canvas.getByRole("status").querySelector("[data-type]")).toHaveAttribute(
       "data-type",
       "bars",
     );
@@ -105,11 +106,17 @@ export const LoaderProps: Story = {
 };
 
 export const OwnContent: Story = {
-  args: { loaderProps: { children: "Saving your profile" } },
+  args: { loadingLabel: "", loaderProps: { children: "Saving your profile" } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("status", { name: "Loading" })).toHaveTextContent(
-      "Saving your profile",
-    );
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^Saving your profile$/u);
+  },
+};
+
+export const LoadingLabel: Story = {
+  args: { loadingLabel: "Saving your profile" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^Saving your profile$/u);
+    await expect(canvas.getByText("Saving your profile").offsetWidth).toBe(1);
   },
 };
 

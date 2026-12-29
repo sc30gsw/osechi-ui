@@ -97,6 +97,32 @@ describe("Progress in a freshly hydrated page", () => {
     await expect.poll(async () => (await drawn()).background).not.toBe(background);
     await flip("Green");
 
+    await caption(browser, component, "Indeterminate: before (off). The bar stands at 40%.");
+    expect(await upload.getAttribute("aria-valuenow")).toBe("40");
+    await flip("Indeterminate");
+    await caption(
+      browser,
+      component,
+      "Indeterminate: after (on). A short bar passes along the track, and a reader hears no value.",
+    );
+    expect(await upload.getAttribute("aria-valuenow")).toBeNull();
+    const placeOf = () => upload.evaluate((passing) => passing.getBoundingClientRect().left);
+    const place = await placeOf();
+    await expect.poll(placeOf).not.toBe(place);
+    await flip("Indeterminate");
+    expect(await upload.getAttribute("aria-valuenow")).toBe("40");
+
+    await caption(browser, component, "Count the files: before (off). A reader hears 40%.");
+    expect(await upload.getAttribute("aria-valuetext")).toBe("40%");
+    await flip("Count the files");
+    await caption(
+      browser,
+      component,
+      "Count the files: after (on). A reader hears 2 of 5 files. Nothing looks different.",
+    );
+    expect(await upload.getAttribute("aria-valuetext")).toBe("2 of 5 files");
+    await flip("Count the files");
+
     await flip("Slow");
     await caption(browser, component, "Fill 80%: before (off, at 40%).");
     await expect.poll(async () => (await drawn()).across).toBe(40);
@@ -126,6 +152,11 @@ describe("Progress in a freshly hydrated page", () => {
     await focusOn(browser, sectionId, component);
     const section = inSection(page, sectionId);
     const upload = section.getByRole("progressbar", { name: "Upload", exact: true });
+
+    await section.getByRole("button", { name: "Indeterminate", exact: true }).click();
+    await caption(browser, component, "Reduced motion: an indeterminate bar rests at the start.");
+    expect(await upload.evaluate(drawnIn)).toMatchObject({ moves: false, fromTheLeft: true });
+    await section.getByRole("button", { name: "Indeterminate", exact: true }).click();
 
     await section.getByRole("button", { name: "Animated", exact: true }).click();
     await caption(

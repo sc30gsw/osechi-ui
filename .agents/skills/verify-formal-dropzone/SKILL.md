@@ -42,7 +42,7 @@ node scripts/run-skill-checks.ts verify-formal-dropzone
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Two reads at a time stand for any number: each new one overtakes the one before it.
 - The replay makes its own drag, paste and input events, so it holds what the handlers do with them, not which events an engine sends.
 

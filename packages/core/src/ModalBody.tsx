@@ -15,6 +15,7 @@ const padding = `var(--mb-padding, calc(1.5 * ${tokens["--osechi-spacing-md"]}))
 
 const styles = stylex.create({
   root: {
+    "--scrollarea-scrollbar-z-index": "initial",
     color: tokens["--osechi-color-muted"],
     fontSize: tokens["--osechi-font-size-sm"],
     lineHeight: 1.43,

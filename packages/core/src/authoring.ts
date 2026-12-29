@@ -1,6 +1,8 @@
 export { modAttributes, sizeMod } from "#/src/box-mod.ts";
 export { callHandler } from "#/src/call-handler.ts";
+export { agentField } from "#/src/agent-fields.ts";
 export type { CarriedStyling, Carrier } from "#/src/carried-styling.ts";
+export { createConsumerValue } from "#/src/consumer-value.ts";
 export { type Behaviour, bindSlot, carousel, createBehaviour } from "#/src/headless.ts";
 export { type InputBaseOwnProps, inputFamily } from "#/src/input-field-props.ts";
 export { isNamedSize } from "#/src/named-size.ts";
@@ -19,9 +21,11 @@ export {
 export { pickProps } from "#/src/pick-props.ts";
 export { createFocusLeave } from "#/src/focus-leave.ts";
 export type { ThemeComponent } from "#/src/create-theme.ts";
-export { containerKeysOf, createQueryContainer } from "#/src/query-container.ts";
+export { requiredContext } from "#/src/parent-context.ts";
+export { containerKeysOf, createQueryContainer, themeWidthsOf } from "#/src/query-container.ts";
 export { given, rendersSomething } from "#/src/renders-something.ts";
-export { createShownValue } from "#/src/shown-value.ts";
+export { pixelsInRem } from "#/src/scale.ts";
+export { createHeldValue, createShownValue } from "#/src/shown-value.ts";
 export { withSharedLook } from "#/src/shared-look.ts";
 export { stableClass, stableClassesLike } from "#/src/stable-class.ts";
 export {

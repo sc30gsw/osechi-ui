@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { Show } from "solid-js";
-import { formatNumber, type ThousandsGroupStyle } from "#/src/number-format.ts";
+import { formatNumber, type ThousandsGroupStyle, separatorOf } from "#/src/number-format.ts";
 import {
   createParts,
   defaultsOf,
@@ -51,11 +51,6 @@ const defaults = defaultsOf<NumberFormatterProps>("NumberFormatter")({
   thousandSeparator: false,
   thousandsGroupStyle: "thousand",
 });
-
-function separatorOf(given: string | boolean): string {
-  if (typeof given === "string") return given;
-  return given ? "," : "";
-}
 
 export function NumberFormatter(rawProps: NumberFormatterProps) {
   const props = withDefaults(defaults, rawProps);

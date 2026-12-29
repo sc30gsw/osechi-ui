@@ -36,22 +36,25 @@ const specNodeModules = [
   "inline-group-members",
   "inline-toggle-members",
   "checkbox-*",
+  "combobox-*",
   "switch-*",
   "radio-*",
   "inline-control-members",
   "inline-control-readings",
   "inline-field-members",
+  "refused-children",
   "modal-*",
+  "table-*",
   "carousel-slide",
   "dropzone-*",
+  "timer-clock",
   "fixtures",
   "commands",
   "look/reference",
 ].map((module) => `packages/core/spec/${module}.ts`);
-const sharedLookModules = [
-  "packages/core/spec/look/button-family.ts",
-  "packages/core/spec/look/picker-presets.ts",
-];
+const sharedLookModules = ["button-family", "inline-card", "picker-presets"].map(
+  (module) => `packages/core/spec/look/${module}.ts`,
+);
 const specRunnerModuleNames = ["spec/runner.ts", "spec/computed.ts"];
 const specRunnerModules = specRunnerModuleNames.map((name) => `packages/core/${name}`);
 const specRunnerImporters = [
@@ -98,18 +101,23 @@ const functionSpecDocumentImports = [
     "button-members",
   ].map((module) => `\\#/spec/${module}.ts`),
   "\\#/spec/checkbox-*.ts",
+  "\\#/spec/combobox-*.ts",
   "\\#/spec/switch-*.ts",
+  "\\#/spec/table-*.ts",
   "\\#/spec/radio-*.ts",
   "\\#/spec/modal-*.ts",
   "\\#/spec/popover-*.ts",
+  "\\#/spec/tooltip-*.ts",
   "\\#/spec/carousel-slide.ts",
   "\\#/spec/dropzone-*.ts",
+  "\\#/spec/timer-clock.ts",
 ];
 const lookSpecDocumentImports = [
   ...functionSpecDocumentImports,
   "\\#/spec/look/reference.ts",
   "\\#/spec/look/button-family.ts",
   "\\#/spec/look/picker-presets.ts",
+  "\\#/spec/look/inline-card.ts",
 ];
 const specBrowserModules = [
   "@solidjs/web",

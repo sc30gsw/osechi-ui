@@ -71,6 +71,7 @@ The package exports each component below with its props type, such as `CalendarP
 - `PickerInputBase`, with `PickerInputBaseProps`
 - `QuarterPicker`, with `QuarterPickerProps`
 - `QuarterPickerInput`, with `QuarterPickerInputProps`
+- `TimeGrid`, with `TimeGridProps`
 - `TimeInput`, with `TimeInputProps`
 - `WeekPicker`, with `WeekPickerProps`
 - `WeekPickerInput`, with `WeekPickerInputProps`
@@ -110,7 +111,7 @@ A component of your own reads the same settings with `useDatesContext`. Read eac
 />;
 ```
 
-A date comes back as `YYYY-MM-DD`, the first day of the week, month, quarter or year picked. A range comes back with `null` as its end until the second press. Pressed in either order, its dates come back in date order.
+A date comes back as `YYYY-MM-DD`, the first day of the week, month, quarter or year pressed. A preset of `DatePicker`, `MonthPicker` or `YearPicker` comes back as you gave it, without its time; one of `WeekPicker` or `QuarterPicker`, as the first day of its week or quarter. A range comes back with `null` as its end until the second press. Pressed in either order, its dates come back in date order.
 
 ## A calendar turned from outside
 
@@ -126,6 +127,22 @@ const calendar = createCalendar({ defaultDate: "2026-06-15" });
 ```
 
 `next` and `previous` turn the pages of the level shown. The actions step past `minDate` and `maxDate`.
+
+## Sending dates with a form
+
+`HiddenDatesInput` puts picked dates into the data of a form, under its `name`. `type` says how much is picked, and `withTime` sends the time too.
+
+```tsx
+import { HiddenDatesInput } from "@osechi/dates";
+
+<form>
+  <HiddenDatesInput type="range" value={["2026-03-14", "2026-03-20"]} name="stay" />
+</form>;
+```
+
+The form sends `2026-03-14 – 2026-03-20` as `stay`. Several dates are separated by `, `. A range that has no end yet sends `2026-03-14 –`. No date, and a range without a start, send an empty text.
+
+Give strings here when the server renders the form. A `Date` gives the day of the zone it is read in, and the browser keeps the text the server wrote until the value changes.
 
 ## Temporal
 
@@ -148,6 +165,8 @@ The separators of that form may be missing, so `20210913103055` is read too. A p
 ## Times
 
 A time is a string such as `18:30` or `18:30:15`, with no date and no time zone. Hours may pass 23, so the same string can hold a duration. A list from `getTimeRange` always has the seconds.
+
+`TimeValue`, with `TimeValueProps`, writes one time as text, on the 24-hour or the 12-hour clock, and renders no element of its own.
 
 `assignTime` needs the hours and the minutes. The other functions count a missing part as zero. A string with a part that is no number, such as `9:30 AM`, is neither before nor after any time.
 

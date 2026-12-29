@@ -67,5 +67,10 @@ export function createDataGrid<Data extends RowData>(
     },
   };
   const table = createLiveTable<Data>(given, () => options.tableOptions);
-  return { table };
+  return {
+    table,
+    get size() {
+      return options.size ?? "sm";
+    },
+  };
 }

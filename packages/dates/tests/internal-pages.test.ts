@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import { clampLevel, isTurnDisabled, pageDates, turnedDate } from "#/src/internal-pages.ts";
+import { clampLevel } from "#/src/internal-calendar.ts";
+import { isTurnDisabled, pageDates, turnedDate } from "#/src/internal-pages.ts";
 import type { CalendarLevel } from "#/src/types.ts";
 import { addPeriods, isSamePeriod, periodStart } from "#/src/internal-periods.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";

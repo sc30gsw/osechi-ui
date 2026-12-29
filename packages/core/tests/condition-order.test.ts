@@ -2,6 +2,7 @@ import { expect, test } from "vite-plus/test";
 import { compiledClassesOf, libraryOutputs } from "#/tests/built-library.ts";
 import {
   atomicRules,
+  conditionsALaterFileOvertakes,
   conditionsOutOfOrder,
   overtakenConditions,
   propertiesByClass,
@@ -118,4 +119,16 @@ test("a third condition for both together settles two that would compete", () =>
   );
 
   expect(overtakenConditions(atomicRules(css), ["a", "b", "c"])).toEqual([]);
+});
+
+test("a file that loads later and repeats one of two conditions changes which one wins", () => {
+  const rules = atomicRules(layered(".a[data-a]{cursor:pointer}.b[data-b]{cursor:no-drop}"));
+  const problems = (held: string[]) =>
+    conditionsALaterFileOvertakes(rules, new Map([["Later", new Set(held)]]), ["a", "b"]);
+
+  expect(problems(["a"])).toEqual([
+    "With Later loaded last, [data-a] {cursor:pointer} wins over [data-b] {cursor:no-drop}, which is written after it.",
+  ]);
+  expect(problems(["b"])).toEqual([]);
+  expect(problems(["a", "b"])).toEqual([]);
 });

@@ -5,7 +5,6 @@ const model = formalModels.accordion;
 const kernel = "packages/core/src/roving-step.ts";
 const differential = "tests/formal-differential.test.ts";
 const replayFiles = ["apps/playground/tests/accordion.model.e2e.ts"];
-const component = "packages/core/src/Accordion.tsx";
 const replay = "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press, the focus step of stepPastDisabled in packages/core/src/roving-step.ts, and the request acceptsTheRequest in packages/core/src/accordion-request.ts lets through for an agent that sets the open items";
 const agentTest = "packages/core/tests/accordion-agent.browser.test.tsx";
 const agentReplay = {

@@ -91,6 +91,7 @@ const styles = stylex.create({
       default: opaque,
       "[data-fade-top]": fadeTowards("top"),
     },
+    "--scrollarea-scrollbar-z-index": "initial",
     boxSizing: "border-box",
     height: "100%",
     isolation: {
@@ -180,6 +181,7 @@ const styles = stylex.create({
       default: null,
       [vertical]: "var(--scrollarea-scrollbar-size)",
     },
+    zIndex: "var(--scrollarea-scrollbar-z-index, auto)",
   },
   thumb: {
     backgroundColor: `color-mix(in oklch, ${tokens["--osechi-color-text"]} 15%, transparent)`,

@@ -11,9 +11,10 @@
 - `form-validation`: rules, `formRootRule`, a rule that reads another field, one function, `validateInputOnChange`, `validateInputOnBlur` on a text input, a group of checkboxes and a `PinInput`, `FORM_INDEX`, `clearInputErrorOnChange`, `isValid`, an asynchronous rule with `validateDebounce`, and focus on the first invalid field.
 - `form-schema`: `schemaResolver` over a Standard Schema that answers at once and one that answers later.
 - `form-validators`: each ready-made validator, and one with no message.
-- `form-nested`: an object and a list, with each list command.
+- `form-nested`: an object and a list, with each list command, and a `formRootRule` that each command runs.
 - `form-status`: touched, dirty, submitting and `touchTrigger`.
 - `form-input-props`: a text input, radios, a control of the app's own, `enhanceGetInputProps` and `initialize`.
+- `form-get-field`: `getField` given to a component that also takes a `createField`, `when`, `emailRegexp`, and `focusInput` on a text input and on a group with a disabled first radio.
 - `form-modes`: `controlled` and `uncontrolled`, which behave alike since `mode` changes nothing, and a conditional field.
 - `form-context`: `createFormContext`.
 - `form-actions`: `createFormActions`.
@@ -39,9 +40,10 @@ Each drive isolates the section with `focusOn`, picks its topic, and captions th
 - **Validation.** `apps/playground/tests/form.e2e.ts` drives "validation runs on submit, on change, on leaving a field and through a server".
 - **Schema validation.** `apps/playground/tests/form.e2e.ts` drives "a schema checks a form at once and through a promise".
 - **Validators.** `apps/playground/tests/form.e2e.ts` drives "every ready-made validator refuses a bad value and passes a good one".
-- **Nested fields.** `apps/playground/tests/form.e2e.ts` drives "nested objects and lists keep each value and error on its own row".
+- **Nested fields.** `apps/playground/tests/form.e2e.ts` drives "nested objects and lists keep each value and error on its own row, and a list has a rule of its own".
 - **Status.** `apps/playground/tests/form.e2e.ts` drives "a form knows what was touched, changed and is being sent".
 - **getInputProps.** `apps/playground/tests/form.e2e.ts` drives "input props drive a text input, radios and a control of the app's own".
+- **getField.** `apps/playground/tests/form.e2e.ts` drives "a part of the page takes one field of the form, and buttons move the focus to an input".
 - **Controlled and uncontrolled.** `apps/playground/tests/form.e2e.ts` drives "both modes show, read and write a value and keep a conditional field".
 - **createFormContext.** `apps/playground/tests/form.e2e.ts` drives "a component deep in the tree uses the form of its provider".
 - **createFormActions.** `apps/playground/tests/form.e2e.ts` drives "buttons outside a named form change it".

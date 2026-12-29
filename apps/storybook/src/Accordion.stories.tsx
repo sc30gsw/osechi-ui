@@ -1,10 +1,10 @@
-import { Accordion, Button } from "@osechi/core";
+import { Accordion, Button, Group } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { createMemo, createSignal, Loading } from "solid-js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { closedPanelDisplay } from "#/story-plays.ts";
+import { closedPanelDisplay, expectLook } from "#/story-plays.ts";
 
 const meta = {
   component: Accordion,
@@ -195,6 +195,37 @@ export const AnotherChevron: Story = {
   },
 };
 
+export const AButtonBesideAControl: Story = {
+  args: { onChange: fn() },
+  render: (args) => (
+    <Accordion {...args}>
+      <Accordion.Item value="shipping">
+        <Group gap="xs" wrap="nowrap">
+          <Accordion.Control>Shipping</Accordion.Control>
+          <Button variant="subtle" flex="none">
+            Edit
+          </Button>
+        </Group>
+        <Accordion.Panel>Shipping panel</Accordion.Panel>
+      </Accordion.Item>
+      <Accordion.Item value="returns">
+        <Accordion.Control>Returns</Accordion.Control>
+        <Accordion.Panel>Returns panel</Accordion.Panel>
+      </Accordion.Item>
+    </Accordion>
+  ),
+  play: async ({ args, canvas }) => {
+    await userEvent.click(control(canvas, "Edit"));
+    await expect(args.onChange).not.toHaveBeenCalled();
+    await openIs(canvas, "Shipping", true);
+    const label = canvas.getByText("Edit");
+    await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+    control(canvas, "Shipping").focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(control(canvas, "Returns")).toHaveFocus();
+  },
+};
+
 export const HeadingLevel2: Story = { ...headedAt(2), play: headedAt(2).play };
 
 export const HeadingLevel3: Story = { ...headedAt(3), play: headedAt(3).play };
@@ -247,7 +278,7 @@ export const DefaultVariant: Story = {
 };
 
 export const ContainedVariant: Story = {
-  args: { variant: "contained", radius: "md" },
+  args: { variant: "contained" },
   play: rootCarries("data-variant", "contained"),
 };
 
@@ -259,6 +290,15 @@ export const FilledVariant: Story = {
 export const SeparatedVariant: Story = {
   args: { variant: "separated" },
   play: rootCarries("data-variant", "separated"),
+};
+
+export const SmallRadius: Story = {
+  args: { variant: "contained", radius: "md" },
+  play: async ({ canvasElement }) => {
+    const root = canvasElement.querySelector<HTMLElement>("[data-accordion]");
+    if (root === null) throw new Error("The story draws no accordion.");
+    await expectLook(root, { "border-top-left-radius": "var(--osechi-radius-md)" });
+  },
 };
 
 const pageLoadTime = 1000;

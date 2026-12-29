@@ -57,6 +57,7 @@ import {
   workflowFiles,
   workspaceFile,
 } from "#/tests/support/workspace.ts";
+import { isOutsideSkillFile } from "#/tests/support/outside-skills.ts";
 
 const vitePlusCommandFor: Record<string, string> = {
   vitest: "vp test",
@@ -607,10 +608,12 @@ function markupComments(file: string): string[] {
 }
 
 test(
-  "source code carries no comment except a doc comment on a public API",
+  "source code outside the vendored skills carries no comment except a doc comment on a public API",
   { tags: ["rule:source-carries-no-comment"] },
   () => {
-    const files = [...scriptFiles, ...scriptFilesInDotDirectories];
+    const files = [...scriptFiles, ...scriptFilesInDotDirectories].filter(
+      (file) => !isOutsideSkillFile(file),
+    );
     const sources = parseAll(files.map((file) => join(repositoryRoot, file)));
     const comments = files.flatMap((file, index) =>
       commentsOtherThanDocComments(file, sources[index]),
@@ -676,7 +679,7 @@ test(
         .filter((name) => !isStableOnMajor(semver.valid(catalog[name]) ?? "0.0.0", solidMajor))
         .map(
           (name) =>
-            `${workspaceFile}: pin ${name} to a stable Solid ${solidMajor} release, not ${catalog[name] ?? "nothing"}. Run node scripts/solid-2-canary.ts, which takes each Solid package's own newest.`,
+            `${workspaceFile}: pin ${name} to a stable Solid ${solidMajor} release, not ${catalog[name] ?? "nothing"}. Run node scripts/take-newest-solid.ts, which takes each Solid package's own newest.`,
         ),
       ...installed.flatMap(({ name, version, path }) =>
         path === undefined
@@ -687,7 +690,7 @@ test(
               .filter(([other, range]) => !semver.satisfies(catalog[other] ?? "", range))
               .map(
                 ([other, range]) =>
-                  `${name}@${version} asks for ${other} ${range}, and ${workspaceFile} pins ${other} to ${catalog[other] ?? "nothing"}. Run node scripts/solid-2-canary.ts, which steps a package back while its own range refuses the release another Solid package takes.`,
+                  `${name}@${version} asks for ${other} ${range}, and ${workspaceFile} pins ${other} to ${catalog[other] ?? "nothing"}. Run node scripts/take-newest-solid.ts, which steps a package back while its own range refuses the release another Solid package takes.`,
               ),
       ),
       ...solidPackages

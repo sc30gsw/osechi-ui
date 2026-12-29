@@ -1,8 +1,15 @@
-import { MonthPicker, type DatePickerType, type DatePickerValue } from "@osechi/dates";
+import { Button } from "@osechi/core";
+import {
+  createCalendar,
+  MonthPicker,
+  type DatePickerType,
+  type DatePickerValue,
+} from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal } from "solid-js";
 import { expect, fn, type within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { monthsStoriesOf } from "#/calendar-stories.tsx";
 import { configuratorOf } from "#/configurator-story.tsx";
 
 const meta = {
@@ -17,6 +24,7 @@ type Story = ComponentStory<typeof meta>;
 type Canvas = ReturnType<typeof within>;
 
 const told = fn();
+const stories = monthsStoriesOf(MonthPicker);
 
 const pressed = (canvas: Canvas) =>
   canvas
@@ -50,6 +58,8 @@ export const SeveralMonths: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Jun" }));
     await expect(pressed(canvas)).toEqual(["Feb", "Jun"]);
+    await userEvent.click(canvas.getByRole("button", { name: "Aug" }));
+    await expect(pressed(canvas)).toEqual(["Feb", "Jun", "Aug"]);
   },
 };
 
@@ -137,5 +147,63 @@ export const FromTheYears: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "2024" }));
     await expect(pressed(canvas)).toEqual(["May"]);
     await expect(told.mock.calls.flat()).toEqual(["year"]);
+  },
+};
+
+export const DefaultPages: Story = { ...stories.defaults, play: stories.defaults.play };
+
+export const NoYearKeys: Story = { ...stories.noYearKeys, play: stories.noYearKeys.play };
+
+export const RangeNotOfOne: Story = {
+  args: { type: "range", allowSingleDateInRange: false, defaultValue: ["2026-02-01", null] },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Feb" }));
+    await expect(pressed(canvas)).toEqual([]);
+  },
+};
+
+export const FullWidth: Story = { ...stories.fullWidth, play: stories.fullWidth.play };
+
+export const NoCellSpacing: Story = { ...stories.noCellSpacing, play: stories.noCellSpacing.play };
+
+export const NamedArrows: Story = { ...stories.namedArrows, play: stories.namedArrows.play };
+
+export const Large: Story = { ...stories.large, play: stories.large.play };
+
+export const EveryTurn: Story = { ...stories.everyTurn, play: stories.everyTurn.play };
+
+export const Picks: Story = { ...stories.picks, play: stories.picks.play };
+
+export const HeldPage: Story = { ...stories.heldPage, play: stories.heldPage.play };
+
+export const EveryLevel: Story = { ...stories.everyLevel, play: stories.everyLevel.play };
+
+export const Highest: Story = { ...stories.highest, play: stories.highest.play };
+
+export const TwoYears: Story = { ...stories.twoYears, play: stories.twoYears.play };
+
+export const NativeSelects: Story = { ...stories.nativeSelects, play: stories.nativeSelects.play };
+
+export const CustomControls: Story = {
+  ...stories.customControls,
+  play: stories.customControls.play,
+};
+
+export const Japanese: Story = { ...stories.japanese, play: stories.japanese.play };
+
+export const ControlledFromOutside: Story = {
+  args: { defaultDate: undefined },
+  render: (args) => {
+    const calendar = createCalendar({ defaultDate: "2031-03-14" });
+    return (
+      <>
+        <Button onClick={calendar.nextYear}>Onward</Button>
+        <MonthPicker {...args} controller={calendar} />
+      </>
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Onward" }));
+    await expect(canvas.getByRole("button", { name: "2032" })).toBeVisible();
   },
 };

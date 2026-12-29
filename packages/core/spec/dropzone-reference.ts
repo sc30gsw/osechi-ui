@@ -8,6 +8,7 @@ export const dropzoneReference = {
     "radius",
     "disabled",
     "loading",
+    "loadingLabel",
     "loaderProps",
     "progress",
     "progressProps",

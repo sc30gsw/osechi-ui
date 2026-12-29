@@ -94,6 +94,7 @@ export function reachOf({
   configReadsFiles = true,
   testsAreInputs = false,
   decidedBy = [],
+  changed = [],
 }: {
   readonly projectRoot: string;
   readonly configFile: string;
@@ -101,11 +102,13 @@ export function reachOf({
   readonly configReadsFiles?: boolean;
   readonly testsAreInputs?: boolean;
   readonly decidedBy?: readonly string[];
+  readonly changed?: readonly string[];
 }): Reach {
   const closureIn = (entries: readonly string[], byPath: boolean): string[] =>
-    importClosure(entries, byPath ? { literalsFrom: projectRoot } : {}).map((file) =>
-      posix(relative(projectRoot, file)),
-    );
+    importClosure(entries, {
+      changed: changed.map((file) => join(projectRoot, file)),
+      ...(byPath ? { literalsFrom: projectRoot } : {}),
+    }).map((file) => posix(relative(projectRoot, file)));
   const directories = directoriesBuiltInto(workspaceAt(projectRoot), apps);
   const alwaysRuns = new Set([
     ...everyRunReads,

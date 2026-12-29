@@ -26,6 +26,18 @@ const climb = stylex.keyframes({
   to: { backgroundPosition: "0 -100%" },
 });
 
+const pass = stylex.keyframes({
+  from: { transform: "translateX(calc(var(--progress-pass-toward) * -100%))" },
+  to: { transform: "translateX(calc(var(--progress-pass-toward) * 350%))" },
+});
+
+const rise = stylex.keyframes({
+  from: { transform: "translateY(100%)" },
+  to: { transform: "translateY(-350%)" },
+});
+
+const passingShare = "40%";
+
 const vertical =
   '[data-orientation="vertical"]' satisfies `[data-orientation="${ProgressOrientation}"]`;
 
@@ -50,20 +62,34 @@ const styles = stylex.create({
       [horizontalFromTheRight]: "to left",
       [vertical]: "to top",
     },
+    "--progress-pass-toward": { default: "1", [horizontalFromTheRight]: "-1" },
     "--progress-section-color": "var(--osechic-shade-filled)",
     alignItems: "center",
-    animationDirection: { default: "normal", [horizontalFromTheRight]: "reverse" },
-    animationDuration: "2.2s",
+    animationDirection: {
+      default: "normal",
+      [horizontalFromTheRight]: "normal, reverse",
+    },
+    animationDuration: "1.5s, 2.2s",
     animationIterationCount: "infinite",
     animationName: {
       default: "none",
       "[data-animated]": {
-        default: slide,
-        [vertical]: { default: climb, [reducedMotion]: "none" },
+        default: `none, ${slide}`,
+        [vertical]: { default: `none, ${climb}`, [reducedMotion]: "none" },
+        [reducedMotion]: "none",
+      },
+      "[data-indeterminate]": {
+        default: pass,
+        [vertical]: { default: rise, [reducedMotion]: "none" },
+        [reducedMotion]: "none",
+      },
+      "[data-indeterminate][data-animated]": {
+        default: `${pass}, ${slide}`,
+        [vertical]: { default: `${rise}, ${climb}`, [reducedMotion]: "none" },
         [reducedMotion]: "none",
       },
     },
-    animationTimingFunction: "linear",
+    animationTimingFunction: "cubic-bezier(0.65, 0, 0.35, 1), linear",
     backgroundColor: "var(--progress-section-color)",
     backgroundImage: {
       default: "none",
@@ -85,21 +111,25 @@ const styles = stylex.create({
       default: 0,
       ":last-of-type": progressShape.radius,
       [`${vertical}:first-of-type`]: progressShape.radius,
-      [`${vertical}:not(:first-of-type)`]: 0,
+      [`${vertical}:not(:first-of-type, [data-indeterminate])`]: 0,
+      "[data-indeterminate]": progressShape.radius,
     },
     borderEndStartRadius: {
       default: 0,
       ":first-of-type": progressShape.radius,
+      "[data-indeterminate]": progressShape.radius,
     },
     borderStartEndRadius: {
       default: 0,
       ":last-of-type": progressShape.radius,
+      "[data-indeterminate]": progressShape.radius,
     },
     borderStartStartRadius: {
       default: 0,
       ":first-of-type": progressShape.radius,
       [`${vertical}:last-of-type`]: progressShape.radius,
-      [`${vertical}:not(:last-of-type)`]: 0,
+      [`${vertical}:not(:last-of-type, [data-indeterminate])`]: 0,
+      "[data-indeterminate]": progressShape.radius,
     },
     boxSizing: "border-box",
     color: "var(--progress-label-color)",
@@ -140,22 +170,29 @@ export function ProgressSection(rawProps: ProgressSectionProps) {
   const context = useProgress("Progress.Section");
   const behaviour = createBehaviour(
     progress,
-    () => ({ value: props.value, getValueLabel: (value) => `${value}%` }),
+    () =>
+      props.indeterminate
+        ? { value: null }
+        : { value: props.value, getValueLabel: (value) => `${value}%` },
     () => props.withAria,
   );
   const { root } = behaviour.bind(
     createParts(progressSectionVariables, styles, props, {
-      variables: { "progress-section-size": ({ value }) => `${value}%` },
+      variables: {
+        "progress-section-size": ({ indeterminate, value }) =>
+          indeterminate ? passingShare : `${value}%`,
+      },
       color: {
         filled: { color: "--progress-section-color", text: "--progress-label-color" },
         orPrimary: true,
         autoContrast: context.autoContrast,
       },
-      keep: ["value", "color", "withAria", "shine", "animated", "children"],
+      keep: ["value", "indeterminate", "color", "withAria", "shine", "animated", "children"],
       mod: () => ({
         orientation: context.orientation(),
         shine: props.shine || props.animated,
         animated: props.animated,
+        indeterminate: props.indeterminate,
       }),
       carried: context.carried({ root: "section" }),
     }),

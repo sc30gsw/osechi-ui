@@ -1,10 +1,10 @@
-import { createShownValue } from "@osechi/core/authoring";
+import { createHeldValue } from "@osechi/core/authoring";
 import { untrack } from "solid-js";
 
 type Staged<T> = { readonly over: T; readonly value: T };
 
-export function createStagedValue<T>(options: Parameters<typeof createShownValue<T>>[0]) {
-  const [value, setValue, controlled] = createShownValue<T>(options);
+export function createStagedValue<T>(options: Parameters<typeof createHeldValue<T>>[0]) {
+  const [value, setValue, controlled] = createHeldValue<T>(options);
   let staged: Staged<T> | undefined;
   return {
     value,

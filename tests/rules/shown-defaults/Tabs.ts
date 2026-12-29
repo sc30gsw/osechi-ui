@@ -11,4 +11,5 @@ export const tabsDefaults = {
     placement: '"left"',
     variant: '"default"',
   },
+  TabsTab: { component: '"button"' },
 } satisfies { readonly [Name in keyof typeof Library]?: Readonly<Record<string, string>> };

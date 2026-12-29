@@ -37,7 +37,7 @@ node scripts/run-skill-checks.ts verify-formal-button-states
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - A transition ends only while the loader is entering or leaving, and every one that starts ends. A `loading` flip reversed within two animation frames can skip the end, and the next change of `loading` brings the phase back in step.
 - A Button is not given `disabled` while it has focus. Whether and how a browser moves focus off a Button that becomes disabled differs by engine, and the library leaves it to the browser, so the model leaves that step out.
 

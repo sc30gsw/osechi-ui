@@ -161,17 +161,13 @@ function createShownList(
     const level = shownLevel();
     if (level === "year" && listOfAYear !== undefined) return listOfAYear;
     return {
-      ...(level === "year"
-        ? {
-            period: "month",
-            format: settings.monthsListFormat,
-            controlProps: settings.getMonthControlProps,
-          }
-        : {
-            period: "year",
-            format: settings.yearsListFormat,
-            controlProps: settings.getYearControlProps,
-          }),
+      period: level === "year" ? "month" : "year",
+      get format() {
+        return level === "year" ? settings.monthsListFormat : settings.yearsListFormat;
+      },
+      get controlProps() {
+        return level === "year" ? settings.getMonthControlProps : settings.getYearControlProps;
+      },
       part: (role) => props.part(partsOfLists[level][role]),
       pick: (date) => calendar?.pick(date),
       point: (event, date) => calendar?.point(event, date),
@@ -346,6 +342,8 @@ export function CalendarPages(props: CalendarPagesProps): JSX.Element {
     const format = isWritten ? defaultLabelFormats.decadeLevel : decadeLabelFormat;
     return [first, last].map((year) => dateLabel(year, { format, locale: locale() })).join(" – ");
   };
+  const nameOfLevel = () =>
+    props.level === "year" ? (listOfAYear?.period ?? props.level) : props.level;
   const nameOf = (control: "label" | Turn) => {
     const name = labelsOfLevels[props.level][control];
     return name && props.settings.ariaLabels?.[name];
@@ -366,7 +364,7 @@ export function CalendarPages(props: CalendarPagesProps): JSX.Element {
                 {...modAttributes([
                   sizeMod(props.settings.size),
                   {
-                    [`${listOfAYear && props.level === "year" ? listOfAYear.period : props.level}Level`]: true,
+                    [`${nameOfLevel()}Level`]: true,
                   },
                 ])}
               >

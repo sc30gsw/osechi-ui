@@ -1098,13 +1098,13 @@ const rootEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.radius.scale",
-    says: "radius rounds every cell by a step of the scale or a number of pixels, and by the md step unless it is given",
+    says: "radius rounds every cell by a step of the scale or a number of pixels, and by the xl step unless it is given",
     about: "prop radius",
     fixture: pin(),
     assert: ({ root, update }) => {
       const corners = () =>
         inputsIn(root).map((input) => computed(input, "border-top-left-radius"));
-      expect(corners(), "no radius").toEqual(each(root, radiusLengths.md));
+      expect(corners(), "no radius").toEqual(each(root, radiusLengths.xl));
       for (const [radius, length] of Object.entries(radiusLengths)) {
         update({ radius });
         expect(corners(), radius).toEqual(each(root, length));

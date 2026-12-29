@@ -1,83 +1,31 @@
 import { type JSX, render } from "@solidjs/web";
 import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
-import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { merged, tablesIn } from "#/spec/collected.ts";
+import { library } from "#/tests/font-family.ts";
+import type { TouchCases } from "#/tests/touch-screen.ts";
 import {
-  builtLibraries,
   libraryStylesheets,
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const {
-  Burger,
-  Button,
-  CalendarHeader,
-  CloseButton,
-  Day,
-  IconButton,
-  MiniCalendar,
-  PickerControl,
-  Switch,
-  Toggle,
-} = await builtLibraries<LibraryExports>();
+const { Day } = library;
 
 beforeAll(linkLibraryStylesheets);
 
-type ButtonCase = readonly [name: string, view: () => JSX.Element, selector?: string];
-
-const buttons: readonly ButtonCase[] = [
-  ["filled Button", () => <Button>Save</Button>],
-  ["default Button", () => <Button variant="default">Save</Button>],
-  ["transparent Button", () => <Button variant="transparent">Save</Button>],
-  ["filled IconButton", () => <IconButton aria-label="Save">S</IconButton>],
-  [
-    "transparent IconButton",
-    () => (
-      <IconButton aria-label="Save" variant="transparent">
-        S
-      </IconButton>
+const cases = Object.entries(
+  merged(
+    tablesIn<TouchCases>(
+      "packages/core/tests/touch-screen",
+      "Touch",
+      import.meta.glob<Readonly<Record<string, TouchCases>>>("./touch-screen/*.tsx", {
+        eager: true,
+      }),
     ),
-  ],
-  ["Toggle that is off", () => <Toggle>Bold</Toggle>],
-  ["Toggle that is on", () => <Toggle defaultActive>Bold</Toggle>],
-  ["closed Burger", () => <Burger aria-label="Menu" />],
-  ["subtle CloseButton", () => <CloseButton aria-label="Close" />],
-  [
-    "arrow of a CalendarHeader",
-    () => <CalendarHeader label="March 2026" hasNextLevel={false} withNext={false} />,
-  ],
-  [
-    "label of a CalendarHeader",
-    () => <CalendarHeader label="March 2026" withPrevious={false} withNext={false} />,
-  ],
-  ["arrow of a MiniCalendar", () => <MiniCalendar />, '[data-direction="next"]'],
-  [
-    "day of a MiniCalendar",
-    () => <MiniCalendar date="2026-01-15" numberOfDays={1} />,
-    ".osechi-MiniCalendar-day",
-  ],
-  [
-    "selected day of a MiniCalendar",
-    () => <MiniCalendar value="2026-01-15" numberOfDays={1} />,
-    ".osechi-MiniCalendar-day",
-  ],
-];
-
-const pressables: readonly (readonly [
-  name: string,
-  view: () => JSX.Element,
-  drawn: string,
-  pressable: string,
-])[] = [
-  ...buttons.map(([name, view, selector = "button"]) => [name, view, selector, selector] as const),
-  ["Switch that is off", () => <Switch label="Wi-Fi" />, ".osechi-Switch-track", "input"],
-  [
-    "Switch that is on",
-    () => <Switch label="Wi-Fi" defaultChecked />,
-    ".osechi-Switch-track",
-    "input",
-  ],
-];
+  ),
+);
+const casesOf = (check: "look" | "tap") =>
+  cases.filter(([, { checksOnly = check }]) => checksOnly === check);
 
 const stylesOfThePage = () =>
   [...document.styleSheets]
@@ -96,9 +44,9 @@ function mounted(view: () => JSX.Element) {
   return host;
 }
 
-test.for(pressables)(
+test.for(casesOf("look"))(
   "on a touch screen, a %s that keeps :hover after a tap looks as at rest, and it changes while it is pressed",
-  async ([, view, drawn, pressable]) => {
+  async ([, { view, drawn = "button", pressable = "button" }]) => {
     const host = mounted(view);
     const { atRest, hovered, pressed } = await commands.looksOnATouchScreen(
       `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
@@ -111,14 +59,10 @@ test.for(pressables)(
   },
 );
 
-test.for([
-  ...buttons,
-  ["day of a month", () => <Day date="2026-01-15" />],
-  ["month in a PickerControl", () => <PickerControl>January</PickerControl>],
-] satisfies typeof buttons)(
+test.for(casesOf("tap"))(
   "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",
-  async ([, view, selector = "button"]) => {
-    const root = mounted(view).querySelector(selector) as HTMLButtonElement;
+  async ([, { view, pressable = "button" }]) => {
+    const root = mounted(view).querySelector(pressable) as HTMLButtonElement;
     const look = getComputedStyle(root);
     const sheets = Object.values(libraryStylesheets).map(async (url) =>
       (await fetch(url, { headers: { Accept: "text/css" } })).text(),

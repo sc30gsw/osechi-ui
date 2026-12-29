@@ -15,7 +15,6 @@ packages/carousel/src/Carousel.tsx: go(step, { reason: `${step}-press`, event })
 packages/carousel/src/Carousel.tsx: go(step, { reason: `${step}-press`, event }); | { reason: `${step}-press`, event } => {}
 packages/carousel/src/Carousel.tsx: go({ to: index }, { reason: "item-press", event }); | "item-press" => ""
 packages/carousel/src/Carousel.tsx: go({ to: index }, { reason: "item-press", event }); | { reason: "item-press", event } => {}
-packages/carousel/src/Carousel.tsx: if (!(shown instanceof HTMLElement)) return; | !(shown instanceof HTMLElement) => false
 packages/carousel/src/Carousel.tsx: if (!isElement(root) || !isElement(target) || !root.contains(target)) { | !isElement(root) || !isElement(target) => !isElement(root) && !isElement(target)
 packages/carousel/src/Carousel.tsx: if (!isElement(root) || !isElement(target) || !root.contains(target)) { | !isElement(root) || !isElement(target) => false
 packages/carousel/src/Carousel.tsx: if (indicator instanceof HTMLElement) indicator.focus(); | indicator instanceof HTMLElement => true
@@ -63,5 +62,4 @@ packages/carousel/src/internal-carousel-states.ts: return key === "End" ? { to: 
 packages/carousel/src/internal-element.ts: target !== null && "closest" in target; | target !== null && "closest" in target => target !== null || "closest" in target
 packages/carousel/src/internal-element.ts: target !== null && "closest" in target; | target !== null && "closest" in target => true
 packages/carousel/src/internal-element.ts: target !== null && "closest" in target; | target !== null => true
-packages/carousel/src/internal-slide-size.ts: const [, share] = /^\s*(\d*\.?\d+)%\s*$/.exec(size) ?? []; | /^\s*(\d*\.?\d+)%\s*$/ => /^\s*(\d*\.?\d+)%\s*/
 packages/carousel/src/internal-slide-size.ts: const [, share] = /^\s*(\d*\.?\d+)%\s*$/.exec(size) ?? []; | [] => ["Stryker was here"]

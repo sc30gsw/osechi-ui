@@ -7,12 +7,9 @@ packages/data-grid/src/DataGrid.tsx: "onRowClick", | "onRowClick" => ""
 packages/data-grid/src/DataGrid.tsx: "onRowDoubleClick", | "onRowDoubleClick" => ""
 packages/data-grid/src/DataGrid.tsx: "radius", | "radius" => ""
 packages/data-grid/src/DataGrid.tsx: "size", | "size" => ""
-packages/data-grid/src/DataGrid.tsx: "store", | "store" => ""
 packages/data-grid/src/DataGrid.tsx: "stripedColor", | "stripedColor" => ""
 packages/data-grid/src/DataGrid.tsx: <For each={table().getHeaderGroups()} keyed={(group) => group.id}> | (group) => group.id => () => undefined
 packages/data-grid/src/DataGrid.tsx: <div {...part("scrollContainer")} data-native={props.withScrollArea ? undefined : ""}> | "" => "Stryker was here!"
-packages/data-grid/src/DataGrid.tsx: {...omit(given(), "class", "style")} | "class" => ""
-packages/data-grid/src/DataGrid.tsx: {...omit(given(), "class", "style")} | "style" => ""
 packages/data-grid/src/DataGrid.variables.ts: "data-grid-border-color": { kind: "raw", scale: "color", responsive: false }, | "raw" => ""
 packages/data-grid/src/DataGrid.variables.ts: "data-grid-border-color": { kind: "raw", scale: "color", responsive: false }, | false => true
 packages/data-grid/src/DataGrid.variables.ts: "data-grid-height": { kind: "length", responsive: false }, | false => true
@@ -22,6 +19,9 @@ packages/data-grid/src/DataGrid.variables.ts: "data-grid-min-height": { kind: "l
 packages/data-grid/src/DataGrid.variables.ts: "data-grid-radius": { kind: "length", scale: "radius", responsive: false }, | false => true
 packages/data-grid/src/DataGrid.variables.ts: "data-grid-striped-color": { kind: "raw", scale: "color", responsive: false }, | "raw" => ""
 packages/data-grid/src/DataGrid.variables.ts: "data-grid-striped-color": { kind: "raw", scale: "color", responsive: false }, | false => true
+packages/data-grid/src/internal-attributes.ts: attributes: joined(() => omit(given(), "class", "style"), parts), | "style" => ""
+packages/data-grid/src/internal-attributes.ts: const parts = features.flatMap((feature) => feature.row?.(row) ?? []); | [] => ["Stryker was here"]
+packages/data-grid/src/internal-attributes.ts: const parts = features.flatMap((feature) => feature.row?.(row) ?? []); | feature.row?.(row) => feature.row(row)
 packages/data-grid/src/internal-grid-columns.tsx: <For each={props.columns} keyed={(column) => column.id}> | (column) => column.id => () => undefined
 packages/data-grid/src/internal-header.ts: const places = header.headerGroup?.headers.filter(({ column }) => column.id === header.column.id); | header.headerGroup?.headers => header.headerGroup.headers
 packages/data-grid/src/internal-header.ts: return `${places?.indexOf(header)}_${header.column.id}`; | places?.indexOf => places.indexOf
@@ -44,5 +44,6 @@ packages/data-grid/src/internal-reusing-row-model.ts: inputs.columns === before.
 packages/data-grid/src/internal-reusing-row-model.ts: inputs.columns === before.columns && | inputs.columns === before.columns => inputs.columns !== before.columns
 packages/data-grid/src/internal-reusing-row-model.ts: inputs.columns === before.columns && | inputs.columns === before.columns => true
 packages/data-grid/src/internal-reusing-row-model.ts: return true; | true => false
+packages/data-grid/src/internal-row-focus.ts: const rovingRow = createRovingItems(() => grid.rows().map(({ id }) => id)); | ({ id }) => id => () => undefined
 packages/data-grid/src/internal-table.ts: columns: [], | [] => ["Stryker was here"]
 packages/data-grid/src/internal-table.ts: data: [], | [] => ["Stryker was here"]

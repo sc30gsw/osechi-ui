@@ -228,7 +228,7 @@ test("every part has the class that is named for it", () => {
   );
 });
 
-test("a press of a grid that listens to nothing raises no error, and a row's own double click is heard first", () => {
+test("a press or Enter on a grid that listens to nothing raises no error, and a row's own double click is heard first", () => {
   const raised = vi.fn((event: Event) => event.preventDefault());
   window.addEventListener("error", raised);
   try {
@@ -238,6 +238,7 @@ test("a press of a grid that listens to nothing raises no error, and a row's own
     const press = () => {
       all("td")[0]?.click();
       all("td")[0]?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      all(row)[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     };
     press();
     expect(raised).not.toHaveBeenCalled();

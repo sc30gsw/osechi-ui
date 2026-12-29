@@ -1,13 +1,9 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.storage;
+const model = "formal/storage/Storage.tla.ts";
 const kernel = "packages/primitives/src/internal-storage-decisions.ts";
 const primitive = "packages/primitives/src/internal-storage.ts";
-const differential = "tests/formal-storage-differential.test.ts";
 const page = "packages/primitives/tests/create-local-storage.browser.test.ts";
-const replay =
-  "the storage model takes, from each state it reaches, the steps that storageStep in packages/primitives/src/internal-storage-decisions.ts gives for a start, a settle, a set, a removal and a change heard";
 const pageReplay = "every step the storage model takes with the storage allowed";
 const refusedReplay = "every step the storage model takes with the storage refused";
 
@@ -16,15 +12,16 @@ const pageRun = (test: string) =>
     run: { tool: "vitest", files: [page], testNamePattern: "storage model takes" },
     expect: { fail: [{ file: page, test }] },
   }) as const;
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page], testNamePattern: "storage model takes" },
   ],
   breaks: [
@@ -38,7 +35,7 @@ export default skillChecks({
           with: 'stores: "value"',
         },
       ],
-      steps: [kernelRun],
+      steps: [modelRun("onlyAValueIsStoredAsOne")],
     },
     {
       name: "a settle stores what the hook started with",
@@ -50,7 +47,7 @@ export default skillChecks({
           with: "orDefault(signal.held.value)",
         },
       ],
-      steps: [kernelRun],
+      steps: [modelRun("aHookThatSettlesTakesWhatIsStoredOrItsDefault")],
     },
     {
       name: "a hook tells no other hook of its page",
@@ -89,21 +86,28 @@ export default skillChecks({
       steps: [pageRun(pageReplay)],
     },
     {
-      name: "the model stores what a tab hears",
-      why: "The model's rule that hearing stores nothing must fail when an arrival writes the storage.",
+      name: "a hook stores what it hears",
+      why: "Two tabs that store what they hear answer each other without end.",
       edits: [
         {
-          file: model,
-          replace: "  /\\ UNCHANGED <<setup, stored>>",
-          with: '  /\\ UNCHANGED setup\n  /\\ stored\' = "a"',
+          file: kernel,
+          replace: '      return { held: { value: orDefault(signal.value), owes: false }, stores: "nothing" };',
+          with: '      return { held: { value: orDefault(signal.value), owes: false }, stores: "value" };',
         },
       ],
-      steps: [
+      steps: [modelRun("hearingStoresNothing")],
+    },
+    {
+      name: "a hook that heard of a removal still owes its default",
+      why: "A removal stays a removal, so a hook that heard of one must not store its default again.",
+      edits: [
         {
-          run: { tool: "tlc", model },
-          expect: { fail: [{ file: model, saying: "hearingStoresNothing" }] },
+          file: kernel,
+          replace: '      return { held: { value: orDefault(signal.value), owes: false }, stores: "nothing" };',
+          with: '      return { held: { value: orDefault(signal.value), owes: true }, stores: "nothing" };',
         },
       ],
+      steps: [modelRun("aHookThatHearsKeepsTheValueOrItsDefault")],
     },
   ],
 });

@@ -455,3 +455,23 @@ export const KeepsThePressedOne: Story = {
   ...openedAs(picked.Default),
   play: playOf(picked.Default),
 };
+
+export const NotFullWidth: Story = {
+  args: {
+    ...openedPicker,
+    fullWidth: false,
+    popoverProps: { ...openedPicker.popoverProps, width: "target" },
+  },
+  play: async ({ canvas }) => {
+    const input = canvas.getByLabelText(name);
+    await waitFor(() =>
+      expect(canvas.getByRole("dialog").getBoundingClientRect().width).toBeCloseTo(
+        input.getBoundingClientRect().width,
+        0,
+      ),
+    );
+    await expect(canvas.getByRole("grid").getBoundingClientRect().width).toBeLessThan(
+      input.getBoundingClientRect().width / 2,
+    );
+  },
+};

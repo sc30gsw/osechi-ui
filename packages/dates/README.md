@@ -56,13 +56,15 @@ The peers are `@osechi/core`, at the same version as this package, `solid-js` an
 
 ## Components
 
-The package exports each component below with its props type, such as `DayProps`.
+The package exports each component below with its props type, such as `CalendarHeaderProps`.
 
+- `CalendarHeader`, with `CalendarHeaderProps`
 - `Day`, with `DayProps`
 - `Month`, with `MonthProps`
 - `MonthsList`, with `MonthsListProps`
 - `PickerControl`, with `PickerControlProps`
 - `QuartersList`, with `QuartersListProps`
+- `TimeGrid`, with `TimeGridProps`
 - `TimeInput`, with `TimeInputProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
 - `YearsList`, with `YearsListProps`
@@ -122,6 +124,8 @@ The separators of that form may be missing, so `20210913103055` is read too. A p
 ## Times
 
 A time is a string such as `18:30` or `18:30:15`, with no date and no time zone. Hours may pass 23, so the same string can hold a duration. A list from `getTimeRange` always has the seconds.
+
+`TimeValue`, with `TimeValueProps`, writes one time as text, on the 24-hour or the 12-hour clock, and renders no element of its own.
 
 `assignTime` needs the hours and the minutes. The other functions count a missing part as zero. A string with a part that is no number, such as `9:30 AM`, is neither before nor after any time.
 

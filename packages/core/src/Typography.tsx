@@ -1,11 +1,18 @@
 import * as stylex from "@stylexjs/stylex";
-import { createParts, type ElementProps, extend, withProps } from "#/src/parts.ts";
-import type { CompiledPart } from "#/src/part-sources.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
-import { typographyClass } from "#/src/typography-class.ts";
+import { typographyMark } from "#/src/typography-class.ts";
 
-const look = stylex.create({
+const own = stylex.create({
   root: {
     color: tokens["--osechi-color-text"],
     fontFamily: tokens["--osechi-font-family"],
@@ -14,13 +21,14 @@ const look = stylex.create({
   },
 });
 
-const styles: { readonly root: CompiledPart } = {
-  root: { ...look.root, typography: typographyClass },
-};
+const styles = withSharedLook(typographyMark, own);
 
 export type TypographyProps = ElementProps<"div", typeof styles>;
 
-export function Typography(props: TypographyProps) {
+const defaults = defaultsOf<TypographyProps>("Typography")({});
+
+export function Typography(rawProps: TypographyProps) {
+  const props = withDefaults(defaults, rawProps);
   const { root } = createParts("Typography", styles, props);
   return <div {...root} />;
 }

@@ -26,7 +26,7 @@ const flagged = [
   ":root{font-family:var(--osechi-font-family) !important}",
   ":root{font-family:var(--osechi-font-family)}",
   `h1.${typographyClass}{margin:0}`,
-  `:not(.${typographyClass}) h1{margin:0}`,
+  `.a:not(.${typographyClass}) h1{margin:0}`,
   `.a h1,.${typographyClass} h1{margin:0}`,
   "::selection{color:red}",
   ":not(.a){margin:0}",

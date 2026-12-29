@@ -6,7 +6,7 @@ const text = fixture("Typography", {}, "Text");
 
 export const typographyLook: LookSpec = [
   looks(text, "font-size", "1rem"),
-  looks(text, "line-height", "1.75"),
+  looks(text, "line-height", "28px"),
   ...schemes.map((scheme) =>
     looks(text, "color", visualReference[scheme].foreground, undefined, { scheme }),
   ),

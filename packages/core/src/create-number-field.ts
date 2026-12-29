@@ -153,6 +153,7 @@ export function createNumberField(props: NumberFieldProps) {
     setValue(asked);
     queueMicrotask(() => {
       askedInThisTick = undefined;
+      told = untrack(newestDigits);
     });
     props.onValueChange?.(valuesOf(next), change);
   };

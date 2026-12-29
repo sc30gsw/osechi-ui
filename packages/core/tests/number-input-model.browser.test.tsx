@@ -61,7 +61,10 @@ function modelledField(start: Vars) {
         }),
       ),
     leave: () => input.dispatchEvent(new FocusEvent("blur")),
-    appWrites: (next) => setValue(typeof next === "number" ? next : stringIn(next, where)),
+    appWrites: (written) => {
+      const text = stringIn(written, where);
+      setValue(text === "" ? "" : Number(text));
+    },
   };
   return {
     take: async ({ action, parameters: [given = ""] }: GraphEdge) => {
@@ -90,6 +93,14 @@ function callsOf({ told, asked, reached }: Vars): string[] {
     .flat()
     .toSorted();
 }
+
+const stepsOfTheField = ["appWrites", "erase", "leave", "stepBy", "type"];
+
+test("the number input model takes each step a user and an app take", () => {
+  const actions = [...graph.out.values()].flat().map(({ action }) => action);
+
+  expect([...new Set(actions)].toSorted()).toEqual(stepsOfTheField);
+});
 
 for (const start of graph.initial) {
   const { owner, clamp } = start.vars;

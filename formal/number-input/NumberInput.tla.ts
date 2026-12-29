@@ -123,9 +123,9 @@ export const leave = () => {
   if (next !== from) tell(next, "event");
 };
 
-export const appWrites = (value: 0 | 5 | "") => {
+export const appWrites = (written: "0" | "5" | "") => {
   if (owner === "field") return;
-  const next = digitsToShow(value, rules);
+  const next = digitsToShow(written === "" ? "" : Number(written), rules);
   rest();
   if (next === digits) return;
   told = "prop";

@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, matchesGlob } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
+import { FetchFailure, fetchedTwice } from "#/scripts/fetched-twice.ts";
 import { git, pathsIn } from "#/scripts/git.ts";
 import {
   prereleasePinsOnlyNamedBy,
@@ -97,53 +97,20 @@ export function pinInputsAt(commit: string): PinInputs {
   }
 }
 
-const fetchTimeoutMs = 30_000;
-const retryDelayMs = 2_000;
-
-class SourceFailure extends Error {}
-
-function whyItFailed(error: unknown, timeoutMs: number): string {
-  if (error instanceof SourceFailure) return error.message;
-  if (error instanceof DOMException && error.name === "TimeoutError") {
-    return `no answer within ${timeoutMs} ms`;
-  }
-  const message = error instanceof Error ? error.message : String(error);
-  const cause = error instanceof Error && error.cause instanceof Error ? error.cause.message : "";
-  return cause === "" ? message : `${message} (${cause})`;
+export async function fetchedJson(
+  url: string,
+  timeoutMs?: number,
+  retryAfterMs?: number,
+): Promise<unknown> {
+  return fetchedTwice(url, jsonOf, timeoutMs, retryAfterMs);
 }
 
-async function tried(url: string, timeoutMs: number): Promise<unknown> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-  if (!response.ok) throw new SourceFailure(`answered ${response.status}`);
+async function jsonOf(response: Response): Promise<unknown> {
   const body = await response.text();
   try {
     return JSON.parse(body);
   } catch {
-    throw new SourceFailure(`answered ${response.status} with a body that is not JSON`);
-  }
-}
-
-export async function fetchedJson(
-  url: string,
-  timeoutMs = fetchTimeoutMs,
-  retryAfterMs = retryDelayMs,
-): Promise<unknown> {
-  let first: unknown;
-  try {
-    return await tried(url, timeoutMs);
-  } catch (error) {
-    first = error;
-  }
-  await delay(retryAfterMs);
-  try {
-    return await tried(url, timeoutMs);
-  } catch (second) {
-    const [onFirst, onRetry] = [first, second].map((error) => whyItFailed(error, timeoutMs));
-    const said =
-      onFirst === onRetry
-        ? `${onFirst}, on the first try and on the retry`
-        : `${onFirst} on the first try, and ${onRetry} on the retry`;
-    throw new Error(`${url}: ${said}.`, { cause: new AggregateError([first, second]) });
+    throw new FetchFailure(`answered ${response.status} with a body that is not JSON`);
   }
 }
 

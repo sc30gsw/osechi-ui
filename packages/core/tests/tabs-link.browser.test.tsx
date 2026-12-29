@@ -3,6 +3,7 @@ import { flush } from "solid-js";
 import { beforeAll, beforeEach, expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { opensOnAMiddleClick } from "#/tests/middle-click.ts";
 import { atRest } from "#/tests/moments.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
@@ -160,6 +161,13 @@ test("a disabled link tab says so, follows no link and is not selected", () => {
   expect(pressed(two, {})).toBe(false);
   expect(selected()).toBe("One");
   expect(heard).toEqual([]);
+});
+
+test("a middle click opens the page of a link tab elsewhere, and of a disabled one nowhere", async () => {
+  const { two } = linkTabs();
+  expect(await opensOnAMiddleClick(two)).toBe(true);
+  const refused = linkTabs({}, { disabled: true });
+  expect(await opensOnAMiddleClick(refused.two)).toBe(false);
 });
 
 test("a link tab looks like a button tab, at rest, selected and disabled", () => {

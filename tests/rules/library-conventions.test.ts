@@ -238,6 +238,7 @@ const rootComponents: ReadonlyMap<string, string> = new Map([
   ["List", "ListRoot"],
   ["TableScrollContainer", "TableScroller"],
   ["Loader", "LoaderRoot"],
+  ["StatIcon", "StatIconRoot"],
   ["Title", "TitleRoot"],
 ]);
 

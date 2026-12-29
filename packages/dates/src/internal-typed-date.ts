@@ -5,31 +5,45 @@ import { platformTemporal } from "#/src/internal-temporal.ts";
 import {
   dateStringOf,
   dateTimeStringOf,
+  isReadByItsNumbers,
   type PresentDate,
   readDateTime,
 } from "#/src/internal-values.ts";
 import type { DateStringValue } from "#/src/types.ts";
 
 type TypedDateOptions = DateBounds & {
-  /** Undefined where the app writes the text itself, so that no format can read it. */
   readonly format: string | undefined;
   readonly locale: string;
   readonly withTime: boolean;
   readonly parser: ((text: string) => PresentDate | null | undefined) | undefined;
 };
 
-const inNumbers = /^[+-]?\d{4}[\d\s/:.T-]*$/;
 const yearFirst =
-  /^\d{4}(?:[-/](\d{1,2})(?:[-/](\d{1,2})(?:[ T](?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)?)?)?$/;
+  /^\d{4}(?:[-/](\d{1,2})(?:[-/](\d{1,2})(?:[ T](?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?)?)?)?$/i;
 
-/** Numbers past the end of a month, a year or a day name no date. `readDateTime` would count on into the next one. */
+function hasTheNumbersOf(dateTime: Temporal.PlainDateTime, text: string): boolean {
+  const matched = yearFirst.exec(text);
+  if (matched === null) return false;
+  const [, month = "1", day = "1"] = matched;
+  return dateTime.month === Number(month) && dateTime.day === Number(day);
+}
+
+const timesOfDay = /\d+:[\d:.]+/g;
+
+function isPastTheEndOfAMonth(dateTime: Temporal.PlainDateTime, text: string): boolean {
+  const numbers = (text.replaceAll(timesOfDay, " ").match(/\d+/g) ?? []).map(Number);
+  const namesTheDay = numbers.includes(dateTime.month) && numbers.includes(dateTime.day);
+  const monthBefore = dateTime.subtract({ months: 1 });
+  return !namesTheDay && numbers.includes(monthBefore.daysInMonth + dateTime.day);
+}
+
 function readWithoutAFormat(text: string): Temporal.PlainDateTime | null {
   const dateTime = readDateTime(text);
-  if (dateTime === null || !inNumbers.test(text)) return dateTime;
-  const matched = yearFirst.exec(text);
-  if (matched === null) return null;
-  const [, month = "1", day = "1"] = matched;
-  return dateTime.month === Number(month) && dateTime.day === Number(day) ? dateTime : null;
+  if (dateTime === null) return null;
+  const namesARealDay = isReadByItsNumbers(text)
+    ? hasTheNumbersOf(dateTime, text)
+    : !isPastTheEndOfAMonth(dateTime, text);
+  return namesARealDay ? dateTime : null;
 }
 
 function readTyped(text: string, options: TypedDateOptions): Temporal.PlainDateTime | null {
@@ -43,10 +57,9 @@ function readTyped(text: string, options: TypedDateOptions): Temporal.PlainDateT
     options.format === undefined
       ? null
       : parseDateTime(text, { format: options.format, locale: options.locale, today });
-  return byFormat ?? readWithoutAFormat(text);
+  return byFormat ?? readWithoutAFormat(text.trim());
 }
 
-/** The date a text names, or `null` when it names none or one out of bounds. */
 export function typedDate(text: string, options: TypedDateOptions): DateStringValue | null {
   const dateTime = readTyped(text, options);
   if (dateTime === null || !isDateValid(dateStringOf(dateTime), options)) return null;

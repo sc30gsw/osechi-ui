@@ -30,11 +30,13 @@ export function atTime(
 
 const lengthOfANearYear = 4;
 
+const inNumbers =
+  /^([+-]\d{6}|\d{4})[-/]?(\d{1,2})?[-/]?(\d{1,2})?[T\s]*(\d{1,2})?:?(\d{1,2})?:?(\d{1,2})?[.:]?(\d+)?$/i;
+
+export const isReadByItsNumbers = (text: string) => inNumbers.test(text);
+
 function fromText(text: string): Temporal.PlainDateTime | null {
-  const matched =
-    /^([+-]\d{6}|\d{4})[-/]?(\d{1,2})?[-/]?(\d{1,2})?[T\s]*(\d{1,2})?:?(\d{1,2})?:?(\d{1,2})?[.:]?(\d+)?$/i.exec(
-      text,
-    );
+  const matched = inNumbers.exec(text);
   if (matched === null) return dateTimeAt(Date.parse(text), localTimeZone());
   const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] =
     matched;

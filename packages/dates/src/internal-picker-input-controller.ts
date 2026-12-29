@@ -46,8 +46,7 @@ export type PickerInputController = CalendarController & {
 
 export type OpeningRules = {
   readonly firstLevel: CalendarLevel;
-  /** Leaves the page as the user left it, where the others go back to the value. */
-  readonly keepsThePage?: boolean;
+  readonly reopensOnTheLastPage?: boolean;
 };
 
 export function createPickerInput(
@@ -75,7 +74,7 @@ export function createPickerInput(
     const heldDate = options.date?.();
     const heldLevel = options.level?.();
     const shownDate = calendar.getDate();
-    if (heldDate === undefined && !(rules.keepsThePage && shownDate !== null)) {
+    if (heldDate === undefined && !(rules.reopensOnTheLastPage && shownDate !== null)) {
       const date =
         input()?.valueDate ?? toDateString(options.defaultDate) ?? input()?.fallbackDate ?? null;
       if (date !== null && date !== shownDate) calendar.setDate(date);

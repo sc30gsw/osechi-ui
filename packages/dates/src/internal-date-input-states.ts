@@ -4,7 +4,6 @@ type HeldDate = DateStringValue | null;
 
 export type TypedText = {
   readonly text: string;
-  /** The value the text stands beside: the date it names, or the value from before when it names none. */
   readonly beside: HeldDate;
 };
 

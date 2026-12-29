@@ -204,6 +204,18 @@ test("a held value changes only from outside, and a value from elsewhere replace
   expect(shown.input().value).toBe("");
 });
 
+test("the page the user turned to stays while the app gives the same date again", async () => {
+  const [form, setForm] = createSignal({ day: "2026-03-14", note: "" });
+  using shown = mounted(() => <DateInput label="Visit" value={form().day} />);
+  await shown.open();
+  await userEvent.click(shown.button("Next"));
+  await expect.poll(shown.level).toBe("April 2026");
+  setForm({ day: "2026-03-14", note: "Saved" });
+  flush();
+  await new Promise(requestAnimationFrame);
+  expect(shown.level()).toBe("April 2026");
+});
+
 test("Escape closes the calendar and keeps the text, and a text typed after it opens it again", async () => {
   using shown = mounted(() => <DateInput label="Visit" defaultDate="2026-03-01" />);
   await shown.open();
@@ -273,12 +285,13 @@ test("a preset is written with its date, and the box around the presets has its 
     <DateInput
       label="Visit"
       classes={{ presetsRoot: "mine" }}
+      attributes={{ presetsRoot: { "data-mine": "given" } }}
       presets={[{ value: "2026-07-01", label: "Summer" }]}
     />
   ));
   await shown.open();
   expect(
-    found(shown.dropdown()).querySelector(".osechi-DateInput-presetsRoot.mine"),
+    found(shown.dropdown()).querySelector(".osechi-DateInput-presetsRoot.mine[data-mine=given]"),
   ).not.toBeNull();
   await userEvent.click(shown.button("Summer"));
   await shown.closed();

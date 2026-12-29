@@ -56,14 +56,13 @@ export function createDateInputValue(
       if (step.asked && event.kind === "type") controller().setDate(step.asked);
       if (step.opened !== undefined) controller().setDropdownOpened(step.opened);
     });
-  createEffect(
-    () => (options.value === undefined ? null : value()),
-    (date) =>
-      untrack(() => {
-        if (date !== null && toDateString(date) !== controller().getDate()) {
-          controller().setDate(date);
-        }
-      }),
-  );
+  const showThePageOf = (date: DateStringValue | null) =>
+    untrack(() => {
+      if (date !== null && toDateString(date) !== controller().getDate()) {
+        controller().setDate(date);
+      }
+    });
+  const valueOfTheApp = createMemo(() => (options.value === undefined ? null : value()));
+  createEffect(valueOfTheApp, showThePageOf);
   return { value, typed: () => typed()?.text, take };
 }

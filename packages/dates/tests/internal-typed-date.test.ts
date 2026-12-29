@@ -20,6 +20,22 @@ test("a text in another format is read as a written date, or as the browser read
   expect(typedDate("2026-03-14", { ...options, format: undefined })).toBe("2026-03-14");
 });
 
+test("a date in numbers is read with spaces around it, other separators, a fraction and an offset", () => {
+  const texts = [
+    " 2026-03-14 ",
+    "2026.03.14",
+    "2026 3 14",
+    "2026-03-14T12:30:00.000",
+    "2026-03-14T12:30+00:00",
+    "03/14/2026 10:30",
+    "March 1, 2026 10:31",
+  ];
+  expect(texts.map((text) => typedDate(text, options))).toEqual([
+    ...Array.from({ length: 6 }, () => "2026-03-14"),
+    "2026-03-01",
+  ]);
+});
+
 test("a text that names no date gives none", () => {
   const texts = [
     "",
@@ -32,6 +48,9 @@ test("a text that names no date gives none", () => {
     "20260230",
     "2026/2/30",
     "2026-03-14 24:10",
+    "02/30/2026",
+    "February 30, 2026",
+    "2026.02.30",
   ];
   expect(texts.map((text) => typedDate(text, options))).toEqual(texts.map(() => null));
 });

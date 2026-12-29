@@ -12,7 +12,7 @@ import {
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
-import { children, createRenderEffect, omit, untrack } from "solid-js";
+import { children, createRenderEffect, untrack } from "solid-js";
 import { DatePicker } from "#/src/DatePicker.tsx";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { HiddenDatesInput } from "#/src/hidden-dates-input.tsx";
@@ -36,7 +36,7 @@ import {
 } from "#/src/internal-picker-classes.ts";
 import type { PickerPreset } from "#/src/internal-picker-settings.ts";
 import { dropdownStyles } from "#/src/internal-dropdown-styles.tsx";
-import { presetsRootAs } from "#/src/internal-presets-root.ts";
+import { attributesOfThePicker, presetsRootAs } from "#/src/internal-presets-root.ts";
 import { LeavesTabOrderContext } from "#/src/internal-tab-index.tsx";
 import { typedDate } from "#/src/internal-typed-date.ts";
 import { toDateString } from "#/src/to-date-string.ts";
@@ -122,6 +122,10 @@ const own = [
   "valueFormat",
   "withTime",
 ] as const satisfies readonly (keyof DateInputProps)[];
+
+const keepFocusInTheInput = (event: MouseEvent) => {
+  if (!(event.target instanceof HTMLSelectElement)) event.preventDefault();
+};
 
 /** An input to type a date in, with a calendar under it to pick one from. */
 export function DateInput(rawProps: DateInputProps): JSX.Element {
@@ -254,16 +258,14 @@ export function DateInput(rawProps: DateInputProps): JSX.Element {
           dropdown = element;
         }}
         onFocusOut={leaves}
-        onMouseDown={(event) => {
-          if (!(event.target instanceof HTMLSelectElement)) event.preventDefault();
-        }}
+        onMouseDown={keepFocusInTheInput}
       >
         <div {...part("dropdownContent")} data-with-presets={props.presets ? "" : undefined}>
           <LeavesTabOrderContext value={true}>
             <DatePicker
               {...pickProps(props, calendarKeys)}
               {...presetsRootAs("datePickerRoot", root)}
-              attributes={omit(props.attributes ?? {}, "root")}
+              attributes={attributesOfThePicker("datePickerRoot", props.attributes)}
               unstyled={props.unstyled}
               size={props.size}
               locale={locale()}

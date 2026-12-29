@@ -753,6 +753,34 @@ const dropdownEntries: readonly Entry[] = [
   },
   {
     ...holds,
+    id: "TimePicker.presets.seconds",
+    says: "a preset without seconds fills the seconds with zero",
+    about: "prop presets",
+    fixture: picker({ ...inlineDropdown, presets: ["10:30"], withSeconds: true, ...hears }),
+    assert: async ({ root, container }) => {
+      heard.length = 0;
+      fieldsIn(root)[0].focus();
+      await expect.poll(() => partsOf(container, "presetControl")).toHaveLength(1);
+      partsOf(container, "presetControl")[0].click();
+      expect(heard).toEqual(["10:30:00"]);
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.am-pm-labels.before-the-text",
+    says: "letters that a keyboard writes before the shown day period choose one too",
+    about: "prop amPmLabels",
+    fixture: picker({ ...inlineDropdown, format: "12h", defaultValue: "18:30" }),
+    assert: ({ root }) => {
+      typeIn(root, 2, "aPM");
+      expect(shown(root)[2], "over a period").toBe("AM");
+      typeIn(root, 2, "");
+      typeIn(root, 2, "p--");
+      expect(shown(root)[2], "over none").toBe("PM");
+    },
+  },
+  {
+    ...holds,
     id: "TimePicker.presets.limits",
     says: "a preset outside min and max is disabled, and a press on it changes nothing and leaves the dropdown open",
     about: "prop max",

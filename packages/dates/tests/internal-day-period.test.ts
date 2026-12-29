@@ -59,6 +59,11 @@ test.each(["ctrlKey", "metaKey", "altKey", "isComposing"] as const)(
   },
 );
 
+test("Backspace while an input method composes is left to the browser", () => {
+  const key = pressed("Backspace", { isComposing: true });
+  expect(dayPeriodKeyStep(key, { value: "am", typed: "" }, japanese)).toBeUndefined();
+});
+
 test.each([
   ["", latin, "", { value: null, typed: "" }],
   ["AMpm", latin, "", { value: "pm", typed: "" }],

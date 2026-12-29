@@ -8,8 +8,8 @@ import {
 
 const chosen = [
   ["6", "[data-active]"],
-  ["7", "[data-active]:hover"],
-  ["7", "[data-active]:active"],
+  ["7", "[data-active]:hover:not([data-disabled])"],
+  ["7", "[data-active]:active:not([data-disabled])"],
 ] as const;
 
 export const timePickerContrast: PartContrast = {

@@ -119,3 +119,28 @@ test("the controller follows the value of the app", () => {
   flush();
   expect(times()).toEqual(["", ""]);
 });
+
+test("typing moves the focus inside its own picker while two pickers share a controller", () => {
+  const time = createTimePicker({ onChange: () => {} });
+  using _ = shown(() => (
+    <>
+      <TimePicker label="One" hoursInputLabel="H1" minutesInputLabel="M1" controller={time} />
+      <TimePicker label="Two" hoursInputLabel="H2" minutesInputLabel="M2" controller={time} />
+    </>
+  ));
+  const [hours] = document.querySelectorAll<HTMLInputElement>('[role="spinbutton"]');
+  hours.focus();
+  hours.value = "09";
+  hours.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  flush();
+  expect(focused()).toBe("M1");
+  expect(times()).toEqual(["09", "", "09", ""]);
+});
+
+test("a setter keeps a number inside its field", () => {
+  const { told, onChange } = listener();
+  const time = createTimePicker({ defaultValue: "23:30", withSeconds: () => false, onChange });
+  time.setHours(24);
+  time.setMinutes(75);
+  expect([time.getValue(), told]).toEqual(["23:59", ["23:30", "23:59"]]);
+});

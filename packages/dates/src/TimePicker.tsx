@@ -392,7 +392,8 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
   const adopt = (field: TimePickerField) => (element: HTMLElement) => {
     elements[field] = element;
   };
-  createEffect(time, (shown) => shown.registerPicker((field) => elements[field]?.focus()));
+  const focus = (field: TimePickerField) => elements[field]?.focus();
+  createEffect(time, (shown) => shown.registerPicker(focus));
   const change = (act: (time: TimePickerController) => void) => {
     act(untrack(time));
     flush();
@@ -440,15 +441,12 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
       if (field === "minutes") shown.setMinutes(value);
       if (field === "seconds") shown.setSeconds(value);
       if (field === "amPm") shown.setAmPm(value);
-      shown.focus(field);
     });
+    focus(field);
   };
   const paste = (text: string) => change((shown) => shown.paste(text));
   const choosePreset = (preset: string) => {
-    const { min, max } = settings();
-    change((shown) => {
-      shown.setValue(min || max ? clampTime(preset, settings()) : preset);
-    });
+    change((shown) => shown.setValue(clampTime(preset, settings())));
     if (props.closeDropdownOnPresetSelect) close();
   };
   const shared = {
@@ -480,7 +478,8 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
         callHandler(props.clearButtonProps?.onMouseDown, event);
       }}
       onClick={(event: MouseEvent) => {
-        change((shown) => shown.clear());
+        change((shown) => shown.setValue(""));
+        focus("hours");
         callHandler(props.clearButtonProps?.onClick, event);
       }}
     />
@@ -518,7 +517,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
             ref={untrack(() => [target.ref, props.ref])}
             onClick={(event) => {
               callHandler(props.onClick, event);
-              time().focus("hours");
+              focus("hours");
               if (!props.disabled) setIsOpen(true);
             }}
             onMouseDown={(event) => {
@@ -557,7 +556,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
                   disabled={props.disabled}
                   ref={[adopt("hours"), props.hoursRef]}
                   onValue={(value) => change((shown) => shown.setHours(value))}
-                  onNext={() => time().focus("minutes")}
+                  onNext={() => focus("minutes")}
                   onPasted={paste}
                   onLeft={() => time().leaveTheHours()}
                 />
@@ -575,8 +574,8 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
                   disabled={props.disabled}
                   ref={[adopt("minutes"), props.minutesRef]}
                   onValue={(value) => change((shown) => shown.setMinutes(value))}
-                  onPrevious={() => time().focus("hours")}
-                  onNext={() => time().focus(settings().withSeconds ? "seconds" : "amPm")}
+                  onPrevious={() => focus("hours")}
+                  onNext={() => focus(settings().withSeconds ? "seconds" : "amPm")}
                   onPasted={paste}
                 />
                 <Show when={settings().withSeconds}>
@@ -593,8 +592,8 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
                     disabled={props.disabled}
                     ref={[adopt("seconds"), props.secondsRef]}
                     onValue={(value) => change((shown) => shown.setSeconds(value))}
-                    onPrevious={() => time().focus("minutes")}
-                    onNext={() => time().focus("amPm")}
+                    onPrevious={() => focus("minutes")}
+                    onNext={() => focus("amPm")}
                     onPasted={paste}
                   />
                 </Show>
@@ -610,7 +609,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
                     disabled={props.disabled}
                     ref={[adopt("amPm"), props.amPmRef]}
                     onValue={(value) => change((shown) => shown.setAmPm(value))}
-                    onPrevious={() => time().focus(settings().withSeconds ? "seconds" : "minutes")}
+                    onPrevious={() => focus(settings().withSeconds ? "seconds" : "minutes")}
                     onPasted={paste}
                   />
                 </Show>

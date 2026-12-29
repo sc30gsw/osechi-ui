@@ -74,7 +74,7 @@ export function eraseStep<Value>(value: Value | null): FieldStep<Value | null> {
 }
 
 export function isEraser(key: FieldKey): boolean {
-  return key.key === "Backspace" || key.key === "Delete";
+  return !key.isComposing && (key.key === "Backspace" || key.key === "Delete");
 }
 
 type SpinField = { value: number | null; isAllSelected: boolean; separator?: string };

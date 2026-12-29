@@ -121,7 +121,7 @@ test("End is left to the browser in a field with no last value", () => {
   expect(spinKeyStep(pressed("End"), field, { ...durationHours, step: 1 })).toBeUndefined();
 });
 
-test.each(["ctrlKey", "metaKey", "altKey", "isComposing"] as const)(
+test.each(["ctrlKey", "metaKey", "altKey"] as const)(
   "a key with %s is the browser's, but one that erases",
   (held) => {
     const field = { value: 30, ...typed };
@@ -133,6 +133,11 @@ test.each(["ctrlKey", "metaKey", "altKey", "isComposing"] as const)(
     });
   },
 );
+
+test.each(["ArrowUp", "Backspace"])("%s is the input method's while it composes", (key) => {
+  const composing = pressed(key, { isComposing: true });
+  expect(spinKeyStep(composing, { value: 30, ...typed }, everyMinute)).toBeUndefined();
+});
 
 test.each([
   [{ min: 0, max: 59, step: 15 }, [0, 15, 30, 45]],

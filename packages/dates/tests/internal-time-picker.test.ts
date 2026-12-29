@@ -64,7 +64,11 @@ test.each([
   [0, twelve, 0],
   [14, settings, 14],
   [null, twelve, null],
-])("%s hours on that clock are %s", (hours, given, shown) => {
+  [24, settings, 23],
+  [-1, settings, 0],
+  [Number.NaN, settings, null],
+  [30, { ...settings, type: "duration" }, 30],
+] as const)("%s hours on that clock are %s", (hours, given, shown) => {
   expect(hoursStep(none, hours, given).fields.hours).toBe(shown);
 });
 

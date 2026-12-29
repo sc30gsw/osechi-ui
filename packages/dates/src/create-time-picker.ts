@@ -7,6 +7,7 @@ import {
   hoursLeftStep,
   hoursStep,
   isHoldingAny,
+  numberInTheField,
   pasteStep,
   type TimeStep,
   timeStep,
@@ -30,9 +31,9 @@ import type {
 export type CreateTimePickerOptions = {
   /** While it reads anything but `undefined`, the app holds the time, written `HH:mm`, or `HH:mm:ss` with `withSeconds`, and `""` for none. */
   value?: Accessor<string | undefined>;
-  /** The time at first while `value` is not given. */
+  /** The time at first while `value` is not given or is `""`. */
   defaultValue?: string;
-  /** Called with the time once every field has a value, and with `""` when a whole time loses one or is cleared. */
+  /** Called with the time once every field has a value, and with `""` when a whole time loses one, on `clear`, and when `setValue` is given no time. */
   onChange?: (value: string) => void;
   /** `duration` holds a length of time: the hours pass 24 and `format` is not read. */
   type?: Accessor<TimePickerType | undefined>;
@@ -42,9 +43,9 @@ export type CreateTimePickerOptions = {
   amPmLabels?: Accessor<TimePickerAmPmLabels | undefined>;
   /** Makes the seconds a part of the time. */
   withSeconds?: Accessor<boolean | undefined>;
-  /** The earliest time, for `clamp` and for a pasted time. */
+  /** The earliest time, for the dropdown, `clamp` and a pasted time. */
   min?: Accessor<string | undefined>;
-  /** The latest time, for `clamp` and for a pasted time. */
+  /** The latest time, for the dropdown, `clamp` and a pasted time. */
   max?: Accessor<string | undefined>;
   /** Reads a pasted text as a time, in place of the reading of `HH:mm` and `HH:mm:ss`. */
   pasteSplit?: TimePickerPasteSplit;
@@ -67,11 +68,11 @@ export type TimePickerController = {
   readonly hasValue: Accessor<boolean>;
   /** Fills the fields with a time, and empties them with a text that is none. */
   readonly setValue: (value: string) => void;
-  /** Fills or empties the hours. On the 12-hour clock, 14 turns into 2. */
+  /** Fills or empties the hours. On the 12-hour clock, 14 turns into 2. A number that the field cannot hold turns into the nearest one that it can. */
   readonly setHours: (hours: number | null) => void;
-  /** Fills or empties the minutes. */
+  /** Fills or empties the minutes, from 0 to 59. */
   readonly setMinutes: (minutes: number | null) => void;
-  /** Fills or empties the seconds. */
+  /** Fills or empties the seconds, from 0 to 59. */
   readonly setSeconds: (seconds: number | null) => void;
   /** Fills or empties the day period. It does nothing on the 24-hour clock. */
   readonly setAmPm: (amPm: DayPeriod | null) => void;
@@ -79,7 +80,7 @@ export type TimePickerController = {
   readonly clear: () => void;
   /** Turns a time outside `min` and `max` into the nearest of them. */
   readonly clamp: () => void;
-  /** Moves the focus to a field, once the picker is there. */
+  /** Moves the focus to a field. It does nothing while no picker is on the page. */
   readonly focus: FocusField;
   /** What the picker shows, from the options. */
   readonly settings: TimeSettings;
@@ -186,8 +187,8 @@ export function createTimePicker(options: CreateTimePickerOptions = {}): TimePic
     hasValue: () => isHoldingAny(fields()),
     setValue: (value) => take(() => timeStep(value, settings)),
     setHours: (hours) => take((before) => hoursStep(before, hours, settings)),
-    setMinutes: (minutes) => change({ minutes }),
-    setSeconds: (seconds) => change({ seconds }),
+    setMinutes: (minutes) => change({ minutes: numberInTheField(minutes, 59) }),
+    setSeconds: (seconds) => change({ seconds: numberInTheField(seconds, 59) }),
     setAmPm: (amPm) =>
       take((before) =>
         settings.format === "12h" ? fieldsStep(before, { amPm }, settings) : undefined,

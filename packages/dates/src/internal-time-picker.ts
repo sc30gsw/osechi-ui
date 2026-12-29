@@ -31,13 +31,23 @@ export function fieldsStep(
   return isStillNoTime ? { fields } : { fields, tells };
 }
 
+export function numberInTheField(
+  value: number | null,
+  last = Number.MAX_SAFE_INTEGER,
+): number | null {
+  if (value === null || Number.isNaN(value)) return null;
+  return Math.trunc(Math.min(Math.max(value, 0), last));
+}
+
 export function hoursStep(
   before: TimeFields,
   hours: number | null,
   settings: TimeSettings,
 ): TimeStep {
   const isPastTheClock = settings.format === "12h" && hours !== null && hours > 12;
-  return fieldsStep(before, { hours: isPastTheClock ? onTwelveHours(hours) : hours }, settings);
+  const onTheClock = isPastTheClock ? onTwelveHours(hours) : hours;
+  const last = settings.type === "duration" ? undefined : 23;
+  return fieldsStep(before, { hours: numberInTheField(onTheClock, last) }, settings);
 }
 
 export function clearStep(): TimeStep {

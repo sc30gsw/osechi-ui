@@ -90,7 +90,7 @@ export function DayPeriodInput(props: DayPeriodInputProps): JSX.Element {
   const shown = () => typed() || label() || emptyLabel;
   const takeText = (input: HTMLInputElement, isErasing = false) => {
     if (!props.readOnly && input.value !== shown() && !(isErasing && input.value !== "")) {
-      take(dayPeriodTextStep(input.value, typed(), props.labels));
+      take(dayPeriodTextStep(input.value.replace(shown(), ""), typed(), props.labels));
     }
     input.value = shown();
   };

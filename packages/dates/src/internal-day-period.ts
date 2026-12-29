@@ -37,7 +37,6 @@ export function dayPeriodAtTheEnd(
     : { period, before: text.slice(0, text.length - labels[period].length) };
 }
 
-/** What a key or a text does to the day period. `typed` is the start of a label that both periods share so far. */
 export type DayPeriodStep = FieldStep<DayPeriod | null> & { readonly typed: string };
 
 const latinKeys: Readonly<Record<string, DayPeriod>> = { a: "am", p: "pm" };

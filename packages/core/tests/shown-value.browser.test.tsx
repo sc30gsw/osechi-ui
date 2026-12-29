@@ -47,7 +47,12 @@ type ExportWithADefault = {
     : never;
 }[keyof typeof Library];
 
-type NotPressed = "ColorSchemeScript" | "ComboboxHiddenInput" | "OsechiProvider" | "createTheme";
+type NotPressed =
+  | "ColorSchemeScript"
+  | "ComboboxHiddenInput"
+  | "OsechiProvider"
+  | "createTheme"
+  | "mergeThemes";
 type HeldByEditable = "EditableInput" | "EditableTextarea" | "createEditable";
 type ValueHolder = Exclude<ExportWithADefault, NotPressed | HeldByEditable>;
 

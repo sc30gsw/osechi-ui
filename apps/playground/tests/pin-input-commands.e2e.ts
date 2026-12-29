@@ -40,31 +40,54 @@ describe("a pin input of the playground that buttons outside it drive", () => {
   }) => {
     await focusOn(browser, pinCommandsSectionId, component);
     const page = playwrightPage(hydrated);
-    const { press, shown, focused, state } = driveOf(page);
+    const { cells, press, shown, focused, state } = driveOf(page);
+    const everyCell = await cells.all();
+    const filledIn = { image: "fill", parts: everyCell };
+    const startedAgain = { image: "start-again", parts: [cells.first(), cells.last()] };
+    const moved = { image: "move", parts: [cells.nth(1), cells.nth(2)] };
 
     expect(await state()).toBe("0 of 4 filled");
-    await caption(browser, component, "Before: four empty cells, and buttons beside them.");
+    await caption(browser, component, "「Fill in the sample」を押す前：4 つの欄は空。", filledIn);
     await press("sample");
     await expect.poll(shown).toEqual(sampleCode.split(""));
     expect(await state()).toBe(`The code is ${sampleCode}`);
-    await caption(browser, component, "Fill, after: a button filled in the code.");
+    await caption(browser, component, "押した後：4 つの欄がすべて埋まった。", filledIn);
 
+    await caption(
+      browser,
+      component,
+      "「Start again」を押す前：コードが入っている。",
+      startedAgain,
+    );
     await press("again");
     await expect.poll(shown).toEqual(["", "", "", ""]);
     expect(await focused()).toBe(0);
     await caption(
       browser,
       component,
-      "Start again, after: empty, and the first cell has the focus.",
+      "押した後：空になり、最初の欄に入力位置がある。",
+      startedAgain,
     );
 
     await page.keyboard.type("12", { delay: 200 });
     await expect.poll(state).toBe("2 of 4 filled");
+    await caption(browser, component, "「Previous cell」を押す前：入力位置は 3 番目の欄。", moved);
     await press("previous");
     await expect.poll(focused).toBe(1);
+    await caption(
+      browser,
+      component,
+      "「Previous cell」を押した後：入力位置は 2 番目の欄。",
+      moved,
+    );
     await press("next");
     await expect.poll(focused).toBe(2);
-    await caption(browser, component, "Move, after: the buttons go back a cell and on again.");
+    await caption(
+      browser,
+      component,
+      "「Next cell」を押した後：入力位置は 3 番目の欄に戻る。",
+      moved,
+    );
   });
 
   test("a button pressed before the page's script runs drops the digits typed before it", async ({
@@ -83,6 +106,6 @@ describe("a pin input of the playground that buttons outside it drive", () => {
     expect(await state()).toBe("0 of 4 filled");
     await stop();
     await focusOn(browser, pinCommandsSectionId, component);
-    await caption(browser, component, "Start again was pressed before the script ran.");
+    await caption(browser, component, "動き出す前に押した後：打った 9 は消え、欄は空。");
   });
 });

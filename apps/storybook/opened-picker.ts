@@ -1,13 +1,17 @@
 import type { Played } from "#/calendar-stories.tsx";
 
-export const openedPicker = {
+export const openedInput = {
   "aria-label": "When",
-  closeOnChange: false,
   popoverProps: { opened: true, withinPortal: false },
 } as const;
 
-export function openedAs<Story extends { readonly args?: object }>(story: Story) {
-  return { ...story, args: { ...openedPicker, ...story.args } };
+export const openedPicker = { ...openedInput, closeOnChange: false } as const;
+
+export function openedAs<Story extends { readonly args?: object }>(
+  story: Story,
+  opened: object = openedPicker,
+) {
+  return { ...story, args: { ...opened, ...story.args } };
 }
 
 export function playOf(story: { readonly play: (context: never) => unknown }) {

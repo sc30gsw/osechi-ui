@@ -60,4 +60,5 @@ test("the parser of the app reads the text in place of the format, and its answe
   expect(typedDate("2026-03-14", { ...options, parser })).toBeNull();
   expect(typedDate("today", { ...options, parser, maxDate: "2026-03-13" })).toBeNull();
   expect(typedDate("today", { ...options, parser: () => new Date(Number.NaN) })).toBeNull();
+  expect(typedDate("today", { ...options, parser: () => undefined })).toBeNull();
 });

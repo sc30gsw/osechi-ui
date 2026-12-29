@@ -83,10 +83,10 @@ export default skillChecks({
       ],
     },
     refused({
-      name: "the model keeps the text beside a value from elsewhere",
+      name: "the model keeps a text that names no date beside a value from elsewhere",
       why: "A value from elsewhere replaces the text, unless the text names it.",
-      replace: '  if (beside !== date) typed = "nothing";\n',
-      with: "",
+      replace: 'if (beside !== date) typed = "nothing";',
+      with: 'if (beside !== date && typed !== "other") typed = "nothing";',
       saying: "Action property aValueFromElsewhereReplacesTheText is violated",
     }),
     refused({

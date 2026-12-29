@@ -83,11 +83,11 @@ export const aTextWithoutADateAsksForNothing = () => typed !== "other" || asked 
 
 export const onlyAnInputThatCanBeEmptyAsksForNoDate = () => canEmpty || asked !== "none";
 
-type Before = { opened: boolean; value: Dates; typed: Text | "nothing" };
+type Before = { opened: boolean; value: Dates; beside: Dates; typed: Text | "nothing" };
 
 /** @always */
-export const aValueFromElsewhereReplacesTheText = (before: Pick<Before, "value">) =>
-  value === before.value || asked !== "nothing" || typed === "nothing" || beside === value;
+export const aValueFromElsewhereReplacesTheText = (before: Pick<Before, "value" | "beside">) =>
+  value === before.value || asked !== "nothing" || typed === "nothing" || before.beside === value;
 
 /** @always */
 export const aHeldValueChangesOnlyFromOutside = (before: Pick<Before, "value">) =>

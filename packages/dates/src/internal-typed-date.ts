@@ -15,7 +15,7 @@ type TypedDateOptions = DateBounds & {
   readonly format: string | undefined;
   readonly locale: string;
   readonly withTime: boolean;
-  readonly parser: ((text: string) => PresentDate | null) | undefined;
+  readonly parser: ((text: string) => PresentDate | null | undefined) | undefined;
 };
 
 const inNumbers = /^[+-]?\d{4}[\d\s/:.T-]*$/;
@@ -35,7 +35,7 @@ function readWithoutAFormat(text: string): Temporal.PlainDateTime | null {
 function readTyped(text: string, options: TypedDateOptions): Temporal.PlainDateTime | null {
   if (options.parser !== undefined) {
     const parsed = options.parser(text);
-    return parsed === null || parsed === "" ? null : readDateTime(parsed);
+    return parsed === undefined || parsed === null || parsed === "" ? null : readDateTime(parsed);
   }
   if (text.trim() === "") return null;
   const today = platformTemporal().Now.plainDateISO();

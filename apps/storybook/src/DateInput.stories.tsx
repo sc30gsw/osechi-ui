@@ -1,8 +1,13 @@
+import { Button } from "@osechi/core";
 import { createDateInput, DateInput } from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, screen, userEvent, waitFor, type within } from "storybook/test";
+import { calendarStoriesOf, expectPlainPage } from "#/calendar-stories.tsx";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { headerNames } from "#/header-names.ts";
 import { fieldStoriesOf, inputStories, pointerEventsOf } from "#/input-plays.ts";
+import { openedAs, openedInput, playOf } from "#/opened-picker.ts";
+import * as picked from "#/src/DatePicker.stories.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const name = "When";
@@ -19,6 +24,8 @@ type Story = ComponentStory<typeof meta>;
 
 type Canvas = ReturnType<typeof within>;
 
+const pages = calendarStoriesOf((props) => <DateInput {...openedInput} {...props} />);
+
 const input = inputStories({ error: "Too early", success: "Looks good", role: null, name });
 
 const fieldStories = fieldStoriesOf(null, { label: "Arrival", error: "Too early" });
@@ -34,7 +41,9 @@ const pressed = async (canvas: Canvas, day: string) => {
   await userEvent.click(await screen.findByRole("button", { name: day }));
 };
 
-const closed = () => waitFor(() => expect(screen.queryByRole("table")).toBeNull());
+const opened = () => waitFor(() => expect(screen.getByRole("grid")).toBeVisible());
+
+const closed = () => waitFor(() => expect(screen.queryByRole("grid")).toBeNull());
 
 export const Typed: Story = {
   args: { onChange: fn(), fixOnBlur: true },
@@ -77,6 +86,7 @@ export const Emptied: Story = {
     defaultValue: "2026-03-14",
   },
   play: async ({ canvas }) => {
+    await expect(canvas.getByText("R")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Empty it" }));
     await expect(field(canvas)).toHaveValue("");
     await expect(canvas.queryByRole("button", { name: "Empty it" })).toBeNull();
@@ -184,7 +194,7 @@ export const ReadOnly: Story = {
   args: { readOnly: true, defaultValue: "2026-03-14" },
   play: async ({ canvas }) => {
     await userEvent.click(field(canvas));
-    await expect(screen.queryByRole("table")).toBeNull();
+    await expect(screen.queryByRole("grid")).toBeNull();
   },
 };
 
@@ -192,7 +202,7 @@ export const NotReadOnly: Story = {
   args: { readOnly: false },
   play: async ({ canvas }) => {
     await userEvent.click(field(canvas));
-    await expect(await screen.findByRole("table")).toBeVisible();
+    await opened();
   },
 };
 
@@ -210,16 +220,14 @@ export const OpenedByTheApp: Story = {
     const controller = createDateInput({ defaultDate: "2026-03-14" });
     return (
       <>
-        <button type="button" onClick={() => controller.openDropdown()}>
-          Open it
-        </button>
+        <Button onClick={() => controller.openDropdown()}>Open it</Button>
         <DateInput {...args} controller={controller} />
       </>
     );
   },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Open it" }));
-    await expect(await screen.findByRole("table")).toBeVisible();
+    await opened();
   },
 };
 
@@ -497,4 +505,127 @@ export const RightSectionVisiblePainted: Story = {
 export const RightSectionVisibleStroke: Story = {
   ...pointerEventsOf("right", "visibleStroke", name),
   play: pointerEventsOf("right", "visibleStroke", name).play,
+};
+
+export const Limits: Story = {
+  ...openedAs(picked.Limits, openedInput),
+  play: playOf(picked.Limits),
+};
+
+export const Large: Story = { ...openedAs(picked.Large, openedInput), play: playOf(picked.Large) };
+
+export const DefaultPages: Story = {
+  args: { ...openedInput, ...pages.defaults.args },
+  play: async ({ canvas, userEvent }) => {
+    const button = (label: string) => canvas.getByRole("button", { name: label });
+    await expectPlainPage(canvas);
+    await expect(headerNames(canvas)).toEqual(["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]);
+    await userEvent.click(button("March 2026"));
+    await userEvent.click(button("2026"));
+    await userEvent.click(button("2024"));
+    await userEvent.click(button("Feb"));
+    await expect(button("February 2024")).toBeVisible();
+  },
+};
+
+export const LowestYear: Story = {
+  ...openedAs(pages.lowestYear, openedInput),
+  play: pages.lowestYear.play,
+};
+
+export const TurnsThePage: Story = {
+  ...openedAs(pages.turnsThePage, openedInput),
+  play: pages.turnsThePage.play,
+};
+
+export const EveryTurn: Story = {
+  ...openedAs(pages.everyTurn, openedInput),
+  play: pages.everyTurn.play,
+};
+
+export const Picks: Story = { ...openedAs(pages.picks, openedInput), play: pages.picks.play };
+
+export const HeldPage: Story = { ...pages.heldPage, play: pages.heldPage.play };
+
+export const EveryLevel: Story = { ...pages.everyLevel, play: pages.everyLevel.play };
+
+export const LowestAndHighest: Story = {
+  ...openedAs(pages.lowestAndHighest, openedInput),
+  play: pages.lowestAndHighest.play,
+};
+
+export const OneLevel: Story = { ...pages.oneLevel, play: pages.oneLevel.play };
+
+export const Columns: Story = { ...openedAs(pages.columns, openedInput), play: pages.columns.play };
+
+export const YearKeys: Story = {
+  ...openedAs(pages.yearKeys, openedInput),
+  play: pages.yearKeys.play,
+};
+
+export const NoYearKeys: Story = {
+  ...openedAs(pages.noYearKeys, openedInput),
+  play: pages.noYearKeys.play,
+};
+
+export const NativeSelects: Story = {
+  ...openedAs(pages.nativeSelects, openedInput),
+  play: pages.nativeSelects.play,
+};
+
+export const Named: Story = { ...openedAs(pages.named, openedInput), play: pages.named.play };
+
+export const Japanese: Story = {
+  ...openedAs(pages.japanese, openedInput),
+  play: pages.japanese.play,
+};
+
+export const NoCellSpacing: Story = {
+  ...openedAs(pages.noCellSpacing, openedInput),
+  play: pages.noCellSpacing.play,
+};
+
+export const CustomControls: Story = {
+  ...openedAs(pages.customControls, openedInput),
+  play: pages.customControls.play,
+};
+
+export const CustomDays: Story = {
+  ...openedAs(pages.customDays, openedInput),
+  play: pages.customDays.play,
+};
+
+export const EveryFirstDay: Story = { ...pages.everyFirstDay, play: pages.everyFirstDay.play };
+
+export const OutsideDays: Story = {
+  ...openedAs(pages.outsideDays, openedInput),
+  play: pages.outsideDays.play,
+};
+
+export const NoWeekdays: Story = {
+  ...openedAs(pages.noWeekdays, openedInput),
+  play: pages.noWeekdays.play,
+};
+
+export const Today: Story = { ...openedAs(pages.today, openedInput), play: pages.today.play };
+
+export const FullWidth: Story = {
+  args: {
+    ...openedInput,
+    fullWidth: true,
+    popoverProps: { ...openedInput.popoverProps, width: "target" },
+  },
+  play: async ({ canvas }) => {
+    const { width } = field(canvas).getBoundingClientRect();
+    await waitFor(() =>
+      expect(canvas.getByRole("grid").getBoundingClientRect().width).toBeGreaterThan(width / 2),
+    );
+  },
+};
+
+export const Placeholder: Story = {
+  args: { placeholder: "March 14, 2026" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByPlaceholderText("March 14, 2026")).toBe(field(canvas));
+  },
 };

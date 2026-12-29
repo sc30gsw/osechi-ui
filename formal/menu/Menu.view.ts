@@ -8,41 +8,32 @@ type Vars = {
   opened: TlaValue;
   pinned: TlaValue;
   waiting: TlaValue;
-  told: TlaValue;
   disabled: TlaValue;
-};
-
-const waits: Readonly<Record<string, string>> = {
-  none: "",
-  open: ", and an opening waits",
-  close: ", and a closing waits",
 };
 
 const steps: Readonly<Record<string, string | null>> = {
   pressTarget: "the target is pressed",
-  enterTarget: "the pointer comes to the target",
+  enterTarget: "the pointer comes",
   leaveTarget: "the pointer leaves the target",
-  enterDropdown: "the pointer comes to the dropdown",
+  enterDropdown: "the pointer comes",
   leaveDropdown: "the pointer leaves the dropdown",
-  pressItem: "an item is pressed",
-  dismiss: "Escape or a press outside",
+  pressItem: "an item, Escape or a press outside closes it",
+  dismiss: "an item, Escape or a press outside closes it",
   agentOpens: "an agent opens it",
   delayEnds: "the delay ends",
   switchDisabled: null,
   appSwitches: null,
 };
 
-export function state({ opened, pinned, waiting, disabled }: Vars): string {
-  const shown = opened === true ? "The menu is open" : "The menu is closed";
+export function state({ opened, pinned, waiting }: Vars): string {
   const held = pinned === true ? ", held by a press" : "";
-  const off = disabled === true ? ", disabled" : "";
-  return `${shown}${held}${off}${waits[stringIn(waiting, where)] ?? ""}`;
+  const asked = stringIn(waiting, where);
+  if (opened === true) return `Open${held}${asked === "close" ? ", about to close" : ""}`;
+  return asked === "open" ? `Closed, about to open${held}` : "Closed";
 }
 
 export function step(action: string, _: Vars, to: Vars): string | null {
   const said = steps[action];
   if (said === undefined) throw new Error(`${action} is no action of the menu model.`);
-  if (said === null) return null;
-  const told = stringIn(to.told, where);
-  return told === "none" ? said : `${said}, and the menu tells its ${told}`;
+  return said === null || to.disabled !== true ? said : `${said} while it is disabled`;
 }

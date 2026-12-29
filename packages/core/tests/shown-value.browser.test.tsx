@@ -31,6 +31,7 @@ const {
   PillsInput,
   Popover,
   Radio,
+  Slider,
   Switch,
   Tabs,
   Textarea,
@@ -474,6 +475,23 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         target.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
         return userEvent.keyboard("{ArrowDown}");
       },
+    },
+  },
+  Slider: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <Slider
+          thumbLabel="Slider"
+          thumbProps={{ "data-testid": "target" }}
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: async (target) => {
+        target.focus();
+        await userEvent.keyboard("{ArrowRight}");
+      },
+      state: attribute("aria-valuenow"),
     },
   },
   Switch: {

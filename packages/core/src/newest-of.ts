@@ -1,9 +1,10 @@
-import { latest, NotReadyError } from "solid-js";
+import { latest } from "solid-js";
+import { isStillLoading } from "#/src/if-loaded.ts";
 
 export function newestOf<Value>(read: () => Value, whileItLoads: () => Value): Value | undefined {
   try {
     return latest(read);
   } catch (error) {
-    return error instanceof NotReadyError ? whileItLoads() : undefined;
+    return isStillLoading(error) ? whileItLoads() : undefined;
   }
 }

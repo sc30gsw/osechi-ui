@@ -222,10 +222,12 @@ const styles = stylex.create({
     "--data-grid-label-room": { default: "0.375rem", ":is(button)": "0rem" },
     "--data-grid-sort-icon-opacity": {
       default: "var(--data-grid-idle-sort-icon-opacity)",
+      ":active": 1,
       ":focus-visible": 1,
       ":hover": { default: null, [canHover]: 1 },
     },
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: { default: null, ":is(button)": "none" },
     alignItems: "center",
     appearance: "none",
     backgroundColor: "transparent",
@@ -234,6 +236,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: {
       default: "inherit",
+      ":is(button):active": tokens["--osechi-color-text"],
       ":is(button):hover": { default: null, [canHover]: tokens["--osechi-color-text"] },
     },
     cursor: { default: null, ":is(button)": tokens["--osechi-cursor-type"] },
@@ -252,6 +255,7 @@ const styles = stylex.create({
     paddingInline: "var(--data-grid-cell-padding-x)",
     position: { default: null, ":focus-visible": "relative" },
     textAlign: "inherit",
+    touchAction: { default: null, ":is(button)": "manipulation" },
     userSelect: { default: null, ":is(button)": "none" },
     width: "100%",
     zIndex: { default: null, ":focus-visible": 1 },

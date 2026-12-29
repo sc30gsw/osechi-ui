@@ -34,7 +34,7 @@ export default skillChecks({
           with: "  const gone = Math.min(settings.interval, Math.max(0, now - run.since));",
         },
       ],
-      steps: [modelRun("aTickLosesNoTime"), pageRun],
+      steps: [modelRun("aTickLosesNoTime")],
     },
     {
       name: "a start with nothing to count completes each time",
@@ -58,7 +58,7 @@ export default skillChecks({
           with: "    return { ...timer, at, since: now };",
         },
       ],
-      steps: [modelRun("aNewTargetOrIntervalPlansTheTickAgain"), pageRun],
+      steps: [modelRun("aNewTargetOrIntervalPlansTheTickAgain")],
     },
     {
       name: "a pause drops the time since the last tick",

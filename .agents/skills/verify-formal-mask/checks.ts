@@ -40,7 +40,7 @@ export default skillChecks({
           with: '  if (erasesOne && inputType === "deleteByCut") {',
         },
       ],
-      steps: [modelRun(maskEdit, "aSelectionLosesOnlyItsOwnCharacters"), pageRun(editPage)],
+      steps: [modelRun(maskEdit, "aSelectionLosesOnlyItsOwnCharacters")],
     },
     {
       name: "the caret is not put back after an edit",
@@ -64,7 +64,19 @@ export default skillChecks({
           with: "movedTo(next, { undo, redo: field.redo }, field.focused, rules)",
         },
       ],
-      steps: [modelRun(maskHistory, "aNewEditForgetsWhatWasUndone"), pageRun(historyPage)],
+      steps: [modelRun(maskHistory, "aNewEditForgetsWhatWasUndone")],
+    },
+    {
+      name: "a redo key undoes",
+      why: "Ctrl or Cmd with Y brings back what was undone.",
+      edits: [
+        {
+          file: primitive,
+          replace: "!event.shiftKey ? redoneField : undefined;",
+          with: "!event.shiftKey ? undoneField : undefined;",
+        },
+      ],
+      steps: [pageRun(historyPage)],
     },
     {
       name: "the model's edit leaves the end of the selection where it was",

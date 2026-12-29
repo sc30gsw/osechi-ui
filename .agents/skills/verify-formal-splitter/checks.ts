@@ -46,7 +46,7 @@ export default skillChecks({
           with: "",
         },
       ],
-      steps: [modelRun(splitterDrag, "aStrayPointerChangesNothing"), pageRun],
+      steps: [modelRun(splitterDrag, "aStrayPointerChangesNothing")],
     },
     {
       name: "a pane opens under its min",

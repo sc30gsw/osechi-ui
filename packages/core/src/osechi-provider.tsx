@@ -12,7 +12,8 @@ import {
   type OsechiCssVariablesResolver,
   resolvedDeclarationsOf,
 } from "#/src/css-variables-resolver.ts";
-import { mergeThemes, type OsechiTheme, themeStyleSheet } from "#/src/create-theme.ts";
+import { type OsechiTheme, themeStyleSheet } from "#/src/create-theme.ts";
+import { mergeTheme } from "#/src/merge-themes.ts";
 import { EnvContext, type OsechiEnv, createEnv } from "#/src/env.ts";
 import { LibraryStyle } from "#/src/library-style.tsx";
 import { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
@@ -20,6 +21,8 @@ import { type GetStyleNonce, nonceOf, PageNonceContext } from "#/src/run-time-st
 import { type DefaultValues, defaultsOf, type WithDefaults, withDefaults } from "#/src/parts.ts";
 import { StaticClassesContext, useStaticClasses } from "#/src/static-classes.ts";
 import { transitionStopRules } from "#/src/style-prop-table.ts";
+import { breakpointStyleSheet } from "#/src/breakpoint-style-sheet.ts";
+import { breakpointsOf } from "#/src/theme-breakpoints.ts";
 import { noTheme, ThemeContext, useTheme } from "#/src/theme-context.ts";
 
 /** @public */
@@ -109,7 +112,7 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
   const outerStaticClasses = useStaticClasses();
   const ownsScheme = outerScheme !== colorScheme;
   const mergedTheme = createMemo(() =>
-    mergeThemes(props.inherit ? outerTheme() : noTheme, props.theme),
+    mergeTheme(props.inherit ? outerTheme() : noTheme, props.theme),
   );
   const staticClasses = () => ({
     prefix: props.classNamesPrefix ?? outerStaticClasses().prefix,
@@ -124,6 +127,12 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
           resetsOuterTheme: outerScheme !== null && !props.inherit,
         })
       : undefined;
+  const ownBreakpoints = createMemo(() => {
+    const own = breakpointsOf(mergedTheme());
+    return own.id === undefined || own.id === breakpointsOf(outerTheme()).id
+      ? undefined
+      : breakpointStyleSheet(own);
+  });
   return (
     <PageNonceContext value={() => nonceOf(props.getStyleNonce?.()) ?? outerNonce()}>
       <ColorSchemeContext value={colorScheme}>
@@ -131,6 +140,9 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
           <StaticClassesContext value={staticClasses}>
             <ThemeContext value={mergedTheme}>
               <Show when={styleSheet()}>{(css) => <LibraryStyle of="theme" css={css()} />}</Show>
+              <Show when={ownBreakpoints()}>
+                {(css) => <LibraryStyle of="breakpoints" css={css()} />}
+              </Show>
               <Show when={ownsScheme && colorScheme.transitionsStopped()}>
                 <LibraryStyle of={transitionStopRules} css={transitionStopRule} />
               </Show>

@@ -1,10 +1,21 @@
 import { createComponent, type JSX, render } from "@solidjs/web";
-import { createSignal, flush, Show } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { createMemo, createSignal, flush, For, Loading, Show } from "solid-js";
+import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { ended, endsByHand, framesDrawn, heldPartway } from "#/tests/moments.ts";
+import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
+
+beforeAll(linkLibraryStylesheets);
 
 const library = (await import("#/dist/index.js")) as typeof Library;
+
+type Themed = NonNullable<Library.OsechiTheme["components"]>;
+
+function themeOf<Name extends keyof Themed>(name: Name, entry: Themed[Name]): Library.OsechiTheme {
+  const components: Pick<Themed, Name> = Object({ [name]: entry });
+  return library.createTheme({ components });
+}
 
 function tabs(props: Partial<Library.TabsProps>, indicator: Partial<Library.TabsIndicatorProps>) {
   const given = props as Library.TabsProps;
@@ -181,73 +192,459 @@ test("each tab hands its selected line to the indicator for as long as one is mo
   } finally {
     probe.close();
   }
-  const without = document.createElement("div");
-  document.body.append(without);
-  const dispose = render(
-    () =>
-      createComponent(library.Tabs, {
-        defaultValue: "one",
-        get children() {
-          return createComponent(library.Tabs.List, {
-            "aria-label": "plain",
-            get children() {
-              return createComponent(library.Tabs.Tab, { value: "one", children: "One" });
-            },
-          });
-        },
-      }),
-    without,
-  );
-  try {
-    await userEvent.click(without.querySelector('[role="tab"]') as HTMLElement);
-    expect(without.querySelector('[role="tab"]')?.hasAttribute("data-indicated")).toBe(false);
-  } finally {
-    dispose();
-    without.remove();
-  }
 });
 
-test("the tabs take their own selected line back when the indicator unmounts", async () => {
-  const [shown, setShown] = createSignal(true);
+function plainTabs(
+  props: Partial<Library.TabsProps> = {},
+  more?: () => JSX.Element,
+  around: (tabs: () => JSX.Element) => JSX.Element = (tabs) => tabs(),
+  listProps: Partial<Library.TabsListProps> = {},
+) {
   const host = document.createElement("div");
   document.body.append(host);
   const dispose = render(
     () =>
-      createComponent(library.Tabs, {
-        defaultValue: "one",
-        get children() {
-          return createComponent(library.Tabs.List, {
-            "aria-label": "toggled",
-            get children() {
-              return [
-                createComponent(library.Tabs.Tab, { value: "one", children: "One" }),
-                createComponent(Show, {
-                  get when() {
-                    return shown();
-                  },
-                  children: () => createComponent(library.Tabs.Indicator, {}),
-                }),
-              ];
-            },
-          });
-        },
-      }),
+      around(() => (
+        <library.Tabs defaultValue="one" {...props}>
+          <library.Tabs.List aria-label="plain" {...listProps}>
+            <library.Tabs.Tab value="one">One</library.Tabs.Tab>
+            <library.Tabs.Tab value="two" color="rgb(250, 128, 114)">
+              Two
+            </library.Tabs.Tab>
+            {more?.()}
+          </library.Tabs.List>
+        </library.Tabs>
+      )),
     host,
   );
-  try {
-    const tab = host.querySelector('[role="tab"]') as HTMLElement;
-    await expect.poll(() => tab.hasAttribute("data-indicated")).toBe(true);
-    setShown(false);
-    flush();
-    expect(tab.hasAttribute("data-indicated")).toBe(false);
-    setShown(true);
-    flush();
-    await expect.poll(() => tab.hasAttribute("data-indicated")).toBe(true);
-  } finally {
+  onTestFinished(() => {
     dispose();
     host.remove();
-  }
+  });
+  const [one, two] = host.querySelectorAll<HTMLElement>('[role="tab"]') as unknown as [
+    HTMLElement,
+    HTMLElement,
+  ];
+  const marks = () => [...host.querySelectorAll<HTMLElement>('[role="presentation"]')];
+  const liesOver = (tab: HTMLElement) => {
+    const [mark] = marks();
+    if (!mark?.hasAttribute("data-visible")) return false;
+    const over = mark.getBoundingClientRect();
+    const under = tab.getBoundingClientRect();
+    return Math.abs(over.left - under.left) < 1 && Math.abs(over.width - under.width) < 1;
+  };
+  return { host, one, two, marks, liesOver };
+}
+
+const drawnBy = (element: HTMLElement) => {
+  const { backgroundColor, borderBottomColor, borderBottomWidth, boxShadow, borderRadius } =
+    getComputedStyle(element);
+  const line = getComputedStyle(element, "::after");
+  return {
+    backgroundColor,
+    borderBottomColor,
+    borderBottomWidth,
+    boxShadow,
+    borderRadius,
+    line: [line.content, line.borderTopColor, line.height, line.left, line.top],
+  };
+};
+
+const slow = (host: HTMLElement) =>
+  host.style.setProperty("--osechi-duration-normal", `${endsByHand}ms`);
+
+for (const variant of [
+  "default",
+  "pills",
+  "inset",
+  "pill-compact",
+  "contained",
+  "enclosed",
+] as const) {
+  test(`in a ${variant} list, one mark slides from the old tab to the new one, draws what the tab draws, and leaves the drawing to the tab`, async () => {
+    const page = plainTabs({ variant });
+    slow(page.host);
+    expect(page.marks()).toEqual([]);
+    const from = page.one.getBoundingClientRect().left;
+    const to = page.two.getBoundingClientRect().left;
+
+    page.two.click();
+    flush();
+
+    await expect.poll(() => page.marks().length).toBe(1);
+    const [mark] = page.marks() as [HTMLElement];
+    await heldPartway(mark, 0.25);
+    await framesDrawn();
+    const { left } = mark.getBoundingClientRect();
+    expect(left).toBeGreaterThan(from + 1);
+    expect(left).toBeLessThan(to - 1);
+    const whileItSlides = drawnBy(mark);
+    expect(page.two.hasAttribute("data-indicated")).toBe(true);
+    await ended(mark);
+    await expect.poll(page.marks).toEqual([]);
+    expect(drawnBy(page.two)).toEqual(whileItSlides);
+    expect(page.two.hasAttribute("data-indicated")).toBe(false);
+  });
+}
+
+test("a press during a slide turns the same mark round, and it rests on the last tab", async () => {
+  const page = plainTabs({ variant: "pills" });
+  slow(page.host);
+  page.two.click();
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  const [mark] = page.marks() as [HTMLElement];
+  await heldPartway(mark);
+  await framesDrawn();
+  page.one.click();
+  flush();
+  expect(page.marks()).toEqual([mark]);
+  await ended(mark);
+  await expect.poll(page.marks).toEqual([]);
+  expect(drawnBy(page.one).boxShadow).not.toBe("none");
+  expect(drawnBy(page.two).boxShadow).toBe("none");
 });
+
+test("a theme that gives TabsIndicator no duration moves the mark at once", async () => {
+  const theme = themeOf("TabsIndicator", {
+    styles: { root: { "transition-duration": "0s" } },
+  });
+  const page = plainTabs({}, undefined, (tabs) => (
+    <library.OsechiProvider theme={theme}>{tabs()}</library.OsechiProvider>
+  ));
+  slow(page.host);
+  page.two.click();
+  flush();
+  await new Promise(requestAnimationFrame);
+  await new Promise(requestAnimationFrame);
+  expect(page.marks()).toEqual([]);
+  expect(page.two.hasAttribute("data-indicated")).toBe(false);
+});
+
+test("a slide starts and ends on the tabs where they are, after something beside them moved them", async () => {
+  const [beside, setBeside] = createSignal("0px");
+  const page = plainTabs({}, () => (
+    <span style={{ order: -1, "margin-inline-end": beside() }}>Beside</span>
+  ));
+  slow(page.host);
+  const start = page.one.getBoundingClientRect().left;
+  setBeside("5rem");
+  flush();
+  const moved = page.one.getBoundingClientRect().left;
+  expect(moved - start).toBe(80);
+  page.two.click();
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  const lefts = await leftsOfTheSlide(page);
+  expect(Math.min(...lefts)).toBeGreaterThan(moved - 1);
+  expect(Math.max(...lefts)).toBeLessThan(page.two.getBoundingClientRect().left + 1);
+});
+
+test("the mark slides to a tab whose own content grows once it is selected", async () => {
+  const [selected, setSelected] = createSignal<string | null>("one");
+  const page = plainTabs({ onChange: (value) => setSelected(value) }, () => (
+    <library.Tabs.Tab value="three" rightSection={selected() === "three" ? "Open now" : undefined}>
+      Three
+    </library.Tabs.Tab>
+  ));
+  slow(page.host);
+  const three = page.host.querySelectorAll<HTMLElement>('[role="tab"]')[2] as HTMLElement;
+  three.click();
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  expect(page.liesOver(three)).toBe(false);
+  const [mark] = page.marks() as [HTMLElement];
+  await ended(mark);
+  await expect.poll(page.marks).toEqual([]);
+});
+
+test("where the page cannot tell its animations, as in a test's own DOM, a press still selects and the tab draws its mark", async () => {
+  const known = Object.getOwnPropertyDescriptor(Element.prototype, "getAnimations");
+  onTestFinished(() => {
+    Object.defineProperty(Element.prototype, "getAnimations", known ?? {});
+  });
+  Reflect.deleteProperty(Element.prototype, "getAnimations");
+  const page = plainTabs();
+  page.two.click();
+  flush();
+  await expect.poll(() => page.two.hasAttribute("data-indicated")).toBe(true);
+  await expect.poll(page.marks).toEqual([]);
+  expect(page.two.getAttribute("aria-selected")).toBe("true");
+});
+
+async function leftsOfTheSlide(page: ReturnType<typeof plainTabs>) {
+  const [mark] = page.marks() as [HTMLElement];
+  const lefts: number[] = [];
+  for (const part of [0, 0.25, 0.5, 0.75]) {
+    await heldPartway(mark, part);
+    await framesDrawn();
+    lefts.push(mark.getBoundingClientRect().left);
+  }
+  await ended(mark);
+  await expect.poll(page.marks).toEqual([]);
+  return lefts;
+}
+
+const wrapped = (value: string) => (
+  <span style={{ position: "relative", "margin-inline-start": "2rem" }}>
+    <library.Tabs.Tab value={value}>{value}</library.Tabs.Tab>
+  </span>
+);
+
+test("a slide starts on the old tab when each tab sits in a positioned element of the app", async () => {
+  const page = plainTabs({ defaultValue: "three" }, () => [wrapped("three"), wrapped("four")]);
+  slow(page.host);
+  const [, , three, four] = page.host.querySelectorAll<HTMLElement>('[role="tab"]');
+  const from = three?.getBoundingClientRect().left ?? 0;
+  four?.click();
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  expect(Math.min(...(await leftsOfTheSlide(page)))).toBeGreaterThan(from - 1);
+});
+
+test("a slide starts on the old tab inside an element the app scales", async () => {
+  const page = plainTabs(
+    { defaultValue: "two" },
+    () => wrapped("three"),
+    (tabs) => <div style={{ transform: "scale(0.5)" }}>{tabs()}</div>,
+  );
+  slow(page.host);
+  const from = page.two.getBoundingClientRect();
+  (page.host.querySelectorAll('[role="tab"]')[2] as HTMLElement).click();
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  expect(Math.min(...(await leftsOfTheSlide(page)))).toBeGreaterThan(from.left - 1);
+});
+
+test("a slide starts on the tab that was selected, though no mark had slid to it", async () => {
+  const page = plainTabs({}, () => [
+    <library.Tabs.Tab value="bare" unstyled>
+      Bare
+    </library.Tabs.Tab>,
+    <library.Tabs.Tab value="last">Last</library.Tabs.Tab>,
+  ]);
+  slow(page.host);
+  const [, , bare, last] = page.host.querySelectorAll<HTMLElement>('[role="tab"]');
+  bare?.click();
+  flush();
+  last?.click();
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  const from = bare?.getBoundingClientRect().left ?? 0;
+  expect(Math.min(...(await leftsOfTheSlide(page)))).toBeGreaterThan(from - 1);
+});
+
+test("a slide starts on the old tab after the app made its tabs again", async () => {
+  const [rows, setRows] = createSignal([{ value: "three" }, { value: "four" }]);
+  const page = plainTabs({ defaultValue: "three" }, () => (
+    <For each={rows()}>
+      {(row) => <library.Tabs.Tab value={row.value}>{row.value}</library.Tabs.Tab>}
+    </For>
+  ));
+  slow(page.host);
+  setRows([{ value: "three" }, { value: "four" }]);
+  flush();
+  const [, , three, four] = page.host.querySelectorAll<HTMLElement>('[role="tab"]');
+  const from = three?.getBoundingClientRect().left ?? 0;
+  const to = four?.getBoundingClientRect().left ?? 0;
+  four?.click();
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  const lefts = await leftsOfTheSlide(page);
+  expect(Math.min(...lefts)).toBeGreaterThan(from - 1);
+  expect(Math.min(...lefts)).toBeLessThan(to - 1);
+});
+
+test("a tab the app adds and selects at once takes the slide from the old tab", async () => {
+  const [value, setValue] = createSignal("two");
+  const [rows, setRows] = createSignal<readonly string[]>([]);
+  const page = plainTabs(
+    {
+      get value() {
+        return value();
+      },
+    },
+    () => (
+      <For each={rows()}>{(row) => <library.Tabs.Tab value={row}>{row}</library.Tabs.Tab>}</For>
+    ),
+  );
+  slow(page.host);
+  const from = page.two.getBoundingClientRect().left;
+  setRows(["added"]);
+  setValue("added");
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  expect(Math.min(...(await leftsOfTheSlide(page)))).toBeLessThan(from + 20);
+});
+
+test("the mark leaves when a slide ends while the page still holds the next selection", async () => {
+  const [value, setValue] = createSignal<string | null>("one");
+  const loads: Record<string, () => void> = {};
+  const page = plainTabs(
+    {
+      get value() {
+        return value();
+      },
+      onChange: (next) => setValue(next),
+    },
+    () => <library.Tabs.Tab value="three">Three</library.Tabs.Tab>,
+    (tabs) => {
+      const data = createMemo(async () => {
+        const wanted = value() ?? "";
+        if (wanted === "three") await new Promise<void>((load) => (loads[wanted] = load));
+        return wanted;
+      });
+      return (
+        <>
+          {tabs()}
+          <Loading fallback="…">{data()}</Loading>
+        </>
+      );
+    },
+  );
+  slow(page.host);
+  page.two.click();
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  const [mark] = page.marks() as [HTMLElement];
+  const three = page.host.querySelectorAll<HTMLElement>('[role="tab"]')[2] as HTMLElement;
+  three.click();
+  flush();
+  await ended(mark);
+  await expect.poll(() => loads["three"]).toBeDefined();
+  loads["three"]?.();
+  await expect.poll(() => three.getAttribute("aria-selected")).toBe("true");
+  await expect.poll(() => page.marks().length).toBe(1);
+  await ended(page.marks()[0] as HTMLElement);
+  await expect.poll(page.marks).toEqual([]);
+  expect(three.hasAttribute("data-indicated")).toBe(false);
+});
+
+test("nothing slides when the list may slide again after the selection moved", async () => {
+  const [unstyled, setUnstyled] = createSignal(true);
+  const [shown, setShown] = createSignal(true);
+  const plain = plainTabs({
+    get unstyled() {
+      return unstyled();
+    },
+  });
+  const indicated = plainTabs({}, () => (
+    <Show when={shown()}>
+      <library.Tabs.Indicator />
+    </Show>
+  ));
+  for (const page of [plain, indicated]) {
+    slow(page.host);
+    page.two.click();
+  }
+  flush();
+  await new Promise(requestAnimationFrame);
+  setUnstyled(false);
+  setShown(false);
+  flush();
+  await new Promise(requestAnimationFrame);
+  expect(plain.marks()).toEqual([]);
+  expect(indicated.marks()).toEqual([]);
+});
+
+const drawnByTheTab = {
+  "an unstyled Tabs": () => plainTabs({ unstyled: true }),
+  "an unstyled list": () => plainTabs({}, undefined, undefined, { unstyled: true }),
+  "the outline variant": () => plainTabs({ variant: "outline" }),
+  "a theme that unstyles TabsIndicator": () =>
+    plainTabs({ variant: "pills" }, undefined, (tabs) => (
+      <library.OsechiProvider
+        theme={themeOf("TabsIndicator", { defaultProps: { unstyled: true } })}
+      >
+        {tabs()}
+      </library.OsechiProvider>
+    )),
+};
+
+for (const [name, render] of Object.entries(drawnByTheTab)) {
+  test(`with ${name}, no mark slides and the tab keeps its own`, async () => {
+    const page = render();
+    slow(page.host);
+    page.two.click();
+    flush();
+    await new Promise(requestAnimationFrame);
+    expect(page.marks()).toEqual([]);
+    expect(page.two.hasAttribute("data-indicated")).toBe(false);
+  });
+}
+
+test("a list that turns to the outline variant during a slide gives the drawing to the tab", async () => {
+  const [variant, setVariant] = createSignal<"pills" | "outline">("pills");
+  const page = plainTabs({
+    get variant() {
+      return variant();
+    },
+  });
+  slow(page.host);
+  page.two.click();
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+  setVariant("outline");
+  flush();
+  await expect.poll(page.marks).toEqual([]);
+  expect(page.two.hasAttribute("data-indicated")).toBe(false);
+});
+
+test("no mark slides to an unstyled tab, and a Tabs.Indicator of the app still lies over it", async () => {
+  const bare = () => (
+    <library.Tabs.Tab value="bare" unstyled>
+      Bare
+    </library.Tabs.Tab>
+  );
+  const page = plainTabs({}, bare);
+  slow(page.host);
+  (page.host.querySelectorAll('[role="tab"]')[2] as HTMLElement).click();
+  flush();
+  await new Promise(requestAnimationFrame);
+  expect(page.marks()).toEqual([]);
+
+  const indicated = plainTabs({ defaultValue: "bare" }, () => [bare(), <library.Tabs.Indicator />]);
+  const own = indicated.host.querySelectorAll<HTMLElement>('[role="tab"]')[2] as HTMLElement;
+  await expect.poll(() => indicated.liesOver(own)).toBe(true);
+});
+
+test("a Tabs.Indicator that comes and goes is the only mark while it stands", async () => {
+  const [shown, setShown] = createSignal(false);
+  const page = plainTabs({}, () => (
+    <Show when={shown()}>
+      <library.Tabs.Indicator data-probe="" />
+    </Show>
+  ));
+  for (const app of [true, false, true]) {
+    setShown(app);
+    flush();
+    await expect.poll(() => page.marks().length).toBe(app ? 1 : 0);
+    if (app) await expect.poll(() => page.liesOver(page.one)).toBe(true);
+    expect(page.one.hasAttribute("data-indicated")).toBe(app);
+  }
+  await userEvent.click(page.two);
+  expect(page.marks().map((mark) => mark.hasAttribute("data-probe"))).toEqual([true]);
+  await expect.poll(() => page.liesOver(page.two)).toBe(true);
+});
+
+for (const moment of ["with the selection", "while the mark slides"] as const) {
+  test(`a Tabs.Indicator that comes ${moment} keeps the style it is given and is the only mark`, async () => {
+    const [shown, setShown] = createSignal(false);
+    const page = plainTabs({}, () => (
+      <Show when={shown()}>
+        <library.Tabs.Indicator data-probe="" style={{ "border-color": "rgb(1, 2, 3)" }} />
+      </Show>
+    ));
+    slow(page.host);
+    page.two.click();
+    if (moment === "while the mark slides") flush();
+    setShown(true);
+    flush();
+    expect(page.marks().map((mark) => mark.hasAttribute("data-probe"))).toEqual([true]);
+    await expect.poll(() => page.liesOver(page.two)).toBe(true);
+    expect(page.marks().map((mark) => mark.style.borderColor)).toEqual(["rgb(1, 2, 3)"]);
+  });
+}
 
 test("the indicator gives way to a selected tab of another variant, and comes back for another tab or once the variants agree", async () => {
   const [tabVariant, setTabVariant] = createSignal<Library.TabsTabProps["variant"]>("default");

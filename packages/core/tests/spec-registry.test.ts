@@ -8,23 +8,33 @@ import { componentExports } from "#/tests/built-library.ts";
 
 const slots: readonly Registered[] = Object.values(registry);
 
-test("the registry names the shared foundations, the colours and theme functions, the hooks of hookSections and exactly the components the built library exports", () => {
-  const sections = ["foundations", "ColorTheme", ...hookSections, ...componentExports()];
-  expect([
-    ...sections
-      .filter((section) => !Object.hasOwn(registry, section))
-      .map(
-        (section) =>
-          `${section}: add its row in packages/core/spec/registry/${section}.ts, or a coveredBy row in the module of the section whose spec covers it.`,
-      ),
-    ...Object.keys(registry)
-      .filter((section) => !sections.includes(section))
-      .map(
-        (section) =>
-          `${section}: the built library exports no such component and hookSections lists no such hook; drop its row.`,
-      ),
-  ]).toEqual([]);
-});
+test(
+  "the registry names the shared foundations, the colours and theme functions, the hooks of hookSections and exactly the components the built library exports",
+  { tags: ["rule:components-library-exports"] },
+  () => {
+    const sections = [
+      "foundations",
+      "ColorTheme",
+      "ThemeFunctions",
+      ...hookSections,
+      ...componentExports(),
+    ];
+    expect([
+      ...sections
+        .filter((section) => !Object.hasOwn(registry, section))
+        .map(
+          (section) =>
+            `${section}: add its row in packages/core/spec/registry/${section}.ts, or a coveredBy row in the module of the section whose spec covers it.`,
+        ),
+      ...Object.keys(registry)
+        .filter((section) => !sections.includes(section))
+        .map(
+          (section) =>
+            `${section}: the built library exports no such component and hookSections lists no such hook; drop its row.`,
+        ),
+    ]).toEqual([]);
+  },
+);
 
 function waitedItems(): Set<string> {
   const waited = new Set<string>(

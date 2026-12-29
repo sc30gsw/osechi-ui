@@ -110,7 +110,7 @@ inEveryEngine((browser) => {
           const email = page.getByRole("textbox", { name: "Email" });
           await email.focus();
           await page.keyboard.press("ArrowRight");
-          await expect.poll(() => computed(email, "border-top-color")).toBe(shade("6"));
+          await expect.poll(() => computed(email, "outline-color")).toBe(shade("6"));
         } finally {
           await page.evaluate(() => document.getElementById("primary-override")?.remove());
           await page.getByRole("heading").first().hover();

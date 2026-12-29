@@ -1,7 +1,6 @@
 import { createSignal } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf, numberIn, stringIn } from "../../../scripts/formal/tla-value.ts";
 import { childOf, mouse, placed } from "#/spec/gestures.ts";
@@ -35,7 +34,7 @@ test("a real mouse that drags the window moves it by as much as the mouse moved,
   expect(style()).toMatchObject({ left: "200px", top: "200px" });
 });
 
-const windows = await modelGraph(formalModels.floatingWindow);
+const windows = await modelGraph("formal/press-drag/FloatingWindow.tla.ts");
 const inWindows = "the floating window replay";
 const unit = 10;
 const inUnits = (length: unknown) => Number.parseFloat(String(length)) / unit;
@@ -80,7 +79,7 @@ function modelledWindow(start: string, resized: () => void) {
   };
   const arrow = (direction: string) =>
     shown.element.dispatchEvent(new KeyboardEvent("keydown", { key: `Arrow${direction}` }));
-  const steps: Readonly<Record<string, (label: string) => void>> = {
+  const steps: Readonly<Record<string, (edge: GraphEdge) => void>> = {
     press: () => press(),
     pressDisabled: () => {
       setEnabled(false);
@@ -90,8 +89,8 @@ function modelledWindow(start: string, resized: () => void) {
     },
     pressExcluded: () => press(shown.excluded),
     pressOtherButton: () => press(shown.element, 1),
-    move: (label) => {
-      const [, x, y] = label.split("_").map(Number);
+    move: ({ parameters }) => {
+      const [x, y] = parameters.map(Number);
       mouse(document, "mousemove", [x * unit, y * unit]);
     },
     release: () => mouse(document, "mouseup"),
@@ -132,11 +131,11 @@ function modelledWindow(start: string, resized: () => void) {
     },
   };
   return {
-    take: async ({ label }: GraphEdge) => {
-      const step = steps[label.split("_")[0]];
-      if (step === undefined) throw new Error(`the page takes no step ${label}.`);
+    take: async (edge: GraphEdge) => {
+      const step = steps[edge.action];
+      if (step === undefined) throw new Error(`the page takes no step ${edge.label}.`);
       calls.length = 0;
-      step(label);
+      step(edge);
       show();
       await Promise.resolve();
     },

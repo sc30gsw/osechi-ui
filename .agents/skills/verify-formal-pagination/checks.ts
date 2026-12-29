@@ -1,28 +1,27 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.pagination;
+const model = "formal/pagination/Pagination.tla.ts";
 const kernel = "packages/core/src/pagination-states.ts";
 const edge = "packages/core/src/create-pagination-edge.ts";
 const focus = "packages/core/src/pagination-focus.ts";
 const pressed = "packages/core/src/pagination-pressed.ts";
-const differential = "tests/formal-pagination-differential.test.ts";
 const page = "packages/core/tests/pagination-model.browser.test.tsx";
-const replay =
-  "the pagination model takes, from each state it reaches, the steps that the kernel in packages/core/src/pagination-states.ts gives for a press, a page the app writes, a change of the pages, a switch and a move of focus";
 const pageReplay = "a Pagination whose app holds the page takes every step of its model";
 const presses = "packages/core/tests/pagination.browser.test.tsx";
 const refusedPressForgotten = (after: string) =>
   `a press on the next control that the app refuses is forgotten after ${after}, so a page the app gives later takes no focus`;
 
-const modelBreak = (name: string, why: string, replace: string, by: string, rule: string) => ({
-  name,
-  why,
-  edits: [{ file: model, replace, with: by }],
-  steps: [
-    { run: { tool: "tlc" as const, model }, expect: { fail: [{ file: model, saying: rule }] } },
-  ],
-});
+const ruleBreak =
+  (file: string) => (name: string, why: string, replace: string, by: string, rule: string) => ({
+    name,
+    why,
+    edits: [{ file, replace, with: by }],
+    steps: [
+      { run: { tool: "tlc" as const, model }, expect: { fail: [{ file: model, saying: rule }] } },
+    ],
+  });
+const kernelBreak = ruleBreak(kernel);
+const modelBreak = ruleBreak(model);
 
 const pageBreak = (
   name: string,
@@ -42,26 +41,34 @@ const pageBreak = (
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts", page, presses] },
+    {
+      tool: "vitest",
+      files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"],
+    },
+    { tool: "vitest", files: [page, presses] },
   ],
   breaks: [
-    {
-      name: "a blurred edge control that was not pressed takes focus",
-      why: "Focus that sits nowhere is taken only for the control the user pressed.",
-      edits: [
-        {
-          file: kernel,
-          replace: '(edge.focus === "nowhere" && edge.pressed)',
-          with: 'edge.focus === "nowhere"',
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
-    },
+    kernelBreak(
+      "a blurred edge control that was not pressed takes focus",
+      "Focus that sits nowhere is taken only for the control the user pressed.",
+      '(edge.focus === "nowhere" && edge.pressed)',
+      'edge.focus === "nowhere"',
+      "focusThatNobodyIsOwedStaysNowhere",
+    ),
+    kernelBreak(
+      "an edge control that ends keeps no focus for the active page",
+      "The active page takes the focus of an edge control that ends.",
+      'edge.focus === "control" || ',
+      "",
+      "aFocusedEdgeThatEndsGivesItsFocusToTheActivePage",
+    ),
+    kernelBreak(
+      "the focus of a page that goes is lost",
+      "The page in its place, or the last one, takes the focus of a page that goes.",
+      "controls[place] ?? controls.at(-1)",
+      "controls[place]",
+      "aFocusedPageThatGoesGivesItsFocusToTheLastPage",
+    ),
     pageBreak(
       "a press is remembered after focus moved on",
       "A press counts only until focus moves to another control or into the app.",
@@ -101,39 +108,25 @@ export default skillChecks({
       { file: page, test: pageReplay },
     ),
     modelBreak(
-      "the model's ended control loses its focus",
-      "The model's rule that the active page takes focus must fail when focus is lost.",
-      'focus = edge \\/ (focus = "nowhere" /\\ owed = edge)',
-      'focus = "nowhere" /\\ owed = edge',
-      "Action property aFocusedEdgeThatEndsGivesItsFocusToTheActivePage is violated",
-    ),
-    modelBreak(
       "the model's pages take the focus of the app",
       "The model's rule that focus in the app is never taken must fail when a page takes it.",
-      'focus = edge \\/ (focus = "nowhere" /\\ owed = edge)',
-      'focus = edge \\/ (focus = "elsewhere") \\/ (focus = "nowhere" /\\ owed = edge)',
-      "Action property focusInTheAppIsNeverTaken is violated",
+      'return focus === "nowhere" ? "nowhere" : "elsewhere";',
+      'if (focus === "elsewhere") return "control";\n  return focus === "nowhere" ? "nowhere" : "elsewhere";',
+      "focusInTheAppIsNeverTaken",
     ),
     modelBreak(
       "the model's refused press is remembered after focus moved on",
       "The model's rule that a move of focus ends the wait must fail when the press stays remembered.",
-      '  /\\ owed\' = IF place = "nowhere" THEN owed ELSE "none"',
-      "  /\\ owed' = owed",
-      "Action property aRefusedPressIsForgottenOnceFocusMovesOn is violated",
-    ),
-    modelBreak(
-      "the model's page that goes loses its focus",
-      "The model's rule that the last page takes the focus of a page that goes must fail when focus is lost.",
-      "  ELSE IF focus \\in Pages /\\ ~off /\\ NumberOf(focus) > end THEN ControlOf(end)\n",
+      '  if (place !== "nowhere") owed = "none";\n',
       "",
-      "Action property aFocusedPageThatGoesGivesItsFocusToTheLastPage is violated",
+      "onlyAPressThatWaitsIsOwed",
     ),
     modelBreak(
       "the model's refused page moves",
       "The model's rule that a refused press moves nothing must fail when a refused press moves it.",
-      "  /\\ Become(page, total, disabled, OwedBy(focus))",
-      "  /\\ Become(AskedBy(focus), total, disabled, OwedBy(focus))",
-      "Action property aRefusedPressMovesNothing is violated",
+      "  press(page);\n",
+      "  press(asked());\n",
+      "aRefusedPressMovesNothing",
     ),
   ],
 });

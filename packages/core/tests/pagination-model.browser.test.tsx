@@ -4,13 +4,12 @@ import { expect, test } from "vite-plus/test";
 import { server } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { numberIn, stringIn, type TlaValue, type Vars } from "../../../scripts/formal/tla-value.ts";
 
 const { Pagination } = (await import("#/dist/index.js")) as typeof Library;
 
-const model = formalModels.pagination;
+const model = "formal/pagination/Pagination.tla.ts";
 
 const edges = {
   first: "First page",
@@ -65,17 +64,18 @@ function mountedIn(vars: Vars) {
     (document.activeElement as HTMLElement).click();
   };
   const steps: Record<string, (parameter: TlaValue) => void> = {
-    focus: (place) => (place === "nowhere" ? blur() : elementAt(stringIn(place, model))?.focus()),
+    moveFocus: (place) =>
+      place === "nowhere" ? blur() : elementAt(stringIn(place, model))?.focus(),
     leave: () => {
       document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
       blur();
     },
-    press: () => pressTheFocused(false),
+    pressOwn: () => pressTheFocused(false),
     take: () => pressTheFocused(true),
     refuse: () => pressTheFocused(false),
     write: (number) => setPage(Number(number)),
     resize: (number) => setTotal(Number(number)),
-    switch: () => setDisabled((off) => !off),
+    switchDisabled: () => setDisabled((off) => !off),
   };
   return {
     dispose: () => {

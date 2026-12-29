@@ -1,6 +1,6 @@
 ---
 name: verify-formal-pagination
-description: Model-checks with TLC, on a hand-written TLA+ model, which page one Pagination shows and where focus sits as its user presses a page, First, Previous, Next or Last, its app takes, refuses or writes the page, the number of pages changes and it is disabled and enabled, and replays every step of the model's state graph against the kernel in packages/core/src/pagination-states.ts that Pagination calls and against the built Pagination in the browser. Use when a change edits Pagination or its parts, packages/core/src/Pagination*.tsx, packages/core/src/pagination-states.ts, packages/core/src/create-pagination-edge.ts, packages/core/src/pagination-pressed.ts, packages/core/src/pagination-focus.ts, packages/core/src/pagination-context.ts, formal/pagination, tests/formal-pagination-differential.test.ts, tests/support/formal-pagination-successors.ts, packages/core/tests/pagination-model.browser.test.tsx or packages/core/tests/pagination.browser.test.tsx.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/pagination-states.ts, which page one Pagination shows and where focus sits as its user presses a page, First, Previous, Next or Last, its app takes, refuses or writes the page, the number of pages changes and it is disabled and enabled, and replays every step of the model's state graph against the built Pagination in the browser project. Use when a change edits Pagination or its parts, packages/core/src/Pagination*.tsx, packages/core/src/pagination-states.ts, packages/core/src/create-pagination-edge.ts, packages/core/src/pagination-pressed.ts, packages/core/src/pagination-focus.ts, packages/core/src/pagination-context.ts, formal/pagination, packages/core/tests/pagination-model.browser.test.tsx, packages/core/tests/pagination.browser.test.tsx, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal pagination
@@ -11,7 +11,7 @@ A press moves the page of a `Pagination` that holds its own, always to a page th
 
 When this breaks, a keyboard user who presses Next to the end lands at the top of the document, or a list that reloads takes the focus out of a field.
 
-`formal/pagination/Pagination.tla` is the hand-written TLA+ specification of that behaviour: who holds the page, the page, how many there are, whether all is disabled, where focus sits, and the edge control that was pressed and has not been answered. TLC checks every rule of `Pagination.cfg`. `tests/formal-pagination-differential.test.ts` ties the model to the kernel: from each of the 204 states TLC reaches, the steps the kernel gives are the ones the model takes. `packages/core/tests/pagination-model.browser.test.tsx` ties the model to the page: it takes every step from every state on the built `Pagination`.
+`formal/pagination/Pagination.tla.ts` is the model of that behaviour: who holds the page, the page, how many there are, whether all is disabled, where focus sits, and the edge control that was pressed and has not been answered. It calls the kernel in `packages/core/src/pagination-states.ts` to say which controls lead nowhere, which one gives its focus away and which control takes it, so tla-ts checks the model's rules on the code that ships. `packages/core/tests/pagination-model.browser.test.tsx` ties the model to the page: it takes every step from every state on the built `Pagination`.
 
 ## Covered code
 
@@ -22,9 +22,9 @@ When this breaks, a keyboard user who presses Next to the end lands at the top o
 | `packages/core/src/create-pagination-edge.ts`: `createPaginationEdge` | It reads where focus sits before and after the page changes, and moves it. Only the browser replay covers it. |
 | `packages/core/src/pagination-pressed.ts`: `createPressedEdge` | It remembers the edge control that was pressed, and forgets it when focus moves on or the page is pressed. Only the browser replay covers it. |
 | `packages/core/src/PaginationRoot.tsx`, `packages/core/src/PaginationItems.tsx` | The moves reach the state, and a page keeps its element. Only the browser replay covers them. |
-| `formal/pagination` | The model `Pagination.tla` with its `.cfg`, its chart setup `Pagination.chart.ts` and its view `Pagination.view.ts`. |
-| `tests/formal-pagination-differential.test.ts`, `tests/support/formal-pagination-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 204. |
-| `packages/core/tests/pagination-model.browser.test.tsx` | The browser replay: every step of the graph from every state, against the built library. |
+| `formal/pagination` | The model `Pagination.tla.ts`, its chart setup and its view. |
+| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts and the states its `.chart.ts` gives. |
+| `packages/core/tests/pagination-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay: every step of the graph from every state, against the built library. |
 | `packages/core/tests/pagination.browser.test.tsx` | What one step of the model does not show: when a press the app refused is forgotten, and where focus goes when a page change waits for its rows. |
 
 ## Run it
@@ -33,11 +33,13 @@ When this breaks, a keyboard user who presses Next to the end lands at the top o
 node scripts/run-skill-checks.ts verify-formal-pagination
 ```
 
-A break that TLC reports is a rule of the model: read its path with pstack `/statechart`. A break of the first replay is a kernel and a model that differ. A break of the browser replay names the last steps taken: take them by hand before you call the model wrong.
+When the kernel or the model changes, run `node scripts/check-model-guards.ts formal/pagination/Pagination.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
+
+A break of the browser replay names the last steps taken: take them by hand before you call the model wrong.
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Up to three pages, which begin at 1 and all show. The page that is active may lie beyond the last one after the number of pages shrinks.
 - A press is a press on the control that has focus, as by Enter.
 - `leave` is a press of the pointer where nothing takes focus. The replay sends the `pointerdown` and takes focus off by itself.

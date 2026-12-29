@@ -56,7 +56,7 @@ const styles = stylex.create({
     height: "var(--avatar-size)",
     marginInlineStart: {
       default: null,
-      "[data-within-group]": "calc(var(--ag-spacing) * -1)",
+      "[data-within-group]": "var(--ag-offset)",
     },
     minWidth: "var(--avatar-size)",
     outlineColor: focusRing.color,

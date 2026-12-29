@@ -19,6 +19,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
+    "--ag-offset": "calc(var(--ag-spacing) * -1)",
     "--ag-spacing": tokens["--osechi-spacing-xs"],
     alignItems: "center",
     boxSizing: "border-box",

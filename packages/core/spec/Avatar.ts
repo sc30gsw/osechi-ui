@@ -966,6 +966,18 @@ const groupEntries: AvatarEntry[] = [
     status: "holds",
   },
   {
+    id: "Avatar.group.unstyled-overlaps-nothing",
+    says: "an unstyled group draws its Avatars over no other, also when it is given a spacing",
+    about: "export Avatar.Group",
+    fixture: three({ unstyled: true, spacing: "lg" }),
+    assert: (rendered) => {
+      for (const each of rendered.all(avatars)) {
+        expect(computed(each, "margin-inline-start"), "the overlap").toBe("0px");
+      }
+    },
+    status: "holds",
+  },
+  {
     id: "Avatar.group.hides-what-it-covers",
     says: "an Avatar with a see-through placeholder hides the one it lies over with a colour of its own, which a ring of 2 pixels around it has too",
     about: "export Avatar.Group",

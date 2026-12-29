@@ -204,7 +204,11 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
+const isTheInputOfAFileButton = (element: Element) =>
+  element.tag === "input" && valuesOf(element, "type").includes("file");
+
 function keptStyleOfTheComponentOn(element: Element): [string, string][] {
+  if (isTheInputOfAFileButton(element)) return [["display", "none"]];
   const classes = classesOf(element);
   const drawn = Object.keys(compiled).find((name) =>
     classes.includes(builtStableClass(name, builtRootPart)),
@@ -1646,9 +1650,13 @@ const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
     elements.some((element) => carries(element, rule)),
   );
 
+const isDisplayNone = ([property, value]: readonly [string, string]) =>
+  property === "display" && value === "none";
+
 function tabReaches(element: Element): boolean {
   const has = (name: string) => valuesOf(element, name).length > 0;
   const [tabIndex] = valuesOf(element, "tabindex");
+  if (declarationsIn(valuesOf(element, "style")[0]).some(isDisplayNone)) return false;
   if (has("disabled") || valuesOf(element, "type").includes("hidden") || tabIndex === "-1") {
     return false;
   }

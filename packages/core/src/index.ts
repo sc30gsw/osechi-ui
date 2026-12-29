@@ -51,6 +51,7 @@ export {
 } from "#/src/EditableSubmitTrigger.tsx";
 export { EditableTextarea, type EditableTextareaProps } from "#/src/EditableTextarea.tsx";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
+export { FileInput, type FileInputProps } from "#/src/FileInput.tsx";
 export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
@@ -269,6 +270,7 @@ export {
 } from "#/src/editable-focus-states.ts";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
 export { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
+export { type ClearSectionMode, type FileInputValueProps } from "#/src/file-input-types.ts";
 export { FileSize, type FileSizeProps } from "#/src/file-size.tsx";
 export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";
 export {

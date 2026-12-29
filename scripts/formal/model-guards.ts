@@ -76,6 +76,7 @@ export async function guardedBy(
       const { rule, graph } = await runTlc(model, {
         root: copy,
         keepGraph: true,
+        mayIdle: true,
         timeoutMs: longestCheckMs,
       });
       if (rule !== undefined) return { verdict: "refused" };

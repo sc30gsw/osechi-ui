@@ -39,6 +39,7 @@ const reaches = (item: Item) => !isRadio(item) || (rule !== "disabled" && ticked
 const choose = (item: Item, hold: (value: Value) => void) => {
   const before = valueNow();
   if (isRadio(item)) {
+    if (rule === "disabled") throw new Error("aDisabledGroupTakesNoPressOfARadio");
     ticked = item;
     owed = true;
   }

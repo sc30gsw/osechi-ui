@@ -17,14 +17,7 @@ const orNothing = <Scheme extends string>(scheme: Scheme | "none"): Scheme | und
   scheme === "none" ? undefined : scheme;
 
 const shownWith = (known: HeldColorScheme | "none") =>
-  writtenColorScheme(
-    heldColorScheme(
-      orNothing<WrittenColorScheme>(force),
-      orNothing<HeldColorScheme>(known),
-      fallback,
-    ),
-    prefersDark,
-  );
+  writtenColorScheme(heldColorScheme(orNothing(force), orNothing(known), fallback), prefersDark);
 
 const expectedWith = (known: HeldColorScheme | "none") => {
   const held = [force, known, fallback].find((scheme) => scheme !== "none");
@@ -33,7 +26,7 @@ const expectedWith = (known: HeldColorScheme | "none") => {
 };
 
 const isAccepted = () => {
-  const accepted = schemeChangeAccepted(orNothing<WrittenColorScheme>(force));
+  const accepted = schemeChangeAccepted(orNothing(force));
   if (accepted !== (force === "none")) throw new Error("aForcedSchemeRefusesTheControls");
   return accepted;
 };
@@ -49,10 +42,7 @@ export const readManager = () => {
   writeIfRead();
 };
 
-export const write = () => {
-  if (!read) return;
-  writeIfRead();
-};
+export const write = () => writeIfRead();
 
 const store = (scheme: HeldColorScheme) => {
   if (!isAccepted()) return;

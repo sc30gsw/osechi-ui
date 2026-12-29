@@ -15,7 +15,7 @@ let submitMode!: EditableSubmitMode;
 let locked!: boolean;
 let final!: boolean;
 let editing!: boolean;
-let focus!: "outside" | "field" | Place;
+let focus!: Place;
 let ended: "none" | "submit" | "cancel" = "none";
 
 if (focus !== (editing ? "field" : "outside")) process.exit();
@@ -52,11 +52,16 @@ const exit = (how: "submit" | "cancel") => {
   }
 };
 
-const press = (how: PreviewPress, modes: readonly EditableActivationMode[]) => {
+const startsNow = (how: PreviewPress, modes: readonly EditableActivationMode[]) => {
   const starts = startsEdit(how, previewNow());
   if (starts !== (isInteractive() && modes.includes(activation))) {
     throw new Error("aPreviewStartsAnEditAsItsActivationSays");
   }
+  return starts;
+};
+
+const press = (how: PreviewPress, modes: readonly EditableActivationMode[]) => {
+  const starts = startsNow(how, modes);
   if (takesPresses(previewNow()) !== isInteractive()) {
     throw new Error("onlyAPreviewToPressTakesFocus");
   }
@@ -75,7 +80,9 @@ export const clickPreview = () => {
 };
 
 export const dblclickPreview = () => {
-  if (editing || activation !== "dblclick" || locked) return;
+  if (editing) return;
+  startsNow("dblclick", ["dblclick"]);
+  if (activation !== "dblclick" || locked) return;
   press("dblclick", ["dblclick"]);
 };
 
@@ -144,9 +151,7 @@ type Before = { editing: boolean; focus: Place };
 export const anEditStartsInTheField = (before: Before) =>
   before.editing || !editing || focus === "field";
 
-/** @always */
-export const anExitStartsNoEdit = (_before: Before) =>
-  ended === "none" || (!editing && focus !== "field");
+export const anExitStartsNoEdit = () => ended === "none" || (!editing && focus !== "field");
 
 /** @always */
 export const onlyLeavingEndsAnEditWithTheFocusOutside = (before: Before) =>

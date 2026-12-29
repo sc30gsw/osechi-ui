@@ -28,7 +28,7 @@ const isSame = (one: readonly Control[], other: readonly Control[]) =>
 const toggled = (control: Control): readonly Control[] => {
   if (!has(open, control)) return multiple ? [...open, control] : [control];
   if (!multiple && keepsOne) return open;
-  return (open as readonly Control[]).filter((each) => each !== control);
+  return open.filter((each) => each !== control);
 };
 
 export const pressControl = (control: Control) => {
@@ -62,7 +62,7 @@ export const press = (key: "ArrowDown" | "ArrowUp" | "Home" | "End") => {
 };
 
 export const agentSets = (request: Items) => {
-  if (!(request as readonly Control[]).every(isEnabled)) return;
+  if (!request.every(isEnabled)) return;
   if (!multiple && request.length > 1) return;
   const accepts = acceptsTheRequest<Control>(open, request, multiple, keepsOne);
   const before = open;
@@ -77,8 +77,7 @@ export const agentSets = (request: Items) => {
 
 export const focusRestsOnAnEnabledControl = () => focused === -1 || isEnabled(focused);
 
-export const aDisabledControlNeverOpensItsItem = () =>
-  (open as readonly Control[]).every(isEnabled);
+export const aDisabledControlNeverOpensItsItem = () => open.every(isEnabled);
 
 export const oneItemAtMostUnlessMultiple = () => multiple || open.length <= 1;
 

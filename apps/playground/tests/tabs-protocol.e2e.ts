@@ -154,7 +154,7 @@ class ClickTab extends Step {
     this.position = position;
   }
   index = ({ list }: Model) => this.position % list.names.length;
-  check = (model: Model) => !model.list.list.disabled.has(this.index(model));
+  check = (model: Model) => model.list.list.disabled[this.index(model)] !== true;
   async act(model: Model, { page }: Real) {
     const name = model.list.names[this.index(model)];
     await clickTab(page, model.list.name, name);

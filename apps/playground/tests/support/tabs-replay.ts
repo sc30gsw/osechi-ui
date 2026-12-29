@@ -1,6 +1,5 @@
 import { realpathSync } from "node:fs";
 import { join } from "node:path";
-import { formalModels } from "../../../../scripts/formal-verification.ts";
 import type { Page } from "playwright";
 import { expect } from "e2e";
 import { type Key, keys, type RovingList, tabStopOf } from "../../../../formal/tabs/roving-list.ts";
@@ -8,6 +7,7 @@ import {
   controlledStartOf,
   indexIn,
   named,
+  noTab,
   rovingListOf,
   rovingStartOf,
 } from "../../../../formal/tabs/setups.ts";
@@ -20,7 +20,7 @@ import {
 import { type StepTable, stepTable } from "../../../../scripts/formal/step-table.ts";
 import {
   booleanIn,
-  indexOrNoneIn,
+  numberIn,
   type TlaValue,
   varsMatch,
 } from "../../../../scripts/formal/tla-value.ts";
@@ -47,11 +47,10 @@ import {
   valueOf,
 } from "#/tests/support/tabs.ts";
 
-export const rovingListModel = formalModels.rovingList;
-export const controlledTabsModel = formalModels.controlledTabs;
+export const rovingListModel = "formal/tabs/RovingList.tla.ts";
+export const controlledTabsModel = "formal/tabs/ControlledTabs.tla.ts";
 const appHearsTheRequest = "appHearsTheRequest";
-const agentSets = "agent";
-const noTab = "none";
+const agentSets = "agentSets";
 const headless = `/@fs${realpathSync(join(repositoryRoot, "packages/core/dist/headless.js"))}`;
 
 const heldValueWarning = new RegExp(
@@ -69,7 +68,11 @@ function tabIn(parameters: readonly TlaValue[]): number {
 }
 
 function requestIn(parameters: readonly TlaValue[]): number | null {
-  return parameters[0] === noTab ? null : tabIn(parameters);
+  return tabOrNone(tabIn(parameters));
+}
+
+function tabOrNone(index: number): number | null {
+  return index === noTab ? null : index;
 }
 
 function keyIn(parameters: readonly TlaValue[]): Key {
@@ -207,8 +210,8 @@ export function rovingReplay(graph: StateGraph, setup: TabsSetup): GraphReplay<S
   return {
     name: setup.list,
     table: stepTable(graph, start, (vars) => ({
-      selected: indexOrNoneIn(vars.selected, setup.list),
-      focused: indexOrNoneIn(vars.focused, setup.list),
+      selected: tabOrNone(numberIn(vars.selected, setup.list)),
+      focused: tabOrNone(numberIn(vars.focused, setup.list)),
       inPanel: booleanIn(vars.inPanel, setup.list),
     })),
     actions: {
@@ -257,8 +260,8 @@ function controlledTable(graph: StateGraph, setup: ControlledSetup): StepTable<A
     graph,
     start,
     (vars) => ({
-      value: indexOrNoneIn(vars.value, setup.list),
-      focused: indexOrNoneIn(vars.focused, setup.list),
+      value: tabOrNone(numberIn(vars.value, setup.list)),
+      focused: tabOrNone(numberIn(vars.focused, setup.list)),
     }),
     [appHearsTheRequest],
   );
@@ -275,7 +278,7 @@ function controlledReplay(
   const names = tabNamesOf(setup.list);
   const roving: RovingList = {
     size: names.length,
-    disabled: new Set(),
+    disabled: [],
     vertical: false,
     rightToLeft: false,
     loop: true,

@@ -31,7 +31,8 @@ const steps: Readonly<Record<string, string>> = {
 
 export function step(action: string, from: Vars, to: Vars): string {
   if (["press", "take", "refuse"].includes(action)) {
-    return to.ticked !== from.ticked ? "a radio is pressed" : "the card is pressed";
+    const isRadio = to.ticked !== from.ticked && to.ticked !== "none";
+    return isRadio ? "a radio is pressed" : "the card is pressed";
   }
   const told = steps[action];
   if (told === undefined) throw new Error(`${action} is no action of the radio group model.`);

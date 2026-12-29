@@ -113,6 +113,10 @@ const keepsItsPlace = (before: { index: Place; mark: Place }, rule: string) => {
   if (index !== before.index || mark !== before.mark) throw new Error(rule);
 };
 
+const isSelected = () => {
+  if (isOn(index) && mark !== index) throw new Error("anEnabledOptionReachedIsSelected");
+};
+
 const pressArrow = (code: "ArrowDown" | "ArrowUp") => {
   const before = { opened, index };
   const wanted = code === "ArrowDown" ? following() : preceding();
@@ -126,6 +130,7 @@ const pressArrow = (code: "ArrowDown" | "ArrowUp") => {
   ) {
     throw new Error("anArrowOnAClosedListStartsAtTheActiveOption");
   }
+  isSelected();
 };
 
 export const arrowDown = () => pressArrow("ArrowDown");
@@ -137,8 +142,12 @@ const pressEnd = (code: "Home" | "End", wanted: number) => {
   const wasOpened = opened;
   press({ code, key: code });
   if (opened !== wasOpened) throw new Error("homeAndEndOpenNothing");
-  if (!opened || target === "input") keepsItsPlace(before, "aFieldKeepsItsHomeAndItsEnd");
-  else if (index !== wrapped(wanted)) throw new Error("homeAndEndSelectTheEndsOfAnOpenButton");
+  if (!opened || target === "input") {
+    keepsItsPlace(before, "aFieldKeepsItsHomeAndItsEnd");
+    return;
+  }
+  if (index !== wrapped(wanted)) throw new Error("homeAndEndSelectTheEndsOfAnOpenButton");
+  isSelected();
 };
 
 export const home = () => pressEnd("Home", ofEnds(enabledPlaces()[0]));
@@ -179,11 +188,13 @@ export const appToggles = () => {
 export const selectFirst = () => {
   clicked = noOption;
   select(first());
+  isSelected();
 };
 
 export const selectLast = () => {
   clicked = noOption;
   select(last());
+  isSelected();
 };
 
 export const reset = () => {
@@ -213,7 +224,7 @@ export const settle = () => {
     outrun,
   ) as Place;
   waiting = "nothing";
-  if (index !== wanted) throw new Error("aNewerSelectionOutrunsTheActiveOption");
+  if (index !== wanted) throw new Error("aLookTakesTheOptionItAskedForUnlessOutrun");
 };
 
 export const theSelectedOptionIsEnabled = () => mark === noOption || isOn(mark);

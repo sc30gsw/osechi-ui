@@ -85,3 +85,9 @@ export const withNoneChosenTheFirstEnabledCardIsTheTabStop = () =>
   isEnabled(value) || stopNow() === (cards.find(isEnabled) ?? "none");
 
 export const theFocusIsNeverOnADisabledCard = () => focus === "none" || isEnabled(focus);
+
+type Before = { value: Choice; focus: Choice };
+
+/** @always */
+export const aPassOfTheFocusChoosesNothing = (before: Before) =>
+  (before.focus === "none") === (focus === "none") || value === before.value;

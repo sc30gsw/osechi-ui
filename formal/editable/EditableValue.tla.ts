@@ -39,8 +39,12 @@ const now = (): EditableNow => ({
   valueAtStart: start === none ? undefined : String(start),
 });
 
-const numberOf = (text: string | undefined): ValueOrNone =>
-  text === undefined ? none : (Number(text) as Value);
+const numberOf = (text: string | undefined): ValueOrNone => {
+  if (text === undefined) return none;
+  if (text === "0") return 0;
+  if (text === "1") return 1;
+  throw new Error("everyTextItAsksForIsAValue");
+};
 
 const remember = () => {
   start = numberOf(startOf(now()));

@@ -32,10 +32,10 @@ export function group(vars: Vars): string {
 }
 
 const steps: Readonly<Record<string, string>> = {
-  open: "you open the dropdown",
+  open: "you press the input",
   choose: "you pick a date",
-  submit: "you press the submit button",
-  clear: "you press the clear button",
+  submit: "you press the button that takes the dates",
+  clear: "you empty the input with its button",
   dismiss: "you press Escape or outside",
   show: "your code opens the dropdown",
   hide: "your code closes the dropdown",

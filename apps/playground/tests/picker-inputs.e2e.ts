@@ -90,15 +90,15 @@ describe("the picker inputs section in a freshly hydrated page", () => {
     const picker = pickersOf(browser);
     const holdsFocus = () =>
       picker.input("visit").evaluate((element) => element === document.activeElement);
+    const calendarHoldsFocus = () =>
+      picker.dropdown.evaluate((element) => element.contains(document.activeElement));
     await picker.open("visit");
     await picker.pick("14 March 2026");
     await picker.closed();
     await picker.input("visit").focus();
     await hydrated.keyboard.press("Enter");
     await picker.dropdown.waitFor();
-    await expect
-      .poll(() => picker.dropdown.evaluate((element) => element.contains(document.activeElement)))
-      .toBe(true);
+    await expect.poll(calendarHoldsFocus).toBe(true);
     await hydrated.keyboard.press("ArrowRight");
     await hydrated.keyboard.press("Enter");
     await picker.closed();
@@ -106,6 +106,7 @@ describe("the picker inputs section in a freshly hydrated page", () => {
     await expect.poll(holdsFocus).toBe(true);
     await hydrated.keyboard.press("Enter");
     await picker.dropdown.waitFor();
+    await expect.poll(calendarHoldsFocus).toBe(true);
     await hydrated.keyboard.press("Escape");
     await picker.closed();
     await picker.tells("2026-03-15");

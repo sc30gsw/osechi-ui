@@ -516,7 +516,7 @@ export function fieldEntries(component: Field, id: IdOf, control = "input"): rea
 type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?: string };
 
 export function entriesOverInputBase(
-  component: "TextInput" | "NativeSelect" | "TimeInput",
+  component: "TextInput" | "NativeSelect" | "TimeInput" | "TimePicker",
   id: IdOf,
   own: OwnDefaults = {},
 ): readonly MemberEntry<"shared attributes" | "prop success" | "variable --input-height">[] {

@@ -49,8 +49,7 @@ export const toggle = () => {
 
 const isAt = (at: TransitionStage) => stage === at;
 
-const advance = (from: TransitionStage) => {
-  if (stage !== from) return;
+const advance = () => {
   const next = transitionStep({ phase, stage }, mounted, isInstant());
   if (!(ranks[next.stage] > ranks[stage])) throw new Error("eachStepOfAChangeComesCloserToItsEnd");
   phase = next.phase;
@@ -62,7 +61,7 @@ const advance = (from: TransitionStage) => {
 export const delayEnds = () => {
   if (!isAt("delay")) return;
   const before = phase;
-  advance("delay");
+  advance();
   if (!isAt(firstOfAChange()) || phase !== before || calls.length > 0) {
     throw new Error("aDelayOnlyWaits");
   }
@@ -71,14 +70,14 @@ export const delayEnds = () => {
 /** @fair */
 export const settleAtOnce = () => {
   if (!isAt("at-once")) return;
-  advance("at-once");
+  advance();
   if (calls.length !== 2) throw new Error("aChangeAtOnceTellsItsStartAndItsEndOnce");
 };
 
 /** @fair */
 export const firstFrame = () => {
   if (!isAt("first-frame")) return;
-  advance("first-frame");
+  advance();
   if (!isAt("second-frame") || calls.length > 0) throw new Error("aChangeNeedsTwoFrames");
   if (phase !== (mounted ? "pre-entering" : "pre-exiting")) {
     throw new Error("theFirstFrameShowsTheHiddenStyles");
@@ -88,7 +87,7 @@ export const firstFrame = () => {
 /** @fair */
 export const secondFrame = () => {
   if (!isAt("second-frame")) return;
-  advance("second-frame");
+  advance();
   if (!isAt("running") || calls.length !== 1 || !called(mounted ? "onEnter" : "onExit")) {
     throw new Error("aChangeIsToldAsItStartsToRun");
   }
@@ -97,7 +96,7 @@ export const secondFrame = () => {
 /** @fair */
 export const durationEnds = () => {
   if (!isAt("running")) return;
-  advance("running");
+  advance();
   if (calls.length !== 1) throw new Error("aChangeTellsItsEndOnce");
 };
 

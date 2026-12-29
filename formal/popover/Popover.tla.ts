@@ -74,7 +74,7 @@ const leaveByKey = (ask: "escape-inside" | "back") => {
     focusReturned !== escapeCloses ||
     (!escapeCloses && !isLeft(wasOpened))
   ) {
-    throw new Error("escapeInsideDismissesExactlyWhileOn");
+    throw new Error("escapeInsideAndBackDismissExactlyWhileOn");
   }
 };
 

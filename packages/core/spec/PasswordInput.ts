@@ -266,9 +266,9 @@ const inputEntries: readonly Entry[] = [
     about: "prop autocomplete",
     fixture: password(),
     assert: (field) => {
-      expect(inputOf(field).autocomplete, "unset").toBe("current-password");
+      expect(inputOf(field).getAttribute("autocomplete"), "unset").toBe("current-password");
       field.update({ autocomplete: "new-password" });
-      expect(inputOf(field).autocomplete, "given").toBe("new-password");
+      expect(inputOf(field).getAttribute("autocomplete"), "given").toBe("new-password");
     },
     status: "holds",
     decision: "Q102",

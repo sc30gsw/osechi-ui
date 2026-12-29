@@ -60,8 +60,7 @@ const brokenRule =
 const brokenInAStep = /^"\w+ throws: (.+) \(arguments /m;
 const engineThrows = /^"(tla-ts can't read the message that Node writes for an error it throws)"$/m;
 const brokenTemporal = /^Error: Temporal propert(?:y|ies) (\w+)\b.* (?:was|were) violated\./m;
-const leadsToRule =
-  /\/\*\*(?:(?!\*\/)[^])*?@leadsTo\b(?:(?!\*\/)[^])*?\*\/\s*export (?=const |function )/g;
+const leadsToRule = /^export const \w+ = TLA\.leadsTo\((?:.*|[^]*?\n)\);$/gm;
 const neverTaken = /^tla-ts calls no \w+: every call of it throws$/m;
 const deadlocked = /^Error: Deadlock reached\./m;
 const errorLine = /^Error: .*$/m;
@@ -163,6 +162,11 @@ export function treeWith(root: string, file: string, source: string): string {
 function treeWithoutLeadsToRules(root: string, spec: string): string | undefined {
   const source = readFileSync(join(root, spec), "utf8");
   const steps = source.replaceAll(leadsToRule, "");
+  if (steps.includes("TLA.leadsTo(")) {
+    throw new Error(
+      `${spec} states a rule in a way that its graph can't leave out. Write \`export const name = TLA.leadsTo(from, to);\`.`,
+    );
+  }
   return steps === source ? undefined : treeWith(root, basename(spec), steps);
 }
 
@@ -191,7 +195,7 @@ async function collectedRun(
     const isWhole = countsIn(steps.stdout).distinct === countsIn(rules.stdout).distinct;
     if (rules.stdout.includes(passed) && !isWhole) {
       throw new Error(
-        `tla-ts reached other states of ${spec} without its @leadsTo rules:\n${steps.stdout}${steps.stderr}`,
+        `tla-ts reached other states of ${spec} without its TLA.leadsTo rules:\n${steps.stdout}${steps.stderr}`,
       );
     }
     return rules;

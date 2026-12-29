@@ -18,6 +18,7 @@ const light = [
 
 const modelWith = (rules: string) =>
   [
+    'import { TLA } from "tla";',
     'import { after } from "#/src/light.ts";',
     'let light: "red" | "green" = "red";',
     "let waited = false;",
@@ -28,9 +29,9 @@ const modelWith = (rules: string) =>
   ].join("\n");
 
 const turnsOnlyAfterAWait =
-  '/** @always */\nexport const turnsOnlyAfterAWait = (before: { light: string; waited: boolean }) => before.light === light || light === "red" || before.waited;';
+  'export const turnsOnlyAfterAWait = TLA.always((before: { light: string; waited: boolean }) => before.light === light || light === "red" || before.waited);';
 const eachTurnChangesTheLight =
-  "/** @always */\nexport const eachTurnChangesTheLight = (before: { light: string; waited: boolean }) => !before.waited || waited || before.light !== light;";
+  "export const eachTurnChangesTheLight = TLA.always((before: { light: string; waited: boolean }) => !before.waited || waited || before.light !== light);";
 
 const treeOf = (rules: string) => ({
   "package.json": JSON.stringify({ type: "module", imports: { "#/*": "./*" } }),
@@ -97,7 +98,7 @@ test("a kernel that returns nothing breaks a model that takes its answer apart",
     "const given = (is: boolean) => (is ? { to: light } : undefined) as { to: typeof light };";
   const step = "export const take = () => { const { to } = given(!waited); light = to; };";
   await inTemporaryTree(treeOf(`${takes}\n${step}`), async (root) => {
-    expect((await runTlc(model, { root })).rule).toContain("an error it throws");
+    expect((await runTlc(model, { root })).rule).toContain("the message that Node writes");
   });
 });
 
@@ -122,12 +123,13 @@ test(
 );
 
 const turnsGreen =
-  'const isGreen = () => light === "green";\n/** @leadsTo isGreen */\nexport const isRed = () => !isGreen();';
-const fairly = (step: string) => modelWith(turnsGreen).replace(step, `/** @fair */\n${step}`);
+  'const isGreen = () => light === "green";\nexport const isRed = TLA.leadsTo(() => !isGreen(), isGreen);';
+const fairly = (...steps: string[]) =>
+  modelWith([turnsGreen, ...steps.map((step) => `TLA.fair(${step});`)].join("\n"));
 
 test("a TypeScript model with a rule that leads to another state gives its whole graph, and no graph once that rule breaks", async () => {
-  const waitsFairly = fairly("export const wait");
-  const bothFair = waitsFairly.replace("export const turn", "/** @fair */\nexport const turn");
+  const waitsFairly = fairly("wait");
+  const bothFair = fairly("wait", "turn");
   await inTemporaryTree({ ...treeOf(""), [model]: bothFair }, async (root) => {
     const { states, edges } = await checkedGraph(model, { root });
     expect(states.size).toBe(4);
@@ -136,6 +138,21 @@ test("a TypeScript model with a rule that leads to another state gives its whole
   await inTemporaryTree({ ...treeOf(""), [model]: waitsFairly }, async (root) => {
     await expect(checkedGraph(model, { root })).rejects.toThrow("isRed broke");
   });
+});
+
+test("a TypeScript model whose rule its graph can't leave out is refused, rather than written with that rule's graph beside it", async () => {
+  await inTemporaryTree(
+    {
+      ...treeOf(""),
+      [model]: `${fairly("wait", "turn")}export { isRed as leads };\n`.replace(
+        "export const isRed",
+        "const isRed",
+      ),
+    },
+    async (root) => {
+      await expect(checkedGraph(model, { root })).rejects.toThrow("its graph can't leave out");
+    },
+  );
 });
 
 test("a step of a TypeScript model that takes values gives its action's name and those values", async () => {

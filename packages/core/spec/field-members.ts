@@ -604,7 +604,7 @@ export function entriesOverInputBase(
     },
     {
       id: id("theme.wrapper-block"),
-      says: "a theme's withBlockChildren for InputWrapper reaches no element of a field, whose one Input lays out the same with it",
+      says: "a theme's withBlockChildren for InputWrapper reaches no element of a field",
       about: "shared attributes",
       fixture: themed({ InputWrapper: { defaultProps: { withBlockChildren: true } } }),
       assert: ({ root }) => {

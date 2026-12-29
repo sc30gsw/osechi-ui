@@ -141,7 +141,6 @@ export type TimelineItemProps = ElementProps<
 
 const defaults = defaultsOf<TimelineItemProps>(timelineItemVariables)({
   lineVariant: "solid",
-  role: "listitem",
 });
 
 export function TimelineItem(rawProps: TimelineItemProps) {
@@ -159,7 +158,18 @@ export function TimelineItem(rawProps: TimelineItemProps) {
   const bullet = children(() => props.bullet);
   const opposite = children(() => props.opposite);
   const { root, part } = createParts(timelineItemVariables, styles, props, {
-    keep: ["active", "alternate", "bullet", "children", "index", "lineActive", "opposite", "title"],
+    own: { role: "listitem" },
+    keep: [
+      "active",
+      "alternate",
+      "bullet",
+      "children",
+      "color",
+      "index",
+      "lineActive",
+      "opposite",
+      "title",
+    ],
     variables: {
       "tli-radius": "radius",
       "tli-border-style": "lineVariant",
@@ -188,11 +198,11 @@ export function TimelineItem(rawProps: TimelineItemProps) {
       itemTitle: "itemTitle",
     }),
   });
-  const isOppositeFirst = () => (timeline.align() === "left") !== (props.alternate ?? false);
+  const isOppositeFirst = () => (timeline.align() === "left") !== (props.alternate === true);
   const oppositeAt = (first: boolean) =>
     rendersSomething(opposite()) && isOppositeFirst() === first;
   return (
-    <div {...root} ref={[untrack(() => root.ref) ?? [], (item: Element) => (element = item)]}>
+    <div {...root} ref={[untrack(() => props.ref) ?? [], (item: Element) => (element = item)]}>
       <Show when={oppositeAt(true)}>
         <div {...part("itemOpposite")} data-opposite="">
           {opposite()}

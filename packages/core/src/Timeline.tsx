@@ -22,6 +22,8 @@ import { tokens } from "#/src/tokens.stylex.ts";
 const right = '[data-align="right"]';
 const hasOpposite = ":has(> * > [data-opposite], > * > * > [data-opposite])";
 
+const bothSides = "[before] minmax(0, 1fr) [bullet] auto [after] minmax(0, 1fr)";
+
 const styles = stylex.create({
   root: {
     "--tl-bullet-size": "20px",
@@ -30,7 +32,7 @@ const styles = stylex.create({
     "--tl-columns": {
       default: "[bullet] auto [after before] minmax(0, 1fr)",
       [right]: "[after before] minmax(0, 1fr) [bullet] auto",
-      [hasOpposite]: "[before] minmax(0, 1fr) [bullet] auto [after] minmax(0, 1fr)",
+      [hasOpposite]: { default: bothSides, [right]: bothSides },
     },
     "--tl-line-width": "4px",
     "--tl-other-column": { default: "before", [right]: "after" },
@@ -91,7 +93,6 @@ export type TimelineProps = ElementProps<
 const defaults = defaultsOf<TimelineProps>(timelineVariables)({
   active: -1,
   align: "left",
-  role: "list",
 });
 
 function TimelineItems(props: {
@@ -112,7 +113,8 @@ export function Timeline(rawProps: TimelineProps) {
   const [placed, setPlaced] = createSignal<readonly Element[] | undefined>();
   let made = 0;
   const { root } = createParts(timelineVariables, styles, props, {
-    keep: ["active", "align", "children", "reverseActive"],
+    keep: ["active", "align", "autoContrast", "children", "color", "reverseActive"],
+    own: { role: "list" },
     variables: {
       "tl-bullet-size": "bulletSize",
       "tl-line-width": "lineWidth",

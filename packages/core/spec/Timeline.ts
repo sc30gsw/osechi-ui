@@ -468,7 +468,22 @@ const itemSuite: readonly MemberEntry[] = [
     reference: itemReference,
     fixture: (props) => listOf({}, props),
     statuses,
-  }).map((entry) => onMember("TimelineItem", ["TimelineItem"], entry)),
+  })
+    .filter(({ id }) => id !== "Timeline.item-root.others")
+    .map((entry) => onMember("TimelineItem", ["TimelineItem"], entry)),
+  {
+    id: "Timeline.item-root.others",
+    says: "TimelineItem: an attribute it does not read, such as data-given, and id land on the root, and title is its heading",
+    about: "every part",
+    fixture: listOf({}, { "data-given": "given", id: "spec-id", title: "Hint" }),
+    assert: ({ at }) => {
+      expect(at(item).dataset.given, "data-given").toBe("given");
+      expect(at(item).id, "id").toBe("spec-id");
+      expect(at(item).hasAttribute("title"), "title").toBe(false);
+      expect(at(title).textContent, "its heading").toBe("Hint");
+    },
+    status: "holds",
+  },
   outsideItsRoot(
     "TimelineItem",
     "Timeline.Item",

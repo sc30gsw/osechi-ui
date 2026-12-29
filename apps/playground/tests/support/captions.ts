@@ -1,5 +1,6 @@
 import type { Browser } from "@e2e-dev/web";
 import { type CaseStill, clearFrames, takeStill } from "#/tests/support/case-still.ts";
+import { japaneseFonts, refuseUnreadable } from "#/tests/support/japanese-captions.ts";
 import { isRecording, tellWorkersOfRecording } from "#/tests/support/recording.ts";
 
 tellWorkersOfRecording();
@@ -7,8 +8,7 @@ tellWorkersOfRecording();
 const bannerId = "recording-caption";
 const readingTime = 1600;
 const bannerInset = { top: "0 0 auto 0", bottom: "auto 0 0 0" } as const;
-const bannerStyle =
-  "position:fixed;width:auto;height:auto;margin:0;border:0;overflow:visible;pointer-events:none;z-index:2147483647;padding:12px 16px;background:#111;color:#fff;font:600 18px/1.35 system-ui,sans-serif;border-bottom:4px solid #f5c542;white-space:pre-line";
+const bannerStyle = `position:fixed;width:auto;height:auto;margin:0;border:0;overflow:visible;pointer-events:none;z-index:2147483647;padding:12px 16px;background:#111;color:#fff;font:600 18px/1.35 ${japaneseFonts.map((font) => `"${font}"`).join(",")},sans-serif;border-bottom:4px solid #f5c542;white-space:pre-line`;
 
 export async function focusOn(
   browser: Browser,
@@ -37,6 +37,7 @@ export async function focusOn(
       const box = document.createElement("div");
       box.id = banner as string;
       box.setAttribute("popover", "manual");
+      box.lang = "ja";
       box.style.cssText = style as string;
       box.textContent = `${name as string}`;
       document.body.append(box);
@@ -63,6 +64,7 @@ export async function caption(
   shown: number | CaseStill = readingTime,
 ) {
   const still = typeof shown === "number" ? undefined : shown;
+  if (isRecording()) refuseUnreadable(check);
   const pauseMs = typeof shown === "number" ? shown : readingTime;
   await browser.evaluate(
     ([name, text, banner]) => {

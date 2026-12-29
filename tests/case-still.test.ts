@@ -1,5 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import { type Box, stillLayout } from "#/apps/playground/tests/support/case-still.ts";
+import { refuseUnreadable } from "#/apps/playground/tests/support/japanese-captions.ts";
 import { caseImageOf, caseStillLabel } from "#/scripts/case-stills.ts";
 
 const page = { width: 1280, height: 720, caption: { x: 0, y: 0, width: 400, height: 76 } };
@@ -60,4 +61,13 @@ test("the name of a case comes back from the file that holds its still, and a na
   for (const name of ["Press", "press_it", "a".repeat(25), ""]) {
     expect(() => caseStillLabel(name)).toThrow("cannot name the image of a case");
   }
+});
+
+test("a caption in English stops the recording, and one in Japanese that names a prop does not", () => {
+  expect(() => refuseUnreadable("Press: before. The list is closed.")).toThrow(
+    "is not in Japanese",
+  );
+  expect(() => refuseUnreadable("押す前：`opened` は false のまま。")).not.toThrow(
+    "is not in Japanese",
+  );
 });

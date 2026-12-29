@@ -105,6 +105,7 @@ export { Radio, type RadioProps } from "#/src/Radio.tsx";
 export { RadioCard, type RadioCardProps } from "#/src/RadioCard.tsx";
 export { RadioGroup, type RadioGroupProps } from "#/src/RadioGroup.tsx";
 export { RadioIndicator, type RadioIndicatorProps } from "#/src/RadioIndicator.tsx";
+export { RollingNumber, type RollingNumberProps } from "#/src/RollingNumber.tsx";
 export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
 export { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 export { SemiCircleProgress, type SemiCircleProgressProps } from "#/src/SemiCircleProgress.tsx";
@@ -264,6 +265,12 @@ export {
   DirectionProvider,
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
+export {
+  DownloadTrigger,
+  type DownloadTriggerData,
+  type DownloadTriggerPayload,
+  type DownloadTriggerProps,
+} from "#/src/download-trigger.tsx";
 export { type EditablePlaceholder } from "#/src/editable-context.ts";
 export {
   type EditableActivationMode,

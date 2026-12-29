@@ -14,7 +14,8 @@ describe("numbers of a shop", () => {
     await focusOn(browser, "stat", component);
     const section = inSection(playwrightPage(hydrated), "stat");
     const orders = section.locator(".osechi-Stat-root").first();
-    const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
+    const button = (name: string) => section.getByRole("button", { name, exact: true });
+    const press = (name: string) => button(name).click();
     const number = () => orders.getByRole("img").getAttribute("aria-label");
     const diff = orders.locator(".osechi-Stat-diff");
     const sentiment = () => diff.getAttribute("data-sentiment");
@@ -22,49 +23,60 @@ describe("numbers of a shop", () => {
     const ended = () =>
       section.getByRole("status", { name: "Sales that ended", exact: true }).textContent();
 
-    await caption(browser, component, "Before: 985 orders, and no change.");
     expect(await number()).toBe("985");
     expect(await diff.textContent()).toBe("0% no change");
     expect(await sentiment()).toBe("neutral");
 
+    const more = { image: "more-orders", parts: [orders, button("25 more orders")] };
+    await caption(browser, component, "押す前：注文は 985 で、増減はない。", more);
     await press("25 more orders");
-    await caption(
-      browser,
-      component,
-      "After 25 more orders: the number rolls, the change is green.",
-    );
     await expect.poll(number).toBe("1,010");
     expect(await diff.textContent()).toBe("+2.5% increase");
     expect(await sentiment()).toBe("positive");
+    await caption(browser, component, "押した後：1,010 に回り、増減が緑の +2.5% になった。", more);
 
+    const fewer = { image: "fewer-orders", parts: [orders, button("50 orders fewer")] };
+    await caption(browser, component, "押す前：増減は緑で、上を向いている。", fewer);
     await press("50 orders fewer");
-    await caption(browser, component, "After 50 orders fewer: the change is red and points down.");
     await expect.poll(number).toBe("960");
     expect(await sentiment()).toBe("negative");
+    await caption(browser, component, "押した後：960 に回り、増減が赤で下を向いた。", fewer);
 
+    const less = { image: "less-is-better", parts: [orders, button("Less is better")] };
+    await caption(browser, component, "押す前：減ったので、増減は赤。", less);
     await press("Less is better");
-    await caption(browser, component, "Less is better: after (on). The same change is green.");
     await expect.poll(sentiment).toBe("positive");
+    await caption(browser, component, "押した後：同じ増減が緑に変わった。", less);
 
-    await caption(browser, component, "Loading: before (off).");
+    const loading = { image: "loading", parts: [orders, button("Loading")] };
+    await caption(browser, component, "押す前：数字と増減が出ている。", loading);
     await press("Loading");
-    await caption(browser, component, "Loading: after (on). A placeholder covers the number.");
     await expect.poll(() => orders.getAttribute("aria-busy")).toBe("true");
     expect(await diff.count()).toBe(0);
+    await caption(browser, component, "押した後：数字が灰色の帯に変わり、増減が消えた。", loading);
     await press("Loading");
     await expect.poll(number).toBe("960");
 
-    await caption(browser, component, "Large: before (off).");
+    const large = { image: "large", parts: [orders, button("Large")] };
+    await caption(browser, component, "押す前：文字とアイコンは小さい。", large);
     await press("Large");
-    await caption(browser, component, "Large: after (on). The texts and the icons grow.");
     await expect
       .poll(() => countdown.evaluate((value) => getComputedStyle(value).fontSize))
       .toBe("44px");
+    await caption(browser, component, "押した後：文字とアイコンが大きくなった。", large);
 
     expect(await countdown.textContent()).toBe("in00:00min");
     expect(await ended()).toBe("0");
+    const sale = {
+      image: "sale-of-three-seconds",
+      parts: [
+        countdown,
+        section.getByRole("status", { name: "Sales that ended", exact: true }),
+        button("Start a sale of 3 seconds"),
+      ],
+    };
+    await caption(browser, component, "押す前：終わったセールは 0 回。", sale);
     await press("Start a sale of 3 seconds");
-    await caption(browser, component, "The sale of 3 seconds counts down, and ends once.");
     await expect.poll(ended).toBe("1");
     expect(await countdown.textContent()).toBe("in00:00min");
     expect(
@@ -72,5 +84,6 @@ describe("numbers of a shop", () => {
         await section.getByRole("status", { name: "Ticks of the sale", exact: true }).textContent(),
       ),
     ).toBeGreaterThan(1);
+    await caption(browser, component, "押した後：3 秒数えて止まり、終わりを 1 回知らせた。", sale);
   });
 });

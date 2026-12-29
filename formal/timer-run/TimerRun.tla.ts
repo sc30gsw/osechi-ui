@@ -81,8 +81,8 @@ const endsOnlyAtItsEnd = (was: Phase) => {
 };
 
 const showsItsTime = () => {
-  const ticked = Math.floor(countedOf(at) / interval) * interval;
-  const left = leftOf(at) <= 0 ? endNow() : start - ticked;
+  const wholeIntervals = Math.floor(countedOf(at) / interval) * interval;
+  const left = leftOf(at) <= 0 ? endNow() : start - wholeIntervals;
   demand(shown === (countdown ? left : at), "aTimerShowsTheTimeOfItsLastWholeInterval");
 };
 
@@ -146,7 +146,11 @@ export const pressStart = () => {
   act(started);
   if (was.phase === "running") {
     demand(
-      phase === "running" && at === was.at && since === was.since && due === was.due,
+      phase === "running" &&
+        at === was.at &&
+        shown === was.shown &&
+        since === was.since &&
+        due === was.due,
       "aRunThatIsStartedGoesOn",
     );
     return;
@@ -157,10 +161,10 @@ export const pressStart = () => {
 
 export const pressPause = () => {
   if (!isMounted()) return;
-  const was = { phase, at, since };
+  const was = { phase, at, shown, since };
   act(paused);
   if (was.phase !== "running") {
-    demand(phase === was.phase && at === was.at, "onlyARunIsPaused");
+    demand(phase === was.phase && at === was.at && shown === was.shown, "onlyARunIsPaused");
     return;
   }
   if (phase === "paused") demand(aRunKeepsItsTime(was), "aPauseLosesNoTime");

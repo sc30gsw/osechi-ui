@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
+  createReadStream,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -15,6 +16,7 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
+import { createInterface } from "node:readline";
 import { formalScratchRoot } from "#/scripts/formal/paths.ts";
 import { parseStateGraph, type StateGraph } from "#/scripts/formal/state-graph.ts";
 import { importClosure } from "#/scripts/import-closure.ts";
@@ -64,6 +66,7 @@ const leadsToRule =
   /\/\*\*(?:(?!\*\/)[^])*?@leadsTo\b(?:(?!\*\/)[^])*?\*\/\s*export (?=const |function )/g;
 const neverTaken = /^tla-ts calls no \w+: every call of it throws$/m;
 const deadlocked = /^Error: Deadlock reached\./m;
+const tooltip = ',tooltip="';
 const errorLine = /^Error: .*$/m;
 
 function collect(args: string[], cwd: string, timeout: number): Promise<Collected> {
@@ -200,6 +203,14 @@ async function collectedRun(
   }
 }
 
+async function withoutTooltips(graphFile: string): Promise<string> {
+  const lines: string[] = [];
+  for await (const line of createInterface({ input: createReadStream(graphFile) })) {
+    lines.push(line.split(tooltip, 1)[0]);
+  }
+  return lines.join("\n");
+}
+
 export async function runTlc(spec: string, options: RunOptions = {}): Promise<TlcRun> {
   mkdirSync(formalScratchRoot, { recursive: true });
   const scratch = mkdtempSync(join(formalScratchRoot, "tlc-"));
@@ -216,11 +227,17 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
       const message = untaken ?? errorLine.exec(stdout)?.[0] ?? "tla-ts did not finish";
       throw new Error(`tla-ts could not check ${spec}: ${message}\n${output}`);
     }
-    const graph =
+    const dot =
       options.keepGraph && rule === undefined && existsSync(graphFile)
-        ? parseStateGraph(readFileSync(graphFile, "utf8"))
+        ? await withoutTooltips(graphFile)
         : undefined;
-    if (graph?.states.size === countsIn(stdout).distinct && graph.states.size > 0) {
+    const graph = dot === undefined ? undefined : parseStateGraph(dot);
+    if (
+      dot !== undefined &&
+      graph?.states.size === countsIn(stdout).distinct &&
+      graph.states.size > 0
+    ) {
+      writeFileSync(graphFile, dot);
       mkdirSync(dirname(run.dumpFile), { recursive: true });
       renameSync(graphFile, run.dumpFile);
     }

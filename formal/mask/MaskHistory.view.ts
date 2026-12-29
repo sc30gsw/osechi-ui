@@ -8,8 +8,7 @@ export const title = "What createMask holds and calls through edits, undo, redo,
 type Vars = { raw: TlaValue; focused: TlaValue; called: TlaValue };
 
 const steps: Readonly<Record<string, string>> = {
-  type_1: "a character is typed",
-  type_2: "a character is typed",
+  type: "a character is typed",
   backspace: "Backspace",
   undo: "Ctrl and Z, or Ctrl and Y",
   redo: "Ctrl and Z, or Ctrl and Y",

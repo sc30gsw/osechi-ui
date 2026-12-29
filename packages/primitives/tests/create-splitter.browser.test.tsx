@@ -1,7 +1,6 @@
 import * as fc from "fast-check";
 import { createSignal } from "solid-js";
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf, numberIn, numbersIn } from "../../../scripts/formal/tla-value.ts";
 import { createSplitter, type SplitterPaneSize, type SplitterReturn } from "#/src/index.ts";
@@ -346,7 +345,7 @@ test("for every generated sequence of keys, commands and flushes, two panes agre
   );
 });
 
-const dragModel = await modelGraph(formalModels.splitterDrag);
+const dragModel = await modelGraph("formal/splitter/SplitterDrag.tla.ts");
 const inDrag = "the splitter drag replay";
 const placeSize = 10;
 
@@ -381,21 +380,20 @@ function modelledDrag(frames: ReturnType<typeof heldFrames>) {
     disabled,
   );
   return {
-    take: ({ label, to }: GraphEdge) => {
+    take: ({ action, parameters, to }: GraphEdge) => {
       calls.length = 0;
-      const [kind, id] = label.split("_");
-      if (kind === "frame") frames.run();
-      else if (kind === "letGo") {
+      if (action === "frame") frames.run();
+      else if (action === "letGo") {
         setDisabled(true);
         flush();
         setDisabled(false);
       } else {
-        const pointerId = Number(id);
+        const pointerId = numberIn(parameters[0], inDrag);
         const place = numbersIn(varsOf(dragModel, to).at, inDrag)[pointerId - 1];
-        const type = { press: "down", move: "move", release: "up", cancel: "cancel" }[kind];
-        if (type === undefined) throw new Error(`the page takes no step ${label}.`);
+        const type = { press: "down", move: "move", release: "up", cancel: "cancel" }[action];
+        if (type === undefined) throw new Error(`the page takes no step ${action}.`);
         const position = place * placeSize * 10;
-        pointerAt(`pointer${type}`, kind === "press" ? handle() : document, position, {
+        pointerAt(`pointer${type}`, action === "press" ? handle() : document, position, {
           pointerId,
         });
       }
@@ -417,13 +415,13 @@ function expectedAlong(edges: readonly GraphEdge[]) {
     const from = varsOf(dragModel, edge.from);
     const to = varsOf(dragModel, edge.to);
     const [starts, ends] = [booleanIn(to.starts, inDrag), booleanIn(to.ends, inDrag)];
-    const isFrame = edge.label === "frame";
-    if (isFrame ? booleanIn(to.resizing, inDrag) : ends && edge.label.startsWith("release")) {
+    const isFrame = edge.action === "frame";
+    if (isFrame ? booleanIn(to.resizing, inDrag) : ends && edge.action === "release") {
       const moved = numberIn(to.shown, inDrag) - numberIn(from.from, inDrag);
       drag.size = drag.from + moved * placeSize;
     }
     const holder = numberIn(to.holder, inDrag);
-    if (edge.label === `press_${holder}`) drag.from = drag.size;
+    if (edge.action === "press" && edge.parameters[0] === holder) drag.from = drag.size;
     expected = {
       calls: [...(starts ? ["start"] : []), ...(ends ? ["end"] : [])],
       isActive: holder !== 0,

@@ -4,3 +4,4 @@ export const setup = {
   allowDeselect: false,
   allowSingle: false,
 };
+export const reached = { starts: 24, states: 692, steps: 12910 };

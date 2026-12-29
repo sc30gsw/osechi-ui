@@ -29,7 +29,7 @@ const askers: Readonly<Record<string, string>> = {
 };
 
 export function step(action: string, from: Vars, to: Vars): string {
-  const asker = askers[action.split("(", 1)[0]];
+  const asker = askers[action];
   if (asker === undefined) throw new Error(`${action} is no action of the splitter panes model.`);
   const [before, after] = [closedIn(from), closedIn(to)];
   const changes = names.flatMap((name) => {

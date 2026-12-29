@@ -101,6 +101,31 @@ describe("Fieldset in a freshly hydrated page", () => {
     );
     await press("Unstyled");
 
+    await caption(browser, "Fieldset", "Two columns: before (off). City is under Street.");
+    const edgesOf = (field: typeof street) =>
+      field.evaluate((input) => {
+        const label = document.querySelector(`label[for="${input.id}"]`);
+        if (label === null) throw new Error("The field has no label.");
+        return [label, input].map((part) => {
+          const { top, bottom } = part.getBoundingClientRect();
+          return { top, bottom };
+        });
+      });
+    expect(await edgesOf(city)).not.toEqual(await edgesOf(street));
+    await press("Legend on the border");
+    await press("Two columns");
+    await expect.poll(() => styleOf("display")).toBe("grid");
+    expect(await edgesOf(city)).toEqual(await edgesOf(street));
+    expect(await legendOverTheCard()).toBe(0);
+    await caption(
+      browser,
+      "Fieldset",
+      "Two columns: after (on). City is beside Street, on the same line.",
+    );
+    await press("Two columns");
+    await press("Legend on the border");
+    await expect.poll(() => styleOf("display")).toBe("block");
+
     await caption(browser, "Fieldset", "Legend: before (on). The group is named Delivery address.");
     const named = section.getByRole("group", { name: "Delivery address", exact: true });
     expect(await named.count()).toBe(1);

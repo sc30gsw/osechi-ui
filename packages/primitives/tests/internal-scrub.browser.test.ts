@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
 import { createMove, createRadialMove } from "#/src/index.ts";
@@ -10,7 +9,7 @@ import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
 import { modelGraph, pathBetween, reachedFrom, varsOf } from "#/tests/support/model-graph.ts";
 import { replaced } from "#/tests/support/replace.ts";
 
-const scrub = await modelGraph(formalModels.scrub);
+const scrub = await modelGraph("formal/scrub/Scrub.tla.ts");
 const where = "the scrub replay";
 const at = inArea(0.5, 0.5);
 const held = { changed: [at] };

@@ -197,7 +197,10 @@ export const ScrollsInAHeight: Story = {
     }),
   play: async ({ canvas }) => {
     const viewport = canvas.getByRole("table").closest('[data-slot="scroll-area-viewport"]');
-    await waitFor(() => expect(viewport).toHaveAttribute("tabindex", "0"));
+    canvas.getByRole("cell", { name: "Person 1" }).closest("tr")?.focus();
+    await userEvent.keyboard("{End}");
+    await expect(canvas.getByRole("cell", { name: "Person 40" }).closest("tr")).toHaveFocus();
+    await waitFor(() => expect(viewport?.scrollTop).toBeGreaterThan(1000));
   },
 };
 
@@ -266,6 +269,20 @@ export const RowsOfYourOwn: Story = {
     await expect(canvas.getByTitle("Row 2")).toContainElement(
       canvas.getByRole("cell", { name: "Lagos" }),
     );
+  },
+};
+
+export const RowsByKeyboard: Story = {
+  args: { onRowClick: fn() },
+  play: async ({ args, canvas }) => {
+    const rowOf = (name: string) => canvas.getByRole("cell", { name }).closest("tr");
+    rowOf("Aiko Sato")?.focus();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await expect(rowOf("Chidi Okafor")).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onRowClick).toHaveBeenCalledOnce();
+    await userEvent.keyboard("{End}{ArrowUp}");
+    await expect(rowOf("Dana Levi")).toHaveFocus();
   },
 };
 

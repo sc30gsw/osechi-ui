@@ -49,10 +49,19 @@ export function normalised(html: string): string {
     );
 }
 
+export function selectsThePage(target: unknown): boolean {
+  if (typeof target !== "string" || typeof document === "undefined") return false;
+  try {
+    return document.documentElement.matches(target);
+  } catch {
+    return false;
+  }
+}
+
 export function elementsOf(input: ConfiguratorInput): fc.Arbitrary<Element> {
   return fc
     .record({
-      values: valuesOf(input.props),
+      values: valuesOf(input.props).filter(({ target }) => !selectsThePage(target)),
       children:
         typeof input.initial[contentProp] === "string"
           ? fc.option(fc.string({ minLength: 1, maxLength: 20 }), { nil: undefined })

@@ -23,8 +23,32 @@ type Story = ComponentStory<typeof meta>;
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
+  args: { positiveDirection: "up", withIcon: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByTestId("part")).toHaveTextContent("+4.1% increase");
+    await expect(canvas.getByTestId("part")).toHaveAttribute("data-sentiment", "positive");
+    await expect(canvas.getByTestId("part").querySelector("svg")).not.toBeNull();
+  },
+};
+
+export const LessIsBetter: Story = {
+  args: { positiveDirection: "down" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("part")).toHaveAttribute("data-sentiment", "negative");
+  },
+};
+
+export const NeitherIsBetter: Story = {
+  args: { positiveDirection: "none" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("part")).toHaveAttribute("data-sentiment", "neutral");
+  },
+};
+
+export const OwnContent: Story = {
+  args: { children: "as last month" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("part")).toHaveTextContent("as last month");
   },
 };
 

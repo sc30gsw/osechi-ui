@@ -44,3 +44,10 @@ export const Format: Story = {
     await expect(valueIn(canvasElement)).toBe("2 days 02 h");
   },
 };
+
+export const AroundTheTime: Story = {
+  args: { color: "blue", prefix: "in ", suffix: " h" },
+  play: async ({ canvasElement }) => {
+    await expect(valueIn(canvasElement)).toBe("in 00:00:00 h");
+  },
+};

@@ -21,11 +21,18 @@ const textOf = (canvasElement: Element, part: string) =>
 
 export const Configurator: Story = configuratorOf(meta);
 
+const diffOf = (canvasElement: Element) => canvasElement.querySelector(".osechi-Stat-diff");
+
 export const Default: Story = {
+  args: { animate: false, loading: false, positiveDirection: "up", withDiffIcon: true },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText("Revenue")).toBeVisible();
     await expect(textOf(canvasElement, "value")).toBe("$1,340.5");
     await expect(textOf(canvasElement, "diff")).toBe("+4.1% increase");
+    await expect(diffOf(canvasElement)).toHaveAttribute("data-sentiment", "positive");
+    await expect(diffOf(canvasElement)?.querySelector("svg")).not.toBeNull();
+    await expect(canvas.queryByRole("img")).toBeNull();
+    await expect(canvasElement.querySelector("[aria-busy]")).toBeNull();
   },
 };
 
@@ -33,6 +40,13 @@ export const Decimals: Story = {
   args: { decimalScale: 2, fixedDecimalScale: true, decimalSeparator: ",", thousandSeparator: "." },
   play: async ({ canvasElement }) => {
     await expect(textOf(canvasElement, "value")).toBe("$1.340,50");
+  },
+};
+
+export const DecimalsAsGiven: Story = {
+  args: { decimalScale: 2, fixedDecimalScale: false },
+  play: async ({ canvasElement }) => {
+    await expect(textOf(canvasElement, "value")).toBe("$1,340.5");
   },
 };
 
@@ -46,10 +60,14 @@ export const Suffix: Story = {
 export const LessIsBetter: Story = {
   args: { label: "Errors", value: 12, prefix: undefined, diff: -8.2, positiveDirection: "down" },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector(".osechi-Stat-diff")).toHaveAttribute(
-      "data-sentiment",
-      "positive",
-    );
+    await expect(diffOf(canvasElement)).toHaveAttribute("data-sentiment", "positive");
+  },
+};
+
+export const NeitherIsBetter: Story = {
+  args: { label: "Visits", positiveDirection: "none" },
+  play: async ({ canvasElement }) => {
+    await expect(diffOf(canvasElement)).toHaveAttribute("data-sentiment", "neutral");
   },
 };
 
@@ -63,6 +81,7 @@ export const OwnWords: Story = {
   play: async ({ canvasElement }) => {
     await expect(textOf(canvasElement, "value")).toBe("$about 1340.5");
     await expect(textOf(canvasElement, "diff")).toBe("4.1 points more than last week");
+    await expect(diffOf(canvasElement)?.querySelector("svg")).toBeNull();
   },
 };
 

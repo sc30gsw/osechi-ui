@@ -1249,6 +1249,27 @@ const entries: readonly StepperEntry[] = [
     },
     status: "holds",
   },
+  {
+    id: "Stepper.theme.active-class",
+    says: "a theme's activeClassName is on a step in place of the movement of a press, and not on one that takes no click, and an empty one leaves the movement out",
+    about: "every part",
+    fixture: unbuilt("OsechiProvider", { theme: { activeClassName: "own-active" } }, [
+      unbuilt("Box", {}, [
+        unbuilt("Stepper", {}, [
+          unbuilt("Stepper.Step", { label: "Open" }),
+          unbuilt("Stepper.Step", { label: "Closed", allowStepClick: false }),
+        ]),
+      ]),
+    ]),
+    assert: ({ container, update }) => {
+      const held = () =>
+        [...container.querySelectorAll(".own-active")].map((element) => element.textContent);
+      expect(held()).toEqual(["1Open"]);
+      update({ theme: { activeClassName: "" } });
+      expect(held(), "an empty class").toEqual([]);
+    },
+    status: "holds",
+  },
 ];
 
 const statuses = {

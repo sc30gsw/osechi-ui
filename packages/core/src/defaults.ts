@@ -1,7 +1,9 @@
 import { createProjection, merge } from "solid-js";
 import { createComponent, type JSX } from "@solidjs/web";
-import { isWrapped } from "#/src/carried-styling.ts";
+import { isRecord } from "#/src/box-mod.ts";
+import { isWrapped, type WrappedTheme, wrappedThemeOf } from "#/src/carried-styling.ts";
 import type { ThemeComponent } from "#/src/create-theme.ts";
+import { joinedAttributes } from "#/src/part-attributes.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { themeEntryOf } from "#/src/theme-entry.ts";
 import type { ControlledProps } from "#/src/part-props.ts";
@@ -177,17 +179,30 @@ function filled(props: object, keys: ReadonlySet<string>, layers: () => readonly
   );
 }
 
+function beside(own: unknown, outer: WrappedTheme["attributes"]): unknown {
+  return isRecord(own) && outer !== undefined ? joinedAttributes(own, outer) : (own ?? outer);
+}
+
 export function withDefaults<P extends object, D extends LiteralValues<D>>(
   defaults: Defaults<unknown, D>,
   props: P,
+  inherit?: () => Layer,
 ): WithDefaults<P, D> {
+  const inherited = inherit?.();
+  const complete = (merged: object) =>
+    (inherited === undefined
+      ? merged
+      : merge(
+          merged,
+          filled(props, new Set(Object.keys(inherited)), () => [inherited, merged as Layer]),
+        )) as WithDefaults<P, D>;
   const { component, family, values } = defaults as unknown as DefaultsGiven;
   const fillChevron = component === "Accordion";
   const own = merge(
     props,
     filled(props, new Set(Object.keys(values)), () => [values]),
   );
-  if (component === undefined) return own as WithDefaults<P, D>;
+  if (component === undefined) return complete(own);
   const theme = useTheme();
   const entryOf = (name: string) => themeEntryOf(theme(), name).defaultProps;
   const familyEntryOf = (member: Family[number]) =>
@@ -200,16 +215,23 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
     entryOf(component),
     ...(isWrapped(props) ? [] : family.map(familyEntryOf)),
   ];
+  const outerAttributes = () => wrappedThemeOf(props)?.attributes;
   const themed = () => {
     const given = createProjection(() =>
       Object.fromEntries(
-        entries().flatMap((entry) => [...givenKeys(entry, fillChevron)].map((key) => [key, true])),
+        [...entries(), { attributes: outerAttributes() }].flatMap((entry) =>
+          [...givenKeys(entry, fillChevron)].map((key) => [key, true]),
+        ),
       ),
     );
     const themedKey = (key: string | symbol): key is string =>
       typeof key === "string" && key in given;
-    const read = (key: string) =>
-      [props, ...entries(), values].map((layer) => Reflect.get(layer, key)).find(isGiven);
+    const read = (key: string) => {
+      const given = [props, ...entries(), values]
+        .map((layer): unknown => Reflect.get(layer, key))
+        .find(isGiven);
+      return key === "attributes" ? beside(given, outerAttributes()) : given;
+    };
     return new Proxy(
       {},
       {
@@ -223,7 +245,7 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
       },
     );
   };
-  return merge(own, themed) as WithDefaults<P, D>;
+  return complete(merge(own, themed));
 }
 
 export type FixedComponent<P> = ((props: P) => JSX.Element) & {

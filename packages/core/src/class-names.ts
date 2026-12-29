@@ -7,6 +7,6 @@ export function classNamesIn(given: JSX.ClassValue): string[] {
   }
   if (typeof given !== "string" && typeof given !== "number") return [];
   return String(given)
-    .split(/[\t\n\f\r ]+/)
+    .split(/[\t\n\f\r ]/)
     .filter(Boolean);
 }

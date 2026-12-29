@@ -687,6 +687,26 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "an Avatar of a group that a pointer focused lies over the next one where a theme draws its ring then, by focusRing or by focusClassName",
+      about: "prop theme.focusRing",
+      fixture: fixture("OsechiProvider", { theme: { focusRing: "always" } }, [
+        fixture("Avatar.Group", {}, [
+          unbuilt("Avatar", { component: "button" }, "+5"),
+          fixture("Avatar", {}, "+6"),
+        ]),
+      ]),
+      assert: ({ container, update }) => {
+        const button = container.querySelector("button") ?? container;
+        button.focus({ focusVisible: false });
+        expect(computed(button, "z-index"), "focusRing always").toBe("1");
+        update({ theme: { focusClassName: "own-focus" } });
+        expect(computed(button, "z-index"), "focusClassName").toBe("1");
+        update({ theme: {} });
+        expect(computed(button, "z-index"), "no ring").toBe("auto");
+      },
+      status: "holds",
+    },
+    {
       says: "a Radio follows a theme's focusRing and focusClassName, and keeps the line of its error under each",
       about: "prop theme.focusRing",
       fixture: fixture("OsechiProvider", { theme: { focusRing: "always" } }, [
@@ -767,7 +787,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "a theme's activeClassName is on a Button, a Burger, a Day and a Stepper.Step in place of the movement of a press, and on no disabled, loading or static one, and an empty one leaves the movement out",
+      says: "a theme's activeClassName is on a Button, a Burger, a Day and an Avatar that is a link or a button in place of the movement of a press, and on no disabled, loading or static one, and an empty one leaves the movement out",
       about: "prop theme.activeClassName",
       fixture: fixture("OsechiProvider", { theme: { activeClassName: "own-active" } }, [
         fixture("Button", {}, "Save"),
@@ -779,10 +799,19 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         fixture("Day", { date: "2022-02-03" }),
         fixture("Day", { date: "2022-02-03", disabled: true }),
         fixture("Day", { date: "2022-02-03", static: true }),
-        fixture("Stepper", {}, [
-          fixture("Stepper.Step", { label: "Open" }),
-          fixture("Stepper.Step", { label: "Closed", allowStepClick: false }),
-        ]),
+        unbuilt("Avatar", { component: "button" }, "+5"),
+        unbuilt("Avatar", { component: "button", disabled: true }, "+6"),
+        fixture("Avatar", {}, "+7"),
+        unbuilt("Avatar", { component: "span" }, "+8"),
+        unbuilt("Avatar", { component: "a" }, "+9"),
+        unbuilt("Avatar", { component: "a", href: "#test-link" }, "+10"),
+        unbuilt("Avatar", { component: "a", href: "#test-link", "aria-disabled": "true" }, "+11"),
+        unbuilt("Avatar", { component: "a", attributes: { root: { href: "#test-link" } } }, "+12"),
+        unbuilt(
+          "Avatar",
+          { component: "button", attributes: { root: { "aria-disabled": "true" } } },
+          "+13",
+        ),
       ]),
       assert: ({ container, update }) => {
         const button = container.querySelector("button") ?? container;
@@ -792,7 +821,9 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
           "Save",
           "Menu",
           "3",
-          "1Open",
+          "+5",
+          "+10",
+          "+12",
         ]);
         expect(button.classList.contains("own-active")).toBe(true);
         update({ theme: { activeClassName: "" } });

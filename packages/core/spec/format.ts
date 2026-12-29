@@ -12,7 +12,7 @@ export type OneOf<T, All = T> = T extends unknown
   ? T & { readonly [K in Exclude<Keys<All>, keyof T>]?: never }
   : never;
 
-export type ComponentPath = ComponentName | `${ComponentName}.${string}`;
+export type ComponentPath = ComponentName | `${string}.${string}`;
 
 export type Props = { readonly [name: string]: unknown };
 
@@ -60,16 +60,29 @@ export type PropsOf<C extends ComponentPath> =
 
 type Given<Known> = OneOf<{ readonly props?: Known } | { readonly unbuilt: Props }>;
 
-export type Node<C extends ComponentPath> = Given<PropsOf<C>> & {
+type Described<C extends ComponentPath> = {
   readonly component: C;
   readonly children?: Children;
 };
 
+type Unbuilt<C extends ComponentPath> = Described<C> & {
+  readonly unbuilt: Props;
+  readonly props?: never;
+};
+
+type Known<C extends ComponentPath> = Described<C> & {
+  readonly props?: PropsOf<C>;
+  readonly unbuilt?: never;
+};
+
+export type Node<C extends ComponentPath> = Known<C> | Unbuilt<C>;
+
 type MemberPath<C extends ComponentPath> = Exclude<C, ComponentName>;
 
 export type AnyNode<C extends ComponentPath = ComponentPath> =
-  | (C extends ComponentName ? Node<C> : never)
-  | ([MemberPath<C>] extends [never] ? never : Node<MemberPath<C>>);
+  | (C extends ComponentName ? Known<C> : never)
+  | ([MemberPath<C>] extends [never] ? never : Known<MemberPath<C>>)
+  | Unbuilt<C>;
 
 export type Children =
   | string

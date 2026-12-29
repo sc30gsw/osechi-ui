@@ -85,7 +85,7 @@ export function revisitsWithoutReasonOrCondition(revisits: readonly Revisit[]): 
     .filter(({ reason, condition }) => reason === "" || condition.length === 0)
     .map(
       ({ name }) =>
-        `${roadmapFile}: give the revisit ${name} a "- Why not now:" reason and a "- Condition:" the weekly check can evaluate.`,
+        `${roadmapFile}: give the revisit ${name} a "- Why not now:" reason and a "- Condition:" the daily check can evaluate.`,
     );
 }
 

@@ -1,18 +1,13 @@
-import {
-  createMask,
-  formatMask,
-  type MaskFormat,
-  type MaskPattern,
-  type MaskTokens,
-} from "@osechi/primitives";
+import { createMask, formatMask } from "@osechi/primitives";
 import { createEffect, onCleanup, untrack } from "solid-js";
 import { ifLoaded } from "#/src/if-loaded.ts";
+import type { MaskInputFormat, MaskInputPattern, MaskInputTokens } from "#/src/mask-types.ts";
 import { newestOf } from "#/src/newest-of.ts";
 
 type MaskedTextProps = {
-  readonly mask: MaskPattern;
-  readonly tokens?: MaskTokens;
-  readonly modify?: (rawValue: string) => Partial<MaskFormat> | undefined;
+  readonly mask: MaskInputPattern;
+  readonly tokens?: MaskInputTokens;
+  readonly modify?: (rawValue: string) => Partial<MaskInputFormat> | undefined;
   readonly slotChar?: string | null;
   readonly alwaysShowMask?: boolean;
   readonly showMaskOnFocus?: boolean;

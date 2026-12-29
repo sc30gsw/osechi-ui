@@ -71,9 +71,11 @@ describe("the mask inputs of the playground", () => {
     await expect.poll(textOf(maskNames.card)).toBe("");
 
     await named(maskNames.plate).click();
-    await page.keyboard.type("abc123", { delay: 60 });
-    await expect.poll(textOf(maskNames.plate)).toBe("ABC-123");
-    await caption(browser, component, "transform writes the letters as capitals.");
+    expect(await textOf(maskNames.plate)()).toBe("");
+    await page.keyboard.type("aic1234", { delay: 60 });
+    await expect.poll(textOf(maskNames.plate)).toBe("AC-1234");
+    await section.getByText("The plate reads AC-1234", { exact: true }).waitFor();
+    await caption(browser, component, "transform writes capitals, and a token leaves out the I.");
 
     expect(await textOf(maskNames.held)()).toBe("100-0001");
     await named(maskNames.held).click();

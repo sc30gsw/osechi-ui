@@ -1,5 +1,4 @@
 import * as stylex from "@stylexjs/stylex";
-import type { MaskFormat, MaskPattern, MaskTokens } from "@osechi/primitives";
 import { createEffect, untrack } from "solid-js";
 import { agentField } from "#/src/agent-fields.ts";
 import { createMaskedText } from "#/src/create-masked-text.ts";
@@ -11,6 +10,7 @@ import {
   inputFamily,
 } from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
+import type { MaskInputFormat, MaskInputPattern, MaskInputTokens } from "#/src/mask-types.ts";
 import {
   createParts,
   defaultsOf,
@@ -32,11 +32,11 @@ export type MaskInputProps = ElementProps<
     InputControlChildren<"input"> & {
       type?: "text" | "tel" | "password" | "search" | "url";
       /** The pattern, such as `"(999) 999-9999"`: `9` takes a digit, `a` a letter, `A` a capital, `*` a letter or a digit, `#` a digit or a sign, what follows `?` can stay empty, and `\` makes the next character a plain one. A list takes a text for plain characters and a regular expression for each slot. */
-      mask: MaskPattern;
+      mask: MaskInputPattern;
       /** Tokens added to the ones of `mask`, or in place of them. */
-      tokens?: MaskTokens;
+      tokens?: MaskInputTokens;
       /** Gives another mask, tokens or slot character for a raw value, such as one for each brand of card. */
-      modify?: (rawValue: string) => Partial<MaskFormat> | undefined;
+      modify?: (rawValue: string) => Partial<MaskInputFormat> | undefined;
       /** What an empty slot shows. A longer text gives each place of the mask its own character, such as `"DD/MM/YYYY"`, and `null` shows nothing. `_` unless given. */
       slotChar?: string | null;
       /** Shows the empty slots of a field that has neither a focus nor a value too. */

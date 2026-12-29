@@ -10,6 +10,7 @@ import {
 
 export function MaskInputSection() {
   const [phone, setPhone] = createSignal("");
+  const [plate, setPlate] = createSignal("");
   const [postal, setPostal] = createSignal("1000001");
   let clear: (() => void) | undefined;
   return (
@@ -42,8 +43,14 @@ export function MaskInputSection() {
         <Button onClick={() => clear?.()}>{clearButtonName}</Button>
         <MaskInput
           label={maskNames.plate}
-          mask="AAA-999"
+          description={
+            plate() === "" ? "Two letters, then four digits" : `The plate reads ${plate()}`
+          }
+          mask="RR-9999"
+          showMaskOnFocus={false}
+          tokens={{ R: /[A-HJ-NP-Z]/ }}
           transform={(char) => char.toUpperCase()}
+          onChangeRaw={(_raw, shown) => setPlate(shown)}
         />
         <MaskInput
           label={maskNames.held}

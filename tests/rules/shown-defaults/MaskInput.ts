@@ -5,6 +5,5 @@ export const maskInputDefaults = {
     alwaysShowMask: "false",
     autoClear: "false",
     showMaskOnFocus: "true",
-    type: '"text"',
   },
 } satisfies { readonly [Name in keyof typeof Library]?: Readonly<Record<string, string>> };

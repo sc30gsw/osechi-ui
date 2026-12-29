@@ -25,7 +25,7 @@ const defaults = {
   firstDayOfWeek: 1,
   weekendDays: [0, 6],
   labelSeparator: "–",
-  consistentWeeks: false,
+  consistentWeeks: true,
 };
 
 const given = {
@@ -33,7 +33,7 @@ const given = {
   firstDayOfWeek: 0,
   weekendDays: [1, 2],
   labelSeparator: "to",
-  consistentWeeks: true,
+  consistentWeeks: false,
 } as const satisfies Settings;
 
 const providing = (settings: Settings) =>

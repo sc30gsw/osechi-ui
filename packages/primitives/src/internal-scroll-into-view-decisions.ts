@@ -2,7 +2,7 @@ export type ScrollPhase = "idle" | "running" | "stopping";
 
 export type ScrollSignal = "started" | "interrupted" | "frame" | "lastFrame" | "cancelled";
 
-export type ScrollEnd = "finished" | "stopped";
+type ScrollEnd = "finished" | "stopped";
 
 export type ScrollStep = { readonly phase: ScrollPhase; readonly end?: ScrollEnd };
 

@@ -16,7 +16,7 @@ const probe = `import type { JSX } from "@solidjs/web";
 
 type Responsive<V> = V | { base?: V; md?: V };
 
-type ProbeProps = {
+type ProbeProps<Several extends boolean> = {
   closed?: "start" | "end";
   suggested?: "start" | "end" | (string & {});
   scale?: "sm" | "md" | number | (string & {});
@@ -34,9 +34,10 @@ type ProbeProps = {
   partialHolder?: { size: string; methods?: { get: () => void } };
   tag?: "div" | "span" | ((props: object) => JSX.Element) | (string & {});
   handler?: () => void;
+  picked?: Several extends true ? File[] : File | null;
 };
 
-function Probe(props: ProbeProps): JSX.Element {
+function Probe<Several extends boolean>(props: ProbeProps<Several>): JSX.Element {
   return <div>{String(props.closed)}</div>;
 }
 
@@ -70,6 +71,7 @@ test("a prop's control is a select only for a closed union of literals or litera
     partialHolder: { type: "object" },
     tag: select("div", "span"),
     handler: { type: false },
+    picked: { type: false },
   });
 
   const callable = Object.fromEntries(props.map(({ name, callable }) => [name, callable]));

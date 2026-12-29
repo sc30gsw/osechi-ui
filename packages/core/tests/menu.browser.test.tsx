@@ -1,3 +1,4 @@
+import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { page as screen, userEvent } from "vite-plus/test/browser";
 import type { MenuProps } from "#/src/index.ts";
@@ -226,10 +227,25 @@ test("the pointer opens and closes the menu with trigger hover", async () => {
 });
 
 test("a disabled menu ignores a press, and does not open once it is enabled again", async () => {
-  const { page, said } = fruits({ disabled: true });
+  const [disabled, setDisabled] = createSignal(true);
+  const { page, said } = fruits({
+    get disabled() {
+      return disabled();
+    },
+  });
   using _ = page;
   await userEvent.click(target());
+  setDisabled(false);
+  flush();
   await atRest();
   expect(isOpen()).toBe(false);
   expect(said).toEqual([]);
+});
+
+test("an item that code presses in a closed menu that keeps it calls no onClose", () => {
+  const { page, said } = fruits({ keepMounted: true });
+  using _ = page;
+  document.querySelector<HTMLElement>("[role=menuitem]")?.click();
+  flush();
+  expect(said).toEqual(["apple"]);
 });

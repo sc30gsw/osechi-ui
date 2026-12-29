@@ -4,6 +4,8 @@ const model = "formal/menu/Menu.tla.ts";
 const kernel = "packages/core/src/menu-states.ts";
 const menu = "packages/core/src/menu.tsx";
 const page = "packages/core/tests/menu-model.browser.test.tsx";
+const keys = "packages/core/tests/menu.browser.test.tsx";
+const closedItem = "an item that code presses in a closed menu that keeps it calls no onClose";
 const pageReplay =
   "every step the Menu model takes with trigger click-hover, delays true and an app that agrees true shows the menu and calls onOpen and onClose as the model says";
 
@@ -55,7 +57,7 @@ export default skillChecks({
       steps: [pageRun],
     },
     {
-      name: "a menu calls onOpen when nothing changes",
+      name: "a menu that is closed closes",
       why: "The callbacks tell a change only.",
       edits: [
         {
@@ -64,7 +66,12 @@ export default skillChecks({
           with: "",
         },
       ],
-      steps: [pageRun],
+      steps: [
+        {
+          run: { tool: "vitest", files: [keys] },
+          expect: { fail: [{ file: keys, test: closedItem }] },
+        },
+      ],
     },
   ],
 });

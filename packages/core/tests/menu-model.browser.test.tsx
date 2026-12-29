@@ -16,9 +16,18 @@ import {
 
 const { Menu } = library;
 
-const graph = await modelGraph("formal/menu/Menu.tla.ts");
+const modelled = await modelGraph("formal/menu/Menu.tla.ts");
 const where = "the menu replay";
 const kernelAlone = "agentOpens";
+const graph = {
+  ...modelled,
+  out: new Map(
+    [...modelled.out].map(([from, edges]) => [
+      from,
+      edges.filter(({ label }) => label !== kernelAlone),
+    ]),
+  ),
+};
 const delay = 5000;
 
 let gate: SolidDiagnosticsGate;
@@ -134,9 +143,7 @@ for (const start of graph.initial) {
     async () => {
       for (const from of reachedFrom(graph, start.id)) {
         const path = pathBetween(graph, start.id, from);
-        if (path.some(({ label }) => label === kernelAlone)) continue;
         for (const edge of graph.out.get(from) ?? []) {
-          if (edge.label === kernelAlone) continue;
           using menu = modelledMenu(start.vars);
           for (const { label } of path) await menu.take(label);
           await menu.take(edge.label);

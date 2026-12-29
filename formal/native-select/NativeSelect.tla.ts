@@ -48,10 +48,17 @@ const settle = () => {
   show(placeFor(shows));
   if (value === "none" && shows !== before) throw new Error("aDroppedValueLeavesTheLastChoice");
   if (value !== "none" && placeOf(value) !== 0 && shows !== placeOf(value)) {
-    throw new Error("aHeldValueShowsAfterEverySettledStep");
+    throw new Error("aHeldValueShowsAfterEverySettledStepButAReset");
   }
   if (value !== "none" && placeOf(value) === 0 && shows !== (firstEnabled() || before)) {
     throw new Error("aValueNoOptionHasShowsTheFirstEnabledOption");
+  }
+};
+
+const restsOnItsValue = () => {
+  if (owed || value === "none") return;
+  if (shows !== (placeOf(value) || firstEnabled() || shows)) {
+    throw new Error("aHeldValueShowsAfterEverySettledStepButAReset");
   }
 };
 
@@ -67,6 +74,7 @@ const choose = (text: Text, isTaken: boolean) => {
   show(place);
   owed = true;
   if (isTaken) value = text;
+  restsOnItsValue();
 };
 
 export const take = (text: Text) => choose(text, true);
@@ -82,6 +90,7 @@ export const remake = (name: ListName) => {
   if (page !== "live") return;
   give(name);
   show(firstEnabled());
+  restsOnItsValue();
 };
 
 const isSame = (list: readonly Option[]) =>
@@ -93,6 +102,7 @@ export const edit = (name: Exclude<ListName, "none">) => {
   const list = listOf(name);
   if (page !== "live" || shows === 0 || options.length !== list.length || isSame(list)) return;
   give(name);
+  restsOnItsValue();
 };
 
 export const resetTheForm = () => {

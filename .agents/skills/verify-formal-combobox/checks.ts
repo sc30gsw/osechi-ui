@@ -92,5 +92,17 @@ export default skillChecks({
       ],
       steps: [modelRun("enterClicksTheSelectedOptionOrOpensAButton")],
     },
+    {
+      name: "the model keeps the first option selected",
+      why: "The model's rule on the option an arrow, Home or End reaches must fail when the mark stays behind.",
+      edits: [
+        {
+          file: model,
+          replace: "  mark = place as Place;\n",
+          with: "  if (mark === noOption) mark = place as Place;\n",
+        },
+      ],
+      steps: [modelRun("anEnabledOptionReachedIsSelected")],
+    },
   ],
 });

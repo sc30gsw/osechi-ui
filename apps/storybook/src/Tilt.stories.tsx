@@ -33,15 +33,54 @@ const partOf = (root: Element, part: "root" | "content" | "glare") => {
 
 export const Configurator: Story = configuratorOf(meta);
 
+const turnOf = (canvasElement: Element) => {
+  const { m13 } = new DOMMatrix(getComputedStyle(partOf(canvasElement, "content")).transform);
+  return Math.round((Math.asin(-m13) * 180) / Math.PI) || 0;
+};
+
+const pointAtTheRight = async (root: Element) => {
+  const { height, right, top } = root.getBoundingClientRect();
+  await fireEvent.mouseMove(root, { clientX: right, clientY: top + height / 2 });
+};
+
 export const Default: Story = {
+  args: { resetOnLeave: true, trackWindow: false, withGlare: false },
   play: async ({ canvasElement }) => {
     const root = partOf(canvasElement, "root");
-    const flat = getComputedStyle(partOf(canvasElement, "content")).transform;
-    const { left, top } = root.getBoundingClientRect();
-    await fireEvent.mouseMove(root, { clientX: left + 1, clientY: top + 1 });
-    await waitFor(() =>
-      expect(getComputedStyle(partOf(canvasElement, "content")).transform).not.toBe(flat),
-    );
+    await fireEvent.mouseMove(document.body, { clientX: 5000 });
+    await expect(root).not.toHaveAttribute("data-track-window");
+    await expect(root.querySelector('[class*="Tilt-glare"]')).toBeNull();
+    await pointAtTheRight(root);
+    await waitFor(() => expect(turnOf(canvasElement)).toBe(15));
+    await fireEvent.mouseLeave(root);
+    await waitFor(() => expect(turnOf(canvasElement)).toBe(0));
+  },
+};
+
+export const StaysTurned: Story = {
+  args: {
+    maxRotate: 30,
+    perspective: 600,
+    resetOnLeave: false,
+    resetTransitionDuration: 0,
+    transitionDuration: 0,
+  },
+  play: async ({ canvasElement }) => {
+    const root = partOf(canvasElement, "root");
+    await pointAtTheRight(root);
+    await waitFor(() => expect(turnOf(canvasElement)).toBe(30));
+    await fireEvent.mouseLeave(root);
+    await new Promise(requestAnimationFrame);
+    await expect(turnOf(canvasElement)).toBe(30);
+  },
+};
+
+export const FollowsAnywhere: Story = {
+  args: { trackWindow: true },
+  play: async ({ canvasElement }) => {
+    const { height, top } = partOf(canvasElement, "root").getBoundingClientRect();
+    await fireEvent.mouseMove(document.body, { clientX: 5000, clientY: top + height / 2 });
+    await waitFor(() => expect(turnOf(canvasElement)).toBe(15));
   },
 };
 

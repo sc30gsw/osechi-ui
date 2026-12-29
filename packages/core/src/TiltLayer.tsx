@@ -45,7 +45,7 @@ export function TiltLayer(rawProps: TiltLayerProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(tiltLayerVariables, styles, props, {
     keep: ["depth", "shift"],
-    variables: { "tilt-layer-shift": ({ depth, shift }) => `${(depth ?? 1) * (shift ?? 20)}px` },
+    variables: { "tilt-layer-shift": () => `${props.depth * props.shift}px` },
     carried: useTilt("Tilt.Layer")({ root: "layer" }),
   });
   return <div {...root} />;

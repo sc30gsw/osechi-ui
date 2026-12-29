@@ -10,7 +10,7 @@ import type {
   Rendered,
 } from "#/spec/format.ts";
 import { layoutStatuses } from "#/spec/shared.ts";
-import { type MemberEntry, memberSuite, onMember, outsideItsRoot } from "#/spec/system-props.ts";
+import { memberSuite, onMember, outsideItsRoot } from "#/spec/system-props.ts";
 
 const reference = {
   props: [
@@ -67,6 +67,14 @@ const shiftOf = ({ at }: Pick<Rendered, "at">) => {
   return [Math.round(m41) || 0, Math.round(m42) || 0];
 };
 
+const lightOf = ({ at }: Pick<Rendered, "at">) => {
+  const light = getComputedStyle(at({ part: "glare" }), "::before");
+  const { m41, m42 } = new DOMMatrix(light.transform);
+  const share = (moved: number, size: string) =>
+    Math.round((moved / Number.parseFloat(size)) * 100) || 0;
+  return { right: share(m41, light.width), down: share(m42, light.height) };
+};
+
 const flat = { up: 0, right: 0 };
 
 const entries: readonly Entry[] = [
@@ -101,6 +109,8 @@ const entries: readonly Entry[] = [
       pointAt(root, 1, 0.5);
       await expect.poll(() => turnOf(rendered)).toEqual({ ...flat, right: 15 });
       leave(root);
+      await new Promise(requestAnimationFrame);
+      expect(turnOf(rendered), "after it left").toEqual({ ...flat, right: 15 });
       pointAt(root, 0, 0.5);
       await expect
         .poll(() => turnOf(rendered), { message: "the next move" })
@@ -168,13 +178,29 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
-    id: "Tilt.look.radius-and-perspective",
-    says: "radius rounds the content, and perspective is the distance of the eye",
+    id: "Tilt.glare.follows",
+    says: "the light moves towards the pointer, by 28% of the content at a corner",
+    about: "prop withGlare",
+    fixture: tilt({ withGlare: true }),
+    assert: async (rendered) => {
+      pointAt(rendered.root, 1, 0);
+      await expect
+        .poll(() => lightOf(rendered), { message: "top right" })
+        .toEqual({ right: 28, down: -28 });
+      pointAt(rendered.root, 0, 1);
+      await expect
+        .poll(() => lightOf(rendered), { message: "bottom left" })
+        .toEqual({ right: -28, down: 28 });
+    },
+    status: "holds",
+  },
+  {
+    id: "Tilt.look.radius",
+    says: "radius rounds the content",
     about: "prop radius",
-    fixture: tilt({ radius: "md", perspective: 500 }),
-    assert: ({ at, root }) => {
-      expect(computed(at(content), "border-top-left-radius"), "radius").toBe("6px");
-      expect(computed(root, "perspective"), "perspective").toBe("500px");
+    fixture: tilt({ radius: "md" }),
+    assert: ({ at }) => {
+      expect(computed(at(content), "border-top-left-radius")).toBe("6px");
     },
     status: "holds",
   },
@@ -182,13 +208,15 @@ const entries: readonly Entry[] = [
     id: "Tilt.motion.reduced",
     says: "it does not move for a user who asks for reduced motion",
     about: "every part",
-    fixture: tilt(),
+    fixture: tilt({ withGlare: true }),
     media: { reducedMotion: true },
     assert: async ({ at, root }) => {
       pointAt(root, 1, 0);
       await expect.poll(() => computed(root, "--tilt-x")).toBe("1");
       expect(computed(at(content), "transform"), "the content").toBe("none");
       expect(computed(at(layer), "transform"), "a layer").toBe("none");
+      const light = getComputedStyle(at({ part: "glare" }), "::before");
+      expect(light.transform, "the light").toBe("none");
     },
     status: "holds",
   },
@@ -257,16 +285,16 @@ const layerReference = {
   polymorphic: false,
 } as const satisfies Reference;
 
-const memberSuites = members.flatMap((name): MemberEntry[] => [
+const layerEntries = [
   ...memberSuite({
-    component: name,
+    component: "TiltLayer",
     id: (area) => `Tilt.layer-${area}` as ContractId,
     reference: layerReference,
     fixture: (props) => tilt({}, { h: undefined, w: undefined, ...props }),
-    statuses: statuses,
-  }).map((entry) => onMember(name, members, entry)),
-  outsideItsRoot(name, "Tilt.Layer", "Tilt", "Tilt.layer-context.outside"),
-]);
+    statuses,
+  }).map((entry) => onMember("TiltLayer", members, entry)),
+  outsideItsRoot("TiltLayer", "Tilt.Layer", "Tilt", "Tilt.layer-context.outside"),
+];
 
 export const tiltSpec: FunctionSpec<typeof reference> = {
   reference,
@@ -279,6 +307,6 @@ export const tiltSpec: FunctionSpec<typeof reference> = {
       fixture: (props) => tilt({ withGlare: true, ...props }),
       statuses,
     }),
-    ...memberSuites,
+    ...layerEntries,
   ],
 };

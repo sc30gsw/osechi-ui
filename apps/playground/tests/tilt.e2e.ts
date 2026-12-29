@@ -17,6 +17,8 @@ describe("a card that turns towards the pointer", () => {
     const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
     const card = section.locator('[class*="Tilt-root"]');
     const x = () => card.evaluate((read) => getComputedStyle(read).getPropertyValue("--tilt-x"));
+    const furthest = () =>
+      card.evaluate((read) => getComputedStyle(read).getPropertyValue("--tilt-max-rotate"));
     const pointAt = async (across: number) => {
       const box = await card.boundingBox();
       if (box === null) throw new Error("the card is not drawn");
@@ -30,7 +32,10 @@ describe("a card that turns towards the pointer", () => {
     await caption(browser, component, "The pointer at the right edge: after. The card turns.");
     await expect.poll(async () => Number(await x())).toBeGreaterThan(0.8);
 
+    const glare = section.locator('[class*="Tilt-glare"]');
+    await expect.poll(() => glare.count()).toBe(0);
     await press("Glare");
+    await expect.poll(() => glare.count()).toBe(1);
     await caption(browser, component, "Glare: after (on). The pointer left, so it lies flat.");
     await expect.poll(async () => Number(await x())).toBe(0);
 
@@ -41,7 +46,9 @@ describe("a card that turns towards the pointer", () => {
     await press("Stays when left");
     await pointAt(0.95);
     await expect.poll(async () => Number(await x())).toBeGreaterThan(0.8);
+    expect(Number(await furthest())).toBe(15);
     await press("Turns further");
+    await expect.poll(async () => Number(await furthest())).toBe(30);
     await caption(browser, component, "Stays when left: after (on). It stays turned.");
     await expect.poll(async () => Number(await x())).toBeGreaterThan(0.8);
   });

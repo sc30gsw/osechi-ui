@@ -79,7 +79,7 @@ export type TiltProps = ElementProps<
     transitionDuration?: number;
     /** Milliseconds it takes to lie flat again, twice `transitionDuration` unless given. */
     resetTransitionDuration?: number;
-    /** Follows the pointer over the whole page. */
+    /** Follows the pointer over the whole page. On a device that reports its orientation, the content follows that instead of the pointer. */
     trackWindow?: boolean;
     /** Lies flat again when the pointer leaves. It does nothing with `trackWindow`. */
     resetOnLeave?: boolean;

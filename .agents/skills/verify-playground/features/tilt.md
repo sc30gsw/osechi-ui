@@ -23,5 +23,5 @@ Preconditions:
 ## Gotchas
 
 - With reduced motion asked for in the system, nothing turns.
-- A finger moves no pointer over the card, so on a phone it turns only where the browser reports the device's orientation.
+- A finger that drags does not turn the card. A tap turns it until the next tap elsewhere. Where the browser reports the device's orientation, the card follows that instead of the pointer.
 - `verify-component-spec` holds the angles in three engines. This drive proves them on the hydrated page.

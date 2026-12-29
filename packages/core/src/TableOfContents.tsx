@@ -207,6 +207,7 @@ export function TableOfContents(rawProps: TableOfContentsProps) {
   const props = withDefaults(defaults, rawProps);
   const { controls, reinitialize } = createHeadingControls(props);
   const { root, part } = createParts(tableOfContentsVariables, styles, props, {
+    drawnByComponents: ["control"],
     keep: [
       "children",
       "getControlProps",

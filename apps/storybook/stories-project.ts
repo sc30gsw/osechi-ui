@@ -13,6 +13,7 @@ import { anyFreePort } from "../../tests/support/server-process.ts";
 
 const schemeOfEachStory = join(import.meta.dirname, "story-color-scheme.setup.ts");
 const focusRingShown = join(import.meta.dirname, "focus-ring-shown.setup.ts");
+const framesDrawn = join(import.meta.dirname, "frames-drawn.setup.ts");
 const recordOfEachStory = join(import.meta.dirname, "story-records.setup.ts");
 
 const storyTimeout = 30_000;
@@ -36,7 +37,7 @@ export function storiesProject({ project, colorScheme }: StoriesServer, configDi
     test: {
       name: project,
       provide: { storyColorScheme: colorScheme },
-      setupFiles: [focusRingShown, schemeOfEachStory, recordOfEachStory],
+      setupFiles: [framesDrawn, focusRingShown, schemeOfEachStory, recordOfEachStory],
       testTimeout: storyTimeout,
       hookTimeout: storyTimeout,
       api: { port: anyFreePort, strictPort: true },

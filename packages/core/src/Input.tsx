@@ -54,12 +54,14 @@ const focusedDatetime =
 
 const fieldBox = "[data-field-box]";
 
-const fieldInside = `${fieldBox}:has(input:focus-visible)`;
+const fieldInside = `${fieldBox}:has(:is(input, select):focus-visible)`;
 
-const disabledInside = `${fieldBox}:has(input:disabled)`;
+const disabledField = 'input:disabled:not([type="hidden"])';
+
+const disabledInside = `${fieldBox}:has(${disabledField})`;
 
 const mouse = "@media (hover: hover)";
-const notInUse = `:hover:not(:focus, :disabled, [data-disabled], ${fieldBox}:has(input:is(:focus, :disabled)))`;
+const notInUse = `:hover:not(:focus, :disabled, [data-disabled], ${fieldBox}:has(:is(input, select):focus, ${disabledField}))`;
 const filled = '[data-variant="filled"]';
 const unstyled = '[data-variant="unstyled"]';
 const phoneFontSize = "@media (max-width: 39.99rem)";
@@ -118,7 +120,7 @@ const styles = stylex.create({
       default: "0px",
       [`[data-multiline]:not(${unstyled})`]:
         "max(0px, (var(--input-height) - 1.5em) / 2 - var(--input-border-width))",
-      [`${fieldBox}:not(${unstyled})`]:
+      [`${fieldBox}[data-multiline]:not(${unstyled})`]:
         "max(0px, (var(--input-height) - 1.6em) / 2 - var(--input-border-width))",
     },
     alignContent: {

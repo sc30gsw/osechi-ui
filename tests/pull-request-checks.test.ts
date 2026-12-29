@@ -1324,7 +1324,7 @@ test(
   },
 );
 
-test("the pull request workflow runs the fixes check on every open, push and reopening and on no edit of the title or body, in a step that only calls the script, and only the pull request text workflow runs the text check, while open-pull-request step 7 runs it locally before every push to an open pull request and every edit of its body", () => {
+test("the pull request workflow runs the fixes check on every open, push and reopening and on no edit of the title or body, in a step that only calls the script, and no workflow runs the text check, which open-pull-request step 7 runs locally before every push to an open pull request and every edit of its body", () => {
   const workflow = readFileSync(join(repositoryRoot, workflowFile), "utf8");
 
   expect(workflow).toContain("  pull_request:\n    types: [opened, synchronize, reopened]\n");
@@ -1335,13 +1335,13 @@ test("the pull request workflow runs the fixes check on every open, push and reo
     workflowFiles.filter((file) =>
       readFileSync(join(repositoryRoot, file), "utf8").includes(textCheck),
     ),
-  ).toEqual([".github/workflows/pull-request-text.yml"]);
+  ).toEqual([]);
   const skill = readFileSync(join(repositoryRoot, openPullRequestSkill), "utf8");
   expect(skill).toContain(`node ${textCheck} --file <file> --base <base branch>`);
-  expect(skill).toContain("CI's `text` job checks what only the finished pull request can show");
+  expect(skill).toContain("No CI job runs the text check");
   expect(skill).not.toContain("--ignore-footer");
   expect(skill).toContain(
-    "Run it here before every push to an open pull request and every edit of its body",
+    "run the text check here before every push to an open pull request and every edit of its body",
   );
   expect(skill).not.toContain("as CI will check the opened pull request");
 });

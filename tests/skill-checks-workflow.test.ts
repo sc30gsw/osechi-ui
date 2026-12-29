@@ -12,9 +12,10 @@ import {
 import { legsOf, machinesOf, mergedReceipts, type Leg } from "#/scripts/skill-checks-ci.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
+import { pinnedAction } from "#/tests/support/pinned-action.ts";
 import { catalogVitePlus, workflowAt } from "#/tests/support/workflows.ts";
+import { firesEveryDay } from "#/tests/support/daily-workflow.ts";
 import { verifyChain } from "#/tests/support/verify-jobs.ts";
-import { firesEveryDay } from "#/tests/support/weekly-workflow.ts";
 
 const file = ".github/workflows/skill-checks.yml";
 
@@ -25,13 +26,13 @@ type SkillChecksTrigger = {
 };
 
 const checkout = {
-  uses: "actions/checkout@v7",
+  uses: pinnedAction("actions/checkout"),
   with: { "fetch-depth": 0, ref: "${{ inputs.ref }}" },
 };
 
 function setUp() {
   return {
-    uses: "voidzero-dev/setup-vp@v1.22.0",
+    uses: pinnedAction("voidzero-dev/setup-vp"),
     with: { version: catalogVitePlus(), "node-version-file": "package.json", cache: true },
   };
 }
@@ -155,7 +156,7 @@ test(
       ...rest
     ] = checks?.steps ?? [];
     expect(firstCheckout).toEqual({
-      uses: "actions/checkout@v7",
+      uses: pinnedAction("actions/checkout"),
       with: { "fetch-depth": 0, ref: "${{ needs.plan.outputs.sha }}" },
     });
     expect(firstSetUp).toEqual(setUp());
@@ -167,14 +168,14 @@ test(
     expect(keptPackages).toEqual({
       id: "packages",
       if: "${{ !(github.ref_name == 'main' && strategy.job-index == 0) }}",
-      uses: "actions/cache/restore@v6",
+      uses: pinnedAction("actions/cache/restore"),
       with: { ...packages, "restore-keys": "browser-packages-${{ runner.arch }}-" },
     });
     expect(aptReadsThem?.run).toContain('Dir::Cache::Archives "/tmp/browser-packages"');
     expect(browsers?.run).toBe("vp exec playwright install --with-deps chromium firefox webkit");
     expect(packagesKept).toEqual({
       if: "${{ strategy.job-index == 0 && !steps.packages.outputs.cache-matched-key }}",
-      uses: "actions/cache/save@v6",
+      uses: pinnedAction("actions/cache/save"),
       with: packages,
     });
     expect(run).toEqual({
@@ -191,7 +192,7 @@ test(
     });
     expect(upload).toEqual({
       if: "${{ !cancelled() }}",
-      uses: "actions/upload-artifact@v7",
+      uses: pinnedAction("actions/upload-artifact"),
       with: {
         name: "receipt-${{ needs.plan.outputs.attempt }}-${{ strategy.job-index }}",
         path: "receipt-${{ strategy.job-index }}.txt",
@@ -216,7 +217,7 @@ test(
       checkout,
       setUp(),
       {
-        uses: "actions/download-artifact@v8",
+        uses: pinnedAction("actions/download-artifact"),
         with: {
           pattern: "receipt-${{ needs.plan.outputs.attempt }}-*",
           path: "receipts",

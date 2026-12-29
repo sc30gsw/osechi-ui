@@ -69,6 +69,7 @@ test("the commands of vp run verify are the ones this test expects, so a new com
     "vp run lint:solid",
     "vp run check:private-terms",
     "vp run check:fallow",
+    "vp run check:workflows",
     "vp run build:packages",
     "OSECHI_PACKAGES_BUILT=production vp test",
     "vp run e2e:run",

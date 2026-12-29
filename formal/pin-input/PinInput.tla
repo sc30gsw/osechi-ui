@@ -14,13 +14,7 @@ Count(row) ==
   (IF row[1] = "none" THEN 0 ELSE 1) + (IF row[2] = "none" THEN 0 ELSE 1)
     + (IF row[3] = "none" THEN 0 ELSE 1)
 Full(row) == Count(row) = 3
-Without(row, place) ==
-  [at \in Places |-> IF at < place THEN row[at] ELSE IF at < 3 THEN row[at + 1] ELSE "none"]
-Closed(row) ==
-  LET second == IF row[2] = "none" THEN Without(row, 2) ELSE row
-      first == IF second[1] = "none" THEN Without(second, 1) ELSE second
-  IN IF first[1] = "none" THEN Without(first, 1) ELSE first
-Kept(next) == IF app = "holds" THEN Closed(next) ELSE next
+Gapped == <<"none", "b", "a">>
 Beyond(place) == IF place \in Places THEN place ELSE focus
 Beside(one, other) ==
   CASE one = "a" /\ other = "b" -> "ab"
@@ -41,7 +35,7 @@ Init ==
 Here == page = "live" /\ focus # 0
 
 Ask(next, written, place, taken) ==
-  /\ cells' = IF ~taken THEN cells ELSE Kept(next)
+  /\ cells' = IF ~taken THEN cells ELSE next
   /\ shows' = IF app = "free" \/ cells' # cells THEN cells' ELSE written
   /\ focus' = place
   /\ completed' = (Full(next) /\ ~(announced /\ Full(cells)))
@@ -97,10 +91,10 @@ backOver == Here /\ cells[focus] = "none" /\ Turn(Beyond(focus - 1), cells)
 blur == Here /\ Settled /\ Turn(0, cells)
 Press(place) == page = "live" /\ Settled /\ focus # place /\ Turn(place, cells)
 
-Write(filled) ==
-  /\ page = "live" /\ app = "holds" /\ cells # Code(filled)
-  /\ cells' = Code(filled)
-  /\ shows' = Code(filled)
+Write(row) ==
+  /\ page = "live" /\ app = "holds" /\ cells # row
+  /\ cells' = row
+  /\ shows' = row
   /\ completed' = FALSE
   /\ UNCHANGED <<page, app, focus, announced>>
 
@@ -140,9 +134,10 @@ pasteAll_refused == Paste(3, FALSE) /\ TRUE
 press_1 == Press(1) /\ TRUE
 press_2 == Press(2) /\ TRUE
 press_3 == Press(3) /\ TRUE
-write_0 == Write(0) /\ TRUE
-write_2 == Write(2) /\ TRUE
-write_3 == Write(3) /\ TRUE
+write_0 == Write(Code(0)) /\ TRUE
+write_2 == Write(Code(2)) /\ TRUE
+write_3 == Write(Code(3)) /\ TRUE
+write_gap == Write(Gapped) /\ TRUE
 
 TypedTaken == type_a_taken \/ type_b_taken \/ add_a_taken \/ add_b_taken
 TypedRefused == type_a_refused \/ type_b_refused \/ add_a_refused \/ add_b_refused
@@ -153,7 +148,7 @@ Next ==
   \/ pasteTwo_taken \/ pasteTwo_refused \/ pasteAll_taken \/ pasteAll_refused
   \/ typeAgain \/ right \/ left \/ backOver \/ blur
   \/ press_1 \/ press_2 \/ press_3
-  \/ write_0 \/ write_2 \/ write_3
+  \/ write_0 \/ write_2 \/ write_3 \/ write_gap
   \/ resetTheForm \/ settle \/ leave
 
 Spec == Init /\ [][Next]_vars /\ WF_vars(settle)
@@ -167,8 +162,6 @@ theStateIsTyped ==
   /\ announced \in BOOLEAN
   /\ completed \in BOOLEAN
 
-aHeldCodeHasNoGap == app = "holds" => cells = Closed(cells)
-
 aFreePinInputShowsItsCellsButForARefusedCharacterBeside ==
   app = "free" =>
     \A place \in Places:
@@ -181,8 +174,10 @@ aCodeCompletesOnceUntilACellIsEmpty ==
   [][announced /\ Full(cells) => ~completed']_vars
 
 aTypedCharacterChangesOnlyItsOwnCell ==
-  [][TypedTaken /\ (app = "free" \/ Full(cells)) =>
-       \A place \in Places \ {focus}: cells'[place] = cells[place]]_vars
+  [][TypedTaken => \A place \in Places \ {focus}: cells'[place] = cells[place]]_vars
+
+aTakenDeletionEmptiesOnlyItsOwnCell ==
+  [][delete_taken \/ backspace_taken => cells' = [cells EXCEPT ![focus] = "none"]]_vars
 
 aRefusedChangeKeepsTheCells ==
   [][TypedRefused \/ addWrong \/ mistype_refused \/ delete_refused \/ backspace_refused

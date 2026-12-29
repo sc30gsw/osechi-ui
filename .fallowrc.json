@@ -70,7 +70,7 @@
   "resolve": { "conditions": ["osechi-source"] },
   "ignoreFindings": ["tests/fixtures/tarball-consumer/**", "apps/configurator/scenes/**"],
   "ignoreUnresolvedImports": ["#/tests/fixtures/primitive-rules/*/tests/support/*"],
-  "ignoreBinaries": ["src"],
+  "ignoreBinaries": ["fc-list", "src"],
   "ignoreDependencies": ["@tanstack-source/ci"],
   "ignoreDependencyOverrides": [
     { "package": "@solidjs/start" },

@@ -41,7 +41,7 @@ export type DropzoneOwnProps = {
   multiple?: boolean;
   /** Checks each file as well as the other rules. It returns why the file is rejected, or `null` or an empty list to pass it. */
   validator?: (file: FileWithPath) => FileError | readonly FileError[] | null;
-  /** Given the function that opens the file dialog, before the `Dropzone` is on the page. */
+  /** Given the function that opens the file dialog, in the browser only and before the `Dropzone` is on the page. */
   openRef?: (open: () => void) => void;
   /** Opens the file dialog on a click. */
   activateOnClick?: boolean;

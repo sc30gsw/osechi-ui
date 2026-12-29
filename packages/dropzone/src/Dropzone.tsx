@@ -14,7 +14,7 @@ import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import { variantColors } from "@osechi/core/authoring/variant-colors.stylex";
-import type { JSX } from "@solidjs/web";
+import { isServer, type JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import { merge, onSettled, runWithOwner, Show, untrack, useContext } from "solid-js";
 import { dropzoneVariables } from "#/src/Dropzone.variables.ts";
@@ -139,7 +139,7 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
     !works() && !needsAFile() && props.activateOnClick && props.activateOnKeyboard;
   const role = () => props.role ?? (isAButton() ? "button" : "presentation");
   const givesOpen = untrack(() => props.openRef);
-  runWithOwner(null, () => givesOpen?.(zone.open));
+  if (!isServer) runWithOwner(null, () => givesOpen?.(zone.open));
   const { root, part } = createParts(dropzoneVariables, styles, props, {
     color: {
       variants: ["filled", "light"],

@@ -53,7 +53,6 @@ The package exports each component below with its props type, such as `Accordion
 - `NumberFormatter`, with `NumberFormatterProps`
 - `Overlay`, with `OverlayProps`
 - `Pagination`, with `PaginationProps`, carries `Pagination.Root`, `Pagination.Control`, `Pagination.Dots`, `Pagination.First`, `Pagination.Last`, `Pagination.Next`, `Pagination.Previous`, `Pagination.Items`, `Pagination.Label`
-- `Pagination`, with `PaginationProps`, carries `Pagination.Root`, `Pagination.Control`, `Pagination.Dots`, `Pagination.First`, `Pagination.Last`, `Pagination.Next`, `Pagination.Previous`, `Pagination.Items`, `Pagination.Label`
 - `Paper`, with `PaperProps`
 - `Pill`, with `PillProps`, carries `Pill.Group`
 - `PillsInput`, with `PillsInputProps`, carries `PillsInput.Field`

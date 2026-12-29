@@ -1061,6 +1061,16 @@ test("each graphic the contrast check compares with the part under it names that
   expect(unknown).toEqual([]);
 });
 
+test.for(["inherit", "var(--set-by-an-app, inherit)"])(
+  "the contrast check reads a colour of %s as the one the part inherits",
+  (inherited) => {
+    const root = `color: ${text}`;
+
+    expect(violationsOf(root, `color: "${inherited}", backgroundColor: ${body}`)).toEqual([]);
+    expect(violationsOf(root, `color: "${inherited}", backgroundColor: ${text}`)).not.toEqual([]);
+  },
+);
+
 test("the contrast check leaves out a border colour null by default, which is the browser's", () => {
   expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);
 });

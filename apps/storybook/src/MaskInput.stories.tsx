@@ -144,11 +144,14 @@ export const KeptWhenNotComplete: Story = {
   play: typing({ autoClear: false }, "123", "(123) ___-____", "(123) ").play,
 };
 
+const takesTheReset = fn<(reset: () => void) => void>();
+
 export const ClearedFromOutside: Story = {
-  args: { defaultValue: "123", resetRef: fn() },
-  play: async ({ args, canvas }) => {
-    await expect(args.resetRef).toHaveBeenCalledWith(expect.any(Function));
+  args: { defaultValue: "123", resetRef: takesTheReset },
+  play: async ({ canvas }) => {
     await expect(field(canvas)).toHaveValue("(123) ");
+    takesTheReset.mock.lastCall?.[0]();
+    await waitFor(() => expect(field(canvas)).toHaveValue(""));
   },
 };
 

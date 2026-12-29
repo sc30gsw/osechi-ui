@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { createEffect, untrack } from "solid-js";
 import { agentField } from "#/src/agent-fields.ts";
+import { callHandler } from "#/src/call-handler.ts";
 import { createMaskedText } from "#/src/create-masked-text.ts";
 import { giveRef } from "#/src/give-ref.ts";
 import { InputBase } from "#/src/InputBase.tsx";
@@ -39,7 +40,7 @@ export type MaskInputProps = ElementProps<
       modify?: (rawValue: string) => Partial<MaskInputFormat> | undefined;
       /** What an empty slot shows. A longer text gives each place of the mask its own character, such as `"DD/MM/YYYY"`, and `null` shows nothing. `_` unless given. */
       slotChar?: string | null;
-      /** Shows the empty slots of a field that has neither a focus nor a value too. */
+      /** Shows the empty slots without the focus too, with a value or without. */
       alwaysShowMask?: boolean;
       /** Shows the empty slots of an empty field as it takes the focus. */
       showMaskOnFocus?: boolean;
@@ -51,11 +52,11 @@ export type MaskInputProps = ElementProps<
       value?: string;
       /** The characters in the slots at the start, when no `value` is given. A reset of the form brings them back. */
       defaultValue?: string;
-      /** Called with the characters in the slots at each edit. */
+      /** Called with the characters in the slots each time the user, `autoClear` or the function of `resetRef` changes them. */
       onChange?: (value: string) => void;
-      /** Called at each edit with the characters in the slots and with the text of the field. */
+      /** Called with the characters in the slots and with the text of the field each time the user, `autoClear` or the function of `resetRef` changes the characters. */
       onChangeRaw?: (rawValue: string, maskedValue: string) => void;
-      /** Called with the text of the field and the characters in the slots when an edit fills the last slot that must be filled. */
+      /** Called with the text that shows without the focus and the characters in the slots when an edit fills the last slot that must be filled. */
       onComplete?: (maskedValue: string, rawValue: string) => void;
       /** Receives a function that clears the field. */
       resetRef?: (reset: () => void) => void;
@@ -111,6 +112,10 @@ export function MaskInput(rawProps: MaskInputProps) {
           untrack(() => props.ref),
           element,
         );
+      }}
+      onInput={(event) => {
+        callHandler(props.onInput, event);
+        masked.hearText();
       }}
     />
   );

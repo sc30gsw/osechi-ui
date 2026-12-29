@@ -193,6 +193,7 @@ const entries: readonly Entry[] = [
     assert: (field) => {
       calls.length = 0;
       field.update({ value: "12" });
+      expect(textOf(field)).toBe("12");
       expect(calls).toEqual([]);
     },
     status: "holds",

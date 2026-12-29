@@ -1,5 +1,6 @@
 import { createMask, formatMask } from "@osechi/primitives";
 import { createEffect, onCleanup, untrack } from "solid-js";
+import { afterFormReset } from "#/src/after-form-reset.ts";
 import { ifLoaded } from "#/src/if-loaded.ts";
 import type { MaskInputFormat, MaskInputPattern, MaskInputTokens } from "#/src/mask-types.ts";
 import { newestOf } from "#/src/newest-of.ts";
@@ -23,6 +24,9 @@ type MaskedTextProps = {
 export function createMaskedText(props: MaskedTextProps) {
   let input: HTMLInputElement | undefined;
   let known: string | undefined;
+  let answersAnEdit = false;
+  let typedEarly = false;
+  let textHeard: string | undefined;
   const gone = new AbortController();
   onCleanup(() => gone.abort());
   const held = () =>
@@ -31,7 +35,7 @@ export function createMaskedText(props: MaskedTextProps) {
       () => undefined,
     ) ?? undefined;
   const atTheStart = () => ifLoaded(() => props.value ?? props.defaultValue) ?? "";
-  const textAtTheStart = untrack(() => formatMask(atTheStart(), props));
+  const textAtTheStart = untrack(() => formatMask(props.value ?? props.defaultValue ?? "", props));
   const mask = createMask({
     mask: () => props.mask,
     tokens: () => props.tokens,
@@ -47,10 +51,12 @@ export function createMaskedText(props: MaskedTextProps) {
     },
     onChangeRaw: (raw, text) => {
       known = raw;
+      answersAnEdit = true;
       props.onChangeRaw?.(raw, text);
       props.onChange?.(raw);
       queueMicrotask(() => {
         if (!gone.signal.aborted) put(untrack(held));
+        answersAnEdit = false;
       });
     },
     onComplete: (text, raw) => props.onComplete?.(text, raw),
@@ -58,31 +64,35 @@ export function createMaskedText(props: MaskedTextProps) {
   const put = (raw: string | undefined) => {
     if (raw === undefined || raw === known) return;
     known = raw;
+    const caret = input?.selectionStart ?? 0;
     mask.setValue(raw);
+    const end = input?.selectionStart ?? 0;
+    if (answersAnEdit && caret < end) input?.setSelectionRange(caret, caret);
   };
   createEffect(
     () => props.value ?? undefined,
     (value) => {
-      if (value !== undefined) put(value);
-      else if (known === undefined && input?.value === textAtTheStart) put(untrack(atTheStart));
+      if (known !== undefined && value !== known && value === textHeard) props.onChange?.(known);
+      else if (value !== undefined) put(value);
+      else if (known === undefined && !typedEarly) put(untrack(atTheStart));
     },
   );
-  const readAfterTheReset = ({ target }: Event) => {
-    if (target !== input?.form) return;
-    setTimeout(() => {
-      if (gone.signal.aborted) return;
+  afterFormReset(
+    () => input,
+    () => input?.form,
+    () => {
       known = undefined;
-      put(untrack(() => held() ?? props.defaultValue ?? ""));
-    });
-  };
+      put(untrack(() => held() ?? atTheStart()));
+    },
+  );
   return {
     adopt: (element: HTMLInputElement) => {
       input = element;
+      typedEarly = element.value !== element.defaultValue;
       mask.ref(element);
-      document.addEventListener("reset", readAfterTheReset, {
-        capture: true,
-        signal: gone.signal,
-      });
+    },
+    hearText: () => {
+      textHeard = input?.value;
     },
     reset: mask.reset,
     textAtTheStart,

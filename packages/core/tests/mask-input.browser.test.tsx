@@ -153,3 +153,110 @@ test("another mask writes the value again", () => {
   flush();
   expect(input().value).toBe("12-34-56-78");
 });
+
+test("a reset that the app cancels keeps the text", async () => {
+  const { host, input } = mounted(() => (
+    <form onReset={(event) => event.preventDefault()}>
+      <MaskInput aria-label="Phone" mask={phone} defaultValue="123" />
+    </form>
+  ));
+  await userEvent.click(input());
+  await userEvent.keyboard("4");
+  host.querySelector("form")?.reset();
+  await nextTask();
+  expect(input().value).toBe("(123) 4__-____");
+});
+
+test("a reset of a form in a shadow root is followed by the next edit", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = host.attachShadow({ mode: "open" });
+  const dispose = render(
+    () => (
+      <form>
+        <MaskInput aria-label="Phone" mask={phone} defaultValue="123" />
+      </form>
+    ),
+    root,
+  );
+  cleanups.push(() => {
+    dispose();
+    host.remove();
+  });
+  flush();
+  const input = root.querySelector("input") as HTMLInputElement;
+  input.focus();
+  await userEvent.keyboard("4");
+  expect(input.value).toBe("(123) 4__-____");
+  root.querySelector("form")?.reset();
+  await nextTask();
+  await userEvent.keyboard("5");
+  expect(input.value).toBe("(123) 5__-____");
+});
+
+test("an app that rewrites an edit in the middle leaves the caret after it", async () => {
+  const [value, setValue] = createSignal("ABEF");
+  const { input } = mounted(() => (
+    <MaskInput
+      aria-label="Code"
+      mask="******"
+      value={value()}
+      onChange={(raw) => setValue(raw.toUpperCase())}
+    />
+  ));
+  input().focus();
+  await new Promise(requestAnimationFrame);
+  input().setSelectionRange(2, 2);
+  await userEvent.keyboard("cd");
+  await expect.poll(() => input().value).toBe("ABCDEF");
+  setValue("XY");
+  flush();
+  expect(input().selectionStart).toBe(2);
+});
+
+test("an app that stores the text of each input event is given the characters after it", () => {
+  const [value, setValue] = createSignal("234");
+  const { input } = mounted(() => (
+    <MaskInput
+      aria-label="Phone"
+      mask="+1 (999) 999-9999"
+      value={value()}
+      onChange={(raw) => setValue(raw)}
+      onInput={(event) => setValue(event.currentTarget.value)}
+    />
+  ));
+  input().focus();
+  input().setSelectionRange(6, 7);
+  document.execCommand("delete");
+  flush();
+  expect(value()).toBe("23");
+  expect(input().value).toBe("+1 (23_) ___-____");
+  document.execCommand("insertText", false, "x");
+  flush();
+  expect(value()).toBe("23");
+  expect(input().value).toBe("+1 (23_) ___-____");
+});
+
+test("a defaultValue whose characters also fit the plain ones of the mask is written once", () => {
+  const { host } = mounted(() => (
+    <>
+      <MaskInput aria-label="Phone" mask="0999999999" defaultValue="90" />
+      <MaskInput aria-label="Id" mask="ID****" defaultValue="ab" />
+    </>
+  ));
+  expect([...host.querySelectorAll("input")].map(({ value }) => value)).toEqual(["090", "IDab"]);
+});
+
+test("a defaultValue that still loads is written when it is there", async () => {
+  const answer = Promise.withResolvers<string>();
+  const { host, input } = mounted(() => {
+    const value = createMemo(() => answer.promise);
+    return (
+      <Loading fallback="Loading">
+        <MaskInput aria-label="Code" mask="9-999" defaultValue={value()} />
+      </Loading>
+    );
+  });
+  expect(host.textContent).toBe("Loading");
+  answer.resolve("123");
+  await expect.poll(() => input()?.value).toBe("1-23");
+});

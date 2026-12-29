@@ -15,7 +15,7 @@ export type FormField = {
   readonly onWrite: (listener: Listener) => () => void;
 };
 
-const formField = Symbol.for("osechi-form-field");
+const formField = Symbol("form field");
 
 export function createFieldWrites(
   valueAt: (path: string) => unknown,

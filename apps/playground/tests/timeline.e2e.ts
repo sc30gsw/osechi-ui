@@ -16,7 +16,8 @@ describe("the way of an order", () => {
   }) => {
     await focusOn(browser, "timeline", component);
     const section = inSection(playwrightPage(hydrated), "timeline");
-    const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
+    const button = (name: string) => section.getByRole("button", { name, exact: true });
+    const press = (name: string) => button(name).click();
     const list = section.getByRole("list", { name: "Order", exact: true });
     const marked = (attribute: string) =>
       list.evaluate(
@@ -27,31 +28,49 @@ describe("the way of an order", () => {
         attribute,
       );
 
-    await caption(browser, component, "Before: the order is made.");
     await expect.poll(() => marked("data-active")).toEqual(["Ordered"]);
     await expect.poll(() => marked("data-last")).toEqual(["Delivered"]);
 
+    const next = { image: "next-step", parts: [list, button("Next step")] };
+    await caption(browser, component, "押す前：色が付いた段階は「Ordered」だけ。", next);
     await press("Next step");
-    await caption(browser, component, "After one step: Packed is reached, and the line to it.");
     await expect.poll(() => marked("data-active")).toEqual(["Ordered", "Packed"]);
     expect(await marked("data-line-active")).toEqual(["Ordered"]);
     expect(await marked("aria-current")).toEqual(["Packed"]);
+    await caption(browser, component, "押した後：「Packed」と、そこまでの線に色が付いた。", next);
 
+    const paid = { image: "pay-the-order", parts: [list, button("Pay the order")] };
+    await caption(browser, component, "押す前：2 番目は「Packed」で、今の段階。", paid);
     await press("Pay the order");
-    await caption(browser, component, "A step in between: Paid takes the second place.");
     await expect.poll(() => marked("data-active")).toEqual(["Ordered", "Paid"]);
     expect(await marked("aria-current")).toEqual(["Paid"]);
+    await caption(
+      browser,
+      component,
+      "押した後：「Paid」が 2 番目に入り、今の段階になった。",
+      paid,
+    );
 
+    const times = { image: "times", parts: [list, button("Times")] };
+    await caption(browser, component, "押す前：線は左の端にある。", times);
     await press("Times");
-    await caption(browser, component, "Times: after (on). The line moves to the middle.");
     await expect.poll(() => section.getByText("9:05", { exact: true }).isVisible()).toBe(true);
+    await caption(browser, component, "押した後：線が真ん中へ寄り、反対側に時刻が出た。", times);
 
+    const sides = { image: "every-other-side", parts: [list, button("Every other side")] };
+    await caption(browser, component, "押す前：文はどれも線の右にある。", sides);
     await press("Every other side");
-    await caption(browser, component, "Every other side: after (on). Two items change sides.");
     await expect.poll(() => marked("data-alternate")).toEqual(["Packed", "Delivered"]);
+    await caption(
+      browser,
+      component,
+      "押した後：「Packed」と「Delivered」の左右が入れ替わった。",
+      sides,
+    );
 
+    const bullets = { image: "large-bullets", parts: [list, button("Large bullets")] };
+    await caption(browser, component, "押す前：点は小さく、中は空。", bullets);
     await press("Large bullets");
-    await caption(browser, component, "Large bullets: after (on). Each holds a star.");
     await expect
       .poll(() =>
         list.evaluate((root) => {
@@ -60,13 +79,18 @@ describe("the way of an order", () => {
         }),
       )
       .toBe("32px");
+    await caption(browser, component, "押した後：点が大きくなり、星が入った。", bullets);
 
+    const right = { image: "right", parts: [list, button("Right")] };
+    await caption(browser, component, "押す前：線を置く側は左。", right);
     await press("Right");
-    await caption(browser, component, "Right: after (on). The line stands on the right.");
     await expect.poll(() => list.evaluate((root) => root.getAttribute("data-align"))).toBe("right");
+    await caption(browser, component, "押した後：線を置く側が右に変わった。", right);
 
+    const end = { image: "from-the-end", parts: [list, button("From the end")] };
+    await caption(browser, component, "押す前：前の 2 つに色が付いている。", end);
     await press("From the end");
-    await caption(browser, component, "From the end: after (on). The last two are reached.");
     await expect.poll(() => marked("data-active")).toEqual(["On its way", "Delivered"]);
+    await caption(browser, component, "押した後：後ろの 2 つに色が付いた。", end);
   });
 });

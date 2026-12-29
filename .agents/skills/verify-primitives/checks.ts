@@ -237,9 +237,9 @@ export default skillChecks({
       steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-resize-observer.browser.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/create-resize-observer.browser.test.ts", test: "the box is all zeros" }] } }],
     },
     {
-      name: "the fixed scroll threshold excludes equality",
-      why: "A scroll exactly at fixedAt is inside the fixed zone, as the model says.",
-      edits: [{ file: "packages/primitives/src/internal-scroll-decisions.ts", replace: "  if (move.to <= setup.fixedAt) return headroomAt(move.to, setup);", with: "  if (move.to < setup.fixedAt) return headroomAt(move.to, setup);" }],
+      name: "a header that shows nothing is still pinned",
+      why: "pinned says whether any of the header shows, so a header scrolled away is not pinned.",
+      edits: [{ file: "packages/primitives/src/create-headroom.ts", replace: "({ progress }) => progress > 0)", with: "({ progress }) => progress >= 0)" }],
       steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-headroom.browser.test.ts"], seed: 830045300 }, expect: { fail: [{ file: "packages/primitives/tests/create-headroom.browser.test.ts", test: "its progress, pinned state and callbacks agree with a model of the header" }] } }],
     },
     {

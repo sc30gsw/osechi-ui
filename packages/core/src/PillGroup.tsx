@@ -9,6 +9,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { PillGroupContext } from "#/src/pill-context.ts";
+import { usePillsInput } from "#/src/pills-input-context.ts";
 import { pillLength, type PillSize } from "#/src/pill-sizes.ts";
 import { pillGroupVariables } from "#/src/PillGroup.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -38,7 +39,7 @@ export type PillGroupProps = ElementProps<
   {
     /** The space between pills: `xs` to `xl` for the space that goes with that size, a number of pixels or any CSS length. The space of `size` unless given. */
     gap?: VariableProp<typeof pillGroupVariables, "pg-gap", PillSize>;
-    /** The size of the pills that give none, and of the space between them. `sm` unless given. */
+    /** The size of the pills that give none, and of the space between them. `sm` unless given. A named size of the `PillsInput` around it wins over this. */
     size?: PillSize;
     /** Disables every `Pill` in the group. */
     disabled?: boolean;
@@ -51,14 +52,18 @@ const defaults = defaultsOf<PillGroupProps>(pillGroupVariables)({});
 
 export function PillGroup(rawProps: PillGroupProps) {
   const props = withDefaults(defaults, rawProps);
+  const pillsInput = usePillsInput();
+  const size = () => pillsInput?.size() ?? props.size;
   const { root } = createParts(pillGroupVariables, styles, props, {
     keep: ["children", "disabled", "gap", "size", "wrap"],
-    variables: { "pg-gap": ({ gap, size }) => pillLength(gap ?? size, "gap") },
-    mod: () => [sizeMod(props.size), { noWrap: props.wrap === false }],
+    variables: { "pg-gap": ({ gap }) => pillLength(gap ?? size(), "gap") },
+    mod: () => [sizeMod(size()), { noWrap: props.wrap === false }],
   });
   return (
     <div {...root}>
-      <PillGroupContext value={{ size: () => props.size, disabled: () => props.disabled === true }}>
+      <PillGroupContext
+        value={{ size, disabled: () => props.disabled === true, wraps: () => props.wrap !== false }}
+      >
         {props.children}
       </PillGroupContext>
     </div>

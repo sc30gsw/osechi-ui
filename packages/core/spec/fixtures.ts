@@ -346,3 +346,12 @@ export const pickedText = {
   black: "color(srgb-linear 0 0 0)",
   white: "color(srgb-linear 1 1 1)",
 } as const;
+
+export const systemColor = (name: string) => {
+  const probe = document.createElement("i");
+  probe.style.color = name;
+  document.body.append(probe);
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+};

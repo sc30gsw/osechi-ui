@@ -102,7 +102,8 @@
     "unresolved-catalog-reference": "error",
     "unresolved-import": "error",
     "unused-class-member": "error",
-    "unused-enum-member": "error"
+    "unused-enum-member": "error",
+    "unused-file": "error"
   },
   "health": { "maxCrap": 0 }
 }

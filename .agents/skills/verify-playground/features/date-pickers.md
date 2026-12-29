@@ -22,7 +22,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **One day.** Press 12 March, go on by the keyboard, and go one level up. `apps/playground/tests/date-pickers.e2e.ts` drives "a press picks a day in place of the one before, and the app's class and padding are on the picker".
+- **One day.** Press 12 March, go on by the keyboard, and go one level up. `apps/playground/tests/date-pickers.e2e.ts` drives "a press picks a day in place of the one before, and the months mark its month".
 - **Several days.** Press two days, then one of them again. `apps/playground/tests/date-pickers.e2e.ts` drives "a press adds a day to several, and a second press takes it out".
 - **A range.** Press a day, move the pointer over days on and off, and press another. `apps/playground/tests/date-pickers.e2e.ts` drives "a range shows where it would end while the pointer moves, but not on a day that is off".
 - **A range of one day.** Press a day twice with the setting off, then on. `apps/playground/tests/date-pickers.e2e.ts` drives "a second press on the start of a range takes it back, and is a range of one day once the app allows it".
@@ -31,6 +31,7 @@ Preconditions:
 - **Quarters.** Point at one, press it, then press another. `apps/playground/tests/date-pickers.e2e.ts` drives "quarters are added one by one, and one that is off is not" and "a picker that starts at the years goes on to the quarters of the year that is pressed".
 - **Weeks.** Press a day, point at the number of another week and press it, then go on by the keyboard. `apps/playground/tests/date-pickers.e2e.ts` drives "a press on a day or on the number of a week picks the week, and the arrows move among the weeks".
 - **Months and years.** Pick a range of months backwards, then a year. `apps/playground/tests/date-pickers.e2e.ts` drives "months are picked from and to, and a year goes on to no months".
+- **The app's own style.** Read the background and the padding of the picker. `apps/playground/tests/date-pickers.e2e.ts` drives "the app's class and a style prop win over the look of a picker".
 
 ## Gotchas
 

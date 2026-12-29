@@ -27,6 +27,7 @@ export function DatePickersSection() {
     quarters: "",
     laterQuarter: "",
     year: "",
+    own: "",
   });
   const [held, setHeld] = createSignal<DateStringValue | null>("2026-03-12");
   const [quarterLevel, setQuarterLevel] =
@@ -50,8 +51,6 @@ export function DatePickersSection() {
           ref={refOf("DatePicker")}
           {...pickersFrom}
           defaultValue="2026-03-10"
-          p="md"
-          class="danger"
           onChange={tell("day")}
         />
         <Told of="day" />
@@ -148,6 +147,10 @@ export function DatePickersSection() {
       <div role="group" aria-label={pickerNames.year}>
         <YearPicker ref={refOf("YearPicker")} {...pickersFrom} onChange={tell("year")} />
         <Told of="year" />
+      </div>
+      <div role="group" aria-label={pickerNames.own}>
+        <DatePicker {...pickersFrom} p="md" class="danger" onChange={tell("own")} />
+        <Told of="own" />
       </div>
     </section>
   );

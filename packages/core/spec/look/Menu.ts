@@ -21,11 +21,19 @@ function at(
 
 const { salmon } = testColours;
 const navy = "rgb(0, 0, 128)";
+const white = "rgb(255, 255, 255)";
 const resting = everyPart({}, { closeOnItemClick: false });
 const oneLine = everyPart({ MenuItem: { description: undefined } });
 const disabled = everyPart({ MenuItem: { disabled: true } });
 const coloured = everyPart({ MenuItem: { color: salmon } });
-const filled = everyPart({ MenuItem: { color: navy } }, { variant: "filled" });
+const filled = everyPart(
+  {
+    MenuItem: { color: navy },
+    MenuCheckboxItem: { color: navy },
+    MenuRadioItem: { color: navy },
+  },
+  { variant: "filled" },
+);
 const filledAndOff = everyPart(
   { MenuCheckboxItem: { disabled: true }, MenuRadioItem: { disabled: true } },
   { variant: "filled" },
@@ -89,6 +97,7 @@ export const menuLook: LookSpec = [
   at(filled, "MenuItem", "background-color", navy, { state: "hover" }),
   at(filled, "MenuItem", "outline-offset", statuses.focusRingOffset),
   ...(["MenuCheckboxItem", "MenuRadioItem"] as const).flatMap((of) => [
+    at(filled, of, "color", white, { part: "indicator", state: "hover" }),
     at(resting, of, "height", "36px"),
     at(resting, of, "border-top-left-radius", "16px"),
     at(resting, of, "transform", "matrix(0.98, 0, 0, 0.98, 0, 0)", { state: "pressed" }),

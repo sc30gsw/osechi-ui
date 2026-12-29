@@ -24,9 +24,12 @@ export const menuItemLook = stylex.create({
       [`${enabled}:focus`]: "var(--menu-item-hover-color)",
       [`${enabled}:active`]: "var(--menu-item-hover-color)",
     },
-    "--menu-item-indicator-color": {
+    "--menu-item-resting-indicator-color": {
       default: tokens["--osechi-color-muted"],
       "[data-with-color]": "var(--menu-item-color)",
+    },
+    "--menu-item-indicator-color": {
+      default: "var(--menu-item-resting-indicator-color)",
       [`${enabled}:hover`]: { default: null, [mouse]: "var(--menu-item-hover-color)" },
       [`${enabled}:focus`]: "var(--menu-item-hover-color)",
       [`${enabled}:active`]: "var(--menu-item-hover-color)",

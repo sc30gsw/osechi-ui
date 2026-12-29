@@ -2,7 +2,7 @@ import { createMutationObserver } from "@osechi/primitives";
 import { createEffect, createSignal, onSettled } from "solid-js";
 
 const defaultRepeat = 4;
-const roundedAway = 1;
+const tolerance = 0.02;
 
 const takesFocus =
   'a[href], area[href], button, input, select, textarea, iframe, summary, audio[controls], video[controls], [tabindex], [contenteditable]:not([contenteditable="false"])';
@@ -24,15 +24,18 @@ function lengthOf(element: HTMLElement, isVertical: boolean): number {
 
 function roomIn(root: HTMLElement, isVertical: boolean): number {
   const style = getComputedStyle(root);
-  const [length, before, after] = isVertical
-    ? [root.clientHeight, style.paddingTop, style.paddingBottom]
-    : [root.clientWidth, style.paddingLeft, style.paddingRight];
-  return length - Number.parseFloat(before) - Number.parseFloat(after);
+  const around = isVertical
+    ? [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth]
+    : [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth];
+  const length = lengthOf(root, isVertical);
+  return style.boxSizing === "border-box"
+    ? around.reduce((rest, width) => rest - Number.parseFloat(width), length)
+    : length;
 }
 
 function roomToFill(root: HTMLElement, strip: HTMLElement, isVertical: boolean): number {
   const room = roomIn(root, isVertical);
-  if (lengthOf(strip, isVertical) > room + roundedAway) return room;
+  if (lengthOf(strip, isVertical) > room + tolerance) return room;
   const position = strip.style.getPropertyValue("position");
   strip.style.setProperty("position", "absolute");
   const roomOfItsOwn = roomIn(root, isVertical);

@@ -114,7 +114,7 @@ const entries: readonly Entry[] = [
     assert: async ({ all, root }) => {
       const parent = root.parentElement;
       if (parent === null) throw new Error("the marquee stands nowhere");
-      parent.style.cssText = "display: flex; width: 380px";
+      parent.style.cssText = "display: flex; width: 389.5px";
       await expect.poll(() => all(group).length).toBe(5);
     },
     status: "holds",

@@ -35,6 +35,10 @@ describe("an article written as HTML", () => {
     await showTheEnd();
     await caption(browser, component, "押した後：行の下に説明が開いた。", details);
 
+    await summary.click();
+    await expect
+      .poll(() => section.getByText("Rinse it with hot water only.", { exact: true }).isVisible())
+      .toBe(false);
     const look = {
       image: "unstyled",
       parts: [section.locator('[class*="Typography-root"]'), button("Unstyled")],

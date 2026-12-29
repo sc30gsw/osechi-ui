@@ -71,6 +71,7 @@ type Fixture<Component> = {
   partsMissingFromServerMarkup?: readonly string[];
   drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };
   keptStyle?: Readonly<Record<string, string>>;
+  keptStylesOutsideParts?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   behaviourWrites?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: readonly string[] };
   behaviourWritesUnstyled?: {
     readonly [Part in OtherPartOf<PropsOf<Component>> | "root"]?: readonly string[];

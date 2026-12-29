@@ -204,14 +204,12 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
-const isTheInputOfAFileButton = (element: Element) =>
-  element.tag === "input" && valuesOf(element, "type").includes("file");
-
-function keptStyleOfTheComponentOn(element: Element): [string, string][] {
-  if (isTheInputOfAFileButton(element)) return [["display", "none"]];
+function keptStyleOfTheComponentOn(name: string, element: Element): [string, string][] {
+  const ofTheTag = fixtureOf(name)?.keptStylesOutsideParts?.[element.tag];
+  if (ofTheTag !== undefined) return Object.entries(ofTheTag);
   const classes = classesOf(element);
-  const drawn = Object.keys(compiled).find((name) =>
-    classes.includes(builtStableClass(name, builtRootPart)),
+  const drawn = Object.keys(compiled).find((each) =>
+    classes.includes(builtStableClass(each, builtRootPart)),
   );
   return drawn === undefined ? [] : keptStyleOf(drawn);
 }
@@ -620,7 +618,7 @@ test.for(playedBuiltComponents)(
             const [part] = partsOn(name, element);
             const wanted = [
               ...(part === undefined
-                ? keptStyleOfTheComponentOn(element)
+                ? keptStyleOfTheComponentOn(name, element)
                 : keptStyleOf(name, part)),
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),

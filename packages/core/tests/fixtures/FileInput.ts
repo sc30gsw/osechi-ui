@@ -32,6 +32,7 @@ export const fileInputFixtures = {
     rendersWith: ["value"],
     drawnBy: { placeholder: "InputPlaceholder" },
     hiddenBy: { success: "error" },
+    keptStylesOutsideParts: { input: { display: "none" } },
     controlPart: "input",
     controlOwner: "Input",
     wraps: "InputBase",

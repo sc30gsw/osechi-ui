@@ -29,3 +29,12 @@ export function focusOnceAdded<Part extends object>(props: object, part: Part): 
     },
   }) as Part;
 }
+
+export function ownFieldRef(props: object): () => unknown {
+  const field = focusOnceAdded(props, {
+    get ref(): unknown {
+      return Reflect.get(props, "ref");
+    },
+  });
+  return () => field.ref;
+}

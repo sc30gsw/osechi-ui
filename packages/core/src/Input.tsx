@@ -329,10 +329,7 @@ export function Input<T extends ValidComponent = "input">(props: InputProps<T>):
 export function Input(props: InputProps): JSX.Element;
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
-  const offered = takeOfferedProps(
-    () => props,
-    () => part("input").ref,
-  );
+  const offered = takeOfferedProps(() => props);
   const idFromItsTarget = () => textId(offered.id());
   const wrapper = useInputWrapper();
   const claim = wrapper?.claim({
@@ -433,7 +430,7 @@ export function Input(rawProps: InputProps) {
   const defaultOption = createDefaultOption(
     () => componentOf(props) === "select",
     props,
-    () => offered.onTheField().ref ?? part("input").ref,
+    offered.ref,
   );
   const Control = dynamic(() => props.renderRoot ?? props.component);
   return (

@@ -505,6 +505,26 @@ describe("the Form section in a freshly hydrated page", () => {
     );
   });
 
+  test("an input of the app's own drops its half-typed text when the form is reset or written", async ({
+    browser,
+  }) => {
+    await focusOn(browser, "form", "@osechi/form");
+    const { choose, press, type, holds, reads } = driving(browser);
+    await choose("createFormField");
+    await type("Guests", "4 or");
+    await holds("Guests", "4 or");
+    await reads("Table", "{}");
+    await caption(browser, "@osechi/form", "createFormField: before. 4 or is no number yet.");
+    await press("Reset the table");
+    await holds("Guests", "");
+    await caption(browser, "@osechi/form", "createFormField: after. The reset emptied the field.");
+    await type("Guests", "x");
+    await press("A table for 4");
+    await holds("Guests", "4");
+    await reads("Table", '{"guests":4}');
+    await caption(browser, "@osechi/form", "createFormField: the form wrote 4 over a letter.");
+  });
+
   test("both modes show, read and write a value and keep a conditional field", async ({
     browser,
   }) => {

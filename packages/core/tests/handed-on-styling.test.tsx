@@ -1,0 +1,31 @@
+import { expect, test } from "vite-plus/test";
+import { renderBuiltUnder } from "#/tests/built-library.ts";
+import { fixtures } from "#/tests/fixtures.ts";
+
+const daysOfTheTable = 42;
+
+function timesAsked(form: "classes" | "styles"): number {
+  let asked = 0;
+  const theme = {
+    components: {
+      DatePicker: {
+        [form]: () => {
+          asked += 1;
+          return {};
+        },
+      },
+    },
+  };
+  renderBuiltUnder(theme, "DatePicker", fixtures.DatePicker.props, undefined);
+  return asked;
+}
+
+test.for(["classes", "styles"] as const)(
+  "a component that wraps another asks the theme's %s for the part it draws, and not for every part",
+  (form) => {
+    const asked = timesAsked(form);
+
+    expect(asked).toBeGreaterThan(0);
+    expect(asked).toBeLessThan(daysOfTheTable * 4);
+  },
+);

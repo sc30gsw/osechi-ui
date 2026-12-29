@@ -11,7 +11,8 @@ type Vars = { length: TlaValue; shown: TlaValue; now: TlaValue; last: TlaValue }
 export function state(vars: Vars): string[] {
   if (!booleanIn(vars.shown, where)) return ["No PinInput shows the code"];
   const now = numberIn(vars.now, where);
-  if (now !== -1) return [`Cell ${now + 1} has the focus`];
+  if (now !== -1)
+    return [now === 0 ? "The first cell has the focus" : "A later cell has the focus"];
   const last = numberIn(vars.last, where);
   return [last === -1 ? "No cell had the focus yet" : "No cell has the focus, and one had it"];
 }

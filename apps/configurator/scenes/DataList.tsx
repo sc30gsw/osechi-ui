@@ -2,7 +2,7 @@ import { DataList, type DataListProps } from "@osechi/core";
 
 export function Demo(props: DataListProps) {
   return (
-    <DataList w="100%" {...props}>
+    <DataList {...props}>
       <DataList.Item>
         <DataList.ItemLabel>Status</DataList.ItemLabel>
         <DataList.ItemValue>Paid</DataList.ItemValue>

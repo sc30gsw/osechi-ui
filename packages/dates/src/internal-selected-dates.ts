@@ -3,6 +3,7 @@ import { toDateString } from "#/src/to-date-string.ts";
 import {
   type DatePickerType,
   type DatePickerValue,
+  type DatesRangeValue,
   type DateStringValue,
   type DateValue,
 } from "#/src/types.ts";
@@ -41,6 +42,28 @@ export function selectedDates(
         type: given.type,
         value: [writtenDate(given.value?.[0], write), writtenDate(given.value?.[1], write)],
       };
+  }
+}
+
+const isSeveral = (
+  value: DatePickerValue<DatePickerType> | undefined,
+): value is DateValue[] | DatesRangeValue => Array.isArray(value);
+
+export function datesOf(
+  type: DatePickerType,
+  value: DatePickerValue<DatePickerType> | undefined,
+  write?: WriteDate,
+): SelectedDates {
+  switch (type) {
+    case "default":
+      return selectedDates({ type, value: isSeveral(value) ? null : value }, write);
+    case "multiple":
+      return selectedDates({ type, value: isSeveral(value) ? value : [] }, write);
+    case "range":
+      return selectedDates(
+        { type, value: isSeveral(value) ? [value[0] ?? null, value[1] ?? null] : [null, null] },
+        write,
+      );
   }
 }
 

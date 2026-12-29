@@ -54,6 +54,7 @@ type Fixture<Component> = {
   shownWith?: { readonly [Key in keyof PropsOf<Component>]?: PropsOf<Component> };
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
+  ringDrawnBy?: ComponentName;
   within?: ComponentName;
   besideItsTarget?: string;
   refusesAs?: string;
@@ -61,7 +62,7 @@ type Fixture<Component> = {
   carrierProps?: Readonly<Record<string, unknown>>;
   controlPart?: string;
   rootTakesNoId?: true;
-  namesAPart?: true;
+  namesAPart?: readonly string[];
   controlOwner?: ComponentName;
   wraps?: string;
   containerInsideRoot?: true;

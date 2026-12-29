@@ -188,7 +188,7 @@ export type TimePickerProps = ElementProps<
     type?: TimePickerType;
     /** The time, written `HH:mm`, or `HH:mm:ss` with `withSeconds`, and `""` for none. Giving it makes the picker controlled. */
     value?: string;
-    /** The time at first while `value` is not given. */
+    /** The time at first while `value` is not given or is `""`. */
     defaultValue?: string;
     /** Called with the time once every field has a value, and with `""` when a whole time loses one or the clear button is pressed. */
     onChange?: (value: string) => void;

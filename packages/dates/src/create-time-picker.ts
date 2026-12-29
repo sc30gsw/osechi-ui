@@ -68,7 +68,7 @@ export type TimePickerController = {
   readonly hasValue: Accessor<boolean>;
   /** Fills the fields with a time, and empties them with a text that is none. */
   readonly setValue: (value: string) => void;
-  /** Fills or empties the hours. On the 12-hour clock, 14 turns into 2. A number that the field cannot hold turns into the nearest one that it can. */
+  /** Fills or empties the hours, from 0 to 23. On the 12-hour clock, 14 turns into 2. A `duration` takes more hours. */
   readonly setHours: (hours: number | null) => void;
   /** Fills or empties the minutes, from 0 to 59. */
   readonly setMinutes: (minutes: number | null) => void;

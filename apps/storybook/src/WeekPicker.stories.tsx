@@ -50,6 +50,8 @@ export const Default: Story = {
     await userEvent.click(week(canvas, 12));
     await expect(picked(canvas)).toEqual(["12"]);
     await expect(told.mock.calls.flat()).toEqual(["2026-03-09", "2026-03-16"]);
+    await userEvent.click(week(canvas, 12));
+    await expect(picked(canvas)).toEqual(["12"]);
   },
 };
 

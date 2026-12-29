@@ -60,8 +60,8 @@ export default skillChecks({
       edits: [
         {
           file: component,
-          replace: "    store.resetSearch();\n    store.closeDropdown();\n  };",
-          with: "    store.closeDropdown();\n  };",
+          replace: "    store.resetSearch();\n    closeApartFromTheChoice(store);\n  };",
+          with: "    closeApartFromTheChoice(store);\n  };",
         },
       ],
       steps: [pageRun(refusing)],

@@ -89,22 +89,42 @@ const edit = (asked: MaskEdit): Was => {
 
 const stays = (was: Was) => raw === was.raw && start === was.start && end === was.end;
 
-const insert = (chars: string) => {
-  const caret = from();
-  const fits = Array.from(chars).some((char) =>
-    takes.some((taken, at) => at >= caret && taken.includes(char)),
-  );
-  const was = edit({ start, end, asks: { insert: chars } });
-  demand(fits || stays(was), "aCharacterNoSlotTakesChangesNothing");
-  return was;
+const placed = (text: string, from: number) => {
+  let next = from;
+  let kept = "";
+  for (const char of Array.from(text)) {
+    const at = carets.find((each) => each >= next && takes[each]?.includes(char));
+    if (at === undefined) continue;
+    kept += char;
+    next = at + 1;
+  }
+  return { kept, next };
 };
 
-export const typeChar = (char: Char) => {
-  const was = insert(char);
-  if (raw !== was.raw) {
-    demand(lastBefore(raw, start) === char, "aTypedCharacterStandsBeforeTheCaret");
+const placeFrom = (caret: number) =>
+  carets.find((at) => at >= caret && (at === takes.length || takes[at] !== ""));
+
+const insert = (chars: string) => {
+  const caret = from();
+  const added = placed(chars, caret);
+  const was = edit({ start, end, asks: { insert: chars } });
+  if (added.kept === "") {
+    demand(stays(was), "aCharacterNoSlotTakesChangesNothing");
+    return;
   }
+  const cells = cellsOf(was.raw);
+  const rest = placed(behind(cells, was.end), added.next);
+  demand(
+    raw === upTo(cells, caret) + added.kept + rest.kept,
+    "anInsertedTextPushesTheRestBehindIt",
+  );
+  demand(
+    start === Math.min(placeFrom(added.next) ?? takes.length, caretLimit(viewNow())),
+    "theCaretGoesBehindTheInsertedText",
+  );
 };
+
+export const typeChar = (char: Char) => insert(char);
 
 export const paste = () => {
   insert("12");
@@ -117,6 +137,10 @@ const erasedSelection = (was: Was) => {
     raw === upTo(cells, was.start) + behind(cells, was.end),
     "aSelectionLosesOnlyItsOwnCharacters",
   );
+  demand(
+    start === Math.min(Math.max(was.start, firstPlace), caretLimit(viewNow())),
+    "anErasedSelectionLeavesTheCaretAtItsStart",
+  );
 };
 
 const erasedBefore = (was: Was, caret: number) => {
@@ -125,6 +149,9 @@ const erasedBefore = (was: Was, caret: number) => {
   const taken = was.raw.length - raw.length;
   demand(taken === 0 || taken === 1, "backspaceTakesAtMostOneCharacterFromACaret");
   if (hasOneBefore) demand(taken === 1, "backspaceTakesTheCharacterBeforeTheCaret");
+  if (taken === 1) {
+    demand(start === tokensBefore(caret).at(-1), "backspaceLeavesTheCaretInThePlaceItEmptied");
+  }
 };
 
 export const backspace = () => {

@@ -134,8 +134,9 @@ export const focus = () => {
 export const blur = () => {
   if (!focused) return;
   const before = { raw, undone, redone };
-  become(blurredField(fieldNow(), rulesNow()));
-  if (focused) throw new Error("aBlurEndsTheFocus");
+  const left = blurredField(fieldNow(), rulesNow());
+  become(left);
+  if (left.focused !== false) throw new Error("aBlurEndsTheFocus");
   if (!isRaw(raw, clears && before.raw.length < width ? [] : before.raw)) {
     throw new Error("aBlurClearsOnlyAnUnfinishedValue");
   }

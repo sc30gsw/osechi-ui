@@ -40,7 +40,7 @@ export default skillChecks({
           with: '  if (erasesOne && inputType === "deleteByCut") {',
         },
       ],
-      steps: [modelRun(maskEdit, "aSelectionLosesOnlyItsOwnCharacters")],
+      steps: [modelRun(maskEdit, "anErasedSelectionLeavesTheCaretAtItsStart")],
     },
     {
       name: "the caret is not put back after an edit",

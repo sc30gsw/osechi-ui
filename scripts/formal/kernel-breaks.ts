@@ -44,10 +44,25 @@ function isGivenField(node: ts.Node): boolean {
   return ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node);
 }
 
+function changedLists(node: ts.Node, listed: readonly string[], file: ts.SourceFile) {
+  if (!ts.isArrayLiteralExpression(node)) return [];
+  const items = node.elements.map((element) => element.getText(file));
+  const longer = listed.map((word) => [...items, JSON.stringify(word)]);
+  const turned = items.length > 1 ? [items.toReversed()] : [];
+  return [...longer, ...turned].map((list) => `[${list.join(", ")}]`);
+}
+
 export function breaksOf(source: string): KernelBreak[] {
   const file = parseText(source, ".ts");
   const nodes = descendants(file).filter((node) => node !== file);
   const words = [...new Set(nodes.flatMap((node) => wordOf(node) ?? []))];
+  const listed = [
+    ...new Set(
+      nodes.flatMap((node) =>
+        ts.isArrayLiteralExpression(node.parent) ? (wordOf(node) ?? []) : [],
+      ),
+    ),
+  ];
   return nodes.flatMap((node) => {
     const start = node.getStart(file);
     const line = file.getLineAndCharacterOfPosition(start).line + 1;
@@ -61,7 +76,7 @@ export function breaksOf(source: string): KernelBreak[] {
       : [];
     return [
       ...withoutField,
-      ...replacementsOf(node, words).map((to) => ({
+      ...[...replacementsOf(node, words), ...changedLists(node, listed, file)].map((to) => ({
         name: `line ${line}: ${node.getText(file)} becomes ${to}`,
         source: source.slice(0, start) + to + source.slice(node.getEnd()),
       })),

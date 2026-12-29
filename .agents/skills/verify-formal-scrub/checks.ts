@@ -66,5 +66,11 @@ export default skillChecks({
       ],
       steps: [pageRun(["move"])],
     },
+    {
+      name: "a released drag never ends",
+      why: "The rule that every released drag ends must fail when nothing is owed the settle.",
+      edits: [{ file: model, replace: "/** @fair */\nexport const settle", with: "export const settle" }],
+      steps: [modelRun("aReleasedDragEnds")],
+    },
   ],
 });

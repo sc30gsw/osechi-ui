@@ -34,6 +34,7 @@ const drags: Readonly<Record<string, string>> = {
 };
 
 type Vars = {
+  draggable: TlaValue;
   drag: TlaValue;
   swallowing: TlaValue;
   click: TlaValue;
@@ -45,11 +46,12 @@ export function state({ drag, swallowing }: Vars): string[] {
   return [dragging, swallowing === true ? "A click is swallowed" : "A click goes through"];
 }
 
-export function step(action: string, _from: Vars, to: Vars): string {
+export function step(action: string, from: Vars, to: Vars): string {
   const told = steps[action];
   const click = clicks[stringIn(to.click, where)];
   if (told === undefined || click === undefined) {
     throw new Error(`${action} is no action of the scroller model.`);
   }
-  return `${told}${click}`;
+  const off = action === "press" && from.draggable !== true ? " while it is not draggable" : "";
+  return `${told}${off}${click}`;
 }

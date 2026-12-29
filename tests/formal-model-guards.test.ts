@@ -56,6 +56,19 @@ test("a kernel's breaks leave out each field that an object is given", () => {
   ]);
 });
 
+test("a kernel's breaks give each list one more of the words that lists hold, and turn it round", () => {
+  const listing = 'export const calls = (is: boolean) => (is ? ["end", "start"] : []);';
+  expect(breaksOf(listing).map(({ name }) => name)).toEqual([
+    'line 1: ["end", "start"] becomes ["end", "start", "end"]',
+    'line 1: ["end", "start"] becomes ["end", "start", "start"]',
+    'line 1: ["end", "start"] becomes ["start", "end"]',
+    'line 1: "end" becomes "start"',
+    'line 1: "start" becomes "end"',
+    'line 1: [] becomes ["end"]',
+    'line 1: [] becomes ["start"]',
+  ]);
+});
+
 test("a break of the kernel that the model's rules let through is named, and a model with the missing rule lets none through", async () => {
   const missedWith = (rules: string) =>
     inTemporaryTree(treeOf(rules), async (root) => (await guardedBy(model, [kernel], root)).missed);

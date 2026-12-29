@@ -36,8 +36,8 @@ const headerNow = (): Headroom => ({
   pinnedByDirection: pinned,
 });
 
-const calledExactly = (expected: readonly Call[]) =>
-  called.length === expected.length && expected.every((call, at) => called[at] === call);
+const areTheSame = (calls: readonly Call[], expected: readonly Call[]) =>
+  calls.length === expected.length && expected.every((call, at) => calls[at] === call);
 
 const hasCalled = (name: Call) => (called as readonly Call[]).includes(name);
 
@@ -52,7 +52,7 @@ const isTheStart = () => {
     progress === start.progress * full() &&
     fixed === start.fixed &&
     pinned === start.pinnedByDirection &&
-    calledExactly(headroomCalls(start, undefined))
+    areTheSame(called, headroomCalls(start, undefined))
   );
 };
 
@@ -80,7 +80,10 @@ export const scroll = (to: Position) => {
 export const scrollSideways = () => {
   const place = { y, state: headerNow(), settling };
   const steps = { step: () => place.state, shift: () => place.state };
-  if (scrolledTo(place, y, steps) !== place) throw new Error("aScrollWithNoMoveChangesNothing");
+  const next = scrolledTo(place, y, steps);
+  if (next.y !== y || next.state !== place.state || next.settling !== settling) {
+    throw new Error("aScrollWithNoMoveChangesNothing");
+  }
   called = [];
 };
 
@@ -136,10 +139,12 @@ export const aSettlingScrollOutsideTheZoneKeepsTheHeader = (before: Before) =>
   !before.settling || isInTheZone(y) || (progress === before.progress && pinned === before.pinned);
 
 /** @always */
-export const eachCallTellsAChange = (before: Before) =>
-  hasCalled("onPin") === (!before.pinned && pinned) &&
-  hasCalled("onRelease") === (before.pinned && !pinned) &&
-  hasCalled("onFix") === (!before.fixed && fixed);
+export const eachChangeIsToldOnceAndAFixLast = (before: Before) =>
+  areTheSame(called, [
+    ...(!before.pinned && pinned ? (["onPin"] as const) : []),
+    ...(before.pinned && !pinned ? (["onRelease"] as const) : []),
+    ...(!before.fixed && fixed ? (["onFix"] as const) : []),
+  ]);
 
 const nothingSettles = () => !settling;
 
@@ -154,3 +159,6 @@ export const aHeaderStartsShownInTheZoneAlone = () => {
     start.pinnedByDirection === wanted.pinnedByDirection
   );
 };
+
+export const aHeaderThatStartsInTheZoneTellsItIsPinnedAndFixed = () =>
+  areTheSame(headroomCalls(startsShown(), undefined), isInTheZone(y) ? ["onPin", "onFix"] : []);

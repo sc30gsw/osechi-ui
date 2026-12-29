@@ -45,13 +45,15 @@ export function step(action: string, _: Vars, to: Vars): string {
   const told = steps[action];
   if (told === undefined) throw new Error(`${action} is no action of the scroll area model.`);
   const arrives = action === "scroll" || action === "turn";
+  const place = wordsFor(arrivals, stringIn(to.place, where), where);
+  const measured = to.overflows === true ? `and is ${place}` : "and its content fits";
   const reached = [
     ...(to.reachedStart === true ? ["the start is reported"] : []),
     ...(to.reachedEnd === true ? ["the end is reported"] : []),
     ...(to.said === true ? ["the overflow is told"] : []),
   ];
   return [
-    arrives ? `${told} ${wordsFor(arrivals, stringIn(to.place, where), where)}` : told,
+    arrives ? `${told} ${place}` : action === "measure" ? `${told} ${measured}` : told,
     ...reached,
   ].join(", ");
 }

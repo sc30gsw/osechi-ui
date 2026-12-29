@@ -66,8 +66,8 @@ const see = ({ start, end }: { start: boolean; end: boolean }) => {
 const hear = () => {
   const now = edgesNow();
   const reached = edgesReached({ start: seenStart, end: seenEnd }, now);
-  if (typeof reached.start !== "boolean" || typeof reached.end !== "boolean") {
-    throw new Error("eachEdgeIsReportedOrNot");
+  if (reached.start !== (now.start && !seenStart) || reached.end !== (now.end && !seenEnd)) {
+    throw new Error("aScrollReportsEachEdgeItArrivesAt");
   }
   say(false);
   reachedStart = reached.start;
@@ -77,12 +77,8 @@ const hear = () => {
 
 export const scroll = (to: Place) => {
   if (!overflows || place === to) return;
-  const wasMeasured = !waiting;
   place = to;
   hear();
-  if (wasMeasured && ((to === "start" && !reachedStart) || (to === "end" && !reachedEnd))) {
-    throw new Error("aScrollOfAMeasuredAreaReportsTheEdgeItArrivesAt");
-  }
 };
 
 export const turn = (to: "start" | "end") => {

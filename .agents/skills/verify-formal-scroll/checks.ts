@@ -88,5 +88,11 @@ export default skillChecks({
       ],
       steps: [modelRun("aScrollUpPinsItAndAScrollDownReleasesIt")],
     },
+    {
+      name: "a resize never settles",
+      why: "The rule that every resize settles must fail when nothing is owed the settle.",
+      edits: [{ file: model, replace: "/** @fair */\nexport const settle", with: "export const settle" }],
+      steps: [modelRun("aResizeSettles")],
+    },
   ],
 });

@@ -109,5 +109,11 @@ export default skillChecks({
       ],
       steps: [modelRun("onlyAChangeOfTheOverflowIsTold")],
     },
+    {
+      name: "a change of the content is never measured",
+      why: "The rule that every change of the content is measured must fail when nothing is owed the measurement.",
+      edits: [{ file: model, replace: "/** @fair */\nexport const measure", with: "export const measure" }],
+      steps: [modelRun("aChangeOfTheContentIsAlwaysMeasured")],
+    },
   ],
 });

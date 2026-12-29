@@ -71,7 +71,9 @@ export const dueRestarting = () => {
 };
 
 export const stop = () => {
-  called = [...take({ kind: "stop" })];
+  const told: HoldCall[] = held ? ["onStop"] : [];
+  isCall(take({ kind: "stop" }), ...told);
+  called = told;
 };
 
 export const option = () => {

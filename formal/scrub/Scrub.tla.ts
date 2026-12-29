@@ -35,8 +35,10 @@ export const press = () => {
   if (wasEnding && !calledExactly("end", "start")) {
     throw new Error("aPressEndsTheDragBeforeItFirst");
   }
-  if (!wasActive && hook === "radialMove" && !calledExactly("start", "change")) {
-    throw new Error("aRadialPressTellsItsPosition");
+  if (!wasActive && !wasEnding) {
+    const tells = hook === "move" ? (["start"] as const) : (["start", "change"] as const);
+    if (!calledExactly(...tells))
+      throw new Error("aFirstPressStartsTheDragAndARadialOneTellsItsPosition");
   }
   if (wasActive && !calledExactly(...(hook === "move" ? [] : (["change"] as const)))) {
     throw new Error("aSecondPressIsAMove");
@@ -46,7 +48,7 @@ export const press = () => {
 export const move = () => {
   if (!isActive()) return;
   take("move");
-  if (hook === "move" ? phase !== "waiting" : !calledExactly("change")) {
+  if (hook === "move" ? !isIn("waiting") || !calledExactly() : !calledExactly("change")) {
     throw new Error("aMoveIsToldAtOnceOrWaitsForTheFrame");
   }
   if (!isActive()) throw new Error("aMoveKeepsTheDrag");
@@ -95,8 +97,9 @@ export const elementGone = () => {
   take("gone");
   if (phase !== "resting") throw new Error("aGoneElementEndsItsDrag");
   if (wasResting && !calledExactly()) throw new Error("aGoneElementAtRestTellsNothing");
-  if (!wasResting && hook === "radialMove" && !calledExactly("changeEnd", "end")) {
-    throw new Error("aGoneRadialElementEndsItsChange");
+  const ends = hook === "move" ? (["end"] as const) : (["changeEnd", "end"] as const);
+  if (!wasResting && !calledExactly(...ends)) {
+    throw new Error("aGoneElementTellsTheEndAndNoPosition");
   }
 };
 
@@ -130,8 +133,7 @@ export const everyDragEndsOnce = (before: Before) =>
 export const aChangeComesOnlyInADrag = (before: Before) =>
   !calls.includes("change") || wasActive(before) || isActive();
 
-/** @always */
-export const theLastChangeComesBeforeTheEnd = (_before: Before) =>
+export const theLastChangeComesBeforeTheEnd = () =>
   !calls.includes("end") || calls.at(-1) === "end" || calledExactly("end", "start");
 
 const nothingIsEnding = () => phase !== "ending";

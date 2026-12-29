@@ -19,6 +19,7 @@ import {
   type StepperIconPosition,
   type StepperLabelPosition,
   type StepperOrientation,
+  type StepperSize,
   type StepperStepPart,
 } from "#/src/stepper-context.ts";
 import { stepperLook } from "#/src/stepper-look.stylex.ts";
@@ -135,7 +136,7 @@ export type StepperProps = ElementProps<
     /** `bottom` puts the label under the icon. Has no effect in a vertical stepper. */
     labelPosition?: StepperLabelPosition;
     /** The size of the icons and of the text, `md` unless given. */
-    size?: "xs" | "sm" | "md" | "lg" | "xl";
+    size?: StepperSize;
     /** The corners of the icons, a circle unless given. */
     radius?: VariableProp<typeof stepperVariables, "stepper-radius">;
     /** `false` lets the user go back to completed steps only. */

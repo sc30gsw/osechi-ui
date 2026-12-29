@@ -7,6 +7,8 @@ import { requiredContext } from "#/src/parent-context.ts";
 /** @public */
 export type StepperFragment = JSX.Element | ((props: { readonly step: number }) => JSX.Element);
 
+export type StepperSize = "xs" | "sm" | "md" | "lg" | "xl";
+
 export type StepperOrientation = "horizontal" | "vertical";
 
 export type StepperIconPosition = "left" | "right";

@@ -40,12 +40,20 @@ const isSelectable = (step: Step) =>
     allowStepClick: undefined,
   });
 
+const select = (step: Step) => {
+  const before = active;
+  ask(step);
+  if (active !== step || (linear && active >= before)) {
+    throw new Error("aPressLeadsToItsStepAndInALinearStepperBackwards");
+  }
+};
+
 export const press = (step: Step) => {
-  if (owner === "own" && isSelectable(step)) ask(step);
+  if (owner === "own" && isSelectable(step)) select(step);
 };
 
 export const take = (step: Step) => {
-  if (owner === "app" && isSelectable(step)) ask(step);
+  if (owner === "app" && isSelectable(step)) select(step);
 };
 
 export const refuse = (step: Step) => {

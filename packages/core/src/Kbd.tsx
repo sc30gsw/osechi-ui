@@ -25,7 +25,7 @@ const styles = stylex.create({
     },
     backgroundImage: `linear-gradient(${tokens["--osechi-color-key-start"]}, ${tokens["--osechi-color-key-end"]})`,
     borderRadius: "0.25em",
-    boxShadow: tokens["--osechi-shadow-key"],
+    boxShadow: `0 0 0 0.0625rem ${tokens["--osechi-color-key-edge"]}, inset 0 0.0625rem 0 0 ${tokens["--osechi-color-key-shine"]}, inset 0 -0.125em 0 0 ${tokens["--osechi-color-key-lip"]}`,
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     display: "inline-block",

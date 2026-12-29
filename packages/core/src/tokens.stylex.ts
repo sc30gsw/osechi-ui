@@ -28,6 +28,9 @@ export const tokens = stylex.defineVars({
   "--osechi-color-tooltip-foreground": "light-dark(oklch(1 0 0), oklch(0 0 0))",
   "--osechi-color-key-start": "light-dark(oklch(0 0 0 / 0.1), oklch(1 0 0 / 0.1))",
   "--osechi-color-key-end": "light-dark(oklch(0 0 0 / 0.05), oklch(1 0 0 / 0.15))",
+  "--osechi-color-key-edge": "light-dark(oklch(0 0 0 / 0.25), oklch(1 0 0 / 0.15))",
+  "--osechi-color-key-shine": "light-dark(oklch(1 0 0), oklch(1 0 0 / 0))",
+  "--osechi-color-key-lip": "light-dark(oklch(0 0 0 / 0.1), oklch(0 0 0 / 0.4))",
   "--osechi-color-separator": "light-dark(oklch(0.92 0.004 286.32), oklch(0.25 0.006 286.03))",
   "--osechi-color-error": "light-dark(oklch(0.6532 0.2328 25.74), oklch(0.594 0.1967 24.63))",
   "--osechi-color-backdrop": "light-dark(oklch(0 0 0 / 0.5), oklch(0 0 0 / 0.6))",
@@ -256,8 +259,6 @@ export const tokens = stylex.defineVars({
   "--osechi-font-weight-h5": "initial",
   "--osechi-font-weight-h6": "initial",
   "--osechi-text-wrap-headings": "wrap",
-  "--osechi-shadow-key":
-    "0 0 0 0.0625rem light-dark(oklch(0 0 0 / 0.25), oklch(1 0 0 / 0.15)), inset 0 0.0625rem 0 0 light-dark(oklch(1 0 0), oklch(1 0 0 / 0)), inset 0 -0.125em 0 0 light-dark(oklch(0 0 0 / 0.1), oklch(0 0 0 / 0.4))",
   "--osechi-shadow-xs":
     "0 0 0 0.0625rem light-dark(oklch(0 0 0 / 0.04), oklch(1 0 0 / 0.14)), 0 0.0625rem 0.125rem 0 light-dark(oklch(0 0 0 / 0.04), oklch(0 0 0 / 0.4))",
   "--osechi-shadow-sm":

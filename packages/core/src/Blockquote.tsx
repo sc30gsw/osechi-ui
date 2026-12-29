@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { blockquoteVariables } from "#/src/Blockquote.variables.ts";
-import { getThemeColor, parseThemeColor } from "#/src/color-functions.ts";
+import { getContrastColor, getThemeColor, parseThemeColor } from "#/src/color-functions.ts";
 import { primaryName } from "#/src/color-table.ts";
 import type { OsechiColor } from "#/src/colors.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
@@ -28,12 +28,16 @@ const defaultIconPosition = "start";
 const styles = stylex.create({
   root: {
     "--bq-bd": { default: primaryColors["6"], '[data-icon-position="line"]': primaryColors["3"] },
-    "--bq-icon-color": primaryColors["6"],
+    "--bq-icon-color": {
+      default: primaryColors["9"],
+      '[data-icon-position="line"]': primaryColors["6"],
+    },
     "--bq-icon-contrast": primaryColors.contrast,
     "--bq-icon-size": "1.5rem",
     borderInlineStartColor: "var(--bq-bd)",
     borderInlineStartStyle: "solid",
     borderInlineStartWidth: { default: "0.25rem", '[data-icon-position="start"]': 0 },
+    boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     fontSize: tokens["--osechi-font-size-lg"],
     lineHeight: tokens["--osechi-line-height-lg"],
@@ -42,6 +46,11 @@ const styles = stylex.create({
     marginInlineStart: {
       default: 0,
       '[data-icon-position="line"]': "calc(var(--bq-icon-size) * 2 / 3 - 0.125rem)",
+    },
+    minHeight: {
+      default: null,
+      '[data-icon-position="line"]': "calc(var(--bq-icon-size) * 4 / 3)",
+      '[data-icon-position="start"]': "var(--bq-icon-size)",
     },
     paddingBlock: "0.25rem",
     paddingInlineStart: {
@@ -54,32 +63,35 @@ const styles = stylex.create({
   },
   icon: {
     alignItems: "center",
-    backgroundColor: { default: null, '[data-position="line"]': "var(--bq-icon-color)" },
-    borderRadius: { default: null, '[data-position="line"]': "50%" },
+    backgroundColor: {
+      default: "transparent",
+      '[data-icon-position="line"]': "var(--bq-icon-color)",
+    },
+    borderRadius: { default: null, '[data-icon-position="line"]': "50%" },
     boxSizing: "content-box",
     color: {
       default: "var(--bq-icon-color)",
-      '[data-position="line"]': "var(--bq-icon-contrast)",
+      '[data-icon-position="line"]': "var(--bq-icon-contrast)",
     },
     display: "flex",
     fontSize: "var(--bq-icon-size)",
     height: "1em",
     insetBlockStart: {
       default: null,
-      '[data-position="line"]': "50%",
-      '[data-position="start"]': "max(1.125rem, 0.5em)",
+      '[data-icon-position="line"]': "50%",
+      '[data-icon-position="start"]': "max(1.125rem, 0.5em)",
     },
     insetInlineStart: {
       default: null,
-      '[data-position="line"]': "calc(var(--bq-icon-size) * -2 / 3 - 0.125rem)",
-      '[data-position="start"]': 0,
+      '[data-icon-position="line"]': "calc(-2em / 3 - 0.125rem)",
+      '[data-icon-position="start"]': 0,
     },
     justifyContent: "center",
     lineHeight: 1,
-    marginBottom: { default: null, '[data-position="top"]': "0.5rem" },
-    padding: { default: null, '[data-position="line"]': "calc(1em / 6)" },
-    position: { default: "absolute", '[data-position="top"]': "static" },
-    transform: { default: "translateY(-50%)", '[data-position="top"]': "none" },
+    marginBottom: { default: null, '[data-icon-position="top"]': "0.5rem" },
+    padding: { default: null, '[data-icon-position="line"]': "calc(1em / 6)" },
+    position: { default: "absolute", '[data-icon-position="top"]': "static" },
+    transform: { default: "translateY(-50%)", '[data-icon-position="top"]': "none" },
     width: "1em",
   },
   cite: {
@@ -102,7 +114,7 @@ export type BlockquoteProps = ElementProps<
     iconPosition?: (typeof iconPositions)[number];
     /** The width, height and font size of the box that holds `icon`, 24 unless given: a number of pixels or any CSS length. An icon drawn in `em` follows it, and the circle of `line` is a third wider. */
     iconSize?: VariableProp<typeof blockquoteVariables, "bq-icon-size">;
-    /** The colour of the line and of the circle behind the icon: a palette, a palette's shade or any CSS colour, the primary palette unless given. The line is lighter, a palette's shade 3, where the icon is in a circle on it. The icon takes the text colour that reads on that circle. */
+    /** The colour of the side line and the icon: a palette, a palette's shade or any CSS colour, the primary palette unless given. A palette without a shade gives the icon its shade 9, which reads as text on the page. Where `iconPosition` is `line`, `color` paints the circle, the icon takes the text colour that reads on it, and a palette gives the side line its lighter shade 3. */
     color?: OsechiColor;
     /** The source of the quote, in a `<cite>` under it, which renders only when this holds something to show. A theme's `defaultProps` and `withProps` take it only as text or `false`. Give the element's own `cite` address in `attributes.root`. */
     cite?: JSX.Element;
@@ -118,10 +130,10 @@ const defaults = defaultsOf<BlockquoteProps>(blockquoteVariables)({
   iconSize: 24,
 });
 
-function lineColorOf(color: OsechiColor, onTheLine: boolean, theme: OsechiTheme): string {
+function shadeOf(color: OsechiColor, shade: 3 | 9, theme: OsechiTheme): string {
   const named = parseThemeColor({ color, theme });
   const isBarePalette = named.isThemeColor && named.shade === undefined;
-  return getThemeColor(onTheLine && isBarePalette ? `${named.color}.3` : color, theme);
+  return getThemeColor(isBarePalette ? `${named.color}.${shade}` : color, theme);
 }
 
 export function Blockquote(rawProps: BlockquoteProps) {
@@ -131,21 +143,25 @@ export function Blockquote(rawProps: BlockquoteProps) {
   const hasIcon = () => rendersSomething(icon());
   const iconPosition = () =>
     iconPositions.find((position) => position === props.iconPosition) ?? defaultIconPosition;
+  const isOnTheLine = () => hasIcon() && iconPosition() === "line";
   const cite = children(() => props.cite);
   const { root, part } = createParts(blockquoteVariables, styles, props, {
     keep: ["children", "cite", "color", "icon", "iconPosition"],
     variables: {
-      "bq-bd": () => lineColorOf(props.color, hasIcon() && iconPosition() === "line", theme()),
+      "bq-bd": () =>
+        isOnTheLine() ? shadeOf(props.color, 3, theme()) : getThemeColor(props.color, theme()),
+      "bq-icon-color": () =>
+        isOnTheLine() ? getThemeColor(props.color, theme()) : shadeOf(props.color, 9, theme()),
+      "bq-icon-contrast": () => getContrastColor({ color: props.color, theme: theme() }),
       "bq-icon-size": "iconSize",
       "bq-text-wrap": "textWrap",
     },
     mod: () => ({ "icon-position": hasIcon() && iconPosition() }),
-    color: { filled: { color: "--bq-icon-color", text: "--bq-icon-contrast" } },
   });
   return (
     <blockquote {...root}>
       <Show when={hasIcon()}>
-        <span {...part("icon")} aria-hidden="true" data-position={iconPosition()}>
+        <span {...part("icon")} aria-hidden="true" data-icon-position={iconPosition()}>
           {icon()}
         </span>
       </Show>

@@ -4,14 +4,14 @@ import {
   type FontFamilySection,
   library,
   type Read,
-  theToken,
+  theMonospaceToken,
 } from "#/tests/font-family.ts";
 import type { ComponentName } from "#/tests/fixtures.ts";
 
 const { Kbd } = library;
 
 const reads = {
-  Kbd: [["root", theToken, byTestId("Kbd")]],
+  Kbd: [["root", theMonospaceToken, byTestId("Kbd")]],
 } satisfies {
   readonly [Name in keyof typeof Library as Name extends ComponentName ? Name : never]?: Read[];
 };

@@ -141,7 +141,13 @@ export const kbdSpec: FunctionSpec<typeof reference> = {
       assert: ({ root, container, classOf }) => {
         const plain = document.createElement("kbd");
         container.append(plain);
-        for (const property of ["display", "font-family", "font-size", "background-color"]) {
+        for (const property of [
+          "display",
+          "font-family",
+          "font-size",
+          "background-image",
+          "box-shadow",
+        ]) {
           expect(computed(root, property), property).toBe(computed(plain, property));
         }
         plain.remove();

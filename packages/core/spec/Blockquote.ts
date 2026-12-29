@@ -80,7 +80,7 @@ export const blockquoteSpec: FunctionSpec<typeof reference> = {
         const middleOf = (from: number, to: number) => (from + to) / 2;
         for (const direction of ["ltr", "rtl"]) {
           box.dir = direction;
-          for (const size of ["24px", "48px"]) {
+          for (const size of ["24px", "48px", "2em"]) {
             root.style.setProperty("--bq-icon-size", size);
             const quote = root.getBoundingClientRect();
             const circle = icon.getBoundingClientRect();
@@ -155,6 +155,24 @@ export const blockquoteSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Blockquote.icon-size.room",
+      says: "a quote of one line makes room for a large icon, which covers nothing above or below it",
+      about: "prop iconSize",
+      fixture: quote({ icon: "i", iconSize: 48 }),
+      assert: ({ root, at, update }) => {
+        for (const iconPosition of ["start", "line", "top"]) {
+          update({ iconPosition });
+          const around = root.getBoundingClientRect();
+          const icon = at(iconPart).getBoundingClientRect();
+          expect(icon.top - around.top, `above, ${iconPosition}`).toBeGreaterThanOrEqual(-0.1);
+          expect(around.bottom - icon.bottom, `below, ${iconPosition}`).toBeGreaterThanOrEqual(
+            -0.1,
+          );
+        }
+      },
+      status: "holds",
+    },
+    {
       id: "Blockquote.icon.hidden-from-assistive-technology",
       says: "the icon is a decoration, hidden from assistive technology",
       about: "prop icon",
@@ -199,7 +217,7 @@ export const blockquoteSpec: FunctionSpec<typeof reference> = {
       id: "Blockquote.icon-size.box",
       says: "iconSize gives the icon's width, height and font size inside its circle, 24 unless given or empty",
       about: "prop iconSize",
-      fixture: full(),
+      fixture: full({ iconPosition: "line" }),
       assert: ({ at, update }) => {
         const sizes = () =>
           ["width", "height", "font-size"].map((property) => computed(at(iconPart), property));
@@ -215,7 +233,7 @@ export const blockquoteSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Blockquote.color.palette",
-      says: "with the icon on the line, a palette gives the line its shade 3 and the circle its shade 6, a shade gives both that shade, and no color is the primary palette",
+      says: "with the icon on the line, a palette gives the line its shade 3 and the circle its shade 6, a shade gives both that shade, with the icon elsewhere the icon is shade 9 and the line shade 6, and no color is the primary palette",
       about: "prop color",
       fixture: full({ iconPosition: "line" }),
       assert: ({ root, at, update }) => {
@@ -231,24 +249,37 @@ export const blockquoteSpec: FunctionSpec<typeof reference> = {
           expect(icon, `${palette} has two shades`).not.toBe(line);
           if (palette === "primary") expect(none, "no color").toEqual([line, icon]);
           else expect(none, "another palette").not.toEqual([line, icon]);
+          update({ color: `${palette}.9`, iconPosition: "start" });
+          const reads = inkOf(at(iconPart));
+          expect(reads, `${palette} has a shade that reads`).not.toBe(icon);
+          for (const iconPosition of ["start", "top"]) {
+            update({ color: palette, iconPosition });
+            expect(inkOf(at(iconPart)), `${palette}, ${iconPosition}`).toBe(reads);
+          }
+          expect(lineOf(root), `${palette}, the line`).toBe(icon);
+          update({ icon: undefined });
+          expect(lineOf(root), `${palette}, no icon`).toBe(icon);
+          update({ icon: "i", iconPosition: "line" });
         }
       },
       status: "holds",
     },
     {
       id: "Blockquote.color.primary-shade",
-      says: "without a color the circle of the icon takes the theme's primaryShade",
+      says: "without a color the circle of the icon, and the line of a quote without one, take the theme's primaryShade",
       about: "variable --bq-icon-color",
       fixture: {
         ...full({ iconPosition: "line" }),
         provider: { props: { theme: { primaryShade: 9 } } },
       },
-      assert: ({ at, update }) => {
+      assert: ({ root, at, update }) => {
         const circle = fillOf(at(iconPart));
         update({ color: "primary.9" });
         expect(fillOf(at(iconPart)), "shade 9").toBe(circle);
         update({ color: "primary.6" });
         expect(fillOf(at(iconPart)), "shade 6").not.toBe(circle);
+        update({ color: undefined, icon: undefined });
+        expect(lineOf(root), "the line of a quote without an icon").toBe(circle);
       },
       status: "holds",
     },
@@ -274,7 +305,7 @@ export const blockquoteSpec: FunctionSpec<typeof reference> = {
       assert: ({ root, at, update }) => {
         expect(lineOf(root), "line").toBe(salmon);
         expect(fillOf(at(iconPart)), "circle").toBe(salmon);
-        expect(inkOf(at(iconPart)), "icon").not.toBe(salmon);
+        expect(inkOf(at(iconPart)), "icon").toBe("rgb(0, 0, 0)");
         const text = [inkOf(root), inkOf(at(citePart))];
         update({ color: olive });
         expect(lineOf(root), "the next line").toBe(olive);

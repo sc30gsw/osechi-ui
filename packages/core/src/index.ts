@@ -88,6 +88,7 @@ export { ModalRoot, type ModalRootProps } from "#/src/ModalRoot.tsx";
 export { ModalTitle, type ModalTitleProps } from "#/src/ModalTitle.tsx";
 export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { NumberFormatter, type NumberFormatterProps } from "#/src/NumberFormatter.tsx";
+export { NumberInput, type NumberInputProps } from "#/src/NumberInput.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
 export { Pill, type PillProps } from "#/src/Pill.tsx";
@@ -234,6 +235,11 @@ export {
 export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
+export {
+  type NumberInputChange,
+  type NumberInputHandlers,
+  type NumberInputValues,
+} from "#/src/create-number-field.ts";
 export {
   createTheme,
   type OsechiTheme,

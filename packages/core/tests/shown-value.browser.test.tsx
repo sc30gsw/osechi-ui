@@ -27,6 +27,7 @@ const {
   Input,
   InputBase,
   NativeSelect,
+  NumberInput,
   PinInput,
   PillsInput,
   Popover,
@@ -365,6 +366,20 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         />
       )),
       act: (target, round) => userEvent.selectOptions(target, round % 2 === 1 ? "b" : "a"),
+      state: valueOf,
+    },
+  },
+  NumberInput: {
+    alone: {
+      view: holding<number | string>("", ({ given, changed }) => (
+        <NumberInput
+          aria-label="NumberInput"
+          data-testid="target"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) => userEvent.fill(target, `${round}`),
       state: valueOf,
     },
   },

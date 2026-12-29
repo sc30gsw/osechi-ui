@@ -9,8 +9,16 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { Button, CloseButton, IconButton, NativeSelect, PinInput, Textarea, TextInput } =
-  await builtLibraries<LibraryExports>();
+const {
+  Button,
+  CloseButton,
+  IconButton,
+  NativeSelect,
+  NumberInput,
+  PinInput,
+  Textarea,
+  TextInput,
+} = await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
 
@@ -43,6 +51,7 @@ test.each<[string, () => JSX.Element, string]>([
   ["TextInput", () => <TextInput label="Name" disabled />, "input"],
   ["Textarea", () => <Textarea label="Note" disabled />, "textarea"],
   ["NativeSelect", () => <NativeSelect label="Size" data={["S"]} disabled />, "select"],
+  ["NumberInput", () => <NumberInput label="Price" disabled />, "input"],
   ["PinInput", () => <PinInput aria-label="Code" disabled />, "input"],
   ["Button", () => <Button disabled>Save</Button>, "button"],
   ["IconButton", () => <IconButton aria-label="Save" disabled />, "button"],

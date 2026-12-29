@@ -11,7 +11,7 @@ export type NumberLayout = {
   readonly thousandSeparator: string;
 };
 
-type Decimal = {
+export type Decimal = {
   readonly negative: boolean;
   readonly integer: string;
   readonly fraction: string | undefined;
@@ -35,7 +35,7 @@ function movedPoint(integer: string, fraction: string, places: number): Omit<Dec
   };
 }
 
-function parsedDecimal(text: string): Decimal | undefined {
+export function parsedDecimal(text: string): Decimal | undefined {
   const [matched, sign, integer = "", fraction, exponent] = decimalText.exec(text) ?? [];
   if (matched === undefined) return undefined;
   const negative = sign === "-";
@@ -57,7 +57,7 @@ function rounded(decimal: Decimal, scale: number): Decimal {
   return { ...decimal, integer: digits.slice(0, point), fraction: digits.slice(point) };
 }
 
-function readFrom(
+export function readFrom(
   text: string,
   { decimalSeparator, prefix, suffix }: NumberLayout,
 ): Decimal | undefined {
@@ -83,7 +83,7 @@ function read(value: number | string, layout: NumberLayout): Decimal | undefined
   return parsedDecimal(text) ?? readFrom(text, layout);
 }
 
-function scaled(
+export function scaled(
   decimal: Decimal,
   { decimalScale = Infinity, fixedDecimalScale }: NumberLayout,
 ): Decimal {
@@ -108,11 +108,19 @@ function grouped(
   );
 }
 
-export function formatNumber(value: number | string | undefined, layout: NumberLayout): string {
+export function writtenDecimal(decimal: Decimal, layout: NumberLayout): string {
   const { allowNegative, decimalSeparator, prefix, suffix } = layout;
-  const decimal = value === undefined ? undefined : read(value, layout);
-  if (decimal === undefined) return "";
-  const { negative, integer, fraction } = scaled(decimal, layout);
+  const { negative, integer, fraction } = decimal;
   const sign = negative && allowNegative && !prefix.startsWith("-") ? "-" : "";
   return `${sign}${prefix}${grouped(integer, layout)}${fraction === undefined ? "" : decimalSeparator + fraction}${suffix}`;
+}
+
+export function formatNumber(value: number | string | undefined, layout: NumberLayout): string {
+  const decimal = value === undefined ? undefined : read(value, layout);
+  return decimal === undefined ? "" : writtenDecimal(scaled(decimal, layout), layout);
+}
+
+export function separatorOf(given: string | boolean): string {
+  if (typeof given === "string") return given;
+  return given ? "," : "";
 }

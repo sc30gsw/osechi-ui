@@ -40,8 +40,10 @@ const settled = async () => {
 
 const nextFrame = () => new Promise(requestAnimationFrame);
 
-async function onceDrawn(check: () => void | Promise<void>) {
-  for (let frame = 0; frame < 600; frame += 1) {
+const mostFrames = 600;
+
+async function onceDrawnWithTheClockHeld(check: () => void | Promise<void>) {
+  for (let frame = 0; frame < mostFrames; frame += 1) {
     try {
       return await check();
     } catch {
@@ -258,11 +260,11 @@ test("a single slide has no control that moves it", async () => {
 
 test("a slide that the browser scrolls into view leaves the slides moving", async () => {
   const carousel = await mounted(
-    { delay: 60_000, stopOnFocusIn: false },
+    { delay: mostFrames * 1000, stopOnFocusIn: false },
     { slideSize: "60%", options: { align: "start" } },
   );
   carousel.slide(1).scrollIntoView({ inline: "start" });
-  await onceDrawn(async () => {
+  await onceDrawnWithTheClockHeld(async () => {
     await carousel.after(200);
     expect(carousel.shown()).toBe("Slide 2 of 3");
   });
@@ -276,7 +278,7 @@ test("with stopOnInteraction false the slides move again when the focused elemen
   expect(carousel.api.isPlaying()).toBe(false);
   carousel.slide(0).addEventListener("focusout", (event) => event.stopImmediatePropagation(), true);
   button?.remove();
-  await onceDrawn(() => expect(carousel.api.isPlaying()).toBe(true));
+  await onceDrawnWithTheClockHeld(() => expect(carousel.api.isPlaying()).toBe(true));
 });
 
 test("with stopOnInteraction false a press that focuses a field holds the slides until focus leaves it", async () => {
@@ -287,7 +289,7 @@ test("with stopOnInteraction false a press that focuses a field holds the slides
   field?.dispatchEvent(pointer("pointerup"));
   expect(carousel.api.isPlaying()).toBe(false);
   field?.blur();
-  await onceDrawn(() => expect(carousel.api.isPlaying()).toBe(true));
+  await onceDrawnWithTheClockHeld(() => expect(carousel.api.isPlaying()).toBe(true));
 });
 
 test("with stopOnInteraction false the slides move again after a release that a slide keeps to itself", async () => {
@@ -512,7 +514,7 @@ test.for([0, 1, 2, 3])(
     await carousel.after(1000);
     for (let frame = 0; frame < frames; frame += 1) await nextFrame();
     await carousel.press('[aria-label="Next slide"]');
-    await onceDrawn(() => expect(carousel.place()).toEqual(carousel.rests[2]));
+    await onceDrawnWithTheClockHeld(() => expect(carousel.place()).toEqual(carousel.rests[2]));
   },
 );
 
@@ -520,7 +522,7 @@ test("with jump the next control still scrolls to its slide", async () => {
   const carousel = await jumping({});
   await carousel.press('[aria-label="Next slide"]');
   expect(carousel.place()).not.toEqual(carousel.rests[1]);
-  await onceDrawn(() => expect(carousel.place()).toEqual(carousel.rests[1]));
+  await onceDrawnWithTheClockHeld(() => expect(carousel.place()).toEqual(carousel.rests[1]));
 });
 
 test("with jump a hidden slide is passed over at once", async () => {
@@ -570,7 +572,7 @@ test("a jump due while the slides still scroll leaves them scrolling", async () 
   await carousel.after(1000);
   expect(carousel.shown()).toBe("Slide 3 of 6");
   expect(viewport?.scrollLeft).toBe(before);
-  await onceDrawn(() => expect(carousel.place()).toEqual(carousel.rests[2]));
+  await onceDrawnWithTheClockHeld(() => expect(carousel.place()).toEqual(carousel.rests[2]));
 });
 
 async function withoutScrollEnd(run: () => Promise<void>) {
@@ -599,7 +601,7 @@ test("without the scrollend event a press after a jump still shows the slide aft
     await carousel.after(200);
     await nextFrame();
     expect(carousel.shown()).toBe("Slide 3 of 6");
-    await onceDrawn(() => expect(carousel.place()).toEqual(carousel.rests[2]));
+    await onceDrawnWithTheClockHeld(() => expect(carousel.place()).toEqual(carousel.rests[2]));
   }));
 
 test.for<[string, CarouselProps]>([
@@ -620,7 +622,9 @@ test.for<[string, CarouselProps]>([
       await nextFrame();
       await carousel.after(800);
       expect(carousel.shown()).toBe("Slide 3 of 3");
-      await onceDrawn(() => expect(viewport?.style.scrollSnapType).toContain("mandatory"));
+      await onceDrawnWithTheClockHeld(() =>
+        expect(viewport?.style.scrollSnapType).toContain("mandatory"),
+      );
       expect(carousel.place()).toEqual(carousel.rests[2]);
       await carousel.after(1000);
       expect(carousel.shown()).toBe("Slide 1 of 3");
@@ -629,7 +633,7 @@ test.for<[string, CarouselProps]>([
       await carousel.after(200);
       await nextFrame();
       expect(carousel.shown()).toBe("Slide 2 of 3");
-      await onceDrawn(() => expect(carousel.place()).toEqual(carousel.rests[1]));
+      await onceDrawnWithTheClockHeld(() => expect(carousel.place()).toEqual(carousel.rests[1]));
     }),
 );
 
@@ -645,20 +649,22 @@ test.for([
         await carousel.after(1000);
         expect(carousel.shown()).toBe(rest?.shown);
         expect(Math.abs(carousel.place()[side] - (rest?.[side] ?? 0))).toBeLessThan(3);
-        await onceDrawn(() => expect(carousel.place()).toEqual(rest));
+        await onceDrawnWithTheClockHeld(() => expect(carousel.place()).toEqual(rest));
         await carousel.after(200);
         await nextFrame();
       }
     }),
 );
 
-test("without the scrollend event a jump between slides that rest at one place leaves them there", () =>
+test("without the scrollend event slides that all fit in the carousel stay where they are", () =>
   withoutScrollEnd(async () => {
     const carousel = await jumping({ slideSize: 40, count: 3 });
     const viewport = carousel.host.querySelector<HTMLElement>(".osechi-Carousel-viewport");
     for (const rest of carousel.rests.slice(1)) {
       await carousel.after(1000);
-      await onceDrawn(() => expect(viewport?.style.scrollSnapType).toContain("mandatory"));
+      await onceDrawnWithTheClockHeld(() =>
+        expect(viewport?.style.scrollSnapType).toContain("mandatory"),
+      );
       expect(carousel.place()).toEqual(rest);
     }
   }));

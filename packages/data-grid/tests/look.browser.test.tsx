@@ -160,6 +160,11 @@ test("with tableLayout auto the content sets the widths of the columns", () => {
   expect(all("th")[0]?.getBoundingClientRect().width).not.toBe(200);
 });
 
+test("the store of the grid becomes no attribute of its element", () => {
+  const { all } = drawn(() => ({ store: createDataGrid<Person>({ data: people, columns }) }));
+  expect(all(root)[0]).not.toHaveAttribute("store");
+});
+
 test("no setting of the grid becomes an attribute of its element", () => {
   const { all } = drawn(() => ({
     borderColor: "red",
@@ -175,7 +180,6 @@ test("no setting of the grid becomes an attribute of its element", () => {
     radius: 4,
     scrollAreaProps: {},
     size: "md",
-    store: undefined,
     striped: true,
     stripedColor: "red",
     tableLayout: "auto",

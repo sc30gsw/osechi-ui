@@ -291,18 +291,14 @@ test("reset takes the selection away", () => {
   expect(grid.table.atoms.rowSelection.get()).toEqual({});
 });
 
-test("a subscriber may leave out next, and hears nothing when a change gives the same", () => {
+test("a subscriber may leave out next, and the others still hear each change", () => {
   const { grid } = peopleGrid();
   const heard = vi.fn();
   grid.table.atoms.rowSelection.subscribe({ complete: () => {} });
-  grid.table.baseAtoms.rowSelection.subscribe(heard);
-  heard.mockClear();
-  grid.table.setRowSelection((selected) => selected);
-  flush();
-  expect(heard).not.toHaveBeenCalled();
+  grid.table.atoms.rowSelection.subscribe(heard);
   grid.table.getRow("b").toggleSelected(true);
   flush();
-  expect(heard).toHaveBeenCalledOnce();
+  expect(heard).toHaveBeenCalledExactlyOnceWith({ b: true });
 });
 
 test("a row is found by its id after its record changed", () => {
@@ -600,18 +596,21 @@ test("a subscriber of a part of the state hears each change until it leaves", ()
   expect(heard).toEqual([["a"]]);
 });
 
-test("a subscriber hears nothing at first nor of a change to the same value, and may be an object", () => {
-  const { grid } = peopleGrid();
-  const heard: string[][] = [];
-  grid.table.atoms.rowSelection.subscribe({
-    next: (selection) => heard.push(Object.keys(selection)),
-  });
-  flush();
-  expect(heard).toEqual([]);
-  grid.table.setRowSelection((before) => before);
-  flush();
-  expect(heard).toEqual([]);
-  grid.table.getRow("a").toggleSelected(true);
-  flush();
-  expect(heard).toEqual([["a"]]);
-});
+test.for(["atoms", "baseAtoms"] as const)(
+  "a subscriber to the %s hears nothing at first nor of a change to the same value, and may be an object",
+  (kind) => {
+    const { grid } = peopleGrid();
+    const heard: string[][] = [];
+    grid.table[kind].rowSelection.subscribe({
+      next: (selection) => heard.push(Object.keys(selection)),
+    });
+    flush();
+    expect(heard).toEqual([]);
+    grid.table.setRowSelection((before) => before);
+    flush();
+    expect(heard).toEqual([]);
+    grid.table.getRow("a").toggleSelected(true);
+    flush();
+    expect(heard).toEqual([["a"]]);
+  },
+);

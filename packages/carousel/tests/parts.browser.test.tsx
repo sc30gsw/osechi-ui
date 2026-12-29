@@ -58,6 +58,16 @@ test.each(["altKey", "ctrlKey", "metaKey", "shiftKey"] as const)(
   },
 );
 
+test("an arrow key on slides inside an element of the app moves them and tells the app", async () => {
+  const onNextSlide = vi.fn();
+  const { slide, status } = await mounted({ onNextSlide }, () => (
+    <div style={{ display: "contents" }}>{threeSlides()}</div>
+  ));
+  pressed(slide(0).querySelector("button"), { key: "ArrowRight" });
+  expect(onNextSlide).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(status()).toBe("Slide 2 of 3"));
+});
+
 test("a key that a slide has already answered moves nothing", async () => {
   const onNextSlide = vi.fn();
   const { slide } = await mounted({ onNextSlide });

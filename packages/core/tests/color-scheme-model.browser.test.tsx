@@ -199,7 +199,7 @@ test(
   "in every state of NestedScheme, the rendered provider owns its scheme, passes the outer one on or throws, as the model decides",
   { tags: ["rule:restated-model-color-scheme-tied"] },
   async () => {
-    const graph = await modelGraph(formalModels.nestedScheme);
+    const graph = await modelGraph("formal/color-scheme/NestedScheme.tla.ts");
     const decisions = [...graph.states.values()].filter(({ vars }) => vars.decided === true);
     const shown = decisions.map(({ vars }) => {
       const root = document.createElement("div");

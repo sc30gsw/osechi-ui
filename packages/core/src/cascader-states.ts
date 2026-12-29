@@ -3,9 +3,10 @@ import {
   type CascaderPath,
   isLastLevel,
   listedNodes,
-  nodesAlong,
+  pathInto,
   pathOf,
 } from "#/src/cascader-data.ts";
+import { nodesAlong } from "#/src/cascader-nodes.ts";
 import {
   firstIndex,
   lastIndex,
@@ -39,11 +40,6 @@ export function placeOf(nodes: readonly CascaderNode[], path: CascaderPath): Cas
     current,
     index: current === undefined ? noOption : column.indexOf(current),
   };
-}
-
-export function pathInto(node: CascaderNode): CascaderPath {
-  const first = node.children[firstIndex(listedNodes(node.children))];
-  return pathOf(first ?? node);
 }
 
 function indexOnceMoved(
@@ -88,18 +84,4 @@ export function answerToChoice(
 ): { readonly path: CascaderPath; readonly submits: boolean; readonly staysOpen: boolean } {
   const isLeaf = isLastLevel(node);
   return { path: pathInto(node), submits: isLeaf || changeOnSelect, staysOpen: !isLeaf };
-}
-
-export type ColumnWindow = {
-  readonly start: number;
-  readonly end: number;
-  readonly after: number;
-};
-
-export function columnWindow(total: number, most: number, back: number): ColumnWindow {
-  const shown = most > 0 ? most : total;
-  const latestStart = Math.max(0, total - shown);
-  const start = Math.max(0, latestStart - Math.max(0, back));
-  const end = Math.min(total, start + shown);
-  return { start, end, after: total - end };
 }

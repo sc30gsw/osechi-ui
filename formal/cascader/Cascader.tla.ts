@@ -1,9 +1,5 @@
-import {
-  type CascaderNode,
-  keyOfPath,
-  nodesAlong,
-  parsedCascaderData,
-} from "#/packages/core/src/cascader-data.ts";
+import type { CascaderNode } from "#/packages/core/src/cascader-data.ts";
+import { nodesAlong, parsedCascaderData } from "#/packages/core/src/cascader-nodes.ts";
 import {
   answerToChoice,
   type CascaderMove,
@@ -65,7 +61,7 @@ const choose = (at: Path) => {
     throw new Error("onlyAnOptionWithoutANextColumnIsChosenUnlessAsked");
   }
   if (!submits) return;
-  const before = held === "none" ? null : keyOfPath(valuesOf(held));
+  const before = nodeOf(held)?.key ?? null;
   const after = valueOnceSubmitted(before, node.key, deselects);
   if (after !== (deselects && held === at ? null : node.key)) {
     throw new Error("aChosenOptionIsTheValueOrLeavesIt");

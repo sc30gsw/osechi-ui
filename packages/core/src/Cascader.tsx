@@ -11,13 +11,12 @@ import {
   isLastLevel,
   isText,
   keyOf,
-  nodesAlong,
   optionsOf,
-  parsedCascaderData,
   pathOf,
   pathOfKey,
 } from "#/src/cascader-data.ts";
 import type { CascaderSafeAreaPolygonOptions } from "#/src/cascader-hover.ts";
+import { nodesAlong, parsedCascaderData } from "#/src/cascader-nodes.ts";
 import { CheckIcon } from "#/src/check-icon.tsx";
 import type { OsechiColor } from "#/src/colors.ts";
 import type { ComboboxItem } from "#/src/combobox-data.ts";
@@ -106,10 +105,18 @@ const styles = stylex.create({
       ":active": tokens["--osechi-color-default"],
       ":hover": { default: null, [mouse]: tokens["--osechi-color-default"] },
     },
-    borderInlineEndColor: tokens["--osechi-color-separator"],
+    borderInlineEndColor: {
+      default: null,
+      '[data-position="start"]': tokens["--osechi-color-separator"],
+    },
     borderInlineEndStyle: { default: null, '[data-position="start"]': "solid" },
     borderInlineEndWidth: { default: null, '[data-position="start"]': "1px" },
-    color: { default: null, "[data-position]": tokens["--osechi-color-muted"] },
+    color: {
+      default: "inherit",
+      "[data-position]": tokens["--osechi-color-muted"],
+      "[data-position]:active": tokens["--osechi-color-text"],
+      "[data-position]:hover": { default: null, [mouse]: tokens["--osechi-color-text"] },
+    },
     display: "flex",
     flexShrink: 0,
     justifyContent: "center",

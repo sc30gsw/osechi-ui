@@ -24,11 +24,11 @@ export function state({ path, held }: { path: TlaValue; held: TlaValue }): strin
 }
 
 const steps: Readonly<Record<string, string | null>> = {
-  into: "you go into the next column",
-  back: "you go back a column",
+  into: "you go on to the next column",
+  back: "you return to the column before it",
   enter: "you confirm the option",
   press: "you tap an option",
-  open: "you open it again",
+  open: "you show the columns again",
   next: null,
   previous: null,
   first: null,

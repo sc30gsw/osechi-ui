@@ -1,6 +1,6 @@
 ---
 name: verify-formal-cascader
-description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/cascader-states.ts, which columns one open Cascader shows, which option is current and which path it holds as its user presses options, moves with the arrow keys, Home and End, presses Enter and opens it again, with changeOnSelect and allowDeselect on and off and an app that takes or refuses each choice, and replays every step of the model's state graph against the built Cascader in the browser project. Use when a change edits Cascader, packages/core/src/cascader-states.ts, packages/core/src/create-cascader.ts, packages/core/src/cascader-columns.tsx, packages/core/src/cascader-data.ts, packages/core/src/select-states.ts, formal/cascader, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/cascader-states.ts, which columns one open Cascader shows, which option is current and which path it holds as its user presses options, moves with the arrow keys, Home and End, presses Enter and opens it again, with changeOnSelect and allowDeselect on and off and an app that takes or refuses each choice, and replays every step of the model's state graph against the built Cascader in the browser project. Use when a change edits Cascader, packages/core/src/cascader-states.ts, packages/core/src/create-cascader.ts, packages/core/src/cascader-columns.tsx, packages/core/src/cascader-data.ts, packages/core/src/cascader-nodes.ts, packages/core/src/select-states.ts, formal/cascader, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal cascader
@@ -16,7 +16,8 @@ A `Cascader` shows one column for each level of the path its user is on. The up 
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/cascader-states.ts` | The pure kernel: the columns of a path, where a key moves it and what a choice answers. |
-| `packages/core/src/cascader-data.ts` | How `data` becomes the nodes the kernel walks. |
+| `packages/core/src/cascader-nodes.ts` | How `data` becomes the nodes the kernel walks, and which of them a path names. |
+| `packages/core/src/cascader-data.ts` | What an option and a path are, and what is read from one node. |
 | `packages/core/src/select-states.ts`: `valueOnceSubmitted` | What a choice leaves chosen, with `allowDeselect` and without. |
 | `packages/core/src/create-cascader.ts`: `createCascaderStore`, `packages/core/src/cascader-columns.tsx`, `packages/core/src/Cascader.tsx`: `Cascader` | How a press, a key and a choice become steps, and what the page shows of the path. |
 | `formal/cascader` | The model `Cascader.tla.ts`, its chart setup and its view. |

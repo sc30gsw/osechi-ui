@@ -1,3 +1,4 @@
+import { type ColumnWindow, columnWindow } from "#/src/cascader-window.ts";
 import { createEffect, createMemo, createUniqueId, untrack } from "solid-js";
 import {
   type CascaderNode,
@@ -9,8 +10,6 @@ import {
 import {
   answerToChoice,
   type CascaderMove,
-  type ColumnWindow,
-  columnWindow,
   pathOnceMoved,
   placeOf,
 } from "#/src/cascader-states.ts";

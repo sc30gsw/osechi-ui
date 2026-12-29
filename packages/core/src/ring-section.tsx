@@ -1,5 +1,5 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { For, omit, Show } from "solid-js";
+import { createMemo, For, omit, Show } from "solid-js";
 import { getThemeColor } from "#/src/color-functions.ts";
 import type { OsechiColor } from "#/src/colors.ts";
 import { createBehaviour, progress } from "#/src/headless.ts";
@@ -25,6 +25,7 @@ type DrawnByTheRing =
   | "fill"
   | "pathLength"
   | "r"
+  | "stroke"
   | "stroke-dasharray"
   | "stroke-dashoffset"
   | "stroke-linecap"
@@ -69,18 +70,22 @@ export function RingSection(props: RingSectionProps) {
       { curve: whatTheRingWrites },
     )
     .part("curve");
+  const given = createMemo(() => {
+    const own = omit(props.section, "color", "tooltip", "value");
+    return props.withAria ? own : omit(own, "aria-label", "aria-labelledby");
+  });
   const arcs = () => (
     <g>
       <For each={props.arcs} keyed={false}>
-        {(arc) => (
-          <circle {...arc()} {...curve} {...omit(props.section, "color", "tooltip", "value")} />
-        )}
+        {(arc) => <circle {...arc()} {...curve} {...given()} />}
       </For>
     </g>
   );
   return (
     <Show when={rendersSomething(props.section.tooltip)} fallback={arcs()}>
-      <TooltipFloating label={props.section.tooltip}>{arcs()}</TooltipFloating>
+      <TooltipFloating label={props.section.tooltip} withinPortal>
+        {arcs()}
+      </TooltipFloating>
     </Show>
   );
 }

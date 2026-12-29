@@ -3,7 +3,7 @@ import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
-const settings = ["More sencha", "Round caps", "Segments", "Starts at the bottom"] as const;
+const settings = ["More sencha", "Round caps", "Segments", "Starts at the bottom", "Thin"] as const;
 
 export function RingProgressSection() {
   const { has, flip } = createToggles<(typeof settings)[number]>([]);
@@ -31,6 +31,16 @@ export function RingProgressSection() {
             segments={has("Segments") ? 20 : undefined}
             size={160}
             startAngle={has("Starts at the bottom") ? 90 : undefined}
+            thickness={has("Thin") ? 6 : undefined}
+            transitionDuration={300}
+          />
+          <RingProgress
+            withAria={false}
+            aria-hidden="true"
+            rootColor="green.1"
+            sections={[{ color: "green", value: sencha() }]}
+            size={80}
+            thickness={8}
           />
         </Group>
         <ToggleButtons names={settings} has={has} flip={flip} />

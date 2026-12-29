@@ -44,12 +44,36 @@ test("the first and the last section are drawn under the ones between, and they 
   ]);
 });
 
+test.each([
+  [
+    [0, 20, 10],
+    [1, 2],
+  ],
+  [
+    [10, 20, 0],
+    [0, 1],
+  ],
+  [
+    [5, 20, 10, 0],
+    [0, 2],
+  ],
+  [[0, 20, 0], [1]],
+  [[0, 0], []],
+])(
+  "the ends of %j are round at the first and the last section that are drawn: %j",
+  (values, wanted) => {
+    const { sections } = layoutOf({ values, roundCaps: true });
+    expect(sections.filter(({ arcs }) => arcs[0].round).map(({ index }) => index)).toEqual(wanted);
+    expect(sections.slice(0, wanted.length).map(({ index }) => index)).toEqual(wanted);
+  },
+);
+
 test("a gap is taken from the end of each section, and no section is less than nothing", () => {
   expect(drawn(layoutOf({ values: [5, 30], sectionGap: 36 }))).toEqual({
     track: [[35, 65]],
     sections: [
-      [0, [0, 0]],
       [1, [5, 20]],
+      [0, [0, 0]],
     ],
   });
 });

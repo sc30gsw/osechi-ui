@@ -25,12 +25,38 @@ type Story = ComponentStory<typeof meta>;
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
+  args: { withAria: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("progressbar", { name: "Sencha" })).toHaveAttribute(
       "aria-valuenow",
       "40",
     );
     await expect(canvas.getByText("65%")).toBeVisible();
+  },
+};
+
+export const AsAPicture: Story = {
+  args: { "aria-label": undefined, withAria: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("progressbar")).toBeNull();
+    await expect(canvas.getByText("65%")).toBeVisible();
+  },
+};
+
+export const ThinFromTheRight: Story = {
+  args: {
+    rootColor: "gray.2",
+    roundCaps: false,
+    size: 160,
+    startAngle: 0,
+    thickness: 4,
+    transitionDuration: 0,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const sencha = canvas.getByRole("progressbar", { name: "Sencha" });
+    await expect(sencha).toHaveAttribute("stroke-linecap", "butt");
+    await expect(sencha).toHaveAttribute("stroke-width", "4");
+    await expect(canvasElement.querySelector("svg")?.getBoundingClientRect().width).toBe(160);
   },
 };
 

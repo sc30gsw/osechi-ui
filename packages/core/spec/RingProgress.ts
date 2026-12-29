@@ -155,6 +155,8 @@ const entries: readonly Entry[] = [
       expect(count(documents.color), "the first section").toBe(2);
       expect(count(photos.color), "the second").toBe(1);
       expect(barsIn(rendered)).toEqual([["Storage", "0", "100", "65", "65%"]]);
+      const named = curvesOf(rendered).filter((curve) => curve.hasAttribute("aria-label"));
+      expect(named, "the segments with a name").toEqual([]);
     },
     status: "holds",
   },

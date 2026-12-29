@@ -14,12 +14,12 @@ describe("a ring of what is in stock", () => {
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, "ring-progress", component);
+    await focusOn(browser, "ring-progress", component, ["[data-osechi-shared-portal-node]"]);
     const page = playwrightPage(hydrated);
     const section = inSection(page, "ring-progress");
     const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
     const bar = (name: string) => section.getByRole("progressbar", { name, exact: true });
-    const ring = section.locator('[class*="RingProgress-root"]');
+    const ring = section.locator('[class*="RingProgress-root"]').first();
 
     await caption(browser, component, "Before: two sections, 65% filled.");
     expect(await bar("Sencha").getAttribute("aria-valuenow")).toBe("40");

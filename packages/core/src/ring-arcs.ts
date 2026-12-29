@@ -1,6 +1,8 @@
 export type RingArc = { readonly start: number; readonly length: number; readonly round: boolean };
 
 export type RingLayout = {
+  readonly filled: number;
+  readonly isSegmented: boolean;
   readonly track: readonly RingArc[];
   readonly sections: readonly { readonly index: number; readonly arcs: readonly RingArc[] }[];
 };
@@ -38,6 +40,8 @@ function segmentedRing({ values, gap, cap, segments }: Ring): RingLayout {
       .filter(({ middle }) => middle >= from && middle < to)
       .map(({ middle: _middle, ...arc }) => arc);
   return {
+    filled: percentOf(starts[values.length]),
+    isSegmented: true,
     track: between(starts[values.length], Number.POSITIVE_INFINITY),
     sections: values.map((_, index) => ({
       index,
@@ -46,23 +50,29 @@ function segmentedRing({ values, gap, cap, segments }: Ring): RingLayout {
   };
 }
 
-function lastBeforeTheOnesBetween(count: number): readonly number[] {
-  const order = Array.from({ length: count }, (_, index) => index);
-  return count < 3 ? order : [0, count - 1, ...order.slice(1, -1)];
-}
-
 function wholeRing({ values, gap, cap }: Ring): RingLayout {
   const starts = startsOf(values);
   const filled = percentOf(starts[values.length]);
+  const drawn = values.map((value, index) => ({
+    index,
+    length: Math.max(percentOf(value) - gap, 0),
+  }));
+  const seen = drawn.filter(({ length }) => length > 0);
+  const ends = new Set([seen[0], seen[seen.length - 1]]);
   return {
+    filled,
+    isSegmented: false,
     track: [{ start: filled, length: whole - filled, round: false }],
-    sections: lastBeforeTheOnesBetween(values.length).map((index) => ({
-      index,
+    sections: [
+      ...drawn.filter((section) => ends.has(section)),
+      ...drawn.filter((section) => !ends.has(section)),
+    ].map((section) => ({
+      index: section.index,
       arcs: [
         {
-          start: starts[index],
-          length: Math.max(percentOf(values[index]) - gap, 0),
-          round: cap > 0 && (index === 0 || index === values.length - 1),
+          start: starts[section.index],
+          length: section.length,
+          round: cap > 0 && ends.has(section),
         },
       ],
     })),
@@ -78,7 +88,7 @@ export type RingOptions = {
   readonly segments: number | undefined;
 };
 
-export function segmentCount(segments: number | undefined): number {
+function segmentCount(segments: number | undefined): number {
   return segments !== undefined && segments >= 1 && Number.isFinite(segments)
     ? Math.floor(segments)
     : 0;

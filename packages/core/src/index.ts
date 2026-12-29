@@ -105,7 +105,6 @@ export { RadioCard, type RadioCardProps } from "#/src/RadioCard.tsx";
 export { RadioGroup, type RadioGroupProps } from "#/src/RadioGroup.tsx";
 export { RadioIndicator, type RadioIndicatorProps } from "#/src/RadioIndicator.tsx";
 export { RingProgress, type RingProgressProps } from "#/src/RingProgress.tsx";
-export type { RingProgressSection } from "#/src/ring-section.tsx";
 export { RollingNumber, type RollingNumberProps } from "#/src/RollingNumber.tsx";
 export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
 export { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
@@ -329,6 +328,7 @@ export {
   type RadioValue,
   type RadioVariant,
 } from "#/src/radio-types.ts";
+export { type RingProgressSection } from "#/src/ring-section.tsx";
 export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
 export { type SliderMark } from "#/src/slider-marks.tsx";
 export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";

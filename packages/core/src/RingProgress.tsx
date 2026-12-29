@@ -13,7 +13,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
-import { percentOf, type RingArc, ringLayout, segmentCount } from "#/src/ring-arcs.ts";
+import { type RingArc, ringLayout } from "#/src/ring-arcs.ts";
 import { type RingProgressSection, RingSection, whatTheRingWrites } from "#/src/ring-section.tsx";
 import { ringProgressVariables } from "#/src/RingProgress.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -78,7 +78,7 @@ export type RingProgressProps = ElementProps<
     rootColor?: OsechiColor;
     /** Milliseconds a change of a section takes, 300 unless given. It shows at once at 0, and under `prefers-reduced-motion: reduce`. */
     transitionDuration?: number;
-    /** The space after each section, in degrees, taken from the section. None unless given, and with `segments` 4 or less. */
+    /** The space after each section, in degrees, taken from the section, and none unless given. With `segments` it is the space after each segment, at most half of one, and 4 or less unless given. */
     sectionGap?: number;
     /** Cuts the ring into this many equal segments. A section fills each segment whose middle it reaches. */
     segments?: number;
@@ -104,6 +104,7 @@ export function RingProgress(rawProps: RingProgressProps) {
   const label = children(() => props.label);
   const thickness = () => Math.min(props.thickness, props.size / 4);
   const radius = () => (props.size * 0.9) / 2 - thickness();
+  const sections = createMemo(() => props.sections);
   const layout = createMemo(() =>
     ringLayout({
       radius: radius(),
@@ -111,16 +112,13 @@ export function RingProgress(rawProps: RingProgressProps) {
       sectionGap: props.sectionGap,
       segments: props.segments,
       thickness: thickness(),
-      values: props.sections.map(({ value }) => value),
+      values: sections().map(({ value }) => value),
     }),
   );
-  const isSegmented = () => segmentCount(props.segments) > 0;
-  const total = () =>
-    percentOf(props.sections.reduce((sum, { value }) => sum + (Math.max(value, 0) || 0), 0));
   const behaviour = createBehaviour(
     progress,
-    () => ({ value: total(), getValueLabel: percentText }),
-    () => props.withAria && isSegmented(),
+    () => ({ value: layout().filled, getValueLabel: percentText }),
+    () => props.withAria && layout().isSegmented,
   );
   const { root, part } = behaviour.bind(
     createParts(ringProgressVariables, styles, props, {
@@ -170,12 +168,12 @@ export function RingProgress(rawProps: RingProgressProps) {
         <For each={layout().track} keyed={false}>
           {(arc) => <circle {...drawnAs(arc())} {...curve} />}
         </For>
-        <For each={layout().sections} keyed={false}>
+        <For each={layout().sections} keyed={(drawn) => drawn.index}>
           {(drawn) => (
             <RingSection
-              section={props.sections[drawn().index]}
+              section={sections()[drawn().index]}
               arcs={drawn().arcs.map(drawnAs)}
-              withAria={props.withAria && !isSegmented()}
+              withAria={props.withAria && !layout().isSegmented}
               part={part}
             />
           )}

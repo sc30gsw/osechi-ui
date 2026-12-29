@@ -12,7 +12,7 @@ export const monthNames = {
 export const plainMonth = {
   weekday: "Mo",
   firstDay: "29 December 2025",
-  days: 35,
+  days: 42,
   disabled: 0,
   weekNumbers: "",
   tag: "button",
@@ -49,7 +49,7 @@ export const aboveMonthSettings: readonly {
       tabStop: "28 December 2025",
     },
   },
-  { name: "consistentWeeks", given: { consistentWeeks: true }, shows: { days: 42 } },
+  { name: "consistentWeeks false", given: { consistentWeeks: false }, shows: { days: 35 } },
 ];
 
 export const monthSettings: readonly {
@@ -66,18 +66,18 @@ export const monthSettings: readonly {
   {
     name: "withWeekNumbers",
     given: { withWeekNumbers: true },
-    shows: { weekday: "#", weekNumbers: "1 2 3 4 5" },
+    shows: { weekday: "#", weekNumbers: "1 2 3 4 5 6" },
   },
   {
     name: "minDate",
     given: { minDate: "2026-01-08" },
     shows: { disabled: 10, weekend: 7, tabStop: "8 January 2026" },
   },
-  { name: "maxDate", given: { maxDate: "2026-01-23" }, shows: { disabled: 9, weekend: 6 } },
+  { name: "maxDate", given: { maxDate: "2026-01-23" }, shows: { disabled: 16, weekend: 6 } },
   {
     name: "excludeDate",
     given: { excludeDate: (date) => Temporal.PlainDate.from(date).dayOfWeek === 7 },
-    shows: { disabled: 5, weekend: 5 },
+    shows: { disabled: 6, weekend: 5 },
   },
   { name: "static", given: { static: true }, shows: { tag: "div", tabStop: "" } },
   {

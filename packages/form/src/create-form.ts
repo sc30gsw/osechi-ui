@@ -1,6 +1,7 @@
 import { createEffect, getOwner, onCleanup } from "solid-js";
 import { checkFormName, listenForActions } from "#/src/internal-actions.ts";
-import { boundInput, createInputNodes } from "#/src/internal-input.ts";
+import { createFieldWrites } from "#/src/internal-form-field.ts";
+import { boundInput, createInputNodes, plainOf } from "#/src/internal-input.ts";
 import {
   changeListAt,
   type Follow,
@@ -133,9 +134,10 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * stores and getters that update at the next flush. Read them through `form.` in a tracking
  * scope, as destructuring freezes them. `getInputProps().value`, `.checked` and `.error` and the
  * accessor `watchValue()` returns read the same stores, so they too show a write after the next
- * flush. Each option but the `initial*` ones is read when it is used. `mode` and the
- * `forceUpdate` of `setFieldValue` are accepted and change nothing: an input bound with
- * `getInputProps` always gets a live `value` or `checked`.
+ * flush. Each option but the `initial*` ones is read when it is used. `mode` is
+ * accepted and changes nothing: an input bound with `getInputProps` always gets a live `value` or
+ * `checked`. `forceUpdate: false` of `setFieldValue` only keeps the `onExternalWrite` of
+ * `createFormField` from running.
  *
  * `setValues` and `setFieldValue` clear the errors of each field they set and of the fields inside
  * it, and keep every other error, unless `clearInputErrorOnChange` is `false`. When
@@ -409,6 +411,16 @@ export function createForm<Values extends object, TransformedValues>(
     if (writeField(path, value, false) && validates) scheduleField(path);
   };
 
+  const writes = createFieldWrites(
+    (path) => plainOf(valueAt(path)),
+    (path) => getPath(path, state().values),
+  );
+
+  const writeFieldValue: FormReturn["setFieldValue"] = (path, value, given) => {
+    setFieldValue(path, value);
+    if (given?.forceUpdate !== false) writes.tell(path);
+  };
+
   const setValues: FormReturn["setValues"] = (update) => {
     const previous = state().values;
     const resolved = typeof update === "function" ? update(previous) : update;
@@ -422,11 +434,13 @@ export function createForm<Values extends object, TransformedValues>(
     valuesChanged(previous);
     if (clearsErrorOnChange()) clearErrorsOf(fields);
     watchers.notifyChanged(previous, values);
+    for (const path of fields) writes.tell(path);
   };
 
   const initialize = (values: Values) => {
     const previous = state().values;
-    if (!state().initialized) {
+    const first = !state().initialized;
+    if (first) {
       const initialized = { ...previous, ...values };
       staged.write({
         initialized: true,
@@ -438,6 +452,7 @@ export function createForm<Values extends object, TransformedValues>(
     }
     if (clearsErrorOnChange()) staged.write({ errors: {} });
     watchers.notifyChanged(previous, state().values);
+    if (first) writes.tell();
   };
 
   const reset = () => {
@@ -455,6 +470,7 @@ export function createForm<Values extends object, TransformedValues>(
     });
     valuesChanged(previous);
     watchers.notifyChanged(previous, snapshot);
+    writes.tell();
   };
 
   const resetField = (path: string) => {
@@ -470,6 +486,7 @@ export function createForm<Values extends object, TransformedValues>(
     }
     const value = getPath(path, snapshot);
     writeField(path, () => value, true);
+    writes.tell(path);
   };
 
   const setErrors: FormReturn["setErrors"] = (update) => {
@@ -505,6 +522,7 @@ export function createForm<Values extends object, TransformedValues>(
     valuesChanged(previous);
     watchers.notifyChanged(previous, values);
     if (validates) scheduleField(path);
+    writes.tell(path);
   };
 
   const isValid = (path?: string) => {
@@ -577,7 +595,7 @@ export function createForm<Values extends object, TransformedValues>(
     const withFocus = inputOptions?.withFocus ?? type !== "radio";
     const bound = boundInput(
       {
-        value: () => valueAt(path),
+        field: writes.field(path),
         error: () => staged.view().errors[path],
         change: (value) => {
           setFieldValue(path, value);
@@ -633,7 +651,7 @@ export function createForm<Values extends object, TransformedValues>(
       return getPath(path, state().values);
     },
     setValue: (value) => {
-      setFieldValue(path, value);
+      writeFieldValue(path as never, value as never);
     },
     reset: () => {
       resetTouchedOf(path);
@@ -676,9 +694,7 @@ export function createForm<Values extends object, TransformedValues>(
       });
     },
     setValues,
-    setFieldValue: (path, value) => {
-      setFieldValue(path, value);
-    },
+    setFieldValue: writeFieldValue,
     initialize,
     reset,
     resetField,

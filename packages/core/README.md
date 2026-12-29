@@ -20,6 +20,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Card`, with `CardProps`, carries `Card.Section`
 - `Center`, with `CenterProps`
 - `Checkbox`, with `CheckboxProps`, carries `Checkbox.Group`, `Checkbox.Card`, `Checkbox.Indicator`
+- `Chip`, with `ChipProps`, carries `Chip.Group`
 - `CloseButton`, with `CloseButtonProps`
 - `Code`, with `CodeProps`
 - `Collapse`, with `CollapseProps`
@@ -35,6 +36,7 @@ The package exports each component below with its props type, such as `Accordion
 - `ComboboxOptions`, with `ComboboxOptionsProps`
 - `ComboboxSearch`, with `ComboboxSearchProps`
 - `Container`, with `ContainerProps`
+- `DataList`, with `DataListProps`, carries `DataList.Item`, `DataList.ItemLabel`, `DataList.ItemValue`
 - `Divider`, with `DividerProps`
 - `Editable`, with `EditableProps`, carries `Editable.Area`, `Editable.Preview`, `Editable.Input`, `Editable.Textarea`, `Editable.Control`, `Editable.EditTrigger`, `Editable.SubmitTrigger`, `Editable.CancelTrigger`
 - `Fieldset`, with `FieldsetProps`
@@ -47,6 +49,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Image`, with `ImageProps`
 - `Input`, with `InputProps`, carries `Input.Wrapper`, `Input.ClearButton`, `Input.Label`, `Input.Description`, `Input.Error`, `Input.Success`, `Input.Placeholder`
 - `InputBase`, with `InputBaseProps`
+- `JsonInput`, with `JsonInputProps`
 - `Kbd`, with `KbdProps`
 - `Link`, with `LinkProps`
 - `List`, with `ListProps`, carries `List.Item`

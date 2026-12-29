@@ -21,6 +21,7 @@ const {
   Editable,
   Combobox,
   createCombobox,
+  createPinInput,
   createVirtualizedCombobox,
   Input,
   InputBase,
@@ -211,6 +212,18 @@ const item = () => (
   </Accordion.Item>
 );
 
+const pinInputOf = (view: Case["view"]): Case => ({
+  view,
+  act: (target, round) => userEvent.fill(target.querySelectorAll("input")[round - 1], `${round}`),
+  state: (target) => {
+    const cells = [...target.querySelectorAll("input")];
+    return {
+      shown: cells.map(({ value }) => value),
+      focused: cells.findIndex((cell) => cell === document.activeElement),
+    };
+  },
+});
+
 const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
   Accordion: {
     "one item": accordionOf(
@@ -375,20 +388,11 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
     )),
   },
   PinInput: {
-    alone: {
-      view: holding("", ({ given, changed }) => (
+    alone: pinInputOf(
+      holding("", ({ given, changed }) => (
         <PinInput data-testid="target" length={4} value={given()} onChange={changed} />
       )),
-      act: (target, round) =>
-        userEvent.fill(target.querySelectorAll("input")[round - 1], `${round}`),
-      state: (target) => {
-        const cells = [...target.querySelectorAll("input")];
-        return {
-          shown: cells.map(({ value }) => value),
-          focused: cells.findIndex((cell) => cell === document.activeElement),
-        };
-      },
-    },
+    ),
   },
   Popover: {
     "pressed on its target": popoverOf(press),
@@ -549,6 +553,14 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       },
       state: shownPopover,
     },
+  },
+  createPinInput: {
+    "in a PinInput": pinInputOf(
+      holding("", ({ given, changed }) => {
+        const code = createPinInput({ length: 4, value: given, onChange: changed });
+        return <PinInput data-testid="target" controller={code} />;
+      }),
+    ),
   },
 };
 

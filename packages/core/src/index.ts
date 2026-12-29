@@ -234,6 +234,11 @@ export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
 export {
+  createPinInput,
+  type PinInputController,
+  type PinInputOptions,
+} from "#/src/create-pin-input.ts";
+export {
   createTheme,
   type OsechiTheme,
   type OsechiThemedComponents,

@@ -47,7 +47,7 @@ export function seenFrom(of: ComponentName, fixtureIndex: number, rendered: Rend
 
 export type IdOf = (area: Area) => ContractId;
 
-type MemberSuite<R extends Reference> = SharedSuite<R> & {
+type MemberSuite<R extends Reference> = Omit<SharedSuite<R>, "component"> & {
   readonly component: ComponentName;
   readonly id: IdOf;
   readonly control?: string;

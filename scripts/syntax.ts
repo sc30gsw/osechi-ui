@@ -32,6 +32,7 @@ export {
 } from "#/scripts/syntax/checker.ts";
 export {
   compileErrorsOf,
+  compileErrorsWith,
   openProgram,
   parse,
   parseAll,

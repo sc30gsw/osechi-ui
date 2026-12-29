@@ -293,6 +293,7 @@ export function fieldPartProps(
   component:
     | "Input"
     | "InputBase"
+    | "JsonInput"
     | "NativeSelect"
     | "PasswordInput"
     | "TextInput"

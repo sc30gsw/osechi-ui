@@ -11,10 +11,11 @@ import {
 import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-props.ts";
 
 type Field =
-  | "TextInput"
   | "InputBase"
+  | "JsonInput"
   | "NativeSelect"
   | "PasswordInput"
+  | "TextInput"
   | "Textarea"
   | "TimeInput";
 

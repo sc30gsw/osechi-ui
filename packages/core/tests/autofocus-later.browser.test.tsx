@@ -16,6 +16,7 @@ const {
   IconButton,
   Input,
   InputBase,
+  JsonInput,
   NativeSelect,
   PasswordInput,
   PickerControl,
@@ -99,10 +100,28 @@ const controls: Record<string, readonly [() => JSX.Element, string]> = {
   ],
   InputBase: [() => <InputBase label="Name" autofocus />, "input"],
   Input: [() => <Input aria-label="Name" autofocus />, "input"],
+  "Input as a select": [
+    () => (
+      <Input component="select" aria-label="City" defaultValue="Nara" autofocus>
+        <option>Kobe</option>
+        <option>Nara</option>
+      </Input>
+    ),
+    "select",
+  ],
+  "InputBase as a select": [
+    () => (
+      <InputBase component="select" label="City" autofocus>
+        <option>Kobe</option>
+      </InputBase>
+    ),
+    "select",
+  ],
   NativeSelect: [() => <NativeSelect label="Size" data={["s", "m"]} autofocus />, "select"],
   PasswordInput: [() => <PasswordInput label="Password" autofocus />, "input"],
   PickerControl: [() => <PickerControl autofocus>May</PickerControl>, "button"],
   PinInput: [() => <PinInput autoFocus />, "input"],
+  JsonInput: [() => <JsonInput label="Settings" autofocus />, "textarea"],
   Textarea: [() => <Textarea label="Note" autosize autofocus />, "textarea"],
   TextInput: [() => <TextInput label="Name" autofocus />, "input"],
   UnstyledButton: [() => <UnstyledButton autofocus>Save</UnstyledButton>, "button"],

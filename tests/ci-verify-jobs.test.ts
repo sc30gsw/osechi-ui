@@ -69,6 +69,7 @@ test("the commands of vp run verify are the ones this test expects, so a new com
     "vp run lint:solid",
     "vp run check:private-terms",
     "vp run check:fallow",
+    "vp run check:workflows",
     "vp run build:packages",
     "OSECHI_PACKAGES_BUILT=production vp test",
     "vp run e2e:run",
@@ -694,8 +695,8 @@ test.for(decisionBroken)("the verify jobs rule refuses, in the stories job, %s",
 
 test("the stories job's problems number its steps by their place in the workflow, the decision among them", () => {
   const broken = ciWith((_, job) => {
-    const java = job.steps?.find((step) => step.uses?.startsWith("actions/setup-java"));
-    if (java) java.with = { distribution: "zulu" };
+    const install = job.steps?.find((step) => step.run?.includes("playwright install"));
+    if (install) install.run = "vp exec playwright install";
   }, "stories");
   const [problem] = problemsOf(broken);
 

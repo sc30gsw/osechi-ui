@@ -4,7 +4,7 @@ import type { StoryIndexEntry } from "storybook/internal/types";
 import { libraryComponentProps } from "../../../scripts/component-props.ts";
 import { variantAttribute } from "../../../packages/core/src/color-table.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
-import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
+import { ruleReadFromDisk } from "../../../tests/support/contrast-rule-on-disk.ts";
 import {
   interfaceTest as test,
   openInterface,
@@ -21,8 +21,12 @@ const storyWithATextArg = "button--default";
 const textArg = "children";
 const typedArg = "Saved again";
 const namingArg = "value";
-const componentsThatDrawNoValue = ["CopyButton"];
+const componentsThatDrawNoValue = ["ComboboxOption", "CopyButton"];
 const typedNamingArg = "elsewhere";
+const typedInTheFormOfTheFirst: readonly (readonly [form: RegExp, typed: string])[] = [
+  [/^\d{4}-\d{2}-\d{2}$/, "2031-07-09"],
+  [/^\d{2}:\d{2}$/, "21:45"],
+];
 const selectedProp = "variant";
 const configuratorStory = "button--configurator";
 const switchedArg = "fullWidth";
@@ -82,6 +86,10 @@ function previewShows(): "the story" | "the error page" | "neither" {
   const shown = frame.contentDocument?.body.classList;
   if (shown?.contains("sb-show-errordisplay")) return "the error page";
   return shown?.contains("sb-show-main") ? "the story" : "neither";
+}
+
+function anotherValueFor(first: string): string {
+  return typedInTheFormOfTheFirst.find(([form]) => form.test(first))?.[1] ?? typedNamingArg;
 }
 
 function storiesNamedByARequiredText(stories: readonly StoryIndexEntry[]): StoryIndexEntry[] {
@@ -323,11 +331,12 @@ for (const mode of interfaceModes) {
           expect(await browser.evaluate(previewShows), `${id}, cleared`).toBe("the story");
           expect(await browser.evaluate(previewHtml), `${id}, cleared`).toBe(drawnFirst);
 
-          await control.pressSequentially(typedNamingArg);
+          const typed = anotherValueFor(first);
+          await control.pressSequentially(typed);
           if (drawsItsValue) {
             await expect
               .poll(() => browser.evaluate(previewHtml), { timeout: panelTimeout })
-              .toContain(typedNamingArg);
+              .toContain(typed);
           } else {
             await settled();
             expect(await browser.evaluate(previewHtml), `${id}, typed`).toBe(drawnFirst);
@@ -511,7 +520,7 @@ for (const mode of interfaceModes) {
 
         const violations = await browser.evaluate(axeViolationsInTheFrame, [
           wcag2AAndAATags,
-          colorContrastRule,
+          ruleReadFromDisk,
         ]);
         await browser.emulateMedia({ colorScheme: "no-preference" });
 

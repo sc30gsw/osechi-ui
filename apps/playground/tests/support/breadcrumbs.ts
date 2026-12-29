@@ -4,9 +4,10 @@ import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { lateFolders } from "#/src/sections/breadcrumbs-setups.ts";
 import { playgroundUrl, playwrightPage } from "#/tests/support/e2e-page.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { opened } from "#/tests/support/opening.ts";
 import { withParameter } from "#/tests/support/shows-only.ts";
 
-export const loadedPaths = {
+const loadedPaths = {
   "Loaded whole": ["Home", ">", "Library", ">", "Data"],
   "Loaded inside": ["Home", ">", "Library", ">", "Data", ">", "2026"],
   "Nothing before a text": ["Home"],
@@ -46,9 +47,7 @@ export async function changeThePathWhileOthersWait(
 ): Promise<void> {
   const name = "Changed while others wait";
   const page = playwrightPage(browser);
-  await page.goto(playgroundUrl(app, withParameter(pagePath, lateFolders)), {
-    waitUntil: "commit",
-  });
+  await opened(page, playgroundUrl(app, withParameter(pagePath, lateFolders)), "commit");
   await page.locator(`html[${hydratedMark}]`).waitFor({ state: "attached" });
   await inSection(page, "breadcrumbs-loaded")
     .getByRole("button", { name: "Open the settings", exact: true })

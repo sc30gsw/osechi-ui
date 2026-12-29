@@ -19,7 +19,7 @@ import {
   type Step,
   type Workflow,
 } from "#/tests/support/workflows.ts";
-import { firesEveryDay } from "#/tests/support/weekly-workflow.ts";
+import { firesEveryDay } from "#/tests/support/daily-workflow.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 export const ciWorkflow = ".github/workflows/ci.yml";
@@ -115,14 +115,15 @@ type Chain = {
   check: string;
   privateTerms: string;
   fallow: string;
+  workflows: string;
   build: string;
   vitest: string;
   e2e: string[];
 };
 
 function chainOf(): Chain {
-  const [lockfile, check, , privateTerms, fallow, build, vitest, ...e2e] = verifyChain();
-  return { lockfile, check, privateTerms, fallow, build, vitest, e2e };
+  const [lockfile, check, , privateTerms, fallow, workflows, build, vitest, ...e2e] = verifyChain();
+  return { lockfile, check, privateTerms, fallow, workflows, build, vitest, e2e };
 }
 
 function projectsSelected(filters: readonly string[], name: string): boolean {
@@ -512,10 +513,9 @@ export function verifyJobsProblems(
     ...dailyRunProblems(ci.on),
     ...piece("static", chain.privateTerms, {
       env: privateTermsEnv,
-      runsBeforeTheGate: [chain.lockfile, hookCommand, chain.fallow],
+      runsBeforeTheGate: [chain.lockfile, hookCommand, chain.fallow, chain.workflows],
     }),
     ...piece("test", `${chain.vitest} --shard=\${{ matrix.shard }}/${shards}`, {
-      setsUpJava: true,
       env: testShardEnv,
       runsBeforeTheGate: [installEngines, chain.build],
       matrixProblems: (matrix) => shardProblems("test", matrix),
@@ -532,7 +532,6 @@ export function verifyJobsProblems(
             : [`--shard=\${{ matrix.shard }}/${shardsOf(ci, name).length}`]),
         ].join(" "),
         {
-          setsUpJava: true,
           env: {
             ...privateTermsEnv,
             OSECHI_ENGINES: engines.join(" "),
@@ -554,7 +553,6 @@ export function verifyJobsProblems(
     ),
     ...e2eJobs.flatMap(({ name, engines }) =>
       piece(name, "vp run ${{ matrix.script }} ${{ matrix.arguments }}", {
-        setsUpJava: true,
         env: e2eEnv,
         runsBeforeTheGate: [installEnginesOfTheEntry, chain.build],
         matrixProblems: matrixOfE2eProblems(name, e2eScripts, engines),

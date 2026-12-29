@@ -34,6 +34,7 @@ export type ElementKey =
   | "bottomSection"
   | "children"
   | "chevron"
+  | "cite"
   | "description"
   | "error"
   | "icon"
@@ -44,6 +45,7 @@ export type ElementKey =
   | "onLabel"
   | "rightSection"
   | "success"
+  | "thumbChildren"
   | "thumbIcon"
   | "title";
 
@@ -53,6 +55,7 @@ const unfilled = {
   onChange: true,
   bottomSection: true,
   children: true,
+  cite: "text",
   description: true,
   error: true,
   icon: true,
@@ -64,16 +67,21 @@ const unfilled = {
   rightSection: true,
   chevron: true,
   success: true,
+  thumbChildren: true,
   thumbIcon: true,
-  title: true,
-} satisfies Record<ControlledKey | ElementKey, true>;
+  title: "text",
+} as const satisfies Record<ControlledKey | ElementKey, true | "text">;
 
-const isPlainTitle = (key: string, value: unknown) =>
-  key === "title" && (typeof value === "string" || value === false);
+type TextKey = {
+  [K in keyof typeof unfilled]: (typeof unfilled)[K] extends "text" ? K : never;
+}[keyof typeof unfilled];
+
+const isPlainText = (key: string, value: unknown) =>
+  Reflect.get(unfilled, key) === "text" && (typeof value === "string" || value === false);
 
 const fillable = (key: string, value: unknown, fillChevron: boolean) =>
   key !== "__proto__" &&
-  (!Object.hasOwn(unfilled, key) || (fillChevron && key === "chevron") || isPlainTitle(key, value));
+  (!Object.hasOwn(unfilled, key) || (fillChevron && key === "chevron") || isPlainText(key, value));
 
 const fillsChevronMark = Symbol("fillsChevron");
 
@@ -91,17 +99,21 @@ type TextChevron<P> = "chevron" extends keyof P
       : { readonly chevron?: P["chevron"] }
   : unknown;
 
-type PlainTitle<P> = "title" extends keyof P
-  ? { readonly title?: Extract<P["title"], string | false | undefined> }
-  : unknown;
+type PlainText<P> = {
+  readonly [K in Extract<keyof P, TextKey>]?: Extract<P[K], string | false | undefined>;
+};
 
 export type Fixed<P> = {
   readonly [K in Exclude<keyof P, ControlledKey | ElementKey>]?: P[K];
 } & TextChevron<P> &
-  PlainTitle<P>;
+  PlainText<P>;
+
+type RefusedKey<P> = "defaultValue" extends keyof P
+  ? ControlledKey
+  : Exclude<ControlledKey, "value">;
 
 type DefaultsFor<P, D> = {
-  readonly [K in keyof D]: K extends ControlledKey
+  readonly [K in keyof D]: K extends RefusedKey<P>
     ? never
     : K extends keyof P
       ? OneLiteral<D[K]> & Exclude<P[K], undefined>
@@ -169,7 +181,7 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   const fillChevron = component === "Accordion";
   const own = merge(
     props,
-    filled(props, givenKeys(values, fillChevron), () => [values]),
+    filled(props, new Set(Object.keys(values)), () => [values]),
   );
   if (component === undefined) return own as WithDefaults<P, D>;
   const theme = useTheme();
@@ -215,7 +227,7 @@ export type FixedComponent<P> = ((props: P) => JSX.Element) & {
   withProps: (fixed: Fixed<P>) => FixedComponent<P>;
 };
 
-/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `title` only as text or `false`. */
+/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite` or a `title` only as text or `false`. */
 export function withProps<P extends object>(
   component: (props: P) => JSX.Element,
 ): (fixed: Fixed<P>) => FixedComponent<P> {

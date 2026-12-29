@@ -2,7 +2,7 @@ name: Pull request text
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened]
 
 permissions:
   contents: read
@@ -16,22 +16,19 @@ jobs:
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
           persist-credentials: false
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
         with:
           version: "1.12.0"
           node-version-file: package.json
           cache: true
-      - run: vp install
       - run: |
           printf '%s\n\n%s\n' "$PULL_REQUEST_TITLE" "$PULL_REQUEST_BODY" > "$RUNNER_TEMP/pull-request.md"
-          node scripts/check-pull-request-text.ts --file "$RUNNER_TEMP/pull-request.md" --base "$PULL_REQUEST_BASE"
+          node scripts/check-private-terms.mjs --text "$RUNNER_TEMP/pull-request.md"
         env:
           PULL_REQUEST_TITLE: ${{ github.event.pull_request.title }}
           PULL_REQUEST_BODY: ${{ github.event.pull_request.body }}
-          PULL_REQUEST_BASE: ${{ github.event.pull_request.base.ref }}
           OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}

@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, PropsOf, Reference } from "#/spec/format.ts";
 import { sharedSuite, still } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -136,7 +136,7 @@ export const pickerControlSpec: FunctionSpec<typeof reference> = {
       about: "variable --dpc-size",
       fixture: control({ size: 40 }),
       assert: ({ root, update }) => {
-        expect(computed(root, "--dpc-size"), "--dpc-size of a number").toBe("2.5rem");
+        expect(computed(root, "--dpc-size"), "--dpc-size of a number").toBe(pixelsInRem(40));
         expect(computed(root, "height"), "height of a number").toBe("40px");
         update({ size: "5rem" });
         expect(computed(root, "height"), "height of a length").toBe("80px");

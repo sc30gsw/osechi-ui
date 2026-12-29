@@ -90,7 +90,7 @@ export function Breadcrumbs(rawProps: BreadcrumbsProps) {
   const { root, part } = createParts(breadcrumbsVariables, styles, props, {
     variables: {
       "bc-separator-margin": "separatorMargin",
-      "bc-target": () => "2.75rem",
+      "bc-target": () => 44,
     },
     keep: ["children", "separator"],
     fallback: { "aria-label": () => "Breadcrumbs" },

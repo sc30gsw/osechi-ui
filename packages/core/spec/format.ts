@@ -24,6 +24,8 @@ export const copyControl = Symbol("osechi.spec.copyControl");
 
 export const copyInEffect = Symbol("osechi.spec.copyInEffect");
 
+export const downloadControl = Symbol("osechi.spec.downloadControl");
+
 export const directionReader = Symbol("osechi.spec.directionReader");
 
 export const stillLoading = Symbol("osechi.spec.stillLoading");
@@ -71,6 +73,7 @@ export type Children =
   | typeof styledChild
   | typeof copyControl
   | typeof copyInEffect
+  | typeof downloadControl
   | typeof directionReader;
 
 type ProviderProps = Omit<PropsOf<"OsechiProvider">, "getRootElement">;
@@ -170,6 +173,7 @@ export type FunctionSpec<R extends Reference = Reference> = {
 };
 
 export const lookProperties = {
+  "align-self": "text",
   "animation-duration": "text",
   "animation-name": "text",
   "animation-timing-function": "text",
@@ -190,6 +194,7 @@ export const lookProperties = {
   "border-top-width": "text",
   "border-top-left-radius": "text",
   "box-shadow": "shadow",
+  "box-sizing": "text",
   color: "colour",
   "column-gap": "text",
   cursor: "text",
@@ -200,6 +205,7 @@ export const lookProperties = {
   "justify-content": "text",
   "letter-spacing": "text",
   "line-height": "text",
+  "margin-bottom": "text",
   opacity: "text",
   "outline-color": "colour",
   "outline-offset": "text",
@@ -211,6 +217,8 @@ export const lookProperties = {
   "padding-top": "text",
   "pointer-events": "text",
   stroke: "colour",
+  "stroke-dasharray": "text",
+  "stroke-dashoffset": "text",
   "text-align": "text",
   "text-decoration-color": "colour",
   "text-decoration-line": "text",

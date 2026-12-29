@@ -23,17 +23,15 @@ import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
-const overCloseButtonColor = '[data-variant="transparent"]';
+const closeButtonVariant = '[data-variant="transparent"]';
 
 const styles = stylex.create({
   root: {
-    "--alert-bd": {
-      default: variantBorder.plain,
-      '[data-variant="default"]': variantBorder.onASurface,
-    },
+    "--alert-bd": variantBorder.plain,
     "--alert-bg": {
       default: variantColors.background,
       '[data-variant="default"]': tokens["--osechi-color-surface"],
+      '[data-variant="light"]': tokens["--osechi-color-surface"],
     },
     "--alert-color": variantColors.color,
     "--alert-radius": `var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]}))`,
@@ -44,6 +42,7 @@ const styles = stylex.create({
     boxShadow: {
       default: null,
       '[data-variant="default"]': tokens["--osechi-shadow-sm"],
+      '[data-variant="light"]': tokens["--osechi-shadow-sm"],
       '[data-variant="white"]': tokens["--osechi-shadow-sm"],
     },
     boxSizing: "border-box",
@@ -87,10 +86,10 @@ const styles = stylex.create({
   },
   message: {
     color: {
-      default: tokens["--osechi-color-text"],
-      '[data-variant="default"]': tokens["--osechi-color-muted"],
+      default: tokens["--osechi-color-muted"],
       '[data-variant="filled"]': "inherit",
-      '[data-variant="white"]': tokens["--osechi-color-muted"],
+      '[data-variant="outline"]': tokens["--osechi-color-text"],
+      '[data-variant="transparent"]': tokens["--osechi-color-text"],
     },
     fontSize: tokens["--osechi-font-size-sm"],
     lineHeight: "1.25rem",
@@ -98,9 +97,18 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
   },
   closeButton: {
+    backgroundColor: {
+      default: null,
+      [closeButtonVariant]: "transparent",
+      [`${closeButtonVariant}:hover:not(:disabled, [data-disabled])`]: {
+        default: null,
+        "@media (hover: hover)": variantColors.hover,
+      },
+      [`${closeButtonVariant}:active:not(:disabled, [data-disabled])`]: variantColors.hover,
+    },
     color: {
       default: null,
-      [overCloseButtonColor]: "inherit",
+      [closeButtonVariant]: "inherit",
     },
     flexShrink: 0,
   },
@@ -149,6 +157,7 @@ export function Alert(rawProps: AlertProps) {
   const messageId = () => `${id()}-body`;
   const { root, part } = createParts(alertVariables, styles, props, {
     keep: ["id", "title", "icon", "children", "withCloseButton", "onClose", "closeButtonLabel"],
+    drawnByComponents: ["closeButton"],
     variables: { "alert-radius": "radius" },
     color: { variants: variantsOfAlert, default: unlistedVariant } satisfies ColorOption,
     own: {

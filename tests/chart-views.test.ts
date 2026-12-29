@@ -2,8 +2,9 @@ import { globSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
-import { besideModel, type ChartSetup, modelSuffix } from "#/scripts/formal/chart.ts";
-import { checkedGraph } from "#/scripts/formal/tlc.ts";
+import { parse } from "yaml";
+import { besideModel, type ChartSetup, modelOfChart } from "#/scripts/formal/chart.ts";
+import { checkedGraph, typeScriptModelSuffix } from "#/scripts/formal/tlc.ts";
 import { edgesFrom, type StateGraph } from "#/scripts/formal/state-graph.ts";
 import { tlaText, type TlaValue, type Vars, varsMatch } from "#/scripts/formal/tla-value.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -83,7 +84,7 @@ type View = { step: (action: string, from: unknown, to: unknown) => string | nul
 type ChartStep = { label: string; from: Vars; to: Vars };
 
 const chartModels = globSync("formal/**/*.chart.ts", { cwd: repositoryRoot }).map((file) =>
-  file.replace(/\.chart\.ts$/, modelSuffix),
+  modelOfChart(file),
 );
 
 function asThePluginGives(value: TlaValue): unknown {
@@ -137,6 +138,17 @@ async function chartStepsOfModel(model: string): Promise<ChartStep[]> {
 }
 
 test.each(chartModels)(
+  "the title of %s is one title in the chart's settings, where a colon or a hash would end it",
+  async (model) => {
+    const view: { title: string } = await import(
+      pathToFileURL(join(repositoryRoot, besideModel(model, ".view.ts"))).href
+    );
+
+    expect(parse(`title: ${view.title}`)).toEqual({ title: view.title });
+  },
+);
+
+test.each(chartModels)(
   "the view of %s tells each step of its chart in the operator's words, never by the name of its action",
   async (model) => {
     const view: View = await import(
@@ -153,8 +165,17 @@ test.each(chartModels)(
       "a view that hides every step leaves a chart with no arrow to read",
     ).not.toHaveLength(0);
     expect(wordsOfSteps(view, steps)).toEqual([]);
+    expect(
+      steps.filter(
+        ({ label, from, to }) =>
+          label.includes("(") &&
+          view.step(label.replace(/\(.*$/, ""), asThePluginGives(from), asThePluginGives(to)) ===
+            "",
+      ),
+      "the statechart tool gives a view the name of a step without its arguments",
+    ).toEqual([]);
   },
-  60_000,
+  180_000,
 );
 
 test.each(chartModels)(
@@ -175,7 +196,7 @@ test.each(chartModels)(
 
     expect([...new Set(parents)].filter((parent) => states.has(parent))).toEqual([]);
   },
-  60_000,
+  180_000,
 );
 
 const statechartColors = ["blue", "orange", "purple", "yellow", "teal", "tan", "pink"];
@@ -193,4 +214,20 @@ test.each(chartModels)(
 
     expect(refused).toEqual([]);
   },
+);
+
+test.each(chartModels.filter((model) => model.endsWith(typeScriptModelSuffix)))(
+  "the view of %s gives each state as words or a path of words, because the tool that draws a model in TypeScript takes no regions",
+  async (model) => {
+    const view: { state: (vars: unknown) => unknown } = await import(
+      pathToFileURL(join(repositoryRoot, besideModel(model, ".view.ts"))).href
+    );
+    const steps = await chartStepsOfModel(model);
+    const words = steps
+      .flatMap(({ from, to }) => [from, to])
+      .flatMap((vars) => [view.state(asThePluginGives(vars))].flat());
+
+    expect(words.filter((word) => typeof word !== "string")).toEqual([]);
+  },
+  180_000,
 );

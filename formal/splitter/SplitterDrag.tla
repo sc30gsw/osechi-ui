@@ -5,70 +5,82 @@ Pointers == {1, 2}
 Free == 0
 Places == {0, 1}
 
-VARIABLES holder, moved, at, last, shown, ends, starts
-vars == <<holder, moved, at, last, shown, ends, starts>>
+VARIABLES holder, from, resizing, waits, at, last, shown, starts, ends
+vars == <<holder, from, resizing, waits, at, last, shown, starts, ends>>
 
 Init ==
   /\ holder = Free
-  /\ moved = FALSE
+  /\ from = 0
+  /\ resizing = FALSE
+  /\ waits = FALSE
   /\ at = [p \in Pointers |-> 0]
   /\ last = 0
   /\ shown = 0
-  /\ ends = FALSE
   /\ starts = FALSE
+  /\ ends = FALSE
 
-Quiet == ends' = FALSE /\ starts' = FALSE
+Quiet == starts' = FALSE /\ ends' = FALSE
 
-End ==
+Stays == UNCHANGED <<holder, from, resizing, waits, last, shown>> /\ Quiet
+
+LetsGo ==
   /\ holder' = Free
-  /\ moved' = FALSE
+  /\ from' = 0
+  /\ resizing' = FALSE
+  /\ waits' = FALSE
   /\ last' = 0
-  /\ ends' = TRUE
-  /\ starts' = FALSE
 
 Press(p) ==
   /\ UNCHANGED at
-  /\ UNCHANGED shown
   /\ IF holder \in {Free, p}
        THEN /\ holder' = p
-            /\ moved' = FALSE
-            /\ last' = 0
-            /\ ends' = (holder = p)
-            /\ starts' = TRUE
-       ELSE UNCHANGED <<holder, moved, last>> /\ Quiet
+            /\ from' = at[p]
+            /\ resizing' = FALSE
+            /\ waits' = FALSE
+            /\ last' = at[p]
+            /\ starts' = FALSE
+            /\ ends' = resizing
+            /\ UNCHANGED shown
+       ELSE Stays
 
 Move(p) ==
   /\ at' = [at EXCEPT ![p] = 1 - @]
-  /\ UNCHANGED <<holder, shown>>
-  /\ Quiet
   /\ IF holder = p
-       THEN moved' = TRUE /\ last' = at'[p]
-       ELSE UNCHANGED <<moved, last>>
+       THEN /\ waits' = TRUE
+            /\ last' = at'[p]
+            /\ UNCHANGED <<holder, from, resizing, shown>>
+            /\ Quiet
+       ELSE Stays
+
+ResizesTo(place) == resizing \/ place # from
+
+ShowIfResizing(place) ==
+  /\ shown' = (IF ResizesTo(place) THEN place ELSE shown)
+  /\ starts' = (ResizesTo(place) /\ ~resizing)
 
 frame ==
-  /\ moved
-  /\ moved' = FALSE
-  /\ shown' = last
-  /\ UNCHANGED <<holder, at, last>>
-  /\ Quiet
+  /\ waits
+  /\ waits' = FALSE
+  /\ resizing' = ResizesTo(last)
+  /\ ShowIfResizing(last)
+  /\ ends' = FALSE
+  /\ UNCHANGED <<holder, from, at, last>>
 
 Release(p) ==
   /\ UNCHANGED at
   /\ IF holder = p
-       THEN End /\ shown' = at[p]
-       ELSE UNCHANGED <<holder, moved, last, shown>> /\ Quiet
+       THEN LetsGo /\ ShowIfResizing(at[p]) /\ ends' = ResizesTo(at[p])
+       ELSE Stays
+
+EndsWhereItIs == LetsGo /\ UNCHANGED shown /\ starts' = FALSE /\ ends' = resizing
 
 Cancel(p) ==
   /\ UNCHANGED at
-  /\ IF holder = p
-       THEN End /\ shown' = (IF moved THEN last ELSE shown)
-       ELSE UNCHANGED <<holder, moved, last, shown>> /\ Quiet
+  /\ IF holder = p THEN EndsWhereItIs ELSE Stays
 
 letGo ==
-  /\ UNCHANGED <<at, shown>>
-  /\ IF holder # Free
-       THEN End
-       ELSE UNCHANGED <<holder, moved, last>> /\ Quiet
+  /\ UNCHANGED at
+  /\ IF holder # Free THEN EndsWhereItIs ELSE Stays
 
 press_1 == Press(1) /\ TRUE
 press_2 == Press(2) /\ TRUE
@@ -95,29 +107,32 @@ Spec == Init /\ [][Next]_vars
 
 everyStateIsKnown ==
   /\ holder \in Pointers \cup {Free}
-  /\ moved \in BOOLEAN
   /\ at \in [Pointers -> Places]
-  /\ last \in Places
-  /\ shown \in Places
-  /\ ends \in BOOLEAN
-  /\ starts \in BOOLEAN
+  /\ {from, last, shown} \subseteq Places
+  /\ {resizing, waits, starts, ends} \subseteq BOOLEAN
 
-nothingWaitsWithNoDrag == holder = Free => ~moved
+nothingGoesOnWithNoHolder == holder = Free => ~waits /\ ~resizing
 
-aDragStartsOnlyWithNoneGoingOn ==
-  [][starts' => (holder = Free \/ ends')]_vars
+aResizeStartsOnce == [][starts' => ~resizing]_vars
 
-everyDragThatEndsIsReported ==
-  [][(holder # Free /\ holder' = Free) => ends']_vars
+everyResizeThatStartsIsTold ==
+  [][(~resizing /\ resizing') => starts']_vars
 
-onlyADragThatWasGoingOnEnds ==
-  [][ends' => holder # Free]_vars
+everyResizeThatStopsIsTold ==
+  [][((resizing \/ starts') /\ ~resizing') => ends']_vars
 
-onlyTheHolderResizes ==
-  [][shown' # shown => holder # Free]_vars
+onlyAResizeEnds == [][ends' => (resizing \/ starts')]_vars
+
+thePanesMoveOnlyInAResize ==
+  [][shown' # shown => (resizing \/ starts')]_vars
+
+aPressThatIsLetGoWhereItWasTellsNothing ==
+  [][\A p \in Pointers :
+       (holder = p /\ ~resizing /\ at[p] = from /\ Release(p))
+         => (~starts' /\ ~ends' /\ shown' = shown)]_vars
 
 aStrayPointerChangesNothing ==
   [][\A p \in Pointers :
        (holder \notin {Free, p} /\ (Press(p) \/ Move(p) \/ Release(p) \/ Cancel(p)))
-         => UNCHANGED <<holder, moved, last, shown>>]_vars
+         => UNCHANGED <<holder, from, resizing, waits, last, shown>>]_vars
 ====

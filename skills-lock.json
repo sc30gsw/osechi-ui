@@ -3,14 +3,14 @@
   "skills": {
     "async-boundaries": {
       "source": "lxsmnsyc/solid-skills",
-      "commit": "920d3e1133d4791b107a9ca81fba2ce472bb1f95",
+      "commit": "85c014dadcc0744099142a34d4f3608b30988561",
       "sourceType": "github",
       "skillPath": "skills/async-boundaries/SKILL.md",
       "computedHash": "5bc689d4ab54d31590e64921d8c52e764cc9a98125e5fa026dea2da184a780c4"
     },
     "components-jsx": {
       "source": "lxsmnsyc/solid-skills",
-      "commit": "920d3e1133d4791b107a9ca81fba2ce472bb1f95",
+      "commit": "85c014dadcc0744099142a34d4f3608b30988561",
       "sourceType": "github",
       "skillPath": "skills/components-jsx/SKILL.md",
       "computedHash": "0c8d3e56434af7ac85d44cb67c15d5f2db8dd9e17321055cd4005e8014b69694"
@@ -24,7 +24,7 @@
     },
     "derived-state": {
       "source": "lxsmnsyc/solid-skills",
-      "commit": "920d3e1133d4791b107a9ca81fba2ce472bb1f95",
+      "commit": "85c014dadcc0744099142a34d4f3608b30988561",
       "sourceType": "github",
       "skillPath": "skills/derived-state/SKILL.md",
       "computedHash": "0ca99f3b95eea0e97d6e2d731196a306370549033e7398d9007214a510381933"
@@ -63,10 +63,10 @@
     },
     "hydration-safe-code": {
       "source": "lxsmnsyc/solid-skills",
-      "commit": "920d3e1133d4791b107a9ca81fba2ce472bb1f95",
+      "commit": "85c014dadcc0744099142a34d4f3608b30988561",
       "sourceType": "github",
       "skillPath": "skills/hydration-safe-code/SKILL.md",
-      "computedHash": "724681b9110f7014dc052c8d8db90199efee9407370163159a0ef271f24f0dc4"
+      "computedHash": "1cc2fd709a887bce8fe861c0aa50e94d99551aadbd22b55a0716560ef7b6e634"
     },
     "migrate-to-e2e": {
       "source": "e2e-inc/e2e",
@@ -77,21 +77,21 @@
     },
     "reactivity": {
       "source": "lxsmnsyc/solid-skills",
-      "commit": "920d3e1133d4791b107a9ca81fba2ce472bb1f95",
+      "commit": "85c014dadcc0744099142a34d4f3608b30988561",
       "sourceType": "github",
       "skillPath": "skills/reactivity/SKILL.md",
       "computedHash": "ef11b0137aa1eab29480c31c88c4646aefdd9ae547955d1f02abfd4f60998780"
     },
     "solid-library": {
       "source": "lxsmnsyc/solid-skills",
-      "commit": "920d3e1133d4791b107a9ca81fba2ce472bb1f95",
+      "commit": "85c014dadcc0744099142a34d4f3608b30988561",
       "sourceType": "github",
       "skillPath": "skills/solid-library/SKILL.md",
-      "computedHash": "b74f0e3dfa8ad86e3b328e5343d309077479dc917b050c66e8d267a81cac2333"
+      "computedHash": "af4ae1f8e85dd5941234d42b9bb4345e885a78db12225675028a01800cb3c60f"
     },
     "ssr-safe-state": {
       "source": "lxsmnsyc/solid-skills",
-      "commit": "920d3e1133d4791b107a9ca81fba2ce472bb1f95",
+      "commit": "85c014dadcc0744099142a34d4f3608b30988561",
       "sourceType": "github",
       "skillPath": "skills/ssr-safe-state/SKILL.md",
       "computedHash": "83ae341aacdf05e40cdf979eae9164d73b5bf7059721fa06e8b0362611643180"
@@ -119,6 +119,14 @@
       "sourceType": "github",
       "skillPath": "thermos/skills/thermos/SKILL.md",
       "computedHash": "aad6fd22c9524ba7cb9fd5ccf3523a2caac126e849cac27af09d2335964da116"
+    },
+    "tla": {
+      "source": "aidenybai/tla-ts",
+      "ref": "59456309db93cf7a9149266b3320a1c02b095780",
+      "commit": "59456309db93cf7a9149266b3320a1c02b095780",
+      "sourceType": "github",
+      "skillPath": "skills/tla/SKILL.md",
+      "computedHash": "ca5c2843b17c2902e59b7f789dfb3bb7a5edb7305bf0e9102d38e3e0de7a3436"
     },
     "ui-sdk": {
       "source": "vercel-labs/ui",

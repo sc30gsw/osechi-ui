@@ -381,9 +381,9 @@ export const breadcrumbsSpec: FunctionSpec<typeof reference> = {
       id: "Breadcrumbs.separator-margin.variable",
       says: "separatorMargin sets --bc-separator-margin on the root, and unset it leaves the variable unset",
       about: "variable --bc-separator-margin",
-      fixture: breadcrumbs({ separatorMargin: "3px" }),
+      fixture: breadcrumbs({ separatorMargin: "1em" }),
       assert: ({ root, update }) => {
-        expect(computed(root, "--bc-separator-margin"), "given").toBe("3px");
+        expect(computed(root, "--bc-separator-margin"), "given").toBe("1em");
         update({ separatorMargin: undefined });
         expect(computed(root, "--bc-separator-margin"), "unset").toBe("");
       },

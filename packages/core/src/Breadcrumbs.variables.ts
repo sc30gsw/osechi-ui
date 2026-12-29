@@ -3,7 +3,7 @@ import { defineVariables } from "#/src/variables.ts";
 export const breadcrumbsVariables = defineVariables("Breadcrumbs", {
   "bc-separator-margin": { kind: "length", scale: "spacing", responsive: false },
   "bc-target": {
-    kind: "raw",
+    kind: "length",
     responsive: false,
     children: [
       {
@@ -15,7 +15,7 @@ export const breadcrumbsVariables = defineVariables("Breadcrumbs", {
         set: (own) => ({
           "align-content": "center",
           "min-height": own,
-          "min-width": "1.5rem",
+          "min-width": "calc(1.5rem * var(--osechi-scale))",
           "text-align": "center",
         }),
       },

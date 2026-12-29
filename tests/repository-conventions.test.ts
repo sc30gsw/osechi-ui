@@ -16,6 +16,7 @@ import { expect, test } from "vite-plus/test";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { frontMatterOf, outsideSkills } from "#/scripts/package-skills.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
+import { installedVp } from "#/scripts/repository.ts";
 import {
   outsideGeneratedOrInstalled,
   repositoryRoot,
@@ -789,13 +790,15 @@ test("every feature file line that names a test file and quoted test titles poin
   expect(violations).toEqual([]);
 });
 
-test("stories-loop runs the stories and story spec projects and story-spec.test.ts names the default-value arg fix", () => {
-  expect(rootManifest().scripts?.["stories-loop"]).toBe(
-    'vp test run --project "stories*" --project "story spec" apps/storybook/src apps/storybook/tests/story-spec.test.ts',
-  );
-  expect(read("apps/storybook/tests/story-spec.test.ts")).toContain(
-    "give the default value as an arg in the story whose play checks it",
-  );
+test("vp lint reads the checks.ts of every skill, so a syntax or type error in one fails vp check", () => {
+  const checks = globSync(".agents/skills/*/checks.ts", { cwd: repositoryRoot });
+  const { stdout } = spawnSync(installedVp, ["lint", "--format=json", ...checks], {
+    cwd: repositoryRoot,
+    encoding: "utf8",
+  });
+
+  expect(checks.length).toBeGreaterThan(0);
+  expect(JSON.parse(stdout)).toMatchObject({ number_of_files: checks.length });
 });
 
 function checkedCodeProblems(name: string, text: string, checks: SkillChecks): string[] {
@@ -922,6 +925,7 @@ test("every check in the repository runs through vp run verify, and every workfl
     "vp run lint:solid",
     "vp run check:private-terms",
     "vp run check:fallow",
+    "vp run check:workflows",
     "vp run build:packages",
     "OSECHI_PACKAGES_BUILT=production vp test",
     "vp run e2e:run",

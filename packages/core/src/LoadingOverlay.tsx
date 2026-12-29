@@ -15,6 +15,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { createTransition, type TransitionProps } from "#/src/transition.tsx";
+import { VisuallyHidden } from "#/src/VisuallyHidden.tsx";
 
 const styles = stylex.create({
   root: {
@@ -44,9 +45,11 @@ export type LoadingOverlayProps = ElementProps<
   {
     /** Shows the overlay and its loader over the nearest positioned ancestor. What they cover can still take keyboard focus. */
     visible?: boolean;
+    /** What a screen reader hears while the overlay is there, "Loading" unless given. It is not seen. Give `""` when the `children` of `loaderProps` say it. */
+    loadingLabel?: string;
     /** `--lo-z-index` on the root, 400 unless given. The loader is one above it. */
     zIndex?: VariableProp<typeof loadingOverlayVariables, "lo-z-index", number | string>;
-    /** The props of the `Loader`. Its `children` replace the loader with content of your own. */
+    /** The props of the `Loader`, which has no role or name unless given here: the overlay is the `status`, and `loadingLabel` its text. Its `children` replace the loader with content of your own. */
     loaderProps?: LoaderProps;
     /** The props of the `Overlay`, whose `backgroundOpacity` is 0.75 and whose `color` is the surface colour of the scheme unless given. An undefined `backgroundOpacity` gives the `Overlay`'s own 0.6. A `zIndex` or `unstyled` here does nothing: the overlay takes those of `LoadingOverlay`. */
     overlayProps?: OverlayProps;
@@ -65,7 +68,9 @@ export type LoadingOverlayProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<LoadingOverlayProps>(loadingOverlayVariables)({});
+const defaults = defaultsOf<LoadingOverlayProps>(loadingOverlayVariables)({
+  loadingLabel: "Loading",
+});
 
 const defaultTransition = {
   transition: { in: {}, out: { opacity: "0" }, transitionProperty: "opacity" },
@@ -98,6 +103,7 @@ export function LoadingOverlay(rawProps: LoadingOverlayProps) {
     keep: [
       "children",
       "visible",
+      "loadingLabel",
       "loaderProps",
       "overlayProps",
       "transitionProps",
@@ -106,6 +112,8 @@ export function LoadingOverlay(rawProps: LoadingOverlayProps) {
       "onExit",
       "onExited",
     ],
+    drawnByComponents: ["loader", "overlay"],
+    own: { role: "status" },
     variables: { "lo-z-index": "zIndex" },
     hiddenByStyle: transition.isExited,
     winningStyle: transition.style,
@@ -116,7 +124,12 @@ export function LoadingOverlay(rawProps: LoadingOverlayProps) {
         const overlayProps = createMemo(() => props.overlayProps, { lazy: true });
         return (
           <div {...root}>
-            <Loader unstyled={props.unstyled} {...part("loader", () => props.loaderProps)} />
+            <VisuallyHidden>{props.loadingLabel}</VisuallyHidden>
+            <Loader
+              role="presentation"
+              unstyled={props.unstyled}
+              {...part("loader", () => props.loaderProps)}
+            />
             <Overlay
               backgroundOpacity={0.75}
               {...part("overlay", () => overlayProps())}

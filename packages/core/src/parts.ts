@@ -20,7 +20,7 @@ import {
   dataOf,
   givenAttributes,
   givenToAComponent,
-  isWritten,
+  givenUnder,
   nothingRefused,
 } from "#/src/part-attributes.ts";
 import { focusOnceAdded } from "#/src/focus-once-added.ts";
@@ -150,7 +150,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly forwards?: CarriedPartOf<Props, Styles>;
   readonly fallback?: {
     readonly [
-      Name in Extract<OwnKey<Props>, Lowercase<`aria-${string}`> | "type">
+      Name in Extract<OwnKey<Props>, Lowercase<`aria-${string}`> | "role" | "type">
     ]?: () => Props[Name];
   };
   readonly wraps?: readonly string[];
@@ -247,10 +247,7 @@ function withFallback(given: Part, fallback: readonly [string, () => unknown][])
           {
             enumerable: true,
             configurable: true,
-            get: () => {
-              const value: unknown = Reflect.get(given, key);
-              return isWritten(value) ? value : make();
-            },
+            get: () => givenUnder(given, key) ?? make(),
           },
         ]),
       ),

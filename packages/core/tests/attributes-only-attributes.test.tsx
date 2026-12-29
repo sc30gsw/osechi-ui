@@ -54,8 +54,11 @@ test("a loading Button keeps its own aria-busy, in whatever case the prop is giv
 
 const propsOf = (name: string) => fixtures[name as keyof typeof fixtures].props;
 
-const partsDrawnByAComponent = components.flatMap(([name, { drawnBy = {} }]) =>
-  Object.entries<string>(drawnBy).map(([part, drawer]) => ({ name, part, drawer })),
+const partsDrawnByAComponent = components.flatMap(
+  ([name, { drawnBy = {}, partsMissingFromServerMarkup: late = [] }]) =>
+    Object.entries<string>(drawnBy)
+      .filter(([part]) => !late.includes(part))
+      .map(([part, drawer]) => ({ name, part, drawer })),
 );
 const rootsDrawnByAComponent = components.flatMap(([name, { wraps, carrier }]) =>
   wraps === undefined || carrier !== undefined ? [] : [{ name, part: "root", drawer: wraps }],

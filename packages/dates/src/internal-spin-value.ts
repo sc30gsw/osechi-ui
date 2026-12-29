@@ -1,4 +1,4 @@
-type SpinRange = { min: number; max: number };
+export type SpinRange = { min: number; max: number };
 
 type SteppedRange = SpinRange & { step: number };
 
@@ -52,6 +52,58 @@ export function steppedSpinValue(
   range: SteppedRange,
 ): number {
   const last = lastStep(range);
-  if (value !== null) return within(value + direction * range.step, range.min, last);
+  if (value !== null) {
+    const stepped = within(value + direction * range.step, range.min, last);
+    return direction === 1 ? Math.max(value, stepped) : stepped;
+  }
   return direction === -1 && Number.isFinite(range.max) ? last : range.min;
+}
+
+export type FieldStep<Value> = { readonly value?: Value; readonly moves?: "next" | "previous" };
+
+export type FieldKey = Readonly<
+  Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "isComposing">
+>;
+
+export function isShortcut(key: FieldKey): boolean {
+  return key.ctrlKey || key.metaKey || key.altKey || key.isComposing;
+}
+
+export function eraseStep<Value>(value: Value | null): FieldStep<Value | null> {
+  return value === null ? { moves: "previous" } : { value: null };
+}
+
+export function isEraser(key: FieldKey): boolean {
+  return !key.isComposing && (key.key === "Backspace" || key.key === "Delete");
+}
+
+type SpinField = { value: number | null; isAllSelected: boolean; separator?: string };
+
+function spinValueAt(key: string, value: number | null, range: SteppedRange): number | undefined {
+  if (key === "Home") return range.min;
+  if (key === "End") return Number.isFinite(range.max) ? range.max : undefined;
+  if (key === "ArrowUp") return steppedSpinValue(value, 1, range);
+  return key === "ArrowDown" ? steppedSpinValue(value, -1, range) : undefined;
+}
+
+export function spinKeyStep(
+  key: FieldKey,
+  field: SpinField,
+  range: SteppedRange,
+): FieldStep<number | null> | undefined {
+  if (isEraser(key)) return eraseStep(field.value);
+  if (isShortcut(key)) return undefined;
+  const isPastTheField = field.value !== null && !field.isAllSelected;
+  if (key.key === field.separator) return isPastTheField ? { moves: "next" } : {};
+  if (key.key === "0" && field.value === 0 && isPastTheField) return { moves: "next" };
+  if (key.key === "ArrowRight") return { moves: "next" };
+  if (key.key === "ArrowLeft") return { moves: "previous" };
+  const value = spinValueAt(key.key, field.value, range);
+  return value === undefined ? undefined : { value };
+}
+
+export function spinValues(range: SteppedRange): number[] {
+  if (!(range.step > 0)) return [range.min];
+  const count = Math.floor((range.max - range.min) / range.step) + 1;
+  return Array.from({ length: Math.max(0, count) }, (_, at) => range.min + at * range.step);
 }

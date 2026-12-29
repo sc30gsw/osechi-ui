@@ -37,3 +37,4 @@ export {
 } from "#/src/style-props.ts";
 export { useTheme } from "#/src/theme-context.ts";
 export { defineVariables, type Variables } from "#/src/variables.ts";
+export { textId } from "#/src/text-id.ts";

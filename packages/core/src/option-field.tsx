@@ -373,7 +373,7 @@ export function WithOptions<Value extends ComboboxOptionValue>(
             labelledBy={labelId()}
             label={textId(of["aria-label"])}
             unstyled={of.unstyled}
-            withScrollArea={of.withScrollArea ?? true}
+            withScrollArea={of.withScrollArea}
             maxDropdownHeight={of.maxDropdownHeight}
             scrollAreaProps={of.scrollAreaProps}
           />

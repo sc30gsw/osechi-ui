@@ -63,6 +63,7 @@ const inThePortal = (id: string) => ({ portalProps: { id, reuseTargetNode: false
 export function CascaderSection() {
   const { has, flip } = createToggles<(typeof cascaderToggles)[number]>([]);
   const [area, setArea] = createSignal<readonly string[] | null>(["kanto", "tokyo", "shibuya"]);
+  const [shelf, setShelf] = createSignal("");
   const [asked, setAsked] = createSignal("nothing yet");
   return (
     <section id={cascaderSectionId} aria-label="Cascader">
@@ -89,6 +90,9 @@ export function CascaderSection() {
             clearButtonProps={{ title: "Clear the area" }}
             withColumns={!has("Show whole paths")}
             columnWidth={140}
+            safeAreaPolygon={{ buffer: 8 }}
+            previousLevelsControlLabel="Show previous levels"
+            nextLevelsControlLabel="Show next levels"
             comboboxProps={inThePortal(cascaderPortals.live)}
           />
           <p>
@@ -99,17 +103,35 @@ export function CascaderSection() {
             label={cascaderNames.search}
             data={shelves}
             separator=">"
+            searchValue={shelf()}
+            onSearchChange={(text) => setShelf(text)}
+            filter={(query, path) =>
+              path.some(({ value }) => value.includes(query.trim().toLowerCase()))
+            }
+            renderSearchOption={(_query, path) =>
+              path.map(({ label }, level) => [level > 0 ? " > " : "", label])
+            }
+            chevronColor="blue"
             nothingFoundMessage="No shelf has this name"
             comboboxProps={inThePortal(cascaderPortals.search)}
           />
           <Cascader
             label={cascaderNames.form}
             name="department"
+            hiddenInputProps={{ id: "department-path" }}
+            checkIconPosition="left"
             data={departments}
             defaultValue={["design", "web"]}
             formatValue={({ value }) => value.toReversed().join(" in ")}
             renderOption={({ value }) => value.toUpperCase()}
             comboboxProps={inThePortal(cascaderPortals.form)}
+          />
+          <Cascader
+            searchable
+            label={cascaderNames.started}
+            data={departments}
+            defaultSearchValue="sal"
+            withCheckIcon={false}
           />
         </Stack>
       </form>

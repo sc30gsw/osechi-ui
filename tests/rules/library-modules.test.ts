@@ -374,6 +374,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the panel's style when the behaviour reports a change settled, so the engine has started the transition it then waits for",
   },
   {
+    file: "packages/core/src/cascader-hover.ts",
+    reason:
+      "it reads where the next column stands each time the pointer moves on its way to it, to keep that way open",
+  },
+  {
     file: "packages/core/src/create-floating.ts",
     reason:
       "it reads the target, the panel and the page each time the behaviour places an open panel, which it does again on a scroll, a resize and a change of either box",

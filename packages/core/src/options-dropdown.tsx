@@ -78,7 +78,7 @@ type OptionsDropdownProps<Value extends ComboboxOptionValue> = {
   readonly labelledBy: string | undefined;
   readonly label: string | undefined;
   readonly unstyled: boolean | undefined;
-  readonly withScrollArea: boolean;
+  readonly withScrollArea: boolean | undefined;
   readonly maxDropdownHeight: string | number;
   readonly scrollAreaProps: Omit<ScrollAreaAutosizeProps, "children"> | undefined;
 };
@@ -194,7 +194,7 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
     </>
   );
   const area = () => (
-    <Show when={props.withScrollArea} fallback={list()}>
+    <Show when={props.withScrollArea !== false} fallback={list()}>
       <OptionsScrollArea
         maxDropdownHeight={props.maxDropdownHeight}
         class={props.unstyled ? undefined : compiledClass(styles.area)}

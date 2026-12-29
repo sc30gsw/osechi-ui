@@ -139,6 +139,7 @@ const styles = stylex.create({
     },
   },
   columnOptionCheck: {
+    display: "flex",
     flexShrink: 0,
     height: "0.75em",
     width: "0.75em",
@@ -448,7 +449,9 @@ export function Cascader(rawProps: CascaderProps) {
   const isChosen = (node: CascaderNode) => select.value() === node.key;
   const check = (node: CascaderNode, side: "left" | "right") => (
     <Show when={props.withCheckIcon && props.checkIconPosition === side && isChosen(node)}>
-      <CheckIcon {...part("columnOptionCheck")} />
+      <span {...part("columnOptionCheck")}>
+        <CheckIcon size="100%" />
+      </span>
     </Show>
   );
   const pathContent = (node: CascaderNode) => (

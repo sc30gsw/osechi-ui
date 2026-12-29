@@ -4,6 +4,7 @@ export const cascaderNames = {
   live: "Delivery area",
   search: "Shelf",
   form: "Department",
+  started: "Desk",
 } as const;
 
 export const cascaderPortals = {

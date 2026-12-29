@@ -1,6 +1,6 @@
 import { basename } from "node:path";
 
-export type DrawingModule = {
+type DrawingModule = {
   readonly component: string;
   readonly module: string;
   readonly draws: string;

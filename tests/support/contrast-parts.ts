@@ -13,7 +13,7 @@ import { stableClass } from "#/packages/core/src/stable-class.ts";
 
 export const contrastFolder = "tests/support/contrast-exceptions";
 
-export type Scheme = "light" | "dark";
+type Scheme = "light" | "dark";
 export type ContrastKind = "text" | "edge";
 
 type ContrastException = {

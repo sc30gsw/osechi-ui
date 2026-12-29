@@ -45,13 +45,14 @@ function Card(props: { readonly disposed: () => void }) {
   return <input aria-label="Card number" />;
 }
 
+const given = <Value,>(on: boolean, value: Value) => (on ? value : undefined);
+
 function CheckoutStepper() {
   const { has, flip } = createToggles<Toggle>([]);
   const step = createToggles<StepToggle>([]);
   const [heard, setHeard] = createSignal("nothing");
   const [removed, setRemoved] = createSignal(0);
   const checkout = createStepper();
-  const given = (on: boolean, glyph: string) => (on ? glyph : undefined);
   return (
     <>
       <Stepper
@@ -63,12 +64,12 @@ function CheckoutStepper() {
         orientation={has(stepperNames.vertical) ? "vertical" : "horizontal"}
         labelPosition={has("Label below") ? "bottom" : "right"}
         iconPosition={has("Icon on the right") ? "right" : "left"}
-        size={has("Large") ? "xl" : undefined}
-        radius={has("Square") ? 0 : undefined}
-        color={has(stepperNames.yellow) ? "yellow" : undefined}
+        size={given(has("Large"), "xl")}
+        radius={given(has("Square"), 0)}
+        color={given(has(stepperNames.yellow), "yellow")}
         autoContrast={!has("White tick")}
-        iconSize={has("Big icons") ? 56 : undefined}
-        contentPadding={has("Wide padding") ? 60 : undefined}
+        iconSize={given(has("Big icons"), 56)}
+        contentPadding={given(has("Wide padding"), 60)}
         icon={given(has("Own icons"), "○")}
         progressIcon={given(has("Own icons"), "◐")}
         completedIcon={given(has("Own icons"), "●")}
@@ -91,18 +92,18 @@ function CheckoutStepper() {
           label="Payment"
           description="Pay by card"
           loading={step.has("Busy")}
-          step={step.has("Own number") ? 8 : undefined}
-          color={step.has("Own colour") ? "red" : undefined}
-          iconSize={step.has("Own size") ? 28 : undefined}
-          iconPosition={step.has("Own side") ? "right" : undefined}
-          orientation={step.has("Own line") ? "horizontal" : undefined}
+          step={given(step.has("Own number"), 8)}
+          color={given(step.has("Own colour"), "red")}
+          iconSize={given(step.has("Own size"), 28)}
+          iconPosition={given(step.has("Own side"), "right")}
+          orientation={given(step.has("Own line"), "horizontal")}
           withIcon={!step.has("No icon")}
           icon={given(step.has("Own step icons"), "□")}
           progressIcon={given(step.has("Own step icons"), "◧")}
           completedIcon={given(step.has("Own step icons"), "■")}
-          state={step.has("Marked done") ? "stepCompleted" : undefined}
-          allowStepClick={step.has("Closed") ? false : undefined}
-          allowStepSelect={step.has("Always open") ? true : undefined}
+          state={given(step.has("Marked done"), "stepCompleted")}
+          allowStepClick={given(step.has("Closed"), false)}
+          allowStepSelect={given(step.has("Always open"), true)}
         >
           <Card disposed={() => setRemoved((times) => times + 1)} />
         </Stepper.Step>

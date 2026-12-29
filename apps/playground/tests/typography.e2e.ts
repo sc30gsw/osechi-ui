@@ -13,28 +13,35 @@ describe("an article written as HTML", () => {
   test("opens its details, and loses its look when unstyled", async ({ browser, hydrated }) => {
     await focusOn(browser, "typography", component);
     const section = inSection(playwrightPage(hydrated), "typography");
-    const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
+    const button = (name: string) => section.getByRole("button", { name, exact: true });
+    const press = (name: string) => button(name).click();
     const summary = section.locator("summary");
     const styleOf = (element: typeof summary, property: string) =>
       element.evaluate((read, name) => getComputedStyle(read).getPropertyValue(name), property);
     const table = section.locator("table");
+    const showTheEnd = () =>
+      button("Unstyled").evaluate((pressed) => pressed.scrollIntoView({ block: "end" }));
 
-    await caption(browser, component, "Before: plain HTML takes the look of the library.");
     expect(await styleOf(table, "border-collapse")).toBe("collapse");
     expect(await summary.evaluate((row) => row.getBoundingClientRect().height)).toBeGreaterThan(44);
 
+    const details = { image: "open-the-details", parts: [section.locator("details")] };
+    await caption(browser, component, "押す前：説明は閉じている。", details);
     await summary.click();
-    await caption(
-      browser,
-      component,
-      "Details: after (open). A press anywhere on the row opens it.",
-    );
     await expect
       .poll(() => section.getByText("Rinse it with hot water only.", { exact: true }).isVisible())
       .toBe(true);
+    await caption(browser, component, "押した後：行の下に説明が開いた。", details);
 
+    const look = {
+      image: "unstyled",
+      parts: [section.locator('[class*="Typography-root"]'), button("Unstyled")],
+    };
+    await showTheEnd();
+    await caption(browser, component, "押す前：見出しや表に、部品と同じ見た目が付いている。", look);
     await press("Unstyled");
-    await caption(browser, component, "Unstyled: after (on). The browser's own look is back.");
     await expect.poll(() => styleOf(table, "border-collapse")).toBe("separate");
+    await showTheEnd();
+    await caption(browser, component, "押した後：ブラウザのままの見た目に戻った。", look);
   });
 });

@@ -82,10 +82,10 @@ describe("the way of an order", () => {
     await caption(browser, component, "押した後：点が大きくなり、星が入った。", bullets);
 
     const right = { image: "right", parts: [list, button("Right")] };
-    await caption(browser, component, "押す前：線を置く側は左。", right);
+    await caption(browser, component, "押す前：「Ordered」の文は線の右、時刻は左にある。", right);
     await press("Right");
     await expect.poll(() => list.evaluate((root) => root.getAttribute("data-align"))).toBe("right");
-    await caption(browser, component, "押した後：線を置く側が右に変わった。", right);
+    await caption(browser, component, "押した後：文と時刻の左右が入れ替わった。", right);
 
     const end = { image: "from-the-end", parts: [list, button("From the end")] };
     await caption(browser, component, "押す前：前の 2 つに色が付いている。", end);

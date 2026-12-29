@@ -260,6 +260,7 @@ const entries: readonly Entry[] = [
       if (first === undefined) throw new Error("no bullet");
       expect(computed(first, "width"), "the bullet").toBe("40px");
       expect(computed(first, "border-top-width"), "its border").toBe("8px");
+      expect(lineOf(all(item)[0]).borderInlineStartWidth, "the line").toBe("8px");
     },
     status: "holds",
   },

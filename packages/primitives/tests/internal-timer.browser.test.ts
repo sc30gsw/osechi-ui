@@ -8,7 +8,6 @@ import {
   onCleanup,
 } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, numberIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
 import { type FakeClock, fakeClock } from "#/spec/fake-clock.ts";
@@ -18,7 +17,7 @@ import { engineWait } from "#/tests/support/dom.ts";
 import { modelGraph, pathBetween, reachedFrom, varsOf } from "#/tests/support/model-graph.ts";
 import { replaced } from "#/tests/support/replace.ts";
 
-const timers = await modelGraph(formalModels.timers);
+const timers = await modelGraph("formal/timers/Timers.tla.ts");
 const inTimers = "the timers replay";
 const unit = 100;
 

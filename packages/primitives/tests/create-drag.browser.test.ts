@@ -1,7 +1,6 @@
 import { createMemo, createSignal } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import {
   booleanIn,
@@ -75,12 +74,11 @@ test("an option whose load fails during a drag ends the drag, and its error reac
   expect([states.length, active()]).toEqual([1, false]);
 });
 
-const drag = await modelGraph(formalModels.drag);
+const drag = await modelGraph("formal/press-drag/Drag.tla.ts");
 const inDrag = "the drag replay";
 
-function pointOf(label: string): [number, number] {
-  const [, x, y] = label.split("_");
-  return [Number(x.replace("m", "-")), Number(y)];
+function pointOf({ parameters: [x, y] }: GraphEdge): [number, number] {
+  return [Number(x), Number(y)];
 }
 
 function modelledDrag(start: string) {
@@ -104,7 +102,7 @@ function modelledDrag(start: string) {
   down();
   pointerAt(document, "pointermove", [9, 9]);
   const [{ cancel }] = states;
-  const steps: Readonly<Record<string, (label: string) => void>> = {
+  const steps: Readonly<Record<string, (edge: GraphEdge) => void>> = {
     press: () => down(),
     pressDisabled: () => {
       setEnabled(false);
@@ -119,8 +117,8 @@ function modelledDrag(start: string) {
         pointerAt(document, type, [3, 3], { pointerId: 2 });
       }
     },
-    move: (label) => pointerAt(document, "pointermove", pointOf(label)),
-    up: (label) => pointerAt(document, "pointerup", pointOf(label)),
+    move: (edge) => pointerAt(document, "pointermove", pointOf(edge)),
+    up: (edge) => pointerAt(document, "pointerup", pointOf(edge)),
     browserCancels: () => pointerAt(document, "pointercancel", [-50, -50]),
     pageCancels: () => cancel(),
   };
@@ -129,11 +127,11 @@ function modelledDrag(start: string) {
       cancel();
       flush();
     },
-    take: ({ label }: GraphEdge) => {
-      const step = steps[label.split("_")[0]];
-      if (step === undefined) throw new Error(`the page takes no step ${label}.`);
+    take: (edge: GraphEdge) => {
+      const step = steps[edge.action];
+      if (step === undefined) throw new Error(`the page takes no step ${edge.label}.`);
       states.length = 0;
-      step(label);
+      step(edge);
       flush();
     },
     got: () => ({

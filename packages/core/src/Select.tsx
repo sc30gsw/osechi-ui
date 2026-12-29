@@ -68,7 +68,7 @@ export type SelectProps<Value extends ComboboxOptionValue = string> = ElementPro
     searchValue?: string;
     /** The text the field starts with when no `searchValue` is given, until the user leaves the field or chooses. */
     defaultSearchValue?: string;
-    /** Called with the text the field is to show, as the user types and as the label of the value takes its place again. */
+    /** Called with the text the field is to show: what the user types, and the label of the value when it takes the place of that text, at the start included. */
     onSearchChange?: (value: string) => void;
     /** Gives the options to show for the text, with their groups. Without it, those whose label has the text, whatever its case. */
     filter?: OptionsFilter<Value, JSX.Element>;
@@ -86,13 +86,11 @@ export type SelectProps<Value extends ComboboxOptionValue = string> = ElementPro
     withAlignedLabels?: boolean;
     /** Renders the content of an option in place of its label and tick. */
     renderOption?: (rendered: RenderedOption<Value>) => JSX.Element;
-    /** Called with the value of the option that is pressed, or that Enter chooses, before `onChange`. */
+    /** Called with the value of the option that is pressed, or that Enter or `autoSelectOnBlur` chooses, before `onChange`. A choice that the browser fills in calls only `onChange`. */
     onOptionSubmit?: (value: Value) => void;
-    /** Opens the dropdown when a `searchable` field takes the focus. */
-    openOnFocus?: boolean;
-    /** The props of the hidden input that a form sends, without `prop:` keys. */
+    /** The props of the hidden input that a form sends. */
     hiddenInputProps?: Omit<HiddenInputProps, "type" | "value">;
-    /** The store of `createSelect`. It keeps the value, the text and the dropdown, in place of the props that give them or hear of them. It is read once. */
+    /** The store of `createSelect`, read once. The props that are also options of `createSelect`, from `value` and `onChange` to `scrollBehavior`, then do nothing: give them to `createSelect`. */
     store?: SelectStore<Value> | null;
   },
   InputWrapperPart | InputFieldPart
@@ -136,52 +134,36 @@ export function Select<Value extends ComboboxOptionValue = string>(rawProps: Sel
     keep: ownKeys,
     wraps: Object.keys(InputBase.classes),
   });
-  const ownStore = createSelect<Value>({
-    value: () => props.value,
-    get defaultValue() {
-      return props.defaultValue ?? null;
-    },
-    onChange: (value, option) => props.onChange?.(value, option),
-    searchValue: () => props.searchValue,
-    get defaultSearchValue() {
-      return props.defaultSearchValue;
-    },
-    onSearchChange: (text) => props.onSearchChange?.(text),
-    dropdownOpened: () => props.dropdownOpened,
-    get defaultDropdownOpened() {
-      return props.defaultDropdownOpened;
-    },
-    get onDropdownOpen() {
-      return props.onDropdownOpen;
-    },
-    get onDropdownClose() {
-      return props.onDropdownClose;
-    },
-    scrollBehavior: () => props.scrollBehavior,
-  });
-  const store = untrack(() => props.store) ?? ownStore;
+  const store = untrack(() => props.store) ?? createSelect<Value>(props);
 
-  const data = createMemo(() => parsedComboboxData(props.data));
-  const lookup = createMemo(() => lookupOf(data()));
-  const lookupNow = () => ifLoaded(lookup);
-  const atTheStart = lookupNow();
-  if (atTheStart !== undefined) store.registerOptions(atTheStart);
-  createEffect(lookup, (options) => {
-    store.registerOptions(options);
+  const data = createMemo(() => {
+    const options = parsedComboboxData(props.data);
+    return { options, lookup: lookupOf(options) };
+  });
+  const lookupNow = () => ifLoaded(() => data().lookup);
+  let isRegistered = false;
+  createMemo(() => {
+    const { lookup } = data();
+    if (isRegistered) return;
+    isRegistered = true;
+    store.registerOptions(lookup);
+  });
+  createEffect(data, ({ lookup }) => {
+    store.registerOptions(lookup);
   });
 
   const isFiltered = () => props.searchable && store.valueOption()?.label !== store.search();
   const shown = createMemo(() =>
     (props.filter ?? filteredByLabel)({
-      options: data(),
+      options: data().options,
       search: isFiltered() ? store.search() : "",
       limit: props.limit ?? Infinity,
     }),
   );
 
-  const submit = (value: Value) => {
+  const submit = (value: Value, isLeaving: boolean) => {
     props.onOptionSubmit?.(value);
-    const next = valueOnceSubmitted(store.getValue(), value, props.allowDeselect);
+    const next = valueOnceSubmitted(store.getValue(), value, props.allowDeselect && !isLeaving);
     if (next !== store.getValue()) store.setValue(next);
     store.resetSearch();
     closeApartFromTheChoice(store);
@@ -210,6 +192,7 @@ export function Select<Value extends ComboboxOptionValue = string>(rawProps: Sel
     store,
     text: () => store.search(),
     takesText: () => props.searchable,
+    isSearching: isFiltered,
     hasValue: () => isChosen(store.value()),
     onEdited: hearEdit,
     onEmptied: () => {

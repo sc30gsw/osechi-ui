@@ -18,7 +18,7 @@ import {
 /** @public */
 export type SelectStoreOptions<Value extends ComboboxOptionValue = string> =
   DropdownStoreOptions & {
-    /** The value of the chosen option, `null` for none. While it is given, the app keeps it and `onChange` asks for each change. It does not decide the type of the values: for others than strings, write `createSelect<number>()`. */
+    /** The value of the chosen option, `null` for none. While it is given, the app keeps it and `onChange` asks for each change. */
     value?: MaybeAccessor<NoInfer<Value> | null | undefined>;
     /** The value it starts with when no `value` is given. */
     defaultValue?: NoInfer<Value> | null;
@@ -28,7 +28,7 @@ export type SelectStoreOptions<Value extends ComboboxOptionValue = string> =
     searchValue?: MaybeAccessor<string | undefined>;
     /** The text the field starts with when no `searchValue` is given, until the user leaves the field or chooses. */
     defaultSearchValue?: string;
-    /** Called with the text the field is to show, as the user types and as the label of the value takes its place again. */
+    /** Called with the text the field is to show: what the user types, and the label of the value when it takes the place of that text, at the start included. */
     onSearchChange?: (value: string) => void;
   };
 
@@ -38,7 +38,7 @@ export type SelectStore<Value extends ComboboxOptionValue = string> = ComboboxSt
   readonly value: Accessor<Value | null>;
   /** The same value as it is at the call, before the page has updated and without being tracked. */
   getValue: () => Value | null;
-  /** Chooses a value and calls `onChange`. Give its `option` when `data` does not hold it yet, so that its label shows. */
+  /** Asks for a value, `null` for none, and calls `onChange` when it is another. Give its `option` when `data` does not hold it yet, so that its label shows. */
   setValue: (value: Value | null, option?: ComboboxItem<Value>) => void;
   /** The text in the field: what the user types, or else the label of the value. */
   readonly search: Accessor<string>;
@@ -48,7 +48,7 @@ export type SelectStore<Value extends ComboboxOptionValue = string> = ComboboxSt
   setSearch: (search: string) => void;
   /** Drops the text that was typed, so that the label of the value shows. */
   resetSearch: () => void;
-  /** The option of the value, `undefined` for none. It stays known after it leaves `data`, and is not known before a `Select` has the store. */
+  /** The option of the value, `undefined` for none. It stays known after it leaves `data`, and before a `Select` has the store only an option given to `setValue` is known. */
   readonly valueOption: Accessor<ComboboxItem<Value> | undefined>;
   /** The same option as it is at the call, before the page has updated and without being tracked. */
   getValueOption: () => ComboboxItem<Value> | undefined;
@@ -58,7 +58,8 @@ export type SelectStore<Value extends ComboboxOptionValue = string> = ComboboxSt
 
 /**
  * The state of a `Select`: its value, the text in its field and its dropdown. Give it to `Select`
- * as `store` to read and change them from outside.
+ * as `store` to read and change them from outside. The values are strings unless you name their
+ * type: `createSelect<number>()`.
  *
  * ```tsx
  * const city = createSelect({ defaultValue: "Tokyo" });

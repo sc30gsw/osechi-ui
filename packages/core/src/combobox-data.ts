@@ -35,6 +35,12 @@ export type ParsedComboboxData<
   Group = string,
 > = readonly ComboboxParsedItem<Value, Group>[];
 
+export function isGroup<Item extends object, Group>(
+  entry: Item | ComboboxItemGroup<Item, Group>,
+): entry is ComboboxItemGroup<Item, Group> {
+  return "group" in entry;
+}
+
 function parsedItem<Value extends ComboboxOptionValue>(
   entry: ComboboxEntry<Value>,
 ): ComboboxItem<Value> {

@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, createEffect, createUniqueId, untrack } from "solid-js";
+import { children, createEffect, createUniqueId, Show, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ParsedComboboxData } from "#/src/combobox-data.ts";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
@@ -38,20 +38,22 @@ const chevronStyles = stylex.create({
 
 export type OptionFieldOwnProps = Omit<InputBaseOwnProps, "pointer"> &
   Omit<DropdownStoreOptions, "dropdownOpened" | "scrollBehavior"> & {
-    /** The most options to show at a time. */
+    /** The most options to show at a time. A `filter` of your own is given it and has to keep to it. */
     limit?: number;
     /** Called when the clear button is pressed. */
     onClear?: () => void;
-    /** Shows a button that empties the field, while there is a value. */
+    /** Shows a button that empties the field, while there is a value that the user can change. */
     clearable?: boolean;
-    /** What the right section shows while the clear button does: both, only the `rightSection` or the chevron, or only the button. */
+    /** What the right section holds while `clearable` has something to clear: `both`, `rightSection` for the `rightSection` or the chevron alone, `clear` for the clear button alone. */
     clearSectionMode?: ClearSectionMode;
-    /** The props of the clear button. */
+    /** Given to the clear button that `clearable` shows. For its press, use `onClear`. */
     clearButtonProps?: Omit<ComboboxClearButtonProps, "onClear">;
     /** Whether the dropdown is open. While it is given, the app keeps it. */
     dropdownOpened?: boolean;
-    /** Chooses the option the keys have selected when the focus leaves the field. */
+    /** Chooses the option the keys have selected when the focus leaves the field. It never takes a choice back. */
     autoSelectOnBlur?: boolean;
+    /** Opens the dropdown when a field that takes text takes the focus. */
+    openOnFocus?: boolean;
     /** Selects the first option each time the text changes, so that Enter chooses it. */
     selectFirstOptionOnChange?: boolean;
     /** Selects the first option when the dropdown opens, so that Enter chooses it. */
@@ -64,7 +66,7 @@ export type OptionFieldOwnProps = Omit<InputBaseOwnProps, "pointer"> &
     scrollAreaProps?: Omit<ScrollAreaAutosizeProps, "children">;
     /** `viewport` lets the dropdown take the room it has on its side of the field, in place of `maxDropdownHeight`. */
     floatingHeight?: ComboboxProps["floatingHeight"];
-    /** How an option that the keys select is scrolled into view, `instant` unless given. */
+    /** How a selected option is scrolled into view, the chosen one as the dropdown opens included. `instant` unless given. */
     scrollBehavior?: ScrollBehavior;
     /** The user can read the value and not change it. */
     readOnly?: boolean;
@@ -148,7 +150,6 @@ type Edited = InputEvent & { readonly currentTarget: HTMLInputElement };
 
 type FieldGiven = Omit<OptionFieldOwnProps, "maxDropdownHeight" | "withScrollArea"> &
   Required<Pick<OptionFieldOwnProps, "maxDropdownHeight" | "withScrollArea">> & {
-    readonly openOnFocus?: boolean;
     readonly chevronColor?: OsechiColor;
     readonly attributes?: ComboboxProps["attributes"];
     readonly autocomplete?: unknown;
@@ -167,6 +168,7 @@ type OptionFieldSetup = {
   readonly store: ComboboxStore;
   readonly text: () => string;
   readonly takesText: () => boolean;
+  readonly isSearching: () => boolean;
   readonly hasValue: () => boolean;
   readonly onEdited: (event: Edited) => void;
   readonly onEmptied: () => void;
@@ -176,6 +178,7 @@ type OptionFieldSetup = {
 type OptionField = {
   readonly setup: OptionFieldSetup;
   readonly canInteract: () => boolean;
+  readonly isLeaving: () => boolean;
   readonly labelId: () => string | undefined;
   readonly input: Partial<InputBaseProps>;
 };
@@ -188,6 +191,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
       return () => clearTimeout(resetting);
     }
     if (!untrack(() => of.selectFirstOptionOnDropdownOpen)) {
+      if (untrack(setup.isSearching)) return undefined;
       store.updateSelectedOptionIndex("active", { scrollIntoView: true, skipIfPending: true });
       return undefined;
     }
@@ -223,6 +227,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     if (!clears() || of.clearSectionMode !== "both") return undefined;
     return `calc(var(--input-height) + ${roomForTheClearButton[String(of.size)] ?? "1rem"})`;
   };
+  let isLeaving = false;
   const input: Partial<InputBaseProps> = {
     get id() {
       return id();
@@ -260,6 +265,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
           given={of.rightSection}
           clearable={clears()}
           mode={of.clearSectionMode}
+          unstyled={of.unstyled}
           chevron={
             <ComboboxChevron
               size={of.size ?? undefined}
@@ -292,7 +298,12 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
       callHandler(of.onFocus, event);
     },
     onBlur: (event: FocusEvent) => {
-      if (of.autoSelectOnBlur) store.clickSelectedOption();
+      const selected = store.getSelectedOptionId();
+      if (of.autoSelectOnBlur && selected !== null) {
+        isLeaving = true;
+        store.clickSelectedOption();
+        isLeaving = false;
+      }
       store.closeDropdown();
       setup.onLeft();
       callHandler(of.onBlur, event);
@@ -305,7 +316,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
       callHandler(of.onClick, event);
     },
   };
-  return { setup, canInteract, labelId, input };
+  return { setup, canInteract, isLeaving: () => isLeaving, labelId, input };
 }
 
 type WithOptionsProps<Value extends ComboboxOptionValue> = {
@@ -318,7 +329,7 @@ type WithOptionsProps<Value extends ComboboxOptionValue> = {
   readonly look: OptionLook<Value>;
   readonly isChecked: (value: Value) => boolean;
   readonly nothingFoundMessage: JSX.Element;
-  readonly onSubmitted: (value: Value) => void;
+  readonly onSubmitted: (value: Value, isLeaving: boolean) => void;
   readonly hiddenInput: JSX.Element;
   readonly children: JSX.Element;
 };
@@ -326,7 +337,7 @@ type WithOptionsProps<Value extends ComboboxOptionValue> = {
 export function WithOptions<Value extends ComboboxOptionValue>(
   props: WithOptionsProps<Value>,
 ): JSX.Element {
-  const { setup, canInteract, labelId } = untrack(() => props.field);
+  const { setup, canInteract, isLeaving, labelId } = untrack(() => props.field);
   const { of } = setup;
   const inTheDropdown = <Look,>(lookOf: (name: DropdownPart) => Look) =>
     Object.fromEntries(dropdownParts.map((name) => [name, lookOf(name)]));
@@ -344,7 +355,7 @@ export function WithOptions<Value extends ComboboxOptionValue>(
         store={setup.store}
         readOnly={of.readOnly}
         onOptionSubmit={(value, option) => {
-          props.onSubmitted(value as Value);
+          props.onSubmitted(value as Value, isLeaving());
           of.comboboxProps?.onOptionSubmit?.(value, option);
         }}
       >
@@ -354,19 +365,21 @@ export function WithOptions<Value extends ComboboxOptionValue>(
         >
           {props.children}
         </ComboboxTarget>
-        <OptionsDropdown
-          data={props.data}
-          look={props.look}
-          isChecked={props.isChecked}
-          hidden={!canInteract()}
-          nothingFoundMessage={props.nothingFoundMessage}
-          labelledBy={labelId()}
-          label={textId(of["aria-label"])}
-          unstyled={of.unstyled}
-          withScrollArea={of.withScrollArea}
-          maxDropdownHeight={of.maxDropdownHeight}
-          scrollAreaProps={of.scrollAreaProps}
-        />
+        <Show when={props.data}>
+          <OptionsDropdown
+            data={props.data}
+            look={props.look}
+            isChecked={props.isChecked}
+            hidden={!canInteract()}
+            nothingFoundMessage={props.nothingFoundMessage}
+            labelledBy={labelId()}
+            label={textId(of["aria-label"])}
+            unstyled={of.unstyled}
+            withScrollArea={of.withScrollArea}
+            maxDropdownHeight={of.maxDropdownHeight}
+            scrollAreaProps={of.scrollAreaProps}
+          />
+        </Show>
       </Combobox>
       {props.hiddenInput}
     </>

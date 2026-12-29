@@ -9,8 +9,9 @@ export type ChosenOption = Pick<SelectText, "value" | "label">;
 export type SelectEdit = "typed" | "filled" | "written";
 
 export function textOnceChosen(before: SelectText, chosen: ChosenOption): SelectText {
-  const isStillAbout =
-    before.value === chosen.value && (before.label === undefined || before.label === chosen.label);
+  const { value, label } = before;
+  if (value === chosen.value && label === chosen.label) return before;
+  const isStillAbout = value === chosen.value && label === undefined;
   return {
     typed: isStillAbout ? before.typed : undefined,
     value: chosen.value,

@@ -11,7 +11,7 @@ export type DropdownStoreOptions = {
   onDropdownOpen?: (eventSource: ComboboxDropdownEventSource) => void;
   /** Called when the dropdown closes, or is to close while `dropdownOpened` is given, with what asked. */
   onDropdownClose?: (eventSource: ComboboxDropdownEventSource) => void;
-  /** How an option that the keys select is scrolled into view, `instant` unless given. */
+  /** How a selected option is scrolled into view, the chosen one as the dropdown opens included. `instant` unless given. */
   scrollBehavior?: MaybeAccessor<ScrollBehavior | undefined>;
 };
 

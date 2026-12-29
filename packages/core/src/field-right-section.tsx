@@ -33,6 +33,7 @@ type FieldRightSectionProps = {
   readonly chevron: JSX.Element;
   readonly clearButton: JSX.Element;
   readonly clearable: boolean;
+  readonly unstyled: boolean | undefined;
   readonly mode: ClearSectionMode | undefined;
 };
 
@@ -47,7 +48,10 @@ export function FieldRightSection(props: FieldRightSectionProps): JSX.Element {
   return (
     <Show when={showsClear()} fallback={section()}>
       <Show when={props.mode !== "clear"} fallback={props.clearButton}>
-        <div class={compiledClass(styles.both)} data-combined-clear-section="">
+        <div
+          class={props.unstyled ? undefined : compiledClass(styles.both)}
+          data-combined-clear-section=""
+        >
           {props.clearButton}
           {section()}
         </div>

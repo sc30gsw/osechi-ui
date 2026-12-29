@@ -1,4 +1,9 @@
-import type { ComboboxItem, ComboboxParsedItem, ParsedComboboxData } from "#/src/combobox-data.ts";
+import {
+  type ComboboxItem,
+  type ComboboxParsedItem,
+  isGroup,
+  type ParsedComboboxData,
+} from "#/src/combobox-data.ts";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
 
 /** @public */
@@ -7,7 +12,7 @@ export type OptionsFilterInput<Value extends ComboboxOptionValue = string, Group
   readonly options: readonly ComboboxParsedItem<Value, Group>[];
   /** The text to look for, empty while all options are shown. */
   readonly search: string;
-  /** The most options to give back. */
+  /** The `limit` of the field, `Infinity` for none. Nothing cuts the result to it. */
   readonly limit: number;
 };
 
@@ -26,7 +31,7 @@ const plainText = (text: string) => text.trim().toLowerCase();
 export function itemsOf<Value extends ComboboxOptionValue, Group>(
   data: ParsedComboboxData<Value, Group>,
 ): readonly ComboboxItem<Value>[] {
-  return data.flatMap((entry) => ("group" in entry ? entry.items : [entry]));
+  return data.flatMap((entry) => (isGroup(entry) ? entry.items : [entry]));
 }
 
 export function filteredByLabel<Value extends ComboboxOptionValue, Group>({
@@ -44,7 +49,7 @@ export function filteredByLabel<Value extends ComboboxOptionValue, Group>({
     return found;
   };
   return options.flatMap((entry): readonly ComboboxParsedItem<Value, Group>[] => {
-    if (!("group" in entry)) return kept([entry]);
+    if (!isGroup(entry)) return kept([entry]);
     const items = kept(entry.items);
     return items.length === 0 ? [] : [{ group: entry.group, items }];
   });

@@ -2,7 +2,12 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, createMemo, For, latest, Show } from "solid-js";
 import { CheckIcon } from "#/src/check-icon.tsx";
-import type { ComboboxItem, ComboboxItemGroup, ParsedComboboxData } from "#/src/combobox-data.ts";
+import {
+  type ComboboxItem,
+  type ComboboxItemGroup,
+  isGroup,
+  type ParsedComboboxData,
+} from "#/src/combobox-data.ts";
 import { useCombobox } from "#/src/combobox-context.ts";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
 import { ComboboxDropdown } from "#/src/ComboboxDropdown.tsx";
@@ -10,6 +15,7 @@ import { ComboboxEmpty } from "#/src/ComboboxEmpty.tsx";
 import { ComboboxGroup } from "#/src/ComboboxGroup.tsx";
 import { ComboboxOption } from "#/src/ComboboxOption.tsx";
 import { ComboboxOptions } from "#/src/ComboboxOptions.tsx";
+import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import { itemsOf } from "#/src/options-filter.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
@@ -128,11 +134,11 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
   const message = children(() => props.nothingFoundMessage);
   const isEmpty = () => itemsOf(props.data).length === 0;
   const groupIn = (entry: ParsedComboboxData<Value, JSX.Element>[number]) =>
-    "group" in entry ? entry : undefined;
+    isGroup(entry) ? entry : undefined;
   const itemIn = (entry: ParsedComboboxData<Value, JSX.Element>[number]) =>
-    "group" in entry ? undefined : entry;
+    isGroup(entry) ? undefined : entry;
   const keyOf = (entry: ParsedComboboxData<Value, JSX.Element>[number]) =>
-    "group" in entry ? entry.group : entry.value;
+    isGroup(entry) ? entry.group : entry.value;
   const items = (list: () => readonly ComboboxItem<Value>[]) => (
     <For each={list()} keyed={(item) => item.value}>
       {(item) => <DropdownOption item={item()} of={props} />}
@@ -163,7 +169,7 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
         {options()}
       </ComboboxOptions>
       <Show when={isEmpty() && rendersSomething(message())}>
-        <ComboboxEmpty>{message()}</ComboboxEmpty>
+        <ComboboxEmpty onMouseDown={keepsTheFocus(() => undefined)}>{message()}</ComboboxEmpty>
       </Show>
     </>
   );

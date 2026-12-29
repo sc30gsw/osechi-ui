@@ -564,3 +564,117 @@ test("a choice made with Enter closes the dropdown, which opens again while the 
   load.resolve("after");
   await expect.poll(() => page.host.querySelector("output")?.textContent).toBe("after");
 });
+
+for (const searchable of [true, false]) {
+  test(`with autoSelectOnBlur, a ${searchable ? "searchable" : "plain"} field that the user only opens and leaves keeps its value`, async () => {
+    const onChange = vi.fn();
+    const page = mounted(() => (
+      <Select
+        autoSelectOnBlur
+        data={fruit}
+        defaultValue="Banana"
+        searchable={searchable}
+        onChange={onChange}
+      />
+    ));
+    const pass = async (keys: string) => {
+      await userEvent.click(page.field());
+      await atRest();
+      if (keys !== "") await userEvent.keyboard(keys);
+      page.field().blur();
+      await atRest();
+    };
+    await pass("");
+    await pass("{ArrowDown}{ArrowUp}");
+    expect([page.field().value, page.isOpen()]).toEqual(["Banana", false]);
+    expect(onChange).not.toHaveBeenCalled();
+    await pass("{ArrowDown}");
+    expect(onChange.mock.calls).toEqual([["Cherry", { value: "Cherry", label: "Cherry" }]]);
+  });
+}
+
+test("Enter after an edit of the chosen label takes back no choice", async () => {
+  const onChange = vi.fn();
+  const page = mounted(() => (
+    <Select searchable openOnFocus={false} defaultValue="Banana" data={fruit} onChange={onChange} />
+  ));
+  page.field().focus();
+  await userEvent.keyboard("{End}{Backspace}");
+  await atRest();
+  expect(page.labels()).toEqual(["Banana"]);
+  await userEvent.keyboard("{Enter}");
+  await atRest();
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test("options that load later under Loading show with the label of the value", async () => {
+  const load = Promise.withResolvers<string[]>();
+  const Page = () => {
+    const data = createMemo(() => load.promise);
+    return (
+      <Loading fallback="wait">
+        <Select data={data()} defaultValue="Banana" />
+      </Loading>
+    );
+  };
+  const page = mounted(() => <Page />);
+  expect(page.host.textContent).toBe("wait");
+  load.resolve(fruit);
+  await expect.poll(() => page.host.querySelector("input")?.value).toBe("Banana");
+});
+
+test("a change of data leaves the text that the app holds", async () => {
+  const [text, setText] = createSignal("Ban");
+  const [data, setData] = createSignal<readonly string[]>([]);
+  const page = mounted(() => (
+    <Select
+      searchable
+      searchValue={text()}
+      data={data()}
+      onSearchChange={(next) => setText(next)}
+    />
+  ));
+  for (const next of [fruit, [...fruit, "Damson"]]) {
+    setData(next);
+    await atRest();
+    expect([text(), page.field().value]).toEqual(["Ban", "Ban"]);
+  }
+});
+
+test("a button in nothingFoundMessage can be pressed", async () => {
+  const create = vi.fn();
+  const page = mounted(() => (
+    <Select
+      searchable
+      data={[]}
+      nothingFoundMessage={
+        <button type="button" onClick={create}>
+          Create
+        </button>
+      }
+    />
+  ));
+  await userEvent.click(page.field());
+  await atRest();
+  await userEvent.click(found(document.querySelector(".osechi-Select-empty button")));
+  expect(create).toHaveBeenCalledOnce();
+  expect(page.isOpen()).toBe(true);
+});
+
+test("a Select with a store tells nothing to the props that the store takes the place of", async () => {
+  const heard = vi.fn();
+  const [value, setValue] = createSignal("Apple");
+  mounted(() => (
+    <Select
+      searchable
+      store={createSelect()}
+      data={fruit}
+      value={value()}
+      searchValue="x"
+      onSearchChange={heard}
+    />
+  ));
+  setValue("Banana");
+  await atRest();
+  expect(heard).not.toHaveBeenCalled();
+});

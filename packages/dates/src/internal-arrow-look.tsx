@@ -55,4 +55,11 @@ const arrow = {
 
 export const calendarHeaderLook = stylex.create({ calendarHeaderControl: arrow });
 
-export const miniCalendarLook = stylex.create({ control: arrow });
+export const miniCalendarLook = stylex.create({
+  control: {
+    ...arrow,
+    borderRadius: `var(${defaultRadius.property}, ${tokens["--osechi-radius-lg"]})`,
+    color: tokens["--osechi-color-text"],
+    opacity: { default: null, ":disabled": 0.3, "[data-disabled]": 0.3 },
+  },
+});

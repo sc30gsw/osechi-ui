@@ -169,7 +169,7 @@ type OptionFieldSetup = {
   readonly store: ComboboxStore;
   readonly text: () => string;
   readonly takesText: () => boolean;
-  readonly isSearching?: () => boolean;
+  readonly isSearching: () => boolean;
   readonly withChevron: boolean;
   readonly hasValue: () => boolean;
   readonly onEdited: (event: Edited) => void;
@@ -193,7 +193,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
       return () => clearTimeout(resetting);
     }
     if (!untrack(() => of.selectFirstOptionOnDropdownOpen)) {
-      if (untrack(() => setup.isSearching?.())) return undefined;
+      if (untrack(setup.isSearching)) return undefined;
       store.updateSelectedOptionIndex("active", { scrollIntoView: true, skipIfPending: true });
       return undefined;
     }

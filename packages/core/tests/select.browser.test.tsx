@@ -569,7 +569,7 @@ for (const [name, setup] of [
 ] as const) {
   test(`with ${name}, Enter after an edit of the chosen label keeps the choice`, async () => {
     const onChange = vi.fn();
-    const page = mounted(() => (
+    const page = optionFieldPage(() => (
       <Select searchable {...setup} defaultValue="Banana" data={fruit} onChange={onChange} />
     ));
     page.field().focus();
@@ -584,7 +584,7 @@ for (const [name, setup] of [
 test("a chosen label that is mended marks no other option, and leaving the field keeps the choice", async () => {
   const onChange = vi.fn();
   const onOptionSubmit = vi.fn();
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select
       searchable
       selectFirstOptionOnChange
@@ -615,7 +615,7 @@ test("a chosen label that is mended marks no other option, and leaving the field
 test("Enter chooses the option that is marked once the options of an open dropdown change", async () => {
   const onChange = vi.fn();
   const [data, setData] = createSignal(fruit);
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select defaultValue="Apple" allowDeselect={false} data={data()} onChange={onChange} />
   ));
   await userEvent.click(page.field());
@@ -631,7 +631,7 @@ test("Enter chooses the option that is marked once the options of an open dropdo
 test("Enter chooses no option in place of the value once the options of an open dropdown change", async () => {
   const onChange = vi.fn();
   const [data, setData] = createSignal(fruit);
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select defaultValue="Banana" allowDeselect={false} data={data()} onChange={onChange} />
   ));
   await userEvent.click(page.field());
@@ -649,7 +649,7 @@ test("Enter chooses nothing after a store writes the text of an open dropdown", 
     held.store = createSelect({ defaultValue: "Banana", onChange });
     return <Select searchable store={held.store} data={fruit} />;
   };
-  const page = mounted(() => <Page />);
+  const page = optionFieldPage(() => <Page />);
   await userEvent.click(page.field());
   await atRest();
   held.store?.setSearch("e");
@@ -714,7 +714,7 @@ test("a button in nothingFoundMessage can be pressed", async () => {
 });
 
 test("a press on the edge of an open dropdown leaves the focus in the field", async () => {
-  const page = mounted(() => <Select searchable data={[]} nothingFoundMessage="Nothing" />);
+  const page = optionFieldPage(() => <Select searchable data={[]} nothingFoundMessage="Nothing" />);
   await userEvent.click(page.field());
   await atRest();
   await userEvent.click(found(document.querySelector<HTMLElement>(".osechi-Select-dropdown")), {

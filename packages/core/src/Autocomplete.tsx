@@ -94,8 +94,8 @@ export function Autocomplete(rawProps: AutocompleteProps) {
     }),
   );
   const write = (text: string) => {
-    if (text !== store.getValue()) store.setValue(text);
     store.resetSelectedOption();
+    if (text !== store.getValue()) store.setValue(text);
   };
 
   const field = createOptionField({
@@ -103,6 +103,7 @@ export function Autocomplete(rawProps: AutocompleteProps) {
     store,
     text: () => store.value(),
     takesText: () => true,
+    isSearching: () => true,
     withChevron: false,
     hasValue: () => store.value().length > 0,
     onEdited: (event) => {

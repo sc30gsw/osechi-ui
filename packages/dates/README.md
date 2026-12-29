@@ -105,7 +105,7 @@ A component of your own reads the same settings with `useDatesContext`. Read eac
 />;
 ```
 
-A date comes back as `YYYY-MM-DD`, the first day of the week, month, quarter or year pressed. A preset comes back as you gave it, without its time. A range comes back with `null` as its end until the second press. Pressed in either order, its dates come back in date order.
+A date comes back as `YYYY-MM-DD`, the first day of the week, month, quarter or year pressed. A preset of `DatePicker`, `MonthPicker` or `YearPicker` comes back as you gave it, without its time; one of `WeekPicker` or `QuarterPicker`, as the first day of its week or quarter. A range comes back with `null` as its end until the second press. Pressed in either order, its dates come back in date order.
 
 ## A calendar turned from outside
 

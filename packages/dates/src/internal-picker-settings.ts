@@ -12,7 +12,7 @@ import type {
 
 /** A value that one press picks, shown beside a picker of the same type. */
 export type PickerPreset<Type extends DatePickerType = "default"> = {
-  /** What the picker then holds, each date as `YYYY-MM-DD`. */
+  /** What the picker then holds, each date as `YYYY-MM-DD`. `WeekPicker` and `QuarterPicker` hold the first day of its week or quarter. */
   value: DatePickerValue<Type, DateStringValue>;
   label: JSX.Element;
 };

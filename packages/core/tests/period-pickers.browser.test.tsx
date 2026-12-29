@@ -49,6 +49,7 @@ type Given = {
   readonly allowSingleDateInRange?: boolean;
   readonly presets?: unknown;
   readonly maxDate?: string;
+  readonly mt?: number;
 };
 
 const pickers = [
@@ -189,31 +190,37 @@ test("the months never show days, whatever level the app or a controller asks fo
   expect(page.marked("selected")).toEqual([]);
 });
 
-test("a highest level that the theme gives to every calendar leaves the years of a YearPicker", async () => {
-  const drawn = "Calendar";
-  const onChange = vi.fn();
-  using page = mounted(() => (
-    <OsechiProvider theme={{ components: { [drawn]: { defaultProps: { maxLevel: "year" } } } }}>
-      <YearPicker defaultDate="2022-04-11" onChange={onChange} />
-    </OsechiProvider>
-  ));
-  await page.press("2024");
-  expect(onChange).toHaveBeenLastCalledWith("2024-01-01");
-});
+test.each(pickers)(
+  "a highest level that the theme gives to every calendar leaves the controls of $name",
+  async ({ draw, names, dates }) => {
+    const drawn = "Calendar";
+    const onChange = vi.fn();
+    using page = mounted(() => (
+      <OsechiProvider theme={{ components: { [drawn]: { defaultProps: { maxLevel: "month" } } } }}>
+        {draw({ onChange })}
+      </OsechiProvider>
+    ));
+    await page.press(names[2]);
+    expect(onChange).toHaveBeenLastCalledWith(dates[2]);
+  },
+);
 
-test("a style prop of a picker with presets styles its box and leaves the theme's style of the calendar inside", () => {
-  const drawn = "Calendar";
-  const theme = { components: { [drawn]: { styles: { root: { margin: "10px" } } } } };
-  using page = mounted(() => (
-    <OsechiProvider theme={theme}>
-      <YearPicker presets={[{ value: "2024-01-01", label: "Now" }]} mt={20} />
-    </OsechiProvider>
-  ));
-  const calendar = page.drawn(".osechi-YearPicker-root");
-  expect(page.drawn(".osechi-YearPicker-yearPickerRoot").classList.contains("sx-mt")).toBe(true);
-  expect(calendar.classList.contains("sx-mt")).toBe(false);
-  expect(calendar.style.marginTop).toBe("10px");
-});
+test.each(pickers)(
+  "a style prop of $name with presets styles its box and leaves the theme's style of the calendar inside",
+  ({ name, draw, dates }) => {
+    const drawn = "Calendar";
+    const theme = { components: { [drawn]: { styles: { root: { margin: "10px" } } } } };
+    using page = mounted(() => (
+      <OsechiProvider theme={theme}>
+        {draw({ presets: [{ value: dates[0], label: "Now" }], mt: 20 })}
+      </OsechiProvider>
+    ));
+    const calendar = page.drawn(`.osechi-${name}-root`);
+    expect(calendar.parentElement?.closest("[class*='sx-mt']")).not.toBeNull();
+    expect(calendar.classList.contains("sx-mt")).toBe(false);
+    expect(calendar.style.marginTop).toBe("10px");
+  },
+);
 
 test("one month marks its year among the years, and a year of getYearControlProps wins", async () => {
   using page = mounted(() => (

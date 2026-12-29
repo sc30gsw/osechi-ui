@@ -167,14 +167,14 @@ describe("the date pickers section in a freshly hydrated page", () => {
     await focusOn(browser, datePickersSectionId, component);
     const { button, group, press, selected, tells } = pickerOf(browser, "quarters");
     const last = () => group.getByLabel(lastQuarterName).textContent();
-    await button("Quarter 3").hover();
+    await button("Qtr 3").hover();
     await expect.poll(last).toBe("pointed at 2026-07-01");
-    await press("Quarter 3");
+    await press("Qtr 3");
     await expect.poll(last).toBe("pressed 2026-07-01");
-    await press("Quarter 1");
-    await selected("Quarter 1", "Quarter 3");
+    await press("Qtr 1");
+    await selected("Qtr 1", "Qtr 3");
     await tells(["2026-07-01", "2026-01-01"]);
-    expect(await button("Quarter 4").isDisabled()).toBe(true);
+    expect(await button("Qtr 4").isDisabled()).toBe(true);
     await caption(browser, "QuarterPicker", "The third and the first quarter are picked.");
   });
 

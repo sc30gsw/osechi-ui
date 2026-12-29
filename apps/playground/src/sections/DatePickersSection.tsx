@@ -129,7 +129,7 @@ export function DatePickersSection() {
           type="multiple"
           level={quarterLevel()}
           onLevelChange={(level) => setQuarterLevel(level)}
-          quartersListFormat="[Quarter] Q"
+          quartersListFormat="[Qtr] Q"
           getQuarterControlProps={(date) => ({ disabled: date === "2026-10-01" })}
           onQuarterSelect={(date) => setLastQuarter(`pressed ${date}`)}
           onQuarterMouseEnter={(_, date) => setLastQuarter(`pointed at ${date}`)}

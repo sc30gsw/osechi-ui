@@ -6,7 +6,7 @@ import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
-const { MonthPicker, QuarterPicker, YearPicker, createCalendar } =
+const { MonthPicker, OsechiProvider, QuarterPicker, YearPicker, createCalendar } =
   await builtLibraries<LibraryExports>();
 
 function mounted(view: () => JSX.Element) {
@@ -27,6 +27,11 @@ function mounted(view: () => JSX.Element) {
     marked: (mark: string) =>
       [...host.querySelectorAll(`[data-${mark}]`)].map((each) => each.textContent),
     label: () => host.querySelector("[data-level-control]")?.textContent,
+    drawn: (selector: string) => {
+      const found = host.querySelector<HTMLElement>(selector);
+      if (found === null) throw new Error(`Nothing matches ${selector}.`);
+      return found;
+    },
     [Symbol.dispose]() {
       dispose();
       host.remove();
@@ -182,6 +187,32 @@ test("the months never show days, whatever level the app or a controller asks fo
   await page.press("2021");
   expect(page.label()).toBe("2021");
   expect(page.marked("selected")).toEqual([]);
+});
+
+test("a highest level that the theme gives to every calendar leaves the years of a YearPicker", async () => {
+  const drawn = "Calendar";
+  const onChange = vi.fn();
+  using page = mounted(() => (
+    <OsechiProvider theme={{ components: { [drawn]: { defaultProps: { maxLevel: "year" } } } }}>
+      <YearPicker defaultDate="2022-04-11" onChange={onChange} />
+    </OsechiProvider>
+  ));
+  await page.press("2024");
+  expect(onChange).toHaveBeenLastCalledWith("2024-01-01");
+});
+
+test("a style prop of a picker with presets styles its box and leaves the theme's style of the calendar inside", () => {
+  const drawn = "Calendar";
+  const theme = { components: { [drawn]: { styles: { root: { margin: "10px" } } } } };
+  using page = mounted(() => (
+    <OsechiProvider theme={theme}>
+      <YearPicker presets={[{ value: "2024-01-01", label: "Now" }]} mt={20} />
+    </OsechiProvider>
+  ));
+  const calendar = page.drawn(".osechi-YearPicker-root");
+  expect(page.drawn(".osechi-YearPicker-yearPickerRoot").classList.contains("sx-mt")).toBe(true);
+  expect(calendar.classList.contains("sx-mt")).toBe(false);
+  expect(calendar.style.marginTop).toBe("10px");
 });
 
 test("one month marks its year among the years, and a year of getYearControlProps wins", async () => {

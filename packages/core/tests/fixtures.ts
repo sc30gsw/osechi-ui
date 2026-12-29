@@ -70,6 +70,7 @@ type Fixture<Component> = {
   containerInsideRoot?: true;
   partsMissingFromServerMarkup?: readonly string[];
   drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };
+  drawsLeastWith?: Readonly<Partial<PropsOf<Component>>>;
   drawnWith?: {
     readonly [Part in OtherPartOf<PropsOf<Component>>]?: Readonly<Partial<PropsOf<Component>>>;
   };

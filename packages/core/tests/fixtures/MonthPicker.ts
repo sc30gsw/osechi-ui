@@ -11,6 +11,7 @@ export const monthPickerFixtures = {
     drawnBy: { monthsListControl: "PickerControl", yearsListControl: "PickerControl" },
     drawnWith: { yearsListControl: { level: "decade" } },
     wraps: "Calendar",
+    drawsLeastWith: { level: "decade" },
     elementProps: { nextIcon: true, previousIcon: true },
     props: {
       defaultDate: "2026-01-15",

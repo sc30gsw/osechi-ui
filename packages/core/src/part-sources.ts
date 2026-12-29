@@ -92,14 +92,13 @@ function themeSourcesOf(
   name: string,
 ): readonly Source[] {
   const carriers = carriersOf(carried(), name);
-  const own = themeSource(component, name, props, theme);
-  if (carriers.length === 0) return [own, ...wrappedThemeSources(props, name, theme)];
   return [
     ...carriers.flatMap((as) => [
       themeSource(as.component, as.as, as.from, as.theme),
       ...wrappedThemeSources(as.from, as.as, as.theme),
     ]),
-    own,
+    themeSource(component, name, props, theme),
+    ...wrappedThemeSources(props, name, theme),
   ];
 }
 

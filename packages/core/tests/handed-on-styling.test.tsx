@@ -3,12 +3,13 @@ import { renderBuiltUnder } from "#/tests/built-library.ts";
 import { fixtures } from "#/tests/fixtures.ts";
 
 const daysOfTheTable = 42;
+const wrapping = "DatePicker";
 
 function timesAsked(form: "classes" | "styles"): number {
   let asked = 0;
   const theme = {
     components: {
-      DatePicker: {
+      [wrapping]: {
         [form]: () => {
           asked += 1;
           return {};
@@ -16,7 +17,7 @@ function timesAsked(form: "classes" | "styles"): number {
       },
     },
   };
-  renderBuiltUnder(theme, "DatePicker", fixtures.DatePicker.props, undefined);
+  renderBuiltUnder(theme, wrapping, fixtures[wrapping].props, undefined);
   return asked;
 }
 

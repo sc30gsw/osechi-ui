@@ -9,6 +9,7 @@ export const weekPickerFixtures = {
     polymorphic: false,
     partsMissingFromServerMarkup: ["weekPickerRoot", "presetsList", "presetButton"],
     wraps: "Calendar",
+    drawsLeastWith: { level: "decade" },
     elementProps: { nextIcon: true, previousIcon: true },
     props: {
       defaultDate: "2026-01-15",

@@ -1,8 +1,15 @@
-import { QuarterPicker, type DatePickerType, type DatePickerValue } from "@osechi/dates";
+import { Button } from "@osechi/core";
+import {
+  createCalendar,
+  QuarterPicker,
+  type DatePickerType,
+  type DatePickerValue,
+} from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal } from "solid-js";
 import { expect, fn, type within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { expectPlainPage, yearPagesStoriesOf } from "#/calendar-stories.tsx";
 import { configuratorOf } from "#/configurator-story.tsx";
 
 const meta = {
@@ -17,6 +24,7 @@ type Story = ComponentStory<typeof meta>;
 type Canvas = ReturnType<typeof within>;
 
 const told = fn();
+const stories = yearPagesStoriesOf(QuarterPicker);
 
 const pressed = (canvas: Canvas) =>
   canvas
@@ -50,6 +58,8 @@ export const SeveralQuarters: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Q4" }));
     await expect(pressed(canvas)).toEqual(["Q1", "Q4"]);
+    await userEvent.click(canvas.getByRole("button", { name: "Q2" }));
+    await expect(pressed(canvas)).toEqual(["Q1", "Q2", "Q4"]);
   },
 };
 
@@ -150,3 +160,107 @@ export const Written: Story = {
     await expect(canvas.getByRole("button", { name: "Quarter 4" })).toBeDisabled();
   },
 };
+
+export const RangeNotOfOne: Story = {
+  args: { type: "range", allowSingleDateInRange: false, defaultValue: ["2026-01-01", null] },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Q1" }));
+    await expect(pressed(canvas)).toEqual([]);
+  },
+};
+
+export const DefaultPages: Story = {
+  args: {
+    defaultLevel: "year",
+    maxLevel: "decade",
+    fullWidth: false,
+    withCellSpacing: true,
+    withNativeLevelSelect: false,
+  },
+  play: async ({ canvas, userEvent }) => {
+    await expectPlainPage(canvas);
+    await expect(canvas.getByRole("button", { name: "Q1" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "2026" }));
+    await expect(canvas.getByText("2020 – 2029")).toBeVisible();
+  },
+};
+
+export const Picks: Story = {
+  args: {
+    defaultLevel: "decade",
+    onYearSelect: (date) => told(`year ${date}`),
+    onQuarterSelect: (date) => told(`quarter ${date}`),
+    onYearMouseEnter: (event, date) => told(`${event.type} ${date}`),
+    onQuarterMouseEnter: (event, date) => told(`${event.type} ${date}`),
+  },
+  play: async ({ canvas, userEvent }) => {
+    told.mockClear();
+    await userEvent.click(canvas.getByRole("button", { name: "2024" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Q3" }));
+    const calls = told.mock.calls.flat();
+    await expect(calls.filter((call) => !call.startsWith("mouseenter"))).toEqual([
+      "year 2024-01-01",
+      "quarter 2024-07-01",
+    ]);
+    await expect(calls).toContain("mouseenter 2024-01-01");
+    await expect(calls).toContain("mouseenter 2024-07-01");
+  },
+};
+
+export const CustomYears: Story = {
+  args: {
+    getYearControlProps: (date) => ({ disabled: date === "2025-01-01" }),
+    yearLabelFormat: "[Year] YYYY",
+    decadeLabelFormat: "YY",
+    yearsListFormat: "[y]YY",
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Year 2026" }));
+    await expect(canvas.getByText("20 – 29")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "y25" })).toBeDisabled();
+  },
+};
+
+export const Japanese: Story = {
+  args: { locale: "ja", quartersListFormat: "MMM" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "4月" })).toBeVisible();
+  },
+};
+
+export const ControlledFromOutside: Story = {
+  args: { defaultDate: undefined },
+  render: (args) => {
+    const calendar = createCalendar({ defaultDate: "2031-03-14" });
+    return (
+      <>
+        <Button onClick={calendar.nextYear}>Onward</Button>
+        <QuarterPicker {...args} controller={calendar} />
+      </>
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Onward" }));
+    await expect(canvas.getByRole("button", { name: "2032" })).toBeVisible();
+  },
+};
+
+export const FullWidth: Story = { ...stories.fullWidth, play: stories.fullWidth.play };
+
+export const NoCellSpacing: Story = { ...stories.noCellSpacing, play: stories.noCellSpacing.play };
+
+export const NamedArrows: Story = { ...stories.namedArrows, play: stories.namedArrows.play };
+
+export const Large: Story = { ...stories.large, play: stories.large.play };
+
+export const EveryTurn: Story = { ...stories.everyTurn, play: stories.everyTurn.play };
+
+export const HeldPage: Story = { ...stories.heldPage, play: stories.heldPage.play };
+
+export const EveryLevel: Story = { ...stories.everyLevel, play: stories.everyLevel.play };
+
+export const Highest: Story = { ...stories.highest, play: stories.highest.play };
+
+export const TwoYears: Story = { ...stories.twoYears, play: stories.twoYears.play };
+
+export const NativeSelects: Story = { ...stories.nativeSelects, play: stories.nativeSelects.play };

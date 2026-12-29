@@ -157,6 +157,7 @@ export function PickerRoot(props: PickerRootProps): JSX.Element {
       }
       withWeekNumbers={weeks !== undefined || props.settings.withWeekNumbers}
       minLevel={lowestLevel === "month" ? props.settings.minLevel : lowestLevel}
+      maxLevel={props.settings.maxLevel ?? (lowestLevel === "month" ? undefined : "decade")}
       hideOutsideDates={
         props.settings.hideOutsideDates ??
         (props.settings.numberOfColumns !== undefined && props.settings.numberOfColumns !== 1)

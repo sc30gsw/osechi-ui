@@ -36,6 +36,7 @@ const styles = stylex.create({
     margin: "-0.25rem",
     marginInlineStart: { default: "-0.25rem", ":is([data-with-presets])": "-0.75rem" },
     maxHeight: `calc(var(--dates-dropdown-room, 100dvh) - 2 * ${tokens["--osechi-spacing-md"]} + 0.375rem)`,
+    maxWidth: `calc(100dvw - 0.625rem - 2 * ${tokens["--osechi-spacing-md"]})`,
     overflow: "auto",
     padding: "0.25rem",
   },

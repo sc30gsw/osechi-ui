@@ -11,6 +11,7 @@ const {
   createDatePickerInput,
   DatePickerInput,
   MonthPickerInput,
+  OsechiProvider,
   QuarterPickerInput,
   WeekPickerInput,
   YearPickerInput,
@@ -224,6 +225,26 @@ test("an opening goes to the first level within the limits, and tells no level b
   await shown.closed();
   await shown.open();
   expect(told).toEqual(["month", "year"]);
+});
+
+test("a calendar of the full width stays within the window", async () => {
+  const sheets = ["../dist/styles.css", "../../dates/dist/styles.css"].map((path) => {
+    const sheet = document.createElement("link");
+    sheet.rel = "stylesheet";
+    sheet.href = new URL(path, import.meta.url).href;
+    return sheet;
+  });
+  const loaded = sheets.map((sheet) => new Promise((resolve) => (sheet.onload = resolve)));
+  document.head.append(...sheets);
+  await Promise.all(loaded);
+  using shown = mounted(() => (
+    <OsechiProvider>
+      <DatePickerInput label="Visit" fullWidth />
+    </OsechiProvider>
+  ));
+  await shown.open();
+  expect(found(shown.dropdown()).getBoundingClientRect().width).toBeLessThanOrEqual(innerWidth);
+  for (const sheet of sheets) sheet.remove();
 });
 
 test("the clear button empties the input without opening it", async () => {

@@ -398,6 +398,24 @@ export const indicatorSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Indicator.with-border.circle",
+      says: "a label of one digit is a circle with a border and without one, and the border does not widen a longer label",
+      about: "prop withBorder",
+      fixture: counted(),
+      assert: ({ at, update }) => {
+        const boxWith = (label: number, withBorder: boolean) => {
+          update({ label, withBorder });
+          const { width, height } = at(dot).getBoundingClientRect();
+          return { width, height };
+        };
+        for (const digit of [1, 3, 8]) {
+          expect(boxWith(digit, true), `${digit} with a border`).toEqual({ width: 20, height: 20 });
+        }
+        expect(boxWith(420, true), "a longer label").toEqual(boxWith(420, false));
+      },
+      status: "holds",
+    },
+    {
       id: "Indicator.processing.pulse",
       says: "processing sends rings of the color out from behind the label",
       about: "prop processing",

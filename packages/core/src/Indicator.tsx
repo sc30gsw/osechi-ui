@@ -58,7 +58,10 @@ const styles = stylex.create({
     justifyContent: "center",
     lineHeight: 1,
     minWidth: "var(--indicator-size)",
-    paddingInline: { default: 0, "[data-with-label]": "0.3125rem" },
+    paddingInline: {
+      default: 0,
+      "[data-with-label]": { default: "0.3125rem", "[data-with-border]": "0.1875rem" },
+    },
     position: "absolute",
     top: "var(--indicator-top)",
     transform: {

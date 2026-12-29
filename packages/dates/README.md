@@ -113,6 +113,18 @@ A component of your own reads the same settings with `useDatesContext`. Read eac
 
 A date comes back as `YYYY-MM-DD`, the first day of the week, month, quarter or year pressed. A preset of `DatePicker`, `MonthPicker` or `YearPicker` comes back as you gave it, without its time; one of `WeekPicker` or `QuarterPicker`, as the first day of its week or quarter. A range comes back with `null` as its end until the second press. Pressed in either order, its dates come back in date order.
 
+## Picking them in a form
+
+`DatePickerInput`, `WeekPickerInput`, `MonthPickerInput`, `QuarterPickerInput` and `YearPickerInput` show what is picked as text, and open its picker when they are pressed. `name` sends the dates with a form.
+
+```tsx
+<DatePickerInput label="Visit" name="visit" clearable onChange={(day) => save(day)} />;
+<DatePickerInput type="range" label="Stay" valueFormat="YYYY/MM/DD" labelSeparator="to" />;
+<DatePickerInput type="multiple" label="Days off" dropdownType="modal" />;
+```
+
+The dropdown closes once a date or a whole range is picked, unless `closeOnChange` is `false`. In a modal the dates wait for its button, unless `applyOnSubmit` is `false`. `createDatePickerInput` and the four like it open and close the dropdown from outside. `PickerInputBase` is the same input around content of your own.
+
 ## A calendar turned from outside
 
 `createCalendar` holds the date and the level of a `Calendar`, or of a picker, outside it. Give what it returns to `controller`, and call its actions from anywhere.

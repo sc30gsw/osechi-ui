@@ -7,7 +7,7 @@ An `Avatar` shows the picture at `src`. When `src` is empty or fails to load, a 
 - `avatar-live`: one avatar. The switches `Broken address`, `No address` and `Another person` change its `src`, and `Another person` and `No name` its `name`. `Colour of the name`, `Teal`, `Outline`, `Large` and `Small radius` change how it is drawn. The output beside `Failed loads` counts the calls of `imageProps.onError`.
 - `avatar-group`: a group of two pictures, a link with initials and a count. `Wide overlap` sets its `spacing`.
 - `avatar-counted`: a group of five with `max={3}`. `Everyone` takes `max` away, `Of twelve` gives a `total`, and `Own counter` draws the counter with `renderOverflow`.
-- `avatar-variants`, `avatar-names` and `avatar-sizes`: every variant, five names with the colours they give, and every named size with initials and with the icon.
+- `avatar-variants`, `avatar-names`, `avatar-chosen-colours` and `avatar-sizes`: every variant, five names with the colours they give, the same names with `allowedInitialsColors`, and every named size with initials and with the icon.
 - `avatar-failed-early`: an avatar whose `src` in the server's markup is broken, so it has failed before hydration. Only a page with the parameter `avatar-failed-early` shows it, because every other drive fails on an image that does not load.
 
 ## How to get to it (user POV)

@@ -1,4 +1,4 @@
-import type { ColorPropKey, ColorProps, OsechiColor } from "#/src/colors.ts";
+import type { ColorPropKey, OsechiColor } from "#/src/colors.ts";
 
 export const variantsOfAvatar = [
   "filled",
@@ -9,10 +9,6 @@ export const variantsOfAvatar = [
   "default",
   "white",
 ] as const;
-
-type AvatarVariant = (typeof variantsOfAvatar)[number];
-
-export type AvatarColorProps = ColorProps<AvatarVariant, "initials">;
 
 const initialsColors = [
   "blue",

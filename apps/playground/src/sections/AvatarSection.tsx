@@ -106,6 +106,13 @@ export function AvatarSection() {
       <Group data-testid="avatar-names" my="md">
         <For each={people}>{(person) => <Avatar name={person} color="initials" />}</For>
       </Group>
+      <Group data-testid="avatar-chosen-colours" my="md">
+        <For each={people}>
+          {(person) => (
+            <Avatar name={person} color="initials" allowedInitialsColors={["teal", "grape"]} />
+          )}
+        </For>
+      </Group>
       <Group data-testid="avatar-sizes">
         <For each={sizes}>{(size) => <Avatar size={size} name="John Mol" />}</For>
         <For each={sizes}>{(size) => <Avatar size={size} />}</For>

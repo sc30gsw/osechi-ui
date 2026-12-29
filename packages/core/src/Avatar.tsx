@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { type ComponentProps, dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { createMemo, createSignal, onSettled, Show, untrack, useContext } from "solid-js";
-import { type AvatarColorProps, paintedAvatar, variantsOfAvatar } from "#/src/avatar-colors.ts";
+import { paintedAvatar, variantsOfAvatar } from "#/src/avatar-colors.ts";
 import { AvatarGroupContext } from "#/src/avatar-group-context.ts";
 import { AvatarPlaceholder } from "#/src/avatar-placeholder.tsx";
 import { type AvatarSize, avatarSizeLengths } from "#/src/avatar-size.ts";
@@ -10,7 +10,7 @@ import { AvatarGroup } from "#/src/AvatarGroup.tsx";
 import { sizeMod } from "#/src/box-mod.ts";
 import { disabledMark } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
-import type { ColorOption, OsechiColor } from "#/src/colors.ts";
+import type { ColorOption, ColorProps, OsechiColor } from "#/src/colors.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { noRing, type RingStyles, themeRings } from "#/src/interaction-classes.ts";
 import {
@@ -129,7 +129,7 @@ const groupedRings: RingStyles = {
 export type AvatarProps<T extends ValidComponent = "div"> = PolymorphicProps<
   T,
   typeof styles,
-  AvatarColorProps & {
+  ColorProps<(typeof variantsOfAvatar)[number], "initials"> & {
     /** The width and the height: `xs` to `xl`, `md` when unset, a number of pixels or any CSS length. */
     size?: VariableProp<typeof avatarVariables, "avatar-size", AvatarSize>;
     /** Fully round when unset, also under a theme's `defaultRadius`. */
@@ -190,6 +190,7 @@ export function Avatar(rawProps: AvatarProps) {
       painted: () => paintedAvatar(props),
     } satisfies ColorOption,
   });
+  const picture = part("image", () => props.imageProps);
   let image: HTMLImageElement | undefined;
   onSettled(() => reloadIfFailedBeforeHydration(image));
   const Root = dynamic(() => props.renderRoot ?? props.component);
@@ -204,7 +205,7 @@ export function Avatar(rawProps: AvatarProps) {
         }
       >
         <img
-          {...part("image", () => props.imageProps)}
+          {...picture}
           ref={[
             (element: HTMLImageElement) => (image = element),
             untrack(() => props.imageProps?.ref) ?? [],

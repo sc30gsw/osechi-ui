@@ -161,7 +161,10 @@ export function Tabs(rawProps: TabsProps) {
   const steps = stepOverDisabled({
     items: tab,
     loop,
-    claims: (items) => (items.some(isLink) ? "everyMove" : "exceptPlainMoves"),
+    claims: (items) =>
+      items.some((item) => isLink(item) || item.closest("[inert]") !== null)
+        ? "everyMove"
+        : "exceptPlainMoves",
     activate: (reached: string, event, focusStays, item) => {
       if (!activateTabWithKeyboard()) return;
       const { getValue, setValue } = behaviour.api;

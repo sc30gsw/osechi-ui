@@ -22,7 +22,7 @@ function layoutByOrientation(container: HTMLElement): ListLayout {
 
 export function isShown(item: HTMLElement): boolean {
   return (
-    item.closest("[inert]") === null &&
+    item.closest("[inert], dialog:modal")?.hasAttribute("inert") !== true &&
     (item.checkVisibility?.({ visibilityProperty: true }) ?? item.closest("[hidden]") === null)
   );
 }

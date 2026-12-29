@@ -6,6 +6,7 @@ import { pasteInto } from "../../primitives/spec/paste.ts";
 import { modelGraph, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
+import { writtenCodes } from "../../../tests/support/formal-pin-input-codes.ts";
 import { keyOf, type TlaValue, type Vars } from "../../../scripts/formal/tla-value.ts";
 
 const { PinInput } = (await import("#/dist/index.js")) as typeof Library;
@@ -16,9 +17,8 @@ type Graph = Awaited<ReturnType<typeof modelGraph>>;
 
 const settled = () => new Promise((resolve) => setTimeout(resolve));
 
-const whole = "aba";
-
-const codeIn = (row: TlaValue) => (row as string[]).filter((cell) => cell !== "none").join("");
+const codeIn = (row: TlaValue) =>
+  (row as string[]).map((cell) => (cell === "none" ? " " : cell)).join("");
 
 function mountedIn(vars: Vars) {
   const holds = vars.app === "holds";
@@ -76,7 +76,7 @@ function mountedIn(vars: Vars) {
     pasteAll: () => paste("abab"),
     blur: () => outside.focus(),
     press: (to) => inputs[Number(to) - 1].focus(),
-    write: (filled) => setCode(whole.slice(0, Number(filled))),
+    write: (name) => setCode(writtenCodes[name as string]),
     resetTheForm: () => form.reset(),
     settle: settled,
     leave: () => setOnPage(false),

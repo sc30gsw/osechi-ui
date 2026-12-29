@@ -57,7 +57,7 @@ test("an extension reads the core's tokens by their public names, and its consta
   );
 
   expect(css).toContain("{color:var(--osechi-color-text)}");
-  expect(css).toContain("{opacity:0.5}");
+  expect(css).toContain("{opacity:var(--osechi-disabled-opacity)}");
   expect(css).not.toMatch(/var\(--sx(?!-tile-size)/);
 });
 

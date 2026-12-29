@@ -100,6 +100,7 @@ export { Progress, type ProgressProps } from "#/src/Progress.tsx";
 export { ProgressLabel, type ProgressLabelProps } from "#/src/ProgressLabel.tsx";
 export { ProgressRoot, type ProgressRootProps } from "#/src/ProgressRoot.tsx";
 export { ProgressSection, type ProgressSectionProps } from "#/src/ProgressSection.tsx";
+export { QRCode, type QRCodeProps } from "#/src/QRCode.tsx";
 export { Radio, type RadioProps } from "#/src/Radio.tsx";
 export { RadioCard, type RadioCardProps } from "#/src/RadioCard.tsx";
 export { RadioGroup, type RadioGroupProps } from "#/src/RadioGroup.tsx";
@@ -247,6 +248,7 @@ export {
   type VirtualRowsOptions,
   type VirtualSpace,
 } from "#/src/create-virtual-rows.ts";
+export { encodeQR, type EncodeQROptions, type EncodeQRResult } from "#/src/encode-qr.ts";
 export {
   createVirtualizedCombobox,
   type VirtualizedComboboxStoreOptions,
@@ -312,6 +314,7 @@ export {
 } from "#/src/popover-target.tsx";
 export { Portal, type PortalProps } from "#/src/portal.tsx";
 export { RadioIcon, type RadioIconProps } from "#/src/radio-icon.tsx";
+export { type QRCodeErrorCorrectionLevel } from "#/src/qr-versions.ts";
 export {
   type RadioIconComponent,
   type RadioIconComponentProps,

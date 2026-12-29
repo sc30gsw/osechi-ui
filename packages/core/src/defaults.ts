@@ -40,6 +40,7 @@ export type ElementKey =
   | "label"
   | "leftSection"
   | "legend"
+  | "logo"
   | "offLabel"
   | "onLabel"
   | "rightSection"
@@ -59,6 +60,7 @@ const unfilled = {
   label: true,
   leftSection: true,
   legend: true,
+  logo: true,
   offLabel: true,
   onLabel: true,
   rightSection: true,

@@ -1,1 +1,1 @@
-export const StatIcon = { children: "i" };
+export const StatIcon = { children: "★" };

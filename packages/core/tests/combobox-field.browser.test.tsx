@@ -3,7 +3,15 @@ import { expect, test, vi } from "vite-plus/test";
 import { library, shown } from "#/tests/popover-pages.tsx";
 import type { ComboboxStore, ComboboxTargetChildProps, ComboboxTargetProps } from "#/src/index.ts";
 
-const { Combobox, createCombobox, createVirtualizedCombobox, Input, TextInput } = library;
+const {
+  Combobox,
+  createCombobox,
+  createVirtualizedCombobox,
+  Input,
+  InputBase,
+  PillsInput,
+  TextInput,
+} = library;
 
 function page(
   child: () => ComboboxTargetProps["children"],
@@ -145,6 +153,32 @@ test("a handler that a target and its field both have runs for both, the field's
   field.dispatchEvent(new InputEvent("input", { bubbles: true }));
   field.blur();
   expect(heard).toEqual(["field's input", "target's input", "field's blur", "target's blur"]);
+});
+
+test("a PillsInput.Field in a target calls its ref once, and its onMouseDown before the target's", () => {
+  const refs: Element[] = [];
+  const heard: string[] = [];
+  using shows = page(
+    () => (
+      <PillsInput.Field
+        data-testid="field"
+        ref={(element: HTMLInputElement) => void refs.push(element)}
+        onMouseDown={() => void heard.push("field")}
+      />
+    ),
+    { given: { onMouseDown: () => void heard.push("target") } },
+  );
+  const field = shows.get("field");
+  field.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+  expect(refs).toEqual([field]);
+  expect(heard).toEqual(["field", "target"]);
+});
+
+test("an InputBase that is a div without its own ARIA is still the target", async () => {
+  using shows = page(() => (
+    <InputBase component="div" tabindex="0" withAria={false} data-testid="field" />
+  ));
+  await isTheOnlyTarget(shows, shows.get("field"));
 });
 
 test("a component that is no native control gives both handlers all that it calls them with", () => {

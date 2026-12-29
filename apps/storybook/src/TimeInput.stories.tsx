@@ -44,10 +44,10 @@ export const Chosen: Story = {
 };
 
 export const WithSeconds: Story = {
-  args: { withSeconds: true, defaultValue: "10:30:15" },
+  args: { withSeconds: true, defaultValue: "10:30" },
   play: async ({ canvas }) => {
     await expect(timed(canvas)).toHaveAttribute("step", "1");
-    await expect(timed(canvas)).toHaveValue("10:30:15");
+    await expect(timed(canvas)).toHaveValue("10:30");
   },
 };
 

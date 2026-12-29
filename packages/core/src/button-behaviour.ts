@@ -62,6 +62,10 @@ export function buttonAttributes(
   return attributes;
 }
 
+export const opensNoLinkWhile = (refused: () => boolean) => (event: MouseEvent) => {
+  if (refused()) event.preventDefault();
+};
+
 export function createButtonBehaviour(
   props: ButtonRootProps,
   interaction: () => Pick<ButtonInteraction, "disabled" | "loading">,
@@ -78,6 +82,7 @@ export function createButtonBehaviour(
     if (decideButtonClick(interaction()).callsHandler) callHandler(props.onClick, event);
     else event.preventDefault();
   };
+  const onAuxClick = opensNoLinkWhile(() => !decideButtonClick(interaction()).callsHandler);
   return {
     behaviour,
     owns: (key: PropertyKey) =>
@@ -86,7 +91,7 @@ export function createButtonBehaviour(
       (interaction().loading && (key === "aria-disabled" || key === "aria-busy")),
     root: {
       slot: "root",
-      own: { onClick },
+      own: { onClick, onAuxClick },
       ours: ["aria-disabled", "data-disabled", "data-slot", "disabled", "type"],
     },
   } as const;

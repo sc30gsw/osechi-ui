@@ -35,22 +35,25 @@ const rowLook = {
 export const timePickerLook: LookSpec = [
   ...schemes.flatMap((scheme) => [
     looks(timePicker(), "color", visualReference[scheme].foreground, undefined, { at, scheme }),
-    looks(timePicker(), "border-top-color", visualReference[scheme].border, undefined, {
+    looks(timePicker(), "background-color", visualReference[scheme].surface, undefined, {
       at,
       scheme,
     }),
   ]),
   looks(timePicker(), "height", "40px", undefined, { at }),
   looks(timePicker(), "height", "36px", undefined, { at, media: { width: "md" } }),
-  looks(timePicker({ error: "Too late" }), "border-top-width", "2px", undefined, { at }),
-  looks(timePicker(), "outline-style", "solid", undefined, { at, state: "focus-visible" }),
-  looks(timePicker(), "border-top-color", visualReference.light.accent, undefined, {
+  looks(timePicker({ error: "Too late" }), "outline-width", "1px", undefined, { at }),
+  looks(timePicker(), "outline-width", statuses.focusRingWidth, undefined, {
+    at,
+    state: "focus-visible",
+  }),
+  looks(timePicker(), "outline-color", visualReference.light.accent, undefined, {
     at,
     state: "focus-visible",
   }),
   looks(
     timePicker({ variant: "filled" }),
-    "border-top-color",
+    "outline-color",
     visualReference.light.accent,
     undefined,
     { at, state: "focus-visible" },

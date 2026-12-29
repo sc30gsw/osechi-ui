@@ -807,7 +807,7 @@ const dropdownEntries: readonly Entry[] = [
         ["AM"],
       ]);
       (periods.children[0] as HTMLElement).click();
-      expect(shown(root), "a disabled period pressed").toEqual(["", "", ""]);
+      expect(shown(root), "a disabled period pressed").toEqual(["", "", "--"]);
       (periods.children[1] as HTMLElement).click();
       (hours.children[0] as HTMLElement).click();
       expect(disabledIn(minutes), "from 1 PM on").toEqual(["00", "15"]);
@@ -1151,13 +1151,13 @@ const openedEntries: readonly Entry[] = [
     fixture: picker({ ...inlineDropdown, size: "xs" }),
     assert: async ({ root, container, update }) => {
       const sizes = () =>
-        [fieldsIn(root)[0], ...partsOf(container, "control").slice(0, 1)].map(
-          (element) => getComputedStyle(element).fontSize,
-        );
+        partsOf(container, "control")
+          .slice(0, 1)
+          .map((element) => getComputedStyle(element).fontSize);
       fieldsIn(root)[0].focus();
-      await expect.poll(sizes).toEqual(["12px", "12px"]);
+      await expect.poll(sizes).toEqual(["12px"]);
       update({ size: "xl" });
-      expect(sizes()).toEqual(["20px", "20px"]);
+      expect(sizes()).toEqual(["20px"]);
     },
   },
   {

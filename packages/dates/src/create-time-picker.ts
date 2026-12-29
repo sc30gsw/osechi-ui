@@ -165,10 +165,11 @@ export function createTimePicker(options: CreateTimePickerOptions = {}): TimePic
       untrack(() => {
         const shown = now();
         const { withSeconds } = settings;
-        const written = (as: TimePickerFormat) =>
-          writeTimeFields(inFormat(shown.fields, shown.format, as), { format: as, withSeconds });
-        const text = written(format);
-        if (text !== written(before)) options.onChange?.(text);
+        const turned = (as: TimePickerFormat) => inFormat(shown.fields, shown.format, as);
+        const text = writeTimeFields(turned(format), { format, withSeconds });
+        const wasText = writeTimeFields(turned(before), { format: before, withSeconds });
+        setHeld({ ...shown, fields: turned(format), format });
+        if (text !== wasText) options.onChange?.(text);
       });
     },
   );

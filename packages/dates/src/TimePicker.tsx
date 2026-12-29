@@ -515,7 +515,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
                 rightSection={props.rightSection}
               />
             }
-            ref={[target.ref, props.ref]}
+            ref={untrack(() => [target.ref, props.ref])}
             onClick={(event) => {
               callHandler(props.onClick, event);
               time().focus("hours");

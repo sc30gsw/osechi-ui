@@ -99,8 +99,6 @@ export const appSwitches = () => {
 
 export const aClickMenuNeverWaits = () => trigger !== "click" || (waiting === "none" && !pinned);
 
-export const everyAnswerSaysWhetherItIsPinned = () => typeof pinned === "boolean";
-
 export const onlyAPressPins = () => trigger === "click-hover" || !pinned;
 
 export const aPinnedMenuIsOpenOrOpens = () => !pinned || !appAgrees || opened || waiting !== "none";

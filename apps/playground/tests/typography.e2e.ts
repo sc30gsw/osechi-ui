@@ -26,11 +26,13 @@ describe("an article written as HTML", () => {
     expect(await summary.evaluate((row) => row.getBoundingClientRect().height)).toBeGreaterThan(44);
 
     const details = { image: "open-the-details", parts: [section.locator("details")] };
+    await showTheEnd();
     await caption(browser, component, "押す前：説明は閉じている。", details);
     await summary.click();
     await expect
       .poll(() => section.getByText("Rinse it with hot water only.", { exact: true }).isVisible())
       .toBe(true);
+    await showTheEnd();
     await caption(browser, component, "押した後：行の下に説明が開いた。", details);
 
     const look = {

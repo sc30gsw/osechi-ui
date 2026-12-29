@@ -44,8 +44,10 @@ function alphanumericField(characters: string): BitField {
   return [value, characters.length === 2 ? 11 : 6];
 }
 
+const emptySegment: QRSegment = { header: () => [], body: [] };
+
 export function segmentOf(value: string): QRSegment {
-  if (value === "") return { header: () => [], body: [] };
+  if (value === "") return emptySegment;
   if (digitsOnly.test(value)) {
     return segment(numeric, value.length, (value.match(/.{1,3}/g) ?? []).map(digitField));
   }

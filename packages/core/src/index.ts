@@ -250,7 +250,6 @@ export {
   type VirtualRowsOptions,
   type VirtualSpace,
 } from "#/src/create-virtual-rows.ts";
-export { encodeQR, type EncodeQROptions, type EncodeQRResult } from "#/src/encode-qr.ts";
 export {
   createVirtualizedCombobox,
   type VirtualizedComboboxStoreOptions,
@@ -277,6 +276,7 @@ export {
   type EditableActivationMode,
   type EditableSubmitMode,
 } from "#/src/editable-focus-states.ts";
+export { encodeQR, type EncodeQROptions, type EncodeQRResult } from "#/src/encode-qr.ts";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
 export { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
 export { FileSize, type FileSizeProps } from "#/src/file-size.tsx";
@@ -321,8 +321,8 @@ export {
   type PopoverTargetProps,
 } from "#/src/popover-target.tsx";
 export { Portal, type PortalProps } from "#/src/portal.tsx";
-export { RadioIcon, type RadioIconProps } from "#/src/radio-icon.tsx";
 export { type QRCodeErrorCorrectionLevel } from "#/src/qr-versions.ts";
+export { RadioIcon, type RadioIconProps } from "#/src/radio-icon.tsx";
 export {
   type RadioIconComponent,
   type RadioIconComponentProps,

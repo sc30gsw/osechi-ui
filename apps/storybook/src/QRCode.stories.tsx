@@ -35,6 +35,15 @@ export const WithLogo: Story = {
   },
 };
 
+export const Colored: Story = {
+  args: { "aria-label": "Tea shop", color: "blue.9", size: 240 },
+  play: async ({ canvas }) => {
+    const code = canvas.getByRole("img", { name: "Tea shop" });
+    await expect(code.getBoundingClientRect().width).toBe(240);
+    await expect(getComputedStyle(code).fill).not.toBe("rgb(0, 0, 0)");
+  },
+};
+
 export const WithoutMargin: Story = {
   args: { margin: 0 },
   play: async ({ canvas }) => {
@@ -44,11 +53,8 @@ export const WithoutMargin: Story = {
 
 const everyLevel = everyValueOf(meta, "errorCorrectionLevel", {
   observe: {
-    name: "the modules across",
-    of: (container) => {
-      const svg = container.querySelector("svg");
-      return svg === null ? [] : [[String(modulesAcross(svg))]];
-    },
+    name: "the modules",
+    of: (container) => [[container.querySelector("path")?.getAttribute("d") ?? "none"]],
   },
 });
 

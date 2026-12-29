@@ -37,9 +37,21 @@ describe("a QR code of a link", () => {
     await caption(browser, component, "Logo: after (on). It covers the middle.");
     await expect.poll(() => section.locator('[class*="QRCode-logo"]').count()).toBe(1);
 
+    const fill = () =>
+      section.locator('[class*="QRCode-svg"]').evaluate((read) => getComputedStyle(read).fill);
+    const black = await fill();
     await press("Blue");
+    await expect.poll(fill).not.toBe(black);
     await press("Larger");
     await caption(browser, component, "Blue and Larger: after (on).");
     await expect.poll(async () => (await sizeOf(code)).width).toBe(240);
+
+    const before = await modulesAcross();
+    await press("Wide margin");
+    await caption(browser, component, "Wide margin: after (on). More room around the code.");
+    await expect.poll(modulesAcross).toBe(before + 8);
+
+    await press("Named");
+    await expect.poll(() => code.getAttribute("aria-label")).toBe("The page of the tea");
   });
 });

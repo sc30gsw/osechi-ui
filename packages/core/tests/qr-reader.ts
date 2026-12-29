@@ -127,7 +127,6 @@ function textIn(codewords: readonly number[], version: QRVersion): string {
   return new TextDecoder().decode(bytes);
 }
 
-/** Reads a drawn code back as a scanner does, from its modules alone. */
 export function readQR(code: EncodeQRResult) {
   const version = ((code.size - 17) / 4) as QRVersion;
   const { level, mask } = formatOf(code.matrix);

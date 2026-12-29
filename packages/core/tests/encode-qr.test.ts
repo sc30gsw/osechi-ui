@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { encodeQR } from "#/src/encode-qr.ts";
@@ -65,6 +66,67 @@ test.each([
 ] as const)("version %d holds the data the standard gives it", (version, wanted) => {
   expect(levels.map((level) => dataCodewords(version satisfies QRVersion, level))).toEqual(wanted);
 });
+
+const standardCodes = [
+  "7725e4884dd72baa",
+  "401c5a4bd217a231",
+  "28a8dcc300afb240",
+  "83a9e60e16f25259",
+  "40c12826978f5ae9",
+  "ef2d8ee3aa4c1aa4",
+  "27d854ecd5419662",
+  "7e720530f45ea1c6",
+  "9aa40f7025e54b2c",
+  "6bc159103b22d6d7",
+  "71bcc487ea3fdfc8",
+  "49d5055c7b4e686c",
+  "96fc90819f7ff024",
+  "67d823e199253bb6",
+  "750b587ca6344225",
+  "94b777ea8190c511",
+  "3c2ae8cb99fb3e02",
+  "de4d208d7d304e4a",
+  "5bb5e20710d2ddd4",
+  "5d776c6ead1ee076",
+  "d91f9a4bcf757c6f",
+  "cbd2cd2d27416aef",
+  "28a45efbac08f28c",
+  "f4c6a067a6da384f",
+  "f497ad3bc0dff931",
+  "2a3fbb0368ffa704",
+  "bffa82bf7509439c",
+  "1959954db2954b6e",
+  "eeb7415c1f27fc5d",
+  "905173c996cdd0ab",
+  "538b1d3b14dbf697",
+  "e26fda0618857ede",
+  "9430a7b4ee86bbbb",
+  "0402d0a525afd5a4",
+  "c4bb0b506c090f43",
+  "698d351f56c5e76f",
+  "ccebe6ac64982ce2",
+  "bc5d511716713141",
+  "3d16037b0968ce4e",
+  "475d31517cf42f9b",
+] as const;
+
+test.each(standardCodes.map((digest, index) => [index + 1, digest] as const))(
+  "version %d is drawn as an encoder of its own draws it, at every level",
+  (version, digest) => {
+    const bytesOfHeader = version <= 9 ? 2 : 3;
+    const codes = levels.map((errorCorrectionLevel) => {
+      const length = dataCodewords(version as QRVersion, errorCorrectionLevel) - bytesOfHeader;
+      return encodeQR("a".repeat(length), { errorCorrectionLevel });
+    });
+    expect(codes.map(({ size }) => size)).toEqual(levels.map(() => 17 + 4 * version));
+    const modules = codes.map(({ matrix }) =>
+      matrix.map((row) => row.map(Number).join("")).join("\n"),
+    );
+    expect(createHash("sha256").update(modules.join("\n\n")).digest("hex").slice(0, 16)).toBe(
+      digest,
+    );
+  },
+);
 
 test("a half of a surrogate pair is read as a replacement character", () => {
   expect(encodeQR("hi \uD83D")).toEqual(encodeQR("hi \uFFFD"));

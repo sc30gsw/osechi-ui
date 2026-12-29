@@ -13,7 +13,7 @@ import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 const reference = {
   props: ["value", "size", "errorCorrectionLevel", "color", "margin", "logo"],
   parts: ["root", "svg", "logo"],
-  variables: ["--qr-size", "--qr-color"],
+  variables: ["--qr-size", "--qr-color", "--qr-logo-fit"],
   exports: ["encodeQR"],
   polymorphic: false,
 } as const satisfies Reference;
@@ -33,6 +33,11 @@ const code = (props: Props = {}): Fixture => unbuilt("QRCode", { value: "tea", .
 const viewBoxOf = ({ at }: Pick<Rendered, "at">) => at(svg).getAttribute("viewBox");
 
 const square = (side: number) => `0 0 ${side} ${side}`;
+
+const tallPicture = () =>
+  Object.assign(document.createElement("img"), {
+    src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='600'/%3E",
+  });
 
 const tooLong = "a".repeat(3000);
 
@@ -56,7 +61,7 @@ const entries: readonly Entry[] = [
   },
   {
     id: "QRCode.value.too-long",
-    says: "a value too long for any QR code draws an empty square and does not throw",
+    says: "a value too long for a QR code at its level draws an empty square and does not throw",
     about: "prop value",
     fixture: code({ value: tooLong }),
     assert: ({ at, root }) => {
@@ -127,6 +132,33 @@ const entries: readonly Entry[] = [
         whole.right - middle.right,
       );
       expect(middle.top - whole.top, "as from the top").toBeCloseTo(whole.bottom - middle.bottom);
+    },
+    status: "holds",
+  },
+  {
+    id: "QRCode.logo.fits",
+    says: "an image in the logo shows whole inside its place, whatever its size",
+    about: "prop logo",
+    fixture: code(),
+    assert: ({ at, update }) => {
+      update({ logo: tallPicture() });
+      const place = at(logo);
+      const image = place.querySelector("img");
+      expect(image && computed(image, "object-fit"), "its shape is kept").toBe("contain");
+      expect(place.scrollWidth, "wide").toBe(place.clientWidth);
+      expect(place.scrollHeight, "high").toBe(place.clientHeight);
+    },
+    status: "holds",
+  },
+  {
+    id: "QRCode.variable.qr-logo-fit",
+    says: "--qr-logo-fit is how an image fills the place of the logo",
+    about: "variable --qr-logo-fit",
+    fixture: code({ style: { "--qr-logo-fit": "cover" } }),
+    assert: ({ at, update }) => {
+      update({ logo: tallPicture() });
+      const image = at(logo).querySelector("img");
+      expect(image && computed(image, "object-fit")).toBe("cover");
     },
     status: "holds",
   },

@@ -16,7 +16,7 @@ const reads = {
   readonly [Name in keyof typeof Library as Name extends ComponentName ? Name : never]?: Read[];
 };
 
-export const qrCodeFontFamily: FontFamilySection = {
+export const qRCodeFontFamily: FontFamilySection = {
   markup: () => <QRCode data-testid="QRCode" value="tea" logo="Tea" />,
   reads,
 };

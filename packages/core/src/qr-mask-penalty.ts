@@ -1,6 +1,5 @@
 type Grid = { readonly side: number; readonly dark: Uint8Array };
 
-const quietZone = 4;
 const finderShape = [1, 1, 3, 1, 1] as const;
 
 function runsAlong(dark: Uint8Array, start: number, stride: number, side: number): number[] {
@@ -22,9 +21,10 @@ function longRuns(runs: readonly number[]): number {
   return runs.reduce((sum, run) => sum + (run >= 5 ? run - 2 : 0), 0);
 }
 
-function finderLikePatterns(runs: readonly number[]): number {
+function finderLikePatterns(runs: readonly number[], lightOutside: number): number {
   const last = runs.length - 1;
-  const lightAt = (index: number) => runs[index] + (index === 0 || index === last ? quietZone : 0);
+  const lightAt = (index: number) =>
+    runs[index] + (index === 0 || index === last ? lightOutside : 0);
   let found = 0;
   for (let first = 1; first + finderShape.length <= last; first += 2) {
     const unit = runs[first];
@@ -41,7 +41,7 @@ function linePenalty(dark: Uint8Array, side: number): number {
   let penalty = 0;
   for (let line = 0; line < side; line += 1) {
     for (const runs of [runsAlong(dark, line * side, 1, side), runsAlong(dark, line, side, side)]) {
-      penalty += longRuns(runs) + finderLikePatterns(runs);
+      penalty += longRuns(runs) + finderLikePatterns(runs, side);
     }
   }
   return penalty;

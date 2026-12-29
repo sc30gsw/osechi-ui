@@ -94,15 +94,21 @@ describe("a consumer in a freshly hydrated page", { tags: ["ported"] }, () => {
         received.push(...(await browser.evaluate(recordsOfConsumerRefs)));
       });
 
-      for (const name of builtComponents) {
+      const problems = builtComponents.flatMap((name) => {
         const refClass = classWithTheRef(name);
-        expect(
-          received
-            .filter(({ component }) => component === name)
-            .map(({ classes }) => classes.includes(refClass)),
-          `${name}: render it in the app, and give the consumer's ref the element that carries ${refClass}, once, next to any ref of its own. apps/playground/src/sections pass ref={refOf("${name}")} to one <${name}>, which marks the node it receives with data-ref.`,
-        ).toEqual([true]);
-      }
+        const carriers = received
+          .filter(({ component }) => component === name)
+          .map(({ classes }) => classes.includes(refClass));
+        return carriers.length === 1 && carriers[0]
+          ? []
+          : [
+              `${name}: ${carriers.length} elements received the consumer's ref, and ${carriers.filter(Boolean).length} of them carry ${refClass}.`,
+            ];
+      });
+      expect(
+        problems,
+        'Render each component in the app, and give the consumer\'s ref the element that carries its class, once, next to any ref of its own. apps/playground/src/sections pass ref={refOf("<name>")} to one <<name>>, which marks the node it receives with data-ref.',
+      ).toEqual([]);
     },
   );
 

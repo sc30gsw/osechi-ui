@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { atRest, computed, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, computed, unbuilt, systemColor } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
 import { escape } from "#/spec/modal-actions.ts";
 import { expectStyleProps, layoutStatuses, sharedSuite, stylePropCases } from "#/spec/shared.ts";
@@ -191,6 +191,22 @@ const own: readonly FloatingEntry[] = [
     fixture: floating({ radius: "sm" }),
     assert: ({ root }) => {
       expect(computed(root, "border-top-left-radius")).toBe("4px");
+    },
+  }),
+  holds({
+    id: "TooltipFloating.look.forced-colors",
+    says: "with forced colours, which drop the shadow and give the page's own background, a line of the system's text colour goes round the tooltip",
+    about: "part root",
+    fixture: floating(),
+    media: { forcedColors: true },
+    assert: (rendered) => {
+      const text = systemColor("CanvasText");
+      const edge = rendered.root;
+      expect([computed(edge, "outline-style"), computed(edge, "outline-width")]).toEqual([
+        "solid",
+        "1px",
+      ]);
+      expect(computed(edge, "outline-color")).toBe(text);
     },
   }),
   holds({

@@ -354,3 +354,12 @@ export function inTheBrowser(element: () => HTMLElement): HTMLElement {
 export function detachedElement(): HTMLElement {
   return inTheBrowser(() => document.createElement("div"));
 }
+
+export const systemColor = (name: string) => {
+  const probe = document.createElement("i");
+  probe.style.color = name;
+  document.body.append(probe);
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+};

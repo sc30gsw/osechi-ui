@@ -409,11 +409,11 @@ function constantReadBy(value: ts.Expression, file: string): string | undefined 
   return readProperty.exec(constantValue(value, file) ?? "")?.[1];
 }
 
-const takesTheTextColour: ReadonlySet<string> = new Set(["inherit", "currentColor"]);
+const takesTheTextColour = /^(?:currentColor|inherit|var\(--[\w-]+, inherit\))$/;
 
 function tokenForAWord(word: string, property: string | undefined): string | undefined {
   if (property === "backgroundColor" && word === "transparent") return pageBackground;
-  if (property === "color" && takesTheTextColour.has(word)) return "--osechi-color-text";
+  if (property === "color" && takesTheTextColour.test(word)) return "--osechi-color-text";
   return Object.hasOwn(namedColours, word) ? word : undefined;
 }
 

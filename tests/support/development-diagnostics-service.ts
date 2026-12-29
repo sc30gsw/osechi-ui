@@ -12,23 +12,30 @@ const pollInterval = 50;
 
 export const developmentDiagnostics = defineService({
   async *start() {
-    const browserReports = new Map<string, SolidDiagnostic[]>();
+    const browserReports = new Map<string, Map<string, SolidDiagnostic[]>>();
     const probes = new Map<string, Promise<ProbeResult>>();
 
     yield {
-      reportBrowser(engine: string, diagnostics: SolidDiagnostic[]): void {
-        browserReports.set(engine, diagnostics);
+      reportBrowser(engine: string, page: string, diagnostics: SolidDiagnostic[]): void {
+        const reports = browserReports.get(engine) ?? new Map<string, SolidDiagnostic[]>();
+        browserReports.set(engine, reports.set(page, diagnostics));
       },
-      async browserDiagnostics(engines: readonly string[]): Promise<SolidDiagnostic[]> {
+      async browserDiagnostics(
+        engines: readonly string[],
+        pages: readonly string[],
+      ): Promise<SolidDiagnostic[]> {
+        const missing = () =>
+          engines.filter((engine) => !pages.every((page) => browserReports.get(engine)?.has(page)));
         const deadline = Date.now() + browserWait;
         for (;;) {
-          if (engines.every((engine) => browserReports.has(engine))) {
-            return engines.flatMap((engine) => browserReports.get(engine) ?? []);
+          if (missing().length === 0) {
+            return engines.flatMap((engine) =>
+              [...(browserReports.get(engine)?.values() ?? [])].flat(),
+            );
           }
           if (Date.now() > deadline) {
-            const missing = engines.filter((engine) => !browserReports.has(engine));
             throw new Error(
-              `the browser diagnostics of ${missing.join(", ")} were not reported; run every configured target`,
+              `the browser diagnostics of ${missing().join(", ")} were not reported; run every configured target`,
             );
           }
           await delay(pollInterval);

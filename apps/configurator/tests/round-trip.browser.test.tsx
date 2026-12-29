@@ -18,6 +18,7 @@ import { isReached } from "../../../tests/support/reached-components.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const onlyIn = "chromium";
+const perComponentTimeout = 120_000;
 const packageDirectory = "apps/configurator";
 const written: string[] = [];
 let count = 0;
@@ -50,23 +51,21 @@ function rendered(view: () => unknown): string {
   return normalised(html);
 }
 
-test.runIf(server.browser === onlyIn)(
-  "for generated values of every component, the printed code, compiled as a module of its own, renders in the browser exactly the markup the configurator's preview renders",
-  { tags: ["rule:code-configurator-prints-renders"], timeout: 600_000 },
-  async (context) => {
-    for (const name of configuredComponents.filter(isReached)) {
-      const input = inputOf(name);
-      await assertProperty(
-        context,
-        fc.property(elementsOf(input), async (element) => {
-          const code = codeOf(snippetTokens(input, element));
-          const Demo = await compiled(name, code);
-          const printed = rendered(() => <Demo />);
-          const previewed = rendered(() => <PreviewOf input={input} element={element} />);
-          expect(printed, code).toBe(previewed);
-        }),
-        { numRuns: runsPerComponent },
-      );
-    }
+test.runIf(server.browser === onlyIn).for(configuredComponents.filter(isReached))(
+  "for generated values of %s, the printed code, compiled as a module of its own, renders in the browser exactly the markup the configurator's preview renders",
+  { tags: ["rule:code-configurator-prints-renders"], timeout: perComponentTimeout },
+  async (name, context) => {
+    const input = inputOf(name);
+    await assertProperty(
+      context,
+      fc.property(elementsOf(input), async (element) => {
+        const code = codeOf(snippetTokens(input, element));
+        const Demo = await compiled(name, code);
+        const printed = rendered(() => <Demo />);
+        const previewed = rendered(() => <PreviewOf input={input} element={element} />);
+        expect(printed, code).toBe(previewed);
+      }),
+      { numRuns: runsPerComponent },
+    );
   },
 );

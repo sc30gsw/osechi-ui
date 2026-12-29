@@ -3,38 +3,39 @@ import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
 const where = "the select view";
 
+const typedTextShows = "The typed text shows";
+const waitsForOptions = "The options are not there yet";
+
 export const title = "What a searchable Select shows as its user types, chooses and leaves it";
 
 type Vars = { opened: TlaValue; held: TlaValue; typed: TlaValue; known: TlaValue };
 
-export function state({ opened, held, typed, known }: Vars): string[] {
-  const value = stringIn(held, where);
-  const label = known === true && value !== "none" ? `${value} shows` : "The field is empty";
-  return [
-    stringIn(typed, where) === "none" ? label : "The typed text shows",
-    value === "none" ? "nothing is chosen" : `${value} is chosen`,
-    opened === true ? "the list is open" : "the list is shut",
-    ...(known === true ? [] : ["the options are not there yet"]),
-  ];
+function shownIn({ held, typed, known }: Vars): string {
+  if (stringIn(typed, where) !== "none") return typedTextShows;
+  if (stringIn(held, where) === "none") return "Nothing is chosen";
+  return known === true ? "The label of the value shows" : waitsForOptions;
 }
 
-const steps: Readonly<Record<string, string>> = {
-  type: "you type",
-  press: "you press the field",
-  escape: "you press Escape",
-  leave: "you leave the field",
-  clear: "you press the clear button",
+export function state(vars: Vars): string[] {
+  const shown = shownIn(vars);
+  if (shown === waitsForOptions || shown === typedTextShows) return [shown];
+  return [shown, vars.opened === true ? "the list is open" : "the list is shut"];
+}
+
+const steps: Readonly<Record<string, string | null>> = {
+  type: "you write in the field",
+  choose: "you pick an option",
+  press: "you tap the field",
+  escape: "you dismiss the list",
+  leave: "the focus goes elsewhere",
   load: "the options arrive",
+  clear: null,
+  fill: null,
+  write: null,
 };
 
-export function step(action: string): string {
-  const { action: verb, parameters } = parseAction(action);
-  const [choice] = parameters.map((choice) => stringIn(choice, where));
-  if (verb === "choose") return `you choose ${choice}`;
-  if (verb === "fill") return `the browser fills in ${choice}`;
-  if (verb === "write")
-    return choice === "none" ? "the app empties it" : `the app writes ${choice}`;
-  const said = steps[verb];
+export function step(action: string): string | null {
+  const said = steps[parseAction(action).action];
   if (said === undefined) throw new Error(`${action} is no action of the select model.`);
   return said;
 }

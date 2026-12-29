@@ -1,6 +1,5 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { slashSeparator } from "#/src/sections/breadcrumbs-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
@@ -58,14 +57,14 @@ describe("Breadcrumbs in a freshly hydrated page", () => {
     await press("Open the next folder");
     await press("Open the next folder");
 
-    await caption(browser, component, "Slashes: before (off). A chevron stands between folders.");
+    await caption(browser, component, "Arrows: before (off). A chevron stands between folders.");
     const chevron = { text: "", icon: 12, margins: ["4px", "6px"] };
     expect(await eachSeparator()).toEqual([chevron, chevron]);
-    await press("Slashes");
-    await caption(browser, component, "Slashes: after (on). A slash stands there.");
-    const slash = { text: slashSeparator, icon: 0, margins: ["4px", "6px"] };
-    expect(await eachSeparator()).toEqual([slash, slash]);
-    await press("Slashes");
+    await press("Arrows");
+    await caption(browser, component, "Arrows: after (on). An arrow stands there.");
+    const arrow = { text: "→", icon: 0, margins: ["4px", "6px"] };
+    expect(await eachSeparator()).toEqual([arrow, arrow]);
+    await press("Arrows");
 
     await caption(browser, component, "Dots: before (off). A chevron stands between folders.");
     expect(await eachSeparator()).toEqual([chevron, chevron]);

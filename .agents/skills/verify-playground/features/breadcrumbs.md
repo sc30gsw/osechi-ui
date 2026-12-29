@@ -5,7 +5,7 @@ A `Breadcrumbs` shows the path to the current page, with a separator between eac
 ## Sub-features
 
 - `breadcrumbs-path`: a folder that opens joins the path behind a separator, and a click on an earlier folder takes the later ones away with theirs.
-- `breadcrumbs-separators`: each switch, `Slashes`, `Dots` and `Wide margins`, changes the separators.
+- `breadcrumbs-separators`: each switch, `Arrows`, `Dots` and `Wide margins`, changes the separators.
 - `breadcrumbs-loaded`: paths whose folders are loaded, with the boundary around the path and inside it, show each folder once, also beside a boundary that settles to nothing or to several texts, or one that settles after the page is hydrated, and a folder that goes is cleaned up.
 
 ## How to get to it (user POV)

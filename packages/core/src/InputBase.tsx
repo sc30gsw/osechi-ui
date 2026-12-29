@@ -8,7 +8,7 @@ import {
   inputFamily,
   inputFieldKeys,
   type InputBaseOwnProps,
-  type InputControlChildren,
+  type InputControlProps,
   inputWrapperDefaults,
   inputWrapperKeys,
   ownWrapperProps,
@@ -35,7 +35,7 @@ import { wrappedRoot } from "#/src/wrapped-root.ts";
 export type InputBaseProps<T extends ValidComponent = "input"> = PolymorphicProps<
   T,
   typeof labelledFieldLook,
-  InputBaseOwnProps & InputControlChildren<T>,
+  InputBaseOwnProps & InputControlProps<T>,
   InputWrapperPart | InputFieldPart
 >;
 
@@ -63,7 +63,7 @@ export function InputBase(rawProps: InputBaseProps) {
   const success = children(() => props.success);
   const { root, part } = createParts("InputBase", labelledFieldLook, props, {
     forwards: "input",
-    keep: [...inputFieldKeys, ...inputWrapperKeys, "children"],
+    keep: [...inputFieldKeys, ...inputWrapperKeys, "children", "defaultValue"],
     mod: () => [
       sizeMod(props.size),
       {
@@ -95,6 +95,7 @@ export function InputBase(rawProps: InputBaseProps) {
           {...part("input")}
           {...forwardedFieldProps(props)}
           component={props.component}
+          defaultValue={props.defaultValue}
           renderRoot={props.renderRoot}
           error={given(error())}
           success={given(success())}

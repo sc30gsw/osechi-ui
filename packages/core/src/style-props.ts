@@ -245,10 +245,9 @@ function borderPlaceOf(word: string): BorderPlace | undefined {
 
 function borderOf(written: string, theme: OsechiTheme): string {
   const namesPalette = isPaletteOf(theme);
-  const taken = new Set<BorderPlace>();
+  const taken = new Set<BorderPlace | undefined>();
   mapWords(written, (word) => {
-    const place = borderPlaceOf(word);
-    if (place !== undefined && !namesPalette(word)) taken.add(place);
+    if (!namesPalette(word)) taken.add(borderPlaceOf(word));
     return word;
   });
   return mapWords(written, (word) => {
@@ -261,13 +260,9 @@ function borderOf(written: string, theme: OsechiTheme): string {
   });
 }
 
-function stylePropValue(
-  row: PropertyRow,
-  written: string | number,
-  theme: OsechiTheme,
-): string | undefined {
+function stylePropValue(row: PropertyRow, written: string | number, theme: OsechiTheme): string {
   if (typeof written === "number") {
-    return cssValue({ kind: row.kind === "raw" ? "raw" : "length" }, written);
+    return cssValue({ kind: row.kind === "raw" ? row.kind : "length" }, written);
   }
   if (row.kind === "border") return borderOf(written, theme);
   const keyword = ownValueOf(row.keywords, written);
@@ -287,13 +282,10 @@ export function resolveStyleProps(props: StyleProps, theme: OsechiTheme): Resolv
     const canonical = canonicalOf(name);
     for (const [key, written] of keyedEntries(props[name], namesIn(breakpoints))) {
       const row = stylePropTable[canonical];
-      const value = stylePropValue(row, written, theme);
-      if (value !== undefined) {
-        values.set(stylePropClass(canonical, key, breakpoints), {
-          value,
-          property: row.property,
-        });
-      }
+      values.set(stylePropClass(canonical, key, breakpoints), {
+        value: stylePropValue(row, written, theme),
+        property: row.property,
+      });
     }
   }
   const declared: Declared = { classes: [], properties: {} };
@@ -417,9 +409,7 @@ function placed(
 }
 
 function isVariableValue(value: unknown): value is VariableValue {
-  return (
-    value === undefined || value === null || ["string", "number", "object"].includes(typeof value)
-  );
+  return ["string", "number", "object"].includes(typeof value);
 }
 
 function variableValue(row: VariableRow, written: string | number, theme: OsechiTheme): string {

@@ -1647,7 +1647,7 @@ const wideOnFocus = classesOfRule(
 );
 
 const wideAroundAFocusedField = classesOfRule(
-  /\.([\w-]+)\[data-field-box\]:has\(input:focus-visible\)\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
+  /\.([\w-]+)\[data-field-box\]:has\(:is\(input,\s?select\):focus-visible\)\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
 );
 
 const passesTheFocusOn = classesOfRule(

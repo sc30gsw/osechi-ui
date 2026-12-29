@@ -1,6 +1,12 @@
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import { steppedSpinValue, typedSpinValue } from "#/src/internal-spin-value.ts";
+import {
+  type FieldKey,
+  spinKeyStep,
+  spinValues,
+  steppedSpinValue,
+  typedSpinValue,
+} from "#/src/internal-spin-value.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 const minutes = { min: 0, max: 59 };
@@ -66,9 +72,79 @@ test.each([
   [10, -1, { ...minutes, step: 5 }, 5],
   [3, -1, { ...minutes, step: 5 }, 0],
   [55, 1, { ...minutes, step: 5 }, 55],
-  [58, 1, { ...minutes, step: 5 }, 55],
+  [58, 1, { ...minutes, step: 5 }, 58],
+  [58, -1, { ...minutes, step: 5 }, 53],
   [59, 1, { ...minutes, step: 1 }, 59],
   [23, 1, { min: 0, max: Infinity, step: 1 }, 24],
 ] as const)("from %s, a step of %d in %o gives %d", (value, direction, range, stepped) => {
   expect(steppedSpinValue(value, direction, range)).toBe(stepped);
+});
+
+const pressed = (key: string, held: Partial<FieldKey> = {}): FieldKey => ({
+  key,
+  ctrlKey: false,
+  metaKey: false,
+  altKey: false,
+  isComposing: false,
+  ...held,
+});
+
+const everyMinute = { ...minutes, step: 1 };
+const typed = { isAllSelected: false, separator: ":" };
+const selected = { isAllSelected: true, separator: ":" };
+
+test.each([
+  ["Home", 30, typed, { value: 0 }],
+  ["End", 30, typed, { value: 59 }],
+  ["ArrowUp", 30, typed, { value: 31 }],
+  ["ArrowDown", 30, typed, { value: 29 }],
+  ["ArrowDown", null, typed, { value: 59 }],
+  ["ArrowRight", 30, typed, { moves: "next" }],
+  ["ArrowLeft", 30, typed, { moves: "previous" }],
+  ["Backspace", 30, typed, { value: null }],
+  ["Delete", 30, typed, { value: null }],
+  ["Backspace", null, typed, { moves: "previous" }],
+  [":", 30, typed, { moves: "next" }],
+  [":", 30, selected, {}],
+  [":", null, typed, {}],
+  ["0", 0, typed, { moves: "next" }],
+  ["0", 0, selected, undefined],
+  ["0", 3, typed, undefined],
+  ["5", 3, typed, undefined],
+  ["Tab", 3, typed, undefined],
+] as const)("%s in a field that holds %s with %o does %o", (key, value, field, step) => {
+  expect(spinKeyStep(pressed(key), { value, ...field }, everyMinute)).toEqual(step);
+});
+
+test("End is left to the browser in a field with no last value", () => {
+  const field = { value: 5, ...typed };
+  expect(spinKeyStep(pressed("End"), field, { ...durationHours, step: 1 })).toBeUndefined();
+});
+
+test.each(["ctrlKey", "metaKey", "altKey"] as const)(
+  "a key with %s is the browser's, but one that erases",
+  (held) => {
+    const field = { value: 30, ...typed };
+    for (const key of ["Home", "ArrowUp", "ArrowRight", ":"]) {
+      expect(spinKeyStep(pressed(key, { [held]: true }), field, everyMinute), key).toBeUndefined();
+    }
+    expect(spinKeyStep(pressed("Backspace", { [held]: true }), field, everyMinute)).toEqual({
+      value: null,
+    });
+  },
+);
+
+test.each(["ArrowUp", "Backspace"])("%s is the input method's while it composes", (key) => {
+  const composing = pressed(key, { isComposing: true });
+  expect(spinKeyStep(composing, { value: 30, ...typed }, everyMinute)).toBeUndefined();
+});
+
+test.each([
+  [{ min: 0, max: 59, step: 15 }, [0, 15, 30, 45]],
+  [{ min: 1, max: 12, step: 5 }, [1, 6, 11]],
+  [{ min: 0, max: 23, step: 24 }, [0]],
+  [{ min: 0, max: 59, step: 0 }, [0]],
+  [{ min: 0, max: 59, step: -1 }, [0]],
+])("the list for %o is %o", (range, values) => {
+  expect(spinValues(range)).toEqual(values);
 });

@@ -1,10 +1,33 @@
 import { unbuilt } from "#/spec/fixtures.ts";
 import type { Children, FunctionEntry, Node, Props, Reference, Rendered } from "#/spec/format.ts";
-import { popoverReference } from "#/spec/popover-reference.ts";
 
 export const menuReference = {
   props: [
-    ...popoverReference.props,
+    "opened",
+    "defaultOpened",
+    "onChange",
+    "onOpen",
+    "onClose",
+    "onDismiss",
+    "disabled",
+    "position",
+    "width",
+    "radius",
+    "shadow",
+    "zIndex",
+    "withArrow",
+    "withOverlay",
+    "overlayProps",
+    "closeOnClickOutside",
+    "clickOutsideEvents",
+    "closeOnEscape",
+    "trapFocus",
+    "returnFocus",
+    "keepMounted",
+    "withinPortal",
+    "id",
+    "withRoles",
+    "children",
     "closeDelay",
     "closeOnItemClick",
     "loop",

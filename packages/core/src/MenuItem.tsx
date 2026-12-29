@@ -26,41 +26,46 @@ const enabled = ":not([data-disabled])";
 const mouse = "@media (hover: hover)";
 const finger = "@media (pointer: coarse)";
 const stillness = "@media (prefers-reduced-motion: reduce)";
-const colored = "[data-with-color]";
 const filled = '[data-variant="filled"]';
-const underThePointer = "var(--menu-item-hover)";
-const textUnderThePointer = "var(--menu-item-hover-color, var(--menu-item-color))";
+const tinted = '[data-variant="subtle"][data-with-color]';
 
 const styles = stylex.create({
   root: {
     "--menu-item-color": {
       default: tokens["--osechi-color-text"],
-      [colored]: variantColors.color,
-      [filled]: tokens["--osechi-color-text"],
-      [`${filled}${colored}`]: "var(--osechic-shade-9)",
+      [tinted]: variantColors.color,
+      [`${filled}[data-with-color]`]: "var(--osechic-shade-9)",
     },
     "--menu-item-description-color": {
       default: tokens["--osechi-color-muted"],
-      [`${filled}${enabled}:hover`]: { default: null, [mouse]: "currentColor" },
-      [`${filled}${enabled}:focus`]: "currentColor",
-      [`${filled}${enabled}:active`]: "currentColor",
+      [`${enabled}:hover`]: { default: null, [mouse]: "var(--menu-item-hover-color)" },
+      [`${enabled}:focus`]: "var(--menu-item-hover-color)",
+      [`${enabled}:active`]: "var(--menu-item-hover-color)",
     },
     "--menu-item-hover": {
       default: tokens["--osechi-color-default"],
-      [colored]: variantColors.hover,
+      [tinted]: variantColors.hover,
       [filled]: variantColors.background,
-      [`${filled}${colored}`]: variantColors.background,
     },
-    "--menu-item-hover-color": { default: null, [filled]: variantColors.color },
+    "--menu-item-hover-color": {
+      default: tokens["--osechi-color-text"],
+      [tinted]: variantColors.color,
+      [filled]: variantColors.color,
+    },
+    "--menu-item-ring": {
+      default: focusRing.color,
+      [tinted]: variantColors.color,
+      [filled]: variantColors.color,
+    },
     WebkitTapHighlightColor: "transparent",
     WebkitUserSelect: "none",
     alignItems: "center",
     appearance: "none",
     backgroundColor: {
       default: "transparent",
-      [`${enabled}:hover`]: { default: null, [mouse]: underThePointer },
-      [`${enabled}:focus`]: underThePointer,
-      [`${enabled}:active`]: underThePointer,
+      [`${enabled}:hover`]: { default: null, [mouse]: "var(--menu-item-hover)" },
+      [`${enabled}:focus`]: "var(--menu-item-hover)",
+      [`${enabled}:active`]: "var(--menu-item-hover)",
     },
     borderRadius: tokens["--osechi-radius-2xl"],
     borderStyle: "none",
@@ -68,9 +73,9 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: {
       default: "var(--menu-item-color)",
-      [`${enabled}:hover`]: { default: null, [mouse]: textUnderThePointer },
-      [`${enabled}:focus`]: textUnderThePointer,
-      [`${enabled}:active`]: textUnderThePointer,
+      [`${enabled}:hover`]: { default: null, [mouse]: "var(--menu-item-hover-color)" },
+      [`${enabled}:focus`]: "var(--menu-item-hover-color)",
+      [`${enabled}:active`]: "var(--menu-item-hover-color)",
     },
     cursor: { default: tokens["--osechi-cursor-type"], "[data-disabled]": "not-allowed" },
     display: "flex",
@@ -81,7 +86,12 @@ const styles = stylex.create({
     marginTop: { default: 0, ":not(:first-child)": "0.125rem" },
     minHeight: { default: "2.25rem", [finger]: "2.5rem" },
     opacity: { default: null, "[data-disabled]": statuses.disabledOpacity },
-    outlineColor: focusRing.color,
+    outlineColor: {
+      default: focusRing.color,
+      [`${enabled}:hover`]: { default: null, [mouse]: "var(--menu-item-ring)" },
+      [`${enabled}:focus`]: "var(--menu-item-ring)",
+      [`${enabled}:active`]: "var(--menu-item-ring)",
+    },
     outlineOffset: focusRing.inside,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
     outlineWidth: focusRing.width,
@@ -101,6 +111,7 @@ const styles = stylex.create({
   body: { flexGrow: 1, minWidth: 0 },
   label: { flexGrow: 1, minWidth: 0 },
   description: {
+    backgroundColor: "transparent",
     color: "var(--menu-item-description-color)",
     fontSize: tokens["--osechi-font-size-xs"],
     lineHeight: 1.4,

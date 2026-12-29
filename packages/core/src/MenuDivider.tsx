@@ -30,8 +30,9 @@ export function MenuDivider(rawProps: MenuDividerProps): JSX.Element {
   const menu = useMenu("Menu.Divider");
   const { root } = createParts("MenuDivider", styles, props, {
     carried: menu.carried({ root: "divider" }),
+    own: { role: "separator" },
   });
-  return <div role="separator" {...root} />;
+  return <div {...root} />;
 }
 
 MenuDivider.classes = { root: stableClass("MenuDivider", "root") };

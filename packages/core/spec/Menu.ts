@@ -1,6 +1,7 @@
 import { expect } from "vite-plus/test";
 import { computed, givesBackItsEntry, staticOf, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, FunctionSpec } from "#/spec/format.ts";
+import { menuBehaviour } from "#/spec/menu-behaviour.ts";
 import { menuMembers } from "#/spec/menu-members.ts";
 import {
   menuDropdownOf,
@@ -253,6 +254,18 @@ const itself: readonly MenuEntry[] = [
     },
   }),
   holds({
+    id: "Menu.label.passive",
+    says: "Menu.Label is text that is no item, so the arrow keys and letters pass over it",
+    about: "export MenuLabel",
+    fixture: everyPart(),
+    assert: (rendered) => {
+      const label = rendered.at({ of: "MenuLabel", part: "root" });
+      expect(label.textContent).toBe("Fruit");
+      expect(label.hasAttribute("role")).toBe(false);
+      expect(itemsOf(rendered)).toHaveLength(1);
+    },
+  }),
+  holds({
     id: "Menu.styles.every-part",
     says: "classes, styles and attributes of Menu reach every part it names",
     about: "every part",
@@ -355,5 +368,12 @@ const itself: readonly MenuEntry[] = [
 
 export const menuSpec: FunctionSpec<typeof reference> = {
   reference,
-  entries: [...itself, ...inTheTarget, ...inTheDropdown, ...inAnItem, ...menuMembers],
+  entries: [
+    ...itself,
+    ...inTheTarget,
+    ...inTheDropdown,
+    ...inAnItem,
+    ...menuBehaviour,
+    ...menuMembers,
+  ],
 };

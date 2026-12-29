@@ -1,4 +1,5 @@
 import { expect, test } from "vite-plus/test";
+import { pinnedAction } from "#/tests/support/pinned-action.ts";
 import { catalogVitePlus, workflowAt } from "#/tests/support/workflows.ts";
 
 const file = ".github/workflows/pull-request-text.yml";
@@ -16,14 +17,14 @@ test(
     expect(workflow.on?.pull_request?.types).toEqual(["opened"]);
     expect(workflow.permissions).toEqual({ contents: "read" });
     expect(steps[0]).toEqual({
-      uses: "actions/checkout@v7",
+      uses: pinnedAction("actions/checkout"),
       with: {
         ref: "${{ github.event.pull_request.head.sha }}",
         "persist-credentials": false,
       },
     });
     expect(steps[1]).toEqual({
-      uses: "voidzero-dev/setup-vp@v1.22.0",
+      uses: pinnedAction("voidzero-dev/setup-vp"),
       with: { version: catalogVitePlus(), "node-version-file": "package.json", cache: true },
     });
     expect(steps[2]?.run).toBe(

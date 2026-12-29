@@ -309,7 +309,25 @@ export function createParts(
   const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();
   const handsOnStylesApi = () =>
     wraps !== undefined || (options?.handsOnStylesApi === true && rootIsGivenAFunction());
+  const givenOf = (name: string): PartAttributes => {
+    const given = isRecord(props.attributes) ? props.attributes[name] : undefined;
+    return isRecord(given) ? given : {};
+  };
   const wrappedParts = () => (wraps ?? []).filter((name) => name !== rootPart);
+  const handsOnAttributes = () => wraps?.length !== 0 && isRecord(props.attributes);
+  const attributesHandedOn = (): Readonly<Record<string, unknown>> => ({
+    ...(handsOnAttributes() ? props.attributes : {}),
+    ...Object.fromEntries(
+      wrappedParts().map((name) => [
+        name,
+        { ...carriedAttributes(options?.carried, name, nothingRefused), ...givenOf(name) },
+      ]),
+    ),
+    [rootPart]: {
+      ...dataOf(carriedAttributes(options?.carried, rootPart, ownership.owned)),
+      ...givenOf(rootPart),
+    },
+  });
   const stylesApi = merge(
     omit(rest, (key) => !isPassedToAComponentRoot(key)),
     wraps === undefined
@@ -352,25 +370,11 @@ export function createParts(
               ),
               rootStyleProps,
               rootAttributes: outerAttributes(),
+              attributes: handsOnAttributes() ? undefined : attributesHandedOn(),
             };
           },
           get attributes() {
-            const given = isRecord(props.attributes) ? props.attributes : {};
-            const carried = wrappedParts().flatMap((name) => {
-              const attributes = carriedAttributes(options?.carried, name, nothingRefused);
-              const own = isRecord(given[name]) ? given[name] : {};
-              return Object.keys(attributes).length === 0
-                ? []
-                : [[name, { ...attributes, ...own }] as const];
-            });
-            return {
-              ...given,
-              ...Object.fromEntries(carried),
-              root: {
-                ...dataOf(carriedAttributes(options?.carried, rootPart, ownership.owned)),
-                ...(isRecord(given.root) ? given.root : {}),
-              },
-            };
+            return handsOnAttributes() ? attributesHandedOn() : undefined;
           },
           get mod() {
             return mods();

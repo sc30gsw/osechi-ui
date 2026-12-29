@@ -99,13 +99,17 @@ test.each([
   ["primary", false],
   ["brand", false],
   ["ofTheLibrary", true],
-  ["overBrand", false],
+  ["darkBrand", false],
+  ["lightBrand", false],
+  ["bothBrand", false],
 ])("the shades of %s change with the scheme: %j", (name, changes) => {
   const theme = {
     ...colorsOf({
       brand: ten("#111"),
       ofTheLibrary: virtual("ofTheLibrary", "red", "blue"),
-      overBrand: virtual("overBrand", "red", "brand"),
+      darkBrand: virtual("darkBrand", "red", "brand"),
+      lightBrand: virtual("lightBrand", "brand", "red"),
+      bothBrand: virtual("bothBrand", "brand", "brand"),
     }),
     primaryColor: "brand",
   } as OsechiTheme;

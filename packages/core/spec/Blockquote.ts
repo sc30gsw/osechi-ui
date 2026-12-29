@@ -239,7 +239,7 @@ export const blockquoteSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Blockquote.color.palette",
-      says: "with the icon on the line, a palette gives the line its shade 3 and the circle its shade 6, a shade gives both that shade, with the icon elsewhere the icon is shade 9 and the line shade 6, and no color is the primary palette",
+      says: "with the icon on the line, a palette gives the line its shade 3 and the circle its shade 6, a shade gives both that shade, with the icon elsewhere the icon of a palette of the library is shade 9 and the line shade 6, and no color is the primary palette",
       about: "prop color",
       fixture: full({ iconPosition: "line" }),
       assert: ({ root, at, update }) => {

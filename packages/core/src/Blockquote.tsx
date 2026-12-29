@@ -115,7 +115,7 @@ export type BlockquoteProps = ElementProps<
     iconPosition?: (typeof iconPositions)[number];
     /** The width, height and font size of the box that holds `icon`, 24 unless given: a number of pixels or any CSS length. An icon drawn in `em` follows it, and the circle of `line` is a third wider. */
     iconSize?: VariableProp<typeof blockquoteVariables, "bq-icon-size">;
-    /** The colour of the side line and the icon: a palette, a palette's shade or any CSS colour, the primary palette unless given. A palette without a shade gives the icon its shade 9, the one that coloured text takes, or the theme's `primaryShade` where the palette is a list of the theme's `colors`. Where `iconPosition` is `line`, `color` paints the circle, the icon takes the text colour that reads on it, or white where the theme's `autoContrast` is off, and a palette gives the side line its lighter shade 3. */
+    /** The colour of the side line and the icon: a palette, a palette's shade or any CSS colour, the primary palette unless given. A palette without a shade gives the icon its shade 9, or the theme's `primaryShade` where it is a list of the theme's `colors` or a virtual colour over one. Where `iconPosition` is `line`, `color` paints the circle, a palette gives the side line its shade 3, and the icon takes the text colour that reads on the circle, or white where the theme's `autoContrast` is off. */
     color?: OsechiColor;
     /** The source of the quote, in a `<cite>` under it, which renders only when this holds something to show. A theme's `defaultProps` and `withProps` take it only as text or `false`. Give the element's own `cite` address in `attributes.root`. */
     cite?: JSX.Element;

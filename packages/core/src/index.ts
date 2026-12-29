@@ -40,6 +40,10 @@ export { ComboboxOption, type ComboboxOptionProps } from "#/src/ComboboxOption.t
 export { ComboboxOptions, type ComboboxOptionsProps } from "#/src/ComboboxOptions.tsx";
 export { ComboboxSearch, type ComboboxSearchProps } from "#/src/ComboboxSearch.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
+export { DataList, type DataListProps } from "#/src/DataList.tsx";
+export { DataListItem, type DataListItemProps } from "#/src/DataListItem.tsx";
+export { DataListItemLabel, type DataListItemLabelProps } from "#/src/DataListItemLabel.tsx";
+export { DataListItemValue, type DataListItemValueProps } from "#/src/DataListItemValue.tsx";
 export { Divider, type DividerProps } from "#/src/Divider.tsx";
 export { Editable, type EditableProps } from "#/src/Editable.tsx";
 export { EditableArea, type EditableAreaProps } from "#/src/EditableArea.tsx";

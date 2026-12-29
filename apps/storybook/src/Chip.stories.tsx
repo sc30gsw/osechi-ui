@@ -19,6 +19,8 @@ type Story = ComponentStory<typeof meta>;
 const labelOf = (control: HTMLElement) =>
   (control as HTMLInputElement).labels?.[0] as HTMLLabelElement;
 
+const heightOf = (control: HTMLElement) => getComputedStyle(labelOf(control)).height;
+
 const tickOf = (control: HTMLElement) => labelOf(control).querySelector("svg");
 
 function looksAs(variant: "filled" | "outline" | "light"): NonNullable<Story["play"]> {
@@ -133,14 +135,35 @@ export const Light: Story = {
 export const Large: Story = {
   args: { size: "xl", radius: "md", defaultChecked: true },
   play: async ({ canvas }) => {
-    await expect(getComputedStyle(labelOf(canvas.getByRole("checkbox"))).height).toBe("40px");
+    await expect(heightOf(canvas.getByRole("checkbox"))).toBe("40px");
   },
 };
 
 export const Small: Story = {
   args: { size: "xs" },
   play: async ({ canvas }) => {
-    await expect(getComputedStyle(labelOf(canvas.getByRole("checkbox"))).height).toBe("24px");
+    await expect(heightOf(canvas.getByRole("checkbox"))).toBe("24px");
+  },
+};
+
+export const OfSizeSm: Story = {
+  args: { size: "sm" },
+  play: async ({ canvas }) => {
+    await expect(heightOf(canvas.getByRole("checkbox"))).toBe("28px");
+  },
+};
+
+export const OfSizeMd: Story = {
+  args: { size: "md" },
+  play: async ({ canvas }) => {
+    await expect(heightOf(canvas.getByRole("checkbox"))).toBe("32px");
+  },
+};
+
+export const OfSizeLg: Story = {
+  args: { size: "lg" },
+  play: async ({ canvas }) => {
+    await expect(heightOf(canvas.getByRole("checkbox"))).toBe("36px");
   },
 };
 
@@ -151,6 +174,14 @@ export const Colours: Story = {
   play: async ({ canvas }) => {
     const label = labelOf(canvas.getByRole("checkbox"));
     await expect(getComputedStyle(label).color).not.toBe(white);
+  },
+};
+
+export const WithoutAutoContrast: Story = {
+  args: { color: "yellow", autoContrast: false, disabled: true, defaultChecked: true },
+  play: async ({ canvas }) => {
+    const label = labelOf(canvas.getByRole("checkbox"));
+    await waitFor(() => expect(getComputedStyle(label).color).toBe(white));
   },
 };
 

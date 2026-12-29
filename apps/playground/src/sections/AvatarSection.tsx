@@ -102,6 +102,8 @@ export function AvatarSection() {
         <For each={variants}>
           {(variant) => <Avatar variant={variant} color="blue" name="John Mol" />}
         </For>
+        <Avatar variant="gradient" gradient={{ from: "teal", to: "lime" }} name="John Mol" />
+        <Avatar variant="filled" color="lime" autoContrast name="John Mol" />
       </Group>
       <Group data-testid="avatar-names" my="md">
         <For each={people}>{(person) => <Avatar name={person} color="initials" />}</For>

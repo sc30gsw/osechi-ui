@@ -10,7 +10,8 @@ import { AvatarGroup } from "#/src/AvatarGroup.tsx";
 import { sizeMod } from "#/src/box-mod.ts";
 import { disabledMark } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
-import type { ColorOption, ColorProps, OsechiColor } from "#/src/colors.ts";
+import type { Palette } from "#/src/color-table.ts";
+import type { ColorOption, OsechiColor, OsechiGradient } from "#/src/colors.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { noRing, type RingStyles, themeRings } from "#/src/interaction-classes.ts";
 import {
@@ -129,7 +130,14 @@ const groupedRings: RingStyles = {
 export type AvatarProps<T extends ValidComponent = "div"> = PolymorphicProps<
   T,
   typeof styles,
-  ColorProps<(typeof variantsOfAvatar)[number], "initials"> & {
+  {
+    /** A palette or any CSS colour, or `initials` for a colour that `name` gives. */
+    color?: Palette | "initials" | (string & {});
+    variant?: (typeof variantsOfAvatar)[number];
+    /** The theme's `autoContrast` unless given. On, the text on a solid colour is the one that meets its contrast. */
+    autoContrast?: boolean;
+    /** The `gradient` variant's colours and angle. */
+    gradient?: OsechiGradient;
     /** The width and the height: `xs` to `xl`, `md` when unset, a number of pixels or any CSS length. */
     size?: VariableProp<typeof avatarVariables, "avatar-size", AvatarSize>;
     /** Fully round when unset, also under a theme's `defaultRadius`. */
@@ -170,12 +178,16 @@ export function Avatar(rawProps: AvatarProps) {
     keep: [
       "allowedInitialsColors",
       "alt",
+      "autoContrast",
       "children",
+      "color",
+      "gradient",
       "imageProps",
       "name",
       "radius",
       "size",
       "src",
+      "variant",
     ],
     variables: {
       "avatar-placeholder-fz": () => avatarSizeLengths(props.size).fontSize,

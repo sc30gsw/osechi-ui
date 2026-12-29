@@ -9,6 +9,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { createSignal } from "solid-js";
 import { expect, fn, type within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { calendarStoriesOf } from "#/calendar-stories.tsx";
 import { configuratorOf } from "#/configurator-story.tsx";
 
 const meta = {
@@ -23,6 +24,7 @@ type Story = ComponentStory<typeof meta>;
 type Canvas = ReturnType<typeof within>;
 
 const told = fn();
+const stories = calendarStoriesOf(DatePicker);
 
 const pressed = (canvas: Canvas) =>
   canvas
@@ -182,3 +184,45 @@ export const Large: Story = {
     await expect(canvas.getByRole("button", { name: "Today" })).toHaveStyle({ fontSize: "16px" });
   },
 };
+
+export const TurnsThePage: Story = stories.turnsThePage;
+
+export const EveryTurn: Story = stories.everyTurn;
+
+export const Picks: Story = stories.picks;
+
+export const HeldPage: Story = stories.heldPage;
+
+export const EveryLevel: Story = stories.everyLevel;
+
+export const LowestAndHighest: Story = stories.lowestAndHighest;
+
+export const OneLevel: Story = stories.oneLevel;
+
+export const Columns: Story = stories.columns;
+
+export const YearKeys: Story = stories.yearKeys;
+
+export const NoYearKeys: Story = stories.noYearKeys;
+
+export const NativeSelects: Story = stories.nativeSelects;
+
+export const Named: Story = stories.named;
+
+export const Japanese: Story = stories.japanese;
+
+export const FullWidth: Story = stories.fullWidth;
+
+export const NoCellSpacing: Story = stories.noCellSpacing;
+
+export const CustomControls: Story = stories.customControls;
+
+export const CustomDays: Story = stories.customDays;
+
+export const EveryFirstDay: Story = stories.everyFirstDay;
+
+export const OutsideDays: Story = stories.outsideDays;
+
+export const NoWeekdays: Story = stories.noWeekdays;
+
+export const Today: Story = stories.today;

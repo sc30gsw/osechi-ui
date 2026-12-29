@@ -1,8 +1,15 @@
-import { YearPicker, type DatePickerType, type DatePickerValue } from "@osechi/dates";
+import { Button } from "@osechi/core";
+import {
+  createCalendar,
+  YearPicker,
+  type DatePickerType,
+  type DatePickerValue,
+} from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal } from "solid-js";
 import { expect, fn, type within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { yearsStoriesOf } from "#/calendar-stories.tsx";
 import { configuratorOf } from "#/configurator-story.tsx";
 
 const meta = {
@@ -17,6 +24,7 @@ type Story = ComponentStory<typeof meta>;
 type Canvas = ReturnType<typeof within>;
 
 const told = fn();
+const stories = yearsStoriesOf(YearPicker);
 
 const pressed = (canvas: Canvas) =>
   canvas
@@ -130,5 +138,38 @@ export const Formatted: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("20 – 29")).toBeVisible();
     await expect(canvas.getByRole("button", { name: "y24" })).toBeVisible();
+  },
+};
+
+export const FullWidth: Story = stories.fullWidth;
+
+export const NoCellSpacing: Story = stories.noCellSpacing;
+
+export const NamedArrows: Story = stories.namedArrows;
+
+export const Large: Story = stories.large;
+
+export const TurnsThePage: Story = stories.turnsThePage;
+
+export const Picks: Story = stories.picks;
+
+export const HeldPage: Story = stories.heldPage;
+
+export const TwoDecades: Story = stories.twoDecades;
+
+export const ControlledFromOutside: Story = {
+  args: { defaultDate: undefined },
+  render: (args) => {
+    const calendar = createCalendar({ defaultDate: "2026-03-14" });
+    return (
+      <>
+        <Button onClick={calendar.nextDecade}>Onward</Button>
+        <YearPicker {...args} controller={calendar} />
+      </>
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Onward" }));
+    await expect(canvas.getByText("2030 – 2039")).toBeVisible();
   },
 };

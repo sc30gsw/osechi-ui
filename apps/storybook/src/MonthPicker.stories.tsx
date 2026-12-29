@@ -1,8 +1,15 @@
-import { MonthPicker, type DatePickerType, type DatePickerValue } from "@osechi/dates";
+import { Button } from "@osechi/core";
+import {
+  createCalendar,
+  MonthPicker,
+  type DatePickerType,
+  type DatePickerValue,
+} from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal } from "solid-js";
 import { expect, fn, type within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { monthsStoriesOf } from "#/calendar-stories.tsx";
 import { configuratorOf } from "#/configurator-story.tsx";
 
 const meta = {
@@ -17,6 +24,7 @@ type Story = ComponentStory<typeof meta>;
 type Canvas = ReturnType<typeof within>;
 
 const told = fn();
+const stories = monthsStoriesOf(MonthPicker);
 
 const pressed = (canvas: Canvas) =>
   canvas
@@ -137,5 +145,48 @@ export const FromTheYears: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "2024" }));
     await expect(pressed(canvas)).toEqual(["May"]);
     await expect(told.mock.calls.flat()).toEqual(["year"]);
+  },
+};
+
+export const FullWidth: Story = stories.fullWidth;
+
+export const NoCellSpacing: Story = stories.noCellSpacing;
+
+export const NamedArrows: Story = stories.namedArrows;
+
+export const Large: Story = stories.large;
+
+export const EveryTurn: Story = stories.everyTurn;
+
+export const Picks: Story = stories.picks;
+
+export const HeldPage: Story = stories.heldPage;
+
+export const EveryLevel: Story = stories.everyLevel;
+
+export const Highest: Story = stories.highest;
+
+export const TwoYears: Story = stories.twoYears;
+
+export const NativeSelects: Story = stories.nativeSelects;
+
+export const CustomControls: Story = stories.customControls;
+
+export const Japanese: Story = stories.japanese;
+
+export const ControlledFromOutside: Story = {
+  args: { defaultDate: undefined },
+  render: (args) => {
+    const calendar = createCalendar({ defaultDate: "2026-03-14" });
+    return (
+      <>
+        <Button onClick={calendar.nextYear}>Onward</Button>
+        <MonthPicker {...args} controller={calendar} />
+      </>
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Onward" }));
+    await expect(canvas.getByRole("button", { name: "2027" })).toBeVisible();
   },
 };

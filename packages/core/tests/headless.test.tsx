@@ -9,7 +9,7 @@ import { dist } from "#/tests/built-library.ts";
 import { classesOf, declarationsIn, elementsOf, valuesOf } from "#/tests/markup.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-const { bindSlot, createBehaviour, tabs } = (await import(
+const { bindSlot, createBehaviour, notBlank, partId, tabs } = (await import(
   join(dist, "headless.js")
 )) as typeof Headless;
 const { createParts } = (await import(join(dist, "parts.js"))) as typeof Parts;
@@ -257,6 +257,37 @@ test(
     }
   },
 );
+
+test("bindSlot adds no prop of its own but the id, ref, class and style, and no handler for an attribute whose name only holds one", () => {
+  const bound = bindSlot({ "data-onTop": "yes" }, {}, (attributes) => attributes);
+
+  expect(Object.keys(bound).sort()).toEqual(["class", "data-onTop", "id", "ref", "style"]);
+  expect(bound["data-onTop"]).toBe("yes");
+});
+
+test("bindSlot tells the behaviour the component's id when the consumer's is undefined", () => {
+  const told: unknown[] = [];
+  bindSlot({ id: undefined }, { id: "own" }, (attributes) => {
+    told.push(attributes.id);
+    return {};
+  });
+  expect(told).toEqual(["own"]);
+});
+
+test("partId names a part after the base id and the value, and gives none without a base id", () => {
+  expect(partId("list", "tab", "one")).toBe("list-tab-one");
+  expect(partId(undefined, "tab", "one")).toBeUndefined();
+});
+
+test.each([undefined, null, 5, "", "  "])("notBlank refuses %j and names the part", (value) => {
+  expect(() => notBlank("Tabs.Tab", value)).toThrow(
+    "Tabs.Tab must be given a value that is not blank.",
+  );
+});
+
+test("notBlank gives a value back as it is", () => {
+  expect(notBlank("Tabs.Tab", " one ")).toBe(" one ");
+});
 
 test("bindSlot keeps a consumer's last declaration that has no closing semicolon, and the consumer's value of a placement property that the behaviour leaves undefined", () => {
   const sdk = { top: "0", "--tree-level": "2" };

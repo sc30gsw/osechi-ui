@@ -160,17 +160,29 @@ export function primaryPaletteOf(
     : undefined;
 }
 
-export function shadeCountsOf(theme: OsechiTheme): ShadeCountOf {
+function givenPalettesOf(theme: OsechiTheme): (name: string) => ThemePalette | undefined {
   const palettes = themePalettesOf(theme);
   const primary = primaryPaletteOf(
     theme.primaryColor,
     (name) => isPalette(name) || palettes.has(name),
   );
+  return (name) => palettes.get(name === primaryName ? (primary ?? name) : name);
+}
+
+export function shadeCountsOf(theme: OsechiTheme): ShadeCountOf {
+  const givenPalette = givenPalettesOf(theme);
   return (name) => {
-    const palette = palettes.get(name === primaryName ? (primary ?? name) : name);
+    const palette = givenPalette(name);
     if (palette === undefined) return shadesOfTheLibrary(name);
     return palette.kind === "shades" ? palette.shades.length : shadeNumbers.length;
   };
+}
+
+export function hasShadesPerScheme(theme: OsechiTheme, name: string): boolean {
+  const givenPalette = givenPalettesOf(theme);
+  const palette = givenPalette(name);
+  if (palette?.kind !== "virtual") return palette === undefined;
+  return [palette.light, palette.dark].every((each) => givenPalette(each)?.kind !== "shades");
 }
 
 export function isPaletteOf(theme: OsechiTheme): (name: string) => boolean {

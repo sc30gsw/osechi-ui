@@ -925,6 +925,7 @@ test("every check in the repository runs through vp run verify, and every workfl
     "vp run lint:solid",
     "vp run check:private-terms",
     "vp run check:fallow",
+    "vp run check:workflows",
     "vp run build:packages",
     "OSECHI_PACKAGES_BUILT=production vp test",
     "vp run e2e:run",

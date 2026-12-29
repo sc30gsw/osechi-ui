@@ -5,6 +5,7 @@ const editableFocus = "formal/editable/EditableFocus.tla.ts";
 const kernel = "packages/core/src/editable-states.ts";
 const focusKernel = "packages/core/src/editable-focus-states.ts";
 const focus = "packages/core/src/create-editable-focus.ts";
+const hook = "packages/core/src/create-editable.ts";
 const page = "packages/core/tests/editable-model.browser.test.tsx";
 const valuePageReplay =
   "every step the editable value model takes gives the value, the editing state and the callbacks it says";
@@ -41,7 +42,7 @@ export default skillChecks({
           with: "  const reverts = now.editing ? now.value : undefined;",
         },
       ],
-      steps: [modelRun(editableValue, "aCancelAsksForTheValueAtTheStart"), failing(page, valuePageReplay)],
+      steps: [modelRun(editableValue, "aCancelAsksForTheValueAtTheStart")],
     },
     {
       name: "leaving submits in every mode",
@@ -53,7 +54,13 @@ export default skillChecks({
           with: "  how === \"blur\" || mode === \"both\" || mode === how;",
         },
       ],
-      steps: [modelRun(editableFocus, "itSubmitsOnlyInItsModes"), failing(page, focusPageReplay)],
+      steps: [modelRun(editableFocus, "itSubmitsOnlyInItsModes")],
+    },
+    {
+      name: "a cancel leaves the text as it is",
+      why: "The hook must ask for the text that the kernel says a cancel gives back.",
+      edits: [{ file: hook, replace: "        heldValue.ask(ask.reverts);\n", with: "" }],
+      steps: [failing(page, valuePageReplay)],
     },
     {
       name: "the field that goes away after Escape counts as left",

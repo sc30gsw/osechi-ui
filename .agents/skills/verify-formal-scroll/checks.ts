@@ -41,6 +41,18 @@ export default skillChecks({
       steps: [modelRun("theFixedZoneShowsItFully")],
     },
     {
+      name: "the fixed scroll threshold excludes equality",
+      why: "A scroll exactly at fixedAt is inside the fixed zone.",
+      edits: [
+        {
+          file: kernel,
+          replace: "  if (move.to <= setup.fixedAt) return headroomAt(move.to, setup);",
+          with: "  if (move.to < setup.fixedAt) return headroomAt(move.to, setup);",
+        },
+      ],
+      steps: [modelRun("theFixedZoneShowsItFully")],
+    },
+    {
       name: "a scroll out of the fixed zone while a resize settles still counts as fixed",
       why: "A header that still counts as fixed measures the next scroll up from fixedAt, and hides.",
       edits: [

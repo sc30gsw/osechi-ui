@@ -1,1 +1,1 @@
-export const Typography = { children: "Content" };
+export const Typography = {};

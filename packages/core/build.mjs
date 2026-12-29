@@ -15,7 +15,7 @@ const packageRoot = dirname(fileURLToPath(import.meta.url));
 await buildComponentLibrary(import.meta.url, {
   stylex: libraryStylex(packageRoot),
   splitStylesheet: (directory, css, compiled) =>
-    writeComponentStylesheets(directory, css, compiled.add(typographyClass)),
+    writeComponentStylesheets(directory, css, new Set([...compiled, typographyClass])),
   stylesheetOf: async (rules, outputDirectory) => {
     const built = (file) => import(pathToFileURL(join(outputDirectory, file)).href);
     const { stylePropRules } = await built("style-prop-table.js");

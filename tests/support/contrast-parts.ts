@@ -91,6 +91,7 @@ export const border = "--osechi-color-border";
 
 export type PartContrast = {
   readonly exceptions?: readonly ContrastException[];
+  readonly textOfRules?: readonly ContrastException[];
   readonly labels?: readonly string[];
   readonly labelsWhenFilled?: readonly string[];
   readonly inactiveText?: readonly string[];

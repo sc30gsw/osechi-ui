@@ -1,11 +1,13 @@
-import { schemeToggles } from "#/src/color-table.ts";
+import { perScheme } from "#/src/color-table.ts";
+import { noPartCondition } from "#/src/stable-class.ts";
 import { typographyClass } from "#/src/typography-class.ts";
 
 type Declarations = Readonly<Record<string, string>>;
 
 const spacing = (size: "xs" | "sm" | "md" | "lg" | "xl") => `var(--osechi-spacing-${size})`;
 const separator = "0.0625rem solid var(--osechi-color-separator)";
-const lists = ':where(ul,ol):not([data-type="taskList"])';
+const noTaskList = ':not([data-type="taskList"])';
+const lists = `:where(ul,ol):where(${noTaskList})`;
 const headingLevels = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
 const headings = `:where(${headingLevels.join(",")})`;
 const headingSpace = { h1: 1.75, h2: 1.5, h3: 1.25, h4: 1.25, h5: 1.25, h6: 1.25 };
@@ -56,7 +58,10 @@ const everyElement: readonly (readonly [selector: string, declarations: Declarat
   [
     ":where(mark)",
     {
-      "background-color": `var(${schemeToggles.dark},var(--osechi-color-yellow-2)) var(${schemeToggles.light},color-mix(in oklab,var(--osechi-color-yellow-6) 30%,transparent))`,
+      "background-color": perScheme(
+        "var(--osechi-color-yellow-2)",
+        "color-mix(in oklab,var(--osechi-color-yellow-6) 30%,transparent)",
+      ),
       "border-radius": "var(--osechi-radius-sm)",
       color: "inherit",
     },
@@ -118,7 +123,7 @@ const everyElement: readonly (readonly [selector: string, declarations: Declarat
     },
   ],
   [`${lists}>:where(li+li)`, { "margin-top": "0.5rem" }],
-  [`:where(li)>${lists}`, { "margin-bottom": "0", "margin-top": "0.5rem" }],
+  [`:where(li)>:where(ul,ol)${noTaskList}`, { "margin-bottom": "0", "margin-top": "0.5rem" }],
   [
     ":where(table)",
     {
@@ -175,7 +180,14 @@ const everyElement: readonly (readonly [selector: string, declarations: Declarat
     ":where(a,summary):focus-visible",
     { outline: "0.125rem solid var(--osechi-color-primary-6)", "outline-offset": "0.125rem" },
   ],
-  [":where(details[open])>:where(summary)::before", { rotate: "90deg" }],
+  [
+    ":where(details[open])>:where(summary)::before",
+    {
+      "border-block-end": "0",
+      "border-block-start": "0.375rem solid currentColor",
+      "border-inline": "0.3125rem solid transparent",
+    },
+  ],
   [
     ":where(blockquote)",
     {
@@ -188,7 +200,7 @@ const everyElement: readonly (readonly [selector: string, declarations: Declarat
     },
   ],
   [
-    ":where(cite)",
+    ":where(blockquote cite)",
     {
       display: "block",
       "font-size": "var(--osechi-font-size-sm)",
@@ -203,7 +215,9 @@ export function typographyRules(): string {
   return everyElement
     .map(([selector, declarations]) => {
       const body = Object.entries(declarations).map(([property, value]) => `${property}:${value}`);
-      return `.${typographyClass} ${selector}{${body.join(";")}}`;
+      const [element, pseudoElement] = selector.split("::");
+      const drawn = pseudoElement === undefined ? "" : `::${pseudoElement}`;
+      return `.${typographyClass} ${element}${noPartCondition}${drawn}{${body.join(";")}}`;
     })
     .join("\n");
 }

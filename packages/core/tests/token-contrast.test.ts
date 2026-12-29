@@ -1081,12 +1081,12 @@ test("the end-to-end tests, which read the exceptions files from the disk, give 
 test("an exceptions file excuses only what its own component or a part of it draws, and only the file of the palettes excuses a whole variant", () => {
   const componentIn = new RegExp(`\\.${stableClassPrefix}([A-Z]\\w*)-`, "g");
   const strangers = partContrasts.flatMap(([file, part]) => {
-    const { exceptions = [], drawnOverAPart = [] } = part;
+    const { exceptions = [], textOfRules = [], drawnOverAPart = [] } = part;
     const classes = [part.labels, part.labelsWhenFilled, part.inactiveText].flatMap(
       (each) => each ?? [],
     );
     const drawings = [
-      ...exceptions.map(({ drawnIn }) => drawnIn),
+      ...[...exceptions, ...textOfRules].map(({ drawnIn }) => drawnIn),
       ...classes.map((each) => (each.startsWith(".") ? each : `.${each}`)),
       ...drawnOverAPart.map(({ component, name }) => `.${stableClass(component, name)}`),
     ];

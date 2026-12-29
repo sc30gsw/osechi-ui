@@ -72,6 +72,50 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: "Typography.content.list-last",
+    says: "a list that ends it takes no space below, and a list in an item keeps its space above",
+    about: "every part",
+    fixture: written("<p>Need:</p><ul><li>a<ul><li>b</li></ul></li></ul>"),
+    assert: (rendered) => {
+      const read = reader(rendered);
+      expect(read("ul", "margin-bottom"), "below the list").toBe("0px");
+      expect(read("li > ul", "margin-top"), "above the inner list").toBe("8px");
+    },
+    status: "holds",
+  },
+  {
+    id: "Typography.content.cite",
+    says: "a cite in a quote stands on a line of its own, and one in a sentence stays in it",
+    about: "every part",
+    fixture: written(
+      "<p>I read <cite>Dune</cite>.</p><blockquote>Fear.<cite>Dune</cite></blockquote>",
+    ),
+    assert: (rendered) => {
+      const read = reader(rendered);
+      expect(read("p > cite", "display"), "in a sentence").toBe("inline");
+      expect(read("blockquote > cite", "display"), "in a quote").toBe("block");
+    },
+    status: "holds",
+  },
+  {
+    id: "Typography.content.details",
+    says: "the triangle of an open details points down in both directions of reading",
+    about: "every part",
+    fixture: written(
+      '<details open><summary>A</summary></details><details open dir="rtl"><summary>B</summary></details>',
+    ),
+    assert: ({ root }) => {
+      const borders = [...root.querySelectorAll("summary")].map((each) => {
+        const { borderBottomWidth, borderLeftColor, borderRightColor, borderTopWidth } =
+          getComputedStyle(each, "::before");
+        return [borderTopWidth, borderBottomWidth, borderLeftColor, borderRightColor];
+      });
+      const down = ["6px", "0px", "rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)"];
+      expect(borders).toEqual([down, down]);
+    },
+    status: "holds",
+  },
+  {
     id: "Typography.content.lists",
     says: "a list is indented with a space between its items, an inner list stands nearer, and a task list is left as it is",
     about: "every part",
@@ -133,6 +177,13 @@ const entries: readonly Entry[] = [
       unbuilt("Text", {}, "Before"),
       unbuilt("Title", { order: 2 }, "Title"),
       unbuilt("Code", { block: true }, "code"),
+      unbuilt("Image", { src: "data:,", alt: "", h: 100, w: 200 }),
+      unbuilt("Table", {}, [
+        unbuilt("Table.Tbody", {}, [
+          unbuilt("Table.Tr", {}, [unbuilt("Table.Td", {}, "Green")]),
+          unbuilt("Table.Tr", {}, [unbuilt("Table.Td", {}, "Black")]),
+        ]),
+      ]),
       unbuilt("Text", {}, "After"),
     ]),
     assert: (rendered) => {
@@ -140,6 +191,9 @@ const entries: readonly Entry[] = [
       expect(read("h2", "margin-top"), "a Title").toBe("0px");
       expect(read("p", "margin-bottom"), "a Text").toBe("0px");
       expect(read("pre", "margin-top"), "a Code").toBe("0px");
+      expect(read("img", "margin-bottom"), "an Image").toBe("0px");
+      expect(read("table", "margin-bottom"), "a Table").toBe("0px");
+      expect(read("td", "border-bottom-width"), "a cell").toBe("0px");
     },
     status: "holds",
   },

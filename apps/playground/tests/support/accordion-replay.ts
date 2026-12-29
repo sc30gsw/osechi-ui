@@ -159,8 +159,8 @@ export function accordionReplay(
   }
 
   const agentRequests = [
-    `${agentSets}([])`,
-    ...setup.items.map((_, index) => `${agentSets}([${index}])`),
+    `${agentSets}(<<>>)`,
+    ...setup.items.map((_, index) => `${agentSets}(<<${index}>>)`),
   ];
 
   const byTheUser = tableOf({

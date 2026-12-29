@@ -142,6 +142,7 @@ function sectionsFromTheInlineStart(dir: Direction, name: ComponentName) {
 afterEach(() => document.documentElement.removeAttribute("dir"));
 
 const partless = "ModalRoot" satisfies ComponentName;
+const boxless = "ChipGroup" satisfies ComponentName;
 
 const placedInThisFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
@@ -166,7 +167,7 @@ async function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName)
 for (const name of named) {
   test(`every shown part of ${name} lies on a dir="rtl" page at the mirror image of its place on a dir="ltr" page`, async () => {
     const shown = await shownPartsFromTheInlineStart("ltr", name);
-    expect(shown.length > 0).toBe(name !== partless);
+    expect(shown.length > 0).toBe(name !== partless && name !== boxless);
     expect(await shownPartsFromTheInlineStart("rtl", name)).toEqual(shown);
   });
 }

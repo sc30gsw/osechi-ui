@@ -1,0 +1,8 @@
+strict-exit: true
+ignores:
+  - rule: concurrency-limits
+    file: .github/workflows/cancel-closed-runs.yml
+    reason: it runs once when a pull request closes, and a group that cancelled it would stop the job that cancels the runs
+  - rule: concurrency-limits
+    file: .github/workflows/retarget-children.yml
+    reason: it runs once when a pull request closes and checks no head, so a group would only make a second closing wait for the first

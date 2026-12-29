@@ -1,5 +1,12 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, givesBackItsEntry, staticOf, testColours } from "#/spec/fixtures.ts";
+import {
+  computed,
+  fixture,
+  givesBackItsEntry,
+  staticOf,
+  testColours,
+  systemColor,
+} from "#/spec/fixtures.ts";
 import type { Fixture, FunctionSpec, Props, Rendered } from "#/spec/format.ts";
 import { popoverBehaviour } from "#/spec/popover-behaviour.ts";
 import { popoverMembers } from "#/spec/popover-members.ts";
@@ -133,6 +140,25 @@ const looked: readonly PopoverEntry[] = [
         expect(read(), `radius ${String(radius)}`).toBe(wanted);
         expect(computed(dropdown, "--popover-radius"), "its variable").not.toBe("");
       }
+    },
+  }),
+  holds({
+    id: "Popover.look.forced-colors",
+    says: "with forced colours, which drop the shadow and give the page's own background, a line of the system's text colour goes round the dropdown, and its arrow takes that colour",
+    about: "part dropdown",
+    fixture: opened({ withArrow: true }),
+    media: { forcedColors: true },
+    assert: (rendered) => {
+      const text = systemColor("CanvasText");
+      const edge = dropdownOf(rendered);
+      expect([computed(edge, "outline-style"), computed(edge, "outline-width")]).toEqual([
+        "solid",
+        "1px",
+      ]);
+      expect(computed(edge, "outline-color")).toBe(text);
+      expect(computed(arrowOf(rendered), "background-color"), "the arrow").toBe(text);
+      edge.focus();
+      expect(computed(edge, "outline-style"), "with the focus").toBe("solid");
     },
   }),
   holds({

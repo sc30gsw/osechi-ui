@@ -87,8 +87,9 @@ export default skillChecks({
       edits: [
         {
           file: hook,
-          replace: "    if (!owner.live) return;\n    const delay = untrack(delayNow);\n",
-          with: "    const delay = untrack(delayNow);\n    if (!owner.live) return;\n",
+          replace:
+            "    if (!owner.live) return;\n    clearTimeout(waiting.timer);\n    const delay = untrack(delayNow);\n",
+          with: "    clearTimeout(waiting.timer);\n    const delay = untrack(delayNow);\n    if (!owner.live) return;\n",
         },
       ],
       steps: [

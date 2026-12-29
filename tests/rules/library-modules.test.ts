@@ -418,6 +418,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
   },
   {
+    file: "packages/dates/src/internal-time-picker-dropdown.tsx",
+    reason:
+      "it reads whether the chosen number is in view as the value changes, so that a list scrolls only to a number that is out of view",
+  },
+  {
     file: "packages/core/src/tooltip-hover.ts",
     reason:
       "it reads where the target and the tooltip are as the pointer leaves one of them, to keep the way between the two open",
@@ -809,10 +814,10 @@ const otherwiseOutlined: readonly OtherOutline[] = [
   {
     file: "packages/core/src/PopoverDropdown.tsx",
     property: "outline",
-    value: '{default:null,":focus":"none"}',
+    value: '{default:null,":focus":{default:"none",[forcedColors]:edge},[forcedColors]:edge}',
     alone: true,
     reason:
-      "a dropdown is no control and no tab stop: a script moves focus to it when nothing inside takes it, and a ring around the whole surface would point at nothing a user can press",
+      "a dropdown is no control and no tab stop: a script moves focus to it when nothing inside takes it, and a ring around the whole surface would point at nothing a user can press. Forced colours drop its shadow, so a line of the text colour is its only edge there",
   },
   {
     file: "packages/core/src/ScrollArea.tsx",
@@ -843,6 +848,22 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     alone: false,
     reason:
       "its input lies unseen over the track, so the track takes the ring while the input has the focus of the keyboard",
+  },
+  {
+    file: "packages/core/src/tooltip-look.ts",
+    property: "outline",
+    value: '{default:null,[forcedColors]:"1pxsolidCanvasText"}',
+    alone: true,
+    reason:
+      "a tooltip takes no focus, and forced colours drop its shadow, so a line of the text colour is its only edge there",
+  },
+  {
+    file: "packages/dates/src/TimePicker.tsx",
+    property: "outline",
+    value: '"none"',
+    alone: true,
+    reason:
+      "a field of the time shows its focus by the colours of its text and background, and a ring around each two digits would cover the separators",
   },
 ];
 
@@ -922,6 +943,13 @@ const theDateFieldLine = `outlineColor: {
     ":is([data-error], [data-success])": { default: "0.0625rem", ":focus-visible": focusRing.width, [focusedDatetime]: focusRing.width },
   }`;
 
+const theFrameLine = theDateFieldLine
+  .replace(
+    "[`${focusedDatetime}:not(:user-invalid, [data-error])`]: focusRing.color,",
+    "$&\n    [`${fieldInside}:not(:user-invalid, [data-error])`]: focusRing.color,",
+  )
+  .replaceAll("[focusedDatetime]: focusRing.width", "$&, [fieldInside]: focusRing.width");
+
 test.each([
   ["the line of a field", theFieldLine, 0],
   [
@@ -984,6 +1012,15 @@ test.each([
     "a field's line that is clear on the focus of a date input alone",
     theDateFieldLine.replace(
       "[`${focusedDatetime}:not(:user-invalid, [data-error])`]: focusRing.color,",
+      "",
+    ),
+    1,
+  ],
+  ["the line of a field that holds smaller fields", theFrameLine, 0],
+  [
+    "a field's line that is clear on the focus of a smaller field in it",
+    theFrameLine.replace(
+      "[`${fieldInside}:not(:user-invalid, [data-error])`]: focusRing.color,",
       "",
     ),
     1,

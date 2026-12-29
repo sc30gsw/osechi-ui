@@ -1,5 +1,5 @@
 import { type JSX, render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createSignal, flush, Show } from "solid-js";
 import { afterEach, beforeAll, beforeEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -165,6 +165,25 @@ test("a reset that the app cancels keeps the rating", async () => {
   view.host.querySelector("form")?.reset();
   await atRest();
   expect(view.filled()).toBe(4);
+});
+
+test("a rating that is made before its form follows the reset of the form", async () => {
+  const [open, setOpen] = createSignal(false);
+  const view = mounted(() => {
+    const rating = <Rating defaultValue={2} />;
+    return (
+      <Show when={open()}>
+        <form>{rating}</form>
+      </Show>
+    );
+  });
+  setOpen(true);
+  flush();
+  await view.press(3.5);
+  await atRest();
+  view.host.querySelector("form")?.reset();
+  await atRest();
+  expect([view.filled(), view.chosen()]).toEqual([2, "2"]);
 });
 
 test("a mouse shows the stars up to it and tells each one once, and a finger that taps shows none before its rating is taken", async () => {

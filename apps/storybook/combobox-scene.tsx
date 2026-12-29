@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { Combobox, createCombobox, InputBase } from "@osechi/core";
-import { expect, screen, waitFor } from "storybook/test";
+import { screen } from "storybook/test";
+import { drawnIn } from "#/popover-plays.ts";
 
 const fruits = () => (
   <>
@@ -42,6 +43,6 @@ export function ComboboxScene(props: Scene) {
 
 export async function shownDropdown(): Promise<HTMLElement> {
   const found = await screen.findByTestId("dropdown");
-  await waitFor(() => expect(found).toBeVisible());
+  await drawnIn(found);
   return found;
 }

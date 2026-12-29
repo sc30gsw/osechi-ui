@@ -110,6 +110,16 @@ test("position and offset say where it is from the pointer, and right stays righ
   expect(boxOf(page.get("tooltip")).left - pointer.x).toBeCloseTo(24, -0.01);
 });
 
+test("a tooltip whose width is no whole number of pixels is as near the pointer as whole pixels allow", async () => {
+  for (const w of [100.6, 101.4, 102.6, 103.4]) {
+    using page = floatingPage({ position: "bottom", w });
+    const pointer = await pointAt(page.get("target"), 100, 60);
+    const { left, width } = boxOf(page.get("tooltip"));
+    expect(width).toBeCloseTo(w, 1);
+    expect(Math.abs(left + width / 2 - pointer.x)).toBeLessThanOrEqual(0.51);
+  }
+});
+
 test("it slides back to stay five pixels inside the page", async () => {
   using page = floatingPage({ position: "left", label: "A long text that has no room there" });
   await pointAt(page.get("target"), 5, 60);

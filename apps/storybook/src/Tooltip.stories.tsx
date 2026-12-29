@@ -2,6 +2,7 @@ import { Button, type FloatingPosition, Tooltip, type TooltipProps } from "@osec
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const save = "Save";
@@ -32,53 +33,11 @@ const arrow = () => document.querySelector<HTMLElement>(".osechi-Tooltip-arrow")
 
 const settling = { timeout: 3000 };
 
-const afterOneFrame = () =>
-  new Promise<string>((resolve) => {
-    const asked = performance.now();
-    requestAnimationFrame(() => resolve(`${Math.round(performance.now() - asked)}ms`));
-    setTimeout(() => resolve("none in 2s"), 2000);
-  });
-
-const intersectionNow = () =>
-  new Promise<string>((resolve) => {
-    new IntersectionObserver((entries) => {
-      const [entry] = entries;
-      resolve(`${entry?.isIntersecting} ${JSON.stringify(entry?.boundingClientRect)}`);
-    }).observe(target());
-    setTimeout(() => resolve("none in 2s"), 2000);
-  });
-
-function lookOf(found: HTMLElement): string {
-  const look = getComputedStyle(found);
-  const box = target().getBoundingClientRect();
-  return [
-    `connected=${found.isConnected} same=${found === tooltip()} open=${found.matches(":popover-open")}`,
-    `display=${look.display} visibility=${look.visibility} opacity=${look.opacity}`,
-    `attributes=${found.getAttributeNames().join(",")}`,
-    `style=${found.getAttribute("style")}`,
-    `animations=${found
-      .getAnimations()
-      .map((animation) => `${animation.playState}@${String(animation.currentTime)}`)
-      .join(",")}`,
-    `target=${box.x},${box.y},${box.width},${box.height} page=${innerWidth}x${innerHeight} ${document.visibilityState}`,
-    `now=${Math.round(performance.now())} timeline=${String(document.timeline.currentTime)}`,
-  ].join(" ## ");
-}
-
 async function shown(): Promise<HTMLElement> {
   await waitFor(() => expect(tooltip()?.matches(":popover-open")).toBe(true), settling);
   const found = tooltip();
   if (found === null) throw new Error("The story shows no tooltip.");
-  try {
-    await waitFor(() => expect(found).toBeVisible(), settling);
-  } catch {
-    const before = lookOf(found);
-    const frame = await afterOneFrame();
-    const intersection = await intersectionNow();
-    throw new Error(
-      `DIAG ${before} ## frame=${frame} intersection=${intersection} ## AFTER ${lookOf(found)}`,
-    );
-  }
+  await drawnIn(found);
   return found;
 }
 

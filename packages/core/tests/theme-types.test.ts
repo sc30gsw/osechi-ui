@@ -67,6 +67,7 @@ test("a theme's components map names each exported component that has extend and
 
 type Partless =
   | "CopyButton"
+  | "DownloadTrigger"
   | "FileButton"
   | "FocusTrap"
   | "OptionalPortal"

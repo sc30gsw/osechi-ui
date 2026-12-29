@@ -15,9 +15,9 @@ const modelRun = (saying: string) =>
   }) as const;
 const pageRun = (held: string, clamp: string) =>
   ({
-  run: { tool: "vitest", files: [page] },
-  expect: { fail: [{ file: page, test: replayOf(held, clamp) }] },
-}) as const;
+    run: { tool: "vitest", files: [page] },
+    expect: { fail: [{ file: page, test: replayOf(held, clamp) }] },
+  }) as const;
 
 export default skillChecks({
   run: [
@@ -83,8 +83,8 @@ export default skillChecks({
       edits: [
         {
           file: field,
-          replace: "    if (isNews) untrack(",
-          with: "    if (isNews && next === told) untrack(",
+          replace: "    const isNews = told !== undefined && told !== next;",
+          with: "    const isNews = told === undefined;",
         },
       ],
       steps: [pageRun("takingApp", "blur")],

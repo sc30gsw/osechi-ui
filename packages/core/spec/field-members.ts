@@ -10,7 +10,14 @@ import {
 } from "#/spec/input-members.ts";
 import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-props.ts";
 
-type Field = "TextInput" | "InputBase" | "NativeSelect" | "Select" | "Textarea" | "TimeInput";
+type Field =
+  | "Autocomplete"
+  | "TextInput"
+  | "InputBase"
+  | "NativeSelect"
+  | "Select"
+  | "Textarea"
+  | "TimeInput";
 
 type WrapperProp = "label" | "error" | "success" | "required" | "inputWrapperOrder";
 
@@ -328,7 +335,9 @@ export function fieldEntries(
         ]);
         expect(input.getAttribute("size"), "inputSize").toBe("12");
         expect(computed(input, "border-top-left-radius"), "radius").toBe("3px");
-        expect(computed(input, "cursor"), "pointer").toBe("pointer");
+        expect(computed(input, "cursor"), "pointer").toBe(
+          component === "Autocomplete" ? "text" : "pointer",
+        );
         update({ loading: true, loadingPosition: "left", loaderProps: { "data-given": "given" } });
         const [loader] = all({ of: "Loader", part: "root" });
         expect(loader?.parentElement, "the loader").toBe(all({ part: "section" })[0]);
@@ -396,7 +405,12 @@ export function fieldEntries(
         expect(
           input.getAttributeNames().filter((name) => name.startsWith("aria-")),
           "aria attributes",
-        ).toEqual(component === "Select" ? ["aria-haspopup", "aria-expanded"] : []);
+        ).toEqual(
+          {
+            Autocomplete: ["aria-haspopup", "aria-expanded", "aria-autocomplete"],
+            Select: ["aria-haspopup", "aria-expanded"],
+          }[String(component)] ?? [],
+        );
         expect(input.id, "id").toBe("name");
         expect(at({ part: "label" }).getAttribute("for"), "the label's for").toBe("name");
         expect(input.hasAttribute("disabled"), "disabled").toBe(true);
@@ -523,7 +537,7 @@ export function fieldEntries(
 type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?: string };
 
 export function entriesOverInputBase(
-  component: "TextInput" | "NativeSelect" | "Select" | "TimeInput",
+  component: "Autocomplete" | "TextInput" | "NativeSelect" | "Select" | "TimeInput",
   id: IdOf,
   own: OwnDefaults = {},
 ): readonly MemberEntry<"shared attributes" | "prop success" | "variable --input-height">[] {

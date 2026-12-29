@@ -2,10 +2,7 @@ import { expect } from "vite-plus/test";
 import {
   dropdownOf,
   isShown,
-  key,
   type ExportsOfTheLibrary,
-  listOf,
-  marked,
   optionAt,
   optionsOf,
   page,
@@ -13,8 +10,18 @@ import {
   soon,
 } from "#/spec/combobox-reference.ts";
 import { entriesOverInputBase, fieldEntries } from "#/spec/field-members.ts";
-import { computed, unbuilt } from "#/spec/fixtures.ts";
-import type { FunctionEntry, FunctionSpec, Props, Reference, Rendered } from "#/spec/format.ts";
+import { computed } from "#/spec/fixtures.ts";
+import type { FunctionEntry, FunctionSpec, Reference, Rendered } from "#/spec/format.ts";
+import {
+  cities,
+  clearOf,
+  fieldOf,
+  heard,
+  hears,
+  labelsOf,
+  optionField,
+  optionFieldEntries,
+} from "#/spec/combobox-option-field.ts";
 
 const reference = {
   props: [
@@ -75,19 +82,7 @@ type Entry = FunctionEntry<typeof reference>;
 
 const holds = (entry: Omit<Entry, "status">): Entry => ({ ...entry, status: "holds" });
 
-const cities = ["Tokyo", "Osaka", "Kyoto"];
-
-const select = (props: Props = {}) =>
-  unbuilt("Select", {
-    "aria-label": "City",
-    data: cities,
-    ...props,
-    comboboxProps: { withinPortal: false, ...Object(props["comboboxProps"]) },
-  });
-
-const opened = (props: Props = {}) => select({ defaultDropdownOpened: true, ...props });
-
-const fieldOf = ({ at }: Pick<Rendered, "at">) => at({ part: "input" }) as HTMLInputElement;
+const { field: select, opened } = optionField("Select");
 
 const hiddenOf = ({ container }: Pick<Rendered, "container">) => {
   const input = container.querySelector<HTMLInputElement>('input[type="hidden"]');
@@ -95,59 +90,12 @@ const hiddenOf = ({ container }: Pick<Rendered, "container">) => {
   return input;
 };
 
-const labelsOf = (rendered: Pick<Rendered, "all">) =>
-  optionsOf(rendered).map((option) => option.textContent);
-
 const ticksOf = (rendered: Pick<Rendered, "all">) =>
   optionsOf(rendered).map((option) => option.querySelector("svg") !== null);
 
 const chevronOf = ({ all }: Pick<Rendered, "all">) => all({ of: "ComboboxChevron", part: "root" });
 
-const clearOf = ({ all }: Pick<Rendered, "all">) =>
-  all({ of: "InputClearButton", part: "root" })[0];
-
-const scrolledHeight = (rendered: Pick<Rendered, "at">) =>
-  listOf(rendered).closest<HTMLElement>("[data-scrollarea-viewport]")?.offsetHeight;
-
-const heard: unknown[] = [];
-
-const hears =
-  (what: string) =>
-  (...told: readonly unknown[]) =>
-    void heard.push([what, ...told]);
-
-async function write(rendered: Pick<Rendered, "at">, text: string) {
-  const field = fieldOf(rendered);
-  field.focus();
-  field.value = text;
-  field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText" }));
-  await soon(() => expect(field.value).toBe(text));
-}
-
 const dataEntries: readonly Entry[] = [
-  holds({
-    id: "Select.data.shapes",
-    says: "data takes values, items with a label and groups, in order, and a value alone is its own label",
-    about: "prop data",
-    fixture: opened({
-      data: [
-        "Tokyo",
-        7,
-        { group: "Kansai", items: ["Osaka", { value: "kyo", label: "Kyoto", disabled: true }] },
-      ],
-    }),
-    assert: async (rendered) => {
-      await shows(rendered);
-      expect(labelsOf(rendered), "the labels").toEqual(["Tokyo", "7", "Osaka", "Kyoto"]);
-      expect(
-        optionsOf(rendered).map((option) => option.getAttribute("aria-disabled")),
-        "aria-disabled",
-      ).toEqual([null, null, null, "true"]);
-      const [group] = rendered.all({ of: "ComboboxGroup", part: "root" });
-      expect(group?.getAttribute("role"), "the group").toBe("group");
-      expect(group?.textContent, "its label and options").toBe("KansaiOsakaKyoto");
-    },
-  }),
   holds({
     id: "Select.data.none",
     says: "with no option and no nothingFoundMessage no dropdown is shown, and the message is shown in place of the options",
@@ -158,18 +106,6 @@ const dataEntries: readonly Entry[] = [
       rendered.update({ nothingFoundMessage: "Nothing here" });
       await shows(rendered);
       expect(dropdownOf(rendered).textContent, "the message").toBe("Nothing here");
-    },
-  }),
-  holds({
-    id: "Select.data.limit",
-    says: "limit is the most options shown, over the groups",
-    about: "prop limit",
-    fixture: opened({ limit: 2, data: ["Tokyo", { group: "Kansai", items: ["Osaka", "Kyoto"] }] }),
-    assert: async (rendered) => {
-      await shows(rendered);
-      expect(labelsOf(rendered), "two").toEqual(["Tokyo", "Osaka"]);
-      rendered.update({ limit: undefined });
-      expect(labelsOf(rendered), "all").toEqual(cities);
     },
   }),
 ];
@@ -311,57 +247,9 @@ const textEntries: readonly Entry[] = [
       await soon(() => expect(heard).toEqual([["search", "Osaka"]]));
     },
   }),
-  holds({
-    id: "Select.search.filter",
-    says: "filter is given the options, the text and the limit, and gives the options to show",
-    about: "prop filter",
-    fixture: select({
-      searchable: true,
-      limit: 5,
-      filter: (input: { readonly options: readonly unknown[] }) => {
-        heard.push(input);
-        return input.options.toReversed();
-      },
-    }),
-    assert: async (rendered) => {
-      await write(rendered, "to");
-      await shows(rendered);
-      expect(heard.at(-1), "the input").toEqual({
-        options: cities.map((city) => ({ value: city, label: city })),
-        search: "to",
-        limit: 5,
-      });
-      expect(labelsOf(rendered), "its options").toEqual(cities.toReversed());
-    },
-  }),
-  holds({
-    id: "Select.search.first-option",
-    says: "selectFirstOptionOnChange selects the first option as the text changes",
-    about: "prop selectFirstOptionOnChange",
-    fixture: select({ searchable: true, selectFirstOptionOnChange: true }),
-    assert: async (rendered) => {
-      await write(rendered, "o");
-      await soon(() => expect(marked(rendered)).toEqual([0]));
-    },
-  }),
 ];
 
 const dropdownEntries: readonly Entry[] = [
-  holds({
-    id: "Select.dropdown.held",
-    says: "dropdownOpened holds the dropdown open and shut, and onDropdownClose hears that it is to close",
-    about: "prop dropdownOpened",
-    fixture: select({ dropdownOpened: true, onDropdownClose: hears("close") }),
-    assert: async (rendered) => {
-      heard.length = 0;
-      await shows(rendered);
-      key(fieldOf(rendered), "Escape");
-      expect(heard, "told").toEqual([["close", "keyboard"]]);
-      expect(isShown(rendered), "still open").toBe(true);
-      rendered.update({ dropdownOpened: false });
-      await shows(rendered, false);
-    },
-  }),
   holds({
     id: "Select.dropdown.default",
     says: "defaultDropdownOpened starts it open, and a press on the field closes it",
@@ -371,18 +259,6 @@ const dropdownEntries: readonly Entry[] = [
       await shows(rendered);
       fieldOf(rendered).click();
       await shows(rendered, false);
-    },
-  }),
-  holds({
-    id: "Select.dropdown.told",
-    says: "onDropdownOpen hears what opened it",
-    about: "prop onDropdownOpen",
-    fixture: select({ onDropdownOpen: hears("open") }),
-    assert: async (rendered) => {
-      heard.length = 0;
-      fieldOf(rendered).click();
-      await shows(rendered);
-      expect(heard).toEqual([["open", "mouse"]]);
     },
   }),
   holds({
@@ -396,136 +272,6 @@ const dropdownEntries: readonly Entry[] = [
       fieldOf(rendered).click();
       await shows(rendered, false);
       expect(heard).toEqual([["close", "mouse"]]);
-    },
-  }),
-  holds({
-    id: "Select.dropdown.focus",
-    says: "the focus opens a searchable Select, but not with openOnFocus={false}",
-    about: "prop openOnFocus",
-    fixture: select({ searchable: true, openOnFocus: false }),
-    assert: async (rendered) => {
-      fieldOf(rendered).focus();
-      expect(fieldOf(rendered).getAttribute("aria-expanded"), "openOnFocus={false}").toBe("false");
-      fieldOf(rendered).blur();
-      rendered.update({ openOnFocus: undefined });
-      fieldOf(rendered).focus();
-      await shows(rendered);
-    },
-  }),
-  holds({
-    id: "Select.dropdown.first-option",
-    says: "selectFirstOptionOnDropdownOpen selects the first option as the dropdown opens",
-    about: "prop selectFirstOptionOnDropdownOpen",
-    fixture: select({ selectFirstOptionOnDropdownOpen: true }),
-    assert: async (rendered) => {
-      fieldOf(rendered).click();
-      await soon(() => expect(marked(rendered)).toEqual([0]));
-    },
-  }),
-  holds({
-    id: "Select.dropdown.blur",
-    says: "autoSelectOnBlur chooses the option the keys have selected when the focus leaves",
-    about: "prop autoSelectOnBlur",
-    fixture: select({ autoSelectOnBlur: true }),
-    assert: async (rendered) => {
-      fieldOf(rendered).focus();
-      fieldOf(rendered).click();
-      await shows(rendered);
-      key(fieldOf(rendered), "ArrowDown");
-      fieldOf(rendered).blur();
-      await soon(() => expect(fieldOf(rendered).value).toBe("Tokyo"));
-    },
-  }),
-  holds({
-    id: "Select.dropdown.read-only",
-    says: "readOnly keeps the dropdown shut and marks the field read-only",
-    about: "prop readOnly",
-    fixture: opened({ readOnly: true, searchable: true }),
-    assert: (rendered) => {
-      fieldOf(rendered).click();
-      expect(isShown(rendered), "the dropdown").toBe(false);
-      expect(fieldOf(rendered).readOnly, "readonly").toBe(true);
-    },
-  }),
-  holds({
-    id: "Select.dropdown.combobox-props",
-    says: "comboboxProps reach the Combobox, and its onOptionSubmit runs beside the Select's own",
-    about: "prop comboboxProps",
-    fixture: opened({
-      comboboxProps: { dropdownPadding: 20, onOptionSubmit: hears("submit") },
-    }),
-    assert: async (rendered) => {
-      heard.length = 0;
-      await shows(rendered);
-      expect(computed(dropdownOf(rendered), "padding-top"), "dropdownPadding").toBe("20px");
-      optionAt(rendered, 0).click();
-      expect(heard.length, "onOptionSubmit").toBe(1);
-      await soon(() => expect(fieldOf(rendered).value, "the choice").toBe("Tokyo"));
-    },
-  }),
-  holds({
-    id: "Select.dropdown.scroll-area",
-    says: "the options scroll in a ScrollArea with scrollAreaProps, and withScrollArea={false} takes it away",
-    about: "prop scrollAreaProps",
-    fixture: opened({ scrollAreaProps: { "data-given": "given" } }),
-    assert: async (rendered) => {
-      await shows(rendered);
-      const given = () => dropdownOf(rendered).querySelectorAll('[data-given="given"]').length;
-      expect(given(), "with").toBe(1);
-      rendered.update({ withScrollArea: false });
-      expect(given(), "without").toBe(0);
-      expect(labelsOf(rendered), "the options").toEqual(cities);
-    },
-  }),
-  holds({
-    id: "Select.dropdown.scroll-area-off",
-    says: "withScrollArea={false} puts the list in the dropdown itself",
-    about: "prop withScrollArea",
-    fixture: opened({ withScrollArea: false }),
-    assert: async (rendered) => {
-      await shows(rendered);
-      expect(listOf(rendered).parentElement).toBe(dropdownOf(rendered));
-    },
-  }),
-  holds({
-    id: "Select.dropdown.height",
-    says: "the options are 220px high at most, or maxDropdownHeight",
-    about: "prop maxDropdownHeight",
-    fixture: opened({ data: Array.from({ length: 40 }, (_, at) => `City ${at}`) }),
-    assert: async (rendered) => {
-      await shows(rendered);
-      expect(scrolledHeight(rendered), "by default").toBe(220);
-      rendered.update({ maxDropdownHeight: 100 });
-      expect(scrolledHeight(rendered), "given").toBe(100);
-    },
-  }),
-  holds({
-    id: "Select.dropdown.viewport",
-    says: 'with floatingHeight="viewport" the options take the room on their side in place of 220px',
-    about: "prop floatingHeight",
-    fixture: opened({
-      data: Array.from({ length: 80 }, (_, at) => `City ${at}`),
-      floatingHeight: "viewport",
-    }),
-    assert: async (rendered) => {
-      await shows(rendered);
-      await soon(() => expect(scrolledHeight(rendered)).toBeGreaterThan(220));
-      expect(dropdownOf(rendered).getBoundingClientRect().bottom).toBeLessThanOrEqual(
-        window.innerHeight,
-      );
-    },
-  }),
-  holds({
-    id: "Select.dropdown.scroll-behaviour",
-    says: "scrollBehavior is how the option the keys select comes into view",
-    about: "prop scrollBehavior",
-    fixture: opened({ scrollBehavior: "smooth" }),
-    assert: async (rendered) => {
-      await shows(rendered);
-      const asked: unknown[] = [];
-      for (const option of optionsOf(rendered)) option.scrollIntoView = (how) => asked.push(how);
-      key(fieldOf(rendered), "ArrowDown");
-      expect(asked).toEqual([{ block: "nearest", behavior: "smooth" }]);
     },
   }),
 ];
@@ -626,23 +372,6 @@ const sectionEntries: readonly Entry[] = [
     },
   }),
   holds({
-    id: "Select.section.size",
-    says: "size is the size of the field and of the text of its options",
-    about: "prop size",
-    fixture: opened({ size: "xs" }),
-    assert: async (rendered) => {
-      await shows(rendered);
-      const sizes = () => ({
-        field: fieldOf(rendered).offsetHeight,
-        option: Number.parseFloat(computed(optionAt(rendered, 0), "font-size")),
-      });
-      const small = sizes();
-      rendered.update({ size: "xl" });
-      expect(sizes().field, "the field").toBeGreaterThan(small.field);
-      expect(sizes().option, "an option").toBeGreaterThan(small.option);
-    },
-  }),
-  holds({
     id: "Select.section.clear",
     says: "clearable shows a clear button while there is a value that can change, which empties it, calls onClear and keeps the focus in the field",
     about: "prop clearable",
@@ -693,75 +422,9 @@ const sectionEntries: readonly Entry[] = [
       expect(shown(), "rightSection").toEqual([false, true]);
     },
   }),
-  holds({
-    id: "Select.section.clear-props",
-    says: "clearButtonProps reach the clear button",
-    about: "prop clearButtonProps",
-    fixture: select({
-      clearable: true,
-      defaultValue: "Tokyo",
-      clearButtonProps: { "aria-label": "Clear the city" },
-    }),
-    assert: (rendered) => {
-      expect(clearOf(rendered)?.getAttribute("aria-label")).toBe("Clear the city");
-    },
-  }),
 ];
 
 const partEntries: readonly Entry[] = [
-  holds({
-    id: "Select.parts.dropdown",
-    says: "classes, styles and attributes reach the dropdown and what is in it, each with Select's own stable class",
-    about: "part dropdown",
-    fixture: opened({
-      data: ["Tokyo", { group: "Kansai", items: ["Osaka"] }],
-      classes: { option: "given" },
-      styles: { dropdown: { "border-radius": "3px" } },
-      attributes: { options: { "data-given": "given" } },
-    }),
-    assert: async (rendered) => {
-      await shows(rendered);
-      const has = (element: Element | undefined, part: string) =>
-        element?.classList.contains(`osechi-Select-${part}`);
-      expect(has(dropdownOf(rendered), "dropdown"), "dropdown").toBe(true);
-      expect(has(listOf(rendered), "options"), "options").toBe(true);
-      expect(has(optionAt(rendered, 0), "option"), "option").toBe(true);
-      expect(has(rendered.all({ of: "ComboboxGroup", part: "root" })[0], "group")).toBe(true);
-      expect(optionAt(rendered, 0).classList.contains("given"), "classes").toBe(true);
-      expect(computed(dropdownOf(rendered), "border-top-left-radius"), "styles").toBe("3px");
-      expect(listOf(rendered).dataset["given"], "attributes").toBe("given");
-    },
-  }),
-  holds({
-    id: "Select.aria.closed",
-    says: "the field is a combobox that says its list is shut and of what kind it is",
-    about: "shared attributes",
-    fixture: select(),
-    assert: (rendered) => {
-      const read = ["role", "aria-expanded", "aria-haspopup"].map((name) =>
-        fieldOf(rendered).getAttribute(name),
-      );
-      expect(read).toEqual(["combobox", "false", "listbox"]);
-    },
-  }),
-  holds({
-    id: "Select.aria.axe",
-    says: "axe finds nothing on an open Select with a label, groups and a chosen option",
-    about: "prop label",
-    fixture: opened({
-      "aria-label": undefined,
-      label: "City",
-      defaultValue: "Tokyo",
-      data: ["Tokyo", { group: "Kansai", items: ["Osaka", "Kyoto"] }],
-    }),
-    assert: async (rendered) => {
-      await shows(rendered);
-      expect(listOf(rendered).getAttribute("aria-labelledby"), "the list's name").toBe(
-        rendered.at({ part: "label" }).id,
-      );
-      expect(await rendered.axe()).toEqual([]);
-    },
-  }),
   holds({
     id: "Select.store.given",
     says: "a store of createSelect keeps the value and the dropdown in place of value and dropdownOpened",
@@ -806,6 +469,7 @@ export const selectSpec: FunctionSpec<typeof reference> = {
     ...optionEntries,
     ...sectionEntries,
     ...partEntries,
+    ...optionFieldEntries("Select", (area) => `Select.${area}`),
     ...entriesOverInputBase("Select", (area) => `Select.${area}`, {
       size: "sm",
       rightSectionPointerEvents: "none",

@@ -193,6 +193,7 @@ export function Select<Value extends ComboboxOptionValue = string>(rawProps: Sel
     text: () => store.search(),
     takesText: () => props.searchable,
     isSearching: isFiltered,
+    withChevron: true,
     hasValue: () => isChosen(store.value()),
     onEdited: hearEdit,
     onEmptied: () => {

@@ -1,0 +1,139 @@
+import * as stylex from "@stylexjs/stylex";
+import type { JSX } from "@solidjs/web";
+import { createMemo, latest, untrack } from "solid-js";
+import { type ComboboxData, parsedComboboxData } from "#/src/combobox-data.ts";
+import { closeApartFromTheChoice } from "#/src/combobox-store.ts";
+import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
+import {
+  type AutocompleteStore,
+  type AutocompleteStoreOptions,
+  createAutocomplete,
+} from "#/src/create-autocomplete.ts";
+import { ifLoaded } from "#/src/if-loaded.ts";
+import { InputBase } from "#/src/InputBase.tsx";
+import { inputFamily } from "#/src/input-field-props.ts";
+import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
+import {
+  createOptionField,
+  dropdownClasses,
+  optionFieldDefaults,
+  optionFieldKeys,
+  type OptionFieldOwnProps,
+  WithOptions,
+} from "#/src/option-field.tsx";
+import type { RenderedOption } from "#/src/options-dropdown.tsx";
+import { filteredByLabel, lookupOf, type OptionsFilter } from "#/src/options-filter.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { stableClassesLike } from "#/src/stable-class.ts";
+
+const styles = stylex.create({
+  root: {},
+  dropdown: {},
+  options: {},
+  option: {},
+  empty: {},
+  group: {},
+  groupLabel: {},
+});
+
+export type AutocompleteProps = ElementProps<
+  "input",
+  typeof styles,
+  OptionFieldOwnProps & {
+    children?: never;
+    readonly?: never;
+    /** The options: values, `{ value, label, disabled }` items, or groups of them. Each value may be there once. */
+    data?: ComboboxData<ComboboxOptionValue, JSX.Element>;
+    /** The text in the field. While it is given, the app keeps it and `onChange` asks for each change. */
+    value?: string;
+    /** The text the field starts with when no `value` is given. */
+    defaultValue?: string;
+    /** Called with the new text, typed or the label of the option that was chosen. */
+    onChange?: AutocompleteStoreOptions["onChange"];
+    /** Gives the options to show for the text, with their groups. Without it, those whose label has the text, whatever its case. */
+    filter?: OptionsFilter<ComboboxOptionValue, JSX.Element>;
+    /** Renders the content of an option in place of its label. */
+    renderOption?: (rendered: RenderedOption<ComboboxOptionValue>) => JSX.Element;
+    /** Called with the value of the option that is pressed, or that Enter or `autoSelectOnBlur` chooses, before `onChange`. */
+    onOptionSubmit?: (value: ComboboxOptionValue) => void;
+    /** The store of `createAutocomplete`, read once. The props that are also options of `createAutocomplete`, from `value` and `onChange` to `scrollBehavior`, then do nothing: give them to `createAutocomplete`. */
+    store?: AutocompleteStore | null;
+  },
+  InputWrapperPart | InputFieldPart
+>;
+
+const defaults = defaultsOf<AutocompleteProps>(
+  "Autocomplete",
+  inputFamily,
+)({ ...optionFieldDefaults });
+
+export function Autocomplete(rawProps: AutocompleteProps) {
+  const props = withDefaults(defaults, rawProps);
+  const { root, part } = createParts("Autocomplete", styles, props, {
+    keep: optionFieldKeys,
+    wraps: Object.keys(InputBase.classes),
+  });
+  const store = untrack(() => props.store) ?? createAutocomplete(props);
+
+  const data = createMemo(() => {
+    const options = parsedComboboxData(props.data);
+    return { options, lookup: lookupOf(options) };
+  });
+  const shown = createMemo(() =>
+    (props.filter ?? filteredByLabel)({
+      options: data().options,
+      search: store.value(),
+      limit: props.limit ?? Infinity,
+    }),
+  );
+  const write = (text: string) => {
+    if (text !== store.getValue()) store.setValue(text);
+    store.resetSelectedOption();
+  };
+
+  const field = createOptionField({
+    of: props,
+    store,
+    text: () => store.value(),
+    takesText: () => true,
+    withChevron: false,
+    hasValue: () => store.value().length > 0,
+    onEdited: (event) => {
+      if (props.readOnly) return;
+      write(event.currentTarget.value);
+      store.openDropdown("keyboard");
+    },
+    onEmptied: () => write(""),
+  });
+
+  return (
+    <WithOptions
+      field={field}
+      part={part}
+      data={latest(shown)}
+      look={{ renderOption: props.renderOption }}
+      onSubmitted={(value) => {
+        props.onOptionSubmit?.(value);
+        const option = ifLoaded(() => data().lookup.get(value));
+        if (option !== undefined) write(option.label);
+        closeApartFromTheChoice(store);
+      }}
+    >
+      <InputBase {...root} {...field.input} />
+    </WithOptions>
+  );
+}
+
+Autocomplete.classes = {
+  ...stableClassesLike("Autocomplete", InputBase.classes),
+  ...dropdownClasses("Autocomplete"),
+};
+Autocomplete.extend = extend<AutocompleteProps>;
+Autocomplete.withProps = withProps(Autocomplete);

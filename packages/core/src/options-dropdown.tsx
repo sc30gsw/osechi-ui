@@ -59,7 +59,7 @@ export type OptionLook<Value extends ComboboxOptionValue> = {
 type OptionsDropdownProps<Value extends ComboboxOptionValue> = {
   readonly data: ParsedComboboxData<Value, JSX.Element>;
   readonly look: OptionLook<Value>;
-  readonly isChecked: (value: Value) => boolean;
+  readonly isChecked?: (value: Value) => boolean;
   readonly hidden: boolean;
   readonly nothingFoundMessage: JSX.Element;
   readonly labelledBy: string | undefined;
@@ -105,13 +105,14 @@ function DropdownOption<Value extends ComboboxOptionValue>(props: {
   readonly item: ComboboxItem<Value>;
   readonly of: OptionsDropdownProps<Value>;
 }): JSX.Element {
-  const isChecked = createMemo(() => props.of.isChecked(props.item.value));
-  const checked = () => latest(isChecked);
+  const isChecked = createMemo(() => props.of.isChecked?.(props.item.value));
+  const active = () => latest(isChecked);
+  const checked = () => active() === true;
   return (
     <ComboboxOption
       value={props.item.value}
       disabled={props.item.disabled}
-      active={checked()}
+      active={active()}
       mod={{ checked: checked() }}
       class={props.of.unstyled ? undefined : compiledClass(styles.option)}
     >

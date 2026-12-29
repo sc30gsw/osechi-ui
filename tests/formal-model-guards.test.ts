@@ -140,19 +140,32 @@ test("a TypeScript model with a rule that leads to another state gives its whole
   });
 });
 
-test("a TypeScript model whose rule its graph can't leave out is refused, rather than written with that rule's graph beside it", async () => {
-  await inTemporaryTree(
-    {
-      ...treeOf(""),
-      [model]: `${fairly("wait", "turn")}export { isRed as leads };\n`.replace(
-        "export const isRed",
-        "const isRed",
-      ),
-    },
-    async (root) => {
-      await expect(checkedGraph(model, { root })).rejects.toThrow("its graph can't leave out");
-    },
-  );
+test("a rule that leads to another state takes no step out of the graph, however its source is laid out", async () => {
+  const stay = "export const stay = (by: 1 | 2) => { if (by === 1) waited = waited; };";
+  const always =
+    "export const holds = TLA.always(\n  (before: { waited: boolean }) => before.waited || !before.waited,\n);";
+  const isGreen = 'const isGreen = () => light === "green";';
+  const layouts = [
+    "export const isRed = TLA.leadsTo(() => !isGreen(), isGreen); // why",
+    "export const isRed = TLA.leadsTo(() => {\n  return !isGreen();\n}, isGreen);",
+    "export const isRed = TLA.leadsTo(\n  () => !isGreen(),\n  isGreen,\n);",
+  ];
+  for (const rule of layouts) {
+    const rules = [isGreen, rule, "TLA.fair(wait);", "TLA.fair(turn);", stay, always].join("\n");
+    await inTemporaryTree(treeOf(rules), async (root) => {
+      const { edges } = await checkedGraph(model, { root });
+      expect(new Set(edges.map(({ action }) => action)), rule).toEqual(
+        new Set(["wait", "turn", "stay"]),
+      );
+    });
+  }
+});
+
+test("a TypeScript model with a rule that its graph can't leave out is refused", async () => {
+  const rules = `${turnsGreen.replace("export const isRed", "const isRed")}\nexport { isRed };`;
+  await inTemporaryTree(treeOf(rules), async (root) => {
+    await expect(checkedGraph(model, { root })).rejects.toThrow("its graph can't leave out");
+  });
 });
 
 test("a step of a TypeScript model that takes values gives its action's name and those values", async () => {

@@ -48,6 +48,8 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const root = partOf(canvasElement, "root");
     await fireEvent.mouseMove(document.body, { clientX: 5000 });
+    await new Promise(requestAnimationFrame);
+    await expect(getComputedStyle(root).getPropertyValue("--tilt-x")).toBe("0");
     await expect(root).not.toHaveAttribute("data-track-window");
     await expect(root.querySelector('[class*="Tilt-glare"]')).toBeNull();
     await pointAtTheRight(root);

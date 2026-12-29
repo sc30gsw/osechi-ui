@@ -7,6 +7,7 @@ A `Tilt` turns its content towards the pointer, and its layers move at different
 - `tilt-pointer`: the content turns towards the pointer and lies flat again when it leaves.
 - `tilt-glare`: a light on the content follows the pointer.
 - `tilt-stays`: with `resetOnLeave={false}` the content stays as the pointer left it.
+- `tilt-afar`: with `trackWindow` the content follows the pointer over the whole page.
 
 ## How to get to it (user POV)
 

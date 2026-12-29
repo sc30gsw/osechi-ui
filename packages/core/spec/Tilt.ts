@@ -227,6 +227,8 @@ const entries: readonly Entry[] = [
     fixture: tilt({ perspective: "40rem" }),
     assert: ({ root, update }) => {
       expect(computed(root, "perspective"), "a length").toBe("640px");
+      update({ perspective: 500 });
+      expect(computed(root, "perspective"), "a number").toBe("500px");
       update({ perspective: undefined });
       expect(computed(root, "perspective"), "unless given").toBe("1000px");
     },

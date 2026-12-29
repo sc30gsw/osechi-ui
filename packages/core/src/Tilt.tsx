@@ -69,7 +69,7 @@ export type TiltProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** The degrees the content turns while the pointer is at an edge. */
+    /** The degrees the content turns while the pointer is at an edge. On a device that reports its orientation, the content follows that instead of the pointer. */
     maxRotate?: number;
     /** How far the eye is from the content: a number of pixels or any CSS length, 1000 pixels unless given. A shorter one turns it more sharply. */
     perspective?: VariableProp<typeof tiltVariables, "tilt-perspective">;
@@ -79,7 +79,7 @@ export type TiltProps = ElementProps<
     transitionDuration?: number;
     /** Milliseconds it takes to lie flat again, twice `transitionDuration` unless given. */
     resetTransitionDuration?: number;
-    /** Follows the pointer over the whole page. On a device that reports its orientation, the content follows that instead of the pointer. */
+    /** Follows the pointer over the whole page. */
     trackWindow?: boolean;
     /** Lies flat again when the pointer leaves. It does nothing with `trackWindow`. */
     resetOnLeave?: boolean;

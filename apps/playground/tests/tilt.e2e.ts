@@ -51,5 +51,9 @@ describe("a card that turns towards the pointer", () => {
     await expect.poll(async () => Number(await furthest())).toBe(30);
     await caption(browser, component, "Stays when left: after (on). It stays turned.");
     await expect.poll(async () => Number(await x())).toBeGreaterThan(0.8);
+
+    await press("Follows from afar");
+    await page.mouse.move(1, 300, { steps: 12 });
+    await expect.poll(async () => Number(await x())).toBeLessThan(-0.8);
   });
 });

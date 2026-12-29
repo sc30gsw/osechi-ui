@@ -1,5 +1,6 @@
 import type postcss from "postcss";
 import selectorParser from "postcss-selector-parser";
+import { typographyClass } from "#/src/typography-class.ts";
 
 type Described = { text: string; namesAnElementType: boolean; requiresAClass: boolean };
 
@@ -33,6 +34,15 @@ function requiresAClass(node: selectorParser.Node): boolean {
   return branches.length > 0 && branches.every((branch) => branch.nodes.some(requiresAClass));
 }
 
+function isInsideTypography(selector: selectorParser.Selector): boolean {
+  const [first, next] = selector.nodes;
+  return (
+    selectorParser.isClassName(first) &&
+    first.value === typographyClass &&
+    selectorParser.isCombinator(next)
+  );
+}
+
 const describedBySelector = new Map<string, Described[]>();
 
 function selectorsOf(rule: postcss.Rule): Described[] {
@@ -42,7 +52,8 @@ function selectorsOf(rule: postcss.Rule): Described[] {
     .astSync(rule.selector)
     .map((selector) => ({
       text: selector.toString().trim(),
-      namesAnElementType: subjectOf(selector).some(namesAnElementType),
+      namesAnElementType:
+        !isInsideTypography(selector) && subjectOf(selector).some(namesAnElementType),
       requiresAClass: selector.nodes.some(requiresAClass),
     }));
   describedBySelector.set(rule.selector, described);
@@ -89,7 +100,7 @@ export function rulesThatStyleThePage(stylesheet: postcss.Root): string[] {
     for (const selector of selectorsOf(node)) {
       if (selector.namesAnElementType) {
         problems.push(
-          `${selector.text}: its subject names an element type. Select a class the library puts on its own element, and leave <body>, <html> and every other element of the page to the app.`,
+          `${selector.text}: its subject names an element type. Select a class the library puts on its own element, or an element inside .${typographyClass}, and leave <body>, <html> and every other element of the page to the app.`,
         );
       }
       if (!selector.requiresAClass && more.length > 0) {

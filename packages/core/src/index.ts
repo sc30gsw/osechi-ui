@@ -141,6 +141,7 @@ export { Title, type TitleProps } from "#/src/Title.tsx";
 export { Toggle, type ToggleProps } from "#/src/Toggle.tsx";
 export { Tooltip, type TooltipProps } from "#/src/Tooltip.tsx";
 export { TooltipFloating, type TooltipFloatingProps } from "#/src/TooltipFloating.tsx";
+export { Typography, type TypographyProps } from "#/src/Typography.tsx";
 export { UnstyledButton, type UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
 export { VisuallyHidden, type VisuallyHiddenProps } from "#/src/VisuallyHidden.tsx";
 export {

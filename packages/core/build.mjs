@@ -8,21 +8,25 @@ import {
 } from "#/build-pipeline.mjs";
 import { buildComponentLibrary } from "#/component-library.mjs";
 import { writeComponentStylesheets } from "#/component-stylesheets.mjs";
+import { typographyClass } from "#/src/typography-class.ts";
 
 const packageRoot = dirname(fileURLToPath(import.meta.url));
 
 await buildComponentLibrary(import.meta.url, {
   stylex: libraryStylex(packageRoot),
-  splitStylesheet: writeComponentStylesheets,
+  splitStylesheet: (directory, css, compiled) =>
+    writeComponentStylesheets(directory, css, compiled.add(typographyClass)),
   stylesheetOf: async (rules, outputDirectory) => {
     const built = (file) => import(pathToFileURL(join(outputDirectory, file)).href);
     const { stylePropRules } = await built("style-prop-table.js");
-    const { colorLayer, stylePropLayer } = await built("layers.js");
+    const { colorLayer, stylePropLayer, typographyLayer } = await built("layers.js");
     const { colorRules } = await built("color-rules.js");
+    const { typographyRules } = await built("typography-rules.js");
     return libraryStylesheet(
       rules,
       {
         [colorLayer]: colorRules(),
+        [typographyLayer]: typographyRules(),
         [stylePropLayer]: stylePropRules(await definedVariables(outputDirectory)),
       },
       behaviourSdkHiddenRule(packageRoot),

@@ -1,6 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 import { isServer, type JSX } from "@solidjs/web";
-import { children, createEffect, createSignal, createUniqueId, Show, untrack } from "solid-js";
+import {
+  children,
+  createEffect,
+  createSignal,
+  createUniqueId,
+  latest,
+  Show,
+  untrack,
+} from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ParsedComboboxData } from "#/src/combobox-data.ts";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
@@ -173,7 +181,7 @@ type OptionFieldSetup = {
   readonly isSearching: () => boolean;
   readonly withChevron: boolean;
   readonly hasValue: () => boolean;
-  readonly onEdited: (event: Edited) => void;
+  readonly onEdited: (event: Edited) => boolean;
   readonly onEmptied: () => void;
   readonly onLeft?: () => void;
 };
@@ -206,7 +214,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
   });
   const [edits, setEdits] = createSignal(0);
   createEffect(
-    () => [setup.text(), edits()],
+    () => [setup.text(), latest(edits)],
     () => {
       if (!untrack(() => of.selectFirstOptionOnChange) || !store.isDropdownOpened()) return;
       if (untrack(setup.isSearching)) store.selectFirstOption();
@@ -297,8 +305,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
       );
     },
     onInput: (event: Edited) => {
-      setup.onEdited(event);
-      setEdits((count) => count + 1);
+      if (setup.onEdited(event)) setEdits((count) => count + 1);
       callHandler(of.onInput, event);
     },
     onFocus: (event: FocusEvent) => {

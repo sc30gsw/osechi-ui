@@ -183,10 +183,11 @@ export function Select<Value extends ComboboxOptionValue = string>(rawProps: Sel
       store.resetSearch();
       store.closeDropdown();
     }
-    if (answer !== "search") return;
+    if (answer !== "search") return false;
     store.resetSelectedOption();
     store.setSearch(text);
     store.openDropdown("keyboard");
+    return true;
   };
 
   const field = createOptionField({

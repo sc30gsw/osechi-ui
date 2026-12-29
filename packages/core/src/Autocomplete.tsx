@@ -24,10 +24,10 @@ import {
 } from "#/src/option-field.tsx";
 import type { RenderedOption } from "#/src/options-dropdown.tsx";
 import {
+  assertDistinctValues,
   filteredByLabel,
   itemsOf,
   type OptionsFilter,
-  withDistinctValues,
 } from "#/src/options-filter.ts";
 import {
   createParts,
@@ -88,7 +88,11 @@ export function Autocomplete(rawProps: AutocompleteProps) {
   });
   const store = untrack(() => props.store) ?? createAutocomplete(props);
 
-  const data = createMemo(() => withDistinctValues(parsedComboboxData(props.data)));
+  const data = createMemo(() => {
+    const options = parsedComboboxData(props.data);
+    assertDistinctValues(options);
+    return options;
+  });
   const shown = createMemo(() =>
     (props.filter ?? filteredByLabel)({
       options: data(),
@@ -111,9 +115,10 @@ export function Autocomplete(rawProps: AutocompleteProps) {
     hasValue: () => store.value().length > 0,
     onEdited: (event) => {
       const { value: text } = event.currentTarget;
-      if (props.readOnly || text === store.getValue()) return;
+      if (props.readOnly || text === store.getValue()) return false;
       write(text);
       if (editOf(event, event.currentTarget) !== "written") store.openDropdown("keyboard");
+      return true;
     },
     onEmptied: () => write(""),
   });
@@ -125,8 +130,8 @@ export function Autocomplete(rawProps: AutocompleteProps) {
       data={latest(shown)}
       look={{ renderOption: props.renderOption }}
       onSubmitted={(value) => {
+        const option = ifLoaded(() => itemsOf(latest(shown)).find((item) => item.value === value));
         props.onOptionSubmit?.(value);
-        const option = ifLoaded(() => itemsOf(shown()).find((item) => item.value === value));
         if (option !== undefined) write(option.label);
         closeApartFromTheChoice(store);
       }}

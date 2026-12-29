@@ -1,5 +1,5 @@
 import { createRoot, createSignal, flush } from "solid-js";
-import { beforeAll, expect, test, vi } from "vite-plus/test";
+import { beforeAll, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import type { AutocompleteStore } from "#/src/index.ts";
@@ -202,19 +202,48 @@ test("the first option stays selected when the app refuses an edit, and when an 
   expect(page.selected()).toBe("Cherry");
 });
 
-test("an edit that leaves the same text keeps the option that the keys selected", async () => {
-  const page = optionFieldPage(() => <Autocomplete data={fruit} />);
-  await userEvent.type(page.field(), "a");
-  await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+test.each([
+  { selectsFirst: false, keys: "{ArrowDown}{ArrowDown}" },
+  { selectsFirst: true, keys: "{ArrowDown}" },
+])(
+  "an edit that leaves the same text keeps the option that the keys selected, with selectFirstOptionOnChange $selectsFirst",
+  async ({ selectsFirst, keys }) => {
+    const page = optionFieldPage(() => (
+      <Autocomplete selectFirstOptionOnChange={selectsFirst} data={fruit} />
+    ));
+    await userEvent.type(page.field(), "a");
+    await atRest();
+    await userEvent.keyboard(keys);
+    await atRest();
+    expect(page.selected()).toBe("Banana");
+    await write(page.field(), "a");
+    expect(page.selected()).toBe("Banana");
+  },
+);
+
+test("a chosen option is written also when hearing of it changes the options", async () => {
+  const [data, setData] = createSignal<readonly string[]>(fruit);
+  const page = optionFieldPage(() => (
+    <Autocomplete
+      data={data()}
+      onOptionSubmit={() => {
+        setData([]);
+        flush();
+      }}
+    />
+  ));
+  await userEvent.click(page.field());
+  await userEvent.click(page.option("Cherry"));
   await atRest();
-  expect(page.selected()).toBe("Banana");
-  await write(page.field(), "a");
-  expect(page.selected()).toBe("Banana");
+  expect(page.field().value).toBe("Cherry");
 });
 
 test("a store calls onChange only for another text, also while the app keeps the text", () => {
   const onChange = vi.fn();
-  const store = createRoot(() => createAutocomplete({ value: () => "Tokyo", onChange }));
+  const store = createRoot((dispose) => {
+    onTestFinished(dispose);
+    return createAutocomplete({ value: () => "Tokyo", onChange });
+  });
   store.setValue("Tokyo");
   expect(onChange).not.toHaveBeenCalled();
   store.setValue("Osaka");

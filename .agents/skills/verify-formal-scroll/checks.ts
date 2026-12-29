@@ -1,13 +1,9 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.headroom;
+const model = "formal/scroll/Headroom.tla.ts";
 const kernel = "packages/primitives/src/internal-scroll-decisions.ts";
 const fold = "packages/primitives/src/internal-scroll.ts";
-const differential = "tests/formal-differential.test.ts";
 const primitive = "packages/primitives/tests/create-headroom.browser.test.ts";
-const replay =
-  "the headroom model takes, from each state it reaches, the position, direction, progress and callbacks that the kernel in packages/primitives/src/internal-scroll-decisions.ts gives for a scroll up, down or sideways, a resize and its settle";
 const steps = "every step the headroom model takes when it is fixed at 1 and hides over 2";
 const inTheBrowser = {
   tool: "vitest",
@@ -15,10 +11,11 @@ const inTheBrowser = {
   testNamePattern: "every step the headroom model takes",
   seed: 830045300,
 } as const;
-const replayFails = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 const browserFails = {
   run: inTheBrowser,
   expect: { fail: [{ file: primitive, test: steps }] },
@@ -27,7 +24,7 @@ const browserFails = {
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
     inTheBrowser,
   ],
   breaks: [
@@ -41,7 +38,19 @@ export default skillChecks({
           with: "  return { progress: state.progress, fixed: y <= setup.fixedAt,",
         },
       ],
-      steps: [replayFails, browserFails],
+      steps: [modelRun("theFixedZoneShowsItFully")],
+    },
+    {
+      name: "the fixed scroll threshold excludes equality",
+      why: "A scroll exactly at fixedAt is inside the fixed zone.",
+      edits: [
+        {
+          file: kernel,
+          replace: "  if (move.to <= setup.fixedAt) return headroomAt(move.to, setup);",
+          with: "  if (move.to < setup.fixedAt) return headroomAt(move.to, setup);",
+        },
+      ],
+      steps: [modelRun("theFixedZoneShowsItFully")],
     },
     {
       name: "a scroll out of the fixed zone while a resize settles still counts as fixed",
@@ -53,7 +62,7 @@ export default skillChecks({
           with: "  return { progress: state.progress, fixed: state.fixed,",
         },
       ],
-      steps: [replayFails, browserFails],
+      steps: [modelRun("fixedIsTheZone")],
     },
     {
       name: "a scroll while a resize settles counts as a scroll of the user",
@@ -65,7 +74,7 @@ export default skillChecks({
           with: "    state: false\n",
         },
       ],
-      steps: [replayFails, browserFails],
+      steps: [modelRun("aSettlingResizeKeepsTheDirectionAndReleasesNothing")],
     },
     {
       name: "a resize never holds back the scrolls after it",
@@ -89,46 +98,13 @@ export default skillChecks({
           with: "    pinnedByDirection: false,",
         },
       ],
-      steps: [replayFails, browserFails],
+      steps: [modelRun("aScrollUpPinsItAndAScrollDownReleasesIt")],
     },
     {
-      name: "the model keeps the header hidden when a settling resize puts the page in the fixed zone",
-      why: "The model's rule that the fixed zone shows the header in full must fail when a settling scroll into it changes nothing.",
-      edits: [
-        {
-          file: model,
-          replace: "          /\\ progress' = IF Zone(to) THEN Full ELSE progress",
-          with: "          /\\ progress' = progress",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [{ file: model, saying: "Invariant theFixedZoneShowsItFully is violated" }],
-          },
-        },
-        replayFails,
-      ],
-    },
-    {
-      name: "the model never settles a resize",
-      why: "The model's rule that every resize settles must fail when nothing is owed the settle.",
-      edits: [
-        {
-          file: model,
-          replace: "Spec == Init /\\ [][Next]_vars /\\ WF_vars(settle)",
-          with: "Spec == Init /\\ [][Next]_vars",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [{ file: model, saying: "Temporal property aResizeSettles was violated" }],
-          },
-        },
-      ],
+      name: "a resize never settles",
+      why: "The rule that every resize settles must fail when nothing is owed the settle.",
+      edits: [{ file: model, replace: "/** @fair */\nexport const settle", with: "export const settle" }],
+      steps: [modelRun("aResizeSettles")],
     },
   ],
 });

@@ -63,7 +63,13 @@ test("no generated target selects the page itself, which has no name to give a t
   );
 });
 
-test.runIf(server.browser === onlyIn).for(configuredComponents.filter(isReached))(
+const reachedComponents = configuredComponents.filter(isReached);
+
+test("the printed code is given components to render", () => {
+  expect(configuredComponents.length).toBeGreaterThan(0);
+});
+
+test.runIf(server.browser === onlyIn).for(reachedComponents)(
   "for generated values of %s, the printed code, compiled as a module of its own, renders in the browser exactly the markup the configurator's preview renders",
   { tags: ["rule:code-configurator-prints-renders"], timeout: perComponentTimeout },
   async (name, context) => {

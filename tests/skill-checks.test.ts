@@ -227,7 +227,7 @@ test(
         },
       ),
     ).toEqual([
-      "The run could not start or failed in its infrastructure, which never counts as a holding result.",
+      "The run could not start or failed in its infrastructure, which never counts as a holding result.\nThe end of its output:\n  apps/playground/tests/a.e2e.ts: collection failed",
     ]);
 
     expect(

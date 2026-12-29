@@ -40,20 +40,18 @@ type Vars = {
   click: TlaValue;
 };
 
-export function state({ draggable, drag, swallowing }: Vars): string[] {
+export function state({ drag, swallowing }: Vars): string[] {
   const dragging = drags[stringIn(drag, where)];
   if (dragging === undefined) throw new Error("the scroller model holds a drag the view lacks.");
-  return [
-    `${dragging}${draggable === true ? "" : ", not draggable"}`,
-    swallowing === true ? "A click is swallowed" : "A click goes through",
-  ];
+  return [dragging, swallowing === true ? "A click is swallowed" : "A click goes through"];
 }
 
-export function step(action: string, _from: Vars, to: Vars): string {
+export function step(action: string, from: Vars, to: Vars): string {
   const told = steps[action];
   const click = clicks[stringIn(to.click, where)];
   if (told === undefined || click === undefined) {
     throw new Error(`${action} is no action of the scroller model.`);
   }
-  return `${told}${click}`;
+  const off = action === "press" && from.draggable !== true ? " while draggable is off" : "";
+  return `${told}${off}${click}`;
 }

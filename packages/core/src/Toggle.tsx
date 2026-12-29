@@ -3,7 +3,12 @@ import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { flush, untrack } from "solid-js";
 import { createShownValue } from "#/src/shown-value.ts";
 import { sizeMod } from "#/src/box-mod.ts";
-import { buttonAttributes, buttonType, isNativeButton } from "#/src/button-behaviour.ts";
+import {
+  buttonAttributes,
+  buttonType,
+  isNativeButton,
+  opensNoLinkWhile,
+} from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
@@ -245,7 +250,10 @@ export function Toggle(rawProps: ToggleProps) {
     {
       root: {
         slot: "root",
-        own: { onClick },
+        own: {
+          onClick,
+          onAuxClick: opensNoLinkWhile(() => ifLoaded(() => Boolean(props.disabled)) ?? true),
+        },
         ours: [
           "aria-disabled",
           "data-disabled",

@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
-import { createJsonText } from "#/src/create-json-text.ts";
+import { createJsonText, type Serialize } from "#/src/create-json-text.ts";
 import { textPutBack } from "#/src/create-held-text.ts";
 import { inputFamily, type InputBaseOwnProps } from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
@@ -53,7 +53,7 @@ export type JsonInputProps = ElementProps<
     /** The error shown, in place of `error`, while the text is not valid JSON and the field has no focus. Without it the field only takes the look of an error. */
     validationError?: JSX.Element;
     /** Writes the value as the text that `formatOnBlur` shows, called as `serialize(value, null, indentSpaces)`. `JSON.stringify` unless given. */
-    serialize?: typeof JSON.stringify;
+    serialize?: Serialize;
     /** Reads the text, and throws when it is not valid. `JSON.parse` unless given. */
     deserialize?: typeof JSON.parse;
     /** The spaces of one step of indentation in the text that `formatOnBlur` shows. */

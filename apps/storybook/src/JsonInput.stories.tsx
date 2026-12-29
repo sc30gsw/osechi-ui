@@ -55,7 +55,7 @@ export const NotJson: Story = {
 };
 
 export const NotJsonWithoutAMessage: Story = {
-  args: { defaultValue: notJson },
+  args: { defaultValue: notJson, inputSize: "20" },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("textbox")).toHaveAttribute("aria-invalid", "true");
   },

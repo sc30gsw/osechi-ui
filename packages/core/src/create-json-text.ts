@@ -1,5 +1,7 @@
 import { type Accessor, createMemo, createSignal, onCleanup } from "solid-js";
 
+export type Serialize = (value: unknown, replacer: null, space: number) => string;
+
 type JsonTextOptions = {
   readonly value: Accessor<string | undefined>;
   readonly defaultValue: Accessor<string | undefined>;
@@ -43,7 +45,7 @@ export function createJsonText({ value, defaultValue, deserialize }: JsonTextOpt
         .getRootNode()
         .addEventListener("reset", readAfterTheReset, { capture: true, signal: gone.signal });
     },
-    laidOut: (from: string, serialize: typeof JSON.stringify, indentSpaces: number) => {
+    laidOut: (from: string, serialize: Serialize, indentSpaces: number) => {
       const read = isBlank(from) ? undefined : readBy(deserialize(), from);
       return read && serialize(read.value, null, indentSpaces);
     },

@@ -1646,7 +1646,7 @@ const passesTheFocusOn = classesOfRule(
   /\.([\w-]+):has\((?:> :focus-visible\)\{--rating|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
 );
 const takesTheFocus = classesOfRule(
-  /\.([\w-]+)\{outline-style:var\(--(?:rating|switch)-outline\)\}/g,
+  /\.([\w-]+)(?:::after)?\{outline-style:var\(--(?:rating|switch)-outline\)\}/g,
 );
 
 const carries = (element: Element, rule: ReadonlySet<string>) =>

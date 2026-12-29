@@ -12,7 +12,7 @@ type Vars = {
 
 const steps: Readonly<Record<string, string>> = {
   point: "the pointer comes to a star",
-  leave: "the pointer leaves the stars",
+  leave: "the pointer goes off the stars",
   arrow: "an arrow key moves to a rating",
   blur: "the focus leaves",
   ask: "the user asks for a rating",

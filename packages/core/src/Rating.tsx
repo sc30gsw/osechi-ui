@@ -29,6 +29,7 @@ type RatingSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const forcedColors = "@media (forced-colors: active)";
+const isPressed = ":has(> :enabled:active)";
 const isDisabled = ":has(> :disabled)";
 
 const styles = stylex.create({
@@ -50,8 +51,12 @@ const styles = stylex.create({
     "--rating-outline": { default: "none", ":has(> :focus-visible)": "solid" },
     "--rating-scale": {
       default: 1,
-      "[data-active]": { default: 1.1, [reducedMotion]: 1 },
-      ":has(> :enabled:active)": { default: 0.9, [reducedMotion]: 1 },
+      "[data-active]": {
+        default: 1.1,
+        [isPressed]: { default: 0.9, [reducedMotion]: 1 },
+        [reducedMotion]: 1,
+      },
+      [isPressed]: { default: 0.9, [reducedMotion]: 1 },
     },
     alignItems: "center",
     borderRadius: tokens["--osechi-radius-sm"],
@@ -60,11 +65,18 @@ const styles = stylex.create({
     minHeight: targetSize.minimum,
     minWidth: targetSize.minimum,
     opacity: { default: 1, [isDisabled]: statuses.disabledOpacity },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.flush,
-    outlineStyle: "var(--rating-outline)",
-    outlineWidth: focusRing.width,
     position: "relative",
+    "::after": {
+      borderRadius: "inherit",
+      content: "''",
+      inset: 0,
+      outlineColor: focusRing.color,
+      outlineOffset: focusRing.flush,
+      outlineStyle: "var(--rating-outline)",
+      outlineWidth: focusRing.width,
+      pointerEvents: "none",
+      position: "absolute",
+    },
   },
   input: {
     WebkitTapHighlightColor: "transparent",

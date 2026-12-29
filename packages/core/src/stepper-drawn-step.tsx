@@ -228,6 +228,7 @@ export function DrawnStep(props: DrawnStepProps): JSX.Element {
       autoContrast: stepper.autoContrast,
     },
     variables: { "step-icon-size": "iconSize" },
+    drawnByComponents: ["stepLoader"],
     keep: [
       "allowStepClick",
       "allowStepSelect",

@@ -153,8 +153,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/form/src/internal-input.ts",
-          replace: ": () => plainOf(binding.value()),",
-          with: ": binding.value,",
+          replace: "  return isCopyable(value) ? snapshot(deep(value)) : value;",
+          with: "  return value;",
         },
       ],
       steps: [

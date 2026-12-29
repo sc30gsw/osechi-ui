@@ -190,10 +190,12 @@ test.each(inputComponents)(
         ["dir"],
       );
 
-    expect(directions({}), "unset").toEqual([{ dir: "rtl" }, { dir: "rtl" }]);
+    const inside = picked(render(name, {}), ["dir"]);
+    const both = (dir: string) => [{ dir }, { dir }, ...inside];
+    expect(directions({}), "unset").toEqual(both("rtl"));
     for (const value of nullish) {
-      expect(directions({ dir: value }), String(value)).toEqual([{ dir: "rtl" }, { dir: "rtl" }]);
+      expect(directions({ dir: value }), String(value)).toEqual(both("rtl"));
     }
-    expect(directions({ dir: "ltr" }), "given").toEqual([{ dir: "ltr" }, { dir: "ltr" }]);
+    expect(directions({ dir: "ltr" }), "given").toEqual(both("ltr"));
   },
 );

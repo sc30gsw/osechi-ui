@@ -15,7 +15,7 @@ import { assertPropertyWithin } from "../../../tests/support/properties.ts";
 import { seedFrom } from "../../../tests/support/property-seed.ts";
 import { opened } from "#/tests/support/opening.ts";
 import { computed } from "#/tests/support/playground.ts";
-import { pageStyleRules } from "#/tests/support/page-styles.ts";
+import { pageStyleRules, theSdkHidesParts } from "#/tests/support/page-styles.ts";
 import { runTimeWrites, writesOnceTheSdkHasMeasured } from "#/tests/support/run-time-writes.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { inEveryPart, test as base } from "#/tests/support/e2e-playground.ts";
@@ -114,12 +114,12 @@ describe("behaviour seam", () => {
         )
         .map(({ layers: [outermost] }) => outermost);
       const { styleAttributesOnTheTabsParts } = writesOnceTheSdkHasMeasured;
+      const holdsTabs = part.includes("TabsSection");
 
       expect(await runTimeWrites(page), part).toEqual({
         ...writesOnceTheSdkHasMeasured,
-        styleAttributesOnTheTabsParts: part.includes("TabsSection")
-          ? styleAttributesOnTheTabsParts
-          : [],
+        theSdkAddedTheHiddenRuleTheBuildReadsFromIt: holdsTabs || (await theSdkHidesParts(page)),
+        styleAttributesOnTheTabsParts: holdsTabs ? styleAttributesOnTheTabsParts : [],
       });
       expect(rules.filter(({ fromTheLibrary }) => fromTheLibrary)).not.toEqual([]);
       expect([...new Set(linkedLayerOrder)]).toEqual([BEHAVIOUR_SDK_LAYER, LIBRARY_CASCADE_LAYER]);
@@ -147,7 +147,7 @@ describe("behaviour seam", () => {
     await clickTab(page, optional, notes);
     await expect.poll(() => stateOf(page, optional)).toMatchObject({ selected: null });
 
-    expect(await runTimeWrites(page)).toEqual(writesOnceTheSdkHasMeasured);
+    await expect.poll(() => runTimeWrites(page)).toEqual(writesOnceTheSdkHasMeasured);
   });
 
   test(

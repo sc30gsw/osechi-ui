@@ -201,7 +201,7 @@ export const qrCodeSpec: FunctionSpec<typeof reference> = {
     ...sharedSuite({
       component: "QRCode",
       reference,
-      fixture: (props) => code(props),
+      fixture: (props) => code({ logo: "Tea", ...props }),
       statuses: { ...layoutStatuses, "static classes": "holds" },
     }),
   ],

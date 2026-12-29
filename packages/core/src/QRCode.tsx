@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { children, createMemo, Show } from "solid-js";
+import { sizeMod } from "#/src/box-mod.ts";
 import type { OsechiColor } from "#/src/colors.ts";
 import { qrSymbolOf } from "#/src/encode-qr.ts";
 import {
@@ -105,6 +106,7 @@ export function QRCode(rawProps: QRCodeProps) {
       "value",
     ],
     variables: { "qr-color": "color", "qr-size": "size" },
+    mod: () => sizeMod(props.size),
   });
   return (
     <div {...root}>

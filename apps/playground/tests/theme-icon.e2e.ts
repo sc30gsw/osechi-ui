@@ -36,29 +36,29 @@ describe("an icon on a coloured ground", () => {
         };
       });
 
-    await caption(browser, component, "Before: a filled icon of 28 px in the primary colour.");
+    await caption(browser, component, "前：主の色で塗った 28px のアイコン。");
     const first = await drawn();
     expect(first).toMatchObject({ width: 28, height: 28, corner: 8 });
 
     await flip("Light");
-    await caption(browser, component, "After: variant is light, so its ground is pale.");
+    await caption(browser, component, "後：variant が light なので、地が淡くなる。");
     const light = await drawn();
     expect(light.ground).not.toBe(first.ground);
 
     await flip("Teal");
-    await caption(browser, component, "After: color is teal.");
+    await caption(browser, component, "後：color が teal になる。");
     expect((await drawn()).ground).not.toBe(light.ground);
 
     await flip("Large");
-    await caption(browser, component, "After: size is xl, 44 px, and its corners grow with it.");
+    await caption(browser, component, "後：size が xl の 44px になり、角の丸みも大きくなる。");
     expect(await drawn()).toMatchObject({ width: 44, height: 44, corner: 13 });
 
     await flip("Round");
-    await caption(browser, component, "After: radius is 22, so it is a circle.");
+    await caption(browser, component, "後：radius が 22 なので、円になる。");
     expect(await drawn()).toMatchObject({ width: 44, corner: 22 });
 
     await flip("Unstyled");
-    await caption(browser, component, "After: unstyled leaves the icon with no ground.");
+    await caption(browser, component, "後：unstyled で、地が消える。");
     expect((await drawn()).ground).toBe("rgba(0, 0, 0, 0)");
   });
 });

@@ -52,54 +52,46 @@ describe("a count on a button", () => {
       position: "absolute",
     };
 
-    await caption(browser, component, "Before: the label is 3, on the top right corner.");
+    await caption(browser, component, "前：件数は 3。右上の角に重なる。");
     expect(await drawn()).toEqual(first);
 
     await flip("Many");
-    await caption(
-      browser,
-      component,
-      "After: the label is 120 and maxValue is 99, so it shows 99+.",
-    );
+    await caption(browser, component, "後：件数は 120、maxValue は 99 なので「99+」になる。");
     expect(await drawn()).toEqual({ ...first, text: "99+" });
 
     await flip("Many");
     await flip("Bottom start");
-    await caption(
-      browser,
-      component,
-      "After: position is bottom-start, so it is on the bottom left.",
-    );
+    await caption(browser, component, "後：position が bottom-start なので、左下に移る。");
     expect(await drawn()).toEqual({ ...first, onTheRight: false, below: true });
 
     await flip("Bottom start");
     await flip("Square");
-    await caption(browser, component, "After: a size of 32 and a small radius make it a square.");
+    await caption(browser, component, "後：size は 32、角の丸みは小さく、四角になる。");
     expect(await drawn()).toEqual({ ...first, height: 32, corner: "4px" });
 
     await flip("Square");
     await flip("Zero");
-    await caption(browser, component, "After: the label is 0 and showZero is off, so it is gone.");
+    await caption(browser, component, "後：件数は 0、showZero は切ってあるので消える。");
     expect(await drawn()).toBeUndefined();
 
     await flip("Zero");
     await flip("Border");
-    await caption(browser, component, "After: withBorder draws a line around it.");
+    await caption(browser, component, "後：withBorder で、まわりに線が入る。");
     expect(await drawn()).toEqual({ ...first, border: "2px" });
 
     await flip("Border");
     await flip("Processing");
-    await caption(browser, component, "After: processing sends rings out from it.");
+    await caption(browser, component, "後：processing で、輪が広がる。");
     expect(await drawn()).toEqual({ ...first, pulse: true });
 
     await flip("Processing");
     await flip("Disabled");
-    await caption(browser, component, "After: disabled leaves the button alone.");
+    await caption(browser, component, "後：disabled で、ボタンだけが残る。");
     expect(await drawn()).toBeUndefined();
 
     await flip("Disabled");
     await flip("Unstyled");
-    await caption(browser, component, "After: unstyled leaves the label in the flow of the page.");
+    await caption(browser, component, "後：unstyled で、件数はページの文の流れに並ぶ。");
     expect((await drawn())?.position).toBe("static");
   });
 });

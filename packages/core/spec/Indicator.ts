@@ -409,7 +409,10 @@ export const indicatorSpec: FunctionSpec<typeof reference> = {
           return { width, height };
         };
         for (const digit of [1, 3, 8]) {
-          expect(boxWith(digit, true), `${digit} with a border`).toEqual({ width: 20, height: 20 });
+          for (const withBorder of [true, false]) {
+            const box = boxWith(digit, withBorder);
+            expect(box, `${digit}, withBorder ${withBorder}`).toEqual({ width: 20, height: 20 });
+          }
         }
         expect(boxWith(420, true), "a longer label").toEqual(boxWith(420, false));
       },

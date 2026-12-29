@@ -87,7 +87,7 @@ test("typing keeps the options whose label has the text, and leaving the field b
   await atRest();
   expect(page.labels()).toEqual([]);
   expect(page.list()?.textContent).toBe("");
-  expect(page.message()).toBe("Nothing");
+  expect(document.querySelector(".osechi-Select-empty")?.textContent).toBe("Nothing");
   page.field().blur();
   await atRest();
   expect([page.field().value, page.isOpen()]).toEqual(["Apple", false]);

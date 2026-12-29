@@ -24,7 +24,6 @@ export function optionFieldPage(view: () => JSX.Element) {
     field,
     list,
     options,
-    message: () => document.querySelector(".osechi-Select-empty")?.textContent,
     isOpen: () => field().getAttribute("aria-expanded") === "true",
     labels: () => options().map((option) => option.textContent),
     selected: () => list()?.querySelector("[data-combobox-selected]")?.textContent,

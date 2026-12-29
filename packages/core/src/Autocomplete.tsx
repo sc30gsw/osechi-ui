@@ -9,6 +9,7 @@ import {
   type AutocompleteStoreOptions,
   createAutocomplete,
 } from "#/src/create-autocomplete.ts";
+import { editOf } from "#/src/field-edit.ts";
 import { ifLoaded } from "#/src/if-loaded.ts";
 import { InputBase } from "#/src/InputBase.tsx";
 import { inputFamily } from "#/src/input-field-props.ts";
@@ -22,7 +23,12 @@ import {
   WithOptions,
 } from "#/src/option-field.tsx";
 import type { RenderedOption } from "#/src/options-dropdown.tsx";
-import { filteredByLabel, lookupOf, type OptionsFilter } from "#/src/options-filter.ts";
+import {
+  filteredByLabel,
+  itemsOf,
+  type OptionsFilter,
+  withDistinctValues,
+} from "#/src/options-filter.ts";
 import {
   createParts,
   defaultsOf,
@@ -82,20 +88,17 @@ export function Autocomplete(rawProps: AutocompleteProps) {
   });
   const store = untrack(() => props.store) ?? createAutocomplete(props);
 
-  const data = createMemo(() => {
-    const options = parsedComboboxData(props.data);
-    return { options, lookup: lookupOf(options) };
-  });
+  const data = createMemo(() => withDistinctValues(parsedComboboxData(props.data)));
   const shown = createMemo(() =>
     (props.filter ?? filteredByLabel)({
-      options: data().options,
+      options: data(),
       search: store.value(),
       limit: props.limit ?? Infinity,
     }),
   );
   const write = (text: string) => {
     store.resetSelectedOption();
-    if (text !== store.getValue()) store.setValue(text);
+    store.setValue(text);
   };
 
   const field = createOptionField({
@@ -107,9 +110,10 @@ export function Autocomplete(rawProps: AutocompleteProps) {
     withChevron: false,
     hasValue: () => store.value().length > 0,
     onEdited: (event) => {
-      if (props.readOnly) return;
-      write(event.currentTarget.value);
-      store.openDropdown("keyboard");
+      const { value: text } = event.currentTarget;
+      if (props.readOnly || text === store.getValue()) return;
+      write(text);
+      if (editOf(event, event.currentTarget) !== "written") store.openDropdown("keyboard");
     },
     onEmptied: () => write(""),
   });
@@ -122,7 +126,7 @@ export function Autocomplete(rawProps: AutocompleteProps) {
       look={{ renderOption: props.renderOption }}
       onSubmitted={(value) => {
         props.onOptionSubmit?.(value);
-        const option = ifLoaded(() => data().lookup.get(value));
+        const option = ifLoaded(() => itemsOf(shown()).find((item) => item.value === value));
         if (option !== undefined) write(option.label);
         closeApartFromTheChoice(store);
       }}

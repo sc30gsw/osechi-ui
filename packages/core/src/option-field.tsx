@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { isServer, type JSX } from "@solidjs/web";
-import { children, createEffect, createUniqueId, Show, untrack } from "solid-js";
+import { children, createEffect, createSignal, createUniqueId, Show, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ParsedComboboxData } from "#/src/combobox-data.ts";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
@@ -18,6 +18,7 @@ import {
   FieldRightSection,
 } from "#/src/field-right-section.tsx";
 import type { InputBaseProps } from "#/src/InputBase.tsx";
+import { madeInInput } from "#/src/input-context.ts";
 import type { InputBaseOwnProps } from "#/src/input-field-props.ts";
 import { type OptionLook, OptionsDropdown } from "#/src/options-dropdown.tsx";
 import { compiledClass } from "#/src/part-sources.ts";
@@ -203,8 +204,9 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     });
     return () => clearTimeout(selecting);
   });
+  const [edits, setEdits] = createSignal(0);
   createEffect(
-    setup.text,
+    () => [setup.text(), edits()],
     () => {
       if (!untrack(() => of.selectFirstOptionOnChange) || !store.isDropdownOpened()) return;
       if (untrack(setup.isSearching)) store.selectFirstOption();
@@ -222,7 +224,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     return textId(of.labelProps?.id) ?? `${textId(of.wrapperProps?.id) ?? id()}-label`;
   };
   const error = children(() => of.error);
-  const ownSection = children(() => of.rightSection);
+  const ownSection = madeInInput({ size: () => of.size }, () => children(() => of.rightSection));
   const clears = () => of.clearable === true && setup.hasValue() && canInteract();
   const rightSectionWidth = () => {
     if (of.rightSectionWidth !== undefined) return of.rightSectionWidth;
@@ -296,6 +298,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     },
     onInput: (event: Edited) => {
       setup.onEdited(event);
+      setEdits((count) => count + 1);
       callHandler(of.onInput, event);
     },
     onFocus: (event: FocusEvent) => {

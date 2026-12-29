@@ -21,7 +21,7 @@ export type AutocompleteStore = ComboboxStore & {
   readonly value: Accessor<string>;
   /** The same text as it is at the call, before the page has updated and without being tracked. */
   getValue: () => string;
-  /** Writes the text and calls `onChange`. */
+  /** Writes the text, and calls `onChange` when it is another. */
   setValue: (value: string) => void;
 };
 
@@ -53,6 +53,8 @@ export function createAutocomplete(options: AutocompleteStoreOptions = {}): Auto
     ...dropdown,
     value: () => latest(value),
     getValue: held.now,
-    setValue: held.ask,
+    setValue: (next) => {
+      if (next !== held.now()) held.ask(next);
+    },
   };
 }

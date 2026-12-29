@@ -1,4 +1,4 @@
-import { createSignal, flush } from "solid-js";
+import { createRoot, createSignal, flush } from "solid-js";
 import { beforeAll, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -121,6 +121,7 @@ test("a read-only and a disabled field open nothing and take no text from outsid
     page.field().focus();
     page.field().click();
     await atRest();
+    await write(page.field(), "Banana");
     expect([page.isOpen(), page.host.querySelector("button")]).toEqual([false, null]);
   }
   expect(onChange).not.toHaveBeenCalled();
@@ -160,4 +161,75 @@ test("a store reads and writes the text, in place of the props", async () => {
   expect(page.labels()).toEqual(["Banana"]);
   expect(onChange.mock.calls).toEqual([["Ban"]]);
   expect(ignored).not.toHaveBeenCalled();
+});
+
+test("a press on an option that only the filter made writes its label", async () => {
+  const page = optionFieldPage(() => (
+    <Autocomplete
+      data={[]}
+      filter={({ search }) => [{ value: `${search}@example.com`, label: `${search}@example.com` }]}
+    />
+  ));
+  await userEvent.type(page.field(), "ume");
+  await atRest();
+  await userEvent.click(page.option("ume@example.com"));
+  expect(page.field().value).toBe("ume@example.com");
+});
+
+test("a text that the browser writes in a field without the focus opens no list", async () => {
+  const page = optionFieldPage(() => <Autocomplete data={fruit} />);
+  await write(page.field(), "Ban");
+  expect([page.field().value, page.isOpen()]).toEqual(["Ban", false]);
+});
+
+test("the first option stays selected when the app refuses an edit, and when an edit leaves the same text", async () => {
+  const [value, setValue] = createSignal("");
+  const page = optionFieldPage(() => (
+    <Autocomplete
+      selectFirstOptionOnChange
+      data={fruit}
+      value={value()}
+      onChange={(text) => setValue(text.trim())}
+    />
+  ));
+  await userEvent.type(page.field(), "Ch");
+  await atRest();
+  expect(page.selected()).toBe("Cherry");
+  await userEvent.type(page.field(), " ");
+  await atRest();
+  expect([page.field().value, page.selected()]).toEqual(["Ch", "Cherry"]);
+  await write(page.field(), "Ch");
+  expect(page.selected()).toBe("Cherry");
+});
+
+test("an edit that leaves the same text keeps the option that the keys selected", async () => {
+  const page = optionFieldPage(() => <Autocomplete data={fruit} />);
+  await userEvent.type(page.field(), "a");
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+  await atRest();
+  expect(page.selected()).toBe("Banana");
+  await write(page.field(), "a");
+  expect(page.selected()).toBe("Banana");
+});
+
+test("a store calls onChange only for another text, also while the app keeps the text", () => {
+  const onChange = vi.fn();
+  const store = createRoot(() => createAutocomplete({ value: () => "Tokyo", onChange }));
+  store.setValue("Tokyo");
+  expect(onChange).not.toHaveBeenCalled();
+  store.setValue("Osaka");
+  expect(onChange.mock.calls).toEqual([["Osaka"]]);
+});
+
+test("a reset of the form leaves the text in the field", async () => {
+  const page = optionFieldPage(() => (
+    <form>
+      <Autocomplete name="fruit" data={fruit} />
+    </form>
+  ));
+  await userEvent.type(page.field(), "Ban");
+  const form = found(page.host.querySelector("form"));
+  form.reset();
+  await atRest();
+  expect([page.field().value, new FormData(form).get("fruit")]).toEqual(["Ban", "Ban"]);
 });

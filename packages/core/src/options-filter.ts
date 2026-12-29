@@ -73,6 +73,13 @@ export function lookupOf<Value extends ComboboxOptionValue, Group>(
   return lookup;
 }
 
+export function withDistinctValues<Value extends ComboboxOptionValue, Group>(
+  data: ParsedComboboxData<Value, Group>,
+): ParsedComboboxData<Value, Group> {
+  lookupOf(data);
+  return data;
+}
+
 export function optionLabelled<Value extends ComboboxOptionValue>(
   lookup: OptionsLookup<Value>,
   text: string,

@@ -48,6 +48,11 @@ let fieldRoot: unknown;
 
 const ariaNames = ["aria-labelledby", "aria-describedby", "aria-invalid"] as const;
 
+const ariaOfItsOwn: Partial<Record<Field, readonly string[]>> = {
+  Autocomplete: ["aria-haspopup", "aria-expanded", "aria-autocomplete"],
+  Select: ["aria-haspopup", "aria-expanded"],
+};
+
 function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
   const field = (props: Props) => unbuilt(component, { "aria-label": "Mail", ...props });
   return [
@@ -405,12 +410,7 @@ export function fieldEntries(
         expect(
           input.getAttributeNames().filter((name) => name.startsWith("aria-")),
           "aria attributes",
-        ).toEqual(
-          {
-            Autocomplete: ["aria-haspopup", "aria-expanded", "aria-autocomplete"],
-            Select: ["aria-haspopup", "aria-expanded"],
-          }[String(component)] ?? [],
-        );
+        ).toEqual(ariaOfItsOwn[component] ?? []);
         expect(input.id, "id").toBe("name");
         expect(at({ part: "label" }).getAttribute("for"), "the label's for").toBe("name");
         expect(input.hasAttribute("disabled"), "disabled").toBe(true);

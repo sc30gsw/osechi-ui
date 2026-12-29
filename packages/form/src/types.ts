@@ -1,4 +1,5 @@
 import type { JSX } from "@solidjs/web";
+import type { Accessor } from "solid-js";
 import type { formRootRule } from "#/src/constants.ts";
 
 type Leaf = string | number | boolean | bigint | symbol | null | undefined;
@@ -292,7 +293,10 @@ export type FormMembers<Values, TransformedValues, Async extends boolean> = {
     value:
       | FormPathValue<Values, Field>
       | ((previous: FormPathValue<Values, Field>) => FormPathValue<Values, Field>),
-    options?: { forceUpdate?: boolean },
+    options?: {
+      /** `false` writes as an input does, so `onExternalWrite` of `createFormField` does not run. */
+      forceUpdate?: boolean;
+    },
   ) => void;
   initialize: (values: Values) => void;
   reset: () => void;
@@ -436,4 +440,18 @@ export type CreateFieldReturn<Value, Type extends GetInputPropsType = "input"> =
   isTouched: () => boolean;
   isDirty: () => boolean;
   resetTouched: () => void;
+};
+
+export type CreateFormFieldOptions<Value> = {
+  /** Called with the value of the field after the form wrote it, or once the input is bound to another field. */
+  onExternalWrite?: (value: Value) => void;
+};
+
+export type CreateFormFieldReturn<Value> = {
+  /** Whether the `onChange` is one that a form or a field gave. */
+  bound: Accessor<boolean>;
+  /** The path of the field in the values, `""` for a field of `createField`, and `null` when it is not bound. */
+  path: Accessor<string | null>;
+  /** The value the form shows, and `undefined` when it is not bound. */
+  value: Accessor<Value | undefined>;
 };

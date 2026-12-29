@@ -15,6 +15,7 @@
 - `form-status`: touched, dirty, submitting and `touchTrigger`.
 - `form-input-props`: a text input, radios, a control of the app's own, `enhanceGetInputProps` and `initialize`.
 - `form-get-field`: `getField` given to a component that also takes a `createField`, `when`, `emailRegexp`, and `focusInput` on a text input and on a group with a disabled first radio.
+- `form-custom-input`: `createFormField` in an input of the app's own, whose half-typed text a reset and a write of the form drop.
 - `form-modes`: `controlled` and `uncontrolled`, which behave alike since `mode` changes nothing, and a conditional field.
 - `form-context`: `createFormContext`.
 - `form-actions`: `createFormActions`.
@@ -44,6 +45,7 @@ Each drive isolates the section with `focusOn`, picks its topic, and captions th
 - **Status.** `apps/playground/tests/form.e2e.ts` drives "a form knows what was touched, changed and is being sent".
 - **getInputProps.** `apps/playground/tests/form.e2e.ts` drives "input props drive a text input, radios and a control of the app's own".
 - **getField.** `apps/playground/tests/form.e2e.ts` drives "a part of the page takes one field of the form, and buttons move the focus to an input".
+- **createFormField.** `apps/playground/tests/form.e2e.ts` drives "an input of the app's own drops its half-typed text when the form is reset or written".
 - **Controlled and uncontrolled.** `apps/playground/tests/form.e2e.ts` drives "both modes show, read and write a value and keep a conditional field".
 - **createFormContext.** `apps/playground/tests/form.e2e.ts` drives "a component deep in the tree uses the form of its provider".
 - **createFormActions.** `apps/playground/tests/form.e2e.ts` drives "buttons outside a named form change it".

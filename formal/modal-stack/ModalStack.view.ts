@@ -21,7 +21,7 @@ function sequenceOf(value: TlaValue): number[] {
     .map(([, modal]) => numberIn(modal, where));
 }
 
-export const title = `The playground's three Modals in one stack: ${listed(stackedModals.map(({ label }) => label))}`;
+export const title = `The playground's three Modals in one stack, ${listed(stackedModals.map(({ label }) => label))}`;
 
 export function state(vars: { stack: TlaValue; covered: TlaValue }): string {
   const stacked = sequenceOf(vars.stack);

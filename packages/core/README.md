@@ -38,6 +38,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Flex`, with `FlexProps`
 - `Grid`, with `GridProps`, carries `Grid.Col`
 - `Group`, with `GroupProps`
+- `Highlight`, with `HighlightProps`
 - `IconButton`, with `IconButtonProps`, carries `IconButton.Group`, `IconButton.GroupSection`
 - `Image`, with `ImageProps`
 - `Input`, with `InputProps`, carries `Input.Wrapper`, `Input.ClearButton`, `Input.Label`, `Input.Description`, `Input.Error`, `Input.Success`, `Input.Placeholder`

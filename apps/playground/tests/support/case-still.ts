@@ -39,6 +39,15 @@ function overlap(one: Box, other: Box): boolean {
   );
 }
 
+function holds(outer: Box, inner: Box): boolean {
+  return (
+    outer.x <= inner.x &&
+    outer.y <= inner.y &&
+    outer.x + outer.width >= inner.x + inner.width &&
+    outer.y + outer.height >= inner.y + inner.height
+  );
+}
+
 function frameAround({ x, y, width, height }: Box, page: Page): Box {
   return between(
     Math.max(0, x - gap),
@@ -81,24 +90,16 @@ function badgesBeside({ x, y, width, height }: Box): Mark[] {
 function covered({ badge, arrow }: Mark): Box {
   if (arrow === undefined) return badge;
   const { to } = arrow;
-  const half = badgeSize / 2;
-  const alongX = badge.y + half === to.y;
-  return alongX
-    ? between(
-        Math.min(badge.x, to.x),
-        badge.y,
-        Math.max(badge.x + badgeSize, to.x),
-        badge.y + badgeSize,
-      )
-    : between(
-        badge.x,
-        Math.min(badge.y, to.y),
-        badge.x + badgeSize,
-        Math.max(badge.y + badgeSize, to.y),
-      );
+  return between(
+    Math.min(badge.x, to.x),
+    Math.min(badge.y, to.y),
+    Math.max(badge.x + badge.width, to.x),
+    Math.max(badge.y + badge.height, to.y),
+  );
 }
 
 function markFor(frame: Box, taken: readonly Box[], page: Page): Mark {
+  const beside = taken.filter((box) => !holds(box, frame));
   const inside = [...arrowsTo(frame), ...badgesBeside(frame)].filter((mark) => {
     const { x, y, width, height } = covered(mark);
     return x >= 0 && y >= 0 && x + width <= page.width && y + height <= page.height;
@@ -107,18 +108,21 @@ function markFor(frame: Box, taken: readonly Box[], page: Page): Mark {
     marks.find((mark) => !boxes.some((box) => overlap(covered(mark), box)));
   const numbers = inside.filter(({ arrow }) => arrow === undefined);
   return (
-    clearOf(inside, [...taken, ...page.content]) ??
-    clearOf(numbers, taken) ??
+    clearOf(inside, [...beside, ...page.content]) ??
+    clearOf(numbers, beside) ??
     numbers[0] ?? { badge: { x: frame.x, y: frame.y, width: badgeSize, height: badgeSize } }
   );
 }
 
 export function stillLayout(parts: readonly (Box | null)[], page: Page): StillLayout {
   const whole = { x: 0, y: 0, width: page.width, height: page.height };
-  const outside = parts.findIndex((part) => part !== null && !overlap(part, whole));
+  const banner = { ...page.caption, x: 0, width: page.width };
+  const outside = parts.findIndex(
+    (part) => part !== null && (!overlap(part, whole) || holds(banner, part)),
+  );
   if (outside !== -1) {
     throw new Error(
-      `Part ${outside + 1} of the still is outside the window, so its frame would not show. Scroll it into view before the caption.`,
+      `Part ${outside + 1} of the still is outside the window or behind the caption, so its frame would not show. Scroll it into view before the caption. When being outside is the state to show, give a part that is in the window, such as the list it left.`,
     );
   }
   const frames = parts.flatMap((part, index) =>
@@ -132,7 +136,10 @@ export function stillLayout(parts: readonly (Box | null)[], page: Page): StillLa
   });
   const right = Math.max(...taken.map(({ x, width }) => x + width)) + room;
   const bottom = Math.max(...taken.map(({ y, height }) => y + height)) + room;
-  const top = Math.min(page.caption.y, ...frames.map(({ frame }) => frame.y - room));
+  const top = Math.min(
+    page.caption.y,
+    ...framed.map((mark) => Math.min(mark.frame.y - room, covered(mark).y - gap)),
+  );
   return {
     framed,
     shown: between(0, Math.max(0, top), Math.min(page.width, right), Math.min(page.height, bottom)),
@@ -163,7 +170,9 @@ function readPage(captionId: string): Page {
     text.selectNodeContents(node);
     addShown(text.getClientRects());
   }
-  for (const drawn of document.querySelectorAll("button,canvas,img,input,svg,video")) {
+  for (const drawn of document.querySelectorAll(
+    "button,canvas,img,input,select,svg,textarea,video",
+  )) {
     addShown(drawn.getClientRects());
   }
   return {

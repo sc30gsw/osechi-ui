@@ -12,12 +12,14 @@ type ShownCase = {
 };
 
 export const shownImage = /^ {0,3}!\[.*\]\((https:\/\/\S+)\)\s*$/;
+const evidenceEnd = "Images";
 const explanation = /^ {0,3}\d+\. .*\p{L}/u;
 
 export function shownCasesOf(markdown: Markdown): ShownCase[] {
-  const block = markdown.lines.findIndex((line) => line.trim() === imagesStart);
-  const before = block === -1 ? markdown : parseMarkdown(markdown.lines.slice(0, block).join("\n"));
-  const prose = sectionNamed(before, "Verification")?.prose ?? [];
+  const endedAtImages = markdown.lines.map((line) =>
+    line.trim() === imagesStart ? evidenceEnd : line,
+  );
+  const prose = sectionNamed(parseMarkdown(endedAtImages.join("\n")), "Verification")?.prose ?? [];
   return prose.flatMap((line, at) => {
     if (!line.startsWith(caseLine)) return [];
     const after = prose.slice(at + 1);

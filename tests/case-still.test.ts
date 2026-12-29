@@ -52,6 +52,30 @@ test("a number covers no framed part, no other number and no caption while the p
   }
 });
 
+test("the number of a part inside another framed part covers no other part of the group", () => {
+  const group = { x: 100, y: 100, width: 400, height: 200 };
+  const options = [140, 172, 204].map((y) => ({ x: 120, y, width: 20, height: 20 }));
+  const { framed } = stillLayout([group, ...options], page);
+
+  for (const { badge } of framed) {
+    expect(options.filter((option) => !apart(badge, option))).toEqual([]);
+  }
+});
+
+test("a number above its part is whole in the still, also when the caption is at the bottom", () => {
+  const { framed, shown } = stillLayout([{ x: 100, y: 300, width: 40, height: 20 }], {
+    ...page,
+    caption: { x: 0, y: 640, width: 400, height: 80 },
+    content: [
+      { x: 150, y: 300, width: 100, height: 20 },
+      { x: 100, y: 330, width: 100, height: 20 },
+    ],
+  });
+
+  expect(framed[0]?.badge.y).toBeLessThan(300);
+  expect(shown.y).toBeLessThanOrEqual(framed[0]?.badge.y ?? 0);
+});
+
 test("a still of a small part shows the part and the caption, not the empty rest of the page", () => {
   const { shown } = stillLayout([{ x: 8, y: 139, width: 16, height: 16 }], page);
 
@@ -68,11 +92,14 @@ test("the name of a case comes back from the file that holds its still, and a na
   }
 });
 
-test("a part outside the window is refused, since its frame would not show", () => {
+test("a part outside the window or behind the caption is refused, since its frame would not show", () => {
   const below = { x: 20, y: 900, width: 200, height: 40 };
 
   expect(() => stillLayout([null, below], page)).toThrow(
     "Part 2 of the still is outside the window",
+  );
+  expect(() => stillLayout([{ x: 20, y: 20, width: 60, height: 30 }], page)).toThrow(
+    "behind the caption",
   );
 });
 

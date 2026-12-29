@@ -1,10 +1,9 @@
-import { imagesEnd, imagesStart } from "#/scripts/pull-request-cases.ts";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { chartSyntaxProblems } from "#/scripts/mermaid-syntax.ts";
 import { holdsPrivateTerm, privateTermsVariable } from "#/scripts/private-text.ts";
-
+import { imagesEnd, imagesStart } from "#/scripts/pull-request-cases.ts";
 import { handWrittenReviewProblems } from "#/scripts/review-record.ts";
 import { specificationAsks, writingProblems } from "#/scripts/pull-request-writing.ts";
 

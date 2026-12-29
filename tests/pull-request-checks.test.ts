@@ -643,6 +643,10 @@ describe("the video lines of a pull request", () => {
     };
     expect(lastCase([image("undo"), "", explained])).toEqual([]);
     expect(lastCase([explained])).toEqual([missing(another, "image")]);
+    expect(caseProblems([video, "", ...block, "", aCase])).toEqual([missing(aCase, "image")]);
+    expect(caseProblems(["```html", ...block, "```", "", video, "", aCase])).toEqual([
+      missing(aCase, "image"),
+    ]);
     expect(caseProblems([video, aCase], false)).toEqual([]);
     expect(caseProblems([`${videoLine}verify-playground not recorded: no browser`, aCase])).toEqual(
       [],

@@ -14,7 +14,12 @@ let fontIsHere: boolean | undefined;
 function drawsJapanese(): boolean {
   if (process.platform !== "linux") return true;
   const listed = spawnSync("fc-list", [":", "family"], { encoding: "utf8" });
-  if (listed.error !== undefined) throw listed.error;
+  if (listed.error !== undefined) {
+    throw new Error(
+      "fc-list did not run, so the fonts for Japanese captions cannot be checked. Run apt-get install fontconfig fonts-ipafont-gothic, then record again.",
+      { cause: listed.error },
+    );
+  }
   const families = listed.stdout.split(/[\n,]/);
   return japaneseFonts.some((font) => families.includes(font));
 }

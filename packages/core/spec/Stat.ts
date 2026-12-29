@@ -264,6 +264,16 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: "Stat.diff.formatter-of-nothing",
+    says: "a diffFormatter that gives nothing writes nothing, and not the percentage",
+    about: "prop diffFormatter",
+    fixture: stat({ diff: 0.123456, diffFormatter: () => null }),
+    assert: ({ at }) => {
+      expect(at(diffRoot).querySelector("bdi")?.textContent).toBe("");
+    },
+    status: "holds",
+  },
+  {
     id: "Stat.diff.labels",
     says: "diffLabels gives the words read after the change, each on its own",
     about: "prop diffLabels",
@@ -317,6 +327,26 @@ const entries: readonly Entry[] = [
       expect(at(diffRoot).textContent, "children").toBe("a little more more");
       update({ value: undefined }, 1);
       expect(at(diffRoot).textContent, "children with no value").toBe("a little more");
+    },
+    status: "holds",
+  },
+  {
+    id: "Stat.diff.direction-over-theme",
+    says: "the good direction of the Stat wins over a theme's default for Stat.Diff, which wins over up",
+    about: "prop positiveDirection",
+    fixture: unbuilt(
+      "OsechiProvider",
+      {
+        getRootElement: () => undefined,
+        theme: { components: { StatDiff: { defaultProps: { positiveDirection: "down" } } } },
+      },
+      [stat({ diff: 1, positiveDirection: "up" }), stat({ diff: 1 })],
+    ),
+    assert: ({ all }) => {
+      expect(all(diffRoot).map(({ dataset }) => dataset.sentiment)).toEqual([
+        "positive",
+        "negative",
+      ]);
     },
     status: "holds",
   },

@@ -1,11 +1,11 @@
 export type StatDirection = "up" | "down" | "none";
 
 export type StatDiffLabels = {
-  /** Read after a delta above zero, `increase` unless given. */
+  /** Read after a change above zero, `increase` unless given. */
   readonly increase?: string;
-  /** Read after a delta below zero, `decrease` unless given. */
+  /** Read after a change below zero, `decrease` unless given. */
   readonly decrease?: string;
-  /** Read after a delta of zero, `no change` unless given. */
+  /** Read after a change of zero, `no change` unless given. */
   readonly neutral?: string;
 };
 

@@ -51,7 +51,7 @@ export type StatProps = ElementProps<
   {
     /** What the number is, above it. */
     label?: JSX.Element;
-    /** The number. A text of digits is written as a number too, and any other text, such as `N/A`, as it is. `NaN` and an infinity show nothing. */
+    /** The number. A text of digits is written as a number too, and any other text, such as `N/A`, as it is. `NaN` and an infinity show no number, unless a `formatter` writes them. */
     value?: number | string;
     /** Stands before the value, smaller and fainter, such as a currency. */
     prefix?: JSX.Element;
@@ -77,7 +77,7 @@ export type StatProps = ElementProps<
     diffLabels?: StatDiffLabels;
     /** Shows the arrow beside the change. */
     withDiffIcon?: boolean;
-    /** Rolls the digits of a number to its new value, as `RollingNumber` does. */
+    /** Rolls the digits of a `value` given as a number to its new value, as `RollingNumber` does. A text does not roll. */
     animate?: boolean;
     /** Milliseconds a change takes with `animate`, 600 unless given. */
     animationDuration?: number;
@@ -89,7 +89,7 @@ export type StatProps = ElementProps<
     icon?: JSX.Element;
     /** `xs` to `xl` sets the size of the texts, the icon and the space beside it, `md` when unset; a number of pixels or any CSS length sets them all to that length. */
     size?: StatSize;
-    /** A layout of your own, made of `Stat.Icon`, `Stat.Label`, `Stat.Value` and `Stat.Diff`, in place of what the other props show. The icons go before the rest, wherever they stand. */
+    /** A layout of your own, made of `Stat.Icon`, `Stat.Label`, `Stat.Value` and `Stat.Diff`, in place of what the other props show. Each `Stat.Icon` directly in it goes before the rest, wherever it stands. */
     children?: JSX.Element;
   },
   StatPart

@@ -51,9 +51,9 @@ export type StatDiffProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** The change. Above zero it points up, below zero down, and at zero it has no arrow. Without a `formatter` or `children`, its rounded value counts. `NaN` and an infinity show nothing. */
+    /** The change. Above zero it points up, below zero down, and at zero it has no arrow. The written percentage decides that after rounding, so that 0.04 has no arrow; with a `formatter` or `children` the exact value does. `NaN` and an infinity write nothing. */
     value?: number;
-    /** Which way is good, and green; the other is red. `none` keeps both grey. That of the `Stat` around it unless given, and `up` when it has none. */
+    /** Which way is good, and green; the other is red. `none` keeps both grey. That of the `Stat` around it unless given, then that of the theme, then `up`. */
     positiveDirection?: StatDirection;
     /** Writes the change in place of a signed percentage with one decimal at most, such as `+12.4%`. */
     formatter?: (value: number) => JSX.Element;
@@ -89,7 +89,7 @@ export function StatDiff(rawProps: StatDiffProps) {
       direction: direction(),
       sentiment: sentimentOf(
         direction(),
-        props.positiveDirection ?? stat.positiveDirection() ?? "up",
+        rawProps.positiveDirection ?? stat.positiveDirection() ?? props.positiveDirection ?? "up",
       ),
     }),
     carried: stat.carried({ root: "diff", diffIcon: "diffIcon" }),
@@ -107,9 +107,7 @@ export function StatDiff(rawProps: StatDiffProps) {
         when={rendersSomething(given())}
         fallback={
           <Show when={diff()}>
-            {(shown) => (
-              <bdi dir="ltr">{props.formatter?.(shown().value) ?? percentText(shown().value)}</bdi>
-            )}
+            {(shown) => <bdi dir="ltr">{(props.formatter ?? percentText)(shown().value)}</bdi>}
           </Show>
         }
       >

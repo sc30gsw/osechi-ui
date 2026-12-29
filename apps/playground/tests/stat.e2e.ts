@@ -62,6 +62,7 @@ describe("numbers of a shop", () => {
       .toBe("44px");
 
     expect(await countdown.textContent()).toBe("00:00");
+    expect(await ended()).toBe("0");
     await press("Start a sale of 3 seconds");
     await caption(browser, component, "The sale of 3 seconds counts down, and ends once.");
     await expect.poll(ended).toBe("1");

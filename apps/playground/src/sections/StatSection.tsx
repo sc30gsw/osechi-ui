@@ -8,7 +8,7 @@ const settings = ["Loading", "Large", "Less is better"] as const;
 
 export function StatSection() {
   const [orders, setOrders] = createSignal(985);
-  const [endsAt, setEndsAt] = createSignal(0);
+  const [endsAt, setEndsAt] = createSignal<number>();
   const [ended, setEnded] = createSignal(0);
   const { has, flip } = createToggles<(typeof settings)[number]>([]);
   const size = () => (has("Large") ? "xl" : undefined);

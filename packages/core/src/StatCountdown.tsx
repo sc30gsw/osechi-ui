@@ -28,13 +28,13 @@ export type StatCountdownProps = ElementProps<
   {
     /** The moment it counts down to: a `Date`, or milliseconds since 1970. A new moment starts the countdown again. An invalid one shows zeros and calls nothing. */
     value?: Date | number;
-    /** How the time left is written: `D`, `H`, `m` and `s`, each repeated for its fewest digits, and `S` for tenths, `SS` for hundredths and `SSS` for thousandths of a second. The first unit holds the larger ones that are left out, so that `mm:ss` writes 62 minutes as `62:00`. Text in square brackets stays as it is. */
+    /** How the time left is written: `D`, `H`, `m` and `s`, each repeated for its fewest digits, and `S` for tenths, `SS` for hundredths and `SSS` for thousandths of a second. Each of `D` to `s` holds the larger ones left out before it, so that `mm:ss` writes 62 minutes as `62:00`, and `S` holds only the part of a second. Without `S` the time is rounded up to the smallest unit. Text in square brackets stays as it is. */
     format?: string;
-    /** Called once when the moment comes. */
+    /** Called once for each `value` when its moment comes, and at once when it is already past. */
     onFinish?: () => void;
     /** Called at each tick with the milliseconds left. */
     onTick?: (remainingMs: number) => void;
-    /** What ends then, above it. */
+    /** What it counts down to, above the time left. */
     label?: JSX.Element;
     /** Stands before the value, smaller and fainter, such as a currency. */
     prefix?: JSX.Element;

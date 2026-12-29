@@ -1,21 +1,17 @@
 import { expect, inject, test } from "vite-plus/test";
 import { calendarNames, calendarSectionId } from "#/src/sections/calendar-setups.ts";
 import { inSection } from "#/tests/support/in-section.ts";
-import { opened } from "#/tests/support/opening.ts";
+import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
 import { inEveryEngine } from "#/tests/support/playground.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/CalendarSection.tsx");
 
 inEveryEngine((browser) => {
   test("a calendar without a date shows the reader's month once hydrated, whatever month the server rendered", async () => {
     const context = await browser().newContext({ timezoneId: "Asia/Tokyo" });
     try {
       const page = await context.newPage();
-      const problems: string[] = [];
-      page.on("pageerror", (error) => problems.push(String(error)));
-      page.on("console", (message) => {
-        if (["error", "warning"].includes(message.type())) problems.push(message.text());
-      });
       await page.clock.setFixedTime("2031-05-31T16:00:00Z");
       const html = await (await fetch(url)).text();
       await opened(page, url, "hydrated");
@@ -44,7 +40,7 @@ inEveryEngine((browser) => {
       await expect
         .poll(shown)
         .toMatchObject({ month: "6", year: "2031", firstDay: "30 June 2031" });
-      expect(problems, "errors and warnings of the page").toEqual([]);
+      expect(consoleProblemsSinceLastAsked(), "errors and warnings of the page").toEqual([]);
     } finally {
       await context.close();
     }

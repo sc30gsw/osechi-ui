@@ -679,7 +679,7 @@ test(
         .filter((name) => !isStableOnMajor(semver.valid(catalog[name]) ?? "0.0.0", solidMajor))
         .map(
           (name) =>
-            `${workspaceFile}: pin ${name} to a stable Solid ${solidMajor} release, not ${catalog[name] ?? "nothing"}. Run node scripts/solid-2-canary.ts, which takes each Solid package's own newest.`,
+            `${workspaceFile}: pin ${name} to a stable Solid ${solidMajor} release, not ${catalog[name] ?? "nothing"}. Run node scripts/take-newest-solid.ts, which takes each Solid package's own newest.`,
         ),
       ...installed.flatMap(({ name, version, path }) =>
         path === undefined
@@ -690,7 +690,7 @@ test(
               .filter(([other, range]) => !semver.satisfies(catalog[other] ?? "", range))
               .map(
                 ([other, range]) =>
-                  `${name}@${version} asks for ${other} ${range}, and ${workspaceFile} pins ${other} to ${catalog[other] ?? "nothing"}. Run node scripts/solid-2-canary.ts, which steps a package back while its own range refuses the release another Solid package takes.`,
+                  `${name}@${version} asks for ${other} ${range}, and ${workspaceFile} pins ${other} to ${catalog[other] ?? "nothing"}. Run node scripts/take-newest-solid.ts, which steps a package back while its own range refuses the release another Solid package takes.`,
               ),
       ),
       ...solidPackages

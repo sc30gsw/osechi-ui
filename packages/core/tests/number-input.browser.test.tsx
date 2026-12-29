@@ -334,6 +334,28 @@ test("an app that stores the text of each input event keeps the number", async (
   expect([value(), input().value]).toEqual([56, "$56"]);
 });
 
+test("a value of the app that equals the text of an earlier refused edit is shown", async () => {
+  const [value, setValue] = createSignal<number | string>(5);
+  const [most, setMost] = createSignal(10);
+  const { input } = mounted(() => (
+    <NumberInput
+      aria-label="Price"
+      clampBehavior="strict"
+      max={most()}
+      value={value()}
+      onChange={(next: number | string) => setValue(next)}
+    />
+  ));
+  await userEvent.click(input());
+  await userEvent.keyboard("{End}6");
+  await nextTask();
+  expect([value(), input().value]).toEqual([5, "5"]);
+  setMost(100);
+  setValue("56");
+  flush();
+  expect([value(), input().value]).toEqual(["56", "56"]);
+});
+
 test("handlersRef gives the app the steps, and readonly leaves only them", async () => {
   let handlers: Library.NumberInputHandlers | undefined;
   const { input, control } = alone({

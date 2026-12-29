@@ -171,6 +171,9 @@ export function createNumberField(props: NumberFieldProps) {
     };
     const next = editedNumber(from, made, now);
     refused = event && { text: made.text, kept: untrack(value) };
+    queueMicrotask(() => {
+      refused = undefined;
+    });
     if (next.digits !== from && !untrack(() => isTaken(next.digits))) {
       show(field, from, caretBefore(from, made, now));
       return;

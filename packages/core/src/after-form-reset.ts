@@ -6,19 +6,16 @@ export function afterFormReset(
   run: () => void,
 ): void {
   const gone = new AbortController();
+  const readAfterTheReset = (event: Event) => {
+    if (event.target !== formOf()) return;
+    setTimeout(() => {
+      if (!event.defaultPrevented && !gone.signal.aborted) run();
+    });
+  };
   onSettled(() => {
-    element()
-      ?.getRootNode()
-      .addEventListener(
-        "reset",
-        (event) => {
-          if (event.target !== formOf()) return;
-          setTimeout(() => {
-            if (!event.defaultPrevented && !gone.signal.aborted) run();
-          });
-        },
-        { capture: true, signal: gone.signal },
-      );
+    for (const root of new Set([document, element()?.getRootNode()])) {
+      root?.addEventListener("reset", readAfterTheReset, { capture: true, signal: gone.signal });
+    }
   });
   onCleanup(() => gone.abort());
 }

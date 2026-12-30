@@ -38,6 +38,7 @@ const {
   Radio,
   Select,
   Slider,
+  Spoiler,
   Switch,
   Tabs,
   Textarea,
@@ -577,6 +578,24 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         await userEvent.keyboard("{ArrowRight}");
       },
       state: attribute("aria-valuenow"),
+    },
+  },
+  Spoiler: {
+    alone: {
+      view: holding(false, ({ given, changed }) => (
+        <Spoiler
+          data-testid="target"
+          expanded={given()}
+          hideLabel="Less"
+          maxHeight={4}
+          onExpandedChange={changed}
+          showLabel="More"
+        >
+          Content
+        </Spoiler>
+      )),
+      act: (target) => press(target.querySelectorAll("button")[0]),
+      state: (target) => target.querySelector("button")?.getAttribute("aria-expanded"),
     },
   },
   Switch: {

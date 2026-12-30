@@ -43,7 +43,9 @@ export type ElementKey =
   | "label"
   | "leftSection"
   | "legend"
+  | "hideLabel"
   | "nothingFoundMessage"
+  | "showLabel"
   | "offLabel"
   | "onLabel"
   | "rightSection"
@@ -66,7 +68,9 @@ const unfilled = {
   label: true,
   leftSection: true,
   legend: true,
+  hideLabel: "text",
   nothingFoundMessage: true,
+  showLabel: "text",
   offLabel: true,
   onLabel: true,
   rightSection: true,

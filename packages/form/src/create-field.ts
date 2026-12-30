@@ -1,5 +1,6 @@
 import { getOwner, onCleanup } from "solid-js";
-import { boundInput } from "#/src/internal-input.ts";
+import { createFieldWrites } from "#/src/internal-form-field.ts";
+import { boundInput, plainOf } from "#/src/internal-input.ts";
 import { createRuns } from "#/src/internal-runs.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import { isError } from "#/src/internal-status.ts";
@@ -145,12 +146,22 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
     return settled;
   };
 
-  const setValue = (value: Value) => {
+  const writes = createFieldWrites(
+    () => plainOf(staged.view().value),
+    () => state().value,
+  );
+
+  const change = (value: Value) => {
     if (Object.is(state().value, value)) return;
     supersede({ value });
     options.onValueChange?.(value);
     if (options.clearErrorOnChange ?? true) setError(null);
     if (options.validateOnChange === true) void validate();
+  };
+
+  const setValue = (value: Value) => {
+    change(value);
+    writes.tell();
   };
 
   const setTouched = (touched: boolean) => {
@@ -161,6 +172,7 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
     const { value: previous, snapshot } = state();
     supersede({ value: snapshot, error: null, touched: false });
     if (!Object.is(previous, snapshot)) options.onValueChange?.(snapshot);
+    writes.tell();
   };
 
   return {
@@ -173,10 +185,10 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
     getInputProps: (inputOptions) =>
       boundInput(
         {
-          value: () => staged.view().value,
+          field: writes.field(""),
           error: () => staged.view().error,
           change: (value) => {
-            setValue(value as Value);
+            change(value as Value);
           },
           focus: () => {
             setTouched(true);

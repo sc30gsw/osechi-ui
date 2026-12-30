@@ -11,6 +11,7 @@ import {
   typedStep,
 } from "#/packages/core/src/pin-input-states.ts";
 import type { Successor } from "#/scripts/formal/differential.ts";
+import { writtenCodes } from "#/tests/support/formal-pin-input-codes.ts";
 import { booleanIn, numberIn, stringIn, type Vars } from "#/scripts/formal/tla-value.ts";
 
 const where = "PinInput";
@@ -28,8 +29,6 @@ const textIn = (row: unknown): PinCells =>
 const rowOf = (cells: PinCells) => cells.map((cell) => cell || "none");
 
 const pressed = (key: string) => ({ key, ctrlKey: false, metaKey: false });
-
-const whole = "aba";
 
 type Asked = {
   readonly name: string;
@@ -55,11 +54,11 @@ export function pinInputSuccessors(
     completed: false,
   });
   const writes = holds
-    ? [0, 2, 3]
-        .map((filled) => ({ filled, next: pinCells(3, whole.slice(0, filled)) }))
+    ? Object.entries(writtenCodes)
+        .map(([name, code]) => ({ name, next: pinCells(3, code) }))
         .filter(({ next }) => next.some((cell, at) => cell !== cells[at]))
-        .map(({ filled, next }) => ({
-          label: `write_${filled}`,
+        .map(({ name, next }) => ({
+          label: `write_${name}`,
           to: { ...vars, cells: rowOf(next), shows: rowOf(next), completed: false },
         }))
     : [];

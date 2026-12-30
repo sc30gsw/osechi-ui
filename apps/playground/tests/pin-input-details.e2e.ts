@@ -27,7 +27,7 @@ describe("the details of a pin input of the playground", () => {
     const button = (name: string) => section.getByRole("button", { name, exact: true });
     const flip = (name: (typeof pinDetailsSettings)[number]) => button(name).click();
     const group = section.getByRole("group", { name: pinDetailsNames.group, exact: true });
-    const cells = group.getByLabel(pinDetailsNames.cell, { exact: true });
+    const cells = group.getByLabel(pinDetailsNames.cell);
     const each = (attribute: string) =>
       cells.evaluateAll(
         (inputs, name) => [...new Set(inputs.map((input) => input.getAttribute(name)))],

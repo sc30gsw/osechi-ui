@@ -1,4 +1,5 @@
 import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the scroll area view";
 
@@ -19,21 +20,21 @@ const places: Readonly<Record<string, string>> = {
   end: "It is at the end",
 };
 
-export function state({ place, overflows, waiting }: Vars): string[] {
-  const at = places[stringIn(place, where)];
-  if (at === undefined) throw new Error(`${where}: ${stringIn(place, where)} is no place.`);
-  return [
-    overflows === true ? `${at} of content that overflows` : "Its content fits",
-    waiting === true ? "The change is still to measure" : "It is measured",
-  ];
+export function state({ place, overflows, waiting }: Vars): string {
+  if (waiting === true) return "A change of its content is still to measure";
+  if (overflows !== true) return "Its content fits";
+  return `${wordsFor(places, stringIn(place, where), where)} of content that overflows`;
 }
 
+const arrivals: Readonly<Record<string, string>> = {
+  start: "at the start",
+  middle: "between the ends",
+  end: "at the end",
+};
+
 const steps: Readonly<Record<string, string>> = {
-  scroll_start: "a scroll arrives at the start",
-  scroll_middle: "a scroll arrives between the ends",
-  scroll_end: "a scroll arrives at the end",
-  turn_start: "the text turns and the area is at the start",
-  turn_end: "the text turns and the area is at the end",
+  scroll: "a scroll arrives",
+  turn: "the text turns and the area is",
   scrollAcross: "the other axis scrolls",
   grow: "the content becomes longer than it was",
   shrink: "the content gets shorter until it fits",
@@ -43,10 +44,16 @@ const steps: Readonly<Record<string, string>> = {
 export function step(action: string, _: Vars, to: Vars): string {
   const told = steps[action];
   if (told === undefined) throw new Error(`${action} is no action of the scroll area model.`);
+  const arrives = action === "scroll" || action === "turn";
+  const place = wordsFor(arrivals, stringIn(to.place, where), where);
+  const measured = to.overflows === true ? `and is ${place}` : "and its content fits";
   const reached = [
     ...(to.reachedStart === true ? ["the start is reported"] : []),
     ...(to.reachedEnd === true ? ["the end is reported"] : []),
     ...(to.said === true ? ["the overflow is told"] : []),
   ];
-  return [told, ...reached].join(", ");
+  return [
+    arrives ? `${told} ${place}` : action === "measure" ? `${told} ${measured}` : told,
+    ...reached,
+  ].join(", ");
 }

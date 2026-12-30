@@ -18,7 +18,7 @@ const loadedPaths = {
 
 const latePage = "A late page without a fallback";
 
-export const latePaths = {
+const latePaths = {
   "A late text beside a button": ["Home", ">", "2026", ">", "More"],
   [latePage]: ["Home", ">", "Data", ">", "More"],
 } as const;
@@ -38,6 +38,11 @@ export async function expectLoadedPaths(
   for (const [name, path] of Object.entries(paths)) {
     await expect.poll(() => loadedPathIn(browser, name)).toEqual(path);
   }
+}
+
+export async function expectLatePaths(browser: Browser): Promise<void> {
+  await playwrightPage(browser).waitForLoadState("load");
+  await expectLoadedPaths(browser, latePaths);
 }
 
 export async function openWhileFoldersWait(

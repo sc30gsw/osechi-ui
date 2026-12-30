@@ -394,6 +394,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it measures the text at each change of the field, its text, its width or the fonts, in an engine whose stylesheet cannot size a field to its text or its placeholder",
   },
   {
+    file: "packages/core/src/drawer-gesture-target.ts",
+    reason:
+      "it reads at each press what is under the finger, how far it is scrolled and where the Drawer is, so that the pull starts from there",
+  },
+  {
     file: "packages/core/src/grow-to-content.ts",
     reason:
       "it reads the content's height as a panel opens, once Solid has mounted the content that the behaviour measured without",

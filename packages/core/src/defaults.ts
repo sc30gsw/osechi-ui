@@ -40,15 +40,15 @@ export type ElementKey =
   | "description"
   | "error"
   | "firstIcon"
+  | "lastIcon"
+  | "nextIcon"
+  | "previousIcon"
   | "icon"
   | "label"
-  | "lastIcon"
   | "leftSection"
   | "legend"
-  | "nextIcon"
   | "offLabel"
   | "onLabel"
-  | "previousIcon"
   | "rightSection"
   | "success"
   | "thumbChildren"
@@ -66,15 +66,15 @@ const unfilled = {
   description: true,
   error: true,
   firstIcon: true,
+  lastIcon: true,
+  nextIcon: true,
+  previousIcon: true,
   icon: true,
   label: true,
-  lastIcon: true,
   leftSection: true,
   legend: true,
-  nextIcon: true,
   offLabel: true,
   onLabel: true,
-  previousIcon: true,
   rightSection: true,
   chevron: true,
   success: true,

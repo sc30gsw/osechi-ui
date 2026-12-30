@@ -1,6 +1,5 @@
 import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { modelGraph, pathBetween, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import {
@@ -14,13 +13,13 @@ import {
 } from "../../../tests/support/file-events.ts";
 import { settled, unmount, zoneWith } from "#/tests/support/harness.tsx";
 
-const graph = await modelGraph(formalModels.dropzone);
+const graph = await modelGraph("formal/dropzone/Dropzone.tla.ts");
 const [start] = graph.initial;
 if (start === undefined) throw new Error("the dropzone model has no first state.");
 
 type Going = { arrive: (files: File[]) => void; fail: (error: unknown) => void };
 
-const filesOfVerdict = {
+const filesOfVerdict: Readonly<Record<string, File[]>> = {
   idle: [],
   accept: [png()],
   reject: [new File(["x"], "a.txt", { type: "text/plain" })],
@@ -50,9 +49,7 @@ function modelledZone() {
     reads.delete(read);
     act(going);
   };
-  const judge = (verdict: keyof typeof filesOfVerdict) => (read: string) =>
-    end(read, (going) => going.arrive(filesOfVerdict[verdict]));
-  const steps: Readonly<Record<string, (read: string) => void>> = {
+  const steps: Readonly<Record<string, (read: string, verdict: string) => void>> = {
     enter: (read) => start(read, () => drag(zone.root, "dragenter")),
     enterIgnored: () => drag(zone.root, "dragenter"),
     leave: () => {
@@ -65,19 +62,17 @@ function modelledZone() {
     cancelDialog: () => zone.input.dispatchEvent(new Event("cancel")),
     pick: (read) => start(read, () => pick(zone.input, [png()])),
     pickIgnored: () => pick(zone.input, [png()]),
-    idle: judge("idle"),
-    accept: judge("accept"),
-    reject: judge("reject"),
+    judge: (read, verdict) => end(read, (going) => going.arrive(filesOfVerdict[verdict])),
     arrive: (read) => end(read, (going) => going.arrive([png(`${read}.png`)])),
     fail: (read) => end(read, (going) => going.fail("unreadable")),
     switchDisabled: () => setTakesFiles((takes) => !takes),
   };
-  return async ({ label }: GraphEdge) => {
+  return async ({ action, label, parameters }: GraphEdge) => {
     zone.calls.length = 0;
-    const [verb = "", read = ""] = label.split("_");
-    const step = steps[verb];
+    const [read = "", verdict = ""] = parameters.map(String);
+    const step = steps[action];
     if (step === undefined) throw new Error(`the page takes no step ${label}.`);
-    step(read);
+    step(read, verdict);
     flush();
     for (const _round of Array.from({ length: 12 })) await Promise.resolve();
     flush();

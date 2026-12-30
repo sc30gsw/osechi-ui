@@ -1,7 +1,9 @@
 import { createUncontrolled } from "@osechi/primitives";
+import { isServer } from "@solidjs/web";
 import { type Accessor, createSignal, latest, onCleanup, untrack } from "solid-js";
 import { access, type MaybeAccessor } from "#/src/access.ts";
 import { listBeside } from "#/src/combobox-listed.ts";
+import { landUserPress } from "#/src/shown-value.ts";
 
 /** @public */
 export type ComboboxDropdownEventSource = "keyboard" | "mouse" | "unknown";
@@ -129,9 +131,17 @@ export function createKept<T extends string | number | object | null | undefined
     keep: (value) => {
       if (Object.is(value, now)) return;
       now = value;
-      show({ value });
+      if (!isServer) show({ value });
     },
   };
+}
+
+type Close = ComboboxStore["closeDropdown"];
+
+const closesApart = new WeakMap<Close, () => void>();
+
+export function closeApartFromTheChoice({ closeDropdown }: Pick<ComboboxStore, "closeDropdown">) {
+  (closesApart.get(closeDropdown) ?? closeDropdown)();
 }
 
 export function createStoreAroundTheOptions(
@@ -142,26 +152,42 @@ export function createStoreAroundTheOptions(
     value: () => access(options.opened),
     defaultValue: () => options.defaultOpened,
     finalValue: false,
-    onChange: (opened: boolean, eventSource: ComboboxDropdownEventSource) => {
-      options.onOpenedChange?.(opened);
-      if (opened) options.onDropdownOpen?.(eventSource);
-      else options.onDropdownClose?.(eventSource);
-    },
+    onChange: (_: boolean, tell: () => void) => tell(),
+  });
+  let disposed = false;
+  onCleanup(() => {
+    disposed = true;
   });
   const listId = createKept<string | null>(null);
   const target = createKept<HTMLElement | undefined>(undefined);
   const searchInput = createKept<HTMLInputElement | undefined>(undefined);
   const dropdownOpened = () => latest(onceLoaded);
   const openedNow = () => untrack(dropdownOpened);
-  const ask = (opened: boolean, eventSource: ComboboxDropdownEventSource) => {
+  const ask = (opened: boolean, eventSource: ComboboxDropdownEventSource, before?: () => void) => {
     const isHeldThere = untrack(controlled) && openedNow() === opened;
-    if (!isHeldThere) setOpened(opened, eventSource);
+    if (disposed || isHeldThere) return;
+    const isAlreadySo = openedNow() === opened;
+    const { onOpenedChange, onDropdownOpen, onDropdownClose } = untrack(() => ({
+      onOpenedChange: options.onOpenedChange,
+      onDropdownOpen: options.onDropdownOpen,
+      onDropdownClose: options.onDropdownClose,
+    }));
+    const tell = () => {
+      onOpenedChange?.(opened);
+      if (opened) onDropdownOpen?.(eventSource);
+      else onDropdownClose?.(eventSource);
+    };
+    before?.();
+    if (!disposed) setOpened(opened, tell);
+    else if (!isAlreadySo) tell();
   };
+  const closeDropdown: Close = (eventSource = "unknown") => ask(false, eventSource);
+  closesApart.set(closeDropdown, () => ask(false, "unknown", landUserPress));
   return {
     dropdownOpened,
     isDropdownOpened: openedNow,
     openDropdown: (eventSource = "unknown") => ask(true, eventSource),
-    closeDropdown: (eventSource = "unknown") => ask(false, eventSource),
+    closeDropdown,
     toggleDropdown: (eventSource = "unknown") => ask(!openedNow(), eventSource),
     listId: listId.shown,
     getListId: listId.now,

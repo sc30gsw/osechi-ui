@@ -33,7 +33,10 @@ export function pathOfSections(names: readonly string[]): string {
 }
 
 export function showsSections(names: readonly string[]): PagePath {
-  const path = pathOfSections(names);
+  return opens(pathOfSections(names));
+}
+
+export function opens(path: string): PagePath {
   return {
     pagePath: async ({ app: _app }, use) => {
       await use(path);

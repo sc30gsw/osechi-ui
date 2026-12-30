@@ -24,8 +24,7 @@ const steps: Readonly<Record<string, string>> = {
 };
 
 export function step(action: string): string {
-  const [verb = ""] = action.split("_");
-  const told = steps[verb];
+  const told = steps[action];
   if (told === undefined) {
     throw new Error(`${action} is no action of the full-screen dropzone model.`);
   }

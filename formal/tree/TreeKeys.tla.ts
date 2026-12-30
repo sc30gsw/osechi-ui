@@ -144,7 +144,9 @@ const stepBy = (key: Key) => {
 };
 
 export const click = (row: Row) => {
-  if (isShown(row) && !startsARange(false)) activate(row);
+  if (!isShown(row)) return;
+  startsARange(false);
+  activate(row);
 };
 
 export const shiftClick = (row: Row) => {
@@ -165,7 +167,7 @@ export const press = (key: Key) => {
   const had = selected;
   if (key === "Space") toggle(focused);
   else stepBy(key);
-  if (startsARange(false)) return;
+  startsARange(false);
   if (everyRow.some((row) => isSelected(row) !== had[row - 1])) {
     throw new Error("anArrowKeyAloneNeverSelects");
   }

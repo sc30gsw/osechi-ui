@@ -123,7 +123,10 @@ export const move = (travel: Travel) => {
     if (started !== (travel > 0 || (travel < 0 && rest() > 0) ? "starts" : "waits")) {
       throw new Error("aFingerPullsOnlyWhereTheDrawerCanGo");
     }
-    if (started !== "starts") return;
+    if (started !== "starts") {
+      saysNothing();
+      return;
+    }
     finger = "dragging";
     from = rest();
   }

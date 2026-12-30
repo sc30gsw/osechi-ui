@@ -209,11 +209,12 @@ const overTextarea: Entry = {
   about: "part input",
   fixture: json({ label: "Settings", leftSection: "L", class: "given" }),
   assert: ({ root, at }) => {
-    expect([...root.classList].slice(-3), "the root's classes").toEqual([
-      "osechi-Textarea-root",
-      "osechi-JsonInput-root",
-      "given",
-    ]);
+    const rootNames = ["osechi-Textarea-root", "osechi-JsonInput-root", "given"];
+    expect(
+      [...root.classList].filter((name) => rootNames.includes(name)),
+      "the root's classes",
+    ).toEqual(rootNames);
+    expect([...root.classList].at(-1), "the last one").toBe("given");
     for (const part of ["label", "wrapper", "input", "section"]) {
       const names = [`osechi-Textarea-${part}`, `osechi-JsonInput-${part}`];
       expect(

@@ -55,12 +55,12 @@ describe("the parts that a pull request adds", () => {
       prop("zIndex", "string | number", false),
     ];
     const seen = [
-      prop("getMarkProps", "(date: string) => MarkProps"),
+      prop("getTickProps", "(date: string) => TickProps"),
       prop("onLabel", "Element", false),
     ];
 
     expect(partsAdded({ Gauge: [] }, { Gauge: [...unseen, ...seen] })).toEqual([
-      { component: "Gauge", prop: "getMarkProps" },
+      { component: "Gauge", prop: "getTickProps" },
       { component: "Gauge", prop: "onLabel" },
     ]);
     expect(partsAdded({}, { Gauge: unseen })).toEqual([{ component: "Gauge" }]);

@@ -1,16 +1,12 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const { editableValue, editableFocus } = formalModels;
+const editableValue = "formal/editable/EditableValue.tla.ts";
+const editableFocus = "formal/editable/EditableFocus.tla.ts";
 const kernel = "packages/core/src/editable-states.ts";
 const focusKernel = "packages/core/src/editable-focus-states.ts";
 const focus = "packages/core/src/create-editable-focus.ts";
-const differential = "tests/formal-editable-differential.test.ts";
+const hook = "packages/core/src/create-editable.ts";
 const page = "packages/core/tests/editable-model.browser.test.tsx";
-const valueReplay =
-  "the editable value model takes, from each state it reaches, the steps that the kernel in packages/core/src/editable-states.ts gives for an edit, a submit, a cancel, a write, a write submitted at once, a lock and each change by the app";
-const focusReplay =
-  "the editable focus model takes, from each state it reaches, the steps that the kernel in packages/core/src/editable-focus-states.ts gives for a tab, a click, a double click and a key on the preview, a press of each button, a key in the field and leaving it";
 const valuePageReplay =
   "every step the editable value model takes gives the value, the editing state and the callbacks it says";
 const focusPageReplay =
@@ -22,11 +18,17 @@ const failing = (file: string, test: string) =>
     expect: { fail: [{ file, test }] },
   }) as const;
 
+const modelRun = (model: typeof editableValue | typeof editableFocus, saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
+
 export default skillChecks({
   run: [
     { tool: "tlc", model: editableValue },
     { tool: "tlc", model: editableFocus },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page] },
   ],
   breaks: [
@@ -40,7 +42,7 @@ export default skillChecks({
           with: "  const reverts = now.editing ? now.value : undefined;",
         },
       ],
-      steps: [failing(differential, valueReplay), failing(page, valuePageReplay)],
+      steps: [modelRun(editableValue, "aCancelAsksForTheValueAtTheStart")],
     },
     {
       name: "leaving submits in every mode",
@@ -52,7 +54,13 @@ export default skillChecks({
           with: "  how === \"blur\" || mode === \"both\" || mode === how;",
         },
       ],
-      steps: [failing(differential, focusReplay), failing(page, focusPageReplay)],
+      steps: [modelRun(editableFocus, "itSubmitsOnlyInItsModes")],
+    },
+    {
+      name: "a cancel leaves the text as it is",
+      why: "The hook must ask for the text that the kernel says a cancel gives back.",
+      edits: [{ file: hook, replace: "        heldValue.ask(ask.reverts);\n", with: "" }],
+      steps: [failing(page, valuePageReplay)],
     },
     {
       name: "the field that goes away after Escape counts as left",
@@ -72,19 +80,17 @@ export default skillChecks({
       edits: [
         {
           file: editableValue,
-          replace: "Kept(shown, start) ELSE shown",
-          with: "shown ELSE shown",
+          replace: "    ask(numberOf(asked.reverts) as Value);\n",
+          with: "",
         },
       ],
-      steps: [
-        {
-          run: { tool: "tlc", model: editableValue },
-          expect: {
-            fail: [{ file: editableValue, saying: "aCancelGivesTheStartBackUnlessTheAppRefuses" }],
-          },
-        },
-        failing(differential, valueReplay),
-      ],
+      steps: [modelRun(editableValue, "aCancelGivesTheStartBackUnlessTheAppRefuses")],
+    },
+    {
+      name: "the model starts an edit and leaves the focus on the preview",
+      why: "The model's rule that an edit starts in the field must fail when the focus stays.",
+      edits: [{ file: editableFocus, replace: '  focus = "field";\n', with: "" }],
+      steps: [modelRun(editableFocus, "anEditStartsInTheField")],
     },
   ],
 });

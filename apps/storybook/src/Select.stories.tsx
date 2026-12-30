@@ -540,6 +540,21 @@ export const Loading: Story = {
   },
 };
 
+export const LoadingBesideTheClearButton: Story = {
+  args: { ...clearing, loading: true, onClear: fn() },
+  play: async ({ args, canvasElement }) => {
+    const loader = () => canvasElement.querySelector(".osechi-Loader-root");
+    await expect(chevron(canvasElement)).toBeNull();
+    await expect(loader()).toBeVisible();
+    const button = clearButton(canvasElement);
+    if (button === null) throw new Error("The loader took the place of the clear button.");
+    await userEvent.click(button);
+    await holds("");
+    await expect(args.onClear).toHaveBeenCalledOnce();
+    await expect(loader()).toBeVisible();
+  },
+};
+
 export const LoadingOnTheLeft: Story = {
   args: { loading: true, loadingPosition: "left" },
   play: async ({ canvasElement }) => {

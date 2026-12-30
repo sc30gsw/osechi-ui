@@ -486,6 +486,28 @@ export const ClearButtonAlone: Story = {
   },
 };
 
+const loader = (canvasElement: HTMLElement) => canvasElement.querySelector(".osechi-Loader-root");
+
+export const LoadingBesideTheClearButton: Story = {
+  args: { ...clearing, loading: true },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(loader(canvasElement)).toBeVisible();
+    await expect(canvas.queryByText("R")).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
+    await expect(hours(canvas)).toHaveValue("");
+    await expect(loader(canvasElement)).toBeVisible();
+  },
+};
+
+export const LoadingWithTheClearButtonAlone: Story = {
+  args: { ...clearing, clearSectionMode: "clear", loading: true },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(loader(canvasElement)).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
+    await expect(loader(canvasElement)).toBeVisible();
+  },
+};
+
 export const ReadOnly: Story = {
   args: { readOnly: true, defaultValue: "10:30" },
   play: async ({ canvas }) => {

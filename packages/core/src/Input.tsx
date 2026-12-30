@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { children, Show } from "solid-js";
+import { children, createMemo, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { createDefaultOption } from "#/src/default-option.ts";
@@ -23,6 +23,7 @@ import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
 import { useInputStyling, useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
 import { InputClearButton } from "#/src/InputClearButton.tsx";
+import { arrangementOf } from "#/src/loader-in-section.ts";
 import { madeInInput } from "#/src/input-context.ts";
 import { InputDescription } from "#/src/InputDescription.tsx";
 import { InputError } from "#/src/InputError.tsx";
@@ -337,8 +338,9 @@ export type InputProps<T extends ValidComponent = "input"> = PolymorphicProps<
     }
 >;
 
+const fieldHeight = "var(--input-height, var(--osechi-control-height-sm))";
 const loaderSize = (position: "left" | "right") =>
-  `calc(var(--input-${position}-section-width, var(--input-height, var(--osechi-control-height-sm))) / 2)`;
+  `calc(var(--input-${position}-section-width, ${fieldHeight}) / 2)`;
 
 const defaults = defaultsOf<InputProps>(inputVariables)({
   ...inputFieldDefaults,
@@ -370,18 +372,37 @@ export function Input(rawProps: InputProps) {
   });
   const wiring = () =>
     field()?.wiring() ?? unheldInputWiring({ required: props.required, withAria: props.withAria });
-  const { bottomSection, leftSection, rightSection } = madeInInput(
-    { size: () => props.size },
-    () => ({
-      bottomSection: children(() => props.bottomSection),
-      leftSection: children(() => props.leftSection),
-      rightSection: children(() => props.rightSection),
-    }),
-  );
   const loaderAt = (position: "left" | "right") =>
     props.loading && props.loadingPosition === position;
+  const { bottomSection, leftSection, placesTheLoader, rightSection } = madeInInput(
+    { size: () => props.size },
+    () => {
+      const givenRight = createMemo(() => {
+        const section = props.rightSection;
+        return { section, arrange: arrangementOf(section) };
+      });
+      return {
+        placesTheLoader: () => Boolean(givenRight().arrange),
+        bottomSection: children(() => props.bottomSection),
+        leftSection: children(() => props.leftSection),
+        rightSection: children(() => {
+          const { arrange, section } = givenRight();
+          if (arrange === undefined) return section;
+          return arrange(({ beside }) =>
+            loaderAt("right") ? (
+              <Loader
+                size={beside ? `calc(${fieldHeight} / 2)` : loaderSize("right")}
+                {...props.loaderProps}
+              />
+            ) : undefined,
+          );
+        }),
+      };
+    },
+  );
+  const loaderFillsTheRight = () => loaderAt("right") && !placesTheLoader();
   const withLeft = () => loaderAt("left") || rendersSomething(leftSection());
-  const withRight = () => loaderAt("right") || rendersSomething(rightSection());
+  const withRight = () => loaderFillsTheRight() || rendersSomething(rightSection());
   const error = children(() => props.error);
   const success = children(() => props.success);
   const look = () =>
@@ -488,7 +509,7 @@ export function Input(rawProps: InputProps) {
       </Control>
       <Show when={withRight()}>
         <div {...part("section", () => props.rightSectionProps)} data-position="right">
-          <Show when={loaderAt("right")} fallback={rightSection()}>
+          <Show when={loaderFillsTheRight()} fallback={rightSection()}>
             <Loader size={loaderSize("right")} {...props.loaderProps} />
           </Show>
         </div>

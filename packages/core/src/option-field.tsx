@@ -22,6 +22,7 @@ import type { InputBaseOwnProps } from "#/src/input-field-props.ts";
 import { type OptionLook, OptionsDropdown } from "#/src/options-dropdown.tsx";
 import { compiledClass } from "#/src/part-sources.ts";
 import { given, rendersSomething } from "#/src/renders-something.ts";
+import { placingTheLoader } from "#/src/loader-in-section.ts";
 import type { ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 import { scaled } from "#/src/scale.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -263,9 +264,10 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
       return rightSectionWidth();
     },
     get rightSection() {
-      return (
+      return placingTheLoader((loader) => (
         <FieldRightSection
           given={of.rightSection}
+          loader={loader}
           clearable={clears()}
           mode={of.clearSectionMode}
           unstyled={of.unstyled}
@@ -290,7 +292,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
             />
           }
         />
-      );
+      ));
     },
     onInput: (event: Edited) => {
       setup.onEdited(event);

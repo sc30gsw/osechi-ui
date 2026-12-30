@@ -24,6 +24,7 @@ import {
   variablesResolver,
   withDefaults,
   withProps,
+  placingTheLoader,
 } from "@osechi/core/authoring";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
@@ -508,14 +509,15 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
             variant={props.variant}
             disabled={props.disabled}
             labelProps={{ for: hoursId(), ...props.labelProps }}
-            rightSection={
+            rightSection={placingTheLoader((loader) => (
               <ClearSection
+                loader={loader}
                 mode={props.clearSectionMode}
                 clears={Boolean(props.clearable) && !isFixed() && time().hasValue()}
                 button={clearButton()}
                 rightSection={props.rightSection}
               />
-            }
+            ))}
             ref={untrack(() => [target.ref, props.ref])}
             onClick={(event) => {
               callHandler(props.onClick, event);

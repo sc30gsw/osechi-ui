@@ -4,10 +4,13 @@ import { compiledClass } from "#/src/part-sources.ts";
 
 const gapInTheLine = "0.25rem";
 
+const noLimitThatWebKitMeasures = "1000%";
+
 const styles = stylex.create({
   inside: { display: "contents" },
   border: {
     marginInlineStart: `calc(-1 * ${gapInTheLine})`,
+    maxInlineSize: noLimitThatWebKitMeasures,
     paddingInline: gapInTheLine,
   },
 });

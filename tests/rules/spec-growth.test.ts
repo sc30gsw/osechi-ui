@@ -8,10 +8,10 @@ const compileTimeout = 90_000;
 const tooComplex = [2590, 2859];
 const libraryExports = join(repositoryRoot, "scripts/library-exports.ts");
 const exported = "export type LibraryExports =";
-const more = Array.from({ length: 300 }, (_, index) => `More${index}`);
+const more = Array.from({ length: 600 }, (_, index) => `More${index}`);
 
 test(
-  "the spec's types still compile when the library exports 300 more components",
+  "the spec's types still compile when the library exports 600 more components",
   { timeout: compileTimeout },
   () => {
     const source = readFileSync(libraryExports, "utf8");

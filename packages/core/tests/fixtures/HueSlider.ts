@@ -10,7 +10,7 @@ export const hueSliderFixtures = {
     elementProps: {},
     behaviourWrites: {
       sliderOverlay: ["--color-slider-image", "--color-slider-line"],
-      thumb: ["--color-slider-at", "--color-slider-thumb"],
+      thumb: ["--color-slider-at", "background-color"],
     },
     props: { value: 120 },
   },

@@ -1,12 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
+import { colorSliderLook } from "#/src/color-slider-look.ts";
 import {
   colorSliderKeys,
   type ColorSliderOwnProps,
   colorSliderRings,
   ColorSliderTrack,
   createColorSlider,
-  colorSliderLook,
   gradientBetweenCaps,
   innerLine,
 } from "#/src/color-slider.tsx";

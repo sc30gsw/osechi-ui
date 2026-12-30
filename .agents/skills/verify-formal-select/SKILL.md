@@ -19,7 +19,7 @@ The field of a `Select` shows the text its user types, or else the label of the 
 | `packages/core/src/create-select.ts`: `createSelect` | The store that holds the value and the typed text, which the browser replay drives through `Select`. |
 | `packages/core/src/Select.tsx`: `Select`, `packages/core/src/option-field.tsx`: `createOptionField`, `packages/core/src/field-edit.ts`: `editOf` | How a press, a key, an edit and a blur become steps, and which edit counts as filled in. |
 | `formal/select` | The model `Select.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives, 192 states and 1,296 steps. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives, 192 states and 1,296 steps. |
 | `packages/core/tests/select-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, from each of its 16 starts. |
 
 ## Run it

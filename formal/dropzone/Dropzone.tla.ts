@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   type DragShown,
   type DropzoneSignal,
@@ -181,6 +182,6 @@ export const theReadHeldIsGoing = () =>
 
 type Before = { dropRead: Held };
 
-/** @always */
-export const onlyTheLatestDropReachesTheCallbacks = (before: Before) =>
-  called === 0 || called === before.dropRead;
+export const onlyTheLatestDropReachesTheCallbacks = TLA.always(
+  (before: Before) => called === 0 || called === before.dropRead,
+);

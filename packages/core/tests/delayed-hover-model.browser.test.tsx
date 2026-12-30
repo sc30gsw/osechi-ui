@@ -41,6 +41,7 @@ function modelledHover(start: Vars) {
   const steps: Readonly<Record<string, () => void>> = {
     askOpen: hover.openDropdown,
     askClose: hover.closeDropdown,
+    dropWhatWaits: hover.clearTimeouts,
     delayEnds: () => vi.advanceTimersByTime(delay),
     switchOpenDelay: () => setOpenDelay(switched),
     switchCloseDelay: () => setCloseDelay(switched),

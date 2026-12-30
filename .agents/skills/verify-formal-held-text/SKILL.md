@@ -1,6 +1,6 @@
 ---
 name: verify-formal-held-text
-description: Model-checks with TLC, on a hand-written TLA+ model, what a text field shows as its user types and composes text, its app takes, refuses or writes it, and it leaves the page, for an app that hears each edit and one that hears the whole text, and replays every step of the model's state graph against the kernel in packages/core/src/held-text-states.ts that Input calls and against the built TextInput in the browser. Use when a change edits what Input does with value, onInput, onChange or a composition, packages/core/src/create-held-text.ts, packages/core/src/held-text-states.ts, formal/held-text, tests/formal-held-text-differential.test.ts, tests/support/formal-held-text-successors.ts or packages/core/tests/held-text-model.browser.test.tsx.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/held-text-states.ts, what a text field shows as its user types and composes text, its app takes, refuses or writes it, and it leaves the page, for an app that hears each edit and one that hears the whole text, and replays every step of the model's state graph against the built TextInput in the browser. Use when a change edits what Input does with value, onInput, onChange or a composition, packages/core/src/create-held-text.ts, packages/core/src/held-text-states.ts, formal/held-text or packages/core/tests/held-text-model.browser.test.tsx.
 ---
 
 # Verify formal held text
@@ -11,7 +11,7 @@ While an app holds the text of a field, the field shows that text. Text the app 
 
 When this breaks, the page shows, and the form sends, text the app does not hold, or a composition breaks off in the middle of a word.
 
-`formal/held-text/HeldText.tla` is the hand-written TLA+ specification of that behaviour: what the app listens to, the text it holds, the text that shows, a composition, the looks at the app's text that are owed, and whether the field is on the page. TLC checks every rule of `HeldText.cfg`. `tests/formal-held-text-differential.test.ts` ties the model to the kernel: from each of the 70 states TLC reaches, the steps the kernel gives are the ones the model takes. `packages/core/tests/held-text-model.browser.test.tsx` ties the model to the page: it takes every step from every state on the built `TextInput`, on the shortest path from each start, and reads the text that shows after each step and once every look has come.
+`formal/held-text/HeldText.tla.ts` is the model of that behaviour: what the app listens to, the text it holds, the text that shows, a composition, the looks at the app's text that are owed, and whether the field is on the page. Its steps call the kernel in `packages/core/src/held-text-states.ts`. So tla-ts checks the model's rules on the code that ships. `packages/core/tests/held-text-model.browser.test.tsx` ties the model to the page: it takes every step from every state on the built `TextInput`, on the shortest path from each start, and reads the text that shows after each step and once every look has come.
 
 ## Covered code
 
@@ -20,8 +20,8 @@ When this breaks, the page shows, and the form sends, text the app does not hold
 | `packages/core/src/held-text-states.ts`: `lookAfter`, `textToShow` | The pure kernel that decides when the field looks at the app's text and which text it then shows. What it does with a number is left to `packages/core/tests/refused-text.browser.test.tsx`. |
 | `packages/core/src/create-held-text.ts`: `createHeldText` | It looks after an edit, a change and a composition, and writes nothing while text is composed or once the field has left. Only the browser replay covers it. |
 | `packages/core/src/Input.tsx`: `Input` | It puts those handlers on its control, for every field made on it. |
-| `formal/held-text` | The model `HeldText.tla` with its `.cfg`, its chart setup `HeldText.chart.ts` and its view `HeldText.view.ts`. |
-| `tests/formal-held-text-differential.test.ts`, `tests/support/formal-held-text-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 70. |
+| `formal/held-text` | The model `HeldText.tla.ts`, its chart setup `HeldText.chart.ts` and its view `HeldText.view.ts`. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/held-text-model.browser.test.tsx` | The browser replay: every step of the graph from every state, against the built library. |
 
 ## Run it
@@ -30,11 +30,13 @@ When this breaks, the page shows, and the form sends, text the app does not hold
 node scripts/run-skill-checks.ts verify-formal-held-text
 ```
 
-A break that TLC reports is a rule of the model: read its path with pstack `/statechart`. A break of the first replay is a kernel and a model that differ. A break of the browser replay names the steps to take on the page: take them by hand before you call the model wrong.
+When a kernel or a model changes, run `node scripts/check-model-guards.ts formal/held-text/HeldText.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
+
+A break that tla-ts reports is a rule of the model: read its path with pstack `/statechart`. A break of the browser replay names the steps to take on the page: take them by hand before you call the model wrong.
 
 ## Assumptions
 
-- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
+- tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Two texts stand for every text.
 - The user's edit and the app's answer are one step. The look after an edit is a microtask of the event, so it comes before the next event. Solid delegates `input`, so every Solid handler of the event has run by then.
 - The look after a change is a task of its own, because Solid does not delegate `change`: a handler on a form runs after the field's, and a blur follows. The look after a composition is one too, because some browsers send the last `input` event after `compositionend`.

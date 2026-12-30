@@ -1,10 +1,6 @@
-import { realpathSync } from "node:fs";
-import { join } from "node:path";
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type config from "../../../../e2e.dev.config.ts";
-import type { createAgent as CreateAgent } from "../../../../packages/core/src/headless.ts";
-import { repositoryRoot } from "../../../../scripts/repository-root.ts";
 import { textInputSectionId } from "#/src/sections/text-input-setups.ts";
 import { notesLimit, textareaNames, textareaSectionId } from "#/src/sections/textarea-setups.ts";
 import {
@@ -12,13 +8,14 @@ import {
   timeInputNames,
   timeInputSectionId,
 } from "#/src/sections/time-input-setups.ts";
+import { asks } from "#/tests/support/ask-agent.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test as playgroundTest } from "#/tests/support/e2e-playground.ts";
+import { servedInDevelopment, test as playgroundTest } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 
-const base = playgroundTest.extend<{}, {}, typeof config>({});
+const base = playgroundTest.extend<{}, {}, typeof config>({}).extend(servedInDevelopment);
 const test = base.extend(
   showsOnly(
     "../../src/sections/TextInputSection.tsx",
@@ -26,25 +23,6 @@ const test = base.extend(
     "../../src/sections/TimeInputSection.tsx",
   ),
 );
-
-const headless = `/@fs${realpathSync(join(repositoryRoot, "packages/core/dist/headless.js"))}`;
-
-type Page = ReturnType<typeof playwrightPage>;
-
-function asks(page: Page, label: string, text: string) {
-  return page.evaluate(
-    async ([module, name, value]) => {
-      const { createAgent }: { createAgent: typeof CreateAgent } = await import(module);
-      const agent = await createAgent();
-      const { ok } = await agent.act({
-        steps: [{ ref: name, action: "setValue", args: [value] }],
-      });
-      const seen = agent.snapshot().find((entry) => entry.label === name);
-      return { ok, value: seen?.value };
-    },
-    [headless, label, text] as const,
-  );
-}
 
 describe("an agent on the development playground", () => {
   test("fills the text input it finds by its label, and cannot fill the disabled one", async ({

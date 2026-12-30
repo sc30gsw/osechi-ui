@@ -381,6 +381,7 @@ describe("the check of a pull request", () => {
     async () => {
       const core = "packages/core";
       const contract = `${core}/tests/component-contract.test.tsx`;
+      const nextShare = `${core}/tests/component-contract-2.test.tsx`;
       const files = {
         [`${core}/package.json`]: JSON.stringify({
           name: "@scratch/parts",
@@ -395,7 +396,11 @@ describe("the check of a pull request", () => {
         [`${core}/src/unread.ts`]: "export const unread = 1;",
         [`${core}/tests/fixtures/Inner.ts`]: `export const rows = { Inner: { within: "Outer" } };`,
         [`${core}/tests/fixtures.ts`]: `import.meta.glob("./fixtures/*.ts", { eager: true });`,
-        [contract]: `import { isReached } from "../../../tests/support/reached-components.ts";\nimport "#/tests/fixtures.ts";\nimport "../../../tests/support/contrast-exceptions.ts";\nread("packages/*/dist/index.js");`,
+        [contract]: `import { isReached } from "../../../tests/support/reached-components.ts";\nimport "#/tests/fixtures.ts";\nimport "../../../tests/support/contrast-exceptions.ts";\nread("packages/*/dist/index.js");\nplay("Outer");`,
+        [nextShare]: `import { playTheComponentsOf } from "#/tests/contract-share.ts";\nawait import("#/tests/component-contract.test.tsx");`,
+        [`${core}/tests/contract-share.ts`]: "export const playTheComponentsOf = 1;",
+        "tests/of-the-tools.test.ts": `import { contractFiles } from "../packages/core/tests/contract-share.ts";\nimport "./support/words.ts";`,
+        "tests/support/words.ts": `export const word = "Outer";`,
         "tests/support/contrast-exceptions.ts": `import.meta.glob("./contrast-exceptions/*.ts", { eager: true });`,
         "tests/support/contrast-exceptions/Alone.ts": `export const aloneContrast = rootOf("Alone");`,
       };
@@ -408,7 +413,7 @@ describe("the check of a pull request", () => {
           if (check.id === "related tests") checked = check;
           return executing().execute(check);
         });
-        expect(checked?.files).toContain(contract);
+        expect(checked?.files).toEqual(expect.arrayContaining([contract, nextShare]));
         return checked?.unreachedComponents;
       };
       const leftOutBy = async (...changed: (keyof typeof files)[]) => {
@@ -432,7 +437,7 @@ describe("the check of a pull request", () => {
       const again = await relatedFiles();
       expect(again).not.toContain(contract);
       await leftOutBy(`${core}/src/Outer.tsx`, `${core}/tests/fixtures/Inner.ts`);
-      expect(await relatedFiles()).toEqual([contract]);
+      expect(await relatedFiles()).toEqual([nextShare, contract]);
       git("switch", "--quiet", "--create", "deleted", start);
       git("rm", "--quiet", `${core}/tests/fixtures/Inner.ts`);
       commit({});
@@ -1475,6 +1480,55 @@ esac`);
       standInForGh("echo '{}'");
       git("commit", "--quiet", "--allow-empty", "--message", "change\n\nSkill-Checks: run");
       expect(checked()).not.toContain("skill receipts");
+    },
+  );
+
+  test(
+    "a body that GitHub's API turns into plain text is written again through TanStack Source, and a body that stays changed is told",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      commit(changedCard);
+      standInForSrc([{ number: 9, base: "main" }], "pass");
+      const onGithub = join(scratch, "github-body");
+      const github = `for each in "$@"; do
+  case "$each" in
+    body=@*) sed 's/</\\&lt;/g' "\${each#body=@}" > ${onGithub}; exit ;;
+    *pulls?state=open*) [ -f ${onGithub} ] && echo '[{"number":7,"base":"main"}]' || echo '[]'; exit ;;
+    *pulls/7) cat ${onGithub}; exit ;;
+  esac
+done
+echo '{}'`;
+      standInForGh(github);
+      const video = '<video src="https://source.example/a.mp4" controls></video>';
+      const openOnGithub = () =>
+        script("open-checked-pull-request.ts", [
+          ...titled({ "scope.md": video }),
+          "--summary",
+          summaryOf(summaryParts),
+          "--on",
+          "github",
+        ]);
+      const src = readFileSync(join(scratch, "bin/src"), "utf8");
+      const edits = src.replace(
+        "esac",
+        `  "pr edit") while [ "$1" != "-F" ]; do shift; done; cp "$2" ${onGithub} ;;\nesac`,
+      );
+      writeFileSync(join(scratch, "bin/src"), edits);
+      expect(openOnGithub()).toMatchObject({ status: 0 });
+      expect(readFileSync(onGithub, "utf8")).toContain(video);
+
+      rmSync(onGithub);
+      writeFileSync(join(scratch, "bin/src"), src.replace("esac", '  "pr edit") exit 1 ;;\nesac'));
+      const run = openOnGithub();
+      expect(run.status).toBe(1);
+      expect(run.said).toContain("its body on GitHub may not be the one written");
+      const again = openOnGithub();
+      expect(again.status).toBe(0);
+      expect(again.said).toContain("its title and body stay as they are");
+
+      rmSync(onGithub);
+      standInForGh(github.replace("s/</\\&lt;/g", "s/$/\\r/"));
+      expect(openOnGithub()).toMatchObject({ status: 0 });
     },
   );
 

@@ -54,7 +54,7 @@ test("a loading Button keeps its own aria-busy, in whatever case the prop is giv
 
 const fixturesByName = new Map(components);
 
-const propsOf = (name: string) => fixturesByName.get(name)?.props ?? {};
+const propsOf = (name: string) => fixtures[name as keyof typeof fixtures].props;
 
 const propsToDraw = (name: string, part: string) => {
   const drawnWith: Readonly<Record<string, object>> = fixturesByName.get(name)?.drawnWith ?? {};

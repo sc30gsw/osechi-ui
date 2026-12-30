@@ -77,6 +77,10 @@ type Fixture<Component> = {
       | { readonly component: ComponentName; readonly part: string };
   };
   rendersOnlyInTheBrowser?: true;
+  drawsLeastWith?: Readonly<Partial<PropsOf<Component>>>;
+  drawnWith?: {
+    readonly [Part in OtherPartOf<PropsOf<Component>>]?: Readonly<Partial<PropsOf<Component>>>;
+  };
   keptStyle?: Readonly<Record<string, string>>;
   behaviourWrites?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: readonly string[] };
   behaviourWritesUnstyled?: {

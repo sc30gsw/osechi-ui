@@ -2,7 +2,7 @@ import { ChildProperties } from "@solidjs/web";
 import { isAttributeName, isRecord } from "#/src/box-mod.ts";
 import {
   type CarriedStyling,
-  carriedAs,
+  carriersOf,
   type StylesApiInput,
   type WrappedTheme,
 } from "#/src/carried-styling.ts";
@@ -60,8 +60,11 @@ export function carriedAttributes(
   name: string,
   refused: (key: PropertyKey) => boolean,
 ): PartAttributes {
-  const as = carriedAs(carried, name);
-  return as === undefined ? {} : givenAttributes(as.from, as.as, refused);
+  return Object.fromEntries(
+    carriersOf(carried, name).flatMap((as) =>
+      Object.entries(givenAttributes(as.from, as.as, refused)),
+    ),
+  );
 }
 
 export function dataOf(attributes: PartAttributes): PartAttributes {

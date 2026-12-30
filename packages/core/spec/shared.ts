@@ -81,6 +81,7 @@ export type SharedSuite<R extends Reference> = {
   readonly reference: R;
   readonly fixture: (props: Props) => Fixture;
   readonly otherPartsWith?: Props;
+  readonly partsElsewhere?: readonly R["parts"][number][];
   readonly statuses: { readonly [Promise in SharedFor<R>]: "holds" | GapItem };
 };
 
@@ -112,13 +113,15 @@ function sharedChecks<R extends Reference>({
   reference,
   fixture,
   otherPartsWith,
+  partsElsewhere = [],
 }: SharedSuite<R>): Record<SharedPromise, Shared | undefined> {
-  const parts = [...reference.parts].sort();
+  const shown = reference.parts.filter((part) => !partsElsewhere.includes(part));
+  const parts = [...shown].sort();
   const firstVariable = reference.variables.at(0);
   const plain = fixture({});
   const themed = (theme: Props): Fixture => ({ ...plain, provider: { unbuilt: { theme } } });
   const onEveryPart = (value: (part: string) => unknown) =>
-    Object.fromEntries(reference.parts.map((part) => [part, value(part)]));
+    Object.fromEntries(shown.map((part) => [part, value(part)]));
   const partsThat = ({ update }: Rendered, find: () => readonly string[]) => {
     const found = find();
     if (otherPartsWith === undefined) return [...found];
@@ -127,9 +130,9 @@ function sharedChecks<R extends Reference>({
   };
   const partsWithout = (rendered: Rendered, selectorOf: (part: string) => string) => {
     const found = partsThat(rendered, () =>
-      reference.parts.filter((part) => rendered.container.querySelector(selectorOf(part))),
+      shown.filter((part) => rendered.container.querySelector(selectorOf(part))),
     );
-    return reference.parts.filter((part) => !found.includes(part));
+    return shown.filter((part) => !found.includes(part));
   };
   return {
     parts: {
@@ -198,7 +201,7 @@ function sharedChecks<R extends Reference>({
             pin: "vars: expected",
           },
     attributes: {
-      says: `attributes puts data-test-id on each of ${reference.parts.join(", ")}`,
+      says: `attributes puts data-test-id on each of ${shown.join(", ")}`,
       fixture: fixture({ attributes: onEveryPart((part) => ({ "data-test-id": part })) }),
       assert: (rendered) => {
         expect(
@@ -274,7 +277,7 @@ function sharedChecks<R extends Reference>({
       fixture: plain,
       assert: ({ exports, classOf }) => {
         expect(staticOf(exports, component, "classes"), "static classes").toEqual(
-          onEveryPart((part) => classOf({ part })),
+          Object.fromEntries(reference.parts.map((part) => [part, classOf({ part })])),
         );
       },
       pin: "static classes: expected undefined to deeply equal",
@@ -316,7 +319,7 @@ function sharedChecks<R extends Reference>({
       pin: "theme default: expected null to be 'theme'",
     },
     "theme classes": {
-      says: `a theme's components classes reach each of ${reference.parts.join(", ")} beside the caller's`,
+      says: `a theme's components classes reach each of ${shown.join(", ")} beside the caller's`,
       fixture: {
         ...fixture({ classes: onEveryPart((part) => `from-the-caller-${part}`) }),
         provider: {
@@ -417,7 +420,7 @@ const stylePropGroups: readonly (readonly [
       ["m", 1, sides("margin"), "1px"],
       ["mx", 22, inline("margin"), "22px"],
       ["my", 3, block("margin"), "3px"],
-      ["mt", 4, ["margin-top"], "4px"],
+      ["mt", 24, ["margin-top"], "24px"],
       ["mb", 5, ["margin-bottom"], "5px"],
       ["ml", 6, ["margin-left"], "6px"],
       ["mr", 7, ["margin-right"], "7px"],
@@ -440,7 +443,7 @@ const stylePropGroups: readonly (readonly [
       ["pr", 7, ["padding-right"], "7px"],
       ["ps", 18, ["padding-left"], "18px"],
       ["pe", 9, ["padding-right"], "9px"],
-      ["pis", 10, ["padding-left"], "10px"],
+      ["pis", 19, ["padding-left"], "19px"],
       ["pie", 11, ["padding-right"], "11px"],
     ],
   ],

@@ -52,12 +52,19 @@ test("a loading Button keeps its own aria-busy, in whatever case the prop is giv
   }
 });
 
+const fixturesByName = new Map(components);
+
 const propsOf = (name: string) => fixtures[name as keyof typeof fixtures].props;
 
+const propsToDraw = (name: string, part: string) => {
+  const drawnWith: Readonly<Record<string, object>> = fixturesByName.get(name)?.drawnWith ?? {};
+  return { ...propsOf(name), ...drawnWith[part] };
+};
+
 const partsDrawnByAComponent = components.flatMap(
-  ([name, { drawnBy = {}, partsMissingFromServerMarkup: late = [] }]) =>
+  ([name, { drawnBy = {}, drawnWith = {}, partsMissingFromServerMarkup: late = [] }]) =>
     Object.entries<string | { readonly component: string; readonly part: string }>(drawnBy)
-      .filter(([part]) => !late.includes(part))
+      .filter(([part]) => part in drawnWith || !late.includes(part))
       .map(([part, drawer]) => ({
         name,
         part,
@@ -74,7 +81,7 @@ test.each([...partsDrawnByAComponent, ...rootsDrawnByAComponent])(
   "an attributes entry named like a prop of the component that draws the part is an attribute, on the $name part $part",
   ({ name, part }) => {
     const given = { "data-given": "v", c: false, p: "5", component: "b" };
-    const html = renderBuilt(name, { ...propsOf(name), attributes: { [part]: given } });
+    const html = renderBuilt(name, { ...propsToDraw(name, part), attributes: { [part]: given } });
     const drawn = elementsOf(html).filter((element) => valuesOf(element, "data-given").length > 0);
     expect(drawn).not.toEqual([]);
     for (const { attributes } of drawn) {
@@ -86,8 +93,11 @@ test.each([...partsDrawnByAComponent, ...rootsDrawnByAComponent])(
 test.each(partsDrawnByAComponent)(
   "an attributes entry named like a style prop changes no style, on the $name part $part",
   ({ name, part }) => {
-    const plain = renderBuilt(name, propsOf(name));
-    const given = renderBuilt(name, { ...propsOf(name), attributes: { [part]: { p: "5" } } });
+    const plain = renderBuilt(name, propsToDraw(name, part));
+    const given = renderBuilt(name, {
+      ...propsToDraw(name, part),
+      attributes: { [part]: { p: "5" } },
+    });
     expect(given).toContain(' p="5"');
     expect(given.replaceAll(' p="5"', "")).toBe(plain);
   },
@@ -136,7 +146,12 @@ test.each([...partsDrawnByAComponent, tableScroller])(
       },
     };
     for (const attributes of [{}, { [part]: { p: "5" } }]) {
-      const html = renderBuiltUnder(theme, name, { ...propsOf(name), attributes }, undefined);
+      const html = renderBuiltUnder(
+        theme,
+        name,
+        { ...propsToDraw(name, part), attributes },
+        undefined,
+      );
       expect(html).toContain('data-theme="v"');
     }
   },

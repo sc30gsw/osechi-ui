@@ -1,4 +1,4 @@
-export { sizeMod } from "#/src/box-mod.ts";
+export { modAttributes, sizeMod } from "#/src/box-mod.ts";
 export { callHandler } from "#/src/call-handler.ts";
 export { agentField } from "#/src/agent-fields.ts";
 export type { CarriedStyling, Carrier } from "#/src/carried-styling.ts";
@@ -19,6 +19,7 @@ export {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+export { pickProps } from "#/src/pick-props.ts";
 export { createFocusLeave } from "#/src/focus-leave.ts";
 export type { ThemeComponent } from "#/src/create-theme.ts";
 export { requiredContext } from "#/src/parent-context.ts";
@@ -26,7 +27,7 @@ export { containerKeysOf, createQueryContainer, themeWidthsOf } from "#/src/quer
 export { rendersSomething } from "#/src/renders-something.ts";
 export { createRovingItems } from "#/src/roving-items.ts";
 export { pixelsInRem } from "#/src/scale.ts";
-export { createShownValue } from "#/src/shown-value.ts";
+export { createHeldValue, createShownValue } from "#/src/shown-value.ts";
 export { withSharedLook } from "#/src/shared-look.ts";
 export { stableClass, stableClassesLike } from "#/src/stable-class.ts";
 export {

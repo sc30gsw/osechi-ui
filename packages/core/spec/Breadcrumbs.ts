@@ -8,7 +8,7 @@ const reference = {
   props: ["separator", "separatorMargin"],
   parts: ["root", "breadcrumb", "separator"],
   variables: ["--bc-separator-margin"],
-  exports: [],
+  exports: ["BreadcrumbsEllipsis"],
   polymorphic: false,
 } as const satisfies Reference;
 
@@ -27,6 +27,11 @@ const drawn = ({ root, classOf }: Pick<Rendered, "root" | "classOf">) => {
     child.classList.contains(separator) ? `[${child.textContent}]` : child.textContent,
   );
 };
+
+const ellipsis = { of: "Breadcrumbs.Ellipsis", part: "root" } as const;
+
+const shortened = (props: Props = {}) =>
+  breadcrumbs({}, [link("Home"), unbuilt("Breadcrumbs.Ellipsis", props), link("Data")]);
 
 const margins = (all: Rendered["all"]) =>
   all({ part: "separator" }).map((separator) => [
@@ -232,6 +237,41 @@ export const breadcrumbsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Breadcrumbs.ellipsis.drawn",
+      says: "Breadcrumbs carries BreadcrumbsEllipsis as Breadcrumbs.Ellipsis, which stands between two separators and draws three dots as wide as the path's text is high, or the children it is given",
+      about: "export BreadcrumbsEllipsis",
+      fixture: shortened(),
+      assert: (rendered) => {
+        const { at, exports, root, update } = rendered;
+        expect(Reflect.get(Object(exports.Breadcrumbs), "Ellipsis"), "Ellipsis").toBe(
+          exports.BreadcrumbsEllipsis,
+        );
+        expect(at(ellipsis).querySelectorAll("svg > circle"), "dots").toHaveLength(3);
+        const dots = () => at(ellipsis).firstElementChild?.getBoundingClientRect();
+        expect([dots()?.width, dots()?.height], "size").toEqual([14, 14]);
+        expect(computed(at(ellipsis), "color"), "colour").toBe(computed(root, "color"));
+        expect(drawn(rendered), "dots in the path").toEqual(["Home", "[]", "", "[]", "Data"]);
+        update({ children: "more" }, 2);
+        expect(drawn(rendered), "given").toEqual(["Home", "[]", "more", "[]", "Data"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "Breadcrumbs.ellipsis.hidden",
+      says: "a Breadcrumbs.Ellipsis is hidden from assistive technology unless aria-hidden is given, and takes no focus",
+      about: "export BreadcrumbsEllipsis",
+      fixture: shortened(),
+      assert: ({ at, update }) => {
+        const hidden = () => at(ellipsis).getAttribute("aria-hidden");
+        expect([hidden(), at(ellipsis).tabIndex], "not given").toEqual(["true", -1]);
+        update({ "aria-hidden": undefined }, 2);
+        expect(hidden(), "undefined").toBe("true");
+        update({ "aria-hidden": "false" }, 2);
+        expect(hidden(), "given").toBe("false");
+      },
+      status: "holds",
+    },
+    {
       id: "Breadcrumbs.separator.default",
       says: "separator is a chevron of 12 pixels unless given, and points the other way from right to left",
       about: "prop separator",
@@ -386,6 +426,16 @@ export const breadcrumbsSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "--bc-separator-margin"), "given").toBe("1em");
         update({ separatorMargin: undefined });
         expect(computed(root, "--bc-separator-margin"), "unset").toBe("");
+      },
+      status: "holds",
+    },
+    {
+      id: "Breadcrumbs.ellipsis.axe",
+      says: "a path with a Breadcrumbs.Ellipsis has no accessibility violation",
+      about: "export BreadcrumbsEllipsis",
+      fixture: shortened(),
+      assert: async ({ axe }) => {
+        expect(await axe(), "violations").toEqual([]);
       },
       status: "holds",
     },

@@ -317,7 +317,7 @@ export const alertSpec: FunctionSpec<typeof reference> = {
     })(),
     {
       id: "Alert.close-button.props",
-      says: "closeButtonProps reach the close button over what the alert gives it, a size and a name over closeButtonLabel included, and their class and style join its own",
+      says: "closeButtonProps reach the close button over what the alert gives it, a size and a name over closeButtonLabel included, their class and style join its own, and a blank name leaves it the alert's",
       about: "prop closeButtonProps",
       fixture: full({
         closeButtonLabel: "Dismiss",
@@ -348,6 +348,10 @@ export const alertSpec: FunctionSpec<typeof reference> = {
         expect(computed(button, "text-decoration-color"), "style").toBe(olive);
         update({ closeButtonProps: { "aria-label": " " } });
         expect(button.getAttribute("aria-label"), "a blank name").toBe("Dismiss");
+        for (const blank of [undefined, null, " "]) {
+          update({ closeButtonLabel: undefined, closeButtonProps: { "aria-label": blank } });
+          expect(button.getAttribute("aria-label"), `${blank}, with no label`).toBe("Close");
+        }
         expect(button.getAttribute("data-variant"), "no variant").toBe("transparent");
         expect(computed(button, "width"), "no size").toBe("22px");
       },

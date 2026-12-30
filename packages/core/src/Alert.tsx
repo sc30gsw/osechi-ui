@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, createUniqueId, Show } from "solid-js";
+import { children, createMemo, createUniqueId, Show } from "solid-js";
 import { alertVariables } from "#/src/Alert.variables.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -162,10 +162,11 @@ export type AlertProps = ElementProps<
     /** Names the root. The ids of the title and the message follow it, `<id>-title` and `<id>-body`. */
     id?: string;
     radius?: VariableProp<typeof alertVariables, "alert-radius">;
-    /** The padding, the gaps, and the size of the text, the icon and the close button. `md` unless given. */
+    /** The padding, the gaps, and the size of the text, the icon and the close button. An icon sized in `em` follows it. `md` unless given. Another name only becomes `data-size`, for your own CSS, and a length is not taken. */
     size?: AlertSize;
     /** The heading of the alert, and its accessible name. It is not written as the `title` attribute. A theme's `defaultProps` and `withProps` take it only as text or `false`. */
     title?: JSX.Element;
+    /** Hidden from assistive technology, so say what it means in the title or the message. */
     icon?: JSX.Element;
     /** The message, and the accessible description of the alert. */
     children?: JSX.Element;
@@ -198,6 +199,7 @@ export function Alert(rawProps: AlertProps) {
   const hasMessage = () => rendersSomething(message());
   const titleId = () => `${id()}-title`;
   const messageId = () => `${id()}-body`;
+  const closeButtonProps = createMemo(() => props.closeButtonProps, { lazy: true });
   const { root, part } = createParts(alertVariables, styles, props, {
     keep: [
       "children",
@@ -228,10 +230,12 @@ export function Alert(rawProps: AlertProps) {
     },
     attributesOf: {
       closeButton: () => ({
-        "aria-label": [
-          givenUnder(props.closeButtonProps, "aria-label"),
-          props.closeButtonLabel,
-        ].find(isLabel),
+        "aria-label":
+          [
+            givenUnder(closeButtonProps(), "aria-label"),
+            props.closeButtonLabel,
+            labelFromTheme(theme(), "CloseButton"),
+          ].find(isLabel) ?? "Close",
       }),
     },
   });
@@ -259,13 +263,12 @@ export function Alert(rawProps: AlertProps) {
         </div>
         <Show when={props.withCloseButton}>
           <CloseButton
-            aria-label={labelFromTheme(theme(), "CloseButton") ?? "Close"}
             unstyled={props.unstyled}
             size={props.unstyled ? undefined : "var(--alert-close-size)"}
             variant="transparent"
-            {...part("closeButton", () => props.closeButtonProps)}
+            {...part("closeButton", closeButtonProps)}
             onClick={(event) => {
-              callHandler(props.closeButtonProps?.onClick, event);
+              callHandler(closeButtonProps()?.onClick, event);
               props.onClose?.();
             }}
           />

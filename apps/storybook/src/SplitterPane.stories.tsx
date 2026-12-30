@@ -60,6 +60,11 @@ export const Collapsed: Story = {
   },
 };
 
+export const NotCollapsible: Story = {
+  args: { collapsible: false, min: 20 },
+  play: sizeAfter("{Enter}", "40"),
+};
+
 export const CollapseThreshold: Story = {
   args: { collapsible: true, min: 30, collapseThreshold: 25 },
   play: async (context) => {

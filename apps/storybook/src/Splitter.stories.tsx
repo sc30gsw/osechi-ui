@@ -56,6 +56,7 @@ export const Default: Story = {
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const handle = canvas.getByRole("separator", { name: "Files" });
     const [before = 0] = widths(canvasElement);
+    await expect(all(canvasElement, "thumb")).toHaveLength(1);
     handle.focus();
     await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
     await expect(args.onSizeChange).toHaveBeenLastCalledWith([60, 40]);

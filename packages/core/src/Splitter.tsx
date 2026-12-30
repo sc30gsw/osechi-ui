@@ -156,8 +156,8 @@ export type SplitterProps = ElementProps<
     withHandle?: boolean;
     /** Gives the two panes beside a handle their default ratio when it is double-clicked. */
     resetOnDoubleClick?: boolean;
-    /** Gives the props of each handle, called with its index. Give each a name by `aria-label`; without one, a handle takes the `aria-label` of the pane before it. `preventDefault` in its `onPointerDown`, `onKeyDown` or `onDblClick` keeps the splitter from acting. */
-    getHandleProps?: (index: number) => SplitterHandleProps;
+    /** Gives the props of each handle, called with its index, or nothing for a handle that needs none. Give each a name by `aria-label`; without one, a handle takes the `aria-label` of the pane before it. `preventDefault` in its `onPointerDown`, `onKeyDown` or `onDblClick` keeps the splitter from acting. */
+    getHandleProps?: (index: number) => SplitterHandleProps | undefined;
     /** Given the functions that read and change the sizes from code, before the panes are drawn. The server does not call it. */
     splitterRef?: (splitter: SplitterApi) => void;
     /** Two or more `Splitter.Pane`. Anything else is left out. Put a `Loading` or an `Errored` inside a pane, not around it: the server leaves out a pane that has one between it and the splitter. */

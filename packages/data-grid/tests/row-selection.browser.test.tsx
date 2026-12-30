@@ -1,3 +1,4 @@
+import { OsechiProvider } from "@osechi/core";
 import { createSignal, flush, merge } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -491,5 +492,31 @@ test.for([true, false])(
       getComputedStyle(box("b")).opacity,
       box("b").classList.contains(DataGrid.classes.selectionControl),
     ]).toEqual([true, "0.5", true]);
+  },
+);
+
+test.for([true, false])(
+  "attributes of selectionControl join the ones that the theme gives the box, with several rows allowed %s",
+  (enableMultiRowSelection) => {
+    const themed = (part: string) => ({
+      defaultProps: { attributes: { [part]: { "data-theme": "" } } },
+    });
+    const { the } = drawn(() => {
+      const store = createDataGrid<Item>({
+        columns,
+        data: items,
+        withRowSelection: true,
+        enableMultiRowSelection,
+      });
+      return (
+        <OsechiProvider
+          theme={{ components: { Checkbox: themed("input"), Radio: themed("radio") } }}
+        >
+          <DataGrid<Item> store={store} attributes={{ selectionControl: { "data-mine": "" } }} />
+        </OsechiProvider>
+      );
+    });
+
+    expect(the("tbody input").matches("[data-theme][data-mine]")).toBe(true);
   },
 );

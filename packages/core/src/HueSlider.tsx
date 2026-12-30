@@ -1,22 +1,40 @@
+import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
 import {
   colorSliderKeys,
-  styles,
-  type ColorSliderProps,
+  type ColorSliderOwnProps,
   colorSliderRings,
-  ColorSliderRoot,
+  ColorSliderTrack,
+  createColorSlider,
+  colorSliderLook,
   gradientBetweenCaps,
   innerLine,
 } from "#/src/color-slider.tsx";
 import { hueSliderVariables } from "#/src/HueSlider.variables.ts";
 import { isNamedSize } from "#/src/named-size.ts";
-import { createParts, defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 
-export type HueSliderProps = ColorSliderProps<{
-  /** The hue in degrees, from 0 to 360. */
-  value: number;
-}>;
+const own = stylex.create({ root: {}, sliderOverlay: {}, thumb: {} });
+
+const styles = withSharedLook(colorSliderLook, own);
+
+export type HueSliderProps = ElementProps<
+  "div",
+  typeof styles,
+  ColorSliderOwnProps & {
+    /** The hue in degrees, from 0 to 360. */
+    value: number;
+  }
+>;
 
 const fullColor = (hue: number) => `hsl(${hue}, 100%, 50%)`;
 
@@ -35,17 +53,16 @@ export function HueSlider(rawProps: HueSliderProps) {
     mod: () => [sizeMod(props.size), { hue: true }],
     ring: colorSliderRings,
   });
+  const slider = createColorSlider({
+    props,
+    max: 360,
+    rounded: Math.round,
+    valueText: (hue) => `${Math.round(hue)}°`,
+  });
   return (
-    <ColorSliderRoot
-      props={props}
-      root={root}
-      part={part}
-      max={360}
-      rounded={Math.round}
-      valueText={(hue) => `${Math.round(hue)}°`}
-      overlays={overlays}
-      thumbColor={fullColor}
-    />
+    <div {...root} {...slider.attributes} ref={slider.ref} onKeyDown={slider.onKeyDown}>
+      <ColorSliderTrack slider={slider} part={part} overlays={overlays} thumbColor={fullColor} />
+    </div>
   );
 }
 

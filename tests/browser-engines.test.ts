@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vite-plus/test";
-import { engineNames, enginesToVerify, selectEngines } from "#/scripts/browser-engines.mjs";
+import { engineNames, enginesToVerify, selectEngines } from "#/scripts/browser-engines.ts";
 
 const everyEngineInstalled = [...engineNames];
 

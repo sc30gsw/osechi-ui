@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { gitInScratchRepository, runInScratchRepository } from "#/tests/support/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
-const script = join(repositoryRoot, "scripts/check-push-fast-forward.mjs");
+const script = join(repositoryRoot, "scripts/check-push-fast-forward.ts");
 const hookFile = join(repositoryRoot, ".vite-hooks/pre-push");
 const rewrite =
   "this push rewrites refs/heads/work. Merge the remote branch or the base into yours with git merge -m, and push the merge.";
@@ -137,6 +137,6 @@ test(
   "the pre-push hook file runs the check the tests run",
   { tags: ["rule:push-keeps-remote-history"] },
   () => {
-    expect(readFileSync(hookFile, "utf8")).toContain("node scripts/check-push-fast-forward.mjs");
+    expect(readFileSync(hookFile, "utf8")).toContain("node scripts/check-push-fast-forward.ts");
   },
 );

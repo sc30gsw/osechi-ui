@@ -11,7 +11,7 @@ import {
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { contractBody, contractFiles } from "#/packages/core/tests/contract-share.ts";
-import { engineNames } from "#/scripts/browser-engines.mjs";
+import { engineNames } from "#/scripts/browser-engines.ts";
 import {
   commitFindingOf,
   parentFindingOf,
@@ -978,7 +978,7 @@ test(
   async () => {
     const stepsOfARun = [
       `exec playwright install ${engineNames.join(" ")}`,
-      `exec node ${join(repositoryRoot, "scripts/draw-first-frame.mjs")}`,
+      `exec node ${join(repositoryRoot, "scripts/draw-first-frame.ts")}`,
     ];
     await inScratchRepository(brokenSources, ({ base, commit, check }) => {
       const head = commit("fix: a", {

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { emitDeclarations } from "#/packages/core/build-declarations.mjs";
+import { emitDeclarations } from "#/packages/core/build-declarations.ts";
 import { descendants, moduleSpecifierOf, parse, ts } from "#/scripts/syntax.ts";
 import { type ExportTarget, libraryPackages, repositoryRoot } from "#/tests/support/workspace.ts";
 

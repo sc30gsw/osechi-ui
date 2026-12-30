@@ -12,7 +12,7 @@ import {
   LIBRARY_CLASS_PREFIXES,
   libraryStylesheet,
   libraryStylex,
-} from "#/build-pipeline.mjs";
+} from "#/build-pipeline.ts";
 import { stylePropRules } from "#/src/style-prop-table.ts";
 import { colorLayer, libraryLayers, stylePropLayer } from "#/src/layers.ts";
 import { builtVariables } from "#/tests/built-library.ts";

@@ -157,8 +157,13 @@ function memberName(expression: Access): string {
 
 function memberOf(expression: Access): ts.Expression | undefined {
   if (!ts.isIdentifier(expression.expression)) return undefined;
-  const constant = constantNamed(expression.getSourceFile(), expression.expression.text);
-  const members = constant && withoutItsType(constant);
+  const file = importedFrom(expression.expression);
+  const constant = constantNamed(
+    file === undefined ? expression.getSourceFile() : parse(file),
+    expression.expression.text,
+  );
+  const written = constant && withoutItsType(constant);
+  const members = written && ts.isCallExpression(written) ? written.arguments[0] : written;
   return members && ts.isObjectLiteralExpression(members)
     ? members.properties
         .filter(ts.isPropertyAssignment)
@@ -306,7 +311,7 @@ function minimumFor(property: string): Minimum | undefined {
   return minimumContrast.find(([pattern]) => pattern.test(property))?.[1];
 }
 
-const simpleSelector = /\[[^\]]+\]|:not\([^)]*\)|:has\((?:[^()]|\([^)]*\))*\)|:[\w-]+(?!\()/g;
+const simpleSelector = /\[[^\]]+\]|:[\w-]+(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|(?!\())/g;
 
 function selectorsOf(condition: string): string[] | undefined {
   const selectors = condition.match(simpleSelector);
@@ -332,13 +337,6 @@ function variableIn(root: Block | undefined, value: ts.Expression): Conditional 
   if (ts.isPropertyAccessExpression(value)) return root?.properties.get(value.getText());
   const name = ts.isStringLiteral(value) ? variableAlone.exec(value.text)?.[1] : undefined;
   return name === undefined ? undefined : root?.properties.get(name);
-}
-
-function variablesFrom(root: Block | undefined, value: ts.Expression | undefined): Conditional[] {
-  const variable = value && variableIn(root, value);
-  return variable === undefined
-    ? []
-    : [variable, ...[...variable.values()].flatMap((each) => variablesFrom(root, each))];
 }
 
 function resolvedIn(
@@ -494,7 +492,9 @@ function side(
     shade: shadeReferencedBy(resolved),
     token: tokenReferencedBy(resolved, property),
     transparent:
-      resolved !== undefined && ts.isStringLiteral(resolved) && resolved.text === "transparent",
+      resolved !== undefined &&
+      ts.isStringLiteral(resolved) &&
+      /^(?:[\d.]+rem solid )?transparent$/.test(resolved.text),
     written:
       written !== undefined && resolved !== written
         ? `${written.getText()}, which the root block sets to ${resolved?.getText() ?? "nothing"}`
@@ -526,12 +526,12 @@ function overTheRoot(
 }
 
 function conditionsOf(values: Conditional, root: Block | undefined): string[] {
-  return [...values].flatMap(([condition, value]) => [
-    condition,
-    ...variablesFrom(root, value).flatMap((variable) =>
-      [...variable.keys()].map((within) => together(condition, within)),
-    ),
-  ]);
+  return [...values].flatMap(([condition, value]) => {
+    const variable = variableIn(root, value);
+    return variable === undefined
+      ? [condition]
+      : [condition, ...conditionsOf(variable, root).map((within) => together(condition, within))];
+  });
 }
 
 const thePage: Side = { property: "the page", token: pageBackground, written: pageBackground };
@@ -610,7 +610,11 @@ function isTransparent({ transparent }: Side): boolean {
   return transparent === true;
 }
 
-const variantNamed = new RegExp(`\\[${variantAttribute}="([\\w-]+)"\\]`);
+const variantName = new RegExp(`\\[${variantAttribute}="([\\w-]+)"\\]`, "g");
+
+function variantsNamedIn(condition: string): string[] {
+  return [...condition.matchAll(variantName)].flatMap(([, variant]) => variant ?? []);
+}
 
 function variantsTakenIn(source: ts.SourceFile): readonly string[] {
   const list = descendants(source)
@@ -644,15 +648,15 @@ function variantsUnder(
   conditions: ReadonlySet<string>,
   taken: readonly string[],
 ): readonly string[] {
-  const named = variantNamed.exec(condition)?.[1];
-  if (named !== undefined) return [named];
+  const named = variantsNamedIn(condition);
+  if (named.length > 0) return named;
   const own = condition === "default" ? [] : selectorsOf(condition);
   if (own === undefined) return taken;
   const namedBeside = [...conditions].flatMap((each) => {
-    const variant = variantNamed.exec(each)?.[1];
-    const others = selectorsOf(each)?.filter((selector) => !variantNamed.test(selector)) ?? [];
-    return variant !== undefined && new Set(own).symmetricDifference(new Set(others)).size === 0
-      ? [variant]
+    const others =
+      selectorsOf(each)?.filter((selector) => variantsNamedIn(selector).length === 0) ?? [];
+    return new Set(own).symmetricDifference(new Set(others)).size === 0
+      ? variantsNamedIn(each)
       : [];
   });
   return taken.filter((variant) => !namedBeside.includes(variant));
@@ -1008,6 +1012,11 @@ test.for([
     "a colour is read through a variable that reads another, each set under its own condition",
     `"--a": { default: ${text}, ":hover": "var(--b)" }, "--b": { default: ${body}, ":focus": ${text} }, color: "var(--a)", backgroundColor: ${body}`,
     "styles.root (:hover): color --osechi-color-body on backgroundColor --osechi-color-body",
+  ],
+  [
+    "a colour is read through a hovered variable that reads another, which another state changes",
+    `"--a": { default: ${text}, ":hover": "var(--b)" }, "--b": { default: ${text}, "[data-x]": ${body} }, color: "var(--a)", backgroundColor: ${body}`,
+    "styles.root (:hover[data-x]): color --osechi-color-body on backgroundColor --osechi-color-body",
   ],
   [
     "a border has the colour of its fill, and that colour is too near the page's",

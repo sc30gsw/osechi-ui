@@ -80,6 +80,10 @@ export function SwitchSection() {
           defaultChecked
           variant="filled"
           radius={looks.has("Square its corners") ? 0 : undefined}
+          size="lg"
+          onLabel="ON"
+          color={looks.has("Colour it yellow") ? "yellow" : undefined}
+          autoContrast={looks.has("Keep its text white") ? false : undefined}
           thumbIcon={looks.has("Put a tick in the thumb") ? <CheckIcon size={10} /> : undefined}
           wrapperProps={{ title: switchTitles.night }}
         />

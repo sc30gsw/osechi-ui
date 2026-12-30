@@ -5,7 +5,7 @@ import {
   openSolidDiagnosticsGate,
   solidDevelopmentBuildLoaded,
 } from "../../../tests/support/solid-diagnostics.ts";
-import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
+import { accessibilityRules } from "../../../tests/support/accessibility-rules.ts";
 import {
   globalSwitchesThatSkipTheAccessibilityScan,
   selectorsTheAccessibilityAddonLeavesUnscanned,
@@ -22,7 +22,7 @@ import.meta.glob("../../../packages/*/dist/styles.css", { eager: true });
 const projectAccessibility: Record<string, unknown> = {
   test: "error",
   options: { runOnly: { type: "tag", values: wcag2AAndAATags } },
-  config: { rules: [colorContrastRule] },
+  config: { rules: accessibilityRules },
 };
 const accessibilityKey = "a11y";
 

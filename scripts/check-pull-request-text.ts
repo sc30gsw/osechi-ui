@@ -12,6 +12,7 @@ import {
   pathsReachingTheMap,
   verificationSkillKind,
 } from "#/scripts/verification-skills.ts";
+import { partsAddedSince } from "#/scripts/pull-request-check/added-parts.ts";
 import {
   type AppSkill,
   type PullRequestChanges,
@@ -65,12 +66,13 @@ function appSkills(): AppSkill[] {
 }
 
 const caseImagesRule = "scripts/pull-request-cases.ts";
+const partImagesRule = "scripts/pull-request-parts.ts";
 
-function startedWithCaseImages({ commits }: OwnChanges): boolean {
+function branchStartedWithRule(rule: string, { commits }: OwnChanges): boolean {
   const own = new Set(commits.map(({ sha }) => sha));
   return commits
     .filter(({ parents }) => !parents.some((parent) => own.has(parent)))
-    .every(({ sha }) => gitRun(["cat-file", "-e", `${sha}:${caseImagesRule}`]).status === 0);
+    .every(({ sha }) => gitRun(["cat-file", "-e", `${sha}:${rule}`]).status === 0);
 }
 
 type ChangesReading = { changes: PullRequestChanges } | { cannotRead: string };
@@ -95,8 +97,17 @@ function changesOf({ baseBranch, head }: PullRequest): ChangesReading {
     return cannotRead(`This clone has no ${mainRef}`, "Fetch it.");
   const own = ownChangesBetween(base, head);
   if (own === undefined) return cannotRead(`git cannot compare ${remote} with ${head}`);
+  const owesPartImages = branchStartedWithRule(partImagesRule, own);
+  if (owesPartImages && gitRun(["diff", "--quiet", head, "--", ":/packages"]).status !== 0) {
+    return cannotRead(`The files under packages are not those of ${head}`, "Commit them.");
+  }
   return {
-    changes: { ...own, appSkills: appSkills(), owesCaseImages: startedWithCaseImages(own) },
+    changes: {
+      ...own,
+      appSkills: appSkills(),
+      owesCaseImages: branchStartedWithRule(caseImagesRule, own),
+      addedParts: owesPartImages ? partsAddedSince([base, mainRef], head, own.files) : [],
+    },
   };
 }
 

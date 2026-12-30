@@ -274,9 +274,10 @@ test("a row keeps its object while columns and sub-rows are read again and give 
   );
   const before = grid.table.getRowModel();
   const row = grid.table.getRow("a");
+  const read = grid.table.options.columns;
   setWidth(901);
   flush();
-  expect(grid.table.options.columns).toBe(columns);
+  expect(grid.table.options.columns).toBe(read);
   expect(grid.table.getRow("a")).toBe(row);
   expect(grid.table.getRowModel()).toBe(before);
 });
@@ -423,8 +424,8 @@ test("the app holds a part of the state while it gives one, and the table goes o
         const rowSelection = given();
         return rowSelection === undefined ? {} : { rowSelection };
       },
-      onRowSelectionChange,
     },
+    onRowSelectionChange,
   });
   const selected = () => Object.keys(grid.table.atoms.rowSelection.get());
 
@@ -446,11 +447,9 @@ test("the app holds a part of the state while it gives one, and the table goes o
 test("the table starts from the initial state and its options follow the app", () => {
   const [enabled, setEnabled] = createSignal(true);
   const { grid } = peopleGrid({
-    tableOptions: {
-      initialState: { rowSelection: { c: true } },
-      get enableRowSelection() {
-        return enabled();
-      },
+    tableOptions: { initialState: { rowSelection: { c: true } } },
+    get enableRowSelection() {
+      return enabled();
     },
   });
   const row = grid.table.getRow("c");

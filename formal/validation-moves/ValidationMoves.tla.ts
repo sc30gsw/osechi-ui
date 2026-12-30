@@ -140,9 +140,17 @@ export const validate = () => {
   );
 };
 
+const currentRuns = () => runs.filter((run) => run.phase === "current").length;
+
+const fieldRunsAt = (at: number) => runs.filter((run) => fieldRunIsAt(run, at)).length;
+
 const judge = (at: number) => {
+  const others = currentRuns() - fieldRunsAt(at);
+  const ticket = issued + 1;
   take({ kind: "start", path: pathOf(at) });
+  demand(issued === ticket, "eachRunTakesANewTicket");
   begin({ phase: "current", scope: "field", spots: [at], judged: [rows[at - 1]] });
+  demand(currentRuns() === others + 1, "aFieldRunEndsOnlyTheOneOfItsRow");
 };
 
 const clear = (index: number) => {
@@ -160,11 +168,13 @@ export const edit = (at: Index) => {
   if (at > rows.length) return;
   const already = waiting.some((entry) => entry.at === at);
   const before = already ? waiting.length : waiting.length + 1;
+  const others = currentRuns() - fieldRunsAt(at);
   const step = timingAfter(timingNow(), { kind: "wait", path: pathOf(at) });
   if (!already) waiting = inOrder([...copiesOf(waiting), { at, row: rows[at - 1] }]);
   apply(step);
   clear(at);
   demand(waiting.length === before, "anEditWaitsBesideTheOthers");
+  demand(currentRuns() === others, "anEditEndsOnlyTheRunOfItsRow");
 };
 
 export const fire = (at: Index) => {
@@ -196,6 +206,7 @@ const written = (run: Run): Entry[] => {
 export const arrive = (ticket: Ticket) => {
   const run = copyOf(runOf(ticket));
   if (run.phase === "none") return;
+  const others = currentRuns() - (run.phase === "current" ? 1 : 0);
   const isCurrent = take(
     run.scope === "field"
       ? { kind: "settle", path: pathOf(run.spots[0]), ticket }
@@ -205,6 +216,7 @@ export const arrive = (ticket: Ticket) => {
   const before = copiesOf(errors);
   if (isCurrent) errors = written(run);
   runs = runs.map((each, at) => (at === ticket - 1 ? runIn("none") : copyOf(each)));
+  demand(currentRuns() === others, "aResultEndsNoOtherRun");
   demand(
     before.every((entry) => run.judged.includes(entry.row) || hasEntry(errors, entry)),
     "aResultKeepsTheErrorsOfTheRowsItDidNotJudge",
@@ -250,12 +262,11 @@ const move = (operation: ListOperation<number>, after: number[]) => {
   ).length;
   const waits = waiting.length;
   apply(step);
-  demand(
-    runs.filter((run) => run.phase === "current").length === goesOn,
-    "aListChangeEndsOnlyTheRunOfARowThatLeft",
-  );
+  demand(currentRuns() === goesOn, "aListChangeEndsOnlyTheRunOfARowThatLeft");
   demand(waiting.length === waits, "aListChangeDropsOnlyTheDebounceOfARowThatLeft");
+  const stay = errors.filter(({ row }) => after.includes(row)).length;
   errors = entriesOf(moveListKeys(list, operation, recordOf(errors), rows.length));
+  demand(errors.length === stay, "aListChangeKeepsTheErrorsOfTheRowsThatStay");
   const fresh = after.indexOf(made + 1);
   demand(
     unjudgedRow(list, operation, rows.length) === (fresh === -1 ? undefined : pathOf(fresh + 1)),

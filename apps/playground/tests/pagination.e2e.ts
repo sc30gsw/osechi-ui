@@ -2,11 +2,14 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { colourVariantsNames } from "#/src/sections/colour-variants-setups.ts";
 import { listHooksNames } from "#/src/sections/list-hooks-setups.ts";
+import type { CaseStill } from "#/tests/support/case-still.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { settled } from "#/tests/support/settled.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
+import { textOf } from "#/tests/support/text-box.ts";
 
 const component = "Pagination";
 const test = base.extend(showsOnly("../src/sections/PaginationSection.tsx"));
@@ -35,9 +38,11 @@ describe("Pagination in a freshly hydrated page", () => {
     const control = (name: string) => results.getByRole("button", { name, exact: true });
     const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
     const button = (name: string) => section.getByRole("button", { name, exact: true });
-    const tell = (text: string, image: string, ...parts: readonly (typeof results)[]) =>
-      caption(browser, component, text, { image, parts });
-    const heard = section.getByText(/^Page \d+, last arrow/);
+    const tell = async (text: string, image: string, ...parts: CaseStill["parts"]) => {
+      await settled(page);
+      await caption(browser, component, text, { image, parts });
+    };
+    const heard = textOf(section.getByText(/^Page \d+, last arrow/));
     const drawn = () =>
       results.evaluate((nav) =>
         [...nav.querySelectorAll('button, a, [aria-hidden="true"]:not(svg)')]
@@ -351,12 +356,14 @@ describe("Pagination in a freshly hydrated page", () => {
     const steps = section.getByRole("navigation", { name: "Steps", exact: true });
 
     const button = (name: string) => section.getByRole("button", { name, exact: true });
-    const tell = (text: string, image: string, ...parts: readonly (typeof steps)[]) =>
-      caption(browser, component, text, { image, parts });
+    const tell = async (text: string, image: string, ...parts: CaseStill["parts"]) => {
+      await settled(page);
+      await caption(browser, component, text, { image, parts });
+    };
     const toggle = (name: string) => button(name).click();
     const albums = section.getByRole("navigation", { name: "Albums", exact: true });
     const finish = steps.getByRole("button", { name: "Finish", exact: true });
-    const chapter = section.getByText(/^Chapter \d$/);
+    const chapter = textOf(section.getByText(/^Chapter \d$/));
 
     const both = { image: "one-controller-for-two", parts: [chapters, chapter] };
     await caption(browser, component, "押す前：番号も下の文も 2 を示す。", both);

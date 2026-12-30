@@ -28,9 +28,11 @@ const writtenAsAProperty = (key: string) =>
 
 export function givenUnder(from: unknown, name: string): unknown {
   if (!isRecord(from)) return undefined;
-  const key = Object.keys(from).findLast(
-    (given) => ariaName(given) === name && isWritten(from[given]),
-  );
+  const key = ariaKey.test(name)
+    ? Object.keys(from).findLast((given) => ariaName(given) === name && isWritten(from[given]))
+    : isWritten(from[name])
+      ? name
+      : undefined;
   return key === undefined ? undefined : ariaValue(key, from[key]);
 }
 

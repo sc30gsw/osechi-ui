@@ -12,6 +12,7 @@ export { BackgroundImage, type BackgroundImageProps } from "#/src/BackgroundImag
 export { Badge, type BadgeProps } from "#/src/Badge.tsx";
 export { Blockquote, type BlockquoteProps } from "#/src/Blockquote.tsx";
 export { Box, type BoxProps } from "#/src/Box.tsx";
+export { Breadcrumbs, type BreadcrumbsProps } from "#/src/Breadcrumbs.tsx";
 export { Burger, type BurgerProps } from "#/src/Burger.tsx";
 export { Button, type ButtonProps } from "#/src/Button.tsx";
 export { ButtonGroup, type ButtonGroupProps } from "#/src/ButtonGroup.tsx";

@@ -1,4 +1,5 @@
 import type { BrowserCommand } from "vite-plus/test/node";
+import { type Target, targetsOnATouchScreen } from "#/spec/touch-targets.ts";
 
 type Look = {
   readonly background: string;
@@ -18,6 +19,7 @@ type PressArea = { readonly width: number; readonly height: number };
 declare module "vite-plus/test/browser" {
   interface BrowserCommands {
     pressOn: (selector: string) => Promise<void>;
+    targetsOnATouchScreen: (html: string, pressable: string) => Promise<readonly Target[]>;
     releasePress: () => Promise<void>;
     emulateReducedMotion: (reduce: boolean) => Promise<void>;
     emulateForcedColors: (force: boolean) => Promise<void>;
@@ -123,6 +125,7 @@ const pressAreaOnATouchScreen: BrowserCommand<[html: string, pressable: string]>
 
 export const specCommands = {
   pressOn,
+  targetsOnATouchScreen,
   releasePress,
   emulateReducedMotion,
   emulateForcedColors,

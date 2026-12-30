@@ -15,6 +15,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Badge`, with `BadgeProps`
 - `Blockquote`, with `BlockquoteProps`
 - `Box`, with `BoxProps`
+- `Breadcrumbs`, with `BreadcrumbsProps`
 - `Burger`, with `BurgerProps`
 - `Button`, with `ButtonProps`, carries `Button.Group`, `Button.GroupSection`
 - `Card`, with `CardProps`, carries `Card.Section`

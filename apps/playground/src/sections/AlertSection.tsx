@@ -53,7 +53,7 @@ export function AlertSection() {
             icon={has("Icon") ? <InfoIcon /> : undefined}
             size={sizeOf(has)}
             withCloseButton={has("Close button")}
-            closeButtonProps={{ variant: has("Raise the cross") ? "subtle" : undefined }}
+            closeButtonProps={has("Raise the cross") ? { variant: "subtle" } : {}}
             closeButtonLabel="Dismiss the message"
             onClose={() => flip("Dismissed")}
           >

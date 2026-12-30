@@ -59,6 +59,7 @@ type NotPressed =
   | "ColorSchemeScript"
   | "ComboboxHiddenInput"
   | "OsechiProvider"
+  | "SplitterPane"
   | "createTheme"
   | "mergeThemes";
 type HeldByEditable = "EditableInput" | "EditableTextarea" | "createEditable";

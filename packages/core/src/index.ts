@@ -128,6 +128,8 @@ export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Skeleton, type SkeletonProps } from "#/src/Skeleton.tsx";
 export { Slider, type SliderProps } from "#/src/Slider.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
+export { Splitter, type SplitterProps } from "#/src/Splitter.tsx";
+export { SplitterPane, type SplitterPaneProps } from "#/src/SplitterPane.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
 export { Switch, type SwitchProps } from "#/src/Switch.tsx";
 export { SwitchGroup, type SwitchGroupProps } from "#/src/SwitchGroup.tsx";
@@ -359,6 +361,14 @@ export {
 } from "#/src/radio-types.ts";
 export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
 export { type SliderMark } from "#/src/slider-marks.tsx";
+export {
+  type SplitterApi,
+  type SplitterHandleIcon,
+  type SplitterHandleProps,
+  type SplitterPaneSize,
+  type SplitterRedistribute,
+  type SplitterRedistributeInput,
+} from "#/src/splitter-types.ts";
 export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";
 export { type SwitchSize, type SwitchValue, type SwitchVariant } from "#/src/switch-types.ts";
 export {

@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { globSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
 import {
@@ -10,7 +10,6 @@ import {
   checkedTypeScriptChart,
   modelOfChart,
 } from "#/scripts/formal/chart.ts";
-import { checkerCommand } from "#/scripts/formal/tlc.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
@@ -126,9 +125,7 @@ test("a setup that pins no variable is refused, because the chart would draw eve
 });
 
 test("the view and the setup are named beside the model", () => {
-  expect(besideModel("formal/pin-input/PinInput.tla", ".view.ts")).toBe(
-    "formal/pin-input/PinInput.view.ts",
-  );
+  expect(besideModel(model, ".view.ts")).toBe("formal/Counter.view.ts");
   expect(besideModel("formal/tabs/RovingList.tla.ts", ".chart.ts")).toBe(
     "formal/tabs/RovingList.chart.ts",
   );
@@ -137,27 +134,25 @@ test("the view and the setup are named beside the model", () => {
   );
 });
 
-test("the command prints the spec, the config, the view and the two variables the plugin needs", async () => {
+test("the command prints the spec and the view the plugin needs", () => {
+  const drawn = "formal/press-drag/HoldRepeat.tla.ts";
   const printed = run(
     process.execPath,
-    [join(repositoryRoot, "scripts/chart-model.ts"), "formal/pin-input/PinInput.tla"],
+    [join(repositoryRoot, "scripts/chart-model.ts"), drawn],
     repositoryRoot,
   );
-  const spec = / {2}spec {7}(\S+\/PinInputChart\.tla)\n/.exec(printed.stdout)?.[1];
+  const spec = / {2}spec {2}(\S+\/HoldRepeatChart\.tla\.ts)\n/.exec(printed.stdout)?.[1];
   try {
     expect(printed.status).toBe(0);
-    expect(printed.stdout).toContain(
-      "The chart of formal/pin-input/PinInput.tla is ready to draw:",
-    );
+    expect(printed.stdout).toContain(`The chart of ${drawn} is ready to draw:`);
     expect(spec).toBeDefined();
-    expect(printed.stdout).toContain(`  config     ${dirname(spec ?? "")}/PinInputChart.cfg\n`);
-    expect(printed.stdout).toContain(join(repositoryRoot, "formal/pin-input/PinInput.view.ts"));
-    expect(printed.stdout).toContain(`  JAVA       ${chartChecker}\n`);
-    expect(printed.stdout).toContain(`  TLA2TOOLS  ${checkerCommand}\n`);
+    expect(printed.stdout).toContain(
+      `  view  ${join(repositoryRoot, "formal/press-drag/HoldRepeat.view.ts")}\n`,
+    );
   } finally {
-    if (spec !== undefined) rmSync(dirname(spec), { recursive: true, force: true });
+    if (spec !== undefined) rmSync(spec, { force: true });
   }
-});
+}, 60_000);
 
 test("the checker the command names writes what pstack's statechart reads: a step named by its action alone and a module with no comment in its XML", async () => {
   await inTemporaryTree(

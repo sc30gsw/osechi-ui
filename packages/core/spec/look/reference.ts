@@ -91,6 +91,12 @@ export const statuses = {
   hoveredOpacity: "0.7",
 } as const;
 
+export const breadcrumbsReference = {
+  fontSize: "0.875rem",
+  fontWeight: "500",
+  lineHeight: "1.25rem",
+} as const;
+
 export const tabsReference = {
   height: "2rem",
   paddingInline: "1rem",

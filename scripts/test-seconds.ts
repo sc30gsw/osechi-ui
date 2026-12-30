@@ -142,7 +142,6 @@ export const testSeconds: Readonly<Record<string, Readonly<Record<string, number
     "apps/playground/tests/tailwind-consumer.test.ts": 20,
     "apps/playground/tests/text-input.test.ts": 16,
     "apps/playground/tests/theme-defaults.test.ts": 24,
-    "apps/playground/tests/ui-sdk-strict.test.ts": 12,
     "apps/storybook/tests/broken-stories.test.ts": 135,
     "apps/storybook/tests/dependency-scan.test.ts": 29,
     "apps/storybook/tests/every-value-stories.test.ts": 28,

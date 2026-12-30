@@ -212,12 +212,14 @@ async function collectedRun(
   }
 }
 
-async function withoutTooltips(graphFile: string): Promise<string> {
+async function dropTooltips(graphFile: string): Promise<string> {
   const lines: string[] = [];
   for await (const line of createInterface({ input: createReadStream(graphFile) })) {
     lines.push(line.split(tooltip, 1)[0]);
   }
-  return lines.join("\n");
+  const dot = lines.join("\n");
+  writeFileSync(graphFile, dot);
+  return dot;
 }
 
 async function idleActionsOf(
@@ -254,11 +256,10 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
       const message = uncalled ?? errorLine.exec(stdout)?.[0] ?? "tla-ts did not finish";
       throw new Error(`tla-ts could not check ${spec}: ${message}\n${output}`);
     }
-    const dot =
+    const graph =
       options.keepGraph && rule === undefined && existsSync(graphFile)
-        ? await withoutTooltips(graphFile)
+        ? parseStateGraph(await dropTooltips(graphFile))
         : undefined;
-    const graph = dot === undefined ? undefined : parseStateGraph(dot);
     const idle =
       graph === undefined || options.mayIdle || !isTypeScriptModel(spec)
         ? []
@@ -269,12 +270,10 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
       );
     }
     if (
-      dot !== undefined &&
       graph?.states.size === countsIn(stdout).distinct &&
       graph.states.size > 0 &&
       !options.mayIdle
     ) {
-      writeFileSync(graphFile, dot);
       mkdirSync(dirname(run.dumpFile), { recursive: true });
       renameSync(graphFile, run.dumpFile);
     }

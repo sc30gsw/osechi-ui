@@ -35,6 +35,13 @@ export const delayEnds = () => {
 };
 TLA.fair(delayEnds);
 
+export const dropWhatWaits = () => {
+  if (!live) return;
+  waiting = "none";
+  last = told;
+  called = "none";
+};
+
 export const switchOpenDelay = () => {
   if (!live) return;
   openDelays = !openDelays;

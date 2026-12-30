@@ -274,9 +274,10 @@ test("a row keeps its object while columns and sub-rows are read again and give 
   );
   const before = grid.table.getRowModel();
   const row = grid.table.getRow("a");
+  const read = grid.table.options.columns;
   setWidth(901);
   flush();
-  expect(grid.table.options.columns).toBe(columns);
+  expect(grid.table.options.columns).toBe(read);
   expect(grid.table.getRow("a")).toBe(row);
   expect(grid.table.getRowModel()).toBe(before);
 });

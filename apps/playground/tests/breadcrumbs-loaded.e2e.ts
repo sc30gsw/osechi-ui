@@ -2,8 +2,8 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import {
   changeThePathWhileOthersWait,
+  expectLatePaths,
   expectLoadedPaths,
-  latePaths,
   loadedPathIn,
   openWhileFoldersWait,
 } from "#/tests/support/breadcrumbs.ts";
@@ -76,8 +76,7 @@ describe("Breadcrumbs of loaded folders", () => {
     };
     await focusOn(browser, "breadcrumbs-loaded", component);
     await caption(browser, component, "届く前：Home と More の間は、まだ空いている。", late);
-    await playwrightPage(hydrated).waitForLoadState("load");
-    await expectLoadedPaths(hydrated, latePaths);
+    await expectLatePaths(hydrated);
     await caption(
       browser,
       component,
@@ -116,7 +115,6 @@ describe("Breadcrumbs of loaded folders", () => {
       "押した後：待つ間に、Home と Settings だけに変わった。",
       settings,
     );
-    await playwrightPage(hydrated).waitForLoadState("load");
-    await expectLoadedPaths(hydrated, latePaths);
+    await expectLatePaths(hydrated);
   });
 });

@@ -1643,9 +1643,6 @@ const classesOfRule = (rule: RegExp): ReadonlySet<string> =>
   );
 
 const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
-const rowRingOnFocus = classesOfRule(
-  /\.([\w-]+):is\(\[role="treeitem"\]:focus-visible > \*\)\{outline-style:solid\}/g,
-);
 const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
 const wideOnFocus = classesOfRule(
   /\.([\w-]+):focus-visible\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
@@ -1660,6 +1657,10 @@ const passesTheFocusOn = classesOfRule(
 );
 const takesTheFocus = classesOfRule(
   /\.([\w-]+)\{outline-style:var\(--(?:chip|switch)-outline\)\}/g,
+);
+
+const rowRingOnFocus = classesOfRule(
+  /\.([\w-]+):is\(\[role="treeitem"\]:focus-visible > \*\)\{outline-style:solid\}/g,
 );
 
 const carries = (element: Element, rule: ReadonlySet<string>) =>

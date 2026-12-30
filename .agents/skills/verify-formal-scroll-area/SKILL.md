@@ -18,7 +18,7 @@ A `ScrollArea` calls `onTopReached`, `onBottomReached`, `onLeftReached` or `onRi
 | `packages/core/src/scroll-area-states.ts`: `edgesAt`, `edgesReached`, `edgesStillHeld`, `tellsOverflow` | The pure kernel: the edges an axis is at, the ones a scroll reports, the ones a measurement keeps, and whether to tell of the overflow. |
 | `packages/core/src/ScrollArea.tsx`, `packages/core/src/ScrollAreaAutosize.tsx` | The components that call the kernel, which the browser replay drives. |
 | `formal/scroll-area` | The model `ScrollArea.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/scroll-area-model.browser.test.tsx`, `packages/core/tests/direction-pages.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step but a turn from each of the 11 states that measured steps reach. |
 | `packages/core/tests/scroll-area.browser.test.tsx` | The turns of a mounted `ScrollArea`: under `DirectionProvider`, a change of direction reports no edge, and the scrolls after it report the edges they arrive at. |
 

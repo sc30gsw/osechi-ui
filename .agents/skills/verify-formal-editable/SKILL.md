@@ -22,7 +22,7 @@ As an edit starts, the field takes the focus. As it ends in any way but leaving 
 | `packages/core/src/create-editable.ts`: `createEditable` | The hook that steps the first kernel and calls the callbacks. |
 | `packages/core/src/create-editable-focus.ts`, `packages/core/src/create-editable-field.ts`, `packages/core/src/EditablePreview.tsx` and the triggers | The component that hears the presses, the keys and the focus. |
 | `formal/editable` | The two models with their chart setups and views. |
-| `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/editable-model.browser.test.tsx` | The browser replays of every step of both graphs. |
 
 ## Run it

@@ -265,7 +265,7 @@ test(
 );
 
 test(
-  "git ignores no model, config or view beside the models, and ignores the trace and states TLC writes when it runs there",
+  "git ignores no model, and ignores the trace and states TLC writes when it runs there",
   { tags: ["rule:tla-model-specification"] },
   () => {
     const ignoredAmong = (paths: readonly string[]) =>
@@ -280,18 +280,16 @@ test(
       "formal/tabs/states/1-2/MC.out",
       "formal/pace/PaceChart.tla.ts",
     ];
-    const models = trackedFiles().filter((file) => /^formal\/.+\.tla(?:\.ts)?$/.test(file));
+    const models = trackedFiles().filter((file) => /^formal\/.+\.tla\.ts$/.test(file));
 
     expect(models.length).toBeGreaterThan(0);
-    expect(
-      ignoredAmong([...models, ...models.map((model) => model.replace(/\.tla$/, ".cfg"))]),
-    ).toEqual([]);
+    expect(ignoredAmong(models)).toEqual([]);
     expect(ignoredAmong(writtenByTlc)).toEqual(writtenByTlc);
   },
 );
 
 test(
-  "every model is in TypeScript, so that it calls the code it checks",
+  "every model is in TypeScript, and none is in TLA+",
   { tags: ["rule:tla-model-specification"] },
   () => {
     expect(trackedFiles().filter((file) => /^formal\/.+\.(?:tla|cfg)$/.test(file))).toEqual([]);

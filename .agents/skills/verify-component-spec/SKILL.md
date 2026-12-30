@@ -1,6 +1,6 @@
 ---
 name: verify-component-spec
-description: Checks every entry of the written function spec of the shared foundations and of each component against the built library in Chromium, Firefox and WebKit, where an entry that holds must pass and a pending one must fail as its pin says until the parity-gap item it names lands, that an entry fails on any Solid development diagnostic, that the types of the spec refuse its illegal states, and that the spec registry names every exported component, every waited-on gap item, and every listed prop, part, variable and export. An entry holds only a stateless fact; behaviour over time is a TLA+ model's to specify. Use when a change adds or edits a component, a spec entry, the spec format, its runner, its registry or its shared suite, the component spec project, or Solid, the Solid plugin, Vitest, Playwright or axe-core.
+description: Checks every entry of the written function spec of the shared foundations and of each component against the built library in Chromium, Firefox and WebKit, where an entry that holds must pass and a pending one must fail as its pin says until the parity-gap item it names lands, that an entry fails on any Solid development diagnostic, that the types of the spec refuse its illegal states, and that the spec registry names every exported component, every waited-on gap item, and every listed prop, part, variable and export. An entry holds only a stateless fact; behaviour over time is a formal model's to specify. Use when a change adds or edits a component, a spec entry, the spec format, its runner, its registry or its shared suite, the component spec project, or Solid, the Solid plugin, Vitest, Playwright or axe-core.
 ---
 
 # Verify the component spec
@@ -13,7 +13,7 @@ Every component has a written function spec, or the registry names the section w
 
 Each entry states one stateless promise of the functional reference, which the library matches exactly (Q166, Q209). Its `about` names the prop, part, variable or export of the reference that it promises, a shared promise, or every part, and the type takes no name the reference does not list. A fixture's props are typed by the built component's own props, and a prop the build does not take yet goes in `unbuilt`. Each entry is checked by assertions on its rendered fixture. An owner's decision is an entry of its component's spec, tagged `decision`.
 
-A TLA+ model specifies behaviour across user actions, or a state that changes over time, so no entry checks it. Each such behaviour is an item of `behaviourGapItems` in `packages/core/spec/gaps.ts`, waiting for a model or naming the formal skill that specifies it, such as `verify-formal-button-states`. `Rendered` gives an entry no user events. An entry may state one run of a component whose props change, by changing its fixture with `update`, taking it off the page with `leave` and waiting for what follows, as the entries of `Transition` do; the model still specifies every order of the steps.
+A model under `formal/` specifies behaviour across user actions, or a state that changes over time, so no entry checks it. Each such behaviour is an item of `behaviourGapItems` in `packages/core/spec/gaps.ts`, waiting for a model or naming the formal skill that specifies it, such as `verify-formal-button-states`. `Rendered` gives an entry no user events. An entry may state one run of a component whose props change, by changing its fixture with `update`, taking it off the page with `leave` and waiting for what follows, as the entries of `Transition` do; the model still specifies every order of the steps.
 
 A function entry may read a computed value. Every value compared with the reference's literal is in the look spec, which `.agents/skills/verify-visual-spec` covers, the `lg` end of the size and radius scales among them.
 
@@ -84,7 +84,7 @@ The first line takes about a minute with all three engines installed, most of it
 
 ## The tool and why
 
-No model checker runs on a rendered component, so this is not a proof. Each entry is one concrete check against the built library in a real engine, the way the reference's own suites check it. The rule is plain code, `held`, which its own test holds on every case, and the illegal states are types the compiler refuses. Behaviour over time has its own tool, a TLA+ model, whose state graph a browser test replays.
+No model checker runs on a rendered component, so this is not a proof. Each entry is one concrete check against the built library in a real engine, the way the reference's own suites check it. The rule is plain code, `held`, which its own test holds on every case, and the illegal states are types the compiler refuses. Behaviour over time has its own tool, a model under `formal/`, whose state graph a browser test replays.
 
 ## What a pass covers
 
@@ -94,7 +94,7 @@ No model checker runs on a rendered component, so this is not a proof. Each entr
 
 ## What a pass does not cover
 
-- Behaviour over time: a click, a key, focus that moves, or a state an action changes. A TLA+ model specifies it, and `node scripts/spec-ledger.ts` lists each behaviour still waiting for one. No check refuses an entry that calls a DOM method, such as `click`, on what it renders.
+- Behaviour over time: a click, a key, focus that moves, or a state an action changes. A model under `formal/` specifies it, and `node scripts/spec-ledger.ts` lists each behaviour still waiting for one. No check refuses an entry that calls a DOM method, such as `click`, on what it renders.
 - A shared promise on a component whose spec does not call `sharedSuite`, such as `Tabs`. No check requires a spec to call it.
 - Whether a pin names the feature: it pins today's failure, which a reviewer reads when the entry is written.
 - A public prop that no reference lists. The coverage rule reads the reference, not the component's type.
@@ -116,5 +116,5 @@ No model checker runs on a rendered component, so this is not a proof. Each entr
 
 - A feature lands: run the check, and mark each entry that fails with `now holds` as `"holds"`.
 - A component gets its spec: write `packages/core/spec/<Component>.ts` with its `reference` and `entries`, give it `sharedSuite` with its fixture and its `statuses`, and set its row, with a row for each member its spec covers, in `packages/core/spec/registry/<Component>.ts`.
-- A behaviour lands in a TLA+ model: delete its item from its section's module in `packages/core/spec/gaps`.
+- A behaviour lands in a model under `formal/`: delete its item from its section's module in `packages/core/spec/gaps`.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-component-spec --breaks`. Each break and why it must fail is in `checks.ts` beside this file.

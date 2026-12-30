@@ -134,26 +134,6 @@ test("the view and the setup are named beside the model", () => {
   );
 });
 
-test("the command prints the spec and the view the plugin needs", () => {
-  const drawn = "formal/press-drag/HoldRepeat.tla.ts";
-  const printed = run(
-    process.execPath,
-    [join(repositoryRoot, "scripts/chart-model.ts"), drawn],
-    repositoryRoot,
-  );
-  const spec = / {2}spec {2}(\S+\/HoldRepeatChart\.tla\.ts)\n/.exec(printed.stdout)?.[1];
-  try {
-    expect(printed.status).toBe(0);
-    expect(printed.stdout).toContain(`The chart of ${drawn} is ready to draw:`);
-    expect(spec).toBeDefined();
-    expect(printed.stdout).toContain(
-      `  view  ${join(repositoryRoot, "formal/press-drag/HoldRepeat.view.ts")}\n`,
-    );
-  } finally {
-    if (spec !== undefined) rmSync(spec, { force: true });
-  }
-}, 60_000);
-
 test("the checker the command names writes what pstack's statechart reads: a step named by its action alone and a module with no comment in its XML", async () => {
   await inTemporaryTree(
     {

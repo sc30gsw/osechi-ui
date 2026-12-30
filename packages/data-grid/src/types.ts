@@ -6,6 +6,7 @@ import type {
   OnChangeFn,
   Row,
   RowData,
+  PaginationState,
   RowSelectionState,
   SortFn,
   SortingState,
@@ -62,8 +63,23 @@ export type DataGridHeader<Data extends RowData, Value = unknown> = Header<
 /** The columns that the rows are sorted by, the first one first. */
 export type DataGridSorting = SortingState;
 
+/** The page on show, from 0, and the most rows of a page. */
+export type DataGridPagination = PaginationState;
+
 /** The ids of the selected rows, each with the value `true`. */
 export type DataGridRowSelection = RowSelectionState;
+
+/** The numbers of rows. */
+export type DataGridRowCounts = {
+  /** The rows on every page together, with the rows inside other rows. With `manualPagination` it is `rowCount`, or `null` without one. */
+  total: number | null;
+  /** The rows that a filter leaves, the same as `total` without one. */
+  filtered: number | null;
+  /** The selected rows. */
+  selected: number;
+  /** The records given as `data`. */
+  loaded: number;
+};
 
 /** Compares two rows for a column. */
 export type DataGridSortFn<Data extends RowData> = SortFn<DataGridFeatures, Data>;
@@ -79,6 +95,7 @@ export type DataGridTableOptions<Data extends RowData> = Partial<
   Omit<
     TableOptions<DataGridFeatures, Data>,
     | "atoms"
+    | "autoResetPageIndex"
     | "columns"
     | "data"
     | "enableMultiRowSelection"
@@ -89,11 +106,15 @@ export type DataGridTableOptions<Data extends RowData> = Partial<
     | "enableSubRowSelection"
     | "features"
     | "getRowId"
+    | "manualPagination"
     | "manualSorting"
     | "maxMultiSortColCount"
     | "mergeOptions"
+    | "onPaginationChange"
     | "onRowSelectionChange"
     | "onSortingChange"
+    | "pageCount"
+    | "rowCount"
     | "sortDescFirst"
   >
 >;
@@ -121,6 +142,20 @@ export type DataGridOptions<Data extends RowData> = {
   enableMultiSort?: boolean | undefined;
   /** The most columns to sort by at once. */
   maxMultiSortColCount?: number | undefined;
+  /** The page and its size, when the app holds them. This, `onPaginationChange`, `pageSize`, `pageCount`, `rowCount` or `manualPagination` shows the rows in pages. */
+  pagination?: DataGridPagination | undefined;
+  /** Receives each change of the page or its size, as a new value or as a function of the old one. Give `pagination` too, or the page stays. */
+  onPaginationChange?: OnChangeFn<DataGridPagination> | undefined;
+  /** The most rows of a page while the app does not hold `pagination`, 10 unless given. A later change keeps the first row of the page in view. */
+  pageSize?: number | undefined;
+  /** Leaves the cutting into pages to the app, such as one that loads each page from a server. */
+  manualPagination?: boolean | undefined;
+  /** The number of rows on every page together, for `manualPagination`. */
+  rowCount?: number | undefined;
+  /** The number of pages, for `manualPagination`, in place of `rowCount`. Without either, or with `-1`, there can always be one more. */
+  pageCount?: number | undefined;
+  /** Goes back to the first page when the records or their order change, on unless `false` or `manualPagination` is given. */
+  autoResetPageIndex?: boolean | undefined;
   /** Shows a column of boxes that select the rows. Default: `true` when `rowSelection` or `onRowSelectionChange` is given. */
   withRowSelection?: boolean | undefined;
   /** The ids of the selected rows, when the app holds them. */
@@ -145,6 +180,12 @@ export type DataGridStore<Data extends RowData> = {
   /** The table: its rows, columns, state and the functions that change it. */
   readonly table: DataGridTable<Data>;
   readonly size: DataGridSize;
+  /** Whether the rows are shown in pages. */
+  readonly withPagination: boolean;
+  /** The page on show and its size. Reads of it are tracked. */
+  readonly pagination: DataGridPagination;
+  /** Counts the rows. Reads of it are tracked. */
+  readonly getRowCounts: () => DataGridRowCounts;
   /** The ids of the selected rows. Reads of it are tracked. */
   readonly rowSelection: DataGridRowSelection;
   /** The columns that the rows are sorted by. Reads of it are tracked. */

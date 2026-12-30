@@ -487,6 +487,10 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
   const size = () => props.size ?? store().size;
   const isFixed = () => props.tableLayout !== "auto";
   const rows = () => table().getRowModel().rows;
+  const numberBefore = () => {
+    const { pageIndex, pageSize } = store().pagination;
+    return store().withPagination && pageIndex > 0 ? pageIndex * pageSize : 0;
+  };
   let region: HTMLTableElement | undefined;
   createKeptFocus(() => region, rows);
   const attributes = createGridAttributes<Data>({ props: own, rows });
@@ -496,7 +500,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
     const given = own.emptyState;
     if (typeof given !== "function") return given;
     return given({
-      rowCount: table().getCoreRowModel().rows.length,
+      rowCount: table().options.rowCount ?? table().getCoreRowModel().rows.length,
       table: table(),
     });
   });
@@ -669,7 +673,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                                       {...utilityLook}
                                       name={ofCell.utility}
                                       row={row()}
-                                      index={index()}
+                                      number={numberBefore() + index() + 1}
                                     />
                                   ) : (
                                     <CellContent cell={cell()} />

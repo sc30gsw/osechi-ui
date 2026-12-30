@@ -55,22 +55,28 @@ export function filteredByLabel<Value extends ComboboxOptionValue, Group>({
   });
 }
 
+export function assertDistinctValues<Value extends ComboboxOptionValue, Group>(
+  data: ParsedComboboxData<Value, Group>,
+): void {
+  const seen = new Set<Value>();
+  for (const { value } of itemsOf(data)) {
+    if (value === undefined) {
+      throw new Error("An option of `data` has no `value`. Give each option a value of its own.");
+    }
+    if (seen.has(value)) {
+      throw new Error(
+        `Two options of \`data\` have the value ${JSON.stringify(String(value))}. Give each option a value of its own.`,
+      );
+    }
+    seen.add(value);
+  }
+}
+
 export function lookupOf<Value extends ComboboxOptionValue, Group>(
   data: ParsedComboboxData<Value, Group>,
 ): OptionsLookup<Value> {
-  const lookup = new Map<Value, ComboboxItem<Value>>();
-  for (const item of itemsOf(data)) {
-    if (item.value === undefined) {
-      throw new Error("An option of `data` has no `value`. Give each option a value of its own.");
-    }
-    if (lookup.has(item.value)) {
-      throw new Error(
-        `Two options of \`data\` have the value ${JSON.stringify(String(item.value))}. Give each option a value of its own.`,
-      );
-    }
-    lookup.set(item.value, item);
-  }
-  return lookup;
+  assertDistinctValues(data);
+  return new Map(itemsOf(data).map((item) => [item.value, item]));
 }
 
 export function optionLabelled<Value extends ComboboxOptionValue>(

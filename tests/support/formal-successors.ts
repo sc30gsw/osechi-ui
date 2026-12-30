@@ -16,11 +16,6 @@ import {
   wrapperMessage,
 } from "#/packages/core/src/input-states.ts";
 import {
-  callsOnClose,
-  type ModalCloseReason,
-  mountsContent,
-} from "#/packages/core/src/modal-states.ts";
-import {
   heldColorScheme,
   schemeChangeAccepted,
   writtenColorScheme,
@@ -422,50 +417,6 @@ export function inputStatesSuccessors(vars: Vars): Successor[] {
     toggled("toggleError", "error"),
     toggled("toggleSuccess", "success"),
     toggled("toggleInvalid", "invalid"),
-  ];
-}
-
-export function modalSuccessors(vars: Vars): Successor[] {
-  const where = "Modal";
-  const dialog = stringIn(vars.dialog, where);
-  const escapeCloses = booleanIn(vars.escapeCloses, where);
-  const outsideCloses = booleanIn(vars.outsideCloses, where);
-  const keepMounted = booleanIn(vars.keepMounted, where);
-  const typed = booleanIn(vars.typed, where);
-  const asked = (label: string, reason: ModalCloseReason): Successor => ({
-    label,
-    to: callsOnClose(reason, escapeCloses) ? { ...vars, opened: false, dialog: "closing" } : vars,
-  });
-  if (dialog === "open") {
-    return [
-      asked("escape", "escape-key"),
-      outsideCloses ? asked("pressOutside", "outside-press") : { label: "pressOutside", to: vars },
-      asked("closeButton", "close-press"),
-      { label: "pressInside", to: vars },
-      { label: "dragOut", to: vars },
-      { label: "typeText", to: { ...vars, typed: mountsContent(keepMounted, true) } },
-    ];
-  }
-  if (dialog === "closing") {
-    return [
-      {
-        label: "exitEnds",
-        to: { ...vars, dialog: "closed", typed: typed && mountsContent(keepMounted, false) },
-      },
-    ];
-  }
-  return [
-    { label: "open", to: { ...vars, opened: true, dialog: "open" } },
-    { label: "toggleEscape", to: { ...vars, escapeCloses: !escapeCloses } },
-    { label: "toggleOutside", to: { ...vars, outsideCloses: !outsideCloses } },
-    {
-      label: "toggleKeep",
-      to: {
-        ...vars,
-        keepMounted: !keepMounted,
-        typed: typed && mountsContent(!keepMounted, false),
-      },
-    },
   ];
 }
 

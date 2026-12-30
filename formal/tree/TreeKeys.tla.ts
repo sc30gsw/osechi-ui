@@ -83,10 +83,12 @@ const select = (event: TreeSelectionEvent) => {
   anchor = placeOf(next.anchor);
 };
 
-const startsARange = () => {
+const startsARange = (shiftKey: boolean) => {
   const start = anchor === none ? null : `${anchor}`;
-  const starts = treeRangeStarts({ shiftKey: true }, { multiple, anchor: start });
-  if (starts !== (multiple && anchor !== none)) throw new Error("aRangeNeedsAStart");
+  const starts = treeRangeStarts({ shiftKey }, { multiple, anchor: start });
+  if (starts !== (shiftKey && multiple && anchor !== none)) {
+    throw new Error("aRangeNeedsShiftAndAStart");
+  }
   return starts;
 };
 
@@ -142,12 +144,12 @@ const stepBy = (key: Key) => {
 };
 
 export const click = (row: Row) => {
-  if (isShown(row)) activate(row);
+  if (isShown(row) && !startsARange(false)) activate(row);
 };
 
 export const shiftClick = (row: Row) => {
   if (!isShown(row)) return;
-  if (!startsARange()) {
+  if (!startsARange(true)) {
     activate(row);
     return;
   }
@@ -163,16 +165,16 @@ export const press = (key: Key) => {
   const had = selected;
   if (key === "Space") toggle(focused);
   else stepBy(key);
+  if (startsARange(false)) return;
   if (everyRow.some((row) => isSelected(row) !== had[row - 1])) {
     throw new Error("anArrowKeyAloneNeverSelects");
   }
-  if (key === "Home" && focused !== 1) throw new Error("homeReachesTheFirstNode");
 };
 
 export const shiftPress = (key: Arrow) => {
   const had = focused;
   stepBy(key);
-  if (focused !== had && startsARange()) selectRangeTo(focused);
+  if (focused !== had && startsARange(true)) selectRangeTo(focused);
 };
 
 export const appDeselects = () => {

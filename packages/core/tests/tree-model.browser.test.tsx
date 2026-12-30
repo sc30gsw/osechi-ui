@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 type Modelled = Disposable & {
-  readonly take: (action: string, on: string) => void | Promise<void>;
+  readonly take: (action: string, on: string, key: string) => void | Promise<void>;
   readonly got: () => Vars;
   readonly told: (vars: Vars) => Vars;
 };
@@ -50,17 +50,17 @@ async function replay(
   const trail: string[] = [];
   const take = async ({ label, action, parameters, to }: GraphEdge) => {
     trail.push(label);
-    const on = parameters.map((value) =>
-      typeof value === "string" ? value : numberIn(value, where),
-    );
-    await page.take(action, on.join("_"));
+    const [on = "", key = ""] = parameters.map(String);
+    await page.take(action, on, key);
     const seen = page.got();
     const told = page.told(varsOf(graph, to));
     if (JSON.stringify(seen) !== JSON.stringify(told)) {
       expect(seen, trail.slice(-12).join(", ")).toEqual(told);
     }
   };
-  await takeEveryStep(graph, start, take, isAsked && (({ label }) => isAsked(label)));
+  const isPlayedHere = ({ label }: GraphEdge) => isAsked === undefined || isAsked(label);
+  expect([...graph.out.values()].flat().some(isPlayedHere)).toBe(true);
+  await takeEveryStep(graph, start, take, isPlayedHere);
 }
 
 const node = (value: number, more: Partial<Library.TreeNodeData> = {}) => ({
@@ -389,9 +389,8 @@ for (const [policy, refused] of Object.entries(refusedBy)) {
             document.activeElement?.dispatchEvent(
               new KeyboardEvent("keydown", { key, ctrlKey, bubbles: true, cancelable: true }),
             );
-          const steps: Readonly<Record<string, (on: string) => unknown>> = {
-            pickUp: (on) => {
-              const [value, key] = on.split("_");
+          const steps: Readonly<Record<string, (on: string, key: string) => unknown>> = {
+            pickUp: (value, key) => {
               page.get(value).focus();
               press(key, true);
             },
@@ -403,9 +402,9 @@ for (const [policy, refused] of Object.entries(refusedBy)) {
             },
           };
           return {
-            take: (action, on) => {
+            take: (action, on, key) => {
               dropped = [];
-              steps[action](on);
+              steps[action](on, key);
               flush();
             },
             got: () => marksOf(page, dropped),

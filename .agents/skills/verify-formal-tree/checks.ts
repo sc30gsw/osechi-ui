@@ -63,13 +63,19 @@ export default skillChecks({
           with: "return { selected: between(event.order, event.value, event.value), anchor };",
         },
       ],
-      steps: [modelRun(treeKeys, "aRangeHoldsTheShownNodesFromItsStart"), pageRun("a key with Shift", severalNodesOnThePage(withShift))],
+      steps: [
+        modelRun(treeKeys, "aRangeHoldsTheShownNodesFromItsStart"),
+        pageRun("a key with Shift", severalNodesOnThePage(withShift)),
+      ],
     },
     {
       name: "a load that was asked for again counts as loaded",
       why: "invalidateNode during a load asks for the children once more when the node next opens.",
       edits: [{ file: load, replace: 'load.stale ? "idle" : "loaded"', with: '"loaded"' }],
-      steps: [modelRun(treeLoad, "aLoadEndsLoadedUnlessItIsStale"), pageRun("asks for the children", loadOnThePage)],
+      steps: [
+        modelRun(treeLoad, "aLoadEndsLoadedUnlessItIsStale"),
+        pageRun("asks for the children", loadOnThePage),
+      ],
     },
     {
       name: "a node can be dropped into itself",
@@ -104,11 +110,13 @@ export default skillChecks({
     {
       name: "the model drops a node on its own child",
       why: "The model's rule that a node never goes into itself must fail when a mark on its child is taken.",
-      edits: [{
+      edits: [
+        {
           file: treeDrag,
           replace: "const carried = dragged !== none && isCarried(row);",
           with: "const carried = false;",
-        }],
+        },
+      ],
       steps: [modelRun(treeDrag, "aNodeNeverGoesIntoItself")],
     },
   ],

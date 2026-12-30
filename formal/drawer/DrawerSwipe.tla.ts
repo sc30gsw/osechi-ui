@@ -37,8 +37,13 @@ const letGo = () => {
   from = 0;
 };
 
+const saysNothing = () => {
+  if (said !== "nothing") throw new Error("onlyAReleasedDragSpeaks");
+};
+
 const asksForNothing = () => {
-  if (said !== "nothing" || offset !== rest()) throw new Error("aGestureGivenUpAsksForNothing");
+  saysNothing();
+  if (offset !== rest()) throw new Error("aGestureGivenUpAsksForNothing");
 };
 
 const staysAt = (place: number, rule: string) => {
@@ -58,6 +63,7 @@ export const open = () => {
   snap = firstPoint();
   moveTo(rest());
   said = "nothing";
+  saysNothing();
   if (snap !== firstPoint()) throw new Error("everyOpeningStartsAtTheDefault");
 };
 
@@ -67,17 +73,20 @@ export const appCloses = () => {
   opened = false;
   letGo();
   said = "nothing";
+  saysNothing();
   staysAt(had, "aDrawerLeavesFromWhereItWasLetGo");
 };
 
 export const appMovesTo = (point: Point) => {
   if (!opened || !snaps || point === snap) return;
-  const had = offset;
+  const had = { finger, offset, from };
   snap = point;
   said = "nothing";
-  if (finger === "dragging") {
-    staysAt(had, "anAppThatMovesADraggedDrawerLeavesItUnderTheFinger");
-  } else moveTo(rest());
+  if (finger !== "dragging") moveTo(rest());
+  saysNothing();
+  if (had.finger === "dragging" && (offset !== had.offset || from !== had.from)) {
+    throw new Error("anAppThatMovesADraggedDrawerLeavesItUnderTheFinger");
+  }
 };
 
 export const press = () => {
@@ -85,6 +94,7 @@ export const press = () => {
   const had = offset;
   finger = "held";
   said = "nothing";
+  saysNothing();
   staysAt(had, "aPressAloneMovesNothing");
 };
 
@@ -94,11 +104,14 @@ export const pressHandle = () => {
   finger = "dragging";
   from = rest();
   said = "nothing";
+  saysNothing();
   staysAt(had, "aPressAloneMovesNothing");
 };
 
 export const pressOnAGestureOfItsOwn = () => {
-  if (opened && finger === "up") said = "nothing";
+  if (!opened || finger !== "up") return;
+  said = "nothing";
+  saysNothing();
 };
 
 export const move = (travel: Travel) => {
@@ -116,6 +129,7 @@ export const move = (travel: Travel) => {
   }
   const pressed = { offset: from * unit, at: 0, speed: 0 };
   moveTo(swipeMoved(pressed, from * unit, toward, movedAt).offset / unit);
+  saysNothing();
   if (offset !== Math.max(0, from + travel)) throw new Error("aDragFollowsTheFinger");
 };
 
@@ -133,10 +147,12 @@ const canFlick = (speed: Speed) => speed !== "closing" || finger === "held" || o
 
 const aimedAt = (speed: Speed) => offset + (snaps ? speeds[speed] : 0);
 
-const mustClose = (speed: Speed) =>
-  speed === "closing"
-    ? aimedAt(speed) > lowest()
-    : 4 * (aimedAt(speed) - lowest()) > size - lowest();
+const mustClose = (speed: Speed) => {
+  const past = aimedAt(speed) - lowest();
+  if (speed === "closing") return past > 0;
+  const aQuarter = (size - lowest()) / 4;
+  return snaps ? past > aQuarter : past >= aQuarter;
+};
 
 const nearestPoint = (speed: Speed): Point =>
   snaps && 2 * aimedAt(speed) >= rests.half ? "half" : "full";
@@ -159,10 +175,10 @@ const settle = (ended: ReturnType<typeof swipeEnd>) => {
     opened = refuses;
     said = "close";
     if (refuses) moveTo(rest());
-    staysAt(
-      opened ? rest() : had.offset,
-      opened ? "aDrawerThatTheAppKeepsOpenGoesBack" : "aDrawerLeavesFromWhereItWasLetGo",
-    );
+    if (refuses && (!opened || snap !== had.snap || offset !== rests[had.snap])) {
+      throw new Error("aDrawerThatTheAppKeepsOpenGoesBack");
+    }
+    if (!opened) staysAt(had.offset, "aDrawerLeavesFromWhereItWasLetGo");
     return;
   }
   snap = ended.snapPoint === 0.5 ? "half" : "full";
@@ -175,6 +191,7 @@ export const release = (speed: Speed) => {
   if (finger === "held") {
     letGo();
     said = "nothing";
+    asksForNothing();
     return;
   }
   const last = { offset: offset * unit, at: movedAt, speed: speeds[speed] };

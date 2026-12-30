@@ -50,6 +50,9 @@ const take = (event: TreeDragEvent, changes: Partial<Drag>, rule: string) => {
   target = placeOf(next.over?.value);
   position = next.over?.position ?? "none";
   dropped = [];
+  if (byHandle && dragged !== none && dragged !== had.dragged && dragged !== had.handle) {
+    throw new Error("aHandledNodeStartsByItsHandle");
+  }
   if (
     handle !== wanted.handle ||
     dragged !== wanted.dragged ||
@@ -57,9 +60,6 @@ const take = (event: TreeDragEvent, changes: Partial<Drag>, rule: string) => {
     position !== wanted.position
   ) {
     throw new Error(rule);
-  }
-  if (byHandle && dragged !== none && dragged !== had.dragged && dragged !== had.handle) {
-    throw new Error("aHandledNodeStartsByItsHandle");
   }
 };
 

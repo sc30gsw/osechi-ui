@@ -64,7 +64,7 @@ export default skillChecks({
     },
     {
       name: "the model has a press given up leave the Drawer moved",
-      why: "The model's rule that a Drawer at rest is at its snap point must fail when it stays moved.",
+      why: "The model's rule that a gesture given up puts the Drawer back must fail when it stays moved.",
       edits: [
         {
           file: model,

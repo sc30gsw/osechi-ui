@@ -15,6 +15,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Badge`, with `BadgeProps`
 - `Blockquote`, with `BlockquoteProps`
 - `Box`, with `BoxProps`
+- `Breadcrumbs`, with `BreadcrumbsProps`
 - `Burger`, with `BurgerProps`
 - `Button`, with `ButtonProps`, carries `Button.Group`, `Button.GroupSection`
 - `Card`, with `CardProps`, carries `Card.Section`
@@ -80,6 +81,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Stack`, with `StackProps`
 - `Switch`, with `SwitchProps`, carries `Switch.Group`
 - `Table`, with `TableProps`, carries `Table.Thead`, `Table.Tbody`, `Table.Tfoot`, `Table.Tr`, `Table.Th`, `Table.Td`, `Table.Caption`, `Table.ScrollContainer`, `Table.DataRenderer`
+- `TableOfContents`, with `TableOfContentsProps`
 - `Tabs`, with `TabsProps`, carries `Tabs.Indicator`, `Tabs.List`, `Tabs.Tab`, `Tabs.Panel`
 - `Text`, with `TextProps`
 - `TextInput`, with `TextInputProps`

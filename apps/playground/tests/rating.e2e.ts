@@ -6,7 +6,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 
 const test = base.extend(showsOnly("../src/sections/RatingSection.tsx"));
 
@@ -28,6 +28,12 @@ function partsOf(page: Page) {
   };
 }
 
+async function atRest(rating: Locator) {
+  await rating.evaluate((node) =>
+    Promise.all(node.getAnimations({ subtree: true }).map(({ finished }) => finished)),
+  );
+}
+
 describe("the ratings of the playground", () => {
   test("a mouse shows the stars up to it, a press rates, and a press on the same star clears", async ({
     browser,
@@ -44,14 +50,17 @@ describe("the ratings of the playground", () => {
     await expect.poll(filled(tea)).toBe(4);
     await expect.poll(said(ratingTexts.hovered)).toBe("4");
     expect(await said(ratingTexts.asked)()).toBe("0");
+    await atRest(group(tea));
     await caption(browser, component, "4 つ目の星に乗せた時：4 つ光る。値はまだ 2。", still);
 
     await radio(tea, "4").click();
     await expect.poll(said(ratingTexts.asked)).toBe("4");
+    await atRest(group(tea));
     await caption(browser, component, "4 つ目を押した後：値は 4。", still);
     await radio(tea, "4").click();
     await expect.poll(said(ratingTexts.asked)).toBe("0");
     await expect.poll(filled(tea)).toBe(0);
+    await atRest(group(tea));
     await caption(browser, component, "同じ星をもう一度押した後：allowClear で空になった。", still);
   });
 
@@ -70,6 +79,7 @@ describe("the ratings of the playground", () => {
     await page.keyboard.press("ArrowRight");
     await expect.poll(filled(service)).toBe(4);
     await expect.poll(() => radio(service, "2.5").isChecked()).toBe(true);
+    await atRest(group(service));
     await caption(
       browser,
       component,
@@ -78,6 +88,7 @@ describe("the ratings of the playground", () => {
     );
     await page.keyboard.press("Space");
     await expect.poll(() => radio(service, "3.5").isChecked()).toBe(true);
+    await atRest(group(service));
     await caption(browser, component, "Space の後：値が 3.5 になった。", still);
   });
 
@@ -99,6 +110,7 @@ describe("the ratings of the playground", () => {
     await caption(browser, component, "リセットの前：フォームは 5 を送った。", still);
     await button(ratingTexts.back).click();
     await expect.poll(filled(review)).toBe(1);
+    await atRest(group(review));
     await caption(browser, component, "リセットの後：最初の評価 1 に戻った。", still);
   });
 
@@ -122,6 +134,7 @@ describe("the ratings of the playground", () => {
     released.resolve();
     await expect.poll(filled(review)).toBe(5);
     expect(await radio(review, "5").isChecked()).toBe(true);
+    await atRest(group(review));
     await caption(browser, component, "動いた後：押した 5 が残り、星も 5 つになった。", still);
     await page.unroute(clientScript);
   });

@@ -1,4 +1,4 @@
-import { componentPatterns } from "#/scripts/component-parts.ts";
+import { partPatterns, specSections } from "#/scripts/component-parts.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const quickFiles = [
@@ -16,11 +16,13 @@ const lintFile = "tests/rules/spec-lint-boundaries.test.ts";
 const componentRun = { tool: "vitest", files: [componentFile] } as const;
 const runnerRun = { tool: "vitest", files: [runnerFile] } as const;
 const lintRun = { tool: "vitest", files: [lintFile] } as const;
+const mostSectionsInOneRun = 40;
+const partsBySection = partPatterns(specSections, mostSectionsInOneRun, (names) => `function specs(?: > | )${names}(?: > | )`);
 
 export default skillChecks({
   run: [
     { tool: "vitest", files: quickFiles },
-    ...componentPatterns((names) => `function specs(?: > | )${names}(?: > | )`).map((testNamePattern) => ({ ...componentRun, testNamePattern })),
+    ...partsBySection.map((testNamePattern) => ({ ...componentRun, testNamePattern })),
     { tool: "check" },
   ],
   breaks: [

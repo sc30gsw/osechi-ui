@@ -1,36 +1,48 @@
 import { expect, test } from "vite-plus/test";
-import {
-  componentPatterns,
-  mostComponentsInOneRun,
-  partPatterns,
-} from "#/scripts/component-parts.ts";
-import { storyFiles } from "#/scripts/story-files.ts";
+import { partPatterns } from "#/scripts/component-parts.ts";
+import { importChecks } from "#/scripts/skill-checks.ts";
+import { repositoryRoot } from "#/scripts/repository.ts";
 
-const anywhere = (names: string) => `.*\\b${names}\\b`;
+const names = ["Grid", "GridCol", "Tab", "Tabs"];
 
-function partsOfTest(patterns: readonly string[], name: string): number[] {
-  return patterns.flatMap((pattern, part) => (new RegExp(pattern).test(name) ? [part] : []));
+function partsThatRun(patterns: readonly string[], test: string): number[] {
+  return patterns.flatMap((pattern, part) => (new RegExp(pattern).test(test) ? [part] : []));
 }
 
-test("each test that names a component runs in one part, by its whole name, and a test that names none runs in the first", () => {
-  const patterns = partPatterns(["Grid", "GridCol", "Tab", "Tabs"], 2, anywhere);
+test("a test runs in the part of the component it names, by its whole name, and in the first part when it names none", () => {
+  const patterns = partPatterns(names, 2, (part) => `.*\\b${part}\\b`);
 
-  expect(patterns).toHaveLength(2);
-  expect(partsOfTest(patterns, "the configurator of Grid starts")).toEqual([0]);
-  expect(partsOfTest(patterns, "the configurator of GridCol starts")).toEqual([1]);
-  expect(partsOfTest(patterns, "the configurator of Tabs starts")).toEqual([1]);
-  expect(partsOfTest(patterns, "a component with no story, Unheard, starts")).toEqual([0]);
+  expect(
+    ["Grid", "GridCol", "Tab", "Tabs", "Unheard"].map((name) =>
+      partsThatRun(patterns, `the configurator of ${name} starts unchanged`),
+    ),
+  ).toEqual([[0], [1], [0], [1], [0]]);
 });
 
-test("one part holds every test", () => {
-  const patterns = partPatterns(["Grid", "Tabs"], 2, anywhere);
+test("names that fit in one part make one part, which runs every test", () => {
+  const patterns = partPatterns(names, 4, (part) => `.*\\b${part}\\b`);
 
   expect(patterns).toHaveLength(1);
-  expect(partsOfTest(patterns, "the configurator of Tabs starts")).toEqual([0]);
+  expect(partsThatRun(patterns, "the configurator of Tabs starts unchanged")).toEqual([0]);
 });
 
-test("the parts of a skill grow in number with the components, not in size", () => {
-  expect(componentPatterns(anywhere)).toHaveLength(
-    Math.ceil(storyFiles.length / mostComponentsInOneRun),
-  );
-});
+test.each([
+  { skill: "verify-configurator", titleOf: (name: string) => `the configurator of ${name} starts` },
+  {
+    skill: "verify-component-spec",
+    titleOf: (name: string) => `function specs > ${name} > takes a Button and a Modal`,
+  },
+])(
+  "$skill runs the tests of a component, new ones too, once in each engine",
+  async ({ skill, titleOf }) => {
+    const { run } = await importChecks(repositoryRoot, skill);
+    const patterns = new Set(
+      run.flatMap((step) => ("testNamePattern" in step ? (step.testNamePattern ?? []) : [])),
+    );
+
+    expect(patterns.size).toBeGreaterThan(1);
+    for (const name of ["Accordion", "Button", "Tabs", "Tree", "Unheard"]) {
+      expect(partsThatRun([...patterns], titleOf(name)), name).toHaveLength(1);
+    }
+  },
+);

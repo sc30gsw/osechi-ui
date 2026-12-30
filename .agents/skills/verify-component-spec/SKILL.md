@@ -42,6 +42,7 @@ A component ships without a feature of the reference and nothing says so, or a f
 | --- | --- |
 | `packages/core/spec/*.ts` | The spec modules. Each function spec is one of them, the shared foundations' in `foundations.ts` and each component's in `<Component>.ts`, exported under a name of its own, such as `buttonSpec`. The registry names the step that completes Modal's and OsechiProvider's. The table below covers the others. |
 | `packages/core/tests/component-spec.browser.test.ts` | It runs `functionSpecs` through `runFunctionSpecs`. |
+| `scripts/component-parts.ts`: `partPatterns`, `specSections` and `scripts/story-files.ts`: `partsOf` | They share the sections out into runs by the name of their module in `packages/core/spec/registry`. A section without a module of its own is in the first run, so none is left out. |
 | `packages/core/tests/spec-runner.browser.test.ts` | It holds each rule of the runner, the diagnostics gate among them, in every engine. |
 | `packages/core/tests/spec-format.test.ts` | It holds `held` to the rule. |
 | `packages/core/tests/spec-types.test.ts` | It holds the refusals of the types, which `vp check` runs. |
@@ -80,7 +81,7 @@ The checks assume this of the other modules of the spec:
 node scripts/run-skill-checks.ts verify-component-spec --run
 ```
 
-The first run holds the runner, the format, the types, the registry and the lint boundaries. The next runs play the entries of `functionSpecs`, shared out by component with `componentPatterns` of `scripts/component-parts.ts`, so that more components make more runs and not longer ones. The first of them takes every section that names no component with a story. With `CI` set, all three engines must be installed. The last run is `vp check`, which runs the type tests.
+The first run holds the runner, the format, the types, the registry and the lint boundaries. The next runs play the entries of `functionSpecs`, shared out by section with `partPatterns` of `scripts/component-parts.ts`, so that more sections make more runs and not longer ones. With `CI` set, all three engines must be installed. The last run is `vp check`, which runs the type tests.
 
 ## The tool and why
 

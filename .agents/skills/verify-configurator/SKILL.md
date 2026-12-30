@@ -41,6 +41,7 @@ The copied snippet drops a prop, writes text JSX collapses, or orders a style ob
 | `scripts/syntax/program.ts`: `compileErrorsOf` and `scripts/syntax.ts` | The round-trip check type-checks the printed modules together through `compileErrorsOf`, re-exported by `scripts/syntax.ts`. |
 | `scripts/story-controls.ts`: `specsOfEachComponent`, `unprintedPropsOf`, `storyControls` | `virtual:story-controls` serves `specOf`, `sceneOf`, `exportNameOf` and `configuredComponents` from the same read as the argTypes. |
 | `scripts/component-props.ts`: `componentsIn` | Each prop carries its literals, what else it takes, whether it is shared (attributing redeclared shared props to their shared owner), its token scale and its colour facts. |
+| `scripts/component-parts.ts`: `partPatterns`, `storyNames` and `scripts/story-files.ts`: `storyFiles`, `partsOf` | They share the tests of every component out into runs by the component's name. A test that names no component with a story is in the first run, so none is left out. |
 | `apps/configurator/tests` | The checks: the printer and kinds on Node, the block in each engine, the round trip in Chromium and on the server, the scenes and the imports. `support/initials` holds one module per component, named for the export, that exports the values its configurator starts from under that name, and `support/inputs.ts` collects them by file name. |
 | `vite.config.ts` | It gives the configurator's browser tests a project in every engine with the generator's plugin, and keeps them out of the node project. |
 | `tests/support` | The property runner, the build before every run and the Solid diagnostics gate. |
@@ -52,7 +53,7 @@ The copied snippet drops a prop, writes text JSX collapses, or orders a style ob
 node scripts/run-skill-checks.ts verify-configurator --run
 ```
 
-The first run is the Node tests. The runs after it are the browser tests, apart in each engine: first the files whose length does not follow the components, then the files that take every component, shared out by component with `componentPatterns` of `scripts/component-parts.ts`. More components make more runs and not longer ones, so a slow machine keeps each within its limit. All three engines must be installed: a run of a missing one stops.
+The first run is the Node tests. The runs after it are the browser tests, apart in each engine: first the files whose length does not follow the components, then the files that take every component, shared out by component with `partPatterns` of `scripts/component-parts.ts`. More components make more runs and not longer ones, so a slow machine keeps each within its limit. All three engines must be installed: a run of a missing one stops.
 
 ## The tool and why
 

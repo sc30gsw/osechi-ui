@@ -1,4 +1,4 @@
-import { componentPatterns } from "#/scripts/component-parts.ts";
+import { partPatterns, storyNames } from "#/scripts/component-parts.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const nodeFiles = [
@@ -24,7 +24,8 @@ const everyComponentFiles = [
   "apps/configurator/tests/axe-light.browser.test.tsx",
   "apps/configurator/tests/round-trip.browser.test.tsx",
 ];
-const partsByComponent = componentPatterns((names) => `.*\\b${names}\\b`);
+const mostComponentsInOneRun = 80;
+const partsByComponent = partPatterns(storyNames, mostComponentsInOneRun, (names) => `.*\\b${names}\\b`);
 
 function browserRunsIn(engine: string) {
   const run = { tool: "vitest", projects: [`configurator (${engine})`], seed: 1, timeoutMs: 600_000 } as const;

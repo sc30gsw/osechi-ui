@@ -1,0 +1,18 @@
+export const angleSliderSectionId = "wind";
+
+export const angleSliderNames = {
+  wind: "Direction of the wind",
+  told: "What the wind app was told",
+  points: "Only the eight points",
+  long: "Long thumb",
+  bare: "No number",
+  readOnly: "Read-only wind",
+  disabled: "Disabled wind",
+} as const;
+
+export const firstWind = 45;
+
+export const compass = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"].map((label, at) => ({
+  value: at * 45,
+  label,
+}));

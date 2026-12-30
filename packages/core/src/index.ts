@@ -6,6 +6,7 @@ export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.t
 export { Affix, type AffixProps } from "#/src/Affix.tsx";
 export { Alert, type AlertProps } from "#/src/Alert.tsx";
 export { AlphaSlider, type AlphaSliderProps } from "#/src/AlphaSlider.tsx";
+export { AngleSlider, type AngleSliderProps } from "#/src/AngleSlider.tsx";
 export { AspectRatio, type AspectRatioProps } from "#/src/AspectRatio.tsx";
 export { Avatar, type AvatarProps } from "#/src/Avatar.tsx";
 export { AvatarGroup, type AvatarGroupProps } from "#/src/AvatarGroup.tsx";

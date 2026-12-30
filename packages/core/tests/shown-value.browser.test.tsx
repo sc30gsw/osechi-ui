@@ -19,6 +19,7 @@ import { library, shown } from "#/tests/popover-pages.tsx";
 const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
+  AngleSlider,
   Checkbox,
   Editable,
   Combobox,
@@ -268,6 +269,23 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         </Accordion>
       )),
     ),
+  },
+  AngleSlider: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <AngleSlider
+          aria-label="Angle"
+          attributes={{ thumb: { "data-testid": "target" } }}
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: async (target) => {
+        target.focus();
+        await userEvent.keyboard("{ArrowRight}");
+      },
+      state: attribute("aria-valuenow"),
+    },
   },
   Checkbox: {
     alone: {

@@ -35,6 +35,7 @@ import {
   valueAt,
 } from "#/src/slider-values.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
+import { offFieldset } from "#/src/off-fieldset.stylex.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -120,15 +121,13 @@ export type SliderProps = ElementProps<
 >;
 
 const vertical = '[data-orientation="vertical"]';
-const inAnOffFieldset =
-  ":is(fieldset:disabled > :not(legend:first-of-type), fieldset:disabled > :not(legend:first-of-type) *)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const forcedColors = "@media (forced-colors: active)";
 
 const thickness = `max(var(--slider-size), var(--slider-thumb-size), ${targetSize.minimum})`;
 const halfOf = (length: string) => `calc(${length} / -2)`;
 
-const isInAnOffFieldset = (element: Element) => element.matches(inAnOffFieldset);
+const isInAnOffFieldset = (element: Element) => element.matches(offFieldset.inside);
 
 const styles = stylex.create({
   root: {
@@ -176,7 +175,7 @@ const styles = stylex.create({
     cursor: {
       default: tokens["--osechi-cursor-type"],
       "[data-disabled]": "not-allowed",
-      [inAnOffFieldset]: "not-allowed",
+      [offFieldset.inside]: "not-allowed",
     },
     display: "flex",
     flexDirection: { default: "row", [vertical]: "column" },
@@ -186,9 +185,9 @@ const styles = stylex.create({
     opacity: {
       default: 1,
       "[data-disabled]": statuses.disabledOpacity,
-      [inAnOffFieldset]: statuses.disabledOpacity,
+      [offFieldset.inside]: statuses.disabledOpacity,
     },
-    touchAction: { default: "none", "[data-disabled]": "auto", [inAnOffFieldset]: "auto" },
+    touchAction: { default: "none", "[data-disabled]": "auto", [offFieldset.inside]: "auto" },
     userSelect: "none",
   },
   track: {
@@ -253,7 +252,7 @@ const styles = stylex.create({
     outlineWidth: focusRing.width,
     position: "absolute",
     top: { default: "50%", [vertical]: "auto" },
-    visibility: { default: "visible", [inAnOffFieldset]: "hidden" },
+    visibility: { default: "visible", [offFieldset.inside]: "hidden" },
     width: { default: "var(--slider-thumb-length)", [vertical]: "var(--slider-thumb-size)" },
     "::before": {
       backgroundColor: { default: "var(--slider-pill-bg)", [forcedColors]: "CanvasText" },

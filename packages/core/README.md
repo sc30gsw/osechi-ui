@@ -10,6 +10,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Affix`, with `AffixProps`
 - `Alert`, with `AlertProps`
 - `AlphaSlider`, with `AlphaSliderProps`
+- `AngleSlider`, with `AngleSliderProps`
 - `AspectRatio`, with `AspectRatioProps`
 - `Avatar`, with `AvatarProps`, carries `Avatar.Group`
 - `BackgroundImage`, with `BackgroundImageProps`

@@ -696,7 +696,7 @@ function rewritesText(drawn: NestedDraw): boolean {
 }
 
 function expectedFilledShade(drawn: NestedDraw): RegExp | undefined {
-  if (isPalette(drawn.innerName)) {
+  if (isPalette(drawn.innerName) && mergedShadeOf(drawn) === undefined) {
     return undefined;
   }
   const shade = mergedShadeOf(drawn) ?? 6;

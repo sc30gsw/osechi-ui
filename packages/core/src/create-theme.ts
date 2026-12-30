@@ -427,6 +427,9 @@ function redeclaredPalettesOf(
     return [...library, ...palettes];
   }
   const replaced = new Set(own.map(([name]) => name));
+  if (isGiven(theme.primaryColor) || replaced.has(String(merged.primaryColor))) {
+    replaced.add(primaryName);
+  }
   return palettes.filter(
     ([name, palette]) =>
       replaced.has(name) ||
@@ -486,18 +489,15 @@ const filledShadeKeys = [
 
 function monochromeShadeRulesOf(
   theme: OsechiTheme,
+  own: readonly NamedPalette[],
   merged: OsechiTheme,
   selector: string,
 ): Placed[] {
   const pair = shadePairOf(merged.primaryShade);
   if (pair === undefined || !filledShadeKeys.some((key) => isGiven(theme[key]))) return [];
-  const isDrawnAsMonochrome = (name: string) =>
-    isMonochromeIn("light", name, merged) || isMonochromeIn("dark", name, merged);
-  const virtual = [...themePalettesOf(merged)]
-    .filter(([, { kind }]) => kind === "virtual")
-    .map(([name]) => name)
-    .filter((name) => !isPalette(name) || isDrawnAsMonochrome(name));
-  return [monochromePalette, primaryName, ...virtual].map((name): Placed => [
+  const virtual = [...themePalettesOf(merged)].filter(([, { kind }]) => kind === "virtual");
+  const named = [...virtual, ...own].map(([name]) => name);
+  return [...new Set([monochromePalette, primaryName, ...named])].map((name): Placed => [
     (block) => `@scope (${selector}){:where(.${paletteClass(name)}:not(.${shadeClass}))${block}}`,
     primaryShadeDeclarationsOf({
       light: isMonochromeIn("light", name, merged) ? defaultPrimaryShade : pair.light,
@@ -670,7 +670,7 @@ export function themeStyleSheet(
       [...defaults.filledShades, ...primaryShadeDeclarationsOf(theme.primaryShade)],
     ],
     ...paletteClassRulesOf(own, selector, merged.primaryShade),
-    ...monochromeShadeRulesOf(theme, merged, selector),
+    ...monochromeShadeRulesOf(theme, own, merged, selector),
     [(block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`, resolved],
   ];
   const rules = placed.flatMap(([rule, declarations]) =>

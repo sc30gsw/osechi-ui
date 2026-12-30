@@ -219,8 +219,14 @@ for (const scheme of schemes) {
     const violets = [250, 240, 230, 220, 210, 200, 190, 180, 170, 160].map(
       (blue) => `rgb(90, 60, ${blue})`,
     ) as unknown as Library.OsechiColorsTuple;
-    const outer = { primaryShade: 1, primaryColor: "monochrome" } as const;
+    const over = (name: string, target: string) =>
+      virtualColor({ name, light: target, dark: target } as Parameters<typeof virtualColor>[0]);
+    const colors = { leading: over("leading", "primary"), gray: over("gray", "monochrome") };
+    const outer = { primaryShade: 1, primaryColor: "monochrome", colors } as const;
     for (const [color, inner] of [
+      ["leading", { primaryColor: "brand", colors: { brand: violets } }],
+      ["gray", { colors: { gray: over("gray", "brand"), brand: violets } }],
+      ["gray", { colors: { gray: violets } }],
       ["primary", { primaryColor: "brand", colors: { brand: violets } }],
       ["monochrome", { colors: { monochrome: violets } }],
     ] as unknown as [Library.OsechiColor, Library.OsechiTheme][]) {

@@ -1,5 +1,5 @@
 import { createEffect, createMemo, untrack } from "solid-js";
-import { hasUnknownPageCount, pageAfterAChange } from "#/src/internal-page-decisions.ts";
+import { pageAfterAChange } from "#/src/internal-page-decisions.ts";
 import type { RowData, TableOptions } from "#/src/internal-table-core.ts";
 import type {
   DataGridFeatures,
@@ -13,6 +13,18 @@ type Pages = Partial<TableOptions<DataGridFeatures, RowData>> & {
   readonly initialPagination: DataGridPagination;
   readonly withPagination: boolean;
 };
+
+function hasUnknownPageCount({
+  manualPagination,
+  pageCount,
+  rowCount,
+}: Pick<DataGridOptions<RowData>, "manualPagination" | "pageCount" | "rowCount">): boolean {
+  return (
+    manualPagination === true &&
+    rowCount === undefined &&
+    (pageCount === undefined || pageCount < 0)
+  );
+}
 
 export function createPaginationOptions<Data extends RowData>(
   options: DataGridOptions<Data>,

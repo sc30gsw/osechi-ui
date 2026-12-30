@@ -34,6 +34,7 @@ import {
 } from "#/src/options-dropdown-props.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import { given, rendersSomething } from "#/src/renders-something.ts";
+import { scaled } from "#/src/scale.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { textId } from "#/src/text-id.ts";
 
@@ -213,7 +214,9 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     if (of.rightSectionWidth !== undefined) return of.rightSectionWidth;
     const isBesideAnother = setup.withChevron || rendersSomething(ownSection());
     if (!clears() || !isBesideAnother || of.clearSectionMode !== "both") return undefined;
-    return `calc(var(--input-height) + ${roomForTheClearButton[String(of.size)] ?? "1rem"})`;
+    return scaled(
+      `calc(var(--input-height) + ${roomForTheClearButton[String(of.size)] ?? "1rem"})`,
+    );
   };
   let isLeaving = false;
   const input: Partial<InputBaseProps> = {

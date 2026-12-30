@@ -294,6 +294,7 @@ export function fieldPartProps(
     | "Autocomplete"
     | "Input"
     | "InputBase"
+    | "JsonInput"
     | "NativeSelect"
     | "Select"
     | "TextInput"

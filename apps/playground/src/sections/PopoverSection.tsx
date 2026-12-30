@@ -210,7 +210,7 @@ const cities = Array.from({ length: 30 }, (_, index) => `City ${index + 1}`);
 function CitiesPopover() {
   return (
     <div data-testid="popover-cities" style={{ padding: "1rem 1rem 16rem" }}>
-      <Popover position="bottom-start" width={200} withArrow withinPortal={false}>
+      <Popover keepMounted position="bottom-start" width={200} withArrow withinPortal={false}>
         <Popover.Target>
           <Button>Show the cities</Button>
         </Popover.Target>

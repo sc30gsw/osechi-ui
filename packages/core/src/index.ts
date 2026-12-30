@@ -263,6 +263,12 @@ export {
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 export { CopyButton, type CopyButtonProps } from "#/src/copy-button.tsx";
 export {
+  type AccordionController,
+  type AccordionOptions,
+  type AccordionValue,
+  createAccordion,
+} from "#/src/create-accordion.ts";
+export {
   type AutocompleteStore,
   type AutocompleteStoreOptions,
   createAutocomplete,

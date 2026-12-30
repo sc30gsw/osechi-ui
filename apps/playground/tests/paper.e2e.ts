@@ -27,40 +27,40 @@ describe("Paper in a freshly hydrated page", () => {
       });
     const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
 
-    await caption(browser, component, "Shadow: before (off). The surface lies flat on the page.");
+    await caption(browser, component, "Shadow をオンにする前：面はページに平らに置かれている。");
     const plain = await lookOf("paper-live");
     expect(plain.boxShadow).toBe("none");
     await toggle("Shadow");
     await caption(
       browser,
       component,
-      "Shadow: after (on). A shadow lifts the surface, and not the link inside.",
+      "Shadow をオンにした後：面に影が付いた。中のリンクには付かない。",
     );
     expect((await lookOf("paper-live")).boxShadow).not.toBe("none");
     expect((await lookOf("paper-link")).boxShadow).toBe("none");
 
-    await caption(browser, component, "Border: before (off). No line around the surface.");
+    await caption(browser, component, "Border をオンにする前：面のまわりに線がない。");
     expect(plain.borderTopWidth).toBe("0px");
     await toggle("Border");
-    await caption(browser, component, "Border: after (on). A thin line around the surface.");
+    await caption(browser, component, "Border をオンにした後：面のまわりに細い線が出た。");
     expect((await lookOf("paper-live")).borderTopWidth).toBe("1px");
 
-    await caption(browser, component, "Square corners: before (off). The corners are round.");
+    await caption(browser, component, "Square corners をオンにする前：角は丸い。");
     expect(plain.borderTopLeftRadius).not.toBe("0px");
     await toggle("Square corners");
     await caption(
       browser,
       component,
-      "Square corners: after (on). The corners are square, and the link's stay round.",
+      "Square corners をオンにした後：面の角が四角くなった。中のリンクの角は丸いまま。",
     );
     expect((await lookOf("paper-live")).borderTopLeftRadius).toBe("0px");
     expect((await lookOf("paper-link")).borderTopLeftRadius).toBe(plain.borderTopLeftRadius);
 
-    await caption(browser, component, "Focus: before. The link inside shows no ring.");
+    await caption(browser, component, "フォーカスの前：中のリンクに輪はない。");
     expect((await lookOf("paper-link")).outlineStyle).toBe("none");
     await section.getByRole("button", { name: "Shadow", exact: true }).focus();
     await page.keyboard.press("Shift+Tab");
-    await caption(browser, component, "Focus: after Shift+Tab. A ring shows on the link.");
+    await caption(browser, component, "Shift+Tab を押した後：リンクに輪が出た。");
     expect((await lookOf("paper-link")).outlineStyle).toBe("solid");
   });
 
@@ -79,18 +79,18 @@ describe("Paper in a freshly hydrated page", () => {
     });
     const [link, around] = [await read("paper-link"), await read("paper-live")];
 
-    await caption(browser, component, "Hover: before. The link has the colour of the surface.");
+    await caption(browser, component, "マウスを乗せる前：リンクは、まわりの面と同じ色。");
     await section.getByTestId("paper-link").hover();
-    await caption(browser, component, "Hover: after. The link is grey, the surface is not.");
+    await caption(browser, component, "マウスを乗せた後：リンクだけが灰色になった。");
     await expect.poll(async () => (await read("paper-link")).color).not.toBe(link.color);
 
     await page.mouse.down();
-    await caption(browser, component, "Press: held down. The link is a little smaller.");
+    await caption(browser, component, "押したまま：リンクが少し小さくなった。");
     await expect.poll(async () => (await read("paper-link")).width).toBeLessThan(link.width);
     expect(await read("paper-live")).toEqual(around);
 
     await page.mouse.up();
-    await caption(browser, component, "Press: let go. The link has its size again.");
+    await caption(browser, component, "離した後：リンクが元の大きさに戻った。");
     await expect.poll(async () => (await read("paper-link")).width).toBe(link.width);
   });
 });

@@ -268,7 +268,7 @@ describe("the tags inputs of the playground", () => {
 
     const mail = partOf(hydrated, "mail");
     await mail.toTheMiddle();
-    const checking = still("a-store-checks-each-tag", mail.box, mail.heard);
+    const checking = still("a-store-checks-each-tag", mail.box);
     await mail.field.fill("nobody");
     await caption(browser, component, "Enter を押す前：nobody はアドレスではない。", checking);
     await mail.page.keyboard.press("Enter");

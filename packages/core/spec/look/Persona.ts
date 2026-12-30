@@ -14,8 +14,8 @@ const badgeColours = {
     "do-not-disturb": "oklch(0.6532 0.2328 25.74)",
     blocked: "oklch(0.6532 0.2328 25.74)",
     "out-of-office": "oklch(0.591 0.2793 322.9)",
-    offline: "oklch(0.552 0.016 285.94)",
-    unknown: "oklch(0.552 0.016 285.94)",
+    offline: "oklch(0.5517 0.0138 285.94)",
+    unknown: "oklch(0.5517 0.0138 285.94)",
   },
   dark: {
     available: "oklch(0.7329 0.1935 150.81)",
@@ -23,8 +23,8 @@ const badgeColours = {
     "do-not-disturb": "oklch(0.594 0.1967 24.63)",
     blocked: "oklch(0.594 0.1967 24.63)",
     "out-of-office": "oklch(0.667 0.295 322.15)",
-    offline: "oklch(0.442 0.017 285.79)",
-    unknown: "oklch(0.442 0.017 285.79)",
+    offline: "oklch(0.705 0.015 286.07)",
+    unknown: "oklch(0.705 0.015 286.07)",
   },
 };
 const filled = ["available", "away", "do-not-disturb"];

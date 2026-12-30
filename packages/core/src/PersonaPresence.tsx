@@ -39,7 +39,7 @@ const gap = `0 0 0 0.125rem var(--persona-presence-ring-color)`;
 const styles = stylex.create({
   root: {
     "--persona-presence-color": {
-      default: tokens["--osechi-color-gray-5"],
+      default: tokens["--osechi-color-muted"],
       '[data-status="available"]': tokens["--osechi-color-green-6"],
       '[data-status="away"]': tokens["--osechi-color-yellow-6"],
       ':is([data-status="busy"], [data-status="do-not-disturb"], [data-status="blocked"])':

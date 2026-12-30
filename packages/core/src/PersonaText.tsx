@@ -10,10 +10,10 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { usePersona } from "#/src/persona-context.ts";
+import type { PersonaTextLevel } from "#/src/persona-text-level.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
-import type { PersonaTextLevel } from "#/src/persona-text-level.ts";
 
 const styles = stylex.create({
   root: {

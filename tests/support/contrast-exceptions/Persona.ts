@@ -16,7 +16,8 @@ const badge = (condition: string) => componentPart("PersonaPresence", rootPart, 
 export const personaContrast: PartContrast = {
   exceptions: [
     ...excused("text", "--osechi-color-muted", page, ["light"], rootOf("PersonaText")),
-    ...excused("text", "--osechi-color-gray-5", page, bothSchemes, badge(outlined)),
+    ...excused("text", "--osechi-color-muted", page, ["light"], badge(outlined)),
+    ...excused("text", mark, "--osechi-color-muted", ["dark"], rootOf("PersonaPresence")),
     ...(
       [
         ["available", "--osechi-color-green-6"],

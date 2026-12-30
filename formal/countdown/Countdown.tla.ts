@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   begun,
   changedFrom,
@@ -231,45 +232,46 @@ type Before = {
   completed: boolean;
 };
 
-/** @always */
-export const itCompletesOnceAtZero = (before: Before) =>
-  !hasCompleted() || (!before.completed && completed && count === 0 && !running);
+export const itCompletesOnceAtZero = TLA.always(
+  (before: Before) =>
+    !hasCompleted() || (!before.completed && completed && count === 0 && !running),
+);
 
-/** @always */
-export const anInvalidStartNeverCompletes = (before: Before) =>
-  target !== none || from !== invalid || before.running || !hasCompleted();
+export const anInvalidStartNeverCompletes = TLA.always(
+  (before: Before) => target !== none || from !== invalid || before.running || !hasCompleted(),
+);
 
-/** @always */
-export const itCompletesAgainOnlyOnceItHasRun = (before: Before) =>
-  !before.completed || completed || running;
+export const itCompletesAgainOnlyOnceItHasRun = TLA.always(
+  (before: Before) => !before.completed || completed || running,
+);
 
-/** @always */
-export const aTickIsTheTimeLeftToTheNearestIntervalAboveZero = (before: Before) => {
+export const aTickIsTheTimeLeftToTheNearestIntervalAboveZero = TLA.always((before: Before) => {
   const left = leftUntil(before.end);
   return (
     !hasTicked() ||
     (2 * (left - count) <= interval &&
       (2 * (count - left) <= interval || (count <= interval && running)))
   );
-};
+});
 
-/** @always */
-export const aTickBeforeTheEndNeverFinishesIt = (before: Before) =>
-  !hasTicked() || now >= before.end || (running && count > 0);
+export const aTickBeforeTheEndNeverFinishesIt = TLA.always(
+  (before: Before) => !hasTicked() || now >= before.end || (running && count > 0),
+);
 
 export const aTickThatRunsOnPlansALaterOne = () => !hasTicked() || !running || due > now;
 
-/** @always */
-export const atItsEndATickStopsIt = (before: Before) =>
-  !hasTicked() || now < before.end || (!running && count === 0);
+export const atItsEndATickStopsIt = TLA.always(
+  (before: Before) => !hasTicked() || now < before.end || (!running && count === 0),
+);
 
-/** @always */
-export const aRunIgnoresCountStart = (before: Before) =>
-  before.from === from ||
-  !before.running ||
-  (before.count === count &&
-    running &&
-    before.end === end &&
-    before.origin === origin &&
-    before.due === due &&
-    before.completed === completed);
+export const aRunIgnoresCountStart = TLA.always(
+  (before: Before) =>
+    before.from === from ||
+    !before.running ||
+    (before.count === count &&
+      running &&
+      before.end === end &&
+      before.origin === origin &&
+      before.due === due &&
+      before.completed === completed),
+);

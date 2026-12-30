@@ -13,6 +13,7 @@ export function TiltSection() {
       <Stack>
         <Tilt
           ref={refOf("Tilt")}
+          w="fit-content"
           maxRotate={has("Turns further") ? 30 : undefined}
           perspective={800}
           radius="2xl"

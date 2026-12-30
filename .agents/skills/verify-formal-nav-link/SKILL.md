@@ -21,7 +21,7 @@ When this breaks, one Space opens and closes at once, a menu flickers while Spac
 | `packages/core/src/NavLink.tsx`: `NavLink` | It gives the kernel the element, `disabled` and the event, and does what the kernel says. Only the browser replay covers it. |
 | `packages/core/src/asked-value.ts`: `createAskedValue` | The state the next press starts from while the app has not answered. The model restates it, so only the browser replay covers it. |
 | `formal/nav-link` | The model `NavLink.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts and the states its `.chart.ts` gives. |
+| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/nav-link-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay: every step of the graph from every state, against the built library. |
 
 ## Run it

@@ -50,7 +50,7 @@ const boxed = (child: unknown) => {
 const focusEvents: string[] = [];
 
 const popupNames = ["aria-haspopup", "aria-expanded"];
-const opensAPopup = (component: Field) => /^Select$|(Date|Picker)Input/.test(component);
+const opensAPopup = (component: Field) => /^Select$|PickerInput/.test(component);
 
 let fieldRoot: unknown;
 
@@ -189,7 +189,7 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
         expect(marks(root), "on the root").toEqual([true, null, null, null]);
         expect(marks(at({ part: "input" })), "on the input").toEqual([
           false,
-          isPickerInput(component) || component === "DateInput" ? null : "mail",
+          "mail",
           "email",
           "Mail",
         ]);

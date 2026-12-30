@@ -2,6 +2,7 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const model = "formal/calendar/Calendar.tla.ts";
 const kernel = "packages/dates/src/internal-calendar.ts";
+const levels = "packages/dates/src/internal-calendar-levels.ts";
 const pages = "packages/dates/src/internal-pages.ts";
 const differential = "tests/formal-calendar-differential.test.ts";
 const replay =
@@ -14,11 +15,11 @@ type Break = {
   readonly with: string;
 };
 
-const refused = (broken: Break & { readonly saying: string }) =>
+const refused = (broken: Break & { readonly saying: string; readonly file?: string }) =>
   ({
     name: broken.name,
     why: broken.why,
-    edits: [{ file: model, replace: broken.replace, with: broken.with }],
+    edits: [{ file: broken.file ?? model, replace: broken.replace, with: broken.with }],
     steps: [
       {
         run: { tool: "tlc", model },
@@ -66,11 +67,13 @@ export default skillChecks({
       replace: '"month") * pagesPerTurn[jump.to] > 0',
       with: '"month") * pagesPerTurn[jump.to] >= 0',
     }),
-    disagrees({
+    refused({
       name: "the focus of the second label goes to the first",
       why: "Each label hands the focus to the one of its own column.",
+      file: levels,
       replace: "column: Math.min(column, labels - 1)",
       with: "column: 0",
+      saying: "Action property aPressedLabelHandsFocusToTheLabelOfItsColumn is violated",
     }),
     refused({
       name: "the model lets y pass the highest level",

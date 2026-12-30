@@ -1,6 +1,6 @@
 import { createHeldValue } from "@osechi/core/authoring";
 import { type Accessor, createSignal, untrack } from "solid-js";
-import { clampLevel } from "#/src/internal-calendar.ts";
+import { clampLevel } from "#/src/internal-calendar-levels.ts";
 import { type Turn, turnedDate } from "#/src/internal-pages.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { CalendarLevel, DateStringValue, DateValue } from "#/src/types.ts";

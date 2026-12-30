@@ -74,6 +74,7 @@ import {
   styleWritten,
 } from "#/tests/consumer-props.ts";
 import {
+  propsThatShow,
   readsInOneRender,
   render,
   renderTwiceOnOnePage,
@@ -541,7 +542,10 @@ test.each(servedComponents)(
         continue;
       }
       const hiding = hides.get(prop);
-      const shown = hiding === undefined ? {} : { [String(hiding)]: undefined };
+      const shown = {
+        ...(hiding === undefined ? {} : { [String(hiding)]: undefined }),
+        ...propsThatShow(name, prop),
+      };
       const without = render(name, { ...shown, [prop]: undefined });
 
       const zero = render(name, { ...shown, [prop]: 0 });
@@ -1404,7 +1408,7 @@ test.each(playedBuiltComponents)(
 );
 
 test.each(servedNames)(
-  "%s renders under its fixture its rules first, if any, and then one element, the root or, when its styles have a container part, that part with the root as its only element child",
+  "%s renders under its fixture its rules first, if any, and then one element, the root or, when its styles have a container part, that part with the root as its only element child, before the hidden ones its fixture lists beside the root",
   (name) => {
     const html = render(name);
     const outer = withoutLeadingRules(html);
@@ -1412,7 +1416,11 @@ test.each(servedNames)(
     const first = rootElementOf(outer);
     const inside = outer.slice(outer.indexOf(">") + 1, outer.lastIndexOf("</"));
 
-    expect(topLevelTags(html)).toEqual([...(outer === html ? [] : ["style"]), first.tag]);
+    expect(topLevelTags(html)).toEqual([
+      ...(outer === html ? [] : ["style"]),
+      first.tag,
+      ...(fixtureOf(name)?.besideTheRoot ?? []),
+    ]);
     expect(classesOf(first)).toContain(
       builtStableClass(name, wrapped ? containerPart : builtRootPart),
     );
@@ -1650,7 +1658,7 @@ const classesOfRule = (rule: RegExp): ReadonlySet<string> =>
     ),
   );
 
-const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
+const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible(?::?:before)?\{outline-style:solid\}/g);
 const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
 const wideOnFocus = classesOfRule(
   /\.([\w-]+):focus-visible\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,

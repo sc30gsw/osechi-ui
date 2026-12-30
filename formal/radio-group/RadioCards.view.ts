@@ -23,15 +23,13 @@ export function state({ value, focus }: Vars): string {
 const steps: Readonly<Record<string, string>> = {
   tab: "Tab",
   leave: "the focus goes out of the group",
-  take_next: "an arrow key, and the app takes it",
-  take_previous: "an arrow key, and the app takes it",
-  refuse_next: "an arrow key, and the app refuses it",
-  refuse_previous: "an arrow key, and the app refuses it",
+  take: "an arrow key, and the app takes it",
+  refuse: "an arrow key, and the app refuses it",
+  write: "the app gives another value",
+  switchCard: "a card is disabled or enabled",
 };
 
 export function step(action: string): string {
-  if (action.startsWith("write_")) return "the app gives another value";
-  if (action.startsWith("switch_")) return "a card is disabled or enabled";
   const told = steps[action];
   if (told === undefined) throw new Error(`${action} is no action of the radio cards model.`);
   return told;

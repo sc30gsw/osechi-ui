@@ -12,6 +12,7 @@ import {
 } from "solid-js";
 import { BreadcrumbsChevron } from "#/src/breadcrumbs-chevron.tsx";
 import { createRows } from "#/src/breadcrumbs-rows.ts";
+import { BreadcrumbsEllipsis } from "#/src/BreadcrumbsEllipsis.tsx";
 import { breadcrumbsVariables } from "#/src/Breadcrumbs.variables.ts";
 import {
   createParts,
@@ -69,7 +70,7 @@ export type BreadcrumbsProps = ElementProps<
     separator?: string | number | boolean | null | (() => JSX.Element);
     /** The space on each side of a separator: a key of the `spacing` scale, a number of pixels or any CSS length. 4 pixels before it and 6 after it unless given. */
     separatorMargin?: VariableProp<typeof breadcrumbsVariables, "bc-separator-margin">;
-    /** The path, from the start page to the current one. Each child, those of a list or a fragment included, stands in a `breadcrumb` part of its own. Give the current page `aria-current="page"`. */
+    /** The path, from the start page to the current one. Each child, those of a list or a fragment included, stands in a `breadcrumb` part of its own. Give the current page `aria-current="page"`. A `Breadcrumbs.Ellipsis` stands for the levels that the app leaves out. */
     children?: JSX.Element;
   }
 >;
@@ -121,6 +122,8 @@ export function Breadcrumbs(rawProps: BreadcrumbsProps) {
     </nav>
   );
 }
+
+Breadcrumbs.Ellipsis = BreadcrumbsEllipsis;
 
 Breadcrumbs.classes = {
   root: stableClass("Breadcrumbs", "root"),

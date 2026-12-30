@@ -1,4 +1,4 @@
-import { type JSX, render } from "@solidjs/web";
+import type { JSX } from "@solidjs/web";
 import {
   action,
   createMemo,
@@ -9,75 +9,24 @@ import {
   onSettled,
   Show,
 } from "solid-js";
-import { afterAll, afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
+import { beforeAll, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import type { SelectStore } from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
+import { found, optionFieldPage, write } from "#/tests/option-field-page.tsx";
+import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const { createSelect, OsechiProvider, Select } =
   (await import("#/dist/index.js")) as typeof Library;
 
-const cleanups: (() => void)[] = [];
-const stylesheet = document.createElement("link");
-stylesheet.rel = "stylesheet";
-stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
-
-beforeAll(async () => {
-  await new Promise((resolve, reject) => {
-    stylesheet.addEventListener("load", resolve);
-    stylesheet.addEventListener("error", reject);
-    document.head.append(stylesheet);
-  });
-});
-
-afterAll(() => stylesheet.remove());
-
-afterEach(() => {
-  for (const cleanup of cleanups.splice(0)) cleanup();
-});
+beforeAll(linkLibraryStylesheets);
 
 const fruit = ["Apple", "Banana", "Cherry"];
 
-function found<Sought>(sought: Sought | null | undefined): Sought {
-  if (sought === null || sought === undefined) throw new Error("The page does not have it.");
-  return sought;
-}
-
-function mounted(view: () => JSX.Element) {
-  const host = document.body.appendChild(document.createElement("div"));
-  const dispose = render(view, host);
-  cleanups.push(() => {
-    dispose();
-    host.remove();
-  });
-  flush();
-  const field = () => found(host.querySelector<HTMLInputElement>('[role="combobox"]'));
-  const list = () => document.querySelector<HTMLElement>('[role="listbox"]');
-  const options = () => [...(list()?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
-  return {
-    host,
-    field,
-    list,
-    options,
-    message: () => document.querySelector(".osechi-Select-empty")?.textContent,
-    isOpen: () => field().getAttribute("aria-expanded") === "true",
-    labels: () => options().map((option) => option.textContent),
-    selected: () => list()?.querySelector("[data-combobox-selected]")?.textContent,
-    hidden: () => found(host.querySelector<HTMLInputElement>('input[type="hidden"]')),
-    option: (name: string) => found(options().find((option) => option.textContent === name)),
-  };
-}
-
-async function write(field: HTMLInputElement, text: string): Promise<void> {
-  field.value = text;
-  field.dispatchEvent(new Event("input", { bubbles: true }));
-  await atRest();
-}
-
 test("a press on an option chooses it, tells its option, shows its label and sends its value", async () => {
   const onChange = vi.fn();
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select
       name="fruit"
       onChange={onChange}
@@ -100,7 +49,7 @@ test("a press on an option chooses it, tells its option, shows its label and sen
 test("the chosen option pressed again leaves nothing chosen, unless allowDeselect is off", async () => {
   const onChange = vi.fn();
   const [allowDeselect, setAllowDeselect] = createSignal(false);
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select defaultValue="Apple" data={fruit} allowDeselect={allowDeselect()} onChange={onChange} />
   ));
   await userEvent.click(page.field());
@@ -114,7 +63,9 @@ test("the chosen option pressed again leaves nothing chosen, unless allowDeselec
 
 test("a value the app holds stays until the app takes the choice, with its label in the field", async () => {
   const onChange = vi.fn();
-  const page = mounted(() => <Select searchable value="Apple" data={fruit} onChange={onChange} />);
+  const page = optionFieldPage(() => (
+    <Select searchable value="Apple" data={fruit} onChange={onChange} />
+  ));
   await userEvent.click(page.field());
   await userEvent.fill(page.field(), "ban");
   await userEvent.click(page.option("Banana"));
@@ -124,7 +75,7 @@ test("a value the app holds stays until the app takes the choice, with its label
 });
 
 test("typing keeps the options whose label has the text, and leaving the field brings the label back", async () => {
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select searchable defaultValue="Apple" data={fruit} nothingFoundMessage="Nothing" />
   ));
   await userEvent.click(page.field());
@@ -137,14 +88,14 @@ test("typing keeps the options whose label has the text, and leaving the field b
   await atRest();
   expect(page.labels()).toEqual([]);
   expect(page.list()?.textContent).toBe("");
-  expect(page.message()).toBe("Nothing");
+  expect(document.querySelector(".osechi-Select-empty")?.textContent).toBe("Nothing");
   page.field().blur();
   await atRest();
   expect([page.field().value, page.isOpen()]).toEqual(["Apple", false]);
 });
 
 test("the keys open the dropdown at the chosen option and choose the next one", async () => {
-  const page = mounted(() => <Select defaultValue="Apple" data={fruit} />);
+  const page = optionFieldPage(() => <Select defaultValue="Apple" data={fruit} />);
   page.field().focus();
   await userEvent.keyboard("{ArrowDown}");
   await atRest();
@@ -154,7 +105,7 @@ test("the keys open the dropdown at the chosen option and choose the next one", 
 });
 
 test("the first option is selected when the dropdown opens and as the text changes, when asked", async () => {
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select searchable data={fruit} selectFirstOptionOnChange selectFirstOptionOnDropdownOpen />
   ));
   await userEvent.click(page.field());
@@ -168,7 +119,7 @@ test("the first option is selected when the dropdown opens and as the text chang
 });
 
 test("leaving the field chooses the option the keys have selected, when autoSelectOnBlur is on", async () => {
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <>
       <button type="button">Next</button>
       <Select data={fruit} autoSelectOnBlur />
@@ -182,7 +133,7 @@ test("leaving the field chooses the option the keys have selected, when autoSele
 });
 
 test("an option selected before a close is not announced when the dropdown opens again", async () => {
-  const page = mounted(() => <Select data={fruit} />);
+  const page = optionFieldPage(() => <Select data={fruit} />);
   await userEvent.click(page.field());
   await userEvent.keyboard("{ArrowDown}");
   expect(page.field().getAttribute("aria-activedescendant")).toBe(page.option("Apple").id);
@@ -195,7 +146,7 @@ test("an option selected before a close is not announced when the dropdown opens
 
 test("the clear button empties the value and the text, and is there only while there is one", async () => {
   const calls: unknown[] = [];
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select
       clearable
       defaultValue={false}
@@ -218,7 +169,7 @@ test("the app that keeps the text hears what is typed and each label that takes 
   const heard: string[] = [];
   const [value, setValue] = createSignal<string | null>("Apple");
   const [text, setText] = createSignal("");
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select
       searchable
       data={fruit}
@@ -244,7 +195,7 @@ test("the app that keeps the text hears what is typed and each label that takes 
 
 test("a text the app writes itself makes place for the label when the user leaves the field", async () => {
   const [text, setText] = createSignal("Ban");
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select searchable data={fruit} searchValue={text()} onSearchChange={(next) => setText(next)} />
   ));
   await atRest();
@@ -257,7 +208,9 @@ test("a text the app writes itself makes place for the label when the user leave
 
 test("the text typed stays while data is made again or arrives late", async () => {
   const [data, setData] = createSignal<string[]>([]);
-  const page = mounted(() => <Select searchable defaultValue="Banana" data={[...data()]} />);
+  const page = optionFieldPage(() => (
+    <Select searchable defaultValue="Banana" data={[...data()]} />
+  ));
   await userEvent.click(page.field());
   await userEvent.type(page.field(), "an");
   setData(fruit);
@@ -273,7 +226,7 @@ test("the text typed stays while data is made again or arrives late", async () =
 
 test("a text written from outside chooses the one enabled option of that label, and no other", async () => {
   const onSearchChange = vi.fn();
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select
       searchable
       data={[{ group: "Red", items: ["Apple", { value: "Cherry", disabled: true }] }, "Banana"]}
@@ -294,7 +247,7 @@ test("a text written from outside chooses the one enabled option of that label, 
 });
 
 test("a suggestion the browser fills in chooses its option, and one with no option is a text to look for", async () => {
-  const page = mounted(() => <Select searchable data={fruit} />);
+  const page = optionFieldPage(() => <Select searchable data={fruit} />);
   page.field().focus();
   await write(page.field(), "banana");
   expect([page.hidden().value, page.isOpen()]).toEqual(["Banana", false]);
@@ -304,7 +257,7 @@ test("a suggestion the browser fills in chooses its option, and one with no opti
 
 test("a read-only and a disabled field open nothing and take no text from outside", async () => {
   const [disabled, setDisabled] = createSignal(false);
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select
       searchable
       readOnly={!disabled()}
@@ -324,7 +277,7 @@ test("a read-only and a disabled field open nothing and take no text from outsid
 });
 
 test("a reset of the form leaves the value and its label in the field", async () => {
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <form>
       <Select name="fruit" data={fruit} />
     </form>
@@ -339,7 +292,7 @@ test("a reset of the form leaves the value and its label in the field", async ()
 
 test("the list has the name of the field, by its label or by aria-label", () => {
   const [order, setOrder] = createSignal<readonly ("label" | "input")[]>(["label", "input"]);
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select label="Fruit" aria-label="Other" inputWrapperOrder={order()} data={fruit} />
   ));
   const named = () => page.list()?.getAttribute("aria-labelledby");
@@ -350,7 +303,7 @@ test("the list has the name of the field, by its label or by aria-label", () => 
 });
 
 test("two options with one value are refused", async () => {
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Errored fallback={(error) => <p>{String(error())}</p>}>
       <Select data={["Apple", { group: "Red", items: ["Apple"] }]} />
     </Errored>
@@ -361,7 +314,7 @@ test("two options with one value are refused", async () => {
 
 function storePage(view: (store: SelectStore) => JSX.Element, options: Library.SelectStoreOptions) {
   const made: { store?: SelectStore } = {};
-  const page = mounted(() => {
+  const page = optionFieldPage(() => {
     const store = createSelect(options);
     made.store = store;
     return view(store);
@@ -457,7 +410,7 @@ for (const heldByTheApp of [true, false]) {
       },
     };
     const [row, setRow] = createSignal<typeof first | undefined>(first);
-    const page = mounted(() => (
+    const page = optionFieldPage(() => (
       <Show when={row()}>
         {(shown) => (
           <Select
@@ -503,7 +456,7 @@ const openings: Record<string, (store: SelectStore, field: () => HTMLElement) =>
 for (const [where, runs] of Object.entries(scripts)) {
   for (const [how, opens] of Object.entries(openings)) {
     test(`${how} in ${where} opens the dropdown`, async () => {
-      const page = mounted(() => {
+      const page = optionFieldPage(() => {
         const store = createSelect();
         runs(() =>
           opens(store, () => found(document.querySelector<HTMLElement>('[role="combobox"]'))),
@@ -522,7 +475,7 @@ test("a choice that brings another Select to the page opens it from its onSettle
     onSettled(() => store.openDropdown());
     return <Select store={store} data={["Osaka"]} data-testid="city" />;
   };
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <>
       <Select data={fruit} onChange={() => setCity(true)} />
       <Show when={city()}>
@@ -553,7 +506,7 @@ test("a choice made with Enter closes the dropdown, which opens again while the 
       </>
     );
   };
-  const page = mounted(() => <Page />);
+  const page = optionFieldPage(() => <Page />);
   await userEvent.click(page.field());
   await userEvent.keyboard("{ArrowDown}{Enter}");
   await atRest();
@@ -569,7 +522,7 @@ test("a choice made with Enter closes the dropdown, which opens again while the 
 for (const searchable of [true, false]) {
   test(`with autoSelectOnBlur, a ${searchable ? "searchable" : "plain"} field that the user only opens and leaves keeps its value`, async () => {
     const onChange = vi.fn();
-    const page = mounted(() => (
+    const page = optionFieldPage(() => (
       <Select
         autoSelectOnBlur
         data={fruit}
@@ -596,7 +549,7 @@ for (const searchable of [true, false]) {
 
 test("Enter after an edit of the chosen label takes back no choice", async () => {
   const onChange = vi.fn();
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select searchable openOnFocus={false} defaultValue="Banana" data={fruit} onChange={onChange} />
   ));
   page.field().focus();
@@ -617,7 +570,7 @@ for (const [name, setup] of [
 ] as const) {
   test(`with ${name}, Enter after an edit of the chosen label keeps the choice`, async () => {
     const onChange = vi.fn();
-    const page = mounted(() => (
+    const page = optionFieldPage(() => (
       <Select searchable {...setup} defaultValue="Banana" data={fruit} onChange={onChange} />
     ));
     page.field().focus();
@@ -632,7 +585,7 @@ for (const [name, setup] of [
 test("a chosen label that is mended marks no other option, and leaving the field keeps the choice", async () => {
   const onChange = vi.fn();
   const onOptionSubmit = vi.fn();
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select
       searchable
       selectFirstOptionOnChange
@@ -663,7 +616,7 @@ test("a chosen label that is mended marks no other option, and leaving the field
 test("Enter chooses the option that is marked once the options of an open dropdown change", async () => {
   const onChange = vi.fn();
   const [data, setData] = createSignal(fruit);
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select defaultValue="Apple" allowDeselect={false} data={data()} onChange={onChange} />
   ));
   await userEvent.click(page.field());
@@ -679,7 +632,7 @@ test("Enter chooses the option that is marked once the options of an open dropdo
 test("Enter chooses no option in place of the value once the options of an open dropdown change", async () => {
   const onChange = vi.fn();
   const [data, setData] = createSignal(fruit);
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select defaultValue="Banana" allowDeselect={false} data={data()} onChange={onChange} />
   ));
   await userEvent.click(page.field());
@@ -697,7 +650,7 @@ test("Enter chooses nothing after a store writes the text of an open dropdown", 
     held.store = createSelect({ defaultValue: "Banana", onChange });
     return <Select searchable store={held.store} data={fruit} />;
   };
-  const page = mounted(() => <Page />);
+  const page = optionFieldPage(() => <Page />);
   await userEvent.click(page.field());
   await atRest();
   held.store?.setSearch("e");
@@ -717,7 +670,7 @@ test("options that load later under Loading show with the label of the value", a
       </Loading>
     );
   };
-  const page = mounted(() => <Page />);
+  const page = optionFieldPage(() => <Page />);
   expect(page.host.textContent).toBe("wait");
   load.resolve(fruit);
   await expect.poll(() => page.host.querySelector("input")?.value).toBe("Banana");
@@ -738,7 +691,7 @@ for (const [does, act, text, labels] of [
         </Loading>
       );
     };
-    const page = mounted(() => <Page />);
+    const page = optionFieldPage(() => <Page />);
     await expect.poll(() => page.host.querySelector("input")).not.toBeNull();
     const field = page.field();
     await userEvent.click(field);
@@ -757,7 +710,7 @@ for (const [does, act, text, labels] of [
 test("a change of data leaves the text that the app holds", async () => {
   const [text, setText] = createSignal("Ban");
   const [data, setData] = createSignal<readonly string[]>([]);
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select
       searchable
       searchValue={text()}
@@ -774,7 +727,7 @@ test("a change of data leaves the text that the app holds", async () => {
 
 test("a button in nothingFoundMessage can be pressed", async () => {
   const create = vi.fn();
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <Select
       searchable
       data={[]}
@@ -793,7 +746,7 @@ test("a button in nothingFoundMessage can be pressed", async () => {
 });
 
 test("a press on the edge of an open dropdown leaves the focus in the field", async () => {
-  const page = mounted(() => <Select searchable data={[]} nothingFoundMessage="Nothing" />);
+  const page = optionFieldPage(() => <Select searchable data={[]} nothingFoundMessage="Nothing" />);
   await userEvent.click(page.field());
   await atRest();
   await userEvent.click(found(document.querySelector<HTMLElement>(".osechi-Select-dropdown")), {
@@ -806,7 +759,7 @@ test("a press on the edge of an open dropdown leaves the focus in the field", as
 test("a Select with a store tells nothing to the props that the store takes the place of", async () => {
   const heard = vi.fn();
   const [value, setValue] = createSignal("Apple");
-  mounted(() => (
+  optionFieldPage(() => (
     <Select
       searchable
       store={createSelect()}
@@ -823,7 +776,7 @@ test("a Select with a store tells nothing to the props that the store takes the 
 
 test("the room for the clear button beside the arrow follows the theme's scale", async () => {
   const [scale, setScale] = createSignal(1);
-  const page = mounted(() => (
+  const page = optionFieldPage(() => (
     <OsechiProvider theme={{ scale: scale() }}>
       <Select clearable defaultValue="Apple" data={fruit} />
     </OsechiProvider>

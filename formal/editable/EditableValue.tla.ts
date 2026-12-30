@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   cancelled,
   edited,
@@ -149,28 +150,30 @@ const isQuiet = () =>
   called.commits === none &&
   called.reverts === none;
 
-/** @always */
-export const onlyAnEditIsCommittedOrReverted = (before: Before) =>
-  before.editing || (called.commits === none && called.reverts === none);
+export const onlyAnEditIsCommittedOrReverted = TLA.always(
+  (before: Before) => before.editing || (called.commits === none && called.reverts === none),
+);
 
-/** @always */
-export const aCancelGivesTheStartBackUnlessTheAppRefuses = (before: Before) =>
-  called.reverts === none || value === (valueKeeper === "refuses" ? before.value : before.start);
+export const aCancelGivesTheStartBackUnlessTheAppRefuses = TLA.always(
+  (before: Before) =>
+    called.reverts === none || value === (valueKeeper === "refuses" ? before.value : before.start),
+);
 
-/** @always */
-export const aLockedValueStartsNoEdit = (before: Before) =>
-  !before.locked || called.onEditingChange !== "true";
+export const aLockedValueStartsNoEdit = TLA.always(
+  (before: Before) => !before.locked || called.onEditingChange !== "true",
+);
 
-/** @always */
-export const anEditStartsFromTheValueItShows = (before: Before) =>
-  before.editing || !editing || start === value;
+export const anEditStartsFromTheValueItShows = TLA.always(
+  (before: Before) => before.editing || !editing || start === value,
+);
 
-/** @always */
-export const theStartStaysWhileItEdits = (before: Before) =>
-  !before.editing || !editing || start === before.start;
+export const theStartStaysWhileItEdits = TLA.always(
+  (before: Before) => !before.editing || !editing || start === before.start,
+);
 
-/** @always */
-export const anAppThatRefusesKeepsWhatItHolds = (before: Before) =>
-  isQuiet() ||
-  ((valueKeeper !== "refuses" || value === before.value) &&
-    (editingKeeper !== "refuses" || editing === before.editing));
+export const anAppThatRefusesKeepsWhatItHolds = TLA.always(
+  (before: Before) =>
+    isQuiet() ||
+    ((valueKeeper !== "refuses" || value === before.value) &&
+      (editingKeeper !== "refuses" || editing === before.editing)),
+);

@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   moveAfter,
   radialMoveAfter,
@@ -84,12 +85,12 @@ export const release = () => letGo("release");
 
 export const cancel = () => letGo("cancel");
 
-/** @fair */
 export const settle = () => {
   if (phase !== "ending") return;
   take("settle");
   if (!calledExactly("end")) throw new Error("theTaskAfterTheReleaseEndsTheDrag");
 };
+TLA.fair(settle);
 
 export const elementGone = () => {
   if (over) return;
@@ -118,25 +119,25 @@ type Before = { phase: Scrub };
 
 const wasActive = (before: Before) => before.phase === "dragging" || before.phase === "waiting";
 
-/** @always */
-export const everyDragStartsOnce = (before: Before) =>
-  calls.includes("start") === (!wasActive(before) && isActive());
+export const everyDragStartsOnce = TLA.always(
+  (before: Before) => calls.includes("start") === (!wasActive(before) && isActive()),
+);
 
-/** @always */
-export const everyDragEndsOnce = (before: Before) =>
-  calls.includes("end") ===
-  (before.phase !== "resting" &&
-    !over &&
-    (phase === "resting" || (before.phase === "ending" && isActive())));
+export const everyDragEndsOnce = TLA.always(
+  (before: Before) =>
+    calls.includes("end") ===
+    (before.phase !== "resting" &&
+      !over &&
+      (phase === "resting" || (before.phase === "ending" && isActive()))),
+);
 
-/** @always */
-export const aChangeComesOnlyInADrag = (before: Before) =>
-  !calls.includes("change") || wasActive(before) || isActive();
+export const aChangeComesOnlyInADrag = TLA.always(
+  (before: Before) => !calls.includes("change") || wasActive(before) || isActive(),
+);
 
 export const theLastChangeComesBeforeTheEnd = () =>
   !calls.includes("end") || calls.at(-1) === "end" || calledExactly("end", "start");
 
 const nothingIsEnding = () => phase !== "ending";
 
-/** @leadsTo nothingIsEnding */
-export const aReleasedDragEnds = () => !nothingIsEnding();
+export const aReleasedDragEnds = TLA.leadsTo(() => !nothingIsEnding(), nothingIsEnding);

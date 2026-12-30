@@ -132,8 +132,10 @@ function DropdownOption<Value extends ComboboxOptionValue>(props: {
       active={active()}
       mod={{ checked: checked() }}
       class={props.of.unstyled ? undefined : compiledClass(styles.option)}
-      onMouseUp={() => {
-        if (untrack(isRefused)) props.of.onRefused?.(props.item.value);
+      ref={(option: HTMLElement) => {
+        option.addEventListener("click", () => {
+          if (untrack(isRefused)) props.of.onRefused?.(props.item.value);
+        });
       }}
     >
       {props.of.look.renderOption?.({

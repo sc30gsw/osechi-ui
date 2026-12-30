@@ -287,7 +287,10 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     get rightSection() {
       return rightSection();
     },
-    onClick: press,
+    onClick: (event: MouseEvent) => {
+      press();
+      callHandler(of.onClick, event);
+    },
   };
   const control = {
     get pointer() {
@@ -322,12 +325,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
       callHandler(of.onBlur, event);
     },
   };
-  const input = merge(around, control, {
-    onClick: (event: MouseEvent) => {
-      press();
-      callHandler(of.onClick, event);
-    },
-  });
+  const input = merge(around, control);
   return {
     setup,
     canInteract,

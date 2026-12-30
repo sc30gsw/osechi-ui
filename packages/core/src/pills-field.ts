@@ -10,6 +10,7 @@ const boxKeys: ReadonlySet<PropertyKey> = new Set([
   ...inputFieldKeys,
   ...inputWrapperKeys,
   "dir",
+  "onClick",
 ]);
 
 export function boxAndField(root: object) {

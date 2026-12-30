@@ -31,7 +31,7 @@ export type PillsLook<Value extends ComboboxOptionValue> = {
   maxDisplayedValuesContent?: JSX.Element | ((hidden: number) => JSX.Element);
   /** Lets the pills go on to the next line. `false` keeps them on one line, where they shrink. */
   wrapPills?: boolean;
-  /** Lets the user move a pill: by dragging it, or with Alt and an arrow key once the left arrow has taken the focus to it from the start of the field. */
+  /** Lets the user move a pill: by dragging it, or with Alt and an arrow key once an arrow key has taken the focus to it from the empty field. */
   withPillsReorder?: boolean;
 };
 

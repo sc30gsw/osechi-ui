@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { beforeAll, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -82,6 +82,7 @@ test("over maxValues the options left are disabled, and a press on one tells the
   await atRest();
   expect(page.option("Banana").getAttribute("aria-disabled")).toBe("true");
   await userEvent.click(page.option("Banana"), { force: true });
+  await userEvent.click(page.option("Banana"), { button: "right", force: true });
   expect([pills(), onMaxValues.mock.calls.length]).toEqual([["Apple"], 1]);
   await userEvent.click(page.option("Apple"));
   await userEvent.click(page.option("Banana"));
@@ -253,4 +254,108 @@ test("a store keeps the values, the text and the dropdown, in place of the props
   ]);
   expect(store.getValueOptions().map(({ label }) => label)).toEqual(["Banana", "Kiwi fruit"]);
   expect(onChange.mock.calls).toEqual([[["Banana", "Kiwi"]]]);
+});
+
+const focusedText = () => (document.activeElement?.textContent ?? "").trim();
+
+test("from right to left, the arrow key towards the pills goes to them", async () => {
+  const page = optionFieldPage(() => (
+    <div dir="rtl">
+      <MultiSelect searchable withPillsReorder defaultValue={fruit} data={fruit} />
+    </div>
+  ));
+  await userEvent.click(page.field());
+  await userEvent.keyboard("{Escape}{ArrowLeft}");
+  expect(document.activeElement).toBe(page.field());
+  await userEvent.keyboard("{ArrowRight}");
+  expect(focusedText()).toBe("Cherry");
+  await userEvent.keyboard("{ArrowLeft}");
+  expect(document.activeElement).toBe(page.field());
+});
+
+test("the arrow keys keep the focus in a field with text, so that its text stays", async () => {
+  const page = optionFieldPage(() => (
+    <MultiSelect searchable withPillsReorder defaultValue={["Apple"]} data={fruit} />
+  ));
+  await userEvent.type(page.field(), "b");
+  await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}");
+  expect([document.activeElement === page.field(), page.field().value]).toEqual([true, "b"]);
+});
+
+test("a press on the field, its box or a pill calls onClick once", async () => {
+  const onClick = vi.fn();
+  const [searchable, setSearchable] = createSignal(false);
+  const page = optionFieldPage(() => (
+    <MultiSelect
+      searchable={searchable()}
+      defaultValue={["Apple"]}
+      data={fruit}
+      onClick={onClick}
+    />
+  ));
+  await userEvent.click(box());
+  expect(onClick).toHaveBeenCalledTimes(1);
+  setSearchable(true);
+  await atRest();
+  await userEvent.click(page.field());
+  expect(onClick).toHaveBeenCalledTimes(2);
+  await userEvent.click(found(document.querySelector<HTMLElement>(".osechi-MultiSelect-pill")));
+  expect(onClick).toHaveBeenCalledTimes(3);
+});
+
+test("a move the app takes later leaves the focus where the user put it", async () => {
+  const [value, setValue] = createSignal<readonly string[]>(fruit);
+  const page = optionFieldPage(() => (
+    <>
+      <MultiSelect searchable withPillsReorder value={value()} data={fruit} />
+      <input aria-label="Another field" />
+    </>
+  ));
+  await userEvent.click(page.field());
+  await userEvent.keyboard("{Escape}{ArrowLeft}{Alt>}{ArrowLeft}{/Alt}");
+  const another = found(page.host.querySelector<HTMLElement>('[aria-label="Another field"]'));
+  another.focus();
+  setValue(["Apple", "Cherry", "Banana"]);
+  await atRest();
+  expect([pills(), document.activeElement === another]).toEqual([
+    ["Apple", "Cherry", "Banana"],
+    true,
+  ]);
+});
+
+test("a pill the app draws keeps its element while it is dragged, and the focus once moved", async () => {
+  const page = optionFieldPage(() => (
+    <MultiSelect
+      searchable
+      withPillsReorder
+      defaultValue={fruit}
+      data={fruit}
+      onChange={() => flush()}
+      renderPill={({ value, reorderProps }) => (
+        <button type="button" class="own" {...reorderProps}>
+          {value}
+        </button>
+      )}
+    />
+  ));
+  const own = () => [...document.querySelectorAll<HTMLElement>(".own")];
+  const [dragged] = own();
+  const send = (target: HTMLElement | undefined, type: string) =>
+    target?.dispatchEvent(
+      new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: new DataTransfer() }),
+    );
+  send(dragged, "dragstart");
+  await expect.poll(() => own()[0]?.dataset.dragging).toBe("true");
+  send(own()[1], "dragover");
+  await atRest();
+  expect([own()[0] === dragged, own()[1]?.dataset.dragOver]).toEqual([true, "before"]);
+  send(dragged, "dragend");
+  await atRest();
+  await userEvent.click(page.field());
+  await userEvent.keyboard("{Escape}{ArrowLeft}{Alt>}{ArrowLeft}{/Alt}");
+  await atRest();
+  expect([own().map(({ textContent }) => textContent), focusedText()]).toEqual([
+    ["Apple", "Cherry", "Banana"],
+    "Cherry",
+  ]);
 });

@@ -17,6 +17,17 @@ const isRightToLeft = (element: Element) => getComputedStyle(element).direction 
 const isSame = <Item>(one: readonly Item[], other: readonly Item[]) =>
   one.length === other.length && one.every((item, index) => item === other[index]);
 
+const onceTheDragImageIsTaken = (run: () => void) => requestAnimationFrame(run);
+
+function holdsTheFocusOrNothingDoes(list: HTMLElement): boolean {
+  const { activeElement } = list.getRootNode() as Document | ShadowRoot;
+  return (
+    activeElement === null ||
+    activeElement === list.ownerDocument.body ||
+    list.contains(activeElement)
+  );
+}
+
 const pillsIn = (list: ParentNode | null) => [
   ...(list?.querySelectorAll<HTMLElement>(`[${pillAt}]`) ?? []),
 ];
@@ -55,15 +66,17 @@ export function createPillsReorder<Item>({ items, onMoved, isEnabled }: PillsReo
   createEffect(items, (now) => {
     const focus = wanted;
     wanted = undefined;
-    if (focus !== undefined && isSame(now, focus.items))
-      pillsIn(list ?? null)[focus.index]?.focus();
+    if (focus === undefined || list === undefined || !isSame(now, focus.items)) return;
+    if (!holdsTheFocusOrNothingDoes(list)) return;
+    pillsIn(list)[focus.index]?.focus();
   });
 
   const now = () => untrack(() => latest(items));
-  const move = (from: number, to: number) => {
+  const move = (from: number, to: number, keepsTheFocus = false) => {
     const moved = onceMoved(now(), from, to);
-    if (!isSame(moved, now())) onMoved(moved);
-    return moved;
+    if (isSame(moved, now())) return;
+    if (keepsTheFocus) wanted = { items: moved, index: to };
+    onMoved(moved);
   };
   const stopDragging = () => {
     from = undefined;
@@ -79,10 +92,16 @@ export function createPillsReorder<Item>({ items, onMoved, isEnabled }: PillsReo
   const onPill = (index: () => number): PillReorderProps => ({
     draggable: "true" as const,
     tabindex: -1,
-    "data-pill-index": index(),
+    get "data-pill-index"() {
+      return index();
+    },
     "aria-keyshortcuts": "Alt+ArrowLeft Alt+ArrowRight",
-    "data-dragging": latest(dragged) === index() ? "true" : undefined,
-    "data-drag-over": latest(over)?.index === index() ? latest(over)?.side : undefined,
+    get "data-dragging"() {
+      return latest(dragged) === index() ? ("true" as const) : undefined;
+    },
+    get "data-drag-over"() {
+      return latest(over)?.index === index() ? latest(over)?.side : undefined;
+    },
     onMouseDown: (event: MouseEvent) => {
       if (event.button === 0) event.stopPropagation();
     },
@@ -96,7 +115,7 @@ export function createPillsReorder<Item>({ items, onMoved, isEnabled }: PillsReo
         event.dataTransfer.setDragImage(pill, event.clientX - left, event.clientY - top);
       }
       from = index();
-      requestAnimationFrame(() => setDragged(from));
+      onceTheDragImageIsTaken(() => setDragged(from));
     },
     onDragOver: (event: DragEvent) => {
       if (from === undefined || from === index()) return;
@@ -126,8 +145,7 @@ export function createPillsReorder<Item>({ items, onMoved, isEnabled }: PillsReo
       event.preventDefault();
       event.stopPropagation();
       if (event.altKey) {
-        const moved = move(index(), to);
-        wanted = { items: moved, index: to };
+        move(index(), to, true);
         return;
       }
       const pills = pillsIn(list ?? null);
@@ -141,9 +159,9 @@ export function createPillsReorder<Item>({ items, onMoved, isEnabled }: PillsReo
     },
     pillProps: (index: () => number) => (isEnabled() ? onPill(index) : undefined),
     onFieldKeyDown: (event: KeyboardEvent) => {
-      const field = event.currentTarget as HTMLInputElement;
-      const isAtTheStart = field.selectionStart === 0 && field.selectionEnd === 0;
-      if (!isEnabled() || event.key !== "ArrowLeft" || !isAtTheStart) return;
+      const { value } = event.currentTarget as HTMLInputElement;
+      if (!isEnabled() || event.isComposing || value.length > 0) return;
+      if (goesForward(event) !== false) return;
       const last = pillsIn(list ?? null).at(-1);
       if (last === undefined) return;
       event.preventDefault();

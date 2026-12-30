@@ -57,31 +57,13 @@ export default skillChecks({
       ],
       steps: [kernelRun],
     },
-    {
+    refused({
       name: "the model writes the value the app holds",
       why: "The model's rule that a value the app holds changes only from outside must fail when a text writes it.",
-      edits: [
-        {
-          file: model,
-          replace: 'const next = ask === "nothing" || valueHeld ? value : ask;',
-          with: 'const next = ask === "nothing" ? value : ask;',
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [
-              {
-                file: model,
-                saying: "Action property aHeldValueChangesOnlyFromOutside is violated",
-              },
-            ],
-          },
-        },
-        kernelRun,
-      ],
-    },
+      replace: 'const next = ask === "nothing" || valueHeld ? value : ask;',
+      with: 'const next = ask === "nothing" ? value : ask;',
+      saying: "Action property aHeldValueChangesOnlyFromOutside is violated",
+    }),
     refused({
       name: "the model keeps a text that names no date beside a value from elsewhere",
       why: "A value from elsewhere replaces the text, unless the text names it.",

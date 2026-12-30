@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   settledPhase,
   type TransitionCall,
@@ -57,7 +58,6 @@ const advance = () => {
   calls = [...next.calls];
 };
 
-/** @fair */
 export const delayEnds = () => {
   if (!isAt("delay")) return;
   const before = phase;
@@ -66,15 +66,15 @@ export const delayEnds = () => {
     throw new Error("aDelayOnlyWaits");
   }
 };
+TLA.fair(delayEnds);
 
-/** @fair */
 export const settleAtOnce = () => {
   if (!isAt("at-once")) return;
   advance();
   if (calls.length !== 2) throw new Error("aChangeAtOnceTellsItsStartAndItsEndOnce");
 };
+TLA.fair(settleAtOnce);
 
-/** @fair */
 export const firstFrame = () => {
   if (!isAt("first-frame")) return;
   advance();
@@ -83,8 +83,8 @@ export const firstFrame = () => {
     throw new Error("theFirstFrameShowsTheHiddenStyles");
   }
 };
+TLA.fair(firstFrame);
 
-/** @fair */
 export const secondFrame = () => {
   if (!isAt("second-frame")) return;
   advance();
@@ -92,13 +92,14 @@ export const secondFrame = () => {
     throw new Error("aChangeIsToldAsItStartsToRun");
   }
 };
+TLA.fair(secondFrame);
 
-/** @fair */
 export const durationEnds = () => {
   if (!isAt("running")) return;
   advance();
   if (calls.length !== 1) throw new Error("aChangeTellsItsEndOnce");
 };
+TLA.fair(durationEnds);
 
 export const toggleEnterInstant = () => {
   if (stage !== "rest") return;
@@ -130,22 +131,26 @@ export const aHandlerNamesTheSideMountedSays = () =>
 
 type Before = { phase: TransitionPhase };
 
-/** @always */
-export const anEndIsCalledOnlyAfterItsStart = (before: Before) =>
-  (!called("onEntered") || before.phase === "entering" || calls[0] === "onEnter") &&
-  (!called("onExited") || before.phase === "exiting" || calls[0] === "onExit");
+export const anEndIsCalledOnlyAfterItsStart = TLA.always(
+  (before: Before) =>
+    (!called("onEntered") || before.phase === "entering" || calls[0] === "onEnter") &&
+    (!called("onExited") || before.phase === "exiting" || calls[0] === "onExit"),
+);
 
-/** @always */
-export const anEndIsCalledExactlyWhenThePhaseSettles = (before: Before) =>
-  (phase !== before.phase && (phase === "entered" || phase === "exited")) ===
-  (called("onEntered") || called("onExited"));
+export const anEndIsCalledExactlyWhenThePhaseSettles = TLA.always(
+  (before: Before) =>
+    (phase !== before.phase && (phase === "entered" || phase === "exited")) ===
+    (called("onEntered") || called("onExited")),
+);
 
-/** @always */
-export const aRunningTransitionStartsFromItsHiddenSide = (before: Before) =>
-  phase === before.phase ||
-  ((phase !== "entering" || before.phase === "pre-entering") &&
-    (phase !== "exiting" || before.phase === "pre-exiting"));
+export const aRunningTransitionStartsFromItsHiddenSide = TLA.always(
+  (before: Before) =>
+    phase === before.phase ||
+    ((phase !== "entering" || before.phase === "pre-entering") &&
+      (phase !== "exiting" || before.phase === "pre-exiting")),
+);
 
-/** @always */
-export const theChildLeavesOnlyAfterItsExit = (before: Before) =>
-  before.phase === "exited" || phase !== "exited" || before.phase === "exiting" || exitInstant;
+export const theChildLeavesOnlyAfterItsExit = TLA.always(
+  (before: Before) =>
+    before.phase === "exited" || phase !== "exited" || before.phase === "exiting" || exitInstant,
+);

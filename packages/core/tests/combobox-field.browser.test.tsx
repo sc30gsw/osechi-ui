@@ -9,6 +9,7 @@ const {
   createVirtualizedCombobox,
   Input,
   InputBase,
+  OsechiProvider,
   PillsInput,
   TextInput,
 } = library;
@@ -351,4 +352,21 @@ test("a virtualized store reads the index its app writes, in the turn of the cal
   setIndex(0);
   flush();
   expect(held.store?.getSelectedOptionIndex()).toBe(0);
+});
+
+test("a class that a theme gives to the arrow of Combobox.Dropdown reaches the arrow", async () => {
+  const part = "ComboboxDropdown";
+  using page = shown(() => (
+    <OsechiProvider theme={{ components: { [part]: { classes: { arrow: "pointer" } } } }}>
+      <Combobox store={createCombobox({ defaultOpened: true })} withinPortal={false} withArrow>
+        <Combobox.Target>
+          <button type="button">Fruit</button>
+        </Combobox.Target>
+        <Combobox.Dropdown>Apple</Combobox.Dropdown>
+      </Combobox>
+    </OsechiProvider>
+  ));
+  await expect
+    .poll(() => page.host.querySelector(`.osechi-${part}-arrow`)?.classList)
+    .toContain("pointer");
 });

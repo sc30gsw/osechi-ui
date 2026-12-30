@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   directionRead,
   otherDirection,
@@ -50,12 +51,12 @@ export const write = (value: Page) => {
   waiting = waiting || observes();
 };
 
-/** @fair */
 export const look = () => {
   if (!waiting) return;
   waiting = false;
   read();
 };
+TLA.fair(look);
 
 export const set = (direction: Held) => {
   if (!mounted) return;
@@ -89,13 +90,13 @@ export const aProviderThatAlwaysDetectsHoldsThePagesDirection = () =>
 
 type Before = { held: Held; detects: boolean; mounted: boolean };
 
-/** @always */
-export const aProviderThatDoesNotDetectChangesOnlyByItsControls = (before: Before) =>
-  before.detects ||
-  held === before.held ||
-  (before.mounted && detects === before.detects && page === held);
+export const aProviderThatDoesNotDetectChangesOnlyByItsControls = TLA.always(
+  (before: Before) =>
+    before.detects ||
+    held === before.held ||
+    (before.mounted && detects === before.detects && page === held),
+);
 
 const nothingWaits = () => !waiting;
 
-/** @leadsTo nothingWaits */
-export const aWaitingLookAlwaysComes = () => !nothingWaits();
+export const aWaitingLookAlwaysComes = TLA.leadsTo(() => !nothingWaits(), nothingWaits);

@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   givesFocusAway,
   inThePlaceOf,
@@ -190,9 +191,9 @@ export const everyPageHasAControl = () =>
 
 export const focusSitsOnAControlThatTakesIt = () => !isAControl(focus) || takesFocus(focus);
 
-/** @always */
-export const aRefusedPressIsForgottenOnceFocusMovesOn = (before: { focus: Place }) =>
-  focus === before.focus || focus === "nowhere" || owed === "none";
+export const aRefusedPressIsForgottenOnceFocusMovesOn = TLA.always(
+  (before: { focus: Place }) => focus === before.focus || focus === "nowhere" || owed === "none",
+);
 
 export const onlyAPressThatWaitsIsOwed = () =>
   owed === "none" || focus === "nowhere" || focus === owed;

@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   type FocusWithinSignal,
   insideAfter,
@@ -66,15 +67,16 @@ export const focusInsideIsNeverMissed = () => focus !== "inside" || inside;
 
 type Before = { focus: Place; inside: boolean };
 
-/** @always */
-export const aCallTellsAChange = (before: Before) =>
-  (called === "onFocus") === (!before.inside && inside) &&
-  (called === "onBlur") === (before.inside && !inside);
+export const aCallTellsAChange = TLA.always(
+  (before: Before) =>
+    (called === "onFocus") === (!before.inside && inside) &&
+    (called === "onBlur") === (before.inside && !inside),
+);
 
-/** @always */
-export const focusThatLeavesForAnElementCallsAtOnce = (before: Before) =>
-  before.focus !== "inside" || focus !== "outside" || called === "onBlur";
+export const focusThatLeavesForAnElementCallsAtOnce = TLA.always(
+  (before: Before) => before.focus !== "inside" || focus !== "outside" || called === "onBlur",
+);
 
-/** @always */
-export const focusBackBeforeTheWaitEndsCallsNothing = (before: Before) =>
-  !before.inside || focus !== "inside" || called === "none";
+export const focusBackBeforeTheWaitEndsCallsNothing = TLA.always(
+  (before: Before) => !before.inside || focus !== "inside" || called === "none",
+);

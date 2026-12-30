@@ -41,6 +41,7 @@ export function createSelectionPresses<Data extends RowData>(
         },
         onClick: (event) => {
           if (!takesPress(row())) return;
+          if (event.shiftKey) getSelection()?.removeAllRanges();
           if (event.ctrlKey || event.metaKey || isRange(row(), event)) toggleRow(row(), event);
           else selectOnlyRow(row());
         },

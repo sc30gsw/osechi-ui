@@ -519,3 +519,16 @@ test.for([
     expect(the("tbody input").matches("[data-theme][data-mine]")).toBe(true);
   },
 );
+
+test.for(["row", "box"] as const)(
+  "a press with Shift on a %s selects the range and marks no text",
+  async (pressed) => {
+    const { box, row, selected } = gridOf({}, { selectOnRowClick: true });
+    const target = (id: string) => (pressed === "row" ? row(id) : box(id));
+
+    await userEvent.click(target("b"));
+    await userEvent.click(target("d"), { modifiers: ["Shift"] });
+
+    expect([selected(), getSelection()?.toString()]).toEqual(["bcd", ""]);
+  },
+);

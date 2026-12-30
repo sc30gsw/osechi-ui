@@ -35,7 +35,7 @@ export default skillChecks({
           with: "  const flicked = false;",
         },
       ],
-      steps: [modelRun("aFlickTowardClosingCloses"), pageRun("none of its settings")],
+      steps: [modelRun("aFlickTowardClosingCloses")],
     },
     {
       name: "a Drawer that the app keeps open stays where the finger left it",

@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   askedByKey,
   type FloatingWindowRoom,
@@ -165,20 +166,23 @@ type Before = {
 
 const isStill = (before: Before) => before.x === x && before.y === y;
 
-/** @always */
-export const everyMoveOfItIsTold = (before: Before) =>
-  isStill(before) || called === "onPositionChange" || called === "onPositionChange onDragEnd";
+export const everyMoveOfItIsTold = TLA.always(
+  (before: Before) =>
+    isStill(before) || called === "onPositionChange" || called === "onPositionChange onDragEnd",
+);
 
-/** @always */
-export const aChangeOfItsRoomIsToldOnlyWhenItMoves = (before: Before) =>
-  (before.size === size && before.viewport === viewport && before.constrained === constrained) ||
-  (called === "none") === isStill(before);
+export const aChangeOfItsRoomIsToldOnlyWhenItMoves = TLA.always(
+  (before: Before) =>
+    (before.size === size && before.viewport === viewport && before.constrained === constrained) ||
+    (called === "none") === isStill(before),
+);
 
-/** @always */
-export const aDragStartsOnce = (before: Before) =>
-  (called === "onDragStart") === (!before.dragging && dragging);
+export const aDragStartsOnce = TLA.always(
+  (before: Before) => (called === "onDragStart") === (!before.dragging && dragging),
+);
 
-/** @always */
-export const aDragEndsOnce = (before: Before) =>
-  (called === "onDragEnd" || called === "onPositionChange onDragEnd") ===
-  (before.dragging && !dragging);
+export const aDragEndsOnce = TLA.always(
+  (before: Before) =>
+    (called === "onDragEnd" || called === "onPositionChange onDragEnd") ===
+    (before.dragging && !dragging),
+);

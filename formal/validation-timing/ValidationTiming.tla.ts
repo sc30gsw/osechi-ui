@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import { type Timing, timingAfter, type TimingEvent } from "#/packages/form/src/internal-timing.ts";
 
 type Scope = "form" | "field";
@@ -132,7 +133,6 @@ export const fire = () => {
   theFieldsResultGoes();
 };
 
-/** @fair */
 export const arrive = (ticket: Ticket) => {
   const run = runOf(ticket);
   if (!isCurrentOrStale(run)) return;
@@ -155,14 +155,15 @@ export const arrive = (ticket: Ticket) => {
   );
   answers = answers.map((waitsFor) => (waitsFor === ticket ? newerForm : waitsFor));
 };
+TLA.fair(arrive);
 
-/** @fair */
 export const handled = (ticket: Ticket) => {
   const run = runOf(ticket);
   if (run.phase !== "handling") return;
   if (run.submit) take({ kind: "submitted" });
   runs = runs.map((each, at) => (at === ticket - 1 ? settled : each));
 };
+TLA.fair(handled);
 
 export const reset = () => {
   take({ kind: "reset" });
@@ -212,32 +213,33 @@ type Before = {
   newest: number;
 };
 
-/** @always */
-export const aStaleResultNeverWrites = (before: Before) =>
-  (shown.form === before.shown.form ||
-    shown.form === 0 ||
-    before.runs[shown.form - 1].phase === "current") &&
-  (shown.field === before.shown.field ||
-    shown.field === 0 ||
-    before.runs[shown.field - 1].phase === "current");
+export const aStaleResultNeverWrites = TLA.always(
+  (before: Before) =>
+    (shown.form === before.shown.form ||
+      shown.form === 0 ||
+      before.runs[shown.form - 1].phase === "current") &&
+    (shown.field === before.shown.field ||
+      shown.field === 0 ||
+      before.runs[shown.field - 1].phase === "current"),
+);
 
-/** @always */
-export const aCurrentResultWrites = (before: Before) =>
+export const aCurrentResultWrites = TLA.always((before: Before) =>
   before.runs.every(
     (run, at) =>
       run.phase !== "current" ||
       !hasSettled(runs[at]) ||
       (run.scope === "form" ? shown.form : shown.field) === at + 1,
-  );
+  ),
+);
 
-/** @always */
-export const aSupersededValidationIsAnsweredByTheNewest = (before: Before) =>
-  before.form === 0 ||
-  form <= before.form ||
-  before.answers.every((waitedFor, at) => waitedFor !== before.form || answers[at] === form);
+export const aSupersededValidationIsAnsweredByTheNewest = TLA.always(
+  (before: Before) =>
+    before.form === 0 ||
+    form <= before.form ||
+    before.answers.every((waitedFor, at) => waitedFor !== before.form || answers[at] === form),
+);
 
-/** @always */
-export const onlyANewerValidationMovesAnAnswer = (before: Before) =>
+export const onlyANewerValidationMovesAnAnswer = TLA.always((before: Before) =>
   before.answers.every(
     (waitedFor, at) =>
       waitedFor === 0 ||
@@ -246,58 +248,65 @@ export const onlyANewerValidationMovesAnAnswer = (before: Before) =>
       (answers[at] === form &&
         answers[at] > waitedFor &&
         (waitedFor === before.form || runOf(waitedFor).phase === "done")),
-  );
+  ),
+);
 
-/** @always */
-export const anAnswerIsTheNewestResultElseItsOwn = (before: Before) =>
+export const anAnswerIsTheNewestResultElseItsOwn = TLA.always((before: Before) =>
   before.answers.every(
     (waitedFor, at) =>
       waitedFor === 0 ||
       answers[at] !== 0 ||
       (given[at] === (before.newest === 0 ? waitedFor : before.newest) &&
         hasSettled(runOf(given[at]))),
-  );
+  ),
+);
 
-/** @always */
-export const anAnswerLandsOnlyOnceTheRunItWaitsForHasSettled = (before: Before) =>
+export const anAnswerLandsOnlyOnceTheRunItWaitsForHasSettled = TLA.always((before: Before) =>
   before.answers.every(
     (waitedFor, at) => waitedFor === 0 || answers[at] !== 0 || hasSettled(runOf(waitedFor)),
-  );
+  ),
+);
 
-/** @always */
-export const aSubmitSucceedsOnlyWhenItsValidationIsValidAndCurrent = (before: Before) =>
+export const aSubmitSucceedsOnlyWhenItsValidationIsValidAndCurrent = TLA.always((before: Before) =>
   before.runs.every(
     (run, at) =>
       runs[at].phase !== "handling" ||
       run.phase === "handling" ||
       (run.phase === "current" && run.submit && run.valid),
-  );
+  ),
+);
 
-/** @always */
-export const aSubmitEndsOnlyOnceItIsDecidedOrReset = (before: Before) =>
-  submits >= before.submits ||
-  newest === 0 ||
-  before.runs.some(
-    (run, at) =>
-      run.submit &&
-      runs[at].phase === "done" &&
-      (run.phase === "handling" || (run.phase === "current" && !run.valid)),
-  );
+export const aSubmitEndsOnlyOnceItIsDecidedOrReset = TLA.always(
+  (before: Before) =>
+    submits >= before.submits ||
+    newest === 0 ||
+    before.runs.some(
+      (run, at) =>
+        run.submit &&
+        runs[at].phase === "done" &&
+        (run.phase === "handling" || (run.phase === "current" && !run.valid)),
+    ),
+);
 
 const theFirstIsAnswered = () => answers[0] === 0;
 const theSecondIsAnswered = () => answers[1] === 0;
 const theThirdIsAnswered = () => answers[2] === 0;
 
-/** @leadsTo theFirstIsAnswered */
-export const theFirstValidationIsAnswered = () => !theFirstIsAnswered();
+export const theFirstValidationIsAnswered = TLA.leadsTo(
+  () => !theFirstIsAnswered(),
+  theFirstIsAnswered,
+);
 
-/** @leadsTo theSecondIsAnswered */
-export const theSecondValidationIsAnswered = () => !theSecondIsAnswered();
+export const theSecondValidationIsAnswered = TLA.leadsTo(
+  () => !theSecondIsAnswered(),
+  theSecondIsAnswered,
+);
 
-/** @leadsTo theThirdIsAnswered */
-export const theThirdValidationIsAnswered = () => !theThirdIsAnswered();
+export const theThirdValidationIsAnswered = TLA.leadsTo(
+  () => !theThirdIsAnswered(),
+  theThirdIsAnswered,
+);
 
 const nothingSubmits = () => !submitting;
 
-/** @leadsTo nothingSubmits */
-export const submittingReturnsToFalse = () => !nothingSubmits();
+export const submittingReturnsToFalse = TLA.leadsTo(() => !nothingSubmits(), nothingSubmits);

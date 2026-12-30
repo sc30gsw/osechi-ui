@@ -70,7 +70,7 @@ export default skillChecks({
     {
       name: "the model's owed look never comes",
       why: "The model's rule that an owed look comes must fail when nothing makes the look happen.",
-      edits: [{ file: model, replace: "/** @fair */\nexport const look", with: "export const look" }],
+      edits: [{ file: model, replace: "TLA.fair(look);\n", with: "" }],
       steps: [modelRun("anOwedLookComes")],
     },
     {

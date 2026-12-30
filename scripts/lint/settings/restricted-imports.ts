@@ -105,6 +105,7 @@ const functionSpecDocumentImports = [
   "\\#/spec/menu-*.ts",
   "\\#/spec/modal-*.ts",
   "\\#/spec/popover-*.ts",
+  "\\#/spec/pin-input-*.ts",
   "\\#/spec/tooltip-*.ts",
   "\\#/spec/carousel-slide.ts",
   "\\#/spec/dropzone-*.ts",

@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   type ComboboxPress,
   type ComboboxTargetType,
@@ -231,6 +232,6 @@ export const theSelectedOptionIsEnabled = () => mark === noOption || isOn(mark);
 
 type Before = { opened: boolean };
 
-/** @always */
-export const onlyEnterOnAnOpenListClicks = (before: Before) =>
-  clicked === noOption || (before.opened && opened && clicked === index);
+export const onlyEnterOnAnOpenListClicks = TLA.always(
+  (before: Before) => clicked === noOption || (before.opened && opened && clicked === index),
+);

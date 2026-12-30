@@ -197,6 +197,20 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: "RingProgress.segments.whole-arcs",
+    says: "no segment is told to start before the ring, because a browser can then leave a notch in it",
+    about: "prop segments",
+    fixture: ring({ sectionGap: 4, segments: 20 }),
+    assert: (rendered) => {
+      const starts = curvesOf(rendered).map((curve) =>
+        Number.parseFloat(computed(curve, "stroke-dashoffset")),
+      );
+      expect(starts, "one start for each segment").toHaveLength(20);
+      expect(Math.min(...starts), "the lowest start").toBeGreaterThanOrEqual(0);
+    },
+    status: "holds",
+  },
+  {
     id: "RingProgress.thickness.at-most-a-quarter",
     says: "the line is no wider than a quarter of the size, and the label stands two lines from each side",
     about: "prop thickness",

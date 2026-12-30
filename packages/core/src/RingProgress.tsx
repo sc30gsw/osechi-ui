@@ -156,7 +156,7 @@ export function RingProgress(rawProps: RingProgressProps) {
     r: radius(),
     stroke,
     "stroke-dasharray": `${length} ${100 - length}`,
-    "stroke-dashoffset": -start,
+    "stroke-dashoffset": 100 - start,
     "stroke-linecap": round ? ("round" as const) : ("butt" as const),
     "stroke-opacity": length === 0 && !round ? 0 : undefined,
     "stroke-width": thickness(),

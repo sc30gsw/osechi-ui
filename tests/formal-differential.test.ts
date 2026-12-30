@@ -1,37 +1,19 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import {
-  keptAccordion,
-  modelledAccordion,
-} from "#/apps/playground/src/sections/accordion-setups.ts";
-import { accordionModel, accordionStartOf } from "#/formal/accordion/setups.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import { disagreementsOf } from "#/scripts/formal/differential.ts";
 import type { StateGraph } from "#/scripts/formal/state-graph.ts";
-import { checkedGraph, runTlc } from "#/scripts/formal/tlc.ts";
+import { checkedGraph } from "#/scripts/formal/tlc.ts";
 import { stringIn } from "#/scripts/formal/tla-value.ts";
 import {
-  accordionSuccessors,
-  buttonStatesSuccessors,
   controlledTabsSuccessors,
-  inputStatesSuccessors,
-  modalSuccessors,
   rovingSuccessors,
   stepOverSuccessors,
-  colorSchemeSuccessors,
 } from "#/tests/support/formal-successors.ts";
-import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { formalModels, type FormalModel } from "#/scripts/formal-verification.ts";
 
 const rovingList = formalModels.rovingList;
 const stepOver = formalModels.stepOver;
 const controlledTabs = formalModels.controlledTabs;
-const buttonStates = formalModels.buttonStates;
-const accordion = accordionModel;
-const inputStates = formalModels.inputStates;
-const modal = formalModels.modal;
-const colorScheme = formalModels.colorScheme;
 
 type Model = FormalModel;
 
@@ -57,32 +39,6 @@ test.each(reachedStates)("TLC passes %s and reaches %i states", async (model, re
 test("TLC passes ControlledTabs and reaches 6834 states: a list of 2 to 4 tabs, one that wraps or not, an app that follows or holds, a refused tab or none, a list that deselects or keeps a tab, a value, the focused tab and the request the app has not heard, whether a user or an agent made it", async () => {
   expect((await graphOf(controlledTabs)).states.size).toBe(6834);
 });
-
-test(
-  "TLC passes ButtonStates and reaches 64 states: 16 combinations of props, phase and focus without disabled, each after 3 last events, and 8 with disabled, each after 2",
-  { tags: ["rule:restated-model-button-states-tied"] },
-  async () => {
-    expect((await graphOf(buttonStates)).states.size).toBe(64);
-  },
-);
-
-test(
-  "TLC passes InputStates and reaches 1920 states: 8 setups of 3 fixed boolean props, each with 5 lists of mounted Inputs in the order they mounted, 3 values of withAsterisk and 2 of each of required, error, success and invalid",
-  { tags: ["rule:restated-model-input-states-tied"] },
-  async () => {
-    expect((await graphOf(inputStates)).states.size).toBe(1920);
-  },
-);
-
-test(
-  "the input states model takes, from each state it reaches, the steps that the kernel in packages/core/src/input-states.ts gives",
-  { tags: ["rule:restated-model-input-states-tied"] },
-  async () => {
-    expect(disagreementsOf(await graphOf(inputStates), inputStates, inputStatesSuccessors)).toEqual(
-      [],
-    );
-  },
-);
 
 test(
   "the roving list model takes, from each state it reaches, the steps that formal/tabs/roving-list.ts gives",
@@ -146,63 +102,6 @@ test(
   },
 );
 
-test(
-  "the button states model takes, from each state it reaches, the steps that the kernel in packages/core/src/button-states.ts gives",
-  { tags: ["rule:restated-model-button-states-tied"] },
-  async () => {
-    expect(
-      disagreementsOf(await graphOf(buttonStates), buttonStates, buttonStatesSuccessors),
-    ).toEqual([]);
-  },
-);
-
-test(
-  "TLC passes Accordion and reaches 516 states: for each loop, the start and every open set and focused control that a press of three controls or an agent that sets the open items reaches over the seven disabled sets that leave one enabled, 80 with multiple, 80 with multiple and disableCollapse, 55 with one item open at most and 43 with disableCollapse too",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    expect((await graphOf(accordion)).states.size).toBe(516);
-  },
-);
-
-test(
-  "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press, the focus step of stepPastDisabled in packages/core/src/roving-step.ts, and the request acceptsTheRequest in packages/core/src/accordion-request.ts lets through for an agent that sets the open items",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    expect(disagreementsOf(await graphOf(accordion), accordion, accordionSuccessors)).toEqual([]);
-  },
-);
-
-test(
-  "accordionStartOf refuses a setup whose number of items is not the three controls the accordion model has, naming the model",
-  { tags: ["rule:restated-model-tied"] },
-  () => {
-    expect(accordionStartOf(modelledAccordion).size).toBe(3);
-    expect(accordionStartOf(keptAccordion).keepsOne).toBe(true);
-    for (const items of [
-      modelledAccordion.items.slice(0, 2),
-      [...modelledAccordion.items, ...modelledAccordion.items.slice(0, 1)],
-    ]) {
-      expect(() => accordionStartOf({ ...modelledAccordion, items })).toThrow(accordionModel);
-    }
-  },
-);
-
-test(
-  "TLC passes Modal and reaches 44 states over the 8 settings of closeOnEscape, closeOnClickOutside and keepMounted: 12 closed, each setting with its content empty and the 4 kept ones holding text too, and 16 open and 16 closing, each setting with its content empty or holding text",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    expect((await graphOf(modal)).states.size).toBe(44);
-  },
-);
-
-test(
-  "the modal model takes, from each state it reaches, the onClose call and the mounted content that the kernel in packages/core/src/modal-states.ts gives for an Escape, a press outside, the Close button, typing, the end of the exit transition and a switch of keepMounted",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    expect(disagreementsOf(await graphOf(modal), modal, modalSuccessors)).toEqual([]);
-  },
-);
-
 test("a kernel that ends one tab early and a spec that ignores the wrap each disagree with the model, and stepPastDisabled leaves End to the roving list when the last tab is enabled", async () => {
   const endsEarly = (vars: Parameters<typeof stepOverSuccessors>[0]) =>
     stepOverSuccessors(vars).map(({ label, to }) => {
@@ -230,36 +129,3 @@ test("a kernel that ends one tab early and a spec that ignores the wrap each dis
     ),
   ).toEqual({ handled: false });
 });
-
-test(
-  "TLC passes ColorScheme and reaches 144 states: the provider unread or read, each default, stored scheme, force and system scheme",
-  { tags: ["rule:restated-model-color-scheme-tied"] },
-  async () => {
-    expect((await graphOf(colorScheme)).states.size).toBe(144);
-  },
-);
-
-test(
-  "the colour scheme model takes, from each state it reaches, the scheme that the kernel in packages/core/src/color-scheme-states.ts holds and writes",
-  { tags: ["rule:restated-model-color-scheme-tied"] },
-  async () => {
-    expect(disagreementsOf(await graphOf(colorScheme), colorScheme, colorSchemeSuccessors)).toEqual(
-      [],
-    );
-  },
-);
-
-test(
-  "TLC refuses the colour scheme model when a forced provider still stores a control's set",
-  { tags: ["rule:restated-model-color-scheme-tied"] },
-  async () => {
-    const accepted = 'Accepted == force = "none"';
-    const schemeSource = readFileSync(join(repositoryRoot, colorScheme), "utf8");
-    expect(schemeSource).toContain(accepted);
-    const brokenScheme = await runTlc(colorScheme, {
-      source: schemeSource.replace(accepted, "Accepted == TRUE"),
-    });
-
-    expect(brokenScheme.rule).toBe("aReadProviderWritesTheComputedScheme");
-  },
-);

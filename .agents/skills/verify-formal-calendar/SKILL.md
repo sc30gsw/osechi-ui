@@ -1,6 +1,6 @@
 ---
 name: verify-formal-calendar
-description: Model-checks with tla-ts, on a model in TypeScript, the level, the date and the focus of a Calendar as a label, an arrow, a month or a year is pressed, the year keys and y are used, the focus comes and goes, and an app that holds the level and the date accepts a request or gives another level, for every lowest and highest level, and replays every press and key of the model's state graph against the kernel in packages/dates/src/internal-calendar.ts that Calendar calls. Use when a change edits Calendar, packages/dates/src/internal-calendar.ts, packages/dates/src/internal-pages.ts, formal/calendar, tests/formal-calendar-differential.test.ts or tests/support/formal-calendar-successors.ts.
+description: Model-checks with tla-ts, on a model in TypeScript, the level, the date and the focus of a Calendar as a label, an arrow, a month or a year is pressed, the year keys and y are used, the focus comes and goes, and an app that holds the level and the date accepts a request or gives another level, for every lowest and highest level, and replays every press and key of the model's state graph against the kernel in packages/dates/src/internal-calendar.ts that Calendar calls. Use when a change edits Calendar, packages/dates/src/internal-calendar.ts, packages/dates/src/internal-calendar-levels.ts, packages/dates/src/internal-pages.ts, formal/calendar, tests/formal-calendar-differential.test.ts or tests/support/formal-calendar-successors.ts.
 ---
 
 # Verify formal calendar
@@ -15,7 +15,8 @@ A calendar shows a level between `minLevel` and `maxLevel`. A label goes one lev
 
 | Covered code | What this skill checks |
 | --- | --- |
-| `packages/dates/src/internal-calendar.ts`: `calendarAfter`, `clampLevel`, `hasLevelAbove`, `focusAfterLevel` | The pure kernel: the level and the date that an event asks for, whether a label leads up, and where the focus goes after a level change. |
+| `packages/dates/src/internal-calendar-levels.ts`: `clampLevel`, `hasLevelAbove`, `focusAfterLevel` | The part of the pure kernel that the model calls: the levels between two bounds, whether a label leads up, and where the focus goes after a level change. |
+| `packages/dates/src/internal-calendar.ts`: `calendarAfter` | The rest of the kernel, which the replay calls: the level and the date that an event asks for. |
 | `packages/dates/src/internal-pages.ts`: `turnedDate`, `jumpedDate` | The date a turn or a year key asks for. The kernel calls both. |
 | `formal/calendar` | The model `Calendar.tla.ts`, its chart setup `Calendar.chart.ts` and its view `Calendar.view.ts`. |
 | `tests/formal-calendar-differential.test.ts`, `tests/support/formal-calendar-successors.ts` | The kernel replay. |

@@ -19,15 +19,19 @@ const isSame = <Item>(one: readonly Item[], other: readonly Item[]) =>
 
 const onceTheDragImageIsTaken = (run: () => void) => requestAnimationFrame(run);
 
-function isOnAPillOrNowhere(list: HTMLElement): boolean {
-  const { body, activeElement } = list.ownerDocument;
-  const focused = (list.getRootNode() as Document | ShadowRoot).activeElement;
-  return activeElement === null || activeElement === body || focused?.hasAttribute(pillAt) === true;
-}
-
 const pillsIn = (list: ParentNode | null) => [
   ...(list?.querySelectorAll<HTMLElement>(`[${pillAt}]`) ?? []),
 ];
+
+function isOnAPillOrNowhere(list: HTMLElement): boolean {
+  const { body, activeElement } = list.ownerDocument;
+  const focused = (list.getRootNode() as Document | ShadowRoot).activeElement;
+  return (
+    activeElement === null ||
+    activeElement === body ||
+    pillsIn(list).some((pill) => pill === focused)
+  );
+}
 
 function goesForward({ key, currentTarget }: KeyboardEvent): boolean | undefined {
   if (key !== "ArrowLeft" && key !== "ArrowRight") return undefined;

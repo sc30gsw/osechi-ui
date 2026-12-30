@@ -36,7 +36,7 @@ The work comes in this order. Each step has a status: not started, in progress o
     - Hooks: `createDirection`.
 16. **Hooks that need no component** (merged).
     - Hooks: `createBroadcastChannel`, `createBrowserLanguage`, `createClipboard`, `createCountdown`, `createDebouncedCallback`, `createDebouncedEffect`, `createDebouncedState`, `createDebouncedValue`, `createDelayedHover`, `createDocumentTitle`, `createDrag`, `createEyeDropper`, `createFavicon`, `createFileDialog`, `createFloatingWindow`, `createFormField`, `createFullscreenDocument`, `createFullscreenElement`, `createHash`, `createHoldRepeat`, `createHoldRepeatHandlers`, `createHovered`, `createIdle`, `createInterval`, `createLocalStorage`, `createLogger`, `createLongPress`, `createMask`, `createMatches`, `createMouse`, `createMousePosition`, `createMove`, `createNetwork`, `createOrientation`, `createOs`, `createPagination`, `createPreferredColorScheme`, `createPreferredLanguages`, `createRadialMove`, `createRovingIndex`, `createScroller`, `createScrollIntoView`, `createScrollSpy`, `createSelection`, `createSessionStorage`, `createSplitter`, `createThrottledCallback`, `createThrottledEffect`, `createThrottledState`, `createThrottledValue`, `createTilt` and `createTimeout`.
-17. **Dates** (in progress): DatesProvider, Day, WeekdaysRow, Month, PickerControl, YearsList, MonthsList, QuartersList, CalendarHeader, DecadeLevel, YearLevel, QuarterLevel, MonthLevel, LevelsGroup, DecadeLevelGroup, YearLevelGroup, QuarterLevelGroup, MonthLevelGroup, Calendar, DatePicker, WeekPicker, MonthPicker, QuarterPicker, YearPicker, MiniCalendar, HiddenDatesInput, TimeValue, TimeGrid, TimeInput, TimePicker, PickerInputBase, DateInput, MaskedDateInput, DatePickerInput, WeekPickerInput, MonthPickerInput, QuarterPickerInput, YearPickerInput, DateTimePicker, InlineDateTimePicker.
+17. **Dates** (in progress): DatesProvider, Day, WeekdaysRow, Month, PickerControl, CalendarHeader, Calendar, DatePicker, WeekPicker, MonthPicker, QuarterPicker, YearPicker, MiniCalendar, HiddenDatesInput, TimeValue, TimeGrid, TimeInput, TimePicker, PickerInputBase, DateInput, MaskedDateInput, DatePickerInput, WeekPickerInput, MonthPickerInput, QuarterPickerInput, YearPickerInput, DateTimePicker, InlineDateTimePicker.
     - Hooks: `createCalendar`, `createDateInput`, `createDatePickerInput`, `createDateTimePicker`, `createInlineDateTimePicker`, `createMaskedDateInput`, `createMonthPickerInput`, `createQuarterPickerInput`, `createTimePicker`, `createWeekPickerInput` and `createYearPickerInput`.
 18. **Modals manager** (merged): ModalsProvider.
     - Hooks: `createModals`.
@@ -47,7 +47,8 @@ The work comes in this order. Each step has a status: not started, in progress o
 22. **The remaining functions** (in progress).
 23. **Agent skills and text files for agents** (not started).
 24. **Reference coverage and look match** (not started).
-25. **Final audit** (not started).
+25. **Good points of other component libraries** (not started): SkipLink, Meter, Item, Listbox, NavigationMenu.
+26. **Final audit** (not started).
 
 The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behaviour component will. Storybook is where components are reviewed, and adds no component. Modal will move onto UI SDK's Dialog.
 
@@ -71,7 +72,30 @@ There is no skill for each component. The component specs and types give those f
 
 Step 24 comes after the steps before it are merged. Each component's own pull request already measures how closely its computed look matches the visual reference. Step 24 adds the summary of those measurements across every component, and one new measurement: the share of the reference's behaviours that a contract covers and that holds. Its pull request sets the threshold for each number, and lists each component below a threshold with the reason.
 
-Step 25 comes last, and v1.0 is published only after it. It audits every component, hook, function and package again, including those already audited, because the code and the libraries it stands on will have moved. Step 24 gives it the numbers to start from. It asks:
+Step 25 comes after step 24 has measured how much of the reference is covered. It adds what other component libraries do better than the reference, or have and the reference lacks. The maintainer picked these from a comparison of their newest releases. They are built in this order, so that each one finds what it needs already built:
+
+- A filter for Select and the other searchable inputs that finds a word typed in another kind of kana, in another width or without its accents.
+- A checkbox that selects every checkbox of its group.
+- Closed content of Accordion, Collapse and Tabs that the browser's find in page can reach and open.
+- An alert dialog as a role of Modal, for an action that cannot be undone.
+- SkipLink, which takes a keyboard user past the navigation to the main content.
+- A limit on the end of a date range that depends on its start.
+- Overlays that leave the on-screen keyboard closed when a touch opens them, and a Drawer that keeps its field above that keyboard.
+- One Popover, Tooltip, Menu or Modal that many targets share.
+- Meter, which shows an amount, where Progress shows how far a task has come.
+- Item, a row with a picture, a title, a description and actions.
+- A NumberInput whose value changes as its label is dragged.
+- A group of Pills that the keyboard moves through, selects and removes.
+- Listbox, a list of options that is always open. It uses the filter above.
+- NavigationMenu, whose panels hold the links of a site. It moves between panels as the shared Popover above moves between targets.
+- A Drawer pulled in from the edge of the screen, after the Drawer's change for the keyboard.
+- A navbar of AppShell that folds to its icons.
+- Chat components, in a package of their own.
+- Finer behaviour for notifications, such as one that turns from loading to done. It is built with Notifications, which follow v1.0, so step 25 does not wait for it.
+
+The API of the reference comes first, so an addition keeps its prop names and scales and changes no default of a component that matches it. Each addition is built in a pull request of its own, to the standard of [How a step is built](#how-a-step-is-built). Where the reference has no such behaviour, the contracts come from the APG pattern, UI SDK and the behaviour that the comparison recorded. Step 25 is merged when each addition above, except the last, is on `main`. The last of those pull requests measures the numbers of step 24 again.
+
+Step 26 comes last, and v1.0 is published only after it. It audits every component, hook, function and package again, including those already audited, because the code and the libraries it stands on will have moved. The numbers that step 25 measured again are where it starts. It asks:
 
 - Does each part match the newest release of the reference in API and behaviour, except for the differences its pull request records, and of the visual reference in look?
 - Does each part follow current guidance for the web platform, WCAG 2.2 AA and the APG pattern in Chromium, Firefox and WebKit?
@@ -79,7 +103,7 @@ Step 25 comes last, and v1.0 is published only after it. It audits every compone
 - Does every behaviour that changes over time have a TLA+ model that a test holds the code to, and does each check fail when the code is broken on purpose?
 - Is each library used as its own source and documentation intend, with its strengths and not against them: UI SDK, Solid 2.0, StyleX, fast-check, fallow, Vite+ and every other dependency?
 
-A finding is fixed so that the mistake cannot come back: by design first, then by types, lint, a structure check, a model or a test. Prose and human review are the last resort. The audit ends when, on one commit of `main`, every name that the packages export has an audit record, every finding is fixed or accepted with its reason, no contract still waits for a missing feature, and every test, model and check passes. Step 25 adds a check that fails on an exported name that has no record.
+A finding is fixed so that the mistake cannot come back: by design first, then by types, lint, a structure check, a model or a test. Prose and human review are the last resort. The audit ends when, on one commit of `main`, every name that the packages export has an audit record, every finding is fixed or accepted with its reason, no contract still waits for a missing feature, and every test, model and check passes. Step 26 adds a check that fails on an exported name that has no record.
 
 ### How a step is built
 
@@ -122,6 +146,7 @@ These packages will ship with v1.0:
 - `@osechi/modals`, which opens a modal from a function call, such as a confirmation or a modal that the app registered. It waits for no other component.
 - `@osechi/carousel`, on UI SDK's carousel.
 - `@osechi/dropzone`, an area that takes dropped files, with a full-screen form and lists of file types. It waits for no other component.
+- `@osechi/chat`, the messages of a conversation and a list that follows the newest one. It is part of step 25.
 - `@osechi/data-grid`, a table that sorts, filters, groups and edits its rows, and can render only the rows on the screen. Its toolbar, filters, column menu, footer and cell editing wait for Menu, Select, NumberInput, SegmentedControl and Pagination. Its rows, sorting, grouping and row selection wait for no other component.
 
 The packages that add components build them on `@osechi/core/authoring`, an entry that gives a component its default props from the theme and its styles API. The first of these packages to land adds that entry, and an app can build its own components with it.

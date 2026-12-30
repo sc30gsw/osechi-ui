@@ -27,8 +27,10 @@ const {
   createVirtualizedCombobox,
   Input,
   InputBase,
+  Menu,
   JsonInput,
   NativeSelect,
+  createPinInput,
   PinInput,
   PillsInput,
   Popover,
@@ -161,6 +163,26 @@ const popoverOf = (act: Case["act"]): Case => ({
   }),
 });
 
+const menuOf = (act: Case["act"]): Case => ({
+  view: holding(false, ({ given, changed }) => (
+    <Menu opened={given()} transitionProps={{ duration: 0 }} onChange={changed}>
+      <Menu.Target>
+        <button data-testid="target" type="button">
+          Target
+        </button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item>Item</Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  )),
+  act,
+  state: (target) => ({
+    said: target.getAttribute("aria-expanded"),
+    open: shownPopover(),
+  }),
+});
+
 type HeldDropdown = Pick<Library.ComboboxStoreOptions, "opened" | "onOpenedChange">;
 
 const comboboxOf = (
@@ -231,6 +253,18 @@ const item = () => (
     <Accordion.Panel>Panel</Accordion.Panel>
   </Accordion.Item>
 );
+
+const pinInputOf = (view: Case["view"]): Case => ({
+  view,
+  act: (target, round) => userEvent.fill(target.querySelectorAll("input")[round - 1], `${round}`),
+  state: (target) => {
+    const cells = [...target.querySelectorAll("input")];
+    return {
+      shown: cells.map(({ value }) => value),
+      focused: cells.findIndex((cell) => cell === document.activeElement),
+    };
+  },
+});
 
 const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
   Accordion: {
@@ -370,6 +404,14 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       />
     )),
   },
+  Menu: {
+    "pressed on its target": menuOf(press),
+    "pressed on its target and on an item": menuOf((target, round) =>
+      round % 2 === 1
+        ? press(target)
+        : userEvent.click(document.querySelectorAll('[role="menuitem"]')[0]),
+    ),
+  },
   NativeSelect: {
     alone: {
       view: holding("a", ({ given, changed }) => (
@@ -396,20 +438,11 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
     )),
   },
   PinInput: {
-    alone: {
-      view: holding("", ({ given, changed }) => (
+    alone: pinInputOf(
+      holding("", ({ given, changed }) => (
         <PinInput data-testid="target" length={4} value={given()} onChange={changed} />
       )),
-      act: (target, round) =>
-        userEvent.fill(target.querySelectorAll("input")[round - 1], `${round}`),
-      state: (target) => {
-        const cells = [...target.querySelectorAll("input")];
-        return {
-          shown: cells.map(({ value }) => value),
-          focused: cells.findIndex((cell) => cell === document.activeElement),
-        };
-      },
-    },
+    ),
   },
   Popover: {
     "pressed on its target": popoverOf(press),
@@ -668,6 +701,14 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       },
       state: shownPopover,
     },
+  },
+  createPinInput: {
+    "in a PinInput": pinInputOf(
+      holding("", ({ given, changed }) => {
+        const code = createPinInput({ length: 4, value: given, onChange: changed });
+        return <PinInput data-testid="target" controller={code} />;
+      }),
+    ),
   },
 };
 

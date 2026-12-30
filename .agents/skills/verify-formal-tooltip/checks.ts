@@ -79,7 +79,7 @@ export default skillChecks({
     {
       name: "a delay never ends",
       why: "The rule that what waits ends must fail when nothing is owed the end of a delay.",
-      edits: [{ file: model, replace: "/** @fair */\nexport const delayEnds", with: "export const delayEnds" }],
+      edits: [{ file: model, replace: "TLA.fair(delayEnds);\n", with: "" }],
       steps: [modelRun(model, "whatWaitsEnds")],
     },
   ],

@@ -19,10 +19,12 @@ import { children, createMemo, For, Show } from "solid-js";
 import { createDataGrid } from "#/src/create-data-grid.ts";
 import { dataGridVariables } from "#/src/DataGrid.variables.ts";
 import { createGridAttributes, type GridFeatureProps } from "#/src/internal-attributes.ts";
-import { CellContent, HeaderContent } from "#/src/internal-content.tsx";
+import { CellContent } from "#/src/internal-content.tsx";
 import { headerAttributes, headerKey } from "#/src/internal-header.ts";
+import { HeaderCell, type SortIcons } from "#/src/internal-header-cell.tsx";
 import { GridColumns } from "#/src/internal-grid-columns.tsx";
 import { GridScroller } from "#/src/internal-grid-scroller.tsx";
+import { createKeptFocus } from "#/src/internal-kept-focus.ts";
 import { MadeOnce } from "#/src/internal-made-once.tsx";
 import type { RowData } from "#/src/internal-table-core.ts";
 import type {
@@ -39,6 +41,7 @@ declare module "@osechi/core" {
 }
 
 const canHover = "@media (hover: hover)";
+const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const striped = "[data-striped]";
 const hovered = "[data-hover]:hover";
 const bodyRadius = "max(0px, var(--data-grid-radius) - 0.25rem)";
@@ -88,7 +91,19 @@ const styles = stylex.create({
       "[data-with-column-borders]": "0.0625rem",
     },
     "--data-grid-height": "auto",
+    "--data-grid-header-end-direction": {
+      default: "row",
+      '[data-sort-indicator-position="inline"]': "row-reverse",
+    },
     "--data-grid-hover-color": "initial",
+    "--data-grid-icon-size": {
+      default: "1rem",
+      '[data-size="xs"]': "0.875rem",
+      '[data-size="lg"]': "1.125rem",
+      '[data-size="xl"]': "1.25rem",
+    },
+    "--data-grid-idle-sort-icon-opacity": { default: 0, '[data-sort-indicator="always"]': 1 },
+    "--data-grid-label-grow": { default: 1, '[data-sort-indicator-position="inline"]': 0 },
     "--data-grid-min-height": "0px",
     "--data-grid-radius": trayRadius,
     "--data-grid-row-border-color": {
@@ -175,6 +190,11 @@ const styles = stylex.create({
   },
   th: {
     ...cellLook,
+    "--data-grid-header-direction": {
+      default: "row",
+      '[data-align="end"]': "var(--data-grid-header-end-direction)",
+    },
+    "--data-grid-header-justify": { default: "flex-start", '[data-align="center"]': "center" },
     backgroundColor: tokens["--osechi-color-surface-secondary"],
     color: tokens["--osechi-color-muted"],
     borderBlockEndColor: "var(--data-grid-border-color)",
@@ -182,6 +202,7 @@ const styles = stylex.create({
     borderBlockEndWidth: { default: 0, "[data-header-group]": "0.0625rem" },
     fontWeight: tokens["--osechi-font-weight-medium"],
     paddingBlock: 0,
+    paddingInline: 0,
     position: "relative",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
@@ -196,6 +217,69 @@ const styles = stylex.create({
       transform: "translateY(-50%)",
       width: "0.0625rem",
     },
+  },
+  headerCell: {
+    "--data-grid-label-room": { default: "0.375rem", ":is(button)": "0rem" },
+    "--data-grid-sort-icon-opacity": {
+      default: "var(--data-grid-idle-sort-icon-opacity)",
+      ":active": 1,
+      ":focus-visible": 1,
+      ":hover": { default: null, [canHover]: 1 },
+    },
+    WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: { default: null, ":is(button)": "none" },
+    alignItems: "center",
+    appearance: "none",
+    backgroundColor: "transparent",
+    borderRadius: ringRadius,
+    borderWidth: 0,
+    boxSizing: "border-box",
+    color: {
+      default: "inherit",
+      ":is(button):active": tokens["--osechi-color-text"],
+      ":is(button):hover": { default: null, [canHover]: tokens["--osechi-color-text"] },
+    },
+    cursor: { default: null, ":is(button)": tokens["--osechi-cursor-type"] },
+    display: "flex",
+    flexDirection: "var(--data-grid-header-direction)",
+    font: "inherit",
+    gap: "0.25rem",
+    height: { default: null, ":is(button)": "100%" },
+    justifyContent: "var(--data-grid-header-justify)",
+    minWidth: 0,
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.inside,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: focusRing.width,
+    paddingBlock: 0,
+    paddingInline: "var(--data-grid-cell-padding-x)",
+    position: { default: null, ":focus-visible": "relative" },
+    textAlign: "inherit",
+    touchAction: { default: null, ":is(button)": "manipulation" },
+    userSelect: { default: null, ":is(button)": "none" },
+    width: "100%",
+    zIndex: { default: null, ":focus-visible": 1 },
+  },
+  headerLabel: {
+    flexGrow: "var(--data-grid-label-grow)",
+    margin: "calc(-1 * var(--data-grid-label-room))",
+    minWidth: 0,
+    overflow: "hidden",
+    padding: "var(--data-grid-label-room)",
+    textOverflow: "ellipsis",
+  },
+  sortIcon: {
+    alignItems: "center",
+    display: "inline-flex",
+    flexShrink: 0,
+    height: "var(--data-grid-icon-size)",
+    justifyContent: "center",
+    opacity: { default: "var(--data-grid-sort-icon-opacity)", "[data-sorted]": 1 },
+    transform: { default: null, '[data-sorted="asc"]': "rotate(180deg)" },
+    transitionDuration: tokens["--osechi-duration-fast"],
+    transitionProperty: { default: "transform", [reducedMotion]: "none" },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
+    width: "var(--data-grid-icon-size)",
   },
   td: {
     ...cellLook,
@@ -255,6 +339,10 @@ export type DataGridProps<Data extends RowData = RowData> = ElementProps<
     textOverflow?: "ellipsis" | "wrap" | "clip";
     /** Shown in one cell over all columns while there are no rows. A function receives the number of records and the table. */
     emptyState?: JSX.Element | ((payload: DataGridEmptyStatePayload<Data>) => JSX.Element);
+    /** When a sortable column shows the icon of no sort: under the pointer and with keyboard focus, or `always`. */
+    sortIndicator?: "hover" | "always";
+    /** Where the sort icon stands: at the far edge of the header, or `inline` beside its label. */
+    sortIndicatorPosition?: "trailing" | "inline";
     /** The height of the rows and the header together, which then scroll inside the grid. `h` and `mah` cut the rows off instead. */
     height?: VariableProp<typeof dataGridVariables, "data-grid-height">;
     /** The least height of the rows and the header together. */
@@ -263,7 +351,8 @@ export type DataGridProps<Data extends RowData = RowData> = ElementProps<
     withScrollArea?: boolean;
     /** The props of the ScrollArea, over the ones the grid gives it. */
     scrollAreaProps?: ScrollAreaProps;
-  } & GridFeatureProps<Data>
+  } & SortIcons &
+    GridFeatureProps<Data>
 >;
 
 type FixedProps = Parameters<ReturnType<typeof withProps<DataGridProps>>>[0];
@@ -279,6 +368,8 @@ const defaults = defaultsOf<DataGridProps>(dataGridVariables)({
   withRowBorders: true,
   tableLayout: "fixed",
   textOverflow: "ellipsis",
+  sortIndicator: "hover",
+  sortIndicatorPosition: "trailing",
   withScrollArea: true,
 });
 
@@ -310,6 +401,8 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
   const widthOfTheColumns = () =>
     `${leaves().reduce((sum, column) => sum + column.getSize(), 0)}px`;
   const rows = () => table().getRowModel().rows;
+  let region: HTMLTableElement | undefined;
+  createKeptFocus(() => region, rows);
   const attributes = createGridAttributes<Data>({ props: own, rows });
   const hasRows = createMemo(() => rows().length > 0);
   const emptyState = children(() => {
@@ -338,12 +431,16 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       "radius",
       "scrollAreaProps",
       "size",
+      "sortIndicator",
+      "sortIndicatorPosition",
+      "sortedIcon",
       "store",
       "striped",
       "stripedColor",
       "tableLayout",
       "tabularNums",
       "textOverflow",
+      "unsortedIcon",
       "withColumnBorders",
       "withRowBorders",
       "withScrollArea",
@@ -360,6 +457,8 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
     mod: () => [
       sizeMod(props.size ?? store().size),
       {
+        sortIndicator: props.sortIndicator,
+        sortIndicatorPosition: props.sortIndicatorPosition,
         rowBorders: rowBordersOf(props.withRowBorders),
         tabularNums: props.tabularNums,
         textOverflow: props.textOverflow,
@@ -378,6 +477,9 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
           unstyled={props.unstyled}
         >
           <table
+            ref={(element) => {
+              region = element;
+            }}
             {...part("table", () => ({
               style: isFixed() ? { "min-width": widthOfTheColumns() } : undefined,
             }))}
@@ -398,7 +500,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                           scope="col"
                           colspan={header().colSpan}
                         >
-                          <HeaderContent header={header()} />
+                          <HeaderCell header={header()} icons={props} part={part} />
                         </th>
                       )}
                     </For>
@@ -471,6 +573,9 @@ DataGrid.classes = {
   tbody: stableClass("DataGrid", "tbody"),
   tr: stableClass("DataGrid", "tr"),
   th: stableClass("DataGrid", "th"),
+  headerCell: stableClass("DataGrid", "headerCell"),
+  headerLabel: stableClass("DataGrid", "headerLabel"),
+  sortIcon: stableClass("DataGrid", "sortIcon"),
   td: stableClass("DataGrid", "td"),
   emptyState: stableClass("DataGrid", "emptyState"),
 };

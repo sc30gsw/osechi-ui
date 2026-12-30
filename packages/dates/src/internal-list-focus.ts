@@ -1,4 +1,4 @@
-import { type Direction, type FocusMove } from "#/src/internal-arrows.ts";
+import { type Direction, type FocusMove, type Placed } from "#/src/internal-arrows.ts";
 import { comparePeriods } from "#/src/internal-bounds.ts";
 import { type ListedPeriod, listRows, lists } from "#/src/internal-lists.ts";
 import {
@@ -15,8 +15,6 @@ type ListView = ShownPages & {
   readonly isDisabled: (date: DateStringValue) => boolean;
   readonly canTurn: (turn: Turn) => boolean;
 };
-
-type Placed = { readonly date: DateStringValue; readonly column: number };
 
 export function moveInList(
   from: DateStringValue,

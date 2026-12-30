@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { setTimeout as wait } from "node:timers/promises";
 import { git } from "#/scripts/git.ts";
 import { type PullRequestRecord, recordIn } from "#/scripts/pull-request-check/record.ts";
 
@@ -107,6 +109,38 @@ export const github: Forge = {
     ".html_url",
   ],
 };
+
+const triesForSource = 24;
+const betweenTries = 5000;
+
+async function untilSeen<Seen>(look: () => Seen | undefined): Promise<Seen | undefined> {
+  for (let tries = 1; tries < triesForSource; tries += 1) {
+    const seen = look();
+    if (seen !== undefined) return seen;
+    await wait(betweenTries);
+  }
+  return look();
+}
+
+export async function keepBodyOnGithub(
+  cwd: string,
+  branch: string,
+  bodyFile: string,
+): Promise<string | undefined> {
+  const written = readFileSync(bodyFile, "utf8").replaceAll("\r\n", "\n").trim();
+  const opened = github.openOn(cwd, branch);
+  if (opened === undefined) return `GitHub shows no open pull request for ${branch}.`;
+  const address = `repos/${repositoryAt(cwd, "origin")}/pulls/${opened.number}`;
+  const isKept = () =>
+    outputOf(cwd, ["gh", "api", address, "--jq", ".body"]).replaceAll("\r\n", "\n") === written;
+  if (isKept()) return undefined;
+  const copy = await untilSeen(() => source.openOn(cwd, branch));
+  if (copy === undefined) return `TanStack Source has no copy of the pull request yet.`;
+  const repository = repositoryAt(cwd, "source");
+  outputOf(cwd, ["src", "pr", "edit", `${copy.number}`, "-R", repository, "-F", bodyFile]);
+  const kept = await untilSeen(() => (isKept() ? true : undefined));
+  return kept ? undefined : `GitHub still shows another body after src pr edit ${copy.number}.`;
+}
 
 type Run = { readonly id: string; readonly headSha: string; readonly status: string };
 

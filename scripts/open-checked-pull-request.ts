@@ -6,7 +6,13 @@ import { parseArgs } from "node:util";
 import { unaskedReceiptsNote } from "#/scripts/branch-receipts.ts";
 import { git } from "#/scripts/git.ts";
 import { baseNamed, fetchBase, mainRef } from "#/scripts/pull-request-check/base.ts";
-import { type Forge, github, runOnSource, source } from "#/scripts/pull-request-check/forge.ts";
+import {
+  type Forge,
+  github,
+  keepBodyOnGithub,
+  runOnSource,
+  source,
+} from "#/scripts/pull-request-check/forge.ts";
 import { composeBody } from "#/scripts/pull-request-body.ts";
 import { staleReviewProblems } from "#/scripts/pull-request-text.ts";
 import { recordedReviewLines, recordedReviews } from "#/scripts/review-record.ts";
@@ -135,19 +141,33 @@ function startOnce(record: PullRequestRecord, branch: string): void {
   );
 }
 
-function open(forge: Forge, { body, ...opening }: Opening): void {
+async function changedBody(branch: string, bodyFile: string): Promise<string | undefined> {
+  try {
+    return await keepBodyOnGithub(cwd, branch, bodyFile);
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
+async function open(forge: Forge, { body, ...opening }: Opening): Promise<void> {
   const folder = mkdtempSync(join(tmpdir(), "osechi-body-"));
   try {
     const bodyFile = join(folder, "body.md");
     writeFileSync(bodyFile, body);
     const [command, ...args] = forge.create(cwd, { ...opening, bodyFile });
     run("The pull request did not open.", command, args);
+    if (forge !== github) return;
+    const problem = await changedBody(opening.branch, bodyFile);
+    if (problem !== undefined)
+      throw new Refusal(
+        `The pull request is open, but its body on GitHub is not the one written. ${problem}\nWrite the body with scripts/write-pull-request-body.ts, send it with src pr edit <number> -F <body>, and read it back.`,
+      );
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
 }
 
-function checkAndOpen({ forge, base: wanted, text }: Asked): void {
+async function checkAndOpen({ forge, base: wanted, text }: Asked): Promise<void> {
   const branch = branchHere();
   const opened = forge.openOn(cwd, branch);
   if (opened === undefined && text === undefined)
@@ -162,13 +182,13 @@ function checkAndOpen({ forge, base: wanted, text }: Asked): void {
   run("The push failed.", "git", ["push", forge.remote, `${record.head}:refs/heads/${branch}`]);
   if (opened === undefined && text !== undefined) {
     if (text.summary !== undefined) sendSummary(branch, text.summary);
-    open(forge, { branch, base, ...text });
+    await open(forge, { branch, base, ...text });
   }
   if (forge === source) startOnce(record, branch);
 }
 
 try {
-  checkAndOpen(await askedIn(process.argv.slice(2)));
+  await checkAndOpen(await askedIn(process.argv.slice(2)));
 } catch (error) {
   if (!(error instanceof Refusal)) throw error;
   process.stderr.write(`${error.message}\n`);

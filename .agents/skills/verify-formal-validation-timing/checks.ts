@@ -68,7 +68,7 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "    waiting: new Set(waiting.values()),",
+          replace: "    waiting: new Set(waitingPlaces.values()),",
           with: "    waiting: new Set(),",
         },
       ],

@@ -73,5 +73,7 @@ export function changeListAt<Values>(
   values: Values,
 ): Values {
   const list = getPath(path, values);
-  return Array.isArray(list) ? setPath(path, listAfter(list, operation), values) : values;
+  if (!Array.isArray(list)) return values;
+  const after = listAfter(list, operation);
+  return after === list ? values : setPath(path, after, values);
 }

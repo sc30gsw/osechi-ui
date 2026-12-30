@@ -48,32 +48,30 @@ function inRange<Item>(
   }
 }
 
-function reordered<Item>(list: readonly Item[], from: number, to: number): Item[] {
-  const copy = list.slice();
-  if (from < to) copy.copyWithin(from, from + 1, to + 1);
-  else copy.copyWithin(to + 1, to, from);
-  if (Object.hasOwn(list, from)) copy[to] = list[from];
-  else Reflect.deleteProperty(copy, to);
-  return copy;
+function spliced<Item>(
+  list: readonly Item[],
+  start: number,
+  removed: number,
+  added: readonly Item[],
+): readonly Item[] {
+  return list.slice(0, start).concat(added, list.slice(start + removed));
 }
 
 function changed<Item>(
   list: readonly Item[],
   operation: ResolvedListOperation<Item>,
 ): readonly Item[] {
-  const copy = list.slice();
   switch (operation.kind) {
     case "insert":
-      copy.splice(operation.index, 0, operation.item);
-      return copy;
+      return spliced(list, operation.index, 0, [operation.item]);
     case "remove":
-      copy.splice(operation.index, 1);
-      return copy;
-    case "reorder":
-      return reordered(list, operation.from, operation.to);
+      return spliced(list, operation.index, 1, []);
+    case "reorder": {
+      const { from, to } = operation;
+      return spliced(spliced(list, from, 1, []), to, 0, list.slice(from, from + 1));
+    }
     case "replace":
-      copy[operation.index] = operation.item;
-      return copy;
+      return spliced(list, operation.index, 1, [operation.item]);
   }
 }
 
@@ -85,16 +83,16 @@ export function listAfter<Item>(
   return resolved === undefined ? list : changed(list, resolved);
 }
 
-export function slotsAfter(operation: ListOperation, length: number): (number | undefined)[] {
-  const slots = Array.from({ length }, (_slot, index) => index);
-  const resolved = inRange(operation, length);
+export function slotsAfter(
+  operation: ListOperation,
+  slots: readonly number[],
+): readonly (number | undefined)[] {
+  const resolved = inRange(operation, slots.length);
   if (resolved === undefined || resolved.kind === "replace") return slots;
-  return [
-    ...changed<number | undefined>(
-      slots,
-      resolved.kind === "insert" ? { ...resolved, item: undefined } : resolved,
-    ),
-  ];
+  return changed<number | undefined>(
+    slots,
+    resolved.kind === "insert" ? { ...resolved, item: undefined } : resolved,
+  );
 }
 
 function reorderedIndex(index: number, move: ReorderPayload): number {
@@ -126,21 +124,8 @@ function movedKey(key: string, path: string, operation: ResolvedListOperation): 
   return moved === undefined ? undefined : rest.reduce(joinPath, joinPath(path, String(moved)));
 }
 
-export type Follow = (key: string) => string | undefined;
-
-/** Where each key goes. A key that leaves has no place. */
 export type Places = ReadonlyMap<string, string>;
 
-export function placesOf(keys: Iterable<string>, follow: Follow): Places {
-  const places = new Map<string, string>();
-  for (const key of keys) {
-    const at = follow(key);
-    if (at !== undefined) places.set(key, at);
-  }
-  return places;
-}
-
-/** Where a list change leaves `key`, or `undefined` where the key's row leaves the list. */
 export function keyAfter(
   key: string,
   path: string,
@@ -163,10 +148,6 @@ export function moveListKeys<Value>(
       return moved === undefined ? [] : [[moved, value]];
     }),
   );
-}
-
-export function followRows(path: string, operation: ListOperation, length: number): Follow {
-  return (key) => keyAfter(key, path, operation, length);
 }
 
 export function unjudgedRow(

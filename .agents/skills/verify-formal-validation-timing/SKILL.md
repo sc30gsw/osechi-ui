@@ -1,6 +1,6 @@
 ---
 name: verify-formal-validation-timing
-description: Model-checks with tla-ts, on two models in TypeScript that call the kernels in packages/form/src/internal-timing.ts and packages/form/src/internal-lists.ts, a form's validation timing, with a debounce or none, results that arrive in any order, and a submit whose handler runs only for a valid current result, and the validations in flight across a list change. Use when a change edits packages/form/src/internal-timing.ts, packages/form/src/internal-lists.ts, createForm, createField, formal/validation-timing or formal/validation-moves.
+description: Model-checks with tla-ts, on two models in TypeScript that call the kernels in packages/form/src/internal-timing.ts and packages/form/src/internal-lists.ts, a form's validation timing, with a debounce or none, results that arrive in any order, and a submit whose handler runs only for a valid current result, and the validations in flight across a list change. Use when a change edits packages/form/src/internal-timing.ts, packages/form/src/internal-lists.ts, packages/form/src/internal-follow.ts, createForm, createField, formal/validation-timing or formal/validation-moves.
 ---
 
 # Verify formal validation timing
@@ -17,9 +17,10 @@ A form or a field holds only its newest validation. A result that a newer run or
 
 | Covered code | What this skill checks |
 | --- | --- |
-| `packages/form/src/internal-timing.ts`: `idleTiming`, `timingAfter`, `timingReset`, `timingMoved` | The kernel `createForm` and `createField` call for each start, settle, wait, fire, reset, submit and list change. |
-| `packages/form/src/internal-lists.ts`: `keyAfter`, `followRows`, `placesOf`, `unjudgedRow`, `landedErrors`, `moveListKeys`, `listAfter`, `slotsAfter` | Where a list change sends each value, each settled error and each path in flight, and which errors a form result keeps. |
+| `packages/form/src/internal-timing.ts`: `idleTiming`, `timingAfter`, `timingMoved` | The kernel `createForm` and `createField` call for each start, settle, wait, fire, reset, submit and list change. |
+| `packages/form/src/internal-lists.ts`: `keyAfter`, `unjudgedRow`, `landedErrors`, `moveListKeys`, `listAfter`, `slotsAfter` | Where a list change sends each value, each settled error and each path in flight, and which errors a form result keeps. |
 | `packages/form/src/create-form.ts`: `createForm`, `packages/form/src/create-field.ts`: `createField` | Each steps its validations through the kernel. No check of this skill runs them: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
+| `packages/form/src/internal-follow.ts`: `followRows`, `placesOf` | What `createForm` hands the kernel, made from `keyAfter`. The model makes its own, so only the tests of `packages/form` run them. |
 | `formal/validation-timing` | The model `ValidationTiming.tla.ts`, its chart setup `ValidationTiming.chart.ts` and its view `ValidationTiming.view.ts`. |
 | `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `formal/validation-moves` | The model `ValidationMoves.tla.ts`, its chart setup `ValidationMoves.chart.ts` and its view `ValidationMoves.view.ts`. |

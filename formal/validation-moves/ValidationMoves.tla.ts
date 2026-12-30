@@ -1,11 +1,14 @@
 import {
   keyAfter,
   landedErrors,
+  listAfter,
   type ListOperation,
   moveListKeys,
+  slotsAfter,
   unjudgedRow,
 } from "#/packages/form/src/internal-lists.ts";
 import {
+  idleTiming,
   type Timing,
   timingAfter,
   type TimingEvent,
@@ -68,7 +71,7 @@ const recordOf = (entries: readonly Entry[]) =>
 const entriesOf = (record: Readonly<Record<string, number>>) =>
   inOrder(Object.entries(record).map(([path, row]) => ({ at: placeOf(path), row })));
 
-const holds = (entries: readonly Entry[], entry: Entry) =>
+const hasEntry = (entries: readonly Entry[], entry: Entry) =>
   entries.some(({ at, row }) => at === entry.at && row === entry.row);
 
 const runOf = (ticket: Ticket) => runs[ticket - 1];
@@ -86,12 +89,11 @@ const timingNow = (): Timing => {
     if (run.phase === "current" && run.scope === "field") fields.set(pathOf(run.spots[0]), at + 1);
   }
   return {
+    ...idleTiming(),
     issued,
     form,
     fields,
     waiting: new Set(waiting.map(({ at }) => pathOf(at))),
-    submits: 0,
-    submitting: false,
   };
 };
 
@@ -106,7 +108,7 @@ const isEndedBy = ({ changes }: Step, run: Run, ticket: number) => {
 const stillWaits = ({ changes }: Step, at: number) =>
   changes.waiting === undefined || changes.waiting.has(pathOf(at));
 
-const hold = (step: Step) => {
+const apply = (step: Step) => {
   if (step.changes.issued !== undefined) issued = step.changes.issued as 0 | 1 | 2;
   runs = runs.map((run, at) => (isEndedBy(step, run, at + 1) ? runIn("stale") : copyOf(run)));
   waiting = copiesOf(waiting.filter(({ at }) => stillWaits(step, at)));
@@ -115,7 +117,7 @@ const hold = (step: Step) => {
 const take = (event: TimingEvent): boolean => {
   const step = timingAfter(timingNow(), event);
   const isCurrent = step.current;
-  hold(step);
+  apply(step);
   return isCurrent;
 };
 
@@ -160,7 +162,7 @@ export const edit = (at: Index) => {
   const before = already ? waiting.length : waiting.length + 1;
   const step = timingAfter(timingNow(), { kind: "wait", path: pathOf(at) });
   if (!already) waiting = inOrder([...copiesOf(waiting), { at, row: rows[at - 1] }]);
-  hold(step);
+  apply(step);
   clear(at);
   demand(waiting.length === before, "anEditWaitsBesideTheOthers");
 };
@@ -171,7 +173,7 @@ export const fire = (at: Index) => {
   const step = timingAfter(timingNow(), { kind: "fire", path: pathOf(at) });
   demand(step.current === isSet, "onlyADebounceThatWaitsFires");
   if (!isSet) return;
-  hold(step);
+  apply(step);
   judge(at);
   clear(at);
 };
@@ -204,12 +206,12 @@ export const arrive = (ticket: Ticket) => {
   if (isCurrent) errors = written(run);
   runs = runs.map((each, at) => (at === ticket - 1 ? runIn("none") : copyOf(each)));
   demand(
-    before.every((entry) => run.judged.includes(entry.row) || holds(errors, entry)),
+    before.every((entry) => run.judged.includes(entry.row) || hasEntry(errors, entry)),
     "aResultKeepsTheErrorsOfTheRowsItDidNotJudge",
   );
   demand(
     !isCurrent ||
-      run.spots.every((at, index) => at === 0 || holds(errors, { at, row: run.judged[index] })),
+      run.spots.every((at, index) => at === 0 || hasEntry(errors, { at, row: run.judged[index] })),
     "aResultStandsOnEveryRowItJudged",
   );
 };
@@ -247,14 +249,37 @@ const move = (operation: ListOperation<number>, after: number[]) => {
     (run) => run.phase === "current" && (run.scope === "form" || run.spots[0] !== 0),
   ).length;
   const waits = waiting.length;
-  hold(step);
+  apply(step);
   demand(
     runs.filter((run) => run.phase === "current").length === goesOn,
     "aListChangeEndsOnlyTheRunOfARowThatLeft",
   );
   demand(waiting.length === waits, "aListChangeDropsOnlyTheDebounceOfARowThatLeft");
   errors = entriesOf(moveListKeys(list, operation, recordOf(errors), rows.length));
-  if (unjudgedRow(list, operation, rows.length) !== undefined) made += 1;
+  const fresh = after.indexOf(made + 1);
+  demand(
+    unjudgedRow(list, operation, rows.length) === (fresh === -1 ? undefined : pathOf(fresh + 1)),
+    "onlyANewRowIsUnjudged",
+  );
+  if (fresh !== -1) made += 1;
+  const changed = listAfter(rows, operation);
+  demand(
+    changed.length === after.length && changed.every((row, at) => row === after[at]),
+    "aListChangeGivesTheRowsItNames",
+  );
+  const slots = slotsAfter(
+    operation,
+    rows.map((_row, index) => index),
+  );
+  demand(
+    slots.length === after.length &&
+      slots.every((slot, at) =>
+        after[at] === made && operation.kind === "insert"
+          ? slot === undefined
+          : slot !== undefined && (rows[slot] === after[at] || after[at] === made),
+      ),
+    "aRowKeepsItsSlot",
+  );
   rows = [...after];
   moves = moves === 0 ? 1 : 2;
 };

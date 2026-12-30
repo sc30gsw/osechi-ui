@@ -19,7 +19,6 @@ export type TimingEvent =
   | { readonly kind: "submitted" }
   | { readonly kind: "set-submitting"; readonly submitting: boolean };
 
-/** What an event changes in the timing, and whether the event still counts. */
 type TimingStep = { readonly changes: Partial<Timing>; readonly current: boolean };
 
 export function idleTiming(): Timing {
@@ -63,16 +62,19 @@ function settled(timing: Timing, path: string | undefined, ticket: number): Timi
     : { changes: {}, current: false };
 }
 
-/** What a list change does to the timing. `fields` and `waiting` tell where each path goes. */
-export function timingMoved(timing: Timing, fields: Places, waiting: Places): Partial<Timing> {
+export function timingMoved(
+  timing: Timing,
+  fieldPlaces: Places,
+  waitingPlaces: Places,
+): Partial<Timing> {
   return {
     fields: new Map(
-      [...fields].flatMap(([path, at]): [string, number][] => {
+      [...fieldPlaces].flatMap(([path, at]): [string, number][] => {
         const ticket = timing.fields.get(path);
         return ticket === undefined ? [] : [[at, ticket]];
       }),
     ),
-    waiting: new Set(waiting.values()),
+    waiting: new Set(waitingPlaces.values()),
   };
 }
 
@@ -117,9 +119,4 @@ export function timingAfter(timing: Timing, event: TimingEvent): TimingStep {
     case "set-submitting":
       return { changes: { submitting: event.submitting }, current: true };
   }
-}
-
-/** The timing once a reset has ended every run, debounce and submit. */
-export function timingReset(timing: Timing): Timing {
-  return { ...timing, ...timingAfter(timing, { kind: "reset" }).changes };
 }

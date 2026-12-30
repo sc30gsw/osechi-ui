@@ -1,6 +1,6 @@
 import { createRoot } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
-import { followRows } from "#/src/internal-lists.ts";
+import { followRows } from "#/src/internal-follow.ts";
 import { createRuns } from "#/src/internal-runs.ts";
 import { idleTiming, type Timing } from "#/src/internal-timing.ts";
 

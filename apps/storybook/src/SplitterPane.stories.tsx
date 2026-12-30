@@ -41,6 +41,13 @@ export const Default: Story = {
   },
 };
 
+export const InPixels: Story = {
+  args: { defaultSize: "240px" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Files").getBoundingClientRect().width).toBe(240);
+  },
+};
+
 export const Min: Story = { args: { min: 30 }, play: sizeAfter("{Home}", "30") };
 
 export const Max: Story = { args: { max: 60 }, play: sizeAfter("{End}", "60") };

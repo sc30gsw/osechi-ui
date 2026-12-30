@@ -278,7 +278,7 @@ export const HandleProps: Story = {
 };
 
 export const HandleColor: Story = {
-  args: { handleColor: "blue", lineSize: 4 },
+  args: { handleColor: "blue" },
   play: async ({ canvasElement }) => {
     const { backgroundColor } = styleOf(first(canvasElement, "handle"));
     await expect(backgroundColor).not.toBe(styleOf(first(canvasElement, "thumb")).borderTopColor);

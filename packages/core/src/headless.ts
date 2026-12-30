@@ -54,9 +54,11 @@ export { dialog } from "@ui-sdk/core/dialog";
 export { input, textarea } from "@ui-sdk/core/input";
 export {
   createRovingFocus,
+  createTypeahead,
   createVirtualizer,
   definePrimitive,
   isRTL,
+  isTypeaheadKey,
   selects,
 } from "@ui-sdk/core";
 export { usePrimitive };

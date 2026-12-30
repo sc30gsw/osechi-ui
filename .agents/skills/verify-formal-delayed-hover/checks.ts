@@ -52,12 +52,24 @@ export default skillChecks({
       steps: [pageRun],
     },
     {
+      name: "clearTimeouts leaves the call that waits",
+      why: "A menu that an item closes must not open again when the delay ends.",
+      edits: [
+        {
+          file: hook,
+          replace: "  const clearTimeouts = () => clearTimeout(waiting.timer);",
+          with: "  const clearTimeouts = () => {};",
+        },
+      ],
+      steps: [pageRun],
+    },
+    {
       name: "a disposed owner leaves its timer",
       why: "Nothing may run once the component has left the page.",
       edits: [
         {
           file: hook,
-          replace: "    owner.live = false;\n    clearTimeout(waiting.timer);",
+          replace: "    owner.live = false;\n    clearTimeouts();",
           with: "    owner.live = false;",
         },
       ],

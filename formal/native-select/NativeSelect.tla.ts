@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import { optionToShow } from "#/packages/core/src/native-select-states.ts";
 
 type Text = "a" | "b";
@@ -110,12 +111,12 @@ export const resetTheForm = () => {
   show(firstEnabled());
 };
 
-/** @fair */
 export const look = () => {
   if (!owed) return;
   owed = false;
   settle();
 };
+TLA.fair(look);
 
 export const leave = () => {
   if (page !== "live") return;
@@ -129,11 +130,10 @@ export const itShowsAnOptionItHas = () => shows <= options.length;
 
 type Before = { page: "live" | "left"; shows: number };
 
-/** @always */
-export const aSelectThatLeftIsNotWritten = (before: Before) =>
-  before.page === "live" || shows === before.shows;
+export const aSelectThatLeftIsNotWritten = TLA.always(
+  (before: Before) => before.page === "live" || shows === before.shows,
+);
 
 const nothingIsOwed = () => !owed;
 
-/** @leadsTo nothingIsOwed */
-export const anOwedLookComes = () => !nothingIsOwed();
+export const anOwedLookComes = TLA.leadsTo(() => !nothingIsOwed(), nothingIsOwed);

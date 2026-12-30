@@ -7,6 +7,7 @@ An `ImageCropper` shows a photo behind a window, and the user moves, zooms, turn
 - `image-cropper-photo`: a cropper with its controls, and the cropped rectangle under it. Each switch changes one prop. `Refuse every change` makes the app hold the zoom, the rotation and the flip.
 - `image-cropper-avatar`: a round crop with a controller, buttons of the app inside `ImageCropper.Controls`, and `Save the avatar`, which shows the picture of the crop.
 - `image-cropper-scan`: a photo that starts turned, mirrored and zoomed, with limits of its own, and the last change it asked for under it.
+- `cropper-failed-early`: a photo that is broken in the server's markup, so it has failed before hydration, and the count of the calls of `onError` under it. Only `/?cropper-failed-early` shows it.
 
 ## How to get to it (user POV)
 
@@ -22,6 +23,7 @@ Preconditions:
 - **Each setting off, then on.** The same file drives "each button after the croppers changes the first one, checked before and after".
 - **An app's own controls and the picture.** The same file drives "an app with controls of its own turns the avatar and saves the picture of the crop".
 - **A start and limits of its own.** The same file drives "a scan starts turned, mirrored and zoomed, keeps to its limits, and Reset gives that start back".
+- **A failure before hydration.** The same file drives "the app is told of a photo that failed before the page was hydrated".
 
 ## Gotchas
 

@@ -15,6 +15,7 @@ import {
 } from "../../../../tests/support/solid-diagnostics.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { sectionParameter } from "#/src/section-order.ts";
+import { takeStillsOf } from "#/tests/support/case-still.ts";
 import { consoleProblemsSinceLastAsked } from "#/tests/support/opening.ts";
 import {
   developmentHydrationTimeout,
@@ -148,6 +149,7 @@ export const test = base.extend<{
   },
   hydrated: [
     async ({ app, browser, hydrationLimit, pagePath, reportsToTheConsole }, use) => {
+      takeStillsOf(app, browser);
       await openedHydrated(app, browser, pagePath, hydrationLimit);
       await use(browser);
       expect(
@@ -188,7 +190,8 @@ export const servedInDevelopment: HydrationLimit = {
 
 export const manuallyOpenedTest = test.extend({
   hydrated: [
-    async ({ browser }, use) => {
+    async ({ app, browser }, use) => {
+      takeStillsOf(app, browser);
       await use(browser);
       expect(
         consoleProblemsSinceLastAsked(),

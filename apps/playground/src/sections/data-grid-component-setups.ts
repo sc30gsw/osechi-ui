@@ -14,6 +14,9 @@ export const dataGridComponentNames = {
   invoices: "Invoices",
   plain: "No lines and the browser's own scrollbars",
   touched: "Touched",
+  choice: "Choice of invoices",
+  selected: "Selected",
+  oneRow: "One row at most",
 } as const;
 
 export const peopleCounts = ["0", "4", "1000"] as const;

@@ -22,6 +22,9 @@ import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
+const forcedColors = "@media (forced-colors: active)";
+const edge = "0.0625rem solid CanvasText";
+
 const own = stylex.create({
   root: {
     "--popover-radius": "initial",
@@ -33,13 +36,14 @@ const own = stylex.create({
     color: tokens["--osechi-color-text"],
     outline: {
       default: null,
-      ":focus": "none",
+      ":focus": { default: "none", [forcedColors]: edge },
+      [forcedColors]: edge,
     },
     overflow: "visible",
     padding: tokens["--osechi-spacing-md"],
   },
   arrow: {
-    backgroundColor: "inherit",
+    backgroundColor: { default: "inherit", [forcedColors]: "CanvasText" },
     boxSizing: "border-box",
     zIndex: 1,
   },

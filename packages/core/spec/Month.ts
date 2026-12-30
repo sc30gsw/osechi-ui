@@ -90,8 +90,10 @@ const counting = (first: number, last: number) =>
 const written = (...runs: readonly (readonly [number, number])[]) =>
   runs.flatMap(([first, last]) => counting(first, last).map(String));
 
-const fromMonday = written([28, 31], [1, 30], [1, 1]);
+const fromMonday = written([28, 31], [1, 30], [1, 8]);
 const fromSaturday = written([26, 31], [1, 30], [1, 6]);
+
+const outsideApril = [0, 1, 2, 3, ...counting(34, 41)];
 
 const english = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const russian = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
@@ -142,7 +144,7 @@ const bounds: readonly MonthEntry[] = [
     about: "prop maxDate",
     fixture: april({ maxDate: "2022-04-22" }),
     assert: (rendered) => {
-      expect(withAttribute(rendered, "data-disabled"), "disabled").toEqual(counting(26, 34));
+      expect(withAttribute(rendered, "data-disabled"), "disabled").toEqual(counting(26, 41));
     },
     status: "holds",
   },
@@ -152,7 +154,7 @@ const bounds: readonly MonthEntry[] = [
     about: "prop excludeDate",
     fixture: april({ excludeDate: isSunday }),
     assert: (rendered) => {
-      expect(withAttribute(rendered, "disabled"), "the Sundays").toEqual([6, 13, 20, 27, 34]);
+      expect(withAttribute(rendered, "disabled"), "the Sundays").toEqual([6, 13, 20, 27, 34, 41]);
     },
     status: "holds",
   },
@@ -189,7 +191,7 @@ const tabOrder: readonly MonthEntry[] = [
     assert: (rendered) => {
       expect(tabStopsOf(rendered), "plain").toEqual(["28 March 2022"]);
       expect(daysOf(rendered).filter(({ tabIndex }) => tabIndex === -1).length, "the rest").toBe(
-        34,
+        41,
       );
       rendered.update({ hideOutsideDates: true });
       expect(tabStopsOf(rendered), "outside days hidden").toEqual(["1 April 2022"]);
@@ -292,25 +294,27 @@ const settings: readonly MonthEntry[] = [
   },
   {
     id: "Month.consistent-weeks.provider",
-    says: "consistentWeeks of DatesProvider gives every month six weeks",
+    says: "every month has six weeks, and consistentWeeks={false} of DatesProvider leaves only those that hold a day of the month",
     about: "prop month",
-    fixture: provided({ consistentWeeks: true }),
+    fixture: provided({}),
     assert: (rendered) => {
-      expect(numbersIn(rendered), "six weeks").toEqual(written([28, 31], [1, 30], [1, 8]));
-      rendered.update({ settings: {} });
-      expect(partsOf(rendered, "monthRow").length, "without").toBe(5);
+      expect(numbersIn(rendered), "six weeks").toEqual(fromMonday);
+      rendered.update({ settings: { consistentWeeks: false } });
+      expect(numbersIn(rendered), "five weeks").toEqual(written([28, 31], [1, 30], [1, 1]));
+      rendered.update({ month: "2021-02-28" }, 1);
+      expect(numbersIn(rendered), "four weeks").toEqual(written([1, 28]));
     },
     status: "holds",
   },
   {
     id: "Month.month.unreadable",
-    says: "a month that is no date has no days, with consistentWeeks too",
+    says: "a month that is no date has no days, without consistentWeeks too",
     about: "prop month",
-    fixture: provided({ consistentWeeks: true }),
+    fixture: provided({}),
     assert: (rendered) => {
       rendered.update({ month: "" }, 1);
       expect(daysOf(rendered), "six weeks").toEqual([]);
-      rendered.update({ settings: {} });
+      rendered.update({ settings: { consistentWeeks: false } });
       expect(daysOf(rendered), "without").toEqual([]);
     },
     status: "holds",
@@ -381,7 +385,7 @@ const settings: readonly MonthEntry[] = [
     assert: (rendered) => {
       const before = daysOf(rendered);
       rendered.update({
-        settings: { locale: "ru", firstDayOfWeek: 6, weekendDays: [1], consistentWeeks: true },
+        settings: { locale: "ru", firstDayOfWeek: 6, weekendDays: [1] },
       });
       expect(numbersIn(rendered), "days").toEqual(fromSaturday);
       expect(labelsOf(rendered)[0], "label").toBe("26 марта 2022");
@@ -440,17 +444,20 @@ export const monthSpec: FunctionSpec<typeof reference> = {
     ...rootPromises<typeof reference>("Month", monthThatTakesAWidth),
     {
       id: "Month.month.table",
-      says: "the root is a table with the English weekdays in its head and a row of seven buttons for each week of the month, from Monday",
+      says: "the root is a table with the English weekdays in its head and a row of seven buttons for each week of the month, from Monday, and its role is grid unless static",
       about: "prop month",
       fixture: april(),
       assert: (rendered) => {
         expect(rendered.root.localName, "root tag").toBe("table");
+        expect(rendered.root.getAttribute("role"), "role").toBe("grid");
         expect(rendered.root.querySelector("thead")?.textContent, "head").toBe(english.join(""));
         expect(numbersIn(rendered), "days").toEqual(fromMonday);
         expect(
           partsOf(rendered, "monthRow").map((row) => row.querySelectorAll("td > button").length),
           "days of each week",
-        ).toEqual([7, 7, 7, 7, 7]);
+        ).toEqual([7, 7, 7, 7, 7, 7]);
+        rendered.update({ static: true });
+        expect(rendered.root.hasAttribute("role"), "static").toBe(false);
       },
       status: "holds",
     },
@@ -461,9 +468,9 @@ export const monthSpec: FunctionSpec<typeof reference> = {
       fixture: april(),
       assert: (rendered) => {
         rendered.update({ month: "2021-02-28" });
-        expect(numbersIn(rendered), "days of four weeks").toEqual(written([1, 28]));
+        expect(numbersIn(rendered), "days").toEqual(written([1, 28], [1, 14]));
         expect(labelsOf(rendered)[0], "label").toBe("1 February 2021");
-        expect(withAttribute(rendered, "data-outside"), "outside").toEqual([]);
+        expect(withAttribute(rendered, "data-outside"), "outside").toEqual(counting(28, 41));
       },
       status: "holds",
     },
@@ -473,7 +480,7 @@ export const monthSpec: FunctionSpec<typeof reference> = {
       about: "part day",
       fixture: april(),
       assert: (rendered) => {
-        expect(withAttribute(rendered, "data-outside")).toEqual([0, 1, 2, 3, 34]);
+        expect(withAttribute(rendered, "data-outside")).toEqual(outsideApril);
       },
       status: "holds",
     },
@@ -483,8 +490,8 @@ export const monthSpec: FunctionSpec<typeof reference> = {
       about: "prop hideOutsideDates",
       fixture: april({ hideOutsideDates: true }),
       assert: (rendered) => {
-        expect(withAttribute(rendered, "data-hidden"), "hidden").toEqual([0, 1, 2, 3, 34]);
-        expect(partsOf(rendered, "monthCell").length, "cells").toBe(35);
+        expect(withAttribute(rendered, "data-hidden"), "hidden").toEqual(outsideApril);
+        expect(partsOf(rendered, "monthCell").length, "cells").toBe(42);
         rendered.update({ hideOutsideDates: false });
         expect(withAttribute(rendered, "data-hidden"), "shown").toEqual([]);
       },
@@ -664,7 +671,7 @@ export const monthSpec: FunctionSpec<typeof reference> = {
         );
         expect(withAttribute(rendered, "tabindex"), "tabindex").toEqual([]);
         rendered.update({ static: false });
-        expect(rendered.root.querySelectorAll("td > button").length, "buttons").toBe(35);
+        expect(rendered.root.querySelectorAll("td > button").length, "buttons").toBe(42);
         expect(tabStopsOf(rendered), "tab stop").toEqual(["28 March 2022"]);
       },
       status: "holds",
@@ -688,7 +695,7 @@ export const monthSpec: FunctionSpec<typeof reference> = {
       about: "prop withWeekNumbers",
       fixture: april({ withWeekNumbers: true }),
       assert: (rendered) => {
-        const numbers = ["13", "14", "15", "16", "17"];
+        const numbers = ["13", "14", "15", "16", "17", "18"];
         expect(namesIn(rendered), "names").toEqual(["#", ...english]);
         expect(weekNumbersIn(rendered), "from Monday").toEqual(numbers);
         rendered.update({ firstDayOfWeek: 0 });

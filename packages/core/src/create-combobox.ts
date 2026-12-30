@@ -17,6 +17,7 @@ import {
   createStoreAroundTheOptions,
   createWaitsForTheUpdate,
 } from "#/src/combobox-store.ts";
+import { clickForTheUser } from "#/src/shown-value.ts";
 
 /** @public */
 export type ComboboxStoreOptions = ComboboxDropdownOptions & {
@@ -88,7 +89,10 @@ export function createCombobox(options: ComboboxStoreOptions = {}): ComboboxStor
       selectedId.keep(null);
       moveMark(listedIn(list()), undefined);
     },
-    clickSelectedOption: () => listedIn(list()).elements[index.now()]?.click(),
+    clickSelectedOption: () => {
+      const selected = listedIn(list()).elements[index.now()];
+      if (selected !== undefined) clickForTheUser(selected);
+    },
     updateSelectedOptionIndex: (
       target = "selected",
       { scrollIntoView = false, skipIfPending = false } = {},

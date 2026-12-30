@@ -54,6 +54,7 @@ type Fixture<Component> = {
   props: PropsOf<Component>;
   rendersWith?: readonly (keyof PropsOf<Component>)[];
   drawings?: readonly PropsOf<Component>[];
+  shownWith?: { readonly [Key in keyof PropsOf<Component>]?: PropsOf<Component> };
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
   ringDrawnBy?: ComponentName;
@@ -68,7 +69,9 @@ type Fixture<Component> = {
   controlOwner?: ComponentName;
   wraps?: string;
   containerInsideRoot?: true;
+  besideTheRoot?: readonly string[];
   partsMissingFromServerMarkup?: readonly string[];
+  rendersOnlyInTheBrowser?: true;
   drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };
   keptStyle?: Readonly<Record<string, string>>;
   behaviourWrites?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: readonly string[] };
@@ -101,6 +104,10 @@ export const fixtures: {
 ) as Partial<Fixtures> as Fixtures;
 
 export const components = Object.entries(fixtures);
+
+export const browserOnlyComponents = components
+  .filter(([, fixture]) => "rendersOnlyInTheBrowser" in fixture)
+  .map(([name]) => name);
 
 export const polymorphicComponents = components
   .filter(([, { polymorphic }]) => polymorphic)

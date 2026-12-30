@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { modelSuffixes } from "#/scripts/formal/chart.ts";
-import { runTlc } from "#/scripts/formal/tlc.ts";
+import { reachedIn, reachedOf, unlikeTheChart } from "#/scripts/formal/reached.ts";
+import { runTlc, typeScriptModelSuffix } from "#/scripts/formal/tlc.ts";
 
 const usage = `usage: check-model.ts <model>{${modelSuffixes.join(",")}}`;
 
@@ -12,11 +13,15 @@ if (model === undefined || positionals.length > 1) {
 }
 
 const run = await runTlc(model, { keepGraph: true });
-const found = run.rule === undefined ? "holds every rule" : `breaks ${run.rule}`;
+const unlike =
+  run.graph === undefined || !model.endsWith(typeScriptModelSuffix)
+    ? undefined
+    : unlikeTheChart(model, reachedIn(run.graph), await reachedOf(model));
 
 console.log(
   run.rule === undefined
-    ? `${model} ${found}: ${run.distinct} distinct states, ${run.generated} generated.`
-    : `${model} ${found}.\n${run.output}`,
+    ? `${model} holds every rule: ${run.distinct} distinct states, ${run.generated} generated.`
+    : `${model} breaks ${run.rule}.\n${run.output}`,
 );
-process.exitCode = run.rule === undefined ? 0 : 1;
+if (unlike !== undefined) console.error(unlike);
+process.exitCode = run.rule === undefined && unlike === undefined ? 0 : 1;

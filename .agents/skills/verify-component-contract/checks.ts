@@ -118,7 +118,7 @@ export default skillChecks({
           file: "packages/core/src/part-sources.ts",
           replace:
             "function sourcesOf(styling: PartStyling, name: string): readonly Source[] {\n  return [...themeSourcesOf(styling, name), ...givenSourcesOf(styling, name)];\n}",
-          with: "function sourcesOf(styling: PartStyling, name: string): readonly Source[] {\n  const as = carriedAs(styling.carried(), name);\n  const themes = themeSourcesOf(styling, name);\n  const given = givenSourcesOf(styling, name);\n  return as === undefined\n    ? [...themes, ...given]\n    : [themes[0], given[0], ...themes.slice(1), ...given.slice(1)];\n}",
+          with: "function sourcesOf(styling: PartStyling, name: string): readonly Source[] {\n  const themes = themeSourcesOf(styling, name);\n  const given = givenSourcesOf(styling, name);\n  return carriersOf(styling.carried(), name).length === 0\n    ? [...themes, ...given]\n    : [themes[0], given[0], ...themes.slice(1), ...given.slice(1)];\n}",
         },
       ],
       steps: [
@@ -156,8 +156,8 @@ export default skillChecks({
         {
           file: "packages/core/src/parts.ts",
           replace:
-            "wrappedParts().map((name) => [name, consumerStyle(styling, name)]),",
-          with: "wrappedParts().map((name) => [name, partStyle(styling, name)]),",
+            "ofEachWrappedPart((name) => consumerStyle(styling, name)),",
+          with: "ofEachWrappedPart((name) => partStyle(styling, name)),",
         },
       ],
       steps: [

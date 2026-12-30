@@ -67,10 +67,10 @@ export function useInputWrapper(): InputWrapperContextValue | null {
 
 const noOffsets = (): InputContext => ({ offsetTop: undefined, offsetBottom: undefined });
 
-export const InputOffsetsContext = createContext<(() => InputContext) | null>(null);
+export const InputOffsetsContext = createContext<() => InputContext>(noOffsets);
 
 export function useInputOffsets(): () => InputContext {
-  return useContext(InputOffsetsContext) ?? noOffsets;
+  return useContext(InputOffsetsContext);
 }
 
 export type InputStyling = CarriedStyling<"root" | "input" | "section" | "bottomSection">;

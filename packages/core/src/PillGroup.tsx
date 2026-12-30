@@ -33,23 +33,20 @@ const styles = stylex.create({
   },
 });
 
-type PillGroupOwnProps = {
-  /** The space between pills: `xs` to `xl` for the space that goes with that size, a number of pixels or any CSS length. The space of `size` unless given. */
-  gap?: VariableProp<typeof pillGroupVariables, "pg-gap", PillSize>;
-  /** The size of the pills that give none, and of the space between them. `sm` unless given. A named size of the `PillsInput` around it wins over this. */
-  size?: PillSize;
-  /** Disables every `Pill` in the group. */
-  disabled?: boolean;
-  /** Lets the pills go on to the next line, `true` unless given. `false` keeps them on one line: each is at least 3rem wide and shrinks no further, with an ellipsis in a text that is cut, and the group hides what still does not fit. */
-  wrap?: boolean;
-};
-
 export type PillGroupProps = ElementProps<
   "div",
   typeof styles,
-  PillGroupOwnProps,
+  {
+    /** The space between pills: `xs` to `xl` for the space that goes with that size, a number of pixels or any CSS length. The space of `size` unless given. */
+    gap?: VariableProp<typeof pillGroupVariables, "pg-gap", PillSize>;
+    /** The size of the pills that give none, and of the space between them. `sm` unless given. A named size of the `PillsInput` around it wins over this. */
+    size?: PillSize;
+    /** Disables every `Pill` in the group. */
+    disabled?: boolean;
+    /** Lets the pills go on to the next line, `true` unless given. `false` keeps them on one line: each is at least 3rem wide and shrinks no further, with an ellipsis in a text that is cut, and the group hides what still does not fit. */
+    wrap?: boolean;
+  },
   never,
-  PillGroupOwnProps,
   PillStylesContext
 >;
 

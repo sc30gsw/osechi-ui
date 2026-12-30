@@ -19,7 +19,7 @@ import { placeOnPage } from "#/src/section-order.ts";
 
 const days = ["Monday", "Tuesday", "Wednesday"] as const;
 const ranges = ["Day", "Month"] as const;
-const line = "0.25rem solid var(--osechi-color-red-6)";
+const line = "0.25rem solid var(--osechi-color-blue-6)";
 
 const lineBesideText = ((_theme, _props, context) => ({
   input: {
@@ -43,7 +43,7 @@ export function StylesContextSection() {
       size={large() ? "xl" : "sm"}
       data-testid="styles-context-pills"
       styles={(_theme, _props, { withinInput }) => ({
-        root: { outline: withinInput ? "2px dashed var(--osechi-color-red-6)" : undefined },
+        root: { outline: withinInput ? "2px dashed var(--osechi-color-blue-6)" : undefined },
       })}
     >
       <For each={["Tea", "Rice"]}>
@@ -76,8 +76,8 @@ export function StylesContextSection() {
           styles={{
             root: {
               background:
-                "linear-gradient(var(--osechi-color-red-6), var(--osechi-color-red-6)) left bottom / var(--one-child) 0.25rem no-repeat",
-              "padding-bottom": "0.5rem",
+                "linear-gradient(var(--osechi-color-blue-6), var(--osechi-color-blue-6)) left bottom / var(--one-child) 0.25rem no-repeat",
+              "padding-bottom": "1.25rem",
             },
           }}
         >
@@ -114,7 +114,7 @@ export function StylesContextSection() {
             data-testid="styles-context-indicator"
             styles={(_theme, _props, { shouldReduceMotion }) => ({
               root: {
-                outline: `3px ${shouldReduceMotion ? "dashed" : "solid"} var(--osechi-color-red-6)`,
+                outline: `3px ${shouldReduceMotion ? "dashed" : "solid"} var(--osechi-color-blue-6)`,
               },
             })}
           />

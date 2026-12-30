@@ -13,6 +13,7 @@ import type {
   ComboboxProps,
   ComboboxSearchProps,
   CopyButton,
+  EditableProps,
   FloatingIndicatorProps,
   FocusTrap,
   GroupProps,
@@ -167,6 +168,7 @@ test("a function of classes, styles and vars receives the context of its compone
   expectTypeOf<Forms<ComboboxSearchProps>>().toEqualTypeOf<OfTheInput | undefined>();
   expectTypeOf<Forms<ComboboxProps>>().toEqualTypeOf<OfTheInput | undefined>();
   expectTypeOf<Forms<ButtonProps>>().toEqualTypeOf<undefined>();
+  expectTypeOf<Forms<EditableProps>>().toEqualTypeOf<undefined>();
   expectTypeOf<Forms<NonNullable<Entries["Group"]>>>().toEqualTypeOf<Forms<GroupProps>>();
   expectTypeOf<Forms<NonNullable<Entries["TextInput"]>>>().toEqualTypeOf<Forms<TextInputProps>>();
 });

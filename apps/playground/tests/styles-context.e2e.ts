@@ -39,11 +39,11 @@ describe("the context that the functions of classes, styles and vars receive in 
 
     await expect.poll(areAlike).toBe(true);
     const [before] = await lineAndChild();
-    await caption(browser, component, "変える前：子は 2 つ。赤い線は子 1 つ分の幅。", still);
+    await caption(browser, component, "変える前：子は 2 つ。青い線は子 1 つ分の幅。", still);
     await section.getByRole("button", { name: stylesContextSwitches.child, exact: true }).click();
     await expect.poll(async () => (await lineAndChild())[0]).toBeLessThan(before);
     await expect.poll(areAlike).toBe(true);
-    await caption(browser, component, "変えた後：子は 3 つ。赤い線も短くなった。", still);
+    await caption(browser, component, "変えた後：子は 3 つ。青い線も短くなった。", still);
   });
 
   test("a Pill and its group give their functions the size they take and whether a field holds them", async ({
@@ -122,13 +122,13 @@ describe("the context that the functions of classes, styles and vars receive in 
       [thick, thin],
       [thin, thin],
     ]);
-    await caption(browser, component, "変える前：説明文が上にある欄だけ、上に赤い線。", still);
+    await caption(browser, component, "変える前：説明文が上にある欄だけ、上に青い線。", still);
     await toggle.click();
     await expect.poll(lines).toEqual([
       [thick, thick],
       [thick, thick],
       [thin, thick],
     ]);
-    await caption(browser, component, "変えた後：エラーが下に出て、下にも赤い線。", still);
+    await caption(browser, component, "変えた後：エラーが下に出て、下にも青い線。", still);
   });
 });

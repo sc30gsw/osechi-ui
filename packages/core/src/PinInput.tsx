@@ -5,6 +5,7 @@ import { sizeMod } from "#/src/box-mod.ts";
 import { createPinCells } from "#/src/create-pin-cells.ts";
 import { giveRef } from "#/src/give-ref.ts";
 import type { HiddenInputProps, InputFieldProps } from "#/src/input-field-props.ts";
+import type { InputContext } from "#/src/input-offsets.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {
@@ -117,7 +118,8 @@ export type PinInputProps = ElementProps<
     /** Receives the root. */
     rootRef?: ComponentProps<"div">["ref"];
   },
-  PinInputPart
+  PinInputPart,
+  InputContext | undefined
 >;
 
 const defaults = defaultsOf<PinInputProps>(pinInputVariables, [

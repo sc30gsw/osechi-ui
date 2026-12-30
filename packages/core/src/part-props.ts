@@ -113,7 +113,7 @@ type RefusedBy<T extends ValidComponent> = {
     : never;
 }[keyof ComponentProps<T> & keyof StyleProps];
 
-type ContextCarried<Part extends string> = "input" extends Part
+type ContextCarried<Part extends string> = ["input" | "section"] extends [Part]
   ? InputContext | undefined
   : undefined;
 
@@ -122,8 +122,8 @@ export type ElementProps<
   Styles,
   OwnProps extends object = object,
   CarriedPart extends string = never,
-  Given extends object = OwnProps,
   Context = ContextCarried<CarriedPart>,
+  Given extends object = OwnProps,
 > = OwnProps &
   Omit<
     StylesApiProps<Styles & { readonly [Part in CarriedPart]: unknown }, GivenTo<Given>, Context>,
@@ -154,6 +154,6 @@ export type PolymorphicProps<
     renderRoot?: (root: RootGiven) => JSX.Element;
   } & { [Key in RefusedBy<T>]?: never },
   CarriedPart,
-  OwnProps,
-  Context
+  Context,
+  OwnProps
 >;

@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { CodeRoot } from "#/src/code-root.tsx";
 import { codeVariables } from "#/src/Code.variables.ts";
 import type { OsechiColor } from "#/src/colors.ts";
-import { textOnMonochrome } from "#/src/mark-colors.ts";
+import { codeTextOn } from "#/src/mark-colors.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import {
   createParts,
@@ -47,7 +47,7 @@ export type CodeProps = ElementProps<
   "code",
   typeof styles,
   {
-    /** The background: a palette, a palette's shade or any CSS colour. The text keeps its colour, so give `c` as well when the background is dark or strong; `monochrome` alone brings its own text colour. */
+    /** The background: a palette, a palette's shade or any CSS colour. The text keeps its colour, so give `c` as well when the background is dark or strong; `monochrome` and its shades alone bring black or white text, whichever reads better. */
     color?: OsechiColor;
     /** Renders a `pre`, which keeps the line breaks and scrolls when a line is wider than it. Switching it replaces the element. Not every browser scrolls it with the keyboard unless it takes focus: give it `tabindex={0}` when its lines can be too wide. */
     block?: boolean;
@@ -62,7 +62,7 @@ export function Code(rawProps: CodeProps) {
     keep: ["block"],
     variables: {
       "code-bg": "color",
-      "code-color": ({ color }, theme) => textOnMonochrome(color, theme),
+      "code-color": ({ color }, theme) => codeTextOn(color, theme),
     },
     mod: () => ({ block: props.block }),
   });

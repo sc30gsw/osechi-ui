@@ -68,7 +68,7 @@ const white = [255, 255, 255, 1];
 const clear = [0, 0, 0, 0];
 const strongest = { light: black, dark: white } as const;
 const opposite = { light: white, dark: black } as const;
-const tint = { light: [0, 0, 0, 0.08], dark: [255, 255, 255, 0.12] } as const;
+const tint = { light: [225, 225, 225, 1], dark: [35, 35, 37, 1] } as const;
 
 const button = (props: Library.ButtonProps) => () => (
   <Button data-drawn {...props}>
@@ -118,6 +118,22 @@ for (const scheme of schemes) {
       ));
       expect(paintOf(drawn)).toEqual({ background: strongest[scheme], text: opposite[scheme] });
     }
+    const ink = virtualColor({ name: "ink", light: "monochrome", dark: "monochrome" });
+    const theme = { primaryColor: "monochrome", colors: { ink } } as const;
+    for (const color of ["primary", "ink"] as unknown as Library.OsechiColor[]) {
+      for (const Drawn of [Mark, Code]) {
+        const drawn = mounted(
+          scheme,
+          () => (
+            <Drawn data-drawn color={color}>
+              Save
+            </Drawn>
+          ),
+          theme,
+        );
+        expect(paintOf(drawn)).toEqual({ background: strongest[scheme], text: opposite[scheme] });
+      }
+    }
     expect(
       paintOf(
         mounted(scheme, () => (
@@ -132,5 +148,72 @@ for (const scheme of schemes) {
     ));
     const section = progress.querySelector(".osechi-Progress-section");
     expect(section && paintOf(section).background).toEqual(strongest[scheme]);
+  });
+
+  test(`Code stays readable on every shade of monochrome, in ${scheme}`, () => {
+    const code = (color: Library.OsechiColor) =>
+      paintOf(
+        mounted(scheme, () => (
+          <Code data-drawn color={color}>
+            Save
+          </Code>
+        )),
+      ).text;
+    for (const shade of [0, 1, 2] as const) {
+      expect(code(`monochrome.${shade}`)).toEqual(strongest[scheme]);
+    }
+    for (const shade of [3, 6, 7, 9] as const) {
+      expect(code(`monochrome.${shade}`)).toEqual(opposite[scheme]);
+    }
+    expect(code("monochrome.contrast")).toEqual(strongest[scheme]);
+  });
+
+  test(`a theme that names white and black keeps the tints and the hover of monochrome, in ${scheme}`, () => {
+    const theme = { white: "#fff", black: "#000" };
+    for (const shade of [0, 1, 2, 3, 6, 7, 9, "contrast"] as const) {
+      const box = (given: Library.OsechiTheme) =>
+        paintOf(
+          mounted(
+            scheme,
+            () => (
+              <Text data-drawn bg={`monochrome.${shade}`}>
+                Save
+              </Text>
+            ),
+            given,
+          ),
+        ).background;
+      const [own, followed] = [box({}), box(theme)];
+      for (const [at, channel] of own.entries()) {
+        expect(Math.abs(channel - (followed[at] ?? -1))).toBeLessThanOrEqual(3);
+      }
+    }
+  });
+
+  test(`a filled part on a tint of monochrome keeps readable text, in ${scheme}`, () => {
+    for (const shade of [0, 1, 2] as const) {
+      expect(paintOf(mounted(scheme, button({ color: `monochrome.${shade}` }))).text).toEqual(
+        strongest[scheme],
+      );
+    }
+    expect(
+      paintOf(mounted(scheme, button({ color: "monochrome" }), { primaryShade: 1 })).text,
+    ).toEqual(strongest[scheme]);
+  });
+
+  test(`a monochrome primary colour follows the white and the black of a provider inside, in ${scheme}`, () => {
+    const inner = { white: "rgb(250, 240, 230)", black: "rgb(10, 20, 30)" };
+    const drawn = mounted(
+      scheme,
+      () => (
+        <OsechiProvider theme={inner} cssVariablesSelector="#inside">
+          <div id="inside">{button({})()}</div>
+        </OsechiProvider>
+      ),
+      { primaryColor: "monochrome" },
+    );
+    expect(paintOf(drawn).background).toEqual(
+      scheme === "light" ? [10, 20, 30, 1] : [250, 240, 230, 1],
+    );
   });
 }

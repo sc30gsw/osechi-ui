@@ -592,6 +592,7 @@ export function themeStyleSheet(
   const isPaletteName = isPaletteOf(merged);
   const own = ownPalettesOf(theme, merged);
   const redeclared = redeclaredPalettesOf(theme, own, merged);
+  const monochrome = monochromeDeclarationsOf(theme, merged);
   const placed: Placed[] = [
     [
       (block) => `:where(${selector})${block}`,
@@ -620,11 +621,14 @@ export function themeStyleSheet(
         ...primaryDeclarationsOf(
           theme,
           merged,
-          new Set(redeclared.map(([name]) => name)),
+          new Set([
+            ...redeclared.map(([name]) => name),
+            ...(monochrome.length === 0 ? [] : [monochromePalette]),
+          ]),
           isPaletteName,
         ),
         ...blackAndWhiteDeclarationsOf(theme),
-        ...monochromeDeclarationsOf(theme, merged),
+        ...monochrome,
         ...paletteTokenDeclarationsOf(redeclared, merged),
         ...gradientDeclarationsOf(theme, merged),
       ],

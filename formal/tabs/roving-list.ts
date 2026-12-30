@@ -15,7 +15,7 @@ export const keys: Key[] = [
 
 export type RovingList = {
   size: number;
-  disabled: Set<number>;
+  disabled: boolean[];
   vertical: boolean;
   rightToLeft: boolean;
   loop: boolean;
@@ -26,7 +26,7 @@ export type RovingList = {
 export type Selection = { selected: number | null; focused: number | null };
 
 export function isEnabled(list: RovingList, index: number): boolean {
-  return index >= 0 && index < list.size && !list.disabled.has(index);
+  return index >= 0 && index < list.size && list.disabled[index] !== true;
 }
 
 function enabledFrom(list: RovingList, index: number, by: number): number {

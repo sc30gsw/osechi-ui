@@ -165,6 +165,47 @@ export const Radii: Story = {
   },
 };
 
+const sizes = ["xs", "sm", "md", "lg", "xl"] as const;
+
+export const Sizes: Story = {
+  render: () => (
+    <Stack>
+      {sizes.map((size) => (
+        <Alert size={size} title={`Payment failed (${size})`} icon="!" withCloseButton>
+          Your card was declined.
+        </Alert>
+      ))}
+    </Stack>
+  ),
+  play: async ({ canvas }) => {
+    const heights = canvas
+      .getAllByRole("alert")
+      .map((alert) => alert.getBoundingClientRect().height);
+    await expect(heights).toEqual(heights.toSorted((a, b) => a - b));
+    await expect(new Set(heights).size).toBe(sizes.length);
+  },
+};
+
+export const CloseButtonProps: Story = {
+  args: {
+    withCloseButton: true,
+    onClose: fn(),
+    closeButtonProps: {
+      "aria-label": "Forget the payment",
+      variant: "subtle",
+      size: "lg",
+      onClick: fn(),
+    },
+  },
+  play: async ({ args, canvas }) => {
+    const button = canvas.getByRole("button", { name: "Forget the payment" });
+    await expect(button.getBoundingClientRect().width).toBe(34);
+    await userEvent.click(button);
+    await expect(args.closeButtonProps?.onClick).toHaveBeenCalledOnce();
+    await expect(args.onClose).toHaveBeenCalledOnce();
+  },
+};
+
 export const LongText: Story = {
   args: {
     w: 280,

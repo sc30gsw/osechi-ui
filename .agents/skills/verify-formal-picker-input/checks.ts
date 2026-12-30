@@ -69,31 +69,13 @@ export default skillChecks({
       ],
       steps: [kernelRun],
     },
-    {
+    refused({
       name: "the model writes the value the app holds",
       why: "The model's rule that a value the app holds changes only from outside must fail when a choice writes it.",
-      edits: [
-        {
-          file: model,
-          replace: "const taken = (dates: Dates) => (valueHeld ? value : dates);",
-          with: "const taken = (dates: Dates) => dates;",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [
-              {
-                file: model,
-                saying: "Action property aHeldValueChangesOnlyFromOutside is violated",
-              },
-            ],
-          },
-        },
-        kernelRun,
-      ],
-    },
+      replace: "const taken = (dates: Dates) => (valueHeld ? value : dates);",
+      with: "const taken = (dates: Dates) => dates;",
+      saying: "Action property aHeldValueChangesOnlyFromOutside is violated",
+    }),
     refused({
       name: "the model leaves half a range at a close",
       why: "A dropdown that closes on a start with no end empties the range.",

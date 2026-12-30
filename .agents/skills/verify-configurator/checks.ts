@@ -29,10 +29,10 @@ const mostComponentsInOneRun = 80;
 const partsByComponent = partPatterns(storyNames, mostComponentsInOneRun, (names) => `.*\\b${names}\\b`);
 
 function browserRunsIn(engine: string) {
-  const run = { tool: "vitest", projects: [`configurator (${engine})`], seed: 1, timeoutMs: 600_000 } as const;
+  const run = { tool: "vitest", projects: [`configurator (${engine})`], timeoutMs: 600_000 } as const;
   return [
     { ...run, files: oneOffFiles },
-    ...partsByComponent.map((testNamePattern) => ({ ...run, files: everyComponentFiles, testNamePattern })),
+    ...partsByComponent.map((testNamePattern) => ({ ...run, files: everyComponentFiles, testNamePattern, seed: 1 })),
   ];
 }
 

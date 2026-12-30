@@ -4,9 +4,21 @@ import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { JSX } from "@solidjs/web";
 import { library, shown } from "#/tests/popover-pages.tsx";
+import { files } from "#/tests/tree-pages.tsx";
 
-const { Accordion, Checkbox, Combobox, createCombobox, Menu, Modal, Popover, Radio, Switch, Tabs } =
-  library;
+const {
+  Accordion,
+  Checkbox,
+  Combobox,
+  createCombobox,
+  Menu,
+  Modal,
+  Popover,
+  Radio,
+  Switch,
+  Tabs,
+  Tree,
+} = library;
 
 type Case = { readonly view: () => JSX.Element; readonly opensFirst?: boolean };
 
@@ -171,7 +183,7 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>>> = {
     "vertical Tabs": { view: tabs("vertical") },
   },
   toolbar: {},
-  tree: {},
+  tree: { "Tree of files": { view: () => <Tree data={files} aria-label="Files" /> } },
 };
 
 const cases = Object.entries(casesOf).flatMap(([pattern, views]) =>

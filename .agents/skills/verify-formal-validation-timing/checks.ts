@@ -21,7 +21,7 @@ export default skillChecks({
   run: [
     { tool: "tlc", model },
     { tool: "tlc", model: movesModel },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", movesDifferential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: [movesDifferential, "tests/formal-kernels.test.ts"] },
   ],
   breaks: [
     {

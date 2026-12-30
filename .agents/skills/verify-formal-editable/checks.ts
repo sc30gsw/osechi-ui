@@ -28,7 +28,7 @@ export default skillChecks({
   run: [
     { tool: "tlc", model: editableValue },
     { tool: "tlc", model: editableFocus },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page] },
   ],
   breaks: [

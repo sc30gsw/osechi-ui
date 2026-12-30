@@ -33,7 +33,3 @@ export function playTheComponentsOf(file: ContractFile): void {
 export function playedFile(): ContractFile {
   return played;
 }
-
-export function isInThisContractFile(component: string): boolean {
-  return contractFileOf(component) === played;
-}

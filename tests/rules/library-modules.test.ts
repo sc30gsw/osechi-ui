@@ -394,6 +394,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the content's height as a panel opens, once Solid has mounted the content that the behaviour measured without",
   },
   {
+    file: "packages/core/src/is-out-of-view.ts",
+    reason:
+      "it reads where a target lies as its dropdown opens, before the observer that follows it has told anything",
+  },
+  {
     file: "packages/core/src/floating-indicator-place.ts",
     reason:
       "it reads where the target of an indicator lies in its parent as it is chosen, as it or the parent is resized, and when the children or the direction of the page change or a transition around the parent ends",

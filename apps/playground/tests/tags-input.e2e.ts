@@ -94,7 +94,7 @@ describe("the tags inputs of the playground", () => {
       removing,
     );
 
-    const leaving = still("adds-the-text-on-the-way-out", box);
+    const leaving = still("adds-the-text-on-leaving", box);
     await field.pressSequentially("Hot");
     await caption(browser, component, "欄を離れる前：Hot は、まだただの文字。", leaving);
     await page.keyboard.press("Tab");
@@ -247,7 +247,7 @@ describe("the tags inputs of the playground", () => {
     await suggest.toTheMiddle();
     await suggest.field.click();
     const list = suggest.list.getByRole("listbox");
-    const finding = still("finds-by-the-first-letters", suggest.box, list);
+    const finding = still("finds-by-first-letters", suggest.box, list);
     await caption(browser, component, "最初の文字で探す設定で、打つ前：3 つが並ぶ。", finding);
     await suggest.field.pressSequentially("s");
     await expect.poll(suggest.names).toEqual(["A pinch of Shichimi", "A pinch of Sansho"]);

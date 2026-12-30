@@ -11,6 +11,10 @@ export const cropperPhotos = {
   night: house("#1c2d5a", "#f1f3f5"),
 } as const;
 
+export const brokenPhoto = "data:image/png;base64,broken";
+
+export const failedEarly = "cropper-failed-early";
+
 export const cropperSectionId = "photo-cropper";
 
 export const cropperNames = {

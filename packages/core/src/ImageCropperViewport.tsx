@@ -181,6 +181,7 @@ export function ImageCropperViewport(rawProps: ImageCropperViewportProps) {
       resizeHandle: "resizeHandle",
     }),
     fallback: {
+      role: () => "group" as const,
       "aria-label": () => "Image cropper",
       "aria-disabled": () => (disabled() ? "true" : undefined),
       "aria-keyshortcuts": () => (isResizable() ? "[ ]" : undefined),
@@ -208,7 +209,6 @@ export function ImageCropperViewport(rawProps: ImageCropperViewportProps) {
     <div
       {...root}
       ref={[measured.ref, wheels]}
-      role={props.role ?? "group"}
       tabindex={props.tabindex ?? (disabled() ? undefined : 0)}
       onPointerDown={(event) => {
         callHandler(props.onPointerDown, event);

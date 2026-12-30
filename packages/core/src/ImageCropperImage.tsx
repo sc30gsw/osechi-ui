@@ -10,6 +10,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { reloadIfFailedBeforeHydration } from "#/src/reload-if-failed-before-hydration.ts";
 import { stableClass } from "#/src/stable-class.ts";
 
 const styles = stylex.create({
@@ -54,6 +55,7 @@ export function ImageCropperImage(rawProps: ImageCropperImageProps) {
   };
   onSettled(() => {
     if (image?.complete && image.naturalWidth > 0) loads(image);
+    else reloadIfFailedBeforeHydration(image);
     return () => wiring.unloads(image);
   });
   const { root } = createParts("ImageCropperImage", styles, props, {

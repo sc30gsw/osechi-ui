@@ -1,12 +1,15 @@
 import { Button, createImageCropper, Group, Image, ImageCropper, Stack } from "@osechi/core";
 import { createSignal, Show } from "solid-js";
+import { pageHasParameter } from "#/src/page-parameter.ts";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import {
+  brokenPhoto,
   cropperNames,
   cropperPhotos,
   cropperSectionId,
   cropperToggles,
+  failedEarly,
 } from "#/src/sections/image-cropper-setups.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
@@ -76,6 +79,23 @@ function Scan() {
   );
 }
 
+function FailedEarly() {
+  const [failures, setFailures] = createSignal(0);
+  return (
+    <>
+      <ImageCropper src={brokenPhoto} w={280}>
+        <ImageCropper.Viewport aria-label="A photo that failed">
+          <ImageCropper.Image onError={() => setFailures((count) => count + 1)} />
+        </ImageCropper.Viewport>
+      </ImageCropper>
+      <p>
+        Photos that failed before the page was hydrated:{" "}
+        <output aria-label="Failed photos">{failures()}</output>
+      </p>
+    </>
+  );
+}
+
 export function ImageCropperSection() {
   const { has, flip } = createToggles<(typeof cropperToggles)[number]>([]);
   const [area, setArea] = createSignal("nothing yet");
@@ -106,6 +126,9 @@ export function ImageCropperSection() {
         </p>
         <Avatar />
         <Scan />
+        <Show when={pageHasParameter(failedEarly)}>
+          <FailedEarly />
+        </Show>
       </Stack>
       <ToggleButtons names={cropperToggles} has={has} flip={flip} />
     </section>

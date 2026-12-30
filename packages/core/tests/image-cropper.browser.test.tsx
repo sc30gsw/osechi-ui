@@ -820,6 +820,15 @@ test("an image that fails to load hides the window and gives no crop", async () 
   expect(page.overlay().style.display).toBe("none");
 });
 
+test("the viewport is a group unless the app gives it another role, also through attributes", () => {
+  const roleOf = (attributes?: { viewport: { role: "region" } }) =>
+    mounted(() => <ImageCropper src={wide} attributes={attributes} />)
+      .host.querySelector("[tabindex='0']")
+      ?.getAttribute("role");
+  expect(roleOf()).toBe("group");
+  expect(roleOf({ viewport: { role: "region" } })).toBe("region");
+});
+
 async function pixelsOf(url: string) {
   const image = new Image();
   image.src = url;

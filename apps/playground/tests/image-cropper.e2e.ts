@@ -2,18 +2,24 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type { Locator, Page } from "playwright";
 import {
+  brokenPhoto,
   cropperNames,
   cropperPhotos,
   cropperSectionId,
   type cropperToggles,
+  failedEarly,
 } from "#/src/sections/image-cropper-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
-import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test as base } from "#/tests/support/e2e-playground.ts";
+import { playgroundUrl, playwrightPage } from "#/tests/support/e2e-page.ts";
+import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
-import { showsOnly } from "#/tests/support/shows-only.ts";
+import { showsOnly, withParameter } from "#/tests/support/shows-only.ts";
 
-const test = base.extend(showsOnly("../src/sections/ImageCropperSection.tsx"));
+const test = base.extend(showsOnly("../src/sections/ImageCropperSection.tsx")).extend({
+  reportsToTheConsole: async ({ platform: _platform }, use) => {
+    await use(/^error: <img [^>]*src="data:image\/png;base64,broken"[^>]*> did not load$/);
+  },
+});
 
 const component = "ImageCropper";
 
@@ -63,7 +69,7 @@ describe("the image cropper of the playground", () => {
 
     await viewport.evaluate((node) => node.scrollIntoView({ block: "center" }));
     await expect.poll(cropped).toBe("427 × 320 at 27, 0");
-    await caption(browser, component, "Before: the window holds the middle of the photo.");
+    await caption(browser, component, "操作の前：枠は写真のまん中を切り取る。");
 
     const { x, y } = await middle();
     await mouse.move(x, y);
@@ -71,31 +77,31 @@ describe("the image cropper of the playground", () => {
     await mouse.move(x + 60, y + 40, { steps: 6 });
     await mouse.up();
     await expect.poll(cropped).toBe("427 × 320 at 0, 0");
-    await caption(browser, component, "Drag: the photo moves until its edge meets the window.");
+    await caption(browser, component, "ドラッグの後：写真が動き、端が枠に着くと止まる。");
 
     await mouse.wheel(0, -500);
     await expect.poll(shape).toEqual([1.5, 0, 0, 1.5]);
-    await caption(browser, component, "Wheel: the photo grows to 1.5 times.");
+    await caption(browser, component, "ホイールの後：写真が 1.5 倍になる。");
 
     const zoomed = await cropped();
     await mouse.click(x + 80, y);
     await expect.poll(cropped).not.toBe(zoomed);
-    await caption(browser, component, "Tap: the place that was pressed goes to the middle.");
+    await caption(browser, component, "押した後：押した所がまん中へ来る。");
 
     await slider.fill("2");
     await expect.poll(shape).toEqual([2, 0, 0, 2]);
-    await caption(browser, component, "Slider: the photo grows to 2 times.");
+    await caption(browser, component, "スライダーの後：写真が 2 倍になる。");
 
     await tool("Rotate").click();
     await expect.poll(shape).toEqual([0, -2, 2, 0]);
     await tool("Flip horizontal").click();
     await expect.poll(shape).toEqual([0, 2, 2, 0]);
-    await caption(browser, component, "Rotate and flip: the photo lies on its side, mirrored.");
+    await caption(browser, component, "回転と反転の後：写真が横倒しになり、左右が逆になる。");
 
     await tool("Reset").click();
     await expect.poll(shape).toEqual([1, 0, 0, 1]);
     await expect.poll(cropped).toBe("427 × 320 at 27, 0");
-    await caption(browser, component, "Reset: the photo is as it was first.");
+    await caption(browser, component, "リセットの後：写真が最初の状態に戻る。");
 
     await viewport.focus();
     await keyboard.press("+");
@@ -104,7 +110,7 @@ describe("the image cropper of the playground", () => {
     const before = await cropped();
     await keyboard.press("ArrowLeft");
     await expect.poll(cropped).not.toBe(before);
-    await caption(browser, component, "Keyboard: + zooms, and the arrow keys move the photo.");
+    await caption(browser, component, "キー操作の後：+ で大きくなり、矢印キーで動く。");
   });
 
   test("each button after the croppers changes the first one, checked before and after", async ({
@@ -120,7 +126,7 @@ describe("the image cropper of the playground", () => {
 
     await expect.poll(width).toBe(320);
     expect(await handles.count()).toBe(0);
-    await caption(browser, component, "Resize: before. The window has no handle.");
+    await caption(browser, component, "resizable の前：枠につまみがない。");
     await flip("Resize the window");
     await expect.poll(() => handles.count()).toBe(4);
     const corner = await handles.last().boundingBox();
@@ -131,12 +137,12 @@ describe("the image cropper of the playground", () => {
     await page.mouse.move(from.x - 90, from.y - 60, { steps: 6 });
     await page.mouse.up();
     await expect.poll(width).toBeLessThan(300);
-    await caption(browser, component, "Resize: after. A pull on a corner made the window smaller.");
+    await caption(browser, component, "resizable の後：角を引くと枠が小さくなる。");
     const small = await width();
     await viewport.focus();
     await keyboard.press("]");
     await expect.poll(width).toBe(small + 10);
-    await caption(browser, component, "Resize by the keyboard: ] makes it 10 pixels wider.");
+    await caption(browser, component, "キーで大きさを変えた後：] で枠が 10 ピクセル広がる。");
     await flip("Resize the window");
     await expect.poll(width).toBe(320);
 
@@ -144,24 +150,24 @@ describe("the image cropper of the playground", () => {
     expect(await corners()).toBe("0px");
     await flip("Cut a circle");
     await expect.poll(corners).toBe("50%");
-    await caption(browser, component, "Circle: the window is round.");
+    await caption(browser, component, "cropShape の後：枠が丸くなる。");
     await flip("Cut a circle");
 
     const lines = window.locator("[data-orientation]");
     expect(await lines.count()).toBe(0);
     await flip("Show the grid");
     await expect.poll(() => lines.count()).toBe(4);
-    await caption(browser, component, "Grid: four lines cut the window in thirds.");
+    await caption(browser, component, "withGrid の後：4 本の線が枠を 3 等分する。");
     await flip("Show the grid");
 
     await flip("Square it");
     await expect.poll(cropped).toBe("320 × 320 at 80, 0");
-    await caption(browser, component, "Square: the viewport and the window are as wide as high.");
+    await caption(browser, component, "aspectRatio の後：表示域も枠も正方形になる。");
     await flip("Square it");
 
     await flip("Take the controls away");
     await expect.poll(() => slider.count()).toBe(0);
-    await caption(browser, component, "Controls: the buttons and the slider are gone.");
+    await caption(browser, component, "withControls を切った後：ボタンとスライダーが消える。");
     await flip("Take the controls away");
 
     await tool("Rotate").click();
@@ -172,25 +178,21 @@ describe("the image cropper of the playground", () => {
     await caption(
       browser,
       component,
-      "Another photo: it starts unturned, though the first was turned.",
+      "写真を替えた後：前の写真の回転は残らず、最初の向きで始まる。",
     );
     await flip("Show the night photo");
 
     await flip("Refuse every change");
     await tool("Rotate").click();
     expect(await shape()).toEqual([1, 0, 0, 1]);
-    await caption(browser, component, "Refused: the app keeps the rotation, and nothing turns.");
+    await caption(browser, component, "アプリが変更を断った後：回転のボタンを押しても回らない。");
     await flip("Refuse every change");
 
     await flip("Turn it off");
     await expect.poll(() => viewport.getAttribute("aria-disabled")).toBe("true");
     expect(await tool("Rotate").isDisabled()).toBe(true);
     expect(await slider.isDisabled()).toBe(true);
-    await caption(
-      browser,
-      component,
-      "Disabled: the photo stays, and the controls are half as strong.",
-    );
+    await caption(browser, component, "disabled の後：写真は動かず、操作部が薄くなる。");
   });
 
   test("an app with controls of its own turns the avatar and saves the picture of the crop", async ({
@@ -205,7 +207,7 @@ describe("the image cropper of the playground", () => {
 
     await avatar.evaluate((node) => node.scrollIntoView({ block: "center" }));
     expect(await picture.count()).toBe(0);
-    await caption(browser, component, "Save: before. The page shows no picture of the crop.");
+    await caption(browser, component, "保存の前：切り取った画像はまだない。");
     await button("Turn right").click();
     await button("Save the avatar").click();
     await expect
@@ -224,11 +226,7 @@ describe("the image cropper of the playground", () => {
       return paint?.getImageData(0, 0, 1, 1).data[3];
     });
     expect(corner).toBe(0);
-    await caption(
-      browser,
-      component,
-      "Save: after. The picture is the turned circle, clear outside.",
-    );
+    await caption(browser, component, "保存の後：回した写真が丸く切り取られ、外側は透明になる。");
   });
 
   test("a scan starts turned, mirrored and zoomed, keeps to its limits, and Reset gives that start back", async ({
@@ -246,16 +244,39 @@ describe("the image cropper of the playground", () => {
 
     await scan.evaluate((node) => node.scrollIntoView({ block: "center" }));
     await expect.poll(shape).toEqual([0, -1.5, -1.5, 0]);
-    await caption(browser, component, "Scan: before. It starts on its side, mirrored and zoomed.");
+    await caption(browser, component, "操作の前：横向き、左右逆、1.5 倍で始まる。");
     await scan.focus();
     await page.keyboard.press("+");
     await expect.poll(asked).toBe("zoom 1.8");
     await page.keyboard.press("+");
     await expect.poll(asked).toBe("zoom 2");
     await expect.poll(shape).toEqual([0, -2, -2, 0]);
-    await caption(browser, component, "Limit: the photo grows to 2 times, and no more.");
+    await caption(browser, component, "+ を続けて押した後：2 倍で止まる。");
     await reset.click();
     await expect.poll(shape).toEqual([0, -1.5, -1.5, 0]);
-    await caption(browser, component, "Scan: after Reset. It is as it started.");
+    await caption(browser, component, "リセットの後：始まりの状態に戻る。");
+  });
+
+  test("the app is told of a photo that failed before the page was hydrated", async ({
+    app,
+    browser,
+    hydrated,
+    pagePath,
+  }) => {
+    const path = withParameter(pagePath, failedEarly);
+    const markup = await (await fetch(playgroundUrl(app, path))).text();
+    expect(markup).toContain(`src="${brokenPhoto}"`);
+
+    await openHydrated(app, browser, path);
+    await focusOn(browser, cropperSectionId, component);
+    const { section } = partsOf(playwrightPage(hydrated));
+    const told = section.getByRole("status", { name: "Failed photos", exact: true });
+    await expect.poll(() => told.textContent()).toBe("1");
+    await told.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    await caption(
+      browser,
+      component,
+      "hydration の後：サーバーが送った写真の失敗が、アプリの onError に届いた。",
+    );
   });
 });

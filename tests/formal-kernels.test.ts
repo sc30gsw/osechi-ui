@@ -4,7 +4,7 @@ import { expect, test } from "vite-plus/test";
 import { formalModels, kernelModules } from "#/scripts/formal-verification.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { exportsOf, isTypeOnlyImport, moduleSpecifierOf, parse, ts } from "#/scripts/syntax.ts";
-import { gitRun } from "#/scripts/git.ts";
+import { gitRun, pathsIn } from "#/scripts/git.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { importChecks, type SkillChecks } from "#/scripts/skill-checks.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
@@ -268,22 +268,25 @@ test(
   "git ignores no model, config or view beside the models, and ignores the trace and states TLC writes when it runs there",
   { tags: ["rule:tla-model-specification"] },
   () => {
-    const ignored = (path: string) =>
-      gitRun(["-C", repositoryRoot, "check-ignore", "--quiet", path]).status === 0;
+    const ignoredAmong = (paths: readonly string[]) =>
+      pathsIn(
+        gitRun(["-C", repositoryRoot, "check-ignore", "-z", "--stdin"], {
+          input: Buffer.from(paths.join("\0")),
+        }).stdout,
+      );
+    const writtenByTlc = [
+      "formal/tabs/RovingList_TTrace_1790000000.tla",
+      "formal/tabs/RovingList_TTrace_1790000000.bin",
+      "formal/tabs/states/1-2/MC.out",
+      "formal/pace/PaceChart.tla.ts",
+    ];
     const models = trackedFiles().filter((file) => /^formal\/.+\.tla(?:\.ts)?$/.test(file));
 
     expect(models.length).toBeGreaterThan(0);
     expect(
-      [...models, ...models.map((model) => model.replace(/\.tla$/, ".cfg"))].filter(ignored),
+      ignoredAmong([...models, ...models.map((model) => model.replace(/\.tla$/, ".cfg"))]),
     ).toEqual([]);
-    expect(
-      [
-        "formal/tabs/RovingList_TTrace_1790000000.tla",
-        "formal/tabs/RovingList_TTrace_1790000000.bin",
-        "formal/tabs/states/1-2/MC.out",
-        "formal/pace/PaceChart.tla.ts",
-      ].filter((path) => !ignored(path)),
-    ).toEqual([]);
+    expect(ignoredAmong(writtenByTlc)).toEqual(writtenByTlc);
   },
 );
 

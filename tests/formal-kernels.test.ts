@@ -316,7 +316,10 @@ test(
     );
     const runs = skills.flatMap(({ run }) => run);
     const named = new Set(runs.flatMap((run) => (run.tool === "tlc" ? [run.model] : [])));
-    const files = runs.flatMap((run) => (run.tool === "vitest" ? run.files : []));
+    const broken = skills.flatMap(({ breaks }) =>
+      breaks.flatMap(({ steps }) => steps.map(({ run }) => run)),
+    );
+    const files = [...runs, ...broken].flatMap((run) => (run.tool === "vitest" ? run.files : []));
 
     expect(
       trackedFiles().filter((file) => /^formal\/.+\.tla\.ts$/.test(file) && !named.has(file)),

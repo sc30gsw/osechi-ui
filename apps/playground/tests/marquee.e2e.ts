@@ -60,11 +60,14 @@ describe("a row of teas that moves", () => {
     await caption(browser, component, "押す前：横に流れている。", column);
     await press("Up and down");
     await expect.poll(() => styleOf("flex-direction")).toBe("column");
+    await page.mouse.move(1, 1);
+    await expect.poll(() => styleOf("animation-play-state")).toBe("running");
     await caption(browser, component, "押した後：縦に流れるようになった。", column);
 
     const first = section.getByRole("button", { name: "Order", exact: true });
     const focused = { image: "focus-inside", parts: [band, first] };
     await caption(browser, component, "選ぶ前：縦に流れ続けている。", focused);
+    expect(await styleOf("animation-play-state")).toBe("running");
     await first.focus();
     await expect.poll(() => styleOf("animation-play-state")).toBe("paused");
     await caption(

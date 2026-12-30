@@ -119,6 +119,25 @@ test("an app's plugin checks the libraries in packages/ that its manifest depend
   );
 });
 
+test("the digest changes with a module that the build script runs, and not with one that it reads only a type from", async () => {
+  await inTemporaryTree(
+    {
+      ...library,
+      "lib/helper.mjs": 'export { run } from "./tools/run.ts";\n',
+      "lib/tools/run.ts":
+        'import type { Shape } from "./shape.ts";\nexport const run: Shape = 1;\n',
+      "lib/tools/shape.ts": "export type Shape = number;\n",
+    },
+    (root) => {
+      const before = digestOf(recipeIn(root));
+      appendFileSync(join(root, "lib/tools/shape.ts"), "\n");
+      expect(digestOf(recipeIn(root))).toBe(before);
+      appendFileSync(join(root, "lib/tools/run.ts"), "\n");
+      expect(digestOf(recipeIn(root))).not.toBe(before);
+    },
+  );
+});
+
 test("the digest changes with a StyleX module of a workspace library the manifest names as a peer, and with no other source of it", async () => {
   await inTemporaryTree(
     {

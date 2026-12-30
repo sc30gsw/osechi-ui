@@ -8,7 +8,7 @@ The layout sections show `Box` and the layout components with their style props,
 - `layout-space` keeps the height and width a `Space` is given as its minimum, unless `mih` or `miw` replaces it.
 - `layout-center` puts its content in its middle, and an inline `Center` is an inline flex container.
 - `layout-stack` lays its children out in a column with the `md` gap, or the gap and alignment it is given.
-- `layout-group` lays its children out in a wrapping row, and with `grow` gives each an equal share.
+- `layout-group` lays its children out in a wrapping row, and with `grow` gives each an equal share. `wrap="balance"` evens out how full the rows of a `Group` or a `Flex` are in a browser that has `flex-wrap: balance`, one button each.
 - `layout-flex` sets each flexbox property it is given, switches the responsive ones at `md`, and renders the element `component` names.
 - `layout-container` centres itself at up to its size, its side padding inside that width, takes the whole width when fluid, and with the grid strategy puts its children in a middle column.
 - `layout-simple-grid` takes the columns and spacing its breakpoints name, or with container queries the columns its container's width names.
@@ -39,6 +39,7 @@ Preconditions:
 - **Stack's padding.** `apps/playground/tests/stack-contracts.e2e.ts` drives "as wide as its parent and given padding, ends where its parent ends and keeps its button inside the padding".
 - **Streamed column.** Open the page with scripts off, where the fallback stays, and with scripts on, once the column has arrived. `apps/playground/tests/layout.test.ts` drives "the Grid section is as tall while its last streamed column is still on its way, as the page shows it with scripts off, as once the column has arrived, so nothing below it moves".
 - **Group's contracts.** `apps/playground/tests/group-contracts.e2e.ts` drives "grows padded children to equal shares of one row", "takes a string gap of 8 as 8 pixels and keeps the shares of children that grow" and "follows --group-justify given through vars".
+- **Balanced rows.** `apps/playground/tests/group-contracts.e2e.ts` and `apps/playground/tests/flex-contracts.e2e.ts` each drive "evens out its rows with wrap="balance" where the browser can, and wraps as before elsewhere".
 - **Breakpoints.** `apps/playground/tests/layout.e2e.ts` drives "past the lg breakpoint, a Space's mih or miw from md still holds over its h or w" and "a page widened from one pixel below md to md passes the Box's checks and every layout check at md".
 - **Container queries.** `apps/playground/tests/layer-order.test.ts` drives "a column a container query gives 6 of 12 takes about half its row, so the query's rule, outside every layer, outranks the column's own default".
 

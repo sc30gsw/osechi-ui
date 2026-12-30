@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import { answerTo, isShown, type PopoverAsk } from "#/packages/core/src/popover-states.ts";
 
 let opened!: boolean;
@@ -137,6 +138,6 @@ export const aDismissalAsksToClose = () => !dismissed || (controlled ? asked ===
 
 type Before = { opened: boolean; disabled: boolean };
 
-/** @always */
-export const aClosedPopoverIsNeverDismissed = (before: Before) =>
-  !dismissed || (before.opened && !before.disabled);
+export const aClosedPopoverIsNeverDismissed = TLA.always(
+  (before: Before) => !dismissed || (before.opened && !before.disabled),
+);

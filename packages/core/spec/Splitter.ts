@@ -615,6 +615,10 @@ const entries: readonly Entry[] = [
       expect(handle.tabIndex, "tabindex").toBe(-1);
       expect(handle.getAttribute("aria-disabled"), "aria-disabled").toBe("true");
       expect(handle.dataset.disabled, "data-disabled").toBe("");
+      expect(computed(handle, "cursor"), "the cursor").toBe("default");
+      rendered.update({ orientation: "vertical" });
+      expect(computed(handle, "cursor"), "the cursor of a vertical one").toBe("default");
+      rendered.update({ orientation: "horizontal" });
       await press(handle, "ArrowRight");
       await drag(handle, 40);
       expect(widthsOf(rendered)).toEqual([200, 200]);

@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import { type GroupRules, isLocked, valuesAfter } from "#/packages/core/src/group-values-states.ts";
 
 type Item = "a" | "c";
@@ -103,22 +104,21 @@ export const refuse = (item: Item) => {
   toggle(item, valueNow());
 };
 
-/** @fair */
 export const look = () => {
   if (!owed) return;
   owed = false;
   ticked = has(valueNow(), "a");
 };
+TLA.fair(look);
 
 export const aSettledBoxShowsTheValue = () => owed || ticked === has(valueNow(), "a");
 
 type Before = { own: List; app: List | ["none"] };
 
-/** @always */
-export const theOwnValueWaitsWhileTheAppHolds = (before: Before) =>
-  before.app[0] === "none" || isSame(own, before.own);
+export const theOwnValueWaitsWhileTheAppHolds = TLA.always(
+  (before: Before) => before.app[0] === "none" || isSame(own, before.own),
+);
 
 const nothingIsOwed = () => !owed;
 
-/** @leadsTo nothingIsOwed */
-export const anOwedLookComes = () => !nothingIsOwed();
+export const anOwedLookComes = TLA.leadsTo(() => !nothingIsOwed(), nothingIsOwed);

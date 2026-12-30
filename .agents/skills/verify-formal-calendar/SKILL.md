@@ -20,7 +20,7 @@ A calendar shows a level between `minLevel` and `maxLevel`. A label goes one lev
 | `packages/dates/src/internal-pages.ts`: `turnedDate`, `jumpedDate` | The date a turn or a year key asks for. The kernel calls both. |
 | `formal/calendar` | The model `Calendar.tla.ts`, its chart setup `Calendar.chart.ts` and its view `Calendar.view.ts`. |
 | `tests/formal-calendar-differential.test.ts`, `tests/support/formal-calendar-successors.ts` | The kernel replay. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 
 ## Run it
 

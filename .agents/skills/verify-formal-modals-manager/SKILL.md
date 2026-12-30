@@ -18,7 +18,7 @@ A provider keeps its open modals in the order they opened and shows the last one
 | `packages/modals/src/internal-order.ts`: `afterOpen`, `askClose`, `finishClose`, `abandonClose` | The pure kernel: the open modals, the one shown, and the handlers a close calls. |
 | `packages/modals/src/modals-provider.tsx`: `ModalsProvider` | The component that calls the kernel and runs the handlers, which the browser tests drive. |
 | `formal/modals-manager` | The model `ModalsManager.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/modals/tests/modals-provider.browser.test.tsx` | What the provider renders and which handlers it calls, in every engine. |
 
 ## Run it

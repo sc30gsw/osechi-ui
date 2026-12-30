@@ -23,7 +23,7 @@ A full-screen dropzone covers the page exactly while files that came onto the pa
 | `packages/dropzone/src/internal-full-screen.ts`: `createFilesOverPage` | The page's listeners, which the second browser replay drives. |
 | `formal/dropzone` | The models `Dropzone.tla.ts` and `DropzoneFullScreen.tla.ts`, each with its chart setup and its view. |
 | `packages/dropzone/tests/internal-full-screen-model.browser.test.tsx` | The browser replay of the second model. |
-| `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/dropzone/tests/internal-dropzone-model.browser.test.tsx`, `packages/dropzone/tests/support/harness.tsx`, `tests/support/file-events.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph. |
 
 ## Run it

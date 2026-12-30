@@ -130,6 +130,7 @@ describe("the number inputs of the playground", () => {
 
     const distance = named(numberNames.distance);
     const stepped = { image: "own-steps", parts: [distance] };
+    await distance.evaluate((node) => node.scrollIntoView({ block: "center" }));
     await caption(browser, component, "キーの前：最初の 3 けたの先は 2 けた区切り。", stepped);
     expect(await textOf(numberNames.distance)()).toBe("12.34.567,5 m");
     await distance.click();
@@ -142,6 +143,7 @@ describe("the number inputs of the playground", () => {
     const floor = named(numberNames.floor);
     const told = { image: "start-and-end", parts: [floor, named(numberLogNames.end)] };
     const refused = { image: "refused-keys", parts: [floor] };
+    await floor.evaluate((node) => node.scrollIntoView({ block: "center" }));
     await caption(browser, component, "矢印キーの前：欄は空。", told);
     await floor.click();
     await page.keyboard.press("ArrowUp");
@@ -159,6 +161,7 @@ describe("the number inputs of the playground", () => {
 
     const code = named(numberNames.code);
     const coded = { image: "leading-zeros", parts: [code] };
+    await code.evaluate((node) => node.scrollIntoView({ block: "center" }));
     await caption(browser, component, "打つ前：コードの欄。", coded);
     await code.click();
     await code.pressSequentially("0042", { delay: 60 });

@@ -229,7 +229,7 @@ export function createNumberField(props: NumberFieldProps) {
     if (stepped.passed === "min") props.onMinReached?.();
     if (Object.is(stepped.value, current)) return;
     tell(digitsToShow(stepped.value, now), stepped.value, { source: direction });
-    setTimeout(() => {
+    queueMicrotask(() => {
       if (input?.matches(":focus") !== true) return;
       const [, last] = caretRange(untrack(newestDigits), untrack(rules));
       input.setSelectionRange(last, last);

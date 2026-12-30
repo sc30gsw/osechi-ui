@@ -95,6 +95,18 @@ test("the keys step by step, largeStep and smallStep, and stop at the bounds", a
   expect([input().value, reached.join()]).toEqual(["0", "max,min"]);
 });
 
+test("a text that the user selects right after a step stays selected", async () => {
+  const { input } = alone({ defaultValue: 5 });
+  await userEvent.click(input());
+  input().dispatchEvent(
+    new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }),
+  );
+  await expect.poll(() => input().value, { interval: 0 }).toBe("6");
+  input().select();
+  await nextTask();
+  expect([input().selectionStart, input().selectionEnd]).toEqual([0, 1]);
+});
+
 test("a press of a control steps once, a held one repeats, and it is off at its bound", async () => {
   const { input, control } = alone({ max: 4, stepHoldDelay: 30, stepHoldInterval: 10 });
   await userEvent.click(control("up"));

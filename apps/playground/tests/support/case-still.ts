@@ -1,5 +1,7 @@
+import { writeFileSync } from "node:fs";
 import type { Browser } from "@e2e-dev/web";
-import { caseStillLabel } from "../../../../scripts/case-stills.ts";
+import type { App } from "e2e";
+import { caseStillLabel, shownPartPath } from "../../../../scripts/case-stills.ts";
 
 export type Box = {
   readonly x: number;
@@ -45,6 +47,15 @@ function holds(outer: Box, inner: Box): boolean {
     outer.y <= inner.y &&
     outer.x + outer.width >= inner.x + inner.width &&
     outer.y + outer.height >= inner.y + inner.height
+  );
+}
+
+function inside(part: Box, whole: Box): Box {
+  return between(
+    Math.max(whole.x, part.x),
+    Math.max(whole.y, part.y),
+    Math.min(whole.x + whole.width, part.x + part.width),
+    Math.min(whole.y + whole.height, part.y + part.height),
   );
 }
 
@@ -118,7 +129,7 @@ export function stillLayout(parts: readonly (Box | null)[], page: Page): StillLa
   const whole = { x: 0, y: 0, width: page.width, height: page.height };
   const banner = { ...page.caption, x: 0, width: page.width };
   const outside = parts.findIndex(
-    (part) => part !== null && (!overlap(part, whole) || holds(banner, part)),
+    (part) => part !== null && (!overlap(part, whole) || holds(banner, inside(part, whole))),
   );
   if (outside !== -1) {
     throw new Error(
@@ -147,7 +158,6 @@ export function stillLayout(parts: readonly (Box | null)[], page: Page): StillLa
 }
 
 const framesId = "recording-frames";
-const shownId = "recording-shown";
 
 function readPage(captionId: string): Page {
   const caption = document.getElementById(captionId);
@@ -183,9 +193,8 @@ function readPage(captionId: string): Page {
   };
 }
 
-function drawFrames([{ framed, shown }, captionId, layerId, shownElementId]: readonly [
-  StillLayout,
-  string,
+function drawFrames([framed, captionId, layerId]: readonly [
+  readonly Framed[],
   string,
   string,
 ]): null {
@@ -212,9 +221,25 @@ function drawFrames([{ framed, shown }, captionId, layerId, shownElementId]: rea
       `background:#dc2626;transform-origin:0 50%;transform:rotate(${turn}rad);clip-path:polygon(0 5px,calc(100% - 12px) 5px,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,calc(100% - 12px) 9px,0 9px)`,
     );
   }
-  place(shown, "").id = shownElementId;
   document.getElementById(captionId)?.append(layer);
   return null;
+}
+
+const apps = new WeakMap<Browser, App>();
+
+/** Names the app that `takeStill` takes the picture with. */
+export function takeStillsOf(app: App, browser: Browser) {
+  apps.set(browser, app);
+}
+
+function appOf(browser: Browser): App {
+  const app = apps.get(browser);
+  if (app === undefined) {
+    throw new Error(
+      "No app is known for this browser. Take the still in a test that extends `test` of tests/support/e2e-playground.ts.",
+    );
+  }
+  return app;
 }
 
 export async function takeStill(browser: Browser, captionId: string, { image, parts }: CaseStill) {
@@ -222,8 +247,9 @@ export async function takeStill(browser: Browser, captionId: string, { image, pa
     parts.map(async (part) => ((await part.count()) === 0 ? null : part.boundingBox())),
   );
   const layout = stillLayout(boxes, await browser.evaluate(readPage, captionId));
-  await browser.evaluate(drawFrames, [layout, captionId, framesId, shownId] as const);
-  await browser.locator(`#${shownId}`).screenshot(caseStillLabel(image));
+  await browser.evaluate(drawFrames, [layout.framed, captionId, framesId] as const);
+  const file = await appOf(browser).screenshot(caseStillLabel(image));
+  writeFileSync(shownPartPath(file), JSON.stringify(layout.shown));
 }
 
 export async function clearFrames(browser: Browser) {

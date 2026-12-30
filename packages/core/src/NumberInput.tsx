@@ -34,12 +34,10 @@ import {
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass, stableClassesLike } from "#/src/stable-class.ts";
-import { scaled } from "#/src/scale.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const finger = "@media (pointer: coarse)";
-const bothControls = scaled("calc(var(--ni-control-width) * 2 + 0.0625rem)");
 const innerRadius = "calc(var(--input-radius) - var(--input-border-width, 0.0625rem))";
 
 const styles = stylex.create({
@@ -54,6 +52,14 @@ const styles = stylex.create({
       '[data-size="md"]': "1rem",
       '[data-size="lg"]': "1.125rem",
       '[data-size="xl"]': "1.25rem",
+    },
+    "--ni-control-color": {
+      default: tokens["--osechi-color-text"],
+      "[data-error]": tokens["--osechi-color-error"],
+    },
+    "--ni-section-width": {
+      default: null,
+      ":has([data-direction]:not([data-side]))": "calc(var(--ni-control-width) * 2 + 0.0625rem)",
     },
     "--ni-control-width": {
       default: "1.75rem",
@@ -96,10 +102,7 @@ const styles = stylex.create({
     borderStartStartRadius: { default: 0, "[data-side=start]": innerRadius },
     borderStyle: "solid",
     boxSizing: "border-box",
-    color: {
-      default: tokens["--osechi-color-text"],
-      "[data-error]": tokens["--osechi-color-error"],
-    },
+    color: "var(--ni-control-color)",
     cursor: { default: tokens["--osechi-cursor-type"], ":disabled": "not-allowed" },
     display: "flex",
     height: "100%",
@@ -129,7 +132,7 @@ export type NumberInputProps<T extends NumberBound = NumberBound> = ElementProps
       value?: T | string;
       /** The number at the start, when no `value` is given. A reset of the form brings it back. */
       defaultValue?: T | string;
-      /** Called with the number after each edit and step, and when leaving the field corrects it. An edit gives a string while the text is no finished number, such as `""`, `"-"`, `"1."` or `"0.50"`, and, unless the field holds bigints, when it has 14 characters or more without its decimal separator. */
+      /** Called with the number after each edit and step, and when leaving the field corrects it or turns its string into a number. An edit gives a string while the text is no finished number, such as `""`, `"-"`, `"1."` or `"0.50"`, and, unless the field holds bigints, when it has 14 characters or more without its decimal separator. */
       onChange?: (value: T | string) => void;
       /** Called when the number changes, with the number, the text and the digits, and with what changed it. */
       onValueChange?: (values: NumberInputValues, change: NumberInputChange) => void;
@@ -295,7 +298,6 @@ export function NumberInput<T extends NumberBound = NumberBound>(rawProps: Numbe
       }),
     );
   }
-  const rightSection = children(() => props.rightSection);
   const held = (direction: StepDirection) =>
     createHoldRepeatHandlers<HTMLButtonElement>(() => field.stepBy(direction), {
       delay: () => props.stepHoldDelay,
@@ -321,7 +323,6 @@ export function NumberInput<T extends NumberBound = NumberBound>(rawProps: Numbe
       ref={holds[direction]}
       tabindex="-1"
       aria-hidden="true"
-      data-error={props.error ? "" : undefined}
       data-direction={direction === "increment" ? "up" : "down"}
       data-side={sideOf(direction)}
       disabled={props.disabled || field.isAtBound(direction === "increment" ? "max" : "min")}
@@ -370,7 +371,7 @@ export function NumberInput<T extends NumberBound = NumberBound>(rawProps: Numbe
       rightSection={
         withControls() ? (
           <Section
-            given={rightSection()}
+            given={props.rightSection}
             controls={
               <div {...part("controls")} data-side={onSides() ? "end" : undefined}>
                 <Show when={!onSides()}>{control("decrement")}</Show>
@@ -379,15 +380,13 @@ export function NumberInput<T extends NumberBound = NumberBound>(rawProps: Numbe
             }
           />
         ) : (
-          rightSection()
+          props.rightSection
         )
       }
       rightSectionPointerEvents={props.rightSectionPointerEvents ?? pressable()}
       rightSectionWidth={
         props.rightSectionWidth ??
-        (withControls() && !onSides() && !rendersSomething(rightSection())
-          ? bothControls
-          : undefined)
+        (onSides() ? "var(--input-height)" : "var(--ni-section-width, var(--input-height))")
       }
       renderRoot={(given) => {
         const native = given as JSX.InputHTMLAttributes<HTMLInputElement>;

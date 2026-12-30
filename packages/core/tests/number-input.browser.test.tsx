@@ -5,7 +5,7 @@ import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { NumberInput } = (await import("#/dist/index.js")) as typeof Library;
+const { Input, NumberInput } = (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -216,6 +216,24 @@ test("leaving a field gives the app the number of a text it holds", async () => 
   expect(given.at(-1)).toBe(12345678901234);
 });
 
+test("leaving a field keeps the digits of a text that decimalScale rounds", async () => {
+  for (const [held, left] of [
+    ["1.234", 1.234],
+    ["1.196", 1.196],
+    ["1.50", 1.5],
+  ] as const) {
+    const given: unknown[] = [];
+    const { input } = alone({
+      defaultValue: held,
+      decimalScale: 2,
+      onChange: (value) => given.push(value),
+    });
+    await userEvent.click(input());
+    await userEvent.tab();
+    expect(given, held).toEqual([left]);
+  }
+});
+
 test("onValueChange stays quiet when leaving the field changes no digit", async () => {
   const heard: string[] = [];
   const given: unknown[] = [];
@@ -246,6 +264,28 @@ test("a right section of the app has the width of one section, and the controls 
   const given = widthOf({ rightSection: "%" });
   expect(given).toBe(widthOf({ hideControls: true, rightSection: "%" }));
   expect(given).toBeLessThan(widthOf({}));
+});
+
+test("a clear button in the right section takes the size of the field", () => {
+  const sizeOf = (size: "sm" | "lg") =>
+    mounted(() => (
+      <NumberInput aria-label="Price" size={size} rightSection={<Input.ClearButton />} />
+    ))
+      .host.querySelector(".osechi-InputClearButton-root")
+      ?.getAttribute("data-size");
+  expect(sizeOf("lg")).not.toBe(sizeOf("sm"));
+});
+
+test("an error that is an element is made once and colours the controls", () => {
+  let made = 0;
+  const Message = () => {
+    made += 1;
+    return <b>Too many</b>;
+  };
+  const colour = (view: ReturnType<typeof mounted>) => getComputedStyle(view.control("up")).color;
+  const wrong = mounted(() => <NumberInput aria-label="Price" error={<Message />} />);
+  expect(made).toBe(1);
+  expect(colour(wrong)).not.toBe(colour(alone()));
 });
 
 test("isAllowed refuses an edit, and the caret stays where it was", async () => {

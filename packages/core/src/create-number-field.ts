@@ -126,11 +126,14 @@ export function createNumberField(props: NumberFieldProps) {
     thousandSeparator: separatorOf(props.thousandSeparator),
     thousandsGroupStyle: props.thousandsGroupStyle,
   }));
-  const digits = createMemo(() => {
-    const current = value();
-    const isPlain = props.valueIsNumericString ?? (current === told || undefined);
-    return digitsToShow(current, rules(), isPlain);
-  });
+  const digitsUnder = (current: NumberValue | undefined, layout: NumberRules) =>
+    digitsToShow(current, layout, props.valueIsNumericString ?? (current === told || undefined));
+  const digits = createMemo(() => digitsUnder(value(), rules()));
+  const unroundedDigits = () =>
+    digitsUnder(
+      newestOf(value, () => ""),
+      { ...rules(), decimalScale: holdsBigInts() ? 0 : undefined, fixedDecimalScale: false },
+    );
   const bounds = () => ({ min: props.min, max: props.max });
   const newestDigits = () => newestOf(digits, () => onScreen ?? "") ?? onScreen ?? "";
   const valuesOf = (next: string): NumberInputValues => ({
@@ -185,8 +188,8 @@ export function createNumberField(props: NumberFieldProps) {
   };
 
   const leave = (event: Event) => {
-    const kept = untrack(value);
-    const from = untrack(newestDigits);
+    const kept = untrack(() => newestOf(value, () => ""));
+    const from = untrack(typeof kept === "string" ? unroundedDigits : newestDigits);
     const next = untrack(() =>
       numberOnLeaving(from, {
         ...bounds(),

@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, radiusLengths, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, radiusLengths, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
 import type { FunctionSpec, PropsOf, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -208,7 +208,7 @@ export const skeletonSpec: FunctionSpec<typeof reference> = {
       about: "prop height",
       fixture: skeleton({ height: 80 }),
       assert: ({ root, update }) => {
-        expect(computed(root, "--skeleton-height"), "variable").toBe("5rem");
+        expect(computed(root, "--skeleton-height"), "variable").toBe(pixelsInRem(80));
         expect(sizeOf(root).height, "80").toBe(80);
         update({ height: "3rem" });
         expect(sizeOf(root).height, "3rem").toBe(48);
@@ -236,7 +236,7 @@ export const skeletonSpec: FunctionSpec<typeof reference> = {
       assert: ({ root, container, update }) => {
         expect(sizeOf(root).width, "no width").toBe(container.clientWidth);
         update({ width: 80 });
-        expect(computed(root, "--skeleton-width"), "variable").toBe("5rem");
+        expect(computed(root, "--skeleton-width"), "variable").toBe(pixelsInRem(80));
         expect(sizeOf(root).width, "80").toBe(80);
         update({ width: "50%" });
         expect(sizeOf(root).width, "50%").toBe(container.clientWidth / 2);
@@ -311,7 +311,7 @@ export const skeletonSpec: FunctionSpec<typeof reference> = {
       about: "variable --skeleton-radius",
       fixture: skeleton({ radius: 12 }),
       assert: ({ root, update }) => {
-        expect(computed(root, "--skeleton-radius"), "variable").toBe("0.75rem");
+        expect(computed(root, "--skeleton-radius"), "variable").toBe(pixelsInRem(12));
         expect(cornersOf(root), "12").toEqual(every("12px"));
         update({ radius: "50%" });
         expect(cornersOf(root), "50%").toEqual(every("50%"));

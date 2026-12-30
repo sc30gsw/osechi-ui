@@ -25,6 +25,10 @@ export {
   type DebouncedCallback,
   type DebouncedCallbackOptions,
 } from "#/src/create-debounced-callback.ts";
+export {
+  createDebouncedEffect,
+  type DebouncedEffectOptions,
+} from "#/src/create-debounced-effect.ts";
 export { createDebouncedState } from "#/src/create-debounced-state.ts";
 export { createDebouncedValue, type DebouncedValueHandlers } from "#/src/create-debounced-value.ts";
 export {
@@ -179,6 +183,7 @@ export {
 } from "#/src/create-state-history.ts";
 export { createTextSelection } from "#/src/create-text-selection.ts";
 export { createThrottledCallback } from "#/src/create-throttled-callback.ts";
+export { createThrottledEffect } from "#/src/create-throttled-effect.ts";
 export { createThrottledState } from "#/src/create-throttled-state.ts";
 export { createThrottledValue } from "#/src/create-throttled-value.ts";
 export {
@@ -236,6 +241,7 @@ export type {
   MaybeAccessor,
   ObserverRect,
   OperatingSystem,
+  PacedEffect,
   PacedStateRequest,
   ReadAtReset,
   ReadOnce,

@@ -1,6 +1,7 @@
 import { createClipboard } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
-import { merge, NotReadyError, omit, onCleanup, untrack } from "solid-js";
+import { merge, omit, onCleanup, untrack } from "solid-js";
+import { ifLoaded } from "#/src/if-loaded.ts";
 import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 
 /** @public */
@@ -20,15 +21,6 @@ export type CopyButtonProps = {
 const defaultTimeout = 1000;
 
 const defaults = defaultsOf<CopyButtonProps>("CopyButton")({ timeout: defaultTimeout });
-
-function ifLoaded<T>(run: () => T): T | undefined {
-  try {
-    return untrack(run);
-  } catch (error) {
-    if (error instanceof NotReadyError) return undefined;
-    throw error;
-  }
-}
 
 /** @public */
 export function CopyButton(rawProps: CopyButtonProps): JSX.Element {

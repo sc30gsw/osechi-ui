@@ -27,7 +27,7 @@ const styles = stylex.create({
   },
   row: {},
   cell: {
-    padding: { default: 0, "[data-with-spacing]": "0.5px" },
+    padding: { default: 0, "[data-with-spacing]": "0.03125rem" },
   },
   control: {
     width: {
@@ -58,6 +58,7 @@ const defaults = defaultsOf<QuartersListProps>("QuartersList")({
 export function QuartersList(rawProps: QuartersListProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts("QuartersList", styles, props, {
+    drawnByComponents: ["control"],
     keep: [...dateListSettings, "year", "quartersListFormat", "getQuarterControlProps"],
     mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
   });

@@ -192,3 +192,7 @@ export function parseMarkdown(text: string): Markdown {
   const leftOpen = open === undefined ? (inComment ? "a comment" : undefined) : "a code block";
   return { sections, blocks, lines, leftOpen };
 }
+
+export function sectionNamed({ sections }: Markdown, name: string): Section | undefined {
+  return sections.find(({ level, heading }) => level === 2 && heading === name);
+}

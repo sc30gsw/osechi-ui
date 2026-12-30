@@ -10,7 +10,7 @@ const fewestRepeated = 9;
 const shareRepeated = 0.8;
 
 const repeatedUntilShared: readonly (readonly string[])[] = [
-  ["ButtonGroupSection.root", "IconButtonGroupSection.root"],
+  ["Checkbox.input", "Radio.radio"],
   ["Checkbox.root", "Radio.root"],
 ];
 

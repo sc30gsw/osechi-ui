@@ -35,7 +35,7 @@ function PriceField() {
             {field}
           </div>
         )}
-        radius={has("Round it") ? "xl" : undefined}
+        radius={has("Round it") ? 24 : undefined}
         leftSection={
           <button type="button" tabindex={-1} onClick={() => setPresses((count) => count + 1)}>
             ¥

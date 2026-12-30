@@ -6,6 +6,7 @@ import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { styleOf } from "#/tests/support/style-of.ts";
+import { sizeOf } from "#/tests/support/size-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/ScrollAreaSection.tsx"));
 
@@ -117,10 +118,10 @@ describe("ScrollArea in a freshly hydrated page", () => {
     expect(await room()).toBe("12px");
 
     await caption(browser, component, "Thick scrollbars: before (off). They are 12 px thick.");
-    expect((await vertical.evaluate(boxOf)).width).toBe(12);
+    expect((await sizeOf(vertical)).width).toBe(12);
     await toggle("Thick scrollbars");
     await caption(browser, component, "Thick scrollbars: after (on). They are 20 px thick.");
-    expect((await vertical.evaluate(boxOf)).width).toBe(20);
+    expect((await sizeOf(vertical)).width).toBe(20);
 
     await caption(browser, component, "Scrollbar on the left: before (off). It is on the right.");
     expect((await vertical.evaluate(boxOf)).right).toBe((await area.evaluate(boxOf)).right);
@@ -143,7 +144,7 @@ describe("ScrollArea in a freshly hydrated page", () => {
     const section = inSection(playwrightPage(hydrated), "scroll-area");
     const area = section.getByTestId("scroll-area-autosize");
     const overflows = section.getByTestId("scroll-area-overflows");
-    const height = async () => (await area.evaluate(boxOf)).height;
+    const height = async () => (await sizeOf(area)).height;
     const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
 
     await caption(browser, component, "Two messages: the area is as tall as they are.");

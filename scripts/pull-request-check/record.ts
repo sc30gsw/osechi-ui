@@ -5,11 +5,13 @@ import { type Check, type CheckId, onlyOnSource } from "#/scripts/pull-request-c
 type SeenTest = {
   readonly file: string;
   readonly name: string;
-  readonly state: "passed" | "failed" | "skipped";
   readonly besideAnError?: true;
-};
+} & ({ readonly state: "passed" | "skipped" } | { readonly state: "failed"; readonly why: string });
 
-export type KnownRed = Pick<SeenTest, "file" | "name"> & { readonly check: CheckId };
+type FailedTest = Extract<SeenTest, { state: "failed" }>;
+
+export type KnownRed = Pick<FailedTest, "file" | "name" | "why"> & { readonly check: CheckId };
+type Excused = Omit<KnownRed, "why">;
 
 export type Seen = {
   readonly check: Check;
@@ -29,7 +31,7 @@ export type PullRequestRecord = {
   readonly base: string;
   readonly branchedAt: string;
   readonly checks: readonly Passed[];
-  readonly redOnBase: readonly KnownRed[];
+  readonly redOnBase: readonly Excused[];
 };
 
 export type Checkout = { readonly head: string; readonly dirty: readonly string[] };
@@ -42,23 +44,28 @@ const sha = /^[0-9a-f]{40}$/;
 const branchName = /^\w[^\s~^:?*[\\]*$/;
 const digestText = /^[0-9a-f]{16}$/;
 
-function digestOf(files: readonly string[]): string {
-  return createHash("sha256").update(files.toSorted().join("\n")).digest("hex").slice(0, 16);
+export function digestOf(parts: readonly string[]): string {
+  return createHash("sha256").update(parts.toSorted().join("\n")).digest("hex").slice(0, 16);
 }
 
 export function isBranchName(name: string): boolean {
   return branchName.test(name);
 }
 
-function timesIn(tests: readonly Pick<SeenTest, "file" | "name">[], test: SeenTest): number {
-  return tests.filter(({ file, name }) => file === test.file && name === test.name).length;
+function timesIn(
+  tests: readonly Pick<FailedTest, "file" | "name" | "why">[],
+  test: FailedTest,
+): number {
+  return tests.filter(
+    ({ file, name, why }) => file === test.file && name === test.name && why === test.why,
+  ).length;
 }
 
 export function problemsOf(
   { check, exit, tests, passedBefore = [] }: Seen,
   known: readonly KnownRed[] = [],
 ): string[] {
-  const allFailed = tests.filter(({ state }) => state === "failed");
+  const allFailed = tests.filter((test) => test.state === "failed");
   const knownHere = known.filter((each) => each.check === check.id);
   const failed = new Set(
     allFailed
@@ -67,7 +74,11 @@ export function problemsOf(
   );
   const ran = new Set([...tests.map(({ file }) => file), ...passedBefore]);
   return [
-    ...[...failed].map((file) => `${check.id}: ${file} failed.`),
+    ...[...failed].map((file) =>
+      knownHere.some((each) => each.file === file)
+        ? `${check.id}: ${file} failed more often, or with another message, than on the base.`
+        : `${check.id}: ${file} failed.`,
+    ),
     ...check.files
       .filter((file) => !ran.has(file))
       .map((file) => `${check.id}: ${file} did not run.`),
@@ -127,7 +138,7 @@ export function recordOf(run: {
           base,
           branchedAt,
           checks: seen.map(({ check }) => passedOf(check)),
-          redOnBase,
+          redOnBase: redOnBase.map(({ check, file, name }) => ({ check, file, name })),
         },
       };
 }
@@ -140,7 +151,7 @@ function isPassed(value: unknown): value is Passed {
   );
 }
 
-function isKnownRed(value: unknown): value is KnownRed {
+function isExcused(value: unknown): value is Excused {
   return ["check", "file", "name"].every((key) => typeof field(value, key) === "string");
 }
 
@@ -159,7 +170,7 @@ export function recordIn(text: string): PullRequestRecord | undefined {
     Array.isArray(checks) &&
     checks.every(isPassed) &&
     Array.isArray(redOnBase) &&
-    redOnBase.every(isKnownRed)
+    redOnBase.every(isExcused)
     ? (value as PullRequestRecord)
     : undefined;
 }

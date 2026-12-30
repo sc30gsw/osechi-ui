@@ -41,7 +41,9 @@ inEveryEngine((browser) => {
           );
         const served = await (await fetch(url)).text();
 
-        expect(written).toEqual([expect.stringContaining("--osechi-spacing-md:1rem;")]);
+        expect(written).toEqual([
+          expect.stringContaining("--osechi-spacing-md:calc(1rem * var(--osechi-scale));"),
+        ]);
         expect(written.every((css) => served.includes(css))).toBe(true);
         expect(await lookOf(button(themeInheritNames.leave))).toEqual({
           variant: "filled",

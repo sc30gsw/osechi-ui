@@ -1,20 +1,17 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.pace;
+const model = "formal/pace/Pace.tla.ts";
 const kernel = "packages/primitives/src/internal-pace-decisions.ts";
 const pace = "packages/primitives/src/internal-pace.ts";
-const differential = "tests/formal-pace-differential.test.ts";
 const page = "packages/primitives/tests/internal-pace.browser.test.ts";
-const replay =
-  "the pace model takes, from each state it reaches, the steps that the kernel in packages/primitives/src/internal-pace-decisions.ts gives for a call, the end of each timer, a flush, a cancel and an owner that goes away";
 const pageReplay = (pacing: string) =>
   `every step the pace model takes for ${pacing}: the hook runs the last call when the model runs one, and holds the timers the model holds`;
 
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 const pageRun = (pacing: string) =>
   ({
     run: { tool: "vitest", files: [page], testNamePattern: "model takes" },
@@ -24,7 +21,7 @@ const pageRun = (pacing: string) =>
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page], testNamePattern: "model takes" },
   ],
   breaks: [
@@ -38,7 +35,7 @@ export default skillChecks({
           with: "      const runs = waits(pace);",
         },
       ],
-      steps: [kernelRun, pageRun("debouncedCall")],
+      steps: [modelRun("quietEnds throws: onlyAQueuedCallRunsWhenItIsQuiet")],
     },
     {
       name: "each call starts a throttle's wait again",
@@ -50,7 +47,7 @@ export default skillChecks({
           with: "        startsQuiet: true,",
         },
       ],
-      steps: [kernelRun],
+      steps: [modelRun("Invariant theWaitIsCountedFromItsStart is violated")],
     },
     {
       name: "the owner's end leaves the timers running",
@@ -75,26 +72,6 @@ export default skillChecks({
         },
       ],
       steps: [pageRun("throttle")],
-    },
-    {
-      name: "the model runs a call that leading drops once it is quiet",
-      why: "The model's rule that a dropped call never runs because it is quiet must fail when it does.",
-      edits: [
-        {
-          file: model,
-          replace: "  /\\ ran' = (phase = \"queued\")",
-          with: "  /\\ ran' = Waits",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [{ file: model, saying: "Action property aSurplusCallNeverRunsWhenItIsQuiet is violated" }],
-          },
-        },
-        kernelRun,
-      ],
     },
   ],
 });

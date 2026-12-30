@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, merge, omit, untrack } from "solid-js";
 import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 import { usePopover } from "#/src/popover-context.ts";
-import { renderSole } from "#/src/sole-element.ts";
+import { SoleTarget } from "#/src/sole-target.tsx";
 
 const rolesThatExpand = [
   "application",
@@ -193,7 +193,11 @@ export function PopoverContextMenu(rawProps: PopoverContextMenuProps): JSX.Eleme
     },
     roles,
   ) as unknown as PopoverContextMenuChildProps;
-  return renderSole(() => props.children, bound, refusal);
+  return (
+    <SoleTarget given={bound} refusal={refusal}>
+      {props.children}
+    </SoleTarget>
+  );
 }
 
 PopoverContextMenu.extend = extend<PopoverContextMenuProps>;

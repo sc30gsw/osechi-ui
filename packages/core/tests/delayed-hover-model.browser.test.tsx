@@ -7,12 +7,11 @@ import {
   reachedFrom,
   varsOf,
 } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import { booleanIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
 
 const { createDelayedHover } = (await import("#/dist/index.js")) as typeof Library;
 
-const graph = await modelGraph(formalModels.delayedHover);
+const graph = await modelGraph("formal/delayed-hover/DelayedHover.tla.ts");
 const where = "the delayed hover replay";
 const delay = 100;
 

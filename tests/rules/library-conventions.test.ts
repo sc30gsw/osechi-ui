@@ -181,7 +181,7 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
-const placements = ["OptionalPortal", "Show"];
+const placements = ["AroundAField", "OptionalPortal", "Panel", "Show", "WithOptions"];
 
 function hasFallback({ attributes }: JsxTag): boolean {
   return attributes.properties.some(
@@ -189,8 +189,37 @@ function hasFallback({ attributes }: JsxTag): boolean {
   );
 }
 
+const anchoredLayer = "Popover";
+
+function drawnInTheTarget(children: readonly ts.JsxChild[]): ts.Node | undefined {
+  const [target] = rendered(children)
+    .filter(ts.isJsxElement)
+    .filter((child) => child.openingElement.tagName.getText() === `${anchoredLayer}.Target`);
+  const [draws, ...others] = target === undefined ? [] : rendered(target.children);
+  if (draws === undefined || others.length > 0 || !ts.isJsxExpression(draws)) return undefined;
+  const drawn = draws.expression;
+  if (drawn === undefined || !ts.isArrowFunction(drawn)) return undefined;
+  return ts.isParenthesizedExpression(drawn.body) ? unwrapped(drawn.body) : drawn.body;
+}
+
+const targetCall = "target()";
+
+function besideItsTarget(fragment: ts.JsxFragment): ts.Node | undefined {
+  const [first, placed, ...others] = rendered(fragment.children);
+  const isTheTarget =
+    first !== undefined && ts.isJsxExpression(first) && first.expression?.getText() === targetCall;
+  return isTheTarget && others.length === 0 ? placed : undefined;
+}
+
 function inItsPlacement(returned: ts.Node): ts.Node {
+  if (ts.isJsxFragment(returned)) {
+    const placed = besideItsTarget(returned);
+    return placed === undefined ? returned : inItsPlacement(placed);
+  }
   if (!ts.isJsxElement(returned)) return returned;
+  if (returned.openingElement.tagName.getText() === anchoredLayer) {
+    return drawnInTheTarget(returned.children) ?? returned;
+  }
   if (!placements.includes(returned.openingElement.tagName.getText())) return returned;
   if (hasFallback(returned.openingElement)) return returned;
   const [only, ...others] = rendered(returned.children);
@@ -223,6 +252,7 @@ function spreadsOn(tag: JsxTag): string[] {
 const rootComponents: ReadonlyMap<string, string> = new Map([
   ["Code", "CodeRoot"],
   ["List", "ListRoot"],
+  ["TableScrollContainer", "TableScroller"],
   ["Loader", "LoaderRoot"],
   ["Title", "TitleRoot"],
 ]);
@@ -809,7 +839,9 @@ function namesOnePart(call: ts.CallExpression, placed: PartNames["placed"]): boo
   if (argument === undefined || !ts.isStringLiteral(argument)) return false;
   return (
     (given === undefined || ts.isArrowFunction(given)) &&
-    (others.length === 0 || placed.has(argument.text))
+    (others.length === 0 ||
+      placed.has(argument.text) ||
+      (others.length === 1 && ts.isArrowFunction(others[0])))
   );
 }
 
@@ -832,7 +864,7 @@ function partProblems(fn: ts.FunctionDeclaration, names: PartNames): string[] {
     const problems: string[] = [];
     if (!namesOnePart(call, names.placed)) {
       problems.push(
-        `name the part in ${call.getText()} with one string literal, and give the props of that element, if it takes any, as one arrow function. Only a part whose slot is a function of the place takes the place after them.`,
+        `name the part in ${call.getText()} with one string literal, and give the props of that element, if it takes any, as one arrow function. One more arrow function after it says when a press moves the part. Only a part whose slot is a function of the place takes the place after them.`,
       );
     }
     const { spread: holder, problem } = placementOf(fn, call);
@@ -889,8 +921,8 @@ function parameterProblems(name: string, fn: ts.FunctionDeclaration): string[] {
   const parameter = fn.parameters[0];
   const merged = mergesItsParameterFirst(fn);
   const named = parameter?.name.getText();
-  const typeParameter = fn.typeParameters?.[0]?.name.text;
-  const parameterType = typeParameter === undefined ? propsType : `${propsType}<${typeParameter}>`;
+  const typeParameters = (fn.typeParameters ?? []).map((each) => each.name.text).join(", ");
+  const parameterType = typeParameters === "" ? propsType : `${propsType}<${typeParameters}>`;
   return [
     ...(fn.parameters.length === 1 && (named === "props" || (named === "rawProps" && merged))
       ? []
@@ -906,7 +938,9 @@ const makesStyles = (node: ts.Expression | undefined): boolean =>
 
 function sharesALook(source: ts.SourceFile, node: ts.Expression | undefined): boolean {
   const own = sharedLookCall(node)?.own.getText();
-  return own !== undefined && makesStyles(variableNamed(source, own)?.initializer);
+  if (own === undefined) return false;
+  const drawn = variableNamed(source, own)?.initializer;
+  return makesStyles(drawn) || sharesALook(source, drawn);
 }
 
 function stylesProblems(source: ts.SourceFile, shape: PropsShape): string[] {
@@ -1064,6 +1098,11 @@ const bindsWithoutParts: readonly { file: string; reason: string }[] = [
     reason:
       "ScrollArea draws a scrollbar for each axis and takes one away while it lives, so each binds its parts as it is drawn, and the behaviour lets go of them with it",
   },
+  {
+    file: "packages/core/src/tooltip-base.ts",
+    reason:
+      "it puts the behaviour's props of the trigger on the element the app gives, which keeps its own look",
+  },
 ];
 
 const styledOutsideAComponent: readonly { file: string; reason: string }[] = [
@@ -1111,6 +1150,32 @@ test(
         `${file} is listed because ${reason}, so it binds once and calls ${partsHelper} nowhere`,
       ).toEqual([1, 0]);
     }
+  },
+);
+
+function childlessPartsMadeInline(source: ts.SourceFile): string[] {
+  return descendants(source)
+    .filter(ts.isJsxSpreadAttribute)
+    .filter(
+      (spread) =>
+        ts.isCallExpression(spread.expression) &&
+        ts.isPropertyAccessExpression(spread.expression.expression) &&
+        spread.expression.expression.name.text === partBinding &&
+        isChildless(elementUnder(spread)),
+    )
+    .map(
+      (spread) =>
+        `${relativePath(source.fileName)}:${lineOf(spread)}: make ${spread.expression.getText()} a constant in the function that draws the element, and spread the constant: the browser reads the spread of an element with no children twice and the server once, so an inline call shifts the hydration ids of all that follows.`,
+    );
+}
+
+test(
+  "a module that a component hands its part to makes the part of a childless element once, as the component itself does",
+  { tags: ["rule:childless-part-is-made-once"] },
+  () => {
+    expect(
+      librarySourceFiles.flatMap((file) => childlessPartsMadeInline(typedSource(file))),
+    ).toEqual([]);
   },
 );
 
@@ -1216,6 +1281,25 @@ test(
 
     expect(returnedTagProblems("Center", "button", "Root", chosen?.initializer)).toEqual([]);
     expect(returnedTagProblems("Title", "button", "Root", chosen?.initializer)).toHaveLength(1);
+  },
+);
+
+test.for([
+  { call: 'part("a")', allowed: true },
+  { call: 'part("a", () => given)', allowed: true },
+  { call: 'part("a", () => given, (drawn) => isPressable(drawn))', allowed: true },
+  { call: 'part("placed", () => given, place)', allowed: true },
+  { call: "part(name)", allowed: false },
+  { call: 'part("a", given)', allowed: false },
+  { call: 'part("a", { style })', allowed: false },
+  { call: 'part("a", () => given, isPressable)', allowed: false },
+  { call: 'part("a", () => given, () => true, place)', allowed: false },
+])(
+  "the call `$call` is written the one way: $allowed",
+  { tags: ["rule:component-one-shape-function"] },
+  ({ call, allowed }) => {
+    const found = descendants(parseText(`${call};`, ".tsx")).find(ts.isCallExpression) ?? unread();
+    expect(namesOnePart(found, new Set(["placed"]))).toBe(allowed);
   },
 );
 

@@ -1,6 +1,6 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookSpec, PropsOf } from "#/spec/format.ts";
-import { schemes, statuses } from "#/spec/look/reference.ts";
+import { fieldReference, mix, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
 
 const input = (props: PropsOf<"Input"> = {}) =>
   fixture("Input", { "aria-label": "Field", ...props });
@@ -13,21 +13,73 @@ const success = {
   dark: "oklch(0.855 0.138 181.07)",
 } as const;
 
-const successBorders = schemes.flatMap((scheme) => [
+const successLines = schemes.flatMap((scheme) => [
   ...(["default", "filled"] as const).map((variant) =>
-    looks(input({ success: true, variant }), "border-top-color", success[scheme], undefined, {
+    looks(input({ success: true, variant }), "outline-color", success[scheme], undefined, {
       at: { part: "input" },
       scheme,
     }),
   ),
-  looks(input({ success: true }), "border-top-color", success[scheme], undefined, {
+  looks(input({ success: true }), "outline-color", success[scheme], undefined, {
     at: { part: "input" },
     scheme,
     state: "focus-visible",
   }),
 ]);
 
+const at = { part: "input" };
+const mouse = { at, state: "hover" } as const;
+
+const surfaces = schemes.flatMap((scheme) => {
+  const { danger, foreground, muted, neutral, softDanger, surface, surfaceShadow } = {
+    ...visualReference[scheme],
+    ...fieldReference[scheme],
+  };
+  const filled = { variant: "filled" } as const;
+  return [
+    looks(input(), "background-color", surface, undefined, { at, scheme }),
+    looks(input(), "box-shadow", surfaceShadow, undefined, { at, scheme }),
+    looks(input(), "background-color", mix(surface, 90, foreground, 2), undefined, {
+      ...mouse,
+      scheme,
+    }),
+    looks(input(filled), "background-color", neutral, undefined, {
+      at,
+      scheme,
+    }),
+    looks(input(filled), "background-color", mix(neutral, 96, foreground, 4), undefined, {
+      ...mouse,
+      scheme,
+    }),
+    looks(input({ error: true }), "outline-color", danger, undefined, { at, scheme }),
+    looks(wrapper({ description: "Helps" }), "color", muted, undefined, {
+      at: { of: "Input.Description", part: "root" },
+      scheme,
+    }),
+    looks(
+      wrapper({ error: "Wrong" }),
+      "color",
+      mix(danger, softDanger[0], foreground, softDanger[1]),
+      undefined,
+      { at: { of: "Input.Error", part: "root" }, scheme },
+    ),
+  ];
+});
+
 export const inputLook: LookSpec = [
+  ...surfaces,
+  looks(input(), "border-top-left-radius", fieldReference.radius, undefined, { at }),
+  looks(input({ variant: "filled" }), "box-shadow", "none", undefined, { at }),
+  looks(input(), "outline-width", "0px", undefined, { at }),
+  looks(input({ error: true }), "outline-offset", "-1px", undefined, { at }),
+  looks(input(), "outline-width", statuses.focusRingWidth, undefined, {
+    at,
+    state: "focus-visible",
+  }),
+  looks(input(), "transition-duration", fieldReference.duration, undefined, { at }),
+  looks(input(), "transition-property", "none", undefined, { at, media: { reducedMotion: true } }),
+  looks(input(), "font-size", "16px", undefined, { at, media: { width: "narrow" } }),
+  looks(input(), "font-size", "14px", undefined, { at, media: { width: "md" } }),
   looks(input(), "border-top-width", "1px", undefined, { at: { part: "input" } }),
   looks(input({ variant: "unstyled" }), "background-color", "transparent", undefined, {
     at: { part: "input" },
@@ -35,10 +87,10 @@ export const inputLook: LookSpec = [
   looks(input({ disabled: true }), "opacity", statuses.disabledOpacity, undefined, {
     at: { part: "input" },
   }),
-  looks(input({ error: true }), "border-top-width", "2px", undefined, { at: { part: "input" } }),
-  ...successBorders,
+  looks(input({ error: true }), "outline-width", "1px", undefined, { at: { part: "input" } }),
+  ...successLines,
   ...(["date", "datetime-local", "month", "time", "week"] as const).map((type) =>
-    looks(input({ type }), "outline-style", "solid", undefined, {
+    looks(input({ type }), "outline-width", statuses.focusRingWidth, undefined, {
       at: { part: "input" },
       state: "focus-visible",
     }),

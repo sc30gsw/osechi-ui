@@ -5,6 +5,7 @@ import { packagesBuiltFirst } from "#/tests/support/project-setups.ts";
 import root from "#/vite.config.ts";
 
 export const slowRuleFiles = [
+  "tests/property-runner.test.ts",
   "tests/rules/component-props.test.ts",
   "tests/rules/library-conventions.test.ts",
   "tests/rules/library-declarations.test.ts",
@@ -14,8 +15,11 @@ export const slowRuleFiles = [
   "tests/rules/playground-verification-conventions.test.ts",
   "tests/rules/primitive-conventions.test.ts",
   "tests/rules/script-files.test.ts",
+  "tests/rules/spec-growth.test.ts",
   "tests/rules/workspace-rules.test.ts",
 ];
+
+export const slowRuleFileSeconds = 8;
 
 const packageBuild = packagesBuiltFirst.filter((file) => file.endsWith("build-packages.ts"));
 

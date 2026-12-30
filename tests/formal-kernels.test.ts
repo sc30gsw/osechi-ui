@@ -1,13 +1,17 @@
-import { existsSync, globSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { formalModels, kernelModules } from "#/scripts/formal-verification.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { exportsOf, isTypeOnlyImport, moduleSpecifierOf, parse, ts } from "#/scripts/syntax.ts";
-import { gitRun } from "#/scripts/git.ts";
+import { gitRun, pathsIn } from "#/scripts/git.ts";
+import { checkSkillNames } from "#/scripts/verification-skills.ts";
+import { importChecks, type SkillChecks } from "#/scripts/skill-checks.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 
-const kernelReplays = globSync("tests/support/formal-*successors.ts", { cwd: repositoryRoot });
+const kernelReplays = trackedFiles().filter((file) =>
+  /^(?:tests\/support\/formal-.*successors\.ts|formal\/.+\.tla\.ts)$/.test(file),
+);
 const uncalledKernel = "tests/fixtures/formal-kernels/never-called.ts";
 const takesAType = "tests/fixtures/formal-kernels/takes-a-type.ts";
 const constKernel = "tests/fixtures/formal-kernels/exports-a-const.ts";
@@ -92,8 +96,14 @@ function valueImportsOf(file: string): ValueImport[] {
   });
 }
 
-function importsOfFile(file: string): string[] {
-  return valueImportsOf(file).flatMap(({ source }) => (source === undefined ? [] : [source]));
+const importsRead = new Map<string, readonly string[]>();
+
+function importsOfFile(file: string): readonly string[] {
+  const imports =
+    importsRead.get(file) ??
+    valueImportsOf(file).flatMap(({ source }) => (source === undefined ? [] : [source]));
+  importsRead.set(file, imports);
+  return imports;
 }
 
 function filesReachedBy(kernel: string): string[] {
@@ -127,7 +137,7 @@ function unreplayedExportsOf(kernel: string, replays: readonly string[]): string
     .filter((name) => !replayed.has(name))
     .map(
       (name) =>
-        `${kernel} exports ${name}, which no differential replay calls. Call it from ${kernelReplays.join(" or ")}, so the model is held to it.`,
+        `${kernel} exports ${name}, which no model and no differential replay calls. Call it from ${kernelReplays.join(" or ")}, so a model checks it.`,
     );
 }
 
@@ -139,10 +149,36 @@ function librarySourcesTakenBy(replay: string): string[] {
     .map((file) => `${replay} imports ${file}, which kernelModules does not list.`);
 }
 
+function modelsReplayedBy(page: string): string[] {
+  const named = filesReachedBy(page).flatMap((file) =>
+    [...read(file).matchAll(/"(formal\/[^"*]+\.tla\.ts)"/g)].flatMap(([, model]) => model ?? []),
+  );
+  return [...new Set(named)];
+}
+
+function pageRunsThatNeverStart(skill: string, { breaks }: Pick<SkillChecks, "breaks">): string[] {
+  return breaks.flatMap(({ name, edits, steps }) =>
+    steps.flatMap(({ run }) =>
+      !("files" in run)
+        ? []
+        : run.files.flatMap((page) =>
+            modelsReplayedBy(page).flatMap((model) =>
+              edits
+                .filter(({ file }) => filesReachedBy(model).includes(file))
+                .map(
+                  ({ file }) =>
+                    `${skill} break "${name}" edits ${file}, which ${model} runs, so ${page} has no graph to replay. Run the model instead, or edit the code that calls the kernel.`,
+                ),
+            ),
+          ),
+    ),
+  );
+}
+
 const sources = trackedFiles().filter((file) => librarySourceFile.test(file));
 
 test(
-  "every value a kernel module exports is called by a differential replay, and an export no replay calls fails, a constant among them",
+  "every value a kernel module exports is called by a model in TypeScript or a differential replay, and an export that none calls fails, a constant among them",
   { tags: ["rule:tla-model-specification"] },
   () => {
     expect(kernelReplays.length).toBeGreaterThan(0);
@@ -150,16 +186,16 @@ test(
       [],
     );
     expect(unreplayedExportsOf(uncalledKernel, [])).toEqual([
-      `${uncalledKernel} exports nextIndex, which no differential replay calls. Call it from ${kernelReplays.join(" or ")}, so the model is held to it.`,
+      `${uncalledKernel} exports nextIndex, which no model and no differential replay calls. Call it from ${kernelReplays.join(" or ")}, so a model checks it.`,
     ]);
     expect(unreplayedExportsOf(constKernel, [])).toEqual([
-      `${constKernel} exports nextOf, which no differential replay calls. Call it from ${kernelReplays.join(" or ")}, so the model is held to it.`,
+      `${constKernel} exports nextOf, which no model and no differential replay calls. Call it from ${kernelReplays.join(" or ")}, so a model checks it.`,
     ]);
   },
 );
 
 test(
-  "a differential replay takes from a library's sources only kernel modules, by a subpath, a relative path or the package's name, and every kernel module but one that waits for its component is called by a source of its library",
+  "a model in TypeScript and a differential replay take from a library's sources only kernel modules, by a subpath, a relative path or the package's name, and every kernel module but one that waits for its component is called by a source of its library",
   { tags: ["rule:tla-model-specification"] },
   () => {
     const libraryOf = (file: string) => file.split("/").slice(0, 2).join("/");
@@ -186,6 +222,38 @@ test(
 );
 
 test(
+  "a skill's break that a model in TypeScript refuses is not looked for in a page that replays that model",
+  { tags: ["rule:tla-model-specification"] },
+  async () => {
+    const page = "packages/primitives/tests/create-headroom.browser.test.ts";
+    const kernel = "packages/primitives/src/internal-scroll-decisions.ts";
+    const breakOf = (file: string): SkillChecks["breaks"] => [
+      {
+        name: "a break",
+        why: "",
+        edits: [{ file, replace: "", with: "" }],
+        steps: [{ run: { tool: "vitest", files: [page] }, expect: { fail: [{ file: page }] } }],
+      },
+    ];
+    const skills = await Promise.all(
+      checkSkillNames(repositoryRoot).map(async (skill) =>
+        pageRunsThatNeverStart(skill, await importChecks(repositoryRoot, skill)),
+      ),
+    );
+
+    expect(skills.flat()).toEqual([]);
+    expect(pageRunsThatNeverStart("verify-x", { breaks: breakOf(kernel) })).toEqual([
+      `verify-x break "a break" edits ${kernel}, which formal/scroll/Headroom.tla.ts runs, so ${page} has no graph to replay. Run the model instead, or edit the code that calls the kernel.`,
+    ]);
+    expect(
+      pageRunsThatNeverStart("verify-x", {
+        breaks: breakOf("packages/primitives/src/create-headroom.ts"),
+      }),
+    ).toEqual([]);
+  },
+);
+
+test(
   "a kernel module takes nothing from a package, itself or through what it imports, but a pure predicate, so it holds no reactive state",
   { tags: ["rule:tla-model-specification"] },
   () => {
@@ -200,26 +268,30 @@ test(
   "git ignores no model, config or view beside the models, and ignores the trace and states TLC writes when it runs there",
   { tags: ["rule:tla-model-specification"] },
   () => {
-    const ignored = (path: string) =>
-      gitRun(["-C", repositoryRoot, "check-ignore", "--quiet", path]).status === 0;
-    const models = trackedFiles().filter((file) => /^formal\/.+\.tla$/.test(file));
+    const ignoredAmong = (paths: readonly string[]) =>
+      pathsIn(
+        gitRun(["-C", repositoryRoot, "check-ignore", "-z", "--stdin"], {
+          input: Buffer.from(paths.join("\0")),
+        }).stdout,
+      );
+    const writtenByTlc = [
+      "formal/tabs/RovingList_TTrace_1790000000.tla",
+      "formal/tabs/RovingList_TTrace_1790000000.bin",
+      "formal/tabs/states/1-2/MC.out",
+      "formal/pace/PaceChart.tla.ts",
+    ];
+    const models = trackedFiles().filter((file) => /^formal\/.+\.tla(?:\.ts)?$/.test(file));
 
     expect(models.length).toBeGreaterThan(0);
     expect(
-      models.flatMap((model) => [model, model.replace(/\.tla$/, ".cfg")]).filter(ignored),
+      ignoredAmong([...models, ...models.map((model) => model.replace(/\.tla$/, ".cfg"))]),
     ).toEqual([]);
-    expect(
-      [
-        "formal/tabs/RovingList_TTrace_1790000000.tla",
-        "formal/tabs/RovingList_TTrace_1790000000.bin",
-        "formal/tabs/states/1-2/MC.out",
-      ].filter((path) => !ignored(path)),
-    ).toEqual([]);
+    expect(ignoredAmong(writtenByTlc)).toEqual(writtenByTlc);
   },
 );
 
 test(
-  "formalModels lists every tracked TLA+ model once",
+  "formalModels lists every tracked model in TLA+ once, and none in TypeScript",
   { tags: ["rule:tla-model-specification"] },
   () => {
     const listed = Object.values(formalModels).toSorted();
@@ -230,12 +302,7 @@ test(
   },
 );
 
-test.each<readonly [name: string, names: readonly string[]]>([
-  ["formalModels", Object.keys(formalModels)],
-  ["kernelModules", kernelModules],
-])(
-  "%s is in alphabetical order, so that two pull requests that each add an entry seldom change the same lines",
-  (_, names) => {
-    expect(names).toEqual(names.toSorted());
-  },
-);
+test("formalModels is in alphabetical order, so that two pull requests that each add an entry seldom change the same lines", () => {
+  const names = Object.keys(formalModels);
+  expect(names).toEqual(names.toSorted());
+});

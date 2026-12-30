@@ -1,4 +1,5 @@
 import { recordIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords } from "#/scripts/formal/view-words.ts";
 
 const where = "the drag view";
 
@@ -26,8 +27,7 @@ export function state({ phase, locked }: Vars): string {
 }
 
 export function step(action: string, _: Vars, to: Vars): string {
-  const told = steps[action.split("_")[0]];
-  if (told === undefined) throw new Error(`${action} is no action of the drag model.`);
+  const told = stepWords(steps, action, where);
   const called = recordIn(to.called, where);
   if (called.told !== true) return `${told}, and the handler is not called`;
   const flags = ["first", "last", "tap", "canceled"].filter((flag) => called[flag] === true);

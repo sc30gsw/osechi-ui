@@ -1,6 +1,5 @@
 import { createSignal } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import { booleanIn, keyOf, stringIn, tlaText } from "../../../scripts/formal/tla-value.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { withHeldTimers } from "#/spec/gestures.ts";
@@ -26,7 +25,7 @@ test("with the browser's own timers, a hold goes on until its callback stops it"
   await expect.poll(() => counted, engineWait).toEqual([1, 2, 3, 4, 0]);
 });
 
-const holdRepeat = await modelGraph(formalModels.holdRepeat);
+const holdRepeat = await modelGraph("formal/press-drag/HoldRepeat.tla.ts");
 const inHoldRepeat = "the hold repeat replay";
 const lengths = { delay: 100, interval: 10 };
 
@@ -71,20 +70,20 @@ function modelledHold(start: string, passes: (milliseconds: number) => void) {
   };
   const steps: Readonly<Record<string, (edge: GraphEdge) => void>> = {
     start: hold.start,
-    start_ending: () => {
+    startEnding: () => {
       inside.run = hold.stop;
       hold.start();
     },
-    start_refused: () => {
+    startRefused: () => {
       inside.begin = hold.stop;
       hold.start();
     },
     due: ({ from }) => passed(from),
-    due_ending: ({ from }) => {
+    dueEnding: ({ from }) => {
       inside.run = hold.stop;
       passed(from);
     },
-    due_restarting: ({ from }) => {
+    dueRestarting: ({ from }) => {
       inside.run = hold.start;
       passed(from);
     },

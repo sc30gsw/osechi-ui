@@ -6,11 +6,11 @@ export function createAskedValue<T>(value: Accessor<T>, set: (next: T) => void) 
   let asked: Asked<T> | undefined;
   const [round, setRound] = createSignal<Asked<T> | undefined>(undefined);
   const answered = createMemo(round);
+  const waits = () => asked !== undefined && untrack(() => latest(answered)) !== asked;
   return {
-    now: () =>
-      untrack(() =>
-        asked === undefined || latest(answered) === asked ? latest(value) : asked.value,
-      ),
+    answered,
+    waits,
+    now: () => untrack(() => (asked !== undefined && waits() ? asked.value : latest(value))),
     ask: (next: T) => {
       asked = { value: next };
       setRound(asked);

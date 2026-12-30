@@ -1,6 +1,6 @@
 ---
 name: verify-formal-scroll-to
-description: Model-checks with TLC, on two hand-written TLA+ models, when createScroller drags, which click it swallows after a drag, and how a scroll of createScrollIntoView runs, finishes, is stopped by the user or is cancelled, replays every step of each model's state graph against the kernels in packages/primitives/src/internal-scroller-decisions.ts and internal-scroll-into-view-decisions.ts that the two primitives call, and against the primitives themselves in the browser project. Use when a change edits createScroller, createScrollIntoView, either kernel, formal/scroller, formal/scroll-into-view, tests/formal-scroll-to-differential.test.ts, tests/support/formal-scroll-to-successors.ts, packages/primitives/spec/frames.ts, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
+description: Model-checks with tla-ts, on two models in TypeScript that call the kernels in packages/primitives/src/internal-scroller-decisions.ts and internal-scroll-into-view-decisions.ts, when createScroller drags, which click it swallows after a drag, and how a scroll of createScrollIntoView runs, finishes, is stopped by the user or is cancelled, and replays every step of each model's state graph against the two primitives in the browser project. Use when a change edits createScroller, createScrollIntoView, either kernel, formal/scroller, formal/scroll-into-view, packages/primitives/spec/frames.ts, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal scroll to
@@ -11,7 +11,7 @@ description: Model-checks with TLC, on two hand-written TLA+ models, when create
 
 `createScrollIntoView` runs one scroll at a time. A scroll that reaches its target calls `onScrollFinish` once. A wheel or a touch move while it is `cancelable` ends it at the next frame and calls `onScrollCancel` once. `cancel` ends it at once and calls nothing. A scroll that nobody starts again ends.
 
-`formal/scroller/Scroller.tla` and `formal/scroll-into-view/ScrollIntoView.tla` are the hand-written TLA+ specifications of that behaviour, and TLC checks every rule of their `.cfg` files. Each restates one kernel. `tests/formal-scroll-to-differential.test.ts` ties the two: from every state TLC reaches, the state the kernel gives for each step is the one the model takes. The browser tests of the two primitives tie the models to the primitives: they take every step from every state on a real page.
+`formal/scroller/Scroller.tla.ts` and `formal/scroll-into-view/ScrollIntoView.tla.ts` are the models of that behaviour. The steps of each call its kernel, through which the primitive decides, so tla-ts checks the rules of both on the code that ships. The browser tests of the two primitives tie the models to the primitives: they take every step from every state on a real page.
 
 ## Covered code
 
@@ -21,8 +21,8 @@ description: Model-checks with TLC, on two hand-written TLA+ models, when create
 | `packages/primitives/src/create-scroller.ts`: `createScroller` | The primitive that steps it, which the browser replay drives with mouse events. |
 | `packages/primitives/src/internal-scroll-into-view-decisions.ts`: `phaseAfter` | The pure kernel of a scroll: idle, running, or about to stop. |
 | `packages/primitives/src/create-scroll-into-view.ts`: `createScrollIntoView` | The primitive that steps it, which the browser replay drives with a held clock and held frames. |
-| `formal/scroller`, `formal/scroll-into-view` | The two models with their `.cfg`, chart setup and view. |
-| `tests/formal-scroll-to-differential.test.ts`, `tests/support/formal-scroll-to-successors.ts` | The kernel replay, and the number of states pinned, 16 and 20. |
+| `formal/scroller`, `formal/scroll-into-view` | The two models with their chart setup and view. |
+| `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/create-scroller.browser.test.ts`, `packages/primitives/tests/create-scroll-into-view.browser.test.ts` | The browser replay of every step of each graph. |
 
 ## Run it
@@ -30,6 +30,8 @@ description: Model-checks with TLC, on two hand-written TLA+ models, when create
 ```sh
 node scripts/run-skill-checks.ts verify-formal-scroll-to
 ```
+
+When a kernel or a model changes, run `node scripts/check-model-guards.ts formal/scroller/Scroller.tla.ts` and `node scripts/check-model-guards.ts formal/scroll-into-view/ScrollIntoView.tla.ts` too. Each breaks its kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
 
 ## What holds
 
@@ -42,7 +44,7 @@ node scripts/run-skill-checks.ts verify-formal-scroll-to
 ## Assumptions
 
 - An engine sends the click of a release in the same task, so a timer of 0 ms runs after it.
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - A scroll of the model has two frames. What each longer scroll does between them is the step the model repeats.
 - The browser replay holds the clock and the frames, so it says nothing about how smooth a scroll looks.
 

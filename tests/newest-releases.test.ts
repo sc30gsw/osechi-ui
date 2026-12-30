@@ -36,9 +36,9 @@ import { manifestAt, manifestPaths, repositoryRoot, rootManifest } from "#/scrip
 import { type Listing, now, policy, registryDocument } from "#/tests/support/registry-fixtures.ts";
 import {
   cronProblems,
-  expectEveryJobToRunWeeklyAndFailTheRun,
-  weeklyWorkflow,
-} from "#/tests/support/weekly-workflow.ts";
+  expectEveryJobToRunDailyAndFailTheRun,
+  newestReleasesWorkflow,
+} from "#/tests/support/daily-workflow.ts";
 import { newestReleasesCheck, newestReleasesScript } from "#/tests/support/release-checks.ts";
 import { gateJobProblems, jobsRunning, workflowAt } from "#/tests/support/workflows.ts";
 
@@ -291,7 +291,7 @@ test("the prerelease pins only a manifest names are the catalog entries it names
   ).toEqual(["a-framework", "an-addon"]);
 });
 
-test("every member of the until-stable channel that the weekly check uses is named by the Storybook app and by no other workspace manifest", () => {
+test("every member of the until-stable channel that the daily check uses is named by the Storybook app and by no other workspace manifest", () => {
   const { catalog } = pnpmSettings();
   const members = untilStableMembers(catalog);
   const app = manifestAt(storybookAppManifest);
@@ -694,10 +694,10 @@ test(`${heldBackFile} names only pins of this repository, and holds each back wi
 });
 
 test(
-  "every job of the weekly workflow runs each week and fails the run when it fails: a schedule GitHub can run has * for day-of-month and month, and no job sets if, needs or continue-on-error or lacks a timeout",
-  { tags: ["rule:job-weekly-newest-releases"] },
+  "every job of the Newest releases workflow runs each day and fails the run when it fails: a schedule GitHub can run has * for every day field, and no job sets if, needs or continue-on-error or lacks a timeout",
+  { tags: ["rule:job-daily-newest-releases"] },
   () => {
-    expectEveryJobToRunWeeklyAndFailTheRun();
+    expectEveryJobToRunDailyAndFailTheRun();
   },
 );
 
@@ -705,7 +705,9 @@ test(
   "the pins job is a gate job that runs the pin check: its steps are exactly the checkout, the setup and the check, it sets only runs-on, timeout-minutes, steps and permissions, which only read, its workflow sets only name, on, permissions and jobs, and it reads no secret",
   { tags: ["rule:pull-request-opening-push"] },
   () => {
-    expect(gateJobProblems(workflowAt(weeklyWorkflow), "pins", newestReleasesCheck)).toEqual([]);
+    expect(
+      gateJobProblems(workflowAt(newestReleasesWorkflow), "pins", newestReleasesCheck),
+    ).toEqual([]);
   },
 );
 
@@ -752,6 +754,23 @@ test("a UI SDK pin follows the release the latest dist-tag names, once it is old
   expect(sdk("0.1.0-beta.5", registryDocument(betas)).problems[0]).toBe(
     "@ui-sdk/core: its registry document has no latest dist-tag.",
   );
+});
+
+test("the pin of tla follows its latest dist-tag, not the higher versions another package published under that name before", () => {
+  const document: RegistryDocument = {
+    ...registryDocument([
+      ["3.0.0", 2000],
+      ["0.0.28", 3],
+      ["0.0.29", 2],
+    ]),
+    "dist-tags": { latest: "0.0.29" },
+  };
+  const statusOf = (pinned: string) =>
+    check({ pins: pinsOf(manifest, { tla: pinned }), documents: { ...documents, tla: document } })
+      .comparisons[0];
+
+  expect(statusOf("^0.0.28")).toMatchObject({ status: "behind", eligible: "0.0.29" });
+  expect(statusOf("^0.0.29")).toMatchObject({ status: "current", newest: "0.0.29" });
 });
 
 test("on any channel, a pin ahead of the newest release published on it fails by name, whatever that release's age, and a pin whose package has no registry document says so", () => {

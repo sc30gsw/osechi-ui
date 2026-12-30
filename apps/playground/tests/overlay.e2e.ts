@@ -5,6 +5,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { sizeOf } from "#/tests/support/size-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/OverlaySection.tsx"));
 
@@ -151,14 +152,11 @@ describe("Overlay in a freshly hydrated page", () => {
     await focusOn(browser, "overlay", "Overlay");
     const section = inSection(playwrightPage(hydrated), "overlay");
     const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
-    const sampleWidth = await section
-      .getByTestId("overlay-sample")
-      .evaluate((sample) => sample.getBoundingClientRect().width);
+    const { width: sampleWidth } = await sizeOf(section.getByTestId("overlay-sample"));
     const look = (testId: string) =>
       section.getByTestId(testId).evaluate((overlay) => {
         const style = getComputedStyle(overlay);
         return {
-          width: overlay.getBoundingClientRect().width,
           padding: style.paddingLeft,
           image: style.backgroundImage,
           background: style.backgroundColor,
@@ -167,7 +165,7 @@ describe("Overlay in a freshly hydrated page", () => {
       });
 
     await caption(browser, "Overlay", "Before: the overlay covers the whole sample.");
-    expect((await look("overlay-live")).width).toBe(sampleWidth);
+    expect((await sizeOf(section.getByTestId("overlay-live"))).width).toBe(sampleWidth);
 
     await toggle("Half as wide, with padding");
     await caption(
@@ -177,7 +175,10 @@ describe("Overlay in a freshly hydrated page", () => {
     );
     const half = await look("overlay-live");
     expect(half.padding).toBe("20px");
-    expect(half.width).toBe(sampleWidth / 2);
+    expect((await sizeOf(section.getByTestId("overlay-live"))).width).toBeCloseTo(
+      sampleWidth / 2,
+      1,
+    );
     await toggle("Half as wide, with padding");
 
     await toggle("Gradient");

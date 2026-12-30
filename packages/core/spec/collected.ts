@@ -8,8 +8,9 @@ export function tablesIn<Table>(
   modules: Modules<Table>,
 ): (readonly [file: string, table: Table])[] {
   return Object.entries(modules).map(([path, module]) => {
-    const name = path.slice(path.lastIndexOf("/") + 1, -".ts".length);
-    const file = `${folder}/${name}.ts`;
+    const base = path.slice(path.lastIndexOf("/") + 1);
+    const name = base.slice(0, base.lastIndexOf("."));
+    const file = `${folder}/${base}`;
     const exported = `${name.charAt(0).toLowerCase()}${name.slice(1)}${suffix}`;
     const table = module[exported];
     if (table === undefined) {

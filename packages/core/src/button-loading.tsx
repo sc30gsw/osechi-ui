@@ -1,11 +1,16 @@
 import type { JSX } from "@solidjs/web";
-import { type Accessor, createMemo, createSignal, Show } from "solid-js";
+import { createMemo, createSignal, Show } from "solid-js";
 import { type ButtonLoadingPhase, isLoaderMounted, nextLoadingPhase } from "#/src/button-states.ts";
-import { TransitionWithoutThemeDefaults } from "#/src/transition.tsx";
+import { Loader, type LoaderProps } from "#/src/Loader.tsx";
+import { TransitionSpan, TransitionWithoutThemeDefaults } from "#/src/transition.tsx";
 
 type ButtonLoadingGiven = {
   readonly loading: boolean;
-  readonly children: (motion: Accessor<JSX.CSSProperties | undefined>) => JSX.Element;
+  readonly color: LoaderProps["color"];
+  readonly size: LoaderProps["size"];
+  readonly unstyled: boolean;
+  readonly loaderProps: LoaderProps | undefined;
+  readonly children: (loader: () => JSX.Element) => JSX.Element;
 };
 
 export function ButtonLoading(props: ButtonLoadingGiven): JSX.Element {
@@ -28,7 +33,17 @@ export function ButtonLoading(props: ButtonLoadingGiven): JSX.Element {
     >
       {(transitionStyle) => (
         <Show when={isMounted()}>
-          {props.children(() => (isMoving() ? transitionStyle() : undefined))}
+          {props.children(() => (
+            <TransitionSpan transitionStyle={isMoving() ? transitionStyle() : undefined}>
+              <Loader
+                aria-hidden="true"
+                color={props.color}
+                size={props.size}
+                unstyled={props.unstyled}
+                {...props.loaderProps}
+              />
+            </TransitionSpan>
+          ))}
         </Show>
       )}
     </TransitionWithoutThemeDefaults>

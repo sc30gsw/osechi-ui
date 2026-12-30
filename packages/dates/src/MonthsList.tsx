@@ -27,7 +27,7 @@ const styles = stylex.create({
   },
   row: {},
   cell: {
-    padding: { default: 0, "[data-with-spacing]": "0.5px" },
+    padding: { default: 0, "[data-with-spacing]": "0.03125rem" },
   },
   control: {},
 });
@@ -53,6 +53,7 @@ const defaults = defaultsOf<MonthsListProps>("MonthsList")({
 export function MonthsList(rawProps: MonthsListProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts("MonthsList", styles, props, {
+    drawnByComponents: ["control"],
     keep: [...dateListSettings, "year", "monthsListFormat", "getMonthControlProps"],
     mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
   });

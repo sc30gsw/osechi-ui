@@ -1,4 +1,6 @@
-import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { parseAction } from "#/scripts/formal/state-graph.ts";
+import { recordIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the storage view";
 
@@ -7,7 +9,7 @@ export const title = "What one hook shows beside another on its page and one in 
 type StorageVars = { stored: TlaValue; phase: TlaValue; held: TlaValue };
 
 function ofFirst(record: TlaValue): string {
-  return stringIn(Reflect.get(Object(record), "first"), where);
+  return stringIn(recordIn(record, where).first, where);
 }
 
 export function state({ stored, phase, held }: StorageVars): string {
@@ -19,32 +21,31 @@ export function state({ stored, phase, held }: StorageVars): string {
   return "It shows an older value, and has yet to hear of the new one";
 }
 
-const own: Readonly<Record<string, string>> = {
-  start: "it starts",
-  settle: "it reads the storage again, and stores its default where nothing is stored",
-  set: "it sets a value",
-  unset: "it sets no value, which stores its default",
-  remove: "it removes the value",
+const steps: Readonly<Record<string, string>> = {
+  start: "starts",
+  settle: "takes what is stored, or stores its default",
+  set: "stores a value",
+  unset: "sets no value, which leaves its default",
+  remove: "removes the value",
 };
 
-const others: Readonly<Record<string, string>> = {
-  start: "another hook starts",
-  settle: "another hook takes what is stored, or stores its default",
-  set: "another hook stores a value",
-  unset: "another hook removes the value",
-  remove: "another hook removes the value",
+const pages: Readonly<Record<string, string>> = {
+  here: "it hears of the other tab's change",
+  there: "the other tab hears of a change",
 };
 
-export function step(action: string): string {
-  const [verb, name] = action.split("_");
-  if (verb === "write") return "a function with no hook stores a value";
-  if (verb === "drop") return "a function with no hook removes the value";
-  if (verb === "arrive") {
-    return name === "here"
-      ? "it hears of the other tab's change"
-      : "the other tab hears of a change";
+export function step(label: string): string {
+  const {
+    action,
+    parameters: [name],
+  } = parseAction(label);
+  if (action === "writeHere") return "a function with no hook stores a value";
+  if (action === "dropHere") return "a function with no hook removes the value";
+  if (action === "arrive") {
+    return name === undefined
+      ? "a tab hears of the other's change"
+      : wordsFor(pages, stringIn(name, where), where);
   }
-  const told = (name === "first" ? own : others)[verb];
-  if (told === undefined) throw new Error(`${action} is no action of the storage model.`);
-  return told;
+  const others = name === undefined ? "a hook" : "another hook";
+  return `${name === "first" ? "it" : others} ${wordsFor(steps, action, where)}`;
 }

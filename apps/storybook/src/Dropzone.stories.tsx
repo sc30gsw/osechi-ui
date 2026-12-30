@@ -139,10 +139,9 @@ export const RejectsLargeFiles: Story = {
 export const Loading: Story = {
   args: { loading: true },
   play: async ({ args, canvas, canvasElement }) => {
-    await expect(canvas.getByRole("status", { name: "Loading" })).toHaveAttribute(
-      "data-type",
-      "oval",
-    );
+    const loading = canvas.getByRole("status");
+    await expect(loading).toHaveTextContent("Loading");
+    await expect(loading.querySelector("[data-type]")).toHaveAttribute("data-type", "oval");
     await dropOn(rootIn(canvasElement), [photo]);
     await expect(args.onDrop).not.toHaveBeenCalled();
   },
@@ -158,16 +157,16 @@ export const LoadingWithAnotherLoader: Story = {
       <Dropzone {...args} loaderProps={{ type: "dots" }}>
         Drag songs here
       </Dropzone>
-      <Dropzone {...args} loaderProps={{ children: "Reading the files" }}>
+      <Dropzone {...args} loadingLabel="" loaderProps={{ children: "Reading the files" }}>
         Drag letters here
       </Dropzone>
     </Stack>
   ),
   play: async ({ canvas }) => {
-    const [bars, dots, own] = canvas.getAllByRole("status", { name: "Loading" });
-    await expect(bars).toHaveAttribute("data-type", "bars");
-    await expect(dots).toHaveAttribute("data-type", "dots");
-    await expect(own).toHaveTextContent("Reading the files");
+    const [bars, dots, own] = canvas.getAllByRole("status");
+    await expect(bars?.querySelector('[data-type="bars"]')).toBeInTheDocument();
+    await expect(dots?.querySelector('[data-type="dots"]')).toBeInTheDocument();
+    await expect(own).toHaveTextContent(/^Reading the files$/u);
   },
 };
 
@@ -182,6 +181,13 @@ export const Uploading: Story = {
     );
     await dropOn(rootIn(canvasElement), [photo]);
     await expect(args.onDrop).not.toHaveBeenCalled();
+  },
+};
+
+export const LoadingLabel: Story = {
+  args: { loading: true, loadingLabel: "Reading the photos" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^Reading the photos$/u);
   },
 };
 

@@ -5,6 +5,8 @@ import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 const toggles = [
   "Fill 80%",
+  "Indeterminate",
+  "Count the files",
   "Shine",
   "Animated",
   "Large",
@@ -35,7 +37,9 @@ export function ProgressSection() {
           ref={refOf("Progress")}
           data-testid="progress-upload"
           aria-label="Upload"
+          aria-valuetext={has("Count the files") ? "2 of 5 files" : undefined}
           value={has("Fill 80%") ? 80 : 40}
+          indeterminate={has("Indeterminate")}
           shine={has("Shine")}
           animated={has("Animated")}
           size={has("Large") ? "xl" : undefined}

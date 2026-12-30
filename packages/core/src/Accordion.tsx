@@ -11,7 +11,6 @@ import {
 } from "#/src/accordion-context.ts";
 import { callEach } from "#/src/call-each.ts";
 import { isUserPress, landUserPress } from "#/src/shown-value.ts";
-import { createEnv } from "#/src/env.ts";
 import { acceptsTheRequest } from "#/src/accordion-request.ts";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
 import { AccordionControl } from "#/src/AccordionControl.tsx";
@@ -21,6 +20,7 @@ import { accordionVariables } from "#/src/Accordion.variables.ts";
 import { accordionRadius } from "#/src/accordion-shape.stylex.ts";
 import { accordion, createAccordionController, createBehaviour } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
+import { createPanelDuration } from "#/src/panel-duration.ts";
 import {
   carrierOf,
   createParts,
@@ -142,12 +142,6 @@ function pressedInNewest(
   return [...kept, ...opened];
 }
 
-function milliseconds(duration: number | undefined): string | undefined {
-  return duration !== undefined && Number.isFinite(duration) && duration >= 0
-    ? `${duration}ms`
-    : undefined;
-}
-
 export function Accordion(rawProps: AccordionProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -215,7 +209,7 @@ export function Accordion(rawProps: AccordionProps) {
   const steps = stepOverDisabled({
     items: controlSelector,
     loop: () => props.loop,
-    claims: "everyMove",
+    claims: () => "everyMove",
     disabled: ":disabled",
     itemsOf: controlsBeside,
     layoutOf: () => ({ vertical: true, rightToLeft: false }),
@@ -230,14 +224,13 @@ export function Accordion(rawProps: AccordionProps) {
     },
     { defer: true },
   );
-  const env = createEnv();
+  const panelDuration = createPanelDuration();
   const { root } = behaviour.bind(
     createParts(accordionVariables, styles, props, {
       variables: {
         "accordion-chevron-size": "chevronSize",
         "accordion-radius": "radius",
-        "accordion-transition-duration": (given) =>
-          env() === "test" ? "0ms" : milliseconds(given.transitionDuration),
+        "accordion-transition-duration": (given) => panelDuration(given.transitionDuration),
       },
       mod: () => ({ accordion: true, variant: props.variant }),
       keep: [

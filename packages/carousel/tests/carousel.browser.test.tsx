@@ -7,6 +7,7 @@ import type { CarouselProps } from "#/src/Carousel.tsx";
 import type { CarouselApi } from "#/src/types.ts";
 
 const { Carousel } = await import("#/dist/Carousel.jsx");
+const { OsechiProvider } = await import("@osechi/core");
 
 await builtStylesheetLoaded();
 
@@ -243,6 +244,38 @@ test("a slide size written as a number in a string is a length in pixels", () =>
   expect(slide?.getBoundingClientRect().width).toBeCloseTo(200, 0);
 });
 
+test.each([
+  { widths: "the library's", theme: {} },
+  { widths: "a theme's", theme: { breakpoints: { sm: "1px" } } } as const,
+])("a class of the app beats a keyed slide gap under $widths breakpoints", ({ theme }) => {
+  const appStyles = document.createElement("style");
+  appStyles.textContent = ".app-track{--carousel-slide-gap:24px}";
+  document.head.append(appStyles);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <OsechiProvider theme={theme}>
+        <Carousel
+          aria-label="Photos"
+          slideGap={{ base: 1, sm: 2 }}
+          classes={{ container: "app-track" }}
+        >
+          <Carousel.Slide>Alone</Carousel.Slide>
+        </Carousel>
+      </OsechiProvider>
+    ),
+    host,
+  );
+  leave = () => {
+    dispose();
+    host.remove();
+    appStyles.remove();
+  };
+  const track = host.querySelector(".app-track");
+  expect(track && getComputedStyle(track).getPropertyValue("--carousel-slide-gap")).toBe("24px");
+});
+
 test("a carousel inside a slide starts from its own size and gap", () => {
   const host = mounted({ slideSize: "70%", slideGap: 40 }, () => (
     <Carousel aria-label="Inner" slideSize={{ xl: "50%" }} slideGap={{ xl: "md" }}>
@@ -319,3 +352,17 @@ test.each([0, -5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 31])(
     expect(passed).toEqual([]);
   },
 );
+
+test("a press that focuses a button in a slide holds the slides only while it lasts", async () => {
+  let api: CarouselApi | undefined;
+  mounted({
+    autoplay: { delay: 60_000, stopOnInteraction: false },
+    getApi: (given) => (api = given),
+  });
+  await expect.poll(status).toBe("Slide 1 of 3");
+  api?.play();
+  const button = page.getByRole("button", { name: "In slide 1" });
+  await button.click();
+  expect(document.activeElement).toBe(button.element());
+  await vi.waitFor(() => expect(api?.isPlaying()).toBe(true));
+});

@@ -1,6 +1,6 @@
 import { Input } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, userEvent } from "storybook/test";
+import { expect, waitFor, userEvent } from "storybook/test";
 import { inputStories, pointerEventsOf } from "#/input-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -111,7 +111,7 @@ export const Succeeded: Story = {
     teal.style.color = "var(--osechi-color-teal-8)";
     const { color } = getComputedStyle(teal);
     teal.remove();
-    await expect(getComputedStyle(input).borderTopColor).toBe(color);
+    await waitFor(() => expect(getComputedStyle(input).outlineColor).toBe(color));
   },
 };
 
@@ -318,6 +318,21 @@ export const AsASelect: Story = {
     const select = canvas.getByRole("combobox", { name: "Tea" });
     await userEvent.selectOptions(select, "hojicha");
     await expect(select).toHaveValue("hojicha");
+  },
+};
+
+export const AsASelectWithADefaultValue: Story = {
+  render: () => (
+    <Input component="select" aria-label="Tea" defaultValue="hojicha">
+      <option value="sencha">Sencha</option>
+      <option value="hojicha">Hojicha</option>
+    </Input>
+  ),
+  play: async ({ canvas }) => {
+    const select = canvas.getByRole("combobox", { name: "Tea" });
+    await expect(select).toHaveValue("hojicha");
+    await userEvent.selectOptions(select, "sencha");
+    await expect(select).toHaveValue("sencha");
   },
 };
 

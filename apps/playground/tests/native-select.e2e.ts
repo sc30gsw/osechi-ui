@@ -66,14 +66,18 @@ describe("the native selects of the playground", () => {
     await press("Show the error");
     await expect.poll(() => live.getAttribute("aria-invalid")).toBe("true");
     expect(await field.textContent()).toContain("We do not deliver there");
-    await caption(browser, component, "Error: after (on). A thick line and a message show.");
+    await caption(browser, component, "Error: after (on). A red line and a message show.");
     await press("Show the error");
 
-    await caption(browser, component, "Filled: before (off). The select has the page's colour.");
+    await caption(browser, component, "Filled: before (off). The select is a white field.");
     const page = await styleOf("background-color");
     await press("Fill the select");
     await expect.poll(() => styleOf("background-color")).not.toBe(page);
-    await caption(browser, component, "Filled: after (on). The select has a surface of its own.");
+    await caption(
+      browser,
+      component,
+      "Filled: after (on). The select is a grey field with no shadow.",
+    );
     await press("Fill the select");
 
     await caption(browser, component, "Size: before (sm).");

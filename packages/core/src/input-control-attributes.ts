@@ -1,3 +1,5 @@
+import { FieldBox } from "#/src/field-box.ts";
+
 export type ControlAttribute = "disabled" | "required" | "size";
 
 const elementsTaking: Readonly<Record<ControlAttribute, ReadonlySet<string>>> = {
@@ -17,7 +19,8 @@ const labelable: ReadonlySet<string> = new Set([
 ]);
 
 const isOneOf = (elements: ReadonlySet<string>, component: unknown): boolean =>
-  typeof component !== "string" || component.includes("-") || elements.has(component);
+  component !== FieldBox &&
+  (typeof component !== "string" || component.includes("-") || elements.has(component));
 
 export function controlTakes(attribute: ControlAttribute, component: unknown): boolean {
   return isOneOf(elementsTaking[attribute], component);

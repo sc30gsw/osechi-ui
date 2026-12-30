@@ -3,9 +3,17 @@ import { join } from "node:path";
 import { type Browser, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { themeNames } from "#/src/sections/theme-setups.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { styleThroughTheNumber } from "#/tests/support/targets.ts";
 
+const test = base.extend(
+  showsOnly(
+    "../src/sections/ThemeSection.tsx",
+    "../src/sections/ButtonSection.tsx",
+    "../src/sections/TextInputSection.tsx",
+  ),
+);
 const builtStylesheet = readFileSync(
   join(import.meta.dirname, "../../../packages/core/dist/styles.css"),
   "utf8",

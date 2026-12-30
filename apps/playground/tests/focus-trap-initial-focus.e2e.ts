@@ -21,7 +21,7 @@ function sectionOn(hydrated: Browser, id: string) {
       const active = document.activeElement;
       return {
         name: active?.getAttribute("aria-label") ?? active?.textContent,
-        width: active?.getBoundingClientRect().width,
+        width: Math.round((active?.getBoundingClientRect().width ?? 0) * 100) / 100,
       };
     });
   return { page, press, focused, focusedName: async () => (await focused()).name };

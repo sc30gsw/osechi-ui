@@ -3,8 +3,9 @@ import { dateListNames, dateLists, dateListsSectionId } from "#/src/sections/dat
 import { opened } from "#/tests/support/opening.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { inEveryEngine } from "#/tests/support/playground.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/DateListsSection.tsx");
 
 inEveryEngine((browser) => {
   async function tabStops(javaScriptEnabled: boolean) {

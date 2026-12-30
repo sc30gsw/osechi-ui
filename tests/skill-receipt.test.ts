@@ -43,7 +43,7 @@ test(
         fc.integer({ min: 1, max: 9 }),
         fc.array(fc.stringMatching(/^[a-z][a-z0-9-]{0,20}$/), { maxLength: 3 }),
         (written, index, count, needs) => {
-          const line = shardReceiptLineOf({ index, count }, [written], needs);
+          const line = shardReceiptLineOf({ index, count }, written, needs);
           expect(shardReceiptOf(line)).toEqual({ ...written, shard: index, shards: count, needs });
         },
       ),

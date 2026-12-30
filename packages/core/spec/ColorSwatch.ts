@@ -184,7 +184,7 @@ export const colorSwatchSpec: FunctionSpec<typeof reference> = {
       about: "variable --cs-size",
       fixture: swatch({ size: 40 }),
       assert: ({ root }) => {
-        expect(computed(root, "--cs-size"), "variable").toBe("2.5rem");
+        expect(computedAs("width", computed(root, "--cs-size")), "variable").toBe("40px");
       },
       status: "holds",
     },

@@ -3,7 +3,7 @@ import { merge, omit } from "solid-js";
 import { isNoTab } from "#/src/headless.ts";
 import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 import { usePopover } from "#/src/popover-context.ts";
-import { renderSole } from "#/src/sole-element.ts";
+import { SoleTarget } from "#/src/sole-target.tsx";
 
 /** @public */
 export type PopoverTargetChildProps = {
@@ -93,7 +93,11 @@ export function PopoverTarget(rawProps: PopoverTargetProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const popover = usePopover("Popover.Target");
   const bound = bindTarget(popover, omit(props, "children", "popupType"), () => props.popupType);
-  return renderSole(() => props.children, bound, refusal);
+  return (
+    <SoleTarget given={bound} refusal={refusal}>
+      {props.children}
+    </SoleTarget>
+  );
 }
 
 PopoverTarget.extend = extend<PopoverTargetProps>;

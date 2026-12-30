@@ -93,7 +93,9 @@ export function specsReading(tree: string, { modified, added }: SpecChange): str
     .flatMap((pattern) => globSync(pattern, { cwd: root }))
     .filter((path) => !added.includes(path))
     .filter((path) =>
-      importClosure([join(root, path)], { atRunTime: true }).some((read) => changed.has(read)),
+      importClosure([join(root, path)], { atRunTime: true, leavesOut: () => true }).some((read) =>
+        changed.has(read),
+      ),
     )
     .sort();
 }

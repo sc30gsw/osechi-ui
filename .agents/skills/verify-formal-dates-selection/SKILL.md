@@ -39,7 +39,7 @@ node scripts/run-skill-checks.ts verify-formal-dates-selection
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Dates compare as strings, which orders the years from 0000 to 9999.
 - A preset has the type of the picker. The kernel does not check it.
 

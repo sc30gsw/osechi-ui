@@ -7,13 +7,15 @@ import {
   plansOf,
   repeatsATest,
   shardLoads,
+  shardSecondsTarget,
 } from "#/scripts/skill-check-costs.ts";
-import { legsOf, mergedReceipts } from "#/scripts/skill-checks-ci.ts";
+import { legsOf, machinesOf, mergedReceipts, type Leg } from "#/scripts/skill-checks-ci.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
+import { pinnedAction } from "#/tests/support/pinned-action.ts";
 import { catalogVitePlus, workflowAt } from "#/tests/support/workflows.ts";
+import { firesEveryDay } from "#/tests/support/daily-workflow.ts";
 import { verifyChain } from "#/tests/support/verify-jobs.ts";
-import { firesEveryDay } from "#/tests/support/weekly-workflow.ts";
 
 const file = ".github/workflows/skill-checks.yml";
 
@@ -24,13 +26,13 @@ type SkillChecksTrigger = {
 };
 
 const checkout = {
-  uses: "actions/checkout@v7",
+  uses: pinnedAction("actions/checkout"),
   with: { "fetch-depth": 0, ref: "${{ inputs.ref }}" },
 };
 
 function setUp() {
   return {
-    uses: "voidzero-dev/setup-vp@v1.22.0",
+    uses: pinnedAction("voidzero-dev/setup-vp"),
     with: { version: catalogVitePlus(), "node-version-file": "package.json", cache: true },
   };
 }
@@ -129,7 +131,7 @@ test(
 );
 
 test(
-  "each leg runs one shard of one skill's checks, as many breaks at once as the plan counts on, and uploads the shard receipt line it printed",
+  "each machine runs the legs the plan gives it, as many breaks at once as the plan counts on, and uploads the shard receipt line of each leg that passed, a failed one beside it or not",
   { tags: ["rule:job-daily-skill-checks"] },
   () => {
     const checks = workflow.jobs?.checks;
@@ -143,7 +145,6 @@ test(
     const [
       firstCheckout,
       firstSetUp,
-      java,
       install,
       keptPackages,
       aptReadsThem,
@@ -155,11 +156,10 @@ test(
       ...rest
     ] = checks?.steps ?? [];
     expect(firstCheckout).toEqual({
-      uses: "actions/checkout@v7",
+      uses: pinnedAction("actions/checkout"),
       with: { "fetch-depth": 0, ref: "${{ needs.plan.outputs.sha }}" },
     });
     expect(firstSetUp).toEqual(setUp());
-    expect(java?.uses).toMatch(/^actions\/setup-java@/);
     expect(install?.run).toBe("vp install");
     const packages = {
       path: "/tmp/browser-packages/*.deb",
@@ -168,33 +168,36 @@ test(
     expect(keptPackages).toEqual({
       id: "packages",
       if: "${{ !(github.ref_name == 'main' && strategy.job-index == 0) }}",
-      uses: "actions/cache/restore@v6",
+      uses: pinnedAction("actions/cache/restore"),
       with: { ...packages, "restore-keys": "browser-packages-${{ runner.arch }}-" },
     });
     expect(aptReadsThem?.run).toContain('Dir::Cache::Archives "/tmp/browser-packages"');
     expect(browsers?.run).toBe("vp exec playwright install --with-deps chromium firefox webkit");
     expect(packagesKept).toEqual({
       if: "${{ strategy.job-index == 0 && !steps.packages.outputs.cache-matched-key }}",
-      uses: "actions/cache/save@v6",
+      uses: pinnedAction("actions/cache/save"),
       with: packages,
     });
     expect(run).toEqual({
       shell: "bash",
-      run: `node scripts/run-skill-checks.ts \${{ matrix.skill }} --shard \${{ matrix.shard }}/\${{ matrix.shards }} --jobs ${breaksAtOnce} $PLANNED $BESIDE_TESTS | tee skill-checks.log`,
+      run: `node scripts/run-skill-checks.ts \${{ matrix.legs }} --jobs ${breaksAtOnce} $PLANNED $BESIDE_TESTS | tee skill-checks.log`,
       env: {
         PLANNED:
           "${{ needs.plan.outputs.planned && format('--planned {0}', needs.plan.outputs.planned) || '' }}",
       },
     });
-    expect(receipt?.run).toBe(
-      "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt",
-    );
+    expect(receipt).toEqual({
+      if: "${{ !cancelled() }}",
+      run: "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ strategy.job-index }}.txt",
+    });
     expect(upload).toEqual({
-      uses: "actions/upload-artifact@v7",
+      if: "${{ !cancelled() }}",
+      uses: pinnedAction("actions/upload-artifact"),
       with: {
-        name: "receipt-${{ needs.plan.outputs.attempt }}-${{ matrix.skill }}-${{ matrix.shard }}",
-        path: "receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt",
+        name: "receipt-${{ needs.plan.outputs.attempt }}-${{ strategy.job-index }}",
+        path: "receipt-${{ strategy.job-index }}.txt",
         "if-no-files-found": "error",
+        overwrite: true,
         "retention-days": 14,
       },
     });
@@ -214,7 +217,7 @@ test(
       checkout,
       setUp(),
       {
-        uses: "actions/download-artifact@v8",
+        uses: pinnedAction("actions/download-artifact"),
         with: {
           pattern: "receipt-${{ needs.plan.outputs.attempt }}-*",
           path: "receipts",
@@ -264,7 +267,9 @@ test(
       "verify-modal-protocol, verify-formal-tabs verify-modal-protocol",
     );
     expect(named).toHaveLength(loads.length + 1);
-    expect(named).toContainEqual({ skill: "verify-modal-protocol", shard: 1, shards: 1 });
+    expect(named).toContainEqual(
+      expect.objectContaining({ skill: "verify-modal-protocol", shard: 1, shards: 1 }),
+    );
   },
 );
 
@@ -274,7 +279,7 @@ test(
   async () => {
     expect(await legsOf(repositoryRoot, "", "HEAD")).toEqual([]);
     expect(await legsOf(repositoryRoot, "verify-modal-protocol", "HEAD")).toEqual([
-      { skill: "verify-modal-protocol", shard: 1, shards: 1 },
+      expect.objectContaining({ skill: "verify-modal-protocol", shard: 1, shards: 1 }),
     ]);
   },
 );
@@ -410,6 +415,34 @@ test(
         shardLoads(plans.find((plan) => plan.skill === skill)?.tasks ?? [])[shard - 1],
     );
     expect(seconds).toEqual([...seconds].sort((a, b) => (b ?? 0) - (a ?? 0)));
+  },
+);
+
+test(
+  "the plan puts each leg on one machine, fills a machine up to the target time, and gives a longer leg a machine of its own",
+  { tags: ["rule:job-daily-skill-checks"] },
+  async () => {
+    const leg = (skill: string, share: number): Leg => ({
+      skill,
+      shard: 1,
+      shards: 1,
+      seconds: share * shardSecondsTarget,
+    });
+    const long = leg("verify-long", 1.4);
+    const [half, third, sixth, last] = [0.5, 0.35, 0.15, 0.1].map((share, index) =>
+      leg(`verify-${index}`, share),
+    ) as [Leg, Leg, Leg, Leg];
+    expect(machinesOf([long, half, third, sixth, last]).map(({ legs }) => legs)).toEqual([
+      [long],
+      [half, third, sixth],
+      [last],
+    ]);
+    const planned = await legsOf(repositoryRoot, "", "", [], true);
+    const machines = machinesOf(planned);
+    expect(machines.flatMap(({ legs }) => legs)).toHaveLength(planned.length);
+    expect(new Set(machines.flatMap(({ legs }) => legs))).toEqual(new Set(planned));
+    const seconds = planned.reduce((sum, each) => sum + each.seconds, 0);
+    expect(machines.length).toBeLessThan((2 * seconds) / shardSecondsTarget + 1);
   },
 );
 

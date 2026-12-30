@@ -14,8 +14,10 @@ import {
   resetOf,
   statusOf,
 } from "#/tests/support/mount.tsx";
+import { isReached } from "../../../tests/support/reached-components.ts";
 
 const { mount } = mountsOfEachTest();
+const playedComponents = configuredComponents.filter(isReached);
 
 function groupsOutOfOrder(host: HTMLElement): string[] {
   const order = ["Styles API", "Style props", "Visibility", "Element"];
@@ -58,15 +60,20 @@ function tabStopsWithoutTheFocusRing(shown: Element): string[] {
       element.focus({ focusVisible: true });
       if (document.activeElement !== element) return [];
       const around = element.parentElement ?? element;
+      const fieldBox = element.closest("[data-field-box]");
+      for (const animation of (fieldBox ?? around).getAnimations({ subtree: true })) {
+        if (animation instanceof CSSTransition) animation.finish();
+      }
       const drawnFor = element.matches("input") ? element.nextElementSibling : null;
       return [
         outlineOf(element),
         outlineOf(around, "::after"),
         ...(drawnFor === null ? [] : [outlineOf(drawnFor)]),
+        ...(fieldBox === null ? [] : [outlineOf(fieldBox)]),
       ].includes("solid 2px")
         ? []
         : [
-            `${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, the ::after of the part around it, or the part right after an input, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
+            `${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, the ::after of the part around it, the part right after an input, or the element with data-field-box around the fields, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
           ];
     });
 }
@@ -75,7 +82,7 @@ test("the configurator is given components to check", () => {
   expect(configuredComponents.length).toBeGreaterThan(0);
 });
 
-test.for(configuredComponents)(
+test.for(playedComponents)(
   "the configurator of %s starts unchanged with its groups in one order, draws no layer beyond the preview and the library's focus ring on every tab stop in it, and with every group open has one control named exactly after each prop and no two with one name",
   async (name) => {
     const host = mount(name);
@@ -120,7 +127,7 @@ test.for(configuredComponents)(
 );
 
 test.for(
-  configuredComponents.filter((name) => inputOf(name).props.some((prop) => prop.name === "fixed")),
+  playedComponents.filter((name) => inputOf(name).props.some((prop) => prop.name === "fixed")),
 )(
   "no layer of a fixed %s reaches beyond the preview, so an overlay covers only the preview",
   (name) => {

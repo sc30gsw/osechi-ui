@@ -145,6 +145,42 @@ export function overtakenConditions(
   ];
 }
 
+export function rulesWithFirst(css: string, first: string): ReadonlyMap<string, AtomicRule> {
+  const rules = atomicRules(css);
+  const loadedFirst = atomicRules(first);
+  return new Map(
+    [...rules].map(([name, rule]) => [
+      name,
+      loadedFirst.has(name) ? { ...rule, position: rule.position - rules.size * 2 } : rule,
+    ]),
+  );
+}
+
+export function conditionsALaterFileOvertakes(
+  rules: ReadonlyMap<string, AtomicRule>,
+  files: ReadonlyMap<string, ReadonlySet<string>>,
+  written: readonly string[],
+): string[] {
+  const partsRepeated = new Map(
+    [...files].map(([file, held]) => [written.filter((name) => held.has(name)).join(" "), file]),
+  );
+  return [...partsRepeated].flatMap(([repeated, file]) => {
+    if (repeated === "" || repeated === written.join(" ")) return [];
+    const loadedAgain = new Set(repeated.split(" "));
+    const reordered = new Map(
+      written.flatMap((name): [string, AtomicRule][] => {
+        const rule = rules.get(name);
+        if (rule === undefined) return [];
+        const position = rule.position + (loadedAgain.has(name) ? rules.size * 2 : 0);
+        return [[name, { ...rule, position }]];
+      }),
+    );
+    return overtakenConditions(reordered, written).map(
+      (problem) => `With ${file} loaded last, ${problem}`,
+    );
+  });
+}
+
 type CompiledProperty = {
   readonly part: string;
   readonly property: string;
@@ -194,6 +230,20 @@ export function propertiesByClass({ dist }: BuiltOutput): ReadonlyMap<string, st
       .flatMap(({ property, classes }) =>
         classes.map((name): [string, string] => [name, property]),
       ),
+  );
+}
+
+export function conditionsOutOfLoadOrder(
+  dist: string,
+  rules: ReadonlyMap<string, AtomicRule>,
+  files: ReadonlyMap<string, ReadonlySet<string>>,
+): string[] {
+  return filesWithStyles(dist).flatMap((file) =>
+    compiledProperties(file).flatMap(({ part, classes }) =>
+      conditionsALaterFileOvertakes(rules, files, classes).map(
+        (problem) => `${basename(file)} ${part}: ${problem}`,
+      ),
+    ),
   );
 }
 

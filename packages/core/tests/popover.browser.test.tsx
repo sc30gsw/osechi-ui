@@ -824,6 +824,14 @@ test("with a duration of 0 each transition end is told before onOpen and onClose
   expect(log.said.slice(3)).toEqual(["change:false", "exit end", "close"]);
 });
 
+test("with a duration of 0 the dropdown is visible before the browser draws its next frame", async () => {
+  using page = basic({ transitionProps: { duration: 0 } });
+  using _noFrames = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
+  page.get("target").click();
+  await page.opens();
+  expect(getComputedStyle(page.get("dropdown")).opacity).toBe("1");
+});
+
 const escapeHeard = {
   "stops its propagation": (event) => event.stopPropagation(),
   "prevents its default": (event) => event.preventDefault(),

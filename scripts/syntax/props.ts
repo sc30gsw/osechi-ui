@@ -102,7 +102,7 @@ function oncePerType<T>(read: (program: Program, type: Type) => T) {
 }
 
 function constrained(program: Program, type: Type): Type {
-  if ((type.flags & TypeFlags.TypeParameter) === 0) return type;
+  if ((type.flags & (TypeFlags.TypeParameter | TypeFlags.Conditional)) === 0) return type;
   return program.checker.getBaseConstraintOfType(type) ?? type;
 }
 
@@ -142,8 +142,28 @@ const memberOf = oncePerType((program, type): Member[] => {
   const callables = propertiesCallable(program, part);
   return callables.some(Boolean)
     ? [{ kind: "function", allCallable: callables.every(Boolean) }]
-    : [{ kind: "object" }];
+    : [
+        holdsFunctions(program, part)
+          ? { kind: "function", allCallable: false }
+          : { kind: "object" },
+      ];
 });
+
+function holdsFunctions(program: Program, type: Type): boolean {
+  const required = program.checker
+    .getPropertiesOfType(type)
+    .filter(({ flags }) => (flags & SymbolFlags.Optional) === 0);
+  if (required.length === 0) return false;
+  return program.checker
+    .getTypeOfSymbol(required)
+    .some(
+      (held) =>
+        held !== undefined &&
+        (held.flags & TypeFlags.Object) !== 0 &&
+        !program.checker.isArrayType(held) &&
+        propertiesCallable(program, held).some(Boolean),
+    );
+}
 
 function isRegExp(type: Type): boolean {
   const symbol = type.getSymbol();
@@ -208,6 +228,8 @@ function returnedNoOp(program: Program, type: Type, depth: number): NoOp | undef
     return resolves === undefined ? undefined : { resolves };
   }
   if (program.checker.isArrayType(type)) return { gives: [] };
+  if ((type.flags & TypeFlags.Number) !== 0) return { gives: 0 };
+  if ((type.flags & TypeFlags.String) !== 0) return { gives: "" };
   const gives = firstLiteralOf(type);
   return gives === undefined ? callbackNoOp(program, type, depth) : { gives };
 }

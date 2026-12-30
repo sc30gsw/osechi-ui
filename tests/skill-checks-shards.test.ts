@@ -1,7 +1,12 @@
 import { spawnSync } from "node:child_process";
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { runSkillsInWorktrees, shardOf } from "#/scripts/run-skill-checks.ts";
+import {
+  askedNameOf,
+  askedTextOf,
+  receiptLinesOf,
+  runSkillsInWorktrees,
+} from "#/scripts/run-skill-checks.ts";
 import {
   breaksAtOnce,
   costedTasks,
@@ -32,13 +37,15 @@ function breakOf(name: string) {
 }
 
 test(
-  "a shard names its index out of its count and refuses anything else",
+  "a skill is asked for whole by its name, or as one shard by its index out of its count, and nothing else",
   { tags: ["rule:skill-checks-data-runner"] },
   () => {
-    expect(shardOf("2/4")).toEqual({ index: 2, count: 4 });
-    expect(shardOf("1/1")).toEqual({ index: 1, count: 1 });
-    for (const value of ["0/3", "4/3", "3", "a/b", "1/", "/2", "1/2/3", "-1/2"]) {
-      expect(() => shardOf(value), value).toThrow("--shard requires <index>/<count>");
+    expect(askedNameOf("verify-a")).toEqual({ skill: "verify-a" });
+    const shard = { index: 2, count: 4 };
+    expect(askedTextOf("verify-a", shard)).toBe("verify-a:2/4");
+    expect(askedNameOf("verify-a:2/4")).toEqual({ skill: "verify-a", shard });
+    for (const value of ["", "0/3", "4/3", "3", "a/b", "1/", "/2", "1/2/3", "-1/2", "1/2:1/2"]) {
+      expect(() => askedNameOf(`verify-a:${value}`), value).toThrow("A shard is <index>/<count>");
     }
   },
 );
@@ -131,10 +138,9 @@ test(
         const ran: string[] = [];
         await runSkillsInWorktrees({
           repoRoot: directory,
-          skills: [{ skill: "verify-shard", checks }],
+          skills: [{ skill: "verify-shard", checks, shard: { index, count: 5 } }],
           mode: "all",
           jobs: 1,
-          shard: { index, count: 5 },
           execute: (run) => {
             ran.push(run.tool === "vitest" ? (run.files[0] ?? "") : run.tool);
             return passed;
@@ -167,10 +173,9 @@ test(
         const ran: string[] = [];
         await runSkillsInWorktrees({
           repoRoot: directory,
-          skills: [{ skill: "verify-modes", checks }],
+          skills: [{ skill: "verify-modes", checks, shard: { index, count: 2 } }],
           mode,
           jobs: 1,
-          shard: { index, count: 2 },
           execute: (run) => {
             ran.push(run.tool === "vitest" ? (run.files[0] ?? "") : run.tool);
             return passed;
@@ -211,10 +216,9 @@ test(
       for (const index of [1, 2, 3]) {
         await runSkillsInWorktrees({
           repoRoot: directory,
-          skills: [{ skill: "verify-beside", checks }],
+          skills: [{ skill: "verify-beside", checks, shard: { index, count: 3 } }],
           mode: "all",
           jobs: 1,
-          shard: { index, count: 3 },
           besideTests: true,
           execute: (run) => {
             ran.push(run.tool === "vitest" || run.tool === "e2e" ? (run.files[0] ?? "") : run.tool);
@@ -291,17 +295,124 @@ test(
 );
 
 test(
-  "a joint plan is refused without the shard whose receipt names what it leaves out",
+  "a joint plan is refused for a skill asked for whole, whose receipt could not name what the plan leaves out",
   {
     tags: ["rule:skill-checks-data-runner"],
   },
   () => {
     const run = spawnSync(
       process.execPath,
-      ["scripts/run-skill-checks.ts", "verify-story-contract", "--planned", "verify-color-scheme"],
+      [
+        "scripts/run-skill-checks.ts",
+        "verify-color-scheme:1/4",
+        "verify-story-contract",
+        "--planned",
+        "verify-color-scheme",
+      ],
       { cwd: repositoryRoot, encoding: "utf8" },
     );
     expect(run.status).toBe(1);
-    expect(run.stderr).toContain("--planned takes a --shard");
+    expect(run.stderr).toContain("--planned takes each skill as <skill>:<index>/<count>");
+  },
+);
+
+test(
+  "one machine runs exactly the asked shard of each skill it takes, and a failure in one skill stays in its own result",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
+      const git = (args: readonly string[]) => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+      const checksOf = (skill: string, model: string) =>
+        skillChecks({
+          run: [{ tool: "tlc", model }],
+          breaks: ["1", "2", "3"].map((name) => breakOf(`${skill}${name}`)),
+        });
+      const broken = checksOf("a", "formal/broken.tla");
+      const sound = skillChecks({ run: [{ tool: "tlc", model: "formal/sound.tla" }], breaks: [] });
+      async function ranOn(indexes: readonly number[]): Promise<string[]> {
+        const ran: string[] = [];
+        for (const index of indexes) {
+          await runSkillsInWorktrees({
+            repoRoot: directory,
+            skills: [
+              { skill: "verify-a", checks: broken, shard: { index, count: 2 } },
+              ...(index === 1
+                ? [{ skill: "verify-b", checks: checksOf("b", "formal/b.tla") }]
+                : []),
+            ],
+            mode: "all",
+            jobs: 2,
+            execute: (run) => {
+              ran.push(run.tool === "vitest" ? (run.files[0] ?? "") : run.tool);
+              return passed;
+            },
+          });
+        }
+        return ran.sort();
+      }
+      expect(await ranOn([1, 2])).toEqual([
+        ...["a1", "a2", "a3", "b1", "b2", "b3"].map((name) => `tests/${name}.test.ts`),
+        "tlc",
+        "tlc",
+      ]);
+      const results = await runSkillsInWorktrees({
+        repoRoot: directory,
+        skills: [
+          { skill: "verify-a", checks: broken, shard: { index: 1, count: 1 } },
+          { skill: "verify-b", checks: sound, shard: { index: 1, count: 1 } },
+        ],
+        mode: "run",
+        execute: (run) =>
+          run.tool === "tlc" && run.model === "formal/broken.tla"
+            ? { ...passed, end: { kind: "exited", code: 1 } }
+            : passed,
+      });
+      expect(results.map(({ skill, ok }) => ({ skill, ok }))).toEqual([
+        { skill: "verify-a", ok: false },
+        { skill: "verify-b", ok: true },
+      ]);
+    });
+  },
+);
+
+test.for([["--planned", "verify-color-scheme"], ["verify-color-scheme:1/4"], ["verify-form"]])(
+  "a run of the affected skills refuses %j beside it",
+  { tags: ["rule:skill-checks-data-runner"] },
+  (beside) => {
+    const run = spawnSync(
+      process.execPath,
+      ["scripts/run-skill-checks.ts", "--affected", "HEAD", ...beside],
+      { cwd: repositoryRoot, encoding: "utf8" },
+    );
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("--affected names the skills itself");
+  },
+);
+
+test(
+  "each shard that passed gets a line of its own whatever its neighbours did, and the skills asked for whole share one line only when they all passed",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    const a = { skill: "verify-a", digest: "0123456789ab" };
+    const b = { skill: "verify-b", digest: "fedcba987654" };
+    const first = { index: 1, count: 2 };
+    const shardOfA = "- Skill checks shard 1/2: verify-a 0123456789ab + verify-c";
+    const passedA = { receipt: a, shard: first, needs: ["verify-c"] };
+    expect(receiptLinesOf([passedA, { shard: first, needs: [] }])).toEqual([shardOfA]);
+    expect(receiptLinesOf([{ shard: first, needs: [] }])).toEqual([]);
+    expect(receiptLinesOf([passedA, { receipt: b, needs: [] }])).toEqual([
+      shardOfA,
+      "- Skill checks: verify-b fedcba987654",
+    ]);
+    expect(
+      receiptLinesOf([
+        { receipt: a, needs: [] },
+        { receipt: b, needs: [] },
+      ]),
+    ).toEqual(["- Skill checks: verify-a 0123456789ab, verify-b fedcba987654"]);
+    expect(receiptLinesOf([{ receipt: a, needs: [] }, { needs: [] }])).toEqual([]);
   },
 );

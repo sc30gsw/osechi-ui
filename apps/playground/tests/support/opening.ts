@@ -13,6 +13,7 @@ const heardOnEachPage = new Map<Page, Heard>();
 const firefoxNotices = [
   /^warning: \[JavaScript Warning: "“127\.0\.0\.1” has been classified as a bounce tracker\. If it does not receive user activation within the next 3,600 seconds it will have its state purged\."\]$/,
   /^warning: \[JavaScript Warning: "Scroll anchoring was disabled in a scroll container because of too many consecutive adjustments \(\d+\) with too little total distance \([^)]*\)\." \{file: "[^"]*" line: \d+\}\]$/,
+  /^warning: \[JavaScript Warning: "Layout was forced before the page was fully loaded\. If stylesheets are not yet loaded this may cause a flash of unstyled content\." \{file: "[^"]*" line: 0\}\]$/,
   /^warning: \[JavaScript Warning: "Use of the orientation sensor is deprecated\." \{file: "[^"]*" line: \d+\}\]$/,
 ];
 
@@ -252,13 +253,14 @@ export async function opened(
   }
   const { prepare, ready } = readinessOf[until];
   await prepare(page);
-  const deadline = Date.now() + timeout;
   const heard = heardFrom(page);
   try {
-    await page.goto(url, { waitUntil: "commit", timeout }).catch((cause: unknown) => {
-      throw withWhatThePageSaid(heard.said, cause);
-    });
-    await ready(page, { deadline, timeout, said: heard.said });
+    await page
+      .goto(url, { waitUntil: "commit", timeout: hydrationTimeout })
+      .catch((cause: unknown) => {
+        throw withWhatThePageSaid(heard.said, cause);
+      });
+    await ready(page, { deadline: Date.now() + timeout, timeout, said: heard.said });
   } finally {
     heard.stop();
   }

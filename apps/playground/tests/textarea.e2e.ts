@@ -6,6 +6,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { sizeOf, toHundredths } from "#/tests/support/size-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/TextareaSection.tsx"));
 
@@ -22,8 +23,7 @@ describe("the textareas of the playground", () => {
     await focusOn(browser, textareaSectionId, component);
     const section = inSection(playwrightPage(hydrated), textareaSectionId);
     const named = (name: string) => section.getByRole("textbox", { name, exact: true });
-    const heightOf = (name: string) =>
-      named(name).evaluate((node) => node.getBoundingClientRect().height);
+    const heightOf = async (name: string) => (await sizeOf(named(name))).height;
     const hidesText = (name: string) =>
       named(name).evaluate((node) => node.scrollHeight > node.clientHeight + 1);
     const typeInto = async (name: string, text: string) => {
@@ -75,6 +75,7 @@ describe("the textareas of the playground", () => {
     };
     const drag = async (name: string) => {
       await named(name).evaluate((node) => node.scrollIntoView({ block: "center" }));
+      const before = await sizeOf(named(name));
       const { x, y, width, height } = await boxOf(name);
       const seen = await page.evaluate(() => window.innerHeight);
       expect(y + height + 55, "the drag ends inside the viewport").toBeLessThan(seen);
@@ -82,7 +83,7 @@ describe("the textareas of the playground", () => {
       await page.mouse.down();
       await page.mouse.move(x + width - 5, y + height + 55, { steps: 10 });
       await page.mouse.up();
-      return (await boxOf(name)).height - height;
+      return toHundredths((await sizeOf(named(name))).height - before.height);
     };
 
     const { counted, fixed, resizable } = textareaNames;

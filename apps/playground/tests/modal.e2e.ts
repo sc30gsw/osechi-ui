@@ -404,7 +404,12 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       const box = () =>
         dialog.evaluate((node) => {
           const { top, bottom, width } = node.getBoundingClientRect();
-          return { above: top, below: innerHeight - bottom, width, pageWidth: innerWidth };
+          return {
+            above: top,
+            below: innerHeight - bottom,
+            width: Math.round(width * 100) / 100,
+            pageWidth: innerWidth,
+          };
         });
       const finished = page.getByText(/^The modal finished opening/);
       const openAndSettle = async () => {

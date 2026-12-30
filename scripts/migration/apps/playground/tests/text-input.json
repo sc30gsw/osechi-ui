@@ -1,10 +1,10 @@
 [
   {
     "tests": [
-      "has the library's border, height, background and text colour",
+      "has the library's corners, height, background and text colour",
       "a consumer's plain class beats the library's background, and the height stays the library's",
-      "shows the error border only after the user has committed an invalid value",
-      "takes the primary border while it has keyboard focus",
+      "shows the error line only after the user has committed an invalid value",
+      "takes the focus ring while it has keyboard focus",
       "looks disabled and cannot be typed in when disabled"
     ],
     "status": "ported",
@@ -12,7 +12,7 @@
     "note": "The commit test splits into three, one per outcome. Defect check: `:user-invalid` given the border token, both suites fail"
   },
   {
-    "tests": ["a text input has the library's border with scripts turned off"],
+    "tests": ["a text input has the library's background with scripts turned off"],
     "status": "stays",
     "note": "`web()` has no `javaScriptEnabled`"
   }

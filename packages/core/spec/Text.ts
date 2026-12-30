@@ -1,5 +1,12 @@
 import { expect } from "vite-plus/test";
-import { computed, elementRoot, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  computed,
+  computedAs,
+  elementRoot,
+  fixture,
+  testColours,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import {
   type AnyNode,
   type FunctionSpec,
@@ -120,8 +127,8 @@ export const textSpec: FunctionSpec<typeof reference> = {
       assert: ({ root, update }) => {
         for (const size of [20, "20"]) {
           update({ size });
-          expect(computed(root, "--text-fz"), "--text-fz").toBe("1.25rem");
-          expect(computed(root, "--text-lh"), "--text-lh").toBe("1.25rem");
+          expect(computedAs("width", computed(root, "--text-fz")), "--text-fz").toBe("20px");
+          expect(computedAs("width", computed(root, "--text-lh")), "--text-lh").toBe("20px");
           expect(type(root), "type").toEqual({ size: "20px", line: "20px", weight: "400" });
           expect(root.hasAttribute("data-size"), "data-size").toBe(false);
         }

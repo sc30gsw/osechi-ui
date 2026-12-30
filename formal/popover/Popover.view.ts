@@ -1,24 +1,18 @@
-import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import type { TlaValue } from "#/scripts/formal/tla-value.ts";
 
 export const title =
   "One Popover that keeps its own state, with closeOnEscape and closeOnClickOutside on";
 
 type PopoverVars = {
   opened: TlaValue;
-  asked: TlaValue;
   disabled: TlaValue;
   dismissed: TlaValue;
   focusReturned: TlaValue;
 };
 
-export function state({ opened, asked, disabled, dismissed, focusReturned }: PopoverVars) {
-  const request = stringIn(asked, "the Popover view");
-  return {
-    Popover: opened === true ? (disabled === true ? "opened but disabled" : "open") : "closed",
-    "Asked of the app": request,
-    onDismiss: dismissed === true ? "just called" : "not called",
-    Focus: focusReturned === true ? "just returned" : "left alone",
-  };
+export function state({ opened, disabled }: PopoverVars): string {
+  if (disabled === true) return opened === true ? "Opened, but disabled" : "Closed and disabled";
+  return opened === true ? "Open" : "Closed";
 }
 
 const steps: Readonly<Record<string, string>> = {
@@ -35,8 +29,10 @@ const steps: Readonly<Record<string, string>> = {
   appDisables: "the app switches disabled",
 };
 
-export function step(action: string): string {
+export function step(action: string, _from: PopoverVars, to: PopoverVars): string {
   const told = steps[action];
   if (told === undefined) throw new Error(`${action} is no action of the Popover model.`);
-  return told;
+  const dismissed = to.dismissed === true ? ", and onDismiss is called" : "";
+  const returned = to.focusReturned === true ? ", and the focus goes back" : "";
+  return `${told}${dismissed}${returned}`;
 }

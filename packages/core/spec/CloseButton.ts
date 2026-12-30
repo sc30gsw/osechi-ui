@@ -6,6 +6,7 @@ import {
   radiusLengths,
   testColours,
   unbuilt,
+  pixelsInRem,
 } from "#/spec/fixtures.ts";
 import {
   type FunctionEntry,
@@ -439,7 +440,7 @@ export const closeButtonSpec: FunctionSpec<typeof reference> = {
       about: "variable --cb-icon-size",
       fixture: closeButton({ iconSize: 20 }),
       assert: ({ root }) => {
-        expect(computed(root, "--cb-icon-size"), "--cb-icon-size").toBe("1.25rem");
+        expect(computed(root, "--cb-icon-size"), "--cb-icon-size").toBe(pixelsInRem(20));
       },
       status: "holds",
     },

@@ -416,6 +416,33 @@ function buttonBehind(style = "") {
   };
 }
 
+test.each([
+  { padding: undefined, room: 4, between: 12 },
+  { padding: 4, room: 2, between: 2 },
+  { padding: 0, room: 0, between: 0 },
+])(
+  "with padding $padding, the header paints nothing in the $room pixels above the first field, where its focus ring is, and stays $between pixels above it",
+  async ({ padding, room, between }) => {
+    using page = mounted(true, {
+      padding,
+      get children() {
+        return createComponent(library.TextInput, { "aria-label": "Name" });
+      },
+    });
+    await atRest();
+    const header = page.host.querySelector("header") as HTMLElement;
+    const close = header.querySelector("button") as HTMLElement;
+    const field = page.host.querySelector("input") as HTMLElement;
+    const end = field.getBoundingClientRect().top;
+    expect(end - close.getBoundingClientRect().bottom, "between").toBeCloseTo(between, 1);
+    const { top } = header.getBoundingClientRect();
+    expect(end - top - header.clientTop - header.clientHeight, "unpainted").toBe(room);
+    const style = getComputedStyle(header);
+    expect(style.backgroundClip).toBe("padding-box");
+    expect(style.borderBottomColor).toBe("rgba(0, 0, 0, 0)");
+  },
+);
+
 test("a short Modal is as tall as its content, and one taller than the window stays inside it and scrolls to its end", async () => {
   {
     using page = mounted(true);

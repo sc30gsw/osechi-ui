@@ -2,9 +2,11 @@ import type { Component } from "solid-js";
 import { ActionsExample } from "#/src/form-examples/ActionsExample.tsx";
 import { AllInputsExample } from "#/src/form-examples/AllInputsExample.tsx";
 import { CreateFieldExample } from "#/src/form-examples/CreateFieldExample.tsx";
+import { CustomInputExample } from "#/src/form-examples/CustomInputExample.tsx";
 import { CreateFormContextExample } from "#/src/form-examples/CreateFormContextExample.tsx";
 import { CreateFormExample } from "#/src/form-examples/CreateFormExample.tsx";
 import { ErrorsExample } from "#/src/form-examples/ErrorsExample.tsx";
+import { GetFieldExample } from "#/src/form-examples/GetFieldExample.tsx";
 import { GetInputPropsExample } from "#/src/form-examples/GetInputPropsExample.tsx";
 import { NestedExample } from "#/src/form-examples/NestedExample.tsx";
 import { RecipesExample } from "#/src/form-examples/RecipesExample.tsx";
@@ -26,6 +28,8 @@ export const formTopics = {
   "Nested fields": NestedExample,
   Status: StatusExample,
   getInputProps: GetInputPropsExample,
+  getField: GetFieldExample,
+  createFormField: CustomInputExample,
   "Controlled and uncontrolled": UncontrolledExample,
   createFormContext: CreateFormContextExample,
   createFormActions: ActionsExample,

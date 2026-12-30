@@ -44,11 +44,11 @@ jobs:
       sha: ${{ steps.sha.outputs.sha }}
       attempt: ${{ github.run_attempt }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ inputs.ref }}
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
         with:
           version: "1.12.0"
           node-version-file: package.json
@@ -73,23 +73,19 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ needs.plan.outputs.sha }}
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
         with:
           version: "1.12.0"
           node-version-file: package.json
           cache: true
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
       - run: vp install
       - id: packages
         if: ${{ !(github.ref_name == 'main' && strategy.job-index == 0) }}
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/browser-packages/*.deb
           key: browser-packages-${{ runner.arch }}-${{ github.run_id }}
@@ -99,20 +95,23 @@ jobs:
           echo 'Dir::Cache::Archives "/tmp/browser-packages";' | sudo tee /etc/apt/apt.conf.d/99-browser-packages
       - run: vp exec playwright install --with-deps chromium firefox webkit
       - if: ${{ strategy.job-index == 0 && !steps.packages.outputs.cache-matched-key }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/browser-packages/*.deb
           key: browser-packages-${{ runner.arch }}-${{ github.run_id }}
       - shell: bash
-        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 2 $PLANNED $BESIDE_TESTS | tee skill-checks.log
+        run: node scripts/run-skill-checks.ts ${{ matrix.legs }} --jobs 2 $PLANNED $BESIDE_TESTS | tee skill-checks.log
         env:
           PLANNED: ${{ needs.plan.outputs.planned && format('--planned {0}', needs.plan.outputs.planned) || '' }}
-      - run: "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt"
-      - uses: actions/upload-artifact@v7
+      - if: ${{ !cancelled() }}
+        run: "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ strategy.job-index }}.txt"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: receipt-${{ needs.plan.outputs.attempt }}-${{ matrix.skill }}-${{ matrix.shard }}
-          path: receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt
+          name: receipt-${{ needs.plan.outputs.attempt }}-${{ strategy.job-index }}
+          path: receipt-${{ strategy.job-index }}.txt
           if-no-files-found: error
+          overwrite: true
           retention-days: 14
   receipts:
     needs: [plan, checks]
@@ -120,16 +119,16 @@ jobs:
     timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ inputs.ref }}
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
         with:
           version: "1.12.0"
           node-version-file: package.json
           cache: true
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: receipt-${{ needs.plan.outputs.attempt }}-*
           path: receipts
@@ -145,12 +144,12 @@ jobs:
       contents: read
       actions: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ inputs.ref }}
           persist-credentials: false
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
         with:
           version: "1.12.0"
           node-version-file: package.json

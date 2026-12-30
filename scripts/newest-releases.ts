@@ -179,6 +179,7 @@ const channels: Record<string, Channel> = {
   },
   "@ui-sdk/core": latestTagChannel,
   "@ui-sdk/solid": latestTagChannel,
+  tla: latestTagChannel,
   "@types/node": {
     describe: "its newest stable release on the major of Node's newest LTS",
     versions: (published, { nodeLtsMajor }) => stableOnMajor(published, nodeLtsMajor),

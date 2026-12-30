@@ -1,5 +1,13 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, hidden, radiusLengths, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  computed,
+  fixture,
+  hidden,
+  radiusLengths,
+  testColours,
+  unbuilt,
+  pixelsInRem,
+} from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -22,6 +30,7 @@ const reference = {
     "disabled",
     "variant",
     "gap",
+    "wrap",
   ],
   parts: ["root", "label", "remove"],
   variables: ["--pill-fz", "--pill-height", "--pill-radius", "--pg-gap"],
@@ -30,7 +39,7 @@ const reference = {
 } as const satisfies Reference;
 
 const groupReference = {
-  props: ["gap", "size", "disabled"],
+  props: ["gap", "size", "disabled", "wrap"],
   parts: ["root"],
   variables: ["--pg-gap"],
   exports: [],
@@ -635,7 +644,7 @@ const groupEntries: Entry[] = [
     about: "prop gap",
     fixture: groupOf({ gap: 20, size: "xl" }),
     assert: ({ root, update }) => {
-      expect([computed(root, "--pg-gap"), gapOf(root)], "20").toEqual(["1.25rem", "20px"]);
+      expect([computed(root, "--pg-gap"), gapOf(root)], "20").toEqual([pixelsInRem(20), "20px"]);
       update({ gap: 0 });
       expect(gapOf(root), "0").toBe("0px");
       update({ gap: "3em", size: undefined });
@@ -657,6 +666,84 @@ const groupEntries: Entry[] = [
       }
       update({ gap: "xs", size: "xl" });
       expect(gapOf(root), "xs in a group of size xl").toBe(gapsBySize.xs);
+    },
+    status: "holds",
+  },
+  {
+    id: "Pill.group.wrap",
+    says: "with wrap={false} the pills of a narrow Pill.Group stay on one line and shrink with an ellipsis, to 48 pixels at the least, and the group hides the rest and is no wider than its box",
+    about: "prop wrap",
+    fixture: unbuilt("Pill.Group", { wrap: false }, [
+      unbuilt("Pill", {}, "Roasted green tea"),
+      unbuilt("Pill", { withRemoveButton: true }, "Salted rice cakes"),
+      unbuilt("Pill", {}, "Tea"),
+    ]),
+    assert: ({ root, all, update }) => {
+      const pills = pillsIn({ all });
+      const rows = () => new Set(pills.map((each) => each.getBoundingClientRect().top)).size;
+      const widths = () => pills.map((each) => Math.round(each.getBoundingClientRect().width));
+      const isCut = () => {
+        const [label] = all({ of: "Pill", part: "label" });
+        return label !== undefined && label.scrollWidth > label.clientWidth;
+      };
+      inABoxOf(root, "200px", () => {
+        expect([rows(), isCut()], "in 200 pixels").toEqual([1, true]);
+        expect(root.getBoundingClientRect().width, "the group").toBe(200);
+        expect(root.scrollWidth, "all of it is in view").toBe(200);
+      });
+      inABoxOf(root, "100px", () => {
+        expect([rows(), ...widths()], "in 100 pixels").toEqual([1, 48, 48, 48]);
+        expect([root.clientWidth, computed(root, "overflow")]).toEqual([100, "hidden"]);
+      });
+      update({ wrap: undefined });
+      inABoxOf(root, "200px", () => {
+        expect([rows() > 1, isCut()], "without it, in 200 pixels").toEqual([true, false]);
+      });
+    },
+    status: "holds",
+  },
+  {
+    id: "Pill.group.wrap-press-area",
+    says: "with wrap={false} a press 11 pixels above or below the middle of a remove button still reaches it, though the group hides what does not fit",
+    about: "prop wrap",
+    fixture: unbuilt("Pill.Group", { wrap: false, size: "xs" }, [
+      unbuilt("Pill", { withRemoveButton: true }, "Tea"),
+    ]),
+    assert: ({ at, container }) => {
+      container.style.display = "flow-root";
+      expect(container.getBoundingClientRect().height, "the room the group takes").toBe(18);
+      container.style.paddingBlockStart = "20px";
+      const button = at({ of: "Pill", part: "remove" });
+      const { left, top, width, height: own } = button.getBoundingClientRect();
+      for (const away of [-11, 11]) {
+        const reached = document.elementFromPoint(left + width / 2, top + own / 2 + away);
+        expect(button.contains(reached), `${away} pixels away`).toBe(true);
+      }
+    },
+    status: "holds",
+  },
+  {
+    id: "Pill.group.wrap-drag-line",
+    says: "with wrap={false} the lines before the first pill and after the last one are drawn inside the group",
+    about: "prop wrap",
+    fixture: unbuilt("Pill.Group", { wrap: false }, [
+      unbuilt("Pill", { mod: { "drag-over": "before" } }, "First"),
+      unbuilt("Pill", { mod: { "drag-over": "before" } }, "Second"),
+      unbuilt("Pill", { mod: { "drag-over": "after" } }, "Last"),
+    ]),
+    assert: ({ all, update }) => {
+      const lines = () => {
+        const [first, second, last] = pillsIn({ all });
+        if (!first || !second || !last) throw new Error("The group holds fewer than three pills.");
+        return [lineAt(first, "::before"), lineAt(second, "::before"), lineAt(last, "::after")];
+      };
+      expect(lines(), "on one line").toEqual([
+        ["2px", "0px"],
+        ["2px", "-4px"],
+        ["2px", "0px"],
+      ]);
+      update({ wrap: undefined });
+      expect(lines(), "without it").toEqual(Array.from({ length: 3 }, () => ["2px", "-4px"]));
     },
     status: "holds",
   },

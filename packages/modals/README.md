@@ -31,6 +31,8 @@ Give `children`, `label` and a button's name as text or as a function that retur
 
 Only the top modal's content is on the page. When another modal opens over it, its content is disposed, and it is made again when it shows again, so keep what a user typed outside it. Content that waits for its first data leaves its place empty, and content that loads again stays as it was. Neither keeps the modal from closing, and neither does a load that `onConfirm` starts in the app: the provider applies each open, update and close after the writes of the same tick. Wrap content that waits in a `Loading` of your own to show a fallback, and in an `Errored` when it can fail: an error that nothing catches stops the whole app. Give a button name that waits for data as a function too. In a test, await a microtask after an open, an update or a close before you look for the change. After a close, the dialog leaves the page later, so wait for it to go.
 
+When a modal takes another's place, its content moves in from the end side over the same time as the modal takes to open, which the `duration` in its `transitionProps` sets. The content of the modal under it comes back from the start side. The content changes at once with a `duration` of 0, and for a user who prefers reduced motion.
+
 ## Registered modals
 
 Register a component under a name, and open it with the props of its content:

@@ -63,6 +63,21 @@ async function linesFoundIn(rule: string, source: string): Promise<number[]> {
   });
 }
 
+async function filesRefused(rule: string, files: readonly string[]): Promise<string[]> {
+  const broken = fixture(`${rule}.broken.txt`);
+  const tree = {
+    "package.json": JSON.stringify({ name: "osechi-refused-files", type: "module" }),
+    "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
+    ...Object.fromEntries(files.map((file) => [file, broken])),
+  };
+  const found = await inTemporaryTree(tree, (root) => {
+    symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
+    return report(root, files);
+  });
+  const refused = found.filter(({ code }) => code === `osechi(${rule})`);
+  return [...new Set(refused.map(({ filename }) => filename))].toSorted();
+}
+
 const timedWait = "no-timed-wait";
 
 test("a timer with a delay is found, through a variable, a window, a helper or another name, and one with no delay, a timer of the test's own and one moved by hand are not", async () => {
@@ -73,7 +88,6 @@ test("a timer with a delay is found, through a variable, a window, a helper or a
 });
 
 test("a timer with a delay is refused in core's specs, browser tests and their helpers, and not in its server tests or another package", async () => {
-  const timed = fixture(`${timedWait}.broken.txt`);
   const files = [
     "packages/any/tests/timed.browser.test.ts",
     "packages/core/tests/streaming.test.tsx",
@@ -81,17 +95,26 @@ test("a timer with a delay is refused in core's specs, browser tests and their h
     "packages/core/tests/timed-helper.ts",
     "packages/core/tests/timed.browser.test.ts",
   ];
-  const tree = {
-    "package.json": JSON.stringify({ name: "osechi-timed-wait", type: "module" }),
-    "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
-    ...Object.fromEntries(files.map((file) => [file, timed])),
-  };
-  const found = await inTemporaryTree(tree, (root) => {
-    symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
-    return report(root, files);
-  });
-  const refused = found.filter(({ code }) => code === `osechi(${timedWait})`);
-  expect([...new Set(refused.map(({ filename }) => filename))].toSorted()).toEqual(files.slice(2));
+  expect(await filesRefused(timedWait, files)).toEqual(files.slice(2));
+});
+
+const unroundedSize = "no-unrounded-size";
+
+test("a size read from an element's box and compared exactly is found, as IconButton's test had it, through a variable, a helper of the file, a list or a loop, and one that is rounded, compared within a distance, compared with null or read through another file, and a position, are not", async () => {
+  expect(await linesFoundIn(unroundedSize, fixture(`${unroundedSize}.broken.txt`))).toEqual([
+    4, 6, 7, 8, 10, 11, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 32, 33, 35, 37, 38,
+    39, 40, 41,
+  ]);
+  expect(await linesFoundIn(unroundedSize, fixture(`${unroundedSize}.clean.txt`))).toEqual([]);
+});
+
+test("a size compared exactly is refused in the playground's tests, whose page grows with each section, and not in a test that renders its component alone", async () => {
+  const files = [
+    "apps/playground/tests/sized.e2e.ts",
+    "apps/playground/tests/support/sized.ts",
+    "packages/core/tests/sized.browser.test.ts",
+  ];
+  expect(await filesRefused(unroundedSize, files)).toEqual(files.slice(0, 2));
 });
 
 test(

@@ -1,6 +1,6 @@
 ---
 name: verify-formal-pace
-description: Model-checks with TLC, on a hand-written TLA+ model, when a debounced callback, a debounced value and a throttle run a call, as calls come, time passes, maxWait ends, leading changes, a callback throws and the owner goes away, replays every step of the model's state graph against the kernel in packages/primitives/src/internal-pace-decisions.ts that the debounced and throttled primitives call, and against the primitives themselves in the browser project. Use when a change edits createDebouncedCallback, createDebouncedState, createDebouncedValue, createThrottledCallback, createThrottledState, createThrottledValue, packages/primitives/src/internal-pace.ts, packages/primitives/src/internal-pace-decisions.ts, packages/primitives/src/internal-paced-state.ts, formal/pace, tests/formal-pace-differential.test.ts, tests/support/formal-pace-successors.ts or packages/primitives/tests/support/model-graph.ts.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/primitives/src/internal-pace-decisions.ts, when a debounced callback, a debounced value and a throttle run a call, as calls come, time passes, maxWait ends, leading changes, a callback throws and the owner goes away, and replays every step of the model's state graph against the debounced and throttled primitives in the browser project. Use when a change edits createDebouncedCallback, createDebouncedState, createDebouncedValue, createThrottledCallback, createThrottledState, createThrottledValue, packages/primitives/src/internal-pace.ts, packages/primitives/src/internal-pace-decisions.ts, packages/primitives/src/internal-paced-state.ts, formal/pace or packages/primitives/tests/support/model-graph.ts.
 ---
 
 # Verify formal pace
@@ -9,7 +9,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, when a debounc
 
 A debounced callback runs the last call once none has come for its delay. With `leading` it runs the first call instead and drops the rest, and with `maxWait` a call never waits longer than that. A debounced value does the same, but keeps the last change after a leading one. A throttle runs the first call at once and the last one when its wait ends, at most once in each wait. A call that waits is lost only by a cancel or by an owner that goes away, and nothing runs after that but the one call that `flushOnUnmount` asks for.
 
-`formal/pace/Pace.tla` is the hand-written TLA+ specification of that behaviour, with time as ticks. TLC checks every rule of `Pace.cfg`. The model restates the kernel in `packages/primitives/src/internal-pace-decisions.ts`, through which `packages/primitives/src/internal-pace.ts` decides after each signal whether the latest call runs. `tests/formal-pace-differential.test.ts` ties the two: from every state TLC reaches, the state the kernel gives for each step is the one the model takes. `packages/primitives/tests/internal-pace.browser.test.ts` ties the model to the primitives: it takes every step, but for a call that throws in `createDebouncedValue`, through `createDebouncedCallback`, `createDebouncedValue` and `createThrottledCallback` with timers that the test holds, and compares which call ran and which timers are left.
+`formal/pace/Pace.tla.ts` is the model of that behaviour, with time as ticks. Its steps call the kernel in `packages/primitives/src/internal-pace-decisions.ts`, through which `packages/primitives/src/internal-pace.ts` decides after each signal whether the latest call runs, so tla-ts checks the model's rules on the code that ships. The model writes the timers and the owner itself. `packages/primitives/tests/internal-pace.browser.test.ts` ties the model to the primitives: it takes every step, but for a call that throws in `createDebouncedValue`, through `createDebouncedCallback`, `createDebouncedValue` and `createThrottledCallback` with timers that the test holds, and compares which call ran and which timers are left.
 
 ## Covered code
 
@@ -18,8 +18,8 @@ A debounced callback runs the last call once none has come for its delay. With `
 | `packages/primitives/src/internal-pace-decisions.ts`: `paceAfter`, `waits` | The pure kernel that decides, after each signal, whether the latest call runs and whether the wait starts again. |
 | `packages/primitives/src/internal-pace.ts`: `createPace` | The two timers, the latest call and the cleanup, which the browser replay drives. |
 | `packages/primitives/src/create-debounced-callback.ts`, `packages/primitives/src/create-debounced-value.ts`, `packages/primitives/src/create-throttled-callback.ts`, `packages/primitives/src/internal-paced-state.ts` | The primitives the browser replay calls. |
-| `formal/pace` | The model `Pace.tla` with its `.cfg`, its chart setup and its view. |
-| `tests/formal-pace-differential.test.ts`, `tests/support/formal-pace-successors.ts` | The kernel replay, and the number of states pinned, 370. |
+| `formal/pace` | The model `Pace.tla.ts`, its chart setup and its view. |
+| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/internal-pace.browser.test.ts`, `packages/primitives/tests/support/model-graph.ts` | The browser replay of every step of the graph, from each setting. |
 
 ## Run it
@@ -27,6 +27,8 @@ A debounced callback runs the last call once none has come for its delay. With `
 ```sh
 node scripts/run-skill-checks.ts verify-formal-pace
 ```
+
+When the kernel or the model changes, run `node scripts/check-model-guards.ts formal/pace/Pace.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
 
 ## What holds
 
@@ -39,7 +41,7 @@ node scripts/run-skill-checks.ts verify-formal-pace
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The wait is 2 ticks and `maxWait` is none, 1 or 3. The kernel compares no lengths, so other lengths only order the same signals.
 - A timer that ends is one step, and two that end in the same tick may come in either order.
 

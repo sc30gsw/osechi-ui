@@ -1,7 +1,8 @@
-export { FORM_INDEX, formRootRule } from "#/src/constants.ts";
+export { emailRegexp, FORM_INDEX, formRootRule } from "#/src/constants.ts";
 export { createField } from "#/src/create-field.ts";
 export { createFormActions } from "#/src/create-form-actions.ts";
 export { createFormContext } from "#/src/create-form-context.ts";
+export { createFormField } from "#/src/create-form-field.ts";
 export { createForm } from "#/src/create-form.ts";
 export { hasLength } from "#/src/has-length.ts";
 export { isEmail } from "#/src/is-email.ts";
@@ -19,6 +20,8 @@ export {
   type CreateContextForm,
   type CreateFieldInput,
   type CreateFieldReturn,
+  type CreateFormFieldOptions,
+  type CreateFormFieldReturn,
   type CreateFormInput,
   type CreateFormOptions,
   type CreateFormReturn,
@@ -35,6 +38,7 @@ export {
   type FormFieldValidationResult,
   type FormMembers,
   type FormMode,
+  type FormPath,
   type FormPathValue,
   type FormProviderProps,
   type FormRule,
@@ -43,6 +47,7 @@ export {
   type FormStatus,
   type FormValidateInput,
   type FormValidationResult,
+  type GetFieldOptions,
   type GetInputPropsOptions,
   type GetInputPropsType,
   type HasAsyncRules,
@@ -69,3 +74,4 @@ export {
   type ValidateInputOn,
   type ValuesUpdate,
 } from "#/src/types.ts";
+export { when } from "#/src/when.ts";

@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, elementRoot, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { computed, elementRoot, fixture, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
 import { type FunctionSpec, linkRoot, type PropsOf, type Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -127,7 +127,7 @@ export const imageSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "object-fit"), "object-fit").toBe("fill");
         expect(cornerOf(root), "radius").toBe("0px");
         expect(root.classList.contains(classOf({ part: "root" })), "the part's class").toBe(true);
-        expect(computed(root, "--image-radius"), "--image-radius").toBe("10px");
+        expect(computed(root, "--image-radius"), "--image-radius").toBe(pixelsInRem(10));
         expect(computed(root, "--image-object-fit"), "--image-object-fit").toBe("contain");
         expect(shown(root), "the image shown").toEqual({ src: spare, fallback: true });
       },

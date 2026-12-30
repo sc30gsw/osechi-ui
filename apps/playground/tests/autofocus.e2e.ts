@@ -2,7 +2,6 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type { Page } from "playwright";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
-import { sectionParameter } from "#/src/section-order.ts";
 import {
   autofocusNames,
   autofocusSectionId,
@@ -10,13 +9,14 @@ import {
 } from "#/src/sections/autofocus-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playgroundUrl, playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly, withParameter } from "#/tests/support/shows-only.ts";
 import { opened } from "#/tests/support/opening.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 
+const test = base.extend(showsOnly("../src/sections/AutofocusSection.tsx"));
 const component = "A control with autofocus";
 const clientScript = "**/assets/**/*.js";
-const openFromTheServer = `/?${sectionParameter}=AutofocusSection&${replyParameter}`;
 
 function driveOf(page: Page) {
   const section = inSection(page, autofocusSectionId);
@@ -61,6 +61,7 @@ describe("a control with autofocus", () => {
     app,
     browser,
     hydrated,
+    pagePath,
   }) => {
     const page = playwrightPage(hydrated);
     const { subject, text, focused } = driveOf(page);
@@ -72,7 +73,7 @@ describe("a control with autofocus", () => {
       await released;
       await route.continue();
     });
-    await opened(page, playgroundUrl(app, openFromTheServer), "commit");
+    await opened(page, playgroundUrl(app, withParameter(pagePath, replyParameter)), "commit");
     await text.waitFor();
     await subject.click();
     await page.keyboard.type("Visit");

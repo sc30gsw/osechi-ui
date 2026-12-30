@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { buttonGroupLook } from "#/src/button-look.ts";
 import { iconButtonGroupVariables } from "#/src/IconButtonGroup.variables.ts";
 import {
   createParts,
@@ -8,38 +9,17 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { raised } from "#/src/raised.stylex.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
-import { writingDirection } from "#/src/writing-direction.stylex.ts";
 
-const inAColumn = '[data-orientation="vertical"]';
-const fromTheRight = `:is(${writingDirection.rightToLeft}):not(${inAColumn})`;
-
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     "--ai-border-width": "0.0625rem",
-    "--joined-shadow-between": {
-      default: raised.onlyAtTheTopAndBottom,
-      [inAColumn]: raised.onlyAtTheSides,
-    },
-    "--joined-shadow-first": {
-      default: raised.exceptAtTheRight,
-      [fromTheRight]: raised.exceptAtTheLeft,
-      [inAColumn]: raised.exceptAtTheBottom,
-    },
-    "--joined-shadow-last": {
-      default: raised.exceptAtTheLeft,
-      [fromTheRight]: raised.exceptAtTheRight,
-      [inAColumn]: raised.exceptAtTheTop,
-    },
-    display: "inline-flex",
-    flexDirection: {
-      default: "row",
-      [inAColumn]: "column",
-    },
   },
 });
+
+const styles = withSharedLook(buttonGroupLook, own);
 
 export type IconButtonGroupProps = ElementProps<
   "div",

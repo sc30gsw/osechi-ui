@@ -183,7 +183,7 @@ describe("the details of a field of the playground", () => {
     await focusOn(browser, fieldDetailsSectionId, component);
     const { price, text, flip } = partsOf(playwrightPage(hydrated));
     const look = async () => [
-      await styleOf(price, "border-top-color"),
+      await styleOf(price, "outline-color"),
       await styleOf(price, "color"),
       await styleOf(price, "background-color"),
     ];

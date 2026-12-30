@@ -5,8 +5,8 @@ import { inEveryEngine, openPage } from "#/tests/support/playground.ts";
 import { themeFunctionsPrimaryColor } from "#/src/sections/theme-setups.ts";
 import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
-const stylesApi = urlOfSections(url, "../src/sections/StylesApiSection.tsx");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/BoxSection.tsx");
+const stylesApi = urlOfSections(inject("playgroundUrl"), "../src/sections/StylesApiSection.tsx");
 
 inEveryEngine((browser) => {
   describe.each([false, true])(

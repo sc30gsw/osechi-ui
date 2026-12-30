@@ -31,7 +31,7 @@ function drawnIn(root: HTMLElement | SVGElement) {
     empty: getComputedStyle(partOf("emptySegment")).stroke,
     transform: getComputedStyle(partOf("svg")).transform,
     thickness: filled.getAttribute("stroke-width"),
-    width: box.width,
+    width: Math.round(box.width * 100) / 100,
     labelFromTop: Math.round(label.top - box.top),
     labelFromBottom: Math.round(box.bottom - label.bottom),
     labelOffCentre: Math.abs(label.top + label.height / 2 - box.top - box.height / 2) < 1,

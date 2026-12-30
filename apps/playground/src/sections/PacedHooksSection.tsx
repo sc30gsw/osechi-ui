@@ -1,8 +1,10 @@
 import {
   createDebouncedCallback,
+  createDebouncedEffect,
   createDebouncedState,
   createDebouncedValue,
   createThrottledCallback,
+  createThrottledEffect,
   createThrottledState,
   createThrottledValue,
 } from "@osechi/primitives";
@@ -166,6 +168,56 @@ function CountThatShowsNowAndThen() {
   );
 }
 
+function ResultsThatOpenOnceTypingStops() {
+  const [topic, setTopic] = createSignal("");
+  const [told, setTold] = createSignal<string[]>([]);
+  createDebouncedEffect(
+    topic,
+    (name) => {
+      if (name === "") return;
+      setTold((all) => [...all, `opened ${name}`]);
+      return () => setTold((all) => [...all, `closed ${name}`]);
+    },
+    wait,
+  );
+  return (
+    <div role="group" aria-label="createDebouncedEffect">
+      <label>
+        Topic <input onInput={(event) => setTopic(event.currentTarget.value)} />
+      </label>
+      <Shown label="What the effect did" id="topics">
+        {told().join(", ") || "nothing"}
+      </Shown>
+    </div>
+  );
+}
+
+function PagesThatAreReportedNowAndThen() {
+  const [page, setPage] = createSignal(1);
+  const [told, setTold] = createSignal<string[]>([]);
+  createThrottledEffect(
+    page,
+    (now) => {
+      setTold((all) => [...all, `opened ${now}`]);
+      return () => setTold((all) => [...all, `closed ${now}`]);
+    },
+    wait,
+  );
+  return (
+    <div role="group" aria-label="createThrottledEffect">
+      <button type="button" onClick={() => setPage((now) => now + 1)}>
+        Turn the page
+      </button>
+      <Shown label="Page" id="page">
+        {page()}
+      </Shown>
+      <Shown label="What the effect did" id="pages">
+        {told().join(", ") || "nothing"}
+      </Shown>
+    </div>
+  );
+}
+
 export function PacedHooksSection() {
   return (
     <section id="paced-hooks" aria-labelledby="paced-hooks-heading">
@@ -173,9 +225,11 @@ export function PacedHooksSection() {
       <DraftThatSavesItself />
       <SearchThatFollowsAField />
       <NameSetOnceTypingStops />
+      <ResultsThatOpenOnceTypingStops />
       <PressesThatRunOnceInAWait />
       <VolumeThatIsSentNowAndThen />
       <CountThatShowsNowAndThen />
+      <PagesThatAreReportedNowAndThen />
     </section>
   );
 }

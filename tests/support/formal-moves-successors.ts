@@ -2,11 +2,11 @@ import {
   changeListAt,
   type Follow,
   followRows,
-  insertedRow,
   landedErrors,
   type ListOperation,
   moveListKeys,
   slotsAfter,
+  unjudgedRow,
 } from "#/packages/form/src/internal-lists.ts";
 import {
   idleTiming,
@@ -140,6 +140,8 @@ export function validationMovesSuccessors(vars: Vars, step = timingAfter): Succe
     judged: [rows[index - 1]],
   });
 
+  const clearedAt = (index: number) => asSet(errors.filter(([at]) => at !== index));
+
   const starts: Successor[] =
     unissued === -1
       ? []
@@ -163,7 +165,10 @@ export function validationMovesSuccessors(vars: Vars, step = timingAfter): Succe
               ? [
                   {
                     label: `fire_${index}`,
-                    to: started(fired.timing, pathOf(index), fieldRun(index)),
+                    to: {
+                      ...started(fired.timing, pathOf(index), fieldRun(index)),
+                      errors: clearedAt(index),
+                    },
                   },
                 ]
               : [];
@@ -177,6 +182,8 @@ export function validationMovesSuccessors(vars: Vars, step = timingAfter): Succe
       label: `edit_${at + 1}`,
       to: {
         ...vars,
+        runs: held(runs, next),
+        errors: clearedAt(at + 1),
         waiting: asSet([...waiting, ...added].filter(([index]) => next.waiting.has(pathOf(index)))),
       },
     };
@@ -215,11 +222,12 @@ export function validationMovesSuccessors(vars: Vars, step = timingAfter): Succe
 
   const moved = (label: string, operation: ListOperation<number>): Successor => {
     const follow = followRows(list, operation, rows.length);
-    const next = stepped(timing, { kind: "move", follow });
+    const next = stepped(timing, { kind: "move", fields: follow, waiting: follow });
     const values: unknown = changeListAt(list, operation, { [list]: rows });
     const placed = numbersIn((values as Vars)[list], where);
+    const unjudged = unjudgedRow(list, operation, rows.length);
     const rowsAfter = slotsAfter(operation, rows.length).map((slot, at) =>
-      slot === undefined ? placed[at] : rows[slot],
+      slot === undefined || unjudged === pathOf(at + 1) ? placed[at] : rows[slot],
     );
     const followed = runs.map((run): Run => {
       if (run.phase !== "current") return run;
@@ -230,8 +238,8 @@ export function validationMovesSuccessors(vars: Vars, step = timingAfter): Succe
       label,
       to: {
         ...vars,
-        rows: operation.kind === "replace" ? rows : rowsAfter,
-        made: insertedRow(list, operation, rows.length) === undefined ? made : made + 1,
+        rows: rowsAfter,
+        made: unjudged === undefined ? made : made + 1,
         moves: moves + 1,
         runs: held(followed, next),
         waiting: waitingIn(next, follow),

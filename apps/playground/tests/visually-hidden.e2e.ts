@@ -1,6 +1,7 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { visuallyHiddenSectionId } from "#/src/sections/visually-hidden-setups.ts";
+import { sizeOf } from "#/tests/support/size-of.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
@@ -18,10 +19,8 @@ describe("an icon button with a VisuallyHidden label", () => {
   }) => {
     await focusOn(browser, visuallyHiddenSectionId, component);
     const section = inSection(playwrightPage(hydrated), visuallyHiddenSectionId);
-    const widthOf = (label: string) =>
-      section
-        .getByText(label, { exact: true })
-        .evaluate((node) => node.getBoundingClientRect().width);
+    const widthOf = async (label: string) =>
+      (await sizeOf(section.getByText(label, { exact: true }))).width;
 
     await caption(
       browser,

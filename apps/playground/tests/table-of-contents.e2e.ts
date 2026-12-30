@@ -165,7 +165,7 @@ describe("TableOfContents in the playground", () => {
     expect(await styleOf(often, "font-size")).toBe("20px");
     await setting("Wide steps", {
       off: "How often は、Wash the rice より 18px 内側にある。",
-      on: "How often が、40px 内側へ移った。",
+      on: "How often が、Wash the rice より 40px 内側になった。",
       read: () => styleOf(often, "padding-inline-start"),
     });
     await setting("Fewer steps", {

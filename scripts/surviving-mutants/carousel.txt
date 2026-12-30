@@ -1,0 +1,65 @@
+packages/carousel/src/Carousel.tsx: "children", | "children" => ""
+packages/carousel/src/Carousel.tsx: "onNextSlide", | "onNextSlide" => ""
+packages/carousel/src/Carousel.tsx: "onPreviousSlide", | "onPreviousSlide" => ""
+packages/carousel/src/Carousel.tsx: "onSlideChange", | "onSlideChange" => ""
+packages/carousel/src/Carousel.tsx: before.index === after.index && | before.index === after.index && … => false
+packages/carousel/src/Carousel.tsx: const [position, setPosition] = createSignal(untrack(read), { | { … => {}
+packages/carousel/src/Carousel.tsx: const index = [...(indicatorsElement?.children ?? [])].indexOf(target); | [] => ["Stryker was here"]
+packages/carousel/src/Carousel.tsx: const indicator = indicatorsElement?.children[index]; | indicatorsElement?.children => indicatorsElement.children
+packages/carousel/src/Carousel.tsx: const moved = go(answer.move, { reason: "list-navigation", event }); | "list-navigation" => ""
+packages/carousel/src/Carousel.tsx: const moved = go(answer.move, { reason: "list-navigation", event }); | { reason: "list-navigation", event } => {}
+packages/carousel/src/Carousel.tsx: const slides = [...(containerElement?.children ?? [])]; | [] => ["Stryker was here"]
+packages/carousel/src/Carousel.tsx: const slides = [...(containerElement?.children ?? [])]; | containerElement?.children => containerElement.children
+packages/carousel/src/Carousel.tsx: equals: (before, after) => | (before, after) => … => () => undefined
+packages/carousel/src/Carousel.tsx: go(step, { reason: `${step}-press`, event }); | `${step}-press` => ``
+packages/carousel/src/Carousel.tsx: go(step, { reason: `${step}-press`, event }); | { reason: `${step}-press`, event } => {}
+packages/carousel/src/Carousel.tsx: go({ to: index }, { reason: "item-press", event }); | "item-press" => ""
+packages/carousel/src/Carousel.tsx: go({ to: index }, { reason: "item-press", event }); | { reason: "item-press", event } => {}
+packages/carousel/src/Carousel.tsx: if (!isElement(root) || !isElement(target) || !root.contains(target)) { | !isElement(root) || !isElement(target) => !isElement(root) && !isElement(target)
+packages/carousel/src/Carousel.tsx: if (!isElement(root) || !isElement(target) || !root.contains(target)) { | !isElement(root) || !isElement(target) => false
+packages/carousel/src/Carousel.tsx: if (indicator instanceof HTMLElement) indicator.focus(); | indicator instanceof HTMLElement => true
+packages/carousel/src/Carousel.tsx: if (position().count === 0) return false; | false => true
+packages/carousel/src/Carousel.tsx: leave(); | leave(); => ;
+packages/carousel/src/Carousel.tsx: previous: landingOf("previous", place) !== place.index, | "previous" => ""
+packages/carousel/src/Carousel.variables.ts: "carousel-control-size": { kind: "length", responsive: false }, | false => true
+packages/carousel/src/Carousel.variables.ts: "carousel-controls-offset": { kind: "length", scale: "spacing", responsive: false }, | false => true
+packages/carousel/src/Carousel.variables.ts: "carousel-height": { kind: "length", responsive: false }, | false => true
+packages/carousel/src/Carousel.variables.ts: "carousel-slide-size": { kind: "length", responsive: true }, | "length" => ""
+packages/carousel/src/CarouselSlide.tsx: keep: ["children"], | "children" => ""
+packages/carousel/src/CarouselSlide.tsx: keep: ["children"], | ["children"] => []
+packages/carousel/src/internal-autoplay-clock.ts: let before: Turn = { playing: false, waits: false, index: 0, delay: 0 }; | false => true (1 of 2)
+packages/carousel/src/internal-autoplay-clock.ts: let before: Turn = { playing: false, waits: false, index: 0, delay: 0 }; | false => true (2 of 2)
+packages/carousel/src/internal-autoplay-clock.ts: let before: Turn = { playing: false, waits: false, index: 0, delay: 0 }; | { playing: false, waits: false, index: 0, delay: 0 } => {}
+packages/carousel/src/internal-autoplay-clock.ts: startedAt === undefined ? left : Math.max(0, left - (performance.now() - startedAt)); | startedAt === undefined => false
+packages/carousel/src/internal-carousel-api.ts: return () => scrolled?.removeEventListener("scroll", listener); | scrolled?.removeEventListener => scrolled.removeEventListener
+packages/carousel/src/internal-carousel-api.ts: scrolled?.addEventListener("scroll", listener, { passive: true }); | scrolled?.addEventListener => scrolled.addEventListener
+packages/carousel/src/internal-carousel-api.ts: scrolled?.addEventListener("scroll", listener, { passive: true }); | true => false
+packages/carousel/src/internal-carousel-api.ts: scrolled?.addEventListener("scroll", listener, { passive: true }); | { passive: true } => {}
+packages/carousel/src/internal-carousel-autoplay.ts: (given.root()?.hasAttribute("data-paused") ?? false), | false => true
+packages/carousel/src/internal-carousel-autoplay.ts: (given.root()?.hasAttribute("data-paused") ?? false), | given.root()?.hasAttribute => given.root().hasAttribute
+packages/carousel/src/internal-carousel-autoplay.ts: const optionsIn = (autoplay: CarouselAutoplay) => (typeof autoplay === "object" ? autoplay : {}); | typeof autoplay === "object" => true
+packages/carousel/src/internal-carousel-autoplay.ts: delay: delay !== undefined && delay >= 1 && delay <= longestTimer ? delay : 4000, | delay !== undefined => true
+packages/carousel/src/internal-carousel-autoplay.ts: if (playing !== before.playing) given.behaviour.api.setPlaying(playing); | playing !== before.playing => true
+packages/carousel/src/internal-carousel-autoplay.ts: index: given.behaviour.api.getPage() - 1, | given.behaviour.api.getPage() - 1 => given.behaviour.api.getPage() + 1
+packages/carousel/src/internal-carousel-autoplay.ts: released?.abort(); | released?.abort => released.abort (2 of 2)
+packages/carousel/src/internal-carousel-autoplay.ts: { defer: true }, | true => false (1 of 2)
+packages/carousel/src/internal-carousel-autoplay.ts: { defer: true }, | true => false (2 of 2)
+packages/carousel/src/internal-carousel-autoplay.ts: { defer: true }, | { defer: true } => {} (1 of 2)
+packages/carousel/src/internal-carousel-autoplay.ts: { defer: true }, | { defer: true } => {} (2 of 2)
+packages/carousel/src/internal-carousel-jump.ts: if (!tellsOfTheEnd && Math.abs(to - from) < leftForTheSpring) return; | !tellsOfTheEnd && Math.abs(to - from) < leftForTheSpring => false
+packages/carousel/src/internal-carousel-jump.ts: if (!tellsOfTheEnd && Math.abs(to - from) < leftForTheSpring) return; | !tellsOfTheEnd => tellsOfTheEnd
+packages/carousel/src/internal-carousel-jump.ts: if (!tellsOfTheEnd && Math.abs(to - from) < leftForTheSpring) return; | Math.abs(to - from) < leftForTheSpring => Math.abs(to - from) <= leftForTheSpring
+packages/carousel/src/internal-carousel-jump.ts: if (!tellsOfTheEnd && Math.abs(to - from) < leftForTheSpring) return; | to - from => to + from
+packages/carousel/src/internal-carousel-jump.ts: if (!tellsOfTheEnd) viewport.style.scrollSnapType = "none"; | "none" => ""
+packages/carousel/src/internal-carousel-jump.ts: if (next !== undefined) scrollToRest(viewport, restOf(next, viewport, axis), axis); | next !== undefined => true
+packages/carousel/src/internal-carousel-jump.ts: parent !== null && parent !== viewport && "offsetParent" in parent; | parent !== null => true
+packages/carousel/src/internal-carousel-keys.ts: return from === null || from === viewport | from === null => false
+packages/carousel/src/internal-carousel-keys.ts: return widget !== null && within.contains(widget) ? widget : undefined; | widget !== null => true
+packages/carousel/src/internal-carousel-states.ts: if (heard.indicator !== undefined && heard.count > 0) { | heard.count > 0 => heard.count >= 0
+packages/carousel/src/internal-carousel-states.ts: if (heard.indicator !== undefined && heard.count > 0) { | heard.count > 0 => true
+packages/carousel/src/internal-carousel-states.ts: if (typeof move === "object") return Math.min(Math.max(0, move.to), from.count - 1); | from.count - 1 => from.count + 1
+packages/carousel/src/internal-carousel-states.ts: return key === "End" ? { to: count - 1 } : undefined; | count - 1 => count + 1
+packages/carousel/src/internal-element.ts: target !== null && "closest" in target; | target !== null && "closest" in target => target !== null || "closest" in target
+packages/carousel/src/internal-element.ts: target !== null && "closest" in target; | target !== null && "closest" in target => true
+packages/carousel/src/internal-element.ts: target !== null && "closest" in target; | target !== null => true
+packages/carousel/src/internal-slide-size.ts: const [, share] = /^\s*(\d*\.?\d+)%\s*$/.exec(size) ?? []; | [] => ["Stryker was here"]

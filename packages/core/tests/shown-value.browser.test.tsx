@@ -29,6 +29,7 @@ const {
   ImageCropper,
   Input,
   InputBase,
+  Menu,
   JsonInput,
   NativeSelect,
   PinInput,
@@ -154,6 +155,26 @@ const popoverOf = (act: Case["act"]): Case => ({
       </Popover.Target>
       <Popover.Dropdown data-testid="dropdown">Content</Popover.Dropdown>
     </Popover>
+  )),
+  act,
+  state: (target) => ({
+    said: target.getAttribute("aria-expanded"),
+    open: shownPopover(),
+  }),
+});
+
+const menuOf = (act: Case["act"]): Case => ({
+  view: holding(false, ({ given, changed }) => (
+    <Menu opened={given()} transitionProps={{ duration: 0 }} onChange={changed}>
+      <Menu.Target>
+        <button data-testid="target" type="button">
+          Target
+        </button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item>Item</Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   )),
   act,
   state: (target) => ({
@@ -396,6 +417,14 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         onInput={(event) => changed(event.currentTarget.value)}
       />
     )),
+  },
+  Menu: {
+    "pressed on its target": menuOf(press),
+    "pressed on its target and on an item": menuOf((target, round) =>
+      round % 2 === 1
+        ? press(target)
+        : userEvent.click(document.querySelectorAll('[role="menuitem"]')[0]),
+    ),
   },
   NativeSelect: {
     alone: {

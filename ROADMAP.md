@@ -8,7 +8,7 @@ The reference is the existing component library, written for another framework, 
 
 The work comes in this order. Each step has a status: not started, in progress or merged. A step lists the components it adds after its name, and the hooks it adds on a `Hooks` line under it. A step may be marked merged only when the build exports every component and hook it lists; a part that a component carries as a static member goes with that component. A step that lists a component or hook the build already exports is not marked not started. A step that adds no component and no hook names, on the line under it, the test that shows it merged, and is merged exactly when that test exists and `vp run verify` lists it. A step not yet merged may leave that line out.
 
-1. **Provider and layout** (merged): OsechiProvider, ColorSchemeScript, Box, Center, Container, Flex, Grid, Group, SimpleGrid, Space, Stack.
+1. **Provider and layout** (merged): OsechiProvider, HeadlessOsechiProvider, ColorSchemeScript, Box, Center, Container, Flex, Grid, Group, SimpleGrid, Space, Stack.
 2. **UI SDK seam** (merged): Tabs.
 3. **`#/` subpath imports** (merged).
    - Merged when: `tests/rules/subpath-imports.test.ts` exists and `vp run verify` lists it.

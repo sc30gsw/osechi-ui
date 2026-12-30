@@ -66,7 +66,7 @@ export default skillChecks({
     {
       name: "the size of a change never arrives",
       why: "The rule that a change left alone ends must fail when nothing is owed the size.",
-      edits: [{ file: model, replace: "/** @fair */\nexport const settle", with: "export const settle" }],
+      edits: [{ file: model, replace: "TLA.fair(settle);\n", with: "" }],
       steps: [modelRun("theSizeOfAChangeArrives")],
     },
   ],

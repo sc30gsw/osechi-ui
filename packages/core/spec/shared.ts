@@ -80,6 +80,7 @@ export type SharedSuite<R extends Reference> = {
   readonly component: ComponentPath;
   readonly reference: R;
   readonly fixture: (props: Props) => Fixture;
+  readonly partsElsewhere?: readonly R["parts"][number][];
   readonly statuses: { readonly [Promise in SharedFor<R>]: "holds" | GapItem };
 };
 
@@ -110,13 +111,15 @@ function sharedChecks<R extends Reference>({
   component,
   reference,
   fixture,
+  partsElsewhere = [],
 }: SharedSuite<R>): Record<SharedPromise, Shared | undefined> {
-  const parts = [...reference.parts].sort();
+  const shown = reference.parts.filter((part) => !partsElsewhere.includes(part));
+  const parts = [...shown].sort();
   const firstVariable = reference.variables.at(0);
   const plain = fixture({});
   const themed = (theme: Props): Fixture => ({ ...plain, provider: { unbuilt: { theme } } });
   const onEveryPart = (value: (part: string) => unknown) =>
-    Object.fromEntries(reference.parts.map((part) => [part, value(part)]));
+    Object.fromEntries(shown.map((part) => [part, value(part)]));
   return {
     parts: {
       says: `renders exactly the reference's parts, ${parts.join(", ")}, each with its stable class`,
@@ -181,11 +184,11 @@ function sharedChecks<R extends Reference>({
             pin: "vars: expected",
           },
     attributes: {
-      says: `attributes puts data-test-id on each of ${reference.parts.join(", ")}`,
+      says: `attributes puts data-test-id on each of ${shown.join(", ")}`,
       fixture: fixture({ attributes: onEveryPart((part) => ({ "data-test-id": part })) }),
       assert: ({ container }) => {
         expect(
-          reference.parts.filter((part) => !container.querySelector(`[data-test-id="${part}"]`)),
+          shown.filter((part) => !container.querySelector(`[data-test-id="${part}"]`)),
           "parts without their attributes",
         ).toEqual([]);
       },
@@ -200,7 +203,7 @@ function sharedChecks<R extends Reference>({
       }),
       assert: ({ container }) => {
         expect(
-          reference.parts.filter((part) => !container.querySelector(`.test-__test-${part}`)),
+          shown.filter((part) => !container.querySelector(`.test-__test-${part}`)),
           "parts without their classes",
         ).toEqual([]);
       },
@@ -257,7 +260,7 @@ function sharedChecks<R extends Reference>({
       fixture: plain,
       assert: ({ exports, classOf }) => {
         expect(staticOf(exports, component, "classes"), "static classes").toEqual(
-          onEveryPart((part) => classOf({ part })),
+          Object.fromEntries(reference.parts.map((part) => [part, classOf({ part })])),
         );
       },
       pin: "static classes: expected undefined to deeply equal",
@@ -299,7 +302,7 @@ function sharedChecks<R extends Reference>({
       pin: "theme default: expected null to be 'theme'",
     },
     "theme classes": {
-      says: `a theme's components classes reach each of ${reference.parts.join(", ")} beside the caller's`,
+      says: `a theme's components classes reach each of ${shown.join(", ")} beside the caller's`,
       fixture: {
         ...fixture({ classes: onEveryPart((part) => `from-the-caller-${part}`) }),
         provider: {
@@ -316,7 +319,7 @@ function sharedChecks<R extends Reference>({
       },
       assert: ({ container }) => {
         expect(
-          reference.parts.filter(
+          shown.filter(
             (part) => !container.querySelector(`.from-the-theme-${part}.from-the-caller-${part}`),
           ),
           "parts without the theme's class beside the caller's",
@@ -402,7 +405,7 @@ const stylePropGroups: readonly (readonly [
       ["m", 1, sides("margin"), "1px"],
       ["mx", 22, inline("margin"), "22px"],
       ["my", 3, block("margin"), "3px"],
-      ["mt", 4, ["margin-top"], "4px"],
+      ["mt", 24, ["margin-top"], "24px"],
       ["mb", 5, ["margin-bottom"], "5px"],
       ["ml", 6, ["margin-left"], "6px"],
       ["mr", 7, ["margin-right"], "7px"],
@@ -425,7 +428,7 @@ const stylePropGroups: readonly (readonly [
       ["pr", 7, ["padding-right"], "7px"],
       ["ps", 18, ["padding-left"], "18px"],
       ["pe", 9, ["padding-right"], "9px"],
-      ["pis", 10, ["padding-left"], "10px"],
+      ["pis", 19, ["padding-left"], "19px"],
       ["pie", 11, ["padding-right"], "11px"],
     ],
   ],

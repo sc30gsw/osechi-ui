@@ -1,13 +1,21 @@
 import { expect } from "vite-plus/test";
 import { computed, fixture, radiusLengths, unbuilt } from "#/spec/fixtures.ts";
-import type { FunctionEntry, FunctionSpec, Props, PropsOf, Reference } from "#/spec/format.ts";
+import {
+  type FunctionEntry,
+  type FunctionSpec,
+  type Props,
+  type PropsOf,
+  type Reference,
+} from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
+import { commanded, controllerOf } from "#/spec/pin-input-controller.ts";
 
 const reference = {
   props: [
     "ariaLabel",
     "autoFocus",
+    "controller",
     "defaultValue",
     "disabled",
     "error",
@@ -129,6 +137,60 @@ const heightOf = (root: Element) => computed(inputsIn(root)[0], "height");
 const holds = { status: "holds" } as const;
 
 const cellEntries: readonly Entry[] = [
+  {
+    ...holds,
+    id: "PinInput.controller.given",
+    says: "with a controller the cells show and change its code and read none of the props that createPinInput takes, and without it again they go back to their own",
+    about: "prop controller",
+    fixture: pin({ defaultValue: "zz", ...hears }),
+    assert: (rendered) => {
+      const { root, update } = rendered;
+      forget();
+      const controller = controllerOf(rendered, { length: 3, defaultValue: "12" });
+      update({ controller, value: "9999", length: 6 });
+      expect(shown(root), "its cells").toEqual(["1", "2", ""]);
+      typeIn(root, 2, "3");
+      expect(controller.value(), "typed").toBe("123");
+      expect(controller.isComplete(), "isComplete").toBe(true);
+      commanded(() => controller.setFieldValue(0, ""));
+      expect(shown(root), "a command").toEqual(["", "2", "3"]);
+      expect(heard.changes, "the onChange of the props").toEqual([]);
+      update({ controller: undefined, value: undefined, length: 4 });
+      expect(shown(root), "its own").toEqual(["z", "z", "", ""]);
+      expect(controller.getInputNode(0), "no cell shows it").toBeNull();
+      expect(controller.focusedIndex(), "no focus").toBe(-1);
+    },
+  },
+  {
+    ...holds,
+    id: "PinInput.controller.focus",
+    says: "a controller knows which cell has the focus and moves it: the first or the last at the start, then beside the cell that has it or had it last, and nowhere past the ends",
+    about: "prop controller",
+    fixture: pin(),
+    assert: (rendered) => {
+      const { root, update } = rendered;
+      const controller = controllerOf(rendered, { length: 3 });
+      update({ controller });
+      commanded(() => controller.focusPrevious());
+      expect(focusedIn(root), "the last at first").toBe(2);
+      commanded(() => controller.focusNext());
+      expect(focusedIn(root), "at the end").toBe(2);
+      commanded(() => controller.focusPrevious());
+      expect(controller.focusedIndex(), "focusedIndex").toBe(1);
+      commanded(() => inputsIn(root)[1].blur());
+      expect(controller.focusedIndex(), "left").toBe(-1);
+      commanded(() => controller.focusNext());
+      expect(focusedIn(root), "after the last focused").toBe(2);
+      commanded(() => controller.focus(7));
+      expect(focusedIn(root), "no such cell").toBe(2);
+      commanded(() => controller.focus(0));
+      expect(controller.getInputNode(0), "getInputNode").toBe(document.activeElement);
+      const other = controllerOf(rendered, { length: 3 });
+      update({ controller: other });
+      commanded(() => other.focusNext());
+      expect(focusedIn(root), "a new controller goes on from the focused cell").toBe(1);
+    },
+  },
   {
     ...holds,
     id: "PinInput.cells.count",

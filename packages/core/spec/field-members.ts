@@ -10,7 +10,14 @@ import {
 } from "#/spec/input-members.ts";
 import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-props.ts";
 
-type Field = "TextInput" | "InputBase" | "JsonInput" | "NativeSelect" | "Textarea" | "TimeInput";
+type Field =
+  | "TextInput"
+  | "InputBase"
+  | "JsonInput"
+  | "NativeSelect"
+  | "Select"
+  | "Textarea"
+  | "TimeInput";
 
 type WrapperProp = "label" | "error" | "success" | "required" | "inputWrapperOrder";
 
@@ -163,11 +170,11 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
       id: id("root.class-and-others"),
       says: "the class goes to the root, and every other attribute to the input",
       about: "shared attributes",
-      fixture: field({ class: "given", name: "mail", autocomplete: "email" }),
+      fixture: field({ class: "given", title: "mail", autocomplete: "email" }),
       assert: ({ root, at }) => {
         const marks = (element: HTMLElement) => [
           element.classList.contains("given"),
-          ...["name", "autocomplete", "aria-label"].map((name) => element.getAttribute(name)),
+          ...["title", "autocomplete", "aria-label"].map((name) => element.getAttribute(name)),
         ];
         expect(root.localName, "the root").toBe("div");
         expect(marks(root), "on the root").toEqual([true, null, null, null]);
@@ -235,7 +242,12 @@ function overInputBase(component: Exclude<Field, "InputBase">, id: IdOf): FieldE
   };
 }
 
-export function fieldEntries(component: Field, id: IdOf, control = "input"): readonly FieldEntry[] {
+export function fieldEntries(
+  component: Field,
+  id: IdOf,
+  control = "input",
+  otherParts: readonly string[] = [],
+): readonly FieldEntry[] {
   const themed = (components: Partial<Record<ComponentName, object>>, props = {}) => ({
     ...unbuilt(component, { label: "Name", ...props }),
     provider: { unbuilt: { theme: { components } } },
@@ -285,7 +297,9 @@ export function fieldEntries(component: Field, id: IdOf, control = "input"): rea
       fixture: unbuilt(component, { label: "Name" }),
       assert: ({ exports, classOf }) => {
         expect(Reflect.get(Object(exports[component]), "classes"), "static classes").toEqual(
-          Object.fromEntries([...fieldParts, "success"].map((part) => [part, classOf({ part })])),
+          Object.fromEntries(
+            [...fieldParts, "success", ...otherParts].map((part) => [part, classOf({ part })]),
+          ),
         );
       },
     },
@@ -374,7 +388,7 @@ export function fieldEntries(component: Field, id: IdOf, control = "input"): rea
     {
       ...holds,
       id: id("with-aria.off"),
-      says: "withAria={false} writes no aria attribute on the input, which keeps its id for the label, and stays disabled and required",
+      says: "withAria={false} writes no aria attribute of the field on the input, which keeps its id for the label, and stays disabled and required",
       fixture: unbuilt(component, {
         id: "name",
         label: "Name",
@@ -389,7 +403,7 @@ export function fieldEntries(component: Field, id: IdOf, control = "input"): rea
         expect(
           input.getAttributeNames().filter((name) => name.startsWith("aria-")),
           "aria attributes",
-        ).toEqual([]);
+        ).toEqual(component === "Select" ? ["aria-haspopup", "aria-expanded"] : []);
         expect(input.id, "id").toBe("name");
         expect(at({ part: "label" }).getAttribute("for"), "the label's for").toBe("name");
         expect(input.hasAttribute("disabled"), "disabled").toBe(true);
@@ -516,7 +530,7 @@ export function fieldEntries(component: Field, id: IdOf, control = "input"): rea
 type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?: string };
 
 export function entriesOverInputBase(
-  component: "TextInput" | "NativeSelect" | "TimeInput" | "TimePicker",
+  component: "TextInput" | "NativeSelect" | "Select" | "TimeInput" | "TimePicker",
   id: IdOf,
   own: OwnDefaults = {},
 ): readonly MemberEntry<"shared attributes" | "prop success" | "variable --input-height">[] {

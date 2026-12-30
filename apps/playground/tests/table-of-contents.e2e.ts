@@ -37,16 +37,19 @@ describe("TableOfContents in the playground", () => {
       await list.getByText(name, { exact: true }).click();
       await expect.poll(() => active.textContent()).toBe(name);
     };
+    const tell = (text: string, image: string, ...parts: readonly (typeof list)[]) =>
+      caption(browser, component, text, { image, parts });
     const setting = async (
       name: string,
       { off, on, read }: { off: string; on: string; read: () => Promise<unknown> },
     ) => {
       await settled(page);
       const before = await read();
-      await caption(browser, component, `${name}: before (off). ${off}`);
+      const image = name.toLowerCase().replaceAll(" ", "-");
+      await tell(`${name} を入れる前：${off}`, image, list);
       await button(name).evaluate((element) => (element as HTMLElement).click());
       await expect.poll(read).not.toEqual(before);
-      await caption(browser, component, `${name}: after (on). ${on}`);
+      await tell(`${name} を入れた後：${on}`, image, list);
       return async () => {
         await button(name).evaluate((element) => (element as HTMLElement).click());
         await expect.poll(read).toEqual(before);
@@ -56,67 +59,95 @@ describe("TableOfContents in the playground", () => {
     expect(await controls.allTextContents()).toEqual(everyHeading);
     await heading("Sushi rice").evaluate((element) => element.scrollIntoView());
     await expect.poll(() => active.textContent()).toBe("Sushi rice");
-    await caption(browser, component, "Press: before. The page is at Sushi rice.");
+    await tell(
+      "押す前：ページは Sushi rice にあり、印もそこに付いている。",
+      "press-a-heading",
+      list,
+      heading("Sushi rice"),
+      heading("How often"),
+    );
     await goTo("How often");
     const { y } = (await heading("How often").boundingBox()) ?? { y: -1 };
     expect(Math.round(y)).toBe(96);
-    await caption(browser, component, "Press: after one on How often. The page is there.");
+    await tell(
+      "How often を押した後：ページがその見出しへ移り、印も移った。",
+      "press-a-heading",
+      list,
+      heading("How often"),
+    );
+    await tell("戻す前：印は How often に付いている。", "scroll-back", list, heading("How often"));
     await heading("Wash the rice").evaluate((element) => element.scrollIntoView());
     await expect.poll(() => active.textContent()).toBe("Wash the rice");
-    await caption(browser, component, "Scroll: after. The list follows the page back.");
+    await tell(
+      "Wash the rice まで戻した後：印も付いてきた。",
+      "scroll-back",
+      list,
+      heading("Wash the rice"),
+    );
     await list.getByRole("button", { name: "Season the rice", exact: true }).focus();
+    await tell(
+      "Enter を押す前：Season the rice にフォーカスがある。",
+      "enter-on-a-heading",
+      list,
+      heading("Wash the rice"),
+    );
     await page.keyboard.press("Enter");
     await expect.poll(() => active.textContent()).toBe("Season the rice");
-    await caption(browser, component, "Enter on Season the rice: the page goes there.");
+    await tell(
+      "Enter を押した後：ページが Season the rice へ移り、印も移った。",
+      "enter-on-a-heading",
+      list,
+      heading("Season the rice"),
+    );
 
     const withGuideline = await setting("No guideline", {
-      off: "A line runs along the list.",
-      on: "Only the active control has a bar.",
+      off: "目次に沿って線がある。",
+      on: "線が消え、今いる項目の棒だけが残った。",
       read: () => styleOf(list, "background-image"),
     });
     await withGuideline();
 
     const notRed = await setting("Red", {
-      off: "The bar has the theme's colour.",
-      on: "The bar is red.",
+      off: "今いる項目の棒は、テーマの色。",
+      on: "今いる項目の棒が赤になった。",
       read: () => styleOf(active, "background-color", "::before"),
     });
     await notRed();
 
     const notPlain = await setting("Plain", {
-      off: "The active control is marked.",
-      on: "No control looks different.",
+      off: "今いる項目に印がある。",
+      on: "どの項目も同じ見た目になった。",
       read: () => styleOf(active, "background-color"),
     });
     await notPlain();
 
     const notLight = await setting("Light", {
-      off: "The active control is grey, with a bar.",
-      on: "The active control is tinted.",
+      off: "今いる項目は灰色で、棒が付く。",
+      on: "今いる項目に、淡い色が付いた。",
       read: () => styleOf(active, "background-color"),
     });
     await notLight();
 
     await setting("Filled", {
-      off: "The active control is grey, with a bar.",
-      on: "The active control is painted solid.",
+      off: "今いる項目は灰色で、棒が付く。",
+      on: "今いる項目が、濃い色で塗られた。",
       read: () => styleOf(active, "background-color"),
     });
     await setting("White text", {
-      off: "The text contrasts with the fill.",
-      on: "The text is white on every fill.",
+      off: "文字の色は、背景に合わせて決まる。",
+      on: "文字が、どの背景でも白になった。",
       read: () => styleOf(active, "color"),
     });
     await setting("Square", {
-      off: "The corners are round.",
-      on: "The corners are square.",
+      off: "角は丸い。",
+      on: "角が四角になった。",
       read: () => styleOf(active, "border-top-left-radius"),
     });
 
     const often = controls.nth(2);
     await setting("Large", {
-      off: "The text is 14 pixels.",
-      on: "The text is 20 pixels, and a level goes further in.",
+      off: "文字は 14px。",
+      on: "文字が 20px になり、下の段がさらに内側へ入った。",
       read: async () => [
         await styleOf(often, "font-size"),
         await styleOf(often, "padding-inline-start"),
@@ -124,20 +155,20 @@ describe("TableOfContents in the playground", () => {
     });
     expect(await styleOf(often, "font-size")).toBe("20px");
     await setting("Wide steps", {
-      off: "How often is 18 pixels further in than Wash the rice.",
-      on: "How often is 40 pixels further in.",
+      off: "How often は、Wash the rice より 18px 内側にある。",
+      on: "How often が、40px 内側へ移った。",
       read: () => styleOf(often, "padding-inline-start"),
     });
     await setting("Fewer steps", {
-      off: "How often is further in.",
-      on: "Three levels start at the same place.",
+      off: "How often は内側にある。",
+      on: "3 つの段が、同じ位置から始まった。",
       read: () => styleOf(often, "padding-inline-start"),
     });
     expect(await styleOf(often, "padding-inline-start")).toBe("18px");
 
     await setting("Own text", {
-      off: "Each control is a button with the heading's text.",
-      on: "Each control is a link, and the active one says now.",
+      off: "項目はボタンで、見出しの文字を出す。",
+      on: "項目がリンクになり、今いる項目に now と付いた。",
       read: () => active.textContent(),
     });
     expect(
@@ -147,10 +178,14 @@ describe("TableOfContents in the playground", () => {
     await button("Serving").evaluate((element) => (element as HTMLElement).click());
     await heading("Serve the rice").waitFor({ state: "attached" });
     expect(await controls.count()).toBe(4);
-    await caption(browser, component, "Read again: before. Serve the rice is not in the list.");
+    await tell(
+      "Read again を押す前：足した Serve the rice は、目次にまだない。",
+      "read-again",
+      list,
+    );
     await button("Read again").evaluate((element) => (element as HTMLElement).click());
     await expect.poll(() => controls.count()).toBe(5);
-    await caption(browser, component, "Read again: after. Serve the rice is in the list.");
+    await tell("Read again を押した後：Serve the rice が目次に増えた。", "read-again", list);
   });
 
   test("the server draws the list, and hydration keeps its elements and the focus on one of them", async ({
@@ -158,8 +193,12 @@ describe("TableOfContents in the playground", () => {
     hydrated,
   }) => {
     await focusOn(browser, sectionId, component);
-    await caption(browser, component, "Hydration: before. The page is about to load again.");
     const page = playwrightPage(hydrated);
+    const drawn = {
+      image: "load-the-page-again",
+      parts: [inSection(page, sectionId).locator(".osechi-TableOfContents-root")],
+    };
+    await caption(browser, component, "読み込み直す前：目次に 4 つの項目がある。", drawn);
     let release = () => {};
     const released = new Promise<void>((resolve) => {
       release = resolve;
@@ -196,7 +235,8 @@ describe("TableOfContents in the playground", () => {
     await caption(
       browser,
       component,
-      "Hydration: after. The controls the server drew are still there.",
+      "読み込み直した後：サーバーが描いた 4 つの項目が残り、2 つ目にフォーカスもある。",
+      drawn,
     );
   });
 });

@@ -13,7 +13,7 @@ import { textOf } from "#/tests/support/text-box.ts";
 const test = base.extend(showsOnly("../src/sections/StepperSection.tsx"));
 
 const component = "Stepper";
-const { account, one, vertical, yellow } = stepperNames;
+const { account, again, one, vertical, yellow } = stepperNames;
 const sectionId = "stepper";
 
 type Page = ReturnType<typeof playwrightPage>;
@@ -164,14 +164,14 @@ describe("Stepper in a freshly hydrated page", () => {
       "Start again を押す前：すべて終わっている。",
       "start-again",
       checkout,
-      button("Start again"),
+      button(again),
     );
-    await press("Start again");
+    await press(again);
     await tell(
       "Start again を押した後：1 つ目の Account に戻った。",
       "start-again",
       checkout,
-      button("Start again"),
+      button(again),
     );
     await expect.poll(active).toContain(account);
     await tell(
@@ -494,7 +494,7 @@ describe("Stepper in a freshly hydrated page", () => {
     );
     await expect.poll(() => signOf("Payment")).toBe("■");
     await press("Marked done");
-    await press("Start again");
+    await press(again);
     await tell(
       "Marked done を切って Start again を押した後：Payment に、アプリの「次」の印が出た。",
       "step-icons-by-state",

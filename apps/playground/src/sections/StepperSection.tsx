@@ -117,7 +117,7 @@ function CheckoutStepper() {
           Back
         </Button>
         <Button onClick={checkout.next}>{checkout.isLast() ? "Order" : "Next"}</Button>
-        <Button onClick={checkout.first}>Start again</Button>
+        <Button onClick={checkout.first}>{stepperNames.again}</Button>
         <Button onClick={checkout.last}>To the last</Button>
         <Button onClick={checkout.complete}>Skip to the end</Button>
         <Button onClick={() => checkout.setActive(1)}>To step 2</Button>

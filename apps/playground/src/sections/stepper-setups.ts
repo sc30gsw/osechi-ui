@@ -3,6 +3,7 @@ export const stepperNames = {
   one: "One",
   vertical: "Vertical",
   yellow: "Yellow",
+  again: "Start again",
 } as const;
 
 export const loadedSteppers = {

@@ -1,4 +1,5 @@
 import { Checkbox, type CheckboxProps, Radio } from "@osechi/core";
+import { besideTheTheme } from "@osechi/core/authoring";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { createMemo, omit, Show } from "solid-js";
 import { selectRow } from "#/src/internal-row-selection.ts";
@@ -60,8 +61,8 @@ function SelectAllBox<Data extends RowData>(props: UtilityHeaderProps<Data>): JS
   return (
     <div {...props.part("selectAllCheckbox")}>
       <Checkbox
+        {...besideTheTheme({ input: control.attributes })}
         aria-label={props.labels?.selectAll ?? "Select all rows"}
-        attributes={{ input: control.attributes }}
         checked={isAll()}
         classes={{ input: control.class }}
         indeterminate={!isAll() && props.table.getIsSomeRowsSelected()}
@@ -108,7 +109,7 @@ function SelectRowBox<Data extends RowData>(props: UtilityCellProps<Data>): JSX.
         fallback={
           <Radio
             {...box}
-            attributes={{ radio: control.attributes }}
+            {...besideTheTheme({ radio: control.attributes })}
             classes={{ radio: control.class }}
             styles={{ radio: control.style }}
           />
@@ -116,7 +117,7 @@ function SelectRowBox<Data extends RowData>(props: UtilityCellProps<Data>): JSX.
       >
         <Checkbox
           {...box}
-          attributes={{ input: control.attributes }}
+          {...besideTheTheme({ input: control.attributes })}
           classes={{ input: control.class }}
           indeterminate={!isSelected() && row_getIsSomeSelected(props.row)}
           styles={{ input: control.style }}

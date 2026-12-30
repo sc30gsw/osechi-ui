@@ -501,7 +501,6 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
     });
   });
   const { root, part } = createParts(dataGridVariables, styles, props, {
-    drawnByComponents: ["selectionControl"],
     keep: [
       "borderColor",
       "columns",

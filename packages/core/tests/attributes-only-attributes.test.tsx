@@ -56,9 +56,15 @@ const propsOf = (name: string) => fixtures[name as keyof typeof fixtures].props;
 
 const partsDrawnByAComponent = components.flatMap(
   ([name, { drawnBy = {}, partsMissingFromServerMarkup: late = [] }]) =>
-    Object.entries<string>(drawnBy)
+    Object.entries<string | { readonly component: string; readonly part: string }>(drawnBy)
       .filter(([part]) => !late.includes(part))
-      .map(([part, drawer]) => ({ name, part, drawer })),
+      .map(([part, drawer]) => ({
+        name,
+        part,
+        ...(typeof drawer === "string"
+          ? { drawer, drawnPart: "root" }
+          : { drawer: drawer.component, drawnPart: drawer.part }),
+      })),
 );
 const rootsDrawnByAComponent = components.flatMap(([name, { wraps, carrier }]) =>
   wraps === undefined || carrier !== undefined ? [] : [{ name, part: "root", drawer: wraps }],
@@ -114,13 +120,20 @@ test("an attributes entry named like a prop is an attribute on a native Table.Sc
   expect(written.class).toContain(builtStableClass("TableScrollContainer", "root"));
 });
 
-const tableScroller = { name: "TableScrollContainer", part: "root", drawer: "ScrollArea" };
+const tableScroller = {
+  name: "TableScrollContainer",
+  part: "root",
+  drawer: "ScrollArea",
+  drawnPart: "root",
+};
 
 test.each([...partsDrawnByAComponent, tableScroller])(
   "the attributes the theme gives $drawer stay when it draws the $name part $part, with and without an entry named like a prop",
-  ({ name, part, drawer }) => {
+  ({ name, part, drawer, drawnPart }) => {
     const theme = {
-      components: { [drawer]: { defaultProps: { attributes: { root: { "data-theme": "v" } } } } },
+      components: {
+        [drawer]: { defaultProps: { attributes: { [drawnPart]: { "data-theme": "v" } } } },
+      },
     };
     for (const attributes of [{}, { [part]: { p: "5" } }]) {
       const html = renderBuiltUnder(theme, name, { ...propsOf(name), attributes }, undefined);

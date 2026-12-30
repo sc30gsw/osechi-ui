@@ -210,6 +210,7 @@ describe("DataGrid in a freshly hydrated page", () => {
     const whole = (number: string) => grid.getByRole("row").filter({ hasText: number });
     const refused = { image: "refused-box", parts: [whole("INV-3"), readout] };
     expect(await boxes.nth(2).isDisabled()).toBe(true);
+    await readout.evaluate((node) => node.scrollIntoView({ block: "center" }));
     await caption(browser, component, "押す前：INV-3 は選べない行。", refused);
     await boxes.nth(2).click({ force: true });
     expect(await selected()).toBe("none");

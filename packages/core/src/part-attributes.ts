@@ -81,6 +81,11 @@ export function joinedAttributes(
   );
 }
 
+/** The props that write attributes on a part of a component of the library, beside the ones its theme entry gives. Its own `attributes` prop would take their place. */
+export function besideTheTheme(attributes: Readonly<Record<string, object>>): object {
+  return { wrappedTheme: { attributes } };
+}
+
 const handled = new Set<string>(handledKeys);
 
 export function givenToAComponent(attributes: PartAttributes): object {

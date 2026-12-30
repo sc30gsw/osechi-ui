@@ -325,7 +325,7 @@ describe("the multi-selects of the playground", () => {
     await press("Mark the first dish");
     await toTheMiddle();
     await field.fill("");
-    const finding = still("finds-by-the-first-letters", box, dishes);
+    const finding = still("finds-by-first-letters", box, dishes);
     await caption(browser, component, "最初の文字で探す設定で、打つ前。", finding);
     await field.fill("k");
     await expect

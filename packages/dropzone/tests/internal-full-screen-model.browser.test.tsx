@@ -1,12 +1,12 @@
 import { createRoot, createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
+import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { modelGraph, pathBetween, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import { createFilesOverPage } from "#/src/internal-full-screen.ts";
 import { drag } from "../../../tests/support/file-events.ts";
 import { onTeardown, unmount } from "#/tests/support/harness.tsx";
 
-const graph = await modelGraph(formalModels.dropzoneFullScreen);
+const graph = await modelGraph("formal/dropzone/DropzoneFullScreen.tla.ts");
 const [start] = graph.initial;
 if (start === undefined) throw new Error("the full-screen dropzone model has no first state.");
 
@@ -67,11 +67,10 @@ function modelledPage() {
     },
     switchActive: () => setActive((isActive) => !isActive),
   };
-  return (label: string) => {
-    const [verb = "", name = ""] = label.split("_");
-    const step = steps[verb];
+  return ({ action, label, parameters }: GraphEdge) => {
+    const step = steps[action];
     if (step === undefined) throw new Error(`the page takes no step ${label}.`);
-    step(name);
+    step(parameters.map(String).join());
     flush();
     return shows();
   };
@@ -84,11 +83,13 @@ test(
     const wrong: string[] = [];
     let taken = 0;
     for (const [from, edges] of graph.out) {
-      const path = pathBetween(graph, start.id, from).map(({ label }) => label);
-      for (const { label, to } of edges) {
+      const path = pathBetween(graph, start.id, from);
+      for (const edge of edges) {
         const take = modelledPage();
         for (const before of path) take(before);
-        if (take(label) !== varsOf(graph, to).shown) wrong.push([...path, label].join(" "));
+        if (take(edge) !== varsOf(graph, edge.to).shown) {
+          wrong.push([...path, edge].map(({ label }) => label).join(" "));
+        }
         taken += 1;
         unmount();
       }

@@ -5,6 +5,7 @@ import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { settled } from "#/tests/support/settled.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 
 const test = base.extend(showsOnly("../src/sections/StepperLoadedSection.tsx"));
@@ -55,7 +56,8 @@ describe("a Stepper of loaded data in a freshly hydrated page", () => {
       hydrated,
     }) => {
       await focusOn(browser, sectionId, component);
-      const section = inSection(playwrightPage(hydrated), sectionId);
+      const page = playwrightPage(hydrated);
+      const section = inSection(page, sectionId);
       const stepper = section.locator(`[data-testid="${name}"]`);
       const active = () => stepper.locator('[aria-current="step"]').textContent();
       const contents = () => stepper.locator(".osechi-Stepper-content").allTextContents();
@@ -68,6 +70,7 @@ describe("a Stepper of loaded data in a freshly hydrated page", () => {
 
       for (const label of [second, "Payment"]) {
         await stepper.getByRole("button").filter({ hasText: label }).click();
+        await settled(page);
         await caption(browser, component, `${label} を押した後：${label} の中身が出た。`, still);
         await expect.poll(active).toContain(label);
         expect(await contents()).toEqual([`Content of ${label}`]);

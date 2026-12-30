@@ -1,11 +1,14 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { stepperNames } from "#/src/sections/stepper-setups.ts";
+import type { CaseStill } from "#/tests/support/case-still.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { settled } from "#/tests/support/settled.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
+import { textOf } from "#/tests/support/text-box.ts";
 
 const test = base.extend(showsOnly("../src/sections/StepperSection.tsx"));
 
@@ -52,7 +55,7 @@ function driveOf(page: Page) {
     active: (of = checkout) => of.locator('[aria-current="step"]').textContent(),
     list: checkout.locator(".osechi-Stepper-steps"),
     content: checkout.locator(".osechi-Stepper-content"),
-    heard: section.getByText(/^Account is/),
+    heard: textOf(section.getByText(/^Account is/)),
     button: (name: string) => section.getByRole("button", { name, exact: true }),
     press: (name: string) => section.getByRole("button", { name, exact: true }).click(),
     says: (text: string) => section.getByText(text).waitFor(),
@@ -81,8 +84,10 @@ describe("Stepper in a freshly hydrated page", () => {
       says,
     } = driveOf(page);
     const card = checkout.getByRole("textbox", { name: "Card number", exact: true });
-    const tell = (text: string, image: string, ...parts: readonly (typeof checkout)[]) =>
-      caption(browser, component, text, { image, parts });
+    const tell = async (text: string, image: string, ...parts: CaseStill["parts"]) => {
+      await settled(page);
+      await caption(browser, component, text, { image, parts });
+    };
 
     await tell("押す前：1 つ目の Account の中身が出ている。", "press-a-step", checkout, heard);
     expect(await active()).toBe("1AccountCreate it");
@@ -356,8 +361,10 @@ describe("Stepper in a freshly hydrated page", () => {
     const page = playwrightPage(hydrated);
     const { button, checkout, step, iconOf, heightOf, placeOfTheIcon, active, press } =
       driveOf(page);
-    const tell = (text: string, image: string, ...parts: readonly (typeof checkout)[]) =>
-      caption(browser, component, text, { image, parts });
+    const tell = async (text: string, image: string, ...parts: CaseStill["parts"]) => {
+      await settled(page);
+      await caption(browser, component, text, { image, parts });
+    };
     const both = async (reads: (label: string) => Promise<unknown>) => [
       await reads("Payment"),
       await reads("Review"),
@@ -512,11 +519,14 @@ describe("Stepper in a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, sectionId, component);
-    const { section, stepper, step, active, press, says } = driveOf(playwrightPage(hydrated));
-    const tell = (text: string, image: string, ...parts: readonly (typeof section)[]) =>
-      caption(browser, component, text, { image, parts });
+    const page = playwrightPage(hydrated);
+    const { section, stepper, step, active, press, says } = driveOf(page);
+    const tell = async (text: string, image: string, ...parts: CaseStill["parts"]) => {
+      await settled(page);
+      await caption(browser, component, text, { image, parts });
+    };
     const parcel = stepper("parcel");
-    const asked = section.getByText(/^Asked for/);
+    const asked = textOf(section.getByText(/^Asked for/));
 
     await tell("押す前：今の手順は Sent。", "app-takes", parcel);
     expect(await active(parcel)).toBe("2Sent");
@@ -607,10 +617,12 @@ describe("Stepper in a freshly hydrated page", () => {
     ] as const) {
       if (setting !== undefined) await press(setting);
       const still = { image, parts: [checkout] };
+      await settled(page);
       await caption(browser, component, `${name}：触る前：手順は画面からはみ出さない。`, still);
       expect(await outside(), name).toEqual([]);
       for (const label of ["Payment", "Review", account]) {
         await tap(label);
+        await settled(page);
         await caption(
           browser,
           component,

@@ -15,10 +15,9 @@ function countOf(selected: number, several: boolean): string {
 }
 
 export function state({ several, selected, anchor }: Vars): string {
-  const count = countOf(
-    booleansIn(selected, where).filter(Boolean).length,
-    booleanIn(several, where),
-  );
+  const chosen = booleansIn(selected, where).filter(Boolean).length;
+  if (chosen === 0) return "No row is selected";
+  const count = countOf(chosen, booleanIn(several, where));
   const range = numberIn(anchor, where) === none ? "no range has a start" : "a range has a start";
   return `${count}, and ${range}`;
 }

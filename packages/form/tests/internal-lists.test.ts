@@ -528,6 +528,16 @@ test("a remove and a replace at the end of a list, where no item is, give the va
   expect(changeListAt("items", replaceAt(2, "c"), values)).toBe(values);
 });
 
+test("a list change at no item leaves the values as they are, also where a getter makes the list anew at each read", () => {
+  const values = {
+    get a() {
+      return [1, 2];
+    },
+  };
+
+  expect(changeListAt("a", removeAt(2), values)).toBe(values);
+});
+
 test("slotsAfter names where each item of the changed list came from, and nothing for a new one", () => {
   expect(slotsAfter(insertAt(1), [0, 1])).toStrictEqual([0, undefined, 1]);
   expect(slotsAfter(removeAt(0), [0, 1])).toStrictEqual([1]);

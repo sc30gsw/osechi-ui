@@ -20,7 +20,7 @@ A form or a field holds only its newest validation. A result that a newer run or
 | `packages/form/src/internal-timing.ts`: `idleTiming`, `timingAfter`, `timingMoved` | The kernel `createForm` and `createField` call for each start, settle, wait, fire, reset, submit and list change. |
 | `packages/form/src/internal-lists.ts`: `keyAfter`, `unjudgedRow`, `landedErrors`, `moveListKeys`, `listAfter`, `slotsAfter` | Where a list change sends each value, each settled error and each path in flight, and which errors a form result keeps. |
 | `packages/form/src/create-form.ts`: `createForm`, `packages/form/src/create-field.ts`: `createField` | Each steps its validations through the kernel. No check of this skill runs them: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
-| `packages/form/src/internal-follow.ts`: `followRows`, `placesOf` | What `createForm` hands the kernel, made from `keyAfter`. The model makes its own, so only the tests of `packages/form` run them. |
+| `packages/form/src/internal-follow.ts`: `followRows`, `placesOf` | `followRows` wraps `keyAfter`, and `placesOf` gives the places that `createForm` and `createRuns` hand the kernel. The model makes its own, so only the tests of `packages/form` run them. |
 | `formal/validation-timing` | The model `ValidationTiming.tla.ts`, its chart setup `ValidationTiming.chart.ts` and its view `ValidationTiming.view.ts`. |
 | `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `formal/validation-moves` | The model `ValidationMoves.tla.ts`, its chart setup `ValidationMoves.chart.ts` and its view `ValidationMoves.view.ts`. |

@@ -284,11 +284,10 @@ const move = (operation: ListOperation<number>, after: number[]) => {
   );
   demand(
     slots.length === after.length &&
-      slots.every((slot, at) =>
-        after[at] === made && operation.kind === "insert"
-          ? slot === undefined
-          : slot !== undefined && (rows[slot] === after[at] || after[at] === made),
-      ),
+      slots.every((slot, at) => {
+        if (at !== fresh) return slot !== undefined && rows[slot] === after[at];
+        return slot === (operation.kind === "insert" ? undefined : at);
+      }),
     "aRowKeepsItsSlot",
   );
   rows = [...after];

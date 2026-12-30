@@ -3,6 +3,7 @@ export const timeInputSectionId = "time-inputs";
 export const timeInputNames = {
   live: "Opening time",
   form: "Visit time",
+  empty: "Closing time",
   themed: "Themed time",
 } as const;
 

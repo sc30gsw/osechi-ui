@@ -45,6 +45,7 @@ export function TimeInputSection() {
             Last heard: <output>{heard()}</output>
           </p>
           <TimeInput label={timeInputNames.form} name="visit" defaultValue="09:15" />
+          <TimeInput label={timeInputNames.empty} placeholder="Choose a time" />
           <OsechiProvider theme={theme} withCssVariables={false}>
             <TimeInput label={timeInputNames.themed} defaultValue="09:15:30" />
           </OsechiProvider>

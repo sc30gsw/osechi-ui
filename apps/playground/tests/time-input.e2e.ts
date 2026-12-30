@@ -44,6 +44,7 @@ describe("the time inputs of the playground", () => {
 
     await caption(browser, component, "Earliest: before (off). 07:30 is allowed.");
     await press("Hold it to 10:00 or later");
+    await expect.poll(() => live.getAttribute("min")).toBe("10:00");
     await leaveWith("07:45");
     await expect.poll(() => live.inputValue()).toBe("10:00");
     await expect.poll(() => heard.textContent()).toBe("10:00");
@@ -127,5 +128,23 @@ describe("the time inputs of the playground", () => {
       component,
       "The theme makes the last input larger and asks for seconds.",
     );
+  });
+
+  test("an input without a time is marked as empty until a time is typed", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, timeInputSectionId, component);
+    const section = inSection(playwrightPage(hydrated), timeInputSectionId);
+    const closing = section.getByLabel(timeInputNames.empty, { exact: true });
+    const isMarked = () => closing.evaluate((input) => input.hasAttribute("data-empty"));
+
+    await caption(browser, component, "Empty: before. The input holds no time.");
+    expect(await isMarked()).toBe(true);
+    await closing.fill("22:45");
+    await expect.poll(isMarked).toBe(false);
+    await caption(browser, component, "Empty: after. It holds 22:45.");
+    await closing.fill("");
+    await expect.poll(isMarked).toBe(true);
   });
 });

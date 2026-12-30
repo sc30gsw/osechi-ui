@@ -101,6 +101,7 @@ export { ModalHeader, type ModalHeaderProps } from "#/src/ModalHeader.tsx";
 export { ModalOverlay, type ModalOverlayProps } from "#/src/ModalOverlay.tsx";
 export { ModalRoot, type ModalRootProps } from "#/src/ModalRoot.tsx";
 export { ModalTitle, type ModalTitleProps } from "#/src/ModalTitle.tsx";
+export { MultiSelect, type MultiSelectProps } from "#/src/MultiSelect.tsx";
 export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { NumberFormatter, type NumberFormatterProps } from "#/src/NumberFormatter.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
@@ -274,6 +275,12 @@ export {
 export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
+export {
+  createMultiSelect,
+  type MultiSelectStore,
+  type MultiSelectStoreOptions,
+} from "#/src/create-multi-select.ts";
+export { type PillReorderProps } from "#/src/create-pills-reorder.ts";
 export { createSelect, type SelectStore, type SelectStoreOptions } from "#/src/create-select.ts";
 export {
   createTheme,
@@ -354,6 +361,7 @@ export { type RenderedOption } from "#/src/options-dropdown.tsx";
 export { type OptionsFilter, type OptionsFilterInput } from "#/src/options-filter.ts";
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
 export { type PillSize } from "#/src/pill-sizes.ts";
+export { type RenderedPill } from "#/src/pills-control.tsx";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";
 export { type PopoverTransitionProps } from "#/src/popover-base.ts";
 export {

@@ -254,6 +254,7 @@ const rootComponents: ReadonlyMap<string, string> = new Map([
   ["List", "ListRoot"],
   ["TableScrollContainer", "TableScroller"],
   ["Loader", "LoaderRoot"],
+  ["MultiSelect", "PillsControl"],
   ["Title", "TitleRoot"],
 ]);
 
@@ -746,7 +747,7 @@ function targetProblems(
   if (typeof target === "string") return [target];
   const tag = target.tagName.getText();
   if (wrapsALibraryComponent(call)) {
-    return isLibraryComponent(tag)
+    return isLibraryComponent(tag) || rootComponents.get(name) === tag
       ? []
       : [
           `render a library component as the root of a ${partsHelper} call that wraps one, not <${tag}>: the wraps option passes its parts' classes and styles to that component.`,

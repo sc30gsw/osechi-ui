@@ -55,6 +55,18 @@ export function filteredByLabel<Value extends ComboboxOptionValue, Group>({
   });
 }
 
+export function withoutPicked<Value extends ComboboxOptionValue, Group>(
+  options: ParsedComboboxData<Value, Group>,
+  picked: readonly Value[],
+): ParsedComboboxData<Value, Group> {
+  const chosen = new Set(picked);
+  const left = (items: readonly ComboboxItem<Value>[]) =>
+    items.filter(({ value }) => !chosen.has(value));
+  return options.flatMap((entry): readonly ComboboxParsedItem<Value, Group>[] =>
+    isGroup(entry) ? [{ group: entry.group, items: left(entry.items) }] : left([entry]),
+  );
+}
+
 export function assertDistinctValues<Value extends ComboboxOptionValue, Group>(
   data: ParsedComboboxData<Value, Group>,
 ): void {

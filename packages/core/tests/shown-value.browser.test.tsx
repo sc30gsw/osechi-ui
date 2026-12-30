@@ -27,6 +27,7 @@ const {
   ComboboxPopover,
   createAutocomplete,
   createCombobox,
+  createMultiSelect,
   createSelect,
   createVirtualizedCombobox,
   Input,
@@ -39,6 +40,7 @@ const {
   Chip,
   Radio,
   Select,
+  MultiSelect,
   Slider,
   Switch,
   Tabs,
@@ -196,6 +198,8 @@ const comboboxOf = (
 
 type HeldSelect = Held<string | null>;
 
+const hiddenValue = () => document.querySelector<HTMLInputElement>('input[type="hidden"]')?.value;
+
 const pressesAnOption: Case["act"] = async (target, round) => {
   await userEvent.click(target);
   const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
@@ -206,6 +210,12 @@ const selectOf = (view: (held: HeldSelect) => JSX.Element): Case => ({
   view: holding<string | null>("a", view),
   act: pressesAnOption,
   state: valueOf,
+});
+
+const multiSelectOf = (view: (held: Held<readonly string[]>) => JSX.Element): Case => ({
+  view: holding<readonly string[]>([], view),
+  act: pressesAnOption,
+  state: hiddenValue,
 });
 
 const virtualized = (held: HeldDropdown) =>
@@ -519,7 +529,7 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         </ComboboxPopover>
       )),
       act: pressesAnOption,
-      state: () => document.querySelector<HTMLInputElement>('input[type="hidden"]')?.value,
+      state: hiddenValue,
     },
   },
   Cascader: {
@@ -555,6 +565,42 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       const store = createAutocomplete({ value: given, onChange: changed });
       return (
         <Autocomplete aria-label="Autocomplete" data={["a"]} data-testid="target" store={store} />
+      );
+    }),
+  },
+  MultiSelect: {
+    "its values": multiSelectOf(({ given, changed }) => (
+      <MultiSelect
+        aria-label="MultiSelect"
+        data={["a", "b"]}
+        data-testid="target"
+        searchable
+        value={given()}
+        onChange={changed}
+      />
+    )),
+    "its text": typed(({ given, changed }) => (
+      <MultiSelect
+        aria-label="MultiSelect"
+        data={["a"]}
+        data-testid="target"
+        searchable
+        searchValue={given()}
+        onSearchChange={changed}
+      />
+    )),
+  },
+  createMultiSelect: {
+    "its values": multiSelectOf(({ given, changed }) => {
+      const store = createMultiSelect({ value: given, onChange: changed });
+      return (
+        <MultiSelect
+          aria-label="MultiSelect"
+          data={["a", "b"]}
+          data-testid="target"
+          searchable
+          store={store}
+        />
       );
     }),
   },

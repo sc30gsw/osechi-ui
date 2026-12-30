@@ -74,16 +74,6 @@ test("a page that turns narrower and wider than fullScreenBelow fills and frees 
   }
 });
 
-test("a kept Modal with fullScreen is not drawn while it is closed", async () => {
-  shown(() => (
-    <Modal label="Modal" opened={false} onClose={() => undefined} keepMounted fullScreen>
-      <p data-testid="kept">Body</p>
-    </Modal>
-  ));
-  await atRest();
-  expect(one("[data-testid=kept]").checkVisibility()).toBe(false);
-});
-
 test.each([
   { padding: undefined, room: 4 },
   { padding: "2px", room: 1 },

@@ -73,6 +73,7 @@ describe("the parts of Popover in a freshly hydrated page", () => {
       return Math.round(panel.x + panel.width - box.x - box.width);
     };
     const target = card.getByRole("button", { name: "Show the cities", exact: true });
+    await target.evaluate((element) => element.scrollIntoView({ block: "start" }));
     await caption(browser, name, "押す前：30 の都市を持つ Popover は閉じている。", {
       image: "long-list",
       parts: [target],

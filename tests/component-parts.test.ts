@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { partPatterns } from "#/scripts/component-parts.ts";
+import { partPatterns, specSections, storyNames } from "#/scripts/component-parts.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 
@@ -27,21 +27,26 @@ test("names that fit in one part make one part, which runs every test", () => {
 });
 
 test.each([
-  { skill: "verify-configurator", titleOf: (name: string) => `the configurator of ${name} starts` },
+  {
+    skill: "verify-configurator",
+    components: storyNames,
+    titleOf: (name: string) => `the configurator of ${name} starts`,
+  },
   {
     skill: "verify-component-spec",
+    components: specSections,
     titleOf: (name: string) => `function specs > ${name} > takes a Button and a Modal`,
   },
 ])(
   "$skill runs the tests of a component, new ones too, once in each engine",
-  async ({ skill, titleOf }) => {
+  async ({ skill, components, titleOf }) => {
     const { run } = await importChecks(repositoryRoot, skill);
     const patterns = new Set(
       run.flatMap((step) => ("testNamePattern" in step ? (step.testNamePattern ?? []) : [])),
     );
 
     expect(patterns.size).toBeGreaterThan(1);
-    for (const name of ["Accordion", "Button", "Tabs", "Tree", "Unheard"]) {
+    for (const name of [...components, "Unheard"]) {
       expect(partsThatRun([...patterns], titleOf(name)), name).toHaveLength(1);
     }
   },

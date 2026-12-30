@@ -76,6 +76,12 @@ describe("the cascaders of the playground", () => {
     await page.keyboard.press("Escape");
 
     await press("Refuse the area");
+    await caption(
+      browser,
+      component,
+      "断る設定をオンにして、Abroad を押す前。",
+      still("the-app-refuses", field, asked),
+    );
     await field.click();
     await take("Abroad");
     await expect.poll(() => asked.textContent()).toBe("abroad");
@@ -84,7 +90,7 @@ describe("the cascaders of the playground", () => {
     await caption(
       browser,
       component,
-      "断る設定をオン: アプリに届きますが、欄は変わりません。",
+      "Abroad を押した後: アプリに届きますが、欄は変わりません。",
       still("the-app-refuses", field, asked),
     );
     await press("Refuse the area");
@@ -92,20 +98,32 @@ describe("the cascaders of the playground", () => {
     await press("Choose any level");
     await press("Close once chosen");
     await field.click();
+    await caption(
+      browser,
+      component,
+      "途中の段も選べる設定で、Kansai-chiho を押す前。",
+      still("chooses-any-level", field, dropdown),
+    );
     await take("Kansai-chiho");
     await expect.poll(shown).toBe("Kansai-chiho");
     await caption(
       browser,
       component,
-      "途中の段も選べる設定をオン: Kansai-chiho だけで選べます。",
+      "Kansai-chiho を押した後: その段だけで選べます。",
       still("chooses-any-level", field, dropdown),
+    );
+    await caption(
+      browser,
+      component,
+      "選ぶと閉じる設定で、Kobe を押す前。",
+      still("closes-once-chosen", field, dropdown),
     );
     await take("Kobe");
     await expect.poll(() => field.getAttribute("aria-expanded")).toBe("false");
     await caption(
       browser,
       component,
-      "選ぶと閉じる設定をオン: Kobe を選ぶと一覧が閉じます。",
+      "Kobe を押した後: 一覧が閉じます。",
       still("closes-once-chosen", field),
     );
     await press("Keep the area chosen");

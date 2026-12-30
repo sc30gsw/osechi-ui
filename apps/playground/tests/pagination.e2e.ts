@@ -192,8 +192,8 @@ describe("Pagination in a freshly hydrated page", () => {
       },
       {
         name: "Right to left",
-        before: "次への矢印は、右端で右を向く。",
-        after: "次への矢印が、左端で左を向いた。",
+        before: "次への矢印は、右側で右を向く。",
+        after: "次への矢印が、左側で左を向いた。",
         reads: () =>
           control(next).evaluate(
             ({ firstElementChild }) =>
@@ -366,9 +366,11 @@ describe("Pagination in a freshly hydrated page", () => {
     const chapter = textOf(section.getByText(/^Chapter \d$/));
 
     const both = { image: "one-controller-for-two", parts: [chapters, chapter] };
+    await settled(page);
     await caption(browser, component, "押す前：番号も下の文も 2 を示す。", both);
     await section.getByText("Chapter 2", { exact: true }).waitFor();
     await chapters.getByRole("button", { name: next, exact: true }).click();
+    await settled(page);
     await caption(
       browser,
       component,

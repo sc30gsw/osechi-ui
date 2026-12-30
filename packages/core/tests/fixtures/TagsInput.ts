@@ -38,7 +38,8 @@ export const tagsInputFixtures = {
     partsMissingFromServerMarkup: ["dropdown", "options", "option", "empty", "group", "groupLabel"],
     drawnBy: { pillsList: "PillGroup", pill: "Pill", inputField: "PillsInputField" },
     controlPart: "inputField",
-    wraps: "InputBase",
+    wraps: "PillsInput",
+    ringDrawnBy: "PillsInput",
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

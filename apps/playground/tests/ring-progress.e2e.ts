@@ -23,6 +23,22 @@ describe("a ring of what is in stock", () => {
     const ring = section.locator('[class*="RingProgress-root"]').first();
     const tooltip = inSection(page, "ring-progress-tooltip");
 
+    const stands = () =>
+      expect
+        .poll(() => section.evaluate((root) => root.ownerDocument.getAnimations().length))
+        .toBe(0);
+    const seen = () =>
+      ring
+        .locator("circle")
+        .evaluateAll(
+          (circles) =>
+            circles.filter(
+              (circle) =>
+                getComputedStyle(circle).strokeOpacity === "1" &&
+                Number.parseFloat(getComputedStyle(circle).strokeDasharray) > 0,
+            ).length,
+        );
+
     expect(await bar("Sencha").getAttribute("aria-valuenow")).toBe("40");
 
     const grown = { image: "more-sencha", parts: [ring, button("More sencha")] };
@@ -30,6 +46,7 @@ describe("a ring of what is in stock", () => {
     await press("More sencha");
     await expect.poll(() => bar("Sencha").getAttribute("aria-valuenow")).toBe("60");
     await expect.poll(() => section.getByText("85%", { exact: true }).count()).toBe(1);
+    await stands();
     await caption(browser, component, "押した後：緑が 60 に伸び、全部で 85% になった。", grown);
 
     const box = await ring.boundingBox();
@@ -44,13 +61,19 @@ describe("a ring of what is in stock", () => {
     await caption(browser, component, "押す前：色の端はまっすぐ切れている。", round);
     await press("Round caps");
     await expect.poll(() => bar("Sencha").getAttribute("stroke-linecap")).toBe("round");
+    await stands();
     await caption(browser, component, "押した後：色の端が丸くなった。", round);
+    await press("Round caps");
+    await expect.poll(() => bar("Sencha").getAttribute("stroke-linecap")).toBe("butt");
+    await stands();
 
     const cut = { image: "segments", parts: [ring, button("Segments")] };
     await caption(browser, component, "押す前：輪はつながっている。", cut);
     await press("Segments");
     await expect.poll(() => bar("Tea in stock").getAttribute("aria-valuenow")).toBe("85");
     expect(await ring.locator("circle").count()).toBe(20);
+    await stands();
+    expect(await seen()).toBe(20);
     await caption(browser, component, "押した後：輪が 20 個に区切られた。", cut);
 
     const bottom = { image: "starts-at-the-bottom", parts: [ring, button("Starts at the bottom")] };
@@ -61,6 +84,8 @@ describe("a ring of what is in stock", () => {
         ring.evaluate((read) => getComputedStyle(read).getPropertyValue("--rp-start-angle")),
       )
       .toBe("90deg");
+    await stands();
+    expect(await seen()).toBe(20);
     await caption(browser, component, "押した後：色が下から始まるようになった。", bottom);
 
     await press("Thin");

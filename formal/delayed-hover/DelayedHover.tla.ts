@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import { askedAfter, type HoverRequest } from "#/packages/core/src/delayed-hover-states.ts";
 
 type Maybe = HoverRequest | "none";
@@ -26,13 +27,13 @@ export const askOpen = () => ask("open");
 
 export const askClose = () => ask("close");
 
-/** @fair */
 export const delayEnds = () => {
   if (!live || waiting === "none") return;
   called = waiting;
   told = waiting;
   waiting = "none";
 };
+TLA.fair(delayEnds);
 
 export const switchOpenDelay = () => {
   if (!live) return;
@@ -62,24 +63,21 @@ export const nothingWaitsOnceItLeft = () => live || waiting === "none";
 
 export const aCallIsForTheLastAsked = () => called === "none" || called === last;
 
-/** @always */
-export const aChangedDelayLeavesWhatWaits = (before: {
-  openDelays: boolean;
-  closeDelays: boolean;
-  waiting: Maybe;
-}) =>
-  (before.openDelays === openDelays && before.closeDelays === closeDelays) ||
-  before.waiting === waiting;
+export const aChangedDelayLeavesWhatWaits = TLA.always(
+  (before: { openDelays: boolean; closeDelays: boolean; waiting: Maybe }) =>
+    (before.openDelays === openDelays && before.closeDelays === closeDelays) ||
+    before.waiting === waiting,
+);
 
-/** @always */
-export const aWaitStartsOnlyWithADelay = (before: { waiting: Maybe; last: Maybe }) =>
-  waiting === "none" || (before.waiting === waiting && before.last === last) || delays(waiting);
+export const aWaitStartsOnlyWithADelay = TLA.always(
+  (before: { waiting: Maybe; last: Maybe }) =>
+    waiting === "none" || (before.waiting === waiting && before.last === last) || delays(waiting),
+);
 
-/** @always */
-export const aCallWithADelayRunsOnlyOnceItEnds = (before: { waiting: Maybe }) =>
-  called === "none" || before.waiting === called || !delays(called);
+export const aCallWithADelayRunsOnlyOnceItEnds = TLA.always(
+  (before: { waiting: Maybe }) => called === "none" || before.waiting === called || !delays(called),
+);
 
 const nothingWaits = () => waiting === "none";
 
-/** @leadsTo nothingWaits */
-export const whatWaitsEnds = () => !nothingWaits();
+export const whatWaitsEnds = TLA.leadsTo(() => !nothingWaits(), nothingWaits);

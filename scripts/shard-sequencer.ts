@@ -7,6 +7,12 @@ import { testSeconds } from "#/scripts/test-seconds.ts";
 const projectsOfOtherJobs = /^(stories\b.*|story spec)$/;
 const secondsOfAShortFile = 1;
 
+function secondsOf({ project, moduleId }: TestSpecification): number {
+  return (
+    testSeconds[project.name]?.[relative(project.config.root, moduleId)] ?? secondsOfAShortFile
+  );
+}
+
 export class ShardSequencer extends BaseSequencer {
   override async shard(files: TestSpecification[]): Promise<TestSpecification[]> {
     const { shard } = this.ctx.config;
@@ -20,12 +26,16 @@ export class ShardSequencer extends BaseSequencer {
         file: relative(spec.project.config.root, spec.moduleId),
       }))
       .sort((a, b) => compared(a.project, b.project) || compared(a.file, b.file))
-      .map(({ spec, project, file }, order) => ({
-        spec,
-        order,
-        cost: testSeconds[project]?.[file] ?? secondsOfAShortFile,
-      }));
+      .map(({ spec }, order) => ({ spec, order, cost: secondsOf(spec) }));
     return tasksOfShard(tasks, shard).map(({ spec }) => spec);
+  }
+
+  override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
+    const sorted = await super.sort(files);
+    if (process.env.OSECHI_MUTATED_PACKAGE === undefined) return sorted;
+    return [...Map.groupBy(sorted, ({ project }) => project.name).values()].flatMap((ofAProject) =>
+      ofAProject.toSorted((a, b) => secondsOf(a) - secondsOf(b)),
+    );
   }
 }
 

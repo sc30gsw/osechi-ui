@@ -44,6 +44,7 @@ export type ElementKey =
   | "label"
   | "leftSection"
   | "legend"
+  | "nothingFoundMessage"
   | "offLabel"
   | "onLabel"
   | "quaternaryText"
@@ -70,6 +71,7 @@ const unfilled = {
   label: true,
   leftSection: true,
   legend: true,
+  nothingFoundMessage: true,
   offLabel: true,
   onLabel: true,
   quaternaryText: true,

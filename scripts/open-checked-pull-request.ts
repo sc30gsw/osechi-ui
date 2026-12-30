@@ -6,7 +6,13 @@ import { parseArgs } from "node:util";
 import { unaskedReceiptsNote } from "#/scripts/branch-receipts.ts";
 import { git } from "#/scripts/git.ts";
 import { baseNamed, fetchBase, mainRef } from "#/scripts/pull-request-check/base.ts";
-import { type Forge, github, runOnSource, source } from "#/scripts/pull-request-check/forge.ts";
+import {
+  type Forge,
+  github,
+  keepBodyOnGithub,
+  runOnSource,
+  source,
+} from "#/scripts/pull-request-check/forge.ts";
 import { composeBody } from "#/scripts/pull-request-body.ts";
 import { staleReviewProblems } from "#/scripts/pull-request-text.ts";
 import { recordedReviewLines, recordedReviews } from "#/scripts/review-record.ts";
@@ -135,19 +141,30 @@ function startOnce(record: PullRequestRecord, branch: string): void {
   );
 }
 
-function open(forge: Forge, { body, ...opening }: Opening): void {
+async function refuseChangedBody(branch: string, bodyFile: string): Promise<void> {
+  try {
+    await keepBodyOnGithub(cwd, branch, bodyFile);
+  } catch (error) {
+    throw new Refusal(
+      `The pull request is open, but its body on GitHub may not be the one written. ${String(error)}\nWrite the body with scripts/write-pull-request-body.ts, send it as the skill open-pull-request says, and read it back.`,
+    );
+  }
+}
+
+async function open(forge: Forge, { body, ...opening }: Opening): Promise<void> {
   const folder = mkdtempSync(join(tmpdir(), "osechi-body-"));
   try {
     const bodyFile = join(folder, "body.md");
     writeFileSync(bodyFile, body);
     const [command, ...args] = forge.create(cwd, { ...opening, bodyFile });
     run("The pull request did not open.", command, args);
+    if (forge === github) await refuseChangedBody(opening.branch, bodyFile);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
 }
 
-function checkAndOpen({ forge, base: wanted, text }: Asked): void {
+async function checkAndOpen({ forge, base: wanted, text }: Asked): Promise<void> {
   const branch = branchHere();
   const opened = forge.openOn(cwd, branch);
   if (opened === undefined && text === undefined)
@@ -160,15 +177,19 @@ function checkAndOpen({ forge, base: wanted, text }: Asked): void {
   if (note !== undefined) process.stderr.write(`${note}\n`);
   const record = passedRecord(base, branch, forge.remote);
   run("The push failed.", "git", ["push", forge.remote, `${record.head}:refs/heads/${branch}`]);
+  if (opened !== undefined && text !== undefined)
+    process.stdout.write(
+      "The pull request was open already, so its title and body stay as they are. Read the body back.\n",
+    );
   if (opened === undefined && text !== undefined) {
     if (text.summary !== undefined) sendSummary(branch, text.summary);
-    open(forge, { branch, base, ...text });
+    await open(forge, { branch, base, ...text });
   }
   if (forge === source) startOnce(record, branch);
 }
 
 try {
-  checkAndOpen(await askedIn(process.argv.slice(2)));
+  await checkAndOpen(await askedIn(process.argv.slice(2)));
 } catch (error) {
   if (!(error instanceof Refusal)) throw error;
   process.stderr.write(`${error.message}\n`);

@@ -486,13 +486,16 @@ test(
 
 test.each(servedComponents)(
   "%s reads each prop of its type that takes an element once in a server render of its fixture, so an element a consumer passes is created once",
-  (name, { elementProps, props }) => {
+  (name, { elementProps, elementPropsMissingFromServerMarkup: late = [], props }) => {
     const rendered = Object.keys(elementProps);
+    const missing: readonly string[] = late;
 
     expect(Object.keys(props), "the fixture gives each such prop").toEqual(
       expect.arrayContaining(rendered),
     );
-    for (const prop of rendered) expect(readsInOneRender(name, prop), prop).toBe(1);
+    for (const prop of rendered) {
+      expect(readsInOneRender(name, prop), prop).toBe(missing.includes(prop) ? 0 : 1);
+    }
   },
 );
 
@@ -520,8 +523,12 @@ function expectNothingFrom(
 test.each(servedComponents)(
   "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
   { tags: ["rule:exported-component-reads-prop"] },
-  (name, { elementProps, hiddenBy, props, refusesAs }) => {
+  (
+    name,
+    { elementProps, elementPropsMissingFromServerMarkup: late = [], hiddenBy, props, refusesAs },
+  ) => {
     const rendered = Object.keys(elementProps);
+    const missing: readonly string[] = late;
     const hides = new Map(Object.entries(hiddenBy ?? {}));
     for (const [prop, kind] of Object.entries(elementProps)) {
       if (kind === "sole") {
@@ -546,6 +553,8 @@ test.each(servedComponents)(
         const set = render(name, { ...shown, [prop]: true });
         expect(zero, `${prop}={0} as true`).toBe(set);
         expect(render(name, { ...shown, [prop]: "Text" }), `${prop}="Text" as true`).toBe(set);
+      } else if (missing.includes(prop)) {
+        expect(zero, `${prop}={0}, which only the browser shows`).toBe(without);
       } else {
         expect(zero, `${prop}={0}`).toContain(">0<");
       }

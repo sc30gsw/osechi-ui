@@ -417,7 +417,7 @@ function shownIn(
 
 function holdsALayer({ path, children }: Resolved): boolean {
   return (
-    /^(Combobox|Modal|Popover|Tooltip)/.test(path) ||
+    /^(Combobox|Menu|Modal|Popover|Tooltip)/.test(path) ||
     (Array.isArray(children) && children.some(holdsALayer))
   );
 }

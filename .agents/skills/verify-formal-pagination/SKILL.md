@@ -23,7 +23,7 @@ When this breaks, a keyboard user who presses Next to the end lands at the top o
 | `packages/core/src/pagination-pressed.ts`: `createPressedEdge` | It remembers the edge control that was pressed, and forgets it when focus moves on or the page is pressed. Only the browser replay covers it. |
 | `packages/core/src/PaginationRoot.tsx`, `packages/core/src/PaginationItems.tsx` | The moves reach the state, and a page keeps its element. Only the browser replay covers them. |
 | `formal/pagination` | The model `Pagination.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts and the states its `.chart.ts` gives. |
+| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/pagination-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay: every step of the graph from every state, against the built library. |
 | `packages/core/tests/pagination.browser.test.tsx` | What one step of the model does not show: when a press the app refused is forgotten, and where focus goes when a page change waits for its rows. |
 

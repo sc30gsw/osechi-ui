@@ -8,12 +8,8 @@ import { configuredComponents, inputOf } from "#/tests/support/inputs.ts";
 
 const markup = /<[^>]*>/g;
 
-test("the library exports components to configure", () => {
-  expect(configuredComponents.length).toBeGreaterThan(0);
-});
-
-test.for(configuredComponents)(
-  "the configurator of %s renders on the server, with its preview, a control for its first prop and its code",
+test.each(configuredComponents)(
+  "the configurator of %s renders on the server, with its preview and its code",
   { tags: ["rule:component-exports-configurator"] },
   (name) => {
     const html = renderToString(() => <StandaloneConfigurator input={inputOf(name)} />);
@@ -27,6 +23,10 @@ test("a JSON control does not report its pending edit during a server render", (
   const html = renderToString(() => <StandaloneConfigurator input={inputOf("Grid")} />);
 
   expect(html.replaceAll(markup, "")).toContain("breakpoints");
+});
+
+test("the library exports components to configure", () => {
+  expect(configuredComponents.length).toBeGreaterThan(0);
 });
 
 test("a scene gives its component content of its own when the component's story starts with text, which the scene does not get", () => {

@@ -190,6 +190,16 @@ const comboboxOf = (
   }),
 });
 
+const virtualized = (held: HeldDropdown) =>
+  createVirtualizedCombobox({
+    ...held,
+    totalOptionsCount: 1,
+    getOptionId: () => null,
+    selectedOptionIndex: -1,
+    setSelectedOptionIndex: () => {},
+    onSelectedOptionSubmit: () => {},
+  });
+
 const snapHeights = [0.5, 1] as const;
 
 const pulledToItsNextSnapPoint: Pick<Case, "act" | "state"> = {
@@ -201,16 +211,6 @@ const pulledToItsNextSnapPoint: Pick<Case, "act" | "state"> = {
   state: (target) =>
     target.closest<HTMLElement>("[role=dialog]")?.style.getPropertyValue("--drawer-rest"),
 };
-
-const virtualized = (held: HeldDropdown) =>
-  createVirtualizedCombobox({
-    ...held,
-    totalOptionsCount: 1,
-    getOptionId: () => null,
-    selectedOptionIndex: -1,
-    setSelectedOptionIndex: () => {},
-    onSelectedOptionSubmit: () => {},
-  });
 
 const arrowThenEscape: Case["act"] = async (target, round) => {
   target.focus();

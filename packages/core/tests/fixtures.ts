@@ -72,8 +72,12 @@ type Fixture<Component> = {
   besideTheRoot?: readonly string[];
   partsMissingFromServerMarkup?: readonly string[];
   elementPropsMissingFromServerMarkup?: readonly ElementValued<PropsOf<Component>>[];
+  drawnBy?: {
+    readonly [Part in OtherPartOf<PropsOf<Component>>]?:
+      | ComponentName
+      | { readonly component: ComponentName; readonly part: string };
+  };
   rendersOnlyInTheBrowser?: true;
-  drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };
   drawsLeastWith?: Readonly<Partial<PropsOf<Component>>>;
   drawnWith?: {
     readonly [Part in OtherPartOf<PropsOf<Component>>]?: Readonly<Partial<PropsOf<Component>>>;

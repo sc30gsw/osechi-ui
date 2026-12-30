@@ -19,7 +19,7 @@ At most one timer waits for each hook. A `start` while one waits keeps its wait.
 | `packages/primitives/src/internal-timer.ts`: `oneShotTimer`, `repeatingTimer` | The one timer each hook holds, which cancels itself once its owner is disposed. The browser replay drives it through the hooks. |
 | `packages/primitives/src/create-timeout.ts`, `packages/primitives/src/create-interval.ts`, `packages/primitives/src/create-idle.ts` | The hooks that step the kernel. |
 | `formal/timers` | The model `Timers.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/internal-timer.browser.test.ts`, `packages/primitives/spec/fake-clock.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, on a clock the test moves. |
 
 ## Run it

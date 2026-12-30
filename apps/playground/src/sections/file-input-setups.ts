@@ -8,7 +8,7 @@ export const fileNames = {
   removeReceipt: "Remove the receipt",
   send: "Send the receipt",
   reset: "Start the receipt again",
-  menu: "Menu",
+  menu: "Menu for the guests",
   lastMenu: "last-year.txt",
   leaveTheMenuOut: "Leave the new menu out of the form",
 } as const;

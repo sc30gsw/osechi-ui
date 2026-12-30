@@ -243,7 +243,7 @@ describe("Splitter in the playground", () => {
   }) => {
     await focusOn(browser, sectionId, component);
     const page = playwrightPage(hydrated);
-    const { splitter, panes, lines } = partsOf(page);
+    const { splitter, kept, panes, lines, press } = partsOf(page);
     const drawn = { image: "load-the-page-again", parts: [splitter] };
     const widths = () =>
       panes.evaluateAll((all) => all.map((pane) => Math.round(pane.getBoundingClientRect().width)));
@@ -274,6 +274,10 @@ describe("Splitter in the playground", () => {
       await panes.evaluateAll((all) => all.map((pane) => pane.getAttribute("data-drawn"))),
     ).toEqual(["0", "1", "2"]);
     await page.unroute(clientScript);
+    await press("20 / 60 / 20");
+    await expect
+      .poll(() => kept.locator(".osechi-Splitter-pane").allTextContents())
+      .toEqual(["Inbox 20%", "Message 60%", "Notes 20%"]);
     await focusOn(browser, sectionId, component);
     await caption(
       browser,

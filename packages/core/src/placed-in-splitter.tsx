@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { type Accessor, createMemo, getOwner, runWithOwner } from "solid-js";
+import { type Accessor, createMemo, createRoot, getOwner, runWithOwner } from "solid-js";
 import { placedPane } from "#/src/splitter-context.ts";
 import type { SplitterPanel } from "#/src/splitter-types.ts";
 
@@ -12,7 +12,7 @@ type PlacedInSplitterProps = {
 };
 
 function memoOnFirstRead(read: () => JSX.Element): Accessor<JSX.Element> {
-  const owner = getOwner();
+  const owner = createRoot(() => getOwner());
   const held: { memo?: Accessor<JSX.Element> } = {};
   return () => {
     held.memo ??= runWithOwner(owner, () => createMemo(read));

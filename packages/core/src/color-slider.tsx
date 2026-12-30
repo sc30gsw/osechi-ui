@@ -7,7 +7,7 @@ import { callHandler } from "#/src/call-handler.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { noRing, type RingStyles } from "#/src/interaction-classes.ts";
-import type { ElementProps, GivenToPart } from "#/src/parts.ts";
+import type { GivenToPart } from "#/src/parts.ts";
 import { afterSignal, type SliderDrag, type SliderSignal } from "#/src/slider-states.ts";
 import { clampTo } from "#/src/slider-values.ts";
 import type { VariableProp } from "#/src/style-props.ts";
@@ -17,7 +17,7 @@ import type { Variables } from "#/src/variables.ts";
 
 const afterAnotherColorSlider = ":is([data-hue], [data-alpha]) + *";
 
-export const styles = stylex.create({
+export const colorSliderLook = stylex.create({
   root: {
     "--color-slider-cap": "calc(var(--cp-thumb-size) / 2 + 0.125rem)",
     "--color-slider-outline": { default: "none", ":focus-visible": "solid" },
@@ -108,25 +108,21 @@ export type ColorSliderSize = VariableProp<
   "xs" | "sm" | "md" | "lg" | "xl" | number | (string & {})
 >;
 
-export type ColorSliderProps<Own extends object> = ElementProps<
-  "div",
-  typeof styles,
-  Own & {
-    children?: never;
-    /** Called with the value the user moves to, at most once a frame in a drag. The thumb stays where `value` says until the app takes it. */
-    onChange?: (value: number) => void;
-    /** Called with the value when a drag ends, after its last `onChange`, and at each key that moves the thumb, also when it is at the end already. */
-    onChangeEnd?: (value: number) => void;
-    /** Called when the user presses the slider. */
-    onScrubStart?: () => void;
-    /** Called when a drag is over, after `onChangeEnd`. */
-    onScrubEnd?: () => void;
-    /** The diameter of the thumb, which the height of the track follows: a step, a number of pixels or any CSS length. */
-    size?: ColorSliderSize;
-    /** `false` takes the slider out of the tab order. Give it only where the keyboard has another way to the same value. */
-    focusable?: boolean;
-  }
->;
+export type ColorSliderOwnProps = {
+  children?: never;
+  /** Called with the value the user moves to, at most once a frame in a drag. The thumb stays where `value` says until the app takes it. */
+  onChange?: (value: number) => void;
+  /** Called with the value when a drag ends, after its last `onChange`, and at each key that moves the thumb, also when it is at the end already. */
+  onChangeEnd?: (value: number) => void;
+  /** Called when the user presses the slider. */
+  onScrubStart?: () => void;
+  /** Called when a drag is over, after `onChangeEnd`. */
+  onScrubEnd?: () => void;
+  /** The diameter of the thumb, which the height of the track follows: a step, a number of pixels or any CSS length. */
+  size?: ColorSliderSize;
+  /** `false` takes the slider out of the tab order. Give it only where the keyboard has another way to the same value. */
+  focusable?: boolean;
+};
 
 export const colorSliderKeys = [
   "children",
@@ -164,30 +160,18 @@ export function gradientBetweenCaps(colors: readonly string[]): string {
   return `linear-gradient(to right, ${stops.join(", ")})`;
 }
 
-type RootGiven = {
-  readonly props: Pick<
-    ColorSliderProps<{ value: number }>,
-    | "focusable"
-    | "onChange"
-    | "onChangeEnd"
-    | "onKeyDown"
-    | "onScrubEnd"
-    | "onScrubStart"
-    | "ref"
-    | "value"
-  >;
-  readonly root: object;
-  readonly part: (name: "sliderOverlay" | "thumb", given: GivenToPart) => object;
+type ColorSliderGiven = {
+  readonly props: ColorSliderOwnProps &
+    Pick<JSX.HTMLAttributes<HTMLDivElement>, "onKeyDown" | "ref"> & { value: number };
   readonly max: number;
   readonly rounded: (value: number) => number;
   readonly valueText: (value: number) => string;
-  readonly overlays: readonly JSX.CSSProperties[];
-  readonly thumbColor?: (value: number) => string;
 };
 
-export function ColorSliderRoot(given: RootGiven): JSX.Element {
+export function createColorSlider(given: ColorSliderGiven) {
   const value = () => clampTo(given.props.value, { from: 0, to: given.max });
-  const valueAt = (share: number) => given.rounded(clampTo(share, { from: 0, to: 1 }) * given.max);
+  const share = () => value() / given.max;
+  const valueAt = (to: number) => given.rounded(clampTo(to, { from: 0, to: 1 }) * given.max);
   const state: { drag: SliderDrag } = { drag: "resting" };
   const take = (signal: SliderSignal) => {
     const { drag, change, end } = afterSignal(state.drag, signal, false);
@@ -214,33 +198,53 @@ export function ColorSliderRoot(given: RootGiven): JSX.Element {
     const isShortcut = event.altKey || event.ctrlKey || event.metaKey;
     if (move === undefined || isShortcut || event.defaultPrevented) return;
     event.preventDefault();
-    take({ name: "key", to: valueAt(move(value() / given.max)) });
+    take({ name: "key", to: valueAt(move(share())) });
   };
+  return {
+    value,
+    share,
+    active,
+    ref: [untrack(() => given.props.ref) ?? [], follow],
+    onKeyDown: (event: KeyboardEvent & { currentTarget: HTMLDivElement; target: Element }) => {
+      callHandler(given.props.onKeyDown, event);
+      handleKey(event);
+    },
+    get attributes() {
+      return {
+        role: "slider",
+        tabindex: given.props.focusable ? 0 : -1,
+        "aria-valuemin": 0,
+        "aria-valuemax": given.max,
+        "aria-valuenow": value(),
+        "aria-valuetext": given.valueText(value()),
+      } as const;
+    },
+  };
+}
+
+type TrackGiven = {
+  readonly slider: ReturnType<typeof createColorSlider>;
+  readonly part: (name: "sliderOverlay" | "thumb", given: GivenToPart) => object;
+  readonly overlays: readonly JSX.CSSProperties[];
+  readonly thumbColor?: (value: number) => string;
+};
+
+export function ColorSliderTrack(given: TrackGiven): JSX.Element {
   const thumb = given.part("thumb", () => ({
     style: {
-      "--color-slider-at": `${(value() / given.max) * 100}%`,
-      "--color-slider-thumb": given.thumbColor?.(value()),
+      "--color-slider-at": `${given.slider.share() * 100}%`,
+      "--color-slider-thumb": given.thumbColor?.(given.slider.value()),
     },
   }));
   return (
-    <div
-      {...given.root}
-      role="slider"
-      tabindex={given.props.focusable ? 0 : -1}
-      aria-valuemin={0}
-      aria-valuemax={given.max}
-      aria-valuenow={value()}
-      aria-valuetext={given.valueText(value())}
-      ref={[untrack(() => given.props.ref) ?? [], follow]}
-      onKeyDown={(event) => {
-        callHandler(given.props.onKeyDown, event);
-        handleKey(event);
-      }}
-    >
+    <>
       <For each={given.overlays} keyed={false}>
-        {(overlay) => <div {...given.part("sliderOverlay", () => ({ style: overlay() }))} />}
+        {(overlay) => {
+          const drawn = given.part("sliderOverlay", () => ({ style: overlay() }));
+          return <div {...drawn} />;
+        }}
       </For>
-      <div {...thumb} data-dragging={active() ? "" : undefined} />
-    </div>
+      <div {...thumb} data-dragging={given.slider.active() ? "" : undefined} />
+    </>
   );
 }

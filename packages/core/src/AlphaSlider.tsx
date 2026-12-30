@@ -1,28 +1,46 @@
+import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
 import { alphaSliderVariables } from "#/src/AlphaSlider.variables.ts";
 import { checkerboard } from "#/src/checkerboard.stylex.ts";
 import {
   colorSliderKeys,
-  styles,
-  type ColorSliderProps,
+  type ColorSliderOwnProps,
   colorSliderRings,
-  ColorSliderRoot,
+  ColorSliderTrack,
+  createColorSlider,
+  colorSliderLook,
   gradientBetweenCaps,
   innerLine,
 } from "#/src/color-slider.tsx";
 import { isWritableValue } from "#/src/css-syntax.ts";
 import { isNamedSize } from "#/src/named-size.ts";
-import { createParts, defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 
 const shownColor = "--osechic-slider-color";
 
-export type AlphaSliderProps = ColorSliderProps<{
-  /** The opacity, from 0 to 1. `onChange` and `onChangeEnd` get it with two decimals. */
-  value: number;
-  /** Any CSS colour, written with no comment and no backslash, which the track fades into. */
-  color: string;
-}>;
+const own = stylex.create({ root: {}, sliderOverlay: {}, thumb: {} });
+
+const styles = withSharedLook(colorSliderLook, own);
+
+export type AlphaSliderProps = ElementProps<
+  "div",
+  typeof styles,
+  ColorSliderOwnProps & {
+    /** The opacity, from 0 to 1. `onChange` and `onChangeEnd` get it with two decimals. */
+    value: number;
+    /** Any CSS colour, written with no comment and no backslash, which the track fades into. */
+    color: string;
+  }
+>;
 
 const checkers = {
   "--color-slider-image": checkerboard.image,
@@ -52,16 +70,16 @@ export function AlphaSlider(rawProps: AlphaSliderProps) {
       innerLine,
     ];
   };
+  const slider = createColorSlider({
+    props,
+    max: 1,
+    rounded: hundredths,
+    valueText: (alpha) => `${Math.round(alpha * 100)}%`,
+  });
   return (
-    <ColorSliderRoot
-      props={props}
-      root={root}
-      part={part}
-      max={1}
-      rounded={hundredths}
-      valueText={(alpha) => `${Math.round(alpha * 100)}%`}
-      overlays={overlays()}
-    />
+    <div {...root} {...slider.attributes} ref={slider.ref} onKeyDown={slider.onKeyDown}>
+      <ColorSliderTrack slider={slider} part={part} overlays={overlays()} />
+    </div>
   );
 }
 

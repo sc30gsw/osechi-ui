@@ -111,14 +111,14 @@ describe("Alert in a freshly hydrated page", () => {
       alert.evaluate((root) =>
         ["title", "icon", "closeButton"].map((part) => {
           const found = root.querySelector(`.osechi-Alert-${part}`);
-          if (found === null) return "none";
+          if (found === null) return 0;
           const { fontSize, width } = getComputedStyle(found);
-          return part === "title" ? fontSize : width;
+          return Number.parseFloat(part === "title" ? fontSize : width);
         }),
       );
 
     const sizes = { image: "alert-size", parts: [alert, button("Extra small")] };
-    await expect.poll(lengths).toEqual(["14px", "24px", "22px"]);
+    await expect.poll(lengths).toEqual([14, 24, 22]);
     await caption(
       browser,
       component,
@@ -126,7 +126,7 @@ describe("Alert in a freshly hydrated page", () => {
       sizes,
     );
     await button("Extra small").click();
-    await expect.poll(lengths).toEqual(["12px", "20px", "18px"]);
+    await expect.poll(lengths).toEqual([12, 20, 18]);
     await caption(
       browser,
       component,
@@ -134,7 +134,7 @@ describe("Alert in a freshly hydrated page", () => {
       sizes,
     );
     await button("Extra large").click();
-    await expect.poll(lengths).toEqual(["18px", "32px", "34px"]);
+    await expect.poll(lengths).toEqual([18, 32, 34]);
     await caption(
       browser,
       component,
@@ -143,7 +143,7 @@ describe("Alert in a freshly hydrated page", () => {
     );
     await button("Extra large").click();
     await button("Extra small").click();
-    await expect.poll(lengths).toEqual(["14px", "24px", "22px"]);
+    await expect.poll(lengths).toEqual([14, 24, 22]);
 
     const cross = { image: "alert-close-button-props", parts: [close, button("Raise the cross")] };
     const ground = () => close.evaluate((element) => getComputedStyle(element).backgroundColor);

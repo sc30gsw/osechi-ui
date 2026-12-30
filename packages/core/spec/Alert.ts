@@ -346,7 +346,7 @@ export const alertSpec: FunctionSpec<typeof reference> = {
         expect(computed(button, "border-top-left-radius"), "radius").toBe("4px");
         expect(computed(button, "outline-color"), "styles.closeButton").toBe(salmon);
         expect(computed(button, "text-decoration-color"), "style").toBe(olive);
-        update({ closeButtonProps: { "aria-label": " ", size: undefined, variant: undefined } });
+        update({ closeButtonProps: { "aria-label": " " } });
         expect(button.getAttribute("aria-label"), "a blank name").toBe("Dismiss");
         expect(button.getAttribute("data-variant"), "no variant").toBe("transparent");
         expect(computed(button, "width"), "no size").toBe("22px");

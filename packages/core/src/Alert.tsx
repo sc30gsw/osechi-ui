@@ -261,12 +261,9 @@ export function Alert(rawProps: AlertProps) {
           <CloseButton
             aria-label={labelFromTheme(theme(), "CloseButton") ?? "Close"}
             unstyled={props.unstyled}
+            size={props.unstyled ? undefined : "var(--alert-close-size)"}
+            variant="transparent"
             {...part("closeButton", () => props.closeButtonProps)}
-            size={
-              props.closeButtonProps?.size ??
-              (props.unstyled ? undefined : "var(--alert-close-size)")
-            }
-            variant={props.closeButtonProps?.variant ?? "transparent"}
             onClick={(event) => {
               callHandler(props.closeButtonProps?.onClick, event);
               props.onClose?.();

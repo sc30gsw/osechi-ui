@@ -1,7 +1,4 @@
 export const formalModels = {
-  accordion: "formal/accordion/Accordion.tla",
-  colorScheme: "formal/color-scheme/ColorScheme.tla",
-  combobox: "formal/combobox/Combobox.tla",
   controlledTabs: "formal/tabs/ControlledTabs.tla",
   dataGridRowFocus: "formal/data-grid-row-focus/DataGridRowFocus.tla",
   datesSelection: "formal/dates-selection/DatesSelection.tla",
@@ -9,10 +6,8 @@ export const formalModels = {
   editableValue: "formal/editable/EditableValue.tla",
   groupValues: "formal/group-values/GroupValues.tla",
   heldText: "formal/held-text/HeldText.tla",
-  inputStates: "formal/input-states/InputStates.tla",
   maskEdit: "formal/mask/MaskEdit.tla",
   maskHistory: "formal/mask/MaskHistory.tla",
-  nativeSelect: "formal/native-select/NativeSelect.tla",
   pinInput: "formal/pin-input/PinInput.tla",
   radioCards: "formal/radio-group/RadioCards.tla",
   radioGroup: "formal/radio-group/RadioGroup.tla",

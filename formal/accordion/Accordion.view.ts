@@ -10,21 +10,20 @@ function labelOf(index: unknown): string {
 
 export const title = `The playground's modelled accordion, one item open at most, focus wrapping, ${listed(disabled)} disabled`;
 
-export function state(vars: { open: unknown; focused: unknown }): Record<string, string> {
-  const open = Array.isArray(vars.open) ? vars.open : [];
-  return {
-    Open: open.length === 0 ? "Every item closed" : `${listed(open.map(labelOf))} open`,
-    Focus:
-      typeof vars.focused === "number" ? `Focus on ${labelOf(vars.focused)}` : "Focus elsewhere",
-  };
+type Vars = { open: unknown; focused: unknown };
+
+function openIn({ open }: Vars): string[] {
+  return Array.isArray(open) ? open.map(labelOf) : [];
 }
 
-export function step(action: string): string {
-  const [verb, argument, ...more] = action.split("_");
-  if (verb === "pressControl") return `you press ${labelOf(Number(argument))}`;
-  if (verb === "agentSets") {
-    const items = argument === undefined ? [] : [argument, ...more].map(Number).map(labelOf);
-    return items.length === 0 ? "an agent closes every item" : `an agent opens ${listed(items)}`;
-  }
-  return `you press ${argument}`;
+export function state(vars: Vars): string {
+  const open = openIn(vars);
+  return open.length === 0 ? "Every item closed" : `${listed(open)} open`;
+}
+
+export function step(action: string, _from: unknown, to: Vars): string {
+  if (action === "pressControl") return `you press ${labelOf(to.focused)}`;
+  if (action === "press") return "you press a key";
+  const open = openIn(to);
+  return open.length === 0 ? "an agent closes every item" : `an agent opens ${listed(open)}`;
 }

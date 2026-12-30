@@ -227,6 +227,7 @@ describe("the check of a pull request", () => {
         "tests/tracked.test.ts":
           "const source = /^packages\\/[\\w-]+\\/src\\/.+\\.tsx?$/;\ntrackedFiles().filter((file) => source.test(file));",
         "tests/glob.test.ts": `globSync(["packages/*/src/C*.ts"], { cwd: root });`,
+        "tests/packages-glob.test.ts": `globSync("*/src/**/*.ts", { cwd: packages });`,
         "tests/other-glob.test.ts": `globSync("apps/*/src/**/*.css", { cwd: root });`,
       };
       commitOnBase("main", "origin", lists);
@@ -238,6 +239,7 @@ describe("the check of a pull request", () => {
         "packages/sample/tests/sheets.test.ts",
         "tests/tracked.test.ts",
         "tests/glob.test.ts",
+        "tests/packages-glob.test.ts",
       ]);
     },
   );

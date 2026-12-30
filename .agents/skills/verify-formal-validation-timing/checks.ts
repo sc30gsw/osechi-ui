@@ -1,13 +1,9 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const model = "formal/validation-timing/ValidationTiming.tla.ts";
 const kernel = "packages/form/src/internal-timing.ts";
-const movesModel = formalModels.validationMoves;
+const movesModel = "formal/validation-moves/ValidationMoves.tla.ts";
 const lists = "packages/form/src/internal-lists.ts";
-const movesDifferential = "tests/formal-moves-differential.test.ts";
-const movesReplay =
-  "the validation moves model takes, from each state it reaches, the steps that the kernels in packages/form/src/internal-timing.ts and internal-lists.ts give for a start, a settle, a wait, a fire and each list change";
 const waitsForAnotherRun = {
   run: { tool: "tlc", model },
   expect: {
@@ -16,12 +12,17 @@ const waitsForAnotherRun = {
     ],
   },
 } as const;
+const movesRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model: movesModel },
+    expect: { fail: [{ file: movesModel, saying }] },
+  }) as const;
 
 export default skillChecks({
   run: [
     { tool: "tlc", model },
     { tool: "tlc", model: movesModel },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", movesDifferential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
   ],
   breaks: [
     {
@@ -31,8 +32,8 @@ export default skillChecks({
         {
           file: kernel,
           replace:
-            "    return timing.form === ticket\n      ? { timing: timingWith(timing, { form: 0 }), current: true }\n      : { timing, current: false };",
-          with: "    return { timing: timingWith(timing, { form: 0 }), current: true };",
+            "    return timing.form === ticket\n      ? { changes: { form: 0 }, current: true }\n      : { changes: {}, current: false };",
+          with: "    return { changes: { form: 0 }, current: true };",
         },
       ],
       steps: [waitsForAnotherRun],
@@ -50,21 +51,28 @@ export default skillChecks({
       steps: [waitsForAnotherRun],
     },
     {
-      name: "a list change leaves what is in flight at its old path",
-      why: "A validation and a debounce in flight move with their rows, so their paths in the timing must follow a list change.",
+      name: "a list change leaves a validation in flight at its old path",
+      why: "A validation in flight moves with its row, so its path in the timing must follow a list change.",
       edits: [
         {
           file: kernel,
-          replace: "      return { timing: moved(timing, event.fields, event.waiting), current: true };",
-          with: "      return { timing, current: true };",
+          replace: "        return ticket === undefined ? [] : [[at, ticket]];",
+          with: "        return ticket === undefined ? [] : [[path, ticket]];",
         },
       ],
-      steps: [
+      steps: [movesRun("aListChangeEndsOnlyTheRunOfARowThatLeft")],
+    },
+    {
+      name: "a list change drops every debounce",
+      why: "A debounce in flight moves with its row, so only the row that left may lose its own.",
+      edits: [
         {
-          run: { tool: "vitest", files: [movesDifferential] },
-          expect: { fail: [{ file: movesDifferential, test: movesReplay }] },
+          file: kernel,
+          replace: "    waiting: new Set(waiting.values()),",
+          with: "    waiting: new Set(),",
         },
       ],
+      steps: [movesRun("aListChangeDropsOnlyTheDebounceOfARowThatLeft")],
     },
     {
       name: "a form result erases the errors of a row inserted while it ran",
@@ -72,33 +80,23 @@ export default skillChecks({
       edits: [
         {
           file: lists,
-          replace: "  return { ...kept, ...followedKeys(judged, follow) };",
-          with: "  return followedKeys(judged, follow);",
+          replace: "  return Object.fromEntries([...kept, ...landed]);",
+          with: "  return Object.fromEntries(landed);",
         },
       ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [movesDifferential] },
-          expect: { fail: [{ file: movesDifferential, test: movesReplay }] },
-        },
-      ],
+      steps: [movesRun("aResultKeepsTheErrorsOfTheRowsItDidNotJudge")],
     },
     {
       name: "the moves model writes a result where its rows were read",
-      why: "The model's rule that every error stands on the row it judged must fail when a result ignores the list changes since it started.",
+      why: "The model's rule that a result stands on every row it judged must fail when a result ignores the list changes since it started.",
       edits: [
         {
           file: movesModel,
-          replace: "      judged == {<<run.spots[k], run.judged[k]>> : k \\in kept}",
-          with: "      judged == {<<k, run.judged[k]>> : k \\in kept}",
+          replace: "      spot === 0 ? [] : [[pathOf(at + 1), pathOf(spot)]],",
+          with: "      spot === 0 ? [] : [[pathOf(at + 1), pathOf(at + 1)]],",
         },
       ],
-      steps: [
-        {
-          run: { tool: "tlc", model: movesModel },
-          expect: { fail: [{ file: movesModel, saying: "everyErrorStandsOnTheRowItJudged" }] },
-        },
-      ],
+      steps: [movesRun("aResultStandsOnEveryRowItJudged")],
     },
   ],
 });

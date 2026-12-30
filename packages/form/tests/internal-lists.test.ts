@@ -1,14 +1,13 @@
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import {
-  changeListAt,
   followRows,
   type ListOperation,
   moveListKeys,
   slotsAfter,
   unjudgedRow,
 } from "#/src/internal-lists.ts";
-import { getPath } from "#/src/internal-paths.ts";
+import { changeListAt, getPath } from "#/src/internal-paths.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 const errors = {

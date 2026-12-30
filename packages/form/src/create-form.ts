@@ -3,16 +3,17 @@ import { checkFormName, listenForActions } from "#/src/internal-actions.ts";
 import { createFieldWrites } from "#/src/internal-form-field.ts";
 import { boundInput, createInputNodes, plainOf } from "#/src/internal-input.ts";
 import {
-  changeListAt,
   type Follow,
   followRows,
   landedErrors,
   type ListOperation,
   moveListKeys,
+  placesOf,
   slotsAfter,
   unjudgedRow,
 } from "#/src/internal-lists.ts";
-import { childOf, getPath, hasPath, isAtOrUnder, setPath } from "#/src/internal-paths.ts";
+import { isAtOrUnder } from "#/src/internal-path-text.ts";
+import { changeListAt, childOf, getPath, hasPath, setPath } from "#/src/internal-paths.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import {
   changedDirty,
@@ -34,7 +35,7 @@ import {
   submitterOf,
   wouldSubmit,
 } from "#/src/internal-submit.ts";
-import { idleTiming, type Timing, timingAfter } from "#/src/internal-timing.ts";
+import { idleTiming, type Timing, timingReset } from "#/src/internal-timing.ts";
 import {
   shouldValidateOnChange,
   ruleForPath,
@@ -344,7 +345,8 @@ export function createForm<Values extends object, TransformedValues>(
         start: (signal) =>
           validateValues(options.validate, values, options.resolveValidationError, signal),
         current: (result, follow, unjudged) => {
-          setErrors(landedErrors(state().errors, result.errors, follow, unjudged));
+          const places = placesOf(Object.keys(result.errors), follow);
+          setErrors(landedErrors(state().errors, result.errors, places, unjudged));
           return { result, values };
         },
         superseded: (result) => ({ result, values }),
@@ -466,7 +468,7 @@ export function createForm<Values extends object, TransformedValues>(
       errors: {},
       dirty: givenDirty({}),
       touched: {},
-      timing: timingAfter(state().timing, { kind: "reset" }).timing,
+      timing: timingReset(state().timing),
     });
     valuesChanged(previous);
     watchers.notifyChanged(previous, snapshot);

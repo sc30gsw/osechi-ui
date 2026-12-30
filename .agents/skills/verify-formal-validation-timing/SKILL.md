@@ -1,6 +1,6 @@
 ---
 name: verify-formal-validation-timing
-description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/form/src/internal-timing.ts, a form's validation timing, with a debounce or none, results that arrive in any order, and a submit whose handler runs only for a valid current result, and on a second, hand-written TLA+ model the validations in flight across a list change, whose every step it replays against internal-timing.ts and internal-lists.ts, the kernels that createForm and createField call. Use when a change edits packages/form/src/internal-timing.ts, packages/form/src/internal-lists.ts, createForm, createField, formal/validation-timing, formal/validation-moves, tests/formal-moves-differential.test.ts or tests/support/formal-moves-successors.ts.
+description: Model-checks with tla-ts, on two models in TypeScript that call the kernels in packages/form/src/internal-timing.ts and packages/form/src/internal-lists.ts, a form's validation timing, with a debounce or none, results that arrive in any order, and a submit whose handler runs only for a valid current result, and the validations in flight across a list change. Use when a change edits packages/form/src/internal-timing.ts, packages/form/src/internal-lists.ts, createForm, createField, formal/validation-timing or formal/validation-moves.
 ---
 
 # Verify formal validation timing
@@ -11,19 +11,18 @@ A form or a field holds only its newest validation. A result that a newer run or
 
 `formal/validation-timing/ValidationTiming.tla.ts` is the model of that timing for a form validation, a field validation and a submit, started up to three times, with and without a debounce. Its steps call the kernel in `packages/form/src/internal-timing.ts`, which `createForm` and `createField` call for each start, settle, debounce, reset and submit, so tla-ts checks the model's rules on the code that ships, over 5468 states. Among the rules is that a stale result never writes.
 
-`formal/validation-moves/ValidationMoves.tla` specifies what `insertListItem`, `removeListItem`, `reorderListItem` and `replaceListItem` do to a form validation, a field validation and a debounced one that are in flight. A replaced row is a new row. TLC checks every rule of `ValidationMoves.cfg` over 19066 states: two rows that become at most three by two list changes, and two runs, or one of each already spent. The model restates `internal-timing.ts` and `internal-lists.ts`, and `tests/formal-moves-differential.test.ts` ties them: from every state TLC reaches, the steps the kernels give are the steps the model takes.
+`formal/validation-moves/ValidationMoves.tla.ts` is the model of what `insertListItem`, `removeListItem`, `reorderListItem` and `replaceListItem` do to a form validation, a field validation and a debounced one that are in flight. A replaced row is a new row. Its steps call `internal-timing.ts` and `internal-lists.ts`, and tla-ts checks its rules over 19066 states: two rows that become at most three by two list changes, and two runs, or one of each already spent.
 
 ## Covered code
 
 | Covered code | What this skill checks |
 | --- | --- |
-| `packages/form/src/internal-timing.ts`: `idleTiming`, `timingAfter` | The kernel `createForm` and `createField` call for each start, settle, wait, fire, move, reset and submit. |
-| `packages/form/src/internal-lists.ts`: `followRows`, `unjudgedRow`, `landedErrors`, `moveListKeys`, `changeListAt`, `slotsAfter` | Where a list change sends each value, each settled error and each path in flight, and which errors a form result keeps. |
+| `packages/form/src/internal-timing.ts`: `idleTiming`, `timingAfter`, `timingReset`, `timingMoved` | The kernel `createForm` and `createField` call for each start, settle, wait, fire, reset, submit and list change. |
+| `packages/form/src/internal-lists.ts`: `keyAfter`, `followRows`, `placesOf`, `unjudgedRow`, `landedErrors`, `moveListKeys`, `listAfter`, `slotsAfter` | Where a list change sends each value, each settled error and each path in flight, and which errors a form result keeps. |
 | `packages/form/src/create-form.ts`: `createForm`, `packages/form/src/create-field.ts`: `createField` | Each steps its validations through the kernel. No check of this skill runs them: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
 | `formal/validation-timing` | The model `ValidationTiming.tla.ts`, its chart setup `ValidationTiming.chart.ts` and its view `ValidationTiming.view.ts`. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
-| `formal/validation-moves` | The model `ValidationMoves.tla` with its `.cfg`, its chart setup `ValidationMoves.chart.ts` and its view `ValidationMoves.view.ts`. |
-| `tests/formal-moves-differential.test.ts`, `tests/support/formal-moves-successors.ts` | The replay of the moves model, and the number of states pinned, 19066. |
+| `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `formal/validation-moves` | The model `ValidationMoves.tla.ts`, its chart setup `ValidationMoves.chart.ts` and its view `ValidationMoves.view.ts`. |
 
 ## Run it
 
@@ -31,7 +30,7 @@ A form or a field holds only its newest validation. A result that a newer run or
 node scripts/run-skill-checks.ts verify-formal-validation-timing
 ```
 
-When `internal-timing.ts` or its model changes, run `node scripts/check-model-guards.ts formal/validation-timing/ValidationTiming.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
+When `internal-timing.ts` or `ValidationTiming.tla.ts` changes, run `node scripts/check-model-guards.ts formal/validation-timing/ValidationTiming.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
 
 ## What holds
 

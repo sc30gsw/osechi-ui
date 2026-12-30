@@ -1,7 +1,7 @@
 import { getOwner, onCleanup } from "solid-js";
-import { type Follow } from "#/src/internal-lists.ts";
+import { type Follow, placesOf } from "#/src/internal-lists.ts";
 import { isThenable } from "#/src/internal-outcome.ts";
-import { type Timing, timingAfter, type TimingEvent } from "#/src/internal-timing.ts";
+import { type Timing, timingAfter, type TimingEvent, timingMoved } from "#/src/internal-timing.ts";
 
 type TimingCell = {
   read: () => { timing: Timing };
@@ -48,13 +48,17 @@ export function createRuns(
   const running = new Map<Scope, Run>();
   const lifetime = { disposed: false };
 
+  const change = (changes: Partial<Timing>, unseen = false) => {
+    const timing = { ...cell.read().timing, ...changes };
+    if (unseen || seesSame(cell.published().timing, timing)) cell.stage({ timing });
+    else cell.write({ timing });
+  };
+
   const advance = (event: TimingEvent, unseen = false): boolean => {
     if (lifetime.disposed) return false;
-    const step = timingAfter(cell.read().timing, event);
-    const patch = { timing: step.timing };
-    if (unseen || seesSame(cell.published().timing, step.timing)) cell.stage(patch);
-    else cell.write(patch);
-    return step.current;
+    const { changes, current } = timingAfter(cell.read().timing, event);
+    change(changes, unseen);
+    return current;
   };
 
   const publish = () => {
@@ -98,7 +102,11 @@ export function createRuns(
       run.path = path;
       running.set(path, run);
     }
-    advance({ kind: "move", fields, waiting });
+    if (!lifetime.disposed) {
+      const { timing } = cell.read();
+      const places = placesOf(timing.fields.keys(), fields);
+      change(timingMoved(timing, places, placesOf(timing.waiting, waiting)));
+    }
     for (const controller of dropped) controller.abort();
   };
 

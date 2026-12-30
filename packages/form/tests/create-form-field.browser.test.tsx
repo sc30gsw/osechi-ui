@@ -145,6 +145,30 @@ describe("createFormField", () => {
     expect(taken(), "reset").toEqual([1, 1]);
   });
 
+  test("an input that is bound to the same path of another form follows that form", () => {
+    const first = mountForm({ initialValues: { amount: 1 } });
+    const second = mountForm({ initialValues: { amount: 2 } });
+    const [form, setForm] = createSignal({ of: first });
+    const { field, taken } = heardThrough(() => form().of.getInputProps("amount").onChange);
+
+    setForm({ of: second });
+    flush();
+    expect([field.value(), taken()], "bound to the second").toEqual([2, [2]]);
+    first.setFieldValue("amount", 3);
+    expect(taken(), "a write by the first").toEqual([]);
+    second.setFieldValue("amount", 4);
+    expect(taken(), "a write by the second").toEqual([4]);
+  });
+
+  test("a form writes a field whose input asks for no news", () => {
+    const form = mountForm({ initialValues: { amount: 1 } });
+    const field = mount(() => createFormField(() => form.getInputProps("amount").onChange));
+
+    form.setFieldValue("amount", 2);
+    flush();
+    expect(field.value()).toBe(2);
+  });
+
   test("an input that left the page hears nothing", () => {
     const form = mountForm({ initialValues: { amount: 1 } });
     const { onChange } = form.getInputProps("amount");

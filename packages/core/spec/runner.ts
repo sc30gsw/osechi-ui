@@ -45,6 +45,7 @@ import {
   linkRoot,
   LookDiffers,
   type LookEntry,
+  type Media,
   type LookFixture,
   type LookProperty,
   lookProperties,
@@ -416,7 +417,7 @@ function shownIn(
 
 function holdsALayer({ path, children }: Resolved): boolean {
   return (
-    /^(Combobox|Drawer|Modal|Popover|Tooltip)/.test(path) ||
+    /^(Combobox|Drawer|Menu|Modal|Popover|Tooltip)/.test(path) ||
     (Array.isArray(children) && children.some(holdsALayer))
   );
 }
@@ -587,10 +588,7 @@ export async function enter(scope: Scope, state: State, target: HTMLElement): Pr
   await commands.pressOn(`[${targetMark}]`);
 }
 
-async function under(
-  scope: Scope,
-  media: (NonNullable<LookEntry["media"]> & { readonly forcedColors?: true }) | undefined,
-): Promise<void> {
+async function under(scope: Scope, media: Media | undefined): Promise<void> {
   if (media?.width !== undefined) {
     scope.defer(() => page.viewport(startingViewport.width, startingViewport.height));
     await page.viewport(breakpoints[media.width], startingViewport.height);

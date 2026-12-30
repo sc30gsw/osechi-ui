@@ -9,7 +9,7 @@ import { type ComponentName, components, fixtures } from "#/tests/fixtures.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const library = await builtLibraries<LibraryExports>();
-const { Accordion, Combobox, DirectionProvider, PinInput, Popover, Tabs } = library;
+const { Accordion, Combobox, DirectionProvider, Menu, PinInput, Popover, Tabs } = library;
 
 await linkLibraryStylesheets();
 
@@ -58,6 +58,7 @@ type Target = (props: { children: JSX.Element }) => JSX.Element;
 
 const targets: Partial<Record<keyof LibraryExports, Target>> = {
   Combobox: Combobox.Target,
+  Menu: Menu.Target,
   Popover: Popover.Target,
 };
 
@@ -98,7 +99,9 @@ function created(name: ComponentName): JSX.Element {
       ? inside()
       : createComponent(built(member), {
           ...memberProps,
-          ...(member === "Popover" ? { width: centredOnWholePixels.dropdown } : {}),
+          ...(member === "Menu" || member === "Popover"
+            ? { width: centredOnWholePixels.dropdown }
+            : {}),
           get children() {
             return besideItsTarget(targets[member], inside);
           },

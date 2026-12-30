@@ -393,11 +393,12 @@ function readersAtEveryBreakpoint(group: Reader[], set: BreakpointSet): string[]
 
 function childRules(variables: readonly Variables[]): string[] {
   return rowsOf(variables).flatMap(([name, row]) =>
-    (row.children ?? []).map(({ when = "", path, set }) => {
+    (row.children ?? []).map(({ media: query, when = "", path, set }) => {
       const declarations = Object.entries(set(`var(${variableProperty(name)})`))
         .map(([property, value]) => `${property}:${value}`)
         .join(";");
-      return `.${variableClass(name, baseKey)}${when}>${path.join(">")}{${declarations}}`;
+      const rule = `.${variableClass(name, baseKey)}${when}>${path.join(">")}{${declarations}}`;
+      return query === undefined ? rule : media(query, [rule]);
     }),
   );
 }

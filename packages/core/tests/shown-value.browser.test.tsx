@@ -24,10 +24,12 @@ const {
   Editable,
   Combobox,
   createCombobox,
+  createSelect,
   createVirtualizedCombobox,
   Drawer,
   Input,
   InputBase,
+  Menu,
   JsonInput,
   NativeSelect,
   PinInput,
@@ -35,6 +37,7 @@ const {
   Popover,
   Chip,
   Radio,
+  Select,
   Slider,
   Switch,
   Tabs,
@@ -160,6 +163,26 @@ const popoverOf = (act: Case["act"]): Case => ({
   }),
 });
 
+const menuOf = (act: Case["act"]): Case => ({
+  view: holding(false, ({ given, changed }) => (
+    <Menu opened={given()} transitionProps={{ duration: 0 }} onChange={changed}>
+      <Menu.Target>
+        <button data-testid="target" type="button">
+          Target
+        </button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item>Item</Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  )),
+  act,
+  state: (target) => ({
+    said: target.getAttribute("aria-expanded"),
+    open: shownPopover(),
+  }),
+});
+
 type HeldDropdown = Pick<Library.ComboboxStoreOptions, "opened" | "onOpenedChange">;
 
 const comboboxOf = (
@@ -188,6 +211,18 @@ const comboboxOf = (
     said: target.getAttribute("aria-expanded"),
     open: document.querySelector(":popover-open") !== null,
   }),
+});
+
+type HeldSelect = Held<string | null>;
+
+const selectOf = (view: (held: HeldSelect) => JSX.Element): Case => ({
+  view: holding<string | null>("a", view),
+  act: async (target, round) => {
+    await userEvent.click(target);
+    const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+    await userEvent.click(options[round % 2]);
+  },
+  state: valueOf,
 });
 
 const virtualized = (held: HeldDropdown) =>
@@ -408,6 +443,14 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       />
     )),
   },
+  Menu: {
+    "pressed on its target": menuOf(press),
+    "pressed on its target and on an item": menuOf((target, round) =>
+      round % 2 === 1
+        ? press(target)
+        : userEvent.click(document.querySelectorAll('[role="menuitem"]')[0]),
+    ),
+  },
   NativeSelect: {
     alone: {
       view: holding("a", ({ given, changed }) => (
@@ -539,6 +582,34 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         return userEvent.keyboard("{ArrowDown}");
       },
     },
+  },
+  Select: {
+    "its value": selectOf(({ given, changed }) => (
+      <Select
+        aria-label="Select"
+        data={["a", "b"]}
+        data-testid="target"
+        defaultValue="a"
+        value={given()}
+        onChange={changed}
+      />
+    )),
+    "its text": typed(({ given, changed }) => (
+      <Select
+        aria-label="Select"
+        data={["a"]}
+        data-testid="target"
+        searchable
+        searchValue={given()}
+        onSearchChange={changed}
+      />
+    )),
+  },
+  createSelect: {
+    "its value": selectOf(({ given, changed }) => {
+      const store = createSelect({ defaultValue: "a", value: given, onChange: changed });
+      return <Select aria-label="Select" data={["a", "b"]} data-testid="target" store={store} />;
+    }),
   },
   Slider: {
     alone: {

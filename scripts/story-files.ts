@@ -31,6 +31,7 @@ export const storyFiles: readonly string[] = storyFilesOf(
 );
 
 export const mostStoryFilesInOneWebkit = 40;
+export const mostStoryFilesInOneFirefox = 80;
 
 export function partsOf(
   files: readonly string[],
@@ -48,12 +49,16 @@ export const webkitStoryRuns = partsOf(storyFiles).map((files) =>
   storyRunOf(files, ["stories*(webkit)"]),
 );
 
+export const firefoxStoryRuns = partsOf(storyFiles, mostStoryFilesInOneFirefox).map((files) =>
+  storyRunOf(files, ["stories*(firefox)"]),
+);
+
 export const everyStoryRuns = [
   storyRunOf(
     [...storyFiles, "apps/storybook/tests/story-spec.test.ts"],
     ["stories (chromium)", "story spec"],
   ),
   storyRunOf(storyFiles, ["stories in*(chromium)"]),
-  storyRunOf(storyFiles, ["stories*(firefox)"]),
+  ...firefoxStoryRuns,
   ...webkitStoryRuns,
 ] as const;

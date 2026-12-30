@@ -1,7 +1,11 @@
 import type { LibraryExports } from "../../../../scripts/library-exports.ts";
 import type { FixtureOf } from "#/tests/fixtures.ts";
 
-const columns = [{ id: "name", accessorKey: "name", header: "Name", enableSorting: true }] as never;
+const columns = [
+  { id: "__select__" },
+  { id: "__rowNumber__" },
+  { id: "name", accessorKey: "name", header: "Name", enableSorting: true },
+] as never;
 
 export const dataGridFixtures = {
   DataGrid: {
@@ -9,9 +13,10 @@ export const dataGridFixtures = {
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
-    behaviourWrites: { table: ["min-width"] },
+    partsMissingFromServerMarkup: ["selectionCheckbox"],
+    drawnBy: { selectionControl: { component: "Checkbox", part: "input" } },
     elementProps: { emptyState: true },
-    props: { data: [], columns, emptyState: "Nobody", withScrollArea: false },
+    props: { data: [], columns, emptyState: "Nobody", tableLayout: "auto", withScrollArea: false },
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };
 

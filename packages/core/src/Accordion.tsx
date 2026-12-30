@@ -131,7 +131,7 @@ function controlsBeside(current: HTMLElement): HTMLElement[] {
   );
 }
 
-function pressedInNewest(
+function changedInNewest(
   held: readonly string[],
   newest: readonly string[],
   next: readonly string[],
@@ -167,14 +167,14 @@ export function Accordion(rawProps: AccordionProps) {
     multiple: state().multiple(),
     collapsible: !state().disableCollapse(),
     keepMounted: true,
-    onValueChange: (next: string[], sdk: { reason: string; cancel: () => void }) => {
+    onValueChange: (next: string[], sdk: { cancel: () => void }) => {
       if (pushing) return;
-      const { accepts, askForItems, askForItemsOnceSettled, controlled, newest } = state();
+      const { accepts, askForItems, askForItemsOnceSettled, controlled, multiple, newest } =
+        state();
       const isControlled = controlled();
-      const open =
-        sdk.reason === "trigger-press"
-          ? pressedInNewest(controller.getValue(), openListOf(newest()), next)
-          : next;
+      const open = multiple()
+        ? changedInNewest(controller.getValue(), openListOf(newest()), next)
+        : next;
       if (!accepts(open)) {
         sdk.cancel();
         return;
@@ -197,11 +197,8 @@ export function Accordion(rawProps: AccordionProps) {
     leavePrevented: false,
   });
   createEffect(
-    () => {
-      state().answered();
-      return openListOf(value());
-    },
-    (open) => {
+    () => [openListOf(value()), state().answered()] as const,
+    ([open]) => {
       pushing = true;
       controller.setValue(open);
       pushing = false;

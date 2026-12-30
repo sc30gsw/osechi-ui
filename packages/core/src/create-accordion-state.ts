@@ -52,8 +52,11 @@ export function createAccordionState(options: AccordionStateOptions): AccordionS
   });
   const { now, ask, answered } = createAskedValue(value, setValue);
   const mounted = new Set<{ readonly item: string }>();
-  const askForItems = (open: readonly string[]) =>
-    ask(untrack(multiple) ? open : (open.at(-1) ?? null));
+  const askForItems = (open: readonly string[]) => {
+    const newest = openListOf(now());
+    const changes = open.length !== newest.length || open.some((item) => !newest.includes(item));
+    if (changes) ask(untrack(multiple) ? open : (open.at(-1) ?? null));
+  };
   return {
     multiple,
     disableCollapse,

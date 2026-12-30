@@ -30,7 +30,7 @@ export type AccordionOptions<Multiple extends boolean = false> = {
 export type AccordionController<Multiple extends boolean = false> = {
   readonly multiple: Multiple;
   readonly disableCollapse: Accessor<boolean>;
-  /** The open items when `multiple` is set, else the open item or `null`. While a change loads the page, it is ahead of the page. */
+  /** The open items when `multiple` is set, else the open item or `null`. While the page waits for data that a change asked for, this is already the new value. */
   readonly value: Accessor<AccordionValue<Multiple>>;
   /** The same value as it is at the call, before the page has updated and without being tracked. */
   readonly getValue: () => AccordionValue<Multiple>;
@@ -87,8 +87,9 @@ export function stateOf(controller: AnyAccordionController): AccordionState {
 export function createAccordion<Multiple extends boolean = false>(
   options: AccordionOptions<Multiple> = {},
 ): AccordionController<NoInfer<Multiple>> {
+  const multiple = options.multiple === true;
   const state = createAccordionState({
-    multiple: options.multiple,
+    multiple,
     get value() {
       return access<OpenValue | undefined>(options.value);
     },
@@ -103,15 +104,13 @@ export function createAccordion<Multiple extends boolean = false>(
   const valueOf = (value: OpenValue) => value as AccordionValue<Multiple>;
   const open = () => openListOf(state.newest());
   const show = (items: readonly string[]) => {
-    const shown = new Set(open());
-    const changes = shown.symmetricDifference(new Set(items)).size > 0;
-    if (changes && state.accepts(items)) state.askForItems(items);
+    if (state.accepts(items)) state.askForItems(items);
   };
   const withOpen = (items: readonly string[]) => [...new Set([...open(), ...items])];
-  const expand = (item: string) => show(options.multiple ? withOpen([item]) : [item]);
+  const expand = (item: string) => show(withOpen([item]));
   const collapse = (item: string) => show(open().filter((each) => each !== item));
   const controller = {
-    multiple: (options.multiple === true) as Multiple,
+    multiple: multiple as Multiple,
     disableCollapse: state.disableCollapse,
     value: () => valueOf(latest(state.value)),
     getValue: () => valueOf(state.newest()),
@@ -120,7 +119,7 @@ export function createAccordion<Multiple extends boolean = false>(
     expand,
     collapse,
     expandAll: () => {
-      if (options.multiple) show(withOpen(state.items()));
+      if (multiple) show(withOpen(state.items()));
     },
     collapseAll: () => show([]),
     isExpanded: (item) => openListOf(latest(state.value)).includes(item),

@@ -35,15 +35,21 @@ export function clickForTheUser(element: HTMLElement): void {
   element.removeEventListener("click", mark, { capture: true });
 }
 
-export function landUserPress(): void {
+export function inAFlush<T>(run: () => T): T {
   const { event } = window;
-  if (event === undefined || !isPressOfTheUser(event) || landing.has(event)) return;
+  if (event === undefined || landing.has(event)) return run();
   landing.add(event);
   try {
-    flush();
+    return run();
   } finally {
     landing.delete(event);
   }
+}
+
+export function landUserPress(): void {
+  const { event } = window;
+  if (event === undefined || !isPressOfTheUser(event) || landing.has(event)) return;
+  inAFlush(flush);
 }
 
 export function landUserFocus(): void {

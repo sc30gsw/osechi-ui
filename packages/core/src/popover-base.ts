@@ -11,7 +11,7 @@ import {
   onCleanup,
   untrack,
 } from "solid-js";
-import { createShownValue } from "#/src/shown-value.ts";
+import { createShownValue, inAFlush } from "#/src/shown-value.ts";
 import { callEach } from "#/src/call-each.ts";
 import { createFloating, type Floating } from "#/src/create-floating.ts";
 import {
@@ -41,6 +41,7 @@ import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { growsFromTheTarget, type LayerTransitionStyles } from "#/src/layer-motion.ts";
 import { answerEscape, escapeOpenModals, isEscapeAnswered } from "#/src/modal-escape.ts";
 import type { OverlayProps } from "#/src/Overlay.tsx";
+import { usePopoverGroup } from "#/src/popover-group.tsx";
 import { answerTo, isShown, type PopoverAsk } from "#/src/popover-states.ts";
 import type { PortalProps } from "#/src/portal.tsx";
 import type { popoverDropdownVariables } from "#/src/PopoverDropdown.variables.ts";
@@ -287,9 +288,10 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
 
   const reopening = enterFromWhereItIs(shown, floating.dropdown);
 
+  let closedByGroup = false;
   const giveFocusBack = createFocusReturn({
     opened: shown,
-    shouldReturnFocus: () => props.returnFocus,
+    shouldReturnFocus: () => props.returnFocus && !closedByGroup,
     surface: floating.dropdown,
   });
 
@@ -320,6 +322,19 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     ]);
     return true;
   };
+
+  const group = usePopoverGroup();
+  const member = {
+    close: () => {
+      closedByGroup = untrack(() => inAFlush(() => ask("group-close")));
+    },
+  };
+  createEffect(createMemo(shown), (isOpen) => {
+    if (!isOpen) return;
+    closedByGroup = false;
+    group?.opened(member);
+    return () => group?.left(member);
+  });
 
   const pressedOutside = () => {
     if (!ask("outside-press") || !untrack(() => props.returnFocus)) return;

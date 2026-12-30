@@ -1,10 +1,21 @@
-import { flush } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { atRest } from "#/tests/moments.ts";
-import { basic } from "#/tests/popover-pages.tsx";
-import { modelGraph, pathBetween, varsOf } from "../../primitives/tests/support/model-graph.ts";
+import { basic, library, shown } from "#/tests/popover-pages.tsx";
+import {
+  modelGraph,
+  pathBetween,
+  takeEveryStep,
+  varsOf,
+} from "../../primitives/tests/support/model-graph.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
-import { booleanIn, keyOf, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
+import {
+  booleanIn,
+  keyOf,
+  recordIn,
+  stringIn,
+  type Vars,
+} from "../../../scripts/formal/tla-value.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
@@ -12,7 +23,13 @@ import {
 
 const { createAgent } = await import("#/dist/headless.js");
 
-const graph = await modelGraph("formal/popover/Popover.tla.ts");
+const { Popover } = library;
+
+const [graph, groupGraph] = await Promise.all([
+  modelGraph("formal/popover/Popover.tla.ts"),
+  modelGraph("formal/popover-group/PopoverGroup.tla.ts"),
+]);
+const groupMembers = ["first", "second", "third"] as const;
 const where = "the popover replay";
 const kernelAlone = "back";
 
@@ -34,19 +51,34 @@ function modelledPopover(start: Vars) {
   const heard = { asked: "nothing", dismissed: false };
   let held = is(start, "opened");
   let disabled = is(start, "disabled");
-  const page = basic({
-    ...(controlled ? { opened: held } : { defaultOpened: held }),
-    disabled: true,
-    closeOnEscape: is(start, "escapeCloses"),
-    closeOnClickOutside: is(start, "outsideCloses"),
-    transitionProps: { duration: 0 },
-    onChange: (next) => {
-      if (controlled) heard.asked = next ? "open" : "close";
+  const [otherIsOpen, setOtherIsOpen] = createSignal(false);
+  const page = basic(
+    {
+      ...(controlled ? { opened: held } : { defaultOpened: held }),
+      disabled: true,
+      closeOnEscape: is(start, "escapeCloses"),
+      closeOnClickOutside: is(start, "outsideCloses"),
+      transitionProps: { duration: 0 },
+      onChange: (next) => {
+        if (controlled) heard.asked = next ? "open" : "close";
+      },
+      onDismiss: () => {
+        heard.dismissed = true;
+      },
     },
-    onDismiss: () => {
-      heard.dismissed = true;
-    },
-  });
+    undefined,
+    (popover) => (
+      <Popover.Group>
+        {popover()}
+        <Popover opened={otherIsOpen()} transitionProps={{ duration: 0 }}>
+          <Popover.Target>
+            <button type="button">Other</button>
+          </Popover.Target>
+          <Popover.Dropdown>Other</Popover.Dropdown>
+        </Popover>
+      </Popover.Group>
+    ),
+  );
   page.get("target").focus();
   page.setProps({ disabled });
   const escapeOn = (name: string) => {
@@ -75,6 +107,12 @@ function modelledPopover(start: Vars) {
     escapeElsewhere: () => escapeOn("target"),
     agentOpens: () => agentTakes("open"),
     agentCloses: () => agentTakes("close"),
+    groupMovesOn: () => {
+      for (const isOpen of [true, false]) {
+        setOtherIsOpen(isOpen);
+        flush();
+      }
+    },
     appGrants: (before) => holds(stringIn(before.asked, where) === "open"),
     appChanges: () => holds(!held),
     appDisables: () => {
@@ -161,3 +199,81 @@ for (const [on, states] of statesUnder) {
     },
   );
 }
+
+function modelledGroup(start: Vars) {
+  const othersAreKeptBy = stringIn(start.othersAreKeptBy, where);
+  const membersOnPage = groupMembers.map((name) => {
+    const controlled = name !== "first" && othersAreKeptBy !== "itself";
+    const [held, setHeld] = createSignal(false);
+    const [disabled, setDisabled] = createSignal(false);
+    return { name, controlled, held, setHeld, disabled, setDisabled };
+  });
+  const page = shown(() => (
+    <Popover.Group>
+      {membersOnPage.map(({ name, controlled, held, setHeld, disabled }) => (
+        <Popover
+          {...(controlled ? { opened: held() } : {})}
+          disabled={disabled()}
+          transitionProps={{ duration: 0 }}
+          onChange={(next) => {
+            if (othersAreKeptBy === "an app that grants") setHeld(next);
+          }}
+        >
+          <Popover.Target>
+            <button data-testid={name} type="button">
+              {name}
+            </button>
+          </Popover.Target>
+          <Popover.Dropdown data-testid={`${name}-dropdown`}>{name}</Popover.Dropdown>
+        </Popover>
+      ))}
+    </Popover.Group>
+  ));
+  const moves = (name: string, opens: boolean) => {
+    const member = membersOnPage.find((each) => each.name === name);
+    if (member?.controlled === true) member.setHeld(opens);
+    else page.get(name).click();
+  };
+  return {
+    take: ({ action, label, parameters }: GraphEdge) => {
+      if (action === "opens" || action === "closes") {
+        moves(stringIn(parameters[0], where), action === "opens");
+      } else if (action === "appDisables" || action === "appEnables") {
+        const off = action === "appDisables" ? stringIn(parameters[0], where) : undefined;
+        for (const { name, setDisabled } of membersOnPage) setDisabled(name === off);
+      } else throw new Error(`the page takes no step ${label}.`);
+      flush();
+    },
+    opened: () =>
+      groupMembers.filter(
+        (name) => page.find(`${name}-dropdown`)?.matches(":popover-open") === true,
+      ),
+    [Symbol.dispose]: page[Symbol.dispose],
+  };
+}
+
+test.each(
+  groupGraph.initial.map((start) => ({
+    start,
+    keeper: stringIn(start.vars.othersAreKeptBy, where),
+  })),
+)(
+  "every step the Popover group model takes with two members kept by $keeper shows the Popovers the model says",
+  { tags: ["rule:restated-model-popover-tied"] },
+  async ({ start }) => {
+    using group = modelledGroup(start.vars);
+    const taken: string[] = [];
+    await takeEveryStep(groupGraph, start, async (edge) => {
+      group.take(edge);
+      await Promise.resolve();
+      flush();
+      taken.push(edge.label);
+      const after = varsOf(groupGraph, edge.to);
+      const opened = recordIn(after.opened, where);
+      const disabled = stringIn(after.disabled, where);
+      expect(group.opened(), taken.slice(-8).join(", ")).toEqual(
+        groupMembers.filter((name) => is(opened, name) && name !== disabled),
+      );
+    });
+  },
+);

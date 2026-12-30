@@ -340,4 +340,31 @@ describe("Popover in a freshly hydrated page", () => {
     await share.click();
     await dropdown.waitFor({ state: "hidden" });
   });
+
+  test("in a Popover.Group the Popover that opens closes the one that was open", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "popover", name, ["[data-osechi-shared-portal-node]"]);
+    const page = playwrightPage(hydrated);
+    const toolbar = inSection(page, "popover").getByTestId("popover-toolbar");
+    const target = (format: string) => toolbar.getByRole("button", { name: format, exact: true });
+    const dropdown = (format: string) => toolbar.getByRole("dialog", { name: format, exact: true });
+    await caption(browser, name, "Before: three Popovers share one group, and none is open.");
+    expect(await toolbar.getByRole("dialog").count()).toBe(0);
+    await target("Font").click();
+    await dropdown("Font").waitFor();
+    await caption(browser, name, "The first one opens. A press outside does not close it.");
+    for (const [before, next] of [
+      ["Font", "Spacing"],
+      ["Spacing", "Colour"],
+    ]) {
+      await target(next).click();
+      await dropdown(next).waitFor();
+      await dropdown(before).waitFor({ state: "hidden" });
+      expect(await target(before).getAttribute("aria-expanded")).toBe("false");
+      expect(await target(next).evaluate((node) => node === document.activeElement)).toBe(true);
+    }
+    await caption(browser, name, "After: the next one opened, and the group closed the other.");
+  });
 });

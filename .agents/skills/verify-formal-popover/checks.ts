@@ -1,26 +1,29 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const model = "formal/popover/Popover.tla.ts";
+const groupModel = "formal/popover-group/PopoverGroup.tla.ts";
 const kernel = "packages/core/src/popover-states.ts";
+const groupKernel = "packages/core/src/popover-group-states.ts";
 const component = "packages/core/src/popover-base.ts";
 const page = "packages/core/tests/popover-model.browser.test.tsx";
 const pageReplay = (settings: string) =>
   `every step the Popover model takes with ${settings} shows, asks, dismisses and gives focus back as the model says`;
 
-const modelRun = (saying: string) =>
+const modelRun = (refused: typeof model | typeof groupModel, saying: string) =>
   ({
-    run: { tool: "tlc", model },
-    expect: { fail: [{ file: model, saying }] },
+    run: { tool: "tlc", model: refused },
+    expect: { fail: [{ file: refused, saying }] },
   }) as const;
-const pageRun = (settings: string) =>
+const pageRun = (test: string) =>
   ({
     run: { tool: "vitest", files: [page] },
-    expect: { fail: [{ file: page, test: pageReplay(settings) }] },
+    expect: { fail: [{ file: page, test }] },
   }) as const;
 
 export default skillChecks({
   run: [
     { tool: "tlc", model },
+    { tool: "tlc", model: groupModel },
     { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page] },
   ],
@@ -35,7 +38,7 @@ export default skillChecks({
           with: "      return changed(!opened);",
         },
       ],
-      steps: [modelRun("aPressOnTheTargetTogglesOrDoesNothing")],
+      steps: [modelRun(model, "aPressOnTheTargetTogglesOrDoesNothing")],
     },
     {
       name: "a press outside dismisses with closeOnClickOutside off",
@@ -47,7 +50,7 @@ export default skillChecks({
           with: "      return opened ? dismissed(false) : ignored;",
         },
       ],
-      steps: [modelRun("aPressOutsideDismissesExactlyWhileOn")],
+      steps: [modelRun(model, "aPressOutsideDismissesExactlyWhileOn")],
     },
     {
       name: "Escape gives no focus back",
@@ -59,7 +62,7 @@ export default skillChecks({
           with: "      undefined,",
         },
       ],
-      steps: [pageRun("escapeCloses")],
+      steps: [pageRun(pageReplay("escapeCloses"))],
     },
     {
       name: "a disabled Popover shows its dropdown",
@@ -77,7 +80,29 @@ export default skillChecks({
           with: '    mountsDropdown: createMemo(() => behaviour.present("content", contentProps)),',
         },
       ],
-      steps: [pageRun("none of its settings")],
+      steps: [pageRun(pageReplay("none of its settings"))],
+    },
+    {
+      name: "the Popover that was open stays beside the next one of its group",
+      why: "At most one Popover of a group that keeps its own state is shown.",
+      edits: [
+        {
+          file: groupKernel,
+          replace: "closes: current === opened ? undefined : current }",
+          with: "closes: undefined }",
+        },
+      ],
+      steps: [modelRun(groupModel, "theMemberThatWasOpenCloses")],
+    },
+    {
+      name: "a Popover tells its group nothing as it opens",
+      why: "The group closes the open Popover only when it hears that another one opened.",
+      edits: [{ file: component, replace: "    group?.opened(member);", with: "" }],
+      steps: [
+        pageRun(
+          "every step the Popover group model takes with two members kept by itself shows the Popovers the model says",
+        ),
+      ],
     },
   ],
 });

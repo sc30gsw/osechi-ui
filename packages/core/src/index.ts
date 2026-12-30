@@ -343,6 +343,7 @@ export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.
 export { type PillSize } from "#/src/pill-sizes.ts";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";
 export { type PopoverTransitionProps } from "#/src/popover-base.ts";
+export { PopoverGroup, type PopoverGroupProps } from "#/src/popover-group.tsx";
 export {
   PopoverTarget,
   type PopoverTargetChildProps,

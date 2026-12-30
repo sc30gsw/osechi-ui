@@ -5,6 +5,7 @@ import { carrierOf, defaultsOf, extend, withDefaults, withProps } from "#/src/pa
 import type { StylesApiProps } from "#/src/part-props.ts";
 import { createPopoverBase, popoverDefaults, type PopoverOwnProps } from "#/src/popover-base.ts";
 import { PopoverContext, type PopoverPart } from "#/src/popover-context.ts";
+import { PopoverGroup, PopoverGroupContext } from "#/src/popover-group.tsx";
 import { PopoverOverlay } from "#/src/popover-overlay.tsx";
 import { PopoverTarget } from "#/src/popover-target.tsx";
 import { PopoverDropdown } from "#/src/PopoverDropdown.tsx";
@@ -32,7 +33,7 @@ function Provided(props: LoadedPopoverProps): JSX.Element {
     <PopoverContext
       value={{ ...base, carried: carrierOf("Popover", props, theme, { passesUnstyled: true }) }}
     >
-      {props.children}
+      <PopoverGroupContext value={null}>{props.children}</PopoverGroupContext>
       <PopoverOverlay />
     </PopoverContext>
   );
@@ -58,6 +59,7 @@ export function Popover(rawProps: PopoverProps): JSX.Element {
 
 Popover.Target = PopoverTarget;
 Popover.Dropdown = PopoverDropdown;
+Popover.Group = PopoverGroup;
 Popover.classes = {
   dropdown: stableClass("Popover", "dropdown"),
   arrow: stableClass("Popover", "arrow"),

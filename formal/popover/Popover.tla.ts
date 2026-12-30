@@ -8,6 +8,7 @@ let escapeCloses!: boolean;
 let outsideCloses!: boolean;
 let dismissed = false;
 let focusReturned = false;
+let groupMovedOn = false;
 
 const isShownNow = () => isShown(opened, disabled);
 
@@ -15,6 +16,10 @@ const nothingSaid = () => {
   asked = "nothing";
   dismissed = false;
   focusReturned = false;
+};
+
+const groupHearsWhetherItIsShown = () => {
+  if (!isShownNow()) groupMovedOn = false;
 };
 
 const answer = (ask: PopoverAsk) => {
@@ -32,6 +37,7 @@ const answer = (ask: PopoverAsk) => {
     if (controlled) asked = answered.asksFor ? "open" : "close";
     else opened = answered.asksFor;
   }
+  groupHearsWhetherItIsShown();
   if (typeof dismissed !== "boolean" || typeof focusReturned !== "boolean") {
     throw new Error("eachAnswerIsKnown");
   }
@@ -103,21 +109,34 @@ export const agentOpens = () => answerAgent("agent-open", true);
 
 export const agentCloses = () => answerAgent("agent-close", false);
 
+export const groupMovesOn = () => {
+  if (!isShownNow() || groupMovedOn) return;
+  const wasOpened = opened;
+  groupMovedOn = true;
+  answer("group-close");
+  if (dismissed || focusReturned || !isAskedToBe(false, wasOpened)) {
+    throw new Error("theGroupAsksToCloseAndDismissesNothing");
+  }
+};
+
 export const appGrants = () => {
   if (asked === "nothing") return;
   opened = asked === "open";
   nothingSaid();
+  groupHearsWhetherItIsShown();
 };
 
 export const appChanges = () => {
   if (!controlled) return;
   opened = !opened;
   nothingSaid();
+  groupHearsWhetherItIsShown();
 };
 
 export const appDisables = () => {
   disabled = !disabled;
   nothingSaid();
+  groupHearsWhetherItIsShown();
 };
 
 export const onlyAControlledPopoverAsks = () => asked === "nothing" || controlled;
@@ -125,6 +144,9 @@ export const onlyAControlledPopoverAsks = () => asked === "nothing" || controlle
 export const focusReturnsOnlyAtADismissal = () => !focusReturned || dismissed;
 
 export const aDismissalAsksToClose = () => !dismissed || (controlled ? asked === "close" : !opened);
+
+export const onlyAnAppKeepsItOpenBesideAnotherOfItsGroup = () =>
+  !groupMovedOn || (controlled && isShownNow());
 
 type Before = { opened: boolean; disabled: boolean };
 

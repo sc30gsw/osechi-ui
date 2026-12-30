@@ -177,6 +177,34 @@ function TipPopover() {
   );
 }
 
+const formats = [
+  ["Font", "Serif or sans serif"],
+  ["Colour", "Black or red"],
+  ["Spacing", "Tight or wide"],
+] as const;
+
+function ToolbarPopovers() {
+  return (
+    <div
+      data-testid="popover-toolbar"
+      role="toolbar"
+      aria-label="Format"
+      style={{ display: "flex", gap: "0.5rem", padding: "1rem 1rem 6rem" }}
+    >
+      <Popover.Group>
+        {formats.map(([format, choices]) => (
+          <Popover closeOnClickOutside={false} returnFocus withinPortal={false}>
+            <Popover.Target>
+              <Button>{format}</Button>
+            </Popover.Target>
+            <Popover.Dropdown>{choices}</Popover.Dropdown>
+          </Popover>
+        ))}
+      </Popover.Group>
+    </div>
+  );
+}
+
 export function PopoverSection() {
   return (
     <section id="popover" aria-label="Popover">
@@ -187,6 +215,7 @@ export function PopoverSection() {
       <FilterPopover />
       <WordPopover />
       <TipPopover />
+      <ToolbarPopovers />
     </section>
   );
 }

@@ -8,6 +8,7 @@ export const popoverRows = {
     look: { written: popoverLook },
   },
   PopoverDropdown: { coveredBy: "Popover" },
+  PopoverGroup: { coveredBy: "Popover" },
   PopoverTarget: { coveredBy: "Popover" },
 } as const satisfies RegistryRows;
 

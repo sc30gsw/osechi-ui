@@ -1,4 +1,4 @@
-import { render } from "@solidjs/web";
+import { type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
@@ -58,6 +58,7 @@ export type Place = Readonly<Record<"left" | "top", number>>;
 export function basic(
   given: Partial<Library.PopoverProps> = {},
   at: Place = { left: 150, top: 200 },
+  around: (popover: () => JSX.Element) => JSX.Element = (popover) => popover(),
 ) {
   const [props, setProps] = createSignal(given);
   const page = shown(() => (
@@ -66,18 +67,20 @@ export function basic(
         Before
       </button>
       <div style={{ position: "absolute", left: `${at.left}px`, top: `${at.top}px` }}>
-        <Popover {...props()}>
-          <Popover.Target>
-            <button data-testid="target" style={{ width: "100px", height: "40px" }} type="button">
-              Target
-            </button>
-          </Popover.Target>
-          <Popover.Dropdown data-testid="dropdown">
-            <div style={{ width: "160px", height: "60px" }}>
-              <input aria-label="Name" data-testid="input" style={{ width: "80px" }} />
-            </div>
-          </Popover.Dropdown>
-        </Popover>
+        {around(() => (
+          <Popover {...props()}>
+            <Popover.Target>
+              <button data-testid="target" style={{ width: "100px", height: "40px" }} type="button">
+                Target
+              </button>
+            </Popover.Target>
+            <Popover.Dropdown data-testid="dropdown">
+              <div style={{ width: "160px", height: "60px" }}>
+                <input aria-label="Name" data-testid="input" style={{ width: "80px" }} />
+              </div>
+            </Popover.Dropdown>
+          </Popover>
+        ))}
       </div>
       <button data-testid="after" type="button">
         After

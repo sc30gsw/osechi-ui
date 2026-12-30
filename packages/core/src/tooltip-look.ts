@@ -2,6 +2,8 @@ import * as stylex from "@stylexjs/stylex";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
+const forcedColors = "@media (forced-colors: active)";
+
 export const tooltipLook = stylex.create({
   root: {
     "--link-color": "currentColor",
@@ -16,6 +18,7 @@ export const tooltipLook = stylex.create({
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-xs"],
     lineHeight: tokens["--osechi-line-height-xs"],
+    outline: { default: null, [forcedColors]: "0.0625rem solid CanvasText" },
     overflow: "visible",
     overflowWrap: { default: null, "[data-multiline]": "anywhere" },
     padding: tokens["--osechi-spacing-xs"],

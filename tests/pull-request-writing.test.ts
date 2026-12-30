@@ -6,7 +6,7 @@ import {
   linesPerImage,
   writingProblems,
 } from "#/scripts/pull-request-writing.ts";
-import { imagesEnd, imagesStart } from "#/scripts/pull-request-text.ts";
+import { imagesEnd, imagesStart } from "#/scripts/pull-request-cases.ts";
 import { bodyWith, inVerification, minimal, title } from "#/tests/pull-request-text-cases.ts";
 
 const problems = (body: string) => writingProblems({ title, body });

@@ -7,19 +7,18 @@ import {
   takeEveryStepFromAStart,
   varsOf,
 } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
 
 const { Checkbox, Switch } = (await import("#/dist/index.js")) as typeof Library;
 
-const model = formalModels.groupValues;
+const model = "formal/group-values/GroupValues.tla.ts";
 
 const settled = () => new Promise((resolve) => setTimeout(resolve));
 
 const isNone = (list: readonly string[]) => list[0] === "none";
 
-const listOf = (names: readonly string[]) => (names[0] === "empty" ? [] : names);
+const listOf = (name: string) => (name === "empty" ? [] : name.split("_"));
 
 const heldIn = (list: readonly string[]) => (isNone(list) ? undefined : list);
 
@@ -59,7 +58,7 @@ function isLockedIn(vars: Vars, item: string) {
 
 type Graph = Awaited<ReturnType<typeof modelGraph>>;
 
-const pressesOfTheSecond = ["press_c", "take_c", "refuse_c"];
+const pressesOfTheSecond = ["press", "take", "refuse"].map((action) => `${action}("c")`);
 
 function stepsOnThePage(setup: Setup, graph: Graph): Graph {
   const canHappen = ({ from, label }: GraphEdge) => {
@@ -103,7 +102,7 @@ function mountedIn(setup: Setup, vars: Vars) {
     (item === "a" ? box : second).click();
   };
   const steps: Record<string, (names: string[]) => unknown> = {
-    write: (names) => setValue(heldIn(listOf(names))),
+    write: ([name]) => setValue(heldIn(listOf(name))),
     follow: ([next]) => setRule(next),
     press: ([item]) => press(item, false),
     take: ([item]) => press(item, true),

@@ -12,17 +12,23 @@ import type * as colorRulesModule from "#/src/color-rules.ts";
 import type * as layers from "#/src/layers.ts";
 import type * as stylePropTable from "#/src/style-prop-table.ts";
 
+type BuiltModules = {
+  readonly "style-prop-table.js": typeof stylePropTable;
+  readonly "layers.js": typeof layers;
+  readonly "color-rules.js": typeof colorRulesModule;
+};
+
 const packageRoot = dirname(fileURLToPath(import.meta.url));
 
 await buildComponentLibrary(import.meta.url, {
   stylex: libraryStylex(packageRoot),
   splitStylesheet: writeComponentStylesheets,
   stylesheetOf: async (rules, outputDirectory) => {
-    const built = <Module>(file: string): Promise<Module> =>
-      import(pathToFileURL(join(outputDirectory, file)).href) as Promise<Module>;
-    const { stylePropRules } = await built<typeof stylePropTable>("style-prop-table.js");
-    const { colorLayer, stylePropLayer } = await built<typeof layers>("layers.js");
-    const { colorRules } = await built<typeof colorRulesModule>("color-rules.js");
+    const built = <File extends keyof BuiltModules>(file: File): Promise<BuiltModules[File]> =>
+      import(pathToFileURL(join(outputDirectory, file)).href) as Promise<BuiltModules[File]>;
+    const { stylePropRules } = await built("style-prop-table.js");
+    const { colorLayer, stylePropLayer } = await built("layers.js");
+    const { colorRules } = await built("color-rules.js");
     return libraryStylesheet(
       rules,
       {

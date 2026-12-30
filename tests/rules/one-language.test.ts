@@ -30,7 +30,7 @@ function problemsIn(root: string): string[] {
       }
       return javaScript.test(path)
         ? [
-            `${path}: write it in TypeScript, as ${path.replace(javaScript, path.endsWith("x") ? ".tsx" : ".ts")}. Only a script a hook of .claude/settings.json loads stays JavaScript.`,
+            `${path}: write it in TypeScript, as ${path.replace(javaScript, path.endsWith("x") ? ".tsx" : ".ts")}. Only a script a hook of .claude/settings.json loads, and ${hooksForSessionsOutsideTheRepository}, stay JavaScript.`,
           ]
         : [];
     });
@@ -71,6 +71,7 @@ test(
         "packages/a/config.cjs": "module.exports = {};\n",
         "packages/a/src/index.ts": "export {};\n",
         "packages/a/src/view.jsx": "export {};\n",
+        ".claude/worktrees/other/scripts/hook.mjs": "export {};\n",
         ".source/stray.mjs": "export {};\n",
         "stray.js": "export {};\n",
       },

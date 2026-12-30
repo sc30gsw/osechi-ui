@@ -147,7 +147,7 @@ const packageOfSpecifier = /^(?:@[^/]+\/)?[^/]+/;
 
 type LibraryManifest = {
   readonly name: string;
-  readonly exports: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly exports: Readonly<Record<string, string | Readonly<Record<string, string>>>>;
 };
 
 function manifestIn(packageRoot: string): LibraryManifest {
@@ -157,8 +157,8 @@ function manifestIn(packageRoot: string): LibraryManifest {
 export function linkedSource(packageRoot: string, specifier: string): string {
   const [name = specifier] = packageOfSpecifier.exec(specifier) ?? [];
   const linkedRoot = realpathSync(join(packageRoot, "node_modules", name));
-  const source =
-    manifestIn(linkedRoot).exports[`.${specifier.slice(name.length)}`]?.[SOURCE_CONDITION];
+  const target = manifestIn(linkedRoot).exports[`.${specifier.slice(name.length)}`];
+  const source = typeof target === "object" ? target[SOURCE_CONDITION] : undefined;
   if (source === undefined) {
     throw new Error(
       `${specifier}: ${name} gives this subpath no "${SOURCE_CONDITION}" file in its exports, so the build cannot read the StyleX values it holds.`,

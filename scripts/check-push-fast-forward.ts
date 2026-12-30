@@ -20,12 +20,13 @@ function pushOf(line: string): Push | undefined {
 const lines = readFileSync(0, "utf8")
   .split("\n")
   .filter((line) => line.trim() !== "");
-const unreadable = lines.filter((line) => pushOf(line) === undefined);
+const pushes = lines.map((line) => pushOf(line) ?? line);
+const unreadable = pushes.filter((push) => typeof push === "string");
 if (unreadable.length > 0) {
   console.error(`Refused: this hook cannot read what git sent it: ${unreadable.join(" | ")}`);
   process.exit(1);
 }
-const rewritten = lines.flatMap((line) => pushOf(line) ?? []).filter(rewrites);
+const rewritten = pushes.filter((push) => typeof push !== "string").filter(rewrites);
 
 if (rewritten.length > 0) {
   const names = rewritten.map(({ remoteRef }) => remoteRef).join(", ");

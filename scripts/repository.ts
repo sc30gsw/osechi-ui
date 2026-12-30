@@ -25,6 +25,7 @@ const generatedOrInstalled = new Set([
   ".git",
   ".stryker-tmp",
   ".round-trip",
+  "worktrees",
 ]);
 
 export function outsideGeneratedOrInstalled(entry: string | Dirent): boolean {

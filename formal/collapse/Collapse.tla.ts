@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   atRest,
   type CollapseMotion,
@@ -53,7 +54,6 @@ export const change = () => {
   show(true);
 };
 
-/** @fair */
 export const settle = () => {
   const motion = { expanded, moving };
   if (isSettledBy(motion, !expanded)) throw new Error("onlyItsOwnSizeSettlesAChange");
@@ -62,20 +62,21 @@ export const settle = () => {
   waits = new Set(waitOrder.filter((each) => each === "current" || waits.has(each)));
   show(expanded);
 };
+TLA.fair(settle);
 
-/** @fair */
 export const finish = () => {
   if (!waits.has("current")) return;
   waits = waitsWithout("current");
   endOf("current");
 };
+TLA.fair(finish);
 
-/** @fair */
 export const finishStale = () => {
   if (!waits.has("stale")) return;
   waits = waitsWithout("stale");
   endOf("stale");
 };
+TLA.fair(finishStale);
 
 export const switchKeep = () => {
   if (!onPage) return;
@@ -118,24 +119,29 @@ type Before = {
 
 const theSizeArrived = (before: Before) => before.waits.has("current") && !waits.has("current");
 
-/** @always */
-export const anEndComesOnlyFromTheChangeUnderWay = (before: Before) =>
-  heard !== "end" || before.heard === "end" || (theSizeArrived(before) && !moving);
+export const anEndComesOnlyFromTheChangeUnderWay = TLA.always(
+  (before: Before) =>
+    heard !== "end" || before.heard === "end" || (theSizeArrived(before) && !moving),
+);
 
-/** @always */
-export const aRemovedCollapseReportsNothing = (before: Before) =>
-  before.onPage || onPage || heard === before.heard;
+export const aRemovedCollapseReportsNothing = TLA.always(
+  (before: Before) => before.onPage || onPage || heard === before.heard,
+);
 
-/** @always */
-export const anArrivedSizeEndsItsChangeUnlessAnotherComesOrItIsGone = (before: Before) =>
-  !theSizeArrived(before) || !moving || expanded !== before.expanded || !onPage;
+export const anArrivedSizeEndsItsChangeUnlessAnotherComesOrItIsGone = TLA.always(
+  (before: Before) => !theSizeArrived(before) || !moving || expanded !== before.expanded || !onPage,
+);
 
 const theSizeIsHereOrTheCollapseIsNot = () => waits.has("current") || !moving || !onPage;
 
-/** @leadsTo theSizeIsHereOrTheCollapseIsNot */
-export const theSizeOfAChangeArrives = () => !theSizeIsHereOrTheCollapseIsNot();
+export const theSizeOfAChangeArrives = TLA.leadsTo(
+  () => !theSizeIsHereOrTheCollapseIsNot(),
+  theSizeIsHereOrTheCollapseIsNot,
+);
 
 const noArrivedSizeWaits = () => !waits.has("current");
 
-/** @leadsTo noArrivedSizeWaits */
-export const anArrivedSizeStopsWaiting = () => !noArrivedSizeWaits();
+export const anArrivedSizeStopsWaiting = TLA.leadsTo(
+  () => !noArrivedSizeWaits(),
+  noArrivedSizeWaits,
+);

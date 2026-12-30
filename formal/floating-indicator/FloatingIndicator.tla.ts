@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   callAfter,
   indicatorAfter,
@@ -110,13 +111,13 @@ export const reorder = (box: Box) => {
   if (hasOnlyMoved && !hidden && !sliding) throw new Error("aTargetThatOnlyMovedIsSlidTo");
 };
 
-/** @fair */
 export const finish = () => {
   if (!currentWaits) return;
   currentWaits = false;
   endOf(true);
   if (sliding || heard !== "end") throw new Error("theEndOfTheSlideUnderWayEndsIt");
 };
+TLA.fair(finish);
 
 export const finishStale = () => {
   if (!staleWaits) return;
@@ -145,35 +146,36 @@ export const nothingHiddenSlides = () => !hidden || !sliding;
 
 type Before = { target: string; place: Box; sliding: boolean; heard: string };
 
-/** @always */
-export const theFirstPlaceIsTakenAtOnce = (before: Before) =>
-  before.place !== "gone" || place === "gone" || !sliding;
+export const theFirstPlaceIsTakenAtOnce = TLA.always(
+  (before: Before) => before.place !== "gone" || place === "gone" || !sliding,
+);
 
-/** @always */
-export const aReadingErrorStartsNoSlide = (before: Before) =>
-  before.sliding || target !== before.target || !isNear(before.place, place) || !sliding;
+export const aReadingErrorStartsNoSlide = TLA.always(
+  (before: Before) =>
+    before.sliding || target !== before.target || !isNear(before.place, place) || !sliding,
+);
 
-/** @always */
-export const anotherSizeIsTakenAtOnce = (before: Before) =>
-  target !== before.target ||
-  before.place === "gone" ||
-  place === "gone" ||
-  isLargeAt(place) === isLargeAt(before.place) ||
-  !sliding;
+export const anotherSizeIsTakenAtOnce = TLA.always(
+  (before: Before) =>
+    target !== before.target ||
+    before.place === "gone" ||
+    place === "gone" ||
+    isLargeAt(place) === isLargeAt(before.place) ||
+    !sliding,
+);
 
-/** @always */
-export const aSlideThatStopsOnATargetEnds = (before: Before) =>
-  !before.sliding || sliding || place === "gone" || heard === "end";
+export const aSlideThatStopsOnATargetEnds = TLA.always(
+  (before: Before) => !before.sliding || sliding || place === "gone" || heard === "end",
+);
 
-/** @always */
-export const aTargetThatVanishesReportsNoEnd = (before: Before) =>
-  place !== "gone" || heard !== "end" || before.heard === "end";
+export const aTargetThatVanishesReportsNoEnd = TLA.always(
+  (before: Before) => place !== "gone" || heard !== "end" || before.heard === "end",
+);
 
-/** @always */
-export const anEndComesOnlyFromTheSlideUnderWay = (before: Before) =>
-  heard !== "end" || before.heard === "end" || (before.sliding && !sliding);
+export const anEndComesOnlyFromTheSlideUnderWay = TLA.always(
+  (before: Before) => heard !== "end" || before.heard === "end" || (before.sliding && !sliding),
+);
 
 const nothingSlides = () => !sliding;
 
-/** @leadsTo nothingSlides */
-export const whatSlidesComesToRest = () => !nothingSlides();
+export const whatSlidesComesToRest = TLA.leadsTo(() => !nothingSlides(), nothingSlides);

@@ -6,6 +6,8 @@ import {
   luminanceThresholdProperty,
   type Palette,
   paletteClass,
+  monochromePalette,
+  monochromeValue,
   palettes as libraryPalettes,
   paletteToken,
   perScheme,
@@ -337,6 +339,16 @@ function blackAndWhiteDeclarationsOf(theme: OsechiTheme): string[] {
   });
 }
 
+function monochromeDeclarationsOf(theme: OsechiTheme, merged: OsechiTheme): string[] {
+  const follows = (["white", "black"] as const).some(
+    (name) => givenBlackOrWhite(name, theme) !== undefined,
+  );
+  if (!follows || themePalettesOf(merged).has(monochromePalette)) return [];
+  return shades.map(
+    (shade) => `${paletteToken(monochromePalette, shade)}:${monochromeValue(shade)};`,
+  );
+}
+
 function luminanceThresholdDeclarationsOf(theme: OsechiTheme): string[] {
   const given = givenLuminanceThreshold(theme);
   return given === undefined ? [] : [`${luminanceThresholdProperty}:${given};`];
@@ -612,6 +624,7 @@ export function themeStyleSheet(
           isPaletteName,
         ),
         ...blackAndWhiteDeclarationsOf(theme),
+        ...monochromeDeclarationsOf(theme, merged),
         ...paletteTokenDeclarationsOf(redeclared, merged),
         ...gradientDeclarationsOf(theme, merged),
       ],

@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { CodeRoot } from "#/src/code-root.tsx";
 import { codeVariables } from "#/src/Code.variables.ts";
 import type { OsechiColor } from "#/src/colors.ts";
+import { textOnMonochrome } from "#/src/mark-colors.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import {
   createParts,
@@ -17,13 +18,14 @@ import { tokens } from "#/src/tokens.stylex.ts";
 const styles = stylex.create({
   root: {
     "--code-bg": tokens["--osechi-color-default"],
+    "--code-color": tokens["--osechi-color-text"],
     backgroundColor: "var(--code-bg)",
     borderRadius: {
       default: tokens["--osechi-radius-md"],
       "[data-block]": tokens["--osechi-radius-xl"],
     },
     boxSizing: "border-box",
-    color: tokens["--osechi-color-text"],
+    color: "var(--code-color)",
     fontFamily: tokens["--osechi-font-family-monospace"],
     fontSize: tokens["--osechi-font-size-sm"],
     lineHeight: { default: "calc(1.25 / 0.875)", "[data-block]": 1.625 },
@@ -45,7 +47,7 @@ export type CodeProps = ElementProps<
   "code",
   typeof styles,
   {
-    /** The background: a palette, a palette's shade or any CSS colour. The text keeps its colour, so give `c` as well when the background is dark or strong. */
+    /** The background: a palette, a palette's shade or any CSS colour. The text keeps its colour, so give `c` as well when the background is dark or strong; `monochrome` alone brings its own text colour. */
     color?: OsechiColor;
     /** Renders a `pre`, which keeps the line breaks and scrolls when a line is wider than it. Switching it replaces the element. Not every browser scrolls it with the keyboard unless it takes focus: give it `tabindex={0}` when its lines can be too wide. */
     block?: boolean;
@@ -58,7 +60,10 @@ export function Code(rawProps: CodeProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(codeVariables, styles, props, {
     keep: ["block"],
-    variables: { "code-bg": "color" },
+    variables: {
+      "code-bg": "color",
+      "code-color": ({ color }, theme) => textOnMonochrome(color, theme),
+    },
     mod: () => ({ block: props.block }),
   });
   return <CodeRoot block={props.block} root={root} />;

@@ -10,6 +10,7 @@ import type { tokens } from "#/src/tokens.stylex.ts";
 
 export const palettes = [
   "dark",
+  "monochrome",
   "gray",
   "red",
   "pink",
@@ -120,6 +121,30 @@ export const textColours = {
   dimmed: `var(${mutedToken})`,
   bright: perScheme(blackOrWhiteText("black"), blackOrWhiteText("white")),
 } as const;
+
+export const monochromePalette = "monochrome" satisfies TokenPalette;
+
+const monochromeMixes: Partial<Record<Shade, Readonly<Record<keyof typeof schemeToggles, Mix>>>> = {
+  "0": { light: [8, "transparent"], dark: [12, "transparent"] },
+  "1": { light: [8, "transparent"], dark: [12, "transparent"] },
+  "2": { light: [12, "transparent"], dark: [18, "transparent"] },
+  "7": { light: [85, "--osechi-color-body"], dark: [85, "--osechi-color-body"] },
+};
+
+function brightMixed([percent, toward]: Mix): string {
+  const other = toward.startsWith("--") ? `var(${toward})` : toward;
+  return `color-mix(in srgb,${textColours.bright} ${percent}%,${other})`;
+}
+
+export function monochromeValue(shade: Shade): string {
+  if (shade === contrastShade) {
+    return perScheme(blackOrWhiteText("white"), blackOrWhiteText("black"));
+  }
+  const mixes = monochromeMixes[shade];
+  return mixes === undefined
+    ? textColours.bright
+    : perScheme(brightMixed(mixes.light), brightMixed(mixes.dark));
+}
 
 export type TextColour = keyof typeof textColours;
 

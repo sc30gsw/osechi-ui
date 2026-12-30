@@ -45,15 +45,22 @@ const near = (value: number, expected: number) => Math.abs(value - expected) <= 
 
 const heard: string[] = [];
 const eventsToHear = ["pointerdown", "pointermove", "pointerup", "pointercancel", "resize"];
-for (const type of eventsToHear) {
-  const hear = (event: Event) => {
-    const { pointerId, buttons } = event as PointerEvent;
-    heard.push(`${type} ${event.isTrusted} ${pointerId} ${buttons} ${Math.round(event.timeStamp)}`);
-  };
-  window.addEventListener(type, hear, { capture: true });
-}
+const hearEvents = () => {
+  if (heard.length > 0) return;
+  heard.push("heard");
+  for (const type of eventsToHear) {
+    const hear = (event: Event) => {
+      const { pointerId, buttons } = event as PointerEvent;
+      heard.push(
+        `${type} ${event.isTrusted} ${pointerId} ${buttons} ${Math.round(event.timeStamp)}`,
+      );
+    };
+    window.addEventListener(type, hear, { capture: true });
+  }
+};
 
 const restsAt = async (dialog: HTMLElement, height: number) => {
+  hearEvents();
   const started = performance.now();
   const heights: number[] = [];
   let frames = 0;

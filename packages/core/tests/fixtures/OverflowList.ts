@@ -8,6 +8,7 @@ export const overflowListFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: {},
+    rendersWith: ["data", "renderItem", "renderOverflow"],
     props: {
       data: ["Tea", "Rice"],
       renderItem: (item) => String(item),

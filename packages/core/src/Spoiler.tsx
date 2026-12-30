@@ -147,7 +147,6 @@ export function Spoiler(rawProps: SpoilerProps) {
       },
     },
   );
-  const content = part("content", () => ({ style: { "max-height": shownHeight() } }));
   return (
     <div {...root}>
       <Show when={hasControl()}>
@@ -155,7 +154,10 @@ export function Spoiler(rawProps: SpoilerProps) {
           {label()}
         </Link>
       </Show>
-      <div {...content} id={contentId()}>
+      <div
+        {...part("content", () => ({ style: { "max-height": shownHeight() } }))}
+        id={contentId()}
+      >
         <div ref={[size.ref, (element) => (measured = element)]}>{props.children}</div>
       </div>
     </div>

@@ -81,5 +81,24 @@ describe("Spoiler in a freshly hydrated page", () => {
     await expect.poll(() => control.count()).toBe(0);
     await expect.poll(shown).toBe(await whole());
     await caption(browser, component, "押した後：すべて見え、ボタンは消えた。", once);
+
+    const notes = section.getByTestId("spoiler-notes");
+    const more = notes.getByRole("button", { name: "More notes on tea", exact: true });
+    const less = notes.getByRole("button", { name: "Less of the notes on tea", exact: true });
+    const first = {
+      image: "expanded-at-first",
+      parts: [notes, button("Go to the control of the notes")],
+    };
+    await caption(browser, component, "defaultExpanded の部品は、初めから開いている。", first);
+    await flip("Go to the control of the notes");
+    expect(await less.evaluate((element) => element === document.activeElement)).toBe(true);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => more.count()).toBe(1);
+    await caption(
+      browser,
+      component,
+      "下のボタンで Less に移り、Enter キーで閉じた後：動きなしで 1 行になった。",
+      first,
+    );
   });
 });

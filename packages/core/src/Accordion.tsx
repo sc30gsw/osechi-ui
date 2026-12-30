@@ -1,4 +1,4 @@
-import { createEffect, createMemo, latest, untrack } from "solid-js";
+import { createEffect, createMemo, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -132,12 +132,12 @@ function controlsBeside(current: HTMLElement): HTMLElement[] {
 }
 
 function pressedInNewest(
-  shown: readonly string[],
+  held: readonly string[],
   newest: readonly string[],
   next: readonly string[],
 ): string[] {
-  const kept = newest.filter((item) => next.includes(item) || !shown.includes(item));
-  const opened = next.filter((item) => !shown.includes(item) && !newest.includes(item));
+  const kept = newest.filter((item) => next.includes(item) || !held.includes(item));
+  const opened = next.filter((item) => !held.includes(item) && !newest.includes(item));
   return [...kept, ...opened];
 }
 
@@ -169,22 +169,22 @@ export function Accordion(rawProps: AccordionProps) {
     keepMounted: true,
     onValueChange: (next: string[], sdk: { reason: string; cancel: () => void }) => {
       if (pushing) return;
-      const { accepts, ask, askOnceSettled, controlled, multiple } = state();
-      if (!accepts(next)) {
+      const { accepts, askForItems, askForItemsOnceSettled, controlled, newest } = state();
+      const isControlled = controlled();
+      const open =
+        sdk.reason === "trigger-press"
+          ? pressedInNewest(controller.getValue(), openListOf(newest()), next)
+          : next;
+      if (!accepts(open)) {
         sdk.cancel();
         return;
       }
-      const open =
-        controlled() && sdk.reason === "trigger-press"
-          ? pressedInNewest(openListOf(value()), openListOf(latest(value)), next)
-          : next;
-      const requested = multiple() ? open : (next[0] ?? null);
-      if (!controlled() && onceSettled !== undefined && isUserPress()) {
-        onceSettled.push(() => askOnceSettled(requested));
+      if (!isControlled && onceSettled !== undefined && isUserPress()) {
+        onceSettled.push(() => askForItemsOnceSettled(open));
         return;
       }
-      ask(requested);
-      if (controlled()) sdk.cancel();
+      askForItems(open);
+      if (isControlled) sdk.cancel();
     },
   }));
   const steps = stepOverDisabled({
@@ -197,7 +197,10 @@ export function Accordion(rawProps: AccordionProps) {
     leavePrevented: false,
   });
   createEffect(
-    () => openListOf(value()),
+    () => {
+      state().answered();
+      return openListOf(value());
+    },
     (open) => {
       pushing = true;
       controller.setValue(open);

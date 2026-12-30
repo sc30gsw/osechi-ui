@@ -20,10 +20,11 @@ export type AccordionState = {
   readonly controlled: Accessor<boolean>;
   readonly value: Accessor<OpenValue>;
   readonly newest: () => OpenValue;
+  readonly answered: Accessor<unknown>;
   readonly ask: (value: OpenValue) => void;
-  readonly askOnceSettled: (value: OpenValue) => void;
-  readonly askForItems: (open: readonly string[]) => void;
   readonly accepts: (open: readonly string[]) => boolean;
+  readonly askForItems: (open: readonly string[]) => void;
+  readonly askForItemsOnceSettled: (open: readonly string[]) => void;
   readonly items: () => string[];
   readonly addItem: (item: string) => () => void;
 };
@@ -49,30 +50,29 @@ export function createAccordionState(options: AccordionStateOptions): AccordionS
       options.onChange?.(next);
     },
   });
-  const { now, ask } = createAskedValue(value, setValue);
+  const { now, ask, answered } = createAskedValue(value, setValue);
   const mounted = new Set<{ readonly item: string }>();
-  const accepts = (open: readonly string[]) =>
-    acceptsTheRequest(openListOf(now()), open, multiple(), disableCollapse());
+  const askForItems = (open: readonly string[]) =>
+    ask(untrack(multiple) ? open : (open.at(-1) ?? null));
   return {
     multiple,
     disableCollapse,
     controlled,
     value,
     newest: now,
+    answered,
     ask,
-    askOnceSettled: (next) => {
+    accepts: (open) =>
+      untrack(() => acceptsTheRequest(openListOf(now()), open, multiple(), disableCollapse())),
+    askForItems,
+    askForItemsOnceSettled: (open) => {
       settled = true;
       try {
-        ask(next);
+        askForItems(open);
       } finally {
         settled = false;
       }
     },
-    askForItems: (open) =>
-      untrack(() => {
-        if (accepts(open)) ask(multiple() ? open : (open[0] ?? null));
-      }),
-    accepts,
     items: () => [...new Set([...mounted].map(({ item }) => item))],
     addItem: (item) => {
       const place = { item };

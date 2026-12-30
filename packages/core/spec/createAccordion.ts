@@ -90,7 +90,7 @@ export const createAccordionSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "createAccordion.commands.multiple",
-      says: "with multiple, the commands of one handler build on each other, and getValue and getExpandedItems tell the result at once",
+      says: "with multiple, the commands of one handler build on each other, and getValue and getExpandedItems tell the result at once; one that changes nothing tells nothing",
       about: "export createAccordion",
       fixture: target,
       assert: (rendered) => {
@@ -109,6 +109,26 @@ export const createAccordionSpec: FunctionSpec<typeof reference> = {
           ["b", "c"],
         ]);
         expect(run(items.collapseAll), "collapseAll").toEqual([]);
+        expect(told(), "collapseAll").toEqual([[]]);
+        run(items.collapseAll);
+        run(() => items.collapse("a"));
+        expect(told(), "nothing open").toEqual([]);
+        const [value] = createSignal<string | null>(null);
+        const held = holding(rendered, { value });
+        held.run(held.items.collapseAll);
+        expect(held.told(), "nothing open, held by the app").toEqual([]);
+      },
+      status: "holds",
+    },
+    {
+      id: "createAccordion.commands.expand-all",
+      says: "expandAll keeps the open items that no Accordion shows, and tells nothing when every item is open",
+      about: "export createAccordion",
+      fixture: target,
+      assert: (rendered) => {
+        const { items, told, run } = holding(rendered, { multiple: true, defaultValue: ["a"] });
+        expect(run(items.expandAll), "expandAll").toEqual(["a"]);
+        expect(told(), "onChange").toEqual([]);
       },
       status: "holds",
     },

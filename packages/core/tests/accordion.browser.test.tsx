@@ -3,6 +3,7 @@ import {
   action,
   createEffect,
   createMemo,
+  createRoot,
   createSignal,
   flush,
   Loading,
@@ -16,7 +17,7 @@ import { atRest, ended, endsByHand, heldPartway } from "#/tests/moments.ts";
 import { openSolidDiagnosticsGate } from "../../../tests/support/solid-diagnostics.ts";
 import { holdBackStartedTransitions } from "#/tests/unstarted-transition.ts";
 
-const { Accordion } = (await import("#/dist/index.js")) as typeof Library;
+const { Accordion, createAccordion } = (await import("#/dist/index.js")) as typeof Library;
 
 const stylesheet = document.createElement("link");
 stylesheet.rel = "stylesheet";
@@ -919,4 +920,112 @@ test("a controlled accordion with multiple adds each press to the items the app 
     ],
     expanded: ["a", "b"],
   });
+});
+
+type OpenItems = string | null | string[];
+
+function commandedFromOutside(
+  options: { multiple?: boolean; defaultValue?: OpenItems; appHolds?: boolean },
+  onChange: (value: OpenItems, setValue: (value: OpenItems) => void) => void = () => {},
+) {
+  const { appHolds = false, defaultValue = null, multiple = false } = options;
+  const [value, setValue] = createSignal<OpenItems>(defaultValue);
+  const calls: OpenItems[] = [];
+  const host = document.createElement("div");
+  const { controller, dispose } = createRoot((end) => ({
+    dispose: end,
+    controller: createAccordion<boolean>({
+      multiple,
+      defaultValue,
+      value: () => (appHolds ? value() : undefined),
+      onChange: (next) => {
+        calls.push(next);
+        if (appHolds) setValue(next);
+        onChange(next, controller.setValue);
+      },
+    }),
+  }));
+  const accordion = threeItems({ controller }, host);
+  return {
+    ...accordion,
+    calls,
+    controller,
+    duringThePress: (command: () => void) =>
+      host.addEventListener("click", command, { capture: true, once: true }),
+    [Symbol.dispose]() {
+      accordion[Symbol.dispose]();
+      dispose();
+    },
+  };
+}
+
+for (const appHolds of [false, true]) {
+  const kind = appHolds ? "whose value the app holds" : "that holds its own value";
+  test(`a press on an accordion with a controller ${kind} adds to what a command asked in the same press`, async () => {
+    using accordion = commandedFromOutside({ appHolds, multiple: true, defaultValue: ["a"] });
+    accordion.duringThePress(() => accordion.controller.expand("b"));
+    accordion.press("c");
+    await atRest();
+    expect(accordion.expanded(), "expand").toEqual(["a", "b", "c"]);
+    accordion.duringThePress(accordion.controller.collapseAll);
+    accordion.press("c");
+    await atRest();
+    expect(accordion.expanded(), "collapseAll").toEqual([]);
+    expect(accordion.calls.slice(0, 2)).toEqual([
+      ["a", "b"],
+      ["a", "b", "c"],
+    ]);
+  });
+
+  test(`a press on an accordion of one item with a controller ${kind} opens its item in place of the one a command asked for in the same press`, async () => {
+    using accordion = commandedFromOutside({ appHolds, defaultValue: "a" });
+    accordion.duringThePress(() => accordion.controller.expand("b"));
+    accordion.press("c");
+    await atRest();
+    expect(accordion.expanded()).toEqual(["c"]);
+  });
+}
+
+test("the page shows the item that onChange puts back in the tick of a press", async () => {
+  using accordion = commandedFromOutside({ defaultValue: "a" }, (next, setValue) => {
+    if (next === "b") setValue("a");
+  });
+  accordion.press("b");
+  await atRest();
+  expect({ value: accordion.controller.value(), expanded: accordion.expanded() }).toEqual({
+    value: "a",
+    expanded: ["a"],
+  });
+});
+
+test("a press keeps the item that a command opened while its page was loading", async () => {
+  const [query, setQuery] = createSignal<OpenItems>([]);
+  const host = document.createElement("div");
+  const { load, lands } = heldLoads(() => host.textContent);
+  const Fetched = () => {
+    const page = createMemo(async () => {
+      const shown = query();
+      await load();
+      return `Page ${JSON.stringify(shown)}`;
+    });
+    return <output>{page()}</output>;
+  };
+  using accordion = commandedFromOutside({ multiple: true, defaultValue: [] }, setQuery);
+  const dispose = render(
+    () => (
+      <Loading fallback="Loading">
+        <Fetched />
+      </Loading>
+    ),
+    host,
+  );
+  await lands("Page []");
+  accordion.controller.expand("b");
+  flush();
+  expect(host.textContent, "the fetch holds the page").toBe("Page []");
+  accordion.press("c");
+  flush();
+  await lands('Page ["b","c"]');
+  expect(accordion.expanded()).toEqual(["b", "c"]);
+  dispose();
 });

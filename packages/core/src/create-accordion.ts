@@ -1,4 +1,4 @@
-import { type Accessor, latest, untrack } from "solid-js";
+import { type Accessor, latest } from "solid-js";
 import { access, type MaybeAccessor } from "#/src/access.ts";
 import {
   type AccordionState,
@@ -30,7 +30,7 @@ export type AccordionOptions<Multiple extends boolean = false> = {
 export type AccordionController<Multiple extends boolean = false> = {
   readonly multiple: Multiple;
   readonly disableCollapse: Accessor<boolean>;
-  /** The open items when `multiple` is set, else the open item or `null`. */
+  /** The open items when `multiple` is set, else the open item or `null`. While a change loads the page, it is ahead of the page. */
   readonly value: Accessor<AccordionValue<Multiple>>;
   /** The same value as it is at the call, before the page has updated and without being tracked. */
   readonly getValue: () => AccordionValue<Multiple>;
@@ -40,13 +40,13 @@ export type AccordionController<Multiple extends boolean = false> = {
   /** Opens an item. Without `multiple` it closes the one that was open. */
   readonly expand: (item: string) => void;
   readonly collapse: (item: string) => void;
-  /** Opens every item on the page, those with a disabled control too. Does nothing without `multiple`. */
+  /** Opens every item on the page, those with a disabled control too, and keeps the others that are open. Does nothing without `multiple`. */
   readonly expandAll: () => void;
   readonly collapseAll: () => void;
   readonly isExpanded: (item: string) => boolean;
   /** The open items at the call as a list, with `multiple` or without, before the page has updated and without being tracked. */
   readonly getExpandedItems: () => string[];
-  /** The `value` of each `Accordion.Item` on the page, in the order they came. */
+  /** The `value` of each `Accordion.Item` on the page, in the order they came, without being tracked. */
   readonly getItems: () => string[];
 };
 
@@ -55,7 +55,7 @@ export type AnyAccordionController =
   | AccordionController<true>
   | AccordionController<boolean>;
 
-const states = new WeakMap<AnyAccordionController, AccordionState>();
+const states = new WeakMap<object, AccordionState>();
 
 export function stateOf(controller: AnyAccordionController): AccordionState {
   const state = states.get(controller);
@@ -102,12 +102,14 @@ export function createAccordion<Multiple extends boolean = false>(
   });
   const valueOf = (value: OpenValue) => value as AccordionValue<Multiple>;
   const open = () => openListOf(state.newest());
-  const expand = (item: string) => {
-    if (!open().includes(item)) state.askForItems(state.multiple() ? [...open(), item] : [item]);
+  const show = (items: readonly string[]) => {
+    const shown = new Set(open());
+    const changes = shown.symmetricDifference(new Set(items)).size > 0;
+    if (changes && state.accepts(items)) state.askForItems(items);
   };
-  const collapse = (item: string) => {
-    if (open().includes(item)) state.askForItems(open().filter((each) => each !== item));
-  };
+  const withOpen = (items: readonly string[]) => [...new Set([...open(), ...items])];
+  const expand = (item: string) => show(options.multiple ? withOpen([item]) : [item]);
+  const collapse = (item: string) => show(open().filter((each) => each !== item));
   const controller = {
     multiple: (options.multiple === true) as Multiple,
     disableCollapse: state.disableCollapse,
@@ -118,13 +120,13 @@ export function createAccordion<Multiple extends boolean = false>(
     expand,
     collapse,
     expandAll: () => {
-      if (untrack(state.multiple)) state.askForItems(state.items());
+      if (options.multiple) show(withOpen(state.items()));
     },
-    collapseAll: () => state.askForItems([]),
+    collapseAll: () => show([]),
     isExpanded: (item) => openListOf(latest(state.value)).includes(item),
     getExpandedItems: open,
     getItems: state.items,
   } satisfies AccordionController<Multiple>;
-  states.set(controller as unknown as AnyAccordionController, state);
+  states.set(controller, state);
   return controller;
 }

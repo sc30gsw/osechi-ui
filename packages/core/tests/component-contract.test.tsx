@@ -883,7 +883,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
 
 test.for(servedComponents)(
   "%s gives every kept style-prop value it takes one class and the one custom property that class reads, drops null, an empty or blank string and every value that holds ;, { or } outside a string or a URL that it closes, keeps the consumer's class and style on top, renders the element component names, and renders the same markup twice",
-  async ([name, { tag, polymorphic }], context) => {
+  async ([name, { tag, polymorphic, drawsLeastWith }], context) => {
     await assertProperty(
       context,
       fc.property(
@@ -891,6 +891,7 @@ test.for(servedComponents)(
         polymorphic ? elementsToRender : fc.constant(undefined),
         (generated, component) => {
           const props = {
+            ...drawsLeastWith,
             ...stylePropPropsOf(generated),
             ...(component === undefined ? {} : { component }),
           };
@@ -1652,7 +1653,7 @@ const classesOfRule = (rule: RegExp): ReadonlySet<string> =>
     ),
   );
 
-const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
+const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible(?::?:before)?\{outline-style:solid\}/g);
 const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
 const wideOnFocus = classesOfRule(
   /\.([\w-]+):focus-visible\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,

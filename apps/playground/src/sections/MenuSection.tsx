@@ -1,0 +1,140 @@
+import { Button, Menu } from "@osechi/core";
+import { createSignal, For } from "solid-js";
+import { refOf } from "#/src/ref-of.ts";
+import { placeOnPage } from "#/src/section-order.ts";
+import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
+
+const toggles = [
+  "Stays open on a press",
+  "Filled",
+  "With arrow",
+  "Ends stop",
+  "First item first",
+] as const;
+
+type Toggle = (typeof toggles)[number];
+
+function FileMenu() {
+  const { has, flip } = createToggles<Toggle>([]);
+  const [picked, setPicked] = createSignal("nothing");
+  const [calls, setCalls] = createSignal<readonly string[]>([]);
+  const said = (call: string) => () => setCalls((before) => [...before, call]);
+  return (
+    <div data-testid="menu-file" style={{ padding: "1rem 1rem 18rem" }}>
+      <Menu
+        position="bottom-start"
+        closeOnItemClick={!has("Stays open on a press")}
+        variant={has("Filled") ? "filled" : "default"}
+        withArrow={has("With arrow")}
+        loop={!has("Ends stop")}
+        withInitialFocusPlaceholder={!has("First item first")}
+        menuItemTabIndex={has("First item first") ? 0 : -1}
+        portalProps={{ id: "menu-portal", reuseTargetNode: false }}
+        onOpen={said("open")}
+        onClose={said("close")}
+      >
+        <Menu.Target>
+          <Button>Edit the file</Button>
+        </Menu.Target>
+        <Menu.Dropdown data-testid="menu-file-dropdown">
+          <Menu.Label>File</Menu.Label>
+          <Menu.Item description="Change the name only" onClick={() => setPicked("Rename")}>
+            Rename
+          </Menu.Item>
+          <Menu.Item disabled onClick={() => setPicked("Move")}>
+            Move
+          </Menu.Item>
+          <Menu.Item leftSection="⧉" rightSection="⌘D" onClick={() => setPicked("Duplicate")}>
+            Duplicate
+          </Menu.Item>
+          <Menu.Item component="a" href="#menu">
+            Open its page
+          </Menu.Item>
+          <Menu.Divider />
+          <Menu.Item color="red" onClick={() => setPicked("Delete")}>
+            Delete
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+      <p>
+        Picked: <output data-testid="menu-file-picked">{picked()}</output>. Calls:{" "}
+        <output data-testid="menu-file-calls">{calls().join(" ")}</output>
+      </p>
+      <ToggleButtons names={toggles} has={has} flip={flip} />
+    </div>
+  );
+}
+
+const hovering = [
+  { trigger: "hover", name: "Open on hover" },
+  { trigger: "click-hover", name: "Open on hover or press" },
+] as const;
+
+function HoverMenus() {
+  return (
+    <div style={{ padding: "1rem 1rem 8rem" }}>
+      <For each={hovering}>
+        {({ trigger, name }) => (
+          <Menu
+            trigger={trigger}
+            openDelay={50}
+            closeDelay={150}
+            position="bottom-start"
+            withinPortal={false}
+          >
+            <Menu.Target>
+              <Button>{name}</Button>
+            </Menu.Target>
+            <Menu.Dropdown data-testid={`menu-${trigger}-dropdown`}>
+              <Menu.Item>Day</Menu.Item>
+              <Menu.Item>Week</Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        )}
+      </For>
+    </div>
+  );
+}
+
+function AccountMenu() {
+  const [opened, setOpened] = createSignal(false);
+  const [quiet, setQuiet] = createSignal(false);
+  return (
+    <div data-testid="menu-account" style={{ padding: "1rem 1rem 8rem" }}>
+      <Menu
+        opened={opened()}
+        onChange={(next) => setOpened(next)}
+        position="bottom-start"
+        withinPortal={false}
+        keepMounted
+        trapFocus={false}
+        returnFocus={false}
+        clickOutsideEvents={["mousedown", "touchstart"]}
+      >
+        <Menu.Target>{(target) => <Button {...target}>Hana Sato</Button>}</Menu.Target>
+        <Menu.Dropdown ref={refOf("MenuDropdown")} data-testid="menu-account-dropdown">
+          <Menu.Label ref={refOf("MenuLabel")}>Account</Menu.Label>
+          <Menu.Item closeMenuOnClick={false} onClick={() => setQuiet((before) => !before)}>
+            {quiet() ? "Turn sound on" : "Turn sound off"}
+          </Menu.Item>
+          <Menu.Divider ref={refOf("MenuDivider")} />
+          <Menu.Item ref={refOf("MenuItem")}>Sign out</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+      <output data-testid="menu-account-state">{opened() ? "open" : "closed"}</output>
+    </div>
+  );
+}
+
+export function MenuSection() {
+  return (
+    <section id="menu" aria-label="Menu">
+      <h2>Menu</h2>
+      <FileMenu />
+      <HoverMenus />
+      <AccountMenu />
+    </section>
+  );
+}
+
+placeOnPage(MenuSection, 206);

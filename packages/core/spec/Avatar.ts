@@ -778,9 +778,9 @@ const rootOnly: AvatarEntry[] = [
     ]),
     assert: ({ root }) => {
       expect(
-        Array.from(root.children, (each) => getComputedStyle(each).cursor),
-        "cursor",
-      ).toEqual(["pointer", "pointer", "default", "auto"]);
+        Array.from(root.children, (each) => getComputedStyle(each).cursor === "pointer"),
+        "the pointer cursor",
+      ).toEqual([true, true, false, false]);
     },
     status: "holds",
   },

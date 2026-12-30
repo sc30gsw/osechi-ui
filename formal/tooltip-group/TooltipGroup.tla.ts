@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   groupAfterClose,
   groupAfterOpen,
@@ -130,12 +131,12 @@ export const delayEnds = (member: Member) => {
   }
 };
 
-/** @fair */
 export const groupRests = () => {
   if (!warm || current !== "none") return;
   warm = groupAfterRest(groupNow()).warm;
   if (warm !== false) throw new Error("aGroupThatRestedIsCold");
 };
+TLA.fair(groupRests);
 
 export const atMostOneIsOpen = () => members.filter((member) => opened[member]).length <= 1;
 
@@ -155,11 +156,11 @@ export const aMemberWaitsToCloseOnlyWhileItIsOpen = () =>
 
 type Before = { warm: boolean; opened: Record<Member, boolean> };
 
-/** @always */
-export const onlyACloseOrAnOpenWarmsTheGroup = (before: Before) =>
-  before.warm || !warm || current !== "none" || members.some((member) => before.opened[member]);
+export const onlyACloseOrAnOpenWarmsTheGroup = TLA.always(
+  (before: Before) =>
+    before.warm || !warm || current !== "none" || members.some((member) => before.opened[member]),
+);
 
 const theGroupIsColdOrOpen = () => !warm || current !== "none";
 
-/** @leadsTo theGroupIsColdOrOpen */
-export const theGroupCools = () => !theGroupIsColdOrOpen();
+export const theGroupCools = TLA.leadsTo(() => !theGroupIsColdOrOpen(), theGroupIsColdOrOpen);

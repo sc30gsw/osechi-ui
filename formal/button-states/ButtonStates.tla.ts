@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   buttonFocusAttributes,
   type ButtonLoadingPhase,
@@ -105,6 +106,7 @@ export const loadingPhaseAgreesWithProp = () =>
 
 type Before = { focused: boolean };
 
-/** @always */
-export const focusAndBlurFireOncePerTransition = (before: Before) =>
-  focusFired === (!before.focused && focused) && blurFired === (before.focused && !focused);
+export const focusAndBlurFireOncePerTransition = TLA.always(
+  (before: Before) =>
+    focusFired === (!before.focused && focused) && blurFired === (before.focused && !focused),
+);

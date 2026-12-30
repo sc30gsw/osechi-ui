@@ -109,7 +109,7 @@ export default skillChecks({
     ruleBreak(
       "the model lets an owed look wait for ever",
       "The model's rule that an owed look comes must fail when nothing makes the look happen.",
-      { file: model, replace: "/** @fair */\nexport const look", with: "export const look" },
+      { file: model, replace: "TLA.fair(look);\n", with: "" },
       "anOwedLookComes",
     ),
   ],

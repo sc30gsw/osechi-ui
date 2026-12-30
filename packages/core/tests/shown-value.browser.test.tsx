@@ -12,6 +12,7 @@ import {
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { pullOn } from "#/spec/drawer-actions.ts";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
@@ -19,13 +20,16 @@ import { library, shown } from "#/tests/popover-pages.tsx";
 const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
+  Autocomplete,
   Checkbox,
   Editable,
   Combobox,
+  createAutocomplete,
   createCombobox,
+  createImageCropper,
   createSelect,
   createVirtualizedCombobox,
-  createImageCropper,
+  Drawer,
   ImageCropper,
   Input,
   InputBase,
@@ -236,6 +240,18 @@ const virtualized = (held: HeldDropdown) =>
     onSelectedOptionSubmit: () => {},
   });
 
+const snapHeights = [0.5, 1] as const;
+
+const pulledToItsNextSnapPoint: Pick<Case, "act" | "state"> = {
+  act: async (target, round) => {
+    const pull = pullOn(target);
+    pull.to(0, (round % 2 === 1 ? -0.4 : 0.4) * innerHeight);
+    pull.letGo();
+  },
+  state: (target) =>
+    target.closest<HTMLElement>("[role=dialog]")?.style.getPropertyValue("--drawer-rest"),
+};
+
 const arrowThenEscape: Case["act"] = async (target, round) => {
   target.focus();
   await userEvent.keyboard(round % 2 === 1 ? "{ArrowDown}" : "{Escape}");
@@ -326,6 +342,45 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       act: press,
       state: attribute("aria-checked"),
+    },
+  },
+  Drawer: {
+    "pulled to its next snap point": {
+      view: holding<Library.DrawerSnapPoint>(0.5, ({ given, changed }) => (
+        <Drawer
+          opened
+          position="bottom"
+          snapPoints={snapHeights}
+          defaultActiveSnapPoint={0.5}
+          activeSnapPoint={given()}
+          transitionProps={{ duration: 0 }}
+          label={<span data-testid="target">Drawer</span>}
+          onClose={() => undefined}
+          onSnapPointChange={changed}
+        />
+      )),
+      ...pulledToItsNextSnapPoint,
+    },
+  },
+  DrawerRoot: {
+    "pulled to its next snap point": {
+      view: holding<Library.DrawerSnapPoint>(0.5, ({ given, changed }) => (
+        <Drawer.Root
+          opened
+          position="bottom"
+          snapPoints={snapHeights}
+          defaultActiveSnapPoint={0.5}
+          activeSnapPoint={given()}
+          transitionProps={{ duration: 0 }}
+          onClose={() => undefined}
+          onSnapPointChange={changed}
+        >
+          <Drawer.Content aria-label="Drawer">
+            <Drawer.Body data-testid="target">Body</Drawer.Body>
+          </Drawer.Content>
+        </Drawer.Root>
+      )),
+      ...pulledToItsNextSnapPoint,
     },
   },
   Editable: {
@@ -561,6 +616,25 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         return userEvent.keyboard("{ArrowDown}");
       },
     },
+  },
+  Autocomplete: {
+    "its text": typed(({ given, changed }) => (
+      <Autocomplete
+        aria-label="Autocomplete"
+        data={["a"]}
+        data-testid="target"
+        value={given()}
+        onChange={changed}
+      />
+    )),
+  },
+  createAutocomplete: {
+    "its text": typed(({ given, changed }) => {
+      const store = createAutocomplete({ value: given, onChange: changed });
+      return (
+        <Autocomplete aria-label="Autocomplete" data={["a"]} data-testid="target" store={store} />
+      );
+    }),
   },
   Select: {
     "its value": selectOf(({ given, changed }) => (

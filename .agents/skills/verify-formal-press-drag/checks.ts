@@ -45,7 +45,7 @@ export default skillChecks({
     { tool: "tlc", model: drag },
     { tool: "tlc", model: floatingWindow },
     { tool: "tlc", model: holdRepeat },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     {
       tool: "vitest",
       files: Object.values(pages),

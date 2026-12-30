@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, givesBackItsEntry, staticOf, testColours } from "#/spec/fixtures.ts";
+import { computed, fixture, givesBackItsEntry, staticOf, testColours } from "#/spec/fixtures.ts";
 import {
   type ComponentPath,
   type ContractId,
@@ -80,6 +80,7 @@ export type SharedSuite<R extends Reference> = {
   readonly component: ComponentPath;
   readonly reference: R;
   readonly fixture: (props: Props) => Fixture;
+  readonly otherPartsWith?: Props;
   readonly partsElsewhere?: readonly R["parts"][number][];
   readonly statuses: { readonly [Promise in SharedFor<R>]: "holds" | GapItem };
 };
@@ -111,6 +112,7 @@ function sharedChecks<R extends Reference>({
   component,
   reference,
   fixture,
+  otherPartsWith,
   partsElsewhere = [],
 }: SharedSuite<R>): Record<SharedPromise, Shared | undefined> {
   const shown = reference.parts.filter((part) => !partsElsewhere.includes(part));
@@ -120,12 +122,27 @@ function sharedChecks<R extends Reference>({
   const themed = (theme: Props): Fixture => ({ ...plain, provider: { unbuilt: { theme } } });
   const onEveryPart = (value: (part: string) => unknown) =>
     Object.fromEntries(shown.map((part) => [part, value(part)]));
+  const partsThat = ({ update }: Rendered, find: () => readonly string[]) => {
+    const found = find();
+    if (otherPartsWith === undefined) return [...found];
+    update(otherPartsWith);
+    return [...new Set([...found, ...find()])].sort();
+  };
+  const partsWithout = (rendered: Rendered, selectorOf: (part: string) => string) => {
+    const found = partsThat(rendered, () =>
+      shown.filter((part) => rendered.container.querySelector(selectorOf(part))),
+    );
+    return shown.filter((part) => !found.includes(part));
+  };
   return {
     parts: {
       says: `renders exactly the reference's parts, ${parts.join(", ")}, each with its stable class`,
       fixture: plain,
       assert: (rendered) => {
-        expect(rendered.parts(), "parts").toEqual(parts);
+        expect(
+          partsThat(rendered, () => rendered.parts()),
+          "parts",
+        ).toEqual(parts);
       },
       pin: "parts: expected",
     },
@@ -186,9 +203,9 @@ function sharedChecks<R extends Reference>({
     attributes: {
       says: `attributes puts data-test-id on each of ${shown.join(", ")}`,
       fixture: fixture({ attributes: onEveryPart((part) => ({ "data-test-id": part })) }),
-      assert: ({ container }) => {
+      assert: (rendered) => {
         expect(
-          shown.filter((part) => !container.querySelector(`[data-test-id="${part}"]`)),
+          partsWithout(rendered, (part) => `[data-test-id="${part}"]`),
           "parts without their attributes",
         ).toEqual([]);
       },
@@ -201,9 +218,9 @@ function sharedChecks<R extends Reference>({
         classes: (_theme: unknown, props: Record<string, unknown>) =>
           onEveryPart((part) => `test-${String(props["data-test"])}-${part}`),
       }),
-      assert: ({ container }) => {
+      assert: (rendered) => {
         expect(
-          shown.filter((part) => !container.querySelector(`.test-__test-${part}`)),
+          partsWithout(rendered, (part) => `.test-__test-${part}`),
           "parts without their classes",
         ).toEqual([]);
       },
@@ -317,11 +334,9 @@ function sharedChecks<R extends Reference>({
           },
         },
       },
-      assert: ({ container }) => {
+      assert: (rendered) => {
         expect(
-          shown.filter(
-            (part) => !container.querySelector(`.from-the-theme-${part}.from-the-caller-${part}`),
-          ),
+          partsWithout(rendered, (part) => `.from-the-theme-${part}.from-the-caller-${part}`),
           "parts without the theme's class beside the caller's",
         ).toEqual([]);
       },
@@ -503,6 +518,23 @@ export function settled(element: HTMLElement, property: string): string {
     if (animation instanceof CSSTransition) animation.finish();
   }
   return computed(element, property);
+}
+
+export const fiveBoxes = Array.from({ length: 5 }, () => fixture("Box", { w: 50, h: 10 }));
+
+export const propsWithRoomForFour = { gap: 0, w: 220 };
+
+const canBalance = () => CSS.supports("flex-wrap", "balance");
+
+export function boxesInEachRow(root: HTMLElement): number[] {
+  const tops = [...root.children].map((child) => child.getBoundingClientRect().top);
+  return [...new Set(tops)].map((top) => tops.filter((each) => each === top).length);
+}
+
+export function expectBalancedRows(root: HTMLElement): void {
+  expect(computed(root, "flex-wrap"), "flex-wrap").toBe(canBalance() ? "balance" : "wrap");
+  expect(root.hasAttribute("wrap"), "wrap attribute").toBe(false);
+  expect(boxesInEachRow(root), "boxes in each row").toEqual(canBalance() ? [3, 2] : [4, 1]);
 }
 
 export function expectStyleProps(

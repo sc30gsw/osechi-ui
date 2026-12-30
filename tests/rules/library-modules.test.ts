@@ -389,9 +389,19 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads how far a closing layer has faded as it opens again, so that it enters from there",
   },
   {
+    file: "packages/core/src/create-tree-drag.ts",
+    reason:
+      "it reads the row under the pointer at each step of a drag, to tell whether the drop goes before it, after it or inside it",
+  },
+  {
     file: "packages/core/src/create-text-fit.ts",
     reason:
       "it measures the text at each change of the field, its text, its width or the fonts, in an engine whose stylesheet cannot size a field to its text or its placeholder",
+  },
+  {
+    file: "packages/core/src/drawer-gesture-target.ts",
+    reason:
+      "it reads at each press what is under the finger, how far it is scrolled and where the Drawer is, so that the pull starts from there",
   },
   {
     file: "packages/core/src/grow-to-content.ts",
@@ -407,6 +417,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/measured-style.ts",
     reason:
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
+  },
+  {
+    file: "packages/core/src/tree-item.ts",
+    reason:
+      "it reads at each arrow key which way the tree runs, so that the key opens towards the text",
   },
   {
     file: "packages/core/src/place-over-tab.ts",
@@ -809,6 +824,7 @@ type OtherOutline = {
   readonly file: string;
   readonly property: string;
   readonly value: string;
+  readonly color?: string;
   readonly alone: boolean;
   readonly reason: string;
 };
@@ -868,6 +884,67 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "its input lies unseen over the track, so the track takes the ring while the input has the focus of the keyboard",
   },
   {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outline",
+    value: '{default:null,":focus":"none"}',
+    alone: true,
+    reason: "the row of the node draws its ring, so that the ring leaves out the nodes in it",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[focused]:"solid"}',
+    color: '{default:focusRing.color,[selected]:primaryColors["9"]}',
+    alone: false,
+    reason:
+      "the row takes the ring while the node around it has the focus of the keyboard, in a colour that stands out from the background of a selected one",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[everyFocus]:"solid"}',
+    alone: true,
+    reason: "a theme shows the ring at every focus, which the node around the row takes",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "a theme shows no ring",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outline",
+    value: '{default:null,":focus":"none"}',
+    alone: true,
+    reason: "the row of the node draws its ring, so that the ring leaves out the nodes in it",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[focused]:"solid",[dropInside]:"solid"}',
+    color:
+      '{default:focusRing.color,[selected]:primaryColors["9"],[dropInside]:primaryColors["9"]}',
+    alone: false,
+    reason:
+      "the row takes the ring while the node around it has the focus of the keyboard, and marks the node that a drop goes into, in a colour that stands out from the background of a selected one",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[everyFocus]:"solid",[dropInside]:"solid"}',
+    alone: true,
+    reason: "a theme shows the ring at every focus, which the node around the row takes",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[dropInside]:"solid"}',
+    alone: true,
+    reason: "a theme shows no ring, but the node that a drop goes into keeps its mark",
+  },
+  {
     file: "packages/core/src/tooltip-look.ts",
     property: "outline",
     value: '{default:null,[forcedColors]:"0.0625remsolidCanvasText"}',
@@ -915,6 +992,7 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
     const wrong = [...new Set([...needed, ...outlines.keys()])].filter(
       (name) =>
         name !== other?.property &&
+        !(name === "outlineColor" && other?.color === outlines.get(name)) &&
         !focusRingDeclarations[name]?.includes(outlines.get(name) ?? ""),
     );
     if (wrong.length === 0) return [];

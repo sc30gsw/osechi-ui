@@ -215,6 +215,28 @@ export const Colours: Story = {
   },
 };
 
+const greenThatBothTextsMeet = "#1e865a";
+
+export const AutoContrastOn: Story = {
+  args: {
+    color: greenThatBothTextsMeet,
+    autoContrast: true,
+    defaultChecked: true,
+    onLabel: "ON",
+    size: "xl",
+  },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByText("ON")).color).not.toBe("rgb(255, 255, 255)");
+  },
+};
+
+export const AutoContrastOff: Story = {
+  args: { ...AutoContrastOn.args, autoContrast: false },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByText("ON")).color).toBe("rgb(255, 255, 255)");
+  },
+};
+
 export const Filled: Story = {
   args: { variant: "filled", defaultChecked: true },
   play: async ({ canvas }) => {

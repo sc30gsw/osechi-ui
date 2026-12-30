@@ -2,8 +2,8 @@ import type config from "../../../../e2e.dev.config.ts";
 import { lateFolders } from "#/src/sections/breadcrumbs-setups.ts";
 import {
   changeThePathWhileOthersWait,
+  expectLatePaths,
   expectLoadedPaths,
-  latePaths,
   openWhileFoldersWait,
 } from "#/tests/support/breadcrumbs.ts";
 import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
@@ -23,7 +23,7 @@ configuredTest(
   "a folder that arrives after the page is hydrated joins its path once, and the page reports nothing",
   async ({ app, browser, hydrated, pagePath }) => {
     await openHydrated(app, browser, withParameter(pagePath, lateFolders));
-    await expectLoadedPaths(hydrated, latePaths);
+    await expectLatePaths(hydrated);
   },
 );
 
@@ -32,6 +32,6 @@ configuredTest(
   async ({ app, hydrated, pagePath }) => {
     await openWhileFoldersWait(app, hydrated, pagePath);
     await changeThePathWhileOthersWait(hydrated);
-    await expectLoadedPaths(hydrated, latePaths);
+    await expectLatePaths(hydrated);
   },
 );

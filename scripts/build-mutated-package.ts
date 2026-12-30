@@ -1,9 +1,22 @@
 import { execFileSync } from "node:child_process";
-import { globSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  globSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 import { withConstantCallbacks } from "#/scripts/wrapped-callbacks.ts";
 
 const checkout = resolve("../..");
+if (!existsSync(join(checkout, ".stryker-tmp"))) {
+  throw new Error(
+    "This script rewrites the folder it runs in. Run `vp run test:mutation` instead.",
+  );
+}
 const mutated = `packages/${process.env.OSECHI_MUTATED_PACKAGE}`;
 
 for (const modules of globSync(["node_modules", "{apps,packages}/*/node_modules"], {

@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   type Pace,
   paceAfter,
@@ -131,13 +132,12 @@ type Before = Pace & {
   gone: boolean;
 };
 
-/** @always */
-export const aThrottleRunsAtMostOnceInAWait = (before: Before) =>
-  !(pacing === "throttle" && ran) || before.age === wait;
+export const aThrottleRunsAtMostOnceInAWait = TLA.always(
+  (before: Before) => !(pacing === "throttle" && ran) || before.age === wait,
+);
 
-/** @always */
-export const aLeadingCallRunsAtOnce = (before: Before) =>
-  !(before.phase === "idle" && before.leading && phase !== "idle") || ran;
+export const aLeadingCallRunsAtOnce = TLA.always(
+  (before: Before) => !(before.phase === "idle" && before.leading && phase !== "idle") || ran,
+);
 
-/** @always */
-export const nothingRunsOnceItHasLeft = (before: Before) => !before.gone || !ran;
+export const nothingRunsOnceItHasLeft = TLA.always((before: Before) => !before.gone || !ran);

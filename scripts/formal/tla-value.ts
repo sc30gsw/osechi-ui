@@ -141,12 +141,6 @@ export function stringIn(value: TlaValue, where: string): string {
   return typeof value === "string" ? value : wrong(value, "a string", where);
 }
 
-export function indexOrNoneIn(value: TlaValue, where: string): number | null {
-  return value === null || typeof value === "number"
-    ? value
-    : wrong(value, "an index or none", where);
-}
-
 export function recordIn(value: TlaValue, where: string): Vars {
   return typeof value === "object" && value !== null && !Array.isArray(value)
     ? value

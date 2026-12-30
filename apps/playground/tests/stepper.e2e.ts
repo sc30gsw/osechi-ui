@@ -52,6 +52,8 @@ function driveOf(page: Page) {
     active: (of = checkout) => of.locator('[aria-current="step"]').textContent(),
     list: checkout.locator(".osechi-Stepper-steps"),
     content: checkout.locator(".osechi-Stepper-content"),
+    heard: section.getByText(/^Account is/),
+    button: (name: string) => section.getByRole("button", { name, exact: true }),
     press: (name: string) => section.getByRole("button", { name, exact: true }).click(),
     says: (text: string) => section.getByText(text).waitFor(),
   };
@@ -64,89 +66,161 @@ describe("Stepper in a freshly hydrated page", () => {
   }) => {
     await focusOn(browser, sectionId, component);
     const page = playwrightPage(hydrated);
-    const { checkout, step, iconOf, heightOf, placeOfTheIcon, active, list, content, press, says } =
-      driveOf(page);
+    const {
+      button,
+      checkout,
+      heard,
+      step,
+      iconOf,
+      heightOf,
+      placeOfTheIcon,
+      active,
+      list,
+      content,
+      press,
+      says,
+    } = driveOf(page);
     const card = checkout.getByRole("textbox", { name: "Card number", exact: true });
-    const tell = (text: string) => caption(browser, component, text);
+    const tell = (text: string, image: string, ...parts: readonly (typeof checkout)[]) =>
+      caption(browser, component, text, { image, parts });
 
-    await tell("Before: the first step is active, and its content shows.");
+    await tell("押す前：1 つ目の Account の中身が出ている。", "press-a-step", checkout, heard);
     expect(await active()).toBe("1AccountCreate it");
     expect(await content.textContent()).toBe("Choose a name and a password.");
     expect(await card.count()).toBe(0);
 
     await step("Payment").click();
-    await tell("After a press on Payment: it is active, and the card field shows.");
+    await tell("Payment を押した後：カードの入力欄に替わった。", "press-a-step", checkout, heard);
     await card.waitFor();
     await says("Account is done, 3 steps, heard step 2, card removed 0 times");
     await step("Review").focus();
+    await tell("Enter を押す前：Review にフォーカスがある。", "enter-on-a-step", checkout, heard);
     await page.keyboard.press("Enter");
-    await tell("After Enter on Review: its text shows, and the card field was removed.");
+    await tell(
+      "Enter を押した後：Review の中身に替わり、カードの入力欄は消えた。",
+      "enter-on-a-step",
+      checkout,
+      heard,
+    );
     await says("Account is done, 3 steps, heard step 3, card removed 1 times");
     expect(await card.count()).toBe(0);
     await step(account).focus();
+    await tell("Space を押す前：Account にフォーカスがある。", "space-on-a-step", checkout, heard);
     await page.keyboard.press("Space");
-    await tell("After Space on Account: the first step is active again.");
+    await tell("Space を押した後：1 つ目の Account に戻った。", "space-on-a-step", checkout, heard);
     await expect.poll(active).toBe("1AccountCreate it");
 
+    await tell("Next を押す前：今の手順は Account。", "next", checkout, button("Next"));
     await press("Next");
-    await tell("After Next: the controller moved the stepper to Payment.");
+    await tell("Next を押した後：今の手順が Payment になった。", "next", checkout, button("Next"));
     await expect.poll(active).toContain("Payment");
+    await tell(
+      "To the last を押す前：今の手順は Payment。",
+      "to-the-last",
+      checkout,
+      button("To the last"),
+    );
     await press("To the last");
-    await tell("After To the last: Review is active.");
+    await tell(
+      "To the last を押した後：今の手順が Review になった。",
+      "to-the-last",
+      checkout,
+      button("To the last"),
+    );
     await expect.poll(active).toContain("Review");
+    await tell("Order を押す前：今の手順は Review。", "order", checkout, button("Order"));
     await press("Order");
-    await tell("After Order: every step is done, and the last message shows.");
+    await tell(
+      "Order を押した後：すべて終わり、最後の文が出た。",
+      "order",
+      checkout,
+      button("Order"),
+    );
     await expect.poll(() => content.textContent()).toBe("Your order is on its way.");
+    await tell("Back を押す前：すべて終わっている。", "back", checkout, button("Back"));
     await press("Back");
-    await tell("After Back: Review is active again.");
+    await tell("Back を押した後：Review に戻った。", "back", checkout, button("Back"));
     await expect.poll(active).toContain("Review");
+    await tell(
+      "Skip to the end を押す前：今の手順は Review。",
+      "skip-to-the-end",
+      checkout,
+      button("Skip to the end"),
+    );
     await press("Skip to the end");
-    await tell("After Skip to the end: the last message shows.");
+    await tell(
+      "Skip to the end を押した後：最後の文が出た。",
+      "skip-to-the-end",
+      checkout,
+      button("Skip to the end"),
+    );
     await expect.poll(() => content.textContent()).toBe("Your order is on its way.");
+    await tell(
+      "Start again を押す前：すべて終わっている。",
+      "start-again",
+      checkout,
+      button("Start again"),
+    );
     await press("Start again");
-    await tell("After Start again: Account is active.");
+    await tell(
+      "Start again を押した後：1 つ目の Account に戻った。",
+      "start-again",
+      checkout,
+      button("Start again"),
+    );
     await expect.poll(active).toContain(account);
+    await tell(
+      "To step 2 を押す前：今の手順は Account。",
+      "to-step-2",
+      checkout,
+      button("To step 2"),
+    );
     await press("To step 2");
-    await tell("After To step 2: Payment is active.");
+    await tell(
+      "To step 2 を押した後：今の手順が Payment になった。",
+      "to-step-2",
+      checkout,
+      button("To step 2"),
+    );
     await expect.poll(active).toContain("Payment");
 
     const settings: readonly Setting[] = [
       {
         name: vertical,
-        before: "the steps are in a row.",
-        after: "the steps are in a column, with a line under each icon.",
+        before: "手順は横に並ぶ。",
+        after: "手順が縦に並び、アイコンの下に線が付いた。",
         reads: () => list.evaluate((steps) => getComputedStyle(steps).flexDirection),
         from: "row",
         to: "column",
       },
       {
         name: "Label below",
-        before: "the label is beside the icon.",
-        after: "the label is under the icon.",
+        before: "名前はアイコンの横。",
+        after: "名前がアイコンの下へ移った。",
         reads: () => placeOfTheIcon("Payment"),
         from: "left",
         to: "above",
       },
       {
         name: "Icon on the right",
-        before: "the icon is left of the label.",
-        after: "the icon is right of the label.",
+        before: "アイコンは名前の左。",
+        after: "アイコンが名前の右へ移った。",
         reads: () => placeOfTheIcon("Payment"),
         from: "left",
         to: "right",
       },
       {
         name: "Large",
-        before: "an icon is 36 pixels high.",
-        after: "an icon is 48 pixels high.",
+        before: "アイコンの高さは 36px。",
+        after: "アイコンの高さが 48px になった。",
         reads: () => heightOf("Payment"),
         from: "36px",
         to: "48px",
       },
       {
         name: "Square",
-        before: "round icons.",
-        after: "icons with square corners.",
+        before: "アイコンは丸い。",
+        after: "アイコンの角が四角になった。",
         reads: () =>
           iconOf("Payment").evaluate((icon) => getComputedStyle(icon).borderTopLeftRadius),
         from: "9999px",
@@ -154,24 +228,24 @@ describe("Stepper in a freshly hydrated page", () => {
       },
       {
         name: "Big icons",
-        before: "an icon is 36 pixels high.",
-        after: "an icon is 56 pixels high.",
+        before: "アイコンの高さは 36px。",
+        after: "アイコンの高さが 56px になった。",
         reads: () => heightOf("Payment"),
         from: "36px",
         to: "56px",
       },
       {
         name: "Wide padding",
-        before: "16 pixels above the content.",
-        after: "60 pixels above the content.",
+        before: "中身の上の余白は 16px。",
+        after: "中身の上の余白が 60px に広がった。",
         reads: () => content.evaluate((shown) => getComputedStyle(shown).paddingTop),
         from: "16px",
         to: "60px",
       },
       {
         name: "Own icons",
-        before: "a tick, then the numbers.",
-        after: "the app's own signs for done, active and next.",
+        before: "チェックと番号が出る。",
+        after: "済み、今、次の印が、アプリのものに変わった。",
         reads: async () =>
           (await checkout.locator(".osechi-StepperStep-stepIcon").allTextContents()).join(" "),
         from: " 2 3",
@@ -179,24 +253,24 @@ describe("Stepper in a freshly hydrated page", () => {
       },
       {
         name: "One line",
-        before: "steps that do not fit go to the next line.",
-        after: "the steps stay on one line.",
+        before: "入らない手順は、次の行へ折り返す。",
+        after: "手順が 1 行のままになる。この幅では見た目は同じ。",
         reads: () => list.evaluate((steps) => getComputedStyle(steps).flexWrap),
         from: "wrap",
         to: "nowrap",
       },
       {
         name: "Previous only",
-        before: "Review takes a press.",
-        after: "Review, which comes next, takes none.",
+        before: "Review は押せる。",
+        after: "まだ先の Review が、押せなくなった。",
         reads: () => step("Review").getAttribute("tabindex"),
         from: "0",
         to: "-1",
       },
       {
         name: "Keep content",
-        before: "only the active step's content exists.",
-        after: "the content of each step and of the end exists, and one shows.",
+        before: "ページにある中身は、今の手順の 1 つだけ。",
+        after: "全部の中身がページに残り、見えるのは 1 つ。見た目は同じ。",
         reads: async () => {
           const shown = await content.evaluateAll((all) =>
             all.map((each) => each.checkVisibility()),
@@ -208,16 +282,16 @@ describe("Stepper in a freshly hydrated page", () => {
       },
       {
         name: "Extra step",
-        before: "three steps.",
-        after: "a fourth step stands in second place, and is the active one.",
+        before: "手順は 3 つ。",
+        after: "2 番目に Gift が増え、今の手順になった。",
         reads: async () => [await checkout.locator("[data-allow-click]").count(), await active()],
         from: [3, "2PaymentPay by card"],
         to: [4, "2GiftWrap it"],
       },
       {
         name: "Right to left",
-        before: "Account is at the left.",
-        after: "Account is at the right.",
+        before: "Account は左端。",
+        after: "Account が右端へ移った。",
         reads: async () => {
           const [first, last] = [
             await step(account).boundingBox(),
@@ -230,10 +304,11 @@ describe("Stepper in a freshly hydrated page", () => {
       },
     ];
     for (const { name, before, after, reads, from, to } of settings) {
-      await tell(`${name}: before (off), ${before}`);
+      const image = name.toLowerCase().replaceAll(" ", "-");
+      await tell(`${name} を入れる前：${before}`, image, checkout, button(name));
       await expect.poll(reads).toEqual(from);
       await press(name);
-      await tell(`${name}: after (on), ${after}`);
+      await tell(`${name} を入れた後：${after}`, image, checkout, button(name));
       await expect.poll(reads).toEqual(to);
       await press(name);
     }
@@ -243,23 +318,46 @@ describe("Stepper in a freshly hydrated page", () => {
         const { backgroundColor, color } = getComputedStyle(icon);
         return { backgroundColor, color };
       });
-    await tell("Yellow: before (off), the done step is blue.");
+    await tell(
+      "Yellow を入れる前：終わった手順は青い。",
+      "yellow",
+      iconOf(account),
+      button(yellow),
+    );
     const blue = await colours();
     await press(yellow);
-    await tell("Yellow: after (on), the done step is yellow with a dark tick.");
+    await tell(
+      "Yellow を入れた後：黄色になり、チェックは黒い。",
+      "yellow",
+      iconOf(account),
+      button(yellow),
+    );
     await expect.poll(async () => (await colours()).color).not.toBe(blue.color);
     const onYellow = await colours();
     expect(onYellow.backgroundColor).not.toBe(blue.backgroundColor);
+    await tell(
+      "White tick を入れる前：黄色の上のチェックは黒い。",
+      "white-tick",
+      iconOf(account),
+      button("White tick"),
+    );
     await press("White tick");
-    await tell("White tick: after (on), the tick on yellow is white.");
+    await tell(
+      "White tick を入れた後：黄色の上のチェックが白になった。",
+      "white-tick",
+      iconOf(account),
+      button("White tick"),
+    );
     await expect.poll(async () => (await colours()).color).toBe("rgb(255, 255, 255)");
   });
 
   test("each setting of one step changes that step alone", async ({ browser, hydrated }) => {
     await focusOn(browser, sectionId, component);
     const page = playwrightPage(hydrated);
-    const { step, iconOf, heightOf, placeOfTheIcon, active, press } = driveOf(page);
-    const tell = (text: string) => caption(browser, component, text);
+    const { button, checkout, step, iconOf, heightOf, placeOfTheIcon, active, press } =
+      driveOf(page);
+    const tell = (text: string, image: string, ...parts: readonly (typeof checkout)[]) =>
+      caption(browser, component, text, { image, parts });
     const both = async (reads: (label: string) => Promise<unknown>) => [
       await reads("Payment"),
       await reads("Review"),
@@ -273,74 +371,75 @@ describe("Stepper in a freshly hydrated page", () => {
     const settings: readonly Setting[] = [
       {
         name: "Busy",
-        before: "Payment shows its number.",
-        after: "Payment shows a loader.",
+        before: "Payment は番号を出す。",
+        after: "Payment に、読み込み中の印が出た。",
         reads: () => both((label) => partsOf(label, "stepLoader")),
         from: [0, 0],
         to: [1, 0],
       },
       {
         name: "Own number",
-        before: "Payment is step 2.",
-        after: "Payment is step 9, so it is not the active one.",
+        before: "Payment の番号は 2。",
+        after: "番号が 9 になり、今の手順ではなくなった。",
         reads: () => both(signOf),
         from: ["2", "3"],
         to: ["9", "3"],
       },
       {
         name: "Own size",
-        before: "each icon is 36 pixels high.",
-        after: "the icon of Payment is 28 pixels high.",
+        before: "どのアイコンも高さは 36px。",
+        after: "Payment のアイコンだけ 28px になった。",
         reads: () => both(heightOf),
         from: ["36px", "36px"],
         to: ["28px", "36px"],
       },
       {
         name: "Own side",
-        before: "each icon is left of its label.",
-        after: "the icon of Payment is right of its label.",
+        before: "どのアイコンも名前の左。",
+        after: "Payment のアイコンだけ、名前の右へ移った。",
         reads: () => both(placeOfTheIcon),
         from: ["left", "left"],
         to: ["right", "left"],
       },
       {
         name: "No icon",
-        before: "each step has an icon.",
-        after: "Payment has only its text.",
+        before: "どの手順にもアイコンがある。",
+        after: "Payment のアイコンが消え、文字だけになった。",
         reads: () => both((label) => partsOf(label, "stepIcon")),
         from: [1, 1],
         to: [0, 1],
       },
       {
         name: "Own step icons",
-        before: "Payment shows its number.",
-        after: "Payment shows the app's sign for active.",
+        before: "Payment は番号を出す。",
+        after: "Payment に、アプリの「今」の印が出た。",
         reads: () => both(signOf),
         from: ["2", "3"],
         to: ["◧", "3"],
       },
       {
         name: "Marked done",
-        before: "Payment shows its number.",
-        after: "Payment shows a tick, though it is the active step.",
+        before: "Payment は番号を出す。",
+        after: "今の手順のままで、Payment にチェックが出た。",
         reads: () => both(signOf),
         from: ["2", "3"],
         to: ["", "3"],
       },
       {
         name: "Closed",
-        before: "Payment takes a press.",
-        after: "Payment takes no press.",
+        before: "Payment は押せる。",
+        after: "Payment が押せなくなった。",
         reads: () => both((label) => step(label).getAttribute("tabindex")),
         from: ["0", "0"],
         to: ["-1", "0"],
       },
     ];
     const drive = async ({ name, before, after, reads, from, to }: Setting) => {
-      await tell(`${name}: before (off), ${before}`);
+      const image = name.toLowerCase().replaceAll(" ", "-");
+      await tell(`${name} を入れる前：${before}`, image, checkout, button(name));
       await expect.poll(reads).toEqual(from);
       await press(name);
-      await tell(`${name}: after (on), ${after}`);
+      await tell(`${name} を入れた後：${after}`, image, checkout, button(name));
       await expect.poll(reads).toEqual(to);
       await press(name);
     };
@@ -348,18 +447,28 @@ describe("Stepper in a freshly hydrated page", () => {
 
     const edgeOf = (label: string) =>
       iconOf(label).evaluate((icon) => getComputedStyle(icon).borderTopColor);
-    await tell("Own colour: before (off), the edge of Payment is blue.");
+    await tell(
+      "Own colour を入れる前：Payment の縁は青い。",
+      "own-colour",
+      iconOf("Payment"),
+      button("Own colour"),
+    );
     const blue = await edgeOf("Payment");
     await press("Own colour");
-    await tell("Own colour: after (on), the edge of Payment is red.");
+    await tell(
+      "Own colour を入れた後：Payment の縁だけが赤になった。",
+      "own-colour",
+      iconOf("Payment"),
+      button("Own colour"),
+    );
     await expect.poll(() => edgeOf("Payment")).not.toBe(blue);
     await press("Own colour");
 
     await press(vertical);
     await drive({
       name: "Own line",
-      before: "a line goes from Account and from Payment to the next step.",
-      after: "Payment has no line under it.",
+      before: "Account と Payment の下に、次の手順へ続く線がある。",
+      after: "Payment の下の線だけが消えた。",
       reads: async () => [
         await partsOf(account, "verticalSeparator"),
         await partsOf("Payment", "verticalSeparator"),
@@ -371,19 +480,27 @@ describe("Stepper in a freshly hydrated page", () => {
 
     await press("Own step icons");
     await press("Marked done");
-    await tell("Own step icons with Marked done: Payment shows the app's sign for done.");
+    await tell(
+      "Own step icons と Marked done を入れた後：Payment に、アプリの「済み」の印が出た。",
+      "step-icons-by-state",
+      checkout,
+    );
     await expect.poll(() => signOf("Payment")).toBe("■");
     await press("Marked done");
     await press("Start again");
-    await tell("Own step icons with Account active: Payment shows the app's sign for next.");
+    await tell(
+      "Marked done を切って Start again を押した後：Payment に、アプリの「次」の印が出た。",
+      "step-icons-by-state",
+      checkout,
+    );
     await expect.poll(() => signOf("Payment")).toBe("□");
     await press("Own step icons");
 
     await press("Previous only");
     await drive({
       name: "Always open",
-      before: "with Previous only on, no later step takes a press.",
-      after: "Payment takes a press, and Review does not.",
+      before: "Previous only が入っていて、先の手順は押せない。",
+      after: "Payment だけが押せるようになった。",
       reads: () => both((label) => step(label).getAttribute("tabindex")),
       from: ["-1", "-1"],
       to: ["0", "-1"],
@@ -395,32 +512,50 @@ describe("Stepper in a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, sectionId, component);
-    const { stepper, step, active, press, says } = driveOf(playwrightPage(hydrated));
-    const tell = (text: string) => caption(browser, component, text);
+    const { section, stepper, step, active, press, says } = driveOf(playwrightPage(hydrated));
+    const tell = (text: string, image: string, ...parts: readonly (typeof section)[]) =>
+      caption(browser, component, text, { image, parts });
     const parcel = stepper("parcel");
+    const asked = section.getByText(/^Asked for/);
 
-    await tell("Before: the app holds the parcel at Sent.");
+    await tell("押す前：今の手順は Sent。", "app-takes", parcel);
     expect(await active(parcel)).toBe("2Sent");
     await step("Delivered", parcel).click();
-    await tell("After a press on Delivered: the app takes it.");
+    await tell("Delivered を押した後：アプリが受け入れ、手順が動いた。", "app-takes", parcel);
     await expect.poll(() => active(parcel)).toBe("3Delivered");
     await press("Refuse");
+    await tell(
+      "Refuse を入れて Packed を押す前：今の手順は Delivered。",
+      "app-refuses",
+      parcel,
+      asked,
+    );
     await step("Packed", parcel).click();
-    await tell("Refuse on, after a press on Packed: the app heard, and keeps Delivered.");
+    await tell(
+      "Packed を押した後：アプリに step 1 と届いたが、手順は Delivered のまま。",
+      "app-refuses",
+      parcel,
+      asked,
+    );
     await says("Asked for step 1");
     expect(await active(parcel)).toBe("3Delivered");
 
     const shown = stepper("shown");
-    await tell("An active step with no handler: the steps take no press.");
+    await tell(
+      "Shown を押す前：active だけを渡した Stepper は、2 つ目にいる。",
+      "no-handler",
+      shown,
+    );
     expect(await step("Shown", shown).getAttribute("tabindex")).toBe("-1");
     await step("Shown", shown).click();
+    await tell("Shown を押した後：手順は動かない。", "no-handler", shown);
     expect(await active(shown)).toBe("2Only");
 
     const own = stepper("own");
-    await tell("defaultActive: this stepper starts at its second step.");
+    await tell("One を押す前：defaultActive で、2 つ目から始まる。", "default-active", own);
     expect(await active(own)).toBe("2Two");
     await step(one, own).click();
-    await tell("defaultActive, after a press on One: the stepper moves on its own.");
+    await tell("One を押した後：アプリが何もしなくても、1 つ目へ動いた。", "default-active", own);
     await own.getByText("The first page.", { exact: true }).waitFor();
   });
 
@@ -465,17 +600,23 @@ describe("Stepper in a freshly hydrated page", () => {
           .map((each) => each.classList.value),
       );
 
-    for (const [name, setting] of [
-      ["Across", undefined],
-      ["Down", vertical],
-      ["Labels below", "Label below"],
+    for (const [name, image, setting] of [
+      ["横に並べる", "phone-across", undefined],
+      ["縦に並べる", "phone-down", vertical],
+      ["名前を下に置く", "phone-labels-below", "Label below"],
     ] as const) {
       if (setting !== undefined) await press(setting);
-      await caption(browser, component, `${name}, before a tap: the steps stay in the page.`);
+      const still = { image, parts: [checkout] };
+      await caption(browser, component, `${name}：触る前：手順は画面からはみ出さない。`, still);
       expect(await outside(), name).toEqual([]);
       for (const label of ["Payment", "Review", account]) {
         await tap(label);
-        await caption(browser, component, `${name}, after a tap on ${label}: it is active.`);
+        await caption(
+          browser,
+          component,
+          `${label} に触った後：${label} が今の手順になった。`,
+          still,
+        );
         await expect.poll(active).toContain(label);
       }
       if (setting !== undefined) await press(setting);

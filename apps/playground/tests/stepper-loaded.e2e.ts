@@ -14,11 +14,34 @@ const sectionId = "stepper-loaded";
 const { activeStep, eachStep, oneStep, stepProps } = loadedSteppers;
 
 const cases = [
-  { what: "steps made for each loaded name", name: eachStep, first: "Cart", second: "Address" },
-  { what: "a step shown by loaded data", name: oneStep, first: "Cart", second: "Gift" },
-  { what: "an active step from loaded data", name: activeStep, first: "Address", second: "Cart" },
+  {
+    what: "steps made for each loaded name",
+    shown: "名前ごとに作った手順",
+    image: "each-loaded-name",
+    name: eachStep,
+    first: "Cart",
+    second: "Address",
+  },
+  {
+    what: "a step shown by loaded data",
+    shown: "データで出した手順",
+    image: "a-loaded-step",
+    name: oneStep,
+    first: "Cart",
+    second: "Gift",
+  },
+  {
+    what: "an active step from loaded data",
+    shown: "データで決めた今の手順",
+    image: "a-loaded-active-step",
+    name: activeStep,
+    first: "Address",
+    second: "Cart",
+  },
   {
     what: "a label and a press allowed by loaded data",
+    shown: "データで決めた名前と押せるか",
+    image: "loaded-step-props",
     name: stepProps,
     first: "Cart",
     second: "Address",
@@ -26,7 +49,7 @@ const cases = [
 ] as const;
 
 describe("a Stepper of loaded data in a freshly hydrated page", () => {
-  for (const { what, name, first, second } of cases) {
+  for (const { what, shown, image, name, first, second } of cases) {
     test(`takes a press on each step and shows its content, with ${what}`, async ({
       browser,
       hydrated,
@@ -37,14 +60,15 @@ describe("a Stepper of loaded data in a freshly hydrated page", () => {
       const active = () => stepper.locator('[aria-current="step"]').textContent();
       const contents = () => stepper.locator(".osechi-Stepper-content").allTextContents();
 
-      await caption(browser, component, `Before, with ${what}: ${first} is active.`);
+      const still = { image, parts: [stepper] };
+      await caption(browser, component, `${shown}：押す前：今の手順は ${first}。`, still);
       expect(await stepper.getByRole("button").count()).toBe(3);
       expect(await active()).toContain(first);
       expect(await contents()).toEqual([`Content of ${first}`]);
 
       for (const label of [second, "Payment"]) {
         await stepper.getByRole("button").filter({ hasText: label }).click();
-        await caption(browser, component, `After a press on ${label}: it is active.`);
+        await caption(browser, component, `${label} を押した後：${label} の中身が出た。`, still);
         await expect.poll(active).toContain(label);
         expect(await contents()).toEqual([`Content of ${label}`]);
       }

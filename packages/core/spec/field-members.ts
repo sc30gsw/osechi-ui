@@ -188,7 +188,7 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
         expect(marks(root), "on the root").toEqual([true, null, null, null]);
         expect(marks(at({ part: "input" })), "on the input").toEqual([
           false,
-          isPickerInput(component) ? null : "mail",
+          "mail",
           "email",
           "Mail",
         ]);

@@ -21,7 +21,7 @@ When this breaks, the page shows, and the form sends, text the app does not hold
 | `packages/core/src/create-held-text.ts`: `createHeldText` | It looks after an edit, a change and a composition, and writes nothing while text is composed or once the field has left. Only the browser replay covers it. |
 | `packages/core/src/Input.tsx`: `Input` | It puts those handlers on its control, for every field made on it. |
 | `formal/held-text` | The model `HeldText.tla.ts`, its chart setup `HeldText.chart.ts` and its view `HeldText.view.ts`. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/held-text-model.browser.test.tsx` | The browser replay: every step of the graph from every state, against the built library. |
 
 ## Run it

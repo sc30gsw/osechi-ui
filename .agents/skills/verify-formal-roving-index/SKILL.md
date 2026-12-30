@@ -19,7 +19,7 @@ A group of `createRovingIndex` has one tab stop. Tab reaches an enabled item whi
 | `packages/primitives/src/create-roving-index.ts`: `createRovingIndex` | The primitive that steps the kernel, which the browser replay drives. |
 | `packages/primitives/src/internal-controllable.ts`: `createControllable` | How the primitive holds the index and keeps a correction, uncontrolled. |
 | `formal/roving-index` | The model `RovingIndex.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/create-roving-index-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step, from each state whose items may change. |
 
 ## Run it

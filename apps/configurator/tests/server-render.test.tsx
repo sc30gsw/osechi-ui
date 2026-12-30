@@ -25,6 +25,10 @@ test("a JSON control does not report its pending edit during a server render", (
   expect(html.replaceAll(markup, "")).toContain("breakpoints");
 });
 
+test("the library exports components to configure", () => {
+  expect(configuredComponents.length).toBeGreaterThan(0);
+});
+
 test("a scene gives its component content of its own when the component's story starts with text, which the scene does not get", () => {
   const scenes = configuredComponents.flatMap((name) => {
     const { initial, scene } = inputOf(name);

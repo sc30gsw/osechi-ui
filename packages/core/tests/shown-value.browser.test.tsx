@@ -19,10 +19,12 @@ import { library, shown } from "#/tests/popover-pages.tsx";
 const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
+  Autocomplete,
   Checkbox,
   createStepper,
   Editable,
   Combobox,
+  createAutocomplete,
   createCombobox,
   createSelect,
   createVirtualizedCombobox,
@@ -574,6 +576,25 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       }),
       ...stepShown,
     },
+  },
+  Autocomplete: {
+    "its text": typed(({ given, changed }) => (
+      <Autocomplete
+        aria-label="Autocomplete"
+        data={["a"]}
+        data-testid="target"
+        value={given()}
+        onChange={changed}
+      />
+    )),
+  },
+  createAutocomplete: {
+    "its text": typed(({ given, changed }) => {
+      const store = createAutocomplete({ value: given, onChange: changed });
+      return (
+        <Autocomplete aria-label="Autocomplete" data={["a"]} data-testid="target" store={store} />
+      );
+    }),
   },
   Select: {
     "its value": selectOf(({ given, changed }) => (

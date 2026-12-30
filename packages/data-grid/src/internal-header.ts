@@ -1,4 +1,5 @@
 import type { RowData } from "#/src/internal-table-core.ts";
+import { utilityOf } from "#/src/internal-utility-columns.ts";
 import type { DataGridHeader } from "#/src/types.ts";
 
 const ariaSortOf = { asc: "ascending", desc: "descending", none: "none" } as const;
@@ -30,5 +31,6 @@ export function headerAttributes<Data extends RowData>(header: DataGridHeader<Da
     "data-sort-asc": sort === "asc" ? "" : undefined,
     "data-sort-desc": sort === "desc" ? "" : undefined,
     "data-sortable": sort && "",
+    "data-utility": utilityOf(header.column),
   };
 }

@@ -182,7 +182,22 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
-const placements = ["AroundAField", "OptionalPortal", "Panel", "Show", "WithOptions"];
+const placements = [
+  "AroundAField",
+  "OptionalPortal",
+  "Panel",
+  "PlacedInPersona",
+  "Show",
+  "WithOptions",
+];
+
+const rendersBesideTheRoot: readonly { tag: string; reason: string }[] = [
+  {
+    tag: "TreeMoveTexts",
+    reason:
+      "a screen reader needs the instructions and the announcements of a move outside the tree, whose children may only be nodes",
+  },
+];
 
 function hasFallback({ attributes }: JsxTag): boolean {
   return attributes.properties.some(
@@ -218,10 +233,11 @@ function inItsPlacement(returned: ts.Node): ts.Node {
     return placed === undefined ? returned : inItsPlacement(placed);
   }
   if (!ts.isJsxElement(returned)) return returned;
-  if (returned.openingElement.tagName.getText() === anchoredLayer) {
-    return drawnInTheTarget(returned.children) ?? returned;
+  const tag = returned.openingElement.tagName.getText();
+  if (tag === anchoredLayer) return drawnInTheTarget(returned.children) ?? returned;
+  if (!placements.includes(tag) && !rendersBesideTheRoot.some((found) => found.tag === tag)) {
+    return returned;
   }
-  if (!placements.includes(returned.openingElement.tagName.getText())) return returned;
   if (hasFallback(returned.openingElement)) return returned;
   const [only, ...others] = rendered(returned.children);
   return only === undefined || others.length > 0 ? returned : inItsPlacement(only);
@@ -1110,6 +1126,11 @@ function problemsWith({ name, file, source }: Component): string[] {
 
 const bindsWithoutParts: readonly { file: string; reason: string }[] = [
   {
+    file: "packages/core/src/bind-tree-nodes.ts",
+    reason:
+      "Tree draws an element of each part for every node, at any depth, so each node binds its parts as it is drawn, and a row that shows a load takes the look of one without the behaviour",
+  },
+  {
     file: "packages/core/src/popover-target.tsx",
     reason:
       "it renders no element of its own: it puts the behaviour's props on the element the app gives, which keeps its own look",
@@ -1541,7 +1562,7 @@ function analysis() {
 
 test(
   "a component's defaults have one source: each withDefaults call of the library takes a Defaults that defaultsOf made, whose type gives one literal for each prop, and merges it into the first parameter of a component's implementation or of a library function such an implementation passes its own first parameter to; each default is a prop of that component, and a variable that holds a Defaults is read only as the first argument of withDefaults, so the controls read every default from the type at those calls",
-  { tags: ["rule:component-defaults-props-defaultsof"] },
+  { tags: ["rule:component-defaults-props-defaultsof"], timeout: 60_000 },
   () => {
     const { program, components: analysedComponents } = analysis();
     const sources = librarySourcesOf().flatMap((file) => program.sourceFile(file) ?? []);

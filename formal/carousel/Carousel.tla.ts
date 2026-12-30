@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   answerToKey,
   type CarouselMove,
@@ -147,10 +148,10 @@ export const focusRestsOnWhatIsThere = () =>
 
 type Before = { index: Slide; count: number };
 
-/** @always */
-export const aChangeIsToldOnce = (before: Before) =>
-  before.count === 0 || changed === (index !== before.index);
+export const aChangeIsToldOnce = TLA.always(
+  (before: Before) => before.count === 0 || changed === (index !== before.index),
+);
 
-/** @always */
-export const withNoSlidesNothingMoves = (before: Before) =>
-  before.count > 0 || count > 0 || index === before.index;
+export const withNoSlidesNothingMoves = TLA.always(
+  (before: Before) => before.count > 0 || count > 0 || index === before.index,
+);

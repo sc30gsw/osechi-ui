@@ -1,5 +1,6 @@
 import { expect } from "vite-plus/test";
 import { computed } from "#/spec/fixtures.ts";
+import { keyOn, pressAt } from "#/spec/slider-gestures.ts";
 import type {
   ComponentName,
   Fixture,
@@ -39,30 +40,6 @@ const hears = {
   onScrubStart: () => void heard.push("start"),
   onScrubEnd: () => void heard.push("over"),
 };
-
-const later = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
-
-export async function dragColorSlider(root: Element, share: number, button = 0) {
-  const { left, top, width, height } = root.getBoundingClientRect();
-  const place = { clientX: left + width * share, clientY: top + height / 2 };
-  root.dispatchEvent(
-    new MouseEvent("mousedown", { ...place, button, bubbles: true, cancelable: true }),
-  );
-  await later();
-  document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
-  await later();
-}
-
-function press(root: Element, key: string, modifiers: KeyboardEventInit = {}) {
-  const event = new KeyboardEvent("keydown", {
-    key,
-    bubbles: true,
-    cancelable: true,
-    ...modifiers,
-  });
-  root.dispatchEvent(event);
-  return event.defaultPrevented;
-}
 
 const middleOf = (element: Element) => {
   const { left, width } = element.getBoundingClientRect();
@@ -129,8 +106,8 @@ export function colorSliderEntries({
       about: "prop value",
       fixture: slider({ value: 0 }),
       assert: async ({ root, at }) => {
-        await dragColorSlider(root, 0.5);
-        press(root, "End");
+        await pressAt(root, 0.5);
+        keyOn(root, "End");
         expect(shareOf({ root, at })).toBeCloseTo(0, 2);
       },
     },
@@ -142,10 +119,10 @@ export function colorSliderEntries({
       fixture: slider({ value: 0 }),
       assert: async ({ root }) => {
         heard.length = 0;
-        await dragColorSlider(root, 0.25);
+        await pressAt(root, 0.25);
         expect(heard).toEqual(["start", `change ${aQuarter}`, `end ${aQuarter}`, "over"]);
         heard.length = 0;
-        await dragColorSlider(root, 2);
+        await pressAt(root, 2);
         expect(heard, "past the end").toEqual(["start", `change ${max}`, `end ${max}`, "over"]);
       },
     },
@@ -157,8 +134,8 @@ export function colorSliderEntries({
       fixture: slider({ value: 0 }),
       assert: async ({ root }) => {
         heard.length = 0;
-        await dragColorSlider(root, 0.5, 1);
-        await dragColorSlider(root, 0.5, 2);
+        await pressAt(root, 0.5, 1);
+        await pressAt(root, 0.5, 2);
         expect(heard).toEqual([]);
       },
     },
@@ -178,7 +155,7 @@ export function colorSliderEntries({
           ["Home", 0],
           ["End", max],
         ];
-        for (const [key] of moves) expect(press(root, key), `${key} is taken`).toBe(true);
+        for (const [key] of moves) expect(keyOn(root, key), `${key} is taken`).toBe(true);
         expect(heard).toEqual(moves.flatMap(([, to]) => [`change ${to}`, `end ${to}`]));
       },
     },
@@ -190,7 +167,7 @@ export function colorSliderEntries({
       fixture: slider({ value: max }),
       assert: ({ root }) => {
         heard.length = 0;
-        press(root, "ArrowRight");
+        keyOn(root, "ArrowRight");
         expect(heard).toEqual([`change ${max}`, `end ${max}`]);
       },
     },
@@ -203,9 +180,9 @@ export function colorSliderEntries({
       assert: ({ root }) => {
         heard.length = 0;
         const taken = [
-          ...["a", "Enter", "Tab", "toString"].map((key) => press(root, key)),
+          ...["a", "Enter", "Tab", "toString"].map((key) => keyOn(root, key)),
           ...["altKey", "ctrlKey", "metaKey"].map((modifier) =>
-            press(root, "ArrowLeft", { [modifier]: true }),
+            keyOn(root, "ArrowLeft", { [modifier]: true }),
           ),
         ];
         expect(taken).not.toContain(true);
@@ -225,9 +202,9 @@ export function colorSliderEntries({
       }),
       assert: ({ root }) => {
         heard.length = 0;
-        press(root, "End");
+        keyOn(root, "End");
         expect(heard, "prevented").toEqual([]);
-        press(root, "Home");
+        keyOn(root, "Home");
         expect(heard, "not prevented").toEqual(["change 0", "end 0"]);
       },
     },
@@ -320,8 +297,8 @@ export function colorSliderEntries({
         container.dir = "rtl";
         heard.length = 0;
         expect(shareOf({ root, at }), "the thumb").toBeCloseTo(0, 2);
-        await dragColorSlider(root, 0.25);
-        press(root, "ArrowRight");
+        await pressAt(root, 0.25);
+        keyOn(root, "ArrowRight");
         expect(heard[1], "the pointer").toBe(`change ${aQuarter}`);
         expect(heard.at(-1), "the key").toBe(`end ${max / 20}`);
       },

@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   clampLevel,
   focusAfterLevel,
@@ -178,44 +179,49 @@ export const aPageThatTheUserReachesHoldsADateInTheBounds = () =>
   (pageOf(date, level) <= pageOf(bounds.last, level) &&
     pageOf(date, level) + columns - 1 >= pageOf(bounds.first, level));
 
-/** @always */
-export const whatTheAppHoldsChangesOnlyFromTheApp = (before: Pick<Shown, "level" | "date">) =>
-  holder === "calendar" || !showsAnother(before) || asked.by === "none";
+export const whatTheAppHoldsChangesOnlyFromTheApp = TLA.always(
+  (before: Pick<Shown, "level" | "date">) =>
+    holder === "calendar" || !showsAnother(before) || asked.by === "none",
+);
 
-/** @always */
-export const aCalendarThatHoldsItsOwnTakesWhatItAsksFor = (before: Pick<Shown, "level" | "date">) =>
-  holder === "app" ||
-  (level === (asked.level === "none" ? before.level : asked.level) &&
-    date === (asked.date === nowhere ? before.date : asked.date));
+export const aCalendarThatHoldsItsOwnTakesWhatItAsksFor = TLA.always(
+  (before: Pick<Shown, "level" | "date">) =>
+    holder === "app" ||
+    (level === (asked.level === "none" ? before.level : asked.level) &&
+      date === (asked.date === nowhere ? before.date : asked.date)),
+);
 
-/** @always */
-export const aLabelLeadsOneLevelUpAndKeepsTheDate = (before: Pick<Shown, "level" | "asked">) =>
-  !asksAnew(before) ||
-  !(asked.by === "label_1" || asked.by === "label_2" || asked.told === "nothing") ||
-  asked.by === "none" ||
-  (asked.date === nowhere &&
-    asked.level !== "none" &&
-    rank(asked.level) === rank(before.level) + 1);
+export const aLabelLeadsOneLevelUpAndKeepsTheDate = TLA.always(
+  (before: Pick<Shown, "level" | "asked">) =>
+    !asksAnew(before) ||
+    !(asked.by === "label_1" || asked.by === "label_2" || asked.told === "nothing") ||
+    asked.by === "none" ||
+    (asked.date === nowhere &&
+      asked.level !== "none" &&
+      rank(asked.level) === rank(before.level) + 1),
+);
 
-/** @always */
-export const aPickLeadsOneLevelDownUnlessItIsTheLowest = (before: Pick<Shown, "level" | "asked">) =>
-  !asksAnew(before) ||
-  !(asked.by === "month" || asked.by === "year") ||
-  (before.level === lowest
-    ? asked.level === "none"
-    : asked.level !== "none" && rank(asked.level) === rank(before.level) - 1);
+export const aPickLeadsOneLevelDownUnlessItIsTheLowest = TLA.always(
+  (before: Pick<Shown, "level" | "asked">) =>
+    !asksAnew(before) ||
+    !(asked.by === "month" || asked.by === "year") ||
+    (before.level === lowest
+      ? asked.level === "none"
+      : asked.level !== "none" && rank(asked.level) === rank(before.level) - 1),
+);
 
 export const aPickThatStaysAtItsLevelKeepsTheDate = () =>
   !(asked.by === "month" || asked.by === "year") ||
   asked.level !== "none" ||
   asked.date === nowhere;
 
-/** @always */
-export const aPickHandsFocusToTheGrid = (before: Pick<Shown, "asked">) =>
-  holder === "app" ||
-  !asksAnew(before) ||
-  !(asked.by === "month" || asked.by === "year") ||
-  focus === "grid";
+export const aPickHandsFocusToTheGrid = TLA.always(
+  (before: Pick<Shown, "asked">) =>
+    holder === "app" ||
+    !asksAnew(before) ||
+    !(asked.by === "month" || asked.by === "year") ||
+    focus === "grid",
+);
 
 export const aTurnKeepsTheLevel = () =>
   !(isTurn(asked.by) || (asked.by === "key" && asked.told !== "nothing")) || asked.level === "none";
@@ -225,20 +231,25 @@ export const aKeyNeverLeavesTheBounds = () =>
   asked.date === nowhere ||
   (asked.date >= bounds.first && asked.date <= bounds.last);
 
-/** @always */
-export const aPressedLabelHandsFocusToTheLabelOfItsColumn = (before: Pick<Shown, "asked">) =>
-  holder === "app" ||
-  !asksAnew(before) ||
-  !(asked.by === "label_1" || asked.by === "label_2") ||
-  focus === (level === highest ? "grid" : asked.by);
+export const aPressedLabelHandsFocusToTheLabelOfItsColumn = TLA.always(
+  (before: Pick<Shown, "asked">) =>
+    holder === "app" ||
+    !asksAnew(before) ||
+    !(asked.by === "label_1" || asked.by === "label_2") ||
+    focus === (level === highest ? "grid" : asked.by),
+);
 
-/** @always */
-export const focusLeavesOnlyWithTheUser = (before: Shown) =>
-  before.focus === "outside" || focus !== "outside" || !(showsAnother(before) || asksAnew(before));
+export const focusLeavesOnlyWithTheUser = TLA.always(
+  (before: Shown) =>
+    before.focus === "outside" ||
+    focus !== "outside" ||
+    !(showsAnother(before) || asksAnew(before)),
+);
 
-/** @always */
-export const theCalendarNeverTakesFocusFromElsewhere = (before: Shown) =>
-  before.focus !== "outside" ||
-  focus === "outside" ||
-  !(showsAnother(before) || asksAnew(before)) ||
-  !(asked.by === "none" || asked.by === "key");
+export const theCalendarNeverTakesFocusFromElsewhere = TLA.always(
+  (before: Shown) =>
+    before.focus !== "outside" ||
+    focus === "outside" ||
+    !(showsAnother(before) || asksAnew(before)) ||
+    !(asked.by === "none" || asked.by === "key"),
+);

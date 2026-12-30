@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   type ClaimChange,
   claimStep,
@@ -173,6 +174,7 @@ export const unmountedInputsShowNothing = () =>
 
 type Before = { alive: Input[] };
 
-/** @always */
-export const aHolderKeepsTheFieldUntilItUnmounts = (before: Before) =>
-  before.alive.length === 0 || !alive.includes(before.alive[0]) || alive[0] === before.alive[0];
+export const aHolderKeepsTheFieldUntilItUnmounts = TLA.always(
+  (before: Before) =>
+    before.alive.length === 0 || !alive.includes(before.alive[0]) || alive[0] === before.alive[0],
+);

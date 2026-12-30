@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   copyAfter,
   type CopyEvent,
@@ -76,21 +77,22 @@ type Before = { writes: Write[]; latest: number; outcome: Shown; by: number };
 const settledSince = (before: Before, copy: number) =>
   before.writes[copy - 1] === "pending" && writes[copy - 1] === "done";
 
-/** @always */
-export const onlyTheLatestCopyChangesWhatShows = (before: Before) =>
+export const onlyTheLatestCopyChangesWhatShows = TLA.always((before: Before) =>
   [1, 2, 3].every(
     (copy) =>
       !settledSince(before, copy) ||
       copy === before.latest ||
       (before.outcome === outcome && before.by === by),
-  );
+  ),
+);
 
-/** @always */
-export const theLatestCopyAlwaysShows = (before: Before) =>
-  before.latest === 0 ||
-  !settledSince(before, before.latest) ||
-  (by === before.latest && outcome !== "none");
+export const theLatestCopyAlwaysShows = TLA.always(
+  (before: Before) =>
+    before.latest === 0 ||
+    !settledSince(before, before.latest) ||
+    (by === before.latest && outcome !== "none"),
+);
 
-/** @always */
-export const anErrorStaysUntilACopySettlesOrAReset = (before: Before) =>
-  !(before.outcome === "failed" && outcome === "none") || latest === 0;
+export const anErrorStaysUntilACopySettlesOrAReset = TLA.always(
+  (before: Before) => !(before.outcome === "failed" && outcome === "none") || latest === 0,
+);

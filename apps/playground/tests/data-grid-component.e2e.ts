@@ -280,8 +280,9 @@ describe("DataGrid in a freshly hydrated page", () => {
     const numbers = () => rows.locator("td:nth-child(2)").allTextContents();
     const every = grid.getByRole("checkbox", { name: "Select all rows", exact: true });
 
-    await readout.evaluate((node) => node.scrollIntoView({ block: "center" }));
-    const boxed = { image: "page-select", parts: [every, readout] };
+    const headerBox = grid.locator("thead th").first();
+    await rows.last().evaluate((node) => node.scrollIntoView({ block: "end" }));
+    const boxed = { image: "page-select", parts: [headerBox, readout, rows.last()] };
     await caption(browser, component, "押す前：1 ページ目に 5 行。どの行も選ばれていない。", boxed);
     await every.click();
     await expect.poll(page).toBe("1 of 3, 5 of 12 selected");

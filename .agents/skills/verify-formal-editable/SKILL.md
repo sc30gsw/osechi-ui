@@ -1,6 +1,6 @@
 ---
 name: verify-formal-editable
-description: Model-checks with TLC, on two hand-written TLA+ models, what createEditable holds and calls as an edit starts, is submitted or cancelled and its text changes, for a text and an editing state that the component holds or an app takes or refuses, and where Editable puts the focus as its preview, its field and its buttons are pressed and left in every activationMode and submitMode, and replays every step of each model's state graph against the kernels in packages/core/src/editable-states.ts and packages/core/src/editable-focus-states.ts and against the built hook and component in the browser project. Use when a change edits createEditable, Editable or a part of it, either kernel, packages/core/src/create-editable-focus.ts, packages/core/src/create-editable-field.ts, formal/editable, tests/formal-editable-differential.test.ts, tests/support/formal-editable-successors.ts or packages/core/tests/editable-model.browser.test.tsx.
+description: Model-checks with tla-ts, on two models in TypeScript that call the kernels in packages/core/src/editable-states.ts and packages/core/src/editable-focus-states.ts, what createEditable holds and calls as an edit starts, is submitted or cancelled and its text changes, for a text and an editing state that the component holds or an app takes or refuses, and where Editable puts the focus as its preview, its field and its buttons are pressed and left in every activationMode and submitMode, and replays every step of each model's state graph against the built hook and component in the browser project. Use when a change edits createEditable, Editable or a part of it, either kernel, packages/core/src/create-editable-focus.ts, packages/core/src/create-editable-field.ts, formal/editable or packages/core/tests/editable-model.browser.test.tsx.
 ---
 
 # Verify formal editable
@@ -11,7 +11,7 @@ An edit starts on a text and ends in one of two ways. A submit commits the text 
 
 As an edit starts, the field takes the focus. As it ends in any way but leaving the component, the focus goes to the app's own element, to the preview, or to the first control when the preview takes no focus, and that starts no new edit. Leaving the component submits only when `submitMode` is `both` or `blur`, and then the focus stays where the user moved it.
 
-`formal/editable/EditableValue.tla` and `formal/editable/EditableFocus.tla` are the hand-written TLA+ specifications of those two behaviours. TLC checks every rule of each `.cfg`. The models restate the kernels in `packages/core/src/editable-states.ts` and `packages/core/src/editable-focus-states.ts`, through which the hook and the component take each step. `tests/formal-editable-differential.test.ts` ties them: from every state TLC reaches, the state the kernel gives for each step is the one the model takes. `packages/core/tests/editable-model.browser.test.tsx` takes every step of both graphs on the built hook and component, and compares the text, the edit, the callbacks and the focused element.
+`formal/editable/EditableValue.tla.ts` and `formal/editable/EditableFocus.tla.ts` are the models of those two behaviours. Their steps call the kernels in `packages/core/src/editable-states.ts` and `packages/core/src/editable-focus-states.ts`, through which the hook and the component take each step. So tla-ts checks the models' rules on the code that ships. `packages/core/tests/editable-model.browser.test.tsx` takes every step of both graphs on the built hook and component, and compares the text, the edit, the callbacks and the focused element.
 
 ## Covered code
 
@@ -21,8 +21,8 @@ As an edit starts, the field takes the focus. As it ends in any way but leaving 
 | `packages/core/src/editable-focus-states.ts`: `takesPresses`, `startsEdit`, `submitsOn`, `focusAfterExit` | The pure kernel that says what starts an edit, what submits it and where the focus goes after it. |
 | `packages/core/src/create-editable.ts`: `createEditable` | The hook that steps the first kernel and calls the callbacks. |
 | `packages/core/src/create-editable-focus.ts`, `packages/core/src/create-editable-field.ts`, `packages/core/src/EditablePreview.tsx` and the triggers | The component that hears the presses, the keys and the focus. |
-| `formal/editable` | The two models with their `.cfg`, chart setup and view. |
-| `tests/formal-editable-differential.test.ts`, `tests/support/formal-editable-successors.ts` | The kernel replays, and the numbers of states pinned, 442 and 456. |
+| `formal/editable` | The two models with their chart setups and views. |
+| `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/editable-model.browser.test.tsx` | The browser replays of every step of both graphs. |
 
 ## Run it
@@ -30,6 +30,8 @@ As an edit starts, the field takes the focus. As it ends in any way but leaving 
 ```sh
 node scripts/run-skill-checks.ts verify-formal-editable
 ```
+
+When a kernel or a model changes, run `node scripts/check-model-guards.ts formal/editable/EditableValue.tla.ts` and `node scripts/check-model-guards.ts formal/editable/EditableFocus.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
 
 ## What holds
 
@@ -41,7 +43,7 @@ node scripts/run-skill-checks.ts verify-formal-editable
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The browser replay makes its presses and keys itself, and moves the focus as a browser does for a press.
 
 ## What this does not check

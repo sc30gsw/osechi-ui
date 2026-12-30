@@ -251,7 +251,7 @@ export const breadcrumbsSpec: FunctionSpec<typeof reference> = {
         expect([dots()?.width, dots()?.height], "size").toEqual([14, 14]);
         expect(computed(at(ellipsis), "color"), "colour").toBe(computed(root, "color"));
         expect(drawn(rendered), "dots in the path").toEqual(["Home", "[]", "", "[]", "Data"]);
-        update({ children: "more" }, 1);
+        update({ children: "more" }, 2);
         expect(drawn(rendered), "given").toEqual(["Home", "[]", "more", "[]", "Data"]);
       },
       status: "holds",
@@ -264,9 +264,9 @@ export const breadcrumbsSpec: FunctionSpec<typeof reference> = {
       assert: ({ at, update }) => {
         const hidden = () => at(ellipsis).getAttribute("aria-hidden");
         expect([hidden(), at(ellipsis).tabIndex], "not given").toEqual(["true", -1]);
-        update({ "aria-hidden": undefined }, 1);
+        update({ "aria-hidden": undefined }, 2);
         expect(hidden(), "undefined").toBe("true");
-        update({ "aria-hidden": "false" }, 1);
+        update({ "aria-hidden": "false" }, 2);
         expect(hidden(), "given").toBe("false");
       },
       status: "holds",

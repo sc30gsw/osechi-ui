@@ -27,7 +27,7 @@ export type BreadcrumbsEllipsisProps = ElementProps<
   "span",
   typeof styles,
   {
-    /** Drawn in place of the three dots. Hidden from assistive technology with them, unless `aria-hidden` is given. */
+    /** Drawn in place of the three dots. Hidden from assistive technology with them, unless `aria-hidden` is given, so give no link or button here: it would take focus and not be announced. */
     children?: JSX.Element;
   }
 >;

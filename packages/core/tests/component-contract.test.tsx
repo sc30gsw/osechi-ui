@@ -102,12 +102,19 @@ import {
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
 import { inRem } from "#/tests/in-rem.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
+import {
+  contractFileOf,
+  mostComponentsInAContractFile,
+  playedFile,
+} from "#/tests/contract-share.ts";
 import { isReached } from "../../../tests/support/reached-components.ts";
 
 const generatedRuns = 300;
-const playedComponents = components.filter(([name]) => isReached(name));
-const playedBuiltComponents = builtComponents.filter(isReached);
-const playedPolymorphicComponents = polymorphicComponents.filter(isReached);
+const isOfThisFile = (name: string) => contractFileOf(name) === playedFile();
+const isPlayedHere = (name: string) => isReached(name) && isOfThisFile(name);
+const playedComponents = components.filter(([name]) => isPlayedHere(name));
+const playedBuiltComponents = builtComponents.filter(isPlayedHere);
+const playedPolymorphicComponents = polymorphicComponents.filter(isPlayedHere);
 const containerPart = "container";
 const repositoryRoot = join(import.meta.dirname, "../../..");
 const contractSkill = ".agents/skills/verify-component-contract/SKILL.md";
@@ -195,10 +202,13 @@ function wrappedBy(name: string): string | undefined {
   return fixtures[name as keyof typeof fixtures]?.wraps;
 }
 
-function drawerOf(name: string, part: string): string | undefined {
-  const drawnBy: Readonly<Record<string, string>> =
+type Drawer = { readonly component: string; readonly part: string };
+
+function drawerOf(name: string, part: string): Drawer | undefined {
+  const drawnBy: Readonly<Record<string, string | Drawer>> =
     fixtures[name as keyof typeof fixtures]?.drawnBy ?? {};
-  return drawnBy[part];
+  const drawer = drawnBy[part];
+  return typeof drawer === "string" ? { component: drawer, part: builtRootPart } : drawer;
 }
 
 function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
@@ -284,13 +294,13 @@ function writtenByItsCarrier(component: string, className: string): boolean {
 
 function expectCompiledClassesFirst(name: string, part: string, element: Element): void {
   const drawer = drawerOf(name, part);
-  const ofTheDrawer = drawer === undefined ? [] : libraryClassesOf(drawer, builtRootPart);
+  const ofTheDrawer = drawer === undefined ? [] : libraryClassesOf(drawer.component, drawer.part);
   const library = [...ofTheDrawer, ...libraryClassesOf(name, part)];
   const wrapped = wrappedBy(name);
   const classes = classesOf(element).filter(
     (found) =>
       (drawer === undefined ||
-        !(writesItsVariable(drawer, found) || stylePropClasses.has(found))) &&
+        !(writesItsVariable(drawer.component, found) || stylePropClasses.has(found))) &&
       (wrapped === undefined ||
         !(writesItsVariable(wrapped, found) || writtenByItsCarrier(wrapped, found))),
   );
@@ -330,7 +340,7 @@ function controlOf(name: string, html: string): Element {
   return elementCarrying(html, builtStableClass(name, controlPartOf(name)));
 }
 
-test.each(browserOnlyComponents.filter(isReached))(
+test.each(browserOnlyComponents.filter(isPlayedHere))(
   "%s, whose fixture says it renders in the browser alone, renders nothing on the server",
   (name) => {
     expect(render(name)).toBe("");
@@ -670,7 +680,7 @@ function compiledClassesFor(name: string, element: Element, every: string[]): st
       const drawer = drawerOf(name, part);
       return [
         ...compiled[name][part],
-        ...(drawer === undefined ? [] : compiled[drawer][builtRootPart]),
+        ...(drawer === undefined ? [] : compiled[drawer.component][drawer.part]),
       ];
     });
   }
@@ -1715,3 +1725,14 @@ test.each(playedComponents)(
     ).toEqual([]);
   },
 );
+
+test("each contract file plays its own share of the components", () => {
+  expect(expect.getState().testPath).toBe(join(repositoryRoot, playedFile()));
+});
+
+test("one contract file plays few enough components to end in time", () => {
+  expect(
+    builtComponents.filter(isOfThisFile).length,
+    "Too many components share this file. Add one more component-contract file, name it in contractFiles of packages/core/tests/contract-share.ts, and share the files out over two runs in the checks.ts of verify-component-contract.",
+  ).toBeLessThanOrEqual(mostComponentsInAContractFile);
+});

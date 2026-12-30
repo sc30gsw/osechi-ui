@@ -21,7 +21,7 @@ In a `Tooltip.Group` at most one tooltip that keeps its own state is shown. The 
 | `packages/core/src/tooltip-group-states.ts` | The pure kernel of the group: which tooltip is shown, which ones close or stop waiting for it, and whether the group is warm. |
 | `packages/core/src/tooltip-base.ts`, `packages/core/src/tooltip-hover.ts`, `packages/core/src/tooltip-focus.ts`, `packages/core/src/tooltip-press.ts`, `packages/core/src/tooltip-group.tsx` | The code that calls the kernels, which the browser replay drives through `Tooltip` and `Tooltip.Group`. |
 | `formal/tooltip`, `formal/tooltip-group` | The two models, each with its chart setup and view. |
-| `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/tooltip-model.browser.test.tsx`, `packages/core/tests/tooltip-pages.tsx`, `packages/primitives/tests/support/model-graph.ts` | The browser replay: every step of the group's graph, and every step of the tooltip's graph for each set of events with all settings on, all off, one off, and controlled. |
 
 ## Run it

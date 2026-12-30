@@ -72,7 +72,7 @@ describe("the password inputs of the playground", () => {
 
     const shared = { image: "press-shows-both-fields", parts: [named(held), named(repeated)] };
     const skipped = { image: "tab-skips-the-eye", parts: [named(untabbed)] };
-    const starting = { image: "starts-shown-with-own-icon", parts: [named(drawn)] };
+    const starting = { image: "starts-with-own-icon", parts: [named(drawn)] };
     await named(held).fill(secret);
     await named(repeated).fill(secret);
     await caption(browser, component, "押す前：アプリは 2 つの欄の文字を隠している。", shared);

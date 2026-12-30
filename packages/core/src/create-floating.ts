@@ -216,13 +216,16 @@ export function createFloating(input: FloatingInput): Floating {
   const anchorAt = (at: FloatingPoint | undefined) =>
     at === undefined ? (target() ?? area()) : (area() ?? target());
 
+  const placedAt = () => {
+    const { position } = wanted();
+    return latest?.at ?? restingAt(position);
+  };
+
   const place = (): AnchoredAt => {
     const now = wanted();
     const at = point();
     const [anchor, floating] = untrack(() => [anchorAt(at), dropdown()] as const);
-    if (disposed || !anchor?.isConnected || !floating?.offsetWidth) {
-      return latest?.at ?? restingAt(now.position);
-    }
+    if (disposed || !anchor?.isConnected || !floating?.offsetWidth) return placedAt();
     const style = getComputedStyle(floating);
     const rightToLeft = style.direction === "rtl";
     const box = boxAt(anchor, at);
@@ -267,11 +270,6 @@ export function createFloating(input: FloatingInput): Floating {
       queueMicrotask(publish);
     }
     return offsets;
-  };
-
-  const placedAt = () => {
-    const { position } = wanted();
-    return latest?.at ?? restingAt(position);
   };
 
   createEffect(input.opened, (opened) => {

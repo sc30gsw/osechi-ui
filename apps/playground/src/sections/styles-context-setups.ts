@@ -1,4 +1,10 @@
-export const stylesContextSectionId = "styles-context";
+export const stylesContextSectionId = "function-context";
+
+export const stylesContextTestIds = {
+  group: "context-of-group",
+  pills: "context-of-pills",
+  indicator: "context-of-indicator",
+} as const;
 
 export const stylesContextSwitches = {
   child: "Add a third day",

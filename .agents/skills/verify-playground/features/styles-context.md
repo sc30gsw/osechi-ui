@@ -4,9 +4,9 @@ A function given to `classes`, `styles` or `vars` receives what its component wo
 
 ## Sub-features
 
-- `styles-context-group`: a `Group` that draws a blue line as wide as the `childWidth` its `vars` function receives. `Add a third day` adds a child.
-- `styles-context-pills`: a `Pill.Group` with two pills. A pill puts its text in capitals when the `size` it receives is `xl`, and the group has a dashed outline when it receives `withinInput`. `Make the pills large` and `Move the pills into a field` change the two.
-- `styles-context-indicator`: a `FloatingIndicator` whose outline is dashed when it receives `shouldReduceMotion`.
+- `context-of-group`: a `Group` that draws a blue line as wide as the `childWidth` its `vars` function receives. `Add a third day` adds a child.
+- `context-of-pills`: a `Pill.Group` with two pills. A pill puts its text in capitals when the `size` it receives is `xl`, and the group has a dashed outline when it receives `withinInput`. `Make the pills large` and `Move the pills into a field` change the two.
+- `context-of-indicator`: a `FloatingIndicator` whose outline is dashed when it receives `shouldReduceMotion`.
 - Three fields with a blue line on each side where text of the wrapper lies: an `Input` given the function, a `TextInput` that a theme's entry gives it, and one that `withProps` fixes it on. `Show the errors` puts text below each.
 
 ## How to get to it (user POV)

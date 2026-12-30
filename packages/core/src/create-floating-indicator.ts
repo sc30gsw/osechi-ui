@@ -63,7 +63,7 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
     },
     { equals: (one, other) => one?.target === other?.target && one?.parent === other?.parent },
   );
-  const reducedMotion = createReducedMotion();
+  const reducedMotion: Accessor<boolean> = createReducedMotion();
   const [parentSettled, setParentSettled] = createSignal(false);
   const hidden = () => options.waitsForParent() && !parentSettled() && !reducedMotion();
   const [indicator, setIndicator] = createSignal<IndicatorState>(stillAt(undefined));

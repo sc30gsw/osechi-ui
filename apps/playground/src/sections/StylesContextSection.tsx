@@ -14,6 +14,7 @@ import {
   stylesContextFields,
   stylesContextSectionId,
   stylesContextSwitches,
+  stylesContextTestIds,
 } from "#/src/sections/styles-context-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
@@ -41,7 +42,7 @@ export function StylesContextSection() {
   const pills = () => (
     <Pill.Group
       size={large() ? "xl" : "sm"}
-      data-testid="styles-context-pills"
+      data-testid={stylesContextTestIds.pills}
       styles={(_theme, _props, { withinInput }) => ({
         root: { outline: withinInput ? "2px dashed var(--osechi-color-blue-6)" : undefined },
       })}
@@ -71,7 +72,7 @@ export function StylesContextSection() {
         </button>
         <Group
           grow
-          data-testid="styles-context-group"
+          data-testid={stylesContextTestIds.group}
           vars={(_theme, _props, { childWidth }) => ({ root: { "--one-child": childWidth } })}
           styles={{
             root: {
@@ -111,7 +112,7 @@ export function StylesContextSection() {
           <FloatingIndicator
             target={controls()[range()]}
             parent={parent()}
-            data-testid="styles-context-indicator"
+            data-testid={stylesContextTestIds.indicator}
             styles={(_theme, _props, { shouldReduceMotion }) => ({
               root: {
                 outline: `3px ${shouldReduceMotion ? "dashed" : "solid"} var(--osechi-color-blue-6)`,

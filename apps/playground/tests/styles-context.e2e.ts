@@ -4,6 +4,7 @@ import {
   stylesContextFields,
   stylesContextSectionId,
   stylesContextSwitches,
+  stylesContextTestIds,
 } from "#/src/sections/styles-context-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
@@ -22,7 +23,7 @@ describe("the context that the functions of classes, styles and vars receive in 
     const component = "Group";
     await focusOn(browser, stylesContextSectionId, component);
     const section = inSection(playwrightPage(hydrated), stylesContextSectionId);
-    const group = section.getByTestId("styles-context-group");
+    const group = section.getByTestId(stylesContextTestIds.group);
     const first = group.getByRole("button", { name: "Monday", exact: true });
     const still = { image: "group-child-width", parts: [first] };
     const lineAndChild = async () => {
@@ -53,7 +54,7 @@ describe("the context that the functions of classes, styles and vars receive in 
     const component = "Pill / Pill.Group";
     await focusOn(browser, stylesContextSectionId, component);
     const section = inSection(playwrightPage(hydrated), stylesContextSectionId);
-    const group = section.getByTestId("styles-context-pills");
+    const group = section.getByTestId(stylesContextTestIds.pills);
     const pill = group.locator(".osechi-Pill-root").first();
     const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
     const has = (name: string) =>
@@ -84,7 +85,7 @@ describe("the context that the functions of classes, styles and vars receive in 
     await focusOn(browser, stylesContextSectionId, component);
     const page = playwrightPage(hydrated);
     const indicator = inSection(page, stylesContextSectionId).getByTestId(
-      "styles-context-indicator",
+      stylesContextTestIds.indicator,
     );
     const still = { image: "indicator-reduced-motion", parts: [indicator] };
     await page.emulateMedia({ reducedMotion: "no-preference" });

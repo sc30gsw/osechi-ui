@@ -3,22 +3,19 @@ import { createSignal, flush, For } from "solid-js";
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
+const library = (await import("#/dist/index.js")) as typeof Library;
 const {
   Button,
   Combobox,
   FloatingIndicator,
   Group,
   Input,
-  InputBase,
-  JsonInput,
   OsechiProvider,
   Pill,
   PillGroup,
   PillsInput,
   PinInput,
-  Textarea,
-  TextInput,
-} = (await import("#/dist/index.js")) as typeof Library;
+} = library;
 
 type Contexts = Readonly<Record<"classes" | "styles" | "vars", unknown>>;
 
@@ -194,11 +191,26 @@ test("every cell of a PinInput and the search field of a Combobox tell the conte
   expect(toldOn(search)).toEqual(everywhere({ offsetTop: true, offsetBottom: false }));
 });
 
-const fields = { InputBase, TextInput, Textarea, JsonInput, PillsInput };
+type Drawn = ((props: Record<string, unknown>) => JSX.Element) & {
+  readonly classes: Readonly<Record<string, string>>;
+};
 
-for (const [name, Field] of Object.entries(fields)) {
-  const Drawn = Field as (props: Record<string, unknown>) => JSX.Element;
+const labelledInputParts = ["input", "label", "description", "error", "success", "section"];
 
+const isALabelledInput = (exported: unknown): exported is Drawn =>
+  typeof exported === "function" &&
+  "classes" in exported &&
+  labelledInputParts.every((part) => part in Object(exported.classes));
+
+const fields = Object.entries(library).flatMap(([name, exported]) =>
+  isALabelledInput(exported) ? [{ name, Drawn: exported }] : [],
+);
+
+test("the library has fields that draw an Input with its label", () => {
+  expect(fields).not.toEqual([]);
+});
+
+for (const { name, Drawn } of fields) {
   test(`a function given to ${name} receives the context of the Input it draws, and undefined for its label`, () => {
     const given = { label: "Name", description: "In full", success: "Fine" };
     expect(toldOn(mounted(() => <Drawn {...given} {...telling("input")} />))).toEqual(
@@ -221,8 +233,9 @@ for (const [name, Field] of Object.entries(fields)) {
 }
 
 test("the entry that extend gives a theme and the functions that withProps fixes receive the context", () => {
+  const themed = "Pill";
   const extended = mounted(() => (
-    <OsechiProvider theme={{ components: { Pill: Pill.extend(telling("root")) } }}>
+    <OsechiProvider theme={{ components: { [themed]: Pill.extend(telling("root")) } }}>
       <Pill size="lg">A</Pill>
     </OsechiProvider>
   ));

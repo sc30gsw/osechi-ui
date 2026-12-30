@@ -681,7 +681,10 @@ function variantFixedOn(source: ts.SourceFile, part: string): string | undefined
     .filter(({ properties }) =>
       properties.some(
         (given) =>
-          ts.isJsxSpreadAttribute(given) && given.expression.getText() === `part("${part}")`,
+          ts.isJsxSpreadAttribute(given) &&
+          ts.isCallExpression(given.expression) &&
+          given.expression.expression.getText() === "part" &&
+          given.expression.arguments[0]?.getText() === `"${part}"`,
       ),
     )
     .flatMap(({ properties }) => properties.filter(ts.isJsxAttribute))
@@ -1038,9 +1041,15 @@ test("the contrast check leaves out a border colour null by default, which is th
   expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);
 });
 
-test("a condition on the variant that a part fixes on the component it draws holds in every variant of its own", () => {
+test.each([
+  ["fixes on the component it draws", `{...part("part")} variant="transparent"`],
+  [
+    "gives the component it draws, under the consumer's props,",
+    `variant="transparent" {...part("part", () => props.closeButtonProps)}`,
+  ],
+])("a condition on the variant that a part %s holds in every variant of its own", (_, given) => {
   const part = `color: { default: null, '[data-variant="transparent"]': ${text} }, backgroundColor: { default: null, '[data-variant="transparent"]': ${body}, '[data-variant="transparent"]:hover': ${text} }`;
-  const jsx = `const drawn = <CloseButton {...part("part")} variant="transparent" />;`;
+  const jsx = `const drawn = <CloseButton ${given} />;`;
   expect(violationsOf("", part, jsx)).toEqual([
     expect.stringContaining("styles.part (:hover): color --osechi-color-text on"),
     expect.stringContaining("styles.part (:hover): color --osechi-color-text on"),

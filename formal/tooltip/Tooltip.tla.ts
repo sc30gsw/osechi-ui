@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   restingTooltip,
   type TooltipAsk,
@@ -135,13 +136,13 @@ export const escape = () =>
     held.opened && escapeCloses ? { ...hidden, dismissed: true } : {},
   );
 
-/** @fair */
 export const delayEnds = () => {
   if (waits === "nothing") return;
   ask("delay-ends", "aDelayEndsInWhatItWaitedFor", (held) =>
     held.waits === "open" ? shown : hidden,
   );
 };
+TLA.fair(delayEnds);
 
 export const agentOpens = () => ask("agent-open", "anAgentShowsIt", () => shown);
 
@@ -184,5 +185,4 @@ export const aDisabledTooltipHoldsNothingOfItsOwn = () => !disabled || controlle
 
 const nothingWaits = () => waits === "nothing";
 
-/** @leadsTo nothingWaits */
-export const whatWaitsEnds = () => !nothingWaits();
+export const whatWaitsEnds = TLA.leadsTo(() => !nothingWaits(), nothingWaits);

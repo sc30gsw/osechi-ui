@@ -36,18 +36,35 @@ const reference = {
     "radius",
     "scrollAreaProps",
     "size",
+    "sortIndicator",
+    "sortIndicatorPosition",
+    "sortedIcon",
     "store",
     "striped",
     "stripedColor",
     "tableLayout",
     "tabularNums",
     "textOverflow",
+    "unsortedIcon",
     "withColumnBorders",
     "withRowBorders",
     "withScrollArea",
     "withTableBorder",
   ],
-  parts: ["root", "scrollContainer", "table", "thead", "tbody", "tr", "th", "td", "emptyState"],
+  parts: [
+    "root",
+    "scrollContainer",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "headerCell",
+    "headerLabel",
+    "sortIcon",
+    "td",
+    "emptyState",
+  ],
   variables: [
     "--data-grid-border-color",
     "--data-grid-height",
@@ -75,13 +92,25 @@ const columns = [
   { id: "age", accessorKey: "age", header: "Age", size: 80, meta: { align: "end" } },
 ] as unknown as NonNullable<GridProps["columns"]>;
 
+const sortable = columns.map((column) => ({
+  ...column,
+  enableSorting: true,
+})) as unknown as typeof columns;
+
 const shown = { data: records, columns, style: { width: "400px" } } as const;
 
 const grid = (props: GridProps = {}): Node<"DataGrid"> =>
   fixture("DataGrid", { ...shown, ...props });
 
 const untyped = (props: Props): Node<"DataGrid"> =>
-  unbuilt("DataGrid", { data: [], columns, emptyState: "Nobody", size: "md", ...props });
+  unbuilt("DataGrid", { data: [], columns: sortable, emptyState: "Nobody", size: "md", ...props });
+
+const headers = (rendered: Rendered) => rendered.all({ part: "headerCell" });
+
+const pressHeader = (rendered: Rendered, index: number) => {
+  headers(rendered)[index]?.click();
+  rendered.update({});
+};
 
 const rowsOf = ({ all }: Rendered) => all({ part: "tr" });
 
@@ -399,6 +428,244 @@ const pressEntries: GridEntry[] = [
   },
 ];
 
+const press = (key: string) => {
+  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+  document.activeElement?.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+
+const focusedRow = () => (document.activeElement as HTMLElement | null)?.dataset.rowId;
+
+const keyEntries: GridEntry[] = [
+  {
+    id: "DataGrid.keys.tab-stop",
+    says: "one row is a tab stop, the first until another takes focus, and again when that one leaves",
+    about: "part tr",
+    fixture: grid({
+      attributes: { tr: { tabindex: 0 } },
+      getRowProps: () => ({ tabindex: 0 }),
+    }),
+    assert: async (rendered) => {
+      const stops = () => rowsOf(rendered).map(({ tabIndex }) => tabIndex);
+      expect(stops()).toEqual([0, -1, -1]);
+      rowsOf(rendered)[2]?.focus();
+      rendered.update({});
+      expect(stops()).toEqual([-1, -1, 0]);
+      rendered.update({ data: records.slice(1) });
+      await expect.poll(stops).toEqual([0, -1]);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.keys.move",
+    says: "with focus on a row the arrow keys, Home and End move it over the rows with no scroll of the page, and Escape takes it away",
+    about: "part tr",
+    fixture: grid(),
+    assert: (rendered) => {
+      rowsOf(rendered)[0]?.focus();
+      const reached = ["ArrowDown", "End", "ArrowDown", "ArrowUp", "Home", "ArrowUp"].map((key) => {
+        expect(press(key), key).toBe(true);
+        return focusedRow();
+      });
+      expect(reached).toEqual(["1", "2", "2", "1", "0", "0"]);
+      expect(press("Escape")).toBe(false);
+      expect(focusedRow()).toBeUndefined();
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.keys.enter",
+    says: "Enter on a row runs onRowClick with it, after the onKeyDown that getRowProps gives it",
+    about: "prop onRowClick",
+    fixture: grid({
+      getRowProps: () => ({ onKeyDown: recorded("own") }),
+      onRowClick: (row, { type }) => calls.push(`row ${row.id} ${type}`),
+    }),
+    assert: (rendered) => {
+      calls.length = 0;
+      rowsOf(rendered)[1]?.focus();
+      press("Enter");
+      expect(calls).toEqual(["own", "row 1 keydown"]);
+    },
+    status: "holds",
+  },
+];
+
+const sortEntries: GridEntry[] = [
+  {
+    id: "DataGrid.sort.button",
+    says: "the header of a column with enableSorting is a button that sorts the rows by it, and other headers hold none",
+    about: "part headerCell",
+    fixture: grid({ columns: [...sortable.slice(0, 1), ...columns.slice(1)] }),
+    assert: (rendered) => {
+      expect(headers(rendered).map(({ tagName }) => tagName)).toEqual(["BUTTON", "DIV"]);
+      pressHeader(rendered, 0);
+      pressHeader(rendered, 0);
+      expect(texts(cellsOf(rendered))).toEqual(["Cy", "28", "Bo", "20", "Ada", "36"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.sort.tap",
+    says: "two quick taps on a sortable header sort twice, because they do not zoom the page",
+    about: "part headerCell",
+    fixture: grid({ columns: sortable }),
+    assert: (rendered) =>
+      expect(computed(rendered.at({ part: "headerCell" }), "touch-action")).toBe("manipulation"),
+    status: "holds",
+  },
+  {
+    id: "DataGrid.sort.aria",
+    says: "aria-sort, data-sort-asc and data-sort-desc tell the direction of a header with data-sortable: text goes up first and numbers go down, then the other way, then none",
+    about: "part th",
+    fixture: grid({ columns: sortable }),
+    assert: (rendered) => {
+      const told = (index: number) => {
+        const header = rendered.all({ part: "th" })[index];
+        const marks = ["data-sortable", "data-sort-asc", "data-sort-desc"].filter((name) =>
+          header?.hasAttribute(name),
+        );
+        return [header?.getAttribute("aria-sort"), ...marks].join(" ");
+      };
+      const none = "none data-sortable";
+      const up = "ascending data-sortable data-sort-asc";
+      const down = "descending data-sortable data-sort-desc";
+      for (const [index, steps] of [
+        [0, [none, up, down, none]],
+        [1, [none, down, up, none]],
+      ] as const) {
+        const seen = steps.map((_, step) => {
+          if (step > 0) pressHeader(rendered, index);
+          return told(index);
+        });
+        expect(seen).toEqual(steps);
+      }
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.sort.label",
+    says: "the label stands in a part of its own, which ends in an ellipsis and names the button",
+    about: "part headerLabel",
+    fixture: grid({ columns: sortable }),
+    assert: (rendered) => {
+      const labels = rendered.all({ part: "headerLabel" });
+      expect(texts(labels)).toEqual(["Name", "Age"]);
+      expect(labels.map((label) => computed(label, "text-overflow"))).toEqual([
+        "ellipsis",
+        "ellipsis",
+      ]);
+      expect(texts(headers(rendered))).toEqual(["Name", "Age"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.sort.icon",
+    says: "the icon stands in a part that is hidden from assistive technology, and turns over for a sort from low to high",
+    about: "part sortIcon",
+    fixture: grid({ columns: sortable }),
+    assert: async (rendered) => {
+      const icon = () => rendered.at({ part: "sortIcon" });
+      expect(icon().getAttribute("aria-hidden")).toBe("true");
+      expect(computed(icon(), "transform")).toBe("none");
+      pressHeader(rendered, 0);
+      await expect
+        .poll(() => computed(icon(), "transform"))
+        .toMatch(/^matrix\(-1, .*, -1, 0, 0\)$/u);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.sort.indicator",
+    says: "sortIndicator hides the icon of no sort until the pointer or the keyboard is on the header, and always shows it",
+    about: "prop sortIndicator",
+    fixture: grid({ columns: sortable }),
+    assert: (rendered) => {
+      const opacity = () => computed(rendered.at({ part: "sortIcon" }), "opacity");
+      expect(rendered.root.dataset.sortIndicator).toBe("hover");
+      expect(opacity()).toBe("0");
+      rendered.update({ sortIndicator: "always" });
+      expect(rendered.root.dataset.sortIndicator).toBe("always");
+      expect(opacity()).toBe("1");
+      rendered.update({ sortIndicator: "hover" });
+      pressHeader(rendered, 0);
+      expect(opacity()).toBe("1");
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.sort.ring",
+    says: "the focus ring of a sortable header lies over the line between two headers",
+    about: "part headerCell",
+    fixture: grid({ columns: sortable }),
+    assert: (rendered) => {
+      const button = rendered.all({ part: "headerCell" })[1];
+      if (button === undefined) throw new Error("It has no second header.");
+      button.focus({ focusVisible: true } as FocusOptions);
+      const { outlineStyle, position, zIndex } = getComputedStyle(button);
+      expect({ outlineStyle, position, zIndex }).toEqual({
+        outlineStyle: "solid",
+        position: "relative",
+        zIndex: "1",
+      });
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.sort.position",
+    says: "sortIndicatorPosition puts the icon at the far edge or, with inline, beside the label, before it in a column aligned to the end",
+    about: "prop sortIndicatorPosition",
+    fixture: grid({ columns: sortable }),
+    assert: (rendered) => {
+      const drawn = (part: "headerCell" | "headerLabel" | "sortIcon", index: number) => {
+        const element = rendered.all({ part })[index];
+        if (element === undefined) throw new Error(`It has no ${part}.`);
+        return element;
+      };
+      const box = (...of: Parameters<typeof drawn>) => drawn(...of).getBoundingClientRect();
+      const toTheEdge = (index: number) => {
+        const padding = Number.parseFloat(
+          getComputedStyle(drawn("headerCell", index)).paddingRight,
+        );
+        return Math.round(box("headerCell", index).right - padding - box("sortIcon", index).right);
+      };
+      expect(rendered.root.dataset.sortIndicatorPosition).toBe("trailing");
+      expect([toTheEdge(0), toTheEdge(1)]).toEqual([0, 0]);
+      rendered.update({ sortIndicatorPosition: "inline" });
+      expect(rendered.root.dataset.sortIndicatorPosition).toBe("inline");
+      expect(box("sortIcon", 0).left - box("headerLabel", 0).right).toBeCloseTo(4);
+      expect(box("headerLabel", 1).left - box("sortIcon", 1).right).toBeCloseTo(4);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.sort.sorted-icon",
+    says: "sortedIcon stands in place of the icon of a sorted column, and a function draws one for each header",
+    about: "prop sortedIcon",
+    fixture: grid({ columns: sortable, sortedIcon: () => document.createTextNode("sorted") }),
+    assert: (rendered) => {
+      const icon = () => texts(rendered.all({ part: "sortIcon" }));
+      expect(icon()).toEqual(["", ""]);
+      pressHeader(rendered, 0);
+      expect(icon()).toEqual(["sorted", ""]);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.sort.unsorted-icon",
+    says: "unsortedIcon stands in place of the icon of a column that can sort the rows and does not",
+    about: "prop unsortedIcon",
+    fixture: grid({ columns: sortable, unsortedIcon: "unsorted" }),
+    assert: (rendered) => {
+      const icon = () => texts(rendered.all({ part: "sortIcon" }));
+      expect(icon()).toEqual(["unsorted", "unsorted"]);
+      pressHeader(rendered, 0);
+      expect(icon()).toEqual(["", "unsorted"]);
+    },
+    status: "holds",
+  },
+];
+
 const layoutEntries: GridEntry[] = [
   {
     id: "DataGrid.layout.fixed",
@@ -562,6 +829,8 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
     ...lineEntries,
     ...rowEntries,
     ...pressEntries,
+    ...keyEntries,
+    ...sortEntries,
     ...layoutEntries,
   ],
 };

@@ -1,3 +1,4 @@
+import { stableClass } from "#/packages/core/src/stable-class.ts";
 import {
   bothSchemes,
   componentPart,
@@ -40,4 +41,6 @@ export const dataGridContrast: PartContrast = {
       componentPart("DataGrid", "td", '[data-row-borders="subtle"]'),
     ),
   ],
+  labels: [stableClass("DataGrid", "headerLabel")],
+  drawnOverAPart: [{ component: "DataGrid", name: "tr", part: "tbody", shownIn: "default" }],
 };

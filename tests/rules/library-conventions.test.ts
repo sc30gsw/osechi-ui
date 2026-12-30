@@ -181,7 +181,7 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
-const placements = ["AroundAField", "OptionalPortal", "Panel", "Show"];
+const placements = ["AroundAField", "OptionalPortal", "Panel", "Show", "WithOptions"];
 
 function hasFallback({ attributes }: JsxTag): boolean {
   return attributes.properties.some(
@@ -919,8 +919,8 @@ function parameterProblems(name: string, fn: ts.FunctionDeclaration): string[] {
   const parameter = fn.parameters[0];
   const merged = mergesItsParameterFirst(fn);
   const named = parameter?.name.getText();
-  const typeParameter = fn.typeParameters?.[0]?.name.text;
-  const parameterType = typeParameter === undefined ? propsType : `${propsType}<${typeParameter}>`;
+  const typeParameters = (fn.typeParameters ?? []).map((each) => each.name.text).join(", ");
+  const parameterType = typeParameters === "" ? propsType : `${propsType}<${typeParameters}>`;
   return [
     ...(fn.parameters.length === 1 && (named === "props" || (named === "rawProps" && merged))
       ? []

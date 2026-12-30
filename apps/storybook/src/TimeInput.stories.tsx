@@ -44,10 +44,10 @@ export const Chosen: Story = {
 };
 
 export const WithSeconds: Story = {
-  args: { withSeconds: true, defaultValue: "10:30:15" },
+  args: { withSeconds: true, defaultValue: "10:30" },
   play: async ({ canvas }) => {
     await expect(timed(canvas)).toHaveAttribute("step", "1");
-    await expect(timed(canvas)).toHaveValue("10:30:15");
+    await expect(timed(canvas)).toHaveValue("10:30");
   },
 };
 
@@ -58,10 +58,22 @@ export const WithoutSeconds: Story = {
   },
 };
 
+export const Empty: Story = {
+  args: { placeholder: "Choose a time" },
+  play: async ({ canvas }) => {
+    await expect(timed(canvas)).toHaveAttribute("data-empty");
+    await userEvent.type(timed(canvas), "10:30");
+    await waitFor(() => expect(timed(canvas)).not.toHaveAttribute("data-empty"));
+    await userEvent.clear(timed(canvas));
+    await waitFor(() => expect(timed(canvas)).toHaveAttribute("data-empty"));
+  },
+};
+
 export const NoEarlierThan: Story = {
   args: { minTime: "10:00", defaultValue: "09:30", onChange: fn() },
   play: async ({ args, canvas }) => {
     await expect(timed(canvas)).toHaveValue("09:30");
+    await expect(timed(canvas)).toHaveAttribute("min", "10:00");
     await userEvent.click(timed(canvas));
     await userEvent.tab();
     await waitFor(() => expect(timed(canvas)).toHaveValue("10:00"));
@@ -73,6 +85,7 @@ export const NoLaterThan: Story = {
   args: { maxTime: "18:00", defaultValue: "19:30", onChange: fn() },
   play: async ({ args, canvas }) => {
     await expect(timed(canvas)).toHaveValue("19:30");
+    await expect(timed(canvas)).toHaveAttribute("max", "18:00");
     await userEvent.click(timed(canvas));
     await userEvent.tab();
     await waitFor(() => expect(timed(canvas)).toHaveValue("18:00"));

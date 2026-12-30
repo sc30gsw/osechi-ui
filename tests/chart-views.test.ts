@@ -5,7 +5,7 @@ import { expect, test } from "vite-plus/test";
 import { parse } from "yaml";
 import { besideModel, type ChartSetup, modelOfChart } from "#/scripts/formal/chart.ts";
 import { checkedGraph, typeScriptModelSuffix } from "#/scripts/formal/tlc.ts";
-import { edgesFrom, type StateGraph } from "#/scripts/formal/state-graph.ts";
+import { edgesFrom, type GraphEdge, type StateGraph } from "#/scripts/formal/state-graph.ts";
 import { tlaText, type TlaValue, type Vars, varsMatch } from "#/scripts/formal/tla-value.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 import * as controlled from "#/formal/tabs/ControlledTabs.view.ts";
@@ -98,7 +98,11 @@ function asThePluginGives(value: TlaValue): unknown {
   return value;
 }
 
-function chartStepsOf(graph: StateGraph, setup: ChartSetup): ChartStep[] {
+function nameForTheView(model: string, { action, label }: GraphEdge): string {
+  return model.endsWith(typeScriptModelSuffix) ? action : label;
+}
+
+function chartStepsOf(model: string, graph: StateGraph, setup: ChartSetup): ChartStep[] {
   const out = edgesFrom(graph);
   const reached = new Set(
     [...graph.states.values()]
@@ -109,8 +113,9 @@ function chartStepsOf(graph: StateGraph, setup: ChartSetup): ChartStep[] {
   const steps: ChartStep[] = [];
   const varsOf = (id: string) => graph.states.get(id)?.vars ?? {};
   for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
-    for (const { label, from, to } of out.get(id) ?? []) {
-      steps.push({ label, from: varsOf(from), to: varsOf(to) });
+    for (const edge of out.get(id) ?? []) {
+      const { from, to } = edge;
+      steps.push({ label: nameForTheView(model, edge), from: varsOf(from), to: varsOf(to) });
       if (!reached.has(to)) {
         reached.add(to);
         pending.push(to);
@@ -120,11 +125,15 @@ function chartStepsOf(graph: StateGraph, setup: ChartSetup): ChartStep[] {
   return steps;
 }
 
+function repeatsTheName(said: string, name: string): boolean {
+  return /[A-Z_]/.test(name) ? said.includes(name) : said === name;
+}
+
 function wordsOfSteps(view: View, steps: readonly ChartStep[]): string[] {
   return steps.flatMap(({ label, from, to }) => {
     const said = view.step(label, asThePluginGives(from), asThePluginGives(to));
     if (said === null) return [];
-    return said.trim() === "" || said.includes(label)
+    return said.trim() === "" || repeatsTheName(said, label)
       ? [`${label}: the view says "${said}", which is no sentence of its own`]
       : [];
   });
@@ -134,7 +143,7 @@ async function chartStepsOfModel(model: string): Promise<ChartStep[]> {
   const loaded: { setup: ChartSetup } = await import(
     pathToFileURL(join(repositoryRoot, besideModel(model, ".chart.ts"))).href
   );
-  return chartStepsOf(await checkedGraph(model), loaded.setup);
+  return chartStepsOf(model, await checkedGraph(model), loaded.setup);
 }
 
 test.each(chartModels)(
@@ -165,15 +174,6 @@ test.each(chartModels)(
       "a view that hides every step leaves a chart with no arrow to read",
     ).not.toHaveLength(0);
     expect(wordsOfSteps(view, steps)).toEqual([]);
-    expect(
-      steps.filter(
-        ({ label, from, to }) =>
-          label.includes("(") &&
-          view.step(label.replace(/\(.*$/, ""), asThePluginGives(from), asThePluginGives(to)) ===
-            "",
-      ),
-      "the statechart tool gives a view the name of a step without its arguments",
-    ).toEqual([]);
   },
   180_000,
 );

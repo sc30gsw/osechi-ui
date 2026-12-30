@@ -1,4 +1,5 @@
 export const formalModels = {
+  dataGridRowSelection: "formal/data-grid-row-selection/DataGridRowSelection.tla",
   validationMoves: "formal/validation-moves/ValidationMoves.tla",
 } as const;
 

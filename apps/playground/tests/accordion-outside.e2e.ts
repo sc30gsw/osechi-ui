@@ -9,6 +9,7 @@ import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { moving } from "#/tests/support/moving.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 
 const test = base.extend(showsOnly("../src/sections/AccordionOutsideSection.tsx"));
@@ -43,6 +44,7 @@ describe("an accordion of the playground that buttons outside it open and close"
       await pressed.click();
       await expect.poll(open).toEqual(expected);
       expect(await told.textContent()).toBe(expected.join(", "));
+      await expect.poll(() => moving(section)).toBe(false);
       await caption(browser, component, after, shown);
     };
 

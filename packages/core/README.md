@@ -41,6 +41,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Divider`, with `DividerProps`
 - `Editable`, with `EditableProps`, carries `Editable.Area`, `Editable.Preview`, `Editable.Input`, `Editable.Textarea`, `Editable.Control`, `Editable.EditTrigger`, `Editable.SubmitTrigger`, `Editable.CancelTrigger`
 - `Fieldset`, with `FieldsetProps`
+- `FlatTreeNode`, with `FlatTreeNodeProps`
 - `Flex`, with `FlexProps`
 - `FloatingIndicator`, with `FloatingIndicatorProps`
 - `Grid`, with `GridProps`, carries `Grid.Col`
@@ -95,6 +96,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Title`, with `TitleProps`
 - `Toggle`, with `ToggleProps`
 - `Tooltip`, with `TooltipProps`, carries `Tooltip.Group`, `Tooltip.Floating`
+- `Tree`, with `TreeProps`
 - `UnstyledButton`, with `UnstyledButtonProps`
 - `VisuallyHidden`, with `VisuallyHiddenProps`
 

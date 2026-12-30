@@ -14,6 +14,7 @@ export const hookSections = [
   "createEditable",
   "createHovered",
   "createMatches",
+  "createPinInput",
   "createTimer",
   "createVirtualRows",
 ] as const satisfies readonly (keyof LibraryExports)[];

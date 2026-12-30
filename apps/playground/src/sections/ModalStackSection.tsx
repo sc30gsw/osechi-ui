@@ -6,6 +6,7 @@ import {
   modalStackSection,
   modalStackValues,
   openerName,
+  portalIdOf,
   stackedModals,
 } from "#/src/sections/modal-stack-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
@@ -26,13 +27,19 @@ export function ModalStackSection() {
     list.length === 0 ? modalStackNames.none : list.map(labelOf).join(", ");
 
   const [stacked, setStacked] = createSignal(true);
+  const [shallow, setShallow] = createSignal(false);
+  const [cardless, setCardless] = createSignal(false);
   const modals = () => (
     <For each={stackedModals}>
       {(modal) => (
         <Modal
           {...stack.register(modal.id)}
           label={modal.label}
-          portalProps={{ class: modalStackValues.portalClass, reuseTargetNode: false }}
+          portalProps={{
+            id: portalIdOf(modal.id),
+            class: modalStackValues.portalClass,
+            reuseTargetNode: false,
+          }}
         >
           {controls()}
         </Modal>
@@ -62,6 +69,12 @@ export function ModalStackSection() {
       <Button aria-pressed={stacked() ? "true" : "false"} onClick={() => setStacked((on) => !on)}>
         {modalStackNames.stacked}
       </Button>
+      <Button aria-pressed={shallow() ? "true" : "false"} onClick={() => setShallow((on) => !on)}>
+        {modalStackNames.shallow}
+      </Button>
+      <Button aria-pressed={cardless() ? "true" : "false"} onClick={() => setCardless((on) => !on)}>
+        {modalStackNames.cardless}
+      </Button>
       {controls()}
       <p>
         {modalStackNames.opened}: <output>{told(ids.filter((id) => stack.state[id]))}</output>
@@ -70,7 +83,9 @@ export function ModalStackSection() {
         {modalStackNames.order}: <output>{told(order())}</output>
       </p>
       <Show when={stacked()} fallback={modals()}>
-        <Modal.Stack>{modals()}</Modal.Stack>
+        <Modal.Stack maxDepth={shallow() ? 1 : undefined} withStackTransform={!cardless()}>
+          {modals()}
+        </Modal.Stack>
       </Show>
     </Box>
   );

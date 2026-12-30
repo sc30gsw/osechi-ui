@@ -56,7 +56,7 @@ async function opensOver(page: Page, under: string, name: string) {
 }
 
 describe("the Modals of a Modal.Stack in a freshly hydrated page", () => {
-  test("Account opens over Settings, closing Account shows Settings again, and each press outside closes one Modal", async ({
+  test("Account opens over Settings, closing Account brings Settings back, and each press outside closes one Modal", async ({
     browser,
     hydrated,
   }) => {
@@ -73,11 +73,11 @@ describe("the Modals of a Modal.Stack in a freshly hydrated page", () => {
     await caption(
       browser,
       component,
-      "Step 3. Account is open over Settings. Account alone is shown and dims the page, and Settings waits hidden under it.",
+      "Step 3. Account is open over Settings. Settings peeks out above it as a card, and its dim layer stays behind both.",
     );
     expect(await dialogsOn(page)).toEqual([
-      { name: modalLabels.account, dimmed: true },
-      { name: modalLabels.settings, dimmed: false },
+      { name: modalLabels.account, dimmed: false },
+      { name: modalLabels.settings, dimmed: true },
     ]);
 
     await page
@@ -88,7 +88,7 @@ describe("the Modals of a Modal.Stack in a freshly hydrated page", () => {
     await caption(
       browser,
       component,
-      "Step 4. Account is closed. Settings is visible again and dims the page.",
+      "Step 4. Account is closed. Settings is back at its full size and still dims the page.",
     );
     expect((await dialogsOn(page))[0]?.dimmed).toBe(true);
 
@@ -114,7 +114,7 @@ describe("the Modals of a Modal.Stack in a freshly hydrated page", () => {
     );
   });
 
-  test("with the stack off every open Modal dims the page, and with it on only the top Modal does", async ({
+  test("with the stack off every open Modal dims the page, and with it on only the lowest one does", async ({
     browser,
     hydrated,
   }) => {
@@ -158,15 +158,15 @@ describe("the Modals of a Modal.Stack in a freshly hydrated page", () => {
     await caption(
       browser,
       component,
-      "Stack on: after. Account and Settings are open, and only Settings, the top one, draws a dim layer.",
+      "Stack on: after. Account and Settings are open, and only Account, the lowest one, draws a dim layer.",
     );
     expect(await dialogsOn(page)).toEqual([
-      { name: modalLabels.account, dimmed: false },
-      { name: modalLabels.settings, dimmed: true },
+      { name: modalLabels.account, dimmed: true },
+      { name: modalLabels.settings, dimmed: false },
     ]);
   });
 
-  test("Escape closes the top Modal alone, and the Modal under it dims the page again", async ({
+  test("Escape closes the top Modal alone, and the page stays dimmed under the ones that stay open", async ({
     browser,
     hydrated,
   }) => {
@@ -182,7 +182,7 @@ describe("the Modals of a Modal.Stack in a freshly hydrated page", () => {
     await caption(
       browser,
       component,
-      "Escape: after opening. Settings, Account and Confirm are open, Confirm on top and alone dimming the page.",
+      "Escape: after opening. Settings, Account and Confirm are open, Confirm on top and Settings, the lowest, dimming the page.",
     );
     const stacked = await dialogsOn(page);
     expect(stacked.map(({ name }) => name).sort()).toEqual([
@@ -191,7 +191,7 @@ describe("the Modals of a Modal.Stack in a freshly hydrated page", () => {
       modalLabels.settings,
     ]);
     expect(stacked.filter(({ dimmed }) => dimmed).map(({ name }) => name)).toEqual([
-      modalLabels.confirm,
+      modalLabels.settings,
     ]);
 
     await page.keyboard.press("Escape");
@@ -199,7 +199,7 @@ describe("the Modals of a Modal.Stack in a freshly hydrated page", () => {
     await caption(
       browser,
       component,
-      "Escape: after one press. Confirm is closed and Account, the Modal opened before it, dims the page.",
+      "Escape: after one press. Confirm is closed, Account is on top again and Settings still dims the page.",
     );
     await expect
       .poll(() => order.textContent())
@@ -209,8 +209,8 @@ describe("the Modals of a Modal.Stack in a freshly hydrated page", () => {
       modalLabels.account,
       modalLabels.settings,
     ]);
-    expect(stillOpen.find(({ name }) => name === modalLabels.account)?.dimmed).toBe(true);
-    expect(stillOpen.find(({ name }) => name === modalLabels.settings)?.dimmed).toBe(false);
+    expect(stillOpen.find(({ name }) => name === modalLabels.account)?.dimmed).toBe(false);
+    expect(stillOpen.find(({ name }) => name === modalLabels.settings)?.dimmed).toBe(true);
 
     await page
       .getByRole("dialog", { name: modalLabels.account })
@@ -222,7 +222,7 @@ describe("the Modals of a Modal.Stack in a freshly hydrated page", () => {
     await caption(
       browser,
       component,
-      "Close of a Modal under the top. Settings is closed from Account, and Account stays open and dimmed.",
+      "Close of a Modal under the top. Settings is closed from Account, and Account stays open and now dims the page.",
     );
     expect((await dialogsOn(page))[0]?.dimmed).toBe(true);
   });

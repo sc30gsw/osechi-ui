@@ -4,7 +4,7 @@ import { expect } from "e2e";
 import { checkedGraph } from "../../../scripts/formal/tlc.ts";
 import { initialStateWhere, parseAction } from "../../../scripts/formal/state-graph.ts";
 import { stepTable } from "../../../scripts/formal/step-table.ts";
-import { numbersIn, type TlaValue } from "../../../scripts/formal/tla-value.ts";
+import { numberIn, numbersIn, type TlaValue } from "../../../scripts/formal/tla-value.ts";
 import {
   closerName,
   modalStackNames,
@@ -12,6 +12,7 @@ import {
   openerName,
   stackedModals,
 } from "#/src/sections/modal-stack-setups.ts";
+import { inSection } from "#/tests/support/in-section.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { type GraphReplay, projected, replayGraph } from "#/tests/support/graph-replay.ts";
 import { manuallyOpenedTest as base } from "#/tests/support/e2e-playground.ts";
@@ -32,7 +33,7 @@ const model = "formal/modal-stack/ModalStack.tla.ts";
 const where = "the playground's Modal stack";
 const labels: readonly string[] = stackedModals.map(({ label }) => label);
 
-type Seen = { stack: number[] };
+type Seen = { stack: number[]; covered: number[]; hidden: number[]; dims: number[] };
 
 const graph = await checkedGraph(model);
 
@@ -53,7 +54,9 @@ function toldStack(stack: readonly number[]): string {
 }
 
 function reachableModals(page: Page): Locator {
-  return page.locator(`.${modalStackValues.portalClass} [role=dialog]:popover-open:not([inert] *)`);
+  return page.locator(
+    `.${modalStackValues.portalClass} [role=dialog]:popover-open:not([inert], [inert] *)`,
+  );
 }
 
 async function buttonNamed(page: Page, name: string): Promise<Locator> {
@@ -93,48 +96,47 @@ async function orderOn(page: Page): Promise<number[]> {
       });
 }
 
-type Drawn = { open: string[]; drawn: string[]; uncovered: string[] };
+type Drawn = { open: string[]; covered: string[]; hidden: string[]; dims: string[] };
 
 function drawnOn(page: Page): Promise<Drawn> {
   return page.evaluate((portal) => {
     const dialogs = [...document.querySelectorAll<HTMLElement>(`.${portal} [role=dialog]`)];
     const open = dialogs.filter((dialog) => dialog.matches(":popover-open"));
-    const nameOf = (dialog: HTMLElement) => dialog.querySelector("h2")?.textContent ?? "";
+    const namesWhere = (holds: (dialog: HTMLElement) => boolean) =>
+      open.filter(holds).map((dialog) => dialog.querySelector("h2")?.textContent ?? "");
     return {
-      open: open.map(nameOf),
-      uncovered: open.filter((dialog) => !dialog.hasAttribute("data-hidden")).map(nameOf),
-      drawn: open
-        .filter((dialog) => {
-          const overlay = dialog.parentElement?.querySelector<HTMLElement>(
-            "[data-slot=dialog-backdrop]",
-          );
-          return (
-            overlay !== undefined &&
-            overlay !== null &&
-            overlay.checkVisibility({ visibilityProperty: true })
-          );
-        })
-        .map(nameOf),
+      open: namesWhere(() => true),
+      covered: namesWhere((dialog) => dialog.inert),
+      hidden: namesWhere((dialog) => !dialog.checkVisibility({ opacityProperty: true })),
+      dims: namesWhere(
+        (dialog) =>
+          dialog.parentElement
+            ?.querySelector("[data-slot=dialog-backdrop]")
+            ?.checkVisibility({ visibilityProperty: true }) === true,
+      ),
     };
   }, modalStackValues.portalClass);
 }
 
+const indicesOf = (names: readonly string[]) =>
+  names.map((name) => labels.indexOf(name)).sort((one, other) => one - other);
+
+async function read(page: Page): Promise<Seen> {
+  const { covered, hidden, dims } = await drawnOn(page);
+  return {
+    stack: await orderOn(page),
+    covered: indicesOf(covered),
+    hidden: indicesOf(hidden),
+    dims: indicesOf(dims),
+  };
+}
+
 async function agrees(page: Page, shown: Partial<Seen>): Promise<void> {
+  await expectReadToEqual(async () => projected(await read(page), shown), shown);
   const stack = shown.stack ?? [];
-  await expectReadToEqual(async () => projected({ stack: await orderOn(page) }, shown), shown);
   await expect
-    .poll(
-      async () => {
-        const { open, ...top } = await drawnOn(page);
-        return { open: open.sort(), ...top };
-      },
-      { timeout: 2_000, intervals: [50] },
-    )
-    .toEqual({
-      open: stack.map(labelOf).sort(),
-      drawn: stack.slice(-1).map(labelOf),
-      uncovered: stack.slice(-1).map(labelOf),
-    });
+    .poll(async () => (await drawnOn(page)).open.sort(), { timeout: 2_000, intervals: [50] })
+    .toEqual(stack.map(labelOf).sort());
 }
 
 const start = initialStateWhere(graph, model, () => true);
@@ -157,7 +159,17 @@ const replay: GraphReplay<Seen> = {
     },
   },
   name: where,
-  table: stepTable(graph, start, (vars) => ({ stack: numbersIn(vars.stack, where) })),
+  table: stepTable(
+    graph,
+    start,
+    (vars) => ({
+      stack: numbersIn(vars.stack, where),
+      covered: numbersIn(vars.covered, where),
+      hidden: numbersIn(vars.hidden, where),
+      dims: vars.dims === "none" ? [] : [numberIn(vars.dims, where)],
+    }),
+    ["exitEnds"],
+  ),
   actions: {
     open: (page, parameters) => press(page, openerName(labelOf(modalIn(parameters)))),
     close: (page, parameters) => press(page, closerName(labelOf(modalIn(parameters)))),
@@ -170,8 +182,13 @@ const replay: GraphReplay<Seen> = {
   },
   alsoFrom: () => [],
   shown: (_label, to) => to,
-  reset: (page, url) => opened(page, url, "hydrated"),
-  read: async (page) => ({ stack: await orderOn(page) }),
+  reset: async (page, url) => {
+    await opened(page, url, "hydrated");
+    await inSection(page, modalStackValues.href.slice(1))
+      .getByRole("button", { name: modalStackNames.shallow, exact: true })
+      .click();
+  },
+  read,
   agrees,
   count: () => Promise.resolve(0),
   countedPerInternalStep: 0,

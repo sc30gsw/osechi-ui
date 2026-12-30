@@ -31,6 +31,12 @@ export const settlesInPlace: DefaultLayerTransition = {
   [enterFrom]: "scale(1.05)",
 };
 
+export const risesOntoTheStack = {
+  in: { opacity: "1", transform: "none" },
+  out: { opacity: "0", transform: "translateY(50px)" },
+  transitionProperty: "opacity, transform",
+} as const satisfies LayerTransitionStyles;
+
 const towardsTheTarget = {
   top: "translateY(4px)",
   right: "translateX(-4px)",

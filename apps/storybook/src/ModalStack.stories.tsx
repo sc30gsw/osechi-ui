@@ -1,20 +1,25 @@
-import { Button, createModalsStack, Modal, ModalStack } from "@osechi/core";
+import { Button, createModalsStack, Modal, type ModalProps, ModalStack } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { entered, onPage } from "#/modal-plays.ts";
 
-function Stacked() {
-  const stack = createModalsStack(["first", "second"]);
+type Given = Pick<ModalProps, "centered" | "fullScreen">;
+
+function Stacked(props: { readonly first?: Given; readonly second?: Given }) {
+  const stack = createModalsStack(["first", "second", "third"]);
   return (
     <>
       <Button onClick={() => stack.open("first")}>Open first</Button>
-      <Modal {...stack.register("first")} label="First">
+      <Modal {...stack.register("first")} label="First" {...props.first}>
         <Button onClick={() => stack.open("second")}>Open second</Button>
       </Modal>
-      <Modal {...stack.register("second")} label="Second">
-        Second body
+      <Modal {...stack.register("second")} label="Second" {...props.second}>
+        <Button onClick={() => stack.open("third")}>Open third</Button>
+      </Modal>
+      <Modal {...stack.register("third")} label="Third">
+        Third body
       </Modal>
     </>
   );
@@ -54,20 +59,74 @@ async function bothOpened(canvas: ReturnType<typeof within>) {
   return { first, second };
 }
 
-export const DrawsTheBackdropOfTheTopModalOnly: Story = {
+async function allOpened(canvas: ReturnType<typeof within>) {
+  const { first, second } = await bothOpened(canvas);
+  await userEvent.click(within(second).getByRole("button", { name: "Open third" }));
+  const third = await onPage().findByRole("dialog", { name: "Third" });
+  return { first, second, third };
+}
+
+const inSight = (dialog: HTMLElement) => dialog.checkVisibility({ opacityProperty: true });
+
+const strip = (under: HTMLElement, over: HTMLElement) =>
+  Math.round(over.getBoundingClientRect().top - under.getBoundingClientRect().top);
+
+export const DrawsTheBackdropOfTheLowestModalOnly: Story = {
   play: async ({ canvas }) => {
     const { first, second } = await bothOpened(canvas);
-    await waitFor(() => expect(drawn(first)).toBe(false));
-    await expect(drawn(second)).toBe(true);
+    await waitFor(() => expect(drawn(second)).toBe(false));
+    await expect(drawn(first)).toBe(true);
   },
 };
 
-export const HidesTheModalUnderTheTopOne: Story = {
+export const ShowsTheCoveredModalsAsCards: Story = {
+  play: async ({ canvas }) => {
+    const { first, second, third } = await allOpened(canvas);
+    await waitFor(() => expect([strip(second, third), strip(first, third)]).toEqual([9, 18]));
+    await expect([first.inert, second.inert, third.inert]).toEqual([true, true, false]);
+  },
+};
+
+export const HidesTheModalsDeeperThanMaxDepth: Story = {
+  args: { maxDepth: 1 },
+  play: async ({ canvas }) => {
+    const { first, second, third } = await allOpened(canvas);
+    await waitFor(() => expect([first, second, third].map(inSight)).toEqual([false, true, true]));
+  },
+};
+
+export const ShowsOnlyTheTopModalWithoutStackTransform: Story = {
+  args: { withStackTransform: false },
+  play: async ({ canvas }) => {
+    const { first, second, third } = await allOpened(canvas);
+    await waitFor(() => expect([first, second, third].map(inSight)).toEqual([false, false, true]));
+  },
+};
+
+export const ShowsCenteredModalsAsCards: Story = {
+  render: (args) => (
+    <ModalStack {...args}>
+      <Stacked first={{ centered: true }} second={{ centered: true }} />
+    </ModalStack>
+  ),
   play: async ({ canvas }) => {
     const { first, second } = await bothOpened(canvas);
-    await waitFor(() => expect(first).toHaveAttribute("data-hidden"));
-    await expect(getComputedStyle(first).pointerEvents).toBe("none");
-    await expect(second).not.toHaveAttribute("data-hidden");
+    await waitFor(() => expect(strip(first, second)).toBe(9));
+  },
+};
+
+export const LeavesAFullScreenModalInItsPlace: Story = {
+  render: (args) => (
+    <ModalStack {...args}>
+      <Stacked first={{ fullScreen: true }} />
+    </ModalStack>
+  ),
+  play: async ({ canvas }) => {
+    const { first } = await bothOpened(canvas);
+    await waitFor(() => expect(first.inert).toBe(true));
+    await entered(first);
+    const { top, width, height } = first.getBoundingClientRect();
+    await expect([top, width, height]).toEqual([0, innerWidth, innerHeight]);
   },
 };
 

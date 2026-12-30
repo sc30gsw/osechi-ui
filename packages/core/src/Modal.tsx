@@ -37,7 +37,7 @@ export type ModalProps = ElementProps<
   ModalRootOwnProps & {
     /** The dialog's heading, and its accessible name. A Modal without one needs an `aria-label` of its own, in `attributes.content`. */
     label?: JSX.Element;
-    /** On unless `false`: a dim layer covers the page behind the Modal. */
+    /** On unless `false`: a dim layer covers the page behind the Modal. A `Modal.Stack` shows one for all its Modals, the one of the lowest that is open. */
     withOverlay?: boolean;
     /** The props of the Modal's `Modal.Overlay`. */
     overlayProps?: ModalOverlayProps;

@@ -2,7 +2,6 @@ import { NotReadyError } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { askedAfter } from "#/src/delayed-hover-states.ts";
 import { claimStep, inputLook } from "#/src/input-states.ts";
-import { stackAfter } from "#/src/modal-stack.ts";
 import { optionToShow } from "#/src/native-select-states.ts";
 import { newestOf } from "#/src/newest-of.ts";
 import { answerTo } from "#/src/popover-states.ts";
@@ -30,12 +29,6 @@ test("the field of a wrapper changes hands only when its first input leaves or t
   expect(claimStep(["a"], { joins: "b" })).toEqual({ alive: ["a", "b"], holderChanged: false });
   expect(claimStep(["a", "b"], { leaves: "b" })).toEqual({ alive: ["a"], holderChanged: false });
   expect(claimStep(["a", "b"], { leaves: "a" })).toEqual({ alive: ["b"], holderChanged: true });
-});
-
-test("closing every modal of an empty stack is no change", () => {
-  const empty: readonly string[] = [];
-  expect(stackAfter(empty, { closesAll: true })).toBe(empty);
-  expect(stackAfter(["a", "b"], { closesAll: true })).toEqual([]);
 });
 
 test("a select whose held value has no option shows the first enabled option, or what it shows when none is", () => {

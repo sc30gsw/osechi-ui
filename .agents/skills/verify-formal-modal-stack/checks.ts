@@ -20,12 +20,12 @@ export default skillChecks({
   breaks: [
     {
       name: "Modal.Stack covers no Modal",
-      why: "Of the stack's open Modals only the top one draws its overlay, which Modal.Stack decides with isCovered.",
+      why: "A Modal under the top one is inert and drawn as a card, which Modal.Stack decides with depthOf.",
       edits: [
         {
           file: provider,
-          replace: "        isCovered: (id) => isCovered(stack(), id),",
-          with: "        isCovered: () => false,",
+          replace: "        depthOf: (id) => depthOf(stack(), id),",
+          with: "        depthOf: () => 0,",
         },
       ],
       steps: [
@@ -43,40 +43,64 @@ export default skillChecks({
       ],
     },
     {
-      name: "an open of a Modal already in the stack moves it to the top",
-      why: "A Modal that is already open keeps its place when the app opens it again, so a second open never reorders the stack.",
+      name: "the stack follows the order the Modals are written in",
+      why: "A Modal that is already open keeps its place, and one that opens goes on top, wherever each is written.",
       edits: [
         {
           file: kernel,
-          replace: "  return stack.includes(change.opens) ? stack : [...stack, change.opens];",
-          with: "  return [...stack.filter((each) => each !== change.opens), change.opens];",
+          replace: "    ...stack.open.filter((id) => opened.includes(id)),\n    ...opened.filter((id) => !stack.open.includes(id)),",
+          with: "    ...opened,",
         },
       ],
       steps: [modelRun("aNewModalGoesOnTopAndAnOpenOneKeepsItsPlace")],
     },
     {
-      name: "a close of a Modal in the middle closes the Modals above it",
-      why: "A close takes out the one Modal it names, so the Modals above it stay open.",
+      name: "a Modal that leaves goes to the front",
+      why: "Modals that close together keep their place until their exit transitions have run.",
       edits: [
         {
           file: kernel,
-          replace: "    return stack.includes(change.closes) ? stack.filter((each) => each !== change.closes) : stack;",
-          with: "    return stack.includes(change.closes) ? stack.slice(0, stack.indexOf(change.closes)) : stack;",
+          replace: "depth: depthOf(stack, id) }))",
+          with: "depth: 0 }))",
         },
       ],
-      steps: [modelRun("aCloseLeavesTheOthersInTheirOrder")],
+      steps: [modelRun("aModalLeavesFromTheDepthItHad")],
     },
     {
       name: "the bottom Modal of a stack counts as uncovered",
-      why: "Only the top Modal of a stack is uncovered, so the Modals under it all draw their overlay as alone.",
+      why: "Only the top Modal of a stack is uncovered, and the Modals under it all are cards.",
       edits: [
         {
           file: kernel,
-          replace: "  return stack.includes(id) && topOf(stack) !== id;",
-          with: "  return stack.includes(id) && stack[0] !== id;",
+          replace: "  return depthOf(stack, id) > 0;",
+          with: "  return depthOf(stack, id) > 0 && stack.open[0] !== id;",
         },
       ],
-      steps: [modelRun("onlyTheTopIsUncovered")],
+      steps: [modelRun("anOpenModalIsCoveredByThoseOverIt")],
+    },
+    {
+      name: "the top Modal draws the overlay",
+      why: "One overlay stays behind the whole stack, so it is the one of the lowest open Modal.",
+      edits: [
+        {
+          file: kernel,
+          replace: "  return stack.lastOpen[0];",
+          with: "  return stack.lastOpen[stack.lastOpen.length - 1];",
+        },
+      ],
+      steps: [modelRun("theLowestOpenModalDims")],
+    },
+    {
+      name: "one Modal more than maxDepth stays in sight",
+      why: "Modals deeper than maxDepth are hidden.",
+      edits: [
+        {
+          file: kernel,
+          replace: "  return depthOf(stack, id) > maxDepth;",
+          with: "  return depthOf(stack, id) > maxDepth + 1;",
+        },
+      ],
+      steps: [modelRun("anOpenModalIsCoveredByThoseOverIt")],
     },
   ],
 });

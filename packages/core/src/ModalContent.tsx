@@ -44,6 +44,15 @@ const styles = stylex.create({
       "@media (min-width: 40rem)": "var(--modal-y-offset, 5dvh)",
       "[data-centered]": "var(--modal-y-offset, 5dvh)",
     },
+    "--modal-stack-placed": {
+      default: "var(--modal-y-offset, -100000px)",
+      "[data-centered]": "-100000px",
+    },
+    "--modal-stack-share": {
+      default: 1,
+      "@media (min-width: 40rem)": 0.5,
+      "[data-centered]": 0.5,
+    },
     "--scrollarea-scrollbar-z-index": { default: "initial", "[data-scroll-area]": 1001 },
     backgroundColor: tokens["--osechi-color-overlay"],
     borderRadius: "var(--modal-corner)",
@@ -78,19 +87,21 @@ const styles = stylex.create({
     maxHeight: {
       default:
         "calc(100% - var(--modal-y-offset, 5dvh) - var(--modal-space-below) - var(--keyboard-inset, 0px))",
+      "[data-behind]": "calc(var(--modal-stack-height, 100%) - 14px * var(--modal-stack-depth))",
       "[data-full-screen]": "none",
     },
     maxWidth: {
       default: "calc(100% - 2 * var(--modal-x-offset))",
+      "[data-behind]": "calc(var(--modal-stack-width, 100%) - 14px * var(--modal-stack-depth))",
       "[data-full-screen]": "none",
     },
     opacity: {
       default: "var(--layer-in-opacity, 1)",
-      "[data-hidden]": 0,
       "[data-starting-style]": "var(--layer-from-opacity, 1)",
       "[data-ending-style]": "var(--layer-out-opacity, 1)",
+      "[data-stacked][data-hidden]": 0,
     },
-    overflow: "auto",
+    overflow: { default: "auto", "[data-held]": "hidden" },
     overscrollBehavior: "contain",
     padding: 0,
     pointerEvents: {
@@ -115,8 +126,17 @@ const styles = stylex.create({
       default: "var(--layer-enter-duration, 0ms)",
       "[data-ending-style]": "var(--layer-exit-duration, 0ms)",
     },
-    transitionProperty: "var(--layer-transition-property, none)",
+    transitionProperty: {
+      default: "var(--layer-transition-property, none)",
+      "[data-stacked]":
+        "var(--layer-transition-property, opacity), opacity, translate, max-width, max-height",
+    },
     transitionTimingFunction: "var(--layer-timing-function, ease)",
+    translate: {
+      default: "none",
+      "[data-behind]":
+        "0 calc(min(0px, max((100% - var(--modal-stack-height, 100%)) * var(--modal-stack-share), var(--modal-stack-placed))) - 9px * var(--modal-stack-depth))",
+    },
     width: {
       default: "var(--modal-size)",
       "[data-full-screen]": "100%",
@@ -156,15 +176,17 @@ const defaults = defaultsOf<ModalContentProps>(modalContentVariables)({});
 export function ModalContent(rawProps: ModalContentProps) {
   const props = withDefaults(defaults, rawProps);
   const modal = useModal("Modal.Content");
+  const motion = modal.createContentMotion(() => props.transitionProps);
   const { root } = modal.behaviour.bind(
     createParts(modalContentVariables, styles, props, {
       keep: ["children", "transitionProps"],
       variables: { "modal-content-radius": "radius", "modal-content-shadow": "shadow" },
       mod: modal.contentMod,
-      keptStyle: modal.createContentMotion(() => props.transitionProps),
+      keptStyle: () => ({ ...motion(), ...modal.contentStyle() }),
       fallback: {
         "aria-labelledby": modal.title.current,
         "aria-describedby": modal.body.current,
+        inert: () => modal.contentInert() || undefined,
       },
       carried: modal.carried({ root: "content" }),
     }),
@@ -185,13 +207,16 @@ export function ModalContent(rawProps: ModalContentProps) {
   );
   const body = children(() => modal.mountsContent() && props.children);
   untrack(body);
-  return (
-    <div {...root}>
-      <ModalScrollArea component={modal.scrollArea()} sizing={modal.scrollAreaStyle()}>
-        {body()}
-      </ModalScrollArea>
-    </div>
+  const held = () => {
+    const width = modal.heldWidth();
+    return width === undefined ? { display: "contents" } : { display: "block", width };
+  };
+  const scrolled = () => (
+    <ModalScrollArea component={modal.scrollArea()} sizing={modal.scrollAreaStyle()}>
+      {body()}
+    </ModalScrollArea>
   );
+  return <div {...root}>{modal.stacked ? <div style={held()}>{scrolled()}</div> : scrolled()}</div>;
 }
 
 ModalContent.classes = { root: stableClass("ModalContent", "root") };

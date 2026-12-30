@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { useContext } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import {
   createModalBase,
@@ -9,6 +10,7 @@ import {
   type ModalRootOwnProps,
 } from "#/src/modal-base.ts";
 import { ModalContext } from "#/src/modal-context.ts";
+import { ModalStackContext } from "#/src/modal-stack-context.ts";
 import { OptionalPortal } from "#/src/optional-portal.tsx";
 import { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import {
@@ -46,7 +48,7 @@ const defaults = defaultsOf<ModalRootProps>(modalRootVariables)(modalRootDefault
 export function ModalRoot(rawProps: ModalRootProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
-  const base = createModalBase(props, createModalLook(props));
+  const base = createModalBase(props, createModalLook(props), useContext(ModalStackContext));
   const { root } = createParts(modalRootVariables, styles, props, {
     variables: {
       "modal-size": (given) => (given.size === "auto" ? "fit-content" : given.size),

@@ -25,7 +25,7 @@ const own = stylex.create({
     transitionProperty: "opacity",
     visibility: {
       default: null,
-      "[data-covered]": "hidden",
+      "[data-hidden]": "hidden",
     },
   },
 });
@@ -64,7 +64,7 @@ export function ModalOverlay(rawProps: ModalOverlayProps) {
       carried,
       wraps: [],
     }),
-    { root: { slot: "backdrop" } },
+    { root: { slot: "backdrop", own: { ref: modal.setOverlay } } },
   );
   return (
     <Overlay {...root} fixed zIndex={props.zIndex} unstyled={isUnstyled(props, carried)}>

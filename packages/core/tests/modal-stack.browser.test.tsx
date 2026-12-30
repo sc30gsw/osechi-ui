@@ -96,7 +96,7 @@ test("a Modal that is opened again keeps its place, and one that closes under th
   page.stack.open("a");
   flush();
   await atRest();
-  expect(drawn(page.host).map(({ parentElement }) => nameOf(parentElement))).toEqual(["c"]);
+  expect(drawn(page.host).map(({ parentElement }) => nameOf(parentElement))).toEqual(["a"]);
   page.stack.close("b");
   flush();
   await expect.poll(() => openIn(page.host)).toEqual(["a", "c"]);

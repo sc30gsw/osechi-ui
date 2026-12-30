@@ -6,12 +6,12 @@ import {
   latest,
   onCleanup,
   untrack,
-  useContext,
 } from "solid-js";
 import { isServer, type JSX, type ValidComponent } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
 import { type BelowWidth, createBelowWidth } from "#/src/create-below-width.ts";
 import { callEach } from "#/src/call-each.ts";
+import { createStackedCard } from "#/src/create-stacked-card.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
@@ -23,7 +23,7 @@ import {
 } from "#/src/create-layer-motion.ts";
 import type { ModalPartTransitionProps, ModalTransitionProps } from "#/src/modal-motion.ts";
 import { addOpenModal, escapeOpenModals } from "#/src/modal-escape.ts";
-import { ModalStackContext } from "#/src/modal-stack-context.ts";
+import type { ModalStackContextValue } from "#/src/modal-stack-context.ts";
 import {
   callsOnClose,
   type ModalCloseReason,
@@ -32,7 +32,7 @@ import {
 import type { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import type { OpenedProps } from "#/src/part-props.ts";
 import type { PortalProps } from "#/src/portal.tsx";
-import { settlesInPlace } from "#/src/layer-motion.ts";
+import { risesOntoTheStack, settlesInPlace } from "#/src/layer-motion.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
@@ -51,7 +51,7 @@ export const modalParts = [
 export type ModalPart = (typeof modalParts)[number];
 
 export type ModalRootOwnProps = OpenedProps & {
-  /** Names the Modal in a `Modal.Stack`. Of the stack's open Modals only the one opened last draws its overlay. */
+  /** Names the Modal in a `Modal.Stack`, where each name is used once. A Modal without one is in the stack too, under a name of its own. */
   stackId?: string;
   /** On unless `false`: Escape asks to close the Modal. One Escape asks every open Modal outside a `Modal.Stack` and the top Modal of each stack. It asks a Modal with `trapFocus` false only while focus is inside it. An Escape pressed on an element with `data-osechi-stop-propagation="true"` never does. */
   closeOnEscape?: boolean;
@@ -97,7 +97,7 @@ export type ModalRootOwnProps = OpenedProps & {
   withinPortal?: boolean;
   /** The props of the `Portal` that the Modal renders in while `withinPortal` is on. */
   portalProps?: Omit<PortalProps, "children">;
-  /** How the content and the overlay enter and leave: the content takes the transition, and the overlay fades with its timing. Unless given, the content settles from 105% of its size in 250 milliseconds, or fades in with `fullScreen`, the overlay fades in 150, and both leave in 100. The dialog stays on the page until its exit transition has run. */
+  /** How the content and the overlay enter and leave: the content takes the transition, and the overlay fades with its timing. Unless given, the content settles from 105% of its size in 250 milliseconds, or fades in with `fullScreen`, the overlay fades in 150, and both leave in 100. In a `Modal.Stack` a Modal that opens or closes beside others slides up by 50 pixels and down again instead, unless `transition` is given or it is `fullScreen`. The dialog stays on the page until its exit transition has run. */
   transitionProps?: ModalTransitionProps;
   /** Called once each time the Modal opens, after its enter transition has run; a Modal that mounts open runs none and calls nothing. */
   onEnterTransitionEnd?: () => void;
@@ -194,7 +194,7 @@ type LayerTransitionDefaults = {
 type Layout = Readonly<Record<string, string | boolean | undefined>>;
 
 type ModalLook = {
-  readonly content: () => LayerTransitionDefaults;
+  readonly content: (amongOthers: boolean) => LayerTransitionDefaults;
   readonly overlay: Omit<LayerTransitionDefaults, "transition">;
   readonly layoutMod: () => Layout;
   readonly scrollAreaStyle: () => JSX.CSSProperties;
@@ -215,9 +215,9 @@ export function createModalLook(
   const below = createBelowWidth(() => props.fullScreenBelow);
   const fullScreen = () => props.fullScreen === true || below();
   return {
-    content: () => ({
+    content: (amongOthers) => ({
       ...contentTransition,
-      transition: fullScreen() ? "fade" : settlesInPlace,
+      transition: fullScreen() ? "fade" : amongOthers ? risesOntoTheStack : settlesInPlace,
     }),
     overlay: overlayTransition,
     layoutMod: () => ({ centered: props.centered, fullScreen: fullScreen() }),
@@ -238,6 +238,11 @@ export type ModalBase = {
   readonly returnFocus: () => boolean;
   readonly swipedAway: () => void;
   readonly setContent: (element: HTMLElement) => void;
+  readonly setOverlay: (element: HTMLElement) => void;
+  readonly contentInert: () => boolean;
+  readonly contentStyle: () => JSX.CSSProperties;
+  readonly stacked: boolean;
+  readonly heldWidth: () => string | undefined;
   readonly initialFocus: () => HTMLElement | "auto";
   readonly scrollArea: () => ValidComponent | undefined;
   readonly scrollAreaStyle: () => JSX.CSSProperties;
@@ -290,23 +295,23 @@ function createNamer(firstId: () => string): Namer {
 export const openedIn = (props: Pick<OpenedProps, "opened">): boolean =>
   latest(() => props.opened) && props.opened;
 
-export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBase {
+export function createModalBase(
+  props: ModalBaseInput,
+  look: ModalLook,
+  stack: ModalStackContextValue | null = null,
+): ModalBase {
   const opened = () => openedIn(props);
   const modal = () => modalOf(props.trapFocus, props.lockScroll);
-  const stack = useContext(ModalStackContext);
-  const stacked = () => (stack === null ? undefined : props.stackId);
-  createEffect(
-    () => (opened() ? stacked() : undefined),
-    (id) => {
-      if (id === undefined) return;
-      stack?.add(id);
-      return () => stack?.remove(id);
-    },
-  );
-  const covered = () => {
-    const id = stacked();
-    return id !== undefined && stack?.isCovered(id) === true;
-  };
+  const generatedId = createUniqueId();
+  const card =
+    stack === null
+      ? undefined
+      : createStackedCard(stack, {
+          id: () => props.stackId ?? generatedId,
+          opened,
+          staysPut: () => look.layoutMod()["fullScreen"] === true,
+        });
+  const covered = () => card?.covered() === true;
   let content: HTMLElement | undefined;
   const closeAsked = (reason: ModalCloseReason) => {
     const closeOnEscape = untrack(() => props.closeOnEscape);
@@ -322,7 +327,7 @@ export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBa
   });
   const openSinceMount = createOpenSinceMount(opened);
   const contentTransitionWith = (part?: ModalPartTransitionProps) =>
-    layerTransitionWith(look.content(), props.transitionProps, part);
+    layerTransitionWith(look.content(card?.amongOthers() === true), props.transitionProps, part);
   const behaviour = createBehaviour(dialog, () => ({
     open: opened(),
     modal: modal(),
@@ -348,8 +353,8 @@ export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBa
     },
   }));
   const shown = () => behaviour.present("content");
+  card?.joins(shown);
   const mountsContent = createMemo(() => mountsContentOf(props.keepMounted, shown()));
-  const generatedId = createUniqueId();
   const idWith = (suffix: string) => () =>
     `${typeof props.id === "string" ? props.id : generatedId}-${suffix}`;
   return {
@@ -362,15 +367,24 @@ export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBa
     swipedAway: () => closeAsked("swipe"),
     setContent: (element) => {
       content = element;
+      card?.setContent(element);
     },
+    setOverlay: (element) => card?.setOverlay(element),
+    contentInert: () => card?.inert() === true,
+    contentStyle: () => card?.style() ?? {},
+    stacked: card !== undefined,
+    heldWidth: () => card?.heldWidth(),
     initialFocus: () => initialFocusIn(content),
     scrollArea: () => props.scrollAreaComponent,
     scrollAreaStyle: look.scrollAreaStyle,
-    overlayMod: () => ({ covered: covered() }),
+    overlayMod: () => ({ hidden: card?.dims() === false }),
     layoutMod: look.layoutMod,
     contentMod: () => ({
       modalContent: true,
-      hidden: covered(),
+      stacked: card !== undefined,
+      hidden: card?.hidden() === true,
+      behind: card?.behind() === true,
+      held: typeof card?.heldWidth() === "string",
       scrollArea: props.scrollAreaComponent !== undefined,
       ...look.layoutMod(),
     }),
@@ -385,16 +399,16 @@ export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBa
       };
     },
     createOverlayMotion: (given) =>
-      createLayerMotion(() => {
-        const stackId = stacked();
-        return {
+      createLayerMotion(
+        () => ({
           ...layerTransitionWith(
             look.overlay,
             props.transitionProps,
-            given() ?? (stackId === undefined ? undefined : atOnce),
+            given() ?? (card?.dimFades() === false ? atOnce : undefined),
           ),
           transition: "fade",
-        };
-      }, openSinceMount),
+        }),
+        openSinceMount,
+      ),
   };
 }

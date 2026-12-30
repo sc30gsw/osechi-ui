@@ -13,7 +13,11 @@ type Stacked = {
   readonly opened: () => readonly string[];
 };
 
-function stackOf(ids: readonly string[], given: Readonly<Record<string, Props>> = {}): Stacked {
+function stackOf(
+  ids: readonly string[],
+  given: Readonly<Record<string, Props>> = {},
+  stackProps: Props = {},
+): Stacked {
   let shown: Rendered | undefined;
   let state = new Set<string>();
   const set = (id: string, opened: boolean) => {
@@ -33,7 +37,7 @@ function stackOf(ids: readonly string[], given: Readonly<Record<string, Props>> 
     fixture: fixture("Box", {}, [
       unbuilt(
         "ModalStack",
-        {},
+        stackProps,
         ids.map((id) => unbuilt("Modal", propsOf(id), `Body ${id}`)),
       ),
     ]),
@@ -55,8 +59,12 @@ function partOf({ all }: Rendered, id: string, part: "content" | "overlay"): HTM
   return found;
 }
 
-const overlaysDrawn = (rendered: Rendered) =>
-  ["a", "b", "c"].map((id) => drawn(partOf(rendered, id, "overlay")));
+const partsDrawn = (part: "content" | "overlay") => (rendered: Rendered) =>
+  ["a", "b", "c"].map((id) => drawn(partOf(rendered, id, part)));
+
+const overlaysDrawn = partsDrawn("overlay");
+
+const contentsDrawn = partsDrawn("content");
 
 type StackCheck = (stack: Stacked, rendered: Rendered) => void | Promise<void>;
 
@@ -98,44 +106,106 @@ export const modalStacks: readonly ModalEntry[] = [
   stackEntry(
     {
       id: "Modal.stack.overlay",
-      says: "of the open Modals of a Modal.Stack only the one opened last draws its overlay, and when it closes the one under it draws its own again",
+      says: "of the open Modals of a Modal.Stack only the lowest one draws its overlay, and when it closes the one over it draws its own",
     },
     async (stack, rendered) => {
       await openedAll(stack, rendered, ["b", "a"]);
       const overlays = () => overlaysDrawn(rendered);
-      await vi.waitFor(() => expect(overlays(), "a on top of b").toEqual([true, false, false]));
-      stack.close("a");
-      await vi.waitFor(() => expect(overlays(), "a closed").toEqual([false, true, false]));
+      await vi.waitFor(() => expect(overlays(), "a on top of b").toEqual([false, true, false]));
+      stack.close("b");
+      await vi.waitFor(() => expect(overlays(), "b closed").toEqual([true, false, false]));
     },
   ),
   stackEntry(
     {
       id: "Modal.stack.content",
-      says: "a covered Modal's content has data-hidden, opacity 0 and takes no pointer, and none of the three once it is on top",
+      says: "a covered Modal's content is inert, has data-behind and stays in sight, and is not inert and has none once it is on top",
     },
     async (stack, rendered) => {
       await openedAll(stack, rendered, ["a", "b"]);
       const first = partOf(rendered, "a", "content");
       const second = partOf(rendered, "b", "content");
       const read = (element: HTMLElement) => [
-        element.hasAttribute("data-hidden"),
+        element.inert,
+        element.hasAttribute("data-behind"),
         settled(element, "opacity"),
-        settled(element, "pointer-events"),
       ];
-      expect(read(first), "covered").toEqual([true, "0", "none"]);
-      await vi.waitFor(() => expect(read(second), "on top").toEqual([false, "1", "auto"]));
+      await vi.waitFor(() => expect(read(first), "covered").toEqual([true, true, "1"]));
+      await vi.waitFor(() => expect(read(second), "on top").toEqual([false, false, "1"]));
       stack.close("b");
-      await vi.waitFor(() => expect(read(first), "on top").toEqual([false, "1", "auto"]));
+      await vi.waitFor(() => expect(read(first), "on top").toEqual([false, false, "1"]));
     },
   ),
   stackEntry(
     {
-      id: "Modal.stack.overlay-at-once",
-      says: "the overlay of a Modal in a stack takes no transition, unless overlayProps gives it transitionProps",
+      id: "Modal.stack.cards",
+      says: "a covered Modal is 9 pixels higher than the top one for each Modal over it, and at most as wide and as tall as the top one less 14 pixels for each",
+    },
+    async (stack, rendered) => {
+      await openedAll(stack, rendered, ["a", "b", "c"]);
+      await atRest();
+      const boxOf = (id: string) => partOf(rendered, id, "content").getBoundingClientRect();
+      const top = boxOf("c");
+      for (const [id, depth] of [
+        ["b", 1],
+        ["a", 2],
+      ] as const) {
+        const card = boxOf(id);
+        expect(top.top - card.top, `the strip of ${id}`).toBeCloseTo(9 * depth, 0);
+        expect(card.width, `the width of ${id}`).toBeCloseTo(top.width - 14 * depth, 0);
+        expect(card.height, `the height of ${id}`).toBeCloseTo(top.height - 14 * depth, 0);
+      }
+    },
+  ),
+  stackEntry(
+    {
+      id: "Modal.stack.max-depth",
+      says: "Modal.Stack: with maxDepth 1 only one covered Modal is in sight",
+    },
+    async (stack, rendered) => {
+      await openedAll(stack, rendered, ["a", "b", "c"]);
+      await vi.waitFor(() =>
+        expect(contentsDrawn(rendered), "in sight").toEqual([false, true, true]),
+      );
+    },
+    stackOf(["a", "b", "c"], {}, { maxDepth: 1 }),
+  ),
+  stackEntry(
+    {
+      id: "Modal.stack.no-cards",
+      says: "Modal.Stack: with withStackTransform={false} only the top Modal is in sight",
+    },
+    async (stack, rendered) => {
+      await openedAll(stack, rendered, ["a", "b", "c"]);
+      await vi.waitFor(() =>
+        expect(contentsDrawn(rendered), "in sight").toEqual([false, false, true]),
+      );
+    },
+    stackOf(["a", "b", "c"], {}, { withStackTransform: false }),
+  ),
+  stackEntry(
+    {
+      id: "Modal.stack.unnamed",
+      says: "a Modal without a stackId is in the Modal.Stack around it",
     },
     async (stack, rendered) => {
       await openedAll(stack, rendered, ["a", "b"]);
+      await vi.waitFor(() =>
+        expect(partOf(rendered, "a", "content").inert, "a is covered").toBe(true),
+      );
+    },
+    stackOf(["a", "b"], { a: { stackId: undefined }, b: { stackId: undefined } }),
+  ),
+  stackEntry(
+    {
+      id: "Modal.stack.overlay-at-once",
+      says: "the overlay of a Modal in a stack takes no transition while others are open, unless overlayProps gives it transitionProps, and fades when it is alone",
+    },
+    async (stack, rendered) => {
+      await openedAll(stack, rendered, ["a"]);
       const first = partOf(rendered, "a", "overlay");
+      expect(computed(first, "transition-duration"), "a alone").toBe("0.15s");
+      await openedAll(stack, rendered, ["b"]);
       const second = partOf(rendered, "b", "overlay");
       expect(computed(first, "transition-duration"), "a").toBe("0s");
       expect(computed(second, "transition-duration"), "b").toBe("0.05s");
@@ -243,7 +313,7 @@ export const modalStacks: readonly ModalEntry[] = [
         expect(isOpen(partOf(rendered, "b", "content")), "b shown").toBe(false),
       );
       await vi.waitFor(() =>
-        expect(overlaysDrawn(rendered), "overlays").toEqual([false, false, true]),
+        expect(overlaysDrawn(rendered), "overlays").toEqual([true, false, false]),
       );
     },
   ),

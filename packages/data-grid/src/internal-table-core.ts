@@ -5,7 +5,15 @@ export {
   constructRow,
   constructTable,
   createColumnHelper,
+  createSortedRowModel,
   rowSelectionFeature,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_alphanumericCaseSensitive,
+  sortFn_basic,
+  sortFn_datetime,
+  sortFn_text,
+  sortFn_textCaseSensitive,
   tableFeatures,
 } from "@tanstack/table-core";
 export type {
@@ -13,9 +21,12 @@ export type {
   Column,
   ColumnHelper,
   Header,
+  OnChangeFn,
   Row,
   RowData,
   RowModel,
+  SortFn,
+  SortingState,
   Table,
   TableOptions,
 } from "@tanstack/table-core";

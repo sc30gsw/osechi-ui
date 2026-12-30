@@ -132,7 +132,7 @@ export type SplitterProps = ElementProps<
     orientation?: "horizontal" | "vertical";
     /** The sizes of the panes, one for each. Giving them makes the splitter controlled: a resize only asks for new ones by `onSizeChange`. */
     sizes?: readonly SplitterPaneSize[];
-    /** Called when a drag, a key, a double click or a command asks for other sizes, and when panes in `px` or `rem` need others to fit the room. Gives the size of every pane, each in the unit it has now. */
+    /** Called when a drag, a key, a double click or a command asks for other sizes, and when a size, a `min` or a `max` in `px` or `rem` makes the panes change to fit the room. Gives the size of every pane, each in the unit it has now. */
     onSizeChange?: (sizes: readonly SplitterPaneSize[]) => void;
     /** Called when a drag first moves its handle. */
     onResizeStart?: (handleIndex: number) => void;
@@ -160,7 +160,7 @@ export type SplitterProps = ElementProps<
     getHandleProps?: (index: number) => SplitterHandleProps;
     /** Given the functions that read and change the sizes from code, before the panes are drawn. The server does not call it. */
     splitterRef?: (splitter: SplitterApi) => void;
-    /** Two or more `Splitter.Pane`. Anything else is left out. Put a `Loading` or an `Errored` inside a pane: the server leaves out a pane that is inside one. */
+    /** Two or more `Splitter.Pane`. Anything else is left out. Put a `Loading` or an `Errored` inside a pane, not around it: the server leaves out a pane that has one between it and the splitter. */
     children?: JSX.Element;
   },
   SplitterPart

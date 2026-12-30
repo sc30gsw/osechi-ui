@@ -694,6 +694,11 @@ const pressed = (root: HTMLElement, detail: number) => {
 
 let presses = 0;
 
+const themedLabel = (defaultProps: object) =>
+  fixture("OsechiProvider", { theme: { components: { InputLabel: { defaultProps } } } }, [
+    unbuilt("InputLabel", {}, "Mail"),
+  ]);
+
 const labelEntries: readonly MemberEntry[] = [
   {
     ...holds,
@@ -761,13 +766,18 @@ const labelEntries: readonly MemberEntry[] = [
     ...holds,
     id: "Input.label-element.theme",
     says: "a theme's labelElement picks the element",
-    fixture: fixture(
-      "OsechiProvider",
-      { theme: { components: { InputLabel: { defaultProps: { labelElement: "div" } } } } },
-      [unbuilt("InputLabel", {}, "Mail")],
-    ),
+    fixture: themedLabel({ labelElement: "div" }),
     assert: ({ at }) => {
       expect(at({ of: "InputLabel", part: "root" }).localName, "the element").toBe("div");
+    },
+  },
+  {
+    ...holds,
+    id: "Input.label-element.theme-component",
+    says: "a theme's component wins over its labelElement",
+    fixture: themedLabel({ component: "h2", labelElement: "div" }),
+    assert: ({ at }) => {
+      expect(at({ of: "InputLabel", part: "root" }).localName, "the element").toBe("h2");
     },
   },
   {

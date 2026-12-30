@@ -43,6 +43,7 @@ export type InputLabelProps<T extends ValidComponent = "label"> = PolymorphicPro
   {
     /** The element to render. `div` suits a label of several inputs, and takes no `for`. `component` wins over it. */
     labelElement?: "label" | "div";
+    /** Shows an asterisk after the label, in the colour of an error or of `--input-asterisk-color`. */
     required?: boolean;
     size?: VariableProp<typeof inputLabelVariables, "input-label-size", ScaleValue<"font-size">>;
     children?: JSX.Element;
@@ -58,7 +59,8 @@ function elementOf(props: Pick<InputLabelProps, "labelElement">) {
   const theme = useTheme();
   return {
     get component() {
-      return props.labelElement ?? themeEntryOf(theme(), "InputLabel").defaultProps.labelElement;
+      const { component, labelElement } = themeEntryOf(theme(), "InputLabel").defaultProps;
+      return props.labelElement ?? component ?? labelElement;
     },
   };
 }

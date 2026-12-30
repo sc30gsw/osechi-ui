@@ -111,6 +111,7 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
           inputId={inputId}
           ids={ids}
           asterisk={() => wiring().asterisk}
+          labelElement={labelElement}
           message={message}
         />
       </InputMessagesContext>
@@ -123,6 +124,7 @@ type InputWrapperLayoutProps = {
   readonly content: InputWrapperContentProps;
   readonly inputId: () => string;
   readonly asterisk: () => boolean;
+  readonly labelElement: () => "label" | "div";
   readonly message: () => ReturnType<typeof wrapperMessage>;
 };
 
@@ -151,10 +153,7 @@ function InputWrapperLayout(props: InputWrapperLayoutProps): JSX.Element {
             <Show when={item === "label" && rendersSomething(props.content.label)}>
               <InputLabel<ValidComponent>
                 {...props.content.wrapper.labelProps}
-                labelElement={
-                  props.content.wrapper.labelProps?.labelElement ??
-                  props.content.wrapper.labelElement
-                }
+                labelElement={props.labelElement()}
                 id={props.ids.label()}
                 for={props.content.wrapper.labelProps?.for || props.inputId()}
                 required={props.content.wrapper.labelProps?.required ?? props.asterisk()}

@@ -12,6 +12,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { reloadIfFailedBeforeHydration } from "#/src/reload-if-failed-before-hydration.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 
@@ -48,12 +49,6 @@ export type ImageProps<T extends ValidComponent = "img"> = PolymorphicProps<
 >;
 
 const defaults = defaultsOf<ImageProps>(imageVariables)({ component: "img" });
-
-function reloadIfFailedBeforeHydration(image: unknown) {
-  if (!(image instanceof HTMLImageElement) || !image.complete || image.naturalWidth > 0) return;
-  const src = image.getAttribute("src");
-  if (src !== null) image.setAttribute("src", src);
-}
 
 export function Image<T extends ValidComponent = "img">(props: ImageProps<T>): JSX.Element;
 export function Image(props: ImageProps): JSX.Element;

@@ -195,6 +195,12 @@ test("a required time that a submit found missing keeps the line of an error whi
   expect(await lineOf(() => <TimeInput label="Visit" required />)).toEqual(text);
 });
 
+test("the app's ref is called once, with the input", () => {
+  const given: Element[] = [];
+  const { input } = mounted(() => <TimeInput ref={(element: Element) => given.push(element)} />);
+  expect(given).toEqual([input]);
+});
+
 test("data-empty follows a form's reset, to a first time and to none, also when the form keeps the event to itself", async () => {
   const { host } = mounted(() => (
     <form onReset={(event) => event.stopPropagation()}>

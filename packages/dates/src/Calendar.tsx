@@ -21,9 +21,8 @@ import {
   calendarAfter,
   type CalendarEvent,
   type CalendarRequest,
-  hasLevelAbove,
-  clampLevel,
 } from "#/src/internal-calendar.ts";
+import { clampLevel, hasLevelAbove } from "#/src/internal-calendar-levels.ts";
 import { createCalendarFocus } from "#/src/internal-calendar-focus.ts";
 import { type CalendarLink, CalendarLinkContext } from "#/src/internal-calendar-link.tsx";
 import { CalendarPages, calendarPagesDefaults } from "#/src/internal-calendar-pages.tsx";

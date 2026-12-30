@@ -173,8 +173,10 @@ const fields = {
     createComponent(library.QuarterPickerInput, { ...named, error: "Wrong" }),
   Radio: () => createComponent(library.Radio, { ...named, error: "Wrong", value: "a" }),
   TextInput: () => createComponent(library.TextInput, { ...named, error: "Wrong" }),
+  JsonInput: () => createComponent(library.JsonInput, { ...named, error: "Wrong" }),
   Textarea: () => createComponent(library.Textarea, { ...named, error: "Wrong" }),
   TimeInput: () => createComponent(library.TimeInput, { ...named, error: "Wrong" }),
+  TimePicker: () => createComponent(library.TimePicker, { label: "Start", error: "Wrong" }),
   WeekPickerInput: () => createComponent(library.WeekPickerInput, { ...named, error: "Wrong" }),
   YearPickerInput: () => createComponent(library.YearPickerInput, { ...named, error: "Wrong" }),
 } satisfies {

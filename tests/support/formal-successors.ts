@@ -1,11 +1,4 @@
 import {
-  buttonFocusAttributes,
-  decideButtonClick,
-  isLoaderMounted,
-  nextLoadingPhase,
-  type ButtonLoadingPhase,
-} from "#/packages/core/src/button-states.ts";
-import {
   claimStep,
   type ClaimChange,
   fieldHolderOf,
@@ -16,11 +9,6 @@ import {
   wrapperMessage,
 } from "#/packages/core/src/input-states.ts";
 import {
-  callsOnClose,
-  type ModalCloseReason,
-  mountsContent,
-} from "#/packages/core/src/modal-states.ts";
-import {
   heldColorScheme,
   schemeChangeAccepted,
   writtenColorScheme,
@@ -30,15 +18,6 @@ import {
 import { movementKeys, stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import { reachesTheApp, requestOfAKeyThatStays } from "#/packages/core/src/tabs-request.ts";
 import { acceptsTheRequest } from "#/packages/core/src/accordion-request.ts";
-import {
-  directionOf,
-  type Headroom,
-  headroomAfterScroll,
-  headroomAfterShift,
-  headroomAt,
-  headroomCalls,
-  scrolledTo,
-} from "#/packages/primitives/src/internal-scroll-decisions.ts";
 import {
   afterClick,
   afterKey,
@@ -193,82 +172,6 @@ export function stepOverSuccessors(vars: Vars): Successor[] {
     {
       label: "pressTheKey",
       to: { ...vars, stepped: stepped.handled ? { ...stepped } : { handled: false } },
-    },
-  ];
-}
-
-function phaseIn(value: TlaValue, where: string): ButtonLoadingPhase {
-  const text = stringIn(value, where);
-  if (text === "idle" || text === "entering" || text === "loading" || text === "leaving") {
-    return text;
-  }
-  throw new Error(
-    `${where}: the model holds the phase ${JSON.stringify(text)}, which Button has not.`,
-  );
-}
-
-export function buttonStatesSuccessors(vars: Vars): Successor[] {
-  const where = "ButtonStates";
-  const disabled = booleanIn(vars.disabled, where);
-  const dataDisabled = booleanIn(vars.dataDisabled, where);
-  const loading = booleanIn(vars.loading, where);
-  const phase = phaseIn(vars.phase, where);
-  const focused = booleanIn(vars.focused, where);
-  const quiet = { focusFired: false, blurFired: false, click: "none" };
-  const withProps = (next: { disabled: boolean; dataDisabled: boolean; loading: boolean }) => ({
-    ...next,
-    attributes: buttonFocusAttributes(next),
-  });
-  const nextPhase = (nextPhaseOf: ButtonLoadingPhase) => ({
-    phase: nextPhaseOf,
-    mounted: isLoaderMounted(nextPhaseOf),
-  });
-  const interaction = { disabled, dataDisabled, loading };
-  const now = buttonFocusAttributes(interaction);
-  const decision = decideButtonClick(interaction);
-  return [
-    ...(disabled || !focused
-      ? [
-          {
-            label: "toggleDisabled",
-            to: { ...vars, ...quiet, ...withProps({ disabled: !disabled, dataDisabled, loading }) },
-          },
-        ]
-      : []),
-    {
-      label: "toggleDataDisabled",
-      to: { ...vars, ...quiet, ...withProps({ disabled, dataDisabled: !dataDisabled, loading }) },
-    },
-    {
-      label: "toggleLoading",
-      to: {
-        ...vars,
-        ...quiet,
-        ...withProps({ disabled, dataDisabled, loading: !loading }),
-        ...nextPhase(nextLoadingPhase(phase, !loading, false)),
-      },
-    },
-    ...(phase === "entering" || phase === "leaving"
-      ? [
-          {
-            label: "transitionEnds",
-            to: { ...vars, ...quiet, ...nextPhase(nextLoadingPhase(phase, loading, true)) },
-          },
-        ]
-      : []),
-    ...(!now.disabled && !focused
-      ? [{ label: "focusButton", to: { ...vars, ...quiet, focused: true, focusFired: true } }]
-      : []),
-    ...(focused
-      ? [{ label: "blurButton", to: { ...vars, ...quiet, focused: false, blurFired: true } }]
-      : []),
-    {
-      label: "clickButton",
-      to: {
-        ...vars,
-        ...quiet,
-        click: decision.callsHandler ? "handled" : "prevented",
-      },
     },
   ];
 }
@@ -431,111 +334,6 @@ export function inputStatesSuccessors(vars: Vars): Successor[] {
     toggled("toggleError", "error"),
     toggled("toggleSuccess", "success"),
     toggled("toggleInvalid", "invalid"),
-  ];
-}
-
-export function modalSuccessors(vars: Vars): Successor[] {
-  const where = "Modal";
-  const dialog = stringIn(vars.dialog, where);
-  const escapeCloses = booleanIn(vars.escapeCloses, where);
-  const outsideCloses = booleanIn(vars.outsideCloses, where);
-  const keepMounted = booleanIn(vars.keepMounted, where);
-  const typed = booleanIn(vars.typed, where);
-  const asked = (label: string, reason: ModalCloseReason): Successor => ({
-    label,
-    to: callsOnClose(reason, escapeCloses) ? { ...vars, opened: false, dialog: "closing" } : vars,
-  });
-  if (dialog === "open") {
-    return [
-      asked("escape", "escape-key"),
-      outsideCloses ? asked("pressOutside", "outside-press") : { label: "pressOutside", to: vars },
-      asked("closeButton", "close-press"),
-      { label: "pressInside", to: vars },
-      { label: "dragOut", to: vars },
-      { label: "typeText", to: { ...vars, typed: mountsContent(keepMounted, true) } },
-    ];
-  }
-  if (dialog === "closing") {
-    return [
-      {
-        label: "exitEnds",
-        to: { ...vars, dialog: "closed", typed: typed && mountsContent(keepMounted, false) },
-      },
-    ];
-  }
-  return [
-    { label: "open", to: { ...vars, opened: true, dialog: "open" } },
-    { label: "toggleEscape", to: { ...vars, escapeCloses: !escapeCloses } },
-    { label: "toggleOutside", to: { ...vars, outsideCloses: !outsideCloses } },
-    {
-      label: "toggleKeep",
-      to: {
-        ...vars,
-        keepMounted: !keepMounted,
-        typed: typed && mountsContent(!keepMounted, false),
-      },
-    },
-  ];
-}
-
-const headroomPositions = [0, 1, 2, 3, 4] as const;
-
-function headroomPlaceOf(vars: Vars) {
-  const where = "Headroom";
-  const setup = {
-    fixedAt: numberIn(vars.fixedAt, where),
-    distance: numberIn(vars.distance, where),
-  };
-  return { where, y: numberIn(vars.y, where), setup, full: Math.max(setup.distance, 1) };
-}
-
-function headerVars(after: Headroom, before: Headroom | undefined, full: number): Vars {
-  return {
-    progress: Math.round(after.progress * full),
-    fixed: after.fixed,
-    pinned: after.pinnedByDirection,
-    called: [...headroomCalls(after, before)],
-  };
-}
-
-export function headroomGoingLive(vars: Vars): Vars {
-  const { y, setup, full } = headroomPlaceOf(vars);
-  return { ...vars, ...headerVars(headroomAt(y, setup), undefined, full) };
-}
-
-export function headroomSuccessors(vars: Vars): Successor[] {
-  const { where, y, setup, full } = headroomPlaceOf(vars);
-  const settling = booleanIn(vars.settling, where);
-  const direction = stringIn(vars.direction, where);
-  const before: Headroom = {
-    progress: numberIn(vars.progress, where) / full,
-    fixed: booleanIn(vars.fixed, where),
-    pinnedByDirection: booleanIn(vars.pinned, where),
-  };
-  const silent = { ...vars, called: [] };
-  const scrolls = headroomPositions.map((to) => {
-    const header = scrolledTo({ y, state: before, settling }, to, {
-      step: (state, move) => headroomAfterScroll(state, move, setup),
-      shift: (state, at) => headroomAfterShift(state, at, setup),
-    });
-    const turned = scrolledTo({ y, state: direction, settling }, to, {
-      step: (_state, move) => directionOf(move),
-      shift: (state) => state,
-    });
-    return {
-      label: to === y ? "scrollSideways" : "scroll",
-      to: {
-        ...vars,
-        y: header.y,
-        direction: turned.state,
-        ...headerVars(header.state, before, full),
-      },
-    };
-  });
-  return [
-    ...scrolls,
-    { label: "resize", to: { ...silent, settling: true } },
-    ...(settling ? [{ label: "settle", to: { ...silent, settling: false } }] : []),
   ];
 }
 

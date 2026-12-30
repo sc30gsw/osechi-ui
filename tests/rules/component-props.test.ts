@@ -522,7 +522,7 @@ type NoOpProps = {
   text?: () => string;
   later?: () => Promise<string>;
   both?: { stop: () => void } & { start: () => void };
-  day?: () => Date;
+  made?: () => Date;
 };
 
 function NoOp(props: NoOpProps): JSX.Element {
@@ -568,7 +568,7 @@ test("a prop whose callbacks return nothing or a union of literals has a no-op t
       kind: "no-op",
       noOp: { members: { stop: { returns: "nothing" }, start: { returns: "nothing" } } },
     },
-    day: undefined,
+    made: undefined,
   });
 });
 

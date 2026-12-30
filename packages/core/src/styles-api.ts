@@ -120,12 +120,11 @@ function writtenDeclarations(style: Style): string[] {
 export function objectStyleOf(style: unknown): JSX.CSSProperties {
   if (typeof style !== "string") return stylesOf(style);
   return inOrder(
-    declarationsIn(style).flatMap(([property, value]) => {
-      if (property.startsWith("--")) {
-        return [{ [property]: value === "" ? spaceThatKeepsAnEmptyCustomProperty : value }];
-      }
-      return value === "" ? [] : [{ [property.toLowerCase()]: value }];
-    }),
+    declarationsIn(style).map(([property, value]) =>
+      property.startsWith("--")
+        ? { [property]: value === "" ? spaceThatKeepsAnEmptyCustomProperty : value }
+        : { [property.toLowerCase()]: value },
+    ),
   );
 }
 

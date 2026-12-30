@@ -53,7 +53,7 @@ describe("the combobox popovers of the playground", () => {
     const [bug, feature, first, question] = issueLabels as [string, string, string, string];
     const take = (name: string) => list.getByRole("option", { name, exact: true }).click();
 
-    await caption(browser, component, labels.before, still("chooses-two-labels", target));
+    await caption(browser, component, labels.before, still("chooses-labels", target));
     expect(await sent()).toBe(bug);
     await target.click();
     await expect.poll(names).toEqual(issueLabels);
@@ -72,7 +72,7 @@ describe("the combobox popovers of the playground", () => {
       browser,
       component,
       labels.after,
-      still("chooses-two-labels", target, list.getByRole("listbox")),
+      still("chooses-labels", target, list.getByRole("listbox")),
     );
 
     await search.fill("first");

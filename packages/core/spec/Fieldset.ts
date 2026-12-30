@@ -269,7 +269,7 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Fieldset.legendPlacement.layout",
-      says: "a legend on the border takes no place in a flex row or a grid of the root, which does not wrap for it",
+      says: "a legend on the border stays on the top line and takes no place in a flex row or a grid of the root, which does not wrap for it",
       about: "prop legendPlacement",
       fixture: fieldset({ legendPlacement: "border" }),
       assert: ({ root, at }) => {
@@ -279,12 +279,44 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
           Object.assign(root.style, { display, gridTemplateColumns: "1fr 1fr" });
           expect(computed(root, "flex-wrap"), display).toBe("nowrap");
           const field = input.getBoundingClientRect();
-          expect(field.top, `${display}: the field`).toBeGreaterThan(
-            at(legendPart).getBoundingClientRect().bottom,
-          );
+          const legend = at(legendPart).getBoundingClientRect();
+          expect(legend.top, `${display}: the legend`).toBe(root.getBoundingClientRect().top);
+          expect(field.top, `${display}: the field`).toBeGreaterThan(legend.bottom);
           expect(button.getBoundingClientRect().top, `${display}: the button`).toBeLessThan(
             field.bottom,
           );
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legendPlacement.height",
+      says: "a height or a maximum height lower than the children holds with a legend in either place",
+      about: "prop legendPlacement",
+      fixture: fieldset(),
+      assert: ({ root, update }) => {
+        for (const legendPlacement of ["inside", "border"]) {
+          update({ legendPlacement });
+          for (const limit of ["height", "maxHeight"] as const) {
+            root.style[limit] = "80px";
+            expect(root.offsetHeight, `${legendPlacement}: ${limit}`).toBe(80);
+            root.style[limit] = "";
+          }
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legendPlacement.grows",
+      says: "a root that grows fills a flex row with a legend in either place",
+      about: "prop legendPlacement",
+      fixture: fieldset(),
+      assert: ({ root, container, update }) => {
+        Object.assign(container.style, { display: "flex", inlineSize: "900px" });
+        Object.assign(root.style, { flex: "1", margin: "0" });
+        for (const legendPlacement of ["inside", "border"]) {
+          update({ legendPlacement });
+          expect(root.offsetWidth, legendPlacement).toBe(900);
         }
       },
       status: "holds",

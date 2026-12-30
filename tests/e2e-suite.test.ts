@@ -10,6 +10,7 @@ import devE2eConfig from "#/e2e.dev.config.ts";
 import storybookE2eConfig from "#/e2e.storybook.config.ts";
 import stylexE2eConfig from "#/e2e.stylex.config.ts";
 import { browserType, engineNames, enginesToVerify } from "#/scripts/browser-engines.mjs";
+import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
 import {
   isImportDeclaration,
   isNamedImports,
@@ -18,7 +19,7 @@ import {
 } from "#/scripts/syntax/ast.ts";
 import { parseText } from "#/scripts/syntax/program.ts";
 import { e2eFilesOf } from "#/tests/support/e2e-files.ts";
-import { repositoryRoot, rootManifest } from "#/tests/support/workspace.ts";
+import { type Manifest, repositoryRoot, rootManifest } from "#/tests/support/workspace.ts";
 
 const changedSince = "${OSECHI_E2E_CHANGED_SINCE:+--changed-since $OSECHI_E2E_CHANGED_SINCE}";
 const configKeys = ["filters", "retries", "targets", "tests"];
@@ -97,6 +98,12 @@ test("every Vite+ e2e server passes --bypass-lock", () => {
     ...stylexE2eConfig.targets,
   ]) {
     expect(app.command.args).toContain("--bypass-lock");
+  }
+});
+
+test("the built playground's e2e readiness probe asks for one small section, because e2e gives each probe two seconds and the whole page takes a busy machine longer", () => {
+  for (const { app } of e2eConfig.targets) {
+    expect(app.readyUrl).toBe("http://127.0.0.1:{port}/?section=SpaceSection");
   }
 });
 
@@ -245,11 +252,14 @@ test(
 
 const sharedBrowsers = [...engineNames, "chromium-headless-shell"];
 
+function packageJsonOf(name: string): string {
+  return realpathSync(join(repositoryRoot, "node_modules", name, "package.json"));
+}
+
 function browserRevisionsOf(fromPackage: string): Record<string, string> {
-  const packageJson = realpathSync(
-    join(repositoryRoot, "node_modules", fromPackage, "package.json"),
+  const coreDirectory = dirname(
+    createRequire(packageJsonOf(fromPackage)).resolve("playwright-core/package.json"),
   );
-  const coreDirectory = dirname(createRequire(packageJson).resolve("playwright-core/package.json"));
   const manifest: { browsers: { name: string; revision: string }[] } = JSON.parse(
     readFileSync(join(coreDirectory, "browsers.json"), "utf8"),
   );
@@ -265,6 +275,18 @@ test("the playwright-core that @e2e-dev/web resolves uses the same browser revis
     expect(webRevisions[name], name).not.toBe("");
   }
   expect(webRevisions).toEqual(playwrightRevisions);
+});
+
+test("pnpm overrides @e2e-dev/web's playwright-core exactly while the package pins another version than playwright does", () => {
+  const coreOf = (name: string) =>
+    (JSON.parse(readFileSync(packageJsonOf(name), "utf8")) as Manifest).dependencies?.[
+      "playwright-core"
+    ];
+
+  expect(
+    Object.hasOwn(pnpmSettings().overrides, "@e2e-dev/web>playwright-core"),
+    "Keep the @e2e-dev/web>playwright-core override and the playwright-core pin in pnpm-workspace.yaml while the two pins differ, and delete both once they are the same.",
+  ).toBe(coreOf("@e2e-dev/web") !== coreOf("playwright"));
 });
 
 const runnerModules = ["@e2e-dev/web", "e2e"];

@@ -234,7 +234,7 @@ const valueEntries: readonly Entry[] = [
     assert: async (rendered) => {
       heard.length = 0;
       await shows(rendered);
-      optionAt(rendered, 0).dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+      optionAt(rendered, 0).click();
       expect([heard, pillsOf(rendered)]).toEqual([[["most"]], ["Osaka"]]);
     },
   }),

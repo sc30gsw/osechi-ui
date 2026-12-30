@@ -818,6 +818,20 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "its input lies unseen over the label, so the label takes the ring while the input has the focus of the keyboard",
   },
   {
+    file: "packages/core/src/color-slider.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the root has the focus and its thumb draws the ring, where the value is",
+  },
+  {
+    file: "packages/core/src/color-slider.tsx",
+    property: "outlineStyle",
+    value: '"var(--color-slider-outline)"',
+    alone: false,
+    reason: "the thumb takes the ring while the root has the focus of the keyboard",
+  },
+  {
     file: "packages/core/src/PillsInputField.tsx",
     property: "outlineStyle",
     value: '"none"',

@@ -103,6 +103,7 @@ const functionSpecDocumentImports = [
   "\\#/spec/popover-*.ts",
   "\\#/spec/tooltip-*.ts",
   "\\#/spec/carousel-slide.ts",
+  "\\#/spec/color-slider-members.ts",
   "\\#/spec/dropzone-*.ts",
   "\\#/spec/timer-clock.ts",
 ];
@@ -110,6 +111,7 @@ const lookSpecDocumentImports = [
   ...functionSpecDocumentImports,
   "\\#/spec/look/reference.ts",
   "\\#/spec/look/button-family.ts",
+  "\\#/spec/look/color-slider.ts",
   "\\#/spec/look/inline-card.ts",
 ];
 const specBrowserModules = [

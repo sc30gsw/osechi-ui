@@ -1663,6 +1663,12 @@ const wideAroundAFocusedField = classesOfRule(
 const passesTheFocusOn = classesOfRule(
   /\.([\w-]+):has\((?:> :focus-visible\)\{--chip|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
 );
+const givesItsFocusToItsThumb = classesOfRule(
+  /\.([\w-]+):focus-visible\{--color-slider-outline:solid\}/g,
+);
+const takesTheFocusOfItsRoot = classesOfRule(
+  /\.([\w-]+)::?after\{outline-style:var\(--color-slider-outline\)\}/g,
+);
 const takesTheFocus = classesOfRule(
   /\.([\w-]+)\{outline-style:var\(--(?:chip|switch)-outline\)\}/g,
 );
@@ -1703,9 +1709,11 @@ test.each(playedComponents)(
     const ringed =
       drawsTheRingOfItsInput(elements) ||
       (ringDrawnBy !== undefined && elementsOf(render(ringDrawnBy)).some(drawsTheRingAroundIt));
+    const thumbIsRinged = elements.some((element) => carries(element, takesTheFocusOfItsRoot));
     const withoutARing = elements
       .filter(tabReaches)
       .filter((element) => !(drawsTheRing(element) || (ringed && element.tag === "input")))
+      .filter((element) => !(carries(element, givesItsFocusToItsThumb) && thumbIsRinged))
       .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 
     expect(

@@ -56,20 +56,18 @@ The peers are `@osechi/core`, at the same version as this package, `solid-js` an
 
 ## Components
 
-The package exports each component below with its props type, such as `CalendarHeaderProps`.
+The package exports each component below with its props type, such as `CalendarProps`.
 
+- `Calendar`, with `CalendarProps`
 - `CalendarHeader`, with `CalendarHeaderProps`
 - `Day`, with `DayProps`
 - `MiniCalendar`, with `MiniCalendarProps`
 - `Month`, with `MonthProps`
-- `MonthsList`, with `MonthsListProps`
 - `PickerControl`, with `PickerControlProps`
-- `QuartersList`, with `QuartersListProps`
 - `TimeGrid`, with `TimeGridProps`
 - `TimeInput`, with `TimeInputProps`
 - `TimePicker`, with `TimePickerProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
-- `YearsList`, with `YearsListProps`
 
 ## Settings
 
@@ -88,6 +86,21 @@ import { DatesProvider, WeekdaysRow } from "@osechi/dates";
 ```
 
 A component of your own reads the same settings with `useDatesContext`. Read each one from the object it returns, such as `dates.locale`: a setting taken out of the object misses later changes.
+
+## A calendar turned from outside
+
+`createCalendar` holds the date and the level of a `Calendar` outside it. Give what it returns to `controller`, and call its actions from anywhere.
+
+```tsx
+const calendar = createCalendar({ defaultDate: "2026-06-15" });
+
+<button onClick={calendar.nextYear}>Next year</button>;
+<button onClick={() => calendar.setLevel("decade")}>Years</button>;
+<Calendar controller={calendar} />;
+<p>{calendar.getDisplayedDate()}</p>;
+```
+
+`next` and `previous` turn the pages of the level shown. The actions step past `minDate` and `maxDate`.
 
 ## Control from outside
 

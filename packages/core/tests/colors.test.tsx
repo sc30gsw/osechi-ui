@@ -463,7 +463,13 @@ function tokenIn(name: string, scheme: Scheme): Oklch {
   return evaluated(`var(${name})`, {}, scheme);
 }
 
-const neutralVariants = ["default", "dot"];
+const paintsNoColour = /^(?:--osechi-|none$|transparent$)/;
+const neutralVariants = variants.filter((variant) => {
+  const { palette, color } = colorVariantTable[variant as keyof typeof colorVariantTable];
+  return [palette, color]
+    .flatMap((row) => Object.values<unknown>(row))
+    .every((value) => paintsNoColour.test(String(value)));
+});
 
 const documentedMixes: Record<string, (given: Given, scheme: Scheme) => Painted> = {
   filled: (given, scheme) => {

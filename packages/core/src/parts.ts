@@ -100,6 +100,13 @@ type Part = {
 
 export type GivenToPart = () => GivenLook | undefined;
 
+type DisabledAttributes = {
+  readonly disabled?: boolean | "";
+  readonly "data-disabled"?: unknown;
+};
+
+type IsPressable = (drawn: DisabledAttributes) => boolean;
+
 type Compiled = Record<typeof rootPart, CompiledPart> & Readonly<Record<string, CompiledPart>>;
 
 type RootProps<Props, KeptOffRoot extends keyof Props> = Omit<Props, HandledKey | KeptOffRoot> &
@@ -199,7 +206,7 @@ type Parts<
 > = [Control | Forwarded] extends [never]
   ? {
       root: RootProps<Props, KeptOffRoot>;
-      part: (name: OtherPart<Styles>, given?: GivenToPart) => Part;
+      part: (name: OtherPart<Styles>, given?: GivenToPart, isPressable?: IsPressable) => Part;
     }
   : {
       root: Part;
@@ -455,9 +462,9 @@ export function createParts(
       name,
       refusedOn(name),
     );
-  const partOf = (name: string, readGiven?: GivenToPart): Part => {
+  const partOf = (name: string, readGiven?: GivenToPart, isPressable?: IsPressable): Part => {
     const givenToPart = readGiven && createMemo(readGiven, { lazy: true });
-    const attributes = [
+    const sources = [
       () => givenToPart?.() ?? {},
       ...givenTo(name, [
         () =>
@@ -468,25 +475,30 @@ export function createParts(
         () => givenAttributes(props, name, refusedOn(name)),
       ]),
     ];
+    const attributes: DisabledAttributes = merge(
+      ...(control === name ? heldByTheConsumer(sources) : sources),
+    );
     const own = {
       get class() {
-        return partClass(styling, name);
+        return partClass(styling, name, isPressable && (() => isPressable(attributes)));
       },
       get style() {
         return withConsumerStyle(partStyle(styling, name));
       },
     };
     const given = merge(
-      ...(control === name ? heldByTheConsumer(attributes) : attributes),
+      attributes,
       givenToPart === undefined ? own : joinedLook(own, givenToPart, theme),
     );
     return fallenBackOn(name, given);
   };
   const controlPart = control === undefined ? undefined : partOf(control);
   const forwardedPart = forwardedPartOf(component, options, () => ownership.over(ownership.own));
-  const part = (name: string, given?: GivenToPart): Part => {
+  const part = (name: string, given?: GivenToPart, isPressable?: IsPressable): Part => {
     if (forwardedPart !== undefined && name === forwards) return forwardedPart;
-    return controlPart !== undefined && name === control ? controlPart : partOf(name, given);
+    return controlPart !== undefined && name === control
+      ? controlPart
+      : partOf(name, given, isPressable);
   };
   return { root: fallenBackOn(rootPart, root), part };
 }

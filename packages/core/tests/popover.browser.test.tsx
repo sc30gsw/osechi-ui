@@ -405,12 +405,14 @@ function openedFromAfar(
   };
 }
 
-const trapping = (props: Partial<PopoverProps>, target: () => JSX.Element) => (
+const trapping = (
+  props: Partial<PopoverProps>,
+  target: () => JSX.Element,
+  inside: () => JSX.Element = () => <button type="button">Inside</button>,
+) => (
   <Popover trapFocus withinPortal={false} transitionProps={{ duration: 0 }} {...props}>
     <Popover.Target>{target()}</Popover.Target>
-    <Popover.Dropdown data-testid="dropdown">
-      <button type="button">Inside</button>
-    </Popover.Dropdown>
+    <Popover.Dropdown data-testid="dropdown">{inside()}</Popover.Dropdown>
   </Popover>
 );
 
@@ -441,6 +443,48 @@ test.for([
     await expect.poll(far.display).not.toBe("none");
   },
 );
+
+test("a dropdown opened while its target is out of view opens on the side it asks for", async () => {
+  const positions: string[] = [];
+  using far = openedFromAfar(
+    (opened, target) =>
+      trapping(
+        {
+          get opened() {
+            return opened();
+          },
+          onPositionChange: (position) => positions.push(position),
+        },
+        target,
+      ),
+    () => "900px",
+  );
+  await far.open();
+  expect(far.display()).toBe("none");
+  far.page.get("scroller").scrollTop = 850;
+  await expect.poll(far.display).not.toBe("none");
+  await framesDrawn(3);
+  expect(far.page.get("dropdown").dataset.position).toBe("bottom");
+  expect(positions).toEqual([]);
+});
+
+test("a field that focuses itself leaves the focus where it was while its target is out of view", async () => {
+  using far = openedFromAfar(
+    (opened, target) =>
+      trapping(
+        {
+          get opened() {
+            return opened();
+          },
+        },
+        target,
+        () => <input aria-label="Name" autofocus />,
+      ),
+    () => "900px",
+  );
+  await far.open();
+  expect(document.activeElement?.textContent).toBe("Far");
+});
 
 test("a dropdown whose target is not drawn stays hidden and leaves the focus where it was", async () => {
   using far = openedFromAfar(

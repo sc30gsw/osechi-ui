@@ -115,7 +115,18 @@ export function createFloating(input: FloatingInput): Floating {
     ownedWrite: true,
   });
   const [moved, setMoved] = createSignal<Placed | undefined>(undefined, { ownedWrite: true });
-  const [outOfView, setOutOfView] = createSignal(false, { ownedWrite: true });
+  const [seenOutOfView, setSeenOutOfView] = createSignal<boolean | undefined>(undefined, {
+    ownedWrite: true,
+  });
+  const watched = createMemo(() =>
+    input.opened() && input.hidesDetached() ? target() : undefined,
+  );
+  const detached = createMemo(() => {
+    const element = watched();
+    return (
+      element !== undefined && (seenOutOfView() ?? (element.isConnected && isOutOfView(element)))
+    );
+  });
   const wanted = createMemo(() => {
     const { flip, shift, inline = false, size } = input.middlewares() ?? {};
     const arrow = input.arrow();
@@ -251,25 +262,22 @@ export function createFloating(input: FloatingInput): Floating {
     kept = undefined;
   });
 
-  createEffect(
-    () => (input.opened() && input.hidesDetached() ? target() : undefined),
-    (element) => {
-      if (element === undefined || typeof IntersectionObserver === "undefined") return;
-      let isWatched = true;
-      queueMicrotask(() => {
-        if (isWatched) setOutOfView(isOutOfView(element));
-      });
-      const observer = new IntersectionObserver((entries) => {
-        setOutOfView(entries.at(-1)?.isIntersecting === false);
-      });
-      observer.observe(element);
-      return () => {
-        isWatched = false;
-        observer.disconnect();
-        setOutOfView(false);
-      };
-    },
-  );
+  createEffect(watched, (element) => {
+    if (element === undefined || typeof IntersectionObserver === "undefined") return;
+    let isWatched = true;
+    queueMicrotask(() => {
+      if (isWatched) setSeenOutOfView(isOutOfView(element));
+    });
+    const observer = new IntersectionObserver((entries) => {
+      setSeenOutOfView(entries.at(-1)?.isIntersecting === false);
+    });
+    observer.observe(element);
+    return () => {
+      isWatched = false;
+      observer.disconnect();
+      setSeenOutOfView(undefined);
+    };
+  });
 
   return {
     target,
@@ -283,7 +291,7 @@ export function createFloating(input: FloatingInput): Floating {
     position: () => placed().position,
     room: () => placed().room,
     rightToLeft: () => placed().rightToLeft,
-    detached: outOfView,
+    detached,
     contentProps: () => ({
       get anchor() {
         return anchor();

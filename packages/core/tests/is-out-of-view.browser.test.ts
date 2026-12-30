@@ -11,6 +11,8 @@ const own = "width: 20px; height: 20px;";
 test.for([
   ["in a box that shows it", `overflow: auto; ${scroller}`, own, false],
   ["below what a box shows", `overflow: auto; ${scroller}`, `${own} margin-top: 300px`, true],
+  ["beside what a box shows", `overflow: auto; ${scroller}`, `${own} margin-left: 300px`, true],
+  ["beside the window", "", `${own} margin-left: 300vw`, true],
   ["below the window", "", `${own} margin-top: 300vh`, true],
   ["not drawn", "", "display: none", true],
   [
@@ -38,7 +40,18 @@ test.for([
     `${own} margin-top: 200px`,
     true,
   ],
-  ["in a box that is not drawn itself", "overflow: hidden; display: contents", own, false],
+  [
+    "below a line of text that is given an overflow",
+    "display: inline; position: relative; overflow: hidden",
+    `${own} position: absolute; top: 200px`,
+    false,
+  ],
+  [
+    "in a box that is not drawn itself",
+    "overflow: hidden; display: contents",
+    `${own} margin: 40px`,
+    false,
+  ],
 ] as const)("an element %s", ([, box, style, expected]) => {
   document.body.innerHTML = `<div style="${box}"><div id="own" style="${style}"></div></div>`;
   const element = document.querySelector("#own");

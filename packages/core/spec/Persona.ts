@@ -421,6 +421,21 @@ const avatarEntries: PersonaEntry[] = [
     status: "holds",
   },
   {
+    id: "Persona.children.tooltip-in-place",
+    says: "an open Tooltip drawn beside its avatar, not in a portal, is no text of the Persona",
+    about: "part body",
+    fixture: composed([
+      unbuilt("Tooltip", { label: ada, defaultOpened: true, withinPortal: false }, [
+        avatar({ name: ada }),
+      ]),
+    ]),
+    assert: ({ at, all }) => {
+      expect(at(wrapper).contains(at(avatars)), "the avatar").toBe(true);
+      expect(all(body).length, "bodies").toBe(0);
+    },
+    status: "holds",
+  },
+  {
     id: "Persona.labels.undefined",
     says: "a word that is undefined leaves the one of the Persona or the theme",
     about: "prop labels",

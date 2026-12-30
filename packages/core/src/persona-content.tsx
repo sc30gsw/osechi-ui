@@ -10,7 +10,7 @@ import { PersonaPresence } from "#/src/PersonaPresence.tsx";
 import { PersonaText } from "#/src/PersonaText.tsx";
 import { radiusOfThePlaced, sortedForPersona } from "#/src/placed-in-persona.tsx";
 import { rendersSomething } from "#/src/renders-something.ts";
-import { isPortalMarker } from "#/src/sole-element.ts";
+import { isContent } from "#/src/sole-element.ts";
 import { cssValue } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
@@ -40,8 +40,7 @@ function Layout(props: {
   const body = children(() => props.body);
   const avatar = children(() => props.avatar);
   const presence = children(() => props.presence);
-  const hasText = () =>
-    body.toArray().some((node) => rendersSomething(node) && !isPortalMarker(node));
+  const hasText = () => body.toArray().some(isContent);
   const ownRadius = () => {
     const radius = radiusOfThePlaced(avatar.toArray());
     return radius === undefined

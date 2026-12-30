@@ -12,7 +12,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
-import { still } from "#/tests/support/still.ts";
+import { still, toTheMiddle } from "#/tests/support/still.ts";
 
 const test = base.extend(showsOnly("../src/sections/MultiSelectSection.tsx"));
 
@@ -44,7 +44,7 @@ function partOf(hydrated: Parameters<typeof playwrightPage>[0], part: Part) {
     pill,
     shut,
     box,
-    toTheMiddle: () => box.evaluate((node) => node.scrollIntoView({ block: "center" })),
+    toTheMiddle: () => toTheMiddle(box),
     clear: root.locator(".osechi-InputClearButton-root"),
     option: (name: string) => list.getByRole("option", { name, exact: true }),
     pills: () => pill.allTextContents(),
@@ -85,7 +85,12 @@ describe("the multi-selects of the playground", () => {
     );
     await option("Negi").click();
     await expect.poll(pills).toEqual(["Nori", "Menma (sold out)", "Corn"]);
-    await caption(browser, component, "Negi をもう一度押すと、そのピルが消えた。");
+    await caption(
+      browser,
+      component,
+      "Negi をもう一度押した後：そのピルが消えた。",
+      still("chooses-several", box, option("Negi")),
+    );
     await shut();
 
     const removing = still("removes-by-the-pill", box);
@@ -117,8 +122,20 @@ describe("the multi-selects of the playground", () => {
 
   test("the settings limit, hide, clear and redraw the pills", async ({ browser, hydrated }) => {
     await focusOn(browser, multiSelectSectionId, component, portals);
-    const { box, clear, field, names, option, pill, pills, press, section, shut, toTheMiddle } =
-      partOf(hydrated, "live");
+    const {
+      box,
+      clear,
+      field,
+      list,
+      names,
+      option,
+      pill,
+      pills,
+      press,
+      section,
+      shut,
+      toTheMiddle,
+    } = partOf(hydrated, "live");
     await toTheMiddle();
     const heard = section.getByRole("status", { name: "Toppings asked for", exact: true });
 
@@ -144,10 +161,21 @@ describe("the multi-selects of the playground", () => {
     await shut();
     await press("Allow three toppings at most");
 
+    await toTheMiddle();
+    const hiding = still("hides-what-is-chosen", box, list.getByRole("listbox"));
+    await field.click();
+    await caption(browser, component, "設定がオフ：選んだ候補も一覧に並ぶ。", hiding);
+    await shut();
     await press("Hide what is chosen");
+    await toTheMiddle();
     await field.click();
     await expect.poll(names).toEqual(["Corn", "Chashu"]);
-    await caption(browser, component, "選んだ候補を隠す設定：Corn と Chashu だけが並ぶ。");
+    await caption(
+      browser,
+      component,
+      "選んだ候補を隠す設定をオン：Corn と Chashu だけが並ぶ。",
+      hiding,
+    );
     await shut();
     await press("Hide what is chosen");
 
@@ -172,9 +200,18 @@ describe("the multi-selects of the playground", () => {
     await caption(browser, component, "1 行にする設定をオン：ピルが縮んで 1 行に収まる。", lining);
     await press("Keep the pills on one line");
 
+    await toTheMiddle();
+    const drawing = still("draws-its-own-pills", box);
+    await caption(browser, component, "設定がオフ：いつものピル。", drawing);
     await press("Draw my own pills");
+    await toTheMiddle();
     await expect.poll(() => pill.count()).toBe(0);
-    await caption(browser, component, "アプリが描く設定：ピルが青いボタンに変わった。");
+    await caption(
+      browser,
+      component,
+      "アプリが描く設定をオン：ピルが青いボタンに変わった。",
+      drawing,
+    );
     await press("Draw my own pills");
 
     await press("Let the toppings be cleared");
@@ -221,10 +258,20 @@ describe("the multi-selects of the playground", () => {
     await page.keyboard.press("Enter");
     await expect.poll(pills).toEqual(["Gyoza", "Kimchi", "Karaage"]);
     expect(await field.inputValue()).toBe("");
-    await caption(browser, component, "下矢印と Enter の後：ピルになり、文字は空に戻った。");
+    await caption(
+      browser,
+      component,
+      "下矢印と Enter の後：ピルになり、文字は空に戻った。",
+      typing,
+    );
     await page.keyboard.press("Backspace");
     await expect.poll(pills).toEqual(["Gyoza", "Kimchi"]);
-    await caption(browser, component, "空の欄で Backspace を押すと、最後のピルが消えた。");
+    await caption(
+      browser,
+      component,
+      "空の欄で Backspace を押した後：最後のピルが消えた。",
+      typing,
+    );
     await shut();
 
     const moving = still("moves-a-pill", box);
@@ -235,37 +282,57 @@ describe("the multi-selects of the playground", () => {
     await caption(browser, component, "左矢印、Alt と左矢印の後：Kimchi が前に出た。", moving);
     await pill.first().dragTo(pill.last(), { targetPosition: { x: 60, y: 10 } });
     await expect.poll(pills).toEqual(["Gyoza", "Kimchi"]);
-    await caption(browser, component, "ピルをドラッグすると、元の順に戻った。");
+    await caption(browser, component, "ピルをドラッグした後：元の順に戻った。", moving);
 
+    await toTheMiddle();
+    const outside = still("changes-from-outside", box);
+    await caption(browser, component, "外のボタンを押す前：Gyoza と Kimchi がある。", outside);
     await section.getByRole("button", { name: "Order only edamame", exact: true }).click();
     await expect.poll(pills).toEqual(["Edamame"]);
-    await caption(browser, component, "外のボタンを押した後：Edamame だけになった。");
+    await caption(browser, component, "外のボタンを押した後：Edamame だけになった。", outside);
 
     await press("Move the ticks to the end");
     await press("Line the dishes up");
     await press("Keep the text after a choice");
+    await toTheMiddle();
+    const dishes = list.getByRole("listbox");
+    const keeping = still("keeps-the-text", box, dishes);
     await field.fill("a");
     await expect.poll(names).toEqual(["Gyoza", "Karaage", "Edamame"]);
     await expect.poll(ticks).toBe(1);
+    await caption(browser, component, "文字を残す設定で、Karaage を押す前。", keeping);
     await option("Karaage").click();
     await expect.poll(ticks).toBe(2);
     expect(await field.inputValue()).toBe("a");
-    await caption(browser, component, "文字を残す設定：選んでも a が残り、印は右に並ぶ。");
+    await caption(browser, component, "Karaage を押した後：a が残り、印は右に並ぶ。", keeping);
     await press("Take the ticks away");
     await field.click();
     await expect.poll(ticks).toBe(0);
+    await toTheMiddle();
+    const writing = still("draws-its-own-options", dishes);
+    await caption(browser, component, "設定がオフ：候補は名前だけ。", writing);
     await press("Write the dishes in my way");
+    await toTheMiddle();
     await field.click();
     await expect.poll(names).toContain("Karaage, ordered");
-    await caption(browser, component, "候補をアプリが書く設定：選んだものに文字が付く。");
+    await caption(
+      browser,
+      component,
+      "候補をアプリが書く設定をオン：選んだものに文字が付く。",
+      writing,
+    );
     await press("Find a dish by its first letters");
     await press("Mark the first dish");
+    await toTheMiddle();
+    await field.fill("");
+    const finding = still("finds-by-first-letters", box, dishes);
+    await caption(browser, component, "最初の文字で探す設定で、打つ前。", finding);
     await field.fill("k");
     await expect
       .poll(() => list.locator("[data-combobox-selected]").allTextContents())
       .toEqual(["Karaage, ordered"]);
     expect(await names()).toHaveLength(2);
-    await caption(browser, component, "最初の文字で探す設定：k で始まる 2 つだけが残る。");
+    await caption(browser, component, "k と打った後：k で始まる 2 つだけが残る。", finding);
     await shut();
     await press("Stay shut on the focus");
     await field.focus();
@@ -291,11 +358,14 @@ describe("the multi-selects of the playground", () => {
     await caption(browser, component, "ピルを 1 つ消した後：送る値は「Ramune」だけ。", sending);
 
     const long = partOf(hydrated, "long");
+    await long.toTheMiddle();
     await long.field.click();
+    const reaching = still("reaches-the-last-option", long.list.getByRole("listbox"));
+    await caption(browser, component, "上矢印を押す前：長い一覧の先頭が見える。", reaching);
     await long.page.keyboard.press("ArrowUp");
     const last = long.option("Table 40");
     await expect.poll(() => last.getAttribute("data-combobox-selected")).not.toBeNull();
     await expect.poll(() => last.isVisible()).toBe(true);
-    await caption(browser, component, "長い一覧：上矢印で、最後の候補まで動いた。");
+    await caption(browser, component, "上矢印を押した後：最後の候補まで動いた。", reaching);
   });
 });

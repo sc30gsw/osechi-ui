@@ -5,9 +5,14 @@ type Element = { symbol: string; name: string; mass: number };
 const column = createDataGridColumnHelper<Element>();
 
 const columns = column.columns([
-  column.accessor("symbol", { header: "Symbol", size: 90 }),
-  column.accessor("name", { header: "Name", size: 160 }),
-  column.accessor("mass", { header: "Mass", size: 110, meta: { align: "end" } }),
+  column.accessor("symbol", { header: "Symbol", enableSorting: true, size: 90 }),
+  column.accessor("name", { header: "Name", enableSorting: true, size: 160 }),
+  column.accessor("mass", {
+    header: "Mass",
+    enableSorting: true,
+    size: 110,
+    meta: { align: "end" },
+  }),
 ]);
 
 const elements: readonly Element[] = [

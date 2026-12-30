@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   cellAfter,
   cellBefore,
@@ -72,9 +73,10 @@ export const theCellWithTheFocusIsTheLastOne = () => now === -1 || now === last;
 
 type Before = { length: number; shown: boolean; now: number; last: number; inPage: number };
 
-/** @always */
-export const theLastCellIsNeverForgotten = (before: Before) => before.last === -1 || last !== -1;
+export const theLastCellIsNeverForgotten = TLA.always(
+  (before: Before) => before.last === -1 || last !== -1,
+);
 
-/** @always */
-export const onlyAFocusedCellBecomesTheLast = (before: Before) =>
-  last === before.last || now === last;
+export const onlyAFocusedCellBecomesTheLast = TLA.always(
+  (before: Before) => last === before.last || now === last,
+);

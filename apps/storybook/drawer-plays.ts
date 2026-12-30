@@ -43,8 +43,44 @@ const farPull = async (canvas: Canvas) => {
 
 const near = (value: number, expected: number) => Math.abs(value - expected) <= 1;
 
+const heard: string[] = [];
+const eventsToHear = ["pointerdown", "pointermove", "pointerup", "pointercancel", "resize"];
+for (const type of eventsToHear) {
+  const hear = (event: Event) => {
+    const { pointerId, buttons } = event as PointerEvent;
+    heard.push(`${type} ${event.isTrusted} ${pointerId} ${buttons} ${Math.round(event.timeStamp)}`);
+  };
+  window.addEventListener(type, hear, { capture: true });
+}
+
 const restsAt = async (dialog: HTMLElement, height: number) => {
-  await waitFor(() => expect(near(boxOf(dialog).height, height)).toBe(true));
+  const started = performance.now();
+  const heights: number[] = [];
+  let frames = 0;
+  const count = () => {
+    frames += 1;
+    requestAnimationFrame(count);
+  };
+  requestAnimationFrame(count);
+  await waitFor(() => {
+    const now = boxOf(dialog).height;
+    heights.push(Math.round(now));
+    if (near(now, height)) return;
+    const moving = dialog
+      .getAnimations()
+      .map((each) => `${each.playState} ${Number(each.currentTime)}`);
+    const attributes = [...dialog.attributes].map(({ name, value }) => `${name}=${value}`);
+    throw new Error(
+      [
+        `The Drawer is not ${height} high but ${heights.join(" ")}`,
+        `from ${Math.round(started)} to ${Math.round(performance.now())} in ${frames} frames`,
+        `page ${innerHeight} top ${getComputedStyle(dialog).top}`,
+        moving.join(", "),
+        attributes.filter((each) => !each.startsWith("class")).join(" "),
+        heard.slice(-12).join(", "),
+      ].join("; "),
+    );
+  });
 };
 
 const atSide =

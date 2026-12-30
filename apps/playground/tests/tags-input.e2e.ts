@@ -31,13 +31,15 @@ function partOf(hydrated: Parameters<typeof playwrightPage>[0], part: Part) {
   const list = inSection(page, tagsInputPortals[part]);
   const field = section.getByRole("combobox", { name: tagsInputNames[part], exact: true });
   const pill = root.locator(".osechi-TagsInput-pill");
+  const box = root.locator(".osechi-TagsInput-input");
   return {
     page,
     section,
     field,
     list,
     pill,
-    box: root.locator(".osechi-TagsInput-input"),
+    box,
+    toTheMiddle: () => box.evaluate((node) => node.scrollIntoView({ block: "center" })),
     clear: root.locator(".osechi-InputClearButton-root"),
     heard: section.getByRole("status", { name: "Labels asked for", exact: true }),
     option: (name: string) => list.getByRole("option", { name, exact: true }),
@@ -55,7 +57,8 @@ describe("the tags inputs of the playground", () => {
     hydrated,
   }) => {
     await focusOn(browser, tagsInputSectionId, component, portals);
-    const { box, field, heard, page, pills, press, remove } = partOf(hydrated, "live");
+    const { box, field, heard, page, pills, press, remove, toTheMiddle } = partOf(hydrated, "live");
+    await toTheMiddle();
 
     const typing = still("types-a-tag", box);
     await field.pressSequentially("Soup");
@@ -118,7 +121,11 @@ describe("the tags inputs of the playground", () => {
     hydrated,
   }) => {
     await focusOn(browser, tagsInputSectionId, component, portals);
-    const { box, clear, field, heard, page, pill, pills, press } = partOf(hydrated, "live");
+    const { box, clear, field, heard, page, pill, pills, press, toTheMiddle } = partOf(
+      hydrated,
+      "live",
+    );
+    await toTheMiddle();
 
     const repeating = still("the-same-tag-twice", box, heard);
     await field.fill("quick");
@@ -134,19 +141,25 @@ describe("the tags inputs of the playground", () => {
     await press("Let a label be there twice");
 
     await press("Tell capitals apart");
+    await toTheMiddle();
+    const capitals = still("tells-capitals-apart", box);
     await field.fill("WINTER");
+    await caption(browser, component, "大文字を区別する設定で、Enter を押す前。", capitals);
     await page.keyboard.press("Enter");
     await expect.poll(pills).toEqual(["Quick", "Winter", "quick", "WINTER"]);
-    await caption(browser, component, "大文字を区別する設定：WINTER は別のタグになる。");
+    await caption(browser, component, "Enter を押した後：WINTER は別のタグになった。", capitals);
     await press("Tell capitals apart");
 
     await press("Allow four labels at most");
+    await toTheMiddle();
+    const full = still("holds-four-tags", box, heard);
     await field.fill("Soup");
+    await caption(browser, component, "4 つまでの設定で、Enter を押す前。", full);
     await page.keyboard.press("Enter");
     await expect.poll(() => heard.textContent()).toBe("no room for Soup");
     expect(await pills()).toHaveLength(4);
     expect(await field.inputValue()).toBe("Soup");
-    await caption(browser, component, "4 つまでの設定：5 つ目は加わらず、文字は残る。");
+    await caption(browser, component, "Enter を押した後：5 つ目は加わらず、文字は残る。", full);
     await field.fill("");
     await press("Allow four labels at most");
 
@@ -163,22 +176,38 @@ describe("the tags inputs of the playground", () => {
     await press("Show two labels at most");
 
     await press("End a label with a space");
-    await field.pressSequentially("Hot ");
+    await toTheMiddle();
+    const spacing = still("a-space-ends-a-tag", box);
+    await field.pressSequentially("Hot");
+    await caption(browser, component, "空白で区切る設定で、空白を打つ前。", spacing);
+    await page.keyboard.press(" ");
     await expect.poll(pills).toEqual(["Quick", "Winter", "quick", "WINTER", "Hot"]);
-    await caption(browser, component, "空白で区切る設定：空白を打つと Hot がタグになった。");
+    await caption(browser, component, "空白を打った後：Hot がタグになった。", spacing);
     await press("End a label with a space");
 
+    await toTheMiddle();
+    const drawing = still("draws-its-own-tags", box);
+    await caption(browser, component, "設定がオフ：いつものタグ。", drawing);
     await press("Draw my own labels");
+    await toTheMiddle();
     await expect.poll(() => pill.count()).toBe(0);
-    await caption(browser, component, "アプリが描く設定：タグが青いボタンに変わった。");
+    await caption(
+      browser,
+      component,
+      "アプリが描く設定をオン：タグが青いボタンに変わった。",
+      drawing,
+    );
     await press("Draw my own labels");
 
     await press("Leave the text on the way out");
+    await toTheMiddle();
+    const staying = still("leaves-the-text", box);
     await field.fill("Later");
+    await caption(browser, component, "離れても加えない設定で、欄を離れる前。", staying);
     await page.keyboard.press("Tab");
     expect(await pills()).toHaveLength(5);
     expect(await field.inputValue()).toBe("Later");
-    await caption(browser, component, "離れても加えない設定：Later は文字のまま残る。");
+    await caption(browser, component, "欄を離れた後：Later は文字のまま残る。", staying);
 
     await press("Let the labels be cleared");
     const clearing = still("clears-every-tag", box);
@@ -194,6 +223,7 @@ describe("the tags inputs of the playground", () => {
   }) => {
     await focusOn(browser, tagsInputSectionId, component, portals);
     const suggest = partOf(hydrated, "suggest");
+    await suggest.toTheMiddle();
     await suggest.field.click();
     await expect.poll(suggest.names).toEqual(["Shoyu", "Ponzu", "Yuzu", "Shichimi"]);
     await caption(
@@ -214,13 +244,17 @@ describe("the tags inputs of the playground", () => {
     await suggest.press("Find a seasoning by its first letters");
     await suggest.press("Mark the first seasoning");
     await suggest.press("Write the seasonings in my way");
+    await suggest.toTheMiddle();
     await suggest.field.click();
+    const list = suggest.list.getByRole("listbox");
+    const finding = still("finds-by-the-first-letters", suggest.box, list);
+    await caption(browser, component, "最初の文字で探す設定で、打つ前：3 つが並ぶ。", finding);
     await suggest.field.pressSequentially("s");
     await expect.poll(suggest.names).toEqual(["A pinch of Shichimi", "A pinch of Sansho"]);
     await expect
       .poll(() => suggest.list.locator("[data-combobox-selected]").allTextContents())
       .toEqual(["A pinch of Shichimi"]);
-    await caption(browser, component, "最初の文字で探す設定：s で始まる 2 つだけが残る。");
+    await caption(browser, component, "s と打った後：s で始まる 2 つだけが残る。", finding);
     await suggest.page.keyboard.press("Enter");
     await expect.poll(suggest.pills).toEqual(["Shoyu", "Shichimi"]);
     await suggest.page.keyboard.press("Escape");
@@ -233,6 +267,7 @@ describe("the tags inputs of the playground", () => {
     await caption(browser, component, "左矢印、Alt と左矢印の後：Shichimi が前に出た。", moving);
 
     const mail = partOf(hydrated, "mail");
+    await mail.toTheMiddle();
     const checking = still("a-store-checks-each-tag", mail.box, mail.heard);
     await mail.field.fill("nobody");
     await caption(browser, component, "Enter を押す前：nobody はアドレスではない。", checking);
@@ -246,11 +281,13 @@ describe("the tags inputs of the playground", () => {
       checking,
     );
     await mail.field.fill("");
+    const outside = still("adds-from-outside", mail.box);
+    await caption(browser, component, "外のボタンを押す前：アドレスは 1 つ。", outside);
     await mail.section.getByRole("button", { name: "Invite two more", exact: true }).click();
     await expect
       .poll(mail.pills)
       .toEqual(["ume@example.com", "matsu@example.com", "take@example.com"]);
-    await caption(browser, component, "外のボタンを押した後：2 つのアドレスが加わった。");
+    await caption(browser, component, "外のボタンを押した後：2 つのアドレスが加わった。", outside);
   });
 
   test("the form sends every tag under one name, and a long list scrolls", async ({
@@ -258,7 +295,11 @@ describe("the tags inputs of the playground", () => {
     hydrated,
   }) => {
     await focusOn(browser, tagsInputSectionId, component, portals);
-    const { box, field, option, page, remove, section } = partOf(hydrated, "form");
+    const { box, field, list, option, page, remove, section, toTheMiddle } = partOf(
+      hydrated,
+      "form",
+    );
+    await toTheMiddle();
     const sent = () =>
       section
         .locator("form")
@@ -271,10 +312,12 @@ describe("the tags inputs of the playground", () => {
     await caption(browser, component, "タグを 1 つ消した後：送る値は「Ebi」だけ。", sending);
 
     await field.click();
+    const reaching = still("reaches-the-last-option", list.getByRole("listbox"));
+    await caption(browser, component, "上矢印を押す前：長い一覧の先頭が見える。", reaching);
     await page.keyboard.press("ArrowUp");
     const last = option("Spice 40");
     await expect.poll(() => last.getAttribute("data-combobox-selected")).not.toBeNull();
     await expect.poll(() => last.isVisible()).toBe(true);
-    await caption(browser, component, "長い一覧：上矢印で、最後の候補まで動いた。");
+    await caption(browser, component, "上矢印を押した後：最後の候補まで動いた。", reaching);
   });
 });

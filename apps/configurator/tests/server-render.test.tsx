@@ -8,7 +8,7 @@ import { configuredComponents, inputOf } from "#/tests/support/inputs.ts";
 
 const markup = /<[^>]*>/g;
 
-test.for(configuredComponents)(
+test.each(configuredComponents)(
   "the configurator of %s renders on the server, with its preview and its code",
   { tags: ["rule:component-exports-configurator"] },
   (name) => {

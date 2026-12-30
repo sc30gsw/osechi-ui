@@ -5,6 +5,7 @@ import type { OsechiTheme } from "#/src/create-theme.ts";
 export type LookOutside = {
   readonly scheme: ProvidedColorScheme | null;
   readonly writtenTheme: () => OsechiTheme;
+  readonly unwrittenThemes: readonly (() => OsechiTheme | undefined)[];
 };
 
 export const LookOutsideContext = createContext<LookOutside | null>(null);

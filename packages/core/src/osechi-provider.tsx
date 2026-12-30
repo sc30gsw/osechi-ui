@@ -127,16 +127,25 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
     prefix: props.classNamesPrefix ?? outerStaticClasses().prefix,
     shown: props.withStaticClasses ?? outerStaticClasses().shown,
   });
-  const themeToWrite = () => (lookOutside === null ? (props.theme ?? {}) : mergedTheme());
-  const styleSheet = () =>
-    props.withCssVariables
-      ? themeStyleSheet(themeToWrite(), {
+  const unwrittenThemes = () => (props.inherit ? (lookOutside?.unwrittenThemes ?? []) : []);
+  const styleSheetOfUnwritten = () =>
+    unwrittenThemes()
+      .map((theme) =>
+        themeStyleSheet(theme() ?? {}, {
           selector: props.cssVariablesSelector,
           merged: mergedTheme(),
-          resolved: resolvedDeclarationsOf(props.cssVariablesResolver?.(mergedTheme())),
-          resetsOuterTheme: outerScheme !== null && !props.inherit,
-        })
-      : undefined;
+        }),
+      )
+      .join("");
+  const styleSheetOfOwn = () =>
+    themeStyleSheet(props.theme ?? {}, {
+      selector: props.cssVariablesSelector,
+      merged: mergedTheme(),
+      resolved: resolvedDeclarationsOf(props.cssVariablesResolver?.(mergedTheme())),
+      resetsOuterTheme: outerScheme !== null && !props.inherit,
+    }) ?? "";
+  const styleSheet = () =>
+    props.withCssVariables ? `${styleSheetOfUnwritten()}${styleSheetOfOwn()}` : "";
   const ownBreakpoints = createMemo(() => {
     const own = breakpointsOf(mergedTheme());
     return own.id === undefined || own.id === breakpointsOf(writtenTheme()).id
@@ -188,7 +197,7 @@ function createSchemeOfTheSystem(): ProvidedColorScheme {
 export type HeadlessOsechiProviderProps = Pick<OsechiProviderProps, "theme" | "env" | "children">;
 
 /**
- * Every component below it keeps its behaviour, its accessibility and its `data-` attributes, and has none of the library's look: no class of the library's, the ones that name each part included, no custom property a prop such as `size`, `radius` or `color` sets, and no variable of the theme. An app that loads no stylesheet of the library gives the look through `classes`, `styles`, `vars` and the theme's `components`. A style prop writes its value for every width into the element's `style`, and none for a breakpoint. A name from the theme, such as `p="md"` or `c="red"`, writes a `--osechi-` variable that only the library's stylesheet gives a value, so without it write lengths and colours. `lightHidden` and `darkHidden` do nothing. The colour scheme is the system's, and its controls change nothing. An `OsechiProvider` inside it brings the look back, with this provider's theme and the scheme of the `OsechiProvider` outside it, or a scheme of its own when there is none.
+ * Every component below it keeps its behaviour, its accessibility and its `data-` attributes, and has none of the library's look: no class of the library's, the ones that name each part included, no custom property a prop such as `size`, `radius` or `color` sets, and no variable of the theme. An app that loads no stylesheet of the library gives the look through `classes`, `styles`, `vars` and the theme's `components`. A style prop writes its value for every width into the element's `style`, and none for a breakpoint. A name from the theme, such as `p="md"` or `c="red"`, writes a `--osechi-` variable that this provider gives no value, so write lengths and colours. `lightHidden`, `darkHidden`, `hiddenFrom` and `visibleFrom` do nothing. The colour scheme is the system's, and its controls change nothing. An `OsechiProvider` inside it brings the look back, with this provider's theme and the scheme of the `OsechiProvider` outside it, or a scheme of its own when there is none.
  *
  * @public
  */
@@ -199,10 +208,12 @@ export function HeadlessOsechiProvider(props: HeadlessOsechiProviderProps) {
   const lookOutside = useContext(LookOutsideContext) ?? {
     scheme: surroundingScheme,
     writtenTheme: outerTheme,
+    unwrittenThemes: [],
   };
+  const unwrittenThemes = [...lookOutside.unwrittenThemes, () => props.theme];
   const mergedTheme = createMemo(() => mergeTheme(outerTheme(), props.theme));
   return (
-    <LookOutsideContext value={lookOutside}>
+    <LookOutsideContext value={{ ...lookOutside, unwrittenThemes }}>
       <ColorSchemeContext value={createSchemeOfTheSystem()}>
         <EnvContext value={() => props.env ?? outerEnv()}>
           <ThemeContext value={mergedTheme}>{props.children}</ThemeContext>

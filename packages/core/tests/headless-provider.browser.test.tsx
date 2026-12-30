@@ -229,6 +229,31 @@ test("an OsechiProvider inside writes the headless provider's theme", async () =
   expect({ marginTop, paddingTop }).toEqual({ marginTop: "77px", paddingTop: "33px" });
 });
 
+test("an OsechiProvider inside leaves what the one outside the headless provider wrote", () => {
+  const written = "--osechi-spacing-md";
+  using page = mounted(() => (
+    <OsechiProvider
+      getRootElement={() => document.createElement("div")}
+      cssVariablesSelector="#outside"
+      theme={createTheme({ spacing: { md: "10px" } })}
+      cssVariablesResolver={() => ({ variables: { [written]: "20px" }, light: {}, dark: {} })}
+    >
+      <div id="outside">
+        <HeadlessOsechiProvider theme={createTheme({ spacing: { lg: "30px" } })}>
+          <OsechiProvider cssVariablesSelector="#inside">
+            <div id="inside" data-testid="inside" />
+          </OsechiProvider>
+        </HeadlessOsechiProvider>
+      </div>
+    </OsechiProvider>
+  ));
+  const style = getComputedStyle(partOf(page.host, "inside"));
+  expect([style.getPropertyValue(written), style.getPropertyValue("--osechi-spacing-lg")]).toEqual([
+    "20px",
+    "30px",
+  ]);
+});
+
 test("a native element under a target takes no unstyled attribute", () => {
   using page = mounted(() => (
     <HeadlessOsechiProvider>

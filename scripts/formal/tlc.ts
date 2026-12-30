@@ -63,7 +63,7 @@ const brokenInAStep = /^"\w+ throws: (.+) \(arguments /m;
 const engineThrows = /^"(tla-ts can't read the message that Node writes for an error it throws)"$/m;
 const brokenTemporal = /^Error: Temporal propert(?:y|ies) (\w+)\b.* (?:was|were) violated\./m;
 const leadsToRule = /^export (const \w+ = )TLA\.leadsTo\(/gm;
-const uncalledRule = "$1() => Array.of(";
+const leadsToAsUncalledFunction = "$1() => Array.of(";
 const neverCalled = /^tla-ts calls no .+$/m;
 const coveredAction = /^<(\w+) line [^>]+>: \d+:\d+$/gm;
 const startOfTheStates = "Init";
@@ -166,7 +166,7 @@ export function treeWith(root: string, file: string, source: string): string {
 
 function treeWithoutLeadsToRules(root: string, spec: string): string | undefined {
   const source = readFileSync(join(root, spec), "utf8");
-  const steps = source.replaceAll(leadsToRule, uncalledRule);
+  const steps = source.replaceAll(leadsToRule, leadsToAsUncalledFunction);
   if (/\bleadsTo\b/.test(steps)) {
     throw new Error(
       `${spec} states a rule in a way that its graph can't leave out. Write \`export const name = TLA.leadsTo(from, to);\`.`,
@@ -280,7 +280,7 @@ function dumpFileFor(module: string, files: readonly (readonly [string, string])
         throwsBreak,
         dumpOptions,
         leadsToRule.source,
-        uncalledRule,
+        leadsToAsUncalledFunction,
         module,
         files,
       ]),

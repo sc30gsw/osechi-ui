@@ -24,6 +24,7 @@ const {
   Editable,
   Combobox,
   createCombobox,
+  createSelect,
   createVirtualizedCombobox,
   Input,
   InputBase,
@@ -34,6 +35,7 @@ const {
   Popover,
   Chip,
   Radio,
+  Select,
   Slider,
   Stepper,
   Switch,
@@ -188,6 +190,18 @@ const comboboxOf = (
     said: target.getAttribute("aria-expanded"),
     open: document.querySelector(":popover-open") !== null,
   }),
+});
+
+type HeldSelect = Held<string | null>;
+
+const selectOf = (view: (held: HeldSelect) => JSX.Element): Case => ({
+  view: holding<string | null>("a", view),
+  act: async (target, round) => {
+    await userEvent.click(target);
+    const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+    await userEvent.click(options[round % 2]);
+  },
+  state: valueOf,
 });
 
 const virtualized = (held: HeldDropdown) =>
@@ -527,6 +541,34 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       }),
       ...stepShown,
     },
+  },
+  Select: {
+    "its value": selectOf(({ given, changed }) => (
+      <Select
+        aria-label="Select"
+        data={["a", "b"]}
+        data-testid="target"
+        defaultValue="a"
+        value={given()}
+        onChange={changed}
+      />
+    )),
+    "its text": typed(({ given, changed }) => (
+      <Select
+        aria-label="Select"
+        data={["a"]}
+        data-testid="target"
+        searchable
+        searchValue={given()}
+        onSearchChange={changed}
+      />
+    )),
+  },
+  createSelect: {
+    "its value": selectOf(({ given, changed }) => {
+      const store = createSelect({ defaultValue: "a", value: given, onChange: changed });
+      return <Select aria-label="Select" data={["a", "b"]} data-testid="target" store={store} />;
+    }),
   },
   Slider: {
     alone: {

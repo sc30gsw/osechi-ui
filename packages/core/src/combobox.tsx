@@ -26,6 +26,7 @@ import { carrierOf, defaultsOf, extend, withDefaults, withProps } from "#/src/pa
 import type { StylesApiProps } from "#/src/part-props.ts";
 import type { PopoverOwnProps } from "#/src/popover-base.ts";
 import { Popover } from "#/src/popover.tsx";
+import { PopoverScrollArea } from "#/src/PopoverScrollArea.tsx";
 import { stableClass } from "#/src/stable-class.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
@@ -175,6 +176,7 @@ Combobox.Target = ComboboxTarget;
 Combobox.EventsTarget = ComboboxEventsTarget;
 Combobox.DropdownTarget = ComboboxDropdownTarget;
 Combobox.Dropdown = ComboboxDropdown;
+Combobox.ScrollArea = PopoverScrollArea;
 Combobox.Options = ComboboxOptions;
 Combobox.Option = ComboboxOption;
 Combobox.Group = ComboboxGroup;

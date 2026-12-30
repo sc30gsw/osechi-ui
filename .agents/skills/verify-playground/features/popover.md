@@ -10,6 +10,7 @@ A `Popover` shows its `Popover.Dropdown` next to its `Popover.Target` when the t
 - `popover-word`: a target that is a text over two lines. `Beside one line` places the dropdown at the middle of its first line in place of the middle of all lines.
 - `popover-tip`: a Popover that starts open. `Show the new feature` puts it on the page with its `Share` target.
 - `popover-toolbar`: three Popovers in one `Popover.Group`. A press outside closes none of them, so only the group closes the open one as another opens.
+- `popover-cities`: a dropdown whose list of 30 cities is in a `Popover.ScrollArea`.
 
 ## How to get to it (user POV)
 
@@ -27,6 +28,7 @@ Preconditions:
 - **A text over two lines.** The same file drives "a word that wraps has its dropdown beside one of its lines only while the app asks".
 - **A Popover that starts open.** The same file drives "a Popover that starts open closes by a press on its target, which has the class it is given".
 - **A toolbar whose Popovers share a group.** The same file drives "in a Popover.Group the Popover that opens closes the one that was open".
+- **A long list.** The same file drives "a long list scrolls inside its dropdown, with the scrollbar at the edge and the padding kept": it presses End in the list, and reads where the scrollbar and the last city are.
 
 ## Gotchas
 

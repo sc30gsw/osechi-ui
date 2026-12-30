@@ -10,7 +10,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import {
-  type ScrollAreaOwnProps,
+  type ScrollAreaAutosizeOwnProps,
   type ScrollAreaPart,
   scrollAreaParts,
 } from "#/src/scroll-area-props.ts";
@@ -28,10 +28,7 @@ const styles = stylex.create({
 export type ScrollAreaAutosizeProps = ElementProps<
   "div",
   typeof styles,
-  ScrollAreaOwnProps & {
-    /** Called with `true` once the content is taller than the area may grow, and with `false` once it fits again. */
-    onOverflowChange?: (overflowing: boolean) => void;
-  },
+  ScrollAreaAutosizeOwnProps,
   ScrollAreaPart
 >;
 

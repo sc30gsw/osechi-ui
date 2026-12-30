@@ -9,6 +9,7 @@ import { PopoverGroup, PopoverGroupContext } from "#/src/popover-group.tsx";
 import { PopoverOverlay } from "#/src/popover-overlay.tsx";
 import { PopoverTarget } from "#/src/popover-target.tsx";
 import { PopoverDropdown } from "#/src/PopoverDropdown.tsx";
+import { PopoverScrollArea } from "#/src/PopoverScrollArea.tsx";
 import { stableClass } from "#/src/stable-class.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
@@ -60,6 +61,7 @@ export function Popover(rawProps: PopoverProps): JSX.Element {
 Popover.Target = PopoverTarget;
 Popover.Dropdown = PopoverDropdown;
 Popover.Group = PopoverGroup;
+Popover.ScrollArea = PopoverScrollArea;
 Popover.classes = {
   dropdown: stableClass("Popover", "dropdown"),
   arrow: stableClass("Popover", "arrow"),

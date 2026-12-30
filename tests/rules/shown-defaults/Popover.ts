@@ -25,5 +25,6 @@ export const popoverDefaults = {
     withinPortal: "true",
     zIndex: "300",
   },
+  PopoverScrollArea: { offsetScrollbars: "true", scrollbarSize: "4", type: '"scroll"' },
   PopoverTarget: { popupType: '"dialog"' },
 } satisfies { readonly [Name in keyof typeof Library]?: Readonly<Record<string, string>> };

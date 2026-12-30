@@ -409,6 +409,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads where the tab that was selected stands as the selection leaves it, so that the mark starts to slide from there",
   },
   {
+    file: "packages/core/src/popover-scroll-area-gutter.ts",
+    reason:
+      "it reads the padding around the area once, as the area comes to the page, so that the scrollbar lies over it",
+  },
+  {
     file: "packages/core/src/radio-arrows.ts",
     reason:
       "it reads the direction of the card at each arrow key, which decides the card beside it, and whether a card shows, which a group of cards also asks each time a card or its size changes",

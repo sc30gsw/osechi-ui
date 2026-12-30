@@ -1,6 +1,6 @@
 import { Button, type FloatingPosition, Mark, Popover, TextInput } from "@osechi/core";
 import { createDisclosure } from "@osechi/primitives";
-import { createSignal, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { popoverAnswers, popoverLooks } from "#/src/sections/popover-setups.ts";
@@ -205,6 +205,30 @@ function ToolbarPopovers() {
   );
 }
 
+const cities = Array.from({ length: 30 }, (_, index) => `City ${index + 1}`);
+
+function CitiesPopover() {
+  return (
+    <div data-testid="popover-cities" style={{ padding: "1rem 1rem 16rem" }}>
+      <Popover position="bottom-start" width={200} withArrow withinPortal={false}>
+        <Popover.Target>
+          <Button>Show the cities</Button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="popover-cities-dropdown">
+          <Popover.ScrollArea
+            ref={refOf("PopoverScrollArea")}
+            mah={180}
+            offsetScrollbars
+            viewportProps={{ role: "region", "aria-label": "Cities" }}
+          >
+            <For each={cities}>{(city) => <div>{city}</div>}</For>
+          </Popover.ScrollArea>
+        </Popover.Dropdown>
+      </Popover>
+    </div>
+  );
+}
+
 export function PopoverSection() {
   return (
     <section id="popover" aria-label="Popover">
@@ -216,6 +240,7 @@ export function PopoverSection() {
       <WordPopover />
       <TipPopover />
       <ToolbarPopovers />
+      <CitiesPopover />
     </section>
   );
 }

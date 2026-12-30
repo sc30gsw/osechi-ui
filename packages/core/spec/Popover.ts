@@ -24,6 +24,7 @@ import {
   shows,
   soon,
 } from "#/spec/popover-reference.ts";
+import { popoverScrollArea } from "#/spec/popover-scroll-area.ts";
 
 function hasLayerTwentyAndItsOwnRadius(rendered: Rendered) {
   expect(computed(dropdownOf(rendered), "z-index")).toBe("20");
@@ -502,5 +503,6 @@ export const popoverSpec: FunctionSpec<typeof reference> = {
     ...styled,
     ...statics,
     ...popoverMembers,
+    ...popoverScrollArea,
   ],
 };

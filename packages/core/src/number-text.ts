@@ -14,7 +14,6 @@ export type NumberRules = NumberLayout & {
   readonly isBigInt: boolean;
 };
 
-/** `digits` is the number as it is typed so far, such as `-12.` or `0.50`: plain digits, one leading minus and one point. */
 export type NumberValue = number | bigint | string;
 
 export type NumberEdit = {

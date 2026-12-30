@@ -21,7 +21,7 @@ import {
   textOf,
   valueOf,
 } from "#/src/number-text.ts";
-import type { NumberBound } from "#/src/number-units.ts";
+import { isBigInt, type NumberBound } from "#/src/number-units.ts";
 import { newestOf } from "#/src/newest-of.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 
@@ -45,9 +45,9 @@ export type NumberInputValues = {
  * @public
  */
 export type NumberInputChange = {
-  /** What changed the number: the user's edit, a step, or a new `value` of the app. */
+  /** What changed the number: `event` for the user's edit or the correction as the field is left, `increment` or `decrement` for a step, and `prop` for a change from the app's props or a reset of the form. */
   readonly source: "event" | "increment" | "decrement" | "prop";
-  /** The event of the user's edit. */
+  /** The event of the user's edit, or the one that left the field. */
   readonly event?: Event;
 };
 
@@ -91,8 +91,6 @@ export type NumberFieldProps = {
   readonly valueIsNumericString?: boolean;
 };
 
-const isBigInt = (value: unknown) => typeof value === "bigint";
-
 const pointsAndCommas = [".", ","] as const;
 const leastSafeNumber = Number.MIN_SAFE_INTEGER;
 
@@ -119,7 +117,7 @@ export function createNumberField(props: NumberFieldProps) {
     allowNegative: props.allowNegative,
     allowLeadingZeros: props.allowLeadingZeros,
     allowedDecimalSeparators: props.allowedDecimalSeparators ?? pointsAndCommas,
-    decimalScale: holdsBigInts() || !props.allowDecimal ? 0 : props.decimalScale,
+    decimalScale: holdsBigInts() || !props.allowDecimal ? 0 : (props.decimalScale ?? undefined),
     decimalSeparator: props.decimalSeparator,
     fixedDecimalScale: props.fixedDecimalScale,
     isBigInt: holdsBigInts(),
@@ -150,6 +148,7 @@ export function createNumberField(props: NumberFieldProps) {
     onScreen = next;
   };
   const tell = (next: string, asked: NumberValue, change: NumberInputChange) => {
+    const isNews = next !== told;
     told = next;
     askedInThisTick = asked;
     setValue(asked);
@@ -157,7 +156,7 @@ export function createNumberField(props: NumberFieldProps) {
       askedInThisTick = undefined;
       told = untrack(newestDigits);
     });
-    props.onValueChange?.(valuesOf(next), change);
+    if (isNews) props.onValueChange?.(valuesOf(next), change);
   };
 
   const edit = (field: HTMLInputElement, event?: Event) => {
@@ -186,6 +185,7 @@ export function createNumberField(props: NumberFieldProps) {
   };
 
   const leave = (event: Event) => {
+    const kept = untrack(value);
     const from = untrack(newestDigits);
     const next = untrack(() =>
       numberOnLeaving(from, {
@@ -193,12 +193,12 @@ export function createNumberField(props: NumberFieldProps) {
         allowLeadingZeros: props.allowLeadingZeros,
         clamps: props.clampBehavior === "blur",
         isBigInt: holdsBigInts(),
-        trims: props.trimLeadingZeroesOnBlur,
+        trims: props.trimLeadingZeroesOnBlur && typeof kept === "string",
       }),
     );
-    if (next === from) return;
+    if (next === from && typeof kept !== "string") return;
     const asked = valueOf(next, untrack(rules), Infinity);
-    if (Object.is(asked, untrack(value))) return;
+    if (Object.is(asked, kept)) return;
     tell(digitsToShow(asked, untrack(rules), true), asked, { source: "event", event });
   };
 

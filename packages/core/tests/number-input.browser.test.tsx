@@ -194,6 +194,60 @@ test("clampBehavior corrects the number on blur, refuses an edit, or lets it be"
   }
 });
 
+test("leaving a field that nobody edited keeps the number that decimalScale rounds", async () => {
+  const given: unknown[] = [];
+  const { input } = alone({
+    defaultValue: 1.196,
+    decimalScale: 2,
+    onChange: (value) => given.push(value),
+  });
+  await userEvent.click(input());
+  await userEvent.tab();
+  expect([input().value, given]).toEqual(["1.20", []]);
+});
+
+test("leaving a field gives the app the number of a text it holds", async () => {
+  const given: unknown[] = [];
+  const { input } = alone({ onChange: (value) => given.push(value) });
+  await userEvent.click(input());
+  await userEvent.keyboard("12345678901234");
+  expect(given.at(-1)).toBe("12345678901234");
+  await userEvent.tab();
+  expect(given.at(-1)).toBe(12345678901234);
+});
+
+test("onValueChange stays quiet when leaving the field changes no digit", async () => {
+  const heard: string[] = [];
+  const given: unknown[] = [];
+  const { input } = alone({
+    decimalScale: 2,
+    fixedDecimalScale: true,
+    onChange: (value) => given.push(value),
+    onValueChange: ({ value }) => heard.push(value),
+  });
+  await userEvent.click(input());
+  await userEvent.keyboard("5");
+  await userEvent.tab();
+  expect([given, heard]).toEqual([["5.00", 5], ["5.00"]]);
+});
+
+test("a hidden number is on the page only as the value of its password field", async () => {
+  const { host, input } = alone({ type: "password", max: 9999 });
+  await userEvent.click(input());
+  await userEvent.keyboard("1234");
+  expect(input().value).toBe("1234");
+  expect(host.innerHTML).not.toContain("1234");
+  expect(input().getAttribute("role")).toBeNull();
+});
+
+test("a right section of the app has the width of one section, and the controls the width of both", () => {
+  const widthOf = (props: Library.NumberInputProps) =>
+    alone(props).host.querySelector('[data-position="right"]')?.getBoundingClientRect().width ?? 0;
+  const given = widthOf({ rightSection: "%" });
+  expect(given).toBe(widthOf({ hideControls: true, rightSection: "%" }));
+  expect(given).toBeLessThan(widthOf({}));
+});
+
 test("isAllowed refuses an edit, and the caret stays where it was", async () => {
   const seen: unknown[] = [];
   const { input, field } = alone({
@@ -374,6 +428,21 @@ test("handlersRef gives the app the steps, and readonly leaves only them", async
   handlers?.decrement();
   flush();
   expect(input().value).toBe("2");
+});
+
+test("handlersRef can be the setter of a signal", () => {
+  const { host, input } = mounted(() => {
+    const [handlers, setHandlers] = createSignal<Library.NumberInputHandlers>();
+    return (
+      <>
+        <NumberInput aria-label="Price" handlersRef={(given) => setHandlers(given)} />
+        <button onClick={() => handlers()?.increment()}>More</button>
+      </>
+    );
+  });
+  (host.querySelector(":scope > button") as HTMLButtonElement).click();
+  flush();
+  expect(input().value).toBe("0");
 });
 
 test("selectAllOnFocus selects the whole text", async () => {

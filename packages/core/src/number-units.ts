@@ -2,7 +2,7 @@ import { plainDigits } from "#/src/number-digits.ts";
 
 export type NumberBound = number | bigint;
 
-const isBigInt = (value: NumberBound) => typeof value === "bigint";
+export const isBigInt = (value: unknown) => typeof value === "bigint";
 
 export type Units = { readonly units: bigint; readonly scale: number };
 

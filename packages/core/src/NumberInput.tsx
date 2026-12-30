@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { createHoldRepeatHandlers } from "@osechi/primitives";
-import type { JSX } from "@solidjs/web";
-import { children, Show, untrack } from "solid-js";
+import { isServer, type JSX } from "@solidjs/web";
+import { children, runWithOwner, Show, untrack } from "solid-js";
 import { agentField } from "#/src/agent-fields.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -80,6 +80,10 @@ const styles = stylex.create({
     appearance: "none",
     backgroundColor: {
       default: "transparent",
+      ":hover:not(:disabled)": {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-default-hover"],
+      },
       ":active:not(:disabled)": tokens["--osechi-color-default-hover"],
     },
     borderEndEndRadius: { default: 0, ":last-child:not([data-side=start])": innerRadius },
@@ -92,7 +96,10 @@ const styles = stylex.create({
     borderStartStartRadius: { default: 0, "[data-side=start]": innerRadius },
     borderStyle: "solid",
     boxSizing: "border-box",
-    color: tokens["--osechi-color-text"],
+    color: {
+      default: tokens["--osechi-color-text"],
+      "[data-error]": tokens["--osechi-color-error"],
+    },
     cursor: { default: tokens["--osechi-cursor-type"], ":disabled": "not-allowed" },
     display: "flex",
     height: "100%",
@@ -122,7 +129,7 @@ export type NumberInputProps<T extends NumberBound = NumberBound> = ElementProps
       value?: T | string;
       /** The number at the start, when no `value` is given. A reset of the form brings it back. */
       defaultValue?: T | string;
-      /** Called with the number after each edit and step. It is a string while the text is no finished number, such as `""`, `"-"`, `"1."` or `"0.50"`, and when it has 14 characters or more. */
+      /** Called with the number after each edit and step, and when leaving the field corrects it. An edit gives a string while the text is no finished number, such as `""`, `"-"`, `"1."` or `"0.50"`, and, unless the field holds bigints, when it has 14 characters or more without its decimal separator. */
       onChange?: (value: T | string) => void;
       /** Called when the number changes, with the number, the text and the digits, and with what changed it. */
       onValueChange?: (values: NumberInputValues, change: NumberInputChange) => void;
@@ -218,8 +225,8 @@ const stepKeys: Readonly<Record<string, StepDirection>> = {
   PageUp: "increment",
 };
 
-const ariaBound = (bound: NumberBound | undefined) => {
-  const number = Number(bound);
+const ariaBound = (bound: NumberBound | null | undefined) => {
+  const number = Number(bound ?? undefined);
   return Number.isFinite(number) ? number : undefined;
 };
 
@@ -279,10 +286,16 @@ export function NumberInput<T extends NumberBound = NumberBound>(rawProps: Numbe
     variables: { "ni-chevron-size": () => undefined },
     wraps: Object.keys(InputBase.classes),
   });
-  untrack(() => props.handlersRef)?.({
-    increment: () => field.stepBy("increment"),
-    decrement: () => field.stepBy("decrement"),
-  });
+  const givesHandlers = untrack(() => props.handlersRef);
+  if (!isServer) {
+    runWithOwner(null, () =>
+      givesHandlers?.({
+        increment: () => field.stepBy("increment"),
+        decrement: () => field.stepBy("decrement"),
+      }),
+    );
+  }
+  const rightSection = children(() => props.rightSection);
   const held = (direction: StepDirection) =>
     createHoldRepeatHandlers<HTMLButtonElement>(() => field.stepBy(direction), {
       delay: () => props.stepHoldDelay,
@@ -308,6 +321,7 @@ export function NumberInput<T extends NumberBound = NumberBound>(rawProps: Numbe
       ref={holds[direction]}
       tabindex="-1"
       aria-hidden="true"
+      data-error={props.error ? "" : undefined}
       data-direction={direction === "increment" ? "up" : "down"}
       data-side={sideOf(direction)}
       disabled={props.disabled || field.isAtBound(direction === "increment" ? "max" : "min")}
@@ -321,7 +335,8 @@ export function NumberInput<T extends NumberBound = NumberBound>(rawProps: Numbe
       <NumberInputSign sign={signOf(direction)} unstyled={props.unstyled} />
     </button>
   );
-  const spinbutton = <Value,>(value: Value) => (props.withAria === false ? undefined : value);
+  const spinbutton = <Value,>(value: Value) =>
+    props.withAria === false || props.type === "password" ? undefined : value;
   const pressable = () => (props.disabled ? "none" : "all");
   const stepOfTheKey = (event: KeyboardEvent) => {
     if (event.shiftKey || event.key.startsWith("Page")) {
@@ -355,7 +370,7 @@ export function NumberInput<T extends NumberBound = NumberBound>(rawProps: Numbe
       rightSection={
         withControls() ? (
           <Section
-            given={props.rightSection}
+            given={rightSection()}
             controls={
               <div {...part("controls")} data-side={onSides() ? "end" : undefined}>
                 <Show when={!onSides()}>{control("decrement")}</Show>
@@ -364,12 +379,15 @@ export function NumberInput<T extends NumberBound = NumberBound>(rawProps: Numbe
             }
           />
         ) : (
-          props.rightSection
+          rightSection()
         )
       }
       rightSectionPointerEvents={props.rightSectionPointerEvents ?? pressable()}
       rightSectionWidth={
-        props.rightSectionWidth ?? (onSides() ? "var(--input-height)" : bothControls)
+        props.rightSectionWidth ??
+        (withControls() && !onSides() && !rendersSomething(rightSection())
+          ? bothControls
+          : undefined)
       }
       renderRoot={(given) => {
         const native = given as JSX.InputHTMLAttributes<HTMLInputElement>;

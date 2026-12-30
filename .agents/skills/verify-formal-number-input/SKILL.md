@@ -48,3 +48,4 @@ When a kernel or the model changes, run `node scripts/check-model-guards.ts form
 
 - Prefixes, suffixes, separators, the caret inside the text and big integers, which `packages/core/tests/number-text.test.ts` and `packages/core/tests/number-input.browser.test.tsx` hold.
 - A control that is held down, which `verify-formal-press-drag` holds for `createHoldRepeat`.
+- A number that `decimalScale` rounds or fills with zeros, which `packages/core/tests/number-input.browser.test.tsx` holds.

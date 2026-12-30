@@ -11,6 +11,7 @@ import type { Page } from "playwright";
 const test = base.extend(showsOnly("../src/sections/RatingSection.tsx"));
 
 const component = "Rating";
+const clientScript = "**/assets/**/*.js";
 
 function partsOf(page: Page) {
   const section = inSection(page, ratingSectionId);
@@ -99,5 +100,34 @@ describe("the ratings of the playground", () => {
     await button(ratingTexts.back).click();
     await expect.poll(filled(review)).toBe(1);
     await caption(browser, component, "リセットの後：最初の評価 1 に戻った。", still);
+  });
+
+  test("a star pressed before the page's script runs is not kept without being shown", async ({
+    browser,
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    const { group, radio, filled } = partsOf(page);
+    const { review } = ratingNames;
+    const released = Promise.withResolvers<void>();
+    await page.route(clientScript, async (route) => {
+      await released.promise;
+      await route.continue();
+    });
+    await page.reload({ waitUntil: "commit" });
+    await radio(review, "5").check();
+    await focusOn(browser, ratingSectionId, component);
+    const still = { image: "before-the-script", parts: [group(review)] };
+    await caption(browser, component, "スクリプトが動く前：5 を押した。星はまだ 1 つ。", still);
+    released.resolve();
+    await expect.poll(() => radio(review, "1").isChecked()).toBe(true);
+    expect(await filled(review)()).toBe(1);
+    await caption(
+      browser,
+      component,
+      "動いた後：フォームが送る値も、見えている星と同じ 1。",
+      still,
+    );
+    await page.unroute(clientScript);
   });
 });

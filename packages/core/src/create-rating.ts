@@ -1,4 +1,4 @@
-import { createSignal, untrack } from "solid-js";
+import { createSignal, onSettled, untrack } from "solid-js";
 import { afterFormReset } from "#/src/after-form-reset.ts";
 import { ratingScale, roundedRating, starOf } from "#/src/rating-scale.ts";
 import {
@@ -30,6 +30,7 @@ export type RatingRadioEvents = {
   readonly onClick: () => void;
   readonly onKeyDown: (event: KeyboardEvent) => void;
   readonly onKeyUp: () => void;
+  readonly onPointerDown: () => void;
   readonly onPointerEnter: (event: PointerEvent & { readonly currentTarget: Element }) => void;
 };
 
@@ -68,12 +69,16 @@ export function createRating(props: RatingState) {
 
   afterFormReset(
     () => root,
-    () => radios()[0]?.form,
+    () => root?.closest("form"),
     () => {
+      take({ name: "blur" });
       if (!controlled()) setHeld(props.defaultValue ?? unrated);
       setTimeout(showTheValueAgain);
     },
   );
+  onSettled(() => {
+    showTheValueAgain();
+  });
   return {
     adopt: (element: HTMLDivElement) => {
       root = element;
@@ -96,6 +101,9 @@ export function createRating(props: RatingState) {
         if ((event.key === " " || event.key === "Enter") && !event.repeat) ask(rating());
       },
       onKeyUp: () => {
+        arrowIsDown = false;
+      },
+      onPointerDown: () => {
         arrowIsDown = false;
       },
       onPointerEnter: ({ currentTarget, pointerType }) => {

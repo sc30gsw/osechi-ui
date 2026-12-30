@@ -333,17 +333,19 @@ const stateEntries: readonly Entry[] = [
     fixture: rating({ disabled: true, ...hears }),
     assert: (rendered) => {
       heard.length = 0;
-      const { root, at, update } = rendered;
+      const { root, update } = rendered;
       const states = () => radiosOf(rendered).every(({ disabled }) => disabled);
       expect([roleOf(root), states()], "disabled").toEqual([["radiogroup", "Tea", "true"], true]);
       expect(root.hasAttribute("data-disabled")).toBe(true);
-      expect(computed(at(part("symbolGroup")), "opacity")).toBe("0.5");
+      expect(computed(root, "opacity")).toBe("0.5");
       enters(radioOf(rendered, 3));
       radioOf(rendered, 3).click();
       expect(heard).toEqual([]);
       update({ disabled: false });
       expect([roleOf(root), states()], "enabled").toEqual([["radiogroup", "Tea", null], false]);
-      expect(computed(at(part("symbolGroup")), "opacity")).toBe("1");
+      expect(computed(root, "opacity")).toBe("1");
+      update({ disabled: true, readOnly: true });
+      expect(computed(root, "opacity"), "read only and disabled").toBe("0.5");
     },
   },
   {

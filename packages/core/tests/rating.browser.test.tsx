@@ -235,3 +235,40 @@ test("the radios keep their elements and the focus when the app adds a star", ()
   expect(view.host.querySelectorAll("input")).toHaveLength(6);
   expect(document.activeElement).toBe(held);
 });
+
+test("a press asks for its rating after an arrow key whose release was never heard", async () => {
+  const asked: number[] = [];
+  const view = mounted(() => <Rating defaultValue={1} onChange={(value) => asked.push(value)} />);
+  view.radio(1).focus();
+  view.radio(1).dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+
+  await view.press(4.5);
+
+  expect([asked, view.chosen()]).toEqual([[5], "5"]);
+});
+
+test("a reset takes away the rating that an arrow key shows, also of a rating that can only be read", async () => {
+  const [readOnly, setReadOnly] = createSignal(false);
+  const view = mounted(() => (
+    <form>
+      <Rating defaultValue={2} readOnly={readOnly()} />
+    </form>
+  ));
+  const reset = async () => {
+    view.host.querySelector("form")?.reset();
+    await atRest();
+  };
+  view.radio(2).focus();
+  await userEvent.keyboard("{ArrowRight}");
+  expect(view.filled()).toBe(3);
+  await reset();
+  expect(view.filled(), "the shown one").toBe(2);
+
+  await view.press(3.5);
+  await atRest();
+  setReadOnly(true);
+  flush();
+  expect(view.filled(), "read only").toBe(4);
+  await reset();
+  expect(view.filled(), "read only, after the reset").toBe(2);
+});

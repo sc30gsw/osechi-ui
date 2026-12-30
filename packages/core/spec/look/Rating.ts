@@ -6,7 +6,6 @@ const rating = (props: PropsOf<"Rating"> = {}) =>
   fixture("Rating", { "aria-label": "Tea", value: 1, ...props });
 
 const star = { at: { part: "starSymbol" } } as const;
-const group = { at: { part: "symbolGroup" } } as const;
 
 const filled = {
   light: "oklch(0.7819 0.1585 72.33)",
@@ -19,7 +18,7 @@ const empty = {
 
 export const ratingLook: LookSpec = [
   looks(rating(), "width", "18px", undefined, star),
-  looks(rating({ disabled: true }), "opacity", statuses.disabledOpacity, undefined, group),
+  looks(rating({ disabled: true }), "opacity", statuses.disabledOpacity),
   ...schemes.flatMap((scheme) => [
     looks(rating(), "stroke", filled[scheme], undefined, { ...star, scheme }),
     looks(rating({ value: 0 }), "stroke", empty[scheme], undefined, { ...star, scheme }),

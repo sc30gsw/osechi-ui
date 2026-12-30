@@ -30,7 +30,7 @@ type RatingSize = "xs" | "sm" | "md" | "lg" | "xl";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const forcedColors = "@media (forced-colors: active)";
 const isPressed = ":has(> :enabled:active)";
-const isDisabled = ":has(> :disabled)";
+const isInADisabledFieldset = ":has(:disabled)";
 
 const styles = stylex.create({
   root: {
@@ -43,6 +43,11 @@ const styles = stylex.create({
       '[data-size="xl"]': "2rem",
     },
     display: "flex",
+    opacity: {
+      default: null,
+      "[data-disabled]": statuses.disabledOpacity,
+      [isInADisabledFieldset]: statuses.disabledOpacity,
+    },
     touchAction: "manipulation",
     userSelect: "none",
     width: "max-content",
@@ -64,7 +69,6 @@ const styles = stylex.create({
     justifyItems: "center",
     minHeight: targetSize.minimum,
     minWidth: targetSize.minimum,
-    opacity: { default: 1, [isDisabled]: statuses.disabledOpacity },
     position: "relative",
     "::after": {
       borderRadius: "inherit",
@@ -147,7 +151,7 @@ export type RatingProps = ElementProps<
     highlightSelectedOnly?: boolean;
     /** Drawn for a star that is not filled, in place of the star: text, or a function that makes an element from the rating of the star. An element can stand in one place only, so it takes none. */
     emptySymbol?: RatingSymbolGiven;
-    /** Drawn for a filled star, in place of the star: text, or a function that makes an element from the rating of the star. An element can stand in one place only, so it takes none. */
+    /** Drawn for a filled star, in place of the star: text, or a function that makes an element from the rating of the star, or from the rating shown on a star filled in part. An element can stand in one place only, so it takes none. */
     fullSymbol?: RatingSymbolGiven;
     /** Names the radio of each rating. With `readOnly` it names the whole, from the rating there is. The number alone unless given. */
     getSymbolLabel?: (value: number) => string;

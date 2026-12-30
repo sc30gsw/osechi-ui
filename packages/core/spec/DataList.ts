@@ -138,6 +138,19 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: "DataList.layout.theme-scale",
+    says: "a theme's scale of 2 doubles the line that withDivider draws",
+    about: "prop withDivider",
+    fixture: {
+      ...rows({ withDivider: true }),
+      provider: { props: { theme: { scale: 2 } } },
+    },
+    assert: ({ all }) => {
+      expect(all(item).map((each) => computed(each, "border-top-width"))).toEqual(["0px", "2px"]);
+    },
+    status: "holds",
+  },
+  {
     id: "DataList.layout.nested",
     says: "a list inside a value follows its own props and not those of the list around it",
     about: "prop withDivider",

@@ -23,7 +23,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const forcedColors = "@media (forced-colors: active)";
-const edge = "1px solid CanvasText";
+const edge = "0.0625rem solid CanvasText";
 
 const own = stylex.create({
   root: {

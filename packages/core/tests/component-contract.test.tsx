@@ -79,6 +79,7 @@ import {
   renderTwiceOnOnePage,
   renderUnderTheme,
 } from "#/tests/fixture-markup.ts";
+import { colorClass } from "#/src/color-table.ts";
 import {
   browserOnlyComponents,
   components,
@@ -285,6 +286,11 @@ function writesItsVariable(component: string, className: string): boolean {
   );
 }
 
+function paintsItsColour(component: string, className: string): boolean {
+  if (fixtureOf(component)?.paintsAColor !== true) return false;
+  return className === colorClass || className.startsWith(`${colorClass}-`);
+}
+
 function writtenByItsCarrier(component: string, className: string): boolean {
   const carrier = fixtureOf(component)?.carrier;
   const carried: unknown =
@@ -302,7 +308,11 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
       (drawer === undefined ||
         !(writesItsVariable(drawer.component, found) || stylePropClasses.has(found))) &&
       (wrapped === undefined ||
-        !(writesItsVariable(wrapped, found) || writtenByItsCarrier(wrapped, found))),
+        !(
+          writesItsVariable(wrapped, found) ||
+          writtenByItsCarrier(wrapped, found) ||
+          paintsItsColour(wrapped, found)
+        )),
   );
   expect(
     classes.slice(0, library.length),

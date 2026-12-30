@@ -68,6 +68,7 @@ The package exports each component below with its props type, such as `Accordion
 - `NumberFormatter`, with `NumberFormatterProps`
 - `Overlay`, with `OverlayProps`
 - `Paper`, with `PaperProps`
+- `Persona`, with `PersonaProps`, carries `Persona.Avatar`, `Persona.Presence`, `Persona.Text`
 - `Pill`, with `PillProps`, carries `Pill.Group`
 - `PillsInput`, with `PillsInputProps`, carries `PillsInput.Field`
 - `PinInput`, with `PinInputProps`

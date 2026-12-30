@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   directionOf,
   type Headroom,
@@ -100,12 +101,12 @@ export const resize = () => {
   called = [];
 };
 
-/** @fair */
 export const settle = () => {
   if (!settling) return;
   settling = false;
   called = [];
 };
+TLA.fair(settle);
 
 export const theFixedZoneShowsItFully = () => !isInTheZone(y) || (progress === full() && pinned);
 
@@ -122,42 +123,46 @@ type Before = {
   pinned: boolean;
 };
 
-/** @always */
-export const aScrollRevealsOrHidesItByItsLength = (before: Before) => {
+export const aScrollRevealsOrHidesItByItsLength = TLA.always((before: Before) => {
   if (before.y === y || before.settling || isInTheZone(y)) return true;
   const scrolled = before.fixed ? y - fixedAt : y - before.y;
   const hidden = distance > 0 ? scrolled : Math.sign(scrolled);
   return progress === Math.min(Math.max(before.progress - hidden, 0), full());
-};
+});
 
-/** @always */
-export const aScrollTellsItsDirection = (before: Before) =>
-  before.y === y || before.settling || direction === (y < before.y ? "up" : "down");
+export const aScrollTellsItsDirection = TLA.always(
+  (before: Before) =>
+    before.y === y || before.settling || direction === (y < before.y ? "up" : "down"),
+);
 
-/** @always */
-export const aScrollUpPinsItAndAScrollDownReleasesIt = (before: Before) =>
-  before.y === y || before.settling || isInTheZone(y) || pinned === y < before.y;
+export const aScrollUpPinsItAndAScrollDownReleasesIt = TLA.always(
+  (before: Before) =>
+    before.y === y || before.settling || isInTheZone(y) || pinned === y < before.y,
+);
 
-/** @always */
-export const aSettlingResizeKeepsTheDirectionAndReleasesNothing = (before: Before) =>
-  !before.settling || (direction === before.direction && !hasCalled("onRelease"));
+export const aSettlingResizeKeepsTheDirectionAndReleasesNothing = TLA.always(
+  (before: Before) =>
+    !before.settling || (direction === before.direction && !hasCalled("onRelease")),
+);
 
-/** @always */
-export const aSettlingScrollOutsideTheZoneKeepsTheHeader = (before: Before) =>
-  !before.settling || isInTheZone(y) || (progress === before.progress && pinned === before.pinned);
+export const aSettlingScrollOutsideTheZoneKeepsTheHeader = TLA.always(
+  (before: Before) =>
+    !before.settling ||
+    isInTheZone(y) ||
+    (progress === before.progress && pinned === before.pinned),
+);
 
-/** @always */
-export const eachChangeIsToldOnceAndAFixLast = (before: Before) =>
+export const eachChangeIsToldOnceAndAFixLast = TLA.always((before: Before) =>
   areTheSame(called, [
     ...(!before.pinned && pinned ? (["onPin"] as const) : []),
     ...(before.pinned && !pinned ? (["onRelease"] as const) : []),
     ...(!before.fixed && fixed ? (["onFix"] as const) : []),
-  ]);
+  ]),
+);
 
 const nothingSettles = () => !settling;
 
-/** @leadsTo nothingSettles */
-export const aResizeSettles = () => !nothingSettles();
+export const aResizeSettles = TLA.leadsTo(() => !nothingSettles(), nothingSettles);
 
 export const aHeaderStartsShownInTheZoneAlone = () => {
   const [start, wanted] = [headroomAt(y, setupNow()), startsShown()];

@@ -2,6 +2,8 @@ import type { ComponentProps, JSX, ValidComponent } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import type { WithoutElements } from "#/src/element-valued.ts";
+import type { InputContext } from "#/src/input-offsets.ts";
+import type { InputFieldPart } from "#/src/input-wrapper-context.ts";
 import { stylePropKeys } from "#/src/style-prop-table.ts";
 import type { StyleProps } from "#/src/style-props.ts";
 import type {
@@ -26,13 +28,17 @@ type DataProps = {
   size?: string | number;
 };
 
-export type StylesApiProps<Styles, Given = never> = DataProps & {
-  /** They go next to each part's own classes. A function receives the theme and the component's props that hold no element, and gives the record. */
-  classes?: ThemeForm<WithoutElements<Given>, PartRecord<Styles, JSX.ClassValue>>;
-  /** A function receives the theme and the component's props that hold no element, and gives the record. */
-  styles?: ThemeForm<WithoutElements<Given>, PartRecord<Styles, JSX.CSSProperties>>;
-  /** Receives the theme and the component's props and gives each part custom properties, which sit over its `styles` and the component's own value of the same variable, and under the root's `style`. */
-  vars?: (theme: OsechiTheme, props: Given) => PartRecord<Styles, CustomProperties>;
+export type StylesApiProps<Styles, Given = never, Context = undefined> = DataProps & {
+  /** They go next to each part's own classes. A function receives the theme, the component's props that hold no element and the context, and gives the record. The context is what the component works out for itself, such as the `size` a `Pill` takes from its group, and `undefined` on a component that works out nothing. */
+  classes?: ThemeForm<WithoutElements<Given>, PartRecord<Styles, JSX.ClassValue>, Context>;
+  /** A function receives the theme, the component's props that hold no element and the context, as one given to `classes` does, and gives the record. */
+  styles?: ThemeForm<WithoutElements<Given>, PartRecord<Styles, JSX.CSSProperties>, Context>;
+  /** Receives the theme, the component's props and the context, as a function given to `classes` does, and gives each part custom properties, which sit over its `styles` and the component's own value of the same variable, and under the root's `style`. */
+  vars?: (
+    theme: OsechiTheme,
+    props: Given,
+    context: Context,
+  ) => PartRecord<Styles, CustomProperties>;
   unstyled?: boolean;
   /** Each goes on the part it names, but a key that is empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing, and so do `children`, `innerHTML`, `innerText`, `textContent`, `ref`, a key that starts with `prop:` and one that starts with `on` and a capital letter. A key that starts with `aria-`, in any case, is written in lowercase, and a boolean given to it as `"true"` or `"false"`, here or as a prop to a root that is an element; a function given as `component` without `renderRoot` receives such a prop unchanged. On any other key, `true` writes the attribute empty and `false` leaves it out. A value that is not a string, a number or a boolean, such as `null`, an object, a list or a function, writes nothing and leaves the value given under it, as does such a value given to an `aria-*` prop, to a `data-*` prop or to a prop the component writes itself, such as a `Loader`'s `role`; an empty string is written as given. On the root it sits over `variant`, `size`, `mod` and the component's own data attributes, such as a `Center`'s `data-inline`, and under the data attributes its behaviour writes, such as a tab's `data-selected` and `data-orientation`, under the component's other attributes and under the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby`, takes the given value, as a prop given to the component does: `hidden: true` hides the selected panel, but `hidden: false` does not show a panel that is not selected, since the behaviour writes its `hidden`, and a `data-selected` shows on a tab that is not selected, since the behaviour writes none there. With `renderRoot`, the root's are written here and the function receives no `attributes`. A function given as `component` receives each of the root's as a prop, written by these rules, and neither `attributes`, `classes`, `styles` nor `unstyled`: the other parts named here are this component's own. `Box` differs: it hands that function `attributes`, `classes`, `styles` and `unstyled`, and only the root's data attributes as props of their own. A part that is another component of this library, such as the `close` part of `Modal` and `Modal.Root`, a `CloseButton`, takes only its data attributes from here; give it the others through its own props, such as `closeButtonProps`. */
   attributes?: Partial<Record<keyof Styles, PartAttributes>>;
@@ -108,15 +114,20 @@ type RefusedBy<T extends ValidComponent> = {
     : never;
 }[keyof ComponentProps<T> & keyof StyleProps];
 
+type ContextCarried<Part extends string> = [InputFieldPart] extends [Part]
+  ? InputContext | undefined
+  : undefined;
+
 export type ElementProps<
   T extends ValidComponent,
   Styles,
   OwnProps extends object = object,
   CarriedPart extends string = never,
   Given extends object = OwnProps,
+  Context = ContextCarried<CarriedPart>,
 > = OwnProps &
   Omit<
-    StylesApiProps<Styles & { readonly [Part in CarriedPart]: unknown }, GivenTo<Given>>,
+    StylesApiProps<Styles & { readonly [Part in CarriedPart]: unknown }, GivenTo<Given>, Context>,
     Extract<keyof OwnProps, OwnableKey>
   > &
   StyleProps &
@@ -134,6 +145,7 @@ export type PolymorphicProps<
   Styles,
   OwnProps extends object = object,
   CarriedPart extends string = never,
+  Context = ContextCarried<CarriedPart>,
 > = ElementProps<
   T,
   Styles,
@@ -143,5 +155,6 @@ export type PolymorphicProps<
     renderRoot?: (root: RootGiven) => JSX.Element;
   } & { [Key in RefusedBy<T>]?: never },
   CarriedPart,
-  OwnProps
+  OwnProps,
+  Context
 >;

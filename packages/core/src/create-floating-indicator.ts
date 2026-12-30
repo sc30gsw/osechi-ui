@@ -132,6 +132,7 @@ export function createFloatingIndicator(options: FloatingIndicatorOptions) {
 
   return {
     hidden,
+    reducedMotion,
     followed,
     isPlaced: () => indicator().place !== undefined,
     ref: (rendered: HTMLElement) => {

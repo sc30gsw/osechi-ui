@@ -1,0 +1,210 @@
+import { type JSX, render } from "@solidjs/web";
+import { createSignal, flush, For } from "solid-js";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
+import type * as Library from "#/src/index.ts";
+
+const {
+  Button,
+  FloatingIndicator,
+  Group,
+  Input,
+  InputBase,
+  JsonInput,
+  OsechiProvider,
+  Pill,
+  PillGroup,
+  PillsInput,
+  Textarea,
+  TextInput,
+} = (await import("#/dist/index.js")) as typeof Library;
+
+type Contexts = Readonly<Record<"classes" | "styles" | "vars", unknown>>;
+
+function mounted(children: () => JSX.Element): HTMLElement {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(children, host);
+  flush();
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
+  return host;
+}
+
+const written = (context: unknown): string => JSON.stringify(context) ?? "nothing";
+
+const telling = (part: string) => ({
+  classes: (_theme: unknown, _props: unknown, context: unknown) => ({
+    [part]: `context:${encodeURIComponent(written(context))}`,
+  }),
+  styles: (_theme: unknown, _props: unknown, context: unknown) => ({
+    [part]: { "--by-styles": written(context) },
+  }),
+  vars: (_theme: unknown, _props: unknown, context: unknown) => ({
+    [part]: { "--by-vars": written(context) },
+  }),
+});
+
+function toldOn(host: HTMLElement): Contexts {
+  const element = host.querySelector<HTMLElement>('[class*="context:"]');
+  if (element === null) throw new Error("no part has the class that tells its context");
+  const read = (text: string | undefined): unknown =>
+    text === undefined || text === "nothing" ? undefined : JSON.parse(text);
+  const ofTheClass = [...element.classList].find((name) => name.startsWith("context:"));
+  return {
+    classes: read(ofTheClass && decodeURIComponent(ofTheClass.slice("context:".length))),
+    styles: read(element.style.getPropertyValue("--by-styles")),
+    vars: read(element.style.getPropertyValue("--by-vars")),
+  };
+}
+
+const everywhere = (context: unknown): Contexts => ({
+  classes: context,
+  styles: context,
+  vars: context,
+});
+
+const childWidth = (children: number) => {
+  const gap = "var(--group-gap, var(--osechi-spacing-md))";
+  return { childWidth: `calc((100% + ${gap}) / ${children} - ${gap})` };
+};
+
+test("a component that works out nothing for its functions gives them undefined", () => {
+  expect(toldOn(mounted(() => <Button {...telling("root")}>Save</Button>))).toEqual(
+    everywhere(undefined),
+  );
+});
+
+test("a Group tells its functions the width of a child, without grow too, and tells the new one when a child comes", () => {
+  const [names, setNames] = createSignal(["one", "two"]);
+  const host = mounted(() => (
+    <Group {...telling("root")}>
+      <For each={names()}>{(name) => <span>{name}</span>}</For>
+    </Group>
+  ));
+  expect(toldOn(host)).toEqual(everywhere(childWidth(2)));
+  setNames(["one", "two", "three"]);
+  flush();
+  expect(toldOn(host)).toEqual(everywhere(childWidth(3)));
+});
+
+test("a Pill and a Pill.Group tell their functions the size they take and whether they are inside a PillsInput", () => {
+  const cases: readonly (readonly [() => JSX.Element, unknown])[] = [
+    [() => <Pill {...telling("root")}>A</Pill>, { withinInput: false }],
+    [
+      () => (
+        <PillGroup size="lg">
+          <Pill {...telling("root")}>A</Pill>
+        </PillGroup>
+      ),
+      { size: "lg", withinInput: false },
+    ],
+    [
+      () => (
+        <PillsInput size="xl">
+          <PillGroup size="xs" {...telling("root")}>
+            <Pill>A</Pill>
+          </PillGroup>
+        </PillsInput>
+      ),
+      { size: "xl", withinInput: true },
+    ],
+    [
+      () => (
+        <PillsInput size="xl">
+          <PillGroup>
+            <Pill {...telling("root")}>A</Pill>
+          </PillGroup>
+        </PillsInput>
+      ),
+      { size: "xl", withinInput: true },
+    ],
+  ];
+  for (const [children, context] of cases) {
+    expect(toldOn(mounted(children))).toEqual(everywhere(context));
+  }
+});
+
+test("a FloatingIndicator tells its functions whether the user asked for less motion", () => {
+  for (const shouldReduceMotion of [false, true]) {
+    const asked = window.matchMedia.bind(window);
+    const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+      const list = asked(query);
+      if (query.includes("prefers-reduced-motion")) {
+        Object.defineProperty(list, "matches", { value: shouldReduceMotion });
+      }
+      return list;
+    });
+    const [parent, target] = [document.createElement("div"), document.createElement("div")];
+    parent.append(target);
+    document.body.append(parent);
+    onTestFinished(() => parent.remove());
+    const host = mounted(() => (
+      <FloatingIndicator parent={parent} target={target} {...telling("root")} />
+    ));
+    expect(toldOn(host)).toEqual(everywhere({ shouldReduceMotion }));
+    spy.mockRestore();
+  }
+});
+
+test("an Input tells its functions whether text of its Input.Wrapper lies above and below it, and follows the wrapper", () => {
+  const [error, setError] = createSignal<string>();
+  const [order, setOrder] = createSignal<Library.InputWrapperProps["inputWrapperOrder"]>();
+  const host = mounted(() => (
+    <Input.Wrapper label="Name" description="In full" error={error()} inputWrapperOrder={order()}>
+      <Input {...telling("input")} />
+    </Input.Wrapper>
+  ));
+  expect(toldOn(host)).toEqual(everywhere({ offsetTop: true, offsetBottom: false }));
+  setError("Too short");
+  flush();
+  expect(toldOn(host)).toEqual(everywhere({ offsetTop: true, offsetBottom: true }));
+  setOrder(["label", "input", "description"]);
+  flush();
+  expect(toldOn(host)).toEqual(everywhere({ offsetTop: false, offsetBottom: true }));
+});
+
+test("an Input with no Input.Wrapper has no offsets to tell", () => {
+  expect(toldOn(mounted(() => <Input {...telling("input")} />))).toEqual(everywhere({}));
+});
+
+const fields = { InputBase, TextInput, Textarea, JsonInput, PillsInput };
+
+for (const [name, Field] of Object.entries(fields)) {
+  const Drawn = Field as (props: Record<string, unknown>) => JSX.Element;
+
+  test(`a function given to ${name} receives the context of the Input it draws, and undefined for its label`, () => {
+    const given = { label: "Name", description: "In full", success: "Fine" };
+    expect(toldOn(mounted(() => <Drawn {...given} {...telling("input")} />))).toEqual(
+      everywhere({ offsetTop: true, offsetBottom: true }),
+    );
+    expect(toldOn(mounted(() => <Drawn {...given} {...telling("label")} />))).toEqual(
+      everywhere(undefined),
+    );
+  });
+
+  test(`a theme's function for ${name} receives the same context as one given to it`, () => {
+    const components = { [name]: telling("input") };
+    const host = mounted(() => (
+      <OsechiProvider theme={{ components }}>
+        <Drawn description="In full" />
+      </OsechiProvider>
+    ));
+    expect(toldOn(host)).toEqual(everywhere({ offsetTop: true, offsetBottom: false }));
+  });
+}
+
+test("the entry that extend gives a theme and the functions that withProps fixes receive the context", () => {
+  const extended = mounted(() => (
+    <OsechiProvider theme={{ components: { Pill: Pill.extend(telling("root")) } }}>
+      <Pill size="lg">A</Pill>
+    </OsechiProvider>
+  ));
+  expect(toldOn(extended)).toEqual(everywhere({ size: "lg", withinInput: false }));
+
+  const Told = Pill.withProps({ ...telling("root"), size: "xs" });
+  expect(toldOn(mounted(() => <Told>A</Told>))).toEqual(
+    everywhere({ size: "xs", withinInput: false }),
+  );
+});

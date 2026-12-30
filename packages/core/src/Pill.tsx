@@ -13,7 +13,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { usePillGroup } from "#/src/pill-context.ts";
+import { type PillStylesContext, usePillGroup } from "#/src/pill-context.ts";
 import { usePillsInput } from "#/src/pills-input-context.ts";
 import { pillLength, type PillSize } from "#/src/pill-sizes.ts";
 import { pillVariables } from "#/src/Pill.variables.ts";
@@ -138,25 +138,30 @@ const styles = stylex.create({
 
 type PillVariant = "default" | "contrast";
 
+type PillOwnProps = {
+  /** The height and the text size: a named size, or one length for both. Give the length in a unit other than `em`, which the text size counts from the parent's text and the height from the pill's own. The size of the `Pill.Group` unless given, and `sm` with neither. */
+  size?: PillSize;
+  /** `contrast` paints the pill with the surface colour, for a pill on a filled background. Every pill in a `filled` `PillsInput` has it. */
+  variant?: PillVariant;
+  /** Round unless given. */
+  radius?: VariableProp<typeof pillVariables, "pill-radius">;
+  /** Dims the pill and hides its remove button, which stays in view, disabled, when the pill is `unstyled`. In a disabled `Pill.Group` every pill is disabled. */
+  disabled?: boolean;
+  /** Shows a remove button after the text. A click calls `onRemove`, and the app removes the pill. */
+  withRemoveButton?: boolean;
+  /** Called when the remove button is clicked. No `onClick` of a parent component hears that click. */
+  onRemove?: () => void;
+  /** The props of the remove button, a `CloseButton`. It is named `Remove`: with more than one pill, give each an `aria-label` that names its pill. */
+  removeButtonProps?: Omit<CloseButtonProps, "size">;
+};
+
 export type PillProps = ElementProps<
   "span",
   typeof styles,
-  {
-    /** The height and the text size: a named size, or one length for both. Give the length in a unit other than `em`, which the text size counts from the parent's text and the height from the pill's own. The size of the `Pill.Group` unless given, and `sm` with neither. */
-    size?: PillSize;
-    /** `contrast` paints the pill with the surface colour, for a pill on a filled background. Every pill in a `filled` `PillsInput` has it. */
-    variant?: PillVariant;
-    /** Round unless given. */
-    radius?: VariableProp<typeof pillVariables, "pill-radius">;
-    /** Dims the pill and hides its remove button, which stays in view, disabled, when the pill is `unstyled`. In a disabled `Pill.Group` every pill is disabled. */
-    disabled?: boolean;
-    /** Shows a remove button after the text. A click calls `onRemove`, and the app removes the pill. */
-    withRemoveButton?: boolean;
-    /** Called when the remove button is clicked. No `onClick` of a parent component hears that click. */
-    onRemove?: () => void;
-    /** The props of the remove button, a `CloseButton`. It is named `Remove`: with more than one pill, give each an `aria-label` that names its pill. */
-    removeButtonProps?: Omit<CloseButtonProps, "size">;
-  }
+  PillOwnProps,
+  never,
+  PillOwnProps,
+  PillStylesContext
 >;
 
 const defaults = defaultsOf<PillProps>(pillVariables)({ variant: "default" });
@@ -169,6 +174,7 @@ export function Pill(rawProps: PillProps) {
   const size = () => props.size ?? group?.size();
   const isDisabled = () => props.disabled === true || group?.disabled() === true;
   const { root, part } = createParts(pillVariables, styles, props, {
+    context: () => ({ size: size() ?? undefined, withinInput: pillsInput !== null }),
     keep: [
       "children",
       "disabled",

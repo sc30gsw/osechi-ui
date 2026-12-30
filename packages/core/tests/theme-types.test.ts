@@ -11,13 +11,19 @@ import type {
   ButtonProps,
   CollapseProps,
   CopyButton,
+  FloatingIndicatorProps,
   FocusTrap,
+  GroupProps,
+  InputProps,
   OptionalPortal,
   OsechiTheme,
+  PillGroupProps,
+  PillProps,
   Portal,
   Tabs,
   TabsIndicatorProps,
   TabsTabProps,
+  TextInputProps,
   Transition,
 } from "#/src/index.ts";
 
@@ -116,7 +122,12 @@ test("a theme's defaultProps and withProps take no element, and still take a fun
   expectTypeOf<{ title: false }>().toExtend<FixedBy<typeof AccordionControl>>();
 });
 
-type ReceivedBy<Form> = Form extends (theme: never, props: infer Props) => unknown ? Props : never;
+type ReceivedBy<Form> = Form extends (theme: never, props: infer Props, context: never) => unknown
+  ? Props
+  : never;
+type ContextOf<Form> = Form extends (theme: never, props: never, context: infer Context) => unknown
+  ? Context
+  : never;
 
 test("the function form of classes and styles receives the props that hold no element", () => {
   type Button = ReceivedBy<NonNullable<ButtonProps["classes"]>>;
@@ -129,6 +140,29 @@ test("the function form of classes and styles receives the props that hold no el
   type Tab = ReceivedBy<NonNullable<TabsTabProps["classes"]>>;
   expectTypeOf<Tab>().toHaveProperty("value");
   expectTypeOf<Tab>().not.toHaveProperty("leftSection");
+});
+
+test("a function of classes, styles and vars receives the context of its component, in the prop and in the theme", () => {
+  type Forms<Props extends { classes?: unknown; styles?: unknown; vars?: unknown }> =
+    | ContextOf<NonNullable<Props["classes"]>>
+    | ContextOf<NonNullable<Props["styles"]>>
+    | ContextOf<NonNullable<Props["vars"]>>;
+  type OfThePill = { readonly size: PillProps["size"]; readonly withinInput: boolean };
+  type OfTheInput = {
+    readonly offsetTop: boolean | undefined;
+    readonly offsetBottom: boolean | undefined;
+  };
+  expectTypeOf<Forms<GroupProps>>().toEqualTypeOf<{ readonly childWidth: string }>();
+  expectTypeOf<Forms<PillProps>>().toEqualTypeOf<OfThePill>();
+  expectTypeOf<Forms<PillGroupProps>>().toEqualTypeOf<OfThePill>();
+  expectTypeOf<Forms<FloatingIndicatorProps>>().toEqualTypeOf<{
+    readonly shouldReduceMotion: boolean;
+  }>();
+  expectTypeOf<Forms<InputProps>>().toEqualTypeOf<OfTheInput>();
+  expectTypeOf<Forms<TextInputProps>>().toEqualTypeOf<OfTheInput | undefined>();
+  expectTypeOf<Forms<ButtonProps>>().toEqualTypeOf<undefined>();
+  expectTypeOf<Forms<NonNullable<Entries["Group"]>>>().toEqualTypeOf<Forms<GroupProps>>();
+  expectTypeOf<Forms<NonNullable<Entries["TextInput"]>>>().toEqualTypeOf<Forms<TextInputProps>>();
 });
 
 test("Accordion chevron takes text, a function, null and false", () => {

@@ -21,6 +21,7 @@ import { fieldGround } from "#/src/field-ground.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
 import { useInputStyling, useInputWrapper } from "#/src/input-wrapper-context.ts";
+import type { InputContext } from "#/src/input-offsets.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
 import { InputClearButton } from "#/src/InputClearButton.tsx";
 import { madeInInput } from "#/src/input-context.ts";
@@ -330,7 +331,9 @@ export type InputProps<T extends ValidComponent = "input"> = PolymorphicProps<
       error?: JSX.Element;
       /** Marks the field as succeeded, unless it has an `error`. `Input` shows no message, so give it `true` or text; give an element to `Input.Wrapper` or `TextInput`, which show it. */
       success?: JSX.Element;
-    }
+    },
+  never,
+  InputContext
 >;
 
 const loaderSize = (position: "left" | "right") =>
@@ -393,6 +396,10 @@ export function Input(rawProps: InputProps) {
       props.withAria ? value() : undefined;
   const takes = (attribute: ControlAttribute) => controlTakes(attribute, componentOf(props));
   const { root, part } = createParts(inputVariables, styles, props, {
+    context: () => ({
+      offsetTop: wrapper?.offsets().offsetTop,
+      offsetBottom: wrapper?.offsets().offsetBottom,
+    }),
     control: "input",
     ring: "kept",
     fallback: {

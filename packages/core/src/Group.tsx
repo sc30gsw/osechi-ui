@@ -32,23 +32,33 @@ const styles = stylex.create({
   },
 });
 
+type GroupContext = {
+  /** The width of each child that `grow` with `preventGrowOverflow` keeps it to, whether or not the two are on. */
+  readonly childWidth: string;
+};
+
+type GroupOwnProps = {
+  justify?: VariableProp<
+    typeof groupVariables,
+    "group-justify",
+    JSX.CSSProperties["justify-content"]
+  >;
+  align?: VariableProp<typeof groupVariables, "group-align", JSX.CSSProperties["align-items"]>;
+  wrap?: VariableProp<typeof groupVariables, "group-wrap", JSX.CSSProperties["flex-wrap"]>;
+  /** The space between children and between wrapped rows: a key of the `spacing` scale, a number of pixels or any CSS length. */
+  gap?: VariableProp<typeof groupVariables, "group-gap">;
+  grow?: boolean;
+  /** With `grow`, keeps each child to its share, so a long child does not push the others out. */
+  preventGrowOverflow?: boolean;
+};
+
 export type GroupProps = ElementProps<
   "div",
   typeof styles,
-  {
-    justify?: VariableProp<
-      typeof groupVariables,
-      "group-justify",
-      JSX.CSSProperties["justify-content"]
-    >;
-    align?: VariableProp<typeof groupVariables, "group-align", JSX.CSSProperties["align-items"]>;
-    wrap?: VariableProp<typeof groupVariables, "group-wrap", JSX.CSSProperties["flex-wrap"]>;
-    /** The space between children and between wrapped rows: a key of the `spacing` scale, a number of pixels or any CSS length. */
-    gap?: VariableProp<typeof groupVariables, "group-gap">;
-    grow?: boolean;
-    /** With `grow`, keeps each child to its share, so a long child does not push the others out. */
-    preventGrowOverflow?: boolean;
-  }
+  GroupOwnProps,
+  never,
+  GroupOwnProps,
+  GroupContext
 >;
 
 const defaults = defaultsOf<GroupProps>(groupVariables)({ preventGrowOverflow: true });
@@ -57,14 +67,15 @@ export function Group(rawProps: GroupProps) {
   const props = withDefaults(defaults, rawProps);
   const resolved = children(() => props.children);
   const present = () => resolved.toArray().filter(rendersSomething);
-  const childWidth = () =>
-    props.preventGrowOverflow
-      ? `calc((100% + ${drawnGap}) / ${present().length} - ${drawnGap})`
-      : "none";
+  const childWidth = () => `calc((100% + ${drawnGap}) / ${present().length} - ${drawnGap})`;
   const { root } = createParts(groupVariables, styles, props, {
+    context: () => ({ childWidth: childWidth() }),
     variables: {
       "group-align": "align",
-      "group-child-width": (given) => (given.grow ? childWidth() : undefined),
+      "group-child-width": (given) => {
+        if (!given.grow) return undefined;
+        return given.preventGrowOverflow ? childWidth() : "none";
+      },
       "group-gap": "gap",
       "group-justify": "justify",
       "group-wrap": "wrap",

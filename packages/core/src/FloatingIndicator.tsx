@@ -33,24 +33,34 @@ const styles = stylex.create({
   },
 });
 
+type FloatingIndicatorContext = {
+  /** Whether the user asked for less motion. The indicator then jumps. */
+  readonly shouldReduceMotion: boolean;
+};
+
+type FloatingIndicatorOwnProps = {
+  /** The element that the indicator lies over, at its size. Another one is slid to, and with none nothing renders. It is followed as it or the parent is resized. */
+  target: HTMLElement | null | undefined;
+  /** The element around the target and the indicator, which needs `position: relative`. With none nothing renders. */
+  parent: HTMLElement | null | undefined;
+  /** How long a slide takes, 150 ms unless given: a number of milliseconds or any CSS time. Under `prefers-reduced-motion: reduce` the indicator jumps. */
+  transitionDuration?: number | string;
+  /** Hides the indicator until a transition of the parent, or of an element around it, has ended, for a parent that comes in with one. With no such transition it stays hidden. Under `prefers-reduced-motion: reduce` it hides nothing. */
+  displayAfterTransitionEnd?: boolean;
+  /** Called when the indicator starts to slide to a new place. */
+  onTransitionStart?: () => void;
+  /** Called once the slide has ended. A slide that another one interrupts, or whose target goes away, reports no end. */
+  onTransitionEnd?: () => void;
+  children?: JSX.Element;
+};
+
 export type FloatingIndicatorProps = ElementProps<
   "div",
   typeof styles,
-  {
-    /** The element that the indicator lies over, at its size. Another one is slid to, and with none nothing renders. It is followed as it or the parent is resized. */
-    target: HTMLElement | null | undefined;
-    /** The element around the target and the indicator, which needs `position: relative`. With none nothing renders. */
-    parent: HTMLElement | null | undefined;
-    /** How long a slide takes, 150 ms unless given: a number of milliseconds or any CSS time. Under `prefers-reduced-motion: reduce` the indicator jumps. */
-    transitionDuration?: number | string;
-    /** Hides the indicator until a transition of the parent, or of an element around it, has ended, for a parent that comes in with one. With no such transition it stays hidden. Under `prefers-reduced-motion: reduce` it hides nothing. */
-    displayAfterTransitionEnd?: boolean;
-    /** Called when the indicator starts to slide to a new place. */
-    onTransitionStart?: () => void;
-    /** Called once the slide has ended. A slide that another one interrupts, or whose target goes away, reports no end. */
-    onTransitionEnd?: () => void;
-    children?: JSX.Element;
-  }
+  FloatingIndicatorOwnProps,
+  never,
+  FloatingIndicatorOwnProps,
+  FloatingIndicatorContext
 >;
 
 const defaults = defaultsOf<FloatingIndicatorProps>(floatingIndicatorVariables)({});
@@ -66,6 +76,7 @@ export function FloatingIndicator(rawProps: FloatingIndicatorProps) {
       untrack(() => (call === "start" ? props.onTransitionStart : props.onTransitionEnd))?.(),
   });
   const { root } = createParts(floatingIndicatorVariables, styles, props, {
+    context: () => ({ shouldReduceMotion: indicator.reducedMotion() }),
     variables: {
       "transition-duration": ({ transitionDuration }) => {
         if (env() === "test") return "0ms";

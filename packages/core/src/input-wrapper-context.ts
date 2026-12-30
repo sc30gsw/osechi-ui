@@ -1,4 +1,5 @@
 import { createContext, useContext } from "solid-js";
+import type { inputOffsets } from "#/src/input-offsets.ts";
 import type { InputWiring } from "#/src/input-states.ts";
 import type { CarriedStyling } from "#/src/carried-styling.ts";
 import type { ScaleValue } from "#/src/style-props.ts";
@@ -35,6 +36,7 @@ type ClaimedField = {
 
 type InputWrapperContextValue = Pick<InputCarriers, "field"> & {
   readonly claim: (input: ClaimingInput) => ClaimedField;
+  readonly offsets: () => ReturnType<typeof inputOffsets>;
   readonly labelIdOf: (nextInputId: string) => string | undefined;
 };
 

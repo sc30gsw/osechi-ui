@@ -1,4 +1,4 @@
-import { Box, createTheme, OsechiProvider, Stack } from "@osechi/core";
+import { Box, createTheme, Group, Input, OsechiProvider, Pill, Stack } from "@osechi/core";
 import type { JSX } from "@solidjs/web";
 import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
@@ -278,6 +278,42 @@ export const ThemeFunctions: Story = {
     await expect(themed.style.getPropertyValue("--from-styles")).toBe("grape");
     await expect(themed.style.getPropertyValue("--from-vars")).toBe("grape");
     await expect(themed.style.getPropertyValue("--from-style")).toBe("grape");
+  },
+};
+
+export const FunctionContext: Story = {
+  render: () => (
+    <Stack>
+      <Group
+        grow
+        styles={(_theme, _props, { childWidth }) => ({ root: { "--child-width": childWidth } })}
+      >
+        <Box>One</Box>
+        <Box>Two</Box>
+      </Group>
+      <Pill.Group size="xl">
+        <Pill classes={(_theme, _props, { size }) => ({ root: `takes-${size}` })}>
+          A pill takes xl from its group
+        </Pill>
+      </Pill.Group>
+      <Input.Wrapper label="Name" description="Text above the field">
+        <Input
+          styles={(_theme, _props, { offsetTop }) => ({
+            input: { "border-top": offsetTop ? "0.25rem solid currentColor" : undefined },
+          })}
+        />
+      </Input.Wrapper>
+    </Stack>
+  ),
+  play: async ({ canvas }) => {
+    const group = canvas.getByText("One").parentElement;
+    await expect(group?.style.getPropertyValue("--child-width")).toContain("/ 2");
+    await expect(canvas.getByText("A pill takes xl from its group").parentElement).toHaveClass(
+      "takes-xl",
+    );
+    await expect(canvas.getByRole("textbox", { name: "Name" })).toHaveStyle({
+      "border-top-width": "4px",
+    });
   },
 };
 

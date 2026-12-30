@@ -28,7 +28,7 @@ When this breaks, a group shows no choice while its app holds one, a form sends 
 | `packages/core/src/radio-shown-again.ts`, `packages/core/src/radios-named-alike.ts`, `packages/core/src/held-checked.ts` | The look that every radio of one name takes after a press on one of them. |
 | `packages/core/src/radio-context.ts`, `packages/core/src/group-items.tsx` | How a radio and a card reach the group, and the element that holds them. |
 | `formal/radio-group` | Each model with its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/radio-group-model.browser.test.tsx` | The browser replay: every step of each graph from every state, against the built library. |
 
 ## Run it

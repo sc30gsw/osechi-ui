@@ -21,10 +21,11 @@ const isPortalMarker = (rendered: unknown) =>
 const isPanel = (rendered: unknown) =>
   typeof rendered === "object" && rendered !== null && panels.has(rendered);
 
+export const isContent = (rendered: unknown) =>
+  rendersSomething(rendered) && !isPortalMarker(rendered) && !isPanel(rendered);
+
 export function soleOf(rendered: unknown, refusal: string): unknown {
-  const found = [rendered]
-    .flat(Number.POSITIVE_INFINITY)
-    .filter((each) => rendersSomething(each) && !isPortalMarker(each) && !isPanel(each));
+  const found = [rendered].flat(Number.POSITIVE_INFINITY).filter(isContent);
   const [sole] = found;
   if (found.length !== 1 || (typeof sole !== "object" && typeof sole !== "function")) {
     throw new Error(refusal);

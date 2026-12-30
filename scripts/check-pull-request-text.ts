@@ -98,7 +98,7 @@ function changesOf({ baseBranch, head }: PullRequest): ChangesReading {
   const own = ownChangesBetween(base, head);
   if (own === undefined) return cannotRead(`git cannot compare ${remote} with ${head}`);
   const owesPartImages = branchStartedWithRule(partImagesRule, own);
-  if (owesPartImages && gitRun(["diff", "--quiet", head, "--", "packages"]).status !== 0) {
+  if (owesPartImages && gitRun(["diff", "--quiet", head, "--", ":/packages"]).status !== 0) {
     return cannotRead(`The files under packages are not those of ${head}`, "Commit them.");
   }
   return {

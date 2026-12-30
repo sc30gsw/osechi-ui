@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import { partsAddedOver } from "#/scripts/pull-request-check/added-parts.ts";
+import { partsAdded } from "#/scripts/pull-request-parts.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 
 const badge = join(repositoryRoot, "packages/core/src/Badge.tsx");
@@ -15,9 +16,11 @@ function without(file: string, removed: RegExp): string {
   return left;
 }
 
+const addedByNoChange = partsAddedOver([new Map([[badge, readFileSync(badge, "utf8")]])]);
+
 describe("the parts that a pull request adds", () => {
   test("are none when the base's types take the same props", () => {
-    expect(partsAddedOver([new Map([[badge, readFileSync(badge, "utf8")]])])).toEqual([]);
+    expect(addedByNoChange).toEqual([]);
   });
 
   test("are the props that the base's types do not take", () => {
@@ -37,6 +40,21 @@ describe("the parts that a pull request adds", () => {
     const main = new Map([[badge, readFileSync(badge, "utf8")]]);
 
     expect(partsAddedOver([parent, main])).toEqual([]);
+  });
+
+  test("leave out a prop with nothing to see, and name a new component by itself when it has no other", () => {
+    const prop = (name: string, type: string) => ({ name, type, shared: false });
+    const unseen = [
+      prop("onChange", "ChangeHandler"),
+      prop("rootRef", "(element: HTMLElement) => void"),
+      prop("zIndex", "string | number"),
+    ];
+    const seen = prop("getDayProps", "(date: string) => DayProps");
+
+    expect(partsAdded({ Day: [] }, { Day: [...unseen, seen] })).toEqual([
+      { component: "Day", prop: "getDayProps" },
+    ]);
+    expect(partsAdded({}, { Day: unseen })).toEqual([{ component: "Day" }]);
   });
 
   test("are every own prop of a component that the base does not export, and no prop that every component shares", () => {

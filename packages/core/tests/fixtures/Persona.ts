@@ -43,6 +43,7 @@ export const personaFixtures = {
     polymorphic: false,
     elementProps: {},
     props: { presence: "available" },
+    rendersWith: ["presence"],
     carrier: "Persona",
   },
   PersonaText: {

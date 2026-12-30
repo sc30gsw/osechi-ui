@@ -70,6 +70,9 @@ const body = { part: "body" } as const;
 
 const wordsOf = ({ all }: Rendered) => all(lines).map((line) => line.textContent);
 
+const levelsOf = ({ all }: Rendered) =>
+  all(lines).map((line) => [line.dataset["level"], line.textContent]);
+
 const said = ({ all }: Rendered) =>
   all({ of: "VisuallyHidden", part: "root" }).map((each) => each.textContent);
 
@@ -102,26 +105,38 @@ const statuses = {
 const textEntries: PersonaEntry[] = [
   {
     id: "Persona.text.lines",
-    says: "name, secondaryText, tertiaryText and quaternaryText are lines of level 1 to 4, and an empty one is left out",
+    says: "name and secondaryText are lines of level 1 and 2, and an empty one is left out",
     about: "prop secondaryText",
     fixture: persona({ secondaryText: "Mathematician" }),
     assert: (rendered) => {
-      const shown = () =>
-        rendered.all(lines).map((line) => [line.dataset["level"], line.textContent]);
-      expect(shown(), "two lines").toEqual([
+      expect(levelsOf(rendered), "two lines").toEqual([
         ["1", ada],
         ["2", "Mathematician"],
       ]);
-      rendered.update({ tertiaryText: "Remote", quaternaryText: "London" });
-      expect(shown().slice(2), "two more").toEqual([
-        ["3", "Remote"],
-        ["4", "London"],
-      ]);
-      rendered.update({ secondaryText: "", tertiaryText: false, quaternaryText: null });
-      expect(shown(), "empty ones").toEqual([["1", ada]]);
+      rendered.update({ secondaryText: "" });
+      expect(levelsOf(rendered), "an empty one").toEqual([["1", ada]]);
     },
     status: "holds",
   },
+  ...(
+    [
+      ["tertiaryText", "3"],
+      ["quaternaryText", "4"],
+    ] as const
+  ).map(([prop, level]): PersonaEntry => ({
+    id: `Persona.text.${prop}`,
+    says: `${prop} is a line of level ${level} under the others, and is left out when it is empty`,
+    about: `prop ${prop}`,
+    fixture: persona({ secondaryText: "Mathematician", [prop]: "London" }),
+    assert: (rendered) => {
+      expect(levelsOf(rendered).slice(2), "given").toEqual([[level, "London"]]);
+      for (const empty of ["", false, null]) {
+        rendered.update({ [prop]: empty });
+        expect(levelsOf(rendered).length, String(empty)).toBe(2);
+      }
+    },
+    status: "holds",
+  })),
   {
     id: "Persona.name.blank",
     says: "a name of spaces alone is no line, and leaves the avatar its icon and no colour of a name",
@@ -457,6 +472,43 @@ const avatarEntries: PersonaEntry[] = [
     },
     status: "holds",
   },
+  ...(
+    [
+      ["--persona-gap", "20px", ({ root }) => computed(root, "column-gap")],
+      ["--persona-presence-size", "20px", ({ at }) => computed(at(badges), "width")],
+      ["--persona-primary-fz", "20px", ({ at }) => computed(at(lines), "font-size")],
+      ["--persona-secondary-fz", "20px", ({ all }) => computed(all(lines)[1], "font-size")],
+      ["--persona-line-height", "20px", ({ at }) => computed(at(lines), "line-height")],
+    ] as const satisfies readonly (readonly [string, string, (rendered: Rendered) => string])[]
+  ).map(([variable, length, drawn]): PersonaEntry => ({
+    id: `Persona.vars.${variable.slice(2)}`,
+    says: `${variable} given through vars wins over size`,
+    about: `variable ${variable}`,
+    fixture: persona({
+      secondaryText: "Mathematician",
+      presence: "available",
+      size: "xs",
+      vars: () => ({ root: { [variable]: length } }),
+    }),
+    assert: (rendered) => {
+      expect(drawn(rendered)).toBe(length);
+    },
+    status: "holds",
+  })),
+  {
+    id: "Persona.vars.persona-radius",
+    says: "the badge follows the corner that --persona-radius given through vars names",
+    about: "variable --persona-radius",
+    fixture: persona({
+      presence: "available",
+      size: "xl",
+      vars: () => ({ root: { "--persona-radius": "0px" } }),
+    }),
+    assert: ({ at }) => {
+      expect(boxOf(at(avatars)).right - middleOf(at(badges)).x).toBeCloseTo(0, 0);
+    },
+    status: "holds",
+  },
   {
     id: "Persona.presence.offset-given",
     says: "vars moves the badge by --persona-presence-offset",
@@ -591,21 +643,28 @@ const presenceEntries: PersonaEntry[] = [
     status: "holds",
   },
   {
-    id: "Persona.presence.colours-given",
-    says: "vars gives the badge its colour and the colour of the line around it",
+    id: "Persona.presence.colour-given",
+    says: "vars gives the badge its colour",
     about: "variable --persona-presence-color",
     fixture: persona({
       presence: "available",
-      vars: () => ({
-        presence: {
-          "--persona-presence-color": olive,
-          "--persona-presence-ring-color": salmon,
-        },
-      }),
+      vars: () => ({ presence: { "--persona-presence-color": olive } }),
     }),
     assert: ({ at }) => {
-      expect(computed(at(badges), "background-color"), "the badge").toBe(olive);
-      expect(computed(at(badges), "box-shadow"), "the line").toBe(`${salmon} 0px 0px 0px 2px`);
+      expect(computed(at(badges), "background-color")).toBe(olive);
+    },
+    status: "holds",
+  },
+  {
+    id: "Persona.presence.ring-colour-given",
+    says: "vars gives the line around the badge its colour",
+    about: "variable --persona-presence-ring-color",
+    fixture: persona({
+      presence: "available",
+      vars: () => ({ presence: { "--persona-presence-ring-color": salmon } }),
+    }),
+    assert: ({ at }) => {
+      expect(computed(at(badges), "box-shadow")).toBe(`${salmon} 0px 0px 0px 2px`);
     },
     status: "holds",
   },

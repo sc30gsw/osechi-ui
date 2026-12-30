@@ -5,7 +5,7 @@ A `Spoiler` cuts content that is taller than `maxHeight` and draws a control bel
 ## Sub-features
 
 - `spoiler-recipe`: a recipe of three lines whose state the app holds. `Show two lines` changes `maxHeight`, `Short recipe` leaves content that fits, `No label once open` gives `hideLabel={null}`, and `Refuse` makes the app keep its state.
-- `spoiler-notes`: notes that hold their own state, expanded at first, with a control named by `showAriaLabel` and `hideAriaLabel`, no motion, and a button that moves the focus to the control through `controlRef`.
+- `spoiler-terms`: notes that hold their own state, expanded at first, with a control named by `showAriaLabel` and `hideAriaLabel`, no motion, and a button that moves the focus to the control through `controlRef`.
 
 ## How to get to it (user POV)
 

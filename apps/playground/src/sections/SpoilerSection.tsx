@@ -40,7 +40,7 @@ export function SpoilerSection() {
       <Stack p="md">
         <Spoiler
           id="tea-notes"
-          data-testid="spoiler-notes"
+          data-testid="spoiler-terms"
           maxHeight={24}
           showLabel="More"
           hideLabel="Less"

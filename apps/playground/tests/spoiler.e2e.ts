@@ -82,7 +82,7 @@ describe("Spoiler in a freshly hydrated page", () => {
     await expect.poll(shown).toBe(await whole());
     await caption(browser, component, "押した後：すべて見え、ボタンは消えた。", once);
 
-    const notes = section.getByTestId("spoiler-notes");
+    const notes = section.getByTestId("spoiler-terms");
     const more = notes.getByRole("button", { name: "More notes on tea", exact: true });
     const less = notes.getByRole("button", { name: "Less of the notes on tea", exact: true });
     const first = {

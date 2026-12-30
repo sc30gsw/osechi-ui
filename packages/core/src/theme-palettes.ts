@@ -176,10 +176,11 @@ export function isMonochromeIn(
   theme: OsechiTheme,
 ): boolean {
   const palettes = themePalettesOf(theme);
-  const named = name === primaryName ? theme.primaryColor : name;
-  const given = typeof named === "string" ? palettes.get(named) : undefined;
-  const drawn = given?.kind === "virtual" ? given[scheme] : named;
-  return drawn === monochromePalette && palettes.get(drawn)?.kind !== "shades";
+  const behindPrimary = (given: unknown) => (given === primaryName ? theme.primaryColor : given);
+  const named = behindPrimary(name);
+  const palette = typeof named === "string" ? palettes.get(named) : undefined;
+  const drawn = palette?.kind === "virtual" ? behindPrimary(palette[scheme]) : named;
+  return drawn === monochromePalette && !palettes.has(monochromePalette);
 }
 
 export function shadeCountsOf(theme: OsechiTheme): ShadeCountOf {

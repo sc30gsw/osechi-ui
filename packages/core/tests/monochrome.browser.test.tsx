@@ -119,8 +119,9 @@ for (const scheme of schemes) {
       expect(paintOf(drawn)).toEqual({ background: strongest[scheme], text: opposite[scheme] });
     }
     const ink = virtualColor({ name: "ink", light: "monochrome", dark: "monochrome" });
-    const theme = { primaryColor: "monochrome", colors: { ink } } as const;
-    for (const color of ["primary", "ink"] as unknown as Library.OsechiColor[]) {
+    const leading = virtualColor({ name: "leading", light: "primary", dark: "primary" });
+    const theme = { primaryColor: "monochrome", colors: { ink, leading } } as const;
+    for (const color of ["primary", "ink", "leading"] as unknown as Library.OsechiColor[]) {
       for (const Drawn of [Mark, Code]) {
         const drawn = mounted(
           scheme,
@@ -196,9 +197,6 @@ for (const scheme of schemes) {
         strongest[scheme],
       );
     }
-    expect(
-      paintOf(mounted(scheme, button({ color: "monochrome" }), { primaryShade: 1 })).text,
-    ).toEqual(strongest[scheme]);
   });
 
   test(`a monochrome primary colour follows the white and the black of a provider inside, in ${scheme}`, () => {
@@ -215,5 +213,30 @@ for (const scheme of schemes) {
     expect(paintOf(drawn).background).toEqual(
       scheme === "light" ? [10, 20, 30, 1] : [250, 240, 230, 1],
     );
+  });
+
+  test(`a theme's primaryShade leaves monochrome solid, under its own name, as the primary and as a virtual colour, in ${scheme}`, () => {
+    const filled = { background: strongest[scheme], text: opposite[scheme] };
+    const ink = virtualColor({ name: "ink", light: "monochrome", dark: "monochrome" });
+    for (const primaryShade of [0, 1, 2, 5] as const) {
+      const theme = { primaryShade, primaryColor: "monochrome", colors: { ink } } as const;
+      for (const color of ["monochrome", "primary", "ink"] as unknown as Library.OsechiColor[]) {
+        expect(paintOf(mounted(scheme, button({ color }), theme))).toEqual(filled);
+        const code = mounted(
+          scheme,
+          () => (
+            <Code data-drawn color={color}>
+              Save
+            </Code>
+          ),
+          theme,
+        );
+        expect(paintOf(code)).toEqual(filled);
+      }
+      const drawn = mounted(scheme, button({ color: "monochrome" }), theme);
+      expect(getComputedStyle(drawn).getPropertyValue("--osechi-color-primary-contrast")).toBe(
+        getComputedStyle(drawn).getPropertyValue("--osechi-color-monochrome-contrast"),
+      );
+    }
   });
 }

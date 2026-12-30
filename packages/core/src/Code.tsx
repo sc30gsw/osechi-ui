@@ -47,7 +47,7 @@ export type CodeProps = ElementProps<
   "code",
   typeof styles,
   {
-    /** The background: a palette, a palette's shade or any CSS colour. The text keeps its colour, so give `c` as well when the background is dark or strong; `monochrome` and its shades alone bring black or white text, whichever reads better. */
+    /** The background: a palette, a palette's shade or any CSS colour. The text keeps its colour, so give `c` as well when the background is dark or strong; only `monochrome`, its shades and a primary or virtual colour that points at it bring black or white text, by the theme's `luminanceThreshold`. */
     color?: OsechiColor;
     /** Renders a `pre`, which keeps the line breaks and scrolls when a line is wider than it. Switching it replaces the element. Not every browser scrolls it with the keyboard unless it takes focus: give it `tabindex={0}` when its lines can be too wide. */
     block?: boolean;

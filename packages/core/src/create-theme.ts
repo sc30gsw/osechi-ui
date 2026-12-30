@@ -54,6 +54,7 @@ import type { ValidComponent } from "@solidjs/web";
 import type * as Library from "#/src/index.ts";
 import type { ElementKey, Fixed } from "#/src/defaults.ts";
 import {
+  isMonochromeIn,
   isPaletteOf,
   type OsechiColorsTuple,
   type OsechiVirtualColor,
@@ -248,9 +249,9 @@ export type OsechiTheme = {
   };
   /** Palettes that `color`, `primaryColor` and a gradient's stops name beside the library's, or in place of one of them: ten or more colours from shade 0 up, each past the tenth named as `brand.10` is, none of which names the palette's own tokens, or a `virtualColor` named after its key over two other palettes, each the library's or a list of colours of these `colors`. A name starts with a letter and holds only letters, digits, `_` and `-`; it is not `primary`, no CSS colour keyword other than a library palette's name, and none whose palette class is one the library uses, as `shade`, `custom` and `white-text` are; `OsechiPalettes` types it. The types take a shade past the tenth after a name of the app's own, not after a library palette's or `primary`. An entry that is not such a palette writes nothing, and inside a provider given it, it hides a palette of the same name that an outer provider gives, so `color` reads that name as the primary. */
   colors?: Readonly<Record<string, OsechiColorsTuple | OsechiVirtualColor>> | null;
-  /** `--osechi-color-white`: what `color="white"` paints, the text of `autoContrast={false}`, of a theme palette whose filled shade is a dark hex, `rgb()` or `hsl()` colour, and of a dark colour `getContrastColor` reads. The text a component paints on a shade given after a palette's name or on a CSS colour is pure white. The library reads it with `#fff` in its place, and the provider writes it only when it is given. */
+  /** `--osechi-color-white`: what `color="white"` paints, the `monochrome` palette in the dark scheme, the text of `autoContrast={false}`, of a theme palette whose filled shade is a dark hex, `rgb()` or `hsl()` colour, and of a dark colour `getContrastColor` reads. The text a component paints on a shade given after a palette's name or on a CSS colour is pure white. The library reads it with `#fff` in its place, and the provider writes it only when it is given. */
   white?: string | null;
-  /** `--osechi-color-black`: what `color="black"` paints, the text of a theme palette whose filled shade is a light hex, `rgb()` or `hsl()` colour, and of a light colour `getContrastColor` reads. The text a component paints on a shade given after a palette's name or on a CSS colour is pure black. The library reads it with `#000` in its place, and the provider writes it only when it is given. */
+  /** `--osechi-color-black`: what `color="black"` paints, the `monochrome` palette in the light scheme, the text of a theme palette whose filled shade is a light hex, `rgb()` or `hsl()` colour, and of a light colour `getContrastColor` reads. The text a component paints on a shade given after a palette's name or on a CSS colour is pure black. The library reads it with `#000` in its place, and the provider writes it only when it is given. */
   black?: string | null;
   /** The `autoContrast` of a component given none: on unless `false`. */
   autoContrast?: boolean | null;
@@ -370,6 +371,9 @@ function paletteShadesOf(palette: DeclaredPalette): readonly string[] {
 }
 
 function paletteContrastOf(name: string, palette: DeclaredPalette, merged: OsechiTheme): string {
+  if (name === monochromePalette && palette.kind === "library") {
+    return monochromeValue("contrast");
+  }
   const [light, dark] = (["light", "dark"] as const).map((colorScheme) =>
     palette.kind === "virtual"
       ? getVirtualColorContrast(palette, merged, colorScheme)
@@ -472,6 +476,29 @@ function paletteClassRulesOf(
         ),
       ]);
     });
+}
+
+function solidMonochromeRulesOf(merged: OsechiTheme, selector: string): Placed[] {
+  const pair = shadePairOf(merged.primaryShade);
+  if (pair === undefined) return [];
+  return [monochromePalette, primaryName, ...themePalettesOf(merged).keys()].flatMap((name) => {
+    const own = {
+      light: isMonochromeIn("light", name, merged),
+      dark: isMonochromeIn("dark", name, merged),
+    };
+    if (!own.light && !own.dark) return [];
+    const solid = {
+      light: own.light ? defaultPrimaryShade : pair.light,
+      dark: own.dark ? defaultPrimaryShade : pair.dark,
+    };
+    return [
+      [
+        (block) =>
+          `@scope (${selector}){:where(.${paletteClass(name)}:not(.${shadeClass}))${block}}`,
+        primaryShadeDeclarationsOf(solid),
+      ] satisfies Placed,
+    ];
+  });
 }
 
 const gradientKeys = [
@@ -638,6 +665,7 @@ export function themeStyleSheet(
       [...defaults.filledShades, ...primaryShadeDeclarationsOf(theme.primaryShade)],
     ],
     ...paletteClassRulesOf(own, selector, merged.primaryShade),
+    ...solidMonochromeRulesOf(merged, selector),
     [(block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`, resolved],
   ];
   const rules = placed.flatMap(([rule, declarations]) =>

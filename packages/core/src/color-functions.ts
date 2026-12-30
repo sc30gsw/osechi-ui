@@ -16,6 +16,7 @@ import {
   type PrimaryShade,
   shadeNumbers,
   shadePairOf,
+  solidShade,
   type TextColour,
   textColours,
 } from "#/src/color-table.ts";
@@ -26,6 +27,7 @@ import type { OsechiGradient } from "#/src/colors.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isWritableValue } from "#/src/css-syntax.ts";
 import {
+  isMonochromeIn,
   isPaletteOf,
   shadeCountsOf,
   type OsechiColorsTuple,
@@ -360,7 +362,11 @@ function shadeAt(
   theme: OsechiTheme,
   colorScheme: OsechiColorScheme,
 ): AnyShade {
-  return color.shade ?? `${getPrimaryShade(theme, colorScheme)}`;
+  if (color.shade !== undefined) return color.shade;
+  const scheme = colorScheme === "dark" ? "dark" : "light";
+  return isMonochromeIn(scheme, color.palette, theme)
+    ? solidShade
+    : `${getPrimaryShade(theme, colorScheme)}`;
 }
 
 function paletteValueOf(color: PaletteColor, shade: AnyShade): string {

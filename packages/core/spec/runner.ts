@@ -558,10 +558,14 @@ async function tabbedTo(target: HTMLElement): Promise<void> {
   if (target.matches(":focus-visible")) return;
   window.focus();
   blurred();
-  for (let tried = 0; tried < tabStopsTried && document.activeElement !== target; tried += 1) {
+  for (
+    let tried = 0;
+    tried < tabStopsTried && !target.contains(document.activeElement);
+    tried += 1
+  ) {
     await userEvent.tab();
   }
-  if (document.activeElement !== target) {
+  if (!target.contains(document.activeElement)) {
     throw new SpecError(
       `The keyboard did not reach the part within ${tabStopsTried} tab stops, so its focus look is unread.`,
     );

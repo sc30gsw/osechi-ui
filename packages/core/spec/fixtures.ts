@@ -348,6 +348,14 @@ export const pickedText = {
   white: "color(srgb-linear 1 1 1)",
 } as const;
 
+export function inTheBrowser(element: () => HTMLElement): HTMLElement {
+  return typeof document === "undefined" ? ({} as HTMLElement) : element();
+}
+
+export function detachedElement(): HTMLElement {
+  return inTheBrowser(() => document.createElement("div"));
+}
+
 export const systemColor = (name: string) => {
   const probe = document.createElement("i");
   probe.style.color = name;

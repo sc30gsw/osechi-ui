@@ -1,21 +1,18 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.scrollArea;
+const model = "formal/scroll-area/ScrollArea.tla.ts";
 const kernel = "packages/core/src/scroll-area-states.ts";
 const component = "packages/core/src/ScrollArea.tsx";
-const differential = "tests/formal-scroll-area-differential.test.ts";
 const page = "packages/core/tests/scroll-area-model.browser.test.tsx";
 const turning = "packages/core/tests/scroll-area.browser.test.tsx";
-const replay =
-  "the scroll area model takes, from each state it reaches, the steps that the kernel in packages/core/src/scroll-area-states.ts gives for a scroll, a turn of the text, a scroll across, content that grows or shrinks and a measurement, in either direction and up to the pixel where an edge is reached";
 const pageReplay =
   "every step but a turn that the scroll area model takes from the 11 states that measured steps reach, and the measurement after it, then every step after a change of the content, gives an Autosize area the place, the edges reported and the overflow told that the model says";
 
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 const pageRun = {
   run: { tool: "vitest", files: [page] },
   expect: { fail: [{ file: page, test: pageReplay }] },
@@ -24,7 +21,7 @@ const pageRun = {
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page, turning] },
   ],
   breaks: [
@@ -38,7 +35,7 @@ export default skillChecks({
           with: "end: now.end };",
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [modelRun("aScrollReportsEachEdgeItArrivesAt")],
     },
     {
       name: "a measurement reports nothing and forgets nothing",
@@ -50,7 +47,7 @@ export default skillChecks({
           with: "end: last.end };",
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [modelRun("aMeasureForgetsTheEdgesItHasLeftAlone")],
     },
     {
       name: "the component never forgets an edge",
@@ -98,7 +95,7 @@ export default skillChecks({
           with: "  return beginsAtEnd === undefined\n",
         },
       ],
-      steps: [kernelRun],
+      steps: [modelRun("eachEdgeIsReadWithinAPixelInBothDirections")],
     },
     {
       name: "the overflow is told at every measurement",
@@ -110,57 +107,13 @@ export default skillChecks({
           with: "  return overflows || told;",
         },
       ],
-      steps: [kernelRun],
+      steps: [modelRun("onlyAChangeOfTheOverflowIsTold")],
     },
     {
-      name: "the model has a measurement that keeps an edge the area has left",
-      why: "The model's rule that a measured area remembers only the edges it is at must fail when a measurement forgets nothing.",
-      edits: [
-        {
-          file: model,
-          replace: "  /\\ seenEnd' = (seenEnd /\\ AtEnd(place, overflows))",
-          with: "  /\\ seenEnd' = seenEnd",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [
-              {
-                file: model,
-                saying: "Invariant aMeasuredAreaRemembersOnlyTheEdgesItIsAt is violated",
-              },
-            ],
-          },
-        },
-        kernelRun,
-      ],
-    },
-    {
-      name: "the model has a measurement that forgets an edge the area is at",
-      why: "The model's rule that a measured area remembers each edge it is at must fail when a measurement forgets one.",
-      edits: [
-        {
-          file: model,
-          replace: "  /\\ seenStart' = (seenStart /\\ AtStart(place))",
-          with: "  /\\ seenStart' = FALSE",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [
-              {
-                file: model,
-                saying: "Invariant aMeasuredAreaRemembersEachEdgeItIsAt is violated",
-              },
-            ],
-          },
-        },
-        kernelRun,
-      ],
+      name: "a change of the content is never measured",
+      why: "The rule that every change of the content is measured must fail when nothing is owed the measurement.",
+      edits: [{ file: model, replace: "/** @fair */\nexport const measure", with: "export const measure" }],
+      steps: [modelRun("aChangeOfTheContentIsAlwaysMeasured")],
     },
   ],
 });

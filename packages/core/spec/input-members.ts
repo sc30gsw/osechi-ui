@@ -295,6 +295,7 @@ export function fieldPartProps(
     | "Cascader"
     | "Input"
     | "InputBase"
+    | "JsonInput"
     | "NativeSelect"
     | "Select"
     | "TextInput"

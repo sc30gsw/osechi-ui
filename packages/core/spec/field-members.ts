@@ -15,6 +15,7 @@ type Field =
   | "Cascader"
   | "TextInput"
   | "InputBase"
+  | "JsonInput"
   | "NativeSelect"
   | "Select"
   | "Textarea"
@@ -539,7 +540,14 @@ export function fieldEntries(
 type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?: string };
 
 export function entriesOverInputBase(
-  component: "Autocomplete" | "Cascader" | "TextInput" | "NativeSelect" | "Select" | "TimeInput",
+  component:
+    | "Autocomplete"
+    | "Cascader"
+    | "TextInput"
+    | "NativeSelect"
+    | "Select"
+    | "TimeInput"
+    | "TimePicker",
   id: IdOf,
   own: OwnDefaults = {},
 ): readonly MemberEntry<"shared attributes" | "prop success" | "variable --input-height">[] {

@@ -1,7 +1,13 @@
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { followRows } from "#/src/internal-follow.ts";
-import { type ListOperation, moveListKeys, slotsAfter, unjudgedRow } from "#/src/internal-lists.ts";
+import {
+  landedErrors,
+  type ListOperation,
+  moveListKeys,
+  slotsAfter,
+  unjudgedRow,
+} from "#/src/internal-lists.ts";
 import { changeListAt, getPath } from "#/src/internal-paths.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
@@ -552,4 +558,18 @@ test("unjudgedRow gives the path of an inserted or replaced row, and none for an
   expect(unjudgedRow("items", replaceAt(2, "c"), 2)).toBeUndefined();
   expect(unjudgedRow("items", removeAt(0), 2)).toBeUndefined();
   expect(unjudgedRow("items", removeAt(2), 2)).toBeUndefined();
+});
+
+test("landedErrors puts each error at the place of its path, and none where the verdict has none", () => {
+  const places = new Map([
+    ["a.0", "a.1"],
+    ["a.1", "a.2"],
+  ]);
+
+  expect(
+    landedErrors({ "a.0": "kept", "a.1": "old" }, { "a.0": "new" }, places, ["a.0"]),
+  ).toStrictEqual({
+    "a.0": "kept",
+    "a.1": "new",
+  });
 });

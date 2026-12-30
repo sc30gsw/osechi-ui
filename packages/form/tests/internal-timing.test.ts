@@ -57,6 +57,16 @@ test("a start of a path drops its debounce, and a fire is current only while the
   expect(timingAfter(idleTiming(), { kind: "fire", path: "a" }).current).toBe(false);
 });
 
+test("a start and a fire of one path leave the debounce of another", () => {
+  const waiting = through([
+    { kind: "wait", path: "a" },
+    { kind: "wait", path: "b" },
+  ]);
+
+  expect(through([{ kind: "start", path: "a" }], waiting).waiting).toStrictEqual(new Set(["b"]));
+  expect(through([{ kind: "fire", path: "a" }], waiting).waiting).toStrictEqual(new Set(["b"]));
+});
+
 test("submitting stays true until the last submit settles, and a value set by hand stays until then", () => {
   const two = through([{ kind: "submit" }, { kind: "submit" }]);
   const byHand = through([{ kind: "set-submitting", submitting: false }], two);
@@ -78,5 +88,14 @@ test("a list change moves each run and each debounce to its place, and drops one
   expect(timingMoved(timing, new Map([["a", "b"]]), new Map([["d", "c"]]))).toStrictEqual({
     fields: new Map([["b", 1]]),
     waiting: new Set(["c"]),
+  });
+});
+
+test("a list change gives no run to the place of a path that has none", () => {
+  const timing = through([{ kind: "start", path: "a" }]);
+
+  expect(timingMoved(timing, new Map([["b", "c"]]), new Map())).toStrictEqual({
+    fields: new Map(),
+    waiting: new Set(),
   });
 });

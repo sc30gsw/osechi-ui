@@ -6,6 +6,7 @@ export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.t
 export { Affix, type AffixProps } from "#/src/Affix.tsx";
 export { Alert, type AlertProps } from "#/src/Alert.tsx";
 export { AspectRatio, type AspectRatioProps } from "#/src/AspectRatio.tsx";
+export { Autocomplete, type AutocompleteProps } from "#/src/Autocomplete.tsx";
 export { Avatar, type AvatarProps } from "#/src/Avatar.tsx";
 export { AvatarGroup, type AvatarGroupProps } from "#/src/AvatarGroup.tsx";
 export { BackgroundImage, type BackgroundImageProps } from "#/src/BackgroundImage.tsx";
@@ -13,6 +14,7 @@ export { Badge, type BadgeProps } from "#/src/Badge.tsx";
 export { Blockquote, type BlockquoteProps } from "#/src/Blockquote.tsx";
 export { Box, type BoxProps } from "#/src/Box.tsx";
 export { Breadcrumbs, type BreadcrumbsProps } from "#/src/Breadcrumbs.tsx";
+export { BreadcrumbsEllipsis, type BreadcrumbsEllipsisProps } from "#/src/BreadcrumbsEllipsis.tsx";
 export { Burger, type BurgerProps } from "#/src/Burger.tsx";
 export { Button, type ButtonProps } from "#/src/Button.tsx";
 export { ButtonGroup, type ButtonGroupProps } from "#/src/ButtonGroup.tsx";
@@ -110,6 +112,10 @@ export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { NumberFormatter, type NumberFormatterProps } from "#/src/NumberFormatter.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
+export { Persona, type PersonaProps } from "#/src/Persona.tsx";
+export { PersonaAvatar, type PersonaAvatarProps } from "#/src/PersonaAvatar.tsx";
+export { PersonaPresence, type PersonaPresenceProps } from "#/src/PersonaPresence.tsx";
+export { PersonaText, type PersonaTextProps } from "#/src/PersonaText.tsx";
 export { Pill, type PillProps } from "#/src/Pill.tsx";
 export { PillGroup, type PillGroupProps } from "#/src/PillGroup.tsx";
 export { PillsInput, type PillsInputProps } from "#/src/PillsInput.tsx";
@@ -253,6 +259,11 @@ export {
   type AccordionValue,
   createAccordion,
 } from "#/src/create-accordion.ts";
+export {
+  type AutocompleteStore,
+  type AutocompleteStoreOptions,
+  createAutocomplete,
+} from "#/src/create-autocomplete.ts";
 export { type ComboboxStoreOptions, createCombobox } from "#/src/create-combobox.ts";
 export {
   type ComboboxTargetAttributes,
@@ -360,6 +371,14 @@ export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.
 export { type RenderedOption } from "#/src/options-dropdown.tsx";
 export { type OptionsFilter, type OptionsFilterInput } from "#/src/options-filter.ts";
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
+export {
+  type PersonaPresenceConfig,
+  type PersonaPresenceLabels,
+  type PersonaPresenceStatus,
+  type PersonaPresenceValue,
+} from "#/src/persona-presence.ts";
+export { type PersonaSize } from "#/src/persona-size.ts";
+export { type PersonaTextLevel } from "#/src/persona-text-level.ts";
 export { type PillSize } from "#/src/pill-sizes.ts";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";
 export { type PopoverTransitionProps } from "#/src/popover-base.ts";

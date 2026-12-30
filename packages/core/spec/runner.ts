@@ -422,9 +422,11 @@ function holdsALayer({ path, children }: Resolved): boolean {
   );
 }
 
+const sharedPortal = "data-osechi-shared-portal-node";
+
 function sharedPortalNode(): HTMLElement {
   const node = document.createElement("div");
-  node.setAttribute("data-osechi-shared-portal-node", "true");
+  node.setAttribute(sharedPortal, "true");
   return node;
 }
 
@@ -446,7 +448,10 @@ export function mount(
   const portal = holdsALayer(resolved) ? sharedPortalNode() : undefined;
   if (portal !== undefined) host.append(portal);
   document.body.append(host);
-  scope.defer(() => host.remove());
+  scope.defer(() => {
+    host.remove();
+    for (const left of document.querySelectorAll(`[${sharedPortal}]`)) left.remove();
+  });
   const { innermost, update, unmount } = shownIn(
     scope,
     host,

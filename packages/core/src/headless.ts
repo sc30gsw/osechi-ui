@@ -53,6 +53,7 @@ export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsib
 export { dialog } from "@ui-sdk/core/dialog";
 export { input, textarea } from "@ui-sdk/core/input";
 export {
+  createChange,
   createRovingFocus,
   createTypeahead,
   createVirtualizer,

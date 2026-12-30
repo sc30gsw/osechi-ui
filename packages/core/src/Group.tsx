@@ -33,7 +33,7 @@ const styles = stylex.create({
 });
 
 type GroupContext = {
-  /** The width of each child that `grow` with `preventGrowOverflow` keeps it to, whether or not the two are on. */
+  /** The width that `grow` with `preventGrowOverflow` keeps each child to, given even when they are off. */
   readonly childWidth: string;
 };
 

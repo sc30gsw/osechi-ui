@@ -20,7 +20,7 @@ import {
 import { fieldGround } from "#/src/field-ground.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
-import { useInputStyling, useInputWrapper } from "#/src/input-wrapper-context.ts";
+import { useInputOffsets, useInputStyling, useInputWrapper } from "#/src/input-wrapper-context.ts";
 import type { InputContext } from "#/src/input-offsets.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
 import { InputClearButton } from "#/src/InputClearButton.tsx";
@@ -352,6 +352,7 @@ export function Input(rawProps: InputProps) {
   const offered = takeOfferedProps(() => props);
   const idFromItsTarget = () => textId(offered.id());
   const wrapper = useInputWrapper();
+  const offsets = useInputOffsets();
   const claim = wrapper?.claim({
     idFromItsTarget,
     id: () => textId(props.id),
@@ -396,10 +397,7 @@ export function Input(rawProps: InputProps) {
       props.withAria ? value() : undefined;
   const takes = (attribute: ControlAttribute) => controlTakes(attribute, componentOf(props));
   const { root, part } = createParts(inputVariables, styles, props, {
-    context: () => ({
-      offsetTop: wrapper?.offsets().offsetTop,
-      offsetBottom: wrapper?.offsets().offsetBottom,
-    }),
+    context: offsets,
     control: "input",
     ring: "kept",
     fallback: {

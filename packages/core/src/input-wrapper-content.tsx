@@ -8,6 +8,7 @@ import {
   type ClaimingInput,
   type InputCarriers,
   InputMessagesContext,
+  InputOffsetsContext,
   InputWrapperContext,
 } from "#/src/input-wrapper-context.ts";
 import type { InputWrapperOwnProps } from "#/src/input-field-props.ts";
@@ -106,18 +107,19 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
       value={{
         field: props.carriers.field,
         claim,
-        offsets,
         labelIdOf: (nextInputId) => (labelShown() ? labelId(nextInputId) : undefined),
       }}
     >
       <InputMessagesContext value={{ carry: props.carriers.messages, size: () => props.size }}>
-        <InputWrapperLayout
-          content={props}
-          inputId={inputId}
-          ids={ids}
-          asterisk={() => wiring().asterisk}
-          message={message}
-        />
+        <InputOffsetsContext value={offsets}>
+          <InputWrapperLayout
+            content={props}
+            inputId={inputId}
+            ids={ids}
+            asterisk={() => wiring().asterisk}
+            message={message}
+          />
+        </InputOffsetsContext>
       </InputMessagesContext>
     </InputWrapperContext>
   );

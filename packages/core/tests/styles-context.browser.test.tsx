@@ -5,6 +5,7 @@ import type * as Library from "#/src/index.ts";
 
 const {
   Button,
+  Combobox,
   FloatingIndicator,
   Group,
   Input,
@@ -14,6 +15,7 @@ const {
   Pill,
   PillGroup,
   PillsInput,
+  PinInput,
   Textarea,
   TextInput,
 } = (await import("#/dist/index.js")) as typeof Library;
@@ -167,6 +169,29 @@ test("an Input tells its functions whether text of its Input.Wrapper lies above 
 
 test("an Input with no Input.Wrapper has no offsets to tell", () => {
   expect(toldOn(mounted(() => <Input {...telling("input")} />))).toEqual(everywhere({}));
+});
+
+test("every cell of a PinInput and the search field of a Combobox tell the context of their Input", () => {
+  const cells = mounted(() => (
+    <Input.Wrapper label="Code" description="From the mail">
+      <PinInput length={3} {...telling("input")} />
+    </Input.Wrapper>
+  )).querySelectorAll<HTMLElement>('[class*="context:"]');
+  expect(cells.length).toBe(3);
+  for (const cell of cells) {
+    expect(cell.style.getPropertyValue("--by-styles")).toBe(
+      written({ offsetTop: true, offsetBottom: false }),
+    );
+  }
+
+  const search = mounted(() => (
+    <Input.Wrapper label="Fruit" description="In season">
+      <Combobox {...telling("search")}>
+        <Combobox.Search />
+      </Combobox>
+    </Input.Wrapper>
+  ));
+  expect(toldOn(search)).toEqual(everywhere({ offsetTop: true, offsetBottom: false }));
 });
 
 const fields = { InputBase, TextInput, Textarea, JsonInput, PillsInput };

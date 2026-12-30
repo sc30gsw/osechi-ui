@@ -2,7 +2,7 @@ import { createContext, useContext } from "solid-js";
 import type { PillSize } from "#/src/pill-sizes.ts";
 
 export type PillStylesContext = {
-  /** The size it takes: its own, or the one of the `Pill.Group` or the `PillsInput` around it, and `undefined` when none gives one. */
+  /** On a `Pill`, its own size or its `Pill.Group`'s. On a `Pill.Group`, the named size of the `PillsInput` around it, or its own. `undefined` when these give none. */
   readonly size: PillSize | undefined;
   /** Whether it is inside a `PillsInput`. */
   readonly withinInput: boolean;

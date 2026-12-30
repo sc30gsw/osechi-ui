@@ -3,7 +3,6 @@ import type { BoxMod } from "#/src/box-mod.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import type { WithoutElements } from "#/src/element-valued.ts";
 import type { InputContext } from "#/src/input-offsets.ts";
-import type { InputFieldPart } from "#/src/input-wrapper-context.ts";
 import { stylePropKeys } from "#/src/style-prop-table.ts";
 import type { StyleProps } from "#/src/style-props.ts";
 import type {
@@ -29,11 +28,11 @@ type DataProps = {
 };
 
 export type StylesApiProps<Styles, Given = never, Context = undefined> = DataProps & {
-  /** They go next to each part's own classes. A function receives the theme, the component's props that hold no element and the context, and gives the record. The context is what the component works out for itself, such as the `size` a `Pill` takes from its group, and `undefined` on a component that works out nothing. */
+  /** They go next to each part's own classes. A function receives the theme, the component's props that hold no element and the context, and gives the record. The context is what the component works out for itself, such as the `size` a `Pill` takes from its group, and `undefined` when it works out nothing. A field such as `TextInput` gives the context of its `Input` for the parts of that `Input`, and `undefined` for its others. */
   classes?: ThemeForm<WithoutElements<Given>, PartRecord<Styles, JSX.ClassValue>, Context>;
-  /** A function receives the theme, the component's props that hold no element and the context, as one given to `classes` does, and gives the record. */
+  /** A function receives what one given to `classes` does, and gives the record. */
   styles?: ThemeForm<WithoutElements<Given>, PartRecord<Styles, JSX.CSSProperties>, Context>;
-  /** Receives the theme, the component's props and the context, as a function given to `classes` does, and gives each part custom properties, which sit over its `styles` and the component's own value of the same variable, and under the root's `style`. */
+  /** Receives the theme, the component's props and the context that `classes` describes, and gives each part custom properties, which sit over its `styles` and the component's own value of the same variable, and under the root's `style`. */
   vars?: (
     theme: OsechiTheme,
     props: Given,
@@ -114,7 +113,7 @@ type RefusedBy<T extends ValidComponent> = {
     : never;
 }[keyof ComponentProps<T> & keyof StyleProps];
 
-type ContextCarried<Part extends string> = [InputFieldPart] extends [Part]
+type ContextCarried<Part extends string> = "input" extends Part
   ? InputContext | undefined
   : undefined;
 

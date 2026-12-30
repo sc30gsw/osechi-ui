@@ -10,6 +10,8 @@ import type {
   Button,
   ButtonProps,
   CollapseProps,
+  ComboboxProps,
+  ComboboxSearchProps,
   CopyButton,
   FloatingIndicatorProps,
   FocusTrap,
@@ -19,6 +21,7 @@ import type {
   OsechiTheme,
   PillGroupProps,
   PillProps,
+  PinInputProps,
   Portal,
   Tabs,
   TabsIndicatorProps,
@@ -160,6 +163,9 @@ test("a function of classes, styles and vars receives the context of its compone
   }>();
   expectTypeOf<Forms<InputProps>>().toEqualTypeOf<OfTheInput>();
   expectTypeOf<Forms<TextInputProps>>().toEqualTypeOf<OfTheInput | undefined>();
+  expectTypeOf<Forms<PinInputProps>>().toEqualTypeOf<OfTheInput | undefined>();
+  expectTypeOf<Forms<ComboboxSearchProps>>().toEqualTypeOf<OfTheInput | undefined>();
+  expectTypeOf<Forms<ComboboxProps>>().toEqualTypeOf<OfTheInput | undefined>();
   expectTypeOf<Forms<ButtonProps>>().toEqualTypeOf<undefined>();
   expectTypeOf<Forms<NonNullable<Entries["Group"]>>>().toEqualTypeOf<Forms<GroupProps>>();
   expectTypeOf<Forms<NonNullable<Entries["TextInput"]>>>().toEqualTypeOf<Forms<TextInputProps>>();

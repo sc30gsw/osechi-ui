@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import { tabStopOf } from "#/packages/core/src/radio-group-states.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 
@@ -88,6 +89,6 @@ export const theFocusIsNeverOnADisabledCard = () => focus === "none" || isEnable
 
 type Before = { value: Choice; focus: Choice };
 
-/** @always */
-export const aPassOfTheFocusChoosesNothing = (before: Before) =>
-  (before.focus === "none") === (focus === "none") || value === before.value;
+export const aPassOfTheFocusChoosesNothing = TLA.always(
+  (before: Before) => (before.focus === "none") === (focus === "none") || value === before.value,
+);

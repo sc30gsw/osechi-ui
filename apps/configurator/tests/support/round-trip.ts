@@ -13,7 +13,7 @@ const pairedIds = /\b(id|for|aria-controls|aria-labelledby|aria-describedby)="([
 const hydrationKey = /\s(?:data-hk|_hk)=(?:"[^"]*"|[^\s>]*)/g;
 const anchorName = /--ui-anchor-\d+/g;
 const generatedName = new RegExp(
-  String.raw`(?<=\sname=")(?:cl-\d+|${generatedIdPrefix}[0-9A-Za-z]*)(?=")`,
+  String.raw`(?<=\s(?:name|data-first-today)=")(?:cl-\d+|${generatedIdPrefix}[0-9A-Za-z]*)(?=[" ])`,
   "g",
 );
 const containerScope = /(?<=\bsx-[\w-]*)-c(cl-\d+|[0-9A-Za-z]+)-(\d+)(?![\w-])/g;

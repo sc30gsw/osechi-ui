@@ -1,12 +1,11 @@
 import { contractFileOf, contractFiles } from "#/packages/core/tests/contract-share.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const componentTests = [
+const fixedCaseTests = [
   "packages/core/tests/box.test.tsx",
   "packages/core/tests/carried-consumer-wins.test.tsx",
   "packages/core/tests/color-scheme.test.tsx",
   "packages/core/tests/colors.test.tsx",
-  ...contractFiles,
   "packages/core/tests/headless.test.tsx",
   "packages/core/tests/layout.test.tsx",
   "packages/core/tests/nullish-keeps-own.test.tsx",
@@ -22,14 +21,13 @@ const componentTests = [
   "packages/core/tests/ui-sdk-strict.test.tsx",
 ];
 
-const boxLawFiles = [
-  "packages/core/tests/box.test.tsx",
-  "packages/core/tests/colors.test.tsx",
-  contractFileOf("Box"),
-];
+const boxCaseFiles = ["packages/core/tests/box.test.tsx", "packages/core/tests/colors.test.tsx"];
 
 export default skillChecks({
-  run: [{ tool: "vitest", files: componentTests, seed: -413326733 }],
+  run: [
+    { tool: "vitest", files: contractFiles, seed: -413326733 },
+    { tool: "vitest", files: fixedCaseTests, seed: -413326733 },
+  ],
   breaks: [
     {
       name: "Box drops its root props",
@@ -43,7 +41,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: boxLawFiles, seed: -413326733 },
+          run: { tool: "vitest", files: [...boxCaseFiles, contractFileOf("Box")], seed: -413326733 },
           expect: {
             fail: [
               { file: contractFileOf("Box"), test: "Box starts its root with exactly the classes of its compiled root styles" },
@@ -53,7 +51,7 @@ export default skillChecks({
           },
         },
         {
-          run: { tool: "vitest", files: componentTests.filter((file) => !boxLawFiles.includes(file)), seed: -413326733 },
+          run: { tool: "vitest", files: fixedCaseTests.filter((file) => !boxCaseFiles.includes(file)), seed: -413326733 },
           expect: { pass: [{ file: "packages/core/tests/headless.test.tsx", test: "bindSlot reaches the consumer's and the component's handlers with an event whose default is already prevented" }] },
         },
       ],

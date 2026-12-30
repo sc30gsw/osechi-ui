@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   afterKey,
   isAcross,
@@ -102,12 +103,12 @@ export const agentSets = (request: TabOrNone) => {
   }
 };
 
-/** @fair */
 export const appHearsTheRequest = () => {
   if (asked === nothing) return;
   if (follows) value = asked;
   asked = nothing;
 };
+TLA.fair(appHearsTheRequest);
 
 export const focusRestsOnATabOfTheListItShows = () =>
   focused === none || isEnabled(list(), focused);
@@ -118,18 +119,19 @@ export const aListThatKeepsATabNeverAsksForNone = () => deselects || asked !== n
 
 type Before = { value: TabOrNone; focused: TabOrNone; asked: -2 | TabOrNone };
 
-/** @always */
-export const aHeldListKeepsItsValue = (before: Before) => follows || value === before.value;
+export const aHeldListKeepsItsValue = TLA.always(
+  (before: Before) => follows || value === before.value,
+);
 
-/** @always */
-export const theValueChangesOnlyAsTheAppDecides = (before: Before) =>
-  value === before.value ||
-  (before.asked !== nothing && value === before.asked) ||
-  (value === none && focused === none && before.asked === nothing);
+export const theValueChangesOnlyAsTheAppDecides = TLA.always(
+  (before: Before) =>
+    value === before.value ||
+    (before.asked !== nothing && value === before.asked) ||
+    (value === none && focused === none && before.asked === nothing),
+);
 
 export const aTabIsAskedForOnlyWhenItIsNotTheValue = () => asked === nothing || asked !== value;
 
 const nothingIsAsked = () => asked === nothing;
 
-/** @leadsTo nothingIsAsked */
-export const theAppHearsEveryRequest = () => !nothingIsAsked();
+export const theAppHearsEveryRequest = TLA.leadsTo(() => !nothingIsAsked(), nothingIsAsked);

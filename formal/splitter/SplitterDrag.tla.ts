@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   type Grip,
   gripAfter,
@@ -142,20 +143,18 @@ export const nothingGoesOnWithNoHolder = () => holder !== free || (!waits && !re
 
 type Before = { resizing: boolean; shown: Place };
 
-/** @always */
-export const aResizeStartsOnce = (before: Before) => !starts || !before.resizing;
+export const aResizeStartsOnce = TLA.always((before: Before) => !starts || !before.resizing);
 
-/** @always */
-export const everyResizeThatStartsIsTold = (before: Before) =>
-  before.resizing || !resizing || starts;
+export const everyResizeThatStartsIsTold = TLA.always(
+  (before: Before) => before.resizing || !resizing || starts,
+);
 
-/** @always */
-export const everyResizeThatStopsIsTold = (before: Before) =>
-  !(before.resizing || starts) || resizing || ends;
+export const everyResizeThatStopsIsTold = TLA.always(
+  (before: Before) => !(before.resizing || starts) || resizing || ends,
+);
 
-/** @always */
-export const onlyAResizeEnds = (before: Before) => !ends || before.resizing || starts;
+export const onlyAResizeEnds = TLA.always((before: Before) => !ends || before.resizing || starts);
 
-/** @always */
-export const thePanesMoveOnlyInAResize = (before: Before) =>
-  shown === before.shown || before.resizing || starts;
+export const thePanesMoveOnlyInAResize = TLA.always(
+  (before: Before) => shown === before.shown || before.resizing || starts,
+);

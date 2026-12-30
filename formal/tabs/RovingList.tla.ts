@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   afterClick,
   afterKey,
@@ -134,21 +135,20 @@ const moveNow = () => {
 
 const isUnchanged = (before: Before) => selected === before.selected && focused === before.focused;
 
-/** @always */
-export const aKeyAcrossTheOrientationChangesNothing = (before: Before) => {
+export const aKeyAcrossTheOrientationChangesNothing = TLA.always((before: Before) => {
   const key = keyOf(last);
   return key === undefined || !isAcross(list(), key) || isUnchanged(before);
-};
+});
 
-/** @always */
-export const aKeyAlongTheListSelectsAnUnselectedTabItLeavesFocusOn = (before: Before) => {
-  const key = moveNow();
-  if (key === undefined || !selectsOnMove || isAcross(list(), key)) return true;
-  return before.selected === focused || selected === focused;
-};
+export const aKeyAlongTheListSelectsAnUnselectedTabItLeavesFocusOn = TLA.always(
+  (before: Before) => {
+    const key = moveNow();
+    if (key === undefined || !selectsOnMove || isAcross(list(), key)) return true;
+    return before.selected === focused || selected === focused;
+  },
+);
 
-/** @always */
-export const onlyAnArrowWithNoTabToMoveToDeselects = (before: Before) => {
+export const onlyAnArrowWithNoTabToMoveToDeselects = TLA.always((before: Before) => {
   const key = moveNow();
   if (key === undefined || before.selected === none || selected !== none) return true;
   return (
@@ -159,36 +159,32 @@ export const onlyAnArrowWithNoTabToMoveToDeselects = (before: Before) => {
     before.focused === before.selected &&
     focused === before.focused
   );
-};
+});
 
-/** @always */
-export const anArrowWithNoTabToMoveToDeselectsTheSelectedTab = (before: Before) => {
+export const anArrowWithNoTabToMoveToDeselectsTheSelectedTab = TLA.always((before: Before) => {
   const key = moveNow();
   if (key === undefined || key === "Home" || key === "End" || isAcross(list(), key)) return true;
   const stays =
     before.focused !== none && before.focused === before.selected && focused === before.focused;
   return !deselects || !selectsOnMove || !stays || selected === none;
-};
+});
 
-/** @always */
-export const aKeySelectsNothingWhereArrowsDoNotSelect = (before: Before) => {
+export const aKeySelectsNothingWhereArrowsDoNotSelect = TLA.always((before: Before) => {
   const key = moveNow();
   return key === undefined || selectsOnMove || selected === before.selected;
-};
+});
 
-/** @always */
-export const aPressSelectsTheFocusedTabOrNoneWhereItDeselects = (before: Before) => {
+export const aPressSelectsTheFocusedTabOrNoneWhereItDeselects = TLA.always((before: Before) => {
   const key = keyOf(last);
   if (last !== "click" && (key === undefined || !isPress(key))) return true;
   return selected === (deselects && before.selected === focused ? none : focused);
-};
+});
 
-/** @always */
-export const enterAndSpaceKeepFocus = (before: Before) => {
+export const enterAndSpaceKeepFocus = TLA.always((before: Before) => {
   const key = keyOf(last);
   return key === undefined || !isPress(key) || focused === before.focused;
-};
+});
 
-/** @always */
-export const aClickOnADisabledTabChangesNothing = (before: Before) =>
-  last !== "clickDisabled" || isUnchanged(before);
+export const aClickOnADisabledTabChangesNothing = TLA.always(
+  (before: Before) => last !== "clickDisabled" || isUnchanged(before),
+);

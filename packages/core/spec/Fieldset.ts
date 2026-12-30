@@ -290,6 +290,44 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Fieldset.legendPlacement.limits",
+      says: "a legend on the border stays on the top line of a grid that has a maximum width and height of its own from its first layout",
+      about: "prop legendPlacement",
+      fixture: fieldset({
+        legendPlacement: "border",
+        display: "grid",
+        maw: 500,
+        mah: 400,
+        style: { "grid-template-columns": "1fr 1fr" },
+      }),
+      assert: ({ root, at }) => {
+        const { input, button } = controlsOf(root);
+        const legend = at(legendPart).getBoundingClientRect();
+        expect(legend.top, "the legend").toBe(root.getBoundingClientRect().top);
+        const field = input.getBoundingClientRect();
+        expect(field.top, "the field").toBeGreaterThan(legend.bottom);
+        expect(button.getBoundingClientRect().top, "the button").toBeLessThan(field.bottom);
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legendPlacement.legendWidth",
+      says: "a legend on the border stays on one line in a card as wide as its content, with a border-box reset too",
+      about: "prop legendPlacement",
+      fixture: fieldset({ legendPlacement: "border", style: { width: "fit-content" } }),
+      assert: ({ root, at }) => {
+        const legend = at(legendPart);
+        const native = root.querySelector<HTMLElement>("legend");
+        if (native === null) throw new Error("the root has no legend");
+        native.style.boxSizing = "border-box";
+        legend.textContent = "Personal";
+        const oneLine = native.getBoundingClientRect().height;
+        legend.textContent = "Personal information of the payer";
+        expect(native.getBoundingClientRect().height, "the legend").toBe(oneLine);
+      },
+      status: "holds",
+    },
+    {
       id: "Fieldset.legendPlacement.height",
       says: "a height or a maximum height lower than the children holds with a legend in either place",
       about: "prop legendPlacement",

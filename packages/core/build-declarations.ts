@@ -34,7 +34,7 @@ function braceDelta(line: string): number {
 function stylesDeclarationEnd(lines: readonly string[], start: number): number {
   let depth = 0;
   for (let index = start; index < lines.length; index += 1) {
-    depth += braceDelta(lines[index] ?? "");
+    depth += braceDelta(lines[index]);
     if (depth === 0) return index;
   }
   throw new Error(`The declaration that starts at "${lines[start]}" never closes.`);

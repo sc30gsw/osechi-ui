@@ -15,10 +15,10 @@ const word = /[\w-]+/g;
 type Keeps = (names: readonly string[]) => boolean;
 
 const classesIn = (selector: string): string[] =>
-  [...selector.matchAll(className)].map(([, name = ""]) => name);
+  [...selector.matchAll(className)].map(([, name]) => name);
 
 function componentsIn(index: string): (readonly [name: string, file: string])[] {
-  return [...index.matchAll(exportedComponent)].flatMap(([, names = "", file = ""]) =>
+  return [...index.matchAll(exportedComponent)].flatMap(([, names, file]) =>
     names
       .split(",")
       .map((name) => name.trim())

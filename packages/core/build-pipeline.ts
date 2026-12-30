@@ -143,7 +143,6 @@ function withTokenDefaults({ types }: PluginAPI): PluginObject {
 }
 
 const SOURCE_CONDITION = "osechi-source";
-const packageOfSpecifier = /^(?:@[^/]+\/)?[^/]+/;
 
 type LibraryManifest = {
   readonly name: string;
@@ -155,7 +154,7 @@ function manifestIn(packageRoot: string): LibraryManifest {
 }
 
 export function linkedSource(packageRoot: string, specifier: string): string {
-  const [name = specifier] = packageOfSpecifier.exec(specifier) ?? [];
+  const name = specifier.split("/", specifier.startsWith("@") ? 2 : 1).join("/");
   const linkedRoot = realpathSync(join(packageRoot, "node_modules", name));
   const target = manifestIn(linkedRoot).exports[`.${specifier.slice(name.length)}`];
   const source = typeof target === "object" ? target[SOURCE_CONDITION] : undefined;

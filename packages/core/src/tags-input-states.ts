@@ -24,6 +24,14 @@ export const splitTags = (text: string, splitChars: readonly string[]): readonly
     .map((part) => part.trim())
     .filter((part) => part !== "");
 
+const splitsIn = (text: string, splitChars: readonly string[]): number =>
+  splitChars
+    .filter((char) => char !== "")
+    .reduce((count, char) => count + text.split(char).length - 1, 0);
+
+export const hasNewSplit = (text: string, before: string, splitChars: readonly string[]): boolean =>
+  splitsIn(text, splitChars) > splitsIn(before, splitChars);
+
 function changeOf(tag: string, held: readonly string[], rules: TagRules): AskedTag["change"] {
   if (!rules.isValid(tag, held)) return "invalid";
   const isRepeated = rules.isDuplicate(tag, held);

@@ -10,6 +10,7 @@ import {
 import { createDropdownStore, type DropdownStoreOptions } from "#/src/dropdown-store.ts";
 import {
   type AskedTag,
+  hasNewSplit,
   isSameTag,
   refusedText,
   splitTags,
@@ -59,13 +60,11 @@ export type TagsInputStore = ComboboxStore &
     addTag: (tag: string) => boolean;
     /** Splits a text at `splitChars` and adds each tag that the rules let in. Those that `isValidTag` refuses stay in the field. */
     addSplittedTags: (text: string) => void;
-    /** Whether a text has one of `splitChars` in it, so that `addSplittedTags` would split it. */
-    endsATag: (text: string) => boolean;
+    /** Whether a text has more of `splitChars` in it than the text before it, which is empty unless given. */
+    endsATag: (text: string, before?: string) => boolean;
     /** Whether a text is one of `splitChars`. */
     isSplitChar: (char: string) => boolean;
   };
-
-export const lettersOf = (text: string) => text.trim().toLowerCase();
 
 export const typedTag = (text: string): string | undefined => {
   const tag = text.trim();
@@ -131,7 +130,7 @@ export function createTagsInput(options: TagsInputStoreOptions = {}): TagsInputS
       const chars = untrack(splitChars);
       ask(splitTags(pasted, chars), (asked) => refusedText(asked, chars));
     },
-    endsATag: (text) => untrack(splitChars).some((char) => char !== "" && text.includes(char)),
+    endsATag: (text, before = "") => hasNewSplit(text, before, untrack(splitChars)),
     isSplitChar: (char) => untrack(splitChars).includes(char),
   };
 }

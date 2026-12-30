@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createMemo, createSignal, Loading } from "solid-js";
 import { beforeAll, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -198,6 +198,87 @@ test("a composed text is split once it is done, and its Enter adds nothing", asy
   compose("compositionend");
   await atRest();
   expect([pills(), field.value]).toEqual([["赤"], ""]);
+});
+
+test("a refused tag is corrected beside another one, and Enter then splits them", async () => {
+  const onInvalidTag = vi.fn();
+  const store = createTagsInput({ isValidTag: (tag) => tag.includes("@"), onInvalidTag });
+  const page = optionFieldPage(() => <TagsInput store={store} />);
+  await userEvent.click(page.field());
+  paste(page.field(), "ann, bob");
+  await atRest();
+  await userEvent.keyboard("@x");
+  await atRest();
+  expect([pills(), page.field().value]).toEqual([[], "ann,bob@x"]);
+  expect(onInvalidTag).toHaveBeenCalledTimes(2);
+  await userEvent.keyboard("{Enter}");
+  await atRest();
+  expect([pills(), page.field().value]).toEqual([["bob@x"], "ann"]);
+});
+
+test("a spelling suggestion corrects the text, and a text the browser fills in is a tag", async () => {
+  const page = optionFieldPage(() => <TagsInput />);
+  const replace = (text: string) => {
+    page.field().value = text;
+    page
+      .field()
+      .dispatchEvent(
+        new InputEvent("input", { bubbles: true, inputType: "insertReplacementText" }),
+      );
+  };
+  await userEvent.type(page.field(), "teh quick");
+  replace("the quick");
+  await atRest();
+  expect([pills(), page.field().value]).toEqual([[], "the quick"]);
+  await userEvent.clear(page.field());
+  replace("red");
+  await atRest();
+  expect([pills(), page.field().value]).toEqual([["red"], ""]);
+});
+
+test("a tag of the app's own drawing stays while the field is read-only", async () => {
+  const page = optionFieldPage(() => (
+    <TagsInput
+      readOnly
+      defaultValue={["Red"]}
+      renderPill={({ value, onRemove, disabled }) => (
+        <button type="button" data-off={String(disabled)} onClick={onRemove}>
+          {value}
+        </button>
+      )}
+    />
+  ));
+  const own = page.host.querySelector<HTMLElement>("[data-off]");
+  own?.click();
+  await atRest();
+  expect([own?.dataset["off"], page.hidden().value]).toEqual(["true", "Red"]);
+});
+
+test("a new tag is there before the suggestions for the next text have loaded", async () => {
+  const [search, setSearch] = createSignal("");
+  const loads: (() => void)[] = [];
+  const page = optionFieldPage(() => {
+    const data = createMemo(() => {
+      const sought = search();
+      return sought.length === 0 && loads.length === 0
+        ? Promise.resolve(["Apple"])
+        : new Promise<string[]>((done) => loads.push(() => done([sought])));
+    });
+    return (
+      <Loading>
+        <TagsInput
+          data={data()}
+          searchValue={search()}
+          onSearchChange={(text) => setSearch(text)}
+        />
+      </Loading>
+    );
+  });
+  await vi.waitFor(() => page.field());
+  await userEvent.type(page.field(), "red{Enter}");
+  await vi.waitFor(() => expect(pills()).toEqual(["red"]));
+  expect(loads.length).toBeGreaterThan(0);
+  for (const load of loads) load();
 });
 
 test("tags the app holds stay until the app takes the change", async () => {

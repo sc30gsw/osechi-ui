@@ -68,6 +68,7 @@ export function createPills<Value extends ComboboxOptionValue>(setup: PillsSetup
     shown,
     hidden: () => setup.options().length - shown().length,
     takeOutAt: (at: number) => {
+      if (!setup.canInteract()) return;
       const held = setup.getValue();
       const [value] = held.slice(at, at + 1);
       if (value === undefined) return;
@@ -87,7 +88,10 @@ type PillsControlProps<Value extends ComboboxOptionValue> = {
   readonly pills: ReturnType<typeof createPills<Value>>;
   readonly part: (name: PillsPart) => object;
   readonly fieldType?: PillsInputFieldProps["type"];
-  readonly events?: Pick<PillsInputFieldProps, "onCompositionEnd" | "onPaste">;
+  readonly events?: Pick<
+    PillsInputFieldProps,
+    "onCompositionEnd" | "onCompositionStart" | "onPaste"
+  >;
   readonly placeholder?: PillsInputFieldProps["placeholder"];
   readonly required?: boolean | undefined;
   readonly root: object;
@@ -121,7 +125,7 @@ export function PillsControl<Value extends ComboboxOptionValue>(
         option: option(),
         value: option().value,
         onRemove: () => pills.takeOutAt(untrack(index)),
-        disabled: isDisabled(),
+        disabled: !pills.setup.canInteract(),
         reorderProps: pills.reorder.pillProps(index),
       })}
     </Show>

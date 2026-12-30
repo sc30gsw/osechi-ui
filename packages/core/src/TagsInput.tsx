@@ -7,7 +7,6 @@ import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
 import { endsAComposition } from "#/src/create-combobox-target-props.ts";
 import {
   createTagsInput,
-  lettersOf,
   typedTag,
   type TagsInputStore,
   type TagsInputStoreOptions,
@@ -31,6 +30,7 @@ import {
   itemsOf,
   assertDistinctValues,
   type OptionsFilter,
+  plainText,
   withoutPicked,
 } from "#/src/options-filter.ts";
 import {
@@ -168,10 +168,10 @@ export function TagsInput(rawProps: TagsInputProps) {
     return { options, lookup: new Map(itemsOf(options).map((item) => [String(item.value), item])) };
   });
   const shown = createMemo(() => {
-    const tags = new Set(store.value().map(lettersOf));
+    const tags = new Set(store.value().map(plainText));
     return (props.filter ?? filteredByLabel)({
       options: withoutPicked(data().options, (item) =>
-        [item.label, String(item.value)].some((text) => tags.has(lettersOf(text))),
+        [item.label, String(item.value)].some((text) => tags.has(plainText(text))),
       ),
       search: store.search(),
       limit: props.limit ?? Infinity,
@@ -182,16 +182,15 @@ export function TagsInput(rawProps: TagsInputProps) {
     store.addSplittedTags(text);
     store.resetSelectedOption();
   };
-  const splitTheTextOf = (field: HTMLInputElement) => {
-    const { value: text } = field;
-    field.value = store.getSearch();
-    split(text);
-  };
   const addTheText = () => {
-    const tag = typedTag(store.getSearch());
+    const search = store.getSearch();
+    if (store.endsATag(search)) return split(search);
+    const tag = typedTag(search);
     store.resetSelectedOption();
     if (tag !== undefined && store.addTag(tag)) props.onOptionSubmit?.(tag);
   };
+
+  let textBeforeComposing = "";
 
   const field = createOptionField({
     of: props,
@@ -206,8 +205,11 @@ export function TagsInput(rawProps: TagsInputProps) {
       const { value: text } = event.currentTarget;
       const edit = editOf(event, event.currentTarget);
       if (props.readOnly || edit === "written") return false;
-      if (edit === "filled" || (!event.isComposing && store.endsATag(text))) {
-        splitTheTextOf(event.currentTarget);
+      const before = store.getSearch();
+      const isCorrected = before.length > 0 && event.inputType === "insertReplacementText";
+      const isFilled = edit === "filled" && !isCorrected;
+      if (isFilled || (!event.isComposing && store.endsATag(text, before))) {
+        split(text);
         return true;
       }
       store.setSearch(text);
@@ -279,10 +281,14 @@ export function TagsInput(rawProps: TagsInputProps) {
         pills={pills}
         part={part}
         events={{
+          onCompositionStart: (event: CompositionEvent & { currentTarget: HTMLInputElement }) => {
+            callHandler(props.onCompositionStart, event);
+            textBeforeComposing = store.getSearch();
+          },
           onCompositionEnd: (event: CompositionEvent & { currentTarget: HTMLInputElement }) => {
             callHandler(props.onCompositionEnd, event);
-            const { currentTarget: control } = event;
-            if (field.canInteract() && store.endsATag(control.value)) splitTheTextOf(control);
+            const { value: text } = event.currentTarget;
+            if (field.canInteract() && store.endsATag(text, textBeforeComposing)) split(text);
           },
           onPaste: (event: ClipboardEvent & { currentTarget: HTMLInputElement }) => {
             callHandler(props.onPaste, event);

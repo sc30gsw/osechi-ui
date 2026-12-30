@@ -14,6 +14,7 @@ import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { moving } from "#/tests/support/moving.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 
 const test = base.extend(showsOnly("../src/sections/SwitchSection.tsx"));
@@ -227,6 +228,7 @@ describe("the switches of the playground", () => {
 
     await flipLook("Colour it yellow");
     await expect.poll(async () => (await drawn()).includes(white)).toBe(false);
+    await expect.poll(() => moving(track)).toBe(false);
     await caption(
       browser,
       component,
@@ -235,6 +237,7 @@ describe("the switches of the playground", () => {
     );
     await flipLook("Keep its text white");
     await expect.poll(drawn).toEqual([white, white]);
+    await expect.poll(() => moving(track)).toBe(false);
     await caption(
       browser,
       component,

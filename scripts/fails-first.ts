@@ -1,5 +1,6 @@
 import { globSync } from "node:fs";
 import { basename, join, matchesGlob, resolve } from "node:path";
+import { contractFiles } from "#/packages/core/tests/contract-share.ts";
 import { isVerificationFile, specSuites, testFiles } from "#/scripts/fixes-carry-tests.ts";
 import type { Commit } from "#/scripts/git.ts";
 import { importClosure } from "#/scripts/import-closure.ts";
@@ -35,6 +36,10 @@ const stories = "apps/storybook/src/**/*.stories.tsx";
 const testsOutOfReach = [stories, storySpec, "**/*.e2e.ts"];
 const librarySources = "packages/*/src/**";
 
+function filesThatPlay(path: string): readonly string[] {
+  return path === contractFiles[0] ? contractFiles : [path];
+}
+
 function whyNotRun(path: string, deleted: readonly string[]): string | undefined {
   if (deleted.includes(path)) return `it deletes ${path}`;
   if (path === storySpec) return `${path} runs only after the stories projects`;
@@ -53,7 +58,9 @@ export function planOf({ files }: Commit, deleted: readonly string[]): Plan {
   const judged = verification
     .filter((path) => matchesGlob(path, testFiles) || matchesGlob(path, stories))
     .map((path) => ({ path, why: whyNotRun(path, deleted) }));
-  const tests = judged.flatMap(({ path, why }) => (why === undefined ? [path] : []));
+  const tests = [
+    ...new Set(judged.flatMap(({ path, why }) => (why === undefined ? filesThatPlay(path) : []))),
+  ];
   const reasons = judged.flatMap(({ why }) => (why === undefined ? [] : [why]));
   if (tests.length === 0) {
     return {

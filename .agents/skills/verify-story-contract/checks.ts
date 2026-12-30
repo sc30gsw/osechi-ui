@@ -277,7 +277,7 @@ export default skillChecks({
     },
     {
       name: "one story of each kind the story spec demands is missing or checks nothing",
-      why: "Every public prop, shared prop and closed-union value must be received by a component in an indexed story, a behaviour prop counts as played only when its story fails after its value is substituted, and a story whose exported object literal names no play carries no play-fn tag. The story spec names each gap by itself, so one run of the six files that hold the broken stories shows all six gaps.",
+      why: "Every public prop, shared prop and closed-union value must be received by a component in an indexed story, a behaviour prop counts as played only when its story fails after its value is substituted, and a story whose exported object literal names no play carries no play-fn tag. The story spec names each gap by itself, so one run of the six files that hold the broken stories shows all six gaps. The stories that do not run leave gaps of their own there, so only the six names tell of the break.",
       edits: [
         {
           file: "apps/storybook/src/Flex.stories.tsx",

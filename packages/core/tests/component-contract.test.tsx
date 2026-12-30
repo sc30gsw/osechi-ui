@@ -102,7 +102,11 @@ import {
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
 import { inRem } from "#/tests/in-rem.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
-import { isInThisContractFile, mostComponentsInAContractFile } from "#/tests/contract-share.ts";
+import {
+  isInThisContractFile,
+  mostComponentsInAContractFile,
+  playedFile,
+} from "#/tests/contract-share.ts";
 import { isReached } from "../../../tests/support/reached-components.ts";
 
 const generatedRuns = 300;
@@ -1717,9 +1721,13 @@ test.each(playedComponents)(
   },
 );
 
+test("each contract file plays its own share of the components", () => {
+  expect(expect.getState().testPath).toBe(join(repositoryRoot, playedFile()));
+});
+
 test("one contract file plays few enough components to end in time", () => {
   expect(
     builtComponents.filter(isInThisContractFile).length,
-    "Too many components share this file. Add one more component-contract file, and name it in contractFiles of packages/core/tests/contract-share.ts.",
+    "Too many components share this file. Add one more component-contract file, name it in contractFiles of packages/core/tests/contract-share.ts, and share the files out over two runs in the checks.ts of verify-component-contract.",
   ).toBeLessThanOrEqual(mostComponentsInAContractFile);
 });

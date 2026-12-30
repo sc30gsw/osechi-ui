@@ -9,13 +9,12 @@ import {
   reachedFrom,
   varsOf,
 } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { stringIn, type TlaValue, type Vars } from "../../../scripts/formal/tla-value.ts";
 
 const { TextInput } = (await import("#/dist/index.js")) as typeof Library;
 
-const model = formalModels.heldText;
+const model = "formal/held-text/HeldText.tla.ts";
 
 const settled = () => new Promise((resolve) => setTimeout(resolve));
 

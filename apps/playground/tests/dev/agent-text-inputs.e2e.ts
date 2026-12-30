@@ -14,11 +14,11 @@ import {
 } from "#/src/sections/time-input-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test as playgroundTest } from "#/tests/support/e2e-playground.ts";
+import { servedInDevelopment, test as playgroundTest } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 
-const base = playgroundTest.extend<{}, {}, typeof config>({});
+const base = playgroundTest.extend<{}, {}, typeof config>({}).extend(servedInDevelopment);
 const test = base.extend(
   showsOnly(
     "../../src/sections/TextInputSection.tsx",

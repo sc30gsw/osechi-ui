@@ -243,6 +243,36 @@ for (const scheme of schemes) {
     }
   });
 
+  test(`a virtual colour over the primary follows the palette behind it into a provider inside, in ${scheme}`, () => {
+    const shadesOf = (red: number) =>
+      Array.from({ length: 10 }, (_, shade) => `rgb(${red}, 60, ${shade * 10})`);
+    const over = (name: string, target: string) =>
+      virtualColor({ name, light: target, dark: target } as Parameters<typeof virtualColor>[0]);
+    const leading = over("leading", "primary");
+    for (const [outer, inner] of [
+      [{ colors: { blue: shadesOf(10), leading } }, { colors: { blue: shadesOf(90) } }],
+      [
+        {
+          primaryColor: "ink",
+          colors: { ink: over("ink", "brand"), brand: shadesOf(10), leading },
+        },
+        { colors: { brand: shadesOf(90) } },
+      ],
+    ] as unknown as [Library.OsechiTheme, Library.OsechiTheme][]) {
+      const props = { color: "leading" } as unknown as Library.ButtonProps;
+      const drawn = mounted(
+        scheme,
+        () => (
+          <OsechiProvider theme={inner} cssVariablesSelector="#inside">
+            <div id="inside">{button(props)()}</div>
+          </OsechiProvider>
+        ),
+        outer,
+      );
+      expect(paintOf(drawn).background).toEqual([90, 60, 60, 1]);
+    }
+  });
+
   test(`a theme's primaryShade leaves monochrome solid, under its own name, as the primary and as a virtual colour, in ${scheme}`, () => {
     const filled = { background: strongest[scheme], text: opposite[scheme] };
     const ink = virtualColor({ name: "ink", light: "monochrome", dark: "monochrome" });

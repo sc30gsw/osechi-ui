@@ -427,14 +427,17 @@ function redeclaredPalettesOf(
     return [...library, ...palettes];
   }
   const replaced = new Set(own.map(([name]) => name));
-  if (isGiven(theme.primaryColor) || replaced.has(String(merged.primaryColor))) {
+  const pointsAtReplaced = (palette: DeclaredPalette | undefined) =>
+    palette?.kind === "virtual" && (replaced.has(palette.light) || replaced.has(palette.dark));
+  const primary = primaryPaletteOf(merged.primaryColor, isPaletteOf(merged)) ?? primaryPalette;
+  if (
+    isGiven(theme.primaryColor) ||
+    replaced.has(primary) ||
+    pointsAtReplaced(themePalettes.get(primary))
+  ) {
     replaced.add(primaryName);
   }
-  return palettes.filter(
-    ([name, palette]) =>
-      replaced.has(name) ||
-      (palette.kind === "virtual" && (replaced.has(palette.light) || replaced.has(palette.dark))),
-  );
+  return palettes.filter(([name, palette]) => replaced.has(name) || pointsAtReplaced(palette));
 }
 
 function paletteTokenDeclarationsOf(

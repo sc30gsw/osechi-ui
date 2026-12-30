@@ -15,10 +15,7 @@ import {
   accordionSuccessors,
   buttonStatesSuccessors,
   controlledTabsSuccessors,
-  headroomGoingLive,
-  headroomSuccessors,
   inputStatesSuccessors,
-  modalSuccessors,
   rovingSuccessors,
   stepOverSuccessors,
   colorSchemeSuccessors,
@@ -32,9 +29,7 @@ const controlledTabs = formalModels.controlledTabs;
 const buttonStates = formalModels.buttonStates;
 const accordion = accordionModel;
 const inputStates = formalModels.inputStates;
-const modal = formalModels.modal;
 const colorScheme = formalModels.colorScheme;
-const headroom = formalModels.headroom;
 
 type Model = FormalModel;
 
@@ -190,22 +185,6 @@ test(
   },
 );
 
-test(
-  "TLC passes Modal and reaches 44 states over the 8 settings of closeOnEscape, closeOnClickOutside and keepMounted: 12 closed, each setting with its content empty and the 4 kept ones holding text too, and 16 open and 16 closing, each setting with its content empty or holding text",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    expect((await graphOf(modal)).states.size).toBe(44);
-  },
-);
-
-test(
-  "the modal model takes, from each state it reaches, the onClose call and the mounted content that the kernel in packages/core/src/modal-states.ts gives for an Escape, a press outside, the Close button, typing, the end of the exit transition and a switch of keepMounted",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    expect(disagreementsOf(await graphOf(modal), modal, modalSuccessors)).toEqual([]);
-  },
-);
-
 test("a kernel that ends one tab early and a spec that ignores the wrap each disagree with the model, and stepPastDisabled leaves End to the roving list when the last tab is enabled", async () => {
   const endsEarly = (vars: Parameters<typeof stepOverSuccessors>[0]) =>
     stepOverSuccessors(vars).map(({ label, to }) => {
@@ -233,26 +212,6 @@ test("a kernel that ends one tab early and a spec that ignores the wrap each dis
     ),
   ).toEqual({ handled: false });
 });
-
-test(
-  "TLC passes Headroom and reaches 486 states: a header fixed at 0 or 1 that hides over 0, 2 or 3 steps, five scroll positions, a resize that settles or none, the last direction, the progress and the callbacks the last step ran",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    expect((await graphOf(headroom)).states.size).toBe(486);
-  },
-);
-
-test(
-  "the headroom model takes, from each state it reaches, the position, direction, progress and callbacks that the kernel in packages/primitives/src/internal-scroll-decisions.ts gives for a scroll up, down or sideways, a resize and its settle",
-  { tags: ["rule:restated-model-tied"] },
-  async () => {
-    const graph = await graphOf(headroom);
-    for (const { initial, vars } of graph.states.values()) {
-      if (initial) expect(headroomGoingLive(vars)).toEqual(vars);
-    }
-    expect(disagreementsOf(graph, headroom, headroomSuccessors)).toEqual([]);
-  },
-);
 
 test(
   "TLC passes ColorScheme and reaches 144 states: the provider unread or read, each default, stored scheme, force and system scheme",

@@ -290,7 +290,14 @@ export function wrapperPartProps(
 const sectionPresses: string[] = [];
 
 export function fieldPartProps(
-  component: "Input" | "InputBase" | "NativeSelect" | "TextInput" | "Textarea" | "TimeInput",
+  component:
+    | "Input"
+    | "InputBase"
+    | "JsonInput"
+    | "NativeSelect"
+    | "TextInput"
+    | "Textarea"
+    | "TimeInput",
   id: IdOf,
 ): readonly MemberEntry[] {
   const field = (props: Props) => unbuilt(component, { "aria-label": "Mail", ...props });

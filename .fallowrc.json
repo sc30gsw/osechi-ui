@@ -57,6 +57,7 @@
     "tests/support/global-setup.ts",
     "tests/support/ui-sdk-strict.ts",
     "tests/support/pointer-away.ts",
+    "tests/support/elements-by-identity.ts",
     "tests/support/fullscreen-refused.ts",
     "tests/support/solid-diagnostics-check.ts",
     "apps/playground/tests/support/console-check.ts",

@@ -12,7 +12,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
-import { still } from "#/tests/support/still.ts";
+import { still, toTheMiddle } from "#/tests/support/still.ts";
 
 const test = base.extend(showsOnly("../src/sections/TagsInputSection.tsx"));
 
@@ -39,7 +39,7 @@ function partOf(hydrated: Parameters<typeof playwrightPage>[0], part: Part) {
     list,
     pill,
     box,
-    toTheMiddle: () => box.evaluate((node) => node.scrollIntoView({ block: "center" })),
+    toTheMiddle: () => toTheMiddle(box),
     clear: root.locator(".osechi-InputClearButton-root"),
     heard: section.getByRole("status", { name: "Labels asked for", exact: true }),
     option: (name: string) => list.getByRole("option", { name, exact: true }),

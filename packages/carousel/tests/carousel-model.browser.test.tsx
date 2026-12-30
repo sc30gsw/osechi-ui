@@ -3,7 +3,7 @@ import { createSignal, flush, Repeat } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { modelGraph, varsOf } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
+import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, numberIn, type Vars } from "../../../scripts/formal/tla-value.ts";
 import { givenReducedMotion } from "#/tests/support/reduced-motion.ts";
 import { takeEveryStepAfterReset } from "#/tests/support/steps-after-reset.ts";
@@ -14,7 +14,7 @@ const { Carousel } = await import("#/dist/Carousel.jsx");
 
 await builtStylesheetLoaded();
 
-const model = formalModels.carousel;
+const model = "formal/carousel/Carousel.tla.ts";
 const most = 3;
 
 let leave: (() => void) | undefined;
@@ -155,15 +155,14 @@ function mountedCarousel(setup: Vars) {
     settled,
     state,
     page,
-    act: async (label: string) => {
+    act: async ({ action, label, parameters }: GraphEdge) => {
       announced = "none";
       changed = false;
-      const [action = "", what = ""] = label.split("_");
       const run = actions[action];
       if (run === undefined) throw new Error(`the test takes no step ${label}.`);
       if (action === "give") await scrolls.rested();
       const focused = document.activeElement;
-      await run(what);
+      await run(parameters.map(String).join());
       await settled();
       if (document.activeElement !== focused) await scrolledToFocus();
       if (action === "give") {
@@ -217,10 +216,10 @@ test.each(everyPairOfSettings)(
     await carousel.settled();
     await takeEveryStepAfterReset(graph, start, {
       resets: ["announced", "changed"],
-      take: async ({ from, to, label }) => {
-        await carousel.act(label);
-        const vars = varsOf(graph, to);
-        const told = `${JSON.stringify(varsOf(graph, from))} ${label}`;
+      take: async (edge) => {
+        await carousel.act(edge);
+        const vars = varsOf(graph, edge.to);
+        const told = `${JSON.stringify(varsOf(graph, edge.from))} ${edge.label}`;
         expect(carousel.state(), told).toEqual(stateOf(vars));
         expect(carousel.page(), told).toEqual(pageOf(vars));
       },

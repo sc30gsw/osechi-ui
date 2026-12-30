@@ -163,6 +163,21 @@ export function compileErrorsOf(files: readonly string[]): Map<string, readonly 
   }
 }
 
+export function compileErrorsWith(
+  replaced: ReadonlyMap<string, string>,
+  files: readonly string[],
+): Map<string, readonly CompileError[]> {
+  const paths = [...replaced.keys()].map(normalised);
+  try {
+    for (const [file, text] of replaced) virtualFiles.set(normalised(file), text);
+    rereadFiles(paths);
+    return compileErrorsOf(files);
+  } finally {
+    for (const path of paths) virtualFiles.delete(path);
+    rereadFiles(paths);
+  }
+}
+
 export function stringLiteralTypesOf(checker: Checker, node: Node): string[] {
   const type = checker.getTypeAtLocation(node);
   if (!type) return [];

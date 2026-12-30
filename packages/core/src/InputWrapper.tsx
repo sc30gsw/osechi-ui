@@ -10,6 +10,7 @@ import {
 } from "#/src/input-field-props.ts";
 import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputWrapperPart } from "#/src/input-wrapper-context.ts";
+import { labelledFieldLook } from "#/src/labelled-field-look.ts";
 import {
   carrierOf,
   createParts,
@@ -20,18 +21,15 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { given } from "#/src/renders-something.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleValue } from "#/src/style-props.ts";
 import { textId } from "#/src/text-id.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
-const styles = stylex.create({
-  root: {
-    display: "grid",
-    lineHeight: 1.55,
-    rowGap: "0.25rem",
-  },
-});
+const own = stylex.create({ root: {} });
+
+const styles = withSharedLook(labelledFieldLook, own);
 
 export type InputWrapperProps = ElementProps<
   "div",
@@ -39,6 +37,7 @@ export type InputWrapperProps = ElementProps<
   InputWrapperOwnProps & {
     /** Names the input, over the `id` of the `Input` inside. The label's `for` and the ids of the label and the messages follow it, and the root has none. */
     id?: string;
+    /** The size of the label and the messages, those written inside as `Input.Label`, `Input.Description`, `Input.Error` and `Input.Success` among them. A `size` on one of those wins. */
     size?: ScaleValue<"font-size">;
     children?: JSX.Element;
   },

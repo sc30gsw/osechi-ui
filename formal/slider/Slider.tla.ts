@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   afterSignal,
   type SliderDrag,
@@ -54,11 +55,11 @@ export const key = (to: Value) => {
   if (ended !== (isOff ? "none" : to)) throw new Error("aKeyEndsAtOnce");
 };
 
-/** @fair */
 export const release = () => {
   if (!isPressed()) return;
   take({ name: "release" });
 };
+TLA.fair(release);
 
 export const switchOff = () => {
   isOff = !isOff;
@@ -80,28 +81,28 @@ export const anEndGivesTheLastValueAskedFor = () => ended === "none" || ended ==
 export const aDragHoldsTheLastValueAskedFor = () =>
   drag === "resting" || (drag === "pressed" ? asked === "none" : drag === asked);
 
-/** @always */
-export const onlyAnAppThatTakesOrTheSliderItselfMovesTheValue = (before: {
-  value: Value;
-  drag: SliderDrag;
-}) => before.value === value || owner !== "refusingApp" || (changed === "none" && ended === "none");
+export const onlyAnAppThatTakesOrTheSliderItselfMovesTheValue = TLA.always(
+  (before: { value: Value; drag: SliderDrag }) =>
+    before.value === value || owner !== "refusingApp" || (changed === "none" && ended === "none"),
+);
 
-/** @always */
-export const aChangeToAnotherValueIsTold = (before: { value: Value }) =>
-  owner !== "slider" || before.value === value || changed === value;
+export const aChangeToAnotherValueIsTold = TLA.always(
+  (before: { value: Value }) => owner !== "slider" || before.value === value || changed === value,
+);
 
-/** @always */
-export const aReleaseEndsWhatWasAskedFor = (before: { drag: SliderDrag; isOff: boolean }) =>
-  before.drag === "resting" ||
-  drag !== "resting" ||
-  before.isOff ||
-  ended === (before.drag === "pressed" ? "none" : before.drag);
+export const aReleaseEndsWhatWasAskedFor = TLA.always(
+  (before: { drag: SliderDrag; isOff: boolean }) =>
+    before.drag === "resting" ||
+    drag !== "resting" ||
+    before.isOff ||
+    ended === (before.drag === "pressed" ? "none" : before.drag),
+);
 
-/** @always */
-export const onlyAPressStartsADrag = (before: { drag: SliderDrag }) =>
-  before.drag !== "resting" || drag === "resting" || drag === "pressed";
+export const onlyAPressStartsADrag = TLA.always(
+  (before: { drag: SliderDrag }) =>
+    before.drag !== "resting" || drag === "resting" || drag === "pressed",
+);
 
 const rests = () => drag === "resting";
 
-/** @leadsTo rests */
-export const aDragEnds = () => !rests();
+export const aDragEnds = TLA.leadsTo(() => !rests(), rests);

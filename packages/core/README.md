@@ -82,6 +82,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Switch`, with `SwitchProps`, carries `Switch.Group`
 - `Table`, with `TableProps`, carries `Table.Thead`, `Table.Tbody`, `Table.Tfoot`, `Table.Tr`, `Table.Th`, `Table.Td`, `Table.Caption`, `Table.ScrollContainer`, `Table.DataRenderer`
 - `Tabs`, with `TabsProps`, carries `Tabs.Indicator`, `Tabs.List`, `Tabs.Tab`, `Tabs.Panel`
+- `TagsInput`, with `TagsInputProps`
 - `Text`, with `TextProps`
 - `TextInput`, with `TextInputProps`
 - `Textarea`, with `TextareaProps`

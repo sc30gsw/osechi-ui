@@ -53,6 +53,7 @@ type PillsSetup<Value extends ComboboxOptionValue> = {
   readonly options: () => readonly ComboboxItem<Value>[];
   readonly getValue: () => readonly Value[];
   readonly setValue: (value: readonly Value[]) => void;
+  readonly textOf?: (option: ComboboxItem<Value>) => string;
   readonly isKept?: (value: Value) => boolean;
   readonly onRemove: (value: Value) => void;
 };
@@ -86,6 +87,7 @@ type PillsControlProps<Value extends ComboboxOptionValue> = {
   readonly pills: ReturnType<typeof createPills<Value>>;
   readonly part: (name: PillsPart) => object;
   readonly fieldType?: PillsInputFieldProps["type"];
+  readonly events?: Pick<PillsInputFieldProps, "onCompositionEnd" | "onPaste">;
   readonly placeholder?: PillsInputFieldProps["placeholder"];
   readonly required?: boolean | undefined;
   readonly root: object;
@@ -95,7 +97,7 @@ export function PillsControl<Value extends ComboboxOptionValue>(
   props: PillsControlProps<Value>,
 ): JSX.Element {
   const { pills, field } = untrack(() => props);
-  const { of, isKept } = pills.setup;
+  const { of, isKept, textOf = (option: ComboboxItem<Value>) => option.label } = pills.setup;
   const { box, field: onTheField } = boxAndField(untrack(() => props.root));
   const isDisabled = () => of.disabled === true;
   const pill = (option: () => ComboboxItem<Value>, index: () => number) => (
@@ -105,13 +107,13 @@ export function PillsControl<Value extends ComboboxOptionValue>(
         <Pill
           {...props.part("pill")}
           withRemoveButton={!of.readOnly && isKept?.(option().value) !== true}
-          removeButtonProps={{ "aria-label": `Remove ${option().label}` }}
+          removeButtonProps={{ "aria-label": `Remove ${textOf(option())}` }}
           onRemove={() => pills.takeOutAt(untrack(index))}
           unstyled={of.unstyled}
           disabled={isDisabled()}
           {...pills.reorder.pillProps(index)}
         >
-          {option().label}
+          {textOf(option())}
         </Pill>
       }
     >
@@ -159,6 +161,7 @@ export function PillsControl<Value extends ComboboxOptionValue>(
                 {...onTheField}
                 {...props.part("inputField")}
                 {...field.control}
+                {...props.events}
                 unstyled={of.unstyled}
                 placeholder={props.placeholder}
                 type={props.fieldType}

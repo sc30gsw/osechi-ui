@@ -29,6 +29,7 @@ const {
   createCombobox,
   createMultiSelect,
   createSelect,
+  createTagsInput,
   createVirtualizedCombobox,
   Input,
   InputBase,
@@ -41,6 +42,7 @@ const {
   Radio,
   Select,
   MultiSelect,
+  TagsInput,
   Slider,
   Switch,
   Tabs,
@@ -206,15 +208,23 @@ const pressesAnOption: Case["act"] = async (target, round) => {
   await userEvent.click(options[round % 2]);
 };
 
+const typesATag: Case["act"] = async (target, round) => {
+  await userEvent.click(target);
+  await userEvent.keyboard(`tag ${round}{Enter}`);
+};
+
 const selectOf = (view: (held: HeldSelect) => JSX.Element): Case => ({
   view: holding<string | null>("a", view),
   act: pressesAnOption,
   state: valueOf,
 });
 
-const multiSelectOf = (view: (held: Held<readonly string[]>) => JSX.Element): Case => ({
+const listHeldBy = (
+  act: Case["act"],
+  view: (held: Held<readonly string[]>) => JSX.Element,
+): Case => ({
   view: holding<readonly string[]>([], view),
-  act: pressesAnOption,
+  act,
   state: hiddenValue,
 });
 
@@ -569,7 +579,7 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
     }),
   },
   MultiSelect: {
-    "its values": multiSelectOf(({ given, changed }) => (
+    "its values": listHeldBy(pressesAnOption, ({ given, changed }) => (
       <MultiSelect
         aria-label="MultiSelect"
         data={["a", "b"]}
@@ -591,7 +601,7 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
     )),
   },
   createMultiSelect: {
-    "its values": multiSelectOf(({ given, changed }) => {
+    "its values": listHeldBy(pressesAnOption, ({ given, changed }) => {
       const store = createMultiSelect({ value: given, onChange: changed });
       return (
         <MultiSelect
@@ -601,6 +611,34 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
           searchable
           store={store}
         />
+      );
+    }),
+  },
+  TagsInput: {
+    "its values": listHeldBy(typesATag, ({ given, changed }) => (
+      <TagsInput
+        aria-label="TagsInput"
+        data={["a", "b"]}
+        data-testid="target"
+        value={given()}
+        onChange={changed}
+      />
+    )),
+    "its text": typed(({ given, changed }) => (
+      <TagsInput
+        aria-label="TagsInput"
+        data={["a"]}
+        data-testid="target"
+        searchValue={given()}
+        onSearchChange={changed}
+      />
+    )),
+  },
+  createTagsInput: {
+    "its values": listHeldBy(typesATag, ({ given, changed }) => {
+      const store = createTagsInput({ value: given, onChange: changed });
+      return (
+        <TagsInput aria-label="TagsInput" data={["a", "b"]} data-testid="target" store={store} />
       );
     }),
   },

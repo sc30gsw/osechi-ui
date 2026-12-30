@@ -19,6 +19,7 @@ type Field =
   | "MultiSelect"
   | "NativeSelect"
   | "Select"
+  | "TagsInput"
   | "Textarea"
   | "TimeInput";
 
@@ -56,12 +57,14 @@ const ariaOfItsOwn: Partial<Record<Field, readonly string[]>> = {
   Cascader: ["aria-haspopup", "aria-expanded"],
   MultiSelect: ["aria-haspopup", "aria-expanded"],
   Select: ["aria-haspopup", "aria-expanded"],
+  TagsInput: ["aria-haspopup", "aria-expanded", "aria-autocomplete"],
 };
 
 const partsInTheBox: Partial<
   Record<Field | "TimePicker", readonly [control: string, ...others: string[]]>
 > = {
   MultiSelect: ["inputField", "pillsList"],
+  TagsInput: ["inputField", "pillsList"],
 };
 
 const controlIn = (component: Field | "TimePicker") => ({
@@ -366,7 +369,7 @@ export function fieldEntries(
         }
         expect(computed(input, "border-top-left-radius"), "radius").toBe("3px");
         expect(computed(input, "cursor"), "pointer").toBe(
-          component === "Autocomplete" ? "text" : "pointer",
+          component === "Autocomplete" || component === "TagsInput" ? "text" : "pointer",
         );
         update({ loading: true, loadingPosition: "left", loaderProps: { "data-given": "given" } });
         const [loader] = all({ of: "Loader", part: "root" });

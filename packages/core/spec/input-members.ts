@@ -322,6 +322,7 @@ export function fieldPartProps(
     | "MultiSelect"
     | "NativeSelect"
     | "Select"
+    | "TagsInput"
     | "TextInput"
     | "Textarea"
     | "TimeInput",

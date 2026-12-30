@@ -61,7 +61,10 @@ const takesAFunction = (name: string) =>
 
 const takesText = (name: string) => name === "Highlight";
 const holdsAList = (name: string) =>
-  name === "CheckboxGroup" || name === "MultiSelect" || name === "SwitchGroup";
+  name === "CheckboxGroup" ||
+  name === "MultiSelect" ||
+  name === "SwitchGroup" ||
+  name === "TagsInput";
 
 const required = (name: string) => ({
   value: "first",

@@ -2,11 +2,10 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { library, shown } from "#/tests/popover-pages.tsx";
 import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import {
   booleanIn,
+  booleansIn,
   numberIn,
-  numbersIn,
   stringIn,
   type Vars,
 } from "../../../scripts/formal/tla-value.ts";
@@ -17,7 +16,7 @@ import {
 
 const { Combobox, createCombobox } = library;
 
-const graph = await modelGraph(formalModels.combobox);
+const graph = await modelGraph("formal/combobox/Combobox.tla.ts");
 const where = "the combobox replay";
 const none = -1;
 
@@ -44,7 +43,7 @@ const codes: Readonly<Record<string, { readonly code: string; readonly key: stri
 
 function modelledCombobox(start: Vars) {
   const targetType = stringIn(start.target, where) === "button" ? "button" : "input";
-  const disabled = numbersIn(start.disabled, where);
+  const disabled = booleansIn(start.disabled, where);
   const active = numberIn(start.active, where);
   const places = Array.from({ length: numberIn(start.total, where) }, (_, place) => place);
   let clicked = none;
@@ -69,11 +68,7 @@ function modelledCombobox(start: Vars) {
         <Combobox.Dropdown data-testid="dropdown">
           <Combobox.Options data-testid="options">
             {places.map((place) => (
-              <Combobox.Option
-                value={place}
-                active={place === active}
-                disabled={disabled.includes(place)}
-              />
+              <Combobox.Option value={place} active={place === active} disabled={disabled[place]} />
             ))}
           </Combobox.Options>
         </Combobox.Dropdown>

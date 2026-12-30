@@ -156,8 +156,8 @@ export default skillChecks({
         {
           file: "packages/core/src/parts.ts",
           replace:
-            "styles: readPerPart(wrappedParts, (name) => consumerStyle(styling, name)),",
-          with: "styles: readPerPart(wrappedParts, (name) => partStyle(styling, name)),",
+            "ofEachWrappedPart((name) => consumerStyle(styling, name)),",
+          with: "ofEachWrappedPart((name) => partStyle(styling, name)),",
         },
       ],
       steps: [

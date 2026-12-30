@@ -18,7 +18,7 @@ The rows of a `DataGrid` are one tab stop. The row with focus is the tab stop, a
 | `packages/core/src/roving-items.ts`: `createRovingItems` | The tab stop and the keys of a list, on UI SDK. |
 | `packages/data-grid/src/internal-row-focus.ts`, `packages/data-grid/src/internal-attributes.ts` | The attributes and handlers that a row gets, which the browser replay drives. |
 | `formal/data-grid-row-focus` | The model `DataGridRowFocus.tla.ts`, its chart setup `DataGridRowFocus.chart.ts` and its view `DataGridRowFocus.view.ts`. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/data-grid/tests/row-focus-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step, from each state in which a row has had focus. |
 
 ## Run it

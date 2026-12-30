@@ -19,7 +19,7 @@ Every hook that follows a key shows what the storage holds, once no change is st
 | `packages/primitives/src/internal-storage.ts`: `createStorage`, `writeStorage`, `removeStorage` | What stores, tells the page's other hooks and hears of a change, which the browser replay drives through `createLocalStorage`. |
 | `packages/primitives/src/create-local-storage.ts`, `packages/primitives/src/create-session-storage.ts` | The two primitives over `createStorage`. |
 | `formal/storage` | The model `Storage.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/create-local-storage.browser.test.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay, from each setup of the model. |
 
 ## Run it

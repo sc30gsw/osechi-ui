@@ -19,7 +19,7 @@ An erasing in a masked field takes the characters it was meant to take and no ot
 | `packages/primitives/src/internal-mask.ts`, `packages/primitives/src/internal-mask-field.ts` | The slots of a mask and the state of a field, which the kernel and the primitive read. |
 | `packages/primitives/src/create-mask.ts`: `createMask` | The primitive that steps the kernel, which the browser replay drives. |
 | `formal/mask` | The models, their chart setups and their views. |
-| `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/create-mask.browser.test.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of both graphs. |
 
 ## Run it

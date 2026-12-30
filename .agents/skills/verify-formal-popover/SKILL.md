@@ -19,7 +19,7 @@ A press on the target of an uncontrolled Popover toggles it. A press outside and
 | `packages/core/src/popover-base.ts`: `createPopoverBase` | The code that calls the kernel, which the browser replay drives through `Popover`, `Popover.Target` and `Popover.Dropdown`. |
 | `packages/core/src/shown-value.ts`: `createShownValue` | It holds whether the Popover is open while the app gives none, and shows a press of the user before the load that `onChange` starts. The replay presses by script, so `packages/core/tests/shown-value.browser.test.tsx` covers a trusted press. |
 | `formal/popover` | The model `Popover.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/popover-model.browser.test.tsx`, `packages/core/tests/popover-pages.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph but the back gesture, by the shortest path to each state. |
 
 ## Run it

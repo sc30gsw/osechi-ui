@@ -20,7 +20,7 @@ The picked start is not a state of its own. It is the start of a range that has 
 | `packages/dates/src/internal-selection.ts`: `selectionAfter` | The pure kernel: the value a pick or a preset asks for, and the hovered date after each event. |
 | `packages/dates/src/internal-selected-dates.ts`: `pickedStart`, `packages/dates/src/internal-periods.ts`: `isSamePeriod` | The start the next pick completes, and whether two dates are one control. The kernel calls both. |
 | `formal/dates-selection` | The model `DatesSelection.tla.ts`, its chart setup `DatesSelection.chart.ts` and its view `DatesSelection.view.ts`. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 
 ## Run it
 

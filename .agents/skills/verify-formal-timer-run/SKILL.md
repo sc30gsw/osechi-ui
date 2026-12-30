@@ -19,7 +19,7 @@ description: Model-checks with tla-ts, on a model in TypeScript that calls the k
 | `packages/core/src/timer-span.ts`: `endOf`, `leftAt`, `countedAt` | Where a run ends, and how much of it is counted and left. |
 | `packages/core/src/create-timer.ts`: `createTimer` | The hook that steps the kernel, sets the timer and calls the callbacks, which the browser replay drives. |
 | `formal/timer-run` | The model `TimerRun.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/timer-run-model.browser.test.tsx` | The browser replay of every step of the graph. |
 
 ## Run it

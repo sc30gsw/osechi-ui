@@ -173,7 +173,7 @@ export function landedErrors<Value>(
   const kept = Object.entries(shown).filter(([key]) =>
     unjudgedRows.some((row) => isAtOrUnder(key, row)),
   );
-  const landed = Array.from(places).flatMap(([key, at]): [string, Value][] =>
+  const landed = [...places.entries()].flatMap(([key, at]): [string, Value][] =>
     Object.hasOwn(judged, key) ? [[at, judged[key]]] : [],
   );
   return Object.fromEntries([...kept, ...landed]);

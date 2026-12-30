@@ -174,7 +174,7 @@ export type AlertProps = ElementProps<
     withCloseButton?: boolean;
     /** Called when the user presses the close button. */
     onClose?: () => void;
-    /** The accessible name of the close button. Not given or blank, it is the `aria-label` the theme gives `CloseButton`, or `Close`. */
+    /** The accessible name of the close button, unless `closeButtonProps` gives an `aria-label`. Not given or blank, it is the `aria-label` the theme gives `CloseButton`, or `Close`. */
     closeButtonLabel?: string;
     /** The props of the close button, a `CloseButton`, over what the alert gives it. Its `onClick` is called before `onClose`. */
     closeButtonProps?: CloseButtonProps;

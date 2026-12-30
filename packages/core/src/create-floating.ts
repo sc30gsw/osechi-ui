@@ -113,6 +113,10 @@ function offsetsOf(offset: number | FloatingOffsets, arrow: FloatingArrow | unde
   return { mainAxis, crossAxis, alignmentAxis };
 }
 
+function boxAt(anchor: HTMLElement, at: FloatingPoint | undefined) {
+  return at === undefined ? boxOf(anchor) : { ...at, width: 0, height: 0 };
+}
+
 export function createFloating(input: FloatingInput): Floating {
   const [target, setTargetElement] = createSignal<HTMLElement | undefined>(undefined, {
     ownedWrite: true,
@@ -209,18 +213,19 @@ export function createFloating(input: FloatingInput): Floating {
     ]);
   };
 
+  const anchorAt = (at: FloatingPoint | undefined) =>
+    at === undefined ? (target() ?? area()) : (area() ?? target());
+
   const place = (): AnchoredAt => {
     const now = wanted();
     const at = point();
-    const [anchor, floating] = untrack(
-      () => [at === undefined ? (target() ?? area()) : (area() ?? target()), dropdown()] as const,
-    );
+    const [anchor, floating] = untrack(() => [anchorAt(at), dropdown()] as const);
     if (disposed || !anchor?.isConnected || !floating?.offsetWidth) {
       return latest?.at ?? restingAt(now.position);
     }
     const style = getComputedStyle(floating);
     const rightToLeft = style.direction === "rtl";
-    const box = at === undefined ? boxOf(anchor) : { ...at, width: 0, height: 0 };
+    const box = boxAt(anchor, at);
     const size = sizeOf(floating, style);
     const viewport = viewportNow();
     const side = latest?.placed.position;

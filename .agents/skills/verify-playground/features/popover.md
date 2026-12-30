@@ -27,7 +27,7 @@ Preconditions:
 - **Looks and answers.** The same file drives "looks, and answers to a press or a key, change the Popover that has them". It leaves `Changes side while open`, `Stays when out of view`, `Slow pop`, `Red blurred overlay`, `Small corners`, `As wide as its target`, `Holds focus`, `Gives focus back` and `Waits for the release outside` to the eye: `verify-component-spec` holds their props.
 - **A text over two lines.** The same file drives "a word that wraps has its dropdown beside one of its lines only while the app asks".
 - **A Popover that starts open.** The same file drives "a Popover that starts open closes by a press on its target, which has the class it is given".
-- **A toolbar whose Popovers share a group.** The same file drives "in a Popover.Group the Popover that opens closes the one that was open".
+- **A toolbar whose Popovers share a group.** `apps/playground/tests/popover-parts.e2e.ts` drives "in a Popover.Group the Popover that opens closes the one that was open".
 - **A long list.** The same file drives "a long list scrolls inside its dropdown, with the scrollbar at the edge and the padding kept": it presses End in the list, and reads where the scrollbar and the last city are.
 
 ## Gotchas

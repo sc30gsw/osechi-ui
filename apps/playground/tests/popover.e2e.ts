@@ -1,6 +1,5 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import type { Locator } from "playwright";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
@@ -340,72 +339,5 @@ describe("Popover in a freshly hydrated page", () => {
     expect(await share.evaluate((node) => node.classList.contains("outlined"))).toBe(true);
     await share.click();
     await dropdown.waitFor({ state: "hidden" });
-  });
-
-  test("in a Popover.Group the Popover that opens closes the one that was open", async ({
-    browser,
-    hydrated,
-  }) => {
-    await focusOn(browser, "popover", name, ["[data-osechi-shared-portal-node]"]);
-    const page = playwrightPage(hydrated);
-    const toolbar = inSection(page, "popover").getByTestId("popover-toolbar");
-    const target = (format: string) => toolbar.getByRole("button", { name: format, exact: true });
-    const dropdown = (format: string) => toolbar.getByRole("dialog", { name: format, exact: true });
-    await caption(browser, name, "Before: three Popovers share one group, and none is open.");
-    expect(await toolbar.getByRole("dialog").count()).toBe(0);
-    await target("Font").click();
-    await dropdown("Font").waitFor();
-    await caption(browser, name, "The first one opens. A press outside does not close it.");
-    for (const [before, next] of [
-      ["Font", "Spacing"],
-      ["Spacing", "Colour"],
-    ]) {
-      await target(next).click();
-      await dropdown(next).waitFor();
-      await dropdown(before).waitFor({ state: "hidden" });
-      expect(await target(before).getAttribute("aria-expanded")).toBe("false");
-      expect(await target(next).evaluate((node) => node === document.activeElement)).toBe(true);
-    }
-    await caption(browser, name, "After: the next one opened, and the group closed the other.");
-  });
-
-  test("a long list scrolls inside its dropdown, with the scrollbar at the edge and the padding kept", async ({
-    browser,
-    hydrated,
-  }) => {
-    await focusOn(browser, "popover", name, ["[data-osechi-shared-portal-node]"]);
-    const page = playwrightPage(hydrated);
-    const card = inSection(page, "popover").getByTestId("popover-cities");
-    const dropdown = card.getByTestId("popover-cities-dropdown");
-    const list = card.getByRole("region", { name: "Cities", exact: true });
-    const last = list.getByText("City 30", { exact: true });
-    const edges = async (item: Locator) => {
-      const [panel, box] = await Promise.all([dropdown.boundingBox(), item.boundingBox()]);
-      if (panel === null || box === null) throw new Error("The dropdown or the item has no box.");
-      return Math.round(panel.x + panel.width - box.x - box.width);
-    };
-    await caption(browser, name, "Before: the dropdown with 30 cities is closed.");
-    await card.getByRole("button", { name: "Show the cities", exact: true }).click();
-    await dropdown.waitFor();
-    await settled(page);
-    await caption(browser, name, "After a press: the list is as tall as it may grow.");
-    expect(await list.evaluate((element) => element.clientHeight)).toBe(180);
-    expect(await edges(last)).toBe(16);
-
-    await list.press("End");
-    await expect
-      .poll(() =>
-        list.evaluate(
-          (element) => element.scrollHeight - element.clientHeight - Math.round(element.scrollTop),
-        ),
-      )
-      .toBe(0);
-    const scrollbar = card.locator('.osechi-ScrollArea-scrollbar[data-orientation="vertical"]');
-    expect(await edges(scrollbar)).toBe(0);
-    await caption(
-      browser,
-      name,
-      "After End: the last city. The scrollbar is at the edge of the dropdown.",
-    );
   });
 });

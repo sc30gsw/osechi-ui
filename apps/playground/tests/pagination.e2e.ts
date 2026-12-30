@@ -42,6 +42,7 @@ describe("Pagination in a freshly hydrated page", () => {
       await settled(page);
       await caption(browser, component, text, { image, parts });
     };
+    const shownParts = textOf(results.locator(":scope > *"));
     const heard = textOf(section.getByText(/^Page \d+, last arrow/));
     const drawn = () =>
       results.evaluate((nav) =>
@@ -63,7 +64,7 @@ describe("Pagination in a freshly hydrated page", () => {
       "4 を押す前：今のページは 1 で、前へ戻る矢印は押せない。",
       "press-a-page",
       control(previous),
-      results,
+      shownParts,
       heard,
     );
     expect(await drawn()).toBe("Previous page 1 2 3 4 5 - 20 Next page");
@@ -74,7 +75,7 @@ describe("Pagination in a freshly hydrated page", () => {
       "4 を押した後：今のページが 4 になり、前へ戻る矢印が押せる。",
       "press-a-page",
       control(previous),
-      results,
+      shownParts,
       heard,
     );
     await expect.poll(active).toBe("4");
@@ -86,7 +87,7 @@ describe("Pagination in a freshly hydrated page", () => {
       "Enter を押す前：今のページは 4 で、次への矢印にフォーカスがある。",
       "enter-on-next",
       control(next),
-      results,
+      shownParts,
       heard,
     );
     await page.keyboard.press("Enter");
@@ -94,7 +95,7 @@ describe("Pagination in a freshly hydrated page", () => {
       "Enter を押した後：5 ページ目に進み、アプリに next と届いた。",
       "enter-on-next",
       control(next),
-      results,
+      shownParts,
       heard,
     );
     await section.getByText("Page 5, last arrow: next", { exact: true }).waitFor();
@@ -221,10 +222,10 @@ describe("Pagination in a freshly hydrated page", () => {
     ];
     for (const { name, before, after, reads, from, to, stays } of settings) {
       const image = name.toLowerCase().replaceAll(" ", "-");
-      await tell(`${name} を入れる前：${before}`, image, results, button(name));
+      await tell(`${name} を入れる前：${before}`, image, shownParts, button(name));
       await expect.poll(reads).toEqual(from);
       await toggle(name);
-      await tell(`${name} を入れた後：${after}`, image, results, button(name));
+      await tell(`${name} を入れた後：${after}`, image, shownParts, button(name));
       await expect.poll(reads).toEqual(to);
       if (stays !== true) await toggle(name);
     }
@@ -300,13 +301,13 @@ describe("Pagination in a freshly hydrated page", () => {
     await expect.poll(focused).toBe("1");
 
     const label = (text: string) => results.getByText(text, { exact: true });
-    await tell("Narrow を入れる前：番号が並ぶ。", "narrow", results, button("Narrow"));
+    await tell("Narrow を入れる前：番号が並ぶ。", "narrow", shownParts, button("Narrow"));
     expect(await label("Page 1 of 20").count()).toBe(0);
     await toggle("Narrow");
     await tell(
       "Narrow を入れた後：番号の代わりに、Page 1 of 20 と出た。",
       "narrow",
-      results,
+      shownParts,
       button("Narrow"),
     );
     await label("Page 1 of 20").waitFor();
@@ -314,14 +315,14 @@ describe("Pagination in a freshly hydrated page", () => {
     await tell(
       "Own label を入れる前：Page 1 of 20 と出ている。",
       "own-label",
-      results,
+      shownParts,
       button("Own label"),
     );
     await toggle("Own label");
     await tell(
       "Own label を入れた後：アプリの書き方の 1 / 20 に変わった。",
       "own-label",
-      results,
+      shownParts,
       button("Own label"),
     );
     await label("1 / 20").waitFor();
@@ -331,7 +332,7 @@ describe("Pagination in a freshly hydrated page", () => {
     await tell(
       "Hide one page を入れる前：1 ページだけでも出ている。",
       "hide-one-page",
-      results,
+      shownParts,
       button("Hide one page"),
     );
     await expect.poll(drawn).toBe("First page Previous page 1 Next page Last page");
@@ -339,7 +340,7 @@ describe("Pagination in a freshly hydrated page", () => {
     await tell(
       "Hide one page を入れた後：全部が消えた。",
       "hide-one-page",
-      results,
+      shownParts,
       button("Hide one page"),
     );
     await results.waitFor({ state: "detached" });

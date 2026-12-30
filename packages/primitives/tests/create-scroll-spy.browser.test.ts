@@ -53,3 +53,19 @@ test("a scroll that leaves the same heading active changes neither the data nor 
   flush();
   expect(spy.data()).toBe(data);
 });
+
+test("a heading without an id keeps the one it was given when another comes before it", () => {
+  const [first, second] = [headingAt(0), headingAt(100)];
+  const spy = mount(() => createScrollSpy({ selector: "h3" }));
+  flush();
+  const idsOf = () => spy.data().map(({ id }) => id);
+  const given = idsOf();
+  expect(new Set(given).size).toBe(2);
+
+  const before = headingAt(-100);
+  first.before(before);
+  spy.reinitialize();
+  flush();
+  expect(idsOf().slice(1)).toEqual(given);
+  for (const heading of [first, second, before]) heading.remove();
+});

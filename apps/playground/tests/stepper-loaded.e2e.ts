@@ -41,7 +41,7 @@ const cases = [
   },
   {
     what: "a label and a press allowed by loaded data",
-    shown: "データで決めた名前と押せるか",
+    shown: "名前と、押せるかどうかをデータで決めた手順",
     image: "loaded-step-props",
     name: stepProps,
     first: "Cart",

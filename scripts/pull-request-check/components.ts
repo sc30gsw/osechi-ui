@@ -10,7 +10,8 @@ type ComponentReads = {
   readonly besideTheCases: (test: string) => ReadonlySet<string>;
 };
 
-const asksWhatIsReached = /^import [^;]* from "[^"]*\/(?:reached-components|contract-share)\.ts";/m;
+const playsAShareOfTheComponents =
+  /^import (?:[^;]* from "[^"]*\/reached-components\.ts"|\{ playTheComponentsOf \} from "[^"]*");/m;
 export const scenes = "apps/configurator/scenes";
 export const caseFiles: readonly string[] = [
   "packages/core/tests/fixtures/*.ts",
@@ -27,7 +28,7 @@ export function isCase(file: string): boolean {
 }
 
 export function isPlayedByComponent(text: string): boolean {
-  return asksWhatIsReached.test(text);
+  return playsAShareOfTheComponents.test(text);
 }
 
 export function unreachedComponents(

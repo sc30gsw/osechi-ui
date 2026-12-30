@@ -1,6 +1,6 @@
 import { globSync } from "node:fs";
 import { basename, join, matchesGlob, resolve } from "node:path";
-import { contractFiles } from "#/packages/core/tests/contract-share.ts";
+import { contractBody, contractFiles } from "#/packages/core/tests/contract-share.ts";
 import { isVerificationFile, specSuites, testFiles } from "#/scripts/fixes-carry-tests.ts";
 import type { Commit } from "#/scripts/git.ts";
 import { importClosure } from "#/scripts/import-closure.ts";
@@ -37,7 +37,7 @@ const testsOutOfReach = [stories, storySpec, "**/*.e2e.ts"];
 const librarySources = "packages/*/src/**";
 
 function filesThatPlay(path: string): readonly string[] {
-  return path === contractFiles[0] ? contractFiles : [path];
+  return path === contractBody ? contractFiles : [path];
 }
 
 function whyNotRun(path: string, deleted: readonly string[]): string | undefined {

@@ -399,6 +399,8 @@ describe("the check of a pull request", () => {
         [contract]: `import { isReached } from "../../../tests/support/reached-components.ts";\nimport "#/tests/fixtures.ts";\nimport "../../../tests/support/contrast-exceptions.ts";\nread("packages/*/dist/index.js");\nplay("Outer");`,
         [nextShare]: `import { playTheComponentsOf } from "#/tests/contract-share.ts";\nawait import("#/tests/component-contract.test.tsx");`,
         [`${core}/tests/contract-share.ts`]: "export const playTheComponentsOf = 1;",
+        "tests/of-the-tools.test.ts": `import { contractFiles } from "../packages/core/tests/contract-share.ts";\nimport "./support/words.ts";`,
+        "tests/support/words.ts": `export const word = "Outer";`,
         "tests/support/contrast-exceptions.ts": `import.meta.glob("./contrast-exceptions/*.ts", { eager: true });`,
         "tests/support/contrast-exceptions/Alone.ts": `export const aloneContrast = rootOf("Alone");`,
       };

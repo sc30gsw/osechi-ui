@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { contractFiles } from "#/packages/core/tests/contract-share.ts";
+import { contractBody, contractFiles } from "#/packages/core/tests/contract-share.ts";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import {
   commitFindingOf,
@@ -358,7 +358,7 @@ test(
       parents: [],
       committerEmail: "",
       sessions: [],
-      files: ["packages/core/src/Tooltip.tsx", contractFiles[0]],
+      files: ["packages/core/src/Tooltip.tsx", contractBody],
     };
 
     expect(planOf(commit, [])).toMatchObject({

@@ -5,11 +5,13 @@ export const contractFiles = [
   "packages/core/tests/component-contract-4.test.tsx",
 ] as const;
 
+export const contractBody = contractFiles[0];
+
 export const mostComponentsInAContractFile = 60;
 
 type ContractFile = (typeof contractFiles)[number];
 
-let played: ContractFile = contractFiles[0];
+let played: ContractFile = contractBody;
 
 function shareOf(component: string): number {
   return (
@@ -21,7 +23,7 @@ function shareOf(component: string): number {
 }
 
 export function contractFileOf(component: string): ContractFile {
-  return contractFiles[shareOf(component)] ?? contractFiles[0];
+  return contractFiles[shareOf(component)] ?? contractBody;
 }
 
 export function playTheComponentsOf(file: ContractFile): void {

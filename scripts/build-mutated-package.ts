@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { globSync, readFileSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
+import { globSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { withConstantCallbacks } from "#/scripts/wrapped-callbacks.ts";
 
@@ -11,6 +11,10 @@ for (const modules of globSync(["node_modules", "{apps,packages}/*/node_modules"
 })) {
   symlinkSync(join(checkout, modules), modules);
 }
+
+const modelsOfTheUnmutatedCode = join(checkout, "formal");
+rmSync("formal", { recursive: true });
+symlinkSync(modelsOfTheUnmutatedCode, "formal");
 
 const withDeclarations = "packages/core/build-declarations.whole.mjs";
 renameSync("packages/core/build-declarations.mjs", withDeclarations);

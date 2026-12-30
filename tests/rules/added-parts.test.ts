@@ -55,22 +55,22 @@ describe("the parts that a pull request adds", () => {
       prop("zIndex", "string | number", false),
     ];
     const seen = [
-      prop("getDayProps", "(date: string) => DayProps"),
+      prop("getMarkProps", "(date: string) => MarkProps"),
       prop("onLabel", "Element", false),
     ];
 
-    expect(partsAdded({ Day: [] }, { Day: [...unseen, ...seen] })).toEqual([
-      { component: "Day", prop: "getDayProps" },
-      { component: "Day", prop: "onLabel" },
+    expect(partsAdded({ Gauge: [] }, { Gauge: [...unseen, ...seen] })).toEqual([
+      { component: "Gauge", prop: "getMarkProps" },
+      { component: "Gauge", prop: "onLabel" },
     ]);
-    expect(partsAdded({}, { Day: unseen })).toEqual([{ component: "Day" }]);
+    expect(partsAdded({}, { Gauge: unseen })).toEqual([{ component: "Gauge" }]);
   });
 
   test("are every own prop to see of a component that the base does not export, and no prop that every component shares", () => {
     const before = new Map([[core, without(core, /^export \{ Badge\b.*\n/m)]]);
     const added = partsAddedOver([before]);
 
-    expect(new Set(added.map(({ component }) => component))).toEqual(new Set(["Badge"]));
+    expect(added.filter(({ component }) => component !== "Badge")).toEqual([]);
     expect(added).toContainEqual({ component: "Badge", prop: "fullWidth" });
     expect(added).not.toContainEqual({ component: "Badge", prop: "unstyled" });
   });

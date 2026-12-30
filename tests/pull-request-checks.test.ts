@@ -685,6 +685,9 @@ describe("the video lines of a pull request", () => {
     expect(
       partProblems([`${noImagesLine}\`Badge.size\` only names the element for tests`], [size]),
     ).toEqual([]);
+    expect(
+      partProblems(["## Notes", "", `${noImagesLine}\`Badge.size\` only for tests`], [size]),
+    ).toEqual(missing("Badge.size"));
   });
 
   test(

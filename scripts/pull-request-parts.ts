@@ -1,4 +1,4 @@
-import type { Markdown } from "#/scripts/markdown.ts";
+import { hasProse, type Markdown, sectionNamed } from "#/scripts/markdown.ts";
 import { shownImage } from "#/scripts/pull-request-cases.ts";
 
 export type AddedPart = { readonly component: string; readonly prop?: string };
@@ -7,7 +7,6 @@ type PropsByComponent = Readonly<
   Record<string, readonly { readonly name: string; readonly shared: boolean }[]>
 >;
 
-const imageText = /^ {0,3}!\[(.*)\]\(/;
 const listed = /`([^`]+)`/g;
 
 function ownProps(components: PropsByComponent, component: string): string[] {
@@ -30,25 +29,27 @@ function nameOf({ component, prop }: AddedPart): string {
 }
 
 function namesShownBy(line: string): string[] {
-  const text = shownImage.test(line) ? (imageText.exec(line)?.[1] ?? "") : "";
+  const text = shownImage.exec(line)?.groups?.text ?? "";
   return text.split(/[^\w.$-]+/).map((word) => word.replace(/\.+$/, ""));
 }
 
 function namesExcusedBy(line: string, excuse: string): string[] {
-  if (!line.startsWith(excuse)) return [];
-  const reason = line.slice(excuse.length).replaceAll(listed, "");
-  return /\p{L}/u.test(reason) ? [...line.matchAll(listed)].map(([, name = ""]) => name) : [];
+  return line.startsWith(excuse) && hasProse(line.slice(excuse.length))
+    ? [...line.matchAll(listed)].map(([, name = ""]) => name)
+    : [];
 }
 
 export function partImageProblems(
-  { sections }: Markdown,
+  markdown: Markdown,
   added: readonly AddedPart[],
   excuse: string,
 ): string[] {
-  const prose = sections.flatMap((section) => section.prose);
-  const answered = new Set(
-    prose.flatMap((line) => [...namesShownBy(line), ...namesExcusedBy(line, excuse)]),
-  );
+  const prose = markdown.sections.flatMap((section) => section.prose);
+  const verification = sectionNamed(markdown, "Verification")?.prose ?? [];
+  const answered = new Set([
+    ...prose.flatMap(namesShownBy),
+    ...verification.flatMap((line) => namesExcusedBy(line, excuse)),
+  ]);
   const missing = added.map(nameOf).filter((name) => !answered.has(name));
   return missing.length === 0
     ? []

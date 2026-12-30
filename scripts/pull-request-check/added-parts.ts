@@ -5,10 +5,12 @@ import {
   libraryEntries,
 } from "#/scripts/component-props.ts";
 import { git, gitRun } from "#/scripts/git.ts";
+import { composedPackages } from "#/scripts/libraries.ts";
 import { type AddedPart, partsAdded } from "#/scripts/pull-request-parts.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { withFilesAs } from "#/scripts/syntax.ts";
 
+const entries = [...libraryEntries, ...composedPackages.map(({ entry }) => entry)];
 const librarySource = /^packages\/[^/]+\/src\/.+\.tsx?$/;
 
 function textAt(commit: string, file: string): string | undefined {
@@ -16,20 +18,37 @@ function textAt(commit: string, file: string): string | undefined {
   return status === 0 ? stdout : undefined;
 }
 
-export function partsAddedOver(before: ReadonlyMap<string, string | undefined>): AddedPart[] {
+type Texts = ReadonlyMap<string, string | undefined>;
+
+function propsWith(before: Texts) {
   const existing = new Map(
     [...before].flatMap(([file, text]) => (text === undefined ? [] : [[file, text] as const])),
   );
-  const entries = libraryEntries.filter((entry) => !before.has(entry) || existing.has(entry));
-  const known = withFilesAs(existing, () => componentPropsOf(entries));
-  return partsAdded(known, libraryComponentProps());
+  const known = entries.filter((entry) => !before.has(entry) || existing.has(entry));
+  return withFilesAs(existing, () => componentPropsOf(known));
 }
 
-export function partsAddedSince(base: string, head: string, files: readonly string[]): AddedPart[] {
+export function partsAddedOver(starts: readonly Texts[]): AddedPart[] {
+  const now = libraryComponentProps(entries);
+  const [first = [], ...others] = starts.map((before) => partsAdded(propsWith(before), now));
+  return first.filter((part) =>
+    others.every((added) =>
+      added.some(({ component, prop }) => component === part.component && prop === part.prop),
+    ),
+  );
+}
+
+export function partsAddedSince(
+  bases: readonly string[],
+  head: string,
+  files: readonly string[],
+): AddedPart[] {
   const sources = files.filter((file) => librarySource.test(file));
   if (sources.length === 0) return [];
-  const start = git(["merge-base", base, head]).trim();
+  const starts = new Set(bases.map((base) => git(["merge-base", base, head]).trim()));
   return partsAddedOver(
-    new Map(sources.map((file) => [join(repositoryRoot, file), textAt(start, file)])),
+    [...starts].map(
+      (start) => new Map(sources.map((file) => [join(repositoryRoot, file), textAt(start, file)])),
+    ),
   );
 }

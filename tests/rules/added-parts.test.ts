@@ -5,6 +5,7 @@ import { partsAddedOver } from "#/scripts/pull-request-check/added-parts.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 
 const badge = join(repositoryRoot, "packages/core/src/Badge.tsx");
+const modals = join(repositoryRoot, "packages/modals/src/types.ts");
 const core = join(repositoryRoot, "packages/core/src/index.ts");
 
 function without(file: string, removed: RegExp): string {
@@ -16,18 +17,31 @@ function without(file: string, removed: RegExp): string {
 
 describe("the parts that a pull request adds", () => {
   test("are none when the base's types take the same props", () => {
-    expect(partsAddedOver(new Map([[badge, readFileSync(badge, "utf8")]]))).toEqual([]);
+    expect(partsAddedOver([new Map([[badge, readFileSync(badge, "utf8")]])])).toEqual([]);
   });
 
   test("are the props that the base's types do not take", () => {
-    expect(partsAddedOver(new Map([[badge, without(badge, /^ +circle\?: .+\n/m)]]))).toEqual([
+    expect(partsAddedOver([new Map([[badge, without(badge, /^ +circle\?: .+\n/m)]])])).toEqual([
       { component: "Badge", prop: "circle" },
     ]);
   });
 
+  test("are read from a package that is built on the components too", () => {
+    expect(
+      partsAddedOver([new Map([[modals, without(modals, /^ +modalProps\?: .+\n/m)]])]),
+    ).toEqual([{ component: "ModalsProvider", prop: "modalProps" }]);
+  });
+
+  test("leave out a prop that main took before the branch merged it, though the parent lacks it", () => {
+    const parent = new Map([[badge, without(badge, /^ +circle\?: .+\n/m)]]);
+    const main = new Map([[badge, readFileSync(badge, "utf8")]]);
+
+    expect(partsAddedOver([parent, main])).toEqual([]);
+  });
+
   test("are every own prop of a component that the base does not export, and no prop that every component shares", () => {
     const before = new Map([[core, without(core, /^export \{ Badge\b.*\n/m)]]);
-    const added = partsAddedOver(before);
+    const added = partsAddedOver([before]);
 
     expect(new Set(added.map(({ component }) => component))).toEqual(new Set(["Badge"]));
     expect(added).toContainEqual({ component: "Badge", prop: "fullWidth" });

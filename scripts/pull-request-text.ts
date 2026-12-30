@@ -4,9 +4,9 @@ import { type Commit } from "#/scripts/git.ts";
 import type { OwnChanges } from "#/scripts/pull-request-check/own-changes.ts";
 import {
   type FencedBlock,
+  hasProse,
   type Markdown,
   markerOutsideCodeSpans,
-  outsideCodeSpans,
   parseMarkdown,
   type Section,
   sectionNamed,
@@ -55,10 +55,6 @@ const diagramType =
 const breakMark = /^\s*class \S+ (?:breaks|mayBreak|bugPath|repeats)\s*$/;
 const breakLegend =
   /^\s*lg\d+: (?:Breaks (.+?)(?: in some cases)?|Path to the (.+?) bug|Repeats forever, so (.+?) breaks)\s*$/;
-
-export function hasProse(line: string): boolean {
-  return /\p{L}/u.test(outsideCodeSpans(line));
-}
 
 function diagramLine(lines: readonly string[]): string {
   let at = lines.findIndex((line) => line.trim() !== "");

@@ -68,7 +68,7 @@ function appSkills(): AppSkill[] {
 const caseImagesRule = "scripts/pull-request-cases.ts";
 const partImagesRule = "scripts/pull-request-parts.ts";
 
-function startedWith(rule: string, { commits }: OwnChanges): boolean {
+function branchStartedWithRule(rule: string, { commits }: OwnChanges): boolean {
   const own = new Set(commits.map(({ sha }) => sha));
   return commits
     .filter(({ parents }) => !parents.some((parent) => own.has(parent)))
@@ -97,12 +97,16 @@ function changesOf({ baseBranch, head }: PullRequest): ChangesReading {
     return cannotRead(`This clone has no ${mainRef}`, "Fetch it.");
   const own = ownChangesBetween(base, head);
   if (own === undefined) return cannotRead(`git cannot compare ${remote} with ${head}`);
+  const owesPartImages = branchStartedWithRule(partImagesRule, own);
+  if (owesPartImages && gitRun(["diff", "--quiet", head, "--", "packages"]).status !== 0) {
+    return cannotRead(`The files under packages are not those of ${head}`, "Commit them.");
+  }
   return {
     changes: {
       ...own,
       appSkills: appSkills(),
-      owesCaseImages: startedWith(caseImagesRule, own),
-      addedParts: startedWith(partImagesRule, own) ? partsAddedSince(base, head, own.files) : [],
+      owesCaseImages: branchStartedWithRule(caseImagesRule, own),
+      addedParts: owesPartImages ? partsAddedSince([base, mainRef], head, own.files) : [],
     },
   };
 }

@@ -15,6 +15,7 @@ import {
   gridSizes,
   type Invoice,
   invoices,
+  pageSizes,
   peopleCounts,
   peopleOf,
   type Person,
@@ -79,6 +80,18 @@ export function DataGridComponentSection() {
     },
     get rowSelection() {
       return rowSelection();
+    },
+  });
+  const [staff, setStaff] = createSignal<readonly Person[]>(peopleOf(12));
+  const [pageSize, setPageSize] = createSignal<number>(pageSizes[0]);
+  const pagedStore = createDataGrid<Person>({
+    data: staff,
+    columns,
+    getRowId: (person) => person.id,
+    withRowNumbers: true,
+    withRowSelection: true,
+    get pageSize() {
+      return pageSize();
     },
   });
   const pay = () =>
@@ -220,6 +233,44 @@ export function DataGridComponentSection() {
         withColumnBorders="data"
         withScrollArea={false}
       />
+      <h3>{dataGridComponentNames.pages}</h3>
+      <p>
+        The box of the header selects the rows of the page. A sort or a new person shows the first
+        page again, and another number of rows keeps the first row in view.
+      </p>
+      <p>
+        <label for="grid-of-people-page-size">{dataGridComponentNames.pageSize}</label>{" "}
+        <select
+          id="grid-of-people-page-size"
+          onChange={(event) => setPageSize(Number(event.currentTarget.value))}
+        >
+          <For each={pageSizes}>
+            {(each) => <option selected={each === pageSizes[0]}>{each}</option>}
+          </For>
+        </select>{" "}
+        <button
+          type="button"
+          disabled={!pagedStore.table.getCanPreviousPage()}
+          onClick={() => pagedStore.table.previousPage()}
+        >
+          {dataGridComponentNames.previousPage}
+        </button>{" "}
+        <button
+          type="button"
+          disabled={!pagedStore.table.getCanNextPage()}
+          onClick={() => pagedStore.table.nextPage()}
+        >
+          {dataGridComponentNames.nextPage}
+        </button>{" "}
+        <button type="button" onClick={() => setStaff((before) => peopleOf(before.length + 1))}>
+          {dataGridComponentNames.hire}
+        </button>
+      </p>
+      <Readout
+        label={dataGridComponentNames.page}
+        value={`${pagedStore.pagination.pageIndex + 1} of ${pagedStore.table.getPageCount()}, ${pagedStore.getRowCounts().selected} of ${pagedStore.getRowCounts().total} selected`}
+      />
+      <DataGrid<Person> store={pagedStore} withScrollArea={false} />
     </section>
   );
 }

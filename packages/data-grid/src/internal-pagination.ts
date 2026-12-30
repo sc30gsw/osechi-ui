@@ -14,17 +14,7 @@ type Pages = Partial<TableOptions<DataGridFeatures, RowData>> & {
   readonly withPagination: boolean;
 };
 
-function hasUnknownPageCount({
-  manualPagination,
-  pageCount,
-  rowCount,
-}: Pick<DataGridOptions<RowData>, "manualPagination" | "pageCount" | "rowCount">): boolean {
-  return (
-    manualPagination === true &&
-    rowCount === undefined &&
-    (pageCount === undefined || pageCount < 0)
-  );
-}
+const anyNumberOfPages = -1;
 
 export function createPaginationOptions<Data extends RowData>(
   options: DataGridOptions<Data>,
@@ -50,6 +40,12 @@ export function createPaginationOptions<Data extends RowData>(
     })),
     get manualPagination() {
       return isPaged() ? options.manualPagination : true;
+    },
+    get pageCount() {
+      const { manualPagination, pageCount, rowCount } = options;
+      return (
+        pageCount ?? (manualPagination && rowCount === undefined ? anyNumberOfPages : undefined)
+      );
     },
     get state() {
       return held();
@@ -82,7 +78,7 @@ export function followPages<Data extends RowData>(
   createEffect(
     () => ({
       page: table.atoms.pagination.get().pageIndex,
-      pageCount: pages.withPagination && !hasUnknownPageCount(options) ? table.getPageCount() : 0,
+      pageCount: table.getPageCount(),
       rows: table.getSortedRowModel(),
     }),
     ({ page, pageCount, rows }, before) => {

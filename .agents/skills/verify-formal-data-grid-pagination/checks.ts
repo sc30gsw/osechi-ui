@@ -47,7 +47,7 @@ export default skillChecks({
       "When the rows no longer reach the page, the grid shows the last page there is.",
       "Math.min(page, pageCount - 1)",
       "page",
-      "aStepGoesToThePageOrTheLast",
+      "aPageShowsARowWhileThereAreAny",
     ),
     kernelBreak(
       "a change of the rows leaves the page",

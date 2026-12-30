@@ -155,6 +155,10 @@ test("pages of an unknown number go on", () => {
   const { grid } = pagesOf({ manualPagination: true, pageSize: 3 }, "abc");
   go(grid, 7);
   expect(grid.pagination.pageIndex).toBe(7);
+  expect([grid.table.getPageCount(), grid.table.getCanNextPage()]).toEqual([-1, true]);
+  grid.table.nextPage();
+  flush();
+  expect(grid.pagination.pageIndex).toBe(8);
 });
 
 test("getRowCounts counts the rows of every page, the selected and the loaded ones", () => {

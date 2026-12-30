@@ -515,6 +515,7 @@ function boxesInEachRow(root: HTMLElement): number[] {
 
 export function expectBalancedRows(root: HTMLElement): void {
   expect(computed(root, "flex-wrap"), "flex-wrap").toBe(canBalance() ? "balance" : "wrap");
+  expect(root.hasAttribute("wrap"), "wrap attribute").toBe(false);
   expect(boxesInEachRow(root), "boxes in each row").toEqual(canBalance() ? [3, 2] : [4, 1]);
 }
 

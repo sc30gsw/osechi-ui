@@ -75,7 +75,7 @@ export function Group(rawProps: GroupProps) {
       "group-justify": "justify",
       "group-wrap": (given) => writtenWrap(given.wrap),
     },
-    keep: ["children", "grow", "preventGrowOverflow"],
+    keep: ["children", "grow", "preventGrowOverflow", "wrap"],
     mod: () => ({ grow: props.grow ? "true" : undefined }),
   });
   return <div {...root}>{present()}</div>;

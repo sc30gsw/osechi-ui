@@ -49,6 +49,7 @@ export function Flex(props: FlexProps): JSX.Element;
 export function Flex<T extends ValidComponent = "div">(rawProps: FlexProps<T>) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(flexVariables, styles, props, {
+    keep: ["wrap"],
     variables: {
       "flex-align": "align",
       "flex-column-gap": "columnGap",

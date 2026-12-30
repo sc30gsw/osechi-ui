@@ -1,22 +1,14 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const { treeKeys, treeLoad, treeDrag, treeMove } = formalModels;
+const treeKeys = "formal/tree/TreeKeys.tla.ts";
+const treeLoad = "formal/tree/TreeLoad.tla.ts";
+const treeDrag = "formal/tree/TreeDrag.tla.ts";
+const treeMove = "formal/tree/TreeMove.tla.ts";
 const keys = "packages/core/src/tree-key-states.ts";
 const load = "packages/core/src/tree-load-states.ts";
 const drag = "packages/core/src/tree-drag-states.ts";
 const move = "packages/core/src/tree-move-states.ts";
-const differential = "tests/formal-tree-differential.test.ts";
 const page = "packages/core/tests/tree-model.browser.test.tsx";
-
-const keysReplay =
-  "the TreeKeys model takes, from each state it reaches, the steps that the kernel in packages/core/src/tree-key-states.ts gives for a click, a key and the app";
-const loadReplay =
-  "the TreeLoad model takes, from each state it reaches, the steps that the kernel in packages/core/src/tree-load-states.ts gives for each command of the store and each end of a load";
-const dragReplay =
-  "the TreeDrag model takes, from each state it reaches, the steps that the kernel in packages/core/src/tree-drag-states.ts gives for each event of a drag";
-const moveReplay =
-  "the TreeMove model takes, from each state it reaches, the steps that the kernel in packages/core/src/tree-move-states.ts gives for each key and for the focus that leaves";
 
 const oneNodeOnThePage =
   "Tree with one node selected at most takes every step of its model of presses, keys and calls from the app";
@@ -31,10 +23,10 @@ const dragOnThePage = (by: string) => `Tree marks and drops a node dragged by it
 const moveOnThePage = (refused: string) =>
   `Tree moves a node with the keyboard as the model says when allowDrop refuses ${refused}`;
 
-const kernelRun = (test: string) =>
+const modelRun = (model: string, rule: string) =>
   ({
-    run: { tool: "vitest", files: [differential], testNamePattern: "model takes" },
-    expect: { fail: [{ file: differential, test }] },
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying: rule }] },
   }) as const;
 const pageRun = (testNamePattern: string, ...tests: readonly string[]) =>
   ({
@@ -48,7 +40,7 @@ export default skillChecks({
     { tool: "tlc", model: treeLoad },
     { tool: "tlc", model: treeDrag },
     { tool: "tlc", model: treeMove },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page] },
   ],
   breaks: [
@@ -57,7 +49,7 @@ export default skillChecks({
       why: "The left arrow on a closed node goes to the node it is in, however many rows lie between.",
       edits: [{ file: keys, replace: '"collapse" : parentIndex(rows, at);', with: '"collapse" : at - 1;' }],
       steps: [
-        kernelRun(keysReplay),
+        modelRun(treeKeys, "aKeyGoesToTheNodeItNames"),
         pageRun("takes every step", oneNodeOnThePage, flatOnThePage),
       ],
     },
@@ -71,13 +63,13 @@ export default skillChecks({
           with: "return { selected: between(event.order, event.value, event.value), anchor };",
         },
       ],
-      steps: [kernelRun(keysReplay), pageRun("a key with Shift", severalNodesOnThePage(withShift))],
+      steps: [modelRun(treeKeys, "aRangeHoldsTheShownNodesFromItsStart"), pageRun("a key with Shift", severalNodesOnThePage(withShift))],
     },
     {
       name: "a load that was asked for again counts as loaded",
       why: "invalidateNode during a load asks for the children once more when the node next opens.",
       edits: [{ file: load, replace: 'load.stale ? "idle" : "loaded"', with: '"loaded"' }],
-      steps: [kernelRun(loadReplay), pageRun("asks for the children", loadOnThePage)],
+      steps: [modelRun(treeLoad, "aLoadEndsLoadedUnlessItIsStale"), pageRun("asks for the children", loadOnThePage)],
     },
     {
       name: "a node can be dropped into itself",
@@ -90,7 +82,7 @@ export default skillChecks({
         },
       ],
       steps: [
-        kernelRun(dragReplay),
+        modelRun(treeDrag, "aDraggedNodeMarksThePlaceItIsOver"),
         pageRun("marks and drops", dragOnThePage("row"), dragOnThePage("handle")),
       ],
     },
@@ -105,29 +97,19 @@ export default skillChecks({
         },
       ],
       steps: [
-        kernelRun(moveReplay),
+        modelRun(treeMove, "aKeyGoesToTheNextFreePlaceAndMarksIt"),
         pageRun("a drop after a node", moveOnThePage("a drop after a node")),
       ],
     },
     {
       name: "the model drops a node on its own child",
       why: "The model's rule that a node never goes into itself must fail when a mark on its child is taken.",
-      edits: [
-        {
+      edits: [{
           file: treeDrag,
-          replace: "IF dragged = None \\/ node \\in Carried(dragged)\n     THEN UNCHANGED <<target, position>>\n     ELSE target' = node",
-          with: "IF dragged = None\n     THEN UNCHANGED <<target, position>>\n     ELSE target' = node",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model: treeDrag },
-          expect: {
-            fail: [{ file: treeDrag, saying: "Invariant aNodeNeverGoesIntoItself is violated" }],
-          },
-        },
-        kernelRun(dragReplay),
-      ],
+          replace: "const carried = dragged !== none && isCarried(row);",
+          with: "const carried = false;",
+        }],
+      steps: [modelRun(treeDrag, "aNodeNeverGoesIntoItself")],
     },
   ],
 });

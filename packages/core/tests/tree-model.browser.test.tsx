@@ -4,11 +4,10 @@ import type * as Library from "#/src/index.ts";
 import { flatPage, treePage } from "#/tests/tree-pages.tsx";
 import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import {
   booleanIn,
   numberIn,
-  numbersIn,
+  booleansIn,
   stringIn,
   type TlaValue,
   type Vars,
@@ -49,9 +48,11 @@ async function replay(
   const [start] = starts;
   using page = open();
   const trail: string[] = [];
-  const take = async ({ label, to }: GraphEdge) => {
+  const take = async ({ label, action, parameters, to }: GraphEdge) => {
     trail.push(label);
-    const [action, ...on] = label.split("_");
+    const on = parameters.map((value) =>
+      typeof value === "string" ? value : numberIn(value, where),
+    );
     await page.take(action, on.join("_"));
     const seen = page.got();
     const told = page.told(varsOf(graph, to));
@@ -70,6 +71,9 @@ const node = (value: number, more: Partial<Library.TreeNodeData> = {}) => ({
 
 const ascending = (values: readonly string[]) =>
   values.map(Number).toSorted((one, other) => one - other);
+
+const nodesIn = (value: TlaValue) =>
+  booleansIn(value, where).flatMap((isIn, at) => (isIn ? [at + 1] : []));
 
 const keysData = [node(1, { children: [node(2, { children: [node(3)] })] }), node(4)];
 
@@ -119,8 +123,8 @@ function keysPage(page: Page): Modelled {
       ),
     }),
     told: (vars) => ({
-      expanded: numbersIn(vars.expanded, where),
-      selected: numbersIn(vars.selected, where),
+      expanded: nodesIn(vars.expanded),
+      selected: nodesIn(vars.selected),
       anchor: numberIn(vars.anchor, where),
       focused: numberIn(vars.focused, where),
       stops: [String(numberIn(vars.focused, where))],
@@ -140,7 +144,7 @@ test(
   { tags, timeout: 120_000 },
   () =>
     replay(
-      formalModels.treeKeys,
+      "formal/tree/TreeKeys.tla.ts",
       (vars) => !booleanIn(vars.multiple, where),
       () => keysPage(keysPages.Tree(false)),
     ),
@@ -150,17 +154,17 @@ const isNamed = (pattern: RegExp) => (label: string) => pattern.test(label);
 const notNamed = (pattern: RegExp) => (label: string) => !pattern.test(label);
 
 for (const [steps, isAsked] of [
-  ["press of a key without Shift", isNamed(/^press_/)],
-  ["press of a key with Shift", isNamed(/^shiftPress_/)],
-  ["click", isNamed(/^(click|shiftClick)_/)],
-  ["call from the app", notNamed(/^(press|shiftPress|click|shiftClick)_/)],
+  ["press of a key without Shift", isNamed(/^press\(/)],
+  ["press of a key with Shift", isNamed(/^shiftPress\(/)],
+  ["click", isNamed(/^(click|shiftClick)\(/)],
+  ["call from the app", notNamed(/^(press|shiftPress|click|shiftClick)\(/)],
 ] as const) {
   test(
     `Tree with several nodes selected at most takes every ${steps} of its model`,
     { tags, timeout: 120_000 },
     () =>
       replay(
-        formalModels.treeKeys,
+        "formal/tree/TreeKeys.tla.ts",
         (vars) => booleanIn(vars.multiple, where),
         () => keysPage(keysPages.Tree(true)),
         isAsked,
@@ -173,7 +177,7 @@ test(
   { tags, timeout: 120_000 },
   () =>
     replay(
-      formalModels.treeKeys,
+      "formal/tree/TreeKeys.tla.ts",
       (vars) => !booleanIn(vars.multiple, where),
       () => keysPage(keysPages["a list of FlatTreeNode"]()),
     ),
@@ -184,7 +188,7 @@ test(
   { tags, timeout: 120_000 },
   () =>
     replay(
-      formalModels.treeLoad,
+      "formal/tree/TreeLoad.tla.ts",
       () => true,
       () => {
         const heard = { asked: false, told: "nothing", known: false };
@@ -278,7 +282,7 @@ for (const byHandle of [false, true]) {
     { tags, timeout: 120_000 },
     () =>
       replay(
-        formalModels.treeDrag,
+        "formal/tree/TreeDrag.tla.ts",
         (vars) => booleanIn(vars.byHandle, where) === byHandle,
         () => {
           let refuses = false;
@@ -367,7 +371,7 @@ for (const [policy, refused] of Object.entries(refusedBy)) {
     { tags, timeout: 120_000 },
     () =>
       replay(
-        formalModels.treeMove,
+        "formal/tree/TreeMove.tla.ts",
         (vars) => stringIn(vars.policy, where) === policy,
         () => {
           let dropped: TlaValue[] = [];

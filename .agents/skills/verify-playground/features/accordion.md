@@ -8,7 +8,7 @@ The `Accordion` section shows five accordions. The modelled one has Shipping, Re
 - `accordion-press` opens an item over its duration and closes it, one item at a time in the modelled accordion.
 - `accordion-handlers` calls the panel's `onTransitionStart` and `onTransitionEnd` once per change of its own item, and not when another item changes.
 - `accordion-keys` opens and closes by Enter and Space, and moves focus with ArrowDown, ArrowUp, Home and End past the disabled control.
-- `accordion-model` agrees with `formal/accordion/Accordion.tla` at every step from every state it reaches.
+- `accordion-model` agrees with `formal/accordion/Accordion.tla.ts` at every step from every state it reaches.
 - `accordion-controlled` follows the app's `value` and `onChange` with several items open, and unmounts a closed panel.
 - `accordion-look` separates the styled items, puts each chevron before its label and each control in an `h4`.
 - `accordion-content-on-open` grows a panel that mounts its content only while it is open to that content's height.

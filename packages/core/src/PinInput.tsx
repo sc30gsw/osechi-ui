@@ -33,7 +33,7 @@ const styles = stylex.create({
     "--input-padding-x": 0,
     "--input-text-align": "center",
     "--input-text-size": "calc(var(--pin-input-size) * 0.45)",
-    "--input-width": "calc(var(--pin-input-size) - 2px)",
+    "--input-width": "calc(var(--pin-input-size) - 0.125rem)",
     "--pin-input-size": {
       default: "2.5rem",
       '[data-size="xs"]': "2.125rem",
@@ -58,11 +58,11 @@ export type PinInputProps = ElementProps<
   typeof styles,
   {
     children?: never;
-    /** The code. The cells show its characters in order, so a cell emptied between two others is closed up once the app gives the value back. A change the app does not take is undone. White space around it is dropped, a space between two characters is an empty cell, characters past `length` are left out, and `type` does not test it. A reset of the form keeps the current code. */
+    /** The code. The cells show its characters in order, and a space is an empty cell. A change the app does not take is undone. Characters past `length` are left out, and `type` does not test it. A reset of the form keeps the current code. */
     value?: string;
     /** The code at the start when no `value` is given, read as `value` is: `type` does not test it, and a reset of the form does not bring it back. */
     defaultValue?: string;
-    /** Called with the characters of all the cells, joined, each time the user changes a cell. Delete in an empty cell, a refused character typed there and a paste of the same code call it too, with the same text. */
+    /** Called with the characters of all the cells, joined, each time the user changes a cell. A space stands for an empty cell before a filled one, and none is left at the end. To know a full code, use `onComplete` or count without the spaces. Delete in an empty cell, a refused character typed there and a paste of the same code call it too, with the same text. */
     onChange?: (value: string) => void;
     /** Called after `onChange` with the code once every cell is filled, when the form has the code and the focus has moved, and again only after a cell was empty in between. A code that `defaultValue` or `value` fills does not call it, so the first character then typed over one of its own does. */
     onComplete?: (value: string) => void;
@@ -91,10 +91,10 @@ export type PinInputProps = ElementProps<
     success?: boolean;
     /** Shown in every empty cell but the one with the focus. */
     placeholder?: string;
-    /** The accessible name of every cell. To tell them apart, name each through `getInputProps`. `aria-label` names the group, which the label of an `Input.Wrapper` names otherwise. */
+    /** What the name of each cell starts with, before its place: `Digit` gives `Digit 1 of 4`. Without it the name starts with `aria-label`, or with `PinInput`. For a name in another language, name each cell through `getInputProps`. `aria-label` also names the group, which the label of an `Input.Wrapper` names otherwise. */
     ariaLabel?: string;
     variant?: InputFieldProps["variant"];
-    /** A step, a number of pixels or any CSS length: the height of the cells, which are 2px less wide. Sets `--pin-input-size` on the root. */
+    /** A step, a number of pixels or any CSS length: the height of the cells, which are a little less wide. Sets `--pin-input-size` on the root. */
     size?: VariableProp<
       typeof pinInputVariables,
       "pin-input-size",
@@ -123,7 +123,6 @@ export type PinInputProps = ElementProps<
 const defaults = defaultsOf<PinInputProps>(pinInputVariables, [
   { component: "Input", props: ["disabled", "error", "radius", "size", "success", "variant"] },
 ])({
-  ariaLabel: "PinInput",
   gap: "xs",
   length: 4,
   manageFocus: true,
@@ -188,7 +187,7 @@ export function PinInput(rawProps: PinInputProps) {
   });
   const carrier = carrierOf("PinInput", props, theme, { passesUnstyled: true });
   const styling = carrier({ root: "pinInput", input: "input" });
-  const { cells, code, adopt, eventsOf } = createPinCells(props);
+  const { cells, count, code, adopt, eventsOf } = createPinCells(props);
   return (
     <div
       {...root}
@@ -197,11 +196,11 @@ export function PinInput(rawProps: PinInputProps) {
       id={id()}
       dir="ltr"
     >
-      <Repeat count={cells().length}>
+      <Repeat count={count()}>
         {(index) => (
           <PinInputCell
             id={cellId(index)}
-            label={props.ariaLabel}
+            label={`${props.ariaLabel ?? props["aria-label"] ?? "PinInput"} ${index + 1} of ${count()}`}
             text={cells()[index]}
             placeholder={props.placeholder}
             type={props.inputType ?? cellType(props)}

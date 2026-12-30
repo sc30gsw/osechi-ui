@@ -20,15 +20,20 @@ const touch = "@media (hover: none)";
 
 const styles = stylex.create({
   root: {
+    WebkitTapHighlightColor: "transparent",
     appearance: "none",
     backgroundColor: "transparent",
     borderRadius: tokens["--osechi-radius-xl"],
     borderStyle: "none",
-    color: tokens["--osechi-color-text"],
+    color: `var(--link-color, ${tokens["--osechi-color-text"]})`,
     cursor: tokens["--osechi-cursor-type"],
     display: { default: null, ":not([data-line-clamp])": "inline" },
     fontWeight: { default: null, ":not([data-inherit])": tokens["--osechi-font-weight-medium"] },
-    textDecorationColor: tokens["--osechi-color-muted"],
+    textDecorationColor: {
+      default: tokens["--osechi-color-muted"],
+      ":hover": { default: null, [mouse]: "currentColor" },
+      ":active": "currentColor",
+    },
     textDecorationLine: {
       default: null,
       [always]: "underline",
@@ -43,7 +48,7 @@ const styles = stylex.create({
         ":active": { default: null, [touch]: "none" },
       },
     },
-    textDecorationThickness: "1.5px",
+    textDecorationThickness: "0.09375rem",
     textUnderlineOffset: "0.25rem",
   },
 });

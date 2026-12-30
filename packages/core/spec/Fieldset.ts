@@ -5,7 +5,7 @@ import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
 
 const reference = {
-  props: ["legend", "radius", "variant", "disabled"],
+  props: ["legend", "legendPlacement", "radius", "variant", "disabled"],
   parts: ["root", "legend"],
   variables: ["--fieldset-radius"],
   exports: [],
@@ -61,6 +61,8 @@ const paddingsOf = (element: Element) => edges.map((edge) => computed(element, `
 
 const everyEdge = (value: string) => edges.map(() => value);
 
+const defaultCorner = "24px";
+
 const calls = { onSave: 0 };
 
 export const fieldsetSpec: FunctionSpec<typeof reference> = {
@@ -103,12 +105,17 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Fieldset.legend.names",
-      says: "legend renders in a native legend, the first child of the fieldset and its only one",
+      says: "legend renders in a native legend, the first child of the fieldset and its only one, which the part legend fills",
       about: "prop legend",
       fixture: fieldset(),
       assert: ({ root, at }) => {
-        expect(root.firstElementChild, "first child").toBe(at(legendPart));
-        expect(legendsOf(root), "legends").toEqual([at(legendPart)]);
+        const [native, ...others] = legendsOf(root);
+        expect(root.firstElementChild, "first child").toBe(native);
+        expect(others, "other legends").toEqual([]);
+        expect(
+          [...native.childNodes].filter(({ textContent }) => textContent),
+          "its content",
+        ).toEqual([at(legendPart)]);
         expect(at(legendPart).textContent, "content").toBe("Address");
       },
       status: "holds",
@@ -153,8 +160,254 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
       decision: "Q46",
     },
     {
+      id: "Fieldset.legend.inside",
+      says: "the legend stands inside the line and the padding, over the children, in every variant",
+      about: "part legend",
+      fixture: fieldset(),
+      assert: ({ root, at, update }) => {
+        for (const variant of ["default", "filled", "unstyled"] as const) {
+          update({ variant });
+          const box = root.getBoundingClientRect();
+          const legend = at(legendPart).getBoundingClientRect();
+          const [padding] = paddingsOf(root).map(Number.parseFloat);
+          const line = Number.parseFloat(computed(root, "border-top-width"));
+          expect(legend.top - box.top, `${variant}, over the legend`).toBe(line + padding);
+          expect(
+            controlsOf(root).input.getBoundingClientRect().top,
+            `${variant}, under the legend`,
+          ).toBeGreaterThan(legend.bottom);
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legend.layout",
+      says: "the legend has a line of its own as wide as the content, over the children, when the root is a block, a flex row or a grid, with any padding and in both directions",
+      about: "part legend",
+      fixture: fieldset(),
+      assert: ({ root, at }) => {
+        const { input, button } = controlsOf(root);
+        root.style.inlineSize = "601px";
+        for (const direction of ["ltr", "rtl"]) {
+          root.dir = direction;
+          for (const padding of ["24px", "10px 40px"]) {
+            root.style.padding = padding;
+            for (const display of ["block", "flex", "grid"]) {
+              Object.assign(root.style, { display, gridTemplateColumns: "1fr 1fr" });
+              const where = `${direction}, ${padding}, ${display}`;
+              const box = root.getBoundingClientRect();
+              const legend = at(legendPart).getBoundingClientRect();
+              const field = input.getBoundingClientRect();
+              const [block, inline = block] = padding
+                .split(" ")
+                .map((edge) => 1 + Number.parseFloat(edge));
+              expect([legend.top, legend.left, legend.right], where).toEqual([
+                box.top + block,
+                box.left + inline,
+                box.right - inline,
+              ]);
+              expect(field.top, `${where}: the field`).toBeGreaterThanOrEqual(legend.bottom);
+              if (display === "block") continue;
+              const beside = button.getBoundingClientRect();
+              expect(beside.top, `${where}: the button`).toBeLessThan(field.bottom);
+              expect(beside.left > field.left, `${where}: the order`).toBe(direction === "ltr");
+            }
+          }
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legendPlacement.default",
+      says: "legendPlacement is inside unless it is given",
+      about: "prop legendPlacement",
+      fixture: fieldset(),
+      assert: ({ root, at, update }) => {
+        const top = () =>
+          at(legendPart).getBoundingClientRect().top - root.getBoundingClientRect().top;
+        const byDefault = top();
+        update({ legendPlacement: "border" });
+        expect(top(), "border").toBeLessThan(byDefault);
+        update({ legendPlacement: "inside" });
+        expect(top(), "inside").toBe(byDefault);
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legendPlacement.border",
+      says: "border puts the legend on the top line of the card, out of its padding and in line with the fields, and the line shows on every side",
+      about: "prop legendPlacement",
+      fixture: fieldset({ legendPlacement: "border", radius: 0 }),
+      assert: ({ root, at, update }) => {
+        root.style.inlineSize = "600px";
+        for (const variant of ["default", "filled"] as const) {
+          update({ variant });
+          for (const direction of ["ltr", "rtl"] as const) {
+            root.dir = direction;
+            const where = `${variant}, ${direction}`;
+            const start = direction === "ltr" ? "left" : "right";
+            const { input } = controlsOf(root);
+            const legend = at(legendPart).getBoundingClientRect();
+            const box = root.getBoundingClientRect();
+            expect(legend.top, `${where}, the top of the legend`).toBe(box.top);
+            expect(
+              root.children[1].getBoundingClientRect().top - legend.bottom,
+              `${where}, the padding under the legend`,
+            ).toBeCloseTo(24);
+            expect(legend[start], `${where}, the start`).toBeCloseTo(
+              input.getBoundingClientRect()[start],
+            );
+          }
+          for (const edge of edges) {
+            expect(computed(root, `border-${edge}-color`), `${variant}, ${edge}`).not.toBe(
+              "rgba(0, 0, 0, 0)",
+            );
+          }
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legendPlacement.layout",
+      says: "a legend on the border stays on the top line and takes no place in a flex row or a grid of the root, which does not wrap for it",
+      about: "prop legendPlacement",
+      fixture: fieldset({ legendPlacement: "border" }),
+      assert: ({ root, at }) => {
+        const { input, button } = controlsOf(root);
+        root.style.inlineSize = "601px";
+        for (const display of ["flex", "grid"]) {
+          Object.assign(root.style, { display, gridTemplateColumns: "1fr 1fr" });
+          expect(computed(root, "flex-wrap"), display).toBe("nowrap");
+          const field = input.getBoundingClientRect();
+          const legend = at(legendPart).getBoundingClientRect();
+          expect(legend.top, `${display}: the legend`).toBe(root.getBoundingClientRect().top);
+          expect(field.top, `${display}: the field`).toBeGreaterThan(legend.bottom);
+          expect(button.getBoundingClientRect().top, `${display}: the button`).toBeLessThan(
+            field.bottom,
+          );
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legendPlacement.limits",
+      says: "a legend on the border stays on the top line of a grid that has a maximum width and height of its own from its first layout",
+      about: "prop legendPlacement",
+      fixture: fieldset({
+        legendPlacement: "border",
+        display: "grid",
+        maw: 500,
+        mah: 400,
+        style: { "grid-template-columns": "1fr 1fr" },
+      }),
+      assert: ({ root, at }) => {
+        const { input, button } = controlsOf(root);
+        const legend = at(legendPart).getBoundingClientRect();
+        expect(legend.top, "the legend").toBe(root.getBoundingClientRect().top);
+        const field = input.getBoundingClientRect();
+        expect(field.top, "the field").toBeGreaterThan(legend.bottom);
+        expect(button.getBoundingClientRect().top, "the button").toBeLessThan(field.bottom);
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legendPlacement.legendWidth",
+      says: "a legend on the border stays on one line in a card as wide as its content, with a border-box reset too",
+      about: "prop legendPlacement",
+      fixture: fieldset({ legendPlacement: "border", style: { width: "fit-content" } }),
+      assert: ({ root, at }) => {
+        const legend = at(legendPart);
+        const native = root.querySelector<HTMLElement>("legend");
+        if (native === null) throw new Error("the root has no legend");
+        native.style.boxSizing = "border-box";
+        legend.textContent = "Personal";
+        const oneLine = native.getBoundingClientRect().height;
+        legend.textContent = "Personal information of the payer";
+        expect(native.getBoundingClientRect().height, "the legend").toBe(oneLine);
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legendPlacement.height",
+      says: "a height or a maximum height lower than the children holds with a legend in either place",
+      about: "prop legendPlacement",
+      fixture: fieldset(),
+      assert: ({ root, update }) => {
+        for (const legendPlacement of ["inside", "border"]) {
+          update({ legendPlacement });
+          for (const limit of ["height", "maxHeight"] as const) {
+            root.style[limit] = "80px";
+            expect(root.offsetHeight, `${legendPlacement}: ${limit}`).toBe(80);
+            root.style[limit] = "";
+          }
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legendPlacement.grows",
+      says: "a root that grows fills a flex row with a legend in either place",
+      about: "prop legendPlacement",
+      fixture: fieldset(),
+      assert: ({ root, container, update }) => {
+        Object.assign(container.style, { display: "flex", inlineSize: "900px" });
+        Object.assign(root.style, { flex: "1", margin: "0" });
+        for (const legendPlacement of ["inside", "border"]) {
+          update({ legendPlacement });
+          expect(root.offsetWidth, legendPlacement).toBe(900);
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legendPlacement.unstyled",
+      says: "the unstyled variant has no line, so its legend stands inside with either value",
+      about: "prop legendPlacement",
+      fixture: fieldset({ variant: "unstyled" }),
+      assert: ({ root, at, update }) => {
+        const places = () =>
+          [at(legendPart), controlsOf(root).input].map((element) => {
+            const { left, top, width } = element.getBoundingClientRect();
+            return { left, top, width };
+          });
+        Object.assign(root.style, { display: "flex", inlineSize: "300px" });
+        const inside = places();
+        update({ legendPlacement: "border" });
+        expect(places()).toEqual(inside);
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legend.wrap",
+      says: "a root that is a flex row wraps while it has a legend, and not without one",
+      about: "part root",
+      fixture: fieldset(),
+      assert: ({ root, update }) => {
+        expect(computed(root, "flex-wrap"), "with a legend").toBe("wrap");
+        update({ legend: undefined });
+        expect(computed(root, "flex-wrap"), "without one").toBe("nowrap");
+      },
+      status: "holds",
+    },
+    {
+      id: "Fieldset.legend.card",
+      says: "the root draws the whole card with a legend too, so the corners, the line and the shadow of the consumer reach all of it",
+      about: "part root",
+      fixture: fieldset(),
+      assert: ({ root }) => {
+        Object.assign(root.style, { borderRadius: "40px", border: "2px solid", boxShadow: "none" });
+        const box = root.getBoundingClientRect();
+        expect(bordersOf(root), "line").toEqual(everyEdge("2px solid"));
+        const hit = (x: number, y: number) =>
+          document.elementFromPoint(box.left + x, box.top + y) === root;
+        expect(hit(2, 2), "outside the round corner").toBe(false);
+        expect(hit(box.width / 2, 1), "the middle of the top line").toBe(true);
+      },
+      status: "holds",
+    },
+    {
       id: "Fieldset.variant.default",
-      says: "variant is default unless it is given, with a line of 1px all round and a padding of the xs step above and the lg step on the other sides",
+      says: "variant is default unless it is given, with a clear line of 1px all round, which a page in forced colours shows, and a padding of 24px",
       about: "prop variant",
       fixture: fieldset(),
       assert: ({ root, update }) => {
@@ -166,7 +419,7 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
         const expected = {
           variant: "default",
           borders: everyEdge("1px solid"),
-          paddings: ["8px", "20px", "20px", "20px"],
+          paddings: everyEdge("24px"),
         };
         expect(look(), "no variant").toEqual(expected);
         update({ variant: "default" });
@@ -212,16 +465,16 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Fieldset.variant.legend-space",
-      says: "the legend leaves the sm step of the spacing scale under it in the unstyled variant alone",
+      says: "the space under the legend is the padding of the card, and the sm step of the spacing scale in the unstyled variant",
       about: "part legend",
       fixture: fieldset(),
       assert: ({ at, update }) => {
-        const under = () => computed(at(legendPart), "margin-bottom");
-        expect(under(), "default").toBe("0px");
+        const space = () => computed(at(legendPart), "margin-bottom");
+        expect(space(), "default").toBe("24px");
         update({ variant: "filled" });
-        expect(under(), "filled").toBe("0px");
+        expect(space(), "filled").toBe("24px");
         update({ variant: "unstyled" });
-        expect(under(), "unstyled").toBe("12px");
+        expect(space(), "unstyled").toBe("12px");
       },
       status: "holds",
     },
@@ -232,10 +485,10 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
       fixture: nested({ variant: "unstyled" }),
       assert: ({ root }) => {
         const inner = innerOf(root);
-        const [legend] = inner.children;
+        const legend = inner.querySelector("legend > *");
         expect(bordersOf(inner), "line").toEqual(everyEdge("1px solid"));
-        expect(paddingsOf(inner), "padding").toEqual(["8px", "20px", "20px", "20px"]);
-        expect(legend && computed(legend, "margin-bottom"), "space under the legend").toBe("0px");
+        expect(paddingsOf(inner), "padding").toEqual(everyEdge("24px"));
+        expect(legend && computed(legend, "margin-bottom"), "space under the legend").toBe("24px");
       },
       status: "holds",
     },
@@ -245,8 +498,8 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
       about: "prop variant",
       fixture: unbuiltFieldset({ variant: "mine" }),
       assert: ({ root, update }) => {
-        expect(paddingsOf(root), "padding").toEqual(["8px", "20px", "20px", "20px"]);
-        expect(cornerOf(root), "corners").toBe(radiusLengths.md);
+        expect(paddingsOf(root), "padding").toEqual(everyEdge("24px"));
+        expect(cornerOf(root), "corners").toBe(defaultCorner);
         const bare = document.createElement("fieldset");
         root.append(bare);
         expect(bordersOf(root), "line").toEqual(bordersOf(bare));
@@ -274,11 +527,11 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Fieldset.radius.length",
-      says: "radius takes a number as pixels, 0 and digits in a string included, and a CSS length, and is the md step unless it is given",
+      says: "radius takes a number as pixels, 0 and digits in a string included, and a CSS length, and is 24px unless it is given",
       about: "prop radius",
       fixture: fieldset(),
       assert: ({ root, update }) => {
-        expect(cornerOf(root), "no radius").toBe(radiusLengths.md);
+        expect(cornerOf(root), "no radius").toBe(defaultCorner);
         update({ radius: 13 });
         expect(cornerOf(root), "a number").toBe("13px");
         update({ radius: 0 });
@@ -288,7 +541,7 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
         update({ radius: "2rem" });
         expect(cornerOf(root), "a length").toBe("32px");
         update({ radius: undefined });
-        expect(cornerOf(root), "taken away").toBe(radiusLengths.md);
+        expect(cornerOf(root), "taken away").toBe(defaultCorner);
       },
       status: "holds",
     },
@@ -326,7 +579,7 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
       about: "variable --fieldset-radius",
       fixture: nested({ radius: 15 }),
       assert: ({ root, update }) => {
-        expect(cornerOf(innerOf(root)), "none of its own").toBe(radiusLengths.md);
+        expect(cornerOf(innerOf(root)), "none of its own").toBe(defaultCorner);
         update({ radius: 5 }, 1);
         expect(cornerOf(innerOf(root)), "its own").toBe("5px");
         expect(cornerOf(root), "the outer").toBe("15px");

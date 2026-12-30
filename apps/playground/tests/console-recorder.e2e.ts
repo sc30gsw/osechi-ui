@@ -6,11 +6,13 @@ import {
   recorderDidNotRun,
 } from "../../../tests/support/console-recorder.ts";
 import { test as playgroundTest } from "#/tests/support/e2e-playground.ts";
+import { showsSections } from "#/tests/support/shows-only.ts";
 
 const logged = "a warning the test logs";
 const unprintable = "<unprintable>";
 
 const test = playgroundTest.extend({
+  ...showsSections(["BoxSection"]),
   reportsToTheConsole: async ({ platform: _platform }, use) => {
     await use(new RegExp(`^warning: (?:${logged}|${unprintable})$`));
   },

@@ -1,3 +1,3 @@
 import * as stylex from "@stylexjs/stylex";
 
-export const statuses = stylex.defineConsts({ disabledOpacity: "0.5" });
+export const statuses = stylex.defineConsts({ disabledOpacity: "var(--osechi-disabled-opacity)" });

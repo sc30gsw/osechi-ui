@@ -413,6 +413,46 @@ const untouchedInputs = JSON.stringify({
   speed: "slow",
 });
 
+export const GetField: Story = {
+  render: shows("getField"),
+  play: async (context) => {
+    const { field, press, click, type, holds, says, reads } = driven(context);
+    await press("Check Card");
+    await says("Card", "");
+    await click("It is a gift");
+    await press("Check Card");
+    await says("Card", "Write the card of a gift");
+    await type("Card", "Happy new year");
+    await says("Card", "");
+    await reads("Card touched", "true");
+    await press("Check Mail");
+    await says("Mail", "Not an address");
+    await press("Reset Card");
+    await holds("Card", "");
+    await reads("Card touched", "false");
+    await says("Mail", "Not an address");
+    await press("Check Coupon");
+    await says("Coupon", "No coupon");
+    await press("Go to the mail");
+    await expect(field("Mail")).toHaveFocus();
+    await press("Go to the size");
+    await expect(field("Large")).toHaveFocus();
+  },
+};
+
+export const CreateFormField: Story = {
+  render: shows("createFormField"),
+  play: async (context) => {
+    const { press, type, holds, reads } = driven(context);
+    await type("Guests", "4 or");
+    await reads("Table", "{}");
+    await press("Reset the table");
+    await holds("Guests", "");
+    await press("A table for 4");
+    await holds("Guests", "4");
+  },
+};
+
 export const AllInputs: Story = {
   render: shows("All inputs"),
   play: async (context) => {

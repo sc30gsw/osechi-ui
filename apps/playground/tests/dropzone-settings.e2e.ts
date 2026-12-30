@@ -197,8 +197,12 @@ describe("the Dropzone settings in a freshly hydrated page", () => {
     await caption(browser, "Dropzone", "Comes with focus: the new dropzone has it.");
 
     await toggle("Loading dots");
-    await zone.getByRole("status", { name: "Loading", exact: true }).waitFor();
-    await caption(browser, "Dropzone", "Loading dots cover it.");
+    await zone.getByRole("status").getByText("Reading the pictures", { exact: true }).waitFor();
+    await caption(
+      browser,
+      "Dropzone",
+      "Loading dots cover it, and a reader hears Reading the pictures.",
+    );
     await toggle("Loading dots");
 
     await toggle("Covers this box only");

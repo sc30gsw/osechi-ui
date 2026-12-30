@@ -203,8 +203,8 @@ test("a PinInput that goes away in the middle of a change raises nothing", async
   ));
   await expect.poll(() => document.activeElement === cells()[0]).toBe(true);
   await keyboard("1234");
+  await expect.poll(() => host.textContent).toBe("Thank you");
   await settled();
-  expect(host.textContent).toBe("Thank you");
   window.removeEventListener("error", hear);
   expect(errors).toEqual([]);
 });
@@ -353,7 +353,7 @@ test("each of several fast characters is asked for alone while the app refuses t
   await click(refusing.cells()[3]);
   keyInOneTask("345");
   await settled();
-  expect(heard, "refused by the app").toEqual(["123", "124", "125"]);
+  expect(heard, "refused by the app").toEqual(["12 3", "12 4", "12 5"]);
   expect(refusing.shown()).toBe("12__");
   const digits = mounted(() => {
     const [code, setCode] = createSignal("");
@@ -404,7 +404,7 @@ test("a composed character the app refuses is asked for once", async () => {
   await settled();
   last.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
   await settled();
-  expect(heard).toEqual(["1e"]);
+  expect(heard).toEqual(["1  e"]);
   expect(shown()).toBe("1___");
 });
 

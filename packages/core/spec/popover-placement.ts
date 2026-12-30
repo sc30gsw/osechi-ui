@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { atRest, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, framesDrawn, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, Props, Rendered } from "#/spec/format.ts";
 import {
   arrowOf,
@@ -79,6 +79,20 @@ const rooms: FloatingRoom[] = [];
 
 const roomSeen = (room: FloatingRoom) => void rooms.push(room);
 
+const mostCallsWithoutAFrame = 200;
+
+const callsOf = { sinceAFrame: 0, most: 0, turns: 0, on: "" };
+
+function tallerThanTheRoom({ availableHeight, elements, placement }: FloatingRoom): void {
+  if (callsOf.on !== placement) callsOf.turns += 1;
+  callsOf.on = placement;
+  callsOf.sinceAFrame += 1;
+  callsOf.most = Math.max(callsOf.most, callsOf.sinceAFrame);
+  if (callsOf.sinceAFrame > mostCallsWithoutAFrame) return;
+  requestAnimationFrame(() => (callsOf.sinceAFrame = 0));
+  elements.floating.style.height = `${availableHeight + 16}px`;
+}
+
 const small = { content: [sized(60, 30)] };
 
 const nearTheBottom = { at: { left: 150, top: 5000 } };
@@ -86,6 +100,45 @@ const nearTheBottom = { at: { left: 150, top: 5000 } };
 function atTheBottom({ root }: Rendered): void {
   root.style.top = `${window.innerHeight - 60}px`;
 }
+
+const tooTall = { apply: tallerThanTheRoom };
+
+const overflowing = (id: string, keeps: string, props: Props): PopoverEntry =>
+  held({
+    id: `Popover.position.size-apply-overflows-${id}`,
+    says: `a dropdown that apply makes taller than its room, where the other side has a little more, ${keeps} one side while the page goes on drawing`,
+    about: "prop middlewares",
+    fixture: opened({ middlewares: { size: tooTall }, ...props }, small),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      root.style.top = `${(window.innerHeight - root.offsetHeight) / 2 + 10}px`;
+      await reopen(rendered);
+      await framesDrawn(60);
+      expect(callsOf.most, "calls before the page draws").toBeLessThan(50);
+      const { turns } = callsOf;
+      await framesDrawn(60);
+      expect(callsOf.turns, "changes of its side once it is at rest").toBe(turns);
+      const { bottom } = boxOf(dropdownOf(rendered));
+      expect(dropdownOf(rendered).dataset.position, "its side").toBe(
+        bottom < boxOf(root).top ? "top" : "bottom",
+      );
+      const middlewares = props["middlewares"] ?? { size: tooTall };
+      rendered.update({ middlewares: { flip: false, size: tooTall } });
+      if (props["preventPositionChangeWhenVisible"] === false) await isOn(rendered, "bottom");
+      rendered.update({ middlewares });
+      for (const top of [window.innerHeight - 60, 10]) {
+        for (let left = 100; left < 110; left += 1) {
+          root.style.top = `${top}px`;
+          root.style.left = `${left}px`;
+          window.dispatchEvent(new Event("resize"));
+          await framesDrawn(1);
+        }
+      }
+      if (props["preventPositionChangeWhenVisible"] === false) await isOn(rendered, "bottom");
+      rendered.update({ position: "right" });
+      await isOn(rendered, "right");
+    },
+  });
 
 const placed: readonly PopoverEntry[] = [
   held({
@@ -340,6 +393,11 @@ const placed: readonly PopoverEntry[] = [
       });
       expect(getComputedStyle(dropdownOf(rendered)).maxHeight).toBe("none");
     },
+  }),
+  overflowing("kept", "keeps", {}),
+  overflowing("free", "with preventPositionChangeWhenVisible={false} also keeps", {
+    preventPositionChangeWhenVisible: false,
+    middlewares: { flip: { fallbackStrategy: "initialPlacement" }, size: tooTall },
   }),
   held({
     id: "Popover.position.kept-side",

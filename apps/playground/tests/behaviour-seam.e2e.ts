@@ -15,10 +15,11 @@ import { assertPropertyWithin } from "../../../tests/support/properties.ts";
 import { seedFrom } from "../../../tests/support/property-seed.ts";
 import { opened } from "#/tests/support/opening.ts";
 import { computed } from "#/tests/support/playground.ts";
-import { pageStyleRules } from "#/tests/support/page-styles.ts";
+import { pageStyleRules, theSdkHidesParts } from "#/tests/support/page-styles.ts";
 import { runTimeWrites, writesOnceTheSdkHasMeasured } from "#/tests/support/run-time-writes.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { inEveryPart, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsSections } from "#/tests/support/shows-only.ts";
 import {
   account,
   clickTab,
@@ -38,6 +39,8 @@ const { inbox, drafts, locked } = tabNames.controlled;
 const { near, far } = tabNames.inAShadowRoot;
 const { overview, members, security } = tabNames.account;
 const { notes } = tabNames.optional;
+const test = base.extend(showsSections(["TabsSection"]));
+const boxTest = base.extend(showsSections(["BoxSection"]));
 const generatedRuns = 25;
 const generatedTimeout = 30_000;
 
@@ -85,35 +88,42 @@ describe("behaviour seam", () => {
     },
   );
 
-  test("a hidden element that a style prop gives a display stays hidden, and one hidden until found is left to the browser", async ({
-    hydrated,
-  }) => {
-    const page = playwrightPage(hydrated);
+  boxTest(
+    "a hidden element that a style prop gives a display stays hidden, and one hidden until found is left to the browser",
+    async ({ hydrated }) => {
+      const page = playwrightPage(hydrated);
 
-    expect(await computed(page.getByText("Hidden with a display"), "display")).toBe("none");
-    expect(await computed(page.getByText("Hidden until found with a display"), "display")).toBe(
-      "flex",
-    );
-  });
+      expect(await computed(page.getByText("Hidden with a display"), "display")).toBe("none");
+      expect(await computed(page.getByText("Hidden until found with a display"), "display")).toBe(
+        "flex",
+      );
+    },
+  );
 
   test("before a script runs the page adds no style but the library's own, which it marks, and after it the page holds no rule, style, class or inert element but what the library, the SDK in its own layer, among them the hidden rule as the build reads it from the SDK, and the app give, and the linked stylesheet orders the SDK's layer before the library's", async ({
+    app,
     hydrated,
   }) => {
     const page = playwrightPage(hydrated);
-    const rules = await pageStyleRules(page);
-    const linkedLayerOrder = rules
-      .filter(
-        ({ addedAtRunTime, fromTheLibrary, layers }) =>
-          !addedAtRunTime && !fromTheLibrary && layers.length > 0,
-      )
-      .map(({ layers: [outermost] }) => outermost);
+    await inEveryPart(app, hydrated, async (part) => {
+      const rules = await pageStyleRules(page);
+      const linkedLayerOrder = rules
+        .filter(
+          ({ addedAtRunTime, fromTheLibrary, layers }) =>
+            !addedAtRunTime && !fromTheLibrary && layers.length > 0,
+        )
+        .map(({ layers: [outermost] }) => outermost);
+      const { styleAttributesOnTheTabsParts } = writesOnceTheSdkHasMeasured;
+      const holdsTabs = part.includes("TabsSection");
 
-    expect(await runTimeWrites(page)).toEqual({
-      ...writesOnceTheSdkHasMeasured,
-      theSdkAddedTheHiddenRuleTheBuildReadsFromIt: true,
+      expect(await runTimeWrites(page), part).toEqual({
+        ...writesOnceTheSdkHasMeasured,
+        theSdkAddedTheHiddenRuleTheBuildReadsFromIt: holdsTabs || (await theSdkHidesParts(page)),
+        styleAttributesOnTheTabsParts: holdsTabs ? styleAttributesOnTheTabsParts : [],
+      });
+      expect(rules.filter(({ fromTheLibrary }) => fromTheLibrary)).not.toEqual([]);
+      expect([...new Set(linkedLayerOrder)]).toEqual([BEHAVIOUR_SDK_LAYER, LIBRARY_CASCADE_LAYER]);
     });
-    expect(rules.filter(({ fromTheLibrary }) => fromTheLibrary)).not.toEqual([]);
-    expect([...new Set(linkedLayerOrder)]).toEqual([BEHAVIOUR_SDK_LAYER, LIBRARY_CASCADE_LAYER]);
   });
 
   test("after clicks and keys on the tabs, the page still holds no rule, style, class or inert element but what the library, the SDK in its own layer and the app give", async ({
@@ -137,7 +147,7 @@ describe("behaviour seam", () => {
     await clickTab(page, optional, notes);
     await expect.poll(() => stateOf(page, optional)).toMatchObject({ selected: null });
 
-    expect(await runTimeWrites(page)).toEqual(writesOnceTheSdkHasMeasured);
+    await expect.poll(() => runTimeWrites(page)).toEqual(writesOnceTheSdkHasMeasured);
   });
 
   test(

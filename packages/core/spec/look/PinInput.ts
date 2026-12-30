@@ -15,11 +15,11 @@ export const pinInputLook: LookSpec = [
   looks(pinInput(), "font-weight", "600", undefined, { at }),
   looks(pinInput(), "letter-spacing", "-0.27px", undefined, { at }),
   looks(pinInput(), "border-top-width", "1px", undefined, { at }),
-  looks(pinInput({ error: true }), "border-top-width", "2px", undefined, { at }),
+  looks(pinInput({ error: true }), "outline-width", "1px", undefined, { at }),
   looks(pinInput({ disabled: true }), "opacity", statuses.disabledOpacity, undefined, { at }),
   ...schemes.flatMap((scheme) => [
     looks(pinInput(), "color", visualReference[scheme].foreground, undefined, { at, scheme }),
-    looks(pinInput(), "border-top-color", visualReference[scheme].border, undefined, {
+    looks(pinInput(), "background-color", visualReference[scheme].surface, undefined, {
       at,
       scheme,
     }),

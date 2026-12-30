@@ -1,6 +1,6 @@
 import { expect, vi } from "vite-plus/test";
 import { carouselSlideEntries } from "#/spec/carousel-slide.ts";
-import { computed, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
 import type {
   FunctionEntry,
   FunctionSpec,
@@ -322,7 +322,7 @@ const controlEntries: CarouselEntry[] = [
         const { width, height } = controlsOf(rendered).next.getBoundingClientRect();
         return [width, height];
       };
-      expect(computed(rendered.root, "--carousel-control-size")).toBe("2.25rem");
+      expect(computed(rendered.root, "--carousel-control-size")).toBe(pixelsInRem(36));
       expect(sizes()).toEqual([36, 36]);
       rendered.update({ controlSize: 40 });
       expect(sizes()).toEqual([40, 40]);
@@ -357,7 +357,7 @@ const controlEntries: CarouselEntry[] = [
     about: "variable --carousel-controls-offset",
     fixture: carousel({ controlsOffset: 24 }),
     assert: ({ root }) => {
-      expect(computed(root, "--carousel-controls-offset")).toBe("1.5rem");
+      expect(computed(root, "--carousel-controls-offset")).toBe(pixelsInRem(24));
     },
     status: "holds",
   },
@@ -367,7 +367,7 @@ const controlEntries: CarouselEntry[] = [
     about: "variable --carousel-control-size",
     fixture: carousel({ controlSize: 40 }),
     assert: ({ root }) => {
-      expect(computed(root, "--carousel-control-size")).toBe("2.5rem");
+      expect(computed(root, "--carousel-control-size")).toBe(pixelsInRem(40));
     },
     status: "holds",
   },
@@ -675,6 +675,25 @@ const slideEntries: CarouselEntry[] = [
     status: "holds",
   },
   {
+    id: "Carousel.slide-gap.theme-breakpoints",
+    says: "slideGap by breakpoint takes the widths and the names of the theme's breakpoints",
+    about: "prop slideGap",
+    fixture: {
+      ...unbuilt(
+        "Carousel",
+        { ...still, slideSize: "50%", slideGap: { base: 10, md: 20, tablet: 30 } },
+        slidesOf(3),
+      ),
+      provider: { props: { theme: { breakpoints: { md: "500px", tablet: "35em" } } } },
+    },
+    assert: async (rendered) => {
+      await rendered.atWidth(499, () => expect(gapOf(rendered)).toBeCloseTo(10, 1));
+      await rendered.atWidth(500, () => expect(gapOf(rendered)).toBeCloseTo(20, 1));
+      await rendered.atWidth(560, () => expect(gapOf(rendered)).toBeCloseTo(30, 1));
+    },
+    status: "holds",
+  },
+  {
     id: "Carousel.type.container",
     says: 'type="container" reads slideSize and slideGap by the width of the carousel, whatever the width of the page, with its breakpoints in any order',
     about: "prop type",
@@ -785,7 +804,7 @@ const slideEntries: CarouselEntry[] = [
     about: "variable --carousel-height",
     fixture: carousel({ height: 200 }),
     assert: ({ root }) => {
-      expect(computed(root, "--carousel-height")).toBe("12.5rem");
+      expect(computed(root, "--carousel-height")).toBe(pixelsInRem(200));
     },
     status: "holds",
   },

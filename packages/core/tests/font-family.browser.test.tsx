@@ -137,7 +137,7 @@ test.each(
     parts.map(([part, font, of]): [string, string, Read[1], Read[2]] => [name, part, font, of]),
   ),
 )(
-  "under an app's font, the %s's %s computes %s: what shows the library's own text or is a native control the library styles takes the token, Code takes the monospace token, and what holds the app's content, UnstyledButton included, keeps the app's",
+  "under an app's font, the %s's %s computes %s: what shows the library's own text or is a native control the library styles takes the token, Code and Kbd take the monospace token, and what holds the app's content, UnstyledButton included, keeps the app's",
   { tags: ["rule:library-text-takes-osechi-font-family"] },
   (name, part, font, of) => {
     expect(computedFont(of, `${name}'s ${part}`)).toBe(fontAs(written[font]));

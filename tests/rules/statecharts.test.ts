@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
 import { git, pathsIn } from "#/scripts/git.ts";
+import { isOutsideSkillFile } from "#/tests/support/outside-skills.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 
 const openPullRequest = ".agents/skills/open-pull-request/SKILL.md";
@@ -11,7 +12,7 @@ const testFolder = /(^|\/)tests\//;
 const writesAStatechart = /["'`]stateDiagram/;
 
 test(
-  "no module outside the tests writes a statechart, so pstack's statechart plugin draws every chart",
+  "no module outside the tests and the vendored skills writes a statechart, so pstack's statechart plugin draws every chart",
   { tags: ["rule:model-chart-drawn-pstack"] },
   () => {
     const listed = git([
@@ -26,6 +27,7 @@ test(
       ...scriptFiles,
     ]);
     const drawing = pathsIn(listed)
+      .filter((path) => !isOutsideSkillFile(path))
       .filter((path) => !testFolder.test(path) && existsSync(join(repositoryRoot, path)))
       .filter((path) => writesAStatechart.test(readFileSync(join(repositoryRoot, path), "utf8")))
       .map(

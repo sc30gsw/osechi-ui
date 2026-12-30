@@ -1,15 +1,16 @@
 import { createEffect, getOwner, onCleanup } from "solid-js";
 import { checkFormName, listenForActions } from "#/src/internal-actions.ts";
-import { boundInput, createInputNodes } from "#/src/internal-input.ts";
+import { createFieldWrites } from "#/src/internal-form-field.ts";
+import { boundInput, createInputNodes, plainOf } from "#/src/internal-input.ts";
 import {
   changeListAt,
   type Follow,
   followRows,
-  insertedRow,
   landedErrors,
   type ListOperation,
   moveListKeys,
   slotsAfter,
+  unjudgedRow,
 } from "#/src/internal-lists.ts";
 import { childOf, getPath, hasPath, isAtOrUnder, setPath } from "#/src/internal-paths.ts";
 import { createStaged } from "#/src/internal-staged.ts";
@@ -36,15 +37,18 @@ import {
 import { idleTiming, type Timing, timingAfter } from "#/src/internal-timing.ts";
 import {
   shouldValidateOnChange,
+  ruleForPath,
   validateFieldValue,
   validateValues,
 } from "#/src/internal-validate.ts";
 import { isDeepEqual } from "#/src/internal-values.ts";
 import { createWatchers } from "#/src/internal-watch.ts";
 import {
+  type CreateFieldReturn,
   type CreateFormInput,
   type CreateFormOptions,
   type CreateFormReturn,
+  type FieldInputPropsOptions,
   type FormErrors,
   type FormFieldSubscriber,
   type FormFieldValidationResult,
@@ -53,7 +57,9 @@ import {
   type FormRulesResult,
   type FormValidationResult,
   type FormStatus,
+  type GetFieldOptions,
   type GetInputPropsOptions,
+  type GetInputPropsType,
   type InputProps,
   type RuleResult,
   type SyncFormRulesRecord,
@@ -75,15 +81,21 @@ type FormView<Values> = Pick<FormState<Values>, "values" | "errors" | "initializ
 };
 
 function validatingAt(timing: Timing, path?: string): boolean {
-  return path === undefined ? timing.form !== 0 || timing.fields.size > 0 : timing.fields.has(path);
+  return path === undefined
+    ? timing.form !== 0 || timing.fields.size > 0 || timing.waiting.size > 0
+    : timing.fields.has(path) || timing.waiting.has(path);
 }
 
 function seesSame(shown: Timing, next: Timing): boolean {
   return (
     validatingAt(shown) === validatingAt(next) &&
     shown.submitting === next.submitting &&
-    shown.fields.size === next.fields.size &&
-    Array.from(next.fields.keys()).every((path) => shown.fields.has(path))
+    Array.from(shown.fields.keys())
+      .concat(Array.from(shown.waiting))
+      .every((path) => validatingAt(next, path)) &&
+    Array.from(next.fields.keys())
+      .concat(Array.from(next.waiting))
+      .every((path) => validatingAt(shown, path))
   );
 }
 
@@ -122,15 +134,27 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * stores and getters that update at the next flush. Read them through `form.` in a tracking
  * scope, as destructuring freezes them. `getInputProps().value`, `.checked` and `.error` and the
  * accessor `watchValue()` returns read the same stores, so they too show a write after the next
- * flush. Each option but the `initial*` ones is read when it is used. `mode` and the
- * `forceUpdate` of `setFieldValue` are accepted and change nothing: an input bound with
- * `getInputProps` always gets a live `value` or `checked`.
+ * flush. Each option but the `initial*` ones is read when it is used. `mode` is
+ * accepted and changes nothing: an input bound with `getInputProps` always gets a live `value` or
+ * `checked`. `forceUpdate: false` of `setFieldValue` only keeps the `onExternalWrite` of
+ * `createFormField` from running.
  *
  * `setValues` and `setFieldValue` clear the errors of each field they set and of the fields inside
  * it, and keep every other error, unless `clearInputErrorOnChange` is `false`. When
  * `validateInputOnChange` is `true` or names the field, `setFieldValue` clears none, and the
  * validation that follows a changed value replaces the error of exactly that field, not those
- * inside it. Call `clearErrors()` to drop every error.
+ * inside it. Its old error goes at once when the validation waits on `validateDebounce` or is
+ * asynchronous, and `isValidating` answers `true` for a field that waits. Call `clearErrors()` to
+ * drop every error.
+ *
+ * `resetField` restores the value of its field, clears its errors and those inside it, and drops
+ * the validations of the field, of what is inside it and of each object or list that holds it, in
+ * flight or waiting on `validateDebounce`. A validation of the whole form goes on, and loses only
+ * the errors it finds in that field. `getField` gives one field of the form with the members
+ * of `createField`, for a component that takes either; its `reset()` also clears the touched state.
+ * `focusInput` focuses the element bound to a path, or else the first control inside it that can
+ * take the focus, or else, for a native radio, the next one of its group. A control inside marked
+ * `data-form-focus` comes before them all.
  *
  * `isDirty(path)` answers with the flag set for exactly that path, dotted paths included, by a
  * write, `setDirty` or `initialDirty`. With no such flag it compares the value with the initial
@@ -140,12 +164,15 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  *
  * `insertListItem`, `removeListItem`, `reorderListItem` and `replaceListItem` move a validation in
  * flight, or one waiting on `validateDebounce`, with its rows: each error lands on the row it
- * judged, and a removed row gets none. A removed row's waiting validation is cancelled, and its
- * `validateField` resolves with `superseded: true`. A replaced row is the same row, so its
- * validation still lands on it, and a row inserted after `validate()` started keeps its errors. The
- * errors `validate()` resolves with and `onSubmit` hands `handleFailure` keep the paths they were
- * judged at. `setValues` and `setFieldValue` move nothing. The index of an insert and the `to` of a
- * reorder count as `splice` counts its start, so a negative one counts from the end.
+ * judged. A replaced row is a new row. The errors, the touched state and the waiting validation of
+ * a removed or replaced row go, and its `validateField` resolves with `superseded: true`. So does
+ * one in flight of the list itself or of what holds it, while one that waits still runs. A row put
+ * in after `validate()` started keeps its errors. A list command also clears the error of the list,
+ * unless `clearInputErrorOnChange` is `false`, or runs the rule of the list when it has one and
+ * `validateInputOnChange` names it. The errors `validate()` resolves with and `onSubmit` hands
+ * `handleFailure` keep the paths they were judged at. `setValues` and `setFieldValue` move nothing.
+ * The index of an insert and the `to` of a reorder count as `splice` counts its start, so a
+ * negative one counts from the end.
  *
  * A validation that a newer one of the same scope (the form, or one path) or a reset supersedes
  * writes nothing. An older `validate()` resolves with the newest result, and an older
@@ -197,6 +224,9 @@ export function createForm<Values extends object, TransformedValues>(
   options: CreateFormOptions<Values, Values | TransformedValues, FormValidateInput<Values>> = {},
 ): FormMembers<Values, Values | TransformedValues, boolean> {
   type FormReturn = FormMembers<Values, Values | TransformedValues, boolean>;
+  type FormField = Omit<CreateFieldReturn<unknown>, "getInputProps"> & {
+    getInputProps: (options?: FieldInputPropsOptions) => InputProps;
+  };
   const staged = createStaged<FormState<Values>, FormView<Values>>(
     {
       values: options.initialValues ?? ({} as Values),
@@ -313,8 +343,8 @@ export function createForm<Values extends object, TransformedValues>(
         scope: undefined,
         start: (signal) =>
           validateValues(options.validate, values, options.resolveValidationError, signal),
-        current: (result, follow, inserted) => {
-          setErrors(landedErrors(state().errors, result.errors, follow, inserted));
+        current: (result, follow, unjudged) => {
+          setErrors(landedErrors(state().errors, result.errors, follow, unjudged));
           return { result, values };
         },
         superseded: (result) => ({ result, values }),
@@ -356,16 +386,19 @@ export function createForm<Values extends object, TransformedValues>(
   const scheduleField = (path: string) => {
     if (runs.disposed()) return;
     clearTimer(path);
+    setFieldError(path, null);
     const delay = options.validateDebounce ?? 0;
     if (delay <= 0) {
       void validateField(path);
       return;
     }
-    advance({ kind: "wait", path });
+    runs.wait(path);
     const timer: Timer = {
       path,
       handle: setTimeout(() => {
-        if (advance({ kind: "fire", path: timer.path })) void validateField(timer.path);
+        if (!advance({ kind: "fire", path: timer.path })) return;
+        setFieldError(timer.path, null);
+        void validateField(timer.path);
       }, delay),
     };
     timers.set(path, timer);
@@ -376,6 +409,16 @@ export function createForm<Values extends object, TransformedValues>(
     if ((options.touchTrigger ?? "change") === "change") setFieldTouched(path, true);
     if (!validates && clearsErrorOnChange()) clearErrorsOf([path]);
     if (writeField(path, value, false) && validates) scheduleField(path);
+  };
+
+  const writes = createFieldWrites(
+    (path) => plainOf(valueAt(path)),
+    (path) => getPath(path, state().values),
+  );
+
+  const writeFieldValue: FormReturn["setFieldValue"] = (path, value, given) => {
+    setFieldValue(path, value);
+    if (given?.forceUpdate !== false) writes.tell(path);
   };
 
   const setValues: FormReturn["setValues"] = (update) => {
@@ -391,11 +434,13 @@ export function createForm<Values extends object, TransformedValues>(
     valuesChanged(previous);
     if (clearsErrorOnChange()) clearErrorsOf(fields);
     watchers.notifyChanged(previous, values);
+    for (const path of fields) writes.tell(path);
   };
 
   const initialize = (values: Values) => {
     const previous = state().values;
-    if (!state().initialized) {
+    const first = !state().initialized;
+    if (first) {
       const initialized = { ...previous, ...values };
       staged.write({
         initialized: true,
@@ -407,6 +452,7 @@ export function createForm<Values extends object, TransformedValues>(
     }
     if (clearsErrorOnChange()) staged.write({ errors: {} });
     watchers.notifyChanged(previous, state().values);
+    if (first) writes.tell();
   };
 
   const reset = () => {
@@ -424,9 +470,15 @@ export function createForm<Values extends object, TransformedValues>(
     });
     valuesChanged(previous);
     watchers.notifyChanged(previous, snapshot);
+    writes.tell();
   };
 
   const resetField = (path: string) => {
+    const errors: Follow = (key) => (isAtOrUnder(key, path) ? undefined : key);
+    const scopes: Follow = (key) => (isAtOrUnder(path, key) ? undefined : errors(key));
+    moveTimers(scopes);
+    runs.move(errors, path, scopes);
+    clearErrorsOf([path]);
     const { values, snapshot, dirty } = state();
     if (!hasPath(path, snapshot)) {
       staged.write({ dirty: updatedDirty(dirty, path, values, snapshot, true) });
@@ -434,6 +486,7 @@ export function createForm<Values extends object, TransformedValues>(
     }
     const value = getPath(path, snapshot);
     writeField(path, () => value, true);
+    writes.tell(path);
   };
 
   const setErrors: FormReturn["setErrors"] = (update) => {
@@ -449,6 +502,9 @@ export function createForm<Values extends object, TransformedValues>(
     const list = getPath(path, previous);
     const length = Array.isArray(list) ? list.length : 0;
     const { errors, touched, dirty, snapshot } = state();
+    const validates =
+      ruleForPath(path, options.validate, values) !== undefined &&
+      shouldValidateOnChange(path, options.validateInputOnChange ?? false);
     staged.write(
       {
         values,
@@ -459,10 +515,14 @@ export function createForm<Values extends object, TransformedValues>(
       { at: ["values", ...path.split(".")], slots: slotsAfter(operation, length) },
     );
     const follow = followRows(path, operation, length);
+    const running: Follow = (key) => (isAtOrUnder(path, key) ? undefined : follow(key));
     moveTimers(follow);
-    runs.move(follow, insertedRow(path, operation, length));
+    runs.move(follow, unjudgedRow(path, operation, length), running, follow);
+    if (!validates && clearsErrorOnChange()) setFieldError(path, null);
     valuesChanged(previous);
     watchers.notifyChanged(previous, values);
+    if (validates) scheduleField(path);
+    writes.tell(path);
   };
 
   const isValid = (path?: string) => {
@@ -535,7 +595,7 @@ export function createForm<Values extends object, TransformedValues>(
     const withFocus = inputOptions?.withFocus ?? type !== "radio";
     const bound = boundInput(
       {
-        value: () => valueAt(path),
+        field: writes.field(path),
         error: () => staged.view().errors[path],
         change: (value) => {
           setFieldValue(path, value);
@@ -566,6 +626,48 @@ export function createForm<Values extends object, TransformedValues>(
     );
   };
 
+  const resetTouchedOf = (path: string) => {
+    const { touched } = state();
+    staged.write({
+      touched: Object.fromEntries(
+        Object.entries(touched).filter(([key]) => !isAtOrUnder(key, path)),
+      ),
+    });
+  };
+
+  const getField = (
+    path: string,
+    fieldOptions?: GetFieldOptions<GetInputPropsType>,
+  ): FormField => ({
+    get error() {
+      return form.errors[path] ?? null;
+    },
+    get isValidating() {
+      return form.isValidating(path);
+    },
+    getInputProps: (inputOptions) => getInputProps(path, { ...fieldOptions, ...inputOptions }),
+    getValue: () => {
+      staged.track();
+      return getPath(path, state().values);
+    },
+    setValue: (value) => {
+      writeFieldValue(path as never, value as never);
+    },
+    reset: () => {
+      resetTouchedOf(path);
+      resetField(path);
+    },
+    validate: async () => (await validateField(path)).error,
+    setError: (error) => {
+      setFieldError(path, error);
+    },
+    isTouched: () => form.isTouched(path),
+    isDirty: () => form.isDirty(path),
+    resetTouched: () => {
+      resetTouchedOf(path);
+    },
+  });
+
   const form: FormReturn = {
     get values() {
       return staged.view().values;
@@ -592,9 +694,7 @@ export function createForm<Values extends object, TransformedValues>(
       });
     },
     setValues,
-    setFieldValue: (path, value) => {
-      setFieldValue(path, value);
-    },
+    setFieldValue: writeFieldValue,
     initialize,
     reset,
     resetField,
@@ -676,6 +776,8 @@ export function createForm<Values extends object, TransformedValues>(
     },
     getInputProps: getInputProps as FormReturn["getInputProps"],
     getInputNode: nodes.first,
+    focusInput: nodes.focus,
+    getField: getField as unknown as FormReturn["getField"],
     watch: (path, subscriber) => {
       watchers.add(path, subscriber as FormFieldSubscriber<unknown>);
     },

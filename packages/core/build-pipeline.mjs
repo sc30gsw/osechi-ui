@@ -11,9 +11,10 @@ import { tokensPerScheme } from "../../scripts/tokens-per-scheme.ts";
 import { schemeValues, tokenDefinitions } from "../../scripts/tokens.ts";
 import { colorClassPrefix, perScheme } from "#/src/color-table.ts";
 import { colorSchemeRules, defaultColorScheme } from "#/src/color-schemes.ts";
-import { stableClassPrefix } from "#/src/stable-class.ts";
+import { hiddenPartRule, partCondition } from "#/src/stable-class.ts";
 
 import { stylePropClassPrefix, variableRules } from "#/src/style-prop-table.ts";
+import { scaled, scaleToken } from "#/src/scale.ts";
 import { fontSmoothing } from "#/src/font-smoothing.ts";
 import {
   behaviourSdkLayer,
@@ -37,9 +38,7 @@ export const LIBRARY_CLASS_PREFIXES = [stylePropClassPrefix, colorClassPrefix];
 export const STYLE_PROP_LAYER = stylePropLayer;
 export const HIDDEN_LAYER = hiddenLayer;
 export const BEHAVIOUR_SDK_LAYER = behaviourSdkLayer;
-const LIBRARY_PART_CONDITION = `:where([class^="${stableClassPrefix}"], [class*=" ${stableClassPrefix}"])`;
-const HIDDEN_PART_SELECTOR = `[hidden]${LIBRARY_PART_CONDITION}:not([hidden="until-found"])`;
-const FONT_SMOOTHING_RULE = `${LIBRARY_PART_CONDITION}{${fontSmoothing.map(({ property, token }) => `${property}:var(${token})`).join(";")}}`;
+const FONT_SMOOTHING_RULE = `${partCondition}{${fontSmoothing.map(({ property, token }) => `${property}:var(${token})`).join(";")}}`;
 
 export const sdkHiddenRuleSource = {
   dependency: "@ui-sdk/core",
@@ -49,12 +48,22 @@ export const sdkHiddenRuleSource = {
 
 export const VARIABLES_MODULE = /^[A-Z][A-Za-z0-9]*\.variables\.[jt]s$/;
 
-export async function definedVariables(directory) {
+export async function variablesByModule(directory) {
   const files = readdirSync(directory)
     .filter((entry) => VARIABLES_MODULE.test(entry))
     .sort();
-  const modules = await Promise.all(files.map((file) => import(join(directory, file))));
-  return modules.flatMap((module) => Object.values(module).filter(isVariables));
+  return new Map(
+    await Promise.all(
+      files.map(async (file) => {
+        const module = await import(join(directory, file));
+        return [file, Object.values(module).filter(isVariables)];
+      }),
+    ),
+  );
+}
+
+export async function definedVariables(directory) {
+  return [...(await variablesByModule(directory)).values()].flat();
 }
 
 export function componentLibraryLayout(packageRoot) {
@@ -86,12 +95,14 @@ function withoutStylexImports() {
 }
 
 function tokenDefaults() {
-  const defaults = { everyScheme: [], perScheme: [] };
+  const defaults = { everyScheme: [], perScheme: [], conditional: {} };
   for (const [token, { value, conditions }] of Object.entries(tokenDefinitions())) {
-    if (Object.keys(conditions).length > 0) continue;
+    for (const [condition, each] of Object.entries(conditions)) {
+      (defaults.conditional[condition] ??= []).push(`${token}:${scaled(each)};`);
+    }
     const schemes = schemeValues(value);
-    if (schemes === undefined) defaults.everyScheme.push(`${token}:${value};`);
-    else defaults.perScheme.push(`${token}:${perScheme(schemes.light, schemes.dark)};`);
+    if (schemes === undefined) defaults.everyScheme.push(`${token}:${scaled(value)};`);
+    else defaults.perScheme.push(`${token}:${scaled(perScheme(schemes.light, schemes.dark))};`);
   }
   return defaults;
 }
@@ -302,7 +313,15 @@ export function behaviourSdkHiddenRule(packageRoot) {
 function scopedToLibraryParts(css) {
   const parsed = postcss.parse(css);
   parsed.walkRules((rule) => {
-    rule.selectors = rule.selectors.map((selector) => `${selector}${LIBRARY_PART_CONDITION}`);
+    rule.selectors = rule.selectors.map((selector) => `${selector}${partCondition}`);
+  });
+  return parsed.toString();
+}
+
+function scaledStylesheet(css) {
+  const parsed = postcss.parse(css);
+  parsed.walkDecls((declaration) => {
+    if (declaration.prop !== scaleToken) declaration.value = scaled(declaration.value);
   });
   return parsed.toString();
 }
@@ -323,19 +342,21 @@ export function libraryStylesheet(rules, rulesByLayer, behaviourSdkRules) {
     ...rulesByLayer,
     [componentLayer]: `${FONT_SMOOTHING_RULE}\n${css}`,
     [colorSchemeLayer]: colorSchemeRules(tokens),
-    [HIDDEN_LAYER]: `${HIDDEN_PART_SELECTOR}{display:none}`,
+    [HIDDEN_LAYER]: hiddenPartRule,
   };
-  return [
-    outerLayerOrder,
-    scopedToLibraryParts(behaviourSdkRules),
-    `@layer ${LIBRARY_CASCADE_LAYER} {`,
-    libraryLayerOrder,
-    ...libraryLayers.flatMap((layer) =>
-      written[layer] === undefined ? [] : [`@layer ${layer} {`, written[layer], "}"],
-    ),
-    "}",
-    "",
-  ].join("\n");
+  return scaledStylesheet(
+    [
+      outerLayerOrder,
+      scopedToLibraryParts(behaviourSdkRules),
+      `@layer ${LIBRARY_CASCADE_LAYER} {`,
+      libraryLayerOrder,
+      ...libraryLayers.flatMap((layer) =>
+        written[layer] === undefined ? [] : [`@layer ${layer} {`, written[layer], "}"],
+      ),
+      "}",
+      "",
+    ].join("\n"),
+  );
 }
 
 export function extensionStylesheet(name, rules, variables) {
@@ -349,22 +370,24 @@ export function extensionStylesheet(name, rules, variables) {
       `${token[0]}: an extension declares no value per colour scheme, since the scheme rules sit in the core's stylesheet. Declare the token in packages/core/src/tokens.stylex.ts and read it from there.`,
     );
   }
-  return [
-    outerLayerOrder,
-    `@layer ${LIBRARY_CASCADE_LAYER} {`,
-    libraryLayerOrder,
-    `@layer ${extensionLayer} {`,
-    `@layer ${name} {`,
-    `@layer ${componentLayer}, ${extensionVariableLayer};`,
-    `@layer ${componentLayer} {`,
-    css,
-    "}",
-    `@layer ${extensionVariableLayer} {`,
-    variableRules(variables),
-    "}",
-    "}",
-    "}",
-    "}",
-    "",
-  ].join("\n");
+  return scaledStylesheet(
+    [
+      outerLayerOrder,
+      `@layer ${LIBRARY_CASCADE_LAYER} {`,
+      libraryLayerOrder,
+      `@layer ${extensionLayer} {`,
+      `@layer ${name} {`,
+      `@layer ${componentLayer}, ${extensionVariableLayer};`,
+      `@layer ${componentLayer} {`,
+      css,
+      "}",
+      `@layer ${extensionVariableLayer} {`,
+      variableRules(variables),
+      "}",
+      "}",
+      "}",
+      "}",
+      "",
+    ].join("\n"),
+  );
 }

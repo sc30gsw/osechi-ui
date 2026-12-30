@@ -424,7 +424,7 @@ for (const controlled of [false, true]) {
       () => (
         <Accordion
           keepMounted={false}
-          transitionDuration={400}
+          transitionDuration={endsByHand}
           {...(controlled ? { value: value(), onChange: setValue } : {})}
         >
           <Accordion.Item value="shipping">
@@ -442,15 +442,11 @@ for (const controlled of [false, true]) {
       expect(panel.childElementCount, "the closed panel's children").toBe(0);
       host.querySelector<HTMLButtonElement>("button")?.click();
       flush();
-      await expect
-        .poll(
-          () => {
-            const { height } = panel.getBoundingClientRect();
-            return height > 0 && height < 100;
-          },
-          { interval: 10, timeout: 400, message: "a height on the way to the content's" },
-        )
-        .toBe(true);
+      await heldPartway(panel);
+      const { height } = panel.getBoundingClientRect();
+      expect(height, "on the way to the content's").toBeGreaterThan(0);
+      expect(height, "on the way to the content's").toBeLessThan(100);
+      await ended(panel);
       await expect
         .poll(() => panel.getBoundingClientRect().height, { timeout: 5000 })
         .toBeGreaterThanOrEqual(100);
@@ -497,6 +493,39 @@ test("a panel mounted on opening grows to the height of an accordion in it whose
     await expect
       .poll(() => panel.getBoundingClientRect().height, { timeout: 5000 })
       .toBeGreaterThanOrEqual(200);
+  } finally {
+    dispose();
+    host.remove();
+  }
+});
+
+test("a panel that the browser opens to show found text is as tall as its content, and follows it", async () => {
+  const [height, setHeight] = createSignal(50);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Accordion transitionDuration={0}>
+        <Accordion.Item value="a">
+          <Accordion.Control>A</Accordion.Control>
+          <Accordion.Panel>
+            <div style={{ height: `${height()}px` }}>Found</div>
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    ),
+    host,
+  );
+  try {
+    const panel = host.querySelector<HTMLElement>('[role="region"]') as HTMLElement;
+    panel.dispatchEvent(new Event("beforematch", { bubbles: true }));
+    flush();
+    await atRest();
+    const before = panel.getBoundingClientRect().height;
+    expect(before).toBeGreaterThanOrEqual(50);
+    setHeight(150);
+    flush();
+    expect(panel.getBoundingClientRect().height).toBe(before + 100);
   } finally {
     dispose();
     host.remove();

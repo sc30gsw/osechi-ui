@@ -19,7 +19,8 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const left = '[data-chevron-position="left"]';
 const onSurface = ':is([data-variant="contained"], [data-variant="separated"])';
-const hover = ":hover:not(:disabled):not([data-active])";
+const closed = ":not(:disabled):not([data-active])";
+const mouse = "@media (hover: hover)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
 const styles = stylex.create({
@@ -29,11 +30,21 @@ const styles = stylex.create({
     width: "100%",
   },
   root: {
+    WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
     backgroundColor: {
       default: "transparent",
-      [hover]: tokens["--osechi-color-surface-secondary"],
-      [`${onSurface}${hover}`]: tokens["--osechi-color-default"],
+      [`:hover${closed}`]: {
+        default: null,
+        [mouse]: tokens["--osechi-color-surface-secondary"],
+      },
+      [`:active${closed}`]: tokens["--osechi-color-surface-secondary"],
+      [`${onSurface}:hover${closed}`]: {
+        default: null,
+        [mouse]: tokens["--osechi-color-default"],
+      },
+      [`${onSurface}:active${closed}`]: tokens["--osechi-color-default"],
     },
     borderStyle: "none",
     boxSizing: "border-box",
@@ -73,6 +84,7 @@ const styles = stylex.create({
       [reducedMotion]: "none",
     },
     transitionTimingFunction: tokens["--osechi-ease-out"],
+    userSelect: "none",
     width: "100%",
   },
   chevron: {

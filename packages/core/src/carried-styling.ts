@@ -1,7 +1,7 @@
 import { isRecord } from "#/src/box-mod.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import type { StyleProps } from "#/src/style-props.ts";
-import type { StylesApiProps } from "#/src/part-props.ts";
+import type { PartAttributes, StylesApiProps } from "#/src/part-props.ts";
 
 type PropsEveryFunctionAccepts = never;
 
@@ -15,6 +15,8 @@ export type WrappedTheme = {
   readonly styles?: unknown;
   readonly vars?: unknown;
   readonly rootStyleProps?: () => readonly StyleProps[];
+  readonly rootAttributes?: PartAttributes;
+  readonly attributes?: Readonly<Record<string, unknown>> | undefined;
 };
 
 export type CarriedStyling<OwnPart extends string = string, OuterPart extends string = string> = {
@@ -29,9 +31,21 @@ export function isWrapped(props: object): props is { readonly wrappedTheme: unkn
   return "wrappedTheme" in props;
 }
 
+export function handingOnStyleProps(
+  styleProps: () => StyleProps,
+  root: () => object,
+): {
+  readonly wrappedTheme: WrappedTheme;
+} {
+  return {
+    get wrappedTheme() {
+      return { ...wrappedThemeOf(root()), rootStyleProps: () => [styleProps()] };
+    },
+  };
+}
+
 export function wrappedThemeOf(from: object): WrappedTheme | undefined {
-  if (!isWrapped(from)) return undefined;
-  const given = from.wrappedTheme;
+  const given: unknown = Reflect.get(from, "wrappedTheme");
   return isRecord(given) ? given : undefined;
 }
 
@@ -60,7 +74,7 @@ export function carriedAs(
   carried: CarriedStyling | undefined,
   name: string,
 ): (CarriedStyling & { readonly as: string }) | undefined {
-  const as =
-    carried !== undefined && Object.hasOwn(carried.parts, name) ? carried.parts[name] : undefined;
-  return carried === undefined || as === undefined ? undefined : { ...carried, as };
+  if (carried === undefined || !Object.hasOwn(carried.parts, name)) return undefined;
+  const as = carried.parts[name];
+  return as === undefined ? undefined : { ...carried, as };
 }

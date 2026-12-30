@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { useModal } from "#/src/modal-context.ts";
 import {
   createParts,
@@ -13,11 +14,20 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const clippedEdge = "2rem";
 const padding = `var(--mb-padding, calc(1.5 * ${tokens["--osechi-spacing-md"]}))`;
+const spaceBelow = `calc(${padding} / 2)`;
+const roomForFocusRing = `min(${focusRing.width} + ${focusRing.outside}, ${spaceBelow})`;
 
 const styles = stylex.create({
   root: {
     alignItems: "center",
+    backgroundClip: "padding-box",
     backgroundColor: tokens["--osechi-color-overlay"],
+    borderBlockEndColor: "transparent",
+    borderBlockEndStyle: {
+      default: "solid",
+      "@media (forced-colors: active)": "none",
+    },
+    borderBlockEndWidth: roomForFocusRing,
     borderEndEndRadius: 0,
     borderEndStartRadius: 0,
     borderStartEndRadius: "inherit",
@@ -25,8 +35,12 @@ const styles = stylex.create({
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     justifyContent: "space-between",
+    marginBlockEnd: {
+      default: null,
+      "@media (forced-colors: active)": roomForFocusRing,
+    },
     padding,
-    paddingBlockEnd: `calc(${padding} / 2)`,
+    paddingBlockEnd: `calc(${spaceBelow} - ${roomForFocusRing})`,
     position: "sticky",
     top: 0,
     zIndex: 1000,

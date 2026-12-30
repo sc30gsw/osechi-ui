@@ -29,7 +29,6 @@ import {
   refusedCaptureSpellings,
 } from "#/tests/support/image-captures.ts";
 import { fastCheckName, fastCheckRunners } from "#/scripts/lint/fast-check-runners.ts";
-import { definePropertyRunnerTests } from "#/tests/support/property-runner-cases.ts";
 import { filesReachingPackage } from "#/tests/support/files-reaching-a-package.ts";
 import { located } from "#/tests/support/primitive-rules/library.ts";
 import {
@@ -391,14 +390,20 @@ test.for(allowedCaptures)("the capture rule passes %s", ([, file]) => {
   expect(capturesIn(spellings, file)).toEqual([]);
 });
 
-definePropertyRunnerTests();
-
-test("the copy of the repository that a stopped mutation run leaves in .stryker-tmp adds no file to the files the rules read", async () => {
-  const tree = {
-    ".agents/skills/kept.ts": "",
-    ".stryker-tmp/sandbox-a/scripts/copied.ts": "",
-    ".stryker-tmp/sandbox-a/.agents/skills/copied.ts": "",
-  };
+test.for<[what: string, written: Record<string, string>]>([
+  [
+    "the copy of the repository that a stopped mutation run leaves in .stryker-tmp",
+    {
+      ".stryker-tmp/sandbox-a/scripts/copied.ts": "",
+      ".stryker-tmp/sandbox-a/.agents/skills/copied.ts": "",
+    },
+  ],
+  [
+    "a snippet that the round trip of the configurator writes to .round-trip and deletes",
+    { "apps/configurator/.round-trip/browser/ListItem-1.tsx": "" },
+  ],
+])("%s adds no file to the files the rules read", async ([, written]) => {
+  const tree = { ".agents/skills/kept.ts": "", ...written };
   expect(await inTemporaryTree(tree, scriptFilesInDotDirectoriesIn)).toEqual([
     ".agents/skills/kept.ts",
   ]);

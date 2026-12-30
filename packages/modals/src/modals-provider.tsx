@@ -26,6 +26,7 @@ import {
   type ModalsState,
 } from "#/src/internal-order.ts";
 import { Rendered } from "#/src/internal-rendered.tsx";
+import { moveContentIn, swapBetween } from "#/src/internal-swap-motion.ts";
 import type {
   ConfirmModalProps,
   ContextModalProps,
@@ -180,6 +181,24 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
     return shown === undefined ? {} : modalPropsOf(shown);
   });
 
+  let root: HTMLElement | undefined;
+  const providerRef = createMemo(() => props.modalProps?.ref);
+  const givenRef = createMemo(() => settings().ref ?? providerRef());
+  const refs = createMemo(() => [(element: HTMLDivElement) => (root = element), givenRef() ?? []]);
+  const ownRef: Pick<ModalProps, "ref"> = {
+    get ref() {
+      return refs();
+    },
+  };
+  createEffect(
+    () => ({ openings: state().modals.map((modal) => modal.opening), shown: opening() }),
+    (after, before) => {
+      const swap = before && swapBetween(before, after);
+      if (swap === undefined || root === undefined) return;
+      moveContentIn(root, swap);
+    },
+  );
+
   const label = () => {
     const own = state().shown?.props;
     return own !== undefined && "label" in own ? own.label : props.modalProps?.label;
@@ -224,6 +243,7 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
       <Modal
         {...props.modalProps}
         {...settings()}
+        {...ownRef}
         label={<Rendered content={label()} />}
         opened={state().modals.length > 0}
         onClose={() => {

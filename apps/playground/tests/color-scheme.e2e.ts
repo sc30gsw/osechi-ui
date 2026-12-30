@@ -135,10 +135,11 @@ async function expectTheScheme(browser: Browser, screen: Screen, scheme: Scheme)
   expect(await styleThroughTheNumber(browser, input, "color"), "a component's text").toBe(
     await colourOf(browser, written("--osechi-color-text", scheme)),
   );
-  expect(
-    await styleThroughTheNumber(browser, input, "border-top-color"),
-    "a component's border",
-  ).toBe(await colourOf(browser, written("--osechi-color-border", scheme)));
+  await expect
+    .poll(() => styleThroughTheNumber(browser, input, "background-color"), {
+      message: "a component's surface",
+    })
+    .toBe(await colourOf(browser, written("--osechi-color-surface", scheme)));
   expect(
     await styleThroughTheNumber(browser, input, "color-scheme"),
     "a native control follows",
@@ -517,9 +518,9 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
             "lightHidden follows the section's dark scheme, not the page's, and keeps its display",
           ).toBe("flex");
           expect(await forced.getByText(schemeTexts.forcedShownInLight).isVisible()).toBe(false);
-          expect(await styleThroughTheNumber(hydrated, input, "background-color")).toBe(
-            await colourOf(hydrated, written("--osechi-color-body", "dark")),
-          );
+          await expect
+            .poll(() => styleThroughTheNumber(hydrated, input, "background-color"))
+            .toBe(await colourOf(hydrated, written("--osechi-color-surface", "dark")));
           expect(await attributeOf(hydrated)).toBe(other);
 
           const before = await hydrated.evaluate(storageEntriesProbe);

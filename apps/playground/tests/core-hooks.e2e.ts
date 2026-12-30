@@ -25,6 +25,13 @@ describe("the core hooks on a freshly hydrated page", () => {
     await browser.setViewport({ width: 1280, height });
     await expect.poll(() => columns.textContent()).toBe("4");
     await caption(browser, name, "Before: 1280 px wide, lg is reached. 4 columns.");
+    await browser.setViewport({ width: 1000, height });
+    await expect.poll(() => columns.textContent()).toBe("3");
+    await caption(
+      browser,
+      name,
+      "After: 1000 px wide, the width of its own is reached. 3 columns.",
+    );
     await browser.setViewport({ width: 900, height });
     await expect.poll(() => columns.textContent()).toBe("2");
     await caption(browser, name, "After: 900 px wide, md has no value, so sm's. 2 columns.");

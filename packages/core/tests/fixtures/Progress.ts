@@ -9,7 +9,7 @@ export const progressFixtures = {
     polymorphic: false,
     elementProps: {},
     props: { value: 40 },
-    namesAPart: true,
+    namesAPart: ["aria-label"],
     wraps: "ProgressRoot",
   },
   ProgressLabel: {

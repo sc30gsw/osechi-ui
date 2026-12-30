@@ -158,6 +158,7 @@ export function IconButton(rawProps: IconButtonProps) {
           disabled: focusAttrs().dataDisabled && disabledMark(props),
           loading: focusAttrs().dataLoading,
           "has-variant": isPainted(),
+          joins: true,
         },
       ],
       isPressable: () => !disabledMark(props) && !props.loading,

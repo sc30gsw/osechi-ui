@@ -1,7 +1,7 @@
 import { createComponent, type JSX, renderToString } from "@solidjs/web";
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import type { ButtonProps, LinkProps, OsechiTheme, TabsProps } from "#/src/index.ts";
+import type { ButtonProps, OsechiTheme, TabsProps } from "#/src/index.ts";
 import { builtNamed, library } from "#/tests/built-library.ts";
 import { labelledInputComponents } from "#/tests/fixtures.ts";
 import {
@@ -13,7 +13,7 @@ import {
 } from "#/tests/markup.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-const { Button, Card, Link, OsechiProvider, Pill, TextInput } = library;
+const { Button, Card, Combobox, Link, OsechiProvider, Pill, Table, TextInput } = library;
 
 function under(themes: readonly unknown[], children: () => JSX.Element): string {
   return renderToString(() =>
@@ -271,6 +271,36 @@ test("a theme's defaultProps and withProps give Alert a title of text, and no ti
 
   for (const html of titled("Heading")) expect(html).toContain("Heading");
   for (const html of titled(["Heading"])) expect(html).not.toContain("Heading");
+});
+
+test("a theme's defaultProps and withProps give Blockquote a source of text, and no source that is an element, and withProps gives a Box the address of its quote", () => {
+  const { Blockquote, Box } = library;
+  const cited = (cite: unknown) => [
+    under([themeOf("Blockquote", { defaultProps: { cite } })], () =>
+      createComponent(Blockquote, { children: "Quote" }),
+    ),
+    under([], () => createComponent(Blockquote.withProps(Object({ cite })), { children: "Quote" })),
+  ];
+
+  for (const html of cited("Source")) expect(html).toContain("Source");
+  for (const html of cited(["Source"])) expect(html).not.toContain("Source");
+  const Quote = Box.withProps(Object({ component: "q", cite: "/source" }));
+  expect(under([], () => createComponent(Quote, {}))).toContain('cite="/source"');
+});
+
+test("a theme's defaultProps and withProps give JsonInput the text of its error, and no error that is an element", () => {
+  const { JsonInput } = library;
+  const shown = (validationError: unknown) => [
+    under([themeOf("JsonInput", { defaultProps: { validationError } })], () =>
+      createComponent(JsonInput, { defaultValue: "{" }),
+    ),
+    under([], () =>
+      createComponent(JsonInput.withProps(Object({ validationError })), { defaultValue: "{" }),
+    ),
+  ];
+
+  for (const html of shown("Theme text")) expect(html).toContain("Theme text");
+  for (const html of shown(["Theme text"])) expect(html).not.toContain("Theme text");
 });
 
 test("a title of false in withProps takes the theme's title off the button", () => {
@@ -596,6 +626,13 @@ test.each<[string, string, () => JSX.Element, string, string[]]>([
     "osechi-TextInput-root",
     ["margin-top"],
   ],
+  [
+    "Table.ScrollContainer",
+    "ScrollArea",
+    () => createComponent(Table.ScrollContainer, { minWidth: 100, p: "2rem" }),
+    "osechi-TableScrollContainer-root",
+    ["padding"],
+  ],
 ])(
   "a style prop on a %s wins over the theme's styles for the %s it is made of",
   (_, inner, render, root, properties) => {
@@ -608,17 +645,61 @@ test.each<[string, string, () => JSX.Element, string, string[]]>([
   },
 );
 
-test.each<[string, LinkProps, string]>([
-  ["hiddenFrom", { hiddenFrom: "md" }, "var(--sx-hidden,flex)"],
-  ["lightHidden", { lightHidden: true }, "var(--sx-light-hidden,flex)"],
-])("%s on a Link hides it over a display the theme's styles give Text", (_, props, display) => {
-  const html = under([themeOf("Text", { styles: { root: { display: "flex" } } })], () =>
-    createComponent(Link, props),
-  );
-  expect(declarationsIn(valuesOf(elementCarrying(html, "osechi-Link-root"), "style")[0])).toEqual([
-    ["display", display],
-  ]);
+test("the w of a Combobox.Dropdown wins over the width the theme gives it", () => {
+  const styled = (theme: OsechiTheme, props: { w?: number }) =>
+    declarationsIn(
+      valuesOf(
+        elementCarrying(
+          under([theme], () =>
+            createComponent(Combobox, {
+              withinPortal: false,
+              get children() {
+                return createComponent(Combobox.Dropdown, props);
+              },
+            }),
+          ),
+          "osechi-Combobox-dropdown",
+        ),
+        "style",
+      )[0],
+    ).filter(([property]) => property === "width");
+  const themes = [
+    themeOf("Combobox", { styles: { dropdown: { width: "300px" } } }),
+    themeOf("ComboboxDropdown", { styles: { root: { width: "300px" } } }),
+  ];
+  for (const theme of themes) {
+    expect(styled(theme, {})).toEqual([["width", "300px"]]);
+    expect(styled(theme, { w: 200 })).toEqual([]);
+  }
 });
+
+const hidden = [
+  [{ hiddenFrom: "md" }, "var(--sx-hidden,flex)"],
+  [{ lightHidden: true }, "var(--sx-light-hidden,flex)"],
+] as const;
+
+test.each<[string, string, string, (props: (typeof hidden)[number][0]) => JSX.Element]>([
+  ["Link", "Text", "osechi-Link-root", (props) => createComponent(Link, props)],
+  [
+    "Table.ScrollContainer",
+    "ScrollArea",
+    "osechi-TableScrollContainer-root",
+    (props) => createComponent(Table.ScrollContainer, { minWidth: 100, ...props }),
+  ],
+])(
+  "hiddenFrom and lightHidden on a %s hide it over a display the theme's styles give %s",
+  (_, inner, root, render) => {
+    for (const [props, display] of hidden) {
+      const html = under([themeOf(inner, { styles: { root: { display: "flex" } } })], () =>
+        render(props),
+      );
+      const displays = declarationsIn(valuesOf(elementCarrying(html, root), "style")[0]).filter(
+        ([property]) => property === "display",
+      );
+      expect(displays).toEqual([["display", display]]);
+    }
+  },
+);
 
 test("the theme's styles for CloseButton reach the one that removes a Pill", () => {
   const html = under(

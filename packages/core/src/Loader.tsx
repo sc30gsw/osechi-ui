@@ -79,6 +79,7 @@ export function Loader(rawProps: LoaderProps) {
     loaderFor(props.loaders, props.type) ?? (isBuiltInLoader(props.type) ? props.type : "oval");
   const given = (key: string) => givenUnder(props, key) ?? givenUnder(props.attributes?.root, key);
   const isHidden = () => String(given("aria-hidden")) === "true";
+  const isPresentational = () => ["none", "presentation"].includes(String(given("role")));
   const { root } = createParts(loaderVariables, styles, props, {
     keep: ["color", "type", "loaders", "children", "variant"],
     variables: {
@@ -94,7 +95,9 @@ export function Loader(rawProps: LoaderProps) {
         return isHidden() ? undefined : "status";
       },
       get "aria-label"() {
-        return isHidden() || given("aria-labelledby") !== undefined ? undefined : "Loading";
+        return isHidden() || isPresentational() || given("aria-labelledby") !== undefined
+          ? undefined
+          : "Loading";
       },
     },
   });

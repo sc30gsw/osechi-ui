@@ -50,7 +50,7 @@ const styles = stylex.create({
       default: "none",
       "[data-with-border]": "solid",
     },
-    borderWidth: "1px",
+    borderWidth: "0.0625rem",
     boxShadow: "var(--paper-shadow, none)",
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],

@@ -4,6 +4,7 @@ import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
 import type { BoxProps } from "#/src/index.ts";
 import { type ConsumerProps, library } from "#/tests/built-library.ts";
 import { render } from "#/tests/fixture-markup.ts";
+import { inRem } from "#/tests/in-rem.ts";
 import {
   classesOf,
   declarationsIn,
@@ -19,7 +20,7 @@ const resolvedCases: [
   classes: string[],
   style: Record<string, string>,
 ][] = [
-  ["a number is pixels, written in rem", { mt: 16 }, ["sx-mt"], { "--sx-mt": "1rem" }],
+  ["a number is pixels, written in rem", { mt: 16 }, ["sx-mt"], { "--sx-mt": inRem(1) }],
   [
     "a colour scale key reads its token",
     { bg: "error" },
@@ -28,9 +29,15 @@ const resolvedCases: [
   ],
   [
     "a CSS-wide keyword sets the property itself, through a class of its own and no custom property",
-    { c: "inherit" },
-    ["sx-c-inherit"],
+    { c: "initial", pos: "inherit" },
+    ["sx-c-initial", "sx-pos-inherit"],
     {},
+  ],
+  [
+    "initial on a property that is not inherited passes through its custom property and needs no class",
+    { pos: "initial", w: { md: "-moz-initial" } },
+    ["sx-pos", "sx-w-md"],
+    { "--sx-w-md": "initial", "--sx-pos": "initial" },
   ],
   [
     "-moz-initial is initial, and a keyword in any case and with spaces around it is the keyword",
@@ -75,7 +82,7 @@ const resolvedCases: [
     "an alias sets the class and property of the prop it aliases",
     { mis: 8 },
     ["sx-ms"],
-    { "--sx-ms": "0.5rem" },
+    { "--sx-ms": inRem(0.5) },
   ],
   ["hiddenFrom adds its class and no property", { hiddenFrom: "md" }, ["sx-hidden-from-md"], {}],
   ["lightHidden adds its class and no property", { lightHidden: true }, ["sx-light-hidden"], {}],
@@ -85,14 +92,14 @@ const resolvedCases: [
     "null is the same as leaving the prop out",
     { mt: null, p: { base: null, md: 4 }, hiddenFrom: null, darkHidden: null },
     ["sx-p-md"],
-    { "--sx-p-md": "0.25rem" },
+    { "--sx-p-md": inRem(0.25) },
   ],
   ["a value that holds a semicolon is dropped", { c: "red; background: blue" }, [], {}],
   [
     "a value that holds a brace is dropped at its own breakpoint only",
     { m: { base: "1px}", md: "{", lg: 4 } },
     ["sx-m-lg"],
-    { "--sx-m-lg": "0.25rem" },
+    { "--sx-m-lg": inRem(0.25) },
   ],
 ];
 

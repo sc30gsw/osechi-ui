@@ -1,7 +1,8 @@
 import { Button, Popover } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, screen, userEvent, waitFor } from "storybook/test";
+import { expect, screen, userEvent } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
@@ -22,13 +23,8 @@ type Story = ComponentStory<typeof meta>;
 
 export const Configurator: Story = configuratorOf(meta);
 
-const settling = { timeout: 3000 };
-
-const isShown = () =>
-  waitFor(
-    () => expect(screen.getByText("Ships in two days", { selector: "div" })).toBeVisible(),
-    settling,
-  );
+const isShown = async () =>
+  drawnIn(await screen.findByText("Ships in two days", { selector: "div" }));
 
 export const AnElement: Story = {
   args: { class: "ships" },

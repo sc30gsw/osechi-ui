@@ -83,6 +83,19 @@ export const Still: Story = {
   },
 };
 
+export const Indeterminate: Story = {
+  args: { indeterminate: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("section")).not.toHaveAttribute("aria-valuenow");
+    await expect(getComputedStyle(canvas.getByTestId("section")).animationName).not.toBe("none");
+  },
+};
+
+export const EveryIndeterminate: Story = {
+  ...everyValueOf(meta, "indeterminate"),
+  play: everyValueOf(meta, "indeterminate").play,
+};
+
 export const EveryShine: Story = {
   ...everyValueOf(meta, "shine"),
   play: everyValueOf(meta, "shine").play,

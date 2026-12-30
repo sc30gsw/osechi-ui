@@ -92,8 +92,8 @@ export default skillChecks({
         {
           file: "packages/core/src/LoadingOverlay.tsx",
           replace:
-            '<Loader unstyled={props.unstyled} {...part("loader", () => props.loaderProps)} />',
-          with: '<div {...part("loader")}>\n          <Loader unstyled={props.unstyled} {...props.loaderProps} />\n        </div>',
+            '<Loader\n              role="presentation"\n              unstyled={props.unstyled}\n              {...part("loader", () => props.loaderProps)}\n            />',
+          with: '<div {...part("loader")}>\n              <Loader role="presentation" unstyled={props.unstyled} {...props.loaderProps} />\n            </div>',
         },
       ],
       steps: [
@@ -156,8 +156,8 @@ export default skillChecks({
         {
           file: "packages/core/src/parts.ts",
           replace:
-            "wrappedParts().map((name) => [name, consumerStyle(styling, name)]),",
-          with: "wrappedParts().map((name) => [name, partStyle(styling, name)]),",
+            "ofEachWrappedPart((name) => consumerStyle(styling, name)),",
+          with: "ofEachWrappedPart((name) => partStyle(styling, name)),",
         },
       ],
       steps: [

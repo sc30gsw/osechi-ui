@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, PropsOf, Reference } from "#/spec/format.ts";
 import { sharedSuite, still } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -177,7 +177,7 @@ export const daySpec: FunctionSpec<typeof reference> = {
       about: "variable --day-size",
       fixture: day({ size: 40 }),
       assert: ({ root, update }) => {
-        expect(computed(root, "--day-size"), "--day-size of a number").toBe("2.5rem");
+        expect(computed(root, "--day-size"), "--day-size of a number").toBe(pixelsInRem(40));
         expect(computed(root, "width"), "width of a number").toBe("40px");
         update({ size: "5rem" });
         expect(computed(root, "height"), "height of a length").toBe("80px");
@@ -266,12 +266,20 @@ export const daySpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Day.render-day.content",
-      says: "renderDay is given the date and replaces the number, and the number stays where it gives nothing or 0",
+      says: "renderDay is given the date and replaces the number, and the number stays where it gives null or undefined",
       about: "prop renderDay",
       fixture: day({ renderDay: (given: string) => `on ${given}` }),
       assert: ({ root, update }) => {
         expect(root.textContent, "rendered").toBe(`on ${date}`);
-        for (const nothing of [null, undefined, "", 0]) {
+        for (const [content, shown] of [
+          [0, "0"],
+          ["", ""],
+          [false, ""],
+        ] as const) {
+          update({ renderDay: () => content });
+          expect(root.textContent, `rendered ${JSON.stringify(content)}`).toBe(shown);
+        }
+        for (const nothing of [null, undefined]) {
           update({ renderDay: () => nothing });
           expect(root.textContent, `rendered ${JSON.stringify(nothing)}`).toBe("3");
         }

@@ -17,7 +17,9 @@ import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
 import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { createMemo } from "solid-js";
 import { dayVariables } from "#/src/Day.variables.ts";
+import { useMonthCarrier } from "#/src/internal-month-context.tsx";
 import { rangeMarks } from "#/src/internal-range-marks.ts";
 import { createToday } from "#/src/internal-today.ts";
 import { toDateString } from "#/src/to-date-string.ts";
@@ -45,6 +47,7 @@ const styles = stylex.create({
       '[data-size="xl"]': "3.375rem",
     },
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: { default: "none", "[data-static]": "auto" },
     alignItems: "center",
     appearance: "none",
     aspectRatio: { default: null, "[data-full-width]": "1" },
@@ -149,7 +152,7 @@ export type DayProps = ElementProps<
     inRange?: boolean;
     firstInRange?: boolean;
     lastInRange?: boolean;
-    /** Replaces the day's number, which stays where this gives nothing, `""` or `0`. It is given the day as `YYYY-MM-DD`. */
+    /** Replaces the day's number, which stays where this gives `null` or `undefined`. It is given the day as `YYYY-MM-DD`. `false` leaves the day empty. */
     renderDay?: (date: DateStringValue) => JSX.Element;
     /** Paints today, which the browser's clock and time zone decide after hydration and again at each midnight. */
     highlightToday?: boolean;
@@ -166,7 +169,7 @@ const defaults = defaultsOf<DayProps>(dayVariables)({ size: "sm" });
 
 export function Day(rawProps: DayProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
-  const date = () => toDateString(props.date);
+  const date = createMemo(() => toDateString(props.date));
   const today = createToday(date);
   const isToday = () => today() === date();
   const enabled = (given: boolean | undefined) => Boolean(given) && !props.disabled;
@@ -203,6 +206,7 @@ export function Day(rawProps: DayProps): JSX.Element {
         fullWidth: props.fullWidth,
       },
     ],
+    carried: useMonthCarrier()?.({ root: "day" }),
     hiddenByStyle: () => Boolean(props.hidden),
     isPressable: () =>
       !props.disabled && !props.static && (props["data-disabled"] ?? false) === false,
@@ -213,10 +217,12 @@ export function Day(rawProps: DayProps): JSX.Element {
         props.static ? undefined : rangeMarks(props).selected ? "true" : "false",
     },
   });
+  const given = createMemo(() => props.date);
+  const renderDay = createMemo(() => props.renderDay);
   const Root = dynamic(() => (props.static ? "div" : "button"));
   return (
     <Root {...root} disabled={!props.static && props.disabled}>
-      {props.renderDay?.(props.date) || Number(date().slice(-2))}
+      {renderDay()?.(given()) ?? Number(date().slice(-2))}
     </Root>
   );
 }

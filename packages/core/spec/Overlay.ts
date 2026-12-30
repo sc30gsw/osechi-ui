@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, innerOf, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, innerOf, testColours, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
 import {
   type FunctionEntry,
   type FunctionSpec,
@@ -264,7 +264,7 @@ export const overlaySpec: FunctionSpec<typeof reference> = {
       about: "prop blur",
       fixture: overlay({ blur: 4 }),
       assert: ({ root }) => {
-        expect(computed(root, "--overlay-filter"), "variable").toBe("blur(0.25rem)");
+        expect(computed(root, "--overlay-filter"), "variable").toBe(`blur(${pixelsInRem(4)})`);
         expect(computed(root, "backdrop-filter"), "backdrop-filter").toBe("blur(4px)");
       },
       status: "holds",

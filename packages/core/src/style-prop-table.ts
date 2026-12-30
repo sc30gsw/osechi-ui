@@ -126,6 +126,26 @@ export const cssWideKeywords = ["initial", "inherit", "revert", "revert-layer"] 
 
 export type CssWideKeyword = (typeof cssWideKeywords)[number];
 
+const inheritedProperties: ReadonlySet<string> = new Set([
+  "color",
+  "font-family",
+  "font-size",
+  "font-style",
+  "font-weight",
+  "letter-spacing",
+  "line-height",
+  "text-align",
+  "text-transform",
+]);
+
+export function takesAClass(property: string, keyword: CssWideKeyword): boolean {
+  return keyword !== "initial" || inheritedProperties.has(property);
+}
+
+export function keywordsWithAClass(property: string): CssWideKeyword[] {
+  return cssWideKeywords.filter((keyword) => takesAClass(property, keyword));
+}
+
 const keywordAliases = new Map<string, CssWideKeyword>([["-moz-initial", "initial"]]);
 
 type Rows = typeof stylePropTable;
@@ -140,7 +160,27 @@ export type RowOf<Name extends StylePropName> = Rows[Name] extends {
 }
   ? Rows[Target]
   : Rows[Name];
-export type Breakpoint = keyof typeof breakpointWidths;
+type LibraryBreakpoint = keyof typeof breakpointWidths;
+
+/**
+ * Each key names a breakpoint that a style prop, `hiddenFrom`, `visibleFrom` and `createMatches` take. A theme's `breakpoints` adds one at run time; to type it, add its name as a key set to `true`: `declare module "@osechi/core" { interface OsechiBreakpoints { tablet: true } }`.
+ *
+ * @public
+ */
+export interface OsechiBreakpoints extends Record<LibraryBreakpoint, true> {}
+
+export type Breakpoint = Extract<keyof OsechiBreakpoints, string>;
+
+export type BreakpointSet = {
+  readonly id: string | undefined;
+  readonly widths: readonly (readonly [name: string, width: string])[];
+};
+
+export const libraryBreakpoints: BreakpointSet = {
+  id: undefined,
+  widths: Object.entries(breakpointWidths),
+};
+
 export type ResponsiveKey = typeof baseKey | Breakpoint;
 export type VisibilityPropName = keyof VisibilityRows;
 export type VisibilityValue<Name extends VisibilityPropName> = Name extends VisibilityPropName
@@ -160,7 +200,7 @@ function isCanonical(name: StylePropName): name is CanonicalStylePropName {
   return !("aliasOf" in stylePropTable[name]);
 }
 
-export function isBreakpoint(name: string): name is Breakpoint {
+function isLibraryBreakpoint(name: string): name is LibraryBreakpoint {
   return Object.hasOwn(breakpointWidths, name);
 }
 
@@ -170,7 +210,7 @@ function isVisibilityPropName(name: string): name is VisibilityPropName {
 
 export const stylePropNames = Object.keys(stylePropTable).filter(isStylePropName);
 export const canonicalStylePropNames = stylePropNames.filter(isCanonical);
-export const breakpoints = Object.keys(breakpointWidths).filter(isBreakpoint);
+export const breakpoints = Object.keys(breakpointWidths).filter(isLibraryBreakpoint);
 export const responsiveKeys: ResponsiveKey[] = [baseKey, ...breakpoints];
 export const visibilityPropNames = Object.keys(visibilityTable).filter(isVisibilityPropName);
 export function variableProperty(name: string): `--${string}` {
@@ -191,10 +231,14 @@ function shorthandDepth(name: CanonicalStylePropName): number {
   return "within" in row ? 1 + shorthandDepth(row.within) : 0;
 }
 
-function responsiveClass(name: string, key: ResponsiveKey): string {
-  return key === baseKey
-    ? `${stylePropClassPrefix}-${name}`
-    : `${stylePropClassPrefix}-${name}-${key}`;
+function keysOf({ widths }: BreakpointSet): string[] {
+  return [baseKey, ...widths.map(([name]) => name)];
+}
+
+function responsiveClass(name: string, key: string, set: BreakpointSet): string {
+  const className = `${stylePropClassPrefix}-${name}`;
+  if (set.id === undefined) return key === baseKey ? className : `${className}-${key}`;
+  return `${className}-${set.id}-${keysOf(set).indexOf(key)}`;
 }
 
 export function cssWideKeywordOf(value: string): CssWideKeyword | undefined {
@@ -206,53 +250,61 @@ export function keywordClass(className: string, keyword: CssWideKeyword): string
   return `${className}-${keyword}`;
 }
 
-export function stylePropClass(name: CanonicalStylePropName, key: ResponsiveKey): string {
-  return responsiveClass(name, key);
+export function stylePropClass(
+  name: CanonicalStylePropName,
+  key: string,
+  set = libraryBreakpoints,
+): string {
+  return responsiveClass(name, key, set);
 }
 
-export function variableClass(name: string, key: ResponsiveKey): string {
-  return responsiveClass(name, key);
+export function variableClass(name: string, key: string, set = libraryBreakpoints): string {
+  return responsiveClass(name, key, set);
 }
 
 export function containerVariableClass(name: string, scope: string, slot: number): string {
-  return `${responsiveClass(name, baseKey)}-c${scope}-${slot}`;
+  return `${variableClass(name, baseKey)}-c${scope}-${slot}`;
 }
 
-function visibilityClassesOf(name: VisibilityPropName): Map<unknown, string> {
+function visibilityClassesOf(name: VisibilityPropName, set: BreakpointSet): Map<unknown, string> {
   const row: HiddenAtAWidth | HiddenInAScheme = visibilityTable[name];
-  const className = `${stylePropClassPrefix}-${row.className}`;
   return new Map<unknown, string>(
     "query" in row
-      ? breakpoints.map((breakpoint) => [breakpoint, `${className}-${breakpoint}`])
-      : [[true, className]],
+      ? set.widths.map(([breakpoint]) => [
+          breakpoint,
+          responsiveClass(row.className, breakpoint, set),
+        ])
+      : [[true, `${stylePropClassPrefix}-${row.className}`]],
   );
 }
 
 export function visibilityClass(
   name: VisibilityPropName,
   given: VisibilityValue<VisibilityPropName> | null | undefined,
+  set = libraryBreakpoints,
 ): string | undefined {
-  return visibilityClassesOf(name).get(given);
+  return visibilityClassesOf(name, set).get(given);
 }
 
 export const visibilityClasses = visibilityPropNames.flatMap((name) => [
-  ...visibilityClassesOf(name).values(),
+  ...visibilityClassesOf(name, libraryBreakpoints).values(),
 ]);
 
 const hidingAtAWidth = `${stylePropClassPrefix}-hidden`;
 
-const hidingPropertyOf = visibilityPropNames.map((name) => {
+function hidingPropertyOf(name: VisibilityPropName): `--${string}` {
   const row: HiddenAtAWidth | HiddenInAScheme = visibilityTable[name];
-  const property: `--${string}` =
-    "query" in row ? `--${hidingAtAWidth}` : `--${stylePropClassPrefix}-${row.className}`;
-  return { name, given: visibilityClassesOf(name), property };
-});
+  return "query" in row ? `--${hidingAtAWidth}` : `--${stylePropClassPrefix}-${row.className}`;
+}
 
-export function hidingProperties(props: {
-  readonly [Name in VisibilityPropName]?: unknown;
-}): readonly `--${string}`[] {
-  const hiding = hidingPropertyOf.filter(({ name, given }) => given.has(props[name]));
-  return [...new Set(hiding.map(({ property }) => property))];
+export function hidingProperties(
+  props: { readonly [Name in VisibilityPropName]?: unknown },
+  set: BreakpointSet,
+): readonly `--${string}`[] {
+  const hiding = visibilityPropNames.filter((name) =>
+    visibilityClassesOf(name, set).has(props[name]),
+  );
+  return [...new Set(hiding.map(hidingPropertyOf))];
 }
 
 export const hiddenInAScheme = visibilityPropNames.flatMap((name) => {
@@ -306,20 +358,23 @@ function stylePropReaderGroups(): Reader[][] {
   );
 }
 
-function keysOf({ responsive }: Reader): ResponsiveKey[] {
-  return responsive ? responsiveKeys : [baseKey];
+export function classesOfVariable(
+  name: string,
+  { responsive }: Pick<VariableRow, "responsive">,
+): string[] {
+  return (responsive ? responsiveKeys : [baseKey]).map((key) => variableClass(name, key));
 }
 
-function readersAtEveryBreakpoint(group: Reader[]): string[] {
+function readersAtEveryBreakpoint(group: Reader[], set: BreakpointSet): string[] {
   const read =
-    (key: ResponsiveKey) =>
+    (key: string) =>
     ({ name, property }: Reader): string[] => {
-      const className = responsiveClass(name, key);
+      const className = responsiveClass(name, key, set);
       return [
         readerRule(className, property),
         ...(property.startsWith("--")
           ? []
-          : cssWideKeywords.map(
+          : keywordsWithAClass(property).map(
               (keyword) => `.${keywordClass(className, keyword)}{${property}:${keyword}}`,
             )),
       ];
@@ -329,33 +384,33 @@ function readersAtEveryBreakpoint(group: Reader[]): string[] {
     ...group.flatMap(read(baseKey)),
     ...(responsive.length === 0
       ? []
-      : breakpoints.map((breakpoint) =>
-          media(
-            `(min-width: ${breakpointWidths[breakpoint]})`,
-            responsive.flatMap(read(breakpoint)),
-          ),
+      : set.widths.map(([breakpoint, width]) =>
+          media(`(min-width: ${width})`, responsive.flatMap(read(breakpoint))),
         )),
   ];
 }
 
 function childRules(variables: readonly Variables[]): string[] {
   return rowsOf(variables).flatMap(([name, row]) =>
-    (row.children ?? []).map(({ when = "", path, set }) => {
+    (row.children ?? []).map(({ media: query, when = "", path, set }) => {
       const declarations = Object.entries(set(`var(${variableProperty(name)})`))
         .map(([property, value]) => `${property}:${value}`)
         .join(";");
-      return `.${variableClass(name, baseKey)}${when}>${path.join(">")}{${declarations}}`;
+      const rule = `.${variableClass(name, baseKey)}${when}>${path.join(">")}{${declarations}}`;
+      return query === undefined ? rule : media(query, [rule]);
     }),
   );
 }
 
-function readerRules(groups: Reader[][]): string[] {
+function readerRules(groups: Reader[][], set: BreakpointSet): string[] {
   const registrations = groups
     .flat()
-    .flatMap((reader) =>
-      keysOf(reader).map((key) => registrationRule(responsiveClass(reader.name, key))),
+    .flatMap(({ name, responsive }) =>
+      (responsive ? keysOf(set) : [baseKey]).map((key) =>
+        registrationRule(responsiveClass(name, key, set)),
+      ),
     );
-  return [...registrations, ...groups.flatMap(readersAtEveryBreakpoint)];
+  return [...registrations, ...groups.flatMap((group) => readersAtEveryBreakpoint(group, set))];
 }
 
 function childRuleBlock(variables: readonly Variables[]): string {
@@ -363,24 +418,41 @@ function childRuleBlock(variables: readonly Variables[]): string {
 }
 
 export function variableRules(variables: readonly Variables[]): string {
-  return [childRuleBlock(variables), ...readerRules(variableReaderGroups(variables))].join("\n");
+  return [
+    childRuleBlock(variables),
+    ...readerRules(variableReaderGroups(variables), libraryBreakpoints),
+  ].join("\n");
 }
 
-export function stylePropRules(variables: readonly Variables[]): string {
-  const visibility = visibilityPropNames.flatMap((name) => {
+function visibilityRules(set: BreakpointSet): string[] {
+  return visibilityPropNames.flatMap((name) => {
     const row: HiddenAtAWidth | HiddenInAScheme = visibilityTable[name];
     return "query" in row
-      ? breakpoints.map((breakpoint) =>
-          media(row.query(breakpointWidths[breakpoint]), [
-            `.${visibilityClassesOf(name).get(breakpoint)}{--${hidingAtAWidth}:none;display:var(--${hidingAtAWidth})}`,
+      ? set.widths.map(([breakpoint, width]) =>
+          media(row.query(width), [
+            `.${responsiveClass(row.className, breakpoint, set)}{--${hidingAtAWidth}:none;display:var(--${hidingAtAWidth})}`,
           ]),
         )
       : [];
   });
+}
+
+export function breakpointRules(variables: readonly Variables[], set: BreakpointSet): string {
+  const groups = [...variableReaderGroups(variables), ...stylePropReaderGroups()].map((group) =>
+    group.filter(({ responsive }) => responsive),
+  );
+  return [...readerRules(groups, set), ...visibilityRules(set)].join("\n");
+}
+
+export function stylePropRules(variables: readonly Variables[]): string {
   return [
     childRuleBlock(variables),
-    ...readerRules([...variableReaderGroups(variables), ...stylePropReaderGroups()]),
+    ...readerRules(
+      [...variableReaderGroups(variables), ...stylePropReaderGroups()],
+      libraryBreakpoints,
+    ),
+
     registrationRule(hidingAtAWidth),
-    ...visibility,
+    ...visibilityRules(libraryBreakpoints),
   ].join("\n");
 }

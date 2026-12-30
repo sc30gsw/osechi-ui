@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Node, Props, PropsOf, Reference, Rendered } from "#/spec/format.ts";
 import { sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -200,14 +200,17 @@ export const weekdaysRowSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "WeekdaysRow.cell-component.element",
-      says: "cellComponent renders every cell as a td or a th, the one of the week numbers too",
+      says: "cellComponent renders every cell as a td, or as a th of scope col, the one of the week numbers too",
       about: "prop cellComponent",
       fixture: row({ cellComponent: "td", withWeekNumbers: true }),
       assert: (rendered) => {
         const tags = () => new Set(cellsOf(rendered).map(({ localName }) => localName));
+        const scopes = () => new Set(cellsOf(rendered).map((cell) => cell.getAttribute("scope")));
         expect(tags(), "td").toEqual(new Set(["td"]));
+        expect(scopes(), "scope of a td").toEqual(new Set([null]));
         rendered.update({ cellComponent: "th" });
         expect(tags(), "th").toEqual(new Set(["th"]));
+        expect(scopes(), "scope of a th").toEqual(new Set(["col"]));
       },
       status: "holds",
     },
@@ -243,7 +246,7 @@ export const weekdaysRowSpec: FunctionSpec<typeof reference> = {
       about: "variable --wr-fz",
       fixture: row({ size: 20 }),
       assert: (rendered) => {
-        expect(computed(rendered.root, "--wr-fz"), "--wr-fz").toBe("1.25rem");
+        expect(computed(rendered.root, "--wr-fz"), "--wr-fz").toBe(pixelsInRem(20));
         rendered.update({ size: "2rem" });
         expect(textAndSpace(rendered).at(0), "text of a length").toBe("32px");
       },
@@ -255,7 +258,7 @@ export const weekdaysRowSpec: FunctionSpec<typeof reference> = {
       about: "variable --wr-spacing",
       fixture: row({ size: 20 }),
       assert: (rendered) => {
-        expect(computed(rendered.root, "--wr-spacing"), "--wr-spacing").toBe("1.25rem");
+        expect(computed(rendered.root, "--wr-spacing"), "--wr-spacing").toBe(pixelsInRem(20));
         expect(textAndSpace(rendered).at(1), "space of a number").toBe("10px");
         rendered.update({ size: "2rem" });
         expect(textAndSpace(rendered).at(1), "space of a length").toBe("16px");

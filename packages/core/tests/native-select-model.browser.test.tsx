@@ -3,21 +3,25 @@ import { createSignal, flush, For, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { server } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
-import { modelGraph, pathBetween, varsOf } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
+import {
+  modelGraph,
+  takeEveryStepFromAStart,
+  varsOf,
+} from "../../primitives/tests/support/model-graph.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { stringIn, type TlaValue, type Vars } from "../../../scripts/formal/tla-value.ts";
 
 const { NativeSelect } = (await import("#/dist/index.js")) as typeof Library;
 
-const model = formalModels.nativeSelect;
+const model = "formal/native-select/NativeSelect.tla.ts";
 
 const settled = () => new Promise((resolve) => setTimeout(resolve));
 
 type Listed = { readonly text: string; readonly disabled: boolean };
 
-const listOf = (names: readonly TlaValue[]): Listed[] =>
-  names
+const listOf = ([list]: readonly TlaValue[]): Listed[] =>
+  stringIn(list, model)
+    .split("_")
     .filter((name) => name !== "none")
     .map((name) => ({ text: name === "b" ? "b" : "a", disabled: name === "aOff" }));
 
@@ -108,29 +112,19 @@ test(
   { tags: ["rule:restated-model-native-select-tied"], timeout: 60_000 },
   async () => {
     const graph = await modelGraph(model);
-    const pathTo = (id: string) =>
-      graph.initial
-        .map((start) => ({ start, path: pathBetween(graph, start.id, id) }))
-        .reduce((best, each) => (each.path.length < best.path.length ? each : best));
     const errors: string[] = [];
     const hear = (event: ErrorEvent) => void errors.push(event.message);
     window.addEventListener("error", hear);
-    let taken = 0;
-    for (const from of graph.states.keys()) {
-      const { start, path } = pathTo(from);
-      for (const edge of graph.out.get(from) ?? []) {
-        const app = mountedIn(varsOf(graph, start.id));
-        await settled();
-        const steps = [...path, edge];
-        const trail = `in ${server.browser}, from ${JSON.stringify(start.vars)}: ${steps.map(({ label }) => label).join(", ")}`;
-        const states = steps.map(({ to }) => varsOf(graph, to));
-        expect(await app.take(steps), trail).toEqual({
-          shown: states.map(({ page, shows }) => ({ page, shows })),
-          afterItLeft: { shows: states.at(-1)?.shows, reads: 0 },
-        });
-        taken += 1;
-      }
-    }
+    const taken = await takeEveryStepFromAStart(graph, async ({ start, steps }) => {
+      const app = mountedIn(varsOf(graph, start.id));
+      await settled();
+      const trail = `in ${server.browser}, from ${JSON.stringify(start.vars)}: ${steps.map(({ label }) => label).join(", ")}`;
+      const states = steps.map(({ to }) => varsOf(graph, to));
+      expect(await app.take(steps), trail).toEqual({
+        shown: states.map(({ page, shows }) => ({ page, shows })),
+        afterItLeft: { shows: states.at(-1)?.shows, reads: 0 },
+      });
+    });
     window.removeEventListener("error", hear);
     expect(errors, "uncaught").toEqual([]);
     expect(taken).toBe([...graph.out.values()].flat().length);

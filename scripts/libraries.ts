@@ -19,7 +19,7 @@ export const registeredLibraries = {
   "packages/primitives": "primitives",
   "packages/core": "components",
   "packages/carousel": "extension",
-  "packages/data-grid": "logic",
+  "packages/data-grid": "extension",
   "packages/dates": "extension",
   "packages/dropzone": "extension",
   "packages/form": "logic",
@@ -54,5 +54,7 @@ function librariesOfKind(wanted: LibraryKind): NamedLibrary[] {
 export const componentPackages: readonly NamedLibrary[] = componentKinds.flatMap(librariesOfKind);
 
 export const composedPackages: readonly NamedLibrary[] = librariesOfKind("composed");
+
+export const logicPackages: readonly NamedLibrary[] = librariesOfKind("logic");
 
 export const primitivePackages: readonly NamedLibrary[] = librariesOfKind("primitives");

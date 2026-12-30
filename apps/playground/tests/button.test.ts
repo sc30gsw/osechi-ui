@@ -19,8 +19,15 @@ import {
   openPage,
   type OpenPage,
 } from "#/tests/support/playground.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(
+  inject("playgroundUrl"),
+  "../src/sections/ButtonSection.tsx",
+  "../src/sections/TextInputSection.tsx",
+  "../src/sections/TabsSection.tsx",
+  "../src/sections/StylesApiSection.tsx",
+);
 
 inEveryEngine((browser) => {
   describe("a Button with scripts off", () => {
@@ -103,7 +110,7 @@ inEveryEngine((browser) => {
           const email = page.getByRole("textbox", { name: "Email" });
           await email.focus();
           await page.keyboard.press("ArrowRight");
-          await expect.poll(() => computed(email, "border-top-color")).toBe(shade("6"));
+          await expect.poll(() => computed(email, "outline-color")).toBe(shade("6"));
         } finally {
           await page.evaluate(() => document.getElementById("primary-override")?.remove());
           await page.getByRole("heading").first().hover();

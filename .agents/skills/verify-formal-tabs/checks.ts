@@ -154,7 +154,7 @@ export default skillChecks({
     {
       name: "Tabs never notify the app",
       why: "A Tabs root must forward every selection request to its consumer, with the details of the request.",
-      edits: [{ file: "packages/core/src/Tabs.tsx", replace: "      props.onChange?.(selected, changeDetailsOf(sdk));\n", with: "" }],
+      edits: [{ file: "packages/core/src/Tabs.tsx", replace: "      props.onChange?.(selected, details);\n", with: "" }],
       steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Controlled, with the app's value Drafts, focus on no tab, click Inbox: with the app's value Inbox" }] } }],
     },
     {

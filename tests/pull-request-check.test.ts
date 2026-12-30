@@ -134,7 +134,9 @@ function executing(failing: readonly string[] = [], testsInAFile = 3) {
         Array.from({ length: testsInAFile }, (_, at) => ({
           file,
           name: `test ${at}`,
-          state: failing.includes(file) ? ("failed" as const) : ("passed" as const),
+          ...(failing.includes(file)
+            ? { state: "failed" as const, why: "as before" }
+            : { state: "passed" as const }),
         })),
       );
     const failed = check.files.some((file) => failing.includes(file));
@@ -158,7 +160,14 @@ function redOnBase(red: readonly string[]): FailedOnBase {
     Promise.resolve(
       files
         .filter((file) => red.includes(file))
-        .flatMap((file) => [0, 1, 2].map((at) => ({ check: id, file, name: `test ${at}` }))),
+        .flatMap((file) =>
+          [0, 1, 2].map((at) => ({
+            check: id,
+            file,
+            name: `test ${at}`,
+            why: "as before",
+          })),
+        ),
     );
 }
 
@@ -218,6 +227,7 @@ describe("the check of a pull request", () => {
         "tests/tracked.test.ts":
           "const source = /^packages\\/[\\w-]+\\/src\\/.+\\.tsx?$/;\ntrackedFiles().filter((file) => source.test(file));",
         "tests/glob.test.ts": `globSync(["packages/*/src/C*.ts"], { cwd: root });`,
+        "tests/packages-glob.test.ts": `globSync("*/src/**/*.ts", { cwd: packages });`,
         "tests/other-glob.test.ts": `globSync("apps/*/src/**/*.css", { cwd: root });`,
       };
       commitOnBase("main", "origin", lists);
@@ -229,7 +239,33 @@ describe("the check of a pull request", () => {
         "packages/sample/tests/sheets.test.ts",
         "tests/tracked.test.ts",
         "tests/glob.test.ts",
+        "tests/packages-glob.test.ts",
       ]);
+    },
+  );
+
+  test(
+    "a test that names a built module reads its source, so a record from a built checkout holds on Source, which has built nothing",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const namesAModule = "tests/names-a-module.test.ts";
+      const namesAnotherOutput = "tests/names-another-output.test.ts";
+      commitOnBase("main", "origin", {
+        ".gitignore": "dist/",
+        [namesAModule]: `join(root, "packages/sample/dist/index.js");`,
+        [namesAnotherOutput]: `join(root, "packages/sample/dist/made.js");`,
+      });
+      git("merge", "--quiet", "main");
+      commit({ "packages/sample/src/Card.ts": "export const Card = 2;" });
+      write({
+        "packages/sample/dist/index.js": `export { Card } from "#/src/Card.ts";`,
+        "packages/sample/dist/made.js": `export { Card } from "#/src/Card.ts";`,
+      });
+      const read = await relatedFiles();
+      rmSync(join(cwd, "packages/sample/dist"), { recursive: true });
+      expect(await repeated(recordHere())).toEqual([]);
+      expect(read).toContain(namesAModule);
+      expect(read).not.toContain(namesAnotherOutput);
     },
   );
 
@@ -359,7 +395,9 @@ describe("the check of a pull request", () => {
         [`${core}/src/unread.ts`]: "export const unread = 1;",
         [`${core}/tests/fixtures/Inner.ts`]: `export const rows = { Inner: { within: "Outer" } };`,
         [`${core}/tests/fixtures.ts`]: `import.meta.glob("./fixtures/*.ts", { eager: true });`,
-        [contract]: `import { isReached } from "../../../tests/support/reached-components.ts";\nimport "#/tests/fixtures.ts";\nread("packages/*/dist/index.js");`,
+        [contract]: `import { isReached } from "../../../tests/support/reached-components.ts";\nimport "#/tests/fixtures.ts";\nimport "../../../tests/support/contrast-exceptions.ts";\nread("packages/*/dist/index.js");`,
+        "tests/support/contrast-exceptions.ts": `import.meta.glob("./contrast-exceptions/*.ts", { eager: true });`,
+        "tests/support/contrast-exceptions/Alone.ts": `export const aloneContrast = rootOf("Alone");`,
       };
       commitOnBase("main", "origin", files);
       git("merge", "--quiet", "main");
@@ -467,6 +505,39 @@ describe("the check of a pull request", () => {
       git("merge", "--quiet", "--no-edit", "main");
       commit({ "scripts/configurator-scenes.ts": "export const scenes = 2;" });
       expect(await relatedFiles()).toContain(everyComponent);
+    },
+  );
+
+  test(
+    "a test of the tools that names a page's source, an app's build or a server only as text runs when that file changes, and not when a component it draws does",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const ofTheTools = "tests/names-samples.test.ts";
+      const ofTheApp = `${storybook}/tests/reads-its-build.test.ts`;
+      const scene = "apps/sample/scenes/Card.tsx";
+      const everyScene = "apps/sample/src/scenes.ts";
+      const built = `${storybook}/tests/support/built.ts`;
+      commitOnBase("main", "origin", {
+        [scene]: `import { Card } from "@scratch/core";\nvoid Card;`,
+        [everyScene]: `import.meta.glob("../scenes/*.tsx", { eager: true });`,
+        [built]: `export const built = join(import.meta.dirname, "../../dist");`,
+        [ofTheApp]: `import { built } from "./support/built.ts";\nvoid built;`,
+        [ofTheTools]: `import { built } from "#/${built}";\nvoid built;\nselects("${scene}", "${everyScene}", \`spawn(vp, { cwd: "apps/playground" });\`);`,
+      });
+      git("merge", "--quiet", "--no-edit", "main");
+      const start = git("rev-parse", "HEAD");
+      const runWith = async (files: Record<string, string>) => {
+        git("reset", "--quiet", "--hard", start);
+        commit(files);
+        const ran = await relatedFiles();
+        return [ofTheApp, ofTheTools].filter((file) => ran?.includes(file));
+      };
+      expect(await runWith({ "packages/sample/src/Card.ts": "export const Card = 2;" })).toEqual([
+        ofTheApp,
+      ]);
+      expect(await runWith({ [scene]: "" })).toEqual([ofTheTools]);
+      expect(await runWith({ [everyScene]: "" })).toEqual([ofTheTools]);
+      expect(await runWith({ [built]: "" })).toEqual([ofTheApp, ofTheTools]);
     },
   );
 
@@ -700,6 +771,50 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "an e2e test that a change reaches runs without being edited, and one of Storybook only when Storybook itself changes",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const [whole, ofFirst, ofStorybook] = [
+        "apps/playground/tests/whole.e2e.ts",
+        "apps/playground/tests/first.e2e.ts",
+        `${storybook}/tests/interface.e2e.ts`,
+      ];
+      const helper = `${storybook}/tests/support/opened.ts`;
+      const [first, second] = ["First", "Second"].map(
+        (name) => `apps/playground/src/sections/${name}Section.tsx`,
+      );
+      commitOnBase("main", "origin", {
+        [whole]: `test("the page", () => {});`,
+        [ofFirst]: `const test = base.extend(showsOnly("../src/sections/FirstSection.tsx"));`,
+        [ofStorybook]: `import { opened } from "./support/opened.ts";\nvoid opened;`,
+        [helper]: "export const opened = 1;",
+        [first]: `import { Card } from "@scratch/core";\nvoid Card;`,
+        [second]: "",
+        [`${storybook}/main.ts`]: "",
+        [`${storybook}/package.json`]: `{ "name": "storybook", "dependencies": { "@scratch/core": "workspace:*" } }`,
+        "e2e.storybook.config.ts": "",
+      });
+      git("merge", "--quiet", "--no-edit", "main");
+      const start = git("rev-parse", "HEAD");
+      const e2eRunFor = async (files: Record<string, string>) => {
+        git("reset", "--quiet", "--hard", start);
+        commit(files);
+        const { files: ran, execute } = running();
+        await related("main", execute);
+        return ran["related e2e"];
+      };
+      expect(await e2eRunFor({ "packages/sample/src/Card.ts": "export const Card = 2;" })).toEqual([
+        ofFirst,
+        whole,
+      ]);
+      expect(await e2eRunFor({ [second]: "void 0;" })).toEqual([whole]);
+      expect(await e2eRunFor({ [`${storybook}/main.ts`]: "void 0;" })).toEqual([ofStorybook]);
+      expect(await e2eRunFor({ [helper]: "export const opened = 2;" })).toEqual([ofStorybook]);
+      expect(await e2eRunFor({ [whole]: "void 0;" })).toBeUndefined();
+    },
+  );
+
+  test(
     "a base that adds an export after the checks ran keeps the record good",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
@@ -823,6 +938,35 @@ describe("the check of a pull request", () => {
   });
 
   test(
+    "a test that fails on the base with another message is not excused, so a second wrong component is seen behind the first",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit({ "packages/sample/src/shared.ts": "export const shared = 3;" });
+      const wrongHere = (wrong: readonly string[]) =>
+        checkRelated(cwd, baseNamed("main", "source"), {
+          async execute(check) {
+            const { exit, tests } = await executing([everyPartTest]).execute(check);
+            const why = wrong.join();
+            return {
+              check,
+              exit,
+              tests: tests.map((each) => (each.state === "failed" ? { ...each, why } : each)),
+            };
+          },
+          failedOnBase: async (check, files) =>
+            (await redOnBase([everyPartTest])(check, files)).map((each) => ({
+              ...each,
+              why: "the first component",
+            })),
+        });
+      expect(await wrongHere(["the first component", "the second component"])).toEqual([
+        `related tests: ${everyPartTest} failed more often, or with another message, than on the base.`,
+      ]);
+      expect(await wrongHere(["the first component"])).toEqual([]);
+    },
+  );
+
+  test(
     "a test that fails in more engines than on the base is not excused",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
@@ -832,7 +976,7 @@ describe("the check of a pull request", () => {
         return { ...seen, tests: [...seen.tests, ...seen.tests] };
       };
       expect((await related("main", inTwoEngines, [everyPartTest])).join()).toContain(
-        `${everyPartTest} failed.`,
+        `${everyPartTest} failed more often, or with another message, than on the base.`,
       );
     },
   );
@@ -873,7 +1017,12 @@ describe("the check of a pull request", () => {
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       commit(changedCard);
-      const story = { file: "Card.stories.tsx", name: "Dark", state: "failed" as const };
+      const story = {
+        file: "Card.stories.tsx",
+        name: "Dark",
+        state: "failed" as const,
+        why: "as before",
+      };
       const besideARedStory: Execute = async (check) => {
         const seen = await executing().execute(check);
         return check.id === "changed tests"
@@ -973,6 +1122,30 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "Source excuses a red structure test that is red on its base, and refuses one that only the local base had red",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const conventions = "tests/repository-conventions.test.ts";
+      commitOnBase("main", "origin", { [conventions]: "" });
+      git("push", "--quiet", "source", "main");
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({ "packages/sample/src/shared.ts": "export const shared = 3;" });
+      const { execute } = executing([conventions]);
+      expect(await related()).toEqual([]);
+      expect(await repeated(recordHere(), execute, [conventions])).toEqual([]);
+      const record = recordHere();
+      const redOnBase = [0, 1, 2].map((at) => ({
+        check: "structure",
+        file: conventions,
+        name: `test ${at}`,
+      }));
+      expect(await repeated({ ...record, redOnBase }, execute)).toEqual([
+        `structure: ${conventions} failed.`,
+      ]);
+    },
+  );
+
+  test(
     "a story spec that passed is run again with only the stories that read the change, or alone when a story is deleted",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
@@ -1018,7 +1191,8 @@ describe("the check of a pull request", () => {
     ["what a scene shows", "packages/sample/src/P2.ts", [cardStory, storySpec]],
     ["what the preview imports", "tests/support/gate.ts", everyStory],
     ["an app that the preview imports", "apps/shown/src/index.ts", everyStory],
-    ["a deleted scene", "apps/configurator/scenes/Gone.tsx", everyStory],
+    ["a scene", "apps/configurator/scenes/Card.tsx", [cardStory, storySpec]],
+    ["a deleted scene", { deleted: "apps/configurator/scenes/Card.tsx" }, [cardStory, storySpec]],
     [
       "where the entry takes Card from",
       (entry: string) =>
@@ -1045,21 +1219,20 @@ describe("the check of a pull request", () => {
         "apps/shown/src/index.ts": "export const shown = 1;",
         "apps/configurator/scenes/Card.tsx": `import { P2 } from "@scratch/core";\nvoid P2;`,
         "apps/configurator/src/scenes.ts": `export const demos = import.meta.glob("../scenes/*.tsx");`,
-        "apps/configurator/scenes/Gone.tsx": "export const gone = 1;",
         [cardStory]: `import { Card } from "@scratch/core";\nvoid Card;`,
         [otherStory]: `import { P1 } from "@scratch/core";\nimport { demos } from "../../configurator/src/scenes.ts";\nvoid P1;`,
       });
       git("push", "--quiet", "source", "main");
       git("switch", "--quiet", "work");
       git("merge", "--quiet", "--no-edit", "main");
-      commit({ "packages/sample/src/P1.ts": `${sources["packages/sample/src/P1.ts"]}\n` });
+      commit({ "tests/support/gate.ts": "export const gate = 2;" });
       expect(await related()).toEqual([]);
       writeFileSync(join(recordsHereOf(cardStory), "old.json"), "");
       writeFileSync(join(recordsHereOf(otherStory), "old.json"), "");
 
       const entry = join(cwd, "packages/sample/src/index.ts");
       if (typeof changed === "function") writeFileSync(entry, changed(readFileSync(entry, "utf8")));
-      else if (changed.endsWith("Gone.tsx")) rmSync(join(cwd, changed));
+      else if (typeof changed !== "string") rmSync(join(cwd, changed.deleted));
       else appendFileSync(join(cwd, changed), "\n");
       commit({});
       const again = running();
@@ -1069,6 +1242,87 @@ describe("the check of a pull request", () => {
         expect(existsSync(join(recordsHereOf(story), "old.json"))).toBe(
           !(played as readonly string[]).includes(story),
         );
+    },
+  );
+
+  test(
+    "a first check of a library source plays only the stories that read it, and judges only the components it reaches, but plays every story once a statement of an edited story changes or goes",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const loadsP1 = `import { P1 } from "@scratch/core";\nvoid P1;`;
+      const large = `export const Large = {\n  args: { radius: "xs" },\n};`;
+      git("switch", "--quiet", "main");
+      commit({
+        [storySpec]: `globSync("packages/sample/src/**/*.ts", { cwd: root });`,
+        [cardStory]: `import { Card } from "@scratch/core";\nvoid Card;`,
+        [otherStory]: `${loadsP1}\n${large}`,
+      });
+      git("push", "--quiet", "origin", "main");
+      git("switch", "--quiet", "work");
+      git("merge", "--quiet", "--no-edit", "main");
+      const start = git("rev-parse", "HEAD");
+      const storySpecOf = async (files: Record<string, string>) => {
+        git("reset", "--quiet", "--hard", start);
+        commit(files);
+        let spec: Check | undefined;
+        await related("main", (check) => {
+          if (check.id === "story spec") spec = check;
+          return executing().execute(check);
+        });
+        return spec;
+      };
+      const card = { "packages/sample/src/Card.ts": "export const Card = 2;" };
+      const entry = "packages/sample/src/index.ts";
+      expect(await storySpecOf(card)).toEqual({
+        id: "story spec",
+        files: [cardStory, storySpec],
+        unreachedComponents: parts.toSorted(),
+        playedStories: [cardStory],
+      });
+      expect(
+        await storySpecOf({
+          [entry]: `${sources[entry]}\nexport { Added } from "#/src/Added.ts";`,
+          "packages/sample/src/Added.ts": "export const Added = 1;",
+        }),
+      ).toEqual({
+        id: "story spec",
+        files: [storySpec],
+        unreachedComponents: parts.concat("Card").toSorted(),
+        playedStories: [],
+      });
+      const gains = { [otherStory]: `${loadsP1}\n${large}\nexport const Small = {};` };
+      expect(await storySpecOf({ ...card, ...gains })).toMatchObject({
+        files: [cardStory, otherStory, storySpec],
+        playedStories: [cardStory, otherStory],
+      });
+      expect(await storySpecOf({ ...card, [otherStory]: "" })).toEqual({
+        id: "story spec",
+        files: everyStory,
+      });
+      expect(await storySpecOf(gains)).toMatchObject({ files: [otherStory, storySpec] });
+      expect(
+        await storySpecOf({
+          [otherStory]: `import { Card, P1 } from "@scratch/core";\nvoid P1;\nexport const both = Card;\n${large}`,
+        }),
+      ).toMatchObject({ files: [otherStory, storySpec] });
+      expect(
+        await storySpecOf({
+          [otherStory]: `${loadsP1}\n${large.replace("\n};", "\n  render: () => null,\n};")}`,
+        }),
+      ).toEqual({ id: "story spec", files: everyStory });
+      expect(await storySpecOf({ [otherStory]: `${loadsP1}\n${large}\nLarge.args = {};` })).toEqual(
+        { id: "story spec", files: everyStory },
+      );
+      expect(await storySpecOf({ [otherStory]: "" })).toEqual({
+        id: "story spec",
+        files: everyStory,
+      });
+      expect(
+        await storySpecOf({
+          "packages/core/src/part-props.ts": `import type { Shared } from "./shared.ts";\nexport type ElementProps = Shared;`,
+          "packages/core/src/shared.ts": "export type Shared = {};",
+        }),
+      ).toEqual({ id: "story spec", files: everyStory });
     },
   );
 
@@ -1221,6 +1475,55 @@ esac`);
       standInForGh("echo '{}'");
       git("commit", "--quiet", "--allow-empty", "--message", "change\n\nSkill-Checks: run");
       expect(checked()).not.toContain("skill receipts");
+    },
+  );
+
+  test(
+    "a body that GitHub's API turns into plain text is written again through TanStack Source, and a body that stays changed is told",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      commit(changedCard);
+      standInForSrc([{ number: 9, base: "main" }], "pass");
+      const onGithub = join(scratch, "github-body");
+      const github = `for each in "$@"; do
+  case "$each" in
+    body=@*) sed 's/</\\&lt;/g' "\${each#body=@}" > ${onGithub}; exit ;;
+    *pulls?state=open*) [ -f ${onGithub} ] && echo '[{"number":7,"base":"main"}]' || echo '[]'; exit ;;
+    *pulls/7) cat ${onGithub}; exit ;;
+  esac
+done
+echo '{}'`;
+      standInForGh(github);
+      const video = '<video src="https://source.example/a.mp4" controls></video>';
+      const openOnGithub = () =>
+        script("open-checked-pull-request.ts", [
+          ...titled({ "scope.md": video }),
+          "--summary",
+          summaryOf(summaryParts),
+          "--on",
+          "github",
+        ]);
+      const src = readFileSync(join(scratch, "bin/src"), "utf8");
+      const edits = src.replace(
+        "esac",
+        `  "pr edit") while [ "$1" != "-F" ]; do shift; done; cp "$2" ${onGithub} ;;\nesac`,
+      );
+      writeFileSync(join(scratch, "bin/src"), edits);
+      expect(openOnGithub()).toMatchObject({ status: 0 });
+      expect(readFileSync(onGithub, "utf8")).toContain(video);
+
+      rmSync(onGithub);
+      writeFileSync(join(scratch, "bin/src"), src.replace("esac", '  "pr edit") exit 1 ;;\nesac'));
+      const run = openOnGithub();
+      expect(run.status).toBe(1);
+      expect(run.said).toContain("its body on GitHub may not be the one written");
+      const again = openOnGithub();
+      expect(again.status).toBe(0);
+      expect(again.said).toContain("its title and body stay as they are");
+
+      rmSync(onGithub);
+      standInForGh(github.replace("s/</\\&lt;/g", "s/$/\\r/"));
+      expect(openOnGithub()).toMatchObject({ status: 0 });
     },
   );
 

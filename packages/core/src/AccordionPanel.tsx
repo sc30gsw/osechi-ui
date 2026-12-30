@@ -130,7 +130,7 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
     },
   );
   return (
-    <div {...root}>
+    <div {...root} role={props.role ?? root.role}>
       <Show when={keepMounted() || present()}>
         <div {...part("content")}>{props.children}</div>
       </Show>

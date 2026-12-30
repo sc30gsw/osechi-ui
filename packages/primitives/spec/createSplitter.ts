@@ -38,6 +38,7 @@ function splitterOn(
     typeof options.panels === "function" ? options.panels().length : options.panels.length;
   const handles = Array.from({ length: count - 1 }, () => {
     const handle = document.createElement("div");
+    handle.style.position = "absolute";
     container.append(handle);
     return handle;
   });
@@ -347,7 +348,7 @@ export const createSplitterSpec: PrimitiveSpec = {
     },
     {
       id: "createSplitter.handle.attributes",
-      says: "a handle is a separator in the tab order, with the size, the min and the max of the pane before it, its axis and its index",
+      says: "a handle is a separator in the tab order, with the size of the pane before it, the least and the greatest size it can reach, its axis and its index",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -368,14 +369,41 @@ export const createSplitterSpec: PrimitiveSpec = {
         };
         expect(shown(splitterOn(env, { panels }))).toEqual({
           ...common,
-          "aria-orientation": "horizontal",
+          "aria-orientation": "vertical",
           "data-orientation": "horizontal",
         });
         expect(shown(splitterOn(env, { panels, orientation: "vertical" }))).toEqual({
           ...common,
-          "aria-orientation": "vertical",
+          "aria-orientation": "horizontal",
           "data-orientation": "vertical",
         });
+      },
+    },
+    {
+      id: "createSplitter.handle.reach",
+      says: "the least and the greatest size of a handle are the ones it can reach: the limits of the panes that give or take count, and a collapsed pane is inside them",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const reach = (options: SplitterOptions, index = 0) => {
+          const { props } = splitterOn(env, options);
+          return [props(index)["aria-valuemin"], props(index)["aria-valuemax"]];
+        };
+        const least = { defaultSize: 50, min: 20 };
+        expect(reach({ panels: [least, least] })).toEqual([20, 80]);
+        expect(reach({ panels: [halves[0], { defaultSize: 50, max: 70 }] })).toEqual([30, 100]);
+        const three = [30, 30, 40].map((defaultSize) => ({ defaultSize, min: 10 }));
+        expect(reach({ panels: three })).toEqual([10, 50]);
+        expect(reach({ panels: three, redistribute: "nearest" })).toEqual([10, 80]);
+        expect(reach({ panels: three, redistribute: "equal" }, 1)).toEqual([10, 60]);
+        const capped = [{ defaultSize: 50, min: 10, max: 60 }, least];
+        expect(reach({ panels: capped, redistribute: ({ sizes }) => sizes })).toEqual([10, 60]);
+        const { splitter, props } = splitterOn(env, {
+          panels: [{ defaultSize: 30, min: 20, collapsible: true }, { defaultSize: 70 }],
+        });
+        splitter.collapse(0);
+        env.flush();
+        expect([props()["aria-valuenow"], props()["aria-valuemin"]]).toEqual([0, 0]);
       },
     },
     {
@@ -454,7 +482,7 @@ export const createSplitterSpec: PrimitiveSpec = {
     },
     {
       id: "createSplitter.keyboard.rtl",
-      says: "with dir rtl the horizontal arrows are turned round",
+      says: "with dir rtl, or without dir on an element that the page shows right to left, the horizontal arrows are turned round",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -463,11 +491,20 @@ export const createSplitterSpec: PrimitiveSpec = {
         expect(value()).toBe(49);
         key("ArrowLeft");
         expect(value()).toBe(50);
+        for (const [dir, expected] of [
+          [undefined, 49],
+          ["ltr", 51],
+        ] as const) {
+          const onRtlPage = splitterOn(env, { panels: halves, dir });
+          onRtlPage.container.dir = "rtl";
+          onRtlPage.key("ArrowRight");
+          expect(onRtlPage.value()).toBe(expected);
+        }
       },
     },
     {
       id: "createSplitter.keyboard.home-end",
-      says: "Home gives the pane before the handle its min and End its max",
+      says: "Home gives the pane before the handle the least size it can reach and End the greatest, and neither collapses or opens a pane",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -478,6 +515,16 @@ export const createSplitterSpec: PrimitiveSpec = {
         expect(value()).toBe(20);
         key("End");
         expect(value()).toBe(80);
+        const three = splitterOn(env, {
+          panels: [30, 30, 40].map((defaultSize) => ({ defaultSize, min: 10, collapsible: true })),
+          redistribute: "nearest",
+        });
+        three.key("End");
+        expect(three.splitter.sizes()).toEqual([80, 10, 10]);
+        three.splitter.collapse(0);
+        env.flush();
+        three.key("Home");
+        expect(three.value()).toBe(0);
       },
     },
     {
@@ -519,11 +566,11 @@ export const createSplitterSpec: PrimitiveSpec = {
     },
     {
       id: "createSplitter.resize.collapses",
-      says: "a resize that takes a collapsible pane under its collapseThreshold, or its min without one, collapses it, tells onCollapseChange and gives its space to the neighbour, and one that grows it opens it at its min",
+      says: "a resize that takes a collapsible pane under its collapseThreshold, or its min without one, collapses it, tells onCollapseChange and gives its space to the neighbour, a key that grows it opens it at its min, and a drag does once it reaches the threshold",
       status: "holds",
       env: "browser",
       check: (env) => {
-        const { key, splitter, calls } = splitterOn(env, {
+        const { key, pointer, splitter, calls } = splitterOn(env, {
           panels: [
             { defaultSize: 30, min: 20, collapsible: true, collapseThreshold: 10 },
             halves[0],
@@ -546,6 +593,14 @@ export const createSplitterSpec: PrimitiveSpec = {
           ["collapsed", 0, false],
           ["sizes", 20, 60],
         ]);
+        splitter.collapse(0);
+        env.flush();
+        pointer("down", 0);
+        pointer("up", 90);
+        expect(splitter.sizes()).toEqual([0, 80]);
+        pointer("down", 0);
+        pointer("up", 100);
+        expect(splitter.sizes()).toEqual([20, 60]);
         for (const redistribute of [undefined, "nearest", "equal"] as const) {
           const behind = splitterOn(env, {
             panels: [
@@ -584,10 +639,10 @@ export const createSplitterSpec: PrimitiveSpec = {
         expect(splitter.collapsed()).toEqual([true, false]);
         expect(after(() => splitter.expand(0))).toEqual([40, 60]);
         expect(calls.slice(1)).toEqual([
-          ["sizes", 0, 100],
           ["collapsed", 0, true],
-          ["sizes", 40, 60],
+          ["sizes", 0, 100],
           ["collapsed", 0, false],
+          ["sizes", 40, 60],
         ]);
         expect(after(() => splitter.toggleCollapse(0))).toEqual([0, 100]);
         expect(after(() => splitter.toggleCollapse(0))).toEqual([40, 60]);
@@ -629,6 +684,61 @@ export const createSplitterSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createSplitter.collapse.spreads",
+      says: "a pane that collapses, by a call or a handle, gives its space to the nearest open panes, each up to its max, and stays open while they cannot hold all of it",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const panels = (max: number) => [
+          { defaultSize: 40, max: 50 },
+          { defaultSize: 20, min: 10, collapsible: true },
+          { defaultSize: 40, max },
+        ];
+        const after = (max: number, use: (on: ReturnType<typeof splitterOn>) => void) => {
+          const on = splitterOn(env, { panels: panels(max), step: 50 });
+          use(on);
+          env.flush();
+          return on.splitter.sizes();
+        };
+        expect(after(100, ({ splitter }) => splitter.collapse(1))).toEqual([50, 0, 50]);
+        expect(after(100, ({ key }) => key("ArrowRight"))).toEqual([50, 0, 50]);
+        expect(after(40, ({ splitter }) => splitter.collapse(1))).toEqual([40, 20, 40]);
+        expect(after(40, ({ key }) => key("ArrowRight"))).toEqual([50, 10, 40]);
+        const closable = { defaultSize: 50, collapsible: true };
+        const { splitter, calls } = splitterOn(env, {
+          panels: [{ ...closable, defaultSize: 0 }, closable, { defaultSize: 50 }],
+        });
+        splitter.collapse(1);
+        env.flush();
+        expect(splitter.sizes()).toEqual([0, 0, 100]);
+        expect(calls[0]).toEqual(["collapsed", 1, true]);
+        const zero = splitterOn(env, { panels: [{ defaultSize: 0 }, { defaultSize: 100 }] });
+        expect(zero.splitter.collapsed()).toEqual([false, false]);
+      },
+    },
+    {
+      id: "createSplitter.collapse.forgets",
+      says: "once a collapsed pane has opened, the size it had before that collapse is no longer what expand gives",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { splitter, pointer } = splitterOn(env, {
+          panels: [{ defaultSize: 40, min: 20, collapsible: true }, { defaultSize: 60 }],
+        });
+        splitter.setSizes([30, 70]);
+        pointer("down", 300);
+        pointer("up", 50);
+        expect(splitter.sizes()).toEqual([0, 100]);
+        pointer("down", 0);
+        pointer("up", 500);
+        expect(splitter.sizes()).toEqual([50, 50]);
+        splitter.setSizes([0, 100]);
+        splitter.expand(0);
+        env.flush();
+        expect(splitter.sizes()).toEqual([40, 60]);
+      },
+    },
+    {
       id: "createSplitter.collapse.no-room",
       says: "expand does nothing and calls nothing while the panes beside it cannot give its min",
       status: "holds",
@@ -651,7 +761,7 @@ export const createSplitterSpec: PrimitiveSpec = {
     },
     {
       id: "createSplitter.drag.resizes",
-      says: "a drag moves the handle by the distance of the pointer, once a frame and at its release, marks the handle and tells its start and its end",
+      says: "a drag moves the handle by the distance of the pointer, once a frame and at its release, marks the handle from the press, and tells its start as it first moves and its end",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -660,7 +770,7 @@ export const createSplitterSpec: PrimitiveSpec = {
         expect([splitter.activeHandle(), props()["data-active"]]).toEqual([0, ""]);
         pointer("move", 510);
         pointer("move", 540);
-        expect(calls).toEqual([["start", 0]]);
+        expect(calls).toEqual([]);
         await twoFrames();
         pointer("up", 600);
         expect(calls).toEqual([
@@ -673,8 +783,28 @@ export const createSplitterSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createSplitter.drag.press-alone",
+      says: "a press and release where it was calls nothing and changes no size, beside a collapsed pane too, and a double click after it still resets",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { calls, pointer, doubleClick, splitter } = splitterOn(env, {
+          panels: [{ defaultSize: 30, min: 20, collapsible: true }, { defaultSize: 70 }],
+        });
+        splitter.setSizes([0, 100]);
+        env.flush();
+        calls.length = 0;
+        pointer("down", 5);
+        pointer("move", 5);
+        pointer("up", 5);
+        expect([splitter.sizes(), calls, splitter.activeHandle()]).toEqual([[0, 100], [], -1]);
+        doubleClick();
+        expect(splitter.sizes()).toEqual([30, 70]);
+      },
+    },
+    {
       id: "createSplitter.drag.axis",
-      says: "a vertical splitter follows the pointer down, and a horizontal one with dir rtl follows it leftwards",
+      says: "a vertical splitter follows the pointer down, and a horizontal one with dir rtl, or without dir on an element that the page shows right to left, follows it leftwards",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -686,6 +816,11 @@ export const createSplitterSpec: PrimitiveSpec = {
         mirrored.pointer("down", 100);
         mirrored.pointer("up", 200);
         expect(mirrored.value()).toBe(40);
+        const onRtlPage = splitterOn(env, { panels: halves });
+        onRtlPage.container.dir = "rtl";
+        onRtlPage.pointer("down", 100);
+        onRtlPage.pointer("up", 200);
+        expect(onRtlPage.value()).toBe(40);
       },
     },
     {
@@ -697,6 +832,8 @@ export const createSplitterSpec: PrimitiveSpec = {
         const [disabled, setDisabled] = env.createSignal(false);
         const { calls, pointer, splitter } = splitterOn(env, { panels: halves }, { disabled });
         pointer("down", 500);
+        pointer("move", 600);
+        await twoFrames();
         pointer("move", 700);
         setDisabled(true);
         env.flush();
@@ -704,7 +841,8 @@ export const createSplitterSpec: PrimitiveSpec = {
         pointer("up", 700);
         expect(calls).toEqual([
           ["start", 0],
-          ["end", 0, 50, 50],
+          ["sizes", 60, 40],
+          ["end", 0, 60, 40],
         ]);
         expect(splitter.activeHandle()).toBe(-1);
       },
@@ -717,12 +855,15 @@ export const createSplitterSpec: PrimitiveSpec = {
       check: async (env) => {
         const { calls, pointer } = splitterOn(env, { panels: halves });
         pointer("down", 500);
+        pointer("move", 600);
+        await twoFrames();
         env.unmount();
         pointer("up", 700);
         await Promise.resolve();
         expect(calls).toEqual([
           ["start", 0],
-          ["end", 0, 50, 50],
+          ["sizes", 60, 40],
+          ["end", 0, 60, 40],
         ]);
         expect(document.body.getAttribute("style") ?? "").toBe("");
       },
@@ -744,6 +885,8 @@ export const createSplitterSpec: PrimitiveSpec = {
           handle().dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, clientX: 500 }));
         };
         press();
+        document.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: 600 }));
+        await twoFrames();
         const told = calls.length;
         env.unmount();
         press();
@@ -759,7 +902,7 @@ export const createSplitterSpec: PrimitiveSpec = {
         await Promise.resolve();
         env.flush();
         expect(event.defaultPrevented).toBe(false);
-        expect(calls.slice(told)).toEqual([["end", 0, 50, 50]]);
+        expect(calls.slice(told)).toEqual([["end", 0, 60, 40]]);
       },
     },
     {
@@ -797,17 +940,14 @@ export const createSplitterSpec: PrimitiveSpec = {
     },
     {
       id: "createSplitter.drag.no-container-size",
-      says: "in a container of size 0 a drag leaves the sizes as they are, and with no container a press starts none",
+      says: "in a container of size 0, or with none, a drag changes nothing and calls nothing",
       status: "holds",
       env: "browser",
       check: (env) => {
         const { calls, pointer } = splitterOn(env, { panels: halves }, { size: 0 });
         pointer("down", 100);
         pointer("up", 300);
-        expect(calls).toEqual([
-          ["start", 0],
-          ["end", 0, 50, 50],
-        ]);
+        expect(calls).toEqual([]);
         const loose = splitterOn(env, { panels: halves }, { hasContainer: false });
         loose.pointer("down", 100);
         loose.pointer("up", 300);
@@ -819,7 +959,7 @@ export const createSplitterSpec: PrimitiveSpec = {
       says: "a drag belongs to the pointer that pressed the handle: another one neither moves nor ends it, a press of another button starts none, and a second press of the same pointer ends the first drag",
       status: "holds",
       env: "browser",
-      check: (env) => {
+      check: async (env) => {
         const { calls, pointer } = splitterOn(env, { panels: halves });
         pointer("down", 500, { button: 2 });
         expect(calls).toEqual([]);
@@ -834,22 +974,47 @@ export const createSplitterSpec: PrimitiveSpec = {
         ]);
         calls.length = 0;
         pointer("down", 0);
-        pointer("down", 0);
-        pointer("up", 0);
-        expect(calls.map(([kind]) => kind)).toEqual(["start", "end", "start", "end"]);
+        pointer("move", 10);
+        await twoFrames();
+        pointer("down", 10);
+        pointer("up", 20);
+        expect(calls.map(([kind]) => kind)).toEqual([
+          "start",
+          "sizes",
+          "end",
+          "start",
+          "sizes",
+          "end",
+        ]);
       },
     },
     {
       id: "createSplitter.drag.cancelled",
-      says: "a drag the browser cancels keeps the last move, not the position of the cancel",
+      says: "a drag that the browser cancels, or whose handle loses the pointer, ends with the sizes it last showed",
       status: "holds",
       env: "browser",
-      check: (env) => {
-        const { calls, pointer } = splitterOn(env, { panels: halves });
+      check: async (env) => {
+        const { calls, handle, pointer, splitter } = splitterOn(env, { panels: halves });
+        const lose = () => {
+          handle().dispatchEvent(new PointerEvent("lostpointercapture", { pointerId: 1 }));
+          env.flush();
+        };
+        for (const [end, shown] of [
+          [() => pointer("cancel", 0), 54],
+          [lose, 58],
+        ] as const) {
+          pointer("down", 500);
+          pointer("move", 540);
+          await twoFrames();
+          pointer("move", 700);
+          end();
+          expect(calls.at(-1)).toEqual(["end", 0, shown, 100 - shown]);
+          expect(splitter.activeHandle()).toBe(-1);
+        }
+        calls.length = 0;
         pointer("down", 500);
-        pointer("move", 540);
         pointer("cancel", 0);
-        expect(calls.at(-1)).toEqual(["end", 0, 54, 46]);
+        expect(calls).toEqual([]);
       },
     },
     {
@@ -872,7 +1037,7 @@ export const createSplitterSpec: PrimitiveSpec = {
     },
     {
       id: "createSplitter.redistribute.nearest",
-      says: "nearest takes from the neighbour until its min and then from the panes behind it, on either side, up to the max of the pane that grows, and collapses a collapsible neighbour it would leave under its threshold, and tells every pane it shuts",
+      says: "nearest takes from the neighbour until its min and then from the panes behind it, on either side, up to the max of the pane that grows, and collapses a collapsible neighbour asked to go under its threshold, goes on past it to the panes behind, and tells every collapsible pane it shuts",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -909,12 +1074,15 @@ export const createSplitterSpec: PrimitiveSpec = {
           ["collapsed", 1, true],
           ["sizes", 70, 0, 30],
         ]);
-        const all = splitterOn(env, { panels: thirds(), redistribute: "nearest", step: 80 });
+        const all = splitterOn(env, {
+          panels: thirds(0, 10).map((panel, index) => ({ ...panel, collapsible: index === 2 })),
+          redistribute: "nearest",
+          step: 80,
+        });
         all.key("ArrowRight");
         expect(all.calls).toEqual([
-          ["collapsed", 1, true],
           ["collapsed", 2, true],
-          ["sizes", 100, 0, 0],
+          ["sizes", 90, 10, 0],
         ]);
       },
     },
@@ -1025,6 +1193,92 @@ export const createSplitterSpec: PrimitiveSpec = {
         });
         await expect.poll(() => (env.flush(), empty.value()), env.engineWait).toBe(200);
         expect(empty.value(1)).toBe(0);
+      },
+    },
+    {
+      id: "createSplitter.pixels.fits",
+      says: "in pixels a container that shrinks puts the open panes back within their min and max and tells onSizeChange, and leaves panes that still fit alone, and a drag that is going on until it ends",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const panels: readonly SplitterPanel[] = [
+          { defaultSize: "240px", min: "160px", max: "50%" },
+          { defaultSize: 100 },
+        ];
+        const { calls, container, props, value } = splitterOn(env, { panels });
+        await expect.poll(() => (env.flush(), value()), env.engineWait).toBe(240);
+        container.style.width = "600px";
+        await expect.poll(() => (env.flush(), props()["aria-valuemax"]), env.engineWait).toBe(300);
+        expect(calls).toEqual([]);
+        container.style.width = "400px";
+        await expect.poll(() => (env.flush(), value()), env.engineWait).toBe(200);
+        expect(calls).toEqual([["sizes", "200px", 50]]);
+        const dragged = splitterOn(env, { panels });
+        await expect.poll(() => (env.flush(), dragged.value()), env.engineWait).toBe(240);
+        dragged.pointer("down", 240);
+        dragged.container.style.width = "400px";
+        await expect
+          .poll(() => (env.flush(), dragged.props()["aria-valuemax"]), env.engineWait)
+          .toBe(240);
+        expect(dragged.calls).toEqual([]);
+        dragged.pointer("up", 240);
+        expect(dragged.calls).toEqual([["sizes", "200px", 50]]);
+      },
+    },
+    {
+      id: "createSplitter.pixels.handles",
+      says: "the panes share the container without the handles that take room in it, in percentages too",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const sizes: readonly SplitterPaneSize[] = ["200px", 20];
+        for (const defaultSize of sizes) {
+          const { container, handle, pointer, splitter, value } = splitterOn(env, {
+            panels: [{ defaultSize }, { defaultSize: 80 }],
+          });
+          container.style.display = "flex";
+          handle().style.cssText = "flex: none; width: 30px; margin: 0 -5px";
+          container.style.width = "1020px";
+          if (splitter.pixelMode()) {
+            container.style.width = "1021px";
+            await expect.poll(() => (env.flush(), value()), env.engineWait).toBe(200);
+            container.style.width = "1020px";
+          }
+          pointer("down", 100);
+          pointer("up", 200);
+          expect(rounded(splitter.sizes())).toEqual([splitter.pixelMode() ? "300px" : 30, 70]);
+        }
+      },
+    },
+    {
+      id: "createSplitter.panes.style",
+      says: "getPaneStyle gives a pane its share of the container, and in pixels its own length or its share of what the others leave, so the panes show the sizes, whatever they hold, and fill the container",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const shownWith = (panels: readonly SplitterPanel[]) => {
+          const { container, splitter } = splitterOn(env, { panels });
+          container.style.display = "flex";
+          return panels
+            .map((_panel, index) => {
+              const pane = document.createElement("div");
+              pane.textContent = "Navigation";
+              const styles = splitter.getPaneStyle(index);
+              for (const [name, value] of Object.entries(styles)) {
+                pane.style.setProperty(name, String(value));
+              }
+              container.append(pane);
+              return pane;
+            })
+            .map((pane) => Math.round(pane.getBoundingClientRect().width));
+        };
+        expect(shownWith([{ defaultSize: 30 }, { defaultSize: "70%" }])).toEqual([300, 700]);
+        expect(shownWith([{ defaultSize: "200px" }, { defaultSize: 40 }])).toEqual([200, 800]);
+        expect(shownWith([{ defaultSize: "800px" }, { defaultSize: "1200px" }])).toEqual([
+          400, 600,
+        ]);
+        expect(shownWith([{ defaultSize: 0 }, { defaultSize: 100 }])).toEqual([0, 1000]);
+        expect(shownWith([{ defaultSize: "0px" }, { defaultSize: 100 }])).toEqual([0, 1000]);
       },
     },
     {
@@ -1343,8 +1597,8 @@ export const createSplitterSpec: PrimitiveSpec = {
           splitter.collapse(0);
           flush();
           expect(calls).toEqual([
-            ["sizes", 0, 100],
             ["collapsed", 0, true],
+            ["sizes", 0, 100],
           ]);
         }
       },
@@ -1407,7 +1661,7 @@ export const createSplitterSpec: PrimitiveSpec = {
       says: "a callback that reads a signal is not run again by it, and raises no diagnostic when a handle turned off ends a drag",
       status: "holds",
       env: "browser",
-      check: (env) => {
+      check: async (env) => {
         const [name, setName] = env.createSignal("first");
         const [disabled, setDisabled] = env.createSignal(false);
         const told: string[] = [];
@@ -1424,13 +1678,21 @@ export const createSplitterSpec: PrimitiveSpec = {
           { disabled },
         );
         pointer("down", 500);
+        pointer("move", 510);
+        await twoFrames();
         setDisabled(true);
         env.flush();
         splitter.collapse(0);
         env.flush();
         setName("second");
         env.flush();
-        expect(told).toEqual(["start first", "end first", "sizes first", "collapsed first"]);
+        expect(told).toEqual([
+          "start first",
+          "sizes first",
+          "end first",
+          "collapsed first",
+          "sizes first",
+        ]);
       },
     },
     {

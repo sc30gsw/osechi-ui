@@ -101,6 +101,10 @@ export function tabList(page: Page, name: string): Locator {
   return page.getByRole("tablist", { name, exact: true });
 }
 
+export function selectionMark(list: Locator): Locator {
+  return list.getByRole("presentation");
+}
+
 export function tabNamed(page: Page, list: string, name: string): Locator {
   return tabList(page, list)
     .getByRole("tab")

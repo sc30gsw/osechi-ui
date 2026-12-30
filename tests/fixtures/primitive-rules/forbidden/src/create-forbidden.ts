@@ -9,6 +9,7 @@ const cache = new Map<string, number>();
 const made = String(instances);
 const table = { lookup: new Map<string, number>() } as const;
 const pattern = /open/g;
+const sticking = /open/y;
 const list = [1, 2];
 const Seeded = createContext<number[]>([]);
 const effectName = "createTrackedEffect";

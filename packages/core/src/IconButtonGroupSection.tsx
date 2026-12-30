@@ -61,6 +61,7 @@ export function IconButtonGroupSection(rawProps: IconButtonGroupSectionProps) {
       sizeMod(props.size),
       {
         "has-variant": isPainted(),
+        joins: true,
       },
     ],
     color: {

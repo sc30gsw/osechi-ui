@@ -41,7 +41,7 @@ type CellProps = Pick<
   | "variant"
 > & {
   readonly label: string;
-  readonly placeholder: string;
+  readonly placeholder: string | undefined;
   readonly text: string;
   readonly styling: InputStyling;
   readonly takesTheField: boolean;

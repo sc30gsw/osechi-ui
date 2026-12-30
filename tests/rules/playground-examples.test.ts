@@ -9,10 +9,6 @@ import {
 import { composedPackages } from "#/scripts/libraries.ts";
 import { parseAll, parseText } from "#/scripts/syntax.ts";
 import {
-  creatorsAwaitingAnExample,
-  propsAwaitingAnExample,
-} from "#/tests/rules/fixtures/playground-examples.ts";
-import {
   creatorsExportedBy,
   creatorsWithoutExample,
   propsWithoutExample,
@@ -20,7 +16,6 @@ import {
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const playground = join(repositoryRoot, "apps/playground/src");
-const fixtures = "tests/rules/fixtures/playground-examples.ts";
 const entries = [...libraryEntries, ...composedPackages.map(({ entry }) => entry)];
 const pageFiles = globSync("**/*.{ts,tsx}", { cwd: playground });
 const page = new Map(
@@ -38,7 +33,7 @@ const pageOf = (files: Readonly<Record<string, string>>) =>
   );
 
 test(
-  "a tag of the playground names every prop of its own that a component of the library has, there or on another component that takes the prop from the same type, or spreads an object while a file it reads sets a key of that name, but for the props in the list of the ones that wait, by the type that declares them, which holds no prop that is given",
+  "a tag of the playground names every prop of its own that a component of the library has, there or on another component that takes the prop from the same type, or spreads an object while a file it reads sets a key of that name",
   { tags: ["rule:playground-gives-every-prop"] },
   () => {
     const own = Object.fromEntries(
@@ -50,13 +45,13 @@ test(
 
     expect(
       propsWithoutExample(own, libraryStaticParts(entries), page),
-      `Give a new prop an example in the component's section of apps/playground/src/sections. Take a prop that now has one out of ${fixtures}, and never add one there.`,
-    ).toEqual(propsAwaitingAnExample);
+      "Give each prop an example in the component's section of apps/playground/src/sections.",
+    ).toEqual({});
   },
 );
 
 test(
-  "a file of the playground other than the one that only prints values calls every create function a package exports from its main entry, but for the functions in the list of the ones that wait, which holds no function that is called",
+  "a file of the playground other than the one that only prints values calls every create function a package exports from its main entry",
   { tags: ["rule:playground-calls-every-creator"] },
   () => {
     const mainEntries = globSync("packages/*/src/index.ts", { cwd: repositoryRoot });
@@ -66,8 +61,8 @@ test(
         creatorsExportedBy(parseAll(mainEntries.map((entry) => join(repositoryRoot, entry)))),
         page,
       ),
-      `Call a new function in a section of apps/playground/src/sections with a control that changes what it gives. PrimitivesSection.tsx prints a value only, so a call there does not count. Take a function that now has one out of ${fixtures}, and never add one there.`,
-    ).toEqual(creatorsAwaitingAnExample);
+      "Call a new function in a section of apps/playground/src/sections with a control that changes what it gives. PrimitivesSection.tsx prints a value only, so a call there does not count.",
+    ).toEqual([]);
   },
 );
 

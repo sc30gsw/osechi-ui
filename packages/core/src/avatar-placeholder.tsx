@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
+import { iconBox } from "#/src/headless-look.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 
 function PersonIcon() {
@@ -7,8 +8,7 @@ function PersonIcon() {
     <svg
       data-avatar-placeholder-icon
       viewBox="0 0 24 24"
-      width="70%"
-      height="70%"
+      {...iconBox("70%")}
       fill="currentColor"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"

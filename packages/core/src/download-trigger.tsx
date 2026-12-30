@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, merge, omit, onCleanup, untrack } from "solid-js";
 import { ifLoaded, isStillLoading } from "#/src/if-loaded.ts";
-import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { defaultsWithoutLook, extend, withDefaults, withProps } from "#/src/parts.ts";
 import { saveFile } from "#/src/save-file.ts";
 
 /** @public */
@@ -31,7 +31,7 @@ export type DownloadTriggerProps = {
   onError?: (error: unknown) => void;
 };
 
-const defaults = defaultsOf<DownloadTriggerProps>("DownloadTrigger")({});
+const defaults = defaultsWithoutLook<DownloadTriggerProps>("DownloadTrigger")({});
 
 /** @public */
 export function DownloadTrigger(rawProps: DownloadTriggerProps): JSX.Element {

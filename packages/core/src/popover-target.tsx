@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { merge, omit } from "solid-js";
 import { isNoTab } from "#/src/headless.ts";
-import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { defaultsWithoutLook, extend, withDefaults, withProps } from "#/src/parts.ts";
 import { usePopover } from "#/src/popover-context.ts";
 import { SoleTarget } from "#/src/sole-target.tsx";
 
@@ -28,7 +28,7 @@ export type PopoverTargetProps = Omit<
   popupType?: "dialog" | "menu" | "listbox" | "tree" | "grid";
 };
 
-const defaults = defaultsOf<PopoverTargetProps>("PopoverTarget")({ popupType: "dialog" });
+const defaults = defaultsWithoutLook<PopoverTargetProps>("PopoverTarget")({ popupType: "dialog" });
 
 const refusal =
   "Popover.Target takes one element, a component that renders one, or a function that returns one. Text, a number, a fragment and several elements are not supported.";

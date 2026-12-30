@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { omit, Show } from "solid-js";
 import { createEnv } from "#/src/env.ts";
 import { Portal, type PortalProps } from "#/src/portal.tsx";
-import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { defaultsWithoutLook, extend, withDefaults, withProps } from "#/src/parts.ts";
 
 /** @public */
 export type OptionalPortalProps = PortalProps & {
@@ -10,7 +10,7 @@ export type OptionalPortalProps = PortalProps & {
   withinPortal?: boolean;
 };
 
-const defaults = defaultsOf<OptionalPortalProps>("OptionalPortal")({ withinPortal: true });
+const defaults = defaultsWithoutLook<OptionalPortalProps>("OptionalPortal")({ withinPortal: true });
 
 /** @public */
 export function OptionalPortal(rawProps: OptionalPortalProps): JSX.Element {

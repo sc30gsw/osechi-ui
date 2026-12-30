@@ -5,6 +5,7 @@ import {
   carriedComponents,
   type ConsumerProps,
   renderBuilt,
+  renderBuiltHeadless,
   renderBuiltTwice,
   renderBuiltUnder,
   renderBuiltWithin,
@@ -58,6 +59,10 @@ function renderGiven(name: string, given: ConsumerProps): string {
 
 export function renderUnderTheme(name: string, theme: object, props: ConsumerProps): string {
   return renderBuiltUnder(theme, name, { ...fixturePropsOf(name), ...props }, aroundOf(name));
+}
+
+export function renderHeadless(name: string, props: ConsumerProps = {}): string {
+  return renderBuiltHeadless(name, { ...fixturePropsOf(name), ...props }, aroundOf(name));
 }
 
 export function renderTwiceOnOnePage(name: string): string {

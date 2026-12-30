@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
-import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { defaultsWithoutLook, extend, withDefaults, withProps } from "#/src/parts.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import {
   settledPhase,
@@ -42,7 +42,7 @@ export type TransitionProps = {
   children: (style: () => JSX.CSSProperties) => JSX.Element;
 };
 
-const defaults = defaultsOf<TransitionProps>("Transition")({
+const defaults = defaultsWithoutLook<TransitionProps>("Transition")({
   transition: "fade",
   duration: defaultDuration,
 });

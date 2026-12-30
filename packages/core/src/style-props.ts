@@ -1,4 +1,4 @@
-import { pixelsInRem, remOf } from "#/src/scale.ts";
+import { isScale, pixelsInRem, remOf, scaleToken } from "#/src/scale.ts";
 import type { JSX } from "@solidjs/web";
 import { createMemo } from "solid-js";
 import {
@@ -38,6 +38,7 @@ import { type VariableRow, type Variables } from "#/src/variables.ts";
 import { isTextColour, parseColor, textColours } from "#/src/color-table.ts";
 import { getThemeColor } from "#/src/color-functions.ts";
 import type { Style } from "#/src/styles-api.ts";
+import { isHeadlessLook } from "#/src/headless-look.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { ownValueOf } from "#/src/own-value.ts";
 import { covers, overlaps } from "#/src/property-overlap.ts";
@@ -141,9 +142,23 @@ export type Resolved = {
   readonly mod: BoxMod;
 };
 
+export const nothingResolved: Resolved = { classes: [], properties: {}, mod: {} };
+
+const withoutLook = <Found extends Resolved>(found: Found): Found => ({
+  ...found,
+  classes: nothingResolved.classes,
+  properties: nothingResolved.properties,
+});
+
+export function createResolved<Found extends Resolved>(resolve: () => Found): () => Found {
+  return createMemo(isHeadlessLook() ? () => withoutLook(resolve()) : resolve);
+}
+
+type Written = Omit<Resolved, "properties"> & { readonly properties: JSX.CSSProperties };
+
 export type Resolver = {
   readonly keys: readonly string[];
-  readonly resolved: () => Resolved;
+  readonly resolved: () => Written;
 };
 
 export type VariableSource<Props> =
@@ -356,8 +371,22 @@ export function hiddenOverDisplay(
     : hiddenOverStyles(style, props, theme);
 }
 
+function inlineStyleProps(props: StyleProps, theme: OsechiTheme): Written {
+  const properties: JSX.CSSProperties = {};
+  const scale = isScale(theme.scale) ? String(theme.scale) : "1";
+  for (const name of stylePropNames) {
+    const row = stylePropTable[canonicalOf(name)];
+    for (const [, written] of keyedEntries(props[name], [])) {
+      const value = stylePropValue(row, written, theme).replaceAll(`var(${scaleToken})`, scale);
+      Reflect.set(properties, row.property, value);
+    }
+  }
+  return { classes: [], properties, mod: {} };
+}
+
 export function stylePropResolver(props: StyleProps, theme: () => OsechiTheme): Resolver {
-  return { keys: stylePropKeys, resolved: createMemo(() => resolveStyleProps(props, theme())) };
+  const resolve = isHeadlessLook() ? inlineStyleProps : resolveStyleProps;
+  return { keys: stylePropKeys, resolved: createMemo(() => resolve(props, theme())) };
 }
 
 export function eachValue<V extends string | number>(
@@ -447,7 +476,7 @@ export function variablesResolver<Props extends Readonly<Record<string, unknown>
   queries: (() => ContainerQueries | undefined) | undefined,
   report: ((used: () => readonly Used[]) => void) | undefined,
 ): Resolver {
-  const resolved = createMemo(() =>
+  const resolved = createResolved(() =>
     resolveVariables(
       variables,
       Object.fromEntries(

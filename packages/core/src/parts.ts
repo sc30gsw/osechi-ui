@@ -10,6 +10,7 @@ import {
   type FilledColorOption,
 } from "#/src/colors.ts";
 import { type CarriedStyling, wrappedThemeOf } from "#/src/carried-styling.ts";
+import { isHeadlessLook } from "#/src/headless-look.ts";
 import { useStaticClasses } from "#/src/static-classes.ts";
 import { type Variables } from "#/src/variables.ts";
 import { withoutImportantOn } from "#/src/css-syntax.ts";
@@ -75,6 +76,7 @@ export { givenUnder } from "#/src/part-attributes.ts";
 export {
   type DefaultValues,
   defaultsOf,
+  defaultsWithoutLook,
   extend,
   type WithDefaults,
   withDefaults,
@@ -300,6 +302,7 @@ export function createParts(
 ): Parts<Compiled, PartsInput, never> {
   const component = typeof of === "string" ? of : of.component;
   const theme = useTheme();
+  const isHeadless = isHeadlessLook();
   const styling: PartStyling = {
     component,
     compiled,
@@ -307,6 +310,7 @@ export function createParts(
     theme,
     carried: () => options?.carried,
     staticClasses: useStaticClasses(),
+    isHeadless,
     ring: options?.ring,
   };
   const own = [
@@ -427,7 +431,9 @@ export function createParts(
     {
       get class() {
         return [
-          options?.motion === undefined ? undefined : panelMotionClass(options.motion),
+          options?.motion === undefined || isHeadless
+            ? undefined
+            : panelMotionClass(options.motion),
           partClass(styling, rootPart, options?.isPressable),
           resolvers.flatMap(({ resolved }) => resolved().classes),
           props.class,

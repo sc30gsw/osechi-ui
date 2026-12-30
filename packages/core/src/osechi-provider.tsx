@@ -1,4 +1,5 @@
 import type { JSX } from "@solidjs/web";
+import { createMediaQuery } from "@osechi/primitives";
 import { createMemo, Show, untrack, useContext } from "solid-js";
 import {
   ColorSchemeContext,
@@ -7,7 +8,11 @@ import {
 } from "#/src/color-scheme.ts";
 import { nestedScheme } from "#/src/color-scheme-states.ts";
 import type { OsechiColorSchemeManager } from "#/src/color-scheme-manager.ts";
-import { type ColorSchemeOptions, defaultColorScheme } from "#/src/color-schemes.ts";
+import {
+  type ColorSchemeOptions,
+  defaultColorScheme,
+  prefersColorScheme,
+} from "#/src/color-schemes.ts";
 import {
   type OsechiCssVariablesResolver,
   resolvedDeclarationsOf,
@@ -17,6 +22,7 @@ import { mergeTheme } from "#/src/merge-themes.ts";
 import { EnvContext, type OsechiEnv, createEnv } from "#/src/env.ts";
 import { LibraryStyle } from "#/src/library-style.tsx";
 import { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
+import { HeadlessLookContext, isHeadlessLook } from "#/src/headless-look.ts";
 import { type GetStyleNonce, nonceOf, PageNonceContext } from "#/src/run-time-style.ts";
 import { type DefaultValues, defaultsOf, type WithDefaults, withDefaults } from "#/src/parts.ts";
 import { StaticClassesContext, useStaticClasses } from "#/src/static-classes.ts";
@@ -105,7 +111,8 @@ function colorSchemeOf(
 export function OsechiProvider(rawProps: OsechiProviderProps) {
   const props = withDefaults(defaults, rawProps);
   const outerNonce = useContext(PageNonceContext);
-  const outerScheme = useContext(ColorSchemeContext);
+  const scheme = useContext(ColorSchemeContext);
+  const outerScheme = isHeadlessLook() ? null : scheme;
   const colorScheme = colorSchemeOf(rawProps, props, outerScheme);
   const outerTheme = useTheme();
   const outerEnv = createEnv();
@@ -134,23 +141,65 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
       : breakpointStyleSheet(own);
   });
   return (
-    <PageNonceContext value={() => nonceOf(props.getStyleNonce?.()) ?? outerNonce()}>
-      <ColorSchemeContext value={colorScheme}>
+    <HeadlessLookContext value={false}>
+      <PageNonceContext value={() => nonceOf(props.getStyleNonce?.()) ?? outerNonce()}>
+        <ColorSchemeContext value={colorScheme}>
+          <EnvContext value={() => props.env ?? outerEnv()}>
+            <StaticClassesContext value={staticClasses}>
+              <ThemeContext value={mergedTheme}>
+                <Show when={styleSheet()}>{(css) => <LibraryStyle of="theme" css={css()} />}</Show>
+                <Show when={ownBreakpoints()}>
+                  {(css) => <LibraryStyle of="breakpoints" css={css()} />}
+                </Show>
+                <Show when={ownsScheme && colorScheme.transitionsStopped()}>
+                  <LibraryStyle of={transitionStopRules} css={transitionStopRule} />
+                </Show>
+                {props.children}
+              </ThemeContext>
+            </StaticClassesContext>
+          </EnvContext>
+        </ColorSchemeContext>
+      </PageNonceContext>
+    </HeadlessLookContext>
+  );
+}
+
+const nothingToUndo = () => () => {};
+
+function createSchemeOfTheSystem(): ProvidedColorScheme {
+  const prefersDark = createMediaQuery(prefersColorScheme("dark"));
+  return {
+    colorScheme: () => "auto",
+    computedColorScheme: () => (prefersDark() ? "dark" : "light"),
+    acceptsChange: () => false,
+    transitionsStopped: () => false,
+    holdTransitions: nothingToUndo,
+    onSchemeWritten: nothingToUndo,
+    setColorScheme: () => {},
+    toggleColorScheme: () => {},
+    clearColorScheme: () => {},
+  };
+}
+
+/** @public */
+export type HeadlessOsechiProviderProps = Pick<OsechiProviderProps, "theme" | "env" | "children">;
+
+/**
+ * Every component below it keeps its behaviour, its accessibility and its `data-` attributes, and has none of the library's look: no class of the library's, the ones that name each part included, no custom property a prop such as `size`, `radius` or `color` sets, and no variable of the theme. An app that loads no stylesheet of the library gives the look through `classes`, `styles`, `vars` and the theme's `components`. A style prop writes its value for every width into the element's `style`, and none for a breakpoint. The colour scheme is the system's, and its controls change nothing. An `OsechiProvider` inside it brings the look back.
+ *
+ * @public
+ */
+export function HeadlessOsechiProvider(props: HeadlessOsechiProviderProps) {
+  const outerTheme = useTheme();
+  const outerEnv = createEnv();
+  const mergedTheme = createMemo(() => mergeTheme(outerTheme(), props.theme));
+  return (
+    <HeadlessLookContext value={true}>
+      <ColorSchemeContext value={createSchemeOfTheSystem()}>
         <EnvContext value={() => props.env ?? outerEnv()}>
-          <StaticClassesContext value={staticClasses}>
-            <ThemeContext value={mergedTheme}>
-              <Show when={styleSheet()}>{(css) => <LibraryStyle of="theme" css={css()} />}</Show>
-              <Show when={ownBreakpoints()}>
-                {(css) => <LibraryStyle of="breakpoints" css={css()} />}
-              </Show>
-              <Show when={ownsScheme && colorScheme.transitionsStopped()}>
-                <LibraryStyle of={transitionStopRules} css={transitionStopRule} />
-              </Show>
-              {props.children}
-            </ThemeContext>
-          </StaticClassesContext>
+          <ThemeContext value={mergedTheme}>{props.children}</ThemeContext>
         </EnvContext>
       </ColorSchemeContext>
-    </PageNonceContext>
+    </HeadlessLookContext>
   );
 }

@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { iconBox } from "#/src/headless-look.ts";
 import type { JSX } from "@solidjs/web";
 import { children } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
@@ -70,6 +71,7 @@ export function ComboboxChevron(rawProps: ComboboxChevronProps) {
       stroke-width="1.5"
       stroke-linecap="round"
       stroke-linejoin="round"
+      {...iconBox(undefined)}
       {...root}
     >
       <path d="M3.5 6 8 10.5 12.5 6" />

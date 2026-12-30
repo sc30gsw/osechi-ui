@@ -22,8 +22,8 @@ export type CheckboxValue = string | number | boolean;
  */
 export type CheckboxIconProps = {
   readonly indeterminate: boolean | undefined;
-  readonly width: "100%";
-  readonly height: "100%";
+  readonly width: "100%" | "1em";
+  readonly height: "100%" | "1em";
 };
 
 /** @public */

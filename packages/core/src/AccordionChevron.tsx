@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { iconBox } from "#/src/headless-look.ts";
 import { children, Show } from "solid-js";
 import { accordionChevronVariables } from "#/src/AccordionChevron.variables.ts";
 import {
@@ -45,7 +46,7 @@ export function AccordionChevron(rawProps: AccordionChevronProps) {
       <Show
         when={rendersSomething(glyph())}
         fallback={
-          <svg width="100%" height="100%" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+          <svg {...iconBox("100%")} viewBox="0 0 15 15" fill="none" aria-hidden="true">
             <path
               d="M3.135 6.158a.5.5 0 0 1 .707-.023L7.5 9.565l3.658-3.43a.5.5 0 0 1 .684.73l-4 3.75a.5.5 0 0 1-.684 0l-4-3.75a.5.5 0 0 1-.023-.707Z"
               fill="currentColor"

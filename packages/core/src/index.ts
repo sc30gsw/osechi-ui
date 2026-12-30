@@ -350,7 +350,12 @@ export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";
 export { type RenderedOption } from "#/src/options-dropdown.tsx";
 export { type OptionsFilter, type OptionsFilterInput } from "#/src/options-filter.ts";
-export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
+export {
+  HeadlessOsechiProvider,
+  type HeadlessOsechiProviderProps,
+  OsechiProvider,
+  type OsechiProviderProps,
+} from "#/src/osechi-provider.tsx";
 export { type PillSize } from "#/src/pill-sizes.ts";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";
 export { type PopoverTransitionProps } from "#/src/popover-base.ts";

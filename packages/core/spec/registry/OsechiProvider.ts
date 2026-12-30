@@ -6,6 +6,7 @@ export const osechiProviderRows = {
     function: { written: osechiProviderSpec, completedBy: "step 14" },
     look: "draws none",
   },
+  HeadlessOsechiProvider: { coveredBy: "OsechiProvider" },
 } as const satisfies RegistryRows;
 
 type Own = typeof osechiProviderRows;

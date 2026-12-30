@@ -1,3 +1,4 @@
+import { iconBox } from "@osechi/core/authoring";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { createMemo, Show } from "solid-js";
 import { HeaderContent } from "#/src/internal-content.tsx";
@@ -40,7 +41,7 @@ function SortedIcon(): JSX.Element {
 
 function UnsortedIcon(): JSX.Element {
   return (
-    <svg width="100%" height="100%" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <svg {...iconBox("100%")} viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <path
         d="M5 6.25 8 3.25l3 3M5 9.75l3 3 3-3"
         stroke="currentColor"

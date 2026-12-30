@@ -56,6 +56,7 @@ export const shiftPress = (row: Row) => {
   turn(!isSelected(row), (each) => isBetween(each, start, row) && canSelect(each));
   anchor = start;
   if (
+    !isShown(anchor) ||
     everyRow.some((each) => isSelected(each) !== before[each - 1] && !isBetween(each, start, row))
   )
     throw new Error("aRangeLeavesTheRowsOutsideIt");

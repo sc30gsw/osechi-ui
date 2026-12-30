@@ -38,7 +38,7 @@ const parts = Array.from({ length: 20 }, (_, at) => `P${at}`);
 const sources: Record<string, string> = {
   "package.json": `{ "name": "scratch", "imports": { "#/*": "./*" } }`,
   "packages/sample/package.json": `{ "name": "@scratch/core", "imports": { "#/*": "./*" } }`,
-  "packages/sample/build.mjs": "",
+  "packages/sample/build.ts": "",
   "packages/sample/src/index.ts": [
     ...parts.map((part) => `export { ${part} } from "#/src/${part}.ts";`),
     `export { Card } from "#/src/Card.ts";`,

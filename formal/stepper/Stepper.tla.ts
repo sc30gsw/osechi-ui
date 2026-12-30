@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   indexAskedBy,
   isStepSelectable,
@@ -130,6 +131,6 @@ export const oneContentShowsAtMost = () => {
 export const aLinearStepperIsPressedOnlyBackwards = () =>
   allSteps.every((step) => isSelectable(step) === (step < count && (!linear || step < active)));
 
-/** @always */
-export const stepsThatComeAndGoMoveNothing = (before: { active: number; count: number }) =>
-  before.count === count || before.active === active;
+export const stepsThatComeAndGoMoveNothing = TLA.always(
+  (before: { active: number; count: number }) => before.count === count || before.active === active,
+);

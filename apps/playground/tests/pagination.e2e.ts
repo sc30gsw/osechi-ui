@@ -331,7 +331,7 @@ describe("Pagination in a freshly hydrated page", () => {
     await toggle("One page");
     await tell(
       "Hide one page を入れる前：1 ページだけでも出ている。",
-      "hide-one-page",
+      "hide-a-single-page",
       shownParts,
       button("Hide one page"),
     );
@@ -339,7 +339,7 @@ describe("Pagination in a freshly hydrated page", () => {
     await toggle("Hide one page");
     await tell(
       "Hide one page を入れた後：全部が消えた。",
-      "hide-one-page",
+      "hide-a-single-page",
       shownParts,
       button("Hide one page"),
     );
@@ -366,7 +366,7 @@ describe("Pagination in a freshly hydrated page", () => {
     const finish = steps.getByRole("button", { name: "Finish", exact: true });
     const chapter = textOf(section.getByText(/^Chapter \d$/));
 
-    const both = { image: "one-controller-for-two", parts: [chapters, chapter] };
+    const both = { image: "shared-controller", parts: [chapters, chapter] };
     await settled(page);
     await caption(browser, component, "押す前：番号も下の文も 2 を示す。", both);
     await section.getByText("Chapter 2", { exact: true }).waitFor();

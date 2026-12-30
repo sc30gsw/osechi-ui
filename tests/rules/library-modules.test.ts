@@ -937,7 +937,7 @@ const otherwiseOutlined: readonly OtherOutline[] = [
   {
     file: "packages/core/src/tooltip-look.ts",
     property: "outline",
-    value: '{default:null,[forcedColors]:"1pxsolidCanvasText"}',
+    value: '{default:null,[forcedColors]:"0.0625remsolidCanvasText"}',
     alone: true,
     reason:
       "a tooltip takes no focus, and forced colours drop its shadow, so a line of the text colour is its only edge there",

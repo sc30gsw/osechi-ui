@@ -24,7 +24,7 @@ const withDivider = "[data-with-divider]";
 
 const styles = stylex.create({
   root: {
-    "--data-list-divider": { default: "0px", [withDivider]: "1px" },
+    "--data-list-divider": { default: "0px", [withDivider]: "0.0625rem" },
     "--data-list-divider-space": { default: "0px", [withDivider]: "initial" },
     "--data-list-fz": tokens["--osechi-font-size-sm"],
     "--data-list-gap": tokens["--osechi-spacing-sm"],

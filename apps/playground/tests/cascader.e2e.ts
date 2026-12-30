@@ -181,12 +181,18 @@ describe("the cascaders of the playground", () => {
     await field.click();
     await list.getByRole("option", { name: "Abroad", exact: true }).hover();
     await expect.poll(count).toBe(1);
+    await caption(
+      browser,
+      component,
+      "ポインターで開く設定で、Kansai-chiho に乗せる前。",
+      still("opens-on-hover", field, dropdown),
+    );
     await list.getByRole("option", { name: "Kansai-chiho", exact: true }).hover();
     await expect.poll(count).toBe(2);
     await caption(
       browser,
       component,
-      "ポインターで開く設定をオン: 乗せるだけで次の列が開きます。",
+      "乗せた後: 押さなくても、次の列が開きます。",
       still("opens-on-hover", field, dropdown),
     );
     await page.keyboard.press("Escape");

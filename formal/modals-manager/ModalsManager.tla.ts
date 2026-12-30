@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   abandonClose,
   afterOpen,
@@ -107,10 +108,10 @@ export const onlyOpenModalsAreCalled = () => called.every((modal) => modals.incl
 
 type Before = { shown: Modal | -1; running: Running };
 
-/** @always */
-export const theLastModalStaysShown = (before: Before) =>
-  modals.length > 0 || shown === before.shown;
+export const theLastModalStaysShown = TLA.always(
+  (before: Before) => modals.length > 0 || shown === before.shown,
+);
 
-/** @always */
-export const aHandlerStartsNoOtherHandler = (before: Before) =>
-  before.running === none || called.length === 0;
+export const aHandlerStartsNoOtherHandler = TLA.always(
+  (before: Before) => before.running === none || called.length === 0,
+);

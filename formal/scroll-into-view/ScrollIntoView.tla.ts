@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   phaseAfter,
   type ScrollPhase,
@@ -82,10 +83,11 @@ export const aFinishedScrollIsAtItsTarget = () =>
 
 type Before = { phase: ScrollPhase; cancelable: boolean };
 
-/** @always */
-export const onlyAUserEndsAScrollWithOnScrollCancel = (before: Before) =>
-  called !== "onScrollCancel" || (before.phase === "stopping" && phase === "idle");
+export const onlyAUserEndsAScrollWithOnScrollCancel = TLA.always(
+  (before: Before) =>
+    called !== "onScrollCancel" || (before.phase === "stopping" && phase === "idle"),
+);
 
-/** @always */
-export const aScrollThatIsNotCancelableIsNotStopped = (before: Before) =>
-  before.phase !== "running" || phase !== "stopping" || before.cancelable;
+export const aScrollThatIsNotCancelableIsNotStopped = TLA.always(
+  (before: Before) => before.phase !== "running" || phase !== "stopping" || before.cancelable,
+);

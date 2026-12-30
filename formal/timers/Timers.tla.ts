@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import { type TimerSignal, timerWork } from "#/packages/primitives/src/internal-timer-decisions.ts";
 
 type Delay = 1 | 2;
@@ -115,13 +116,13 @@ export const aWaitThatFollowsTheDelayFitsIt = () => (!auto && hook === "timeout"
 
 type Before = { delay: Delay; left: number; value: boolean; called: boolean; gone: boolean };
 
-/** @always */
-export const aCallEndsAWait = (before: Before) => !called || before.left === 1;
+export const aCallEndsAWait = TLA.always((before: Before) => !called || before.left === 1);
 
-/** @always */
-export const aChangedDelayStartsNoStoppedInterval = (before: Before) =>
-  before.delay === delay || hook !== "interval" || before.left > 0 || left === 0;
+export const aChangedDelayStartsNoStoppedInterval = TLA.always(
+  (before: Before) =>
+    before.delay === delay || hook !== "interval" || before.left > 0 || left === 0,
+);
 
-/** @always */
-export const nothingRunsAfterDispose = (before: Before) =>
-  !before.gone || (!called && left === 0 && before.value === value);
+export const nothingRunsAfterDispose = TLA.always(
+  (before: Before) => !before.gone || (!called && left === 0 && before.value === value),
+);

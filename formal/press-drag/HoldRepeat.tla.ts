@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   holdAfter,
   type HoldCall,
@@ -95,17 +96,19 @@ type Before = {
   called: HoldCall[];
 };
 
-/** @always */
-export const everyHoldIsToldItsStop = (before: Before) =>
-  (!(before.held && !held) || called.includes("onStop")) && (!called.includes("onStop") || !held);
+export const everyHoldIsToldItsStop = TLA.always(
+  (before: Before) =>
+    (!(before.held && !held) || called.includes("onStop")) && (!called.includes("onStop") || !held),
+);
 
 export const aHoldThatRepeatsWaitsForItsNextRun = () =>
   called.at(-1) !== "onTrigger" || (waiting !== "none") === repeats;
 
-/** @always */
-export const nothingRunsWithoutAHold = (before: Before) =>
-  before.held || !called.includes("onTrigger") || called.includes("onStart");
+export const nothingRunsWithoutAHold = TLA.always(
+  (before: Before) => before.held || !called.includes("onTrigger") || called.includes("onStart"),
+);
 
-/** @always */
-export const aChangeOfTheOptionsRunsNothing = (before: Before) =>
-  before.repeats === repeats || (called.length === 0 && before.waiting === waiting);
+export const aChangeOfTheOptionsRunsNothing = TLA.always(
+  (before: Before) =>
+    before.repeats === repeats || (called.length === 0 && before.waiting === waiting),
+);

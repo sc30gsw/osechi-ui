@@ -321,6 +321,31 @@ test("a move the app takes later leaves the focus where the user put it", async 
     ["Apple", "Cherry", "Banana"],
     true,
   ]);
+  await userEvent.click(page.field());
+  await userEvent.keyboard("{Escape}{ArrowLeft}{Alt>}{ArrowLeft}{/Alt}");
+  await userEvent.click(page.field());
+  await userEvent.keyboard("ban");
+  setValue(["Apple", "Banana", "Cherry"]);
+  await atRest();
+  expect([document.activeElement === page.field(), page.field().value]).toEqual([true, "ban"]);
+});
+
+test("a move the app takes later leaves the focus on a pill of another field", async () => {
+  const [value, setValue] = createSignal<readonly string[]>(fruit);
+  const page = optionFieldPage(() => (
+    <>
+      <MultiSelect searchable withPillsReorder value={value()} data={fruit} />
+      <MultiSelect searchable withPillsReorder defaultValue={["Fig"]} label="Second" />
+    </>
+  ));
+  await userEvent.click(page.field());
+  await userEvent.keyboard("{Escape}{ArrowLeft}{Alt>}{ArrowLeft}{/Alt}");
+  await userEvent.click(found(page.host.querySelectorAll<HTMLElement>('[role="combobox"]')[1]));
+  await userEvent.keyboard("{Escape}{ArrowLeft}");
+  const fig = document.activeElement;
+  setValue(["Apple", "Cherry", "Banana"]);
+  await atRest();
+  expect([fig?.textContent, document.activeElement === fig]).toEqual(["Fig", true]);
 });
 
 test("a pill the app draws keeps its element while it is dragged, and the focus once moved", async () => {

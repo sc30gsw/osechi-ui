@@ -31,6 +31,7 @@ function partOf(hydrated: Parameters<typeof playwrightPage>[0], part: Part) {
   const list = inSection(page, multiSelectPortals[part]);
   const field = section.getByRole("combobox", { name: multiSelectNames[part], exact: true });
   const pill = root.locator(".osechi-MultiSelect-pill");
+  const box = root.locator(".osechi-MultiSelect-input");
   const shut = async () => {
     await page.keyboard.press("Escape");
     await expect.poll(() => field.getAttribute("aria-expanded")).toBe("false");
@@ -42,7 +43,8 @@ function partOf(hydrated: Parameters<typeof playwrightPage>[0], part: Part) {
     list,
     pill,
     shut,
-    box: root.locator(".osechi-MultiSelect-input"),
+    box,
+    toTheMiddle: () => box.evaluate((node) => node.scrollIntoView({ block: "center" })),
     clear: root.locator(".osechi-InputClearButton-root"),
     option: (name: string) => list.getByRole("option", { name, exact: true }),
     pills: () => pill.allTextContents(),
@@ -60,7 +62,11 @@ describe("the multi-selects of the playground", () => {
     hydrated,
   }) => {
     await focusOn(browser, multiSelectSectionId, component, portals);
-    const { box, field, option, pills, press, remove, section, shut } = partOf(hydrated, "live");
+    const { box, field, option, pills, press, remove, section, shut, toTheMiddle } = partOf(
+      hydrated,
+      "live",
+    );
+    await toTheMiddle();
     const heard = section.getByRole("status", { name: "Toppings asked for", exact: true });
 
     const choosing = still("chooses-several", box);
@@ -111,10 +117,9 @@ describe("the multi-selects of the playground", () => {
 
   test("the settings limit, hide, clear and redraw the pills", async ({ browser, hydrated }) => {
     await focusOn(browser, multiSelectSectionId, component, portals);
-    const { box, clear, field, names, option, pill, pills, press, section, shut } = partOf(
-      hydrated,
-      "live",
-    );
+    const { box, clear, field, names, option, pill, pills, press, section, shut, toTheMiddle } =
+      partOf(hydrated, "live");
+    await toTheMiddle();
     const heard = section.getByRole("status", { name: "Toppings asked for", exact: true });
 
     await press("Allow three toppings at most");
@@ -185,8 +190,22 @@ describe("the multi-selects of the playground", () => {
     hydrated,
   }) => {
     await focusOn(browser, multiSelectSectionId, component, portals);
-    const { box, field, list, names, option, page, pill, pills, press, section, shut, ticks } =
-      partOf(hydrated, "search");
+    const {
+      box,
+      field,
+      list,
+      names,
+      option,
+      page,
+      pill,
+      pills,
+      press,
+      section,
+      shut,
+      ticks,
+      toTheMiddle,
+    } = partOf(hydrated, "search");
+    await toTheMiddle();
 
     const typing = still("finds-by-typing", box);
     await caption(browser, component, "打つ前：料理の欄に文字はない。", typing);
@@ -259,6 +278,7 @@ describe("the multi-selects of the playground", () => {
   }) => {
     await focusOn(browser, multiSelectSectionId, component, portals);
     const drinks = partOf(hydrated, "form");
+    await drinks.toTheMiddle();
     const sent = () =>
       drinks.section
         .locator("form")

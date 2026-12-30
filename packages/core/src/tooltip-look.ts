@@ -18,7 +18,7 @@ export const tooltipLook = stylex.create({
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-xs"],
     lineHeight: tokens["--osechi-line-height-xs"],
-    outline: { default: null, [forcedColors]: "1px solid CanvasText" },
+    outline: { default: null, [forcedColors]: "0.0625rem solid CanvasText" },
     overflow: "visible",
     overflowWrap: { default: null, "[data-multiline]": "anywhere" },
     padding: tokens["--osechi-spacing-xs"],

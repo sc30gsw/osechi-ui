@@ -1,3 +1,4 @@
+import { contractFileOf, contractFiles } from "#/packages/core/tests/contract-share.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const componentTests = [
@@ -5,7 +6,7 @@ const componentTests = [
   "packages/core/tests/carried-consumer-wins.test.tsx",
   "packages/core/tests/color-scheme.test.tsx",
   "packages/core/tests/colors.test.tsx",
-  "packages/core/tests/component-contract.test.tsx",
+  ...contractFiles,
   "packages/core/tests/headless.test.tsx",
   "packages/core/tests/layout.test.tsx",
   "packages/core/tests/nullish-keeps-own.test.tsx",
@@ -24,7 +25,7 @@ const componentTests = [
 const boxLawFiles = [
   "packages/core/tests/box.test.tsx",
   "packages/core/tests/colors.test.tsx",
-  "packages/core/tests/component-contract.test.tsx",
+  contractFileOf("Box"),
 ];
 
 export default skillChecks({
@@ -45,7 +46,7 @@ export default skillChecks({
           run: { tool: "vitest", files: boxLawFiles, seed: -413326733 },
           expect: {
             fail: [
-              { file: "packages/core/tests/component-contract.test.tsx", test: "Box starts its root with exactly the classes of its compiled root styles" },
+              { file: contractFileOf("Box"), test: "Box starts its root with exactly the classes of its compiled root styles" },
               { file: "packages/core/tests/box.test.tsx", test: "Box: a responsive value sets its base and each breakpoint it names" },
               { file: "packages/core/tests/colors.test.tsx", test: "the colour style props resolve a palette, its shade and the primary the way color does" },
             ],
@@ -69,15 +70,15 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["packages/core/tests/component-contract.test.tsx"], seed: -413326733 },
+          run: { tool: "vitest", files: [contractFileOf("Collapse"), contractFileOf("AccordionPanel")], seed: -413326733 },
           expect: {
             fail: [
               {
-                file: "packages/core/tests/component-contract.test.tsx",
+                file: contractFileOf("Collapse"),
                 test: "Collapse with unstyled drops every class of its compiled styles",
               },
               {
-                file: "packages/core/tests/component-contract.test.tsx",
+                file: contractFileOf("AccordionPanel"),
                 test: "AccordionPanel with unstyled drops every class of its compiled styles",
               },
             ],
@@ -98,11 +99,11 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["packages/core/tests/component-contract.test.tsx"], seed: -413326733 },
+          run: { tool: "vitest", files: [contractFileOf("LoadingOverlay")], seed: -413326733 },
           expect: {
             fail: [
               {
-                file: "packages/core/tests/component-contract.test.tsx",
+                file: contractFileOf("LoadingOverlay"),
                 test: "LoadingOverlay renders, under its fixture, the root on one element",
               },
             ],

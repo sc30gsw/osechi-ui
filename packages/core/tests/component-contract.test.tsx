@@ -101,12 +101,14 @@ import {
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
 import { inRem } from "#/tests/in-rem.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
+import { isInThisContractFile, mostComponentsInAContractFile } from "#/tests/contract-share.ts";
 import { isReached } from "../../../tests/support/reached-components.ts";
 
 const generatedRuns = 300;
-const playedComponents = components.filter(([name]) => isReached(name));
-const playedBuiltComponents = builtComponents.filter(isReached);
-const playedPolymorphicComponents = polymorphicComponents.filter(isReached);
+const isPlayedHere = (name: string) => isReached(name) && isInThisContractFile(name);
+const playedComponents = components.filter(([name]) => isPlayedHere(name));
+const playedBuiltComponents = builtComponents.filter(isPlayedHere);
+const playedPolymorphicComponents = polymorphicComponents.filter(isPlayedHere);
 const containerPart = "container";
 const repositoryRoot = join(import.meta.dirname, "../../..");
 const contractSkill = ".agents/skills/verify-component-contract/SKILL.md";
@@ -329,7 +331,7 @@ function controlOf(name: string, html: string): Element {
   return elementCarrying(html, builtStableClass(name, controlPartOf(name)));
 }
 
-test.each(browserOnlyComponents.filter(isReached))(
+test.each(browserOnlyComponents.filter(isPlayedHere))(
   "%s, whose fixture says it renders in the browser alone, renders nothing on the server",
   (name) => {
     expect(render(name)).toBe("");
@@ -1706,3 +1708,10 @@ test.each(playedComponents)(
     ).toEqual([]);
   },
 );
+
+test("one contract file plays few enough components to end in time", () => {
+  expect(
+    builtComponents.filter(isInThisContractFile).length,
+    "Too many components share this file. Add one more component-contract file, and name it in contractFiles of packages/core/tests/contract-share.ts.",
+  ).toBeLessThanOrEqual(mostComponentsInAContractFile);
+});

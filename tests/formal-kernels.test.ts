@@ -295,3 +295,24 @@ test(
     expect(trackedFiles().filter((file) => /^formal\/.+\.(?:tla|cfg)$/.test(file))).toEqual([]);
   },
 );
+
+test(
+  "each model in TypeScript is checked by a skill that names it, and no skill checks all of them, because that takes longer than a run may",
+  { tags: ["rule:tla-model-specification"] },
+  async () => {
+    const skills = await Promise.all(
+      checkSkillNames(repositoryRoot).map((name) => importChecks(repositoryRoot, name)),
+    );
+    const runs = skills.flatMap(({ run }) => run);
+    const named = new Set(runs.flatMap((run) => (run.tool === "tlc" ? [run.model] : [])));
+    const broken = skills.flatMap(({ breaks }) =>
+      breaks.flatMap(({ steps }) => steps.map(({ run }) => run)),
+    );
+    const files = [...runs, ...broken].flatMap((run) => (run.tool === "vitest" ? run.files : []));
+
+    expect(
+      trackedFiles().filter((file) => /^formal\/.+\.tla\.ts$/.test(file) && !named.has(file)),
+    ).toEqual([]);
+    expect(files).not.toContain("tests/formal-typescript-models.test.ts");
+  },
+);

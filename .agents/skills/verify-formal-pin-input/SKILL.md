@@ -23,7 +23,7 @@ When this breaks, the form sends a code the cells do not show, an app checks one
 | `packages/core/src/create-pin-fields.ts`: `createPinFields` | It shows the cells again after a change the app refused, at the latest before the next key. Only the browser replay covers it. |
 | `packages/core/src/pin-input-cell.tsx`: `PinInputCell`, `packages/core/src/PinInput.tsx`: `PinInput` | The events of a cell reach `createPinCells`. Only the browser replay covers it. |
 | `formal/pin-input` | The model `PinInput.tla.ts`, its chart setup `PinInput.chart.ts` and its view `PinInput.view.ts`. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/pin-input-model.browser.test.tsx` | The browser replay: every step of the graph from every state, against the built library. |
 
 ## Run it

@@ -1,7 +1,6 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const kernelFiles = [
-  "tests/formal-typescript-models.test.ts",
   "tests/roving-step.test.ts",
   "apps/playground/tests/keyboard-table.test.ts",
   "tests/formal-kernels.test.ts",

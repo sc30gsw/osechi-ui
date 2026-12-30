@@ -19,7 +19,7 @@ With `trigger` `click` a press on the target opens a closed Menu and closes an o
 | `packages/core/src/delayed-hover-states.ts`: `askedAfter` | Whether a request waits. |
 | `packages/core/src/menu.tsx`, `packages/core/src/menu-target.tsx`, `packages/core/src/MenuDropdown.tsx`, `packages/core/src/MenuItem.tsx` | The parts that ask the kernel, which the browser replay drives. |
 | `formal/menu` | The model `Menu.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts and the states its `.chart.ts` gives, 445 states. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts and the states its `.chart.ts` gives, 445 states. |
 | `packages/core/tests/menu-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, from each of its 12 starts. |
 
 ## Run it

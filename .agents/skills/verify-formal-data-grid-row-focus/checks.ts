@@ -4,7 +4,6 @@ const model = "formal/data-grid-row-focus/DataGridRowFocus.tla.ts";
 const feature = "packages/data-grid/src/internal-row-focus.ts";
 const roving = "packages/core/src/roving-items.ts";
 const attributes = "packages/data-grid/src/internal-attributes.ts";
-const modelTest = "tests/formal-typescript-models.test.ts";
 const page = "packages/data-grid/tests/row-focus-model.browser.test.tsx";
 const keys = "packages/data-grid/tests/row-focus.browser.test.tsx";
 const pageReplay =
@@ -18,7 +17,7 @@ const pageRun = {
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [modelTest] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page, keys] },
   ],
   breaks: [

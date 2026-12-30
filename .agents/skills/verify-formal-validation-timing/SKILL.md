@@ -22,7 +22,7 @@ A form or a field holds only its newest validation. A result that a newer run or
 | `packages/form/src/create-form.ts`: `createForm`, `packages/form/src/create-field.ts`: `createField` | Each steps its validations through the kernel. No check of this skill runs them: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
 | `packages/form/src/internal-follow.ts`: `followRows`, `placesOf` | `followRows` wraps `keyAfter`, and `placesOf` gives the places that `createForm` and `createRuns` hand the kernel. The model makes its own, so only the tests of `packages/form` run them. |
 | `formal/validation-timing` | The model `ValidationTiming.tla.ts`, its chart setup `ValidationTiming.chart.ts` and its view `ValidationTiming.view.ts`. |
-| `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `formal/validation-moves` | The model `ValidationMoves.tla.ts`, its chart setup `ValidationMoves.chart.ts` and its view `ValidationMoves.view.ts`. |
 
 ## Run it

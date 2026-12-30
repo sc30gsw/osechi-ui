@@ -5,6 +5,14 @@ import { schemes, visualReference } from "#/spec/look/reference.ts";
 const modal = (props: Partial<PropsOf<"Modal">> = {}) =>
   fixture("Modal", { label: "Dialog", opened: true, ...props }, "Body");
 
+const withFooter = (props: Partial<PropsOf<"Modal">> = {}) =>
+  fixture("Modal.Root", { opened: true, ...props }, [
+    fixture("Modal.Content", {}, [
+      fixture("Modal.Body", {}, "Body"),
+      fixture("Modal.Footer", {}, "Footer"),
+    ]),
+  ]);
+
 const content = { at: { part: "content" }, media: { width: "wide" } } as const;
 
 const atPart = (part: string, property: LookProperty, value: string) =>
@@ -25,6 +33,10 @@ export const modalLook: LookSpec = [
       inScheme("content", "background-color", overlay),
       inScheme("content", "box-shadow", overlayShadow),
       inScheme("header", "background-color", overlay),
+      looks(withFooter(), "background-color", overlay, undefined, {
+        at: { of: "Modal.Footer", part: "root" },
+        scheme,
+      }),
       inScheme("title", "color", foreground),
       inScheme("body", "color", muted),
       inScheme("close", "background-color", "transparent"),

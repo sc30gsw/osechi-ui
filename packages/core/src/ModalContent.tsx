@@ -29,10 +29,14 @@ const styles = stylex.create({
       default: `var(--modal-content-shadow, var(--mb-shadow, ${tokens["--osechi-shadow-md"]}))`,
       "[data-full-screen]": "var(--modal-content-shadow, var(--mb-shadow, none))",
     },
-    "--modal-header-edge": { default: '""', "[data-scroll-area]": "none" },
     "--modal-margin-below": {
       default: "max(var(--modal-x-offset), env(safe-area-inset-bottom))",
       "@media (min-width: 40rem)": "auto",
+    },
+    "--modal-part-edge": { default: '""', "[data-scroll-area]": "none" },
+    "--modal-safe-below": {
+      default: "0px",
+      "[data-full-screen]": "env(safe-area-inset-bottom, 0px)",
     },
     "--modal-space-below": {
       default:
@@ -46,6 +50,8 @@ const styles = stylex.create({
     boxShadow: "var(--modal-edge)",
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
+    display: { default: null, "[data-full-screen]:popover-open": "flex" },
+    flexDirection: "column",
     height: {
       default: "fit-content",
       "[data-full-screen]": "100%",

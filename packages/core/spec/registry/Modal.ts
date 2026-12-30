@@ -10,6 +10,7 @@ export const modalRows = {
   ModalBody: { coveredBy: "Modal" },
   ModalCloseButton: { coveredBy: "Modal" },
   ModalContent: { coveredBy: "Modal" },
+  ModalFooter: { coveredBy: "Modal" },
   ModalHeader: { coveredBy: "Modal" },
   ModalOverlay: { coveredBy: "Modal" },
   ModalRoot: { coveredBy: "Modal" },

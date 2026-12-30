@@ -10,6 +10,7 @@ import {
 } from "solid-js";
 import { isServer, type JSX, type ValidComponent } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
+import { type BelowWidth, createBelowWidth } from "#/src/create-below-width.ts";
 import { callEach } from "#/src/call-each.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
@@ -37,7 +38,15 @@ import type { WithDefaults } from "#/src/defaults.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { tellSwallowedPress } from "#/src/swallowed-press.ts";
 
-export const modalParts = ["overlay", "content", "header", "title", "close", "body"] as const;
+export const modalParts = [
+  "overlay",
+  "content",
+  "header",
+  "title",
+  "close",
+  "body",
+  "footer",
+] as const;
 
 export type ModalPart = (typeof modalParts)[number];
 
@@ -62,7 +71,7 @@ export type ModalRootOwnProps = OpenedProps & {
   size?: VariableProp<typeof modalRootVariables, "modal-size", ScaleValue<"modal-size"> | "auto">;
   /** The content's corners, `--modal-radius`: a key of the `radius` scale, a number of pixels or any CSS length; unless given, the theme's default radius, or with none the `3xl` radius up to 2rem, so a theme whose `3xl` is larger does not round the dialog further. */
   radius?: VariableProp<typeof modalRootVariables, "modal-radius">;
-  /** The header's and the body's padding, `--mb-padding`: a key of the `spacing` scale, a number of pixels or any CSS length, 1.5 times the theme's `md` spacing unless given. Half of it is between the header and the body. */
+  /** The padding of the header, the body and the footer, `--mb-padding`: a key of the `spacing` scale, a number of pixels or any CSS length, 1.5 times the theme's `md` spacing unless given. Half of it is between the header and the body. */
   padding?: VariableProp<typeof modalRootVariables, "mb-padding">;
   /** The content's shadow, `--mb-shadow`: a key of the `shadow` scale or any CSS box-shadow; the `md` shadow unless given, or none with `fullScreen`. The header draws its share of the shadow's inner edge, so remove the shadow with `none` here, not with `box-shadow`. */
   shadow?: VariableProp<typeof modalRootVariables, "mb-shadow", ScaleKey<"shadow"> | (string & {})>;
@@ -72,6 +81,12 @@ export type ModalRootOwnProps = OpenedProps & {
   centered?: boolean;
   /** The content fills the page with square corners, `data-full-screen` on the root and the content; `size`, `yOffset` and `xOffset` then do nothing. */
   fullScreen?: boolean;
+  /** The width of the page under which the dialog is as with `fullScreen`: the name of a breakpoint of the theme, a number of pixels or any CSS length. The server knows no width, so it writes the dialog of a wide page. */
+  fullScreenBelow?: BelowWidth;
+  /** On unless `false`: the header stays in view while the body scrolls. */
+  stickyHeader?: boolean;
+  /** On unless `false`: the footer stays in view while the body scrolls. */
+  stickyFooter?: boolean;
   /** The space above the content and the least below it, `--modal-y-offset`: a number of pixels or any CSS length. Giving it puts the content below the top, unless `centered` is `true`. Unless given, it is `5dvh`, which places the content only with `centered={false}` and otherwise only limits its height. */
   yOffset?: VariableProp<typeof modalRootVariables, "modal-y-offset">;
   /** The least space on each side of the content, `--modal-x-offset`: a number of pixels or any CSS length, `5vw` unless given. It is also the space below a content at the bottom of the page. */
@@ -124,6 +139,9 @@ export const modalRootPropNames = everyKeyOf<ModalRootOwnProps>()([
   "zIndex",
   "centered",
   "fullScreen",
+  "fullScreenBelow",
+  "stickyHeader",
+  "stickyFooter",
   "yOffset",
   "xOffset",
   "scrollAreaComponent",
@@ -143,6 +161,8 @@ export const modalRootDefaults = {
   keepMounted: false,
   keepMountedMode: "activity",
   withinPortal: true,
+  stickyHeader: true,
+  stickyFooter: true,
 } as const;
 
 type SharedRootProp =
@@ -189,16 +209,20 @@ type Namer = {
   readonly add: (given: () => unknown) => () => string;
 };
 
-export function modalLook(props: Pick<ModalRootOwnProps, "centered" | "fullScreen">): ModalLook {
+export function createModalLook(
+  props: Pick<ModalRootOwnProps, "centered" | "fullScreen" | "fullScreenBelow">,
+): ModalLook {
+  const below = createBelowWidth(() => props.fullScreenBelow);
+  const fullScreen = () => props.fullScreen === true || below();
   return {
     content: () => ({
       ...contentTransition,
-      transition: props.fullScreen ? "fade" : settlesInPlace,
+      transition: fullScreen() ? "fade" : settlesInPlace,
     }),
     overlay: overlayTransition,
-    layoutMod: () => ({ centered: props.centered, fullScreen: props.fullScreen }),
+    layoutMod: () => ({ centered: props.centered, fullScreen: fullScreen() }),
     scrollAreaStyle: () => ({
-      "max-height": props.fullScreen
+      "max-height": fullScreen()
         ? "100dvh"
         : "calc(100dvh - var(--modal-y-offset, 5dvh) - var(--modal-space-below, var(--modal-y-offset, 5dvh)) - var(--keyboard-inset, 0px))",
     }),
@@ -220,6 +244,8 @@ export type ModalBase = {
   readonly overlayMod: () => BoxMod;
   readonly layoutMod: () => Layout;
   readonly contentMod: () => BoxMod;
+  readonly stickyHeader: () => boolean;
+  readonly stickyFooter: () => boolean;
   readonly motion: Motion;
   readonly createContentMotion: (given: PartTransition) => Motion;
   readonly createOverlayMotion: (given: PartTransition) => Motion;
@@ -348,6 +374,8 @@ export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBa
       scrollArea: props.scrollAreaComponent !== undefined,
       ...look.layoutMod(),
     }),
+    stickyHeader: () => props.stickyHeader,
+    stickyFooter: () => props.stickyFooter,
     motion: createLayerMotion(contentTransitionWith, openSinceMount),
     createContentMotion: (given) => {
       const motion = createLayerMotion(() => contentTransitionWith(given()), openSinceMount);

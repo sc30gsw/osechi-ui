@@ -12,10 +12,25 @@ import {
 import type { FunctionSpec } from "#/spec/format.ts";
 import { modalBehaviour } from "#/spec/modal-behaviour.ts";
 import { modalMembers } from "#/spec/modal-members.ts";
-import { modalMember as member, modalReference as reference } from "#/spec/modal-reference.ts";
+import {
+  type ModalEntry,
+  modalMember as member,
+  modalReference as reference,
+} from "#/spec/modal-reference.ts";
 
 const closed = (props: Record<string, unknown>) =>
   fixture("Modal", { label: "Dialog", opened: false, ...props }, "Body");
+
+const longText = Array.from({ length: 1200 }, (_, index) => `Line ${index}`).join(" words ");
+
+const longModal = (props: Record<string, unknown>) =>
+  unbuilt("Modal.Root", { opened: true, transitionProps: { duration: 0 }, ...props }, [
+    fixture("Modal.Content", {}, [
+      fixture("Modal.Header", {}, "Header"),
+      fixture("Modal.Body", {}, longText),
+      fixture("Modal.Footer", {}, "Footer"),
+    ]),
+  ]);
 
 const box = (element: HTMLElement) => element.getBoundingClientRect();
 
@@ -474,7 +489,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Modal.padding.value",
-      says: "padding sets --mb-padding on the root, which pads the header and the body, and the body takes no top padding under the header",
+      says: "padding sets --mb-padding on the root, which pads the header, the body and the footer, and the body takes no top padding under the header",
       about: "prop padding",
       fixture: modal({ padding: 10 }),
       assert: ({ root, at }) => {
@@ -654,6 +669,75 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         expect(computed(content, "border-top-left-radius"), "the corner").toBe("0px");
         update({ centered: true, yOffset: 40 });
         expect(box(content).top, "the top when also centered").toBe(0);
+      },
+      status: "holds",
+    },
+    {
+      id: "Modal.full-screen.below",
+      says: "fullScreenBelow fills the page only while the page is narrower than it",
+      about: "prop fullScreenBelow",
+      fixture: modal({ fullScreenBelow: 600 }),
+      assert: async ({ root, at, atWidth }) => {
+        const content = at({ part: "content" });
+        const fills = () =>
+          [root, content].map((element) => element.hasAttribute("data-full-screen"));
+        await atWidth(700, async () => {
+          await vi.waitFor(() => expect(fills(), "on a wider page").toEqual([false, false]));
+          expect(box(content).width, "the width").toBeLessThan(window.innerWidth);
+        });
+        await atWidth(500, async () => {
+          await vi.waitFor(() => expect(fills(), "on a narrower one").toEqual([true, true]));
+          expect(box(content).width, "the width").toBe(window.innerWidth);
+          expect(box(content).height, "the height").toBe(window.innerHeight);
+        });
+      },
+      status: "holds",
+    },
+    ...(["header", "footer"] as const).map((part): ModalEntry => {
+      const prop = part === "header" ? "stickyHeader" : "stickyFooter";
+      return {
+        id: `Modal.sticky.${part}`,
+        says: `the ${part} stays in view while the body scrolls and carries data-sticky, and with ${prop}={false} it does neither`,
+        about: `prop ${prop}`,
+        fixture: longModal({}),
+        assert: ({ at, update }) => {
+          const content = at(member.content);
+          const element = at(member[part]);
+          const isInView = () =>
+            box(element).top >= box(content).top - 1 &&
+            box(element).bottom <= box(content).bottom + 1;
+          content.scrollTop = 200;
+          expect(content.scrollTop, "scrolled").toBe(200);
+          expect(isInView(), "in view").toBe(true);
+          expect(element.hasAttribute("data-sticky"), "data-sticky").toBe(true);
+          update({ [prop]: false });
+          expect(isInView(), `in view with ${prop} false`).toBe(false);
+          expect(element.hasAttribute("data-sticky"), `data-sticky, ${prop} false`).toBe(false);
+        },
+        status: "holds",
+      };
+    }),
+    {
+      id: "Modal.footer.element",
+      says: "Modal.Footer is a footer element, padded by the padding of Modal.Root, and takes the classes Modal.Root gives its footer part",
+      about: "export ModalFooter",
+      fixture: compoundModal({ root: { padding: 10, classes: { footer: "given-on-root" } } }),
+      assert: ({ at }) => {
+        const footer = at(member.footer);
+        expect(footer.localName, "the element").toBe("footer");
+        expect(footer.classList, "the class given on Modal.Root").toContain("given-on-root");
+        expect(computed(footer, "padding-left"), "its side").toBe("10px");
+        expect(computed(footer, "padding-bottom"), "its bottom").toBe("10px");
+      },
+      status: "holds",
+    },
+    {
+      id: "Modal.footer.at-the-end",
+      says: "Modal.Footer is at the end of a full-screen content however little the body holds",
+      about: "export ModalFooter",
+      fixture: compoundModal({ root: { fullScreen: true } }),
+      assert: ({ at }) => {
+        expect(box(at(member.footer)).bottom, "its bottom").toBeCloseTo(window.innerHeight, 0);
       },
       status: "holds",
     },

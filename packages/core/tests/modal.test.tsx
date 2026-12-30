@@ -92,6 +92,24 @@ test("the server names a Modal built from its parts by its Modal.Title, and leav
   expect(valuesOf(untitled.dialog, "aria-labelledby")).toEqual([]);
 });
 
+test("the server, which knows no width, writes a Modal with fullScreenBelow as not full screen, with its header and footer in place", () => {
+  const { Modal } = library;
+  const html = renderToString(() => (
+    <Modal.Root withinPortal={false} opened fullScreenBelow="sm">
+      <Modal.Content>
+        <Modal.Header>Header</Modal.Header>
+        <Modal.Footer>Footer</Modal.Footer>
+      </Modal.Content>
+    </Modal.Root>
+  ));
+  const elements = elementsOf(html);
+  const written = (name: string) =>
+    elements.filter((element) => valuesOf(element, name).length > 0).map(({ tag }) => tag);
+
+  expect(written("data-full-screen")).toEqual([]);
+  expect(written("data-sticky")).toEqual(["header", "footer"]);
+});
+
 const labelledByWays = [
   "Modal.Content",
   "theme",

@@ -41,8 +41,8 @@ const styles = stylex.create({
     },
     padding,
     paddingBlockEnd: `calc(${spaceBelow} - ${roomForFocusRing})`,
-    position: "sticky",
-    top: 0,
+    position: { default: "relative", "[data-sticky]": "sticky" },
+    top: { default: null, "[data-sticky]": 0 },
     zIndex: 1000,
     "::before": {
       borderRadius: {
@@ -50,7 +50,7 @@ const styles = stylex.create({
         ":not([data-slot=dialog-content] > *)": "var(--modal-corner, 0) var(--modal-corner, 0) 0 0",
       },
       boxShadow: "var(--modal-edge, none)",
-      content: "var(--modal-header-edge, none)",
+      content: "var(--modal-part-edge, none)",
       inset: 0,
       bottom: `-${clippedEdge}`,
       clipPath: `inset(0 0 ${clippedEdge})`,
@@ -69,6 +69,7 @@ export function ModalHeader(rawProps: ModalHeaderProps) {
   const modal = useModal("Modal.Header");
   const { root } = createParts("ModalHeader", styles, props, {
     keep: ["children"],
+    mod: () => ({ sticky: modal.stickyHeader() }),
     carried: modal.carried({ root: "header" }),
   });
   return <header {...root}>{props.children}</header>;

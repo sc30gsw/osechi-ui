@@ -1,7 +1,7 @@
 import { Box, Button, Modal, ScrollArea } from "@osechi/core";
 import { createDisclosure, createMediaQuery } from "@osechi/primitives";
 import { createSignal, Repeat } from "solid-js";
-import { modalLooks } from "#/src/sections/modal-look-setups.ts";
+import { modalLooks, modalTermsRoots } from "#/src/sections/modal-look-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, namesOf, propsOf, ToggleButtons } from "#/src/toggles.tsx";
 
@@ -90,6 +90,41 @@ function ScrollingModal() {
   );
 }
 
+function TermsModal() {
+  const [opened, { open, close }] = createDisclosure(false);
+  const { has, flip } = createToggles<keyof typeof modalTermsRoots>([]);
+  return (
+    <>
+      <ToggleButtons names={namesOf(modalTermsRoots)} has={has} flip={flip} />
+      <Button onClick={open}>Open the terms to accept</Button>
+      <Modal.Root
+        opened={opened()}
+        onClose={close}
+        fullScreenBelow="sm"
+        {...propsOf(modalTermsRoots, has)}
+        portalProps={inThisSection}
+      >
+        <Modal.Overlay />
+        <Modal.Content>
+          <Modal.Header>
+            <Modal.Title>Terms to accept</Modal.Title>
+            <Modal.CloseButton />
+          </Modal.Header>
+          <Modal.Body>
+            <Repeat count={40}>{(index) => <p>Term {index + 1}</p>}</Repeat>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="default" onClick={close}>
+              Decline
+            </Button>
+            <Button onClick={close}>Accept</Button>
+          </Modal.Footer>
+        </Modal.Content>
+      </Modal.Root>
+    </>
+  );
+}
+
 function NamedStack() {
   const [draft, drafts] = createDisclosure(false);
   const [question, questions] = createDisclosure(false);
@@ -128,6 +163,7 @@ export function ModalLooksSection() {
       <GrowingModal />
       <PhoneModal />
       <ScrollingModal />
+      <TermsModal />
       <NamedStack />
       <div id={portalId} />
     </Box>

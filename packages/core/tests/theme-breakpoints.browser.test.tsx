@@ -1,5 +1,5 @@
 import { createComponent, render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { type Component, createSignal, flush } from "solid-js";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
@@ -150,21 +150,21 @@ test("a theme that changes its breakpoints keeps the children, and createMatches
   expect(live.host.querySelector("[data-name]")).toBe(first);
 });
 
-test("fullScreenBelow of a Drawer takes a breakpoint by its name and follows the theme's width of it", async () => {
+async function expectToFollowTheTheme(Dialog: typeof Library.Drawer | typeof Library.Modal) {
   const [tablet, setTablet] = createSignal("1px", { ownedWrite: true });
-  const drawer = {
+  const dialog = {
     opened: true,
     onClose: () => undefined,
     withinPortal: false,
     fullScreenBelow: "tablet",
-    "data-name": "drawer",
+    "data-name": "dialog",
   };
   using live = mounted(() => ({
     get theme() {
       return { breakpoints: { tablet: tablet() } } as Library.OsechiTheme;
     },
     get children() {
-      return createComponent(library.Drawer, drawer as Parameters<typeof Library.Drawer>[0]);
+      return createComponent(Dialog as Component<typeof dialog>, dialog);
     },
   }));
   const fills = () => live.host.querySelector("[data-full-screen]") !== null;
@@ -174,7 +174,13 @@ test("fullScreenBelow of a Drawer takes a breakpoint by its name and follows the
   setTablet("9999em");
   flush();
   await expect.poll(fills).toBe(true);
-});
+}
+
+test("fullScreenBelow of a Drawer takes a breakpoint by its name and follows the theme's width of it", () =>
+  expectToFollowTheTheme(library.Drawer));
+
+test("fullScreenBelow of a Modal takes a breakpoint by its name and follows the theme's width of it", () =>
+  expectToFollowTheTheme(library.Modal));
 
 test.each([
   { what: "a width that only Grid.breakpoints names", theme: {}, breakpoints: { tablet: "1px" } },

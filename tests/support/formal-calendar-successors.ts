@@ -2,9 +2,8 @@ import {
   calendarAfter,
   type CalendarEvent,
   type CalendarPage,
-  focusAfterLevel,
-  hasLevelAbove,
 } from "#/packages/dates/src/internal-calendar.ts";
+import { focusAfterLevel, hasLevelAbove } from "#/packages/dates/src/internal-calendar-levels.ts";
 import type { Successor } from "#/scripts/formal/differential.ts";
 import {
   numberIn,

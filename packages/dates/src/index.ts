@@ -9,6 +9,7 @@ export { PickerControl, type PickerControlProps } from "#/src/PickerControl.tsx"
 export { QuarterPicker, type QuarterPickerProps } from "#/src/QuarterPicker.tsx";
 export { TimeGrid, type TimeGridProps } from "#/src/TimeGrid.tsx";
 export { TimeInput, type TimeInputProps } from "#/src/TimeInput.tsx";
+export { TimePicker, type TimePickerProps } from "#/src/TimePicker.tsx";
 export { WeekPicker, type WeekPickerProps } from "#/src/WeekPicker.tsx";
 export { WeekdaysRow, type WeekdaysRowProps } from "#/src/WeekdaysRow.tsx";
 export { YearPicker, type YearPickerProps } from "#/src/YearPicker.tsx";
@@ -20,6 +21,11 @@ export {
   type CreateCalendarOptions,
   type RegisteredCalendar,
 } from "#/src/create-calendar.ts";
+export {
+  createTimePicker,
+  type CreateTimePickerOptions,
+  type TimePickerController,
+} from "#/src/create-time-picker.ts";
 export {
   DATES_PROVIDER_DEFAULT_SETTINGS,
   DatesProvider,
@@ -38,7 +44,12 @@ export { HiddenDatesInput, type HiddenDatesInputProps } from "#/src/hidden-dates
 export { isSameMonth } from "#/src/is-same-month.ts";
 export { isTimeAfter } from "#/src/is-time-after.ts";
 export { isTimeBefore } from "#/src/is-time-before.ts";
-export { TimeValue, type TimeValueProps } from "#/src/time-value.tsx";
+export {
+  type TimePickerPresetGroup,
+  type TimePickerPresets,
+  TimeValue,
+  type TimeValueProps,
+} from "#/src/time-value.tsx";
 export { toDateString } from "#/src/to-date-string.ts";
 export { toDateTimeString } from "#/src/to-date-time-string.ts";
 export {
@@ -55,6 +66,8 @@ export {
   type DayOfWeek,
   type PlainDateValue,
   type TimePickerAmPmLabels,
+  type TimePickerField,
   type TimePickerFormat,
   type TimePickerPasteSplit,
+  type TimePickerType,
 } from "#/src/types.ts";

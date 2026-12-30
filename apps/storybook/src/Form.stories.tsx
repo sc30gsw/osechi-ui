@@ -440,6 +440,19 @@ export const GetField: Story = {
   },
 };
 
+export const CreateFormField: Story = {
+  render: shows("createFormField"),
+  play: async (context) => {
+    const { press, type, holds, reads } = driven(context);
+    await type("Guests", "4 or");
+    await reads("Table", "{}");
+    await press("Reset the table");
+    await holds("Guests", "");
+    await press("A table for 4");
+    await holds("Guests", "4");
+  },
+};
+
 export const AllInputs: Story = {
   render: shows("All inputs"),
   play: async (context) => {

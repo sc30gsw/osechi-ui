@@ -69,6 +69,7 @@ The package exports each component below with its props type, such as `CalendarP
 - `QuarterPicker`, with `QuarterPickerProps`
 - `TimeGrid`, with `TimeGridProps`
 - `TimeInput`, with `TimeInputProps`
+- `TimePicker`, with `TimePickerProps`
 - `WeekPicker`, with `WeekPickerProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
 - `YearPicker`, with `YearPickerProps`
@@ -121,6 +122,21 @@ const calendar = createCalendar({ defaultDate: "2026-06-15" });
 ```
 
 `next` and `previous` turn the pages of the level shown. The actions step past `minDate` and `maxDate`.
+
+## Control from outside
+
+`createTimePicker` holds the time and the fields of a `TimePicker` outside it. Give what it returns to `controller`, and read it or call its actions from anywhere.
+
+```tsx
+const start = createTimePicker({ defaultValue: "09:00", format: () => "12h" });
+
+<button onClick={() => start.setAmPm("pm")}>Afternoon</button>;
+<button onClick={() => start.focus("minutes")}>Minutes</button>;
+<TimePicker label="Start" controller={start} />;
+<p>{start.getValue() || "No whole time yet"}</p>;
+```
+
+An option that can change is a function, such as `format`. The picker then ignores its own `value`, `defaultValue`, `onChange`, `type`, `format`, `amPmLabels`, `withSeconds`, `min`, `max` and `pasteSplit`.
 
 ## Sending dates with a form
 

@@ -2,7 +2,7 @@ import {
   clampLevel,
   focusAfterLevel,
   hasLevelAbove,
-} from "#/packages/dates/src/internal-calendar.ts";
+} from "#/packages/dates/src/internal-calendar-levels.ts";
 
 type Turn = "previous" | "next";
 type Level = "month" | "year" | "decade";

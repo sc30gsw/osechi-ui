@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createUniqueId, omit } from "solid-js";
+import { createUniqueId } from "solid-js";
+import { booleanAttribute } from "#/src/css-syntax.ts";
 import { givenUnder } from "#/src/part-attributes.ts";
 import {
   createParts,
@@ -53,10 +54,19 @@ function placedStyle(sizing: JSX.CSSProperties, given: SplitterPaneProps): JSX.C
   };
 }
 
-function withoutPadding(style: JSX.CSSProperties | string = {}): JSX.CSSProperties | string {
-  if (typeof style === "string") return `${style};padding:0`;
-  return { ...omit(style, (key) => String(key).startsWith("padding")), padding: 0 };
-}
+const noPadding: JSX.CSSProperties = {
+  padding: 0,
+  "padding-block": 0,
+  "padding-inline": 0,
+  "padding-block-start": 0,
+  "padding-block-end": 0,
+  "padding-inline-start": 0,
+  "padding-inline-end": 0,
+  "padding-top": 0,
+  "padding-right": 0,
+  "padding-bottom": 0,
+  "padding-left": 0,
+};
 
 export function SplitterPane(rawProps: SplitterPaneProps) {
   const props = withDefaults(defaults, rawProps);
@@ -68,13 +78,12 @@ export function SplitterPane(rawProps: SplitterPaneProps) {
     carried: carried({ root: "pane" }),
     keep: ["collapseThreshold", "collapsible", "defaultSize", "max", "min"],
     keptStyle: () => placedStyle(splitter().getPaneStyle(place()), props),
+    winningStyle: () => (isCollapsed() ? noPadding : {}),
   });
-  const given = (name: string) =>
-    textId(givenUnder(props, name) ?? givenUnder(props.attributes?.root, name));
-  const isInert = () => props.inert ?? givenUnder(props.attributes?.root, "inert") ?? isEmpty();
-  const style = () => (isCollapsed() ? withoutPadding(root.style) : root.style);
+  const given = (name: string) => textId(givenUnder(root, name));
   const id = () => given("id") ?? generatedId;
   const isEmpty = () => Number.parseFloat(String(splitter().sizes()[place()])) === 0;
+  const isInert = () => booleanAttribute(givenUnder(root, "inert") ?? isEmpty());
   return (
     <PlacedInSplitter
       placeKey={generatedId}
@@ -88,13 +97,7 @@ export function SplitterPane(rawProps: SplitterPaneProps) {
         collapseThreshold: props.collapseThreshold,
       }}
     >
-      <div
-        {...root}
-        id={id()}
-        style={style()}
-        inert={Boolean(isInert())}
-        data-collapsed={isCollapsed() ? "" : undefined}
-      />
+      <div {...root} id={id()} inert={isInert()} data-collapsed={isCollapsed() ? "" : undefined} />
     </PlacedInSplitter>
   );
 }

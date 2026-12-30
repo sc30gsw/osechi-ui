@@ -132,15 +132,15 @@ export type SplitterProps = ElementProps<
     orientation?: "horizontal" | "vertical";
     /** The sizes of the panes, one for each. Giving them makes the splitter controlled: a resize only asks for new ones by `onSizeChange`. */
     sizes?: readonly SplitterPaneSize[];
-    /** Called each time a resize, a collapse or a command asks for other sizes, with the size of every pane, each in the unit it has now. */
+    /** Called when a drag, a key, a double click or a command asks for other sizes, and when panes in `px` or `rem` need others to fit the room. Gives the size of every pane, each in the unit it has now. */
     onSizeChange?: (sizes: readonly SplitterPaneSize[]) => void;
     /** Called when a drag first moves its handle. */
     onResizeStart?: (handleIndex: number) => void;
     /** Called when the drag ends, with the sizes it leaves. */
     onResizeEnd?: (handleIndex: number, sizes: readonly SplitterPaneSize[]) => void;
-    /** Called when a pane collapses or expands by a drag, a key, a double click, or `collapse`, `expand` and `toggleCollapse` of `splitterRef`. */
+    /** Called when a pane collapses or expands by a drag, a key, a double click, or a command of `splitterRef` other than `setSizes`. */
     onCollapseChange?: (paneIndex: number, collapsed: boolean) => void;
-    /** Where a growing pane takes its room from. Only its neighbour gives unless given. `nearest` goes on to the panes behind the neighbour once it is at its `min`, `equal` takes the same from every pane on that side, and a function returns the new sizes itself. */
+    /** Where a growing pane takes its room from, only its neighbour unless given. `nearest` goes on to the panes behind the neighbour once it is at its `min`, `equal` takes the same from every pane on that side, and a function returns the new sizes. */
     redistribute?: SplitterRedistribute;
     /** How far an arrow key moves a handle, 1 percent unless given: a number or a `%` of the splitter, or a `px` or `rem` length. */
     step?: SplitterPaneSize;
@@ -150,7 +150,7 @@ export type SplitterProps = ElementProps<
     lineSize?: VariableProp<typeof splitterVariables, "splitter-line-size">;
     /** The colour of the line between two panes: a key of the theme's `colors` or any CSS colour, that of a separator unless given. */
     handleColor?: VariableProp<typeof splitterVariables, "splitter-handle-color">;
-    /** Drawn in the thumb of each handle, dots unless given: text, a number, or a function called once for each handle, which an element needs. `null` draws nothing. */
+    /** Drawn in the thumb of each handle, dots unless given: text, a number, or a function that returns an element, called for each handle. `null` draws nothing. */
     handleIcon?: SplitterHandleIcon;
     /** Draws a thumb on each handle. Without it the line stays, and can still be dragged. */
     withHandle?: boolean;
@@ -160,7 +160,7 @@ export type SplitterProps = ElementProps<
     getHandleProps?: (index: number) => SplitterHandleProps;
     /** Given the functions that read and change the sizes from code, before the panes are drawn. The server does not call it. */
     splitterRef?: (splitter: SplitterApi) => void;
-    /** Two or more `Splitter.Pane`. Anything else is left out. A `Loading` or an `Errored` goes inside a pane, since the server leaves out a pane that one is around. */
+    /** Two or more `Splitter.Pane`. Anything else is left out. Put a `Loading` or an `Errored` inside a pane: the server leaves out a pane that is inside one. */
     children?: JSX.Element;
   },
   SplitterPart

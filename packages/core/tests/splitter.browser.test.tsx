@@ -1,7 +1,7 @@
 import { createContext, createSignal, Errored, flush, For, Show, useContext } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { openSolidDiagnosticsGate } from "../../../tests/support/solid-diagnostics.ts";
-import type { SplitterApi } from "#/src/index.ts";
+import type { SplitterApi, SplitterPaneProps, SplitterProps } from "#/src/index.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
 const { Splitter } = library;
@@ -185,16 +185,16 @@ test("a pane whose content throws gives way to the pane of the Errored around it
   expect(drawn).toHaveBeenCalledTimes(1);
 });
 
-test("a pane has the padding of its own style again after it was collapsed", () => {
+test.for([
+  { "padding-left": "20px" },
+  { "padding-inline": "20px" },
+  { padding: "20px" },
+  "padding-left: 20px",
+])("a pane has the padding of its own style %o again after it was collapsed", (style) => {
   const held: { splitter?: SplitterApi } = {};
   using page = shown(() => (
     <Splitter splitterRef={(splitter) => (held.splitter = splitter)}>
-      <Splitter.Pane
-        collapsible
-        defaultSize={50}
-        data-testid="files"
-        style={{ "padding-left": "20px" }}
-      />
+      <Splitter.Pane collapsible defaultSize={50} data-testid="files" style={style} />
       <Splitter.Pane defaultSize={50} />
     </Splitter>
   ));
@@ -212,8 +212,11 @@ test("a pane has the padding of its own style again after it was collapsed", () 
 
 test("a handle whose given aria-label is undefined takes the name of the pane before it", () => {
   using page = shown(() => (
-    <Splitter getHandleProps={() => ({ "aria-label": undefined })}>
-      <Splitter.Pane defaultSize={50} aria-label="Files" />
+    <Splitter
+      attributes={{ pane: { "aria-label": "Files" } }}
+      getHandleProps={() => ({ "aria-label": undefined })}
+    >
+      <Splitter.Pane defaultSize={50} />
       <Splitter.Pane defaultSize={50} />
     </Splitter>
   ));
@@ -221,15 +224,40 @@ test("a handle whose given aria-label is undefined takes the name of the pane be
   expect(page.host.querySelector('[role="separator"]')?.getAttribute("aria-label")).toBe("Files");
 });
 
-test("a pane made inert through attributes stays inert", () => {
+test.for<[string, SplitterProps, Partial<SplitterPaneProps>]>([
+  ["its own prop", {}, { inert: "" }],
+  ["its attributes", {}, { attributes: { root: { inert: true } } }],
+  ["the attributes of the splitter", { attributes: { pane: { inert: true } } }, {}],
+])("a pane made inert through %s stays inert", ([, splitter, pane]) => {
   using page = shown(() => (
-    <Splitter>
-      <Splitter.Pane defaultSize={50} attributes={{ root: { inert: true } }} data-testid="files" />
+    <Splitter {...splitter}>
+      <Splitter.Pane defaultSize={50} {...pane} data-testid="files" />
       <Splitter.Pane defaultSize={50} />
     </Splitter>
   ));
 
   expect(page.get("files")).toHaveProperty("inert", true);
+});
+
+test("an icon that throws gives way to the Errored around the splitter, and is asked for once", () => {
+  const drawn = vi.fn();
+  using page = shown(() => (
+    <Errored fallback={<b data-testid="fallback">Could not draw</b>}>
+      <Splitter
+        handleIcon={() => {
+          drawn();
+          if (drawn.mock.calls.length > 20) return null;
+          throw new Error("broken");
+        }}
+      >
+        <Splitter.Pane defaultSize={50} />
+        <Splitter.Pane defaultSize={50} />
+      </Splitter>
+    </Errored>
+  ));
+
+  expect(page.get("fallback").textContent).toBe("Could not draw");
+  expect(drawn).toHaveBeenCalledTimes(1);
 });
 
 test("splitterRef can read the sizes and change them as it is called", () => {

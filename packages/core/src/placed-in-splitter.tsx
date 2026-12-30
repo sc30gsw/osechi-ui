@@ -11,12 +11,12 @@ type PlacedInSplitterProps = {
   readonly children: JSX.Element;
 };
 
-function drawnOnceAsked(draw: () => JSX.Element): Accessor<JSX.Element> {
+function memoOnFirstRead(read: () => JSX.Element): Accessor<JSX.Element> {
   const owner = getOwner();
-  const held: { drawn?: Accessor<JSX.Element> } = {};
+  const held: { memo?: Accessor<JSX.Element> } = {};
   return () => {
-    held.drawn ??= runWithOwner(owner, () => createMemo(draw));
-    return held.drawn();
+    held.memo ??= runWithOwner(owner, () => createMemo(read));
+    return held.memo();
   };
 }
 
@@ -26,6 +26,6 @@ export function PlacedInSplitter(props: PlacedInSplitterProps): JSX.Element {
     id: () => props.id,
     label: () => props.label,
     panel: () => props.panel,
-    element: drawnOnceAsked(() => props.children),
+    element: memoOnFirstRead(() => props.children),
   });
 }

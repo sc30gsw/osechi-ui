@@ -363,11 +363,12 @@ describe("a newer validation supersedes an older one", () => {
       settling.ended = true;
     });
     const answers: unknown[] = [];
-    while (!settling.ended) {
+    while (!settling.ended && answers.length < 1000) {
       answers.push(form.validateField("b"));
       await Promise.resolve();
     }
 
+    expect(settling.ended).toBe(true);
     expect(answers).toStrictEqual(answers.map(() => ({ hasError: true, error: "required" })));
     expect(await validation).toStrictEqual({ hasErrors: true, errors: { b: "required" } });
   });

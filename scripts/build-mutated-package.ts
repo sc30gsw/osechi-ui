@@ -1,18 +1,10 @@
 import { execFileSync } from "node:child_process";
-import {
-  existsSync,
-  globSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
-import { join, resolve } from "node:path";
+import { globSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 import { withConstantCallbacks } from "#/scripts/wrapped-callbacks.ts";
 
 const checkout = resolve("../..");
-if (!existsSync(join(checkout, ".stryker-tmp"))) {
+if (basename(resolve("..")) !== ".stryker-tmp") {
   throw new Error(
     "This script rewrites the folder it runs in. Run `vp run test:mutation` instead.",
   );

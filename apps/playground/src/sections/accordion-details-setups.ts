@@ -7,6 +7,12 @@ export const accordionDetailsNames = {
   gifts: "Gift wrapping",
 } as const;
 
+export const accordionOutsideId = "accordion-from-outside";
+
+export const accordionOutsideItems = ["Rooms", "Meals", "Trains"] as const;
+
+export const accordionCommands = ["Open all", "Close all", "Toggle Meals"] as const;
+
 export const accordionDetails = [
   "Enlarge the chevrons",
   "Give the chevrons more room",

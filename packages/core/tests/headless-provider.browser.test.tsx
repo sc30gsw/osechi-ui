@@ -1,5 +1,5 @@
-import { createSignal } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { createSignal, untrack } from "solid-js";
+import { expect, onTestFinished, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { mounted } from "#/tests/direction-pages.tsx";
 
@@ -7,8 +7,10 @@ const {
   Accordion,
   Avatar,
   Badge,
+  Box,
   Button,
   Checkbox,
+  Chip,
   CloseButton,
   CopyButton,
   createColorScheme,
@@ -166,6 +168,67 @@ test("an OsechiProvider inside brings the look back", () => {
   expect(partOf(host, "with").classList.length).toBeGreaterThan(1);
 });
 
+test("an OsechiProvider inside passes on the scheme of the one outside the headless provider", () => {
+  const root = document.createElement("div");
+  const innerRoot = document.createElement("div");
+  const seen: Record<string, string> = {};
+  function Reader(props: { of: string }) {
+    seen[untrack(() => props.of)] = createColorScheme().colorScheme();
+    return null;
+  }
+  using _page = mounted(() => (
+    <OsechiProvider forceColorScheme="dark" getRootElement={() => root}>
+      <HeadlessOsechiProvider>
+        <HeadlessOsechiProvider>
+          <Reader of="headless" />
+          <OsechiProvider>
+            <Reader of="inside" />
+          </OsechiProvider>
+          <OsechiProvider getRootElement={() => innerRoot} forceColorScheme="light">
+            <Reader of="own" />
+          </OsechiProvider>
+        </HeadlessOsechiProvider>
+      </HeadlessOsechiProvider>
+    </OsechiProvider>
+  ));
+  expect(seen).toEqual({ headless: "auto", inside: "dark", own: "light" });
+  expect(root.dataset["osechiColorScheme"]).toBe("dark");
+  expect(innerRoot.dataset["osechiColorScheme"]).toBe("light");
+});
+
+test("an OsechiProvider inside writes the headless provider's theme", async () => {
+  const stylesheet = document.createElement("link");
+  stylesheet.rel = "stylesheet";
+  stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
+  const loaded = new Promise((resolve, reject) => {
+    stylesheet.addEventListener("load", resolve);
+    stylesheet.addEventListener("error", reject);
+  });
+  document.head.append(stylesheet);
+  onTestFinished(() => stylesheet.remove());
+  await loaded;
+  const theme = createTheme({ spacing: { md: "77px" }, breakpoints: { tiny: "1px" } });
+  using page = mounted(() => (
+    <OsechiProvider getRootElement={() => document.createElement("div")}>
+      <HeadlessOsechiProvider theme={theme}>
+        <OsechiProvider cssVariablesSelector="#inside">
+          <div id="inside">
+            <Box
+              data-testid="box"
+              mt="md"
+              p={{ base: 1, ...Object.fromEntries([["tiny", "33px"]]) }}
+            >
+              New
+            </Box>
+          </div>
+        </OsechiProvider>
+      </HeadlessOsechiProvider>
+    </OsechiProvider>
+  ));
+  const { marginTop, paddingTop } = getComputedStyle(partOf(page.host, "box"));
+  expect({ marginTop, paddingTop }).toEqual({ marginTop: "77px", paddingTop: "33px" });
+});
+
 test("a native element under a target takes no unstyled attribute", () => {
   using page = mounted(() => (
     <HeadlessOsechiProvider>
@@ -193,6 +256,14 @@ test("no icon of the library grows to the width of the page", () => {
       <Checkbox label="On" defaultChecked />
       <Checkbox label="Some" indeterminate />
       <Radio label="One" defaultChecked />
+      <Chip defaultChecked>Chosen</Chip>
+      <Select
+        label="Open"
+        data={["Pear"]}
+        defaultValue="Pear"
+        defaultDropdownOpened
+        comboboxProps={{ withinPortal: false }}
+      />
       <Avatar />
       <CloseButton aria-label="Close" />
       <Loader />
@@ -207,7 +278,7 @@ test("no icon of the library grows to the width of the page", () => {
     </HeadlessOsechiProvider>
   ));
   const icons = [...page.host.querySelectorAll("svg")];
-  expect(icons.length).toBeGreaterThanOrEqual(8);
+  expect(icons.length).toBeGreaterThanOrEqual(11);
   expect(
     icons
       .map((icon) => ({ width: icon.getBoundingClientRect().width, in: icon.outerHTML }))

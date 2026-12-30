@@ -22,7 +22,7 @@ import { mergeTheme } from "#/src/merge-themes.ts";
 import { EnvContext, type OsechiEnv, createEnv } from "#/src/env.ts";
 import { LibraryStyle } from "#/src/library-style.tsx";
 import { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
-import { HeadlessLookContext, isHeadlessLook } from "#/src/headless-look.ts";
+import { LookOutsideContext } from "#/src/headless-look.ts";
 import { type GetStyleNonce, nonceOf, PageNonceContext } from "#/src/run-time-style.ts";
 import { type DefaultValues, defaultsOf, type WithDefaults, withDefaults } from "#/src/parts.ts";
 import { StaticClassesContext, useStaticClasses } from "#/src/static-classes.ts";
@@ -111,10 +111,12 @@ function colorSchemeOf(
 export function OsechiProvider(rawProps: OsechiProviderProps) {
   const props = withDefaults(defaults, rawProps);
   const outerNonce = useContext(PageNonceContext);
-  const scheme = useContext(ColorSchemeContext);
-  const outerScheme = isHeadlessLook() ? null : scheme;
+  const surroundingScheme = useContext(ColorSchemeContext);
+  const lookOutside = useContext(LookOutsideContext);
+  const outerScheme = lookOutside === null ? surroundingScheme : lookOutside.scheme;
   const colorScheme = colorSchemeOf(rawProps, props, outerScheme);
   const outerTheme = useTheme();
+  const writtenTheme = lookOutside?.writtenTheme ?? outerTheme;
   const outerEnv = createEnv();
   const outerStaticClasses = useStaticClasses();
   const ownsScheme = outerScheme !== colorScheme;
@@ -125,9 +127,10 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
     prefix: props.classNamesPrefix ?? outerStaticClasses().prefix,
     shown: props.withStaticClasses ?? outerStaticClasses().shown,
   });
+  const themeToWrite = () => (lookOutside === null ? (props.theme ?? {}) : mergedTheme());
   const styleSheet = () =>
     props.withCssVariables
-      ? themeStyleSheet(props.theme ?? {}, {
+      ? themeStyleSheet(themeToWrite(), {
           selector: props.cssVariablesSelector,
           merged: mergedTheme(),
           resolved: resolvedDeclarationsOf(props.cssVariablesResolver?.(mergedTheme())),
@@ -136,12 +139,12 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
       : undefined;
   const ownBreakpoints = createMemo(() => {
     const own = breakpointsOf(mergedTheme());
-    return own.id === undefined || own.id === breakpointsOf(outerTheme()).id
+    return own.id === undefined || own.id === breakpointsOf(writtenTheme()).id
       ? undefined
       : breakpointStyleSheet(own);
   });
   return (
-    <HeadlessLookContext value={false}>
+    <LookOutsideContext value={null}>
       <PageNonceContext value={() => nonceOf(props.getStyleNonce?.()) ?? outerNonce()}>
         <ColorSchemeContext value={colorScheme}>
           <EnvContext value={() => props.env ?? outerEnv()}>
@@ -160,7 +163,7 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
           </EnvContext>
         </ColorSchemeContext>
       </PageNonceContext>
-    </HeadlessLookContext>
+    </LookOutsideContext>
   );
 }
 
@@ -185,21 +188,26 @@ function createSchemeOfTheSystem(): ProvidedColorScheme {
 export type HeadlessOsechiProviderProps = Pick<OsechiProviderProps, "theme" | "env" | "children">;
 
 /**
- * Every component below it keeps its behaviour, its accessibility and its `data-` attributes, and has none of the library's look: no class of the library's, the ones that name each part included, no custom property a prop such as `size`, `radius` or `color` sets, and no variable of the theme. An app that loads no stylesheet of the library gives the look through `classes`, `styles`, `vars` and the theme's `components`. A style prop writes its value for every width into the element's `style`, and none for a breakpoint. The colour scheme is the system's, and its controls change nothing. An `OsechiProvider` inside it brings the look back.
+ * Every component below it keeps its behaviour, its accessibility and its `data-` attributes, and has none of the library's look: no class of the library's, the ones that name each part included, no custom property a prop such as `size`, `radius` or `color` sets, and no variable of the theme. An app that loads no stylesheet of the library gives the look through `classes`, `styles`, `vars` and the theme's `components`. A style prop writes its value for every width into the element's `style`, and none for a breakpoint. A name from the theme, such as `p="md"` or `c="red"`, writes a `--osechi-` variable that only the library's stylesheet gives a value, so without it write lengths and colours. `lightHidden` and `darkHidden` do nothing. The colour scheme is the system's, and its controls change nothing. An `OsechiProvider` inside it brings the look back, with this provider's theme and the scheme of the `OsechiProvider` outside it, or a scheme of its own when there is none.
  *
  * @public
  */
 export function HeadlessOsechiProvider(props: HeadlessOsechiProviderProps) {
   const outerTheme = useTheme();
   const outerEnv = createEnv();
+  const surroundingScheme = useContext(ColorSchemeContext);
+  const lookOutside = useContext(LookOutsideContext) ?? {
+    scheme: surroundingScheme,
+    writtenTheme: outerTheme,
+  };
   const mergedTheme = createMemo(() => mergeTheme(outerTheme(), props.theme));
   return (
-    <HeadlessLookContext value={true}>
+    <LookOutsideContext value={lookOutside}>
       <ColorSchemeContext value={createSchemeOfTheSystem()}>
         <EnvContext value={() => props.env ?? outerEnv()}>
           <ThemeContext value={mergedTheme}>{props.children}</ThemeContext>
         </EnvContext>
       </ColorSchemeContext>
-    </HeadlessLookContext>
+    </LookOutsideContext>
   );
 }

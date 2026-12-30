@@ -9,6 +9,7 @@ import { chipVariables } from "#/src/Chip.variables.ts";
 import { ChipGroup } from "#/src/ChipGroup.tsx";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
+import { iconBox } from "#/src/headless-look.ts";
 import { clickUnlessReadOnly, valueInAForm } from "#/src/inline-field.tsx";
 import type { InputDivProps } from "#/src/input-field-props.ts";
 import {
@@ -335,7 +336,7 @@ export function Chip(rawProps: ChipProps) {
               when={iconShown() === "own"}
               fallback={
                 <span {...part("checkIcon")}>
-                  <CheckIcon width="100%" height="100%" />
+                  <CheckIcon {...iconBox("100%")} />
                 </span>
               }
             >

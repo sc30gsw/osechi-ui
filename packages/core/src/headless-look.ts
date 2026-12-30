@@ -1,9 +1,16 @@
 import { createContext, useContext } from "solid-js";
+import type { ProvidedColorScheme } from "#/src/color-scheme.ts";
+import type { OsechiTheme } from "#/src/create-theme.ts";
 
-export const HeadlessLookContext = createContext(false);
+export type LookOutside = {
+  readonly scheme: ProvidedColorScheme | null;
+  readonly writtenTheme: () => OsechiTheme;
+};
+
+export const LookOutsideContext = createContext<LookOutside | null>(null);
 
 export function isHeadlessLook(): boolean {
-  return useContext(HeadlessLookContext);
+  return useContext(LookOutsideContext) !== null;
 }
 
 type IconBox<Side> = { readonly width: Side; readonly height: Side };

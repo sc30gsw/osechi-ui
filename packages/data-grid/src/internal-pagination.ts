@@ -72,23 +72,25 @@ export function followPages<Data extends RowData>(
         data: table.options.data,
         page: table.atoms.pagination.get().pageIndex,
         pageCount: table.getPageCount(),
-        pageSize: options.pageSize,
-        sorting: table.atoms.sorting.get(),
+        pageSize: options.pageSize === undefined ? undefined : atLeastOneRow(options.pageSize),
+        sorting: JSON.stringify(table.atoms.sorting.get()),
       },
     (now, before) => {
       if (!now) return;
       untrack(() => {
         const { data, page, pageCount, pageSize, sorting } = now;
+        const isTurnedOn = before === false && !isHeld();
         const isChanged = !!before && (data !== before.data || sorting !== before.sorting);
         const isResized =
           before !== undefined &&
           pageSize !== undefined &&
           pageSize !== (before && before.pageSize) &&
+          pageSize !== table.atoms.pagination.get().pageSize &&
           !isHeld();
-        if (isResized) table.setPageSize(atLeastOneRow(pageSize));
+        if (isResized) table.setPageSize(pageSize);
         const next = pageAfterAChange(page, {
           pageCount: isResized ? anyNumberOfPages : pageCount,
-          startsAgain: isChanged && startsAgain(),
+          startsAgain: isTurnedOn || (isChanged && startsAgain()),
         });
         if (next !== page) table.setPageIndex(next);
       });

@@ -95,7 +95,7 @@ export default skillChecks({
       "a new pageSize goes back to the first page",
       "A new size keeps the first row of the page in view.",
       pages,
-      "table.setPageSize(atLeastOneRow(pageSize))",
+      "table.setPageSize(pageSize)",
       "table.setPagination({ pageIndex: 0, pageSize })",
     ),
     pageBreak(

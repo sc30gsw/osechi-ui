@@ -7,12 +7,16 @@ export const title = "Which page a DataGrid shows as its rows and the size of a 
 
 type Vars = { rows: TlaValue; size: TlaValue; page: TlaValue };
 
+function placeOf(at: number, pageCount: number): string {
+  if (pageCount === 0) return "The grid has no rows";
+  if (pageCount === 1) return "The only page";
+  if (at === 1) return "The first of several pages";
+  return at === pageCount ? "The last of several pages" : "A page between";
+}
+
 export function state({ rows, size, page }: Vars): string[] {
-  const count = numberIn(rows, where);
-  return [
-    `Page ${numberIn(page, where) + 1}, ${numberIn(size, where)} rows a page`,
-    count === 0 ? "the grid has no rows" : `the grid has ${count} row${count === 1 ? "" : "s"}`,
-  ];
+  const pageCount = Math.ceil(numberIn(rows, where) / numberIn(size, where));
+  return [placeOf(numberIn(page, where) + 1, pageCount)];
 }
 
 const steps: Readonly<Record<string, string>> = {

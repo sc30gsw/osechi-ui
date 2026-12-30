@@ -224,3 +224,42 @@ test("a grid that starts past its last page shows the last one", () => {
   });
   expect(shown(grid)).toBe("g");
 });
+
+test("another option given with the same sorting leaves the page, and a new pageSize keeps its row", () => {
+  const sorting = [{ id: "name", desc: false }];
+  const { grid, give } = pagesOf({ pageSize: 2, sorting });
+  go(grid, 2);
+  give({ pageSize: 2, sorting, withRowNumbers: true });
+  flush();
+  expect(shown(grid)).toBe("ef");
+  give({ pageSize: 3, sorting });
+  flush();
+  expect(shown(grid)).toBe("def");
+});
+
+test("the size that the user already chose, given with fewer records, shows a page that exists", () => {
+  const { grid, give } = pagesOf({ pageSize: 3, autoResetPageIndex: false });
+  grid.table.setPageSize(1);
+  flush();
+  go(grid, 6);
+  give({ data: peopleOf("abc"), pageSize: 1, autoResetPageIndex: false });
+  flush();
+  expect([shown(grid), grid.pagination.pageIndex]).toEqual(["c", 2]);
+});
+
+test("a size that is no number leaves the size that the user chooses", () => {
+  const { grid } = pagesOf({ pageSize: Number.NaN });
+  grid.table.setPageSize(3);
+  flush();
+  expect(shown(grid)).toBe("abc");
+});
+
+test("pages turned on again start at the first one", () => {
+  const { grid, give } = pagesOf({ pageSize: 3 });
+  go(grid, 2);
+  give({});
+  flush();
+  give({ data: peopleOf("tuvwxyz"), pageSize: 3 });
+  flush();
+  expect(shown(grid)).toBe("tuv");
+});

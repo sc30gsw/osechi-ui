@@ -154,7 +154,7 @@ export type DataGridOptions<Data extends RowData> = {
   rowCount?: number | undefined;
   /** The number of pages, in place of `rowCount`, with `manualPagination` only. Without either, or with `-1`, there can always be one more. */
   pageCount?: number | undefined;
-  /** Goes back to the first page when the records or their order change. It is `true` unless given, and `false` with `manualPagination`. */
+  /** Goes back to the first page when the records or the sorting change. It is `true` unless given, and `false` with `manualPagination`. */
   autoResetPageIndex?: boolean | undefined;
   /** Shows a column of boxes that select the rows. Default: `true` when `rowSelection` or `onRowSelectionChange` is given. */
   withRowSelection?: boolean | undefined;

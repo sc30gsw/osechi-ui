@@ -23,12 +23,18 @@ export function state({ own, app, rule, owed }: Vars): string {
   return value === "c" ? states.card : states.radio;
 }
 
-export function step(action: string): string {
-  if (action === "look") return "the radios check the value";
-  const [name, item] = action.split("_");
-  if (name === "write") return "the app gives another value";
-  if (name === "follow") return "the app changes the group's rules";
-  if (!["press", "take", "refuse"].includes(name))
-    throw new Error(`${action} is no action of the radio group model.`);
-  return item === "c" ? "the card is pressed" : "a radio is pressed";
+const steps: Readonly<Record<string, string>> = {
+  write: "the app gives another value",
+  follow: "the app changes the group's rules",
+  look: "the radios check the value",
+};
+
+export function step(action: string, from: Vars, to: Vars): string {
+  if (["press", "take", "refuse"].includes(action)) {
+    const isRadio = to.ticked !== from.ticked && to.ticked !== "none";
+    return isRadio ? "a radio is pressed" : "the card is pressed";
+  }
+  const told = steps[action];
+  if (told === undefined) throw new Error(`${action} is no action of the radio group model.`);
+  return told;
 }

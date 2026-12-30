@@ -61,20 +61,19 @@ test.for(casesOf("look"))(
 );
 
 test.for(["xs", "sm", "md", "lg", "xl"] as const)(
-  "on a touch screen, a NavLink of size %s is at least 44 pixels high",
+  "on a touch screen, a NavLink of size %s takes a press over at least 44 pixels of height",
   async (size) => {
     const host = mounted(() => (
       <NavLink label="Reports" size={size}>
         Nested links
       </NavLink>
     ));
-    const { atRest } = await commands.looksOnATouchScreen(
+    const { height } = await commands.pressAreaOnATouchScreen(
       `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
-      "button",
       "button",
     );
 
-    expect(atRest.height).toBeGreaterThanOrEqual(44);
+    expect(height).toBeGreaterThanOrEqual(44);
   },
 );
 

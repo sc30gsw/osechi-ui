@@ -4,7 +4,6 @@ type Look = {
   readonly background: string;
   readonly color: string;
   readonly opacity: string;
-  readonly height: number;
   readonly isHovered: boolean;
 };
 
@@ -85,8 +84,7 @@ const looksOnATouchScreen: BrowserCommand<[html: string, drawn: string, pressabl
     const look = async (): Promise<Look> => ({
       ...(await page.locator(drawn).evaluate((element) => {
         const { backgroundColor, color, opacity } = getComputedStyle(element);
-        const height = element instanceof HTMLElement ? element.offsetHeight : 0;
-        return { background: backgroundColor, color, opacity, height };
+        return { background: backgroundColor, color, opacity };
       })),
       isHovered: await target.evaluate((element) => element.matches(":hover")),
     });

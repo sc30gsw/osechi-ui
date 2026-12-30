@@ -27,6 +27,11 @@ describe("teas that do not fit in one row", () => {
       return teas.filter((tea) => text?.includes(tea));
     };
 
+    const stands = () =>
+      expect
+        .poll(() => section.evaluate((root) => root.ownerDocument.getAnimations().length))
+        .toBe(0);
+
     await expect.poll(async () => (await shown()).length + (await hidden())).toBe(teas.length);
     const before = await hidden();
 
@@ -40,8 +45,11 @@ describe("teas that do not fit in one row", () => {
     await caption(browser, component, "押す前：残りのお茶は隠れている。", rest);
     await more.click();
     await expect.poll(() => others.getByText("Kukicha", { exact: true }).isVisible()).toBe(true);
+    await stands();
     await caption(browser, component, "押した後：残りのお茶が開いた。", rest);
     await more.click();
+    await expect.poll(() => others.isVisible()).toBe(false);
+    await stands();
 
     const rows = { image: "two-rows", parts: [list, button("Two rows")] };
     await caption(browser, component, "押す前：1 行だけ見える。", rows);
@@ -56,6 +64,8 @@ describe("teas that do not fit in one row", () => {
     expect(await shown()).not.toContain("Sencha");
     await caption(browser, component, "押した後：前のお茶が隠れ、後ろのお茶が残った。", ends);
 
+    await press("Narrow");
+    await expect.poll(async () => (await shown()).length).toBeGreaterThan(3);
     const three = { image: "three-at-most", parts: [list, button("Three at most")] };
     await caption(browser, component, "押す前：3 つより多く見える。", three);
     await press("Three at most");

@@ -34,6 +34,10 @@ describe("Pagination in a freshly hydrated page", () => {
     const results = section.getByRole("navigation", { name: "Search results", exact: true });
     const control = (name: string) => results.getByRole("button", { name, exact: true });
     const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
+    const button = (name: string) => section.getByRole("button", { name, exact: true });
+    const tell = (text: string, image: string, ...parts: readonly (typeof results)[]) =>
+      caption(browser, component, text, { image, parts });
+    const heard = section.getByText(/^Page \d+, last arrow/);
     const drawn = () =>
       results.evaluate((nav) =>
         [...nav.querySelectorAll('button, a, [aria-hidden="true"]:not(svg)')]
@@ -50,26 +54,51 @@ describe("Pagination in a freshly hydrated page", () => {
       );
     const focused = () => page.evaluate(() => document.activeElement?.textContent);
 
-    await caption(browser, component, "Before: page 1 is active, and the previous arrow is off.");
+    await tell(
+      "4 を押す前：今のページは 1 で、前へ戻る矢印は押せない。",
+      "press-a-page",
+      control(previous),
+      results,
+      heard,
+    );
     expect(await drawn()).toBe("Previous page 1 2 3 4 5 - 20 Next page");
     expect(await control(previous).isDisabled()).toBe(true);
 
     await control("4").click();
-    await caption(browser, component, "After a press on 4: page 4 is active, and the arrow is on.");
+    await tell(
+      "4 を押した後：今のページが 4 になり、前へ戻る矢印が押せる。",
+      "press-a-page",
+      control(previous),
+      results,
+      heard,
+    );
     await expect.poll(active).toBe("4");
     await section.getByText("Page 4, last arrow: nothing", { exact: true }).waitFor();
     expect(await control(previous).isDisabled()).toBe(false);
 
     await control(next).focus();
+    await tell(
+      "Enter を押す前：今のページは 4 で、次への矢印にフォーカスがある。",
+      "enter-on-next",
+      control(next),
+      results,
+      heard,
+    );
     await page.keyboard.press("Enter");
-    await caption(browser, component, "After Enter on the next arrow: page 5, and the app heard.");
+    await tell(
+      "Enter を押した後：5 ページ目に進み、アプリに next と届いた。",
+      "enter-on-next",
+      control(next),
+      results,
+      heard,
+    );
     await section.getByText("Page 5, last arrow: next", { exact: true }).waitFor();
 
     const settings: readonly Setting[] = [
       {
         name: "Edges",
-        before: "no first and last arrow.",
-        after: "a first and a last arrow.",
+        before: "最初と最後への矢印はない。",
+        after: "最初と最後への矢印が両端に付いた。",
         reads: drawn,
         from: "Previous page 1 - 4 5 6 - 20 Next page",
         to: "First page Previous page 1 - 4 5 6 - 20 Next page Last page",
@@ -77,72 +106,72 @@ describe("Pagination in a freshly hydrated page", () => {
       },
       {
         name: "No arrows",
-        before: "arrows beside the pages.",
-        after: "no previous and next arrow.",
+        before: "番号の両側に、前と次への矢印がある。",
+        after: "前と次への矢印が消えた。",
         reads: drawn,
         from: "First page Previous page 1 - 4 5 6 - 20 Next page Last page",
         to: "First page 1 - 4 5 6 - 20 Last page",
       },
       {
         name: "No numbers",
-        before: "the pages show.",
-        after: "only the arrows show.",
+        before: "番号が並ぶ。",
+        after: "番号が消え、矢印だけが残った。",
         reads: drawn,
         from: "First page Previous page 1 - 4 5 6 - 20 Next page Last page",
         to: "First page Previous page Next page Last page",
       },
       {
         name: "Two siblings",
-        before: "one page on each side of 5.",
-        after: "two pages on each side, or the start.",
+        before: "5 の両側に、番号が 1 つずつ並ぶ。",
+        after: "5 の両側に、番号が 2 つ以上並んだ。",
         reads: drawn,
         from: "First page Previous page 1 - 4 5 6 - 20 Next page Last page",
         to: "First page Previous page 1 2 3 4 5 6 7 - 20 Next page Last page",
       },
       {
         name: "Two boundaries",
-        before: "one page at each end.",
-        after: "two pages at each end.",
+        before: "両端の番号は 1 つずつ。",
+        after: "両端の番号が 2 つずつになった。",
         reads: drawn,
         from: "First page Previous page 1 - 4 5 6 - 20 Next page Last page",
         to: "First page Previous page 1 2 3 4 5 6 - 19 20 Next page Last page",
       },
       {
         name: "Start at 5",
-        before: "the first page is 1, so the first arrow is on.",
-        after: "the first page is 5, so the first arrow is off.",
+        before: "最初のページは 1 なので、最初への矢印を押せる。",
+        after: "最初のページが 5 になり、最初への矢印を押せない。",
         reads: () => control("First page").isDisabled(),
         from: false,
         to: true,
       },
       {
         name: "Off",
-        before: "every control is on.",
-        after: "every control is off.",
+        before: "どれも押せる。",
+        after: "どれも薄くなり、押せなくなった。",
         reads: () => styleOf("6", "opacity"),
         from: "1",
         to: "0.5",
       },
       {
         name: "Large",
-        before: "a control is 32 pixels high.",
-        after: "a control is 44 pixels high.",
+        before: "番号の高さは 32px。",
+        after: "番号の高さが 44px になった。",
         reads: () => styleOf("5", "height"),
         from: "32px",
         to: "44px",
       },
       {
         name: "Square",
-        before: "round controls.",
-        after: "controls with square corners.",
+        before: "角は丸い。",
+        after: "角が四角になった。",
         reads: async () => Number.parseFloat(await styleOf("5", "border-top-left-radius")),
         from: 24,
         to: 0,
       },
       {
         name: "Wide gap",
-        before: "4 pixels between the controls.",
-        after: "16 pixels between the controls.",
+        before: "番号の間は 4px。",
+        after: "番号の間が 16px に広がった。",
         reads: () =>
           results.evaluate((nav) => getComputedStyle(nav.firstElementChild ?? nav).columnGap),
         from: "4px",
@@ -150,16 +179,16 @@ describe("Pagination in a freshly hydrated page", () => {
       },
       {
         name: "Own icons",
-        before: "the arrows of the library.",
-        after: "the app's own arrows and dots.",
+        before: "矢印は、ライブラリのもの。",
+        after: "矢印と点が、アプリのものに変わった。",
         reads: () => results.evaluate((nav) => nav.textContent),
         from: "145620",
         to: "«‹1…456…20›»",
       },
       {
         name: "Right to left",
-        before: "the next arrow points right.",
-        after: "the next arrow points left, at the other side.",
+        before: "次への矢印は、右端で右を向く。",
+        after: "次への矢印が、左端で左を向いた。",
         reads: () =>
           control(next).evaluate(
             ({ firstElementChild }) =>
@@ -170,78 +199,144 @@ describe("Pagination in a freshly hydrated page", () => {
       },
       {
         name: "Names in Japanese",
-        before: "the arrows have English names.",
-        after: "the arrows have the app's Japanese names.",
+        before: "読み上げる名前は英語。見た目は同じ。",
+        after: "読み上げる名前が日本語になった。見た目は同じ。",
         reads: drawn,
         from: "First page Previous page 1 - 4 5 6 - 20 Next page Last page",
         to: "最初のページ 前のページ 1 - 4 5 6 - 20 次のページ 最後のページ",
       },
       {
         name: "Links",
-        before: "the pages are buttons.",
-        after: "the pages are links.",
+        before: "番号はボタン。見た目は同じ。",
+        after: "番号がリンクになった。見た目は同じ。",
         reads: () => results.getByRole("link").count(),
         from: 0,
         to: 5,
       },
     ];
     for (const { name, before, after, reads, from, to, stays } of settings) {
-      await caption(browser, component, `${name}: before (off), ${before}`);
+      const image = name.toLowerCase().replaceAll(" ", "-");
+      await tell(`${name} を入れる前：${before}`, image, results, button(name));
       await expect.poll(reads).toEqual(from);
       await toggle(name);
-      await caption(browser, component, `${name}: after (on), ${after}`);
+      await tell(`${name} を入れた後：${after}`, image, results, button(name));
       await expect.poll(reads).toEqual(to);
       if (stays !== true) await toggle(name);
     }
 
-    await caption(browser, component, "Yellow: before (off), page 5 is a neutral grey.");
+    await tell(
+      "Yellow を入れる前：今のページの 5 は灰色。",
+      "yellow",
+      control("5"),
+      button(yellow),
+    );
     const neutral = await styleOf("5", "background-color");
     await toggle(yellow);
-    await caption(browser, component, "Yellow: after (on), page 5 is yellow with dark text.");
+    await tell(
+      "Yellow を入れた後：5 が黄色になり、文字は黒い。",
+      "yellow",
+      control("5"),
+      button(yellow),
+    );
     await expect.poll(() => styleOf("5", "background-color")).not.toBe(neutral);
     const darkText = await styleOf("5", "color");
+    await tell(
+      "White text を入れる前：黄色の上の文字は黒い。",
+      "white-text",
+      control("5"),
+      button("White text"),
+    );
     await toggle("White text");
-    await caption(browser, component, "White text: after (on), the text on yellow is white.");
+    await tell(
+      "White text を入れた後：黄色の上の文字が白になった。",
+      "white-text",
+      control("5"),
+      button("White text"),
+    );
     await expect.poll(() => styleOf("5", "color")).not.toBe(darkText);
     await toggle("White text");
     await toggle(yellow);
 
     await control("Last page").focus();
+    await tell(
+      "Enter を押す前：最後への矢印にフォーカスがある。",
+      "enter-on-last",
+      control("Last page"),
+      control("20"),
+      heard,
+    );
     await page.keyboard.press("Enter");
-    await caption(
-      browser,
-      component,
-      "After Enter on the last arrow: it is off, page 20 has focus.",
+    await tell(
+      "Enter を押した後：矢印が押せなくなり、フォーカスは 20 へ移った。",
+      "enter-on-last",
+      control("Last page"),
+      control("20"),
+      heard,
     );
     await section.getByText("Page 20, last arrow: last", { exact: true }).waitFor();
     await expect.poll(focused).toBe("20");
     await control("First page").focus();
+    await tell(
+      "Enter を押す前：最初への矢印にフォーカスがある。",
+      "enter-on-first",
+      control("First page"),
+      control("1"),
+      heard,
+    );
     await page.keyboard.press("Enter");
-    await caption(
-      browser,
-      component,
-      "After Enter on the first arrow: it is off, page 1 has focus.",
+    await tell(
+      "Enter を押した後：矢印が押せなくなり、フォーカスは 1 へ移った。",
+      "enter-on-first",
+      control("First page"),
+      control("1"),
+      heard,
     );
     await section.getByText("Page 1, last arrow: first", { exact: true }).waitFor();
     await expect.poll(focused).toBe("1");
 
     const label = (text: string) => results.getByText(text, { exact: true });
-    await caption(browser, component, "Narrow: before (off), the pages show.");
+    await tell("Narrow を入れる前：番号が並ぶ。", "narrow", results, button("Narrow"));
     expect(await label("Page 1 of 20").count()).toBe(0);
     await toggle("Narrow");
-    await caption(browser, component, "Narrow: after (on), a label shows in place of the pages.");
+    await tell(
+      "Narrow を入れた後：番号の代わりに、Page 1 of 20 と出た。",
+      "narrow",
+      results,
+      button("Narrow"),
+    );
     await label("Page 1 of 20").waitFor();
     expect(await drawn()).toBe("First page Previous page Next page Last page");
+    await tell(
+      "Own label を入れる前：Page 1 of 20 と出ている。",
+      "own-label",
+      results,
+      button("Own label"),
+    );
     await toggle("Own label");
-    await caption(browser, component, "Own label: after (on), the label is the app's text.");
+    await tell(
+      "Own label を入れた後：アプリの書き方の 1 / 20 に変わった。",
+      "own-label",
+      results,
+      button("Own label"),
+    );
     await label("1 / 20").waitFor();
     await toggle("Narrow");
 
     await toggle("One page");
-    await caption(browser, component, "One page: before, the one page shows.");
+    await tell(
+      "Hide one page を入れる前：1 ページだけでも出ている。",
+      "hide-one-page",
+      results,
+      button("Hide one page"),
+    );
     await expect.poll(drawn).toBe("First page Previous page 1 Next page Last page");
     await toggle("Hide one page");
-    await caption(browser, component, "Hide one page: after (on), nothing shows.");
+    await tell(
+      "Hide one page を入れた後：全部が消えた。",
+      "hide-one-page",
+      results,
+      button("Hide one page"),
+    );
     await results.waitFor({ state: "detached" });
   });
 
@@ -255,45 +350,87 @@ describe("Pagination in a freshly hydrated page", () => {
     const chapters = section.getByRole("navigation", { name: "Chapters", exact: true });
     const steps = section.getByRole("navigation", { name: "Steps", exact: true });
 
-    await caption(browser, component, "Controller, before: chapter 2 in the text and the pages.");
+    const button = (name: string) => section.getByRole("button", { name, exact: true });
+    const tell = (text: string, image: string, ...parts: readonly (typeof steps)[]) =>
+      caption(browser, component, text, { image, parts });
+    const toggle = (name: string) => button(name).click();
+    const albums = section.getByRole("navigation", { name: "Albums", exact: true });
+    const finish = steps.getByRole("button", { name: "Finish", exact: true });
+    const chapter = section.getByText(/^Chapter \d$/);
+
+    const both = { image: "one-controller-for-two", parts: [chapters, chapter] };
+    await caption(browser, component, "押す前：番号も下の文も 2 を示す。", both);
     await section.getByText("Chapter 2", { exact: true }).waitFor();
     await chapters.getByRole("button", { name: next, exact: true }).click();
     await caption(
       browser,
       component,
-      "After a press: chapter 3 in both, and the next arrow is off.",
+      "次への矢印を押した後：両方が 3 になり、矢印は押せない。",
+      both,
     );
     await section.getByText("Chapter 3", { exact: true }).waitFor();
     expect(await chapters.getByRole("button", { name: next, exact: true }).isDisabled()).toBe(true);
 
-    await caption(browser, component, "Composed parts, before: the label says page 1 of 3.");
+    await tell("Finish を押す前：Page 1 of 3 と出ている。", "composed-parts", steps, finish);
     await steps.getByText("Page 1 of 3", { exact: true }).waitFor();
-    await steps.getByRole("button", { name: "Finish", exact: true }).click();
-    await caption(
-      browser,
-      component,
-      "After a press on Finish: page 3 of 3, and Finish is active.",
+    await finish.click();
+    await tell(
+      "Finish を押した後：Page 3 of 3 になり、Finish が今のページになった。",
+      "composed-parts",
+      steps,
+      finish,
     );
     await steps.getByText("Page 3 of 3", { exact: true }).waitFor();
     await steps.locator('[aria-current="page"]').getByText("Finish", { exact: true }).waitFor();
 
-    const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
-    const albums = section.getByRole("navigation", { name: "Albums", exact: true });
-    const finish = steps.getByRole("button", { name: "Finish", exact: true });
-    await caption(browser, component, "Parts, before: their own icons, their own text, and on.");
+    await tell(
+      "Own icons を入れる前：矢印と点は、ライブラリのもの。",
+      "parts-own-icons",
+      steps,
+      albums,
+      button("Own icons"),
+    );
     expect(await albums.textContent()).toBe("19101120");
     expect(await albums.locator("b").count()).toBe(5);
     expect(await finish.isDisabled()).toBe(false);
     await toggle("Own icons");
-    await caption(browser, component, "Own icons: after (on), the app's arrow and dots in parts.");
+    await tell(
+      "Own icons を入れた後：矢印と点が、アプリのものに変わった。",
+      "parts-own-icons",
+      steps,
+      albums,
+      button("Own icons"),
+    );
     await expect.poll(() => albums.textContent()).toBe("1…91011…20");
     await steps.getByText("«", { exact: true }).waitFor();
     await steps.getByText("…", { exact: true }).waitFor();
+    await tell(
+      "Own label を入れる前：Page 3 of 3 と出ている。",
+      "parts-own-label",
+      steps,
+      button("Own label"),
+    );
     await toggle("Own label");
-    await caption(browser, component, "Own label: after (on), the part says 3 / 3.");
+    await tell(
+      "Own label を入れた後：3 / 3 に変わった。",
+      "parts-own-label",
+      steps,
+      button("Own label"),
+    );
     await steps.getByText("3 / 3", { exact: true }).waitFor();
+    await tell(
+      "Off を入れる前：Finish と最初への矢印を押せる。",
+      "parts-off",
+      steps,
+      button("Off"),
+    );
     await toggle("Off");
-    await caption(browser, component, "Off: after (on), Finish and the first arrow are off.");
+    await tell(
+      "Off を入れた後：Finish と最初への矢印が押せなくなった。",
+      "parts-off",
+      steps,
+      button("Off"),
+    );
     await expect.poll(() => finish.isDisabled()).toBe(true);
     expect(await steps.getByRole("button", { name: "First page", exact: true }).isDisabled()).toBe(
       true,

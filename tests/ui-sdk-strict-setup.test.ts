@@ -1,5 +1,10 @@
 import { expect, test } from "vite-plus/test";
-import { fullscreenRefused, pointerAway, uiSdkStrict } from "#/tests/support/project-setups.ts";
+import {
+  elementsByIdentity,
+  fullscreenRefused,
+  pointerAway,
+  uiSdkStrict,
+} from "#/tests/support/project-setups.ts";
 import { allProjectSettings } from "#/tests/support/run-settings.ts";
 
 test(
@@ -19,15 +24,26 @@ test(
   },
 );
 
-test("every browser project takes the pointer away before each test file", () => {
+test.for([
+  [
+    "takes the pointer away before each test file",
+    pointerAway,
+    "the pointer stays where the last test file of the same page left it, and holds or opens what the next one shows there",
+  ],
+  [
+    "compares elements by identity",
+    elementsByIdentity,
+    "toEqual there takes an element drawn again for the one it replaced",
+  ],
+] as const)("every browser project %s", ([does, setup, otherwise]) => {
   const settings = Object.entries(
-    allProjectSettings("whether every browser project takes the pointer away"),
+    allProjectSettings(`whether every browser project ${does}`),
   ).filter(([, { browser }]) => browser.enabled);
   const lacking = settings
-    .filter(([, { setupFiles }]) => !setupFiles.includes(pointerAway))
+    .filter(([, { setupFiles }]) => !setupFiles.includes(setup))
     .map(
       ([name]) =>
-        `${name}: its setupFiles lack ${pointerAway}, so the pointer stays where the last test file of the same page left it, and holds or opens what the next one shows there. Give the project the setup through withBrowserSetups in vite.config.ts.`,
+        `${name}: its setupFiles lack ${setup}, so ${otherwise}. Give the project the setup through withBrowserSetups in vite.config.ts.`,
     );
 
   expect(settings.length).toBeGreaterThan(0);

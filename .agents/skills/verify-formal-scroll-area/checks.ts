@@ -112,7 +112,7 @@ export default skillChecks({
     {
       name: "a change of the content is never measured",
       why: "The rule that every change of the content is measured must fail when nothing is owed the measurement.",
-      edits: [{ file: model, replace: "/** @fair */\nexport const measure", with: "export const measure" }],
+      edits: [{ file: model, replace: "TLA.fair(measure);\n", with: "" }],
       steps: [modelRun("aChangeOfTheContentIsAlwaysMeasured")],
     },
   ],

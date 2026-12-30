@@ -1483,14 +1483,15 @@ esac`);
       commit(changedCard);
       standInForSrc([{ number: 9, base: "main" }], "pass");
       const onGithub = join(scratch, "github-body");
-      standInForGh(`for each in "$@"; do
+      const github = `for each in "$@"; do
   case "$each" in
     body=@*) sed 's/</\\&lt;/g' "\${each#body=@}" > ${onGithub}; exit ;;
     *pulls?state=open*) [ -f ${onGithub} ] && echo '[{"number":7,"base":"main"}]' || echo '[]'; exit ;;
     *pulls/7) cat ${onGithub}; exit ;;
   esac
 done
-echo '{}'`);
+echo '{}'`;
+      standInForGh(github);
       const video = '<video src="https://source.example/a.mp4" controls></video>';
       const openOnGithub = () =>
         script("open-checked-pull-request.ts", [
@@ -1513,7 +1514,14 @@ echo '{}'`);
       writeFileSync(join(scratch, "bin/src"), src.replace("esac", '  "pr edit") exit 1 ;;\nesac'));
       const run = openOnGithub();
       expect(run.status).toBe(1);
-      expect(run.said).toContain("its body on GitHub is not the one written");
+      expect(run.said).toContain("its body on GitHub may not be the one written");
+      const again = openOnGithub();
+      expect(again.status).toBe(0);
+      expect(again.said).toContain("its title and body stay as they are");
+
+      rmSync(onGithub);
+      standInForGh(github.replace("s/</\\&lt;/g", "s/$/\\r/"));
+      expect(openOnGithub()).toMatchObject({ status: 0 });
     },
   );
 

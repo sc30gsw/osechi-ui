@@ -110,36 +110,44 @@ export const github: Forge = {
   ],
 };
 
-const triesForSource = 24;
-const betweenTries = 5000;
+const mostLooks = 24;
+const mostFailures = 3;
+const betweenLooks = 5000;
 
-async function untilSeen<Seen>(look: () => Seen | undefined): Promise<Seen | undefined> {
-  for (let tries = 1; tries < triesForSource; tries += 1) {
-    const seen = look();
-    if (seen !== undefined) return seen;
-    await wait(betweenTries);
+async function untilSeen<Seen>(what: string, look: () => Seen | undefined): Promise<Seen> {
+  const failures: unknown[] = [];
+  for (let looks = 1; looks <= mostLooks && failures.length < mostFailures; looks += 1) {
+    if (looks > 1) await wait(betweenLooks);
+    try {
+      const seen = look();
+      if (seen !== undefined) return seen;
+    } catch (error) {
+      failures.push(error);
+    }
   }
-  return look();
+  throw new Error([`${what} was not seen.`, ...failures.slice(-1)].join(" "));
 }
+
+const linesOf = (body: string) => body.replaceAll("\r\n", "\n").trim();
 
 export async function keepBodyOnGithub(
   cwd: string,
   branch: string,
   bodyFile: string,
-): Promise<string | undefined> {
-  const written = readFileSync(bodyFile, "utf8").replaceAll("\r\n", "\n").trim();
-  const opened = github.openOn(cwd, branch);
-  if (opened === undefined) return `GitHub shows no open pull request for ${branch}.`;
-  const address = `repos/${repositoryAt(cwd, "origin")}/pulls/${opened.number}`;
-  const isKept = () =>
-    outputOf(cwd, ["gh", "api", address, "--jq", ".body"]).replaceAll("\r\n", "\n") === written;
-  if (isKept()) return undefined;
-  const copy = await untilSeen(() => source.openOn(cwd, branch));
-  if (copy === undefined) return `TanStack Source has no copy of the pull request yet.`;
+): Promise<void> {
+  const written = linesOf(readFileSync(bodyFile, "utf8"));
+  const bodyOnGithub = () => {
+    const opened = github.openOn(cwd, branch);
+    if (opened === undefined) return undefined;
+    const address = `repos/${repositoryAt(cwd, "origin")}/pulls/${opened.number}`;
+    return linesOf(outputOf(cwd, ["gh", "api", address, "--jq", ".body"]));
+  };
+  if ((await untilSeen("The pull request on GitHub", bodyOnGithub)) === written) return;
+  process.stdout.write("GitHub changed the body. Sending it again through TanStack Source.\n");
+  const copy = await untilSeen("Its copy on TanStack Source", () => source.openOn(cwd, branch));
   const repository = repositoryAt(cwd, "source");
   outputOf(cwd, ["src", "pr", "edit", `${copy.number}`, "-R", repository, "-F", bodyFile]);
-  const kept = await untilSeen(() => (isKept() ? true : undefined));
-  return kept ? undefined : `GitHub still shows another body after src pr edit ${copy.number}.`;
+  await untilSeen("The body as it was written", () => bodyOnGithub() === written || undefined);
 }
 
 type Run = { readonly id: string; readonly headSha: string; readonly status: string };

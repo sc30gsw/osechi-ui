@@ -141,11 +141,13 @@ function startOnce(record: PullRequestRecord, branch: string): void {
   );
 }
 
-async function changedBody(branch: string, bodyFile: string): Promise<string | undefined> {
+async function refuseChangedBody(branch: string, bodyFile: string): Promise<void> {
   try {
-    return await keepBodyOnGithub(cwd, branch, bodyFile);
+    await keepBodyOnGithub(cwd, branch, bodyFile);
   } catch (error) {
-    return error instanceof Error ? error.message : String(error);
+    throw new Refusal(
+      `The pull request is open, but its body on GitHub may not be the one written. ${String(error)}\nWrite the body with scripts/write-pull-request-body.ts, send it as the skill open-pull-request says, and read it back.`,
+    );
   }
 }
 
@@ -156,12 +158,7 @@ async function open(forge: Forge, { body, ...opening }: Opening): Promise<void> 
     writeFileSync(bodyFile, body);
     const [command, ...args] = forge.create(cwd, { ...opening, bodyFile });
     run("The pull request did not open.", command, args);
-    if (forge !== github) return;
-    const problem = await changedBody(opening.branch, bodyFile);
-    if (problem !== undefined)
-      throw new Refusal(
-        `The pull request is open, but its body on GitHub is not the one written. ${problem}\nWrite the body with scripts/write-pull-request-body.ts, send it with src pr edit <number> -F <body>, and read it back.`,
-      );
+    if (forge === github) await refuseChangedBody(opening.branch, bodyFile);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -180,6 +177,10 @@ async function checkAndOpen({ forge, base: wanted, text }: Asked): Promise<void>
   if (note !== undefined) process.stderr.write(`${note}\n`);
   const record = passedRecord(base, branch, forge.remote);
   run("The push failed.", "git", ["push", forge.remote, `${record.head}:refs/heads/${branch}`]);
+  if (opened !== undefined && text !== undefined)
+    process.stdout.write(
+      "The pull request was open already, so its title and body stay as they are. Read the body back.\n",
+    );
   if (opened === undefined && text !== undefined) {
     if (text.summary !== undefined) sendSummary(branch, text.summary);
     await open(forge, { branch, base, ...text });

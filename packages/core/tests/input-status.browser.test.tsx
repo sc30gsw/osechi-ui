@@ -161,8 +161,10 @@ const fields = {
   PinInput: () => createComponent(library.PinInput, { ...named, error: true, length: 1 }),
   Radio: () => createComponent(library.Radio, { ...named, error: "Wrong", value: "a" }),
   TextInput: () => createComponent(library.TextInput, { ...named, error: "Wrong" }),
+  JsonInput: () => createComponent(library.JsonInput, { ...named, error: "Wrong" }),
   Textarea: () => createComponent(library.Textarea, { ...named, error: "Wrong" }),
   TimeInput: () => createComponent(library.TimeInput, { ...named, error: "Wrong" }),
+  TimePicker: () => createComponent(library.TimePicker, { label: "Start", error: "Wrong" }),
 } satisfies {
   readonly [
     Name in keyof LibraryExports as Name extends Exclude<

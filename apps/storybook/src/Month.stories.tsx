@@ -1,4 +1,4 @@
-import { Month } from "@osechi/dates";
+import { DatesProvider, Month } from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn } from "storybook/test";
 import { For } from "solid-js";
@@ -37,9 +37,9 @@ export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(headerNames(canvas)).toEqual(["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]);
     const days = canvas.getAllByRole("button");
-    await expect(days).toHaveLength(35);
+    await expect(days).toHaveLength(42);
     await expect(tabStops(days)).toHaveLength(1);
-    await expect(canvas.getByRole("table").getBoundingClientRect().width).toBeLessThan(300);
+    await expect(canvas.getByRole("grid").getBoundingClientRect().width).toBeLessThan(300);
   },
 };
 
@@ -84,12 +84,36 @@ export const Japanese: Story = {
   },
 };
 
+const saturday = 6;
+
+export const JapaneseWeekendColors: Story = {
+  args: {
+    locale: "ja",
+    firstDayOfWeek: 0,
+    getDayProps: (date) => {
+      const selected = date === "2026-01-17";
+      const isSaturday = new Date(`${date}T00:00:00`).getDay() === saturday;
+      const isBlue = isSaturday && !selected && date.startsWith("2026-01");
+      return { selected, style: isBlue ? { color: "var(--osechi-color-blue-9)" } : undefined };
+    },
+  },
+  play: async ({ canvas }) => {
+    const colorOf = (name: string) => getComputedStyle(canvas.getByRole("button", { name })).color;
+    const [weekday, sunday, blue] = ["9 1月 2026", "11 1月 2026", "10 1月 2026"].map(colorOf);
+    await expect(new Set([weekday, sunday, blue]).size).toBe(3);
+    await expect(colorOf("24 1月 2026")).toBe(blue);
+    await expect(colorOf("17 1月 2026")).not.toBe(blue);
+    await expect(canvas.getByRole("button", { pressed: true })).toHaveAccessibleName("17 1月 2026");
+    await expect(colorOf("7 2月 2026")).not.toBe(blue);
+  },
+};
+
 export const WeekNumbers: Story = {
   args: { withWeekNumbers: true },
   play: async ({ canvas }) => {
     await expect(
       canvas.getAllByRole("row").map((row) => row.firstElementChild?.textContent),
-    ).toEqual(["#", "1", "2", "3", "4", "5"]);
+    ).toEqual(["#", "1", "2", "3", "4", "5", "6"]);
   },
 };
 
@@ -136,7 +160,7 @@ export const FullWidth: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("table").getBoundingClientRect().width).toBe(560);
+    await expect(canvas.getByRole("grid").getBoundingClientRect().width).toBe(560);
   },
 };
 
@@ -219,8 +243,24 @@ export const CellSpacing: Story = {
     </>
   ),
   play: async ({ canvas }) => {
-    const [spaced, joined] = canvas.getAllByRole("table");
+    const [spaced, joined] = canvas.getAllByRole("grid");
     await expect(spaced?.querySelector("td")).toHaveStyle({ paddingTop: "0.5px" });
     await expect(joined?.querySelector("td")).toHaveStyle({ paddingTop: "0px" });
+  },
+};
+
+export const OnlyItsOwnWeeks: Story = {
+  render: (args) => (
+    <>
+      <Month {...args} />
+      <DatesProvider settings={{ consistentWeeks: false }}>
+        <Month {...args} />
+      </DatesProvider>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const [six, own] = canvas.getAllByRole("grid");
+    await expect(six?.querySelectorAll("tbody tr")).toHaveLength(6);
+    await expect(own?.querySelectorAll("tbody tr")).toHaveLength(5);
   },
 };

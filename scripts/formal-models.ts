@@ -1,4 +1,5 @@
 export const formalModels = {
+  dataGridRowFocus: "formal/data-grid-row-focus/DataGridRowFocus.tla",
   datesSelection: "formal/dates-selection/DatesSelection.tla",
   maskEdit: "formal/mask/MaskEdit.tla",
   maskHistory: "formal/mask/MaskHistory.tla",

@@ -308,6 +308,9 @@ const forbiddenFindings: Record<PrimitiveRuleName, string[]> = {
     forbiddenAt("src/create-misbehaving.ts", "const known"),
     forbiddenAt("src/create-misbehaving.ts", "const known"),
     forbiddenAt("src/create-misbehaving.ts", "const server"),
+    forbiddenAt("src/create-misbehaving.ts", "const guarded ="),
+    forbiddenAt("src/create-misbehaving.ts", "const guardedToo"),
+    forbiddenAt("src/create-misbehaving.ts", "const unguarded"),
   ],
   moduleState: [
     forbiddenAt("src/create-forbidden.ts", "let instances"),
@@ -378,6 +381,7 @@ const forbiddenFindings: Record<PrimitiveRuleName, string[]> = {
     forbiddenAt("src/create-misbehaving.ts", "new ResizeObserver"),
     forbiddenAt("src/create-misbehaving.ts", "const Observer"),
     forbiddenAt("src/create-misbehaving.ts", "const viaWindow"),
+    forbiddenAt("src/create-misbehaving.ts", "const unguarded"),
     forbiddenAt("src/create-misbehaving.ts", "instanceof Element"),
     forbiddenAt("src/create-misbehaving.ts", "const later"),
   ],

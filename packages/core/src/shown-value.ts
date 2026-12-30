@@ -52,8 +52,12 @@ export function landUserFocus(): void {
   }
 }
 
+export function createHeldValue<T>(options: ShownValueOptions<T>): ShownValue<T> {
+  return createUncontrolled<T>(options);
+}
+
 export function createShownValue<T>(options: ShownValueOptions<T>): ShownValue<T> {
-  const [value, setValue, controlled] = createUncontrolled<T>({
+  const [value, setValue, controlled] = createHeldValue<T>({
     ...options,
     onChange: (next) => {
       if (!untrack(controlled)) landUserPress();

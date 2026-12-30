@@ -992,6 +992,17 @@ describe("the motion of one modal taking another's place", () => {
     expect(rewoundStarts()).toEqual([]);
   });
 
+  test("moves nothing as the top modal and the one below it close at once", async () => {
+    const context = provide(withMotion);
+    const first = context.openModal(opened("First"));
+    const second = context.openModal(opened("Second"));
+    await settle();
+    context.closeModal(second);
+    context.closeModal(first);
+    await settle();
+    expect([heading(), rewoundStarts()]).toEqual(["First", []]);
+  });
+
   test("shows no horizontal scroll bar while the content moves", async () => {
     const context = provide(withMotion);
     context.openModal(opened("First"));

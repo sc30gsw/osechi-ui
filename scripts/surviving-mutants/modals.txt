@@ -5,7 +5,6 @@ packages/modals/src/internal-rendered.tsx: return typeof held === "function" ? h
 packages/modals/src/internal-rendered.tsx: return typeof held === "function" ? held() : held; | typeof held === "function" => false
 packages/modals/src/internal-swap-motion.ts: if (!(duration > 0)) return; | duration > 0 => duration >= 0
 packages/modals/src/internal-swap-motion.ts: if (after.shown === undefined || before.shown === after.shown) return undefined; | after.shown === undefined => false
-packages/modals/src/internal-swap-motion.ts: if (before.openings.length === 0 || after.openings.length === 0) return undefined; | after.openings.length === 0 => false
 packages/modals/src/internal-swap-motion.ts: if (content === null || body === null) return; | body === null => false
 packages/modals/src/internal-swap-motion.ts: if (content === null || body === null) return; | content === null => false
 packages/modals/src/internal-swap-motion.ts: if (content === null || body === null) return; | content === null || body === null => content === null && body === null

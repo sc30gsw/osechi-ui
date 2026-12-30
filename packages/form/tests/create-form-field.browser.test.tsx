@@ -160,6 +160,25 @@ describe("createFormField", () => {
     expect(taken(), "a write by the second").toEqual([4]);
   });
 
+  test("a new handler of the same field runs no effect that reads the field", () => {
+    const form = mountForm({ initialValues: { amount: 1 } });
+    const [withError, setWithError] = createSignal(true);
+    const ran: unknown[] = [];
+    mount(() => {
+      const field = createFormField(
+        () => form.getInputProps("amount", { withError: withError() }).onChange,
+      );
+      createEffect(field.path, (path) => void ran.push(path));
+      createEffect(field.bound, (bound) => void ran.push(bound));
+      createEffect(field.value, (value) => void ran.push(value));
+    });
+    expect(ran.splice(0)).toEqual(["amount", true, 1]);
+
+    setWithError(false);
+    flush();
+    expect(ran).toEqual([]);
+  });
+
   test("a form writes a field whose input asks for no news", () => {
     const form = mountForm({ initialValues: { amount: 1 } });
     const field = mount(() => createFormField(() => form.getInputProps("amount").onChange));

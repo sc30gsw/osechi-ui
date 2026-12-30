@@ -358,8 +358,12 @@ describe("a newer validation supersedes an older one", () => {
 
     const validation = form.validate();
     call(calls, 0).resolve(null);
+    const settling = { ended: false };
+    void Promise.resolve(validation).then(() => {
+      settling.ended = true;
+    });
     const answers: unknown[] = [];
-    for (let tick = 0; tick < 12; tick += 1) {
+    while (!settling.ended) {
       answers.push(form.validateField("b"));
       await Promise.resolve();
     }

@@ -2,13 +2,11 @@ packages/form/src/create-field.ts: "", | "" => "Stryker was here!"
 packages/form/src/create-field.ts: if (!started && "error" in thrown) reject(thrown.error); | !started && "error" in thrown => !started || "error" in thrown
 packages/form/src/create-field.ts: if (!started && "error" in thrown) reject(thrown.error); | !started && "error" in thrown => true
 packages/form/src/create-field.ts: run.asked += 1; | run.asked += 1 => run.asked -= 1
-packages/form/src/create-form-field.ts: const field = createMemo(() => formFieldOf(onChange()), { equals: isSameField }); | { equals: isSameField } => {}
 packages/form/src/create-form.ts: () => options.name ?? "", | "" => "Stryker was here!"
 packages/form/src/create-form.ts: if (at !== undefined) setFieldError(at, result.error); | at !== undefined => true
 packages/form/src/create-form.ts: if (event?.type === "submit" && resumes.skips(root)) return; | event?.type === "submit" => true
 packages/form/src/create-form.ts: if (kept.length < Object.keys(errors).length) | kept.length < Object.keys(errors).length => kept.length <= Object.keys(errors).length
 packages/form/src/create-form.ts: if (kept.length < Object.keys(errors).length) | kept.length < Object.keys(errors).length => true
-packages/form/src/internal-input.ts: (nodes.get(path) ?? []).flatMap((bound) => bound.deref() ?? []); | [] => ["Stryker was here"] (2 of 2)
 packages/form/src/internal-input.ts: return isContainer(value) && Reflect.get(value, "nodeType") === elementNode; | Reflect.get(value, "nodeType") === elementNode => true
 packages/form/src/internal-lists.ts: const [segment, ...rest] = splitPath(key.slice(path.length + 1)) ?? [""]; | "" => "Stryker was here!"
 packages/form/src/internal-lists.ts: const [segment, ...rest] = splitPath(key.slice(path.length + 1)) ?? [""]; | [""] => []

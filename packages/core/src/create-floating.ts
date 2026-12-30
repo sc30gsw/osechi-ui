@@ -119,7 +119,9 @@ export function createFloating(input: FloatingInput): Floating {
     ownedWrite: true,
   });
   const watched = createMemo(() =>
-    input.opened() && input.hidesDetached() ? target() : undefined,
+    input.opened() && input.hidesDetached() && typeof IntersectionObserver !== "undefined"
+      ? target()
+      : undefined,
   );
   const detached = createMemo(() => {
     const element = watched();
@@ -263,7 +265,7 @@ export function createFloating(input: FloatingInput): Floating {
   });
 
   createEffect(watched, (element) => {
-    if (element === undefined || typeof IntersectionObserver === "undefined") return;
+    if (element === undefined) return;
     let isWatched = true;
     queueMicrotask(() => {
       if (isWatched) setSeenOutOfView(isOutOfView(element));

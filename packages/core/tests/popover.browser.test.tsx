@@ -486,6 +486,16 @@ test("a field that focuses itself leaves the focus where it was while its target
   expect(document.activeElement?.textContent).toBe("Far");
 });
 
+test("a dropdown shows where nothing can tell that its target is out of view", async () => {
+  vi.stubGlobal("IntersectionObserver", undefined);
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  using far = openedFromAfar(openedByTheApp, () => "900px");
+  await far.open();
+  expect(far.display()).not.toBe("none");
+});
+
 test("a dropdown whose target is not drawn stays hidden and leaves the focus where it was", async () => {
   using far = openedFromAfar(
     openedByTheApp,

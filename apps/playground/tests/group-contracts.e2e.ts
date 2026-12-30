@@ -7,6 +7,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { buttonsInEachRow } from "#/tests/support/rows.ts";
 
 const test = base.extend(showsOnly("../src/sections/GroupSection.tsx"));
 
@@ -20,7 +21,7 @@ function childrenOf(page: Page, label: string) {
       const boxes = [...group.children].map((child) => child.getBoundingClientRect());
       return {
         widths: boxes.map(({ width }) => Math.round(width)),
-        rows: new Set(boxes.map(({ top }) => top)).size,
+        rows: boxes.filter(({ left }, index) => left <= (boxes[index - 1]?.left ?? left)).length,
         after: Math.round(around.right - (boxes.at(-1)?.right ?? around.right)),
         before: Math.round((boxes[0]?.left ?? around.left) - around.left),
       };
@@ -99,5 +100,36 @@ describe("a Group in the Group section", () => {
     );
     expect(fromTheVariable.after).toBe(0);
     expect(fromTheVariable.before).toBeGreaterThan(0);
+  });
+
+  test('evens out its rows with wrap="balance" where the browser can, and wraps as before elsewhere', async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, groupSectionId, component);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, groupSectionId);
+    const topics = section.getByRole("group", { name: "Topics", exact: true });
+    const balance = section.getByRole("button", { name: "Balance the rows", exact: true });
+    const shown = { image: "balanced-rows-group", parts: [topics, balance] };
+    const canBalance = await page.evaluate(() => CSS.supports("flex-wrap", "balance"));
+    await balance.scrollIntoViewIfNeeded();
+
+    const inEachRow = () => buttonsInEachRow(topics);
+    await expect.poll(inEachRow).toEqual([4, 1]);
+    await caption(
+      browser,
+      component,
+      "押す前：wrap は「wrap」。1 行目に 4 つ、2 行目に 1 つ並ぶ。",
+      shown,
+    );
+    await balance.click();
+    await expect.poll(inEachRow).toEqual(canBalance ? [2, 3] : [4, 1]);
+    await caption(
+      browser,
+      component,
+      "押した後：wrap は「balance」。1 行目に 2 つ、2 行目に 3 つになり、行の長さがそろった。",
+      shown,
+    );
   });
 });

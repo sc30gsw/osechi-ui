@@ -27,6 +27,8 @@ function partsOf(page: Page) {
     input,
     trackOf: (name: string) => input(name).locator(":scope + .osechi-Switch-track"),
     reset: section.getByRole("button", { name: "Bring the first state back", exact: true }),
+    button: (name: (typeof switchLooks)[number]) =>
+      section.getByRole("button", { name, exact: true }),
     pressAndShowTheSwitch: async (name: (typeof switchToggles)[number]) => {
       await section.getByRole("button", { name, exact: true }).click();
       await input(switchNames.live).evaluate((node) => node.scrollIntoView({ block: "center" }));
@@ -202,6 +204,42 @@ describe("the switches of the playground", () => {
     await flipLook("Turn the hours off");
     await expect.poll(() => input("Weekend").isDisabled()).toBe(true);
     await caption(browser, component, "Locked, then off: no press changes the hours.");
+  });
+
+  test("a switch on a light colour takes dark text, and white text once the app turns autoContrast off", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, switchSectionId, component);
+    const { trackOf, flipLook, button } = partsOf(playwrightPage(hydrated));
+    const track = trackOf(switchNames.night);
+    const drawn = () =>
+      track.evaluate((element) => {
+        const colourOf = (part: string, property: "color" | "backgroundColor") => {
+          const found = element.querySelector(`.osechi-Switch-${part}`);
+          return found === null ? "none" : getComputedStyle(found)[property];
+        };
+        return [colourOf("thumb", "backgroundColor"), colourOf("trackLabel", "color")];
+      });
+    const white = "rgb(255, 255, 255)";
+    const shown = { image: "switch-auto-contrast", parts: [track, button("Keep its text white")] };
+
+    await flipLook("Colour it yellow");
+    await expect.poll(async () => (await drawn()).includes(white)).toBe(false);
+    await caption(
+      browser,
+      component,
+      "押す前：autoContrast はオン。明るい黄色の上で、つまみと ON の文字は濃い色になる。",
+      shown,
+    );
+    await flipLook("Keep its text white");
+    await expect.poll(drawn).toEqual([white, white]);
+    await caption(
+      browser,
+      component,
+      "押した後：autoContrast はオフ。つまみと ON の文字は、いつも白になる。",
+      shown,
+    );
   });
 
   test("a press before the page hydrates stays on a switch of its own, label included, and a switch the app or a group holds shows what they hold", async ({

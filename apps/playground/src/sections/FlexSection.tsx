@@ -1,9 +1,13 @@
 import { Box, Button, Flex } from "@osechi/core";
+import { For } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
+import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
+import { balancedToggles, balancedTopics } from "#/src/sections/group-setups.ts";
 import { flexSectionId } from "#/src/sections/flex-setups.ts";
 
 export function FlexSection() {
+  const { has, flip } = createToggles<(typeof balancedToggles)[number]>([]);
   return (
     <Box component="section" id={flexSectionId} aria-label="Flex">
       <Flex
@@ -33,6 +37,17 @@ export function FlexSection() {
         <Button>Two-value gap 2</Button>
         <Button>Two-value gap 3</Button>
       </Flex>
+      <Flex
+        role="group"
+        aria-label="Topics"
+        gap="md"
+        wrap={has("Balance the rows") ? "balance" : "wrap"}
+        w={480}
+        my="md"
+      >
+        <For each={balancedTopics}>{(topic) => <Button>{topic}</Button>}</For>
+      </Flex>
+      <ToggleButtons names={balancedToggles} has={has} flip={flip} />
     </Box>
   );
 }

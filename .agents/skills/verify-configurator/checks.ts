@@ -1,3 +1,4 @@
+import { componentPatterns } from "#/scripts/component-parts.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const nodeFiles = [
@@ -12,22 +13,31 @@ const nodeFiles = [
 const printFiles = ["apps/configurator/tests/round-trip.test.tsx", "apps/configurator/tests/print-element.test.ts"];
 const browserFile = "apps/configurator/tests/configurator.browser.test.tsx";
 const everyConfiguratorFile = "apps/configurator/tests/every-configurator.browser.test.tsx";
-const browserFiles = [
+const oneOffFiles = [
   browserFile,
+  "apps/configurator/tests/pending-edits.browser.test.tsx",
+  "apps/configurator/tests/preview-room.browser.test.tsx",
+];
+const everyComponentFiles = [
   everyConfiguratorFile,
   "apps/configurator/tests/axe-dark.browser.test.tsx",
   "apps/configurator/tests/axe-light.browser.test.tsx",
-  "apps/configurator/tests/pending-edits.browser.test.tsx",
-  "apps/configurator/tests/preview-room.browser.test.tsx",
   "apps/configurator/tests/round-trip.browser.test.tsx",
 ];
+const partsByComponent = componentPatterns((names) => `.*\\b${names}\\b`);
+
+function browserRunsIn(engine: string) {
+  const run = { tool: "vitest", projects: [`configurator (${engine})`], seed: 1, timeoutMs: 600_000 } as const;
+  return [
+    { ...run, files: oneOffFiles },
+    ...partsByComponent.map((testNamePattern) => ({ ...run, files: everyComponentFiles, testNamePattern })),
+  ];
+}
 
 export default skillChecks({
   run: [
     { tool: "vitest", files: nodeFiles, seed: 1, timeoutMs: 600_000 },
-    { tool: "vitest", files: browserFiles, projects: ["configurator (chromium)"], seed: 1, timeoutMs: 600_000 },
-    { tool: "vitest", files: browserFiles, projects: ["configurator (firefox)"], seed: 1, timeoutMs: 600_000 },
-    { tool: "vitest", files: browserFiles, projects: ["configurator (webkit)"], seed: 1, timeoutMs: 600_000 },
+    ...["chromium", "firefox", "webkit"].flatMap(browserRunsIn),
   ],
   breaks: [
     {

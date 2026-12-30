@@ -80,7 +80,7 @@ The checks assume this of the other modules of the spec:
 node scripts/run-skill-checks.ts verify-component-spec --run
 ```
 
-The first line takes about a minute with all three engines installed, most of it the build every run starts with. With `CI` set, all three engines must be installed. The second runs the type tests.
+The first run holds the runner, the format, the types, the registry and the lint boundaries. The next runs play the entries of `functionSpecs`, shared out by component with `componentPatterns` of `scripts/component-parts.ts`, so that more components make more runs and not longer ones. The first of them takes every section that names no component with a story. With `CI` set, all three engines must be installed. The last run is `vp check`, which runs the type tests.
 
 ## The tool and why
 

@@ -1,7 +1,7 @@
+import { componentPatterns } from "#/scripts/component-parts.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const quickFiles = [
-  "packages/core/tests/component-spec.browser.test.ts",
   "packages/core/tests/spec-runner.browser.test.ts",
   "packages/core/tests/spec-format.test.ts",
   "packages/core/tests/spec-types.test.ts",
@@ -18,7 +18,11 @@ const runnerRun = { tool: "vitest", files: [runnerFile] } as const;
 const lintRun = { tool: "vitest", files: [lintFile] } as const;
 
 export default skillChecks({
-  run: [{ tool: "vitest", files: quickFiles }, { tool: "check" }],
+  run: [
+    { tool: "vitest", files: quickFiles },
+    ...componentPatterns((names) => `function specs(?: > | )${names}(?: > | )`).map((testNamePattern) => ({ ...componentRun, testNamePattern })),
+    { tool: "check" },
+  ],
   breaks: [
     {
       name: "a wrong spec passes when pending",

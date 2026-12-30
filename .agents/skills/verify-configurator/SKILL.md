@@ -53,7 +53,7 @@ The copied snippet drops a prop, writes text JSX collapses, or orders a style ob
 node scripts/run-skill-checks.ts verify-configurator --run
 ```
 
-The first run is the Node tests. The runs after it are the browser tests, apart in each engine: first the files whose length does not follow the components, then the files that take every component, shared out by component with `partPatterns` of `scripts/component-parts.ts`. More components make more runs and not longer ones, so a slow machine keeps each within its limit. All three engines must be installed: a run of a missing one stops.
+The first runs are the Node tests, the round trip on the server shared out by component. The runs after them are the browser tests, apart in each engine: first the files whose length does not follow the components, then the files that take every component, shared out the same way, with `partPatterns` of `scripts/component-parts.ts`. More components make more runs and not longer ones, so a slow machine keeps each within its limit. All three engines must be installed: a run of a missing one stops.
 
 ## The tool and why
 

@@ -48,29 +48,30 @@ describe("the file inputs of the playground", () => {
     const sent = () => section.getByRole("status").textContent();
     const remove = button(fileNames.removeReceipt);
 
-    await caption(browser, component, "Before: no file is picked, and there is no clear button.");
+    const picked = { image: "pick-and-clear", parts: [field(fileNames.receipt), remove] };
+    await caption(browser, component, "選ぶ前：ファイルも消すボタンもない。", picked);
     expect(await shown()).toBe(fileNames.none);
     expect(await remove.count()).toBe(0);
     await pick(fileNames.receipt, ["receipt.png"]);
     await expect.poll(shown).toBe("receipt.png");
     await button(fileNames.send).click();
     await expect.poll(sent).toBe("receipt.png");
-    await caption(browser, component, "After a pick: the name shows, and the form sends the file.");
+    await caption(browser, component, "選んだ後：名前が見え、フォームが送る。", picked);
 
     await button(fileNames.reset).click();
     await button(fileNames.send).click();
     await expect.poll(sent).toBe("receipt.png");
-    await caption(browser, component, "After a reset of the form: the file stays and is sent.");
+    await caption(browser, component, "フォームをリセットした後：ファイルは残る。", picked);
 
     await remove.click();
     await expect.poll(shown).toBe(fileNames.none);
     expect(await remove.count()).toBe(0);
     await button(fileNames.send).click();
     await expect.poll(sent).toBe("No receipt");
-    await caption(browser, component, "After the clear button: no file shows and none is sent.");
+    await caption(browser, component, "消すボタンの後：何も見えず、何も送らない。", picked);
     await pick(fileNames.receipt, ["receipt.png"]);
     await expect.poll(shown).toBe("receipt.png");
-    await caption(browser, component, "After a pick of the same file: it shows again.");
+    await caption(browser, component, "同じファイルを選んだ後：また見える。", picked);
   });
 
   test("the app holds several photos, refuses too many, and can lock or close the field", async ({
@@ -83,32 +84,52 @@ describe("the file inputs of the playground", () => {
     const clear = button("Clear");
     const count = (text: string) => section.getByText(text, { exact: true }).count();
 
-    await caption(browser, component, "Before: no photo is picked.");
+    const several = { image: "pick-several", parts: [field(fileNames.photos), clear] };
+    await caption(browser, component, "選ぶ前：写真はない。", several);
     await pick(fileNames.photos, ["top.png", "side.png"]);
     await expect.poll(shown).toBe("top.pngside.png");
     expect([await count("2/3"), await clear.count()]).toEqual([1, 1]);
-    await caption(browser, component, "After a pick of two: pills, a clear button and a count.");
+    await caption(browser, component, "2 枚選んだ後：名前、消すボタン、枚数が見える。", several);
     await pick(fileNames.photos, ["a.png", "b.png", "c.png", "d.png"]);
     await expect.poll(shown).toBe("top.pngside.png");
-    await caption(browser, component, "After a pick of four: the app refuses it, so two stay.");
+    await caption(browser, component, "4 枚選んだ後：アプリが断り、2 枚のまま。", several);
 
+    const sections = {
+      image: "clear-button-only",
+      parts: [field(fileNames.photos), clear, section.getByText("2/3", { exact: true })],
+    };
+    await caption(browser, component, "切り替える前：枚数と消すボタンが並ぶ。", sections);
     await button("Clear button only").click();
     await expect.poll(() => count("2/3")).toBe(0);
-    await caption(browser, component, "clearSectionMode is clear: only the clear button is left.");
+    await caption(
+      browser,
+      component,
+      "clearSectionMode を clear にした後：消すボタンだけ残る。",
+      sections,
+    );
     await button("Clear button only").click();
 
+    const locked = { image: "read-only", parts: [field(fileNames.photos), clear] };
+    await caption(browser, component, "readOnly にする前：消すボタンがある。", locked);
     await button("Photos sent").click();
     await expect.poll(() => clear.count()).toBe(0);
     await field(fileNames.photos).click();
     expect([dialogs.length, await field(fileNames.photos).isEnabled()]).toEqual([0, true]);
-    await caption(browser, component, "readOnly is on: a press opens no dialog.");
+    await caption(
+      browser,
+      component,
+      "readOnly にした後：消すボタンがなく、押しても開かない。",
+      locked,
+    );
     await button("Photos sent").click();
 
+    const closed = { image: "disabled", parts: [field(fileNames.photos)] };
+    await caption(browser, component, "無効にする前：欄を押せる。", closed);
     await button("Photos closed").click();
     await expect.poll(() => field(fileNames.photos).isDisabled()).toBe(true);
-    await caption(browser, component, "disabled is on: the field takes no press.");
+    await caption(browser, component, "無効にした後：欄を押せない。", closed);
     await button("Photos closed").click();
     await expect.poll(() => field(fileNames.photos).isDisabled()).toBe(false);
-    await caption(browser, component, "disabled is off: the field takes presses again.");
+    await caption(browser, component, "無効を解いた後：また押せる。", closed);
   });
 });

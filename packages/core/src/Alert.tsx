@@ -266,7 +266,7 @@ export function Alert(rawProps: AlertProps) {
             unstyled={props.unstyled}
             size={props.unstyled ? undefined : "var(--alert-close-size)"}
             variant="transparent"
-            {...part("closeButton", closeButtonProps)}
+            {...part("closeButton", () => closeButtonProps())}
             onClick={(event) => {
               callHandler(closeButtonProps()?.onClick, event);
               props.onClose?.();

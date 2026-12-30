@@ -8,7 +8,6 @@ type Pressed = Parameters<typeof disabledMark>[0] & {
   readonly attributes?: { readonly root?: object };
 };
 
-/** Whether a part that moves as it is pressed is a link or a button that is not turned off. */
 export function isPressable(props: Pressed): boolean {
   const given = (key: string) => givenUnder(props, key) ?? givenUnder(props.attributes?.root, key);
   if (disabledMark(props) || String(given("aria-disabled")) === "true") return false;

@@ -36,6 +36,9 @@ const change = (rowsNow: Rows) => {
   if (!startsAgain && before * size < rows && page !== before) {
     throw new Error("aPageThatStillHasRowsStays");
   }
+  if (!startsAgain && rows === 0 && page !== before) {
+    throw new Error("aPageStaysWhileThereAreNoRows");
+  }
   if (!startsAgain && rows > 0 && before * size >= rows && page !== pageCount() - 1) {
     throw new Error("aPageThatHasGoneGivesTheLast");
   }

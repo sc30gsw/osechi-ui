@@ -9,16 +9,17 @@ import type {
   DataGridTable,
 } from "#/src/types.ts";
 
-type Pages = Partial<TableOptions<DataGridFeatures, RowData>> & {
-  readonly initialPagination: DataGridPagination;
-  readonly withPagination: boolean;
+type Pages = {
+  readonly initial: DataGridPagination;
+  readonly isPaged: () => boolean;
+  readonly options: Partial<TableOptions<DataGridFeatures, RowData>>;
 };
 
 const anyNumberOfPages = -1;
 
-export function createPaginationOptions<Data extends RowData>(
-  options: DataGridOptions<Data>,
-): Pages {
+const atLeastOneRow = (pageSize: number) => (pageSize >= 1 ? pageSize : 1);
+
+export function createPages<Data extends RowData>(options: DataGridOptions<Data>): Pages {
   const isPaged = createMemo(
     () =>
       options.manualPagination === true ||
@@ -32,26 +33,26 @@ export function createPaginationOptions<Data extends RowData>(
   );
   const held = createMemo(() => options.pagination && { pagination: { ...options.pagination } });
   return {
-    autoResetPageIndex: false,
-    initialPagination: untrack(() => ({
+    initial: untrack(() => ({
       pageIndex: 0,
-      pageSize: options.pageSize ?? 10,
+      pageSize: atLeastOneRow(options.pageSize ?? 10),
       ...options.tableOptions?.initialState?.pagination,
     })),
-    get manualPagination() {
-      return isPaged() ? options.manualPagination : true;
-    },
-    get pageCount() {
-      const { manualPagination, pageCount, rowCount } = options;
-      return (
-        pageCount ?? (manualPagination && rowCount === undefined ? anyNumberOfPages : undefined)
-      );
-    },
-    get state() {
-      return held();
-    },
-    get withPagination() {
-      return isPaged();
+    isPaged,
+    options: {
+      autoResetPageIndex: false,
+      get manualPagination() {
+        return isPaged() ? options.manualPagination : true;
+      },
+      get pageCount() {
+        const { manualPagination, pageCount, rowCount } = options;
+        return (
+          pageCount ?? (manualPagination && rowCount === undefined ? anyNumberOfPages : undefined)
+        );
+      },
+      get state() {
+        return held();
+      },
     },
   };
 }
@@ -59,33 +60,36 @@ export function createPaginationOptions<Data extends RowData>(
 export function followPages<Data extends RowData>(
   table: DataGridTable<Data>,
   options: DataGridOptions<Data>,
-  pages: Pages,
+  isPaged: () => boolean,
 ): void {
   const startsAgain = () =>
     options.tableOptions?.autoResetAll ?? options.autoResetPageIndex ?? !options.manualPagination;
   const isHeld = () =>
     options.pagination !== undefined || options.tableOptions?.state?.pagination !== undefined;
   createEffect(
-    () => ({ isPaged: pages.withPagination, pageSize: options.pageSize }),
-    ({ isPaged, pageSize }, before) => {
+    () =>
+      isPaged() && {
+        data: table.options.data,
+        page: table.atoms.pagination.get().pageIndex,
+        pageCount: table.getPageCount(),
+        pageSize: options.pageSize,
+        sorting: table.atoms.sorting.get(),
+      },
+    (now, before) => {
+      if (!now) return;
       untrack(() => {
-        if (before === undefined || !isPaged || pageSize === undefined || isHeld()) return;
-        if (!before.isPaged) table.setPagination({ pageIndex: 0, pageSize });
-        else if (pageSize !== before.pageSize) table.setPageSize(pageSize);
-      });
-    },
-  );
-  createEffect(
-    () => ({
-      page: table.atoms.pagination.get().pageIndex,
-      pageCount: table.getPageCount(),
-      rows: table.getSortedRowModel(),
-    }),
-    ({ page, pageCount, rows }, before) => {
-      untrack(() => {
-        if (!pages.withPagination) return;
-        const isChanged = before !== undefined && rows !== before.rows;
-        const next = pageAfterAChange(page, { pageCount, startsAgain: isChanged && startsAgain() });
+        const { data, page, pageCount, pageSize, sorting } = now;
+        const isChanged = !!before && (data !== before.data || sorting !== before.sorting);
+        const isResized =
+          before !== undefined &&
+          pageSize !== undefined &&
+          pageSize !== (before && before.pageSize) &&
+          !isHeld();
+        if (isResized) table.setPageSize(atLeastOneRow(pageSize));
+        const next = pageAfterAChange(page, {
+          pageCount: isResized ? anyNumberOfPages : pageCount,
+          startsAgain: isChanged && startsAgain(),
+        });
         if (next !== page) table.setPageIndex(next);
       });
     },

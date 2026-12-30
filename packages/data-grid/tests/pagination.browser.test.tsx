@@ -171,3 +171,56 @@ test("getRowCounts counts the rows of every page, the selected and the loaded on
   expect(server(40)).toEqual({ total: 40, filtered: 40, selected: 0, loaded: 3 });
   expect(server()).toEqual({ total: null, filtered: null, selected: 0, loaded: 3 });
 });
+
+test.for<[string, Partial<DataGridOptions<Person>>]>([
+  ["row numbers", { withRowNumbers: true }],
+  ["boxes", { withRowSelection: true }],
+  ["another header", { columns: [{ accessorKey: "name", header: "Nom" }] }],
+])("%s shown later leave the page as it is", ([, options]) => {
+  const { grid, give } = pagesOf({ pageSize: 3 });
+  go(grid, 1);
+  give({ pageSize: 3, ...options });
+  flush();
+  expect(shown(grid)).toBe("def");
+});
+
+test("a pageSize below one, or that is no number, shows one row", () => {
+  const { grid, give } = pagesOf({ pageSize: 0 });
+  expect([shown(grid), grid.table.getPageCount()]).toEqual(["a", 7]);
+  give({ pageSize: 3 });
+  flush();
+  give({ pageSize: Number.NaN });
+  flush();
+  expect(shown(grid)).toBe("a");
+  give({ pageSize: 3 });
+  flush();
+  expect(shown(grid)).toBe("abc");
+});
+
+test("an app that holds a page before the first is asked for the first", () => {
+  const heard = vi.fn();
+  const { give } = pagesOf({
+    pagination: { pageIndex: 0, pageSize: 3 },
+    onPaginationChange: heard,
+  });
+  give({ pagination: { pageIndex: -1, pageSize: 3 }, onPaginationChange: heard });
+  flush();
+  const [update] = heard.mock.lastCall ?? [];
+  expect(update({ pageIndex: -1, pageSize: 3 })).toEqual({ pageIndex: 0, pageSize: 3 });
+});
+
+test("a new pageSize and fewer records at once show the last page of the new size", () => {
+  const { grid, give } = pagesOf({ pageSize: 2, autoResetPageIndex: false });
+  go(grid, 3);
+  give({ data: peopleOf("abcde"), pageSize: 1, autoResetPageIndex: false });
+  flush();
+  expect([shown(grid), grid.pagination.pageIndex]).toEqual(["e", 4]);
+});
+
+test("a grid that starts past its last page shows the last one", () => {
+  const { grid } = pagesOf({
+    pageSize: 3,
+    tableOptions: { initialState: { pagination: { pageIndex: 9, pageSize: 3 } } },
+  });
+  expect(shown(grid)).toBe("g");
+});

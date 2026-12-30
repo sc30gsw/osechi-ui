@@ -1,7 +1,7 @@
 import type { RowData } from "#/src/internal-table-core.ts";
 import { createEffect, createMemo, merge, untrack } from "solid-js";
 import { createPlainRecords } from "#/src/internal-records.ts";
-import { createPaginationOptions, followPages, rowCountsOf } from "#/src/internal-pagination.ts";
+import { createPages, followPages, rowCountsOf } from "#/src/internal-pagination.ts";
 import { createHeldRowSelection } from "#/src/internal-row-selection.ts";
 import { createSortingOptions, withSortingDecided } from "#/src/internal-sorting.ts";
 import { createLiveTable } from "#/src/internal-table.ts";
@@ -68,10 +68,10 @@ export function createDataGrid<Data extends RowData>(
     ...withSortingDecided(written(), defaultColumn()?.enableSorting ?? false),
   ]);
   const sorting = createSortingOptions(options);
-  const pages = createPaginationOptions(options);
+  const pages = createPages(options);
   const rowSelection = createHeldRowSelection(options);
   const state = createMemo(() =>
-    merge(options.tableOptions?.state ?? {}, sorting.state, pages.state, rowSelection()),
+    merge(options.tableOptions?.state ?? {}, sorting.state, pages.options.state, rowSelection()),
   );
   const getRowId = createMemo(() => options.getRowId);
   const getSubRows = createMemo(() => options.tableOptions?.getSubRows);
@@ -93,12 +93,12 @@ export function createDataGrid<Data extends RowData>(
     },
   };
   const table = createLiveTable<Data>(
-    merge(sorting, pages, given),
+    merge(sorting, pages.options, given),
     options,
     () => options.tableOptions,
-    pages.initialPagination,
+    pages.initial,
   );
-  followPages(table, options, pages);
+  followPages(table, options, pages.isPaged);
   createEffect(
     data,
     () => {
@@ -112,7 +112,7 @@ export function createDataGrid<Data extends RowData>(
       return size();
     },
     get withPagination() {
-      return pages.withPagination;
+      return pages.isPaged();
     },
     getRowCounts: () => rowCountsOf(table, options),
     get pagination() {

@@ -146,15 +146,15 @@ export type DataGridOptions<Data extends RowData> = {
   pagination?: DataGridPagination | undefined;
   /** Receives each change of the page or its size, as a new value or as a function of the old one. Give `pagination` too, or the page stays. */
   onPaginationChange?: OnChangeFn<DataGridPagination> | undefined;
-  /** The most rows of a page while the app does not hold `pagination`, 10 unless given. A later change keeps the first row of the page in view. */
+  /** The most rows of a page while the app does not hold `pagination`, 10 unless given. A later change keeps the first row of the page in view, and goes only to `onPaginationChange` when that is given. */
   pageSize?: number | undefined;
-  /** Leaves the cutting into pages to the app, such as one that loads each page from a server. */
+  /** Leaves the cutting into pages to the app, such as one that loads each page from a server. Give `getRowId` too, or a selection stays on the places of the rows and not on their records. */
   manualPagination?: boolean | undefined;
-  /** The number of rows on every page together, for `manualPagination`. */
+  /** The number of rows on every page together. Give it with `manualPagination` only, since the grid counts the rows that it has. */
   rowCount?: number | undefined;
-  /** The number of pages, for `manualPagination`, in place of `rowCount`. Without either, or with `-1`, there can always be one more. */
+  /** The number of pages, in place of `rowCount`, with `manualPagination` only. Without either, or with `-1`, there can always be one more. */
   pageCount?: number | undefined;
-  /** Goes back to the first page when the records or their order change, on unless `false` or `manualPagination` is given. */
+  /** Goes back to the first page when the records or their order change. It is `true` unless given, and `false` with `manualPagination`. */
   autoResetPageIndex?: boolean | undefined;
   /** Shows a column of boxes that select the rows. Default: `true` when `rowSelection` or `onRowSelectionChange` is given. */
   withRowSelection?: boolean | undefined;
@@ -199,7 +199,7 @@ export type DataGridRowProps = Omit<ComponentProps<"tr">, "children" | "ref"> & 
 
 /** The texts of the grid itself. */
 export type DataGridLabels = {
-  /** The name of the box that selects every row, `Select all rows` unless given. */
+  /** The name of the box that selects every row of the page, `Select all rows` unless given. */
   selectAll: string;
   /** The name of the box of a row, `Select row` unless given. */
   selectRow: string;
@@ -209,7 +209,7 @@ export type DataGridLabels = {
 
 /** What a function given as `emptyState` receives. */
 export type DataGridEmptyStatePayload<Data extends RowData> = {
-  /** The number of records. */
+  /** The number of records, or `rowCount` when it is given. */
   rowCount: number;
   table: DataGridTable<Data>;
 };

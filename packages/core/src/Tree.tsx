@@ -239,7 +239,7 @@ export function Tree(rawProps: TreeProps) {
   });
   const behaviour = createBehaviour(tree, () => ({
     items: items(),
-    ...(store.multiple()
+    ...(store.multiple() || store.selectedState().length > 1
       ? { mode: "multiple" as const, value: store.selectedState() }
       : { mode: "single" as const, value: store.selectedState()[0] ?? null }),
     expanded: expandedValues(),
@@ -253,7 +253,12 @@ export function Tree(rawProps: TreeProps) {
       }
     },
     onValueChange: (next: string | string[] | null) =>
-      store.setSelectedState([next].flat().filter((value) => value !== null)),
+      store.setSelectedState(
+        [next]
+          .flat()
+          .filter((value) => value !== null)
+          .slice(untrack(store.multiple) ? 0 : -1),
+      ),
   }));
 
   const outside = createClickOutside(

@@ -98,6 +98,22 @@ test("Shift with a press and with the arrow keys selects a range, and a press ou
   expect(page.store.getSelectedState()).toEqual([]);
 });
 
+test("without multiple, every node the app selects shows as selected, and a press leaves one", async () => {
+  using page = treePage({
+    store: { initialSelectedState: ["package.json"] },
+    tree: { selectOnClick: true },
+  });
+  const selected = () =>
+    page.values().filter((value) => page.get(value ?? "").getAttribute("aria-selected") === "true");
+  page.store.setSelectedState((previous) => [...previous, "readme.md"]);
+  await page.settled();
+  expect(selected()).toEqual(["package.json", "readme.md"]);
+  expect(page.root().getAttribute("aria-multiselectable")).toBe("true");
+  await page.click("src");
+  expect(selected()).toEqual(["src"]);
+  expect(page.root().hasAttribute("aria-multiselectable")).toBe(false);
+});
+
 test("keepMounted keeps the nodes of a collapsed node in the document, hidden", async () => {
   using page = treePage({ tree: { keepMounted: true } });
   expect(page.get("src/index.ts").checkVisibility()).toBe(false);

@@ -227,6 +227,7 @@ describe("the check of a pull request", () => {
         "tests/tracked.test.ts":
           "const source = /^packages\\/[\\w-]+\\/src\\/.+\\.tsx?$/;\ntrackedFiles().filter((file) => source.test(file));",
         "tests/glob.test.ts": `globSync(["packages/*/src/C*.ts"], { cwd: root });`,
+        "tests/packages-glob.test.ts": `globSync("*/src/**/*.ts", { cwd: packages });`,
         "tests/other-glob.test.ts": `globSync("apps/*/src/**/*.css", { cwd: root });`,
       };
       commitOnBase("main", "origin", lists);
@@ -238,6 +239,7 @@ describe("the check of a pull request", () => {
         "packages/sample/tests/sheets.test.ts",
         "tests/tracked.test.ts",
         "tests/glob.test.ts",
+        "tests/packages-glob.test.ts",
       ]);
     },
   );
@@ -1473,6 +1475,55 @@ esac`);
       standInForGh("echo '{}'");
       git("commit", "--quiet", "--allow-empty", "--message", "change\n\nSkill-Checks: run");
       expect(checked()).not.toContain("skill receipts");
+    },
+  );
+
+  test(
+    "a body that GitHub's API turns into plain text is written again through TanStack Source, and a body that stays changed is told",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      commit(changedCard);
+      standInForSrc([{ number: 9, base: "main" }], "pass");
+      const onGithub = join(scratch, "github-body");
+      const github = `for each in "$@"; do
+  case "$each" in
+    body=@*) sed 's/</\\&lt;/g' "\${each#body=@}" > ${onGithub}; exit ;;
+    *pulls?state=open*) [ -f ${onGithub} ] && echo '[{"number":7,"base":"main"}]' || echo '[]'; exit ;;
+    *pulls/7) cat ${onGithub}; exit ;;
+  esac
+done
+echo '{}'`;
+      standInForGh(github);
+      const video = '<video src="https://source.example/a.mp4" controls></video>';
+      const openOnGithub = () =>
+        script("open-checked-pull-request.ts", [
+          ...titled({ "scope.md": video }),
+          "--summary",
+          summaryOf(summaryParts),
+          "--on",
+          "github",
+        ]);
+      const src = readFileSync(join(scratch, "bin/src"), "utf8");
+      const edits = src.replace(
+        "esac",
+        `  "pr edit") while [ "$1" != "-F" ]; do shift; done; cp "$2" ${onGithub} ;;\nesac`,
+      );
+      writeFileSync(join(scratch, "bin/src"), edits);
+      expect(openOnGithub()).toMatchObject({ status: 0 });
+      expect(readFileSync(onGithub, "utf8")).toContain(video);
+
+      rmSync(onGithub);
+      writeFileSync(join(scratch, "bin/src"), src.replace("esac", '  "pr edit") exit 1 ;;\nesac'));
+      const run = openOnGithub();
+      expect(run.status).toBe(1);
+      expect(run.said).toContain("its body on GitHub may not be the one written");
+      const again = openOnGithub();
+      expect(again.status).toBe(0);
+      expect(again.said).toContain("its title and body stay as they are");
+
+      rmSync(onGithub);
+      standInForGh(github.replace("s/</\\&lt;/g", "s/$/\\r/"));
+      expect(openOnGithub()).toMatchObject({ status: 0 });
     },
   );
 

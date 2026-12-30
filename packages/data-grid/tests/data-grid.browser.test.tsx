@@ -1,10 +1,10 @@
-import { render } from "@solidjs/web";
 import { createSignal, createStore, flush } from "solid-js";
-import { afterEach, expect, test, vi } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import { createDataGridColumnHelper } from "#/src/create-data-grid-column-helper.ts";
 import { createDataGrid } from "#/src/create-data-grid.ts";
 import type { DataGridProps } from "#/src/index.ts";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
+import { drawn as drawnOnPage } from "#/tests/support/drawn.ts";
 import { mount } from "#/tests/support/harness.ts";
 
 const { DataGrid } = await import("#/dist/DataGrid.jsx");
@@ -25,29 +25,11 @@ const people: readonly Person[] = [
   { id: "c", name: "Cy", age: 28 },
 ];
 
-let leave: (() => void) | undefined;
-afterEach(() => leave?.());
-
-function drawn(
+const drawn = (
   props: () => DataGridProps<Person>,
-  width = 600,
+  width?: number,
   draw = (own: () => DataGridProps<Person>) => <DataGrid<Person> {...own()} />,
-) {
-  const host = document.createElement("div");
-  host.style.width = `${width}px`;
-  document.body.append(host);
-  const dispose = render(() => draw(props), host);
-  flush();
-  leave = () => {
-    dispose();
-    host.remove();
-    leave = undefined;
-  };
-  const all = <Of extends Element = HTMLElement>(selector: string) => [
-    ...host.querySelectorAll<Of>(selector),
-  ];
-  return { all, host };
-}
+) => drawnOnPage(() => draw(props), width);
 
 const texts = (cells: readonly Element[]) => cells.map(({ textContent }) => textContent);
 
@@ -223,6 +205,7 @@ test("the grid's own row attributes and a row's own ones stand together", () => 
   const { all } = drawn(() =>
     given({
       striped: "even",
+      styles: { tr: { "font-weight": "700" } },
       getRowProps: (row) => ({
         class: "mine",
         style: { color: "rgb(1, 2, 3)" },
@@ -233,7 +216,7 @@ test("the grid's own row attributes and a row's own ones stand together", () => 
   );
   const [first, second] = all("tbody tr");
   expect(first).toHaveClass("mine", "osechi-DataGrid-tr");
-  expect(first).toHaveStyle({ color: "rgb(1, 2, 3)" });
+  expect(first).toHaveStyle({ color: "rgb(1, 2, 3)", fontWeight: "700" });
   expect(first).toHaveAttribute("data-row-id", "0");
   expect(first).toHaveAttribute("data-age", "36");
   expect(first).not.toHaveAttribute("data-striped");
@@ -255,6 +238,16 @@ test("a press calls the cell's handler, then the row's own, then the grid's", ()
   expect(calls).toEqual(["cell age", "own", "row b"]);
   all("td")[3]?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
   expect(onRowDoubleClick.mock.calls[0]?.[0].original.id).toBe("b");
+});
+
+test("a grid given no data shows its empty state", () => {
+  const { all } = drawn(() => ({ columns, emptyState: "Nobody" }));
+  expect(texts(all("tbody td"))).toEqual(["Nobody"]);
+});
+
+test("a grid given no columns draws no header", () => {
+  const { all } = drawn(() => ({ data: people }));
+  expect(all("th")).toHaveLength(0);
 });
 
 test("a grid with no rows shows its empty state in one cell over every column", () => {

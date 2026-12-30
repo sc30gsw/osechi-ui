@@ -54,6 +54,7 @@ type Fixture<Component> = {
   props: PropsOf<Component>;
   rendersWith?: readonly (keyof PropsOf<Component>)[];
   drawings?: readonly PropsOf<Component>[];
+  shownWith?: { readonly [Key in keyof PropsOf<Component>]?: PropsOf<Component> };
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
   ringDrawnBy?: ComponentName;
@@ -68,9 +69,14 @@ type Fixture<Component> = {
   controlOwner?: ComponentName;
   wraps?: string;
   containerInsideRoot?: true;
+  besideTheRoot?: readonly string[];
   partsMissingFromServerMarkup?: readonly string[];
   rendersOnlyInTheBrowser?: true;
   drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };
+  drawsLeastWith?: Readonly<Partial<PropsOf<Component>>>;
+  drawnWith?: {
+    readonly [Part in OtherPartOf<PropsOf<Component>>]?: Readonly<Partial<PropsOf<Component>>>;
+  };
   keptStyle?: Readonly<Record<string, string>>;
   behaviourWrites?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: readonly string[] };
   behaviourWritesUnstyled?: {

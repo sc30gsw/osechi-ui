@@ -6,15 +6,9 @@ import {
 import type { RovingList } from "#/formal/tabs/roving-list.ts";
 import type { TlaValue } from "#/scripts/formal/tla-value.ts";
 
-type RovingConfig = {
-  size: number;
-  disabled: number[];
-  vertical: boolean;
-  rightToLeft: boolean;
-  loop: boolean;
-  selectsOnMove: boolean;
-  deselects: boolean;
-};
+export const noTab = -1;
+const modelledTabs = 4;
+export const nothingAsked = -2;
 
 export function indexIn(names: readonly string[], name: string | null): number | null {
   if (name === null) return null;
@@ -23,10 +17,17 @@ export function indexIn(names: readonly string[], name: string | null): number |
   return index;
 }
 
-function rovingConfigOf(setup: TabsSetup): RovingConfig {
+function placeIn(names: readonly string[], name: string | null): number {
+  return indexIn(names, name) ?? noTab;
+}
+
+export function rovingListOf(setup: TabsSetup): RovingList {
   return {
     size: setup.tabs.length,
-    disabled: setup.tabs.flatMap(({ disabled }, index) => (disabled ? [index] : [])),
+    disabled: Array.from(
+      { length: modelledTabs },
+      (_, index) => setup.tabs[index]?.disabled === true,
+    ),
     vertical: setup.orientation === "vertical",
     rightToLeft: setup.direction === "rtl",
     loop: setup.loop,
@@ -36,23 +37,18 @@ function rovingConfigOf(setup: TabsSetup): RovingConfig {
 }
 
 export function stepOverConfigOf(setup: TabsSetup): Record<string, TlaValue> {
-  const { size, disabled, vertical, rightToLeft, loop } = rovingConfigOf(setup);
+  const { size, disabled, vertical, rightToLeft, loop } = rovingListOf(setup);
   return { size, disabled, vertical, rightToLeft, loop };
-}
-
-export function rovingListOf(setup: TabsSetup): RovingList {
-  const config = rovingConfigOf(setup);
-  return { ...config, disabled: new Set(config.disabled) };
 }
 
 export function rovingStartOf(setup: TabsSetup): Record<string, TlaValue> {
   return {
-    ...rovingConfigOf(setup),
-    selected: indexIn(
+    ...rovingListOf(setup),
+    selected: placeIn(
       setup.tabs.map(({ name }) => name),
       setup.initial,
     ),
-    focused: null,
+    focused: noTab,
     inPanel: false,
     last: "none",
   };
@@ -64,7 +60,7 @@ function controlledConfigOf(setup: ControlledSetup): Record<string, TlaValue> {
     size: names.length,
     loop: true,
     follows: setup.follows,
-    refused: indexIn(names, setup.refused),
+    refused: placeIn(names, setup.refused),
     deselects: false,
   };
 }
@@ -72,9 +68,9 @@ function controlledConfigOf(setup: ControlledSetup): Record<string, TlaValue> {
 export function controlledStartOf(setup: ControlledSetup): Record<string, TlaValue> {
   return {
     ...controlledConfigOf(setup),
-    value: indexIn(tabNamesOf(setup.list), setup.value),
-    focused: null,
-    asked: undefined,
+    value: placeIn(tabNamesOf(setup.list), setup.value),
+    focused: noTab,
+    asked: nothingAsked,
   };
 }
 

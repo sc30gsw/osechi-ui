@@ -1,3 +1,4 @@
+import { parseAction } from "#/scripts/formal/state-graph.ts";
 import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
 const where = "the pin input view";
@@ -35,7 +36,7 @@ const steps: Readonly<Record<string, string>> = {
   typeAgain: "the character the cell shows is typed",
   mistype: "a character the type refuses is typed in an empty cell or in place of another",
   addWrong: "a character the type refuses is typed after the one the cell shows",
-  delete: "Delete is pressed",
+  erase: "Delete is pressed",
   backspace: "Backspace is pressed in a filled cell",
   backOver: "Backspace is pressed in an empty cell",
   right: "ArrowRight is pressed",
@@ -51,8 +52,8 @@ const steps: Readonly<Record<string, string>> = {
 };
 
 export function step(action: string, from: Vars, to: Vars): string {
-  const [name, ...rest] = action.split("_");
-  const answer = rest.at(-1);
+  const { action: name, parameters } = parseAction(action);
+  const answer = parameters.at(-1);
   const told = steps[name];
   if (told === undefined) throw new Error(`${action} is no action of the pin input model.`);
   if (stringIn(from.app, where) === "free" || (answer !== "taken" && answer !== "refused")) {

@@ -1,4 +1,5 @@
-import { numberIn, numbersIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { parseAction } from "#/scripts/formal/state-graph.ts";
+import { numberIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
 const where = "the row focus view";
 const none = 0;
@@ -9,7 +10,7 @@ export const title =
   "Where Tab enters the rows of a data grid and where its keys move focus, for up to four rows that come and go";
 
 export function state({ shown, focus, tabStop }: Vars): string {
-  const rows = numbersIn(shown, where);
+  const rows = (shown as boolean[]).flatMap((isShown, at) => (isShown ? [at + 1] : []));
   if (rows.length === 0) return "No row is shown";
   const which = numberIn(tabStop, where) === Math.min(...rows) ? "the first row" : "a later row";
   return numberIn(focus, where) === none
@@ -18,9 +19,9 @@ export function state({ shown, focus, tabStop }: Vars): string {
 }
 
 export function step(label: string): string {
-  const [action, key] = stringIn(label, where).split("_");
-  if (action === "press") return `you press ${key}`;
+  const { action, parameters } = parseAction(label);
+  if (action === "press") return `you press ${stringIn(parameters[0], where)}`;
   if (action === "focusOn") return "you click a row";
-  if (action === "switch" || action === "turnPage") return "rows come or go";
+  if (action === "comeOrGo" || action === "turnPage") return "rows come or go";
   throw new Error(`${label} is no action of the row focus model.`);
 }

@@ -14,33 +14,39 @@ describe("a row of teas that moves", () => {
     await focusOn(browser, "marquee", component);
     const page = playwrightPage(hydrated);
     const section = inSection(page, "marquee");
-    const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
+    const button = (name: string) => section.getByRole("button", { name, exact: true });
+    const press = (name: string) => button(name).click();
     const content = section.locator('[class*="Marquee-content"]');
+    const band = section.locator('[class*="Marquee-root"]');
     const styleOf = (property: string) =>
       content.evaluate((read, name) => getComputedStyle(read).getPropertyValue(name), property);
     const place = () => content.evaluate((read) => read.getBoundingClientRect().x);
 
-    await caption(browser, component, "Before: the teas move to the left without an end.");
     const start = await place();
     await expect.poll(place).not.toBe(start);
 
+    const paused = { image: "paused", parts: [band, button("Paused")] };
+    await caption(browser, component, "押す前：お茶の名前が左へ流れ続けている。", paused);
     await press("Paused");
-    await caption(browser, component, "Paused: after (on). They stand still.");
     await expect.poll(() => styleOf("animation-play-state")).toBe("paused");
     const still = await place();
     await page.waitForTimeout(300);
     expect(await place()).toBe(still);
+    await caption(browser, component, "押した後：流れが止まった。", paused);
     await press("Paused");
     await expect.poll(() => styleOf("animation-play-state")).toBe("running");
 
+    const reversed = { image: "reversed", parts: [band, button("Reversed")] };
+    await caption(browser, component, "押す前：左へ流れている。", reversed);
     await press("Reversed");
-    await caption(browser, component, "Reversed: after (on). They move to the right.");
     await expect.poll(() => styleOf("animation-direction")).toBe("reverse");
+    await caption(browser, component, "押した後：右へ流れるようになった。", reversed);
     await press("Reversed");
     await expect.poll(() => styleOf("animation-direction")).toBe("normal");
 
+    const sharp = { image: "without-fades", parts: [band, button("Without fades")] };
+    await caption(browser, component, "押す前：両端が背景の色へ薄くなっている。", sharp);
     await press("Without fades");
-    await caption(browser, component, "Without fades: after (on). The edges are sharp.");
     await expect
       .poll(() =>
         section
@@ -48,14 +54,24 @@ describe("a row of teas that moves", () => {
           .evaluate((root) => getComputedStyle(root, "::before").content),
       )
       .toBe("none");
+    await caption(browser, component, "押した後：両端がそのまま切れるようになった。", sharp);
 
+    const column = { image: "up-and-down", parts: [band, button("Up and down")] };
+    await caption(browser, component, "押す前：横に流れている。", column);
     await press("Up and down");
-    await caption(browser, component, "Up and down: after (on). They move up.");
     await expect.poll(() => styleOf("flex-direction")).toBe("column");
+    await caption(browser, component, "押した後：縦に流れるようになった。", column);
 
     const first = section.getByRole("button", { name: "Order", exact: true });
+    const focused = { image: "focus-inside", parts: [band, first] };
+    await caption(browser, component, "選ぶ前：縦に流れ続けている。", focused);
     await first.focus();
-    await caption(browser, component, "The focus is in it: after. It waits for the press.");
     await expect.poll(() => styleOf("animation-play-state")).toBe("paused");
+    await caption(
+      browser,
+      component,
+      "選んだ後：中のボタンを選んでいる間、流れが止まった。",
+      focused,
+    );
   });
 });

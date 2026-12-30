@@ -63,7 +63,7 @@ const styles = stylex.create({
     },
     cursor: {
       default: "col-resize",
-      [vertical]: "row-resize",
+      [vertical]: { default: "row-resize", "[data-disabled]": "default" },
       "[data-disabled]": "default",
     },
     display: "flex",
@@ -92,7 +92,7 @@ const styles = stylex.create({
       default: tokens["--osechi-color-raised"],
       [pressed]: tokens["--osechi-color-default-hover"],
     },
-    borderColor: { default: tokens["--osechi-color-border"], [forcedColors]: "CanvasText" },
+    borderColor: tokens["--osechi-color-border"],
     borderRadius: tokens["--osechi-radius-xl"],
     borderStyle: "solid",
     borderWidth: "0.0625rem",

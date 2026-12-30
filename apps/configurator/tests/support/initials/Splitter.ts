@@ -1,1 +1,1 @@
-export const Splitter = {};
+export const Splitter = { h: 200 };

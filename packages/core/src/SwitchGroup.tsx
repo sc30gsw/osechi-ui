@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { sizeMod } from "#/src/box-mod.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { SwitchGroupContext } from "#/src/switch-context.ts";
 import type { SwitchSize, SwitchValue } from "#/src/switch-types.ts";
 import { createGroupTexts, groupDefaults, GroupField, groupKeys } from "#/src/group-field.tsx";
@@ -12,6 +13,7 @@ import {
 } from "#/src/input-field-props.ts";
 import type { InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import { joinedLook } from "#/src/joined-look.ts";
+import { labelledFieldLook } from "#/src/labelled-field-look.ts";
 import {
   carrierOf,
   createParts,
@@ -24,13 +26,9 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
-const styles = stylex.create({
-  root: {
-    display: "grid",
-    lineHeight: 1.55,
-    rowGap: "0.25rem",
-  },
-});
+const own = stylex.create({ root: {} });
+
+const styles = withSharedLook(labelledFieldLook, own);
 
 export type SwitchGroupProps<Value extends SwitchValue = SwitchValue> = ElementProps<
   "div",

@@ -43,6 +43,28 @@ export function successStylesApi(fixtureOf: (props: Props) => Fixture): EntryBod
   };
 }
 
+const rowsOf = (root: HTMLElement) => {
+  const { top } = root.getBoundingClientRect();
+  return Array.from(root.children, (child) => {
+    const row = child.getBoundingClientRect();
+    return { from: row.top - top, height: row.height };
+  });
+};
+
+export function rowsStayTogether(fixtureOf: (props: Props) => Fixture): EntryBody {
+  return {
+    ...holds,
+    says: "in a row beside a taller one, which stretches the root, the label, the control and the messages keep their places and heights",
+    fixture: fixtureOf({ label: "Mail", description: "Helps", error: "Wrong" }),
+    assert: ({ root }) => {
+      const alone = rowsOf(root);
+      root.style.height = "20rem";
+      expect(root.getBoundingClientRect().height, "the root").toBe(320);
+      expect(rowsOf(root), "the rows").toEqual(alone);
+    },
+  };
+}
+
 const messageProps = ["description", "error"] as const;
 
 const { salmon, olive } = testColours;
@@ -62,6 +84,7 @@ export function wrapperPartProps(
     root.querySelector("input, select, textarea") as HTMLInputElement;
   const given = { c: salmon, size: "lg", "data-given": "given", class: "given" };
   return [
+    { ...rowsStayTogether(fixtureOf), id: id("root.stretched") },
     {
       ...holds,
       id: id("part-props.reach"),
@@ -290,7 +313,14 @@ export function wrapperPartProps(
 const sectionPresses: string[] = [];
 
 export function fieldPartProps(
-  component: "Input" | "InputBase" | "NativeSelect" | "TextInput" | "Textarea" | "TimeInput",
+  component:
+    | "Input"
+    | "InputBase"
+    | "JsonInput"
+    | "NativeSelect"
+    | "TextInput"
+    | "Textarea"
+    | "TimeInput",
   id: IdOf,
 ): readonly MemberEntry[] {
   const field = (props: Props) => unbuilt(component, { "aria-label": "Mail", ...props });

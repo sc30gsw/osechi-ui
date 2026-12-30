@@ -7,7 +7,7 @@ import { configuratorOf } from "#/configurator-story.tsx";
 
 type Canvas = ReturnType<typeof within>;
 
-const cellsIn = (canvas: Canvas): HTMLInputElement[] => canvas.getAllByLabelText("PinInput");
+const cellsIn = (canvas: Canvas): HTMLInputElement[] => canvas.getAllByLabelText(/ \d+ of \d+$/);
 
 const shownIn = (canvas: Canvas) => cellsIn(canvas).map(({ value }) => value);
 
@@ -311,10 +311,10 @@ export const NamedOneByOne: Story = {
   },
 };
 
-export const NamedAlike: Story = {
+export const NamedByPlace: Story = {
   args: { ariaLabel: "One character of the code" },
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByLabelText("One character of the code")).toHaveLength(4);
+    await expect(canvas.getByLabelText("One character of the code 4 of 4")).toBeInTheDocument();
   },
 };
 

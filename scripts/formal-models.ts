@@ -1,5 +1,6 @@
 export const formalModels = {
   controlledTabs: "formal/tabs/ControlledTabs.tla",
+  dataGridRowFocus: "formal/data-grid-row-focus/DataGridRowFocus.tla",
   datesSelection: "formal/dates-selection/DatesSelection.tla",
   editableFocus: "formal/editable/EditableFocus.tla",
   editableValue: "formal/editable/EditableValue.tla",

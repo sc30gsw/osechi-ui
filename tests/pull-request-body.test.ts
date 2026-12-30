@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { composeBody } from "#/scripts/pull-request-body.ts";
-import { imagesEnd, imagesStart } from "#/scripts/pull-request-text.ts";
+import { imagesEnd, imagesStart } from "#/scripts/pull-request-cases.ts";
 import { title } from "#/tests/pull-request-text-cases.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";

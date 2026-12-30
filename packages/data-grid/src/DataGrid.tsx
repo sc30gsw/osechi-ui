@@ -1,6 +1,5 @@
 import type { OsechiColor, ScrollAreaProps } from "@osechi/core";
 import {
-  callHandler,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -12,24 +11,23 @@ import {
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
+import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
-import { children, createMemo, For, omit, Show } from "solid-js";
+import { children, createMemo, For, Show } from "solid-js";
 import { createDataGrid } from "#/src/create-data-grid.ts";
 import { dataGridVariables } from "#/src/DataGrid.variables.ts";
+import { createGridAttributes, type GridFeatureProps } from "#/src/internal-attributes.ts";
 import { CellContent, HeaderContent } from "#/src/internal-content.tsx";
 import { headerAttributes, headerKey } from "#/src/internal-header.ts";
 import { GridColumns } from "#/src/internal-grid-columns.tsx";
 import { GridScroller } from "#/src/internal-grid-scroller.tsx";
-import { RowPropsReadOnce } from "#/src/internal-row-props.tsx";
+import { MadeOnce } from "#/src/internal-made-once.tsx";
 import type { RowData } from "#/src/internal-table-core.ts";
 import type {
-  DataGridCell,
   DataGridColumnDef,
   DataGridEmptyStatePayload,
-  DataGridRow,
-  DataGridRowProps,
   DataGridSize,
   DataGridStore,
 } from "#/src/types.ts";
@@ -43,7 +41,19 @@ declare module "@osechi/core" {
 const canHover = "@media (hover: hover)";
 const striped = "[data-striped]";
 const hovered = "[data-hover]:hover";
+const bodyRadius = "max(0px, var(--data-grid-radius) - 0.25rem)";
+const ringRadius = tokens["--osechi-radius-lg"];
 const trayRadius = `min(2rem, calc(${tokens["--osechi-radius-lg"]} * 2.5))`;
+
+const ringAtTheTop = {
+  default: null,
+  ":focus-visible": { default: ringRadius, ":first-child": bodyRadius },
+} as const;
+
+const ringAtTheBottom = {
+  default: null,
+  ":focus-visible": { default: ringRadius, ":last-child": bodyRadius },
+} as const;
 
 const cellLook = {
   borderInlineEndColor: "var(--data-grid-border-color)",
@@ -135,7 +145,7 @@ const styles = stylex.create({
   thead: {},
   tbody: {
     backgroundColor: tokens["--osechi-color-surface"],
-    clipPath: "inset(0 round max(0px, var(--data-grid-radius) - 0.25rem))",
+    clipPath: `inset(0 round ${bodyRadius})`,
   },
   tr: {
     "--data-grid-line-width": {
@@ -154,6 +164,14 @@ const styles = stylex.create({
         [canHover]: `var(--data-grid-hover-color, color-mix(in oklab, ${tokens["--osechi-color-text"]} 5%, ${tokens["--osechi-color-fill"]}))`,
       },
     },
+    borderEndEndRadius: ringAtTheBottom,
+    borderEndStartRadius: ringAtTheBottom,
+    borderStartEndRadius: ringAtTheTop,
+    borderStartStartRadius: ringAtTheTop,
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.inside,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: focusRing.width,
   },
   th: {
     ...cellLook,
@@ -237,11 +255,6 @@ export type DataGridProps<Data extends RowData = RowData> = ElementProps<
     textOverflow?: "ellipsis" | "wrap" | "clip";
     /** Shown in one cell over all columns while there are no rows. A function receives the number of records and the table. */
     emptyState?: JSX.Element | ((payload: DataGridEmptyStatePayload<Data>) => JSX.Element);
-    /** Gives attributes and handlers to a row. Its `onClick` and `onDblClick` run before `onRowClick` and `onRowDoubleClick`. */
-    getRowProps?: (row: DataGridRow<Data>) => DataGridRowProps | undefined;
-    onRowClick?: (row: DataGridRow<Data>, event: MouseEvent) => void;
-    onRowDoubleClick?: (row: DataGridRow<Data>, event: MouseEvent) => void;
-    onCellClick?: (cell: DataGridCell<Data>, event: MouseEvent) => void;
     /** The height of the rows and the header together, which then scroll inside the grid. `h` and `mah` cut the rows off instead. */
     height?: VariableProp<typeof dataGridVariables, "data-grid-height">;
     /** The least height of the rows and the header together. */
@@ -250,7 +263,7 @@ export type DataGridProps<Data extends RowData = RowData> = ElementProps<
     withScrollArea?: boolean;
     /** The props of the ScrollArea, over the ones the grid gives it. */
     scrollAreaProps?: ScrollAreaProps;
-  }
+  } & GridFeatureProps<Data>
 >;
 
 type FixedProps = Parameters<ReturnType<typeof withProps<DataGridProps>>>[0];
@@ -297,6 +310,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
   const widthOfTheColumns = () =>
     `${leaves().reduce((sum, column) => sum + column.getSize(), 0)}px`;
   const rows = () => table().getRowModel().rows;
+  const attributes = createGridAttributes<Data>({ props: own, rows });
   const hasRows = createMemo(() => rows().length > 0);
   const emptyState = children(() => {
     if (hasRows()) return undefined;
@@ -407,39 +421,38 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                 }
               >
                 {(row, index) => (
-                  <RowPropsReadOnce from={own.getRowProps?.(row())}>
-                    {(given) => (
+                  <MadeOnce make={() => attributes.ofRow(row)}>
+                    {(ofRow) => (
                       <tr
-                        {...omit(given(), "class", "style")}
-                        {...part("tr", () => ({ class: given().class, style: given().style }))}
+                        {...part("tr", () => ({
+                          class: ofRow.given().class,
+                          style: ofRow.given().style,
+                        }))}
+                        {...ofRow.attributes}
                         data-row-id={row().id}
                         data-row-index={index()}
                         data-striped={isStriped(props.striped, index()) ? "" : undefined}
                         data-hover={props.highlightOnHover ? "" : undefined}
-                        onClick={(event) => {
-                          callHandler(given().onClick, event);
-                          own.onRowClick?.(row(), event);
-                        }}
-                        onDblClick={(event) => {
-                          callHandler(given().onDblClick, event);
-                          own.onRowDoubleClick?.(row(), event);
-                        }}
                       >
                         <For each={row().getVisibleCells()} keyed={(cell) => cell.column.id}>
                           {(cell) => (
-                            <td
-                              {...part("td")}
-                              data-column-id={cell().column.id}
-                              data-align={cell().column.columnDef.meta?.align}
-                              onClick={(event) => own.onCellClick?.(cell(), event)}
-                            >
-                              <CellContent cell={cell()} />
-                            </td>
+                            <MadeOnce make={() => attributes.ofCell(cell)}>
+                              {(ofCell) => (
+                                <td
+                                  {...part("td")}
+                                  {...ofCell}
+                                  data-column-id={cell().column.id}
+                                  data-align={cell().column.columnDef.meta?.align}
+                                >
+                                  <CellContent cell={cell()} />
+                                </td>
+                              )}
+                            </MadeOnce>
                           )}
                         </For>
                       </tr>
                     )}
-                  </RowPropsReadOnce>
+                  </MadeOnce>
                 )}
               </For>
             </tbody>

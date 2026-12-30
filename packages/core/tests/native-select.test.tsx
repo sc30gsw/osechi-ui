@@ -1,6 +1,6 @@
 import { type JSX, renderToString } from "@solidjs/web";
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { NativeSelect, type NativeSelectProps } from "#/dist/index.js";
+import { Input, NativeSelect, type NativeSelectProps } from "#/dist/index.js";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
 
 const data = ["Tokyo", { group: "Kansai", items: ["Osaka", "Kyoto"] }];
@@ -47,4 +47,25 @@ test("the type of NativeSelect takes no pointer, component or renderRoot, and it
   type Taken = keyof NativeSelectProps;
   expectTypeOf<Extract<Taken, "pointer" | "component" | "renderRoot">>().toBeNever();
   expectTypeOf<{ ref: (element: HTMLSelectElement) => void }>().toExtend<NativeSelectProps>();
+});
+
+test("the server marks the option of the value or of the defaultValue of an Input with component select, the value first", () => {
+  expect(
+    chosen(() => (
+      <Input<"select"> component="select" defaultValue="nara">
+        <option value="kobe">Kobe</option>
+        <option value="nara">Nara</option>
+      </Input>
+    )),
+    "default",
+  ).toEqual(["nara"]);
+  expect(
+    chosen(() => (
+      <Input<"select"> component="select" value="kobe" defaultValue="nara">
+        <option value="kobe">Kobe</option>
+        <option value="nara">Nara</option>
+      </Input>
+    )),
+    "both",
+  ).toEqual(["kobe"]);
 });

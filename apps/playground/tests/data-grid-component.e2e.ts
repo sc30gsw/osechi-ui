@@ -104,4 +104,43 @@ describe("DataGrid in a freshly hydrated page", () => {
     await expect.poll(grid.pressed).toBe("Person 2");
     await caption(browser, component, "A press on the second row gives its record to onRowClick.");
   });
+
+  test("the keys move over the rows, and one row stays the tab stop when the one with focus goes", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, dataGridComponentId, component);
+    const grid = driving(hydrated);
+    const press = (key: string) => hydrated.keyboard.press(key);
+    const focused = () =>
+      hydrated.evaluate(() => document.activeElement?.getAttribute("data-row-id") ?? null);
+    const tabStops = () =>
+      grid.rows.evaluateAll((rows) =>
+        rows.flatMap((row) => ((row as HTMLElement).tabIndex === 0 ? [row.dataset.rowId] : [])),
+      );
+    expect(await tabStops()).toEqual(["person-1"]);
+    await grid.rows.first().focus();
+    await press("ArrowDown");
+    await expect.poll(focused).toBe("person-2");
+    await caption(browser, component, "Before: Down moves focus to the second row.");
+    await press("End");
+    await expect.poll(focused).toBe("person-4");
+    await press("ArrowUp");
+    await press("Enter");
+    await expect.poll(grid.pressed).toBe("Person 3");
+    await caption(browser, component, "End and Up reach the third row, and Enter presses it.");
+    await press("Delete");
+    await expect.poll(() => grid.rows.count()).toBe(3);
+    await expect.poll(tabStops).toEqual(["person-1"]);
+    await caption(
+      browser,
+      component,
+      "After: Delete takes it out, and Tab enters at the first row.",
+    );
+    await grid.rows.nth(1).focus();
+    await press("Escape");
+    await expect.poll(focused).toBe(null);
+    expect(await tabStops()).toEqual(["person-2"]);
+    await caption(browser, component, "Escape leaves the row, and Tab goes back to it.");
+  });
 });

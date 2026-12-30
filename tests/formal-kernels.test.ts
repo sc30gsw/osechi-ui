@@ -5,6 +5,8 @@ import { formalModels, kernelModules } from "#/scripts/formal-verification.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { exportsOf, isTypeOnlyImport, moduleSpecifierOf, parse, ts } from "#/scripts/syntax.ts";
 import { gitRun } from "#/scripts/git.ts";
+import { checkSkillNames } from "#/scripts/verification-skills.ts";
+import { importChecks, type SkillChecks } from "#/scripts/skill-checks.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 
 const kernelReplays = trackedFiles().filter((file) =>
@@ -93,8 +95,14 @@ function valueImportsOf(file: string): ValueImport[] {
   });
 }
 
-function importsOfFile(file: string): string[] {
-  return valueImportsOf(file).flatMap(({ source }) => (source === undefined ? [] : [source]));
+const importsRead = new Map<string, readonly string[]>();
+
+function importsOfFile(file: string): readonly string[] {
+  const imports =
+    importsRead.get(file) ??
+    valueImportsOf(file).flatMap(({ source }) => (source === undefined ? [] : [source]));
+  importsRead.set(file, imports);
+  return imports;
 }
 
 function filesReachedBy(kernel: string): string[] {
@@ -140,6 +148,32 @@ function librarySourcesTakenBy(replay: string): string[] {
     .map((file) => `${replay} imports ${file}, which kernelModules does not list.`);
 }
 
+function modelsReplayedBy(page: string): string[] {
+  const named = filesReachedBy(page).flatMap((file) =>
+    [...read(file).matchAll(/"(formal\/[^"*]+\.tla\.ts)"/g)].flatMap(([, model]) => model ?? []),
+  );
+  return [...new Set(named)];
+}
+
+function pageRunsThatNeverStart(skill: string, { breaks }: Pick<SkillChecks, "breaks">): string[] {
+  return breaks.flatMap(({ name, edits, steps }) =>
+    steps.flatMap(({ run }) =>
+      !("files" in run)
+        ? []
+        : run.files.flatMap((page) =>
+            modelsReplayedBy(page).flatMap((model) =>
+              edits
+                .filter(({ file }) => filesReachedBy(model).includes(file))
+                .map(
+                  ({ file }) =>
+                    `${skill} break "${name}" edits ${file}, which ${model} runs, so ${page} has no graph to replay. Run the model instead, or edit the code that calls the kernel.`,
+                ),
+            ),
+          ),
+    ),
+  );
+}
+
 const sources = trackedFiles().filter((file) => librarySourceFile.test(file));
 
 test(
@@ -182,6 +216,38 @@ test(
     expect(
       kernelModules.filter((kernel) => callers(kernel).length === 0),
       "kernel modules no source of their library calls",
+    ).toEqual([]);
+  },
+);
+
+test(
+  "a skill's break that a model in TypeScript refuses is not looked for in a page that replays that model",
+  { tags: ["rule:tla-model-specification"] },
+  async () => {
+    const page = "packages/primitives/tests/create-headroom.browser.test.ts";
+    const kernel = "packages/primitives/src/internal-scroll-decisions.ts";
+    const breakOf = (file: string): SkillChecks["breaks"] => [
+      {
+        name: "a break",
+        why: "",
+        edits: [{ file, replace: "", with: "" }],
+        steps: [{ run: { tool: "vitest", files: [page] }, expect: { fail: [{ file: page }] } }],
+      },
+    ];
+    const skills = await Promise.all(
+      checkSkillNames(repositoryRoot).map(async (skill) =>
+        pageRunsThatNeverStart(skill, await importChecks(repositoryRoot, skill)),
+      ),
+    );
+
+    expect(skills.flat()).toEqual([]);
+    expect(pageRunsThatNeverStart("verify-x", { breaks: breakOf(kernel) })).toEqual([
+      `verify-x break "a break" edits ${kernel}, which formal/scroll/Headroom.tla.ts runs, so ${page} has no graph to replay. Run the model instead, or edit the code that calls the kernel.`,
+    ]);
+    expect(
+      pageRunsThatNeverStart("verify-x", {
+        breaks: breakOf("packages/primitives/src/create-headroom.ts"),
+      }),
     ).toEqual([]);
   },
 );

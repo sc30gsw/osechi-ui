@@ -22,12 +22,14 @@ import { type PlacedByTheTooltip, tooltipLook, wrappedWidth } from "#/src/toolti
 import { tooltipVariables } from "#/src/Tooltip.variables.ts";
 import { TooltipFloating } from "#/src/TooltipFloating.tsx";
 
+const forcedColors = "@media (forced-colors: active)";
+
 const parts = stylex.create({
   root: {
     pointerEvents: { default: "none", "[data-interactive]": "auto" },
   },
   arrow: {
-    backgroundColor: "var(--tooltip-bg)",
+    backgroundColor: { default: "var(--tooltip-bg)", [forcedColors]: "CanvasText" },
     boxSizing: "border-box",
     zIndex: 1,
   },

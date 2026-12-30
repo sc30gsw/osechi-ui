@@ -1,5 +1,10 @@
 import type { JSX } from "@solidjs/web";
-import { type CarriedStyling, carriedAs, wrappedThemeOf } from "#/src/carried-styling.ts";
+import {
+  type CarriedStyling,
+  carriersOf,
+  carriedUnstyled,
+  wrappedThemeOf,
+} from "#/src/carried-styling.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { type ThemeEntry, themeEntryOf } from "#/src/theme-entry.ts";
 import { type Interaction, withInteractionClasses } from "#/src/interaction-classes.ts";
@@ -76,24 +81,20 @@ function themeSourcesOf(
   { component, props, theme, carried }: PartStyling,
   name: string,
 ): readonly Source[] {
-  const as = carriedAs(carried(), name);
-  const own = [
+  const carriers = carriersOf(carried(), name);
+  return [
+    ...carriers.flatMap((as) => [
+      themeSource(as.component, as.as, as.from, as.theme),
+      ...wrappedThemeSources(as.from, as.as, as.theme),
+    ]),
     themeSource(component, name, props, theme),
     ...wrappedThemeSources(props, name, theme),
   ];
-  return as === undefined
-    ? own
-    : [
-        themeSource(as.component, as.as, as.from, as.theme),
-        ...wrappedThemeSources(as.from, as.as, as.theme),
-        ...own,
-      ];
 }
 
 function givenSourcesOf({ props, theme, carried }: PartStyling, name: string): readonly Source[] {
-  const as = carriedAs(carried(), name);
   return [
-    ...(as === undefined ? [] : [givenSource(as.from, as.as, as.theme)]),
+    ...carriersOf(carried(), name).map((as) => givenSource(as.from, as.as, as.theme)),
     givenSource(props, name, theme),
   ];
 }
@@ -144,17 +145,16 @@ export function isUnstyled(
   props: { readonly unstyled?: boolean },
   carrier: CarriedStyling | undefined,
 ): boolean | undefined {
-  return props.unstyled || (carrier?.passesUnstyled && carrier.from.unstyled);
+  return props.unstyled || carriedUnstyled(carrier);
 }
 
 export function staticPartClasses(
   { component, carried, staticClasses }: PartStyling,
   name: string,
 ): JSX.ClassValue {
-  const as = carriedAs(carried(), name);
   return staticClassesOf(staticClasses(), [
     [component, name],
-    ...(as === undefined ? [] : [[as.component, as.as] as const]),
+    ...carriersOf(carried(), name).map((as) => [as.component, as.as] as const),
   ]);
 }
 

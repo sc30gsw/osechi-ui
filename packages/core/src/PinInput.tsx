@@ -1,8 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps } from "@solidjs/web";
-import { createUniqueId, Repeat } from "solid-js";
+import { createMemo, createUniqueId, Repeat } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
+import { createPinBoard } from "#/src/create-pin-board.ts";
 import { createPinCells } from "#/src/create-pin-cells.ts";
+import { boardOf, type PinInputController } from "#/src/create-pin-input.ts";
+import { neverFocused } from "#/src/pin-focus-states.ts";
 import { giveRef } from "#/src/give-ref.ts";
 import type { HiddenInputProps, InputFieldProps } from "#/src/input-field-props.ts";
 import type { InputContext } from "#/src/input-offsets.ts";
@@ -59,6 +62,8 @@ export type PinInputProps = ElementProps<
   typeof styles,
   {
     children?: never;
+    /** What `createPinInput` returned, to fill, clear and focus the cells from outside. It holds the code, so `length`, `value`, `defaultValue`, `onChange` and `onComplete` given here do nothing. */
+    controller?: PinInputController | null;
     /** The code. The cells show its characters in order, and a space is an empty cell. A change the app does not take is undone. Characters past `length` are left out, and `type` does not test it. A reset of the form keeps the current code. */
     value?: string;
     /** The code at the start when no `value` is given, read as `value` is: `type` does not test it, and a reset of the form does not bring it back. */
@@ -155,6 +160,7 @@ export function PinInput(rawProps: PinInputProps) {
       "ariaLabel",
       "autoFocus",
       "children",
+      "controller",
       "defaultValue",
       "disabled",
       "error",
@@ -189,7 +195,11 @@ export function PinInput(rawProps: PinInputProps) {
   });
   const carrier = carrierOf("PinInput", props, theme, { passesUnstyled: true });
   const styling = carrier({ root: "pinInput", input: "input" });
-  const { cells, count, code, adopt, eventsOf } = createPinCells(props);
+  const own = createPinBoard(props);
+  const board = createMemo(() => (props.controller ? boardOf(props.controller) : own));
+  const cells = () => board().cells();
+  const count = createMemo(() => cells().length);
+  const { adopt, eventsOf } = createPinCells(props, board);
   return (
     <div
       {...root}
@@ -204,7 +214,7 @@ export function PinInput(rawProps: PinInputProps) {
             id={cellId(index)}
             label={`${props.ariaLabel ?? props["aria-label"] ?? "PinInput"} ${index + 1} of ${count()}`}
             text={cells()[index]}
-            placeholder={props.placeholder}
+            placeholder={board().focusedIndex() === index ? "" : props.placeholder}
             type={props.inputType ?? cellType(props)}
             inputmode={props.inputMode ?? (props.type === "number" ? "numeric" : "text")}
             autocomplete={props.oneTimeCode ? "one-time-code" : "off"}
@@ -220,6 +230,7 @@ export function PinInput(rawProps: PinInputProps) {
             takesTheField={index === 0}
             given={props.getInputProps?.(index)}
             events={eventsOf(index)}
+            onFocused={(focused) => board().moved(focused ? index : neverFocused.now)}
             onElement={(element) => adopt(element, index)}
           />
         )}
@@ -228,7 +239,7 @@ export function PinInput(rawProps: PinInputProps) {
         type="hidden"
         name={props.name}
         form={props.form}
-        value={code()}
+        value={board().code()}
         {...props.hiddenInputProps}
       />
     </div>

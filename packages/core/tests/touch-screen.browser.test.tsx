@@ -91,9 +91,11 @@ test.for(casesOf("tap"))(
       expect(look.getPropertyValue("-webkit-tap-highlight-color")).toBe("rgba(0, 0, 0, 0)");
     }
     expect(look.userSelect).toBe("none");
-    expect([...root.classList].map((name) => `.${name}{-webkit-user-select:none}`)).toSatisfy(
-      (rules: string[]) => rules.some((rule) => css.includes(rule)),
-    );
+    expect(
+      [...root.classList].flatMap((name) =>
+        [`.${name}`, `.${name}:is(button)`].map((of) => `${of}{-webkit-user-select:none}`),
+      ),
+    ).toSatisfy((rules: string[]) => rules.some((rule) => css.includes(rule)));
   },
 );
 

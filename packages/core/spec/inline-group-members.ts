@@ -2,6 +2,7 @@ import { expect } from "vite-plus/test";
 import { entryOf, press } from "#/spec/inline-control-readings.ts";
 import { computed, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, Props, Rendered } from "#/spec/format.ts";
+import { rowsStayTogether } from "#/spec/input-members.ts";
 import { layoutStatuses } from "#/spec/shared.ts";
 import { type MemberEntry, memberSuite } from "#/spec/system-props.ts";
 
@@ -78,6 +79,7 @@ export function groupOfSeveralEntries({
   );
 
   const valueEntries: readonly MemberEntry[] = [
+    entry("root-stretched", rowsStayTogether(group)),
     entry("value-own", {
       says: "from defaultValue on, a press adds the item's value at the end or takes it out, and onChange gets the list",
       fixture: group({ defaultValue: ["osa"], ...hears }),

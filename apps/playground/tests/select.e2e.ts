@@ -47,7 +47,7 @@ describe("the selects of the playground", () => {
       browser,
       component,
       "候補を押す前：一覧が欄の下に開き、Osaka に印が付いている。",
-      still("chooses-one", field, option("Kyoto")),
+      still("chooses-a-city", field, option("Kyoto")),
     );
     await option("Kyoto").click();
     await expect.poll(() => asked.textContent()).toBe("Kyoto");
@@ -57,7 +57,7 @@ describe("the selects of the playground", () => {
       browser,
       component,
       "Kyoto を押した後：一覧が閉じ、欄が Kyoto に変わった。",
-      still("chooses-one", field),
+      still("chooses-a-city", field),
     );
 
     await caption(

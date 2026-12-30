@@ -22,6 +22,11 @@ export async function settleTasks(): Promise<void> {
   await new Promise((settled) => setTimeout(settled));
 }
 
+export async function focusSettled(): Promise<void> {
+  await settleTasks();
+  flush();
+}
+
 export function unmount(): void {
   for (const dispose of disposers.splice(0).reverse()) dispose();
   flush();

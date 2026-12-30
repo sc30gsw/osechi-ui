@@ -42,10 +42,17 @@ function captionTexts(text: string): string[] {
   return [...text.matchAll(/\bcaption\(([^;]*?)\);/gs)].map(([, call = ""]) => call);
 }
 
+const stateWords = [
+  { before: /前：/, after: /後：/ },
+  { before: /\bbefore\b/i, after: /\bafter\b/i },
+];
+
 function distinctCalls(captions: readonly string[]): boolean {
   return captions.some((first, at) =>
     captions.some(
-      (second, other) => at !== other && /\bbefore\b/i.test(first) && /\bafter\b/i.test(second),
+      (second, other) =>
+        at !== other &&
+        stateWords.some(({ before, after }) => before.test(first) && after.test(second)),
     ),
   );
 }
@@ -64,7 +71,7 @@ export function problemsWith(text: string): string[] {
     ...(distinctCalls(captions)
       ? []
       : [
-          "caption a feature's state before it is switched and, in another caption call, its state after, with the words before and after",
+          "caption a feature's state before it is switched and, in another caption call, its state after, with 前： in the first and 後： in the second",
         ]),
   ];
 }
@@ -104,6 +111,10 @@ test.for([
     `import { caption, focusOn } from "${captionsModule}";\ntest("x", async () => { await focusOn(b, "s", "C"); await caption(b, "C", "before"); });`,
   ],
   [
+    "Japanese captions that say only before",
+    `import { caption, focusOn } from "${captionsModule}";\ntest("x", async () => { await focusOn(b, "s", "C"); await caption(b, "C", "押す前：閉じている。"); await caption(b, "C", "名前が出た。"); });`,
+  ],
+  [
     "no isolation of the section",
     `import { caption } from "${captionsModule}";\ntest("x", async () => { await caption(b, "C", "before"); await caption(b, "C", "after"); });`,
   ],
@@ -111,10 +122,16 @@ test.for([
   expect(problemsWith(text)).not.toEqual([]);
 });
 
-test("the check passes a test that isolates the component and captions before and after", () => {
-  expect(
-    problemsWith(
-      `import { caption, focusOn } from "${captionsModule}";\ntest("x", async () => { await focusOn(b, "s", "C"); await caption(b, "C", "X: before (off)."); await caption(b, "C", "X: after (on)."); });`,
-    ),
-  ).toEqual([]);
-});
+test.each([
+  ["X: before (off).", "X: after (on)."],
+  ["押す前：一覧は閉じている。", "押した後：一覧が開いた。"],
+])(
+  "the check passes a test that isolates the component and captions %s and %s",
+  (before, after) => {
+    expect(
+      problemsWith(
+        `import { caption, focusOn } from "${captionsModule}";\ntest("x", async () => { await focusOn(b, "s", "C"); await caption(b, "C", "${before}"); await caption(b, "C", "${after}"); });`,
+      ),
+    ).toEqual([]);
+  },
+);

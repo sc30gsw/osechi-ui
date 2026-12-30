@@ -57,6 +57,24 @@ test("a kernel's breaks leave out each field that an object is given", () => {
   ]);
 });
 
+test("a kernel's breaks give each list one more of the words that lists hold, take each item out of it, and turn it round", () => {
+  const listing = 'export const calls = (is: boolean) => (is ? ["end", "start"] : []);';
+  expect(breaksOf(listing).map(({ name }) => name)).toEqual([
+    'line 1: ["end", "start"] becomes ["end", "start", "end"]',
+    'line 1: ["end", "start"] becomes ["end", "start", "start"]',
+    'line 1: ["end", "start"] becomes ["start"]',
+    'line 1: ["end", "start"] becomes ["end"]',
+    'line 1: ["end", "start"] becomes ["start", "end"]',
+    'line 1: "end" becomes "start"',
+    'line 1: "start" becomes "end"',
+    'line 1: [] becomes ["end"]',
+    'line 1: [] becomes ["start"]',
+  ]);
+  expect(breaksOf("export const at = [0, 0];").map(({ name }) => name)).toEqual([
+    "line 1: [0, 0] becomes [0]",
+  ]);
+});
+
 test("a break of the kernel that the model's rules let through is named, and a model with the missing rule lets none through", async () => {
   const missedWith = (rules: string) =>
     inTemporaryTree(treeOf(rules), async (root) => (await guardedBy(model, [kernel], root)).missed);
@@ -83,6 +101,31 @@ test("a TypeScript model with a step that throws at every call is refused, becau
     await expect(runTlc(model, { root })).rejects.toThrow(
       "tla-ts calls no jump: every call of it throws",
     );
+  });
+});
+
+test("a TypeScript model with a step that tla-ts cannot call is refused, because tla-ts leaves the step out and passes", async () => {
+  const mixes = "export const mixes = (wait: 0 | 5 | '') => { waited = wait === ''; };";
+  await inTemporaryTree(treeOf(mixes), async (root) => {
+    await expect(runTlc(model, { root })).rejects.toThrow(
+      "tla-ts calls no mixes: its parameter wait is a union of string and number",
+    );
+  });
+});
+
+test("a TypeScript model with a step that no state allows is refused, and a break of the kernel that leaves no state for a step is not", async () => {
+  const idles = 'export const idles = () => { if (String(light) === "blue") waited = true; };';
+  await inTemporaryTree(treeOf(idles), async (root) => {
+    await expect(checkedGraph(model, { root })).rejects.toThrow(
+      "never takes idles, so no rule checks it",
+    );
+  });
+
+  const stops = 'export const stop_all = () => { if (light === "green") light = "red"; };';
+  await inTemporaryTree(treeOf(stops), async (root) => {
+    const { missed, unfinished } = await guardedBy(model, [kernel], root);
+    expect(missed).toContain(`${kernel}, line 3: "green" becomes "red"`);
+    expect(unfinished).toEqual([]);
   });
 });
 

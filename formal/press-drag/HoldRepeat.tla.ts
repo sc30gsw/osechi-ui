@@ -72,7 +72,9 @@ export const dueRestarting = () => {
 };
 
 export const stop = () => {
-  called = [...take({ kind: "stop" })];
+  const told: HoldCall[] = held ? ["onStop"] : [];
+  isCall(take({ kind: "stop" }), ...told);
+  called = told;
 };
 
 export const option = () => {
@@ -97,10 +99,6 @@ type Before = {
 export const everyHoldIsToldItsStop = TLA.always(
   (before: Before) =>
     (!(before.held && !held) || called.includes("onStop")) && (!called.includes("onStop") || !held),
-);
-
-export const aStopIsToldOnlyToAHold = TLA.always(
-  (before: Before) => !(called.length === 1 && called[0] === "onStop") || before.held,
 );
 
 export const aHoldThatRepeatsWaitsForItsNextRun = () =>

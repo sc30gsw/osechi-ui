@@ -1,20 +1,17 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.scrub;
+const model = "formal/scrub/Scrub.tla.ts";
 const kernel = "packages/primitives/src/internal-scrub-decisions.ts";
 const primitive = "packages/primitives/src/internal-scrub.ts";
-const differential = "tests/formal-scrub-differential.test.ts";
 const page = "packages/primitives/tests/internal-scrub.browser.test.ts";
-const replay =
-  "the scrub model takes, from each state it reaches, the steps and the callbacks that moveAfter and radialMoveAfter in packages/primitives/src/internal-scrub-decisions.ts give";
 const pageReplay = (hook: string, pointer: string) =>
   `every step the scrub model takes for ${hook}, by ${pointer}, calls what the model says, in its order, and leaves waiting what it holds`;
 
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 const pageRun = (hooks: readonly string[]) =>
   ({
     run: { tool: "vitest", files: [page], testNamePattern: "scrub model takes" },
@@ -28,7 +25,7 @@ const pageRun = (hooks: readonly string[]) =>
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page], testNamePattern: "scrub model takes" },
   ],
   breaks: [
@@ -43,7 +40,7 @@ export default skillChecks({
           with: '    release: { scrub: "ending", calls: [] },',
         },
       ],
-      steps: [kernelRun, pageRun(["move"])],
+      steps: [modelRun("aReleaseLosesNoPosition")],
     },
     {
       name: "a cancelled touch is not heard",
@@ -70,24 +67,10 @@ export default skillChecks({
       steps: [pageRun(["move"])],
     },
     {
-      name: "the model drops the position that waits at a release",
-      why: "The model's rule that a release loses no position must fail when a release gives nothing.",
-      edits: [
-        {
-          file: model,
-          replace:
-            '     ELSE Become("ending", IF phase = "waiting" THEN <<"change">> ELSE <<>>)\n\ncancel ==',
-          with: '     ELSE Become("ending", <<>>)\n\ncancel ==',
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [{ file: model, saying: "Action property aReleaseLosesNoPosition is violated" }],
-          },
-        },
-      ],
+      name: "a released drag never ends",
+      why: "The rule that every released drag ends must fail when nothing is owed the settle.",
+      edits: [{ file: model, replace: "TLA.fair(settle);\n", with: "" }],
+      steps: [modelRun("aReleasedDragEnds")],
     },
   ],
 });

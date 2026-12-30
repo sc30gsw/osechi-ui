@@ -579,14 +579,8 @@ describe("Stepper in a freshly hydrated page", () => {
     const size = { width: 360, height: 740 };
     const session =
       browser.name === "chromium" ? await page.context().newCDPSession(page) : undefined;
-    if (session === undefined) {
-      await page.setViewportSize(size);
-    } else {
-      await session.send("Emulation.setDeviceMetricsOverride", {
-        ...size,
-        deviceScaleFactor: 2,
-        mobile: true,
-      });
+    await page.setViewportSize(size);
+    if (session !== undefined) {
       await session.send("Emulation.setTouchEmulationEnabled", { enabled: true });
       expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
     }
@@ -629,6 +623,7 @@ describe("Stepper in a freshly hydrated page", () => {
           `${label} に触った後：${label} が今の手順になった。`,
           still,
         );
+        expect(await page.evaluate(() => innerWidth)).toBe(size.width);
         await expect.poll(active).toContain(label);
       }
       if (setting !== undefined) await press(setting);

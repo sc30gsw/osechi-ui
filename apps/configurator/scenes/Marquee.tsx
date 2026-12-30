@@ -1,6 +1,6 @@
 import { Badge, Marquee, type MarqueeProps } from "@osechi/core";
 
-export function Demo(props: Partial<MarqueeProps>) {
+export function Demo(props: MarqueeProps) {
   return (
     <Marquee {...props}>
       <Badge size="lg">Sencha</Badge>

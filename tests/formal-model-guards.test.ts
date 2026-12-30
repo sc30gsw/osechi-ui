@@ -56,7 +56,7 @@ test("a kernel's breaks leave out each field that an object is given", () => {
   ]);
 });
 
-test("a kernel's breaks give each list one more of the words that lists hold, take each item out of it, and turn it round", () => {
+test("a kernel's breaks give each list one more of the words that lists hold or of its own items, take each item out of it, and turn it round", () => {
   const listing = 'export const calls = (is: boolean) => (is ? ["end", "start"] : []);';
   expect(breaksOf(listing).map(({ name }) => name)).toEqual([
     'line 1: ["end", "start"] becomes ["end", "start", "end"]',
@@ -70,6 +70,7 @@ test("a kernel's breaks give each list one more of the words that lists hold, ta
     'line 1: [] becomes ["start"]',
   ]);
   expect(breaksOf("export const at = [0, 0];").map(({ name }) => name)).toEqual([
+    "line 1: [0, 0] becomes [0, 0, 0]",
     "line 1: [0, 0] becomes [0]",
   ]);
 });

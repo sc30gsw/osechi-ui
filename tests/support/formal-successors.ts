@@ -1,11 +1,4 @@
 import {
-  buttonFocusAttributes,
-  decideButtonClick,
-  isLoaderMounted,
-  nextLoadingPhase,
-  type ButtonLoadingPhase,
-} from "#/packages/core/src/button-states.ts";
-import {
   claimStep,
   type ClaimChange,
   fieldHolderOf,
@@ -15,11 +8,6 @@ import {
   unheldInputWiring,
   wrapperMessage,
 } from "#/packages/core/src/input-states.ts";
-import {
-  callsOnClose,
-  type ModalCloseReason,
-  mountsContent,
-} from "#/packages/core/src/modal-states.ts";
 import {
   heldColorScheme,
   schemeChangeAccepted,
@@ -188,82 +176,6 @@ export function stepOverSuccessors(vars: Vars): Successor[] {
   ];
 }
 
-function phaseIn(value: TlaValue, where: string): ButtonLoadingPhase {
-  const text = stringIn(value, where);
-  if (text === "idle" || text === "entering" || text === "loading" || text === "leaving") {
-    return text;
-  }
-  throw new Error(
-    `${where}: the model holds the phase ${JSON.stringify(text)}, which Button has not.`,
-  );
-}
-
-export function buttonStatesSuccessors(vars: Vars): Successor[] {
-  const where = "ButtonStates";
-  const disabled = booleanIn(vars.disabled, where);
-  const dataDisabled = booleanIn(vars.dataDisabled, where);
-  const loading = booleanIn(vars.loading, where);
-  const phase = phaseIn(vars.phase, where);
-  const focused = booleanIn(vars.focused, where);
-  const quiet = { focusFired: false, blurFired: false, click: "none" };
-  const withProps = (next: { disabled: boolean; dataDisabled: boolean; loading: boolean }) => ({
-    ...next,
-    attributes: buttonFocusAttributes(next),
-  });
-  const nextPhase = (nextPhaseOf: ButtonLoadingPhase) => ({
-    phase: nextPhaseOf,
-    mounted: isLoaderMounted(nextPhaseOf),
-  });
-  const interaction = { disabled, dataDisabled, loading };
-  const now = buttonFocusAttributes(interaction);
-  const decision = decideButtonClick(interaction);
-  return [
-    ...(disabled || !focused
-      ? [
-          {
-            label: "toggleDisabled",
-            to: { ...vars, ...quiet, ...withProps({ disabled: !disabled, dataDisabled, loading }) },
-          },
-        ]
-      : []),
-    {
-      label: "toggleDataDisabled",
-      to: { ...vars, ...quiet, ...withProps({ disabled, dataDisabled: !dataDisabled, loading }) },
-    },
-    {
-      label: "toggleLoading",
-      to: {
-        ...vars,
-        ...quiet,
-        ...withProps({ disabled, dataDisabled, loading: !loading }),
-        ...nextPhase(nextLoadingPhase(phase, !loading, false)),
-      },
-    },
-    ...(phase === "entering" || phase === "leaving"
-      ? [
-          {
-            label: "transitionEnds",
-            to: { ...vars, ...quiet, ...nextPhase(nextLoadingPhase(phase, loading, true)) },
-          },
-        ]
-      : []),
-    ...(!now.disabled && !focused
-      ? [{ label: "focusButton", to: { ...vars, ...quiet, focused: true, focusFired: true } }]
-      : []),
-    ...(focused
-      ? [{ label: "blurButton", to: { ...vars, ...quiet, focused: false, blurFired: true } }]
-      : []),
-    {
-      label: "clickButton",
-      to: {
-        ...vars,
-        ...quiet,
-        click: decision.callsHandler ? "handled" : "prevented",
-      },
-    },
-  ];
-}
-
 function toggled(
   open: readonly number[],
   control: number,
@@ -422,50 +334,6 @@ export function inputStatesSuccessors(vars: Vars): Successor[] {
     toggled("toggleError", "error"),
     toggled("toggleSuccess", "success"),
     toggled("toggleInvalid", "invalid"),
-  ];
-}
-
-export function modalSuccessors(vars: Vars): Successor[] {
-  const where = "Modal";
-  const dialog = stringIn(vars.dialog, where);
-  const escapeCloses = booleanIn(vars.escapeCloses, where);
-  const outsideCloses = booleanIn(vars.outsideCloses, where);
-  const keepMounted = booleanIn(vars.keepMounted, where);
-  const typed = booleanIn(vars.typed, where);
-  const asked = (label: string, reason: ModalCloseReason): Successor => ({
-    label,
-    to: callsOnClose(reason, escapeCloses) ? { ...vars, opened: false, dialog: "closing" } : vars,
-  });
-  if (dialog === "open") {
-    return [
-      asked("escape", "escape-key"),
-      outsideCloses ? asked("pressOutside", "outside-press") : { label: "pressOutside", to: vars },
-      asked("closeButton", "close-press"),
-      { label: "pressInside", to: vars },
-      { label: "dragOut", to: vars },
-      { label: "typeText", to: { ...vars, typed: mountsContent(keepMounted, true) } },
-    ];
-  }
-  if (dialog === "closing") {
-    return [
-      {
-        label: "exitEnds",
-        to: { ...vars, dialog: "closed", typed: typed && mountsContent(keepMounted, false) },
-      },
-    ];
-  }
-  return [
-    { label: "open", to: { ...vars, opened: true, dialog: "open" } },
-    { label: "toggleEscape", to: { ...vars, escapeCloses: !escapeCloses } },
-    { label: "toggleOutside", to: { ...vars, outsideCloses: !outsideCloses } },
-    {
-      label: "toggleKeep",
-      to: {
-        ...vars,
-        keepMounted: !keepMounted,
-        typed: typed && mountsContent(!keepMounted, false),
-      },
-    },
   ];
 }
 

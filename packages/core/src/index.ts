@@ -93,6 +93,10 @@ export { ListItem, type ListItemProps } from "#/src/ListItem.tsx";
 export { Loader, type LoaderProps } from "#/src/Loader.tsx";
 export { LoadingOverlay, type LoadingOverlayProps } from "#/src/LoadingOverlay.tsx";
 export { Mark, type MarkProps } from "#/src/Mark.tsx";
+export { MenuDivider, type MenuDividerProps } from "#/src/MenuDivider.tsx";
+export { MenuDropdown, type MenuDropdownProps } from "#/src/MenuDropdown.tsx";
+export { MenuItem, type MenuItemProps } from "#/src/MenuItem.tsx";
+export { MenuLabel, type MenuLabelProps } from "#/src/MenuLabel.tsx";
 export { Modal, type ModalProps } from "#/src/Modal.tsx";
 export { ModalBody, type ModalBodyProps } from "#/src/ModalBody.tsx";
 export { ModalCloseButton, type ModalCloseButtonProps } from "#/src/ModalCloseButton.tsx";
@@ -133,6 +137,7 @@ export { Switch, type SwitchProps } from "#/src/Switch.tsx";
 export { SwitchGroup, type SwitchGroupProps } from "#/src/SwitchGroup.tsx";
 export { Table, type TableProps } from "#/src/Table.tsx";
 export { TableCaption, type TableCaptionProps } from "#/src/TableCaption.tsx";
+export { TableOfContents, type TableOfContentsProps } from "#/src/TableOfContents.tsx";
 export {
   TableScrollContainer,
   type TableScrollContainerProps,
@@ -333,6 +338,8 @@ export {
   type LoaderType,
 } from "#/src/loader-types.ts";
 export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
+export { Menu, type MenuProps } from "#/src/menu.tsx";
+export { MenuTarget, type MenuTargetChildProps, type MenuTargetProps } from "#/src/menu-target.tsx";
 export { mergeThemes } from "#/src/merge-themes.ts";
 export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx";
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";
@@ -365,6 +372,12 @@ export {
   TableDataRenderer,
   type TableDataRendererProps,
 } from "#/src/table-data-renderer.tsx";
+export {
+  type InitialTableOfContentsData,
+  type TableOfContentsControlProps,
+  type TableOfContentsGetControlPropsPayload,
+  type TableOfContentsScrollSpyOptions,
+} from "#/src/table-of-contents-types.ts";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
 export { useTheme } from "#/src/theme-context.ts";
 export {

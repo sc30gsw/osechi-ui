@@ -141,7 +141,7 @@ test("the clear button takes out every value and the text", async () => {
 });
 
 test("a pill stands for the values over maxDisplayedValues", async () => {
-  const [content, setContent] = createSignal<((hidden: number) => string) | undefined>();
+  const [content, setContent] = createSignal<false | ((hidden: number) => string) | undefined>();
   optionFieldPage(() => (
     <MultiSelect
       defaultValue={fruit}
@@ -154,6 +154,9 @@ test("a pill stands for the values over maxDisplayedValues", async () => {
   setContent(() => (hidden: number) => `${hidden} left`);
   await atRest();
   expect(pills()).toEqual(["Apple", "2 left"]);
+  setContent(false);
+  await atRest();
+  expect(pills()).toEqual(["Apple", "+2 more"]);
 });
 
 test("hidePickedOptions leaves the chosen options out of the dropdown", async () => {

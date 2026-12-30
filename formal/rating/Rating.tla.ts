@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   afterRatingSignal,
   type RatingLook,
@@ -97,6 +98,6 @@ export const aRatingThatIsOffShowsItsValueAndTellsNothing = () =>
 
 export const thePointerIsOverAStar = () => pointed !== 0;
 
-/** @always */
-export const onlyWhatIsAskedMovesTheValue = (before: { value: Rated }) =>
-  before.value === value || changed === value || owner !== "rating";
+export const onlyWhatIsAskedMovesTheValue = TLA.always(
+  (before: { value: Rated }) => before.value === value || changed === value || owner !== "rating",
+);

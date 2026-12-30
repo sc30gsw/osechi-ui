@@ -1,7 +1,8 @@
-import { Box, Flex } from "@osechi/core";
+import { Box, Button, Flex } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import { everyValueOf, keywordGroupsOfAPropertyNotInherited } from "#/every-value.tsx";
+import { balancedInChromiumAlone } from "#/flex-wrap-values.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -61,9 +62,29 @@ export const RenderedAsAList: Story = {
   },
 };
 
+export const BalancedRows: Story = {
+  args: { wrap: "balance", gap: "sm", w: 420 },
+  render: (args) => (
+    <Flex {...args}>
+      <Button>Design</Button>
+      <Button>Engineering</Button>
+      <Button>Marketing</Button>
+      <Button>Sales</Button>
+      <Button>Support</Button>
+    </Flex>
+  ),
+  play: async ({ canvas }) => {
+    const tops = canvas.getAllByRole("button").map((button) => button.getBoundingClientRect().top);
+    await expect(new Set(tops).size).toBe(2);
+  },
+};
+
 const everyWrap = everyValueOf(meta, "wrap", {
   within: { "flex-wrap": "wrap-reverse" },
-  alike: keywordGroupsOfAPropertyNotInherited("nowrap", "wrap-reverse"),
+  alike: [
+    ...keywordGroupsOfAPropertyNotInherited("nowrap", "wrap-reverse"),
+    balancedInChromiumAlone,
+  ],
 });
 export const EveryWrap: Story = { ...everyWrap, play: everyWrap.play };
 

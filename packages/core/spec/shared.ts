@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, givesBackItsEntry, staticOf, testColours } from "#/spec/fixtures.ts";
+import { computed, fixture, givesBackItsEntry, staticOf, testColours } from "#/spec/fixtures.ts";
 import {
   type ComponentPath,
   type ContractId,
@@ -500,6 +500,22 @@ export function settled(element: HTMLElement, property: string): string {
     if (animation instanceof CSSTransition) animation.finish();
   }
   return computed(element, property);
+}
+
+export const fiveBoxes = Array.from({ length: 5 }, () => fixture("Box", { w: 50, h: 10 }));
+
+export const roomForFour = { gap: 0, w: 220 };
+
+const canBalance = () => CSS.supports("flex-wrap", "balance");
+
+function boxesInEachRow(root: HTMLElement): number[] {
+  const tops = [...root.children].map((child) => child.getBoundingClientRect().top);
+  return [...new Set(tops)].map((top) => tops.filter((each) => each === top).length);
+}
+
+export function expectBalancedRows(root: HTMLElement): void {
+  expect(computed(root, "flex-wrap"), "flex-wrap").toBe(canBalance() ? "balance" : "wrap");
+  expect(boxesInEachRow(root), "boxes in each row").toEqual(canBalance() ? [3, 2] : [4, 1]);
 }
 
 export function expectStyleProps(

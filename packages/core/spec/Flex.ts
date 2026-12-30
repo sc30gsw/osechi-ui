@@ -8,7 +8,14 @@ import {
   unbuilt,
 } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
+import {
+  expectBalancedRows,
+  fiveBoxes,
+  layoutStatuses,
+  roomForFour,
+  sharedSuite,
+  stylePropEntries,
+} from "#/spec/shared.ts";
 
 const reference = {
   props: [
@@ -451,6 +458,20 @@ export const flexSpec: FunctionSpec<typeof reference> = {
             }
           });
         }
+      },
+      status: "holds",
+    },
+    {
+      id: "Flex.wrap.balance",
+      says: 'wrap="balance", given alone or keyed by a width, evens out the rows where the browser takes flex-wrap: balance, and wraps as wrap="wrap" does elsewhere and under unstyled',
+      about: "prop wrap",
+      fixture: unbuilt("Flex", { ...roomForFour, wrap: "balance" }, fiveBoxes),
+      assert: ({ root, update }) => {
+        expectBalancedRows(root);
+        update({ wrap: { base: "balance" } });
+        expectBalancedRows(root);
+        update({ unstyled: true, display: "flex" });
+        expect(computed(root, "flex-wrap"), "unstyled").toBe("wrap");
       },
       status: "holds",
     },

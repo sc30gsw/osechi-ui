@@ -1,7 +1,14 @@
 import { expect } from "vite-plus/test";
 import { computed, computedAs, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
+import {
+  expectBalancedRows,
+  fiveBoxes,
+  layoutStatuses,
+  roomForFour,
+  sharedSuite,
+  stylePropEntries,
+} from "#/spec/shared.ts";
 
 const reference = {
   props: [
@@ -318,6 +325,14 @@ export const groupSpec: FunctionSpec<typeof reference> = {
         update({ gap: "md" });
         expect(unset, "gap").toBe(computed(root, "column-gap"));
       },
+      status: "holds",
+    },
+    {
+      id: "Group.wrap.balance",
+      says: 'wrap="balance" evens out the rows where the browser takes flex-wrap: balance, and wraps as wrap="wrap" does elsewhere',
+      about: "prop wrap",
+      fixture: unbuilt("Group", { ...roomForFour, wrap: "balance" }, fiveBoxes),
+      assert: ({ root }) => expectBalancedRows(root),
       status: "holds",
     },
     {

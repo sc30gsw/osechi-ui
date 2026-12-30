@@ -691,13 +691,12 @@ test.for(servedNames)(
         const elements = elementsOf(html);
 
         expect(
-          elements.flatMap((element) =>
-            classesOf(element)
-              .filter((found) =>
-                compiledClassesFor(name, element, everyCompiledClass).includes(found),
-              )
-              .map((found) => `${found} on <${element.tag}>`),
-          ),
+          elements.flatMap((element) => {
+            const compiledHere = compiledClassesFor(name, element, everyCompiledClass);
+            return classesOf(element)
+              .filter((found) => compiledHere.includes(found))
+              .map((found) => `${found} on <${element.tag}>`);
+          }),
           "no class of the compiled styles",
         ).toEqual([]);
         expect(

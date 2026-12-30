@@ -841,7 +841,7 @@ function checkedCodeProblems(name: string, text: string, checks: SkillChecks): s
 }
 
 const accordionChecks: SkillChecks = {
-  run: [{ tool: "tlc", model: "formal/accordion/Accordion.tla" }],
+  run: [{ tool: "tlc", model: "formal/accordion/Accordion.tla.ts" }],
   breaks: [
     {
       name: "fixture",
@@ -868,7 +868,7 @@ test.each([
   [
     "leaves out the folder of the model its checks run",
     coveredTable(coveredCodeHeader, "`packages/core/src/roving-step.ts`: `stepPastDisabled`"),
-    "no covered-code entry covers formal/accordion/Accordion.tla",
+    "no covered-code entry covers formal/accordion/Accordion.tla.ts",
   ],
   [
     "leaves out the kernel a break edits",

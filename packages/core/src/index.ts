@@ -393,6 +393,11 @@ export { type PillSize } from "#/src/pill-sizes.ts";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";
 export { type PopoverTransitionProps } from "#/src/popover-base.ts";
 export {
+  PopoverContextMenu,
+  type PopoverContextMenuChildProps,
+  type PopoverContextMenuProps,
+} from "#/src/popover-context-menu.tsx";
+export {
   PopoverTarget,
   type PopoverTargetChildProps,
   type PopoverTargetProps,

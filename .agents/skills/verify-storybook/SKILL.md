@@ -18,7 +18,7 @@ vp run e2e:storybook
 
 1. `vp run e2e:storybook` runs e2e with `e2e.storybook.config.ts` and builds no package, so build them first.
 2. The `staticStorybook` service in `apps/storybook/tests/support/static-storybook-service.ts` runs `vp run build-storybook` in `apps/storybook` within 300 s. That writes `apps/storybook/dist`, which `staticStorybookDirectory` in `apps/storybook/tests/support/test-servers.ts` names. A build that exits other than 0 fails the run.
-3. One target for each engine that `enginesToVerify()` in `scripts/browser-engines.mjs` gives serves that directory with `apps/storybook/tests/support/static-file-server.ts`, on a port the runner picks, and logs it to `.e2e/logs/storybook-<engine>.log`.
+3. One target for each engine that `enginesToVerify()` in `scripts/browser-engines.ts` gives serves that directory with `apps/storybook/tests/support/static-file-server.ts`, on a port the runner picks, and logs it to `.e2e/logs/storybook-<engine>.log`.
 4. `apps/storybook/tests/storybook-interface.e2e.ts` drives the interface in each engine twice: as it is, and with `requestIdleCallback` and `cancelIdleCallback` removed before the page loads. Add `--target <engine>` for one engine.
 5. e2e stops the servers and the service when the run ends.
 
@@ -32,7 +32,7 @@ Run this read-only check before the first drive and after any failed drive:
 
 ```bash
 node --version
-node --input-type=module -e 'const { enginesToVerify } = await import("./scripts/browser-engines.mjs"); console.log(enginesToVerify().join(" "))'
+node --input-type=module -e 'const { enginesToVerify } = await import("./scripts/browser-engines.ts"); console.log(enginesToVerify().join(" "))'
 ```
 
 Node must match `engines` in `package.json`. The second line prints the installed engines. With `CI` set and an engine missing, it throws with the install command. For a development server you started by hand, run `curl -sS -o /dev/null -w "%{http_code}\n" "$URL"` on the URL that start printed, which must print `200`. Build the packages before the drive. `builtFromItsSources` refuses a `dist` of a library that Storybook or the playground lists when it was built from other sources, in the static build and in a development server you started by hand, and names the command that rebuilds it: `vp run -r build`.

@@ -1,9 +1,10 @@
+import type { Rule } from "@stylexjs/babel-plugin";
 import { writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildSources } from "../../scripts/dist-specifiers.ts";
 import { buildWithASourceDigest } from "../../scripts/source-digest.ts";
-import { buildDeclarations } from "#/build-declarations.mjs";
+import { buildDeclarations } from "#/build-declarations.ts";
 import {
   compileLibrarySource,
   componentLibraryLayout,
@@ -12,22 +13,34 @@ import {
   extensionNameOf,
   extensionStylesheet,
   extensionStylex,
+  type LibraryStylex,
   tailwindEntry,
-} from "#/build-pipeline.mjs";
-import { shortClassNames, withShortNames, writeShortNames } from "#/short-class-names.mjs";
+} from "#/build-pipeline.ts";
+import { shortClassNames, withShortNames, writeShortNames } from "#/short-class-names.ts";
 
 const stylesheet = "styles.css";
 const coreRoot = dirname(fileURLToPath(import.meta.url));
 
+type ComponentLibrary = {
+  readonly stylex: LibraryStylex;
+  readonly partTypeFrom?: string;
+  readonly stylesheetOf: (rules: readonly Rule[], outputDirectory: string) => Promise<string>;
+  readonly splitStylesheet?: (
+    outputDirectory: string,
+    css: string,
+    compiled: ReadonlySet<string>,
+  ) => Promise<void>;
+};
+
 export async function buildComponentLibrary(
-  buildScriptUrl,
-  { stylex, partTypeFrom, stylesheetOf, splitStylesheet = async () => {} },
-) {
+  buildScriptUrl: string,
+  { stylex, partTypeFrom, stylesheetOf, splitStylesheet = async () => {} }: ComponentLibrary,
+): Promise<void> {
   const buildScript = fileURLToPath(buildScriptUrl);
   const packageRoot = dirname(buildScript);
   const layout = componentLibraryLayout(packageRoot);
   await buildWithASourceDigest({ layout, buildScript }, async () => {
-    const rules = [];
+    const rules: Rule[] = [];
     await buildSources(layout, async (filename, source) => {
       const compiled = await compileLibrarySource({ filename, source, packageRoot, stylex });
       rules.push(...compiled.rules);
@@ -44,7 +57,7 @@ export async function buildComponentLibrary(
   });
 }
 
-export async function buildExtension(buildScriptUrl) {
+export async function buildExtension(buildScriptUrl: string): Promise<void> {
   const packageRoot = dirname(fileURLToPath(buildScriptUrl));
   const stylex = extensionStylex(packageRoot);
   await buildComponentLibrary(buildScriptUrl, {

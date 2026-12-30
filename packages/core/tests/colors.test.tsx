@@ -2,7 +2,7 @@ import * as fc from "fast-check";
 import postcss from "postcss";
 import type { CompiledStyles } from "@stylexjs/stylex";
 import { expect, expectTypeOf, test, vi } from "vite-plus/test";
-import { LIBRARY_CASCADE_LAYER } from "#/build-pipeline.mjs";
+import { LIBRARY_CASCADE_LAYER } from "#/build-pipeline.ts";
 import {
   colorClass,
   colorClassPrefix,

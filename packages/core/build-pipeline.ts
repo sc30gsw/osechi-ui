@@ -1,11 +1,18 @@
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { parseSync, transformAsync } from "@babel/core";
+import {
+  parseSync,
+  type PluginAPI,
+  type PluginObject,
+  type PluginTarget,
+  transformAsync,
+  type types,
+} from "@babel/core";
 import syntaxJsx from "@babel/plugin-syntax-jsx";
 import presetTypescript from "@babel/preset-typescript";
-import stylexPlugin from "@stylexjs/babel-plugin";
+import stylexPlugin, { type Options, type Rule } from "@stylexjs/babel-plugin";
 import postcss from "postcss";
-import { distSpecifiers, libraryLayout } from "../../scripts/dist-specifiers.ts";
+import { distSpecifiers, libraryLayout, type SourceLayout } from "../../scripts/dist-specifiers.ts";
 import { isRelative, posix } from "../../scripts/subpath.ts";
 import { tokensPerScheme } from "../../scripts/tokens-per-scheme.ts";
 import { schemeValues, tokenDefinitions } from "../../scripts/tokens.ts";
@@ -29,8 +36,8 @@ import {
   outerLayerOrder,
   stylePropLayer,
 } from "#/src/layers.ts";
-import { isVariables } from "#/src/variables.ts";
-import { STYLEX_MODULE } from "#/stylex-module.mjs";
+import { isVariables, type Variables } from "#/src/variables.ts";
+import { STYLEX_MODULE } from "#/stylex-module.ts";
 
 export const LIBRARY_CASCADE_LAYER = libraryCascadeLayer;
 export const LIBRARY_CLASS_PREFIX = stylePropClassPrefix;
@@ -48,32 +55,41 @@ export const sdkHiddenRuleSource = {
 
 export const VARIABLES_MODULE = /^[A-Z][A-Za-z0-9]*\.variables\.[jt]s$/;
 
-export async function variablesByModule(directory) {
+export type LibraryStylex = Pick<Options, "classNamePrefix" | "unstable_moduleResolution">;
+type LibrarySource = {
+  readonly filename: string;
+  readonly source: string;
+  readonly packageRoot: string;
+  readonly stylex: LibraryStylex;
+};
+type CompiledSource = { readonly code: string; readonly rules: readonly Rule[] };
+
+export async function variablesByModule(directory: string): Promise<Map<string, Variables[]>> {
   const files = readdirSync(directory)
     .filter((entry) => VARIABLES_MODULE.test(entry))
     .sort();
   return new Map(
     await Promise.all(
       files.map(async (file) => {
-        const module = await import(join(directory, file));
-        return [file, Object.values(module).filter(isVariables)];
+        const module: object = await import(join(directory, file));
+        return [file, Object.values(module).filter(isVariables)] as const;
       }),
     ),
   );
 }
 
-export async function definedVariables(directory) {
+export async function definedVariables(directory: string): Promise<Variables[]> {
   return [...(await variablesByModule(directory)).values()].flat();
 }
 
-export function componentLibraryLayout(packageRoot) {
+export function componentLibraryLayout(packageRoot: string): SourceLayout {
   return libraryLayout(packageRoot, { ".ts": ".js", ".tsx": ".jsx" });
 }
 
 const typesStripped = [presetTypescript];
 const jsxKeptInTsx = [{ test: /\.tsx$/, plugins: [syntaxJsx] }];
 
-function withoutStylexImports() {
+function withoutStylexImports(): PluginObject {
   return {
     visitor: {
       Program: {
@@ -94,8 +110,14 @@ function withoutStylexImports() {
   };
 }
 
-function tokenDefaults() {
-  const defaults = { everyScheme: [], perScheme: [], conditional: {} };
+type TokenDefaults = {
+  readonly everyScheme: string[];
+  readonly perScheme: string[];
+  readonly conditional: Record<string, string[]>;
+};
+
+function tokenDefaults(): TokenDefaults {
+  const defaults: TokenDefaults = { everyScheme: [], perScheme: [], conditional: {} };
   for (const [token, { value, conditions }] of Object.entries(tokenDefinitions())) {
     for (const [condition, each] of Object.entries(conditions)) {
       (defaults.conditional[condition] ??= []).push(`${token}:${scaled(each)};`);
@@ -109,7 +131,7 @@ function tokenDefaults() {
 
 const TOKEN_DEFAULTS_WRITTEN_BY_THE_BUILD = "tokenDefaultsWrittenByTheBuild";
 
-function withTokenDefaults({ types }) {
+function withTokenDefaults({ types }: PluginAPI): PluginObject {
   return {
     visitor: {
       ReferencedIdentifier(path) {
@@ -123,12 +145,17 @@ function withTokenDefaults({ types }) {
 const SOURCE_CONDITION = "osechi-source";
 const packageOfSpecifier = /^(?:@[^/]+\/)?[^/]+/;
 
-function manifestIn(packageRoot) {
-  return JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8"));
+type LibraryManifest = {
+  readonly name: string;
+  readonly exports: Readonly<Record<string, Readonly<Record<string, string>>>>;
+};
+
+function manifestIn(packageRoot: string): LibraryManifest {
+  return JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")) as LibraryManifest;
 }
 
-export function linkedSource(packageRoot, specifier) {
-  const name = packageOfSpecifier.exec(specifier)[0];
+export function linkedSource(packageRoot: string, specifier: string): string {
+  const [name = specifier] = packageOfSpecifier.exec(specifier) ?? [];
   const linkedRoot = realpathSync(join(packageRoot, "node_modules", name));
   const source =
     manifestIn(linkedRoot).exports[`.${specifier.slice(name.length)}`]?.[SOURCE_CONDITION];
@@ -140,17 +167,19 @@ export function linkedSource(packageRoot, specifier) {
   return join(linkedRoot, source);
 }
 
-function packageRootHolding(file) {
+function packageRootHolding(file: string): string {
   const directory = dirname(file);
   return existsSync(join(directory, "package.json")) ? directory : packageRootHolding(directory);
 }
 
-function canonicalPathOf(file) {
+function canonicalPathOf(file: string): string {
   const packageRoot = packageRootHolding(file);
   return `${manifestIn(packageRoot).name}:${posix(relative(packageRoot, file))}`;
 }
 
-function extensionModuleResolution(packageRoot) {
+function extensionModuleResolution(
+  packageRoot: string,
+): NonNullable<LibraryStylex["unstable_moduleResolution"]> {
   return {
     type: "custom",
     filePathResolver: (specifier, importer) =>
@@ -161,25 +190,25 @@ function extensionModuleResolution(packageRoot) {
   };
 }
 
-export function extensionNameOf(packageRoot) {
+export function extensionNameOf(packageRoot: string): string {
   return manifestIn(packageRoot).name.replace(/^@[^/]+\//, "");
 }
 
-export function extensionStylex(packageRoot) {
+export function extensionStylex(packageRoot: string): LibraryStylex {
   return {
     classNamePrefix: `${LIBRARY_CLASS_PREFIX}${extensionNameOf(packageRoot)}-`,
     unstable_moduleResolution: extensionModuleResolution(packageRoot),
   };
 }
 
-export function libraryStylex(packageRoot) {
+export function libraryStylex(packageRoot: string): LibraryStylex {
   return {
     classNamePrefix: LIBRARY_CLASS_PREFIX,
     unstable_moduleResolution: { type: "commonJS", rootDir: packageRoot },
   };
 }
 
-export async function constantRulesOf(packageRoot, stylex) {
+export async function constantRulesOf(packageRoot: string, stylex: LibraryStylex): Promise<Rule[]> {
   const { sourceDirectory } = componentLibraryLayout(packageRoot);
   const files = readdirSync(sourceDirectory).filter((entry) => entry.endsWith(".stylex.ts"));
   const compiled = await Promise.all(
@@ -192,7 +221,12 @@ export async function constantRulesOf(packageRoot, stylex) {
   return compiled.flatMap(({ rules }) => rules.filter(([, rule]) => rule.constKey !== undefined));
 }
 
-export async function compileLibrarySource({ filename, source, packageRoot, stylex }) {
+export async function compileLibrarySource({
+  filename,
+  source,
+  packageRoot,
+  stylex,
+}: LibrarySource): Promise<CompiledSource> {
   const result = await transformAsync(source, {
     filename,
     babelrc: false,
@@ -202,7 +236,7 @@ export async function compileLibrarySource({ filename, source, packageRoot, styl
     plugins: [
       distSpecifiers(componentLibraryLayout(packageRoot)),
       [
-        stylexPlugin,
+        stylexPlugin as object as PluginTarget,
         {
           dev: false,
           runtimeInjection: false,
@@ -214,44 +248,46 @@ export async function compileLibrarySource({ filename, source, packageRoot, styl
       withTokenDefaults,
     ],
   });
-  return { code: result.code, rules: result.metadata.stylex ?? [] };
+  if (typeof result?.code !== "string") throw new Error(`${filename}: Babel gave no code for it.`);
+  const { stylex: rules = [] } = result.metadata as { stylex?: readonly Rule[] };
+  return { code: result.code, rules };
 }
 
-function collected(node, pick) {
+function collected(node: unknown, pick: (node: types.Node) => string | undefined): string[] {
   if (Array.isArray(node)) return node.flatMap((item) => collected(item, pick));
   if (node === null || typeof node !== "object") return [];
-  const picked = pick(node);
+  const picked = pick(node as types.Node);
   if (picked !== undefined) return [picked];
   return Object.entries(node)
     .filter(([key]) => !["loc", "start", "end", "extra", "comments"].includes(key))
     .flatMap(([, value]) => collected(value, pick));
 }
 
-function stringOf(node) {
+function stringOf(node: types.Node): string | undefined {
   if (node.type === "StringLiteral") return node.value;
-  if (node.type === "TemplateElement") return node.value.cooked;
+  if (node.type === "TemplateElement") return node.value.cooked ?? undefined;
   return undefined;
 }
 
-function nameOf(node) {
+function nameOf(node: types.Node): string | undefined {
   return node.type === "Identifier" ? node.name : undefined;
 }
 
 const hiddenDeclaration = { prop: "display", value: "none", important: true };
 
-function asCss(text) {
+function asCss(text: string): postcss.Root | string {
   try {
     return postcss.parse(text);
   } catch (error) {
-    return error.reason ?? String(error);
+    return error instanceof postcss.CssSyntaxError ? error.reason : String(error);
   }
 }
 
-function hiddenRuleProblem(cssTexts) {
-  if (cssTexts.length !== 1) {
+function hiddenRuleProblem(cssTexts: readonly string[]): string | undefined {
+  const [text, ...otherTexts] = cssTexts;
+  if (text === undefined || otherTexts.length > 0) {
     return `${cssTexts.length} pieces of CSS, ${JSON.stringify(cssTexts)}, not one whole rule`;
   }
-  const [text] = cssTexts;
   const parsed = asCss(text);
   if (typeof parsed === "string") return `${JSON.stringify(text)}, which does not parse: ${parsed}`;
   const [layer, ...others] = parsed.nodes;
@@ -267,12 +303,11 @@ function hiddenRuleProblem(cssTexts) {
   if (otherRules.length > 0 || rule?.type !== "rule") {
     return `${JSON.stringify(text)}, which does not hold exactly one rule in @layer ${BEHAVIOUR_SDK_LAYER}`;
   }
-  const declarations = rule.nodes.map(({ type, prop, value, important }) => ({
-    type,
-    prop,
-    value,
-    important: important === true,
-  }));
+  const declarations = rule.nodes.map((node) =>
+    node.type === "decl"
+      ? { type: node.type, prop: node.prop, value: node.value, important: node.important === true }
+      : { type: node.type },
+  );
   const wanted = [{ type: "decl", ...hiddenDeclaration }];
   if (JSON.stringify(declarations) !== JSON.stringify(wanted)) {
     return `${JSON.stringify(text)}, which declares ${rule.nodes.map((node) => node.toString()).join("; ")}, not only ${hiddenDeclaration.prop}: ${hiddenDeclaration.value} !important`;
@@ -280,7 +315,7 @@ function hiddenRuleProblem(cssTexts) {
   return undefined;
 }
 
-export function behaviourSdkHiddenRule(packageRoot) {
+export function behaviourSdkHiddenRule(packageRoot: string): string {
   const { dependency, module, writer } = sdkHiddenRuleSource;
   const file = join(realpathSync(join(packageRoot, "node_modules", dependency)), module);
   const parsed = parseSync(readFileSync(file, "utf8"), {
@@ -289,10 +324,11 @@ export function behaviourSdkHiddenRule(packageRoot) {
     filename: file,
     sourceType: "module",
   });
+  if (parsed === null) throw new Error(`${file}: Babel read no program in it.`);
   const written = parsed.program.body.find(
     (statement) => statement.type === "FunctionDeclaration" && statement.id?.name === writer,
   );
-  const read = new Set(collected(written, nameOf));
+  const read = new Set<string | undefined>(collected(written, nameOf));
   const readBindings = parsed.program.body.flatMap((statement) =>
     statement.type === "VariableDeclaration"
       ? statement.declarations.filter(({ id }) => read.has(nameOf(id)))
@@ -310,7 +346,7 @@ export function behaviourSdkHiddenRule(packageRoot) {
   return cssTexts[0];
 }
 
-function scopedToLibraryParts(css) {
+function scopedToLibraryParts(css: string): string {
   const parsed = postcss.parse(css);
   parsed.walkRules((rule) => {
     rule.selectors = rule.selectors.map((selector) => `${selector}${partCondition}`);
@@ -318,7 +354,7 @@ function scopedToLibraryParts(css) {
   return parsed.toString();
 }
 
-function scaledStylesheet(css) {
+function scaledStylesheet(css: string): string {
   const parsed = postcss.parse(css);
   parsed.walkDecls((declaration) => {
     if (declaration.prop !== scaleToken) declaration.value = scaled(declaration.value);
@@ -326,19 +362,25 @@ function scaledStylesheet(css) {
   return parsed.toString();
 }
 
+type RulesByLayer = Readonly<Partial<Record<(typeof libraryLayers)[number], string>>>;
+
 const TAILWIND_COMPONENT_LAYER = "components";
 const TAILWIND_LAYERS = ["theme", "base", TAILWIND_COMPONENT_LAYER, "utilities"];
 
-export function tailwindEntry(stylesheet) {
+export function tailwindEntry(stylesheet: string): string {
   return `@layer ${TAILWIND_LAYERS.join(", ")};\n@import ${JSON.stringify(`./${stylesheet}`)} layer(${TAILWIND_COMPONENT_LAYER});\n`;
 }
 
-export function libraryStylesheet(rules, rulesByLayer, behaviourSdkRules) {
+export function libraryStylesheet(
+  rules: readonly Rule[],
+  rulesByLayer: RulesByLayer,
+  behaviourSdkRules: string,
+): string {
   const { css, tokens } = tokensPerScheme(
-    stylexPlugin.processStylexRules(rules, { useLayers: true }),
+    stylexPlugin.processStylexRules([...rules], { useLayers: true }),
     defaultColorScheme,
   );
-  const written = {
+  const written: RulesByLayer = {
     ...rulesByLayer,
     [componentLayer]: `${FONT_SMOOTHING_RULE}\n${css}`,
     [colorSchemeLayer]: colorSchemeRules(tokens),
@@ -359,9 +401,13 @@ export function libraryStylesheet(rules, rulesByLayer, behaviourSdkRules) {
   );
 }
 
-export function extensionStylesheet(name, rules, variables) {
+export function extensionStylesheet(
+  name: string,
+  rules: readonly Rule[],
+  variables: readonly Variables[],
+): string {
   const { css, tokens } = tokensPerScheme(
-    stylexPlugin.processStylexRules(rules, { useLayers: true }),
+    stylexPlugin.processStylexRules([...rules], { useLayers: true }),
     defaultColorScheme,
   );
   const [token] = tokens.light;

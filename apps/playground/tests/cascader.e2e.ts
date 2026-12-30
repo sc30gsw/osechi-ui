@@ -213,7 +213,17 @@ describe("the cascaders of the playground", () => {
     );
     await page.keyboard.press("Escape");
 
+    await toTheMiddle(field);
+    await field.click();
+    await caption(
+      browser,
+      component,
+      "設定がオフ: 段ごとの列が並びます。",
+      still("shows-whole-paths", field, dropdown),
+    );
+    await page.keyboard.press("Escape");
     await press("Show whole paths");
+    await toTheMiddle(field);
     await field.click();
     await expect
       .poll(() => list.getByRole("option", { name: shibuya, exact: true }).count())
@@ -262,6 +272,13 @@ describe("the cascaders of the playground", () => {
         .evaluate((form) => new FormData(form as HTMLFormElement).get("department"));
     expect(await department.inputValue()).toBe("web in design");
     expect(await sent()).toBe("design,web");
+    await toTheMiddle(department);
+    await caption(
+      browser,
+      component,
+      "PRINT を選ぶ前: 送る値は「design,web」です。",
+      still("sends-the-department", department),
+    );
     await department.click();
     await inSection(page, cascaderPortals.form)
       .getByRole("option", { name: "PRINT", exact: true })
@@ -271,7 +288,7 @@ describe("the cascaders of the playground", () => {
     await caption(
       browser,
       component,
-      "部署の欄: 欄の文字の書き方と、送る値は別に決まります。",
+      "PRINT を選んだ後: 送る値は「design,print」です。",
       still("sends-the-department", department),
     );
   });

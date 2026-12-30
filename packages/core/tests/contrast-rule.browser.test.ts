@@ -21,6 +21,17 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+test("faint text of a control in a TableOfContents is a contrast violation, unless the control is the active one, whose colours a table excuses", async () => {
+  const control = (state: string) =>
+    `<button class="osechi-TableOfContents-control" ${state} style="color: #bbb">Faint</button>`;
+  document.body.innerHTML = `<main style="background: #fff"><div class="osechi-TableOfContents-root osechic-primary" data-variant="filled">${control("")}${control("data-active")}</div></main>`;
+  axe.configure({ rules: [colorContrastRule] });
+
+  const { violations } = await axe.run(document.body, { runOnly: [colorContrastRule.id] });
+
+  expect(violations.flatMap(({ nodes }) => nodes)).toHaveLength(1);
+});
+
 test.each([
   ["a plain element", ""],
   ["the day of today", 'class="osechi-Day-root" data-today data-highlight-today'],

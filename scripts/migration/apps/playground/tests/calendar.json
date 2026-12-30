@@ -1,0 +1,6 @@
+[
+  {
+    "status": "stays",
+    "note": "It reads the server's markup and sets the clock and the time zone of its own page, which `web()` takes only for a whole target; apps/playground/tests/calendar.e2e.ts drives the presses"
+  }
+]

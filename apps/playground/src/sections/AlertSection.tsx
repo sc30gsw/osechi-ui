@@ -12,6 +12,9 @@ const toggles = [
   "Title",
   "Icon",
   "Close button",
+  "Extra small",
+  "Extra large",
+  "Raise the cross",
   "Dismissed",
 ] as const;
 
@@ -19,9 +22,14 @@ type Toggle = (typeof toggles)[number];
 
 const variants = ["light", "filled", "outline", "default", "transparent", "white"] as const;
 
+function sizeOf(has: (name: Toggle) => boolean) {
+  if (has("Extra large")) return "xl";
+  return has("Extra small") ? "xs" : undefined;
+}
+
 function InfoIcon() {
   return (
-    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+    <svg viewBox="0 0 16 16" width="1em" height="1em" fill="currentColor" aria-hidden="true">
       <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm-.9 3.2h1.8V6H7.1V4.2Zm0 2.9h1.8v4.7H7.1V7.1Z" />
     </svg>
   );
@@ -43,7 +51,9 @@ export function AlertSection() {
             radius={has("Small radius") ? "sm" : undefined}
             title={has("Title") ? "Your order ships today" : undefined}
             icon={has("Icon") ? <InfoIcon /> : undefined}
+            size={sizeOf(has)}
             withCloseButton={has("Close button")}
+            closeButtonProps={{ variant: has("Raise the cross") ? "subtle" : undefined }}
             closeButtonLabel="Dismiss the message"
             onClose={() => flip("Dismissed")}
           >

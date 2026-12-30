@@ -100,7 +100,7 @@ export function NumberInputSection() {
           label={numberNames.code}
           hideControls
           trimLeadingZeroesOnBlur={false}
-          type="password"
+          type="tel"
           withKeyboardEvents={false}
         />
       </Stack>

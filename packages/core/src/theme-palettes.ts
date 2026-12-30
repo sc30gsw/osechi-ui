@@ -176,10 +176,12 @@ export function isMonochromeIn(
   theme: OsechiTheme,
 ): boolean {
   const palettes = themePalettesOf(theme);
-  const behindPrimary = (given: unknown) => (given === primaryName ? theme.primaryColor : given);
-  const named = behindPrimary(name);
+  const named = name === primaryName ? theme.primaryColor : name;
   const palette = typeof named === "string" ? palettes.get(named) : undefined;
-  const drawn = palette?.kind === "virtual" ? behindPrimary(palette[scheme]) : named;
+  const drawn = palette?.kind === "virtual" ? palette[scheme] : named;
+  if (drawn === primaryName && name !== primaryName && theme.primaryColor !== name) {
+    return isMonochromeIn(scheme, primaryName, theme);
+  }
   return drawn === monochromePalette && !palettes.has(monochromePalette);
 }
 

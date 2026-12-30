@@ -215,12 +215,44 @@ for (const scheme of schemes) {
     );
   });
 
+  test(`a provider inside that points a monochrome name elsewhere paints that at the primaryShade outside, in ${scheme}`, () => {
+    const violets = [250, 240, 230, 220, 210, 200, 190, 180, 170, 160].map(
+      (blue) => `rgb(90, 60, ${blue})`,
+    ) as unknown as Library.OsechiColorsTuple;
+    const outer = { primaryShade: 1, primaryColor: "monochrome" } as const;
+    for (const [color, inner] of [
+      ["primary", { primaryColor: "brand", colors: { brand: violets } }],
+      ["monochrome", { colors: { monochrome: violets } }],
+    ] as unknown as [Library.OsechiColor, Library.OsechiTheme][]) {
+      const drawn = mounted(
+        scheme,
+        () => (
+          <OsechiProvider theme={inner} cssVariablesSelector="#inside">
+            <div id="inside">{button({ color })()}</div>
+          </OsechiProvider>
+        ),
+        outer,
+      );
+      expect(paintOf(drawn).background).toEqual([90, 60, 240, 1]);
+    }
+  });
+
   test(`a theme's primaryShade leaves monochrome solid, under its own name, as the primary and as a virtual colour, in ${scheme}`, () => {
     const filled = { background: strongest[scheme], text: opposite[scheme] };
     const ink = virtualColor({ name: "ink", light: "monochrome", dark: "monochrome" });
+    const leading = virtualColor({ name: "leading", light: "primary", dark: "primary" });
     for (const primaryShade of [0, 1, 2, 5] as const) {
-      const theme = { primaryShade, primaryColor: "monochrome", colors: { ink } } as const;
-      for (const color of ["monochrome", "primary", "ink"] as unknown as Library.OsechiColor[]) {
+      const theme = {
+        primaryShade,
+        primaryColor: "ink",
+        colors: { ink, leading },
+      } as unknown as Library.OsechiTheme;
+      for (const color of [
+        "monochrome",
+        "primary",
+        "ink",
+        "leading",
+      ] as unknown as Library.OsechiColor[]) {
         expect(paintOf(mounted(scheme, button({ color }), theme))).toEqual(filled);
         const code = mounted(
           scheme,

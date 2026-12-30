@@ -1,13 +1,20 @@
-import { directionOf, type FocusMove } from "#/src/internal-arrows.ts";
+import { directionOf, type FocusMove, type Placed } from "#/src/internal-arrows.ts";
 import { comparePeriods, type DateBounds, isOutOfBounds } from "#/src/internal-bounds.ts";
 import {
+  jumpedDate,
   pageDates,
   pagesPerTurn,
   type ShownPages,
   type Turn,
   turnedDate,
+  type YearJump,
 } from "#/src/internal-pages.ts";
-import { addPeriods, isSamePeriod } from "#/src/internal-periods.ts";
+import {
+  addPeriods,
+  isSamePeriod,
+  monthsBetween,
+  monthsPerPeriod,
+} from "#/src/internal-periods.ts";
 import { endOfWeek, monthWeeks, startOfWeek, type WeekOptions } from "#/src/internal-weeks.ts";
 import { type DateStringValue } from "#/src/types.ts";
 
@@ -19,7 +26,7 @@ type PageCommand = {
   readonly period: "month" | "year";
 };
 
-export type DayCommand = StepCommand | WeekEdgeCommand | PageCommand;
+export type DayCommand = StepCommand | WeekEdgeCommand | PageCommand | YearJump;
 
 type DayKey = { readonly key: string; readonly isShift: boolean; readonly isRtl: boolean };
 
@@ -124,24 +131,23 @@ function toWeekEdge(
     .find(({ date, column }) => column !== nowhere && !view.isDisabled(date));
 }
 
-function pagedDate(
-  from: DateStringValue,
-  command: PageCommand,
-  isDisabled: DayView["isDisabled"],
-): DateStringValue | undefined {
+function pagedDate(from: Placed, command: PageCommand, view: DayView): DateStringValue | undefined {
   const onward = pagesPerTurn[command.to];
-  const target = addPeriods(from, onward, command.period);
+  const page = addPeriods(view.date, from.column, "month");
+  const signToPage = comparePeriods(page, from.date, "month");
+  const months = signToPage + onward * monthsPerPeriod[command.period];
+  const target = addPeriods(from.date, months, "month");
   for (let day = target; isSamePeriod(day, target, "month"); day = addPeriods(day, onward, "day")) {
-    if (!isDisabled(day)) return day;
+    if (!view.isDisabled(day)) return day;
   }
-  for (let day = target; day !== from; day = addPeriods(day, -onward, "day")) {
-    if (!isDisabled(day)) return day;
+  for (let day = target; day !== from.date; day = addPeriods(day, -onward, "day")) {
+    if (!view.isDisabled(day)) return day;
   }
   return undefined;
 }
 
-function toPage(from: DateStringValue, command: PageCommand, view: DayView): FocusMove | undefined {
-  const date = pagedDate(from, command, view.isDisabled);
+function toPage(from: Placed, command: PageCommand, view: DayView): FocusMove | undefined {
+  const date = pagedDate(from, command, view);
   if (date === undefined) return undefined;
   const columnAt = (shown: DateStringValue) =>
     pageDates(shown, "month", view.numberOfColumns).findIndex((month) =>
@@ -159,17 +165,32 @@ function toPage(from: DateStringValue, command: PageCommand, view: DayView): Foc
   return { date, column: columnAt(showing), turn: { to: command.to, showing } };
 }
 
+function jump(from: Placed, command: YearJump, view: DayView): FocusMove | undefined {
+  const showing = jumpedDate(view, command);
+  if (showing === undefined) return undefined;
+  const target = addPeriods(from.date, monthsBetween(view.date, showing), "month");
+  const enabled = [1, -1].flatMap((days) => {
+    for (let day = target; isSamePeriod(day, target, "month"); day = addPeriods(day, days, "day")) {
+      if (!view.isDisabled(day)) return [day];
+    }
+    return [];
+  });
+  return { date: enabled[0] ?? target, column: from.column, turn: { to: command.to, showing } };
+}
+
 export function moveFromDay(
-  from: DateStringValue,
+  from: Placed,
   command: DayCommand,
   view: DayView,
 ): FocusMove | undefined {
   switch (command.kind) {
     case "step":
-      return step(from, command, view);
+      return step(from.date, command, view);
     case "week-edge":
-      return toWeekEdge(from, command, view);
+      return toWeekEdge(from.date, command, view);
     case "page":
       return toPage(from, command, view);
+    case "jump":
+      return jump(from, command, view);
   }
 }

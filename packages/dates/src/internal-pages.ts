@@ -1,29 +1,24 @@
+import { clampDate } from "#/src/clamp-date.ts";
 import { comparePeriods, type DateBounds } from "#/src/internal-bounds.ts";
 import { addPeriods } from "#/src/internal-periods.ts";
-import { type DateStringValue } from "#/src/types.ts";
-
-const levels = ["month", "year", "decade"] as const;
-
-export type CalendarLevel = (typeof levels)[number];
+import { toDateString } from "#/src/to-date-string.ts";
+import type { CalendarLevel, DateStringValue } from "#/src/types.ts";
 
 export const pagesPerTurn = { previous: -1, next: 1 } as const;
 
 export type Turn = keyof typeof pagesPerTurn;
+
+export type YearJump = {
+  readonly kind: "jump";
+  readonly to: Turn;
+  readonly period: "year" | "decade";
+};
 
 export type ShownPages = {
   readonly date: DateStringValue;
   readonly numberOfColumns?: number;
   readonly columnsToScroll?: number;
 };
-
-export function clampLevel(
-  level: CalendarLevel = "month",
-  minLevel: CalendarLevel = "month",
-  maxLevel: CalendarLevel = "decade",
-): CalendarLevel {
-  const raised = Math.max(levels.indexOf(level), levels.indexOf(minLevel));
-  return levels[Math.min(raised, levels.indexOf(maxLevel))];
-}
 
 export function pageDates(
   date: DateStringValue,
@@ -39,6 +34,17 @@ export function turnedDate(turn: Turn, pages: ShownPages, level: CalendarLevel):
     pagesPerTurn[turn] * (pages.columnsToScroll || pages.numberOfColumns || 1),
     level,
   );
+}
+
+export function jumpedDate(
+  pages: ShownPages & DateBounds,
+  jump: YearJump,
+): DateStringValue | undefined {
+  const turned = turnedDate(jump.to, pages, jump.period);
+  const landed = toDateString(clampDate(pages.minDate, pages.maxDate, turned));
+  return comparePeriods(landed, pages.date, "month") * pagesPerTurn[jump.to] > 0
+    ? landed
+    : undefined;
 }
 
 export function isTurnDisabled(

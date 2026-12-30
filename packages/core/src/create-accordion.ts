@@ -20,7 +20,7 @@ export type AccordionOptions<Multiple extends boolean = false> = {
   value?: MaybeAccessor<AccordionValue<Multiple> | undefined>;
   /** The value at the start when no `value` is given. */
   defaultValue?: AccordionValue<Multiple>;
-  /** Called with the value at each change, by the user or by a command. */
+  /** Called with the value at each change, by the user or by a command. `setValue` may call it for the items that are open already. */
   onChange?: (value: AccordionValue<Multiple>) => void;
   /** With one item open at most, keeps the open item open: a press on it, `collapse`, `toggle` and `collapseAll` leave it. Ignored with `multiple`. */
   disableCollapse?: MaybeAccessor<boolean | undefined>;

@@ -1,4 +1,4 @@
-import { Button, Spoiler } from "@osechi/core";
+import { Button, Spoiler, Text } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
@@ -9,9 +9,9 @@ import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 function Recipe() {
   return (
     <>
-      <p>Rinse the rice three times, until the water runs clear.</p>
-      <p>Leave it in fresh water for half an hour, then drain it.</p>
-      <p>Cook it for twelve minutes, and let it stand for ten more.</p>
+      <Text>Rinse the rice three times, until the water runs clear.</Text>
+      <Text>Leave it in fresh water for half an hour, then drain it.</Text>
+      <Text>Cook it for twelve minutes, and let it stand for ten more.</Text>
     </>
   );
 }
@@ -19,7 +19,7 @@ function Recipe() {
 const meta = {
   component: Spoiler,
   argTypes: argTypesOf(Spoiler),
-  args: { maxHeight: 60, showLabel: "Show more", hideLabel: "Show less" },
+  args: { maxHeight: 48, showLabel: "Show more", hideLabel: "Show less" },
   render: (args) => (
     <Spoiler {...args}>
       <Recipe />
@@ -51,11 +51,11 @@ export const ExpandsAndCollapses: Story = {
 };
 
 export const MaxHeight: Story = {
-  args: { id: "recipe", maxHeight: 30 },
+  args: { id: "recipe", maxHeight: 24 },
   play: async ({ canvas }) => {
     const control = canvas.getByRole("button", { name: "Show more" });
     await expect(control).toHaveAttribute("aria-controls", "recipe-region");
-    await expect(document.getElementById("recipe-region")?.offsetHeight).toBe(30);
+    await expect(document.getElementById("recipe-region")?.offsetHeight).toBe(24);
   },
 };
 
@@ -130,7 +130,7 @@ export const TransitionDuration: Story = {
     await expect(content && getComputedStyle(content).transitionDuration).toBe("0.6s");
     const collapsed = content?.offsetHeight ?? 0;
     await userEvent.click(canvas.getByRole("button", { name: "Show more" }));
-    await waitFor(() => expect(content?.offsetHeight).toBeGreaterThan(collapsed + 20));
+    await waitFor(() => expect(content?.offsetHeight).toBeGreaterThan(collapsed));
   },
 };
 

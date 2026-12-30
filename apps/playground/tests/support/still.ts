@@ -1,20 +1,13 @@
 import type { Locator } from "playwright";
 import type { CaseStill } from "#/tests/support/case-still.ts";
-
-const atRest = (part: Locator) =>
-  part.evaluate(async (node) => {
-    const running = node.ownerDocument
-      .getAnimations()
-      .filter(({ effect }) => effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY);
-    await Promise.allSettled(running.map(({ finished }) => finished));
-  });
+import { settled } from "#/tests/support/settled.ts";
 
 export const still = (image: string, ...parts: readonly Locator[]): CaseStill => ({
   image,
   parts: parts.map((part) => ({
     count: () => part.count(),
     async boundingBox() {
-      await atRest(part);
+      await settled(part.page());
       return part.boundingBox();
     },
   })),

@@ -2,9 +2,12 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, createUniqueId, Show } from "solid-js";
 import { alertVariables } from "#/src/Alert.variables.ts";
-import { CloseButton } from "#/src/CloseButton.tsx";
+import { sizeMod } from "#/src/box-mod.ts";
+import { callHandler } from "#/src/call-handler.ts";
+import { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { givenUnder } from "#/src/part-attributes.ts";
 import {
   createParts,
   defaultsOf,
@@ -33,7 +36,41 @@ const styles = stylex.create({
       '[data-variant="default"]': tokens["--osechi-color-surface"],
       '[data-variant="light"]': tokens["--osechi-color-surface"],
     },
+    "--alert-close-size": {
+      default: "1.375rem",
+      '[data-size="xs"]': "1.125rem",
+      '[data-size="sm"]': "1.25rem",
+      '[data-size="lg"]': "1.75rem",
+      '[data-size="xl"]': "2.125rem",
+    },
     "--alert-color": variantColors.color,
+    "--alert-fz": {
+      default: tokens["--osechi-font-size-sm"],
+      '[data-size="xs"]': tokens["--osechi-font-size-xs"],
+      '[data-size="lg"]': tokens["--osechi-font-size-md"],
+      '[data-size="xl"]': tokens["--osechi-font-size-lg"],
+    },
+    "--alert-gap": {
+      default: tokens["--osechi-spacing-md"],
+      '[data-size="xs"]': "0.75rem",
+      '[data-size="sm"]': "0.875rem",
+      '[data-size="lg"]': "1.125rem",
+      '[data-size="xl"]': "1.25rem",
+    },
+    "--alert-icon-size": {
+      default: "1.5rem",
+      '[data-size="xs"]': "1.25rem",
+      '[data-size="sm"]': "1.375rem",
+      '[data-size="lg"]': "1.75rem",
+      '[data-size="xl"]': "2rem",
+    },
+    "--alert-padding": {
+      default: `${tokens["--osechi-spacing-sm"]} ${tokens["--osechi-spacing-md"]}`,
+      '[data-size="xs"]': "0.5rem 0.625rem",
+      '[data-size="sm"]': "0.625rem 0.75rem",
+      '[data-size="lg"]': "1rem 1.25rem",
+      '[data-size="xl"]': "1.25rem 1.5rem",
+    },
     "--alert-radius": `var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]}))`,
     backgroundColor: "var(--alert-bg)",
     "border-block": "var(--alert-bd)",
@@ -49,23 +86,23 @@ const styles = stylex.create({
     color: "var(--alert-color)",
     fontFamily: tokens["--osechi-font-family"],
     overflow: "hidden",
-    paddingBlock: tokens["--osechi-spacing-sm"],
-    paddingInline: tokens["--osechi-spacing-md"],
+    padding: "var(--alert-padding)",
     position: "relative",
   },
   wrapper: {
     display: "flex",
-    gap: tokens["--osechi-spacing-md"],
+    gap: "var(--alert-gap)",
   },
   icon: {
     alignItems: "center",
     display: "flex",
     flexShrink: 0,
-    height: "1.5rem",
+    fontSize: "calc(var(--alert-icon-size) * 2 / 3)",
+    height: "var(--alert-icon-size)",
     justifyContent: "center",
     lineHeight: 1,
     userSelect: "none",
-    width: "1.5rem",
+    width: "var(--alert-icon-size)",
   },
   body: {
     display: "flex",
@@ -75,9 +112,9 @@ const styles = stylex.create({
     minWidth: 0,
   },
   title: {
-    fontSize: tokens["--osechi-font-size-sm"],
+    fontSize: "var(--alert-fz)",
     fontWeight: tokens["--osechi-font-weight-medium"],
-    lineHeight: "1.5rem",
+    lineHeight: "calc(var(--alert-fz) * 12 / 7)",
   },
   label: {
     display: "block",
@@ -91,8 +128,8 @@ const styles = stylex.create({
       '[data-variant="outline"]': tokens["--osechi-color-text"],
       '[data-variant="transparent"]': tokens["--osechi-color-text"],
     },
-    fontSize: tokens["--osechi-font-size-sm"],
-    lineHeight: "1.25rem",
+    fontSize: "var(--alert-fz)",
+    lineHeight: "calc(var(--alert-fz) * 10 / 7)",
     overflow: "hidden",
     textOverflow: "ellipsis",
   },
@@ -116,6 +153,8 @@ const styles = stylex.create({
 
 const variantsOfAlert = ["filled", "light", "outline", "default", "transparent", "white"] as const;
 
+type AlertSize = "xs" | "sm" | "md" | "lg" | "xl" | (string & {});
+
 export type AlertProps = ElementProps<
   "div",
   typeof styles,
@@ -123,6 +162,8 @@ export type AlertProps = ElementProps<
     /** Names the root. The ids of the title and the message follow it, `<id>-title` and `<id>-body`. */
     id?: string;
     radius?: VariableProp<typeof alertVariables, "alert-radius">;
+    /** The padding, the gaps, and the size of the text, the icon and the close button. `md` unless given. */
+    size?: AlertSize;
     /** The heading of the alert, and its accessible name. It is not written as the `title` attribute. A theme's `defaultProps` and `withProps` take it only as text or `false`. */
     title?: JSX.Element;
     icon?: JSX.Element;
@@ -134,6 +175,8 @@ export type AlertProps = ElementProps<
     onClose?: () => void;
     /** The accessible name of the close button. Not given or blank, it is the `aria-label` the theme gives `CloseButton`, or `Close`. */
     closeButtonLabel?: string;
+    /** The props of the close button, a `CloseButton`, over what the alert gives it. Its `onClick` is called before `onClose`. */
+    closeButtonProps?: CloseButtonProps;
   }
 >;
 
@@ -156,9 +199,20 @@ export function Alert(rawProps: AlertProps) {
   const titleId = () => `${id()}-title`;
   const messageId = () => `${id()}-body`;
   const { root, part } = createParts(alertVariables, styles, props, {
-    keep: ["id", "title", "icon", "children", "withCloseButton", "onClose", "closeButtonLabel"],
+    keep: [
+      "children",
+      "closeButtonLabel",
+      "closeButtonProps",
+      "icon",
+      "id",
+      "onClose",
+      "size",
+      "title",
+      "withCloseButton",
+    ],
     drawnByComponents: ["closeButton"],
     variables: { "alert-radius": "radius" },
+    mod: () => sizeMod(props.size),
     color: { variants: variantsOfAlert, default: unlistedVariant } satisfies ColorOption,
     own: {
       get id() {
@@ -174,7 +228,10 @@ export function Alert(rawProps: AlertProps) {
     },
     attributesOf: {
       closeButton: () => ({
-        "aria-label": isLabel(props.closeButtonLabel) ? props.closeButtonLabel : undefined,
+        "aria-label": [
+          givenUnder(props.closeButtonProps, "aria-label"),
+          props.closeButtonLabel,
+        ].find(isLabel),
       }),
     },
   });
@@ -182,7 +239,9 @@ export function Alert(rawProps: AlertProps) {
     <div {...root}>
       <div {...part("wrapper")}>
         <Show when={rendersSomething(icon())}>
-          <div {...part("icon")}>{icon()}</div>
+          <div aria-hidden="true" {...part("icon")}>
+            {icon()}
+          </div>
         </Show>
         <div {...part("body")}>
           <Show when={hasTitle()}>
@@ -201,11 +260,17 @@ export function Alert(rawProps: AlertProps) {
         <Show when={props.withCloseButton}>
           <CloseButton
             aria-label={labelFromTheme(theme(), "CloseButton") ?? "Close"}
-            {...part("closeButton")}
-            size="sm"
-            variant="transparent"
             unstyled={props.unstyled}
-            onClick={() => props.onClose?.()}
+            {...part("closeButton", () => props.closeButtonProps)}
+            size={
+              props.closeButtonProps?.size ??
+              (props.unstyled ? undefined : "var(--alert-close-size)")
+            }
+            variant={props.closeButtonProps?.variant ?? "transparent"}
+            onClick={(event) => {
+              callHandler(props.closeButtonProps?.onClick, event);
+              props.onClose?.();
+            }}
           />
         </Show>
       </div>

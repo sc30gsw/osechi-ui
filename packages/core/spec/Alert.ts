@@ -23,9 +23,21 @@ const reference = {
     "withCloseButton",
     "onClose",
     "closeButtonLabel",
+    "closeButtonProps",
+    "size",
   ],
   parts: ["root", "wrapper", "icon", "body", "title", "label", "message", "closeButton"],
-  variables: ["--alert-radius", "--alert-bg", "--alert-color", "--alert-bd"],
+  variables: [
+    "--alert-radius",
+    "--alert-bg",
+    "--alert-color",
+    "--alert-bd",
+    "--alert-padding",
+    "--alert-fz",
+    "--alert-icon-size",
+    "--alert-gap",
+    "--alert-close-size",
+  ],
   exports: [],
   polymorphic: false,
 } as const satisfies Reference;
@@ -51,6 +63,22 @@ const partOf = (root: HTMLElement, part: string) => {
 
 const shows = (root: HTMLElement, part: string) =>
   root.querySelector(`.osechi-Alert-${part}`) !== null;
+
+const lengthsBySize = {
+  xs: { padding: "8px 10px", gap: "12px", text: "12px", icon: "20px", closeButton: "18px" },
+  sm: { padding: "10px 12px", gap: "14px", text: "14px", icon: "22px", closeButton: "20px" },
+  md: { padding: "12px 16px", gap: "16px", text: "14px", icon: "24px", closeButton: "22px" },
+  lg: { padding: "16px 20px", gap: "18px", text: "16px", icon: "28px", closeButton: "28px" },
+  xl: { padding: "20px 24px", gap: "20px", text: "18px", icon: "32px", closeButton: "34px" },
+};
+
+const lengthsOf = (root: HTMLElement) => ({
+  padding: `${computed(root, "padding-top")} ${computed(root, "padding-inline-start")}`,
+  gap: computed(partOf(root, "wrapper"), "column-gap"),
+  text: computed(partOf(root, "message"), "font-size"),
+  icon: computed(partOf(root, "icon"), "width"),
+  closeButton: computed(partOf(root, "closeButton"), "width"),
+});
 
 const nothing = [undefined, null, false, ""];
 
@@ -177,12 +205,48 @@ export const alertSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Alert.size.steps",
+      says: "each size from xs to xl sets the padding, the gap, the text, the icon and the close button, md is the look with no size, and the root writes the size it is given in data-size",
+      about: "prop size",
+      fixture: full(),
+      assert: ({ root, update }) => {
+        expect(lengthsOf(root), "no size").toEqual(lengthsBySize.md);
+        expect(root.hasAttribute("data-size"), "data-size with no size").toBe(false);
+        for (const [size, lengths] of Object.entries(lengthsBySize)) {
+          update({ size });
+          expect(lengthsOf(root), size).toEqual(lengths);
+          expect(computed(partOf(root, "title"), "font-size"), `${size} title`).toBe(lengths.text);
+          expect(root.getAttribute("data-size"), size).toBe(size);
+        }
+      },
+      status: "holds",
+    },
+    ...(
+      [
+        ["--alert-padding", "padding", "5px 7px"],
+        ["--alert-gap", "gap", "5px"],
+        ["--alert-fz", "text", "15px"],
+        ["--alert-icon-size", "icon", "30px"],
+        ["--alert-close-size", "closeButton", "30px"],
+      ] as const
+    ).map(([variable, length, given]): AlertEntry => ({
+      id: `Alert.variables.${length === "closeButton" ? "close-size" : length}`,
+      says: `${variable} given in style replaces the length of the size, and changes no other`,
+      about: `variable ${variable}`,
+      fixture: full({ size: "lg", style: { [variable]: given } }),
+      assert: ({ root }) => {
+        expect(lengthsOf(root)).toEqual({ ...lengthsBySize.lg, [length]: given });
+      },
+      status: "holds",
+    })),
+    {
       id: "Alert.icon.shown",
-      says: "an icon shows before the body in the wrapper, and one that renders nothing leaves no icon part",
+      says: "an icon shows before the body in the wrapper, hidden from assistive technology, and one that renders nothing leaves no icon part",
       about: "prop icon",
       fixture: full(),
       assert: ({ root, update }) => {
         expect(partOf(root, "icon").textContent, "icon").toBe("!");
+        expect(partOf(root, "icon").getAttribute("aria-hidden"), "aria-hidden").toBe("true");
         expect(partOf(root, "icon").nextElementSibling, "after the icon").toBe(
           partOf(root, "body"),
         );
@@ -247,6 +311,65 @@ export const alertSpec: FunctionSpec<typeof reference> = {
           update({ onClose: undefined });
           partOf(root, "closeButton").click();
           expect(calls.length, "calls with no onClose").toBe(1);
+        },
+        status: "holds",
+      } satisfies AlertEntry;
+    })(),
+    {
+      id: "Alert.close-button.props",
+      says: "closeButtonProps reach the close button over what the alert gives it, a size and a name over closeButtonLabel included, and their class and style join its own",
+      about: "prop closeButtonProps",
+      fixture: full({
+        closeButtonLabel: "Dismiss",
+        classes: { closeButton: "from-classes" },
+        styles: { closeButton: { "outline-color": salmon } },
+        closeButtonProps: {
+          "aria-label": "Forget the payment",
+          "data-given": "given",
+          class: "given-class",
+          icon: "x",
+          radius: "sm",
+          size: 40,
+          style: { "text-decoration-color": olive },
+          variant: "subtle",
+        },
+      }),
+      assert: ({ root, update }) => {
+        const button = partOf(root, "closeButton");
+        expect(button.getAttribute("aria-label"), "name").toBe("Forget the payment");
+        expect(button.getAttribute("data-given"), "data-given").toBe("given");
+        expect(button.getAttribute("data-variant"), "variant").toBe("subtle");
+        expect(button.textContent, "icon").toBe("x");
+        expect(button.classList).toContain("from-classes");
+        expect(button.classList).toContain("given-class");
+        expect(computed(button, "width"), "size").toBe("40px");
+        expect(computed(button, "border-top-left-radius"), "radius").toBe("4px");
+        expect(computed(button, "outline-color"), "styles.closeButton").toBe(salmon);
+        expect(computed(button, "text-decoration-color"), "style").toBe(olive);
+        update({ closeButtonProps: { "aria-label": " ", size: undefined, variant: undefined } });
+        expect(button.getAttribute("aria-label"), "a blank name").toBe("Dismiss");
+        expect(button.getAttribute("data-variant"), "no variant").toBe("transparent");
+        expect(computed(button, "width"), "no size").toBe("22px");
+      },
+      status: "holds",
+    },
+    (() => {
+      const calls: string[] = [];
+      return {
+        id: "Alert.close-button.on-click",
+        says: "a press calls the onClick of closeButtonProps with the event, then onClose, and a disabled close button calls neither",
+        about: "prop closeButtonProps",
+        fixture: full({
+          onClose: () => calls.push("onClose"),
+          closeButtonProps: { onClick: (event: Event) => calls.push(event.type) },
+        }),
+        assert: ({ root, update }) => {
+          calls.length = 0;
+          partOf(root, "closeButton").click();
+          expect(calls, "calls").toEqual(["click", "onClose"]);
+          update({ closeButtonProps: { disabled: true } });
+          partOf(root, "closeButton").click();
+          expect(calls.length, "calls while disabled").toBe(2);
         },
         status: "holds",
       } satisfies AlertEntry;

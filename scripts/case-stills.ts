@@ -15,3 +15,8 @@ export function caseStillLabel(image: string): string {
 export function caseImageOf(path: string): string | undefined {
   return stillFile.exec(path)?.[1];
 }
+
+/** The file beside a still that says which part of the picture the case shows. */
+export function shownPartPath(still: string): string {
+  return `${still}.json`;
+}

@@ -2,7 +2,7 @@ import { render } from "@solidjs/web";
 import { createSignal, flush, Repeat } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
+import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, type Vars } from "../../../scripts/formal/tla-value.ts";
 import type { CarouselApi, CarouselAutoplay } from "#/src/types.ts";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
@@ -12,7 +12,7 @@ const { Carousel } = await import("#/dist/Carousel.jsx");
 
 await builtStylesheetLoaded();
 
-const model = formalModels.carouselAutoplay;
+const model = "formal/carousel/Autoplay.tla.ts";
 const delay = 1000;
 
 let leave: (() => void) | undefined;
@@ -94,8 +94,8 @@ function mountedCarousel(calm: boolean, stops: Stops) {
   };
   return {
     settled,
-    act: async (label: string) => {
-      const run = actions[label];
+    act: async ({ action, label }: GraphEdge) => {
+      const run = actions[action];
       if (run === undefined) throw new Error(`the test takes no step ${label}.`);
       run();
       await settled();
@@ -159,10 +159,10 @@ test.each(
     leave = carousel.leave;
     await carousel.settled();
     expect(carousel.page()).toEqual(pageOf(start.vars));
-    await takeEveryStep(graph, start, async ({ from, to, label }) => {
-      await carousel.act(label);
-      const told = `${JSON.stringify(varsOf(graph, from))} ${label}`;
-      expect(carousel.page(), told).toEqual(pageOf(varsOf(graph, to)));
+    await takeEveryStep(graph, start, async (edge) => {
+      await carousel.act(edge);
+      const told = `${JSON.stringify(varsOf(graph, edge.from))} ${edge.label}`;
+      expect(carousel.page(), told).toEqual(pageOf(varsOf(graph, edge.to)));
     });
   },
 );

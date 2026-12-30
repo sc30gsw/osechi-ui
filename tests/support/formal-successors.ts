@@ -1,11 +1,4 @@
 import {
-  buttonFocusAttributes,
-  decideButtonClick,
-  isLoaderMounted,
-  nextLoadingPhase,
-  type ButtonLoadingPhase,
-} from "#/packages/core/src/button-states.ts";
-import {
   claimStep,
   type ClaimChange,
   fieldHolderOf,
@@ -179,82 +172,6 @@ export function stepOverSuccessors(vars: Vars): Successor[] {
     {
       label: "pressTheKey",
       to: { ...vars, stepped: stepped.handled ? { ...stepped } : { handled: false } },
-    },
-  ];
-}
-
-function phaseIn(value: TlaValue, where: string): ButtonLoadingPhase {
-  const text = stringIn(value, where);
-  if (text === "idle" || text === "entering" || text === "loading" || text === "leaving") {
-    return text;
-  }
-  throw new Error(
-    `${where}: the model holds the phase ${JSON.stringify(text)}, which Button has not.`,
-  );
-}
-
-export function buttonStatesSuccessors(vars: Vars): Successor[] {
-  const where = "ButtonStates";
-  const disabled = booleanIn(vars.disabled, where);
-  const dataDisabled = booleanIn(vars.dataDisabled, where);
-  const loading = booleanIn(vars.loading, where);
-  const phase = phaseIn(vars.phase, where);
-  const focused = booleanIn(vars.focused, where);
-  const quiet = { focusFired: false, blurFired: false, click: "none" };
-  const withProps = (next: { disabled: boolean; dataDisabled: boolean; loading: boolean }) => ({
-    ...next,
-    attributes: buttonFocusAttributes(next),
-  });
-  const nextPhase = (nextPhaseOf: ButtonLoadingPhase) => ({
-    phase: nextPhaseOf,
-    mounted: isLoaderMounted(nextPhaseOf),
-  });
-  const interaction = { disabled, dataDisabled, loading };
-  const now = buttonFocusAttributes(interaction);
-  const decision = decideButtonClick(interaction);
-  return [
-    ...(disabled || !focused
-      ? [
-          {
-            label: "toggleDisabled",
-            to: { ...vars, ...quiet, ...withProps({ disabled: !disabled, dataDisabled, loading }) },
-          },
-        ]
-      : []),
-    {
-      label: "toggleDataDisabled",
-      to: { ...vars, ...quiet, ...withProps({ disabled, dataDisabled: !dataDisabled, loading }) },
-    },
-    {
-      label: "toggleLoading",
-      to: {
-        ...vars,
-        ...quiet,
-        ...withProps({ disabled, dataDisabled, loading: !loading }),
-        ...nextPhase(nextLoadingPhase(phase, !loading, false)),
-      },
-    },
-    ...(phase === "entering" || phase === "leaving"
-      ? [
-          {
-            label: "transitionEnds",
-            to: { ...vars, ...quiet, ...nextPhase(nextLoadingPhase(phase, loading, true)) },
-          },
-        ]
-      : []),
-    ...(!now.disabled && !focused
-      ? [{ label: "focusButton", to: { ...vars, ...quiet, focused: true, focusFired: true } }]
-      : []),
-    ...(focused
-      ? [{ label: "blurButton", to: { ...vars, ...quiet, focused: false, blurFired: true } }]
-      : []),
-    {
-      label: "clickButton",
-      to: {
-        ...vars,
-        ...quiet,
-        click: decision.callsHandler ? "handled" : "prevented",
-      },
     },
   ];
 }

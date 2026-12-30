@@ -55,7 +55,7 @@ function driveOf(page: Page) {
     active: (of = checkout) => of.locator('[aria-current="step"]').textContent(),
     list: checkout.locator(".osechi-Stepper-steps"),
     content: checkout.locator(".osechi-Stepper-content"),
-    heard: textOf(section.getByText(/^Account is/)),
+    heard: textOf(section.getByText(/ steps, heard /)),
     button: (name: string) => section.getByRole("button", { name, exact: true }),
     press: (name: string) => section.getByRole("button", { name, exact: true }).click(),
     says: (text: string) => section.getByText(text).waitFor(),
@@ -526,7 +526,7 @@ describe("Stepper in a freshly hydrated page", () => {
       await caption(browser, component, text, { image, parts });
     };
     const parcel = stepper("parcel");
-    const asked = textOf(section.getByText(/^Asked for/));
+    const asked = textOf(section.getByText(/ for (nothing|step \d)$/));
 
     await tell("押す前：今の手順は Sent。", "app-takes", parcel);
     expect(await active(parcel)).toBe("2Sent");

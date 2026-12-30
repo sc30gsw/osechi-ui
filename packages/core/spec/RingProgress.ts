@@ -174,6 +174,29 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: "RingProgress.segments.round-dots",
+    says: "segments that the gap and the round ends leave no length are drawn as dots",
+    about: "prop segments",
+    fixture: ring({ roundCaps: true, sectionGap: 16, segments: 20 }),
+    assert: (rendered) => {
+      const drawn = curvesOf(rendered).map((curve) =>
+        ["stroke-dasharray", "stroke-linecap", "stroke-opacity"].map((name) =>
+          computed(curve, name),
+        ),
+      );
+      expect(new Set(drawn.map(([dash]) => Number.parseFloat(dash))), "no length").toEqual(
+        new Set([0]),
+      );
+      expect(
+        drawn.every(([, cap, opacity]) => cap === "round" && opacity === "1"),
+        "dots",
+      ).toBe(true);
+      rendered.update({ segments: undefined, sections: [{ ...documents, value: 0 }] });
+      expect(computed(curvesOf(rendered)[1], "stroke-opacity"), "a section of 0").toBe("0");
+    },
+    status: "holds",
+  },
+  {
     id: "RingProgress.thickness.at-most-a-quarter",
     says: "the line is no wider than a quarter of the size, and the label stands two lines from each side",
     about: "prop thickness",

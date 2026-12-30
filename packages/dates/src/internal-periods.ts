@@ -1,7 +1,7 @@
 import { dateStringOf, invalidDate, readDateTime } from "#/src/internal-values.ts";
 import { type DateStringValue } from "#/src/types.ts";
 
-const monthsPerPeriod = { month: 1, quarter: 3, year: 12, decade: 120 } as const;
+export const monthsPerPeriod = { month: 1, quarter: 3, year: 12, decade: 120 } as const;
 
 export type Period = "day" | keyof typeof monthsPerPeriod;
 
@@ -30,4 +30,12 @@ export function addPeriods(date: DateStringValue, count: number, period: Period)
   return dateStringOf(
     dateTime.add(period === "day" ? { days: count } : { months: count * monthsPerPeriod[period] }),
   );
+}
+
+export function monthsBetween(from: DateStringValue, to: DateStringValue): number {
+  const months = (date: DateStringValue) => {
+    const { year, month } = readDateTime(date) ?? { year: 0, month: 0 };
+    return year * 12 + month;
+  };
+  return months(to) - months(from);
 }

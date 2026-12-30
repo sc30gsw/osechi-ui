@@ -241,20 +241,25 @@ describe("the tags inputs of the playground", () => {
       "Shoyu を押した後：タグになり、一覧から消えた。",
       still("chooses-from-the-list", suggest.box, suggest.list.getByRole("listbox")),
     );
+    const list = suggest.list.getByRole("listbox");
+    const finding = still("finds-by-first-letters", suggest.box, list);
+    await caption(browser, component, "設定がオフで、打つ前：4 つが並ぶ。", finding);
     await suggest.press("Find a seasoning by its first letters");
     await suggest.press("Mark the first seasoning");
     await suggest.press("Write the seasonings in my way");
     await suggest.toTheMiddle();
     await suggest.field.click();
-    const list = suggest.list.getByRole("listbox");
-    const finding = still("finds-by-first-letters", suggest.box, list);
-    await caption(browser, component, "最初の文字で探す設定で、打つ前：3 つが並ぶ。", finding);
     await suggest.field.pressSequentially("s");
     await expect.poll(suggest.names).toEqual(["A pinch of Shichimi", "A pinch of Sansho"]);
     await expect
       .poll(() => suggest.list.locator("[data-combobox-selected]").allTextContents())
       .toEqual(["A pinch of Shichimi"]);
-    await caption(browser, component, "s と打った後：s で始まる 2 つだけが残る。", finding);
+    await caption(
+      browser,
+      component,
+      "設定をオンにして s と打った後：s で始まる 2 つだけが残る。",
+      finding,
+    );
     await suggest.page.keyboard.press("Enter");
     await expect.poll(suggest.pills).toEqual(["Shoyu", "Shichimi"]);
     await suggest.page.keyboard.press("Escape");

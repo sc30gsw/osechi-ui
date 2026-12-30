@@ -307,8 +307,8 @@ catalogs:
       specifier: 1.0.9
       version: 1.0.9
     tla:
-      specifier: ^0.0.34
-      version: 0.0.34
+      specifier: ^0.0.35
+      version: 0.0.35
     typescript:
       specifier: 7.1.2
       version: 7.1.2
@@ -413,7 +413,7 @@ importers:
         version: 1.0.9
       tla:
         specifier: 'catalog:'
-        version: 0.0.34
+        version: 0.0.35
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -4301,8 +4301,8 @@ packages:
     resolution: {integrity: sha512-LgO3D9yZJjApUiuUfl9iFAwrtaX4+lok3wJIqttGoKCHlWUqHqbQpnxCf82L8FjgKsh4iGo78hqJwgL8F6To2A==}
     engines: {node: '>=14.0.0'}
 
-  tla@0.0.34:
-    resolution: {integrity: sha512-RmXWAte/Nxt4kvmAYfGrncbWDurmY74Fj9TFmsav4WtW4qMwDPOS1Uatcy+n2Z8ZDVisxKcjAEHvGPUQ0nd3Xg==}
+  tla@0.0.35:
+    resolution: {integrity: sha512-/ReA8+kY0sYaiHAk3Z2EdSwiCs3ngsqPEoA9j/cPte9PBstFdpOQpcj9Tx7QYau3Ol9z7+vXbYpP3i4VttwtcQ==}
     hasBin: true
 
   tldts-core@7.6.7:
@@ -7535,7 +7535,7 @@ snapshots:
 
   tinyrainbow@3.2.0: {}
 
-  tla@0.0.34:
+  tla@0.0.35:
     dependencies:
       '@typescript/typescript6': 6.0.2
 

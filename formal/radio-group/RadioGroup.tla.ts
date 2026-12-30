@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import { valueAsked } from "#/packages/core/src/radio-group-states.ts";
 
 type Radio = "a" | "b";
@@ -77,22 +78,21 @@ export const refuse = (item: Item) => {
   if (valueNow() !== before) throw new Error("aRefusedPressKeepsTheValue");
 };
 
-/** @fair */
 export const look = () => {
   if (!owed) return;
   owed = false;
   ticked = radioOf(valueNow());
 };
+TLA.fair(look);
 
 export const aSettledGroupShowsItsValue = () => owed || ticked === radioOf(valueNow());
 
 type Before = { own: Value; app: Value | "unset" };
 
-/** @always */
-export const theOwnValueWaitsWhileTheAppHolds = (before: Before) =>
-  before.app === "unset" || own === before.own;
+export const theOwnValueWaitsWhileTheAppHolds = TLA.always(
+  (before: Before) => before.app === "unset" || own === before.own,
+);
 
 const nothingIsOwed = () => !owed;
 
-/** @leadsTo nothingIsOwed */
-export const anOwedLookComes = () => !nothingIsOwed();
+export const anOwedLookComes = TLA.leadsTo(() => !nothingIsOwed(), nothingIsOwed);

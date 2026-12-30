@@ -18,7 +18,7 @@ export const breadcrumbsFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "x" },
-    drawings: [{ children: undefined }],
+    standalone: true,
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

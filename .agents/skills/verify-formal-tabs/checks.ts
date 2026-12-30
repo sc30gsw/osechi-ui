@@ -168,7 +168,7 @@ export default skillChecks({
     {
       name: "the app is not obliged to hear a request",
       why: "Every request must be heard by the app, so the app's step is fair.",
-      edits: [{ file: controlled, replace: "/** @fair */\n", with: "" }],
+      edits: [{ file: controlled, replace: "TLA.fair(appHearsTheRequest);\n", with: "" }],
       steps: [modelRun(controlled, "theAppHearsEveryRequest")],
     },
     {

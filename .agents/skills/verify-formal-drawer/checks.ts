@@ -12,10 +12,10 @@ const modelRun = (rule: string) =>
     run: { tool: "tlc", model },
     expect: { fail: [{ file: model, saying: rule }] },
   }) as const;
-const pageRun = (settings: string) =>
+const pageRun = (...settings: readonly string[]) =>
   ({
     run: { tool: "vitest", files: [page] },
-    expect: { fail: [{ file: page, test: pageReplay(settings) }] },
+    expect: { fail: settings.map((each) => ({ file: page, test: pageReplay(each) })) },
   }) as const;
 
 export default skillChecks({
@@ -60,7 +60,7 @@ export default skillChecks({
           with: "  const pulls = () => (props.snapPoints && enabled() ? content() : undefined);",
         },
       ],
-      steps: [pageRun("snaps")],
+      steps: [pageRun("none of its settings", "snaps")],
     },
     {
       name: "the model has a press given up leave the Drawer moved",

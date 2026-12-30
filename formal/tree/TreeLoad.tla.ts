@@ -1,15 +1,18 @@
 import {
   loadsOnExpand,
+  notLoaded,
   type TreeExpansionEvent,
   treeExpansionAfter,
   type TreeLoad,
   treeLoadAfter,
 } from "#/packages/core/src/tree-load-states.ts";
 
+const fresh = notLoaded();
+
 let expanded = false;
 let known = false;
-let status: TreeLoad["status"] = "idle";
-let stale = false;
+let status: TreeLoad["status"] = fresh.status;
+let stale = fresh.stale;
 let asked = false;
 let told: "nothing" | "expand" | "collapse" = "nothing";
 
@@ -122,3 +125,8 @@ export const invalidate = () => {
 };
 
 export const aStaleNodeIsNeverCalledLoaded = () => !stale || status !== "loaded";
+
+export const aNewNodeIsNotLoaded = () => {
+  const node = notLoaded();
+  return node.status === "idle" && node.stale === false;
+};

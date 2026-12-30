@@ -1,5 +1,6 @@
 import type { TreeDragDropPosition } from "#/packages/core/src/tree-data.ts";
 import {
+  noTreeDrag,
   type TreeDrag,
   treeDragAfter,
   type TreeDragEvent,
@@ -11,16 +12,18 @@ type Place = 0 | Row;
 
 const none = 0;
 
+const placeOf = (value: string | null | undefined) => Number(value ?? none) as Place;
+
+const fresh = noTreeDrag();
+
 let byHandle!: boolean;
-let handle: Place = none;
-let dragged: Place = none;
-let target: Place = none;
-let position: "none" | TreeDragDropPosition = "none";
+let handle = placeOf(fresh.handle);
+let dragged = placeOf(fresh.dragged);
+let target = placeOf(fresh.over?.value);
+let position: "none" | TreeDragDropPosition = fresh.over?.position ?? "none";
 let dropped: [] | [Place, Place, TreeDragDropPosition] = [];
 
 const valueOf = (place: Place) => (place === none ? null : `${place}`);
-
-const placeOf = (value: string | null | undefined) => Number(value ?? none) as Place;
 
 const isCarried = (row: Place) => row === dragged || (dragged === 1 && row === 2);
 
@@ -134,3 +137,8 @@ export const aPositionHasATarget = () => (target === none) === (position === "no
 export const aTargetNeedsADraggedNode = () => target === none || dragged !== none;
 
 export const aNodeNeverGoesIntoItself = () => target === none || !isCarried(target);
+
+export const aNewTreeDragsNothing = () => {
+  const drag = noTreeDrag();
+  return drag.handle === null && drag.dragged === null && drag.over === null;
+};

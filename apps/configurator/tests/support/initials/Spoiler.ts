@@ -1,1 +1,1 @@
-export const Spoiler = { maxHeight: 60, showLabel: "Show more", hideLabel: "Show less" };
+export const Spoiler = { maxHeight: 48, showLabel: "Show more", hideLabel: "Show less" };

@@ -1,4 +1,5 @@
 export const formalModels = {
+  dataGridRowFocus: "formal/data-grid-row-focus/DataGridRowFocus.tla",
   pinInput: "formal/pin-input/PinInput.tla",
   validationMoves: "formal/validation-moves/ValidationMoves.tla",
 } as const;

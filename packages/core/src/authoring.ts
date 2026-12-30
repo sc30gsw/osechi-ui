@@ -23,6 +23,7 @@ export type { ThemeComponent } from "#/src/create-theme.ts";
 export { requiredContext } from "#/src/parent-context.ts";
 export { containerKeysOf, createQueryContainer, themeWidthsOf } from "#/src/query-container.ts";
 export { rendersSomething } from "#/src/renders-something.ts";
+export { createRovingItems } from "#/src/roving-items.ts";
 export { pixelsInRem } from "#/src/scale.ts";
 export { createShownValue } from "#/src/shown-value.ts";
 export { withSharedLook } from "#/src/shared-look.ts";
@@ -37,3 +38,4 @@ export {
 } from "#/src/style-props.ts";
 export { useTheme } from "#/src/theme-context.ts";
 export { defineVariables, type Variables } from "#/src/variables.ts";
+export { textId } from "#/src/text-id.ts";

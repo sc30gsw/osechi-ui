@@ -42,6 +42,7 @@ type TlcRun = {
 
 type RunOptions = {
   keepGraph?: boolean;
+  mayIdle?: boolean;
   config?: string;
   source?: string;
   root?: string;
@@ -53,6 +54,7 @@ type Collected = { stdout: string; stderr: string };
 const checkOptions = ["-workers", "1", "-noTE"];
 const dumpOptions = ["-dump", "dot,actionlabels"];
 const throwsBreak = "-strictThrows";
+const namesEachAction = ["-coverage", "1", "-simulate", "num=1", "-depth", "1"];
 const givenConfigName = "check.cfg";
 const stagedFile = /\.(?:tla|cfg)$/;
 const passed = "Model checking completed. No error has been found.";
@@ -64,7 +66,9 @@ const engineThrows = /^"(tla-ts can't read the message that Node writes for an e
 const brokenTemporal = /^Error: Temporal propert(?:y|ies) (\w+)\b.* (?:was|were) violated\./m;
 const leadsToRule =
   /\/\*\*(?:(?!\*\/)[^])*?@leadsTo\b(?:(?!\*\/)[^])*?\*\/\s*export (?=const |function )/g;
-const neverTaken = /^tla-ts calls no \w+: every call of it throws$/m;
+const neverCalled = /^tla-ts calls no .+$/m;
+const coveredAction = /^<(\w+) line [^>]+>: \d+:\d+$/gm;
+const startOfTheStates = "Init";
 const deadlocked = /^Error: Deadlock reached\./m;
 const tooltip = ',tooltip="';
 const errorLine = /^Error: .*$/m;
@@ -211,6 +215,24 @@ async function withoutTooltips(graphFile: string): Promise<string> {
   return lines.join("\n");
 }
 
+async function idleActionsOf(
+  spec: string,
+  { edges }: StateGraph,
+  { input, cwd }: CheckerRun,
+  scratch: string,
+): Promise<string[]> {
+  const metadata = ["-metadir", join(scratch, "names")];
+  const { stdout } = await collect(
+    [...checkOptions, ...metadata, ...namesEachAction, ...input],
+    cwd,
+    0,
+  );
+  const names = new Set([...stdout.matchAll(coveredAction)].map(([, name = ""]) => name));
+  if (names.size === 0) throw new Error(`tla-ts named no action of ${spec}:\n${stdout}`);
+  const taken = new Set(edges.map(({ label }) => label.split("(", 1)[0]));
+  return [...names].filter((name) => name !== startOfTheStates && !taken.has(name));
+}
+
 export async function runTlc(spec: string, options: RunOptions = {}): Promise<TlcRun> {
   mkdirSync(formalScratchRoot, { recursive: true });
   const scratch = mkdtempSync(join(formalScratchRoot, "tlc-"));
@@ -222,9 +244,9 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
     const { stdout, stderr } = await collectedRun(spec, run, scratch, graphFile, options);
     const output = `${stdout}${stderr}`.replaceAll(scratch, "<scratch>");
     const rule = brokenRuleIn(stdout);
-    const untaken = neverTaken.exec(output)?.[0];
-    if (rule === undefined && (untaken !== undefined || !stdout.includes(passed))) {
-      const message = untaken ?? errorLine.exec(stdout)?.[0] ?? "tla-ts did not finish";
+    const uncalled = neverCalled.exec(output)?.[0];
+    if (rule === undefined && (uncalled !== undefined || !stdout.includes(passed))) {
+      const message = uncalled ?? errorLine.exec(stdout)?.[0] ?? "tla-ts did not finish";
       throw new Error(`tla-ts could not check ${spec}: ${message}\n${output}`);
     }
     const dot =
@@ -232,10 +254,20 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
         ? await withoutTooltips(graphFile)
         : undefined;
     const graph = dot === undefined ? undefined : parseStateGraph(dot);
+    const idle =
+      graph === undefined || options.mayIdle || !isTypeScriptModel(spec)
+        ? []
+        : await idleActionsOf(spec, graph, run, scratch);
+    if (idle.length > 0) {
+      throw new Error(
+        `${spec} never takes ${idle.join(" or ")}, so no rule checks it. Give it a state in which it takes a step, or delete it.`,
+      );
+    }
     if (
       dot !== undefined &&
       graph?.states.size === countsIn(stdout).distinct &&
-      graph.states.size > 0
+      graph.states.size > 0 &&
+      !options.mayIdle
     ) {
       writeFileSync(graphFile, dot);
       mkdirSync(dirname(run.dumpFile), { recursive: true });
@@ -253,6 +285,7 @@ function dumpFileFor(module: string, files: readonly (readonly [string, string])
       JSON.stringify([
         checkerPackage.version,
         checkOptions,
+        namesEachAction,
         throwsBreak,
         dumpOptions,
         module,

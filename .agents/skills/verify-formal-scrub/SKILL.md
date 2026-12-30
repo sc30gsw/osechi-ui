@@ -19,7 +19,7 @@ A drag calls `onScrubStart` once and `onScrubEnd` once, and gives values only be
 | `packages/primitives/src/internal-scrub.ts`: `createScrub` | The code that steps a kernel and keeps the frame, the task and the page's listeners, which the browser replay drives. |
 | `packages/primitives/src/create-move.ts`, `packages/primitives/src/create-radial-move.ts` | The two primitives the browser replay mounts. |
 | `formal/scrub` | The model `Scrub.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/internal-scrub.browser.test.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph. |
 
 ## Run it

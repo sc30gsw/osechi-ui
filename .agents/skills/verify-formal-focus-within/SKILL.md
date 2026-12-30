@@ -18,7 +18,7 @@ description: Model-checks with tla-ts, on a model in TypeScript that calls the k
 | `packages/primitives/src/internal-focus-within-decisions.ts`: `insideAfter` | The pure kernel that decides whether focus is inside after each event and each look at the page. |
 | `packages/primitives/src/create-focus-within.ts`: `createFocusWithin` | The primitive that steps the kernel, which the browser replay drives. |
 | `formal/focus-within` | The model `FocusWithin.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/create-focus-within.browser.test.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, from each place focus can be at the start. |
 
 ## Run it

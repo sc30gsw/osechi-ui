@@ -22,7 +22,7 @@ When this breaks, the form sends an option the app does not hold, or the page th
 | `packages/core/src/native-select-value.ts`: `showValue` | It chooses the option the kernel names, for a select of one value. |
 | `packages/core/src/native-select-options.tsx`: `NativeSelectOptions` | Options given as children. Those of `data` are left to `verify-component-spec`. |
 | `formal/native-select` | The model `NativeSelect.tla.ts`, its chart setup `NativeSelect.chart.ts` and its view `NativeSelect.view.ts`. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/native-select-model.browser.test.tsx` | The browser replay: every step of the graph from every state, against the built library. |
 
 ## Run it

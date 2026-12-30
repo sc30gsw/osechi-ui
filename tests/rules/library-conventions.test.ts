@@ -183,6 +183,14 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
 
 const placements = ["AroundAField", "OptionalPortal", "Panel", "Show", "WithOptions"];
 
+const rendersBesideTheRoot: readonly { tag: string; reason: string }[] = [
+  {
+    tag: "TreeMoveTexts",
+    reason:
+      "a screen reader needs the instructions and the announcements of a move outside the tree, whose children may only be nodes",
+  },
+];
+
 function hasFallback({ attributes }: JsxTag): boolean {
   return attributes.properties.some(
     (given) => ts.isJsxAttribute(given) && given.name.getText() === "fallback",
@@ -217,10 +225,11 @@ function inItsPlacement(returned: ts.Node): ts.Node {
     return placed === undefined ? returned : inItsPlacement(placed);
   }
   if (!ts.isJsxElement(returned)) return returned;
-  if (returned.openingElement.tagName.getText() === anchoredLayer) {
-    return drawnInTheTarget(returned.children) ?? returned;
+  const tag = returned.openingElement.tagName.getText();
+  if (tag === anchoredLayer) return drawnInTheTarget(returned.children) ?? returned;
+  if (!placements.includes(tag) && !rendersBesideTheRoot.some((found) => found.tag === tag)) {
+    return returned;
   }
-  if (!placements.includes(returned.openingElement.tagName.getText())) return returned;
   if (hasFallback(returned.openingElement)) return returned;
   const [only, ...others] = rendered(returned.children);
   return only === undefined || others.length > 0 ? returned : inItsPlacement(only);
@@ -1088,6 +1097,11 @@ function problemsWith({ name, file, source }: Component): string[] {
 }
 
 const bindsWithoutParts: readonly { file: string; reason: string }[] = [
+  {
+    file: "packages/core/src/bind-tree-nodes.ts",
+    reason:
+      "Tree draws an element of each part for every node, at any depth, so each node binds its parts as it is drawn, and a row that shows a load takes the look of one without the behaviour",
+  },
   {
     file: "packages/core/src/popover-target.tsx",
     reason:

@@ -29,7 +29,7 @@ export const checkerCommand = join(
   checkerPackage.bin.tla,
 );
 
-type TlcRun = {
+export type TlcRun = {
   spec: string;
   rule: string | undefined;
   generated: number;

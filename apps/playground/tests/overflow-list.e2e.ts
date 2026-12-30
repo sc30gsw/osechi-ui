@@ -16,7 +16,10 @@ describe("teas that do not fit in one row", () => {
     await focusOn(browser, "overflow-list", component, ["[data-osechi-shared-portal-node]"]);
     const page = playwrightPage(hydrated);
     const section = inSection(page, "overflow-list");
-    const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
+    const button = (name: string) => section.getByRole("button", { name, exact: true });
+    const press = (name: string) => button(name).click();
+    const list = section.locator('[class*="OverflowList-root"]');
+    const others = inSection(page, "overflow-list-more");
     const more = section.getByRole("button", { name: /^\+\d$/ });
     const hidden = async () => Number((await more.textContent())?.slice(1));
     const shown = async () => {
@@ -24,34 +27,39 @@ describe("teas that do not fit in one row", () => {
       return teas.filter((tea) => text?.includes(tea));
     };
 
-    await caption(browser, component, "Before: the teas that fit, and the number of the others.");
     await expect.poll(async () => (await shown()).length + (await hidden())).toBe(teas.length);
     const before = await hidden();
 
+    const narrow = { image: "narrow", parts: [list, button("Narrow")] };
+    await caption(browser, component, "押す前：幅に入るお茶と、残りの数が見える。", narrow);
     await press("Narrow");
-    await caption(browser, component, "Narrow: after (on). Fewer teas fit.");
     await expect.poll(hidden).toBeGreaterThan(before);
+    await caption(browser, component, "押した後：幅が狭くなり、残りの数が増えた。", narrow);
 
+    const rest = { image: "open-the-rest", parts: [more, others] };
+    await caption(browser, component, "押す前：残りのお茶は隠れている。", rest);
     await more.click();
-    await caption(browser, component, "The button: after (open). It shows the other teas.");
-    await expect
-      .poll(() =>
-        inSection(page, "overflow-list-more").getByText("Kukicha", { exact: true }).isVisible(),
-      )
-      .toBe(true);
+    await expect.poll(() => others.getByText("Kukicha", { exact: true }).isVisible()).toBe(true);
+    await caption(browser, component, "押した後：残りのお茶が開いた。", rest);
     await more.click();
 
+    const rows = { image: "two-rows", parts: [list, button("Two rows")] };
+    await caption(browser, component, "押す前：1 行だけ見える。", rows);
     await press("Two rows");
-    await caption(browser, component, "Two rows: after (on). More teas fit.");
     await expect.poll(hidden).toBeLessThanOrEqual(before);
+    await caption(browser, component, "押した後：2 行になり、見えるお茶が増えた。", rows);
 
+    const ends = { image: "from-the-start", parts: [list, button("From the start")] };
+    await caption(browser, component, "押す前：後ろのお茶が隠れている。", ends);
     await press("From the start");
-    await caption(browser, component, "From the start: after (on). The last teas stay.");
     await expect.poll(shown).toContain("Kukicha");
     expect(await shown()).not.toContain("Sencha");
+    await caption(browser, component, "押した後：前のお茶が隠れ、後ろのお茶が残った。", ends);
 
+    const three = { image: "three-at-most", parts: [list, button("Three at most")] };
+    await caption(browser, component, "押す前：3 つより多く見える。", three);
     await press("Three at most");
-    await caption(browser, component, "Three at most: after (on). Three teas, though more fit.");
     await expect.poll(async () => (await shown()).length).toBe(3);
+    await caption(browser, component, "押した後：見えるお茶が 3 つになった。", three);
   });
 });

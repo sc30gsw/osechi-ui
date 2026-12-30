@@ -6,6 +6,7 @@ export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.t
 export { Affix, type AffixProps } from "#/src/Affix.tsx";
 export { Alert, type AlertProps } from "#/src/Alert.tsx";
 export { AspectRatio, type AspectRatioProps } from "#/src/AspectRatio.tsx";
+export { Autocomplete, type AutocompleteProps } from "#/src/Autocomplete.tsx";
 export { Avatar, type AvatarProps } from "#/src/Avatar.tsx";
 export { AvatarGroup, type AvatarGroupProps } from "#/src/AvatarGroup.tsx";
 export { BackgroundImage, type BackgroundImageProps } from "#/src/BackgroundImage.tsx";
@@ -252,6 +253,11 @@ export {
 } from "#/src/combobox-targets.tsx";
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 export { CopyButton, type CopyButtonProps } from "#/src/copy-button.tsx";
+export {
+  type AutocompleteStore,
+  type AutocompleteStoreOptions,
+  createAutocomplete,
+} from "#/src/create-autocomplete.ts";
 export { type ComboboxStoreOptions, createCombobox } from "#/src/create-combobox.ts";
 export {
   type ComboboxTargetAttributes,

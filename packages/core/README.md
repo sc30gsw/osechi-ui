@@ -10,6 +10,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Affix`, with `AffixProps`
 - `Alert`, with `AlertProps`
 - `AspectRatio`, with `AspectRatioProps`
+- `Autocomplete`, with `AutocompleteProps`
 - `Avatar`, with `AvatarProps`, carries `Avatar.Group`
 - `BackgroundImage`, with `BackgroundImageProps`
 - `Badge`, with `BadgeProps`

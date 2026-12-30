@@ -100,6 +100,13 @@ type Part = {
 
 export type GivenToPart = () => GivenLook | undefined;
 
+type DisabledAttributes = {
+  readonly disabled?: boolean | "";
+  readonly "data-disabled"?: unknown;
+};
+
+type IsPressable = (drawn: DisabledAttributes) => boolean;
+
 type Compiled = Record<typeof rootPart, CompiledPart> & Readonly<Record<string, CompiledPart>>;
 
 type RootProps<Props, KeptOffRoot extends keyof Props> = Omit<Props, HandledKey | KeptOffRoot> &
@@ -199,7 +206,7 @@ type Parts<
 > = [Control | Forwarded] extends [never]
   ? {
       root: RootProps<Props, KeptOffRoot>;
-      part: (name: OtherPart<Styles>, given?: GivenToPart) => Part;
+      part: (name: OtherPart<Styles>, given?: GivenToPart, isPressable?: IsPressable) => Part;
     }
   : {
       root: Part;
@@ -219,6 +226,18 @@ type PartsInput = StylesApiProps<Compiled, object> &
 
 function isResolver(resolver: Resolver | undefined): resolver is Resolver {
   return resolver !== undefined;
+}
+
+function readOnce(reads: Readonly<Record<string, () => unknown>>): object {
+  return Object.defineProperties(
+    {},
+    Object.fromEntries(
+      Object.entries(reads).map(([key, read]) => [
+        key,
+        { enumerable: true, configurable: true, get: createMemo(read, { lazy: true }) },
+      ]),
+    ),
+  );
 }
 
 function forwardedPartOf(
@@ -328,6 +347,8 @@ export function createParts(
       ...givenOf(rootPart),
     },
   });
+  const ofEachWrappedPart = <Given>(read: (name: string) => Given) =>
+    Object.fromEntries(wrappedParts().map((name) => [name, read(name)]));
   const stylesApi = merge(
     omit(rest, (key) => !isPassedToAComponentRoot(key)),
     wraps === undefined
@@ -342,47 +363,25 @@ export function createParts(
             return givenPartStyles(props, theme());
           },
         }
-      : {
-          get classes() {
-            return Object.fromEntries(
-              wrappedParts().map((name) => [
-                name,
-                [
-                  libraryClass(styling, name),
-                  staticPartClasses(styling, name),
-                  consumerClasses(styling, name),
-                ],
-              ]),
-            );
-          },
-          get styles() {
-            return Object.fromEntries(
-              wrappedParts().map((name) => [name, consumerStyle(styling, name)]),
-            );
-          },
-          get wrappedTheme() {
-            return {
-              classes: Object.fromEntries(
-                wrappedParts().map((name) => [name, themeClasses(styling, name)]),
-              ),
-              styles: Object.fromEntries(
-                wrappedParts().map((name) => [name, themeStyle(styling, name)]),
-              ),
-              rootStyleProps,
-              rootAttributes: outerAttributes(),
-              attributes: handsOnAttributes() ? undefined : attributesHandedOn(),
-            };
-          },
-          get attributes() {
-            return handsOnAttributes() ? attributesHandedOn() : undefined;
-          },
-          get mod() {
-            return mods();
-          },
-          get unstyled() {
-            return isUnstyled(props, options?.carried);
-          },
-        },
+      : readOnce({
+          classes: () =>
+            ofEachWrappedPart((name) => [
+              libraryClass(styling, name),
+              staticPartClasses(styling, name),
+              consumerClasses(styling, name),
+            ]),
+          styles: () => ofEachWrappedPart((name) => consumerStyle(styling, name)),
+          wrappedTheme: () => ({
+            classes: ofEachWrappedPart((name) => themeClasses(styling, name)),
+            styles: ofEachWrappedPart((name) => themeStyle(styling, name)),
+            rootStyleProps,
+            rootAttributes: outerAttributes(),
+            attributes: handsOnAttributes() ? undefined : attributesHandedOn(),
+          }),
+          attributes: () => (handsOnAttributes() ? attributesHandedOn() : undefined),
+          mod: () => mods(),
+          unstyled: () => isUnstyled(props, options?.carried),
+        }),
   );
   const ownership = ownershipOf(rest, options, {
     givenAFunction: rootIsGivenAFunction,
@@ -463,9 +462,9 @@ export function createParts(
       name,
       refusedOn(name),
     );
-  const partOf = (name: string, readGiven?: GivenToPart): Part => {
+  const partOf = (name: string, readGiven?: GivenToPart, isPressable?: IsPressable): Part => {
     const givenToPart = readGiven && createMemo(readGiven, { lazy: true });
-    const attributes = [
+    const sources = [
       () => givenToPart?.() ?? {},
       ...givenTo(name, [
         () =>
@@ -476,25 +475,30 @@ export function createParts(
         () => givenAttributes(props, name, refusedOn(name)),
       ]),
     ];
+    const attributes: DisabledAttributes = merge(
+      ...(control === name ? heldByTheConsumer(sources) : sources),
+    );
     const own = {
       get class() {
-        return partClass(styling, name);
+        return partClass(styling, name, isPressable && (() => isPressable(attributes)));
       },
       get style() {
         return withConsumerStyle(partStyle(styling, name));
       },
     };
     const given = merge(
-      ...(control === name ? heldByTheConsumer(attributes) : attributes),
+      attributes,
       givenToPart === undefined ? own : joinedLook(own, givenToPart, theme),
     );
     return fallenBackOn(name, given);
   };
   const controlPart = control === undefined ? undefined : partOf(control);
   const forwardedPart = forwardedPartOf(component, options, () => ownership.over(ownership.own));
-  const part = (name: string, given?: GivenToPart): Part => {
+  const part = (name: string, given?: GivenToPart, isPressable?: IsPressable): Part => {
     if (forwardedPart !== undefined && name === forwards) return forwardedPart;
-    return controlPart !== undefined && name === control ? controlPart : partOf(name, given);
+    return controlPart !== undefined && name === control
+      ? controlPart
+      : partOf(name, given, isPressable);
   };
   return { root: fallenBackOn(rootPart, root), part };
 }

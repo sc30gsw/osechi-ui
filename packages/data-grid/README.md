@@ -45,6 +45,37 @@ const store = createDataGrid({ data: parts, columns, getRowId: (part) => part.id
 <DataGrid<Part> store={store} />;
 ```
 
+## Sorting
+
+Give a column `enableSorting: true`, and its header becomes a button that sorts the rows by it. Text goes from low to high first, and numbers from high to low. The third press takes the sorting away. Shift with a press, Enter or Space adds a column to the ones already sorted by.
+
+```tsx
+const columns = [
+  column.accessor("name", { header: "Name", enableSorting: true, sortFn: "textCaseSensitive" }),
+  column.accessor("stock", { header: "In stock", enableSorting: true }),
+];
+```
+
+`sortFn` takes a function that compares two rows, or a name: `alphanumeric`, `alphanumericCaseSensitive`, `text`, `textCaseSensitive`, `datetime` or `basic`. Without it the column picks one by its values.
+
+To hold the sorting in your app, give the store `sorting` and `onSortingChange`. When a server sorts, add `manualSorting`: the headers then change the sorting and leave the rows as you give them. While the records load, the nearest `Loading` shows its fallback.
+
+```tsx
+const [sorting, setSorting] = createSignal<DataGridSorting>([{ id: "name", desc: false }]);
+const parts = createMemo(() => fetchParts(sorting()));
+const store = createDataGrid({
+  data: parts,
+  columns,
+  manualSorting: true,
+  onSortingChange: setSorting,
+  get sorting() {
+    return sorting();
+  },
+});
+```
+
+The icon of a column that is not sorted shows only while the pointer or keyboard focus is on its header. `sortIndicator="always"` shows it all the time, and `sortIndicatorPosition="inline"` puts it beside the label. A header that can sort is a button, so do not put a control in its `header`.
+
 ## Rows by keyboard
 
 Tab enters the rows at one of them: the row that had focus last, or the first. A key works while a row itself has focus, not a control in it.
@@ -115,4 +146,4 @@ The options may be getters, and the table follows what they read.
 
 `tableOptions.state` takes over each part of the state that it holds. Leave a part out to give it back to the table.
 
-The table holds which rows are selected, which columns are hidden or pinned, and how wide each column is. It does not yet sort, filter, group or page the records: `table.getRowModel()` has every record in the order given.
+The table holds which rows are selected, which columns are hidden or pinned, how wide each column is, and which columns sort the rows. It does not yet filter, group or page the records: `table.getRowModel()` has every record, in the order given or sorted.

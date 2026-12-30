@@ -17,7 +17,12 @@ import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { sectionParameter } from "#/src/section-order.ts";
 import { takeStillsOf } from "#/tests/support/case-still.ts";
 import { consoleProblemsSinceLastAsked } from "#/tests/support/opening.ts";
-import { hydrationTimeout, notReady, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
+import {
+  developmentHydrationTimeout,
+  hydrationTimeout,
+  notReady,
+  pageDidNotBecomeReady,
+} from "#/tests/support/readiness.ts";
 import { wholePageInParts } from "#/tests/support/shows-only.ts";
 import { styleThroughTheNumber, type Target } from "#/tests/support/targets.ts";
 
@@ -101,9 +106,14 @@ export async function inEveryPart(
   }
 }
 
-export async function openedHydrated(app: App, browser: Browser, path: string): Promise<void> {
+export async function openedHydrated(
+  app: App,
+  browser: Browser,
+  path: string,
+  timeout = hydrationTimeout,
+): Promise<void> {
   await browser.addInitScript(recordConsoleProblems, consoleProblemsKey);
-  await openHydrated(app, browser, path);
+  await openHydrated(app, browser, path, timeout);
 }
 
 export function located(screen: Screen, target: Target): Locator {
@@ -119,6 +129,7 @@ export async function committed(screen: Screen, field: Target, value: string): P
 
 export const test = base.extend<{
   pagePath: string;
+  hydrationLimit: number;
   reportsToTheConsole: ExpectedReport | undefined;
   hydrated: Browser;
   expected: Expected;
@@ -130,13 +141,16 @@ export const test = base.extend<{
       "this test names no section of the playground, and the whole page takes Firefox longer to hydrate with each section it gains. Name the sections the test uses, as base.extend(showsOnly(...)) from apps/playground/tests/support/shows-only.ts, or open every section with inEveryPart from apps/playground/tests/support/e2e-playground.ts.",
     );
   },
+  hydrationLimit: async ({ platform: _platform }, use) => {
+    await use(hydrationTimeout);
+  },
   reportsToTheConsole: async ({ platform: _platform }, use) => {
     await use(undefined);
   },
   hydrated: [
-    async ({ app, browser, pagePath, reportsToTheConsole }, use) => {
+    async ({ app, browser, hydrationLimit, pagePath, reportsToTheConsole }, use) => {
       takeStillsOf(app, browser);
-      await openedHydrated(app, browser, pagePath);
+      await openedHydrated(app, browser, pagePath, hydrationLimit);
       await use(browser);
       expect(
         (await consoleProblems(browser)).filter(
@@ -163,6 +177,16 @@ export const test = base.extend<{
     );
   },
 });
+
+type HydrationLimit = {
+  hydrationLimit: (app: { app: App }, use: (limit: number) => Promise<void>) => Promise<void>;
+};
+
+export const servedInDevelopment: HydrationLimit = {
+  hydrationLimit: async ({ app: _app }, use) => {
+    await use(developmentHydrationTimeout);
+  },
+};
 
 export const manuallyOpenedTest = test.extend({
   hydrated: [

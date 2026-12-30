@@ -1,20 +1,21 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const scheme = formalModels.colorScheme;
+const scheme = "formal/color-scheme/ColorScheme.tla.ts";
 const nested = "formal/color-scheme/NestedScheme.tla.ts";
 const kernel = "packages/core/src/color-scheme-states.ts";
-const differential = "tests/formal-differential.test.ts";
 const rendered = "packages/core/tests/color-scheme-model.browser.test.tsx";
-const replay =
-  "the colour scheme model takes, from each state it reaches, the scheme that the kernel in packages/core/src/color-scheme-states.ts holds and writes";
+
+const modelRun = (model: typeof scheme | typeof nested, saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 
 export default skillChecks({
   run: [
     { tool: "tlc", model: scheme },
     { tool: "tlc", model: nested },
     { tool: "vitest", files: [
-        differential,
         "tests/formal-typescript-models.test.ts",
         "tests/formal-kernels.test.ts",
         rendered,
@@ -49,12 +50,7 @@ export default skillChecks({
           with: "  return true;",
         },
       ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
+      steps: [modelRun(scheme, "aForcedSchemeRefusesTheControls")],
     },
     {
       name: "auto always writes light",
@@ -66,33 +62,19 @@ export default skillChecks({
           with: '  if (held === "auto") return "light";',
         },
       ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
+      steps: [modelRun(scheme, "aReadProviderWritesTheComputedScheme")],
     },
     {
-      name: "the model lets a forced provider store a set",
-      why: "The model's rule that a forced scheme refuses the controls must fail when a set still writes stored.",
-      edits: [
-        {
-          file: scheme,
-          replace: 'Accepted == force = "none"',
-          with: "Accepted == TRUE",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model: scheme },
-          expect: { fail: [{ file: scheme, saying: "aReadProviderWritesTheComputedScheme" }] },
-        },
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
+      name: "the model writes before it has read its manager",
+      why: "The model's rule that nothing is written before the read must fail when a flip of the system writes.",
+      edits: [{ file: scheme, replace: "  if (read) written = shownWith(stored);", with: "  written = shownWith(stored);" }],
+      steps: [modelRun(scheme, "nothingIsWrittenBeforeTheManagerIsRead")],
+    },
+    {
+      name: "the model's provider may never read its manager",
+      why: "The model's rule that the provider reads in the end must fail when nothing makes the read happen.",
+      edits: [{ file: scheme, replace: "/** @fair */\nexport const readManager", with: "export const readManager" }],
+      steps: [modelRun(scheme, "theProviderEventuallyReads")],
     },
     {
       name: "a nested provider with scheme props and no root passes the outer scheme on",
@@ -104,12 +86,7 @@ export default skillChecks({
           with: '  if (givenScheme) return "pass";\n  return "pass";',
         },
       ],
-      steps: [
-        {
-          run: { tool: "tlc", model: nested },
-          expect: { fail: [{ file: nested, saying: "schemePropsWithoutARootThrow" }] },
-        },
-      ],
+      steps: [modelRun(nested, "schemePropsWithoutARootThrow")],
     },
   ],
 });

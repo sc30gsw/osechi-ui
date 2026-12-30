@@ -11,7 +11,7 @@ export type ScrollSpyHeading = {
   depth: number;
   /** What `getValue` gave, the heading's text by default. */
   value: string;
-  /** The element's `id`, or a generated one that is not written to the element. */
+  /** The element's `id`, or a generated one that the element keeps while the owner lives and that is not written to it. */
   id: string;
   /**
    * The element now on the page: the one that was read, or, once that one is removed, the element
@@ -127,6 +127,14 @@ function activeAmong(
  */
 export function createScrollSpy(options?: ScrollSpyOptions): ScrollSpyReturn {
   const generatedId = createUniqueId();
+  const generated = new WeakMap<HTMLElement, string>();
+  let given = 0;
+  const idOf = (element: HTMLElement): string => {
+    if (element.id) return element.id;
+    const id = generated.get(element) ?? `${generatedId}-${given++}`;
+    generated.set(element, id);
+    return id;
+  };
   const current: { read?: () => void } = {};
   const unread: Spied = { active: -1, data: [], initialized: false };
   const spied = createSettledBrowserValue(
@@ -145,7 +153,7 @@ export function createScrollSpy(options?: ScrollSpyOptions): ScrollSpyReturn {
           headingsMatching(selector).map((element, index) => ({
             depth: options?.getDepth?.(element) ?? Number(element.tagName[1]),
             value: options?.getValue?.(element) ?? element.textContent,
-            id: element.id || `${generatedId}-${index}`,
+            id: idOf(element),
             getNode: () => onThePage(element, selector, index),
           })),
         );

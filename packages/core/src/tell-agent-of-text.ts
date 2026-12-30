@@ -1,7 +1,7 @@
 import { createMutationObserverTarget } from "@osechi/primitives";
 import { isServer } from "@solidjs/web";
 import { flush, onSettled } from "solid-js";
-import type { NativeField, TellAgent } from "#/src/agent-fields.ts";
+import type { TextFieldHooks } from "#/src/agent-fields.ts";
 import { createBehaviour, input, textarea } from "#/src/headless.ts";
 
 const primitives = { input, textarea };
@@ -13,7 +13,11 @@ const whereAFirstTextIs = {
   subtree: true,
 };
 
-export const tellAgentOfText: TellAgent = (kind, element, onFilled) => {
+export function tellAgentOfText<Kind extends keyof typeof primitives>(
+  kind: Kind,
+  element: HTMLElementTagNameMap[Kind],
+  { onFilled }: TextFieldHooks<HTMLElementTagNameMap[Kind]> = {},
+): void {
   const afterTheSdkWrote = () => {
     flush();
     if (!element.isConnected) return;
@@ -26,7 +30,7 @@ export const tellAgentOfText: TellAgent = (kind, element, onFilled) => {
       if (reason === "imperative") queueMicrotask(afterTheSdkWrote);
     },
   };
-  const primitive: (typeof primitives)[NativeField] = primitives[kind];
+  const primitive: (typeof primitives)[keyof typeof primitives] = primitives[kind];
   const behaviour = createBehaviour(primitive, () => options);
   const tellWhatIsShown = () => {
     behaviour.api.setValue(element.value, { reason: "reset" });
@@ -35,4 +39,4 @@ export const tellAgentOfText: TellAgent = (kind, element, onFilled) => {
   if (!isServer) tellTheSdk(element);
   createMutationObserverTarget(tellWhatIsShown, whereAFirstTextIs, () => element);
   onSettled(tellWhatIsShown);
-};
+}

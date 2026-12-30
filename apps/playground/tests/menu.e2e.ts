@@ -11,6 +11,7 @@ import { showsOnly } from "#/tests/support/shows-only.ts";
 const test = base.extend(showsOnly("../src/sections/MenuSection.tsx"));
 
 const name = "Menu";
+const longerThanTheCloseDelay = 300;
 
 describe("Menu in a freshly hydrated page", () => {
   test("a press opens it, the keys and letters move through its items, and an item picks and closes", async ({
@@ -103,7 +104,7 @@ describe("Menu in a freshly hydrated page", () => {
     await caption(
       browser,
       name,
-      "Stays open on a press と Filled をオンにした後：押しても開いたまま、項目が塗られる。",
+      "Stays open on a press と Filled をオンにした後：押しても開いたまま。",
     );
     expect(await picked()).toBe("Duplicate");
     expect(await dropdown.isVisible()).toBe(true);
@@ -124,9 +125,11 @@ describe("Menu in a freshly hydrated page", () => {
       image: "hover",
       parts: [hovered],
     });
+    expect(await byHover.isVisible()).toBe(false);
     await hovered.hover();
     await byHover.waitFor();
     await byHover.getByRole("menuitem", { name: "Week", exact: true }).hover();
+    await settled(page);
     await caption(browser, name, "乗せた後：一覧が開き、項目へ移っても開いたまま。", {
       image: "hover",
       parts: [hovered, byHover],
@@ -141,9 +144,12 @@ describe("Menu in a freshly hydrated page", () => {
       image: "pinned",
       parts: [either],
     });
+    expect(await kept.isVisible()).toBe(false);
     await either.click();
     await kept.waitFor();
     await section.getByRole("heading", { name, exact: true }).hover();
+    await page.waitForTimeout(longerThanTheCloseDelay);
+    await settled(page);
     await caption(browser, name, "押した後：ポインターが離れても開いたまま。", {
       image: "pinned",
       parts: [either, kept],

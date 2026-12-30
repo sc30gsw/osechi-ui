@@ -36,6 +36,9 @@ export function createSelectionPresses<Data extends RowData>(
         get "data-selected"() {
           return isSelected() ? "" : undefined;
         },
+        get "data-takes-press"() {
+          return takesPress(row()) ? "" : undefined;
+        },
         onClick: (event) => {
           if (!takesPress(row())) return;
           if (event.ctrlKey || event.metaKey || isRange(row(), event)) toggleRow(row(), event);

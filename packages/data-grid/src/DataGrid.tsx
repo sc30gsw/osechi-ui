@@ -47,6 +47,7 @@ const canHover = "@media (hover: hover)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const striped = "[data-striped]:not([data-selected])";
 const hovered = "[data-hover]:not([data-selected]):hover";
+const pressed = ":is([data-hover], [data-takes-press]):not([data-selected]):active";
 const bodyRadius = "max(0px, var(--data-grid-radius) - 0.25rem)";
 const ringRadius = tokens["--osechi-radius-lg"];
 const trayRadius = `min(2rem, calc(${tokens["--osechi-radius-lg"]} * 2.5))`;
@@ -235,10 +236,12 @@ const styles = stylex.create({
         default: null,
         [canHover]: `var(--data-grid-hover-color, color-mix(in oklab, ${tokens["--osechi-color-surface"]} 40%, ${tokens["--osechi-color-surface-secondary"]}))`,
       },
+      [pressed]: `var(--data-grid-hover-color, color-mix(in oklab, ${tokens["--osechi-color-surface"]} 40%, ${tokens["--osechi-color-surface-secondary"]}))`,
       [`${striped}${hovered}`]: {
         default: null,
         [canHover]: `var(--data-grid-hover-color, color-mix(in oklab, ${tokens["--osechi-color-text"]} 5%, ${tokens["--osechi-color-fill"]}))`,
       },
+      [`${striped}${pressed}`]: `var(--data-grid-hover-color, color-mix(in oklab, ${tokens["--osechi-color-text"]} 5%, ${tokens["--osechi-color-fill"]}))`,
       "[data-selected]": `color-mix(in oklab, ${tokens["--osechi-color-surface"]} 10%, ${tokens["--osechi-color-surface-secondary"]})`,
     },
     borderEndEndRadius: ringAtTheBottom,
@@ -285,10 +288,12 @@ const styles = stylex.create({
     "--data-grid-label-room": { default: "0.375rem", ":is(button)": "0rem" },
     "--data-grid-sort-icon-opacity": {
       default: "var(--data-grid-idle-sort-icon-opacity)",
+      ":active": 1,
       ":focus-visible": 1,
       ":hover": { default: null, [canHover]: 1 },
     },
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: { default: null, ":is(button)": "none" },
     alignItems: "center",
     appearance: "none",
     backgroundColor: "transparent",
@@ -297,6 +302,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: {
       default: "inherit",
+      ":is(button):active": tokens["--osechi-color-text"],
       ":is(button):hover": { default: null, [canHover]: tokens["--osechi-color-text"] },
     },
     cursor: { default: null, ":is(button)": tokens["--osechi-cursor-type"] },
@@ -315,6 +321,7 @@ const styles = stylex.create({
     paddingInline: "var(--data-grid-cell-padding-x)",
     position: { default: null, ":focus-visible": "relative" },
     textAlign: "inherit",
+    touchAction: { default: null, ":is(button)": "manipulation" },
     userSelect: { default: null, ":is(button)": "none" },
     width: "100%",
     zIndex: { default: null, ":focus-visible": 1 },
@@ -494,6 +501,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
     });
   });
   const { root, part } = createParts(dataGridVariables, styles, props, {
+    drawnByComponents: ["selectionControl"],
     keep: [
       "borderColor",
       "columns",

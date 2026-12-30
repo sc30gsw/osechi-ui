@@ -530,6 +530,15 @@ const sortEntries: GridEntry[] = [
     status: "holds",
   },
   {
+    id: "DataGrid.sort.tap",
+    says: "two quick taps on a sortable header sort twice, because they do not zoom the page",
+    about: "part headerCell",
+    fixture: grid({ columns: sortable }),
+    assert: (rendered) =>
+      expect(computed(rendered.at({ part: "headerCell" }), "touch-action")).toBe("manipulation"),
+    status: "holds",
+  },
+  {
     id: "DataGrid.sort.aria",
     says: "aria-sort, data-sort-asc and data-sort-desc tell the direction of a header with data-sortable: text goes up first and numbers go down, then the other way, then none",
     about: "part th",

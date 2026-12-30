@@ -153,7 +153,7 @@ export type DataGridStore<Data extends RowData> = {
 
 type DataAttributes = { [Name in `data-${string}`]?: string | number | boolean | undefined };
 
-/** The attributes and the handlers of a row. The grid's own `tabindex`, `data-hover`, `data-row-id`, `data-row-index`, `data-selected` and `data-striped` win over the ones given. */
+/** The attributes and the handlers of a row. The grid's own `tabindex`, `data-hover`, `data-row-id`, `data-row-index`, `data-selected`, `data-striped` and `data-takes-press` win over the ones given. */
 export type DataGridRowProps = Omit<ComponentProps<"tr">, "children" | "ref"> & DataAttributes;
 
 /** The texts of the grid itself. */

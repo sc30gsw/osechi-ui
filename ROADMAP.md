@@ -47,7 +47,8 @@ The work comes in this order. Each step has a status: not started, in progress o
 22. **The remaining functions** (in progress).
 23. **Agent skills and text files for agents** (not started).
 24. **Reference coverage and look match** (not started).
-25. **Final audit** (not started).
+25. **Good points of other component libraries** (not started).
+26. **Final audit** (not started).
 
 The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behaviour component will. Storybook is where components are reviewed, and adds no component. Modal will move onto UI SDK's Dialog.
 
@@ -71,7 +72,9 @@ There is no skill for each component. The component specs and types give those f
 
 Step 24 comes after the steps before it are merged. Each component's own pull request already measures how closely its computed look matches the visual reference. Step 24 adds the summary of those measurements across every component, and one new measurement: the share of the reference's behaviours that a contract covers and that holds. Its pull request sets the threshold for each number, and lists each component below a threshold with the reason.
 
-Step 25 comes last, and v1.0 is published only after it. It audits every component, hook, function and package again, including those already audited, because the code and the libraries it stands on will have moved. Step 24 gives it the numbers to start from. It asks:
+Step 25 comes after step 24 has measured how much of the reference is covered. It adds what other component libraries do better than the reference, or have and the reference lacks: a component, a part, a prop, a keyboard or accessibility behaviour, a motion or a way to combine parts. The maintainer picks each one from a comparison of their newest releases, and none is promised before that. The API of the reference comes first, so an addition keeps its prop names and scales and changes no default of a component that matches it. Each addition is built in a pull request of its own, to the standard of [How a step is built](#how-a-step-is-built). Its pull request names in this list the components and hooks that it adds.
+
+Step 26 comes last, and v1.0 is published only after it. It audits every component, hook, function and package again, including those already audited, because the code and the libraries it stands on will have moved. Step 24 gives it the numbers to start from. It asks:
 
 - Does each part match the newest release of the reference in API and behaviour, except for the differences its pull request records, and of the visual reference in look?
 - Does each part follow current guidance for the web platform, WCAG 2.2 AA and the APG pattern in Chromium, Firefox and WebKit?
@@ -79,7 +82,7 @@ Step 25 comes last, and v1.0 is published only after it. It audits every compone
 - Does every behaviour that changes over time have a TLA+ model that a test holds the code to, and does each check fail when the code is broken on purpose?
 - Is each library used as its own source and documentation intend, with its strengths and not against them: UI SDK, Solid 2.0, StyleX, fast-check, fallow, Vite+ and every other dependency?
 
-A finding is fixed so that the mistake cannot come back: by design first, then by types, lint, a structure check, a model or a test. Prose and human review are the last resort. The audit ends when, on one commit of `main`, every name that the packages export has an audit record, every finding is fixed or accepted with its reason, no contract still waits for a missing feature, and every test, model and check passes. Step 25 adds a check that fails on an exported name that has no record.
+A finding is fixed so that the mistake cannot come back: by design first, then by types, lint, a structure check, a model or a test. Prose and human review are the last resort. The audit ends when, on one commit of `main`, every name that the packages export has an audit record, every finding is fixed or accepted with its reason, no contract still waits for a missing feature, and every test, model and check passes. Step 26 adds a check that fails on an exported name that has no record.
 
 ### How a step is built
 

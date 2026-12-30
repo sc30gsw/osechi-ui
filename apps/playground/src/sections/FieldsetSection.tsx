@@ -11,9 +11,17 @@ const toggles = [
   "Small corners",
   "Legend",
   "Legend on the border",
+  "Two columns",
+  "Error on City",
 ] as const;
 
 type Toggle = (typeof toggles)[number];
+
+const twoColumns = {
+  display: "grid",
+  maw: "30rem",
+  style: { "grid-template-columns": "1fr 1fr", gap: "1rem" },
+} as const;
 
 export function FieldsetSection() {
   const { has, flip } = createToggles<Toggle>(["Legend"]);
@@ -22,11 +30,12 @@ export function FieldsetSection() {
     if (has("Unstyled")) return "unstyled";
     return has("Filled") ? "filled" : "default";
   };
+  const spaceAbove = () => (has("Two columns") ? undefined : "md");
   return (
     <section id="fieldset" aria-label="Fieldset">
       <h2>Fieldset</h2>
       <form
-        style={{ "max-width": "24rem" }}
+        style={{ "max-width": has("Two columns") ? "34rem" : "24rem" }}
         onSubmit={(event) => {
           event.preventDefault();
           setSent([...new FormData(event.currentTarget).keys()].join(" and ") || "nothing");
@@ -40,10 +49,22 @@ export function FieldsetSection() {
           variant={variant()}
           radius={has("Small corners") ? "md" : undefined}
           disabled={has("Disabled")}
+          {...(has("Two columns") ? twoColumns : {})}
         >
           <TextInput label="Street" name="street" defaultValue="1 Main Street" />
-          <TextInput label="City" name="city" defaultValue="Kyoto" mt="md" />
-          <Button type="button" mt="md" onClick={() => setSent("looked up")}>
+          <TextInput
+            label="City"
+            name="city"
+            defaultValue="Kyoto"
+            error={has("Error on City") ? "We do not deliver to this city yet" : undefined}
+            mt={spaceAbove()}
+          />
+          <Button
+            type="button"
+            mt={spaceAbove()}
+            style={{ "grid-column": "1 / -1" }}
+            onClick={() => setSent("looked up")}
+          >
             Look up
           </Button>
         </Fieldset>

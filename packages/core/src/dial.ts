@@ -1,0 +1,151 @@
+import { createRadialMove } from "@osechi/primitives";
+import type { JSX } from "@solidjs/web";
+import { untrack } from "solid-js";
+import { angleAfter, nearestStop } from "#/src/angle-values.ts";
+import { callHandler } from "#/src/call-handler.ts";
+import { offFieldset } from "#/src/off-fieldset.stylex.ts";
+import { createShownValue } from "#/src/shown-value.ts";
+import { afterSignal, type SliderDrag, type SliderSignal } from "#/src/slider-states.ts";
+import { moveOf } from "#/src/slider-values.ts";
+
+type OwnAttributes = Pick<
+  JSX.HTMLAttributes<HTMLDivElement>,
+  "aria-describedby" | "aria-label" | "aria-labelledby" | "onKeyDown" | "ref" | "tabindex"
+>;
+
+type DialProps = OwnAttributes & {
+  readonly value?: number;
+  readonly defaultValue?: number;
+  readonly step: number;
+  readonly largeStep?: number;
+  readonly disabled?: boolean;
+  readonly readOnly?: boolean;
+  onChange?: (value: number) => void;
+  onChangeEnd?: (value: number) => void;
+  onScrubStart?: () => void;
+  onScrubEnd?: () => void;
+};
+
+export const dialKeys = [
+  "aria-describedby",
+  "aria-label",
+  "aria-labelledby",
+  "children",
+  "defaultValue",
+  "disabled",
+  "hiddenInputProps",
+  "name",
+  "onChange",
+  "onChangeEnd",
+  "onKeyDown",
+  "onScrubEnd",
+  "onScrubStart",
+  "ref",
+  "step",
+  "tabindex",
+  "value",
+] as const;
+
+type ThumbAttributes = Pick<
+  JSX.HTMLAttributes<HTMLDivElement>,
+  | "aria-describedby"
+  | "aria-disabled"
+  | "aria-label"
+  | "aria-labelledby"
+  | "aria-readonly"
+  | "role"
+  | "tabindex"
+> & { readonly "data-dragging"?: string };
+
+type Dial = {
+  readonly value: () => number;
+  readonly ref: OwnAttributes["ref"];
+  readonly onKeyDown: (
+    event: KeyboardEvent & { currentTarget: HTMLDivElement; target: Element },
+  ) => void;
+  readonly thumb: ThumbAttributes;
+  readonly thumbRef: (element: HTMLDivElement) => void;
+};
+
+export function createDial(props: DialProps, stops?: () => readonly number[] | undefined): Dial {
+  const [value, setValue] = createShownValue<number>({
+    value: () => props.value,
+    defaultValue: () => props.defaultValue,
+    finalValue: 0,
+    onChange: (next) => props.onChange?.(next),
+  });
+  const elements: { root?: HTMLDivElement; thumb?: HTMLDivElement } = {};
+  const state: { drag: SliderDrag } = { drag: "resting" };
+  const isOff = () =>
+    props.disabled === true ||
+    props.readOnly === true ||
+    elements.root?.matches(offFieldset.inside) === true;
+  const take = (signal: SliderSignal) => {
+    const { drag, change, end } = afterSignal(state.drag, signal, isOff());
+    state.drag = drag;
+    if (change !== undefined) setValue(change);
+    if (end !== undefined) props.onChangeEnd?.(end);
+  };
+  const { ref: follow, active } = createRadialMove<HTMLDivElement>(
+    (angle) => {
+      const among = stops?.();
+      const to = among === undefined ? angle : nearestStop(angle, among);
+      if (to !== undefined) take({ name: "drag", to });
+    },
+    {
+      step: () => props.step,
+      shouldStart: (event) => !isOff() && !("button" in event && event.button !== 0),
+      onScrubStart: () => {
+        elements.root?.focus({ preventScroll: true });
+        take({ name: "press" });
+        props.onScrubStart?.();
+      },
+      onScrubEnd: () => {
+        take({ name: "release" });
+        props.onScrubEnd?.();
+      },
+    },
+  );
+  const handleKey = (event: KeyboardEvent) => {
+    const move = moveOf(event, false);
+    if (move === undefined || event.defaultPrevented || isOff()) return;
+    const to = angleAfter(value(), move, {
+      step: props.step,
+      largeStep: props.largeStep ?? props.step * 10,
+      stops: stops?.(),
+    });
+    if (to === undefined) return;
+    event.preventDefault();
+    elements.thumb?.focus();
+    take({ name: "key", to });
+  };
+  return {
+    value,
+    ref: [
+      untrack(() => props.ref) ?? [],
+      (element: HTMLDivElement) => {
+        elements.root = element;
+      },
+      follow,
+    ],
+    onKeyDown: (event) => {
+      callHandler(props.onKeyDown, event);
+      handleKey(event);
+    },
+    thumbRef: (element: HTMLDivElement) => {
+      elements.thumb = element;
+    },
+    get thumb() {
+      return {
+        role: "slider",
+        tabindex: props.tabindex ?? (props.disabled ? -1 : 0),
+        "aria-label": props["aria-label"],
+        "aria-labelledby": props["aria-labelledby"],
+        "aria-describedby": props["aria-describedby"],
+        "aria-disabled": props.disabled ? "true" : undefined,
+        "aria-readonly": props.readOnly ? "true" : undefined,
+        "data-dragging": active() ? "" : undefined,
+      } as const;
+    },
+  };
+}

@@ -1,11 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
-import { createRadialMove } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
-import { children, For, Show, untrack } from "solid-js";
-import { angleAfter, lastStep, nearestStop, stopsOf } from "#/src/angle-values.ts";
+import { children, For, Show } from "solid-js";
+import { lastStep, stopsOf } from "#/src/angle-values.ts";
 import { angleSliderVariables } from "#/src/AngleSlider.variables.ts";
 import { sizeMod } from "#/src/box-mod.ts";
-import { callHandler } from "#/src/call-handler.ts";
+import { createDial, dialKeys } from "#/src/dial.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import type { HiddenInputProps } from "#/src/input-field-props.ts";
 import { offFieldset } from "#/src/off-fieldset.stylex.ts";
@@ -19,9 +18,6 @@ import {
 } from "#/src/parts.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
-import { createShownValue } from "#/src/shown-value.ts";
-import { afterSignal, type SliderDrag, type SliderSignal } from "#/src/slider-states.ts";
-import { moveOf } from "#/src/slider-values.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
@@ -186,92 +182,25 @@ export type AngleSliderProps = ElementProps<
 
 const defaults = defaultsOf<AngleSliderProps>(angleSliderVariables)({ step: 1, withLabel: true });
 
-const flag = (given: boolean | undefined) => (given ? "" : undefined);
-
 export function AngleSlider(rawProps: AngleSliderProps) {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts(angleSliderVariables, styles, props, {
     keep: [
-      "aria-describedby",
-      "aria-label",
-      "aria-labelledby",
-      "children",
-      "defaultValue",
-      "disabled",
+      ...dialKeys,
       "formatLabel",
-      "hiddenInputProps",
       "largeStep",
       "marks",
-      "name",
-      "onChange",
-      "onChangeEnd",
-      "onKeyDown",
-      "onScrubEnd",
-      "onScrubStart",
       "readOnly",
-      "ref",
       "restrictToMarks",
-      "step",
-      "tabindex",
-      "value",
       "withLabel",
     ],
     variables: { "slider-size": "size", "thumb-size": "thumbSize" },
     mod: () => [sizeMod(props.size), { disabled: props.disabled, "read-only": props.readOnly }],
   });
-  const [value, setValue] = createShownValue<number>({
-    value: () => props.value,
-    defaultValue: () => props.defaultValue,
-    finalValue: 0,
-    onChange: (next) => props.onChange?.(next),
-  });
-  const stops = () => (props.restrictToMarks ? stopsOf(props.marks ?? []) : undefined);
-
-  const elements: { root?: HTMLDivElement; thumb?: HTMLDivElement } = {};
-  const state: { drag: SliderDrag } = { drag: "resting" };
-  const isOff = () =>
-    props.disabled === true ||
-    props.readOnly === true ||
-    elements.root?.matches(offFieldset.inside) === true;
-  const take = (signal: SliderSignal) => {
-    const { drag, change, end } = afterSignal(state.drag, signal, isOff());
-    state.drag = drag;
-    if (change !== undefined) setValue(change);
-    if (end !== undefined) props.onChangeEnd?.(end);
-  };
-  const { ref: follow, active } = createRadialMove<HTMLDivElement>(
-    (angle) => {
-      const among = stops();
-      const to = among === undefined ? angle : nearestStop(angle, among);
-      if (to !== undefined) take({ name: "drag", to });
-    },
-    {
-      step: () => props.step,
-      shouldStart: (event) => !isOff() && !("button" in event && event.button !== 0),
-      onScrubStart: () => {
-        elements.root?.focus({ preventScroll: true });
-        take({ name: "press" });
-        props.onScrubStart?.();
-      },
-      onScrubEnd: () => {
-        take({ name: "release" });
-        props.onScrubEnd?.();
-      },
-    },
+  const dial = createDial(props, () =>
+    props.restrictToMarks ? stopsOf(props.marks ?? []) : undefined,
   );
-  const handleKey = (event: KeyboardEvent) => {
-    const move = moveOf(event, false);
-    if (move === undefined || event.defaultPrevented || isOff()) return;
-    const to = angleAfter(value(), move, {
-      step: props.step,
-      largeStep: props.largeStep ?? props.step * 10,
-      stops: stops(),
-    });
-    if (to === undefined) return;
-    event.preventDefault();
-    elements.thumb?.focus();
-    take({ name: "key", to });
-  };
+  const { value } = dial;
 
   const label = children(() => props.formatLabel?.(value()) ?? value());
   const valueText = () => {
@@ -283,21 +212,7 @@ export function AngleSlider(rawProps: AngleSliderProps) {
   };
   const thumb = part("thumb", () => ({ style: { "--angle-slider-at": `${value()}deg` } }));
   return (
-    <div
-      tabindex={-1}
-      {...root}
-      ref={[
-        untrack(() => props.ref) ?? [],
-        (element: HTMLDivElement) => {
-          elements.root = element;
-        },
-        follow,
-      ]}
-      onKeyDown={(event) => {
-        callHandler(props.onKeyDown, event);
-        handleKey(event);
-      }}
-    >
+    <div tabindex={-1} {...root} ref={dial.ref} onKeyDown={dial.onKeyDown}>
       <Show when={props.marks?.length}>
         <div {...part("marks")}>
           <For each={props.marks} keyed={false}>
@@ -313,21 +228,12 @@ export function AngleSlider(rawProps: AngleSliderProps) {
       </Show>
       <div
         {...thumb}
-        ref={(element) => {
-          elements.thumb = element;
-        }}
-        role="slider"
-        tabindex={props.tabindex ?? (props.disabled ? -1 : 0)}
-        aria-label={props["aria-label"]}
-        aria-labelledby={props["aria-labelledby"]}
-        aria-describedby={props["aria-describedby"]}
+        {...dial.thumb}
+        ref={dial.thumbRef}
         aria-valuemin={0}
         aria-valuemax={lastStep(props.step)}
         aria-valuenow={Math.min(Math.max(value(), 0), lastStep(props.step))}
         aria-valuetext={valueText()}
-        aria-disabled={props.disabled ? "true" : undefined}
-        aria-readonly={props.readOnly ? "true" : undefined}
-        data-dragging={flag(active())}
       />
       <input type="hidden" name={props.name} value={value()} {...props.hiddenInputProps} />
     </div>

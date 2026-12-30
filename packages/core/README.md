@@ -28,6 +28,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Code`, with `CodeProps`
 - `Collapse`, with `CollapseProps`
 - `ColorSwatch`, with `ColorSwatchProps`
+- `ColorWheel`, with `ColorWheelProps`
 - `ComboboxChevron`, with `ComboboxChevronProps`
 - `ComboboxClearButton`, with `ComboboxClearButtonProps`
 - `ComboboxDropdown`, with `ComboboxDropdownProps`

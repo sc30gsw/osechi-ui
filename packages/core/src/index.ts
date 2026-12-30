@@ -32,6 +32,7 @@ export { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 export { Code, type CodeProps } from "#/src/Code.tsx";
 export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
 export { ColorSwatch, type ColorSwatchProps } from "#/src/ColorSwatch.tsx";
+export { ColorWheel, type ColorWheelProps } from "#/src/ColorWheel.tsx";
 export { ComboboxChevron, type ComboboxChevronProps } from "#/src/ComboboxChevron.tsx";
 export { ComboboxClearButton, type ComboboxClearButtonProps } from "#/src/ComboboxClearButton.tsx";
 export { ComboboxDropdown, type ComboboxDropdownProps } from "#/src/ComboboxDropdown.tsx";

@@ -159,8 +159,8 @@ export const Sized: Story = {
 };
 
 export const AroundItsChildren: Story = {
-  args: { children: "Any field goes here" },
+  args: { children: "Any field goes here", withBlockChildren: false },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Any field goes here")).toBeInTheDocument();
+    await expect(canvas.getByText("Any field goes here")).toHaveClass("osechi-InputWrapper-root");
   },
 };

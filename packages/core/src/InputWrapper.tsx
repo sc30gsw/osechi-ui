@@ -10,6 +10,7 @@ import {
 } from "#/src/input-field-props.ts";
 import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputWrapperPart } from "#/src/input-wrapper-context.ts";
+import { labelledFieldLook } from "#/src/labelled-field-look.ts";
 import {
   carrierOf,
   createParts,
@@ -20,19 +21,15 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { given } from "#/src/renders-something.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleValue } from "#/src/style-props.ts";
 import { textId } from "#/src/text-id.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
-const styles = stylex.create({
-  root: {
-    display: "grid",
-    lineHeight: 1.55,
-    rowGap: "0.25rem",
-  },
-  childrenWrapper: { minWidth: 0 },
-});
+const own = stylex.create({ root: {}, childrenWrapper: { minWidth: 0 } });
+
+const styles = withSharedLook(labelledFieldLook, own);
 
 export type InputWrapperProps = ElementProps<
   "div",

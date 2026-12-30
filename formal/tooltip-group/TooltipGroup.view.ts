@@ -32,7 +32,7 @@ const steps: Readonly<Record<string, string>> = {
 };
 
 export function step(action: string): string {
-  const told = steps[action.split("_")[0] ?? ""];
+  const told = steps[action];
   if (told === undefined) throw new Error(`${action} is no action of the Tooltip group model.`);
   return told;
 }

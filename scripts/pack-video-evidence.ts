@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import { caseImageOf } from "#/scripts/case-stills.ts";
+import { caseImageOf, shownPartPath } from "#/scripts/case-stills.ts";
 
 type Artifact = { kind: string; path?: string; startedAt?: string };
 type Attempt = { index: number; startedAt: string; artifacts?: readonly Artifact[] };
@@ -18,6 +18,7 @@ type E2eReport = {
 
 type Clip = { file: string; title: string };
 type CaseImage = { name: string; title: string; stills: string[] };
+type ShownPart = { x: number; y: number; width: number; height: number };
 type TargetPlan = { target: string; clips: Clip[]; cases: CaseImage[] };
 
 const usage = "usage: pack-video-evidence.ts <the directory given to e2e run --output>";
@@ -178,7 +179,7 @@ function problemsBefore(
   const missing = plan
     .flatMap(({ clips, cases }) => [
       ...clips.map(({ file }) => file),
-      ...cases.flatMap(({ stills }) => stills),
+      ...cases.flatMap(({ stills }) => stills.flatMap((still) => [still, shownPartPath(still)])),
     ])
     .filter((file) => !existsSync(file))
     .map((file) => `${report} lists ${file}, which is not there.`);
@@ -199,29 +200,23 @@ function problemsBefore(
   ];
 }
 
-function sizeOf(file: string): { width: number; height: number } {
-  const written = run("ffprobe", [
-    "-v",
-    "error",
-    "-show_entries",
-    "stream=width,height",
-    "-of",
-    "csv=p=0",
-    file,
-  ]).trim();
-  const [width = Number.NaN, height = Number.NaN] = written.split(",").map(Number);
-  if (Number.isNaN(width) || Number.isNaN(height)) {
-    throw new Error(`ffprobe gives no size for ${file}: "${written}".`);
-  }
-  return { width, height };
+function shownPartOf(still: string): ShownPart {
+  const part = JSON.parse(readFileSync(shownPartPath(still), "utf8")) as ShownPart;
+  return {
+    x: Math.floor(part.x),
+    y: Math.floor(part.y),
+    width: Math.floor(part.width),
+    height: Math.floor(part.height),
+  };
 }
 
 function sideBySide(stills: readonly string[], image: string): void {
-  const sizes = stills.map(sizeOf);
-  const width = Math.max(...sizes.map((size) => size.width)) + imageGap;
-  const height = Math.max(...sizes.map((size) => size.height)) + imageGap;
-  const cells = stills.map(
-    (_, at) => `[${at}]pad=${width}:${height}:${imageGap / 2}:${imageGap / 2}:gray[s${at}]`,
+  const shown = stills.map(shownPartOf);
+  const width = Math.max(...shown.map((part) => part.width)) + imageGap;
+  const height = Math.max(...shown.map((part) => part.height)) + imageGap;
+  const cells = shown.map(
+    (part, at) =>
+      `[${at}]crop=${part.width}:${part.height}:${part.x}:${part.y},pad=${width}:${height}:${imageGap / 2}:${imageGap / 2}:gray[s${at}]`,
   );
   const places = stills.map(
     (_, at) => `${(at % imagesPerRow) * width}_${Math.floor(at / imagesPerRow) * height}`,

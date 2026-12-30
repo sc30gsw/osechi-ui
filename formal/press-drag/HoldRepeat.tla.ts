@@ -71,7 +71,9 @@ export const dueRestarting = () => {
 };
 
 export const stop = () => {
-  called = [...take({ kind: "stop" })];
+  const told: HoldCall[] = held ? ["onStop"] : [];
+  isCall(take({ kind: "stop" }), ...told);
+  called = told;
 };
 
 export const option = () => {
@@ -96,10 +98,6 @@ type Before = {
 /** @always */
 export const everyHoldIsToldItsStop = (before: Before) =>
   (!(before.held && !held) || called.includes("onStop")) && (!called.includes("onStop") || !held);
-
-/** @always */
-export const aStopIsToldOnlyToAHold = (before: Before) =>
-  !(called.length === 1 && called[0] === "onStop") || before.held;
 
 export const aHoldThatRepeatsWaitsForItsNextRun = () =>
   called.at(-1) !== "onTrigger" || (waiting !== "none") === repeats;

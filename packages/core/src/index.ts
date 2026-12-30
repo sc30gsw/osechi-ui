@@ -241,6 +241,12 @@ export {
 } from "#/src/combobox-targets.tsx";
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 export { CopyButton, type CopyButtonProps } from "#/src/copy-button.tsx";
+export {
+  type AccordionController,
+  type AccordionOptions,
+  type AccordionValue,
+  createAccordion,
+} from "#/src/create-accordion.ts";
 export { type ComboboxStoreOptions, createCombobox } from "#/src/create-combobox.ts";
 export {
   type ComboboxTargetAttributes,

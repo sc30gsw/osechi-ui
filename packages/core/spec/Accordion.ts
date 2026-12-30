@@ -1,4 +1,5 @@
 import { expect, vi } from "vite-plus/test";
+import { commanded, controllerOf } from "#/spec/accordion-controller.ts";
 import {
   accordion,
   atRest,
@@ -28,6 +29,7 @@ import { unstyledLook } from "#/spec/system-props.ts";
 
 const reference = {
   props: [
+    "controller",
     "multiple",
     "value",
     "defaultValue",
@@ -537,6 +539,37 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
         await vi.waitFor(() => expect(onChange, "opening").toHaveBeenLastCalledWith(["a", "b"]));
         all(control)[0].click();
         await vi.waitFor(() => expect(onChange, "closing").toHaveBeenLastCalledWith(["b"]));
+      },
+      status: "holds",
+    },
+    {
+      id: "Accordion.controller.given",
+      says: "with a controller the items show and change its value and read none of the props that createAccordion takes, and without it again they go back to their own",
+      about: "prop controller",
+      fixture: rows({ defaultValue: ["row-0"], onChange }, {}, { control: { disabled: true } }, {}),
+      assert: (rendered) => {
+        onChange.mockClear();
+        const { all, update } = rendered;
+        const controller = controllerOf(rendered, { defaultValue: "row-2" });
+        const open = () => expanded(all(control)).map((each) => each === "true");
+        update({ controller });
+        expect(open(), "its value").toEqual([false, false, true]);
+        expect(controller.getItems(), "getItems").toEqual(["row-0", "row-1", "row-2"]);
+        commanded(() => all(control)[0].click());
+        expect(open(), "one at most").toEqual([true, false, false]);
+        expect(controller.value(), "a press").toBe("row-0");
+        commanded(() => controller.expand("row-1"));
+        expect(open(), "a disabled control").toEqual([false, true, false]);
+        commanded(controller.collapseAll);
+        expect(open(), "collapseAll").toEqual([false, false, false]);
+        expect(onChange, "the onChange of the props").not.toHaveBeenCalled();
+        const many = controllerOf(rendered, { multiple: true });
+        update({ controller: many });
+        commanded(many.expandAll);
+        expect(open(), "expandAll").toEqual([true, true, true]);
+        expect(controller.getItems(), "the controller it left").toEqual([]);
+        update({ controller: undefined });
+        expect(open(), "its own").toEqual([true, false, false]);
       },
       status: "holds",
     },

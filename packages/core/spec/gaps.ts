@@ -10,6 +10,7 @@ export type ComponentName = {
 }[keyof LibraryExports];
 
 export const hookSections = [
+  "createAccordion",
   "createDelayedHover",
   "createEditable",
   "createHovered",

@@ -1,5 +1,5 @@
-import { createContext, createSignal, flush, For, Show, useContext } from "solid-js";
-import { afterEach, expect, test } from "vite-plus/test";
+import { createContext, createSignal, Errored, flush, For, Show, useContext } from "solid-js";
+import { afterEach, expect, test, vi } from "vite-plus/test";
 import { openSolidDiagnosticsGate } from "../../../tests/support/solid-diagnostics.ts";
 import type { SplitterApi } from "#/src/index.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
@@ -154,4 +154,99 @@ test("the thumb and the app's icon in it stay the same elements while a line is 
 
   expect(line?.ariaValueNow).toBe("51");
   expect(page.get("icon")).toBe(icon);
+});
+
+test("a pane whose content throws gives way to the pane of the Errored around it, and is drawn once", () => {
+  const drawn = vi.fn();
+  const Broken = () => {
+    drawn();
+    if (drawn.mock.calls.length > 20) return null;
+    throw new Error("broken");
+  };
+  using page = shown(() => (
+    <Splitter>
+      <Splitter.Pane defaultSize={50}>Files</Splitter.Pane>
+      <Errored
+        fallback={
+          <Splitter.Pane defaultSize={50} data-testid="fallback">
+            Could not draw
+          </Splitter.Pane>
+        }
+      >
+        <Splitter.Pane defaultSize={50}>
+          <Broken />
+        </Splitter.Pane>
+      </Errored>
+    </Splitter>
+  ));
+
+  expect(page.get("fallback").textContent).toBe("Could not draw");
+  expect(handlesIn(page.host)).toBe(1);
+  expect(drawn).toHaveBeenCalledTimes(1);
+});
+
+test("a pane has the padding of its own style again after it was collapsed", () => {
+  const held: { splitter?: SplitterApi } = {};
+  using page = shown(() => (
+    <Splitter splitterRef={(splitter) => (held.splitter = splitter)}>
+      <Splitter.Pane
+        collapsible
+        defaultSize={50}
+        data-testid="files"
+        style={{ "padding-left": "20px" }}
+      />
+      <Splitter.Pane defaultSize={50} />
+    </Splitter>
+  ));
+  const padding = () => getComputedStyle(page.get("files")).paddingLeft;
+  expect(padding()).toBe("20px");
+
+  held.splitter?.collapse(0);
+  flush();
+  expect(padding()).toBe("0px");
+  held.splitter?.expand(0);
+  flush();
+
+  expect(padding()).toBe("20px");
+});
+
+test("a handle whose given aria-label is undefined takes the name of the pane before it", () => {
+  using page = shown(() => (
+    <Splitter getHandleProps={() => ({ "aria-label": undefined })}>
+      <Splitter.Pane defaultSize={50} aria-label="Files" />
+      <Splitter.Pane defaultSize={50} />
+    </Splitter>
+  ));
+
+  expect(page.host.querySelector('[role="separator"]')?.getAttribute("aria-label")).toBe("Files");
+});
+
+test("a pane made inert through attributes stays inert", () => {
+  using page = shown(() => (
+    <Splitter>
+      <Splitter.Pane defaultSize={50} attributes={{ root: { inert: true } }} data-testid="files" />
+      <Splitter.Pane defaultSize={50} />
+    </Splitter>
+  ));
+
+  expect(page.get("files")).toHaveProperty("inert", true);
+});
+
+test("splitterRef can read the sizes and change them as it is called", () => {
+  const read = vi.fn();
+  using page = shown(() => (
+    <Splitter
+      w={402}
+      splitterRef={(splitter) => {
+        read(splitter.sizes(), splitter.collapsed());
+        splitter.setSizes([25, 75]);
+      }}
+    >
+      <Splitter.Pane defaultSize={50} data-testid="files" />
+      <Splitter.Pane defaultSize={50} />
+    </Splitter>
+  ));
+
+  expect(read).toHaveBeenCalledExactlyOnceWith([50, 50], [false, false]);
+  expect(page.get("files").getBoundingClientRect().width).toBe(100);
 });

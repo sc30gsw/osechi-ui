@@ -1,15 +1,6 @@
 type SplitterGripProps = { readonly orientation: "horizontal" | "vertical" };
 
-const across = [9, 15] as const;
-const along = [5, 12, 19] as const;
-
 export function SplitterGrip(props: SplitterGripProps) {
-  const dots = () =>
-    along
-      .flatMap((far) => across.map((near) => [near, far] as const))
-      .map(([near, far]) => (props.orientation === "vertical" ? [far, near] : [near, far]))
-      .map(([x, y]) => `M${x} ${y}h0`)
-      .join("");
   return (
     <svg
       aria-hidden="true"
@@ -19,7 +10,12 @@ export function SplitterGrip(props: SplitterGripProps) {
       fill="none"
       stroke="currentColor"
     >
-      <path d={dots()} stroke-width="3" stroke-linecap="round" />
+      <path
+        d="M9 5h0M15 5h0M9 12h0M15 12h0M9 19h0M15 19h0"
+        transform={props.orientation === "vertical" ? "rotate(90 12 12)" : undefined}
+        stroke-width="3"
+        stroke-linecap="round"
+      />
     </svg>
   );
 }

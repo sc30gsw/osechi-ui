@@ -26,4 +26,4 @@ Preconditions:
 ## Gotchas
 
 - The section named `Splitter` drives the primitive `createSplitter`. This one drives the component.
-- A double click shares out only the room of the two panes beside the line. After a resize that took from a third pane, the drive presses `Files in pixels` twice, which draws the splitter again at its first sizes.
+- A double click shares out only the room of the two panes beside the line. After a resize that took from a third pane, the drive presses `First sizes`.

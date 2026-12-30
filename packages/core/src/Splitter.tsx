@@ -132,15 +132,15 @@ export type SplitterProps = ElementProps<
     orientation?: "horizontal" | "vertical";
     /** The sizes of the panes, one for each. Giving them makes the splitter controlled: a resize only asks for new ones by `onSizeChange`. */
     sizes?: readonly SplitterPaneSize[];
-    /** Called at each step of a resize with the size of every pane, each in the unit it has in `sizes`, or in its `defaultSize` without them. */
+    /** Called each time a resize, a collapse or a command asks for other sizes, with the size of every pane, each in the unit it has now. */
     onSizeChange?: (sizes: readonly SplitterPaneSize[]) => void;
     /** Called when a drag first moves its handle. */
     onResizeStart?: (handleIndex: number) => void;
     /** Called when the drag ends, with the sizes it leaves. */
     onResizeEnd?: (handleIndex: number, sizes: readonly SplitterPaneSize[]) => void;
-    /** Called when the user or `splitterRef` collapses or expands a pane. */
+    /** Called when a pane collapses or expands by a drag, a key, a double click, or `collapse`, `expand` and `toggleCollapse` of `splitterRef`. */
     onCollapseChange?: (paneIndex: number, collapsed: boolean) => void;
-    /** Where a growing pane takes its room from once its neighbour has none left to give: from nowhere unless given, from the `nearest` panes behind it, from all of them in `equal` amounts, or as a function decides, which returns the new sizes. */
+    /** Where a growing pane takes its room from. Only its neighbour gives unless given. `nearest` goes on to the panes behind the neighbour once it is at its `min`, `equal` takes the same from every pane on that side, and a function returns the new sizes itself. */
     redistribute?: SplitterRedistribute;
     /** How far an arrow key moves a handle, 1 percent unless given: a number or a `%` of the splitter, or a `px` or `rem` length. */
     step?: SplitterPaneSize;
@@ -156,11 +156,11 @@ export type SplitterProps = ElementProps<
     withHandle?: boolean;
     /** Gives the two panes beside a handle their default ratio when it is double-clicked. */
     resetOnDoubleClick?: boolean;
-    /** Gives the props of each handle, called with its index. Give each a name by `aria-label`; without one, a handle takes the `aria-label` of the pane before it. */
+    /** Gives the props of each handle, called with its index. Give each a name by `aria-label`; without one, a handle takes the `aria-label` of the pane before it. `preventDefault` in its `onPointerDown`, `onKeyDown` or `onDblClick` keeps the splitter from acting. */
     getHandleProps?: (index: number) => SplitterHandleProps;
     /** Given the functions that read and change the sizes from code, before the panes are drawn. The server does not call it. */
     splitterRef?: (splitter: SplitterApi) => void;
-    /** Two or more `Splitter.Pane`. Anything else is left out. */
+    /** Two or more `Splitter.Pane`. Anything else is left out. A `Loading` or an `Errored` goes inside a pane, since the server leaves out a pane that one is around. */
     children?: JSX.Element;
   },
   SplitterPart
@@ -229,7 +229,7 @@ export function Splitter(rawProps: SplitterProps) {
     mod: () => ({ orientation: props.orientation }),
   });
   const givesSplitter = untrack(() => props.splitterRef);
-  if (!isServer) runWithOwner(null, () => givesSplitter?.(splitter));
+  if (!isServer) runWithOwner(null, () => untrack(() => givesSplitter?.(splitter)));
 
   const handles = createMemo((): readonly SplitterHandleProps[] =>
     panes()
@@ -249,9 +249,7 @@ export function Splitter(rawProps: SplitterProps) {
                   index: place() - 1,
                   disabled: handles()[place() - 1]?.disabled,
                 })}
-                paneId={panes()[place() - 1]?.id()}
-                paneLabel={panes()[place() - 1]?.label()}
-                orientation={props.orientation}
+                pane={panes()[place() - 1]}
                 icon={props.handleIcon}
                 withHandle={props.withHandle}
                 unstyled={props.unstyled}

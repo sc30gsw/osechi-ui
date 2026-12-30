@@ -92,7 +92,14 @@ async function doubleClick(handle: HTMLElement) {
 }
 
 const pointer = (type: string, clientX: number, clientY: number) =>
-  new PointerEvent(type, { bubbles: true, button: 0, clientX, clientY, pointerId: 1 });
+  new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    button: 0,
+    clientX,
+    clientY,
+    pointerId: 1,
+  });
 
 async function drag(handle: HTMLElement, by: number, whileHeld: () => void = () => undefined) {
   const { left, top } = handle.getBoundingClientRect();
@@ -446,25 +453,23 @@ const entries: readonly Entry[] = [
   {
     ...holds,
     id: "Splitter.sizes.redistribute",
-    says: "once the neighbour is at its min, nearest takes from the pane behind it, equal takes the same from both, and a function decides itself",
+    says: "only the neighbour gives room unless redistribute is given: nearest goes on to the pane behind it, equal takes the same from both, and a function decides itself",
     about: "prop redistribute",
     fixture: splitter(
-      { w: 404 },
-      threePanes([{ defaultSize: 40 }, { defaultSize: 30, min: 25 }, { defaultSize: 30, min: 10 }]),
+      { w: 404, shiftStep: 15, splitterRef: (given) => (api = given) },
+      threePanes([{ defaultSize: 40 }, { defaultSize: 30, min: 20 }, { defaultSize: 30, min: 10 }]),
     ),
     assert: async (rendered) => {
       const after = async (redistribute: SplitterProps["redistribute"]) => {
-        rendered.update({ redistribute, shiftStep: 20, sizes: undefined });
+        api?.setSizes([40, 30, 30]);
+        rendered.update({ redistribute });
         await press(handleOf(rendered), "ArrowRight", { shiftKey: true });
-        const widths = widthsOf(rendered);
-        await doubleClick(handleOf(rendered));
-        await doubleClick(handleOf(rendered, 1));
-        await doubleClick(handleOf(rendered));
-        return widths;
+        return widthsOf(rendered);
       };
-      expect(await after(undefined), "unless given").toEqual([180, 100, 120]);
+      expect(await after(undefined), "unless given").toEqual([200, 80, 120]);
       expect(await after(({ sizes }) => [sizes[0], 30, 30]), "a function").toEqual([160, 120, 120]);
-      expect(await after("nearest"), "nearest").toEqual([240, 100, 60]);
+      expect(await after("nearest"), "nearest").toEqual([220, 80, 100]);
+      expect(await after("equal"), "equal").toEqual([220, 90, 90]);
     },
   },
   {
@@ -578,6 +583,25 @@ const entries: readonly Entry[] = [
       expect(heard, "onKeyDown first").toEqual(["key", "sizes"]);
       await drag(first, 20);
       expect(heard.slice(2), "onPointerDown too").toEqual(["pointer", "sizes"]);
+    },
+  },
+  {
+    ...holds,
+    id: "Splitter.handle.prevented",
+    says: "preventDefault in a handler of getHandleProps keeps the splitter from acting on that event",
+    about: "part handle",
+    fixture: splitter({
+      getHandleProps: () => ({
+        onKeyDown: (event) => event.preventDefault(),
+        onPointerDown: (event) => event.preventDefault(),
+      }),
+    }),
+    assert: async (rendered) => {
+      const handle = handleOf(rendered);
+      await press(handle, "ArrowRight");
+      expect(widthsOf(rendered), "key").toEqual([200, 200]);
+      await drag(handle, 20);
+      expect(widthsOf(rendered), "pointer").toEqual([200, 200]);
     },
   },
   {

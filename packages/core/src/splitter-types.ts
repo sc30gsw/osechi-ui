@@ -6,7 +6,7 @@ export type SplitterPaneSize = number | `${number}%` | `${number}px` | `${number
 
 /** @public */
 export type SplitterRedistributeInput = {
-  /** The sizes before the resize, in percentages, or in pixels once a size is in `px` or `rem`. */
+  /** The sizes before the resize, in percentages, or in pixels once a size or a step is in `px` or `rem`. */
   sizes: number[];
   /** The panes, in the unit of `sizes`. */
   panels: readonly {
@@ -44,7 +44,7 @@ export type SplitterHandleIcon = string | number | boolean | null | (() => JSX.E
 
 /** @public */
 export type SplitterApi = {
-  /** The size of each pane, in the unit it has in `sizes`, or in its `defaultSize` without them. */
+  /** The size of each pane, in the unit of its `defaultSize` until `sizes` or `setSizes` gives it another. */
   sizes: () => readonly SplitterPaneSize[];
   /** Whether each pane is collapsed. */
   collapsed: () => readonly boolean[];

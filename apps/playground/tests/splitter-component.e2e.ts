@@ -182,8 +182,7 @@ describe("Splitter in the playground", () => {
       await tell(`${name} で広げた後：${text}`, image, splitter);
       expect(await sizes()).toEqual(after);
       await press(name);
-      await press("Files in pixels");
-      await press("Files in pixels");
+      await press("First sizes");
       await expect.poll(sizes).toEqual([30, 40]);
     }
 

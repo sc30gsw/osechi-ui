@@ -95,6 +95,7 @@ export function SplitterComponentSection() {
         >
           Files in pixels
         </Button>
+        <Button onClick={() => api()?.setSizes([30, 40, 30])}>First sizes</Button>
         <output>{drag()}</output>
       </Group>
       <Splitter h={160} mt="md" sizes={sizes()} onSizeChange={(next) => setSizes(next)}>

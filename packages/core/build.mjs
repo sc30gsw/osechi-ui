@@ -9,7 +9,7 @@ import {
 import { buildComponentLibrary } from "#/component-library.mjs";
 import { writeComponentStylesheets } from "#/component-stylesheets.mjs";
 import { typographyClass } from "#/src/typography-class.ts";
-import { typographyRules } from "#/src/typography-rules.ts";
+import { typographyRules } from "#/src/typography-look.ts";
 
 const packageRoot = dirname(fileURLToPath(import.meta.url));
 

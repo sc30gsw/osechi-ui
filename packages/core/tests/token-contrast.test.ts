@@ -17,7 +17,7 @@ import {
   variantAttribute,
 } from "#/src/color-table.ts";
 import { stableClass, stableClassPrefix } from "#/src/stable-class.ts";
-import { typographyStyles } from "#/src/typography-rules.ts";
+import { typographyStyles } from "#/src/typography-look.ts";
 import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import { colorContrastRule, partContrasts } from "../../../tests/support/contrast-exceptions.ts";
 import {
@@ -834,7 +834,7 @@ function typographyPairings(): Pairing[] {
     const background = declarations["background-color"] ?? `var(${pageBackground})`;
     return [
       {
-        where: `packages/core/src/typography-rules.ts ${element}`,
+        where: `packages/core/src/typography-look.ts ${element}`,
         part: `${rootOf("Typography")} ${element}`,
         variants: [],
         foreground: { property: "color", token: onlyColorToken.exec(color)?.[1], written: color },

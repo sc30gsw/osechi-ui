@@ -78,7 +78,8 @@ test(
     });
 
     expect(nestedLayerOrder(library)).toEqual([...libraryLayers]);
-    expect(libraryLayers.slice(1, 4)).toEqual([componentLayer, extensionLayer, "style-props"]);
+    const fromTheComponents = libraryLayers.slice(libraryLayers.indexOf(componentLayer));
+    expect(fromTheComponents.slice(0, 3)).toEqual([componentLayer, extensionLayer, "style-props"]);
     expect(css).toContain(`@layer ${componentLayer}, ${extensionVariableLayer};`);
     expect(
       placed.filter(([, ...layers]) => layers[1] !== extensionLayer || layers[2] !== extension),

@@ -1,5 +1,5 @@
 export const MultiSelect = {
-  "aria-label": "Emails",
+  "aria-label": "Email",
   data: ["ume@example.com", "matsu@example.com", "take@example.com"],
-  defaultValue: ["ume@example.com"],
+  placeholder: "Add an address",
 };

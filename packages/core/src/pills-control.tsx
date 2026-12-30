@@ -9,6 +9,7 @@ import { Pill } from "#/src/Pill.tsx";
 import { boxAndField } from "#/src/pills-field.ts";
 import { PillsInput } from "#/src/PillsInput.tsx";
 import type { PillsInputFieldProps } from "#/src/PillsInputField.tsx";
+import { rendersSomething } from "#/src/renders-something.ts";
 
 /** @public */
 export type RenderedPill<Value extends ComboboxOptionValue = string> = {
@@ -133,7 +134,8 @@ export function PillsControl<Value extends ComboboxOptionValue>(
   const rest = () => {
     const content = of.maxDisplayedValuesContent;
     const count = pills.hidden();
-    return (typeof content === "function" ? content(count) : content) ?? `+${count} more`;
+    const shown = typeof content === "function" ? content(count) : content;
+    return rendersSomething(shown) ? shown : `+${count} more`;
   };
 
   return (

@@ -360,7 +360,10 @@ describe("the multi-selects of the playground", () => {
     const long = partOf(hydrated, "long");
     await long.toTheMiddle();
     await long.field.click();
-    const reaching = still("reaches-the-last-option", long.list.getByRole("listbox"));
+    const reaching = still(
+      "reaches-the-last-option",
+      long.list.locator(".osechi-MultiSelect-dropdown"),
+    );
     await caption(browser, component, "上矢印を押す前：長い一覧の先頭が見える。", reaching);
     await long.page.keyboard.press("ArrowUp");
     const last = long.option("Table 40");

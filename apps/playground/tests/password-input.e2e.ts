@@ -70,7 +70,7 @@ describe("the password inputs of the playground", () => {
     const types = () =>
       Promise.all([held, repeated].map((name) => named(name).getAttribute("type")));
 
-    const shared = { image: "one-press-shows-both", parts: [named(held), named(repeated)] };
+    const shared = { image: "press-shows-both-fields", parts: [named(held), named(repeated)] };
     const skipped = { image: "tab-skips-the-eye", parts: [named(untabbed)] };
     const starting = { image: "starts-shown-with-own-icon", parts: [named(drawn)] };
     await named(held).fill(secret);

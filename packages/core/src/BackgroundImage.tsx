@@ -12,7 +12,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { isPressable } from "#/src/is-pressable.ts";
+import { isLinkOrButton } from "#/src/is-link-or-button.ts";
 import { pressable } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { baseKey } from "#/src/style-prop-table.ts";
@@ -93,7 +93,7 @@ export function BackgroundImage<T extends ValidComponent = "div">(
 ) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(backgroundImageVariables, styles, props, {
-    isPressable: () => isPressable(props),
+    isPressable: () => isLinkOrButton(props),
     keep: ["src"],
     variables: { "background-image-radius": "radius" },
     winningStyle: () =>

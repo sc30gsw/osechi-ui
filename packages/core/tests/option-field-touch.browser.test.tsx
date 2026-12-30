@@ -1,4 +1,4 @@
-import { render } from "@solidjs/web";
+import { type JSX, render } from "@solidjs/web";
 import { flush } from "solid-js";
 import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
@@ -6,7 +6,7 @@ import type * as Library from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { Select } = (await import("#/dist/index.js")) as typeof Library;
+const { Autocomplete, Select } = (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -18,24 +18,22 @@ const stylesOfThePage = () =>
     .map((rule) => rule.cssText)
     .join("\n");
 
-test.each([
+const cities = ["Tokyo", "Osaka", "Kyoto"];
+const opened = {
+  clearable: true,
+  dropdownOpened: true,
+  comboboxProps: { withinPortal: false, transitionProps: { duration: 0 } },
+} as const;
+
+const pressables = [
   ["an option", '[role="option"]'],
   ["the clear button", ".osechi-InputClearButton-root"],
   ["the field", '[role="combobox"]'],
-])("on a touch screen a finger has 40px or more for %s of a Select", async (_name, pressable) => {
+] as const;
+
+const givesAFingerRoom = (view: () => JSX.Element) => async (_: string, pressable: string) => {
   const host = document.body.appendChild(document.createElement("div"));
-  const dispose = render(
-    () => (
-      <Select
-        clearable
-        defaultValue="Osaka"
-        data={["Tokyo", "Osaka", "Kyoto"]}
-        dropdownOpened
-        comboboxProps={{ withinPortal: false, transitionProps: { duration: 0 } }}
-      />
-    ),
-    host,
-  );
+  const dispose = render(view, host);
   onTestFinished(() => {
     dispose();
     host.remove();
@@ -47,4 +45,14 @@ test.each([
     pressable,
   );
   expect({ width, height }).toEqual({ width: atLeast40, height: atLeast40 });
-});
+};
+
+test.each(pressables)(
+  "on a touch screen a finger has 40px or more for %s of Autocomplete",
+  givesAFingerRoom(() => <Autocomplete {...opened} defaultValue="o" data={cities} />),
+);
+
+test.each(pressables)(
+  "on a touch screen a finger has 40px or more for %s of Select",
+  givesAFingerRoom(() => <Select {...opened} defaultValue="Osaka" data={cities} />),
+);

@@ -49,6 +49,7 @@ const specNodeModules = [
   "carousel-slide",
   "dropzone-*",
   "timer-clock",
+  "tree-*",
   "fixtures",
   "commands",
   "look/reference",
@@ -114,6 +115,7 @@ const functionSpecDocumentImports = [
   "\\#/spec/carousel-slide.ts",
   "\\#/spec/dropzone-*.ts",
   "\\#/spec/timer-clock.ts",
+  "\\#/spec/tree-*.ts",
 ];
 const lookSpecDocumentImports = [
   ...functionSpecDocumentImports,

@@ -140,7 +140,7 @@ describe("the calendar section in a freshly hydrated page", () => {
     hydrated: _hydrated,
   }) => {
     await focusOn(browser, calendarSectionId, component);
-    const { group } = calendarOf(browser, "selects");
+    const { group } = calendarOf(browser, "dropdowns");
     const month = group.getByRole("combobox", { name: "Month", exact: true });
     const year = group.getByRole("combobox", { name: "Year", exact: true });
     const chosen = async () => [await month.inputValue(), await year.inputValue()];

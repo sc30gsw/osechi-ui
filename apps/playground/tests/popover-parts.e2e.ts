@@ -22,7 +22,7 @@ describe("the parts of Popover in a freshly hydrated page", () => {
     await toolbar.evaluate((element) => element.scrollIntoView({ block: "center" }));
     const target = (format: string) => toolbar.getByRole("button", { name: format, exact: true });
     const dropdown = (format: string) => toolbar.getByRole("dialog", { name: format, exact: true });
-    const one = (...parts: Locator[]) => ({ image: "one-at-a-time", parts });
+    const one = (...parts: Locator[]) => ({ image: "single-open", parts });
     const opens = async (format: string) => {
       await target(format).click();
       await dropdown(format).waitFor();

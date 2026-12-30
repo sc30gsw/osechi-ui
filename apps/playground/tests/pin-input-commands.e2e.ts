@@ -13,7 +13,13 @@ import { holdTheScriptBack } from "#/tests/support/held-script.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 
-const test = base.extend(showsOnly("../src/sections/PinInputCommandsSection.tsx"));
+const test = base.extend(
+  showsOnly(
+    "../src/sections/PinInputCommandsSection.tsx",
+    "../src/sections/PinInputSection.tsx",
+    "../src/sections/FieldDetailsSection.tsx",
+  ),
+);
 
 const component = "PinInput";
 

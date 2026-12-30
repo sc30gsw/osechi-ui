@@ -495,12 +495,12 @@ test.for([true, false])(
   },
 );
 
-test.for([true, false])(
-  "attributes of selectionControl join the ones that the theme gives the box, with several rows allowed %s",
-  (enableMultiRowSelection) => {
-    const themed = (part: string) => ({
-      defaultProps: { attributes: { [part]: { "data-theme": "" } } },
-    });
+test.for([
+  { box: "Checkbox", part: "input", enableMultiRowSelection: true },
+  { box: "Radio", part: "radio", enableMultiRowSelection: false },
+])(
+  "attributes of selectionControl join the ones that the theme gives $box",
+  ({ box, part, enableMultiRowSelection }) => {
     const { the } = drawn(() => {
       const store = createDataGrid<Item>({
         columns,
@@ -508,10 +508,9 @@ test.for([true, false])(
         withRowSelection: true,
         enableMultiRowSelection,
       });
+      const themed = { attributes: { [part]: { "data-theme": "" } } };
       return (
-        <OsechiProvider
-          theme={{ components: { Checkbox: themed("input"), Radio: themed("radio") } }}
-        >
+        <OsechiProvider theme={{ components: { [box]: { defaultProps: themed } } }}>
           <DataGrid<Item> store={store} attributes={{ selectionControl: { "data-mine": "" } }} />
         </OsechiProvider>
       );

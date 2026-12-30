@@ -12,7 +12,7 @@ export type OneOf<T, All = T> = T extends unknown
   ? T & { readonly [K in Exclude<Keys<All>, keyof T>]?: never }
   : never;
 
-export type ComponentPath = ComponentName | `${ComponentName}.${string}`;
+export type ComponentPath = ComponentName | `${string}.${string}`;
 
 export type Props = { readonly [name: string]: unknown };
 
@@ -58,14 +58,26 @@ type ExportAt<C extends ComponentPath> =
 export type PropsOf<C extends ComponentPath> =
   ExportAt<C> extends (props: infer Given) => unknown ? Omit<Given, "children"> : Props;
 
-type Given<Known> = OneOf<{ readonly props?: Known } | { readonly unbuilt: Props }>;
-
-export type Node<C extends ComponentPath> = Given<PropsOf<C>> & {
+type Described<C extends ComponentPath> = {
   readonly component: C;
   readonly children?: Children;
 };
 
-export type AnyNode<C extends ComponentPath = ComponentPath> = C extends unknown ? Node<C> : never;
+export type Unbuilt<C extends ComponentPath> = Described<C> & {
+  readonly unbuilt: Props;
+  readonly props?: never;
+};
+
+type Known<C extends ComponentPath> = Described<C> & {
+  readonly props?: PropsOf<C>;
+  readonly unbuilt?: never;
+};
+
+export type Node<C extends ComponentPath> = Known<C> | Unbuilt<C>;
+
+export type AnyNode<C extends ComponentPath = ComponentPath> =
+  | (C extends ComponentPath ? Known<C> : never)
+  | Unbuilt<C>;
 
 export type Children =
   | string
@@ -83,7 +95,7 @@ type SchemeKey = keyof ColorSchemeOptions | "colorSchemeManager";
 type SchemeFree<P> = P & { readonly [K in SchemeKey]?: never };
 
 export type Fixture<C extends ComponentPath = ComponentPath> = AnyNode<C> & {
-  readonly provider?: Given<ProviderProps>;
+  readonly provider?: OneOf<{ readonly props?: ProviderProps } | { readonly unbuilt: Props }>;
   readonly withProps?: Props;
   readonly givenThroughShow?: string;
   readonly pageDir?: string;
@@ -148,12 +160,20 @@ export type Rendered = {
 
 export type ContractId = `${Section}.${string}.${string}`;
 
+export const breakpoints = { narrow: 414, md: 768, wide: 1024 } as const;
+
+export type Media = {
+  readonly width?: keyof typeof breakpoints;
+  readonly reducedMotion?: true;
+  readonly forcedColors?: true;
+};
+
 export type FunctionEntry<R extends Reference = Reference> = {
   readonly id?: ContractId;
   readonly says: string;
   readonly about: About<R>;
   readonly fixture: Fixture;
-  readonly media?: { readonly reducedMotion: true } | { readonly forcedColors: true };
+  readonly media?: Pick<Media, "reducedMotion" | "forcedColors">;
   readonly assert: (rendered: Rendered) => void | Promise<void>;
   readonly status: FunctionStatus;
   readonly decision?: `Q${number}`;
@@ -227,10 +247,6 @@ export const lookProperties = {
 
 export type LookProperty = keyof typeof lookProperties;
 
-export const breakpoints = { narrow: 414, md: 768, wide: 1024 } as const;
-
-type Breakpoint = keyof typeof breakpoints;
-
 export type LookEntry = {
   readonly fixture: LookFixture;
   readonly at?: Address;
@@ -238,7 +254,7 @@ export type LookEntry = {
   readonly requires?: Attribute;
   readonly state?: State;
   readonly scheme?: Scheme;
-  readonly media?: { readonly width?: Breakpoint; readonly reducedMotion?: true };
+  readonly media?: Pick<Media, "width" | "reducedMotion">;
   readonly property: LookProperty;
   readonly value: string;
   readonly status: LookStatus;

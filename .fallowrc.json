@@ -57,6 +57,7 @@
     "tests/support/global-setup.ts",
     "tests/support/ui-sdk-strict.ts",
     "tests/support/pointer-away.ts",
+    "tests/support/elements-by-identity.ts",
     "tests/support/fullscreen-refused.ts",
     "tests/support/solid-diagnostics-check.ts",
     "apps/playground/tests/support/console-check.ts",
@@ -70,7 +71,7 @@
   "resolve": { "conditions": ["osechi-source"] },
   "ignoreFindings": ["tests/fixtures/tarball-consumer/**", "apps/configurator/scenes/**"],
   "ignoreUnresolvedImports": ["#/tests/fixtures/primitive-rules/*/tests/support/*"],
-  "ignoreBinaries": ["src"],
+  "ignoreBinaries": ["fc-list", "src"],
   "ignoreDependencies": ["@tanstack-source/ci"],
   "ignoreDependencyOverrides": [
     { "package": "@solidjs/start" },
@@ -83,6 +84,7 @@
   "circularDependencies": {
     "allow": [
       ["packages/dropzone/src/Dropzone.tsx", "packages/dropzone/src/DropzoneFullScreen.tsx"],
+      ["packages/core/src/Avatar.tsx", "packages/core/src/AvatarGroup.tsx"],
       ["packages/core/src/ScrollArea.tsx", "packages/core/src/ScrollAreaAutosize.tsx"]
     ]
   },

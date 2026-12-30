@@ -12,7 +12,7 @@ import {
 } from "../../../../scripts/formal/state-graph.ts";
 import { stepTable } from "../../../../scripts/formal/step-table.ts";
 import {
-  indexOrNoneIn,
+  numberIn,
   numbersIn,
   type TlaValue,
   varsMatch,
@@ -33,7 +33,7 @@ import { pressKey } from "#/tests/support/press-key.ts";
 import { repositoryRoot } from "../../../../scripts/repository-root.ts";
 import type { createAgent as CreateAgent } from "../../../../packages/core/src/headless.ts";
 
-type Seen = { open: number[]; focused: number | null };
+type Seen = { open: number[]; focused: number };
 
 type PlaygroundAccordion = {
   setup: AccordionSetup;
@@ -73,8 +73,8 @@ function keyIn(parameters: readonly TlaValue[]) {
 const agentSets = "agentSets";
 const headless = `/@fs${realpathSync(join(repositoryRoot, "packages/core/dist/headless.js"))}`;
 
-function itemsIn(parameters: readonly TlaValue[]): number[] {
-  return parameters.map((parameter) => controlIn([parameter]));
+function itemsIn([request]: readonly TlaValue[]): readonly number[] {
+  return numbersIn(request, "the request of an agent");
 }
 
 type Driver = "user" | "agent";
@@ -93,15 +93,12 @@ export function accordionReplay(
   }
 
   function seenOn(page: Page): Promise<Seen> {
-    return page
-      .locator(controls)
-      .evaluateAll((nodes) => ({
-        open: nodes.flatMap((node, index) =>
-          node.getAttribute("aria-expanded") === "true" ? [index] : [],
-        ),
-        focused: nodes.findIndex((node) => node === document.activeElement),
-      }))
-      .then(({ open, focused }) => ({ open, focused: focused === -1 ? null : focused }));
+    return page.locator(controls).evaluateAll((nodes) => ({
+      open: nodes.flatMap((node, index) =>
+        node.getAttribute("aria-expanded") === "true" ? [index] : [],
+      ),
+      focused: nodes.findIndex((node) => node === document.activeElement),
+    }));
   }
 
   function shownPanels(page: Page): Promise<string[]> {
@@ -123,8 +120,8 @@ export function accordionReplay(
       .toEqual(open.map((index) => labels[index]));
   }
 
-  function named(index: number | null | undefined): string {
-    return index === null || index === undefined ? "no control" : (labels[index] ?? "no control");
+  function named(index: number): string {
+    return labels[index] ?? "no control";
   }
 
   const disabledPresses = setup.items.flatMap(({ disabled }, index) =>
@@ -157,13 +154,13 @@ export function accordionReplay(
     );
     return stepTable(from, start, (vars) => ({
       open: numbersIn(vars.open, where),
-      focused: indexOrNoneIn(vars.focused, where),
+      focused: numberIn(vars.focused, where),
     }));
   }
 
   const agentRequests = [
-    actionLabel(agentSets),
-    ...setup.items.map((_, index) => actionLabel(agentSets, [index])),
+    `${agentSets}(<<>>)`,
+    ...setup.items.map((_, index) => `${agentSets}(<<${index}>>)`),
   ];
 
   const byTheUser = tableOf({

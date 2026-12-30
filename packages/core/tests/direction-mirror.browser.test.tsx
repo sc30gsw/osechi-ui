@@ -9,7 +9,7 @@ import { type ComponentName, components, fixtures } from "#/tests/fixtures.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const library = await builtLibraries<LibraryExports>();
-const { Accordion, Combobox, DirectionProvider, PinInput, Popover, Tabs } = library;
+const { Accordion, Combobox, DirectionProvider, Menu, PinInput, Popover, Tabs } = library;
 
 await linkLibraryStylesheets();
 
@@ -52,11 +52,13 @@ const propsOf = (member: string | undefined): object =>
     : {};
 
 const centredOnWholePixels = { target: 120, dropdown: 80 };
+const sameWidthInBothDirections = 200;
 
 type Target = (props: { children: JSX.Element }) => JSX.Element;
 
 const targets: Partial<Record<keyof LibraryExports, Target>> = {
   Combobox: Combobox.Target,
+  Menu: Menu.Target,
   Popover: Popover.Target,
 };
 
@@ -76,6 +78,7 @@ function besideItsTarget(Target: Target | undefined, member: () => JSX.Element):
 
 function givenTo(name: ComponentName): Record<string, unknown> {
   const props = { ...propsOf(name) };
+  if (name === "PillsInputField") return { ...props, w: sameWidthInBothDirections };
   if (name !== "ComboboxGroup") return props;
   return {
     ...props,
@@ -96,7 +99,9 @@ function created(name: ComponentName): JSX.Element {
       ? inside()
       : createComponent(built(member), {
           ...memberProps,
-          ...(member === "Popover" ? { width: centredOnWholePixels.dropdown } : {}),
+          ...(member === "Menu" || member === "Popover"
+            ? { width: centredOnWholePixels.dropdown }
+            : {}),
           get children() {
             return besideItsTarget(targets[member], inside);
           },
@@ -142,6 +147,7 @@ function sectionsFromTheInlineStart(dir: Direction, name: ComponentName) {
 afterEach(() => document.documentElement.removeAttribute("dir"));
 
 const partless = "ModalRoot" satisfies ComponentName;
+const boxless = "ChipGroup" satisfies ComponentName;
 
 const placedInThisFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
@@ -166,7 +172,7 @@ async function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName)
 for (const name of named) {
   test(`every shown part of ${name} lies on a dir="rtl" page at the mirror image of its place on a dir="ltr" page`, async () => {
     const shown = await shownPartsFromTheInlineStart("ltr", name);
-    expect(shown.length > 0).toBe(name !== partless);
+    expect(shown.length > 0).toBe(name !== partless && name !== boxless);
     expect(await shownPartsFromTheInlineStart("rtl", name)).toEqual(shown);
   });
 }

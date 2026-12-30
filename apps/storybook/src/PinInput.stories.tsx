@@ -1,5 +1,5 @@
-import { PinInput, Stack } from "@osechi/core";
-import { For } from "solid-js";
+import { Button, createPinInput, PinInput, Stack } from "@osechi/core";
+import { Errored, For } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -7,7 +7,7 @@ import { configuratorOf } from "#/configurator-story.tsx";
 
 type Canvas = ReturnType<typeof within>;
 
-const cellsIn = (canvas: Canvas): HTMLInputElement[] => canvas.getAllByLabelText("PinInput");
+const cellsIn = (canvas: Canvas): HTMLInputElement[] => canvas.getAllByLabelText(/ \d+ of \d+$/);
 
 const shownIn = (canvas: Canvas) => cellsIn(canvas).map(({ value }) => value);
 
@@ -311,10 +311,10 @@ export const NamedOneByOne: Story = {
   },
 };
 
-export const NamedAlike: Story = {
+export const NamedByPlace: Story = {
   args: { ariaLabel: "One character of the code" },
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByLabelText("One character of the code")).toHaveLength(4);
+    await expect(canvas.getByLabelText("One character of the code 4 of 4")).toBeInTheDocument();
   },
 };
 
@@ -339,5 +339,39 @@ export const GivesItsFirstCellAndItsRoot: Story = {
   play: async ({ args, canvas }) => {
     await expect(args.ref).toHaveBeenCalledExactlyOnceWith(cellsIn(canvas)[0]);
     await expect(args.rootRef).toHaveBeenCalledExactlyOnceWith(canvas.getByRole("group"));
+  },
+};
+
+export const DrivenFromOutside: Story = {
+  render: (args) => {
+    const code = createPinInput({ length: 4, defaultValue: "12" });
+    return (
+      <Stack>
+        <Errored fallback="The controller is not one of createPinInput.">
+          <PinInput {...args} controller={code} />
+        </Errored>
+        <Button
+          onClick={() => {
+            code.clear();
+            code.focus(0);
+          }}
+        >
+          Start again
+        </Button>
+        <Button disabled={code.isComplete()} onClick={code.focusNext}>
+          Next cell
+        </Button>
+      </Stack>
+    );
+  },
+  play: async ({ canvas }) => {
+    const again = canvas.getByRole("button", { name: "Start again" });
+    await userEvent.click(again);
+    await expect(cellsIn(canvas)[0]).toHaveFocus();
+    await userEvent.click(canvas.getByRole("button", { name: "Next cell" }));
+    await expect(cellsIn(canvas)[1]).toHaveFocus();
+    await userEvent.click(again);
+    await userEvent.keyboard("7788");
+    await expect(canvas.getByRole("button", { name: "Next cell" })).toBeDisabled();
   },
 };

@@ -11,7 +11,7 @@ import {
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { getDefaultClampedDate } from "#/src/get-default-clamped-date.ts";
 import { getFormattedDate } from "#/src/get-formatted-date.ts";
-import { clampLevel } from "#/src/internal-calendar.ts";
+import { clampLevel } from "#/src/internal-calendar-levels.ts";
 import { calendarSettings } from "#/src/internal-calendar-settings.ts";
 import { createHeldDates } from "#/src/internal-held-dates.ts";
 import type { SettingsOfAPicker } from "#/src/internal-picker.tsx";

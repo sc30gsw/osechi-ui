@@ -1,4 +1,5 @@
 import { type DateBounds } from "#/src/internal-bounds.ts";
+import { clampLevel, hasLevelAbove } from "#/src/internal-calendar-levels.ts";
 import {
   jumpedDate,
   type ShownPages,
@@ -29,22 +30,7 @@ export type CalendarRequest = {
   readonly picked?: "month" | "year";
 };
 
-const levels = ["month", "year", "decade"] as const satisfies readonly CalendarLevel[];
-
-export function clampLevel(
-  level: CalendarLevel = "month",
-  minLevel: CalendarLevel = "month",
-  maxLevel: CalendarLevel = "decade",
-): CalendarLevel {
-  const raised = Math.max(levels.indexOf(level), levels.indexOf(minLevel));
-  return levels[Math.min(raised, levels.indexOf(maxLevel))];
-}
-
 const pickedAt = { month: undefined, year: "month", decade: "year" } as const;
-
-export function hasLevelAbove(level: CalendarLevel, maxLevel?: CalendarLevel): boolean {
-  return clampLevel("decade", level, maxLevel) !== level;
-}
 
 const pagesFrom = (date: DateStringValue, rules: CalendarRules) => ({
   date,
@@ -83,14 +69,4 @@ export function calendarAfter(
       return date === undefined ? {} : { date, turned: { to: event.to, period: event.period } };
     }
   }
-}
-
-export type FocusTarget =
-  | { readonly on: "label"; readonly column: number }
-  | { readonly on: "grid" };
-
-export function focusAfterLevel(column: number | undefined, labels: number): FocusTarget {
-  return column === undefined || labels === 0
-    ? { on: "grid" }
-    : { on: "label", column: Math.min(column, labels - 1) };
 }

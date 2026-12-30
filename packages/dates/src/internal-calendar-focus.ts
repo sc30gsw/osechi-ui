@@ -1,5 +1,6 @@
 import { type Accessor, createEffect, onSettled, untrack } from "solid-js";
-import { type CalendarPage, focusAfterLevel } from "#/src/internal-calendar.ts";
+import type { CalendarPage } from "#/src/internal-calendar.ts";
+import { focusAfterLevel } from "#/src/internal-calendar-levels.ts";
 import { isSamePeriod } from "#/src/internal-periods.ts";
 
 export type AwaitedFocus = {

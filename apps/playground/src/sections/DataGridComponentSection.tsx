@@ -22,17 +22,22 @@ import {
 const column = createDataGridColumnHelper<Person>();
 
 const columns = column.columns([
-  column.accessor("name", { header: "Name", size: 180 }),
-  column.accessor("city", { header: "City", size: 140 }),
-  column.accessor("balance", { header: "Balance", meta: { align: "end" } }),
+  column.accessor("name", { header: "Name", size: 180, enableSorting: true }),
+  column.accessor("city", { header: "City", size: 140, enableSorting: true }),
+  column.accessor("balance", { header: "Balance", enableSorting: true, meta: { align: "end" } }),
 ]);
 
 const invoiceColumn = createDataGridColumnHelper<Invoice>();
 
 const invoiceColumns = invoiceColumn.columns([
-  invoiceColumn.accessor("number", { header: "Number", size: 110 }),
+  invoiceColumn.accessor("number", { header: "Number", size: 110, enableSorting: true }),
   invoiceColumn.accessor("note", { header: "Note", size: 160 }),
-  invoiceColumn.accessor("total", { header: "Total", size: 90, meta: { align: "end" } }),
+  invoiceColumn.accessor("total", {
+    header: "Total",
+    size: 110,
+    enableSorting: true,
+    meta: { align: "end" },
+  }),
 ]);
 
 const initialCount = peopleCounts[1];
@@ -58,6 +63,12 @@ export function DataGridComponentSection() {
     setPeople((draft) => {
       const third = draft[2];
       if (third) third.balance += 100;
+    });
+
+  const remove = (id: string) =>
+    setPeople((draft) => {
+      const place = draft.findIndex((person) => person.id === id);
+      if (place !== -1) draft.splice(place, 1);
     });
 
   return (
@@ -103,6 +114,11 @@ export function DataGridComponentSection() {
           {dataGridComponentNames.pay}
         </button>
       </p>
+      <p>
+        A press on a header sorts the people, and Shift with a press adds a column. Tab enters the
+        rows. The arrow keys, Home and End move over them, Enter presses one, Delete removes it and
+        Escape leaves.
+      </p>
       <Readout label={dataGridComponentNames.pressed} value={pressed()} />
       <DataGrid<Person>
         store={store}
@@ -111,6 +127,11 @@ export function DataGridComponentSection() {
         striped={striped()}
         withColumnBorders={columnBorders()}
         emptyState="No people yet"
+        getRowProps={(row) => ({
+          onKeyDown: (event) => {
+            if (event.key === "Delete" && event.target === event.currentTarget) remove(row.id);
+          },
+        })}
         onRowClick={(row) => setPressed(row.original.name)}
       />
       <h3>{dataGridComponentNames.invoices}</h3>
@@ -136,6 +157,10 @@ export function DataGridComponentSection() {
         textOverflow="wrap"
         tabularNums
         minHeight={180}
+        sortIndicator="always"
+        sortIndicatorPosition="inline"
+        sortedIcon="▼"
+        unsortedIcon={() => <span>↕</span>}
         withTableBorder={!plain()}
         withRowBorders={plain() ? false : "subtle"}
         withScrollArea={!plain()}

@@ -15,6 +15,7 @@ export const slowRuleFiles = [
   "tests/rules/playground-verification-conventions.test.ts",
   "tests/rules/primitive-conventions.test.ts",
   "tests/rules/script-files.test.ts",
+  "tests/rules/spec-growth.test.ts",
   "tests/rules/workspace-rules.test.ts",
 ];
 

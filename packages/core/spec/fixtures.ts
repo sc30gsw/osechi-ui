@@ -12,6 +12,7 @@ import type {
   PropsOf,
   Rendered,
   Reference,
+  Unbuilt,
 } from "#/spec/format.ts";
 
 export function fixture<C extends ComponentPath>(
@@ -25,13 +26,6 @@ export function fixture<C extends ComponentPath>(
     ...(children === undefined ? {} : { children }),
   };
 }
-
-type Unbuilt<C extends ComponentPath> = {
-  readonly component: C;
-  readonly unbuilt: Props;
-  readonly props?: never;
-  readonly children?: Children;
-};
 
 export function unbuilt<C extends ComponentPath>(
   component: C,
@@ -353,6 +347,14 @@ export const pickedText = {
   black: "color(srgb-linear 0 0 0)",
   white: "color(srgb-linear 1 1 1)",
 } as const;
+
+export function inTheBrowser(element: () => HTMLElement): HTMLElement {
+  return typeof document === "undefined" ? ({} as HTMLElement) : element();
+}
+
+export function detachedElement(): HTMLElement {
+  return inTheBrowser(() => document.createElement("div"));
+}
 
 export const systemColor = (name: string) => {
   const probe = document.createElement("i");

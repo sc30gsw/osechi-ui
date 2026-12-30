@@ -26,6 +26,8 @@ export {
   type DayOfWeek,
   type PlainDateValue,
   type TimePickerAmPmLabels,
+  type TimePickerField,
   type TimePickerFormat,
   type TimePickerPasteSplit,
+  type TimePickerType,
 } from "#/src/types.ts";

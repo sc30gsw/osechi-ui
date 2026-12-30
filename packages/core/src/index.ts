@@ -74,6 +74,7 @@ export {
   type IconButtonGroupSectionProps,
 } from "#/src/IconButtonGroupSection.tsx";
 export { Image, type ImageProps } from "#/src/Image.tsx";
+export { Indicator, type IndicatorProps } from "#/src/Indicator.tsx";
 export { Input, type InputProps } from "#/src/Input.tsx";
 export { InputBase, type InputBaseProps } from "#/src/InputBase.tsx";
 export { InputClearButton, type InputClearButtonProps } from "#/src/InputClearButton.tsx";
@@ -120,6 +121,7 @@ export { RadioIndicator, type RadioIndicatorProps } from "#/src/RadioIndicator.t
 export { RollingNumber, type RollingNumberProps } from "#/src/RollingNumber.tsx";
 export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
 export { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
+export { Select, type SelectProps } from "#/src/Select.tsx";
 export { SemiCircleProgress, type SemiCircleProgressProps } from "#/src/SemiCircleProgress.tsx";
 export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Skeleton, type SkeletonProps } from "#/src/Skeleton.tsx";
@@ -148,6 +150,7 @@ export { TabsTab, type TabsTabProps } from "#/src/TabsTab.tsx";
 export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
+export { ThemeIcon, type ThemeIconProps } from "#/src/ThemeIcon.tsx";
 export { Timer, type TimerProps } from "#/src/Timer.tsx";
 export { TimerControl, type TimerControlProps } from "#/src/TimerControl.tsx";
 export { TimerSegment, type TimerSegmentProps } from "#/src/TimerSegment.tsx";
@@ -209,6 +212,12 @@ export { type ColorVariant, type OsechiPalettes } from "#/src/color-table.ts";
 export { type ColorProps, type OsechiColor, type OsechiGradient } from "#/src/colors.ts";
 export { Combobox, type ComboboxProps } from "#/src/combobox.tsx";
 export {
+  type ComboboxData,
+  type ComboboxItem,
+  type ComboboxItemGroup,
+  type ComboboxParsedItem,
+} from "#/src/combobox-data.ts";
+export {
   ComboboxHiddenInput,
   type ComboboxHiddenInputProps,
 } from "#/src/combobox-hidden-input.tsx";
@@ -250,6 +259,7 @@ export {
 export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
+export { createSelect, type SelectStore, type SelectStoreOptions } from "#/src/create-select.ts";
 export {
   createTheme,
   type OsechiTheme,
@@ -291,6 +301,7 @@ export {
   type EditableSubmitMode,
 } from "#/src/editable-focus-states.ts";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
+export { type ClearSectionMode } from "#/src/field-right-section.tsx";
 export { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
 export { FileSize, type FileSizeProps } from "#/src/file-size.tsx";
 export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";
@@ -312,6 +323,7 @@ export {
 export { formatBytes, type FormatBytesOptions } from "#/src/format-bytes.ts";
 export { type HighlightTerm } from "#/src/highlight-pieces.ts";
 export { osechiHtmlProps } from "#/src/html-props.ts";
+export { type IndicatorOffset, type IndicatorPosition } from "#/src/indicator-place.ts";
 export { em, px, rem } from "#/src/length-units.ts";
 export {
   type BuiltInLoader,
@@ -324,6 +336,8 @@ export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 export { mergeThemes } from "#/src/merge-themes.ts";
 export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx";
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";
+export { type RenderedOption } from "#/src/options-dropdown.tsx";
+export { type OptionsFilter, type OptionsFilterInput } from "#/src/options-filter.ts";
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
 export { type PillSize } from "#/src/pill-sizes.ts";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";

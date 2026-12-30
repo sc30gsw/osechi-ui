@@ -419,7 +419,8 @@ export function createParts(
   const fallenBackOn = (name: string, given: Part): Part => {
     if (name !== (control ?? rootPart)) return given;
     const holder = withFallback(given, fallback);
-    return wraps === undefined && forwards === undefined ? focusOnceAdded(rest, holder) : holder;
+    const drawsItsRoot = wraps === undefined || options?.outerPart !== undefined;
+    return drawsItsRoot && forwards === undefined ? focusOnceAdded(rest, holder) : holder;
   };
   const givenTo = (name: string, sources: readonly (() => PartAttributes)[]) =>
     options?.drawnByComponents?.includes(name) === true

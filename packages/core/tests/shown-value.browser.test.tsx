@@ -24,6 +24,7 @@ const {
   Checkbox,
   Editable,
   Combobox,
+  createAccordion,
   createAutocomplete,
   createCombobox,
   createSelect,
@@ -293,6 +294,15 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
     "with multiple": accordionOf(
       holding<string[]>([], ({ given, changed }) => (
         <Accordion multiple value={given()} onChange={changed}>
+          {item()}
+        </Accordion>
+      )),
+    ),
+  },
+  createAccordion: {
+    "one item": accordionOf(
+      holding<string | null>(null, ({ given, changed }) => (
+        <Accordion controller={createAccordion({ value: given, onChange: changed })}>
           {item()}
         </Accordion>
       )),

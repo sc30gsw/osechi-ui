@@ -6,7 +6,7 @@ export type AddedPart = { readonly component: string; readonly prop?: string };
 type Prop = { readonly name: string; readonly shared: boolean; readonly type: string };
 type PropsByComponent = Readonly<Record<string, readonly Prop[]>>;
 
-const unseenNames = new Set(["id", "name", "zIndex"]);
+const unseenNames = new Set(["id", "zIndex"]);
 const eventHandler = /^on[A-Z]/;
 const returnsNothing = /^\([^]*\) => void$/;
 

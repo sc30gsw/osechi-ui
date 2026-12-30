@@ -46,13 +46,12 @@ const steps: Readonly<Record<string, string>> = {
   refuse: "is pressed",
 };
 
-const items: Readonly<Record<string, string>> = { a: "the box", c: "the card" };
-
-export function step(action: string, _from: Vars, to: Vars): string {
+export function step(action: string, from: Vars, to: Vars): string {
   if (action === "look") return "the box checks the values";
-  const [name, item] = action.split("_");
-  if (name === "follow") return rules[stringIn(to.rule, where)];
-  const told = steps[name];
+  if (action === "follow") return rules[stringIn(to.rule, where)];
+  const told = steps[action];
   if (told === undefined) throw new Error(`${action} is no action of the group values model.`);
-  return name === "write" ? told : `${items[item]} ${told}`;
+  if (action === "write") return told;
+  if (from.owed === true) return `the box or the card ${told}`;
+  return `${to.owed === true ? "the box" : "the card"} ${told}`;
 }

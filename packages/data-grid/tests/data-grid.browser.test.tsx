@@ -205,6 +205,7 @@ test("the grid's own row attributes and a row's own ones stand together", () => 
   const { all } = drawn(() =>
     given({
       striped: "even",
+      styles: { tr: { "font-weight": "700" } },
       getRowProps: (row) => ({
         class: "mine",
         style: { color: "rgb(1, 2, 3)" },
@@ -215,7 +216,7 @@ test("the grid's own row attributes and a row's own ones stand together", () => 
   );
   const [first, second] = all("tbody tr");
   expect(first).toHaveClass("mine", "osechi-DataGrid-tr");
-  expect(first).toHaveStyle({ color: "rgb(1, 2, 3)" });
+  expect(first).toHaveStyle({ color: "rgb(1, 2, 3)", fontWeight: "700" });
   expect(first).toHaveAttribute("data-row-id", "0");
   expect(first).toHaveAttribute("data-age", "36");
   expect(first).not.toHaveAttribute("data-striped");
@@ -237,6 +238,16 @@ test("a press calls the cell's handler, then the row's own, then the grid's", ()
   expect(calls).toEqual(["cell age", "own", "row b"]);
   all("td")[3]?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
   expect(onRowDoubleClick.mock.calls[0]?.[0].original.id).toBe("b");
+});
+
+test("a grid given no data shows its empty state", () => {
+  const { all } = drawn(() => ({ columns, emptyState: "Nobody" }));
+  expect(texts(all("tbody td"))).toEqual(["Nobody"]);
+});
+
+test("a grid given no columns draws no header", () => {
+  const { all } = drawn(() => ({ data: people }));
+  expect(all("th")).toHaveLength(0);
 });
 
 test("a grid with no rows shows its empty state in one cell over every column", () => {

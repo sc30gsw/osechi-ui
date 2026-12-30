@@ -840,7 +840,9 @@ function namesOnePart(call: ts.CallExpression, placed: PartNames["placed"]): boo
   if (argument === undefined || !ts.isStringLiteral(argument)) return false;
   return (
     (given === undefined || ts.isArrowFunction(given)) &&
-    (others.length === 0 || placed.has(argument.text))
+    (others.length === 0 ||
+      placed.has(argument.text) ||
+      (others.length === 1 && ts.isArrowFunction(others[0])))
   );
 }
 
@@ -863,7 +865,7 @@ function partProblems(fn: ts.FunctionDeclaration, names: PartNames): string[] {
     const problems: string[] = [];
     if (!namesOnePart(call, names.placed)) {
       problems.push(
-        `name the part in ${call.getText()} with one string literal, and give the props of that element, if it takes any, as one arrow function. Only a part whose slot is a function of the place takes the place after them.`,
+        `name the part in ${call.getText()} with one string literal, and give the props of that element, if it takes any, as one arrow function. One more arrow function after it says when a press moves the part. Only a part whose slot is a function of the place takes the place after them.`,
       );
     }
     const { spread: holder, problem } = placementOf(fn, call);
@@ -1301,6 +1303,25 @@ test(
 
     expect(returnedTagProblems("Center", "button", "Root", chosen?.initializer)).toEqual([]);
     expect(returnedTagProblems("Title", "button", "Root", chosen?.initializer)).toHaveLength(1);
+  },
+);
+
+test.for([
+  { call: 'part("a")', allowed: true },
+  { call: 'part("a", () => given)', allowed: true },
+  { call: 'part("a", () => given, (drawn) => isPressable(drawn))', allowed: true },
+  { call: 'part("placed", () => given, place)', allowed: true },
+  { call: "part(name)", allowed: false },
+  { call: 'part("a", given)', allowed: false },
+  { call: 'part("a", { style })', allowed: false },
+  { call: 'part("a", () => given, isPressable)', allowed: false },
+  { call: 'part("a", () => given, () => true, place)', allowed: false },
+])(
+  "the call `$call` is written the one way: $allowed",
+  { tags: ["rule:component-one-shape-function"] },
+  ({ call, allowed }) => {
+    const found = descendants(parseText(`${call};`, ".tsx")).find(ts.isCallExpression) ?? unread();
+    expect(namesOnePart(found, new Set(["placed"]))).toBe(allowed);
   },
 );
 

@@ -12,6 +12,7 @@ export { BackgroundImage, type BackgroundImageProps } from "#/src/BackgroundImag
 export { Badge, type BadgeProps } from "#/src/Badge.tsx";
 export { Blockquote, type BlockquoteProps } from "#/src/Blockquote.tsx";
 export { Box, type BoxProps } from "#/src/Box.tsx";
+export { Breadcrumbs, type BreadcrumbsProps } from "#/src/Breadcrumbs.tsx";
 export { Burger, type BurgerProps } from "#/src/Burger.tsx";
 export { Button, type ButtonProps } from "#/src/Button.tsx";
 export { ButtonGroup, type ButtonGroupProps } from "#/src/ButtonGroup.tsx";
@@ -134,6 +135,7 @@ export { Switch, type SwitchProps } from "#/src/Switch.tsx";
 export { SwitchGroup, type SwitchGroupProps } from "#/src/SwitchGroup.tsx";
 export { Table, type TableProps } from "#/src/Table.tsx";
 export { TableCaption, type TableCaptionProps } from "#/src/TableCaption.tsx";
+export { TableOfContents, type TableOfContentsProps } from "#/src/TableOfContents.tsx";
 export {
   TableScrollContainer,
   type TableScrollContainerProps,
@@ -373,6 +375,12 @@ export {
   TableDataRenderer,
   type TableDataRendererProps,
 } from "#/src/table-data-renderer.tsx";
+export {
+  type InitialTableOfContentsData,
+  type TableOfContentsControlProps,
+  type TableOfContentsGetControlPropsPayload,
+  type TableOfContentsScrollSpyOptions,
+} from "#/src/table-of-contents-types.ts";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
 export { useTheme } from "#/src/theme-context.ts";
 export {

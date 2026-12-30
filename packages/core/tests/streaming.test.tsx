@@ -179,6 +179,33 @@ test.each(columnArrangements)(
   },
 );
 
+test("a Breadcrumbs whose child waits streams every breadcrumb and separator first, with the fallback in the child's place", async () => {
+  const Folder = () => {
+    const name = createMemo(async () => {
+      await new Promise((resolve) => setTimeout(resolve, columnDelay));
+      return "Reports";
+    });
+    return <a href="#folder">{name()}</a>;
+  };
+  const [shell = "", ...rest] = await chunksFrom(() => (
+    <library.Breadcrumbs separator="/">
+      <a href="#home">Home</a>
+      <Loading fallback={fallback}>
+        <Folder />
+      </Loading>
+      <span>Current</span>
+    </library.Breadcrumbs>
+  ));
+  const countOf = (html: string, part: string) =>
+    html.split(`osechi-Breadcrumbs-${part}`).length - 1;
+
+  expect(shell).toMatch(/Home[^]*Waiting for the column[^]*Current/);
+  expect(countOf(shell, "breadcrumb")).toBe(3);
+  expect(countOf(shell, "separator")).toBe(2);
+  expect(rest.join(""), "the child arrives in a later chunk").toContain("Reports");
+  expect(countOf(rest.join(""), "breadcrumb"), "alone").toBe(0);
+});
+
 test("a FocusTrap whose child waits lets the shell and the fallback of its boundary stream first", async () => {
   const Trapped = () => {
     const text = createMemo(async () => {

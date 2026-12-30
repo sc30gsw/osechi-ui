@@ -5,7 +5,7 @@ import { besideModel } from "#/scripts/formal/chart.ts";
 import type { StateGraph } from "#/scripts/formal/state-graph.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 
-export type Reached = { readonly starts: number; readonly states: number; readonly steps: number };
+type Reached = { readonly starts: number; readonly states: number; readonly steps: number };
 
 export function reachedIn({ states, edges }: StateGraph): Reached {
   return {

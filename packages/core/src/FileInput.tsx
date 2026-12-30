@@ -1,11 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 import { type ComponentProps, dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, type Component, createUniqueId, latest, Show } from "solid-js";
+import { type ClearSectionMode, FieldRightSection } from "#/src/field-right-section.tsx";
 import { callHandler } from "#/src/call-handler.ts";
 import { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
-import { ClearSection, widthOfBoth } from "#/src/clear-section.tsx";
 import { FileInputControl } from "#/src/file-input-control.tsx";
-import type { ClearSectionMode, FileInputValueProps } from "#/src/file-input-types.ts";
+import type { FileInputValueProps } from "#/src/file-input-types.ts";
 import { FileNames } from "#/src/file-names.tsx";
 import { createHeldFiles } from "#/src/held-files.ts";
 import { InputBase } from "#/src/InputBase.tsx";
@@ -85,6 +85,8 @@ export type FileInputProps<Multiple extends boolean = boolean> = ElementProps<
   },
   InputWrapperPart | InputFieldPart
 >;
+
+const widthOfBoth = "calc(var(--input-height) * 2)";
 
 const ownClearButton: Pick<InputClearButtonProps, "variant"> = { variant: "subtle" };
 
@@ -213,11 +215,14 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
         />
       )}
       rightSection={
-        <Show when={isClearable()} fallback={showsTheGiven() ? rightSection() : undefined}>
-          <Show when={showsTheGiven()} fallback={clearButton()}>
-            <ClearSection clearButton={clearButton()}>{rightSection()}</ClearSection>
-          </Show>
-        </Show>
+        <FieldRightSection
+          chevron={undefined}
+          clearable={isClearable()}
+          clearButton={clearButton()}
+          given={showsTheGiven() ? rightSection() : undefined}
+          mode={props.clearSectionMode}
+          unstyled={props.unstyled}
+        />
       }
       rightSectionWidth={
         props.rightSectionWidth ?? (isClearable() && showsTheGiven() ? widthOfBoth : undefined)

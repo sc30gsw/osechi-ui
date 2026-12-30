@@ -301,6 +301,21 @@ test("a theme's defaultProps and withProps give FileInput a placeholder of text,
   for (const html of shown(["Theme text"])) expect(html).not.toContain("Theme text");
 });
 
+test("a theme's defaultProps and withProps give JsonInput the text of its error, and no error that is an element", () => {
+  const { JsonInput } = library;
+  const shown = (validationError: unknown) => [
+    under([themeOf("JsonInput", { defaultProps: { validationError } })], () =>
+      createComponent(JsonInput, { defaultValue: "{" }),
+    ),
+    under([], () =>
+      createComponent(JsonInput.withProps(Object({ validationError })), { defaultValue: "{" }),
+    ),
+  ];
+
+  for (const html of shown("Theme text")) expect(html).toContain("Theme text");
+  for (const html of shown(["Theme text"])) expect(html).not.toContain("Theme text");
+});
+
 test("a title of false in withProps takes the theme's title off the button", () => {
   const Untitled = Button.withProps({ title: false });
   const titleOf = (render: () => JSX.Element) =>

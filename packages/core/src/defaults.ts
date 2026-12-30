@@ -43,6 +43,7 @@ export type ElementKey =
   | "label"
   | "leftSection"
   | "legend"
+  | "nothingFoundMessage"
   | "offLabel"
   | "onLabel"
   | "rightSection"
@@ -50,7 +51,8 @@ export type ElementKey =
   | "thumbChildren"
   | "thumbIcon"
   | "placeholder"
-  | "title";
+  | "title"
+  | "validationError";
 
 const unfilled = {
   value: true,
@@ -65,6 +67,7 @@ const unfilled = {
   label: true,
   leftSection: true,
   legend: true,
+  nothingFoundMessage: true,
   offLabel: true,
   onLabel: true,
   rightSection: true,
@@ -74,6 +77,7 @@ const unfilled = {
   thumbIcon: true,
   placeholder: "text",
   title: "text",
+  validationError: "text",
 } as const satisfies Record<ControlledKey | ElementKey, true | "text">;
 
 type TextKey = {
@@ -184,14 +188,23 @@ function beside(own: unknown, outer: WrappedTheme["attributes"]): unknown {
 export function withDefaults<P extends object, D extends LiteralValues<D>>(
   defaults: Defaults<unknown, D>,
   props: P,
+  inherit?: () => Layer,
 ): WithDefaults<P, D> {
+  const inherited = inherit?.();
+  const complete = (merged: object) =>
+    (inherited === undefined
+      ? merged
+      : merge(
+          merged,
+          filled(props, new Set(Object.keys(inherited)), () => [inherited, merged as Layer]),
+        )) as WithDefaults<P, D>;
   const { component, family, values } = defaults as unknown as DefaultsGiven;
   const fillChevron = component === "Accordion";
   const own = merge(
     props,
     filled(props, new Set(Object.keys(values)), () => [values]),
   );
-  if (component === undefined) return own as WithDefaults<P, D>;
+  if (component === undefined) return complete(own);
   const theme = useTheme();
   const entryOf = (name: string) => themeEntryOf(theme(), name).defaultProps;
   const familyEntryOf = (member: Family[number]) =>
@@ -234,7 +247,7 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
       },
     );
   };
-  return merge(own, themed) as WithDefaults<P, D>;
+  return complete(merge(own, themed));
 }
 
 export type FixedComponent<P> = ((props: P) => JSX.Element) & {
@@ -242,7 +255,7 @@ export type FixedComponent<P> = ((props: P) => JSX.Element) & {
   withProps: (fixed: Fixed<P>) => FixedComponent<P>;
 };
 
-/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite`, a `placeholder` or a `title` only as text or `false`. */
+/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite`, a `placeholder`, a `title` or a `validationError` only as text or `false`. */
 export function withProps<P extends object>(
   component: (props: P) => JSX.Element,
 ): (fixed: Fixed<P>) => FixedComponent<P> {

@@ -2,6 +2,7 @@ import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, onTestFinished, test } from "vite-plus/test";
 import {
+  booleansIn,
   keyOf,
   numberIn,
   stringIn,
@@ -21,7 +22,7 @@ const where = "the row focus replay";
 const none = 0;
 const every = [1, 2, 3, 4];
 
-const rowsIn = (shown: TlaValue) => every.filter((row) => (shown as boolean[])[row - 1]);
+const rowsIn = (shown: TlaValue) => every.filter((row) => booleansIn(shown, where)[row - 1]);
 
 type Numbered = { id: string };
 

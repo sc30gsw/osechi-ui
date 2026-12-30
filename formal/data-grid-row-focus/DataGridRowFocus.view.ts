@@ -1,5 +1,5 @@
-import { parseAction } from "#/scripts/formal/state-graph.ts";
-import { booleansIn, numberIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { booleansIn, numberIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords } from "#/scripts/formal/view-words.ts";
 
 const where = "the row focus view";
 const none = 0;
@@ -18,13 +18,13 @@ export function state({ shown, focus, tabStop }: Vars): string {
     : `Focus is on ${which}`;
 }
 
+const steps: Readonly<Record<string, string>> = {
+  press: "you press a key",
+  focusOn: "you click a row",
+  comeOrGo: "rows come or go",
+  turnPage: "rows come or go",
+};
+
 export function step(label: string): string {
-  const {
-    action,
-    parameters: [key],
-  } = parseAction(label);
-  if (action === "press") return `you press ${key === undefined ? "a key" : stringIn(key, where)}`;
-  if (action === "focusOn") return "you click a row";
-  if (action === "comeOrGo" || action === "turnPage") return "rows come or go";
-  throw new Error(`${label} is no action of the row focus model.`);
+  return stepWords(steps, label, where);
 }

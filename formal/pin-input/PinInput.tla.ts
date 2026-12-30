@@ -17,7 +17,7 @@ type Answer = "taken" | "refused";
 
 const codes = { nothing: "", two: "ab", whole: "aba", gap: " ba" } as const;
 
-const refused = "-";
+const wrongCharacter = "-";
 
 const rules: PinRules = {
   type: "alphanumeric",
@@ -120,14 +120,14 @@ const staysAt = (place: number) => {
 export const mistype = (given: Answer) => {
   if (!canAnswer(given)) return;
   const place = focus;
-  const step = typedStep(cellsNow(), focus - 1, refused, rules, false);
-  answer(step, withCell(refused), given, withCell(""));
+  const step = typedStep(cellsNow(), focus - 1, wrongCharacter, rules, false);
+  answer(step, withCell(wrongCharacter), given, withCell(""));
   staysAt(place);
 };
 
 export const addWrong = () => {
   if (!isHere() || cellNow() === "") return;
-  const text = `${cellNow()}${refused}`;
+  const text = `${cellNow()}${wrongCharacter}`;
   const place = focus;
   const step = typedStep(cellsNow(), focus - 1, text, rules, false);
   if (step === undefined || step.cells !== undefined) {
@@ -170,7 +170,7 @@ const moveBy = (key: string, wanted: number) => {
   if (step === undefined || step.cells !== undefined) throw new Error("aMoveKeepsTheCells");
   focusAfter(step);
   turn(focus, cellsNow());
-  if (focus !== wanted) throw new Error("aKeyKeepsTheFocusInThePinInput");
+  if (focus !== wanted) throw new Error("aKeyMovesTheFocusToTheCellBeside");
 };
 
 export const typeAgain = () => {
@@ -239,7 +239,7 @@ export const aFreePinInputShowsItsCellsButForARefusedCharacterBeside = () =>
   app === "holds" ||
   shows.every(
     (shown: string, at) =>
-      shown === cells[at] || (cells[at] !== "none" && shown === `${cells[at]}${refused}`),
+      shown === cells[at] || (cells[at] !== "none" && shown === `${cells[at]}${wrongCharacter}`),
   );
 
 export const onlyAFullCodeCompletes = () =>

@@ -1,5 +1,5 @@
-import { parseAction } from "#/scripts/formal/state-graph.ts";
-import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import type { TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords } from "#/scripts/formal/view-words.ts";
 
 const where = "the pin input view";
 
@@ -51,14 +51,6 @@ const steps: Readonly<Record<string, string>> = {
   leave: "the app takes the PinInput away",
 };
 
-export function step(action: string, from: Vars, to: Vars): string {
-  const { action: name, parameters } = parseAction(action);
-  const answer = parameters.at(-1);
-  const told = steps[name];
-  if (told === undefined) throw new Error(`${action} is no action of the pin input model.`);
-  if (stringIn(from.app, where) === "free" || (answer !== "taken" && answer !== "refused")) {
-    return told;
-  }
-  const completes = to.completed === true ? ", told complete" : "";
-  return `${told}${completes}, and the app ${answer === "taken" ? "takes it" : "keeps its code"}`;
+export function step(label: string): string {
+  return stepWords(steps, label, where);
 }

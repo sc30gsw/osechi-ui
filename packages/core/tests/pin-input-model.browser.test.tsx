@@ -11,7 +11,7 @@ const { PinInput } = (await import("#/dist/index.js")) as typeof Library;
 
 const model = "formal/pin-input/PinInput.tla.ts";
 
-const refused = "-";
+const wrongCharacter = "-";
 
 const writtenCodes: Readonly<Record<string, string>> = {
   nothing: "",
@@ -72,8 +72,8 @@ function mountedIn(vars: Vars) {
     type: (character) => typed(character as string, false),
     add: (character) => typed(character as string, true),
     typeAgain: (_, cell) => typed(cell, false),
-    mistype: () => typed(refused, false),
-    addWrong: () => typed(refused, true),
+    mistype: () => typed(wrongCharacter, false),
+    addWrong: () => typed(wrongCharacter, true),
     erase: () => press("Delete"),
     backspace: () => press("Backspace"),
     backOver: () => press("Backspace"),

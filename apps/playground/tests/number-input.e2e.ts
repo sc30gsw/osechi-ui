@@ -192,10 +192,12 @@ describe("the number inputs of the playground", () => {
     await caption(browser, component, "電話の画面。押す前：＋ が欄の端いっぱいにある。", ran);
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(36);
     const touch = { pointerType: "touch", isPrimary: true, button: 0, buttons: 1 };
+    const finger = (type: string) =>
+      plus.evaluate((node, name) => node.dispatchEvent(new Event(name, { bubbles: true })), type);
     await plus.dispatchEvent("pointerdown", touch);
-    await plus.dispatchEvent("touchstart");
+    await finger("touchstart");
     await expect.poll(async () => Number(await portion.inputValue())).toBeGreaterThan(5);
-    await plus.dispatchEvent("touchend");
+    await finger("touchend");
     await plus.dispatchEvent("pointerup", touch);
     const left = await portion.inputValue();
     await page.waitForTimeout(400);

@@ -1,4 +1,4 @@
-import { isSameTime, numbersIn, secondsOfTime } from "#/src/internal-time.ts";
+import { clockText, isSameTime, numbersIn, secondsOfTime } from "#/src/internal-time.ts";
 import { isSamePeriod } from "#/src/internal-periods.ts";
 import { isTimeAfter } from "#/src/is-time-after.ts";
 import { isTimeBefore } from "#/src/is-time-before.ts";
@@ -76,6 +76,31 @@ export function nativeTimeLimits(
     min: written(limits.minTime),
     max: written(limits.maxTime, countsSeconds ? ":59" : ""),
   };
+}
+
+type PickerLimits = {
+  readonly min: string | undefined;
+  readonly max: string | undefined;
+  readonly withSeconds: boolean;
+};
+
+function filledTime(start: readonly number[], rest: number): readonly number[] {
+  return [start[0] ?? 0, start[1] ?? rest, start[2] ?? rest];
+}
+
+export function isTimeOutside(start: readonly number[], limits: PickerLimits): boolean {
+  const first = secondsOfTime(clockText(filledTime(start, 0)));
+  const last = secondsOfTime(clockText(filledTime(start, 59)));
+  const isPastTheLast = limits.max ? first > secondsOfTime(limits.max) : false;
+  if (!limits.min || isPastTheLast) return isPastTheLast;
+  const lastShown = limits.withSeconds ? last : Math.floor(last / 60) * 60;
+  return lastShown < secondsOfTime(limits.min);
+}
+
+export function isPresetOutside(time: string, limits: PickerLimits): boolean {
+  const seconds = secondsOfTime(time);
+  const isTooEarly = Boolean(limits.min) && seconds < secondsOfTime(limits.min ?? "");
+  return isTooEarly || (Boolean(limits.max) && seconds > secondsOfTime(limits.max ?? ""));
 }
 
 export function timeLimitOn(

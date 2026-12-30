@@ -16,6 +16,7 @@ export type WrappedTheme = {
   readonly vars?: unknown;
   readonly rootStyleProps?: () => readonly StyleProps[];
   readonly rootAttributes?: PartAttributes;
+  readonly attributes?: Readonly<Record<string, unknown>> | undefined;
 };
 
 export type CarriedStyling<OwnPart extends string = string, OuterPart extends string = string> = {
@@ -45,8 +46,7 @@ export function handingOnStyleProps(
 }
 
 export function wrappedThemeOf(from: object): WrappedTheme | undefined {
-  if (!isWrapped(from)) return undefined;
-  const given = from.wrappedTheme;
+  const given: unknown = Reflect.get(from, "wrappedTheme");
   return isRecord(given) ? given : undefined;
 }
 

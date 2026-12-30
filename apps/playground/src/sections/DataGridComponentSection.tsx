@@ -60,6 +60,12 @@ export function DataGridComponentSection() {
       if (third) third.balance += 100;
     });
 
+  const remove = (id: string) =>
+    setPeople((draft) => {
+      const place = draft.findIndex((person) => person.id === id);
+      if (place !== -1) draft.splice(place, 1);
+    });
+
   return (
     <section id={dataGridComponentId} aria-label="Data grid component">
       <h2>Data grid component</h2>
@@ -103,6 +109,10 @@ export function DataGridComponentSection() {
           {dataGridComponentNames.pay}
         </button>
       </p>
+      <p>
+        Tab enters the rows. The arrow keys, Home and End move over them, Enter presses one, Delete
+        removes it and Escape leaves.
+      </p>
       <Readout label={dataGridComponentNames.pressed} value={pressed()} />
       <DataGrid<Person>
         store={store}
@@ -111,6 +121,11 @@ export function DataGridComponentSection() {
         striped={striped()}
         withColumnBorders={columnBorders()}
         emptyState="No people yet"
+        getRowProps={(row) => ({
+          onKeyDown: (event) => {
+            if (event.key === "Delete" && event.target === event.currentTarget) remove(row.id);
+          },
+        })}
         onRowClick={(row) => setPressed(row.original.name)}
       />
       <h3>{dataGridComponentNames.invoices}</h3>

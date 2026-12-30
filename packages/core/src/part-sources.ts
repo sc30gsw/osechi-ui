@@ -76,11 +76,11 @@ function givenStyle({ styling, props, part, theme }: Source): JSX.CSSProperties 
 }
 
 function wrappedThemeSources(
-  given: object,
+  from: object,
   part: string,
   theme: () => OsechiTheme,
 ): readonly Source[] {
-  const wrapped = wrappedThemeOf(given);
+  const wrapped = wrappedThemeOf(from);
   return wrapped === undefined ? [] : [givenSource(wrapped, part, theme)];
 }
 

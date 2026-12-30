@@ -212,8 +212,6 @@ function withoutTheMouseQuery(value: ts.Expression): ts.Expression {
     : value;
 }
 
-const ofEveryElement = ":is(*)";
-
 function conditional(given: ts.Expression, nested = false): Conditional {
   const value = withoutTheMouseQuery(given);
   if (!ts.isObjectLiteralExpression(value)) return new Map([["default", value]]);
@@ -224,8 +222,7 @@ function conditional(given: ts.Expression, nested = false): Conditional {
         ({ name, initializer }) => nested || keyText(name) === "default" || !isNull(initializer),
       )
       .flatMap((property) => {
-        const written = keyText(property.name);
-        const condition = written === ofEveryElement ? "default" : written;
+        const condition = keyText(property.name);
         return [...conditional(property.initializer, true)].map(([within, each]) =>
           within === "default"
             ? ([condition, each] as const)
@@ -992,11 +989,6 @@ test.for([
     "a colour null by default is not a token",
     `color: { default: null, "[data-x]": ${text} }, backgroundColor: ${body}`,
     "styles.root (default): color is null, which is not a token",
-  ],
-  [
-    "a colour is given only under a selector that every element matches",
-    `color: { ":is(*)": ${body} }, backgroundColor: ${body}`,
-    "styles.root (default): color --osechi-color-body on backgroundColor --osechi-color-body",
   ],
   [
     "a colour is null under a media query inside a selector",

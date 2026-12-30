@@ -3,6 +3,7 @@ import { inputOf } from "#/spec/radio-readings.ts";
 import { entryOf, press, sizes } from "#/spec/inline-control-readings.ts";
 import { computed, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, Props, Rendered } from "#/spec/format.ts";
+import { rowsStayTogether } from "#/spec/input-members.ts";
 import { layoutStatuses } from "#/spec/shared.ts";
 import { type MemberEntry, memberSuite } from "#/spec/system-props.ts";
 
@@ -71,6 +72,7 @@ const suite = memberSuite({
 }).filter(({ id }) => id !== "Radio.group.root-others" && id !== "Radio.group.statics-classes");
 
 const valueEntries: readonly MemberEntry[] = [
+  entry("root-stretched", rowsStayTogether(group)),
   entry("value-own", {
     says: "from defaultValue on, a press moves the choice to the radio pressed, and onChange gets its value",
     fixture: group({ defaultValue: "osa", ...hears }),

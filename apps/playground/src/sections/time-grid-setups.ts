@@ -11,6 +11,7 @@ export const timeGridTimes = {
   third: "11:00",
   last: "13:30",
   kept: "11:30:00",
+  atFirst: "10:30:00",
 } as const;
 
 export const timeGridNames = {

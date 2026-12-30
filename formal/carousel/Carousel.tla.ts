@@ -104,6 +104,10 @@ const wantedCall = (key: Key) => {
   return key === "ArrowLeft" ? "previous" : "none";
 };
 
+const demand = (holds: boolean, rule: string) => {
+  if (!holds) throw new Error(rule);
+};
+
 export const key = (pressed: Key) => {
   if (focus === "elsewhere") return;
   const ofIndicator = focus === "indicator" ? wantedOnAnIndicator(pressed) : undefined;
@@ -119,14 +123,12 @@ export const key = (pressed: Key) => {
   if (answer !== undefined) {
     if (answer.announces !== undefined) announced = answer.announces;
     move(answer.move, wanted, "aKeyShowsTheSlideItNames");
-    if (answer.focusesIndicator !== (ofIndicator !== undefined)) {
-      throw new Error("focusOnAnIndicatorFollowsIt");
-    }
+    demand(answer.focusesIndicator === (ofIndicator !== undefined), "focusOnAnIndicatorFollowsIt");
     if (answer.focusesIndicator) rest("indicator", index);
     else if (focus === "slide" && index !== before) rest("slide", index);
   }
-  if (index !== wanted) throw new Error("aKeyShowsTheSlideItNames");
-  if (announced !== wantedCall(pressed)) throw new Error("onlyAHorizontalArrowIsAnnounced");
+  demand(index === wanted, "aKeyShowsTheSlideItNames");
+  demand(announced === wantedCall(pressed), "onlyAHorizontalArrowIsAnnounced");
 };
 
 export const give = (slides: 0 | 1 | 2 | 3) => {

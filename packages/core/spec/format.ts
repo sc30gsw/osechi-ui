@@ -58,8 +58,6 @@ type ExportAt<C extends ComponentPath> =
 export type PropsOf<C extends ComponentPath> =
   ExportAt<C> extends (props: infer Given) => unknown ? Omit<Given, "children"> : Props;
 
-type Given<Known> = OneOf<{ readonly props?: Known } | { readonly unbuilt: Props }>;
-
 type Described<C extends ComponentPath> = {
   readonly component: C;
   readonly children?: Children;
@@ -77,11 +75,8 @@ type Known<C extends ComponentPath> = Described<C> & {
 
 export type Node<C extends ComponentPath> = Known<C> | Unbuilt<C>;
 
-type MemberPath<C extends ComponentPath> = Exclude<C, ComponentName>;
-
 export type AnyNode<C extends ComponentPath = ComponentPath> =
-  | (C extends ComponentName ? Known<C> : never)
-  | ([MemberPath<C>] extends [never] ? never : Known<MemberPath<C>>)
+  | (C extends ComponentPath ? Known<C> : never)
   | Unbuilt<C>;
 
 export type Children =
@@ -100,7 +95,7 @@ type SchemeKey = keyof ColorSchemeOptions | "colorSchemeManager";
 type SchemeFree<P> = P & { readonly [K in SchemeKey]?: never };
 
 export type Fixture<C extends ComponentPath = ComponentPath> = AnyNode<C> & {
-  readonly provider?: Given<ProviderProps>;
+  readonly provider?: OneOf<{ readonly props?: ProviderProps } | { readonly unbuilt: Props }>;
   readonly withProps?: Props;
   readonly givenThroughShow?: string;
   readonly pageDir?: string;

@@ -22,7 +22,7 @@ When this breaks, the focus drops to the page as it hydrates, the list and the p
 | `packages/core/src/TableOfContents.tsx`: `TableOfContents` | It draws and marks the controls. Only the browser replay covers it. |
 | `packages/primitives/src/create-scroll-spy.ts`: `createScrollSpy` | The nearest heading and the element a press scrolls to. The model restates both, so only the browser replay covers them. |
 | `formal/table-of-contents` | The model `TableOfContents.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts and the states its `.chart.ts` gives. |
+| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/table-of-contents-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay: every step of the graph from every state, against the built library. |
 
 ## Run it

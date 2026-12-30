@@ -482,7 +482,7 @@ const avatarEntries: PersonaEntry[] = [
     ] as const satisfies readonly (readonly [string, string, (rendered: Rendered) => string])[]
   ).map(([variable, length, drawn]): PersonaEntry => ({
     id: `Persona.vars.${variable.slice(2)}`,
-    says: `${variable} given through vars wins over size`,
+    says: `${variable} given through vars reaches what it draws, with a size given too`,
     about: `variable ${variable}`,
     fixture: persona({
       secondaryText: "Mathematician",

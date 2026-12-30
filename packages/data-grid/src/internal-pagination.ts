@@ -102,12 +102,11 @@ export function rowCountsOf<Data extends RowData>(
   table: DataGridTable<Data>,
   options: DataGridOptions<Data>,
 ): DataGridRowCounts {
-  const total = options.manualPagination
-    ? (options.rowCount ?? null)
-    : table.getCoreRowModel().flatRows.length;
+  const total = () =>
+    options.manualPagination ? (options.rowCount ?? null) : table.getCoreRowModel().flatRows.length;
   return {
-    total,
-    filtered: total,
+    total: total(),
+    filtered: total(),
     selected: Object.values(table.atoms.rowSelection.get()).filter(Boolean).length,
     loaded: table.options.data.length,
   };

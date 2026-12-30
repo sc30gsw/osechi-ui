@@ -45,22 +45,22 @@ export default skillChecks({
     kernelBreak(
       "a page that has gone stays",
       "When the rows no longer reach the page, the grid shows the last page there is.",
-      "Math.min(page, pageCount - 1)",
+      "Math.min(page, change.pageCount - 1)",
       "page",
       "aPageShowsARowWhileThereAreAny",
     ),
     kernelBreak(
       "a change of the rows leaves the page",
       "New records or another order show the first page again.",
-      "if (startsAgain) return 0;",
+      "if (change.startsAgain) return 0;",
       "",
       "aChangeOfTheRowsStartsAgain",
     ),
     kernelBreak(
       "a grid without rows goes to its first page",
       "Without rows there is no last page to go to, so the page waits for rows.",
-      "pageCount > 0",
-      "pageCount >= 0",
+      "change.pageCount > 0",
+      "change.pageCount >= 0",
       "aPageStaysWhileThereAreNoRows",
     ),
     modelBreak(

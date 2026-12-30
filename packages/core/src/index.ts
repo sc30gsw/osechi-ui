@@ -108,7 +108,7 @@ export { Paper, type PaperProps } from "#/src/Paper.tsx";
 export { Persona, type PersonaProps } from "#/src/Persona.tsx";
 export { PersonaAvatar, type PersonaAvatarProps } from "#/src/PersonaAvatar.tsx";
 export { PersonaPresence, type PersonaPresenceProps } from "#/src/PersonaPresence.tsx";
-export { PersonaText, type PersonaTextLevel, type PersonaTextProps } from "#/src/PersonaText.tsx";
+export { PersonaText, type PersonaTextProps } from "#/src/PersonaText.tsx";
 export { Pill, type PillProps } from "#/src/Pill.tsx";
 export { PillGroup, type PillGroupProps } from "#/src/PillGroup.tsx";
 export { PillsInput, type PillsInputProps } from "#/src/PillsInput.tsx";
@@ -351,6 +351,7 @@ export {
   type PersonaPresenceValue,
 } from "#/src/persona-presence.ts";
 export { type PersonaSize } from "#/src/persona-size.ts";
+export { type PersonaTextLevel } from "#/src/persona-text-level.ts";
 export { type PillSize } from "#/src/pill-sizes.ts";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";
 export { type PopoverTransitionProps } from "#/src/popover-base.ts";

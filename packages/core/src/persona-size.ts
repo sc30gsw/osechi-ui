@@ -7,6 +7,7 @@ type SizeLengths = {
   readonly secondary: ScaleValue<"font-size">;
 };
 
+/** @public */
 export type PersonaSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 const personaSizes: Readonly<Record<PersonaSize, SizeLengths>> = {

@@ -15,8 +15,10 @@ type ShownStatus = keyof typeof presences;
 
 export type PresenceGlyphName = NonNullable<(typeof presences)[ShownStatus]["glyph"]>;
 
+/** @public */
 export type PersonaPresenceStatus = ShownStatus | "none";
 
+/** @public */
 export type PersonaPresenceConfig = {
   /** What the badge says of the person. `none` draws no badge. */
   readonly status: PersonaPresenceStatus;
@@ -26,8 +28,10 @@ export type PersonaPresenceConfig = {
   readonly processing?: boolean;
 };
 
+/** @public */
 export type PersonaPresenceValue = PersonaPresenceStatus | PersonaPresenceConfig;
 
+/** @public */
 export type PersonaPresenceLabels = {
   readonly [Name in ShownStatus | "outOfOffice"]?: string;
 };

@@ -13,6 +13,7 @@ import { usePersona } from "#/src/persona-context.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import type { PersonaTextLevel } from "#/src/persona-text-level.ts";
 
 const styles = stylex.create({
   root: {
@@ -36,8 +37,6 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
   },
 });
-
-export type PersonaTextLevel = 1 | 2 | 3 | 4;
 
 export type PersonaTextProps = ElementProps<
   "div",

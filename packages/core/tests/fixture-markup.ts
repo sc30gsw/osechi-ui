@@ -98,8 +98,13 @@ export function render(name: string, props: ConsumerProps = {}): string {
   return html;
 }
 
+export function propsThatShow(name: string, prop: string): Readonly<Record<string, unknown>> {
+  const shownWith: object = fixtures[name as keyof typeof fixtures]?.shownWith ?? {};
+  return { ...Object(new Map(Object.entries(shownWith)).get(prop)) };
+}
+
 export function readsInOneRender(name: string, prop: string): number {
-  const props = fixturePropsOf(name);
+  const props = { ...fixturePropsOf(name), ...propsThatShow(name, prop) };
   let reads = 0;
   renderGiven(
     name,

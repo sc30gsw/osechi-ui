@@ -27,10 +27,6 @@ import { createFloatingTurns } from "#/src/floating-turns.ts";
 
 export type FloatingPoint = { readonly x: number; readonly y: number };
 
-type Pressed = { readonly point: FloatingPoint | undefined; readonly isOfAnOldOpening: boolean };
-
-const noPress: Pressed = { point: undefined, isOfAnOldOpening: false };
-
 type FloatingArrow = { readonly size: number; readonly offset: number };
 
 type FloatingInput = {
@@ -123,15 +119,13 @@ export function createFloating(input: FloatingInput): Floating {
   });
   const [areas, setAreas] = createSignal<readonly HTMLElement[]>([], { ownedWrite: true });
   const area = createMemo(() => areas().at(-1));
-  const isOpen = createMemo(input.opened);
-  const [pressed, setPressed] = createSignal<Pressed>(
-    (before = noPress) => {
-      if (!isOpen()) return { ...before, isOfAnOldOpening: true };
-      return before.isOfAnOldOpening ? noPress : before;
-    },
-    { ownedWrite: true },
-  );
-  const point = createMemo(() => pressed().point);
+  const [point, setPoint] = createSignal<FloatingPoint | undefined>(undefined, {
+    ownedWrite: true,
+  });
+  let isPointOfAnOldOpening = false;
+  const forgetAnOldPoint = () => {
+    if (isPointOfAnOldOpening && !disposed) setPoint(undefined);
+  };
   const [anchor, setAnchor] = createSignal<HTMLElement | undefined>(undefined, {
     ownedWrite: true,
   });
@@ -272,9 +266,13 @@ export function createFloating(input: FloatingInput): Floating {
     return offsets;
   };
 
-  createEffect(input.opened, (opened) => {
-    if (!opened) return;
+  createEffect(input.opened, (opened, wasOpen) => {
+    if (!opened) {
+      isPointOfAnOldOpening ||= wasOpen === true;
+      return;
+    }
     kept = undefined;
+    if (isPointOfAnOldOpening) queueMicrotask(forgetAnOldPoint);
   });
 
   const setTarget = (element: HTMLElement) => {
@@ -299,7 +297,8 @@ export function createFloating(input: FloatingInput): Floating {
     },
     pointAt: (next) => {
       kept = undefined;
-      setPressed({ point: next, isOfAnOldOpening: false });
+      isPointOfAnOldOpening = false;
+      setPoint(next);
     },
     setDropdown,
     position: () => placed().position,

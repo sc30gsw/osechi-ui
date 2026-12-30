@@ -15,6 +15,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
+import { isPressable } from "#/src/is-pressable.ts";
 import { pressable } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
@@ -193,6 +194,7 @@ export function Badge(rawProps: BadgeProps) {
       "badge-padding-x": () => badgeSizeLengths(props.size).paddingX,
       "badge-radius": () => (props.circle ? undefined : props.radius),
     },
+    isPressable: () => isPressable(props),
     mod: () => [
       sizeMod(props.size),
       {

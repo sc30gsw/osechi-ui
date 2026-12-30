@@ -11,6 +11,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { isPressable } from "#/src/is-pressable.ts";
 import { pressable, pressedColors } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleKey, VariableProp } from "#/src/style-props.ts";
@@ -107,6 +108,7 @@ export function Paper(props: PaperProps): JSX.Element;
 export function Paper<T extends ValidComponent = "div">(rawProps: PaperProps<T>) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(paperVariables, styles, props, {
+    isPressable: () => isPressable(props),
     keep: ["withBorder"],
     variables: { "paper-radius": "radius", "paper-shadow": "shadow" },
     mod: () => ({ withBorder: props.withBorder }),

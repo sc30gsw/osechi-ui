@@ -8,23 +8,21 @@ import { type AvatarSize, avatarSizeLengths } from "#/src/avatar-size.ts";
 import { avatarVariables } from "#/src/Avatar.variables.ts";
 import { AvatarGroup } from "#/src/AvatarGroup.tsx";
 import { sizeMod } from "#/src/box-mod.ts";
-import { disabledMark } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { Palette } from "#/src/color-table.ts";
 import type { ColorOption, OsechiColor, OsechiGradient } from "#/src/colors.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { noRing, type RingStyles, themeRings } from "#/src/interaction-classes.ts";
 import {
-  componentOf,
   createParts,
   defaultsOf,
   extend,
-  givenUnder,
   type PolymorphicProps,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
 import { reloadIfFailedBeforeHydration } from "#/src/reload-if-failed-before-hydration.ts";
+import { isPressable } from "#/src/is-pressable.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -158,14 +156,6 @@ export type AvatarProps<T extends ValidComponent = "div"> = PolymorphicProps<
 >;
 
 const defaults = defaultsOf<AvatarProps>(avatarVariables)({ component: "div" });
-
-function isPressable(props: AvatarProps): boolean {
-  const given = (key: string) => givenUnder(props, key) ?? givenUnder(props.attributes?.root, key);
-  if (disabledMark(props) || String(given("aria-disabled")) === "true") return false;
-  const component = componentOf(props);
-  if (component === "a") return given("href") !== undefined;
-  return typeof component !== "string" || component === "button";
-}
 
 export function Avatar<T extends ValidComponent = "div">(props: AvatarProps<T>): JSX.Element;
 export function Avatar(props: AvatarProps): JSX.Element;

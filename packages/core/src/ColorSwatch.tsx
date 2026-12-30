@@ -13,6 +13,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { isPressable } from "#/src/is-pressable.ts";
 import { pressable } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
@@ -139,6 +140,7 @@ export function ColorSwatch<T extends ValidComponent = "div">(rawProps: ColorSwa
   const { root, part } = createParts(colorSwatchVariables, styles, props, {
     keep: ["color", "withShadow", "children"],
     variables: { "cs-radius": "radius", "cs-size": "size" },
+    isPressable: () => isPressable(props),
     mod: () => sizeMod(props.size),
   });
   const Root = dynamic(() => props.renderRoot ?? props.component);

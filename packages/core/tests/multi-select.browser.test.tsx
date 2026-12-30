@@ -321,6 +321,13 @@ test("a move the app takes later leaves the focus where the user put it", async 
     ["Apple", "Cherry", "Banana"],
     true,
   ]);
+  await userEvent.click(page.field());
+  await userEvent.keyboard("{Escape}{ArrowLeft}{Alt>}{ArrowLeft}{/Alt}");
+  await userEvent.click(page.field());
+  await userEvent.keyboard("ban");
+  setValue(["Apple", "Banana", "Cherry"]);
+  await atRest();
+  expect([document.activeElement === page.field(), page.field().value]).toEqual([true, "ban"]);
 });
 
 test("a pill the app draws keeps its element while it is dragged, and the focus once moved", async () => {

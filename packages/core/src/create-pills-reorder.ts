@@ -19,13 +19,10 @@ const isSame = <Item>(one: readonly Item[], other: readonly Item[]) =>
 
 const onceTheDragImageIsTaken = (run: () => void) => requestAnimationFrame(run);
 
-function holdsTheFocusOrNothingDoes(list: HTMLElement): boolean {
-  const { activeElement } = list.getRootNode() as Document | ShadowRoot;
-  return (
-    activeElement === null ||
-    activeElement === list.ownerDocument.body ||
-    list.contains(activeElement)
-  );
+function isOnAPillOrNowhere(list: HTMLElement): boolean {
+  const { body, activeElement } = list.ownerDocument;
+  const focused = (list.getRootNode() as Document | ShadowRoot).activeElement;
+  return activeElement === null || activeElement === body || focused?.hasAttribute(pillAt) === true;
 }
 
 const pillsIn = (list: ParentNode | null) => [
@@ -67,7 +64,7 @@ export function createPillsReorder<Item>({ items, onMoved, isEnabled }: PillsReo
     const focus = wanted;
     wanted = undefined;
     if (focus === undefined || list === undefined || !isSame(now, focus.items)) return;
-    if (!holdsTheFocusOrNothingDoes(list)) return;
+    if (!isOnAPillOrNowhere(list)) return;
     pillsIn(list)[focus.index]?.focus();
   });
 
@@ -148,6 +145,7 @@ export function createPillsReorder<Item>({ items, onMoved, isEnabled }: PillsReo
         move(index(), to, true);
         return;
       }
+      wanted = undefined;
       const pills = pillsIn(list ?? null);
       (pills[to] ?? list?.querySelector<HTMLElement>("input"))?.focus();
     },

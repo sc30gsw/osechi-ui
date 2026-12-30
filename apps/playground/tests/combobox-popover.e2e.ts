@@ -14,7 +14,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
-import { still } from "#/tests/support/still.ts";
+import { still, toTheMiddle } from "#/tests/support/still.ts";
 
 const test = base.extend(showsOnly("../src/sections/ComboboxPopoverSection.tsx"));
 
@@ -38,7 +38,7 @@ describe("the combobox popovers of the playground", () => {
       name: comboboxPopoverNames.labels,
       exact: true,
     });
-    await target.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    await toTheMiddle(target);
     const list = inSection(page, comboboxPopoverPortals.labels);
     const names = () => list.getByRole("option").allTextContents();
     const chosen = () => list.getByRole("option", { selected: true }).allTextContents();
@@ -104,13 +104,14 @@ describe("the combobox popovers of the playground", () => {
     await take(first);
     await expect.poll(() => asked.textContent()).toBe([bug, question, feature, first].join(", "));
     await expect.poll(chosen).toEqual([bug, feature, question]);
+    await page.keyboard.press("Escape");
+    await expect.poll(() => target.getAttribute("aria-expanded")).toBe("false");
     await caption(
       browser,
       component,
       "断る設定をオン: アプリに届きますが、選択は変わりません。",
-      still("the-app-refuses", list.getByRole("listbox"), asked),
+      still("the-app-refuses", target, asked),
     );
-    await page.keyboard.press("Escape");
 
     const tick = () =>
       list
@@ -145,7 +146,7 @@ describe("the combobox popovers of the playground", () => {
     const page = playwrightPage(hydrated);
     const section = inSection(page, comboboxPopoverSectionId);
     const target = section.getByRole("combobox", { name: comboboxPopoverNames.plan, exact: true });
-    await target.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    await toTheMiddle(target);
     const list = inSection(page, comboboxPopoverPortals.plan);
     const marked = () => list.locator("[data-combobox-selected]").allTextContents();
     const sent = () =>
@@ -155,27 +156,27 @@ describe("the combobox popovers of the playground", () => {
     const press = (name: (typeof comboboxPopoverToggles)[number]) =>
       section.getByRole("button", { name, exact: true }).click();
 
-    await caption(
-      browser,
-      component,
-      "操作の前: Team が選ばれ、フォームは 12 を送ります。",
-      still("changes-by-the-keys", target),
-    );
     expect(await sent()).toBe("12");
     await target.focus();
     await page.keyboard.press("ArrowDown");
     await expect.poll(marked).toEqual(["Team"]);
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Enter");
-    await expect.poll(sent).toBe("40");
     await caption(
       browser,
       component,
-      "矢印キーと Enter の後: Company に変わりました。",
-      still("changes-by-the-keys", target),
+      "下矢印キーで開いた所: Team にチェックがあり、フォームは 12 を送ります。",
+      still("changes-by-the-keys", list.getByRole("listbox")),
+    );
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect.poll(sent).toBe("40");
+    await target.click();
+    await caption(
+      browser,
+      component,
+      "下矢印キーと Enter の後: チェックが Company に移りました。",
+      still("changes-by-the-keys", list.getByRole("listbox")),
     );
 
-    await target.click();
     await list.getByRole("option", { name: "Company", exact: true }).click();
     await expect.poll(sent).toBe("");
     await caption(
@@ -211,8 +212,9 @@ describe("the combobox popovers of the playground", () => {
     const page = playwrightPage(hydrated);
     const section = inSection(page, comboboxPopoverSectionId);
     const target = section.getByRole("combobox", { name: comboboxPopoverNames.rooms, exact: true });
-    await target.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    await toTheMiddle(target);
     const list = inSection(page, comboboxPopoverPortals.rooms);
+    const dropdown = list.locator(".osechi-ComboboxDropdown-root");
     const names = () => list.getByRole("option").allTextContents();
     const ticks = () => list.locator("[role=option] svg").count();
     const sent = section.getByTitle("The rooms that are sent", { exact: true });
@@ -230,7 +232,7 @@ describe("the combobox popovers of the playground", () => {
       browser,
       component,
       "開いた後: 合う 11 部屋のうち、上限の 8 部屋だけが出ます。",
-      still("adds-a-room", target, list.getByRole("listbox")),
+      still("adds-a-room", target, dropdown),
     );
     expect(await ticks()).toBe(0);
     await list.getByRole("option", { name: "Room 20", exact: true }).click();
@@ -245,8 +247,8 @@ describe("the combobox popovers of the playground", () => {
     await caption(
       browser,
       component,
-      "Room 20 を選んだ後: 部屋が加わり、検索欄が空になります。",
-      still("adds-a-room", target, list.getByRole("listbox")),
+      "Room 20 を選んだ後: 検索欄が空になり、一覧が先頭から並びます。",
+      still("adds-a-room", target, dropdown),
     );
     await page.keyboard.press("Escape");
     await expect.poll(() => target.getAttribute("aria-expanded")).toBe("false");

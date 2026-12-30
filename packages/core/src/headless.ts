@@ -53,10 +53,13 @@ export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsib
 export { dialog } from "@ui-sdk/core/dialog";
 export { input, textarea } from "@ui-sdk/core/input";
 export {
+  createChange,
   createRovingFocus,
+  createTypeahead,
   createVirtualizer,
   definePrimitive,
   isRTL,
+  isTypeaheadKey,
   selects,
 } from "@ui-sdk/core";
 export { usePrimitive };
@@ -68,6 +71,7 @@ export { tabs } from "@ui-sdk/core/tabs";
 export { tabsIndicator } from "@ui-sdk/core/renderer";
 export { toggle } from "@ui-sdk/core/toggle";
 export { tooltip } from "@ui-sdk/core/tooltip";
+export { tree } from "@ui-sdk/core/tree";
 
 type SdkChangeDetails<Reason extends string> = {
   readonly reason: Reason;

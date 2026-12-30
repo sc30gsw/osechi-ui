@@ -18,7 +18,7 @@ A Button or an IconButton never calls `onClick` while it is disabled or loading,
 | `packages/core/src/button-states.ts`: `nextLoadingPhase`, `isLoaderMounted`, `buttonFocusAttributes`, `decideButtonClick` | The pure kernel that `Button` and `IconButton` call for their loading phase, their attributes and their click gating. |
 | `packages/core/src/Button.tsx`: `Button`, `packages/core/src/IconButton.tsx`: `IconButton`, `packages/core/src/button-loading.tsx`: `ButtonLoading`, and `packages/core/src/button-behaviour.ts`: `createLoadingButtonBehaviour`, `createButtonBehaviour` | `ButtonLoading` takes the loading phase and whether the loader is mounted from the kernel, `createLoadingButtonBehaviour` takes the focus attributes from it, and `createButtonBehaviour` takes from it whether a click on a `Button`, an `IconButton` or a `CloseButton` is handled. No check of this skill renders them: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
 | `formal/button-states` | The model `ButtonStates.tla.ts`, its chart setup `ButtonStates.chart.ts` and its view `ButtonStates.view.ts`. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 
 ## Run it
 

@@ -1,6 +1,7 @@
 export const formalModels = {
   controlledTabs: "formal/tabs/ControlledTabs.tla",
   dataGridRowFocus: "formal/data-grid-row-focus/DataGridRowFocus.tla",
+  dataGridRowSelection: "formal/data-grid-row-selection/DataGridRowSelection.tla",
   datesSelection: "formal/dates-selection/DatesSelection.tla",
   maskEdit: "formal/mask/MaskEdit.tla",
   maskHistory: "formal/mask/MaskHistory.tla",
@@ -11,6 +12,10 @@ export const formalModels = {
   splitterPanes: "formal/splitter/SplitterPanes.tla",
   stepOver: "formal/tabs/StepOver.tla",
   timerRun: "formal/timer-run/TimerRun.tla",
+  treeDrag: "formal/tree/TreeDrag.tla",
+  treeKeys: "formal/tree/TreeKeys.tla",
+  treeLoad: "formal/tree/TreeLoad.tla",
+  treeMove: "formal/tree/TreeMove.tla",
   validationMoves: "formal/validation-moves/ValidationMoves.tla",
 } as const;
 

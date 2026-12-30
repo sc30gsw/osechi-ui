@@ -1,6 +1,11 @@
 import { ChildProperties } from "@solidjs/web";
 import { isAttributeName, isRecord } from "#/src/box-mod.ts";
-import { type CarriedStyling, carriedAs, type StylesApiInput } from "#/src/carried-styling.ts";
+import {
+  type CarriedStyling,
+  carriersOf,
+  type StylesApiInput,
+  type WrappedTheme,
+} from "#/src/carried-styling.ts";
 import { handledKeys, type PartAttributes } from "#/src/part-props.ts";
 
 export const unwritable = (key: PropertyKey) => typeof key === "string" && !isAttributeName(key);
@@ -55,8 +60,11 @@ export function carriedAttributes(
   name: string,
   refused: (key: PropertyKey) => boolean,
 ): PartAttributes {
-  const as = carriedAs(carried, name);
-  return as === undefined ? {} : givenAttributes(as.from, as.as, refused);
+  return Object.fromEntries(
+    carriersOf(carried, name).flatMap((as) =>
+      Object.entries(givenAttributes(as.from, as.as, refused)),
+    ),
+  );
 }
 
 export function dataOf(attributes: PartAttributes): PartAttributes {
@@ -81,6 +89,13 @@ export function joinedAttributes(
       joinedPart(partOf(under[name]), partOf(over[name])),
     ]),
   );
+}
+
+/** The props that write attributes on a part of a component of the library, beside the ones its theme entry gives. Its own `attributes` prop would take their place. */
+export function besideTheTheme(attributes: Readonly<Record<string, object>>): {
+  readonly wrappedTheme: WrappedTheme;
+} {
+  return { wrappedTheme: { attributes } };
 }
 
 const handled = new Set<string>(handledKeys);

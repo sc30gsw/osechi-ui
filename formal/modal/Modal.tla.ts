@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   callsOnClose,
   type ModalCloseReason,
@@ -58,12 +59,12 @@ export const typeText = () => {
   if (typed !== true) throw new Error("anOpenModalHoldsWhatIsTyped");
 };
 
-/** @fair */
 export const exitEnds = () => {
   if (dialog !== "closing") return;
   dialog = "closed";
   typed = typed && mountsContent(keepMounted, false);
 };
+TLA.fair(exitEnds);
 
 export const toggleEscape = () => {
   if (dialog !== "closed") return;
@@ -88,15 +89,17 @@ export const aClosedModalHoldsTextOnlyWhenKept = () =>
 
 type Before = { dialog: "closed" | "open" | "closing"; typed: boolean };
 
-/** @always */
-export const theTextGoesOnlyWithTheContent = (before: Before) =>
-  !before.typed || typed || (dialog === "closed" && !keepMounted);
+export const theTextGoesOnlyWithTheContent = TLA.always(
+  (before: Before) => !before.typed || typed || (dialog === "closed" && !keepMounted),
+);
 
-/** @always */
-export const theTextComesOnlyFromTyping = (before: Before) =>
-  before.typed || !typed || (before.dialog === "open" && dialog === "open");
+export const theTextComesOnlyFromTyping = TLA.always(
+  (before: Before) => before.typed || !typed || (before.dialog === "open" && dialog === "open"),
+);
 
 const theDialogHasLeft = () => dialog === "closed";
 
-/** @leadsTo theDialogHasLeft */
-export const aClosingDialogLeaves = () => dialog === "closing" && !theDialogHasLeft();
+export const aClosingDialogLeaves = TLA.leadsTo(
+  () => dialog === "closing" && !theDialogHasLeft(),
+  theDialogHasLeft,
+);

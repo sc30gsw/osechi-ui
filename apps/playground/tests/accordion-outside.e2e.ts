@@ -49,8 +49,8 @@ describe("an accordion of the playground that buttons outside it open and close"
     await expect.poll(open).toEqual(["Rooms"]);
     await step(
       "accordion-open-all",
-      command("Open all"),
-      ["押す前：Rooms だけが開いている。", "「Open all」を押した後：3 つとも開いた。"],
+      command("Open every item"),
+      ["押す前：Rooms だけが開いている。", "「Open every item」を押した後：3 つとも開いた。"],
       ["Rooms", "Meals", "Trains"],
     );
     await step(
@@ -61,8 +61,8 @@ describe("an accordion of the playground that buttons outside it open and close"
     );
     await step(
       "accordion-close-all",
-      command("Close all"),
-      ["押す前：Rooms と Trains が開いている。", "「Close all」を押した後：全部閉じた。"],
+      command("Close every item"),
+      ["押す前：Rooms と Trains が開いている。", "「Close every item」を押した後：全部閉じた。"],
       [],
     );
     await step(

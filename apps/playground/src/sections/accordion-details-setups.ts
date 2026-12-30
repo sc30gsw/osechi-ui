@@ -11,7 +11,7 @@ export const accordionOutsideId = "accordion-from-outside";
 
 export const accordionOutsideItems = ["Rooms", "Meals", "Trains"] as const;
 
-export const accordionCommands = ["Open all", "Close all", "Toggle Meals"] as const;
+export const accordionCommands = ["Open every item", "Close every item", "Toggle Meals"] as const;
 
 export const accordionDetails = [
   "Enlarge the chevrons",

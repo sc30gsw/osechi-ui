@@ -10,8 +10,8 @@ import {
 export function AccordionOutsideSection() {
   const plans = createAccordion({ multiple: true, defaultValue: ["Rooms"] });
   const commands = {
-    "Open all": plans.expandAll,
-    "Close all": plans.collapseAll,
+    "Open every item": plans.expandAll,
+    "Close every item": plans.collapseAll,
     "Toggle Meals": () => plans.toggle("Meals"),
   } satisfies Record<(typeof accordionCommands)[number], () => void>;
   return (

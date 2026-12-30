@@ -18,6 +18,8 @@ const offHover = '[data-underline="not-hover"]:not([data-variant="gradient"])';
 const mouse = "@media (hover: hover)";
 const touch = "@media (hover: none)";
 
+const aboveText = ":is(*)";
+
 const styles = stylex.create({
   root: {
     WebkitTapHighlightColor: "transparent",
@@ -25,7 +27,7 @@ const styles = stylex.create({
     backgroundColor: "transparent",
     borderRadius: tokens["--osechi-radius-xl"],
     borderStyle: "none",
-    color: `var(--link-color, ${tokens["--osechi-color-text"]})`,
+    color: { [aboveText]: `var(--link-color, ${tokens["--osechi-color-text"]})` },
     cursor: tokens["--osechi-cursor-type"],
     display: { default: null, ":not([data-line-clamp])": "inline" },
     fontWeight: { default: null, ":not([data-inherit])": tokens["--osechi-font-weight-medium"] },

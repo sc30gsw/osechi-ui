@@ -83,6 +83,21 @@ export const createDelayedHoverSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "createDelayedHover.clear-timeouts.drops",
+      says: "clearTimeouts drops the call that waits, and a later one runs after its delay",
+      about: "export createDelayedHover",
+      fixture: target,
+      assert: (rendered) =>
+        hovering(rendered, { openDelay: 100 }, ({ openDropdown, clearTimeouts, after }) => {
+          openDropdown();
+          clearTimeouts();
+          expect(after(1000), "dropped").toEqual([]);
+          openDropdown();
+          expect(after(100), "asked again").toEqual(["open"]);
+        }),
+      status: "holds",
+    },
+    {
       id: "createDelayedHover.open.after-the-delay",
       says: "openDropdown calls open once, openDelay milliseconds later",
       about: "export createDelayedHover",

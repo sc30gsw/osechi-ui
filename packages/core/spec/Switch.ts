@@ -25,6 +25,7 @@ const parts = [
 
 const reference = {
   props: [
+    "autoContrast",
     "checked",
     "color",
     "defaultChecked",
@@ -214,6 +215,26 @@ const trackEntries: readonly Entry[] = [
 ];
 
 const lookEntries: readonly Entry[] = [
+  {
+    id: "Switch.auto-contrast.off",
+    says: "while the switch is on, the thumb and onLabel are dark on a light color, and the theme's white with autoContrast off",
+    about: "prop autoContrast",
+    status: "holds",
+    fixture: isOn({ color: "yellow", onLabel: "ON" }),
+    assert: ({ root, at, update }) => {
+      const white = "rgb(255, 255, 255)";
+      const drawn = () => [
+        settled(thumbOf(root), "background-color"),
+        settled(at({ part: "trackLabel" }), "color"),
+      ];
+      const byDefault = drawn();
+      expect(byDefault, "unset").not.toContain(white);
+      update({ autoContrast: false });
+      expect(drawn(), "off").toEqual([white, white]);
+      update({ autoContrast: true });
+      expect(drawn(), "on").toEqual(byDefault);
+    },
+  },
   {
     id: "Switch.variant.data",
     says: "variant writes data-variant on the root, filled whatever is given, since the switch has one look",

@@ -168,7 +168,23 @@ type ColorSliderGiven = {
   readonly valueText: (value: number) => string;
 };
 
-export function createColorSlider(given: ColorSliderGiven) {
+type Attributes = Pick<
+  JSX.HTMLAttributes<HTMLDivElement>,
+  "aria-valuemax" | "aria-valuemin" | "aria-valuenow" | "aria-valuetext" | "role" | "tabindex"
+>;
+
+type ColorSlider = {
+  readonly value: () => number;
+  readonly share: () => number;
+  readonly active: () => boolean;
+  readonly ref: JSX.HTMLAttributes<HTMLDivElement>["ref"];
+  readonly onKeyDown: (
+    event: KeyboardEvent & { currentTarget: HTMLDivElement; target: Element },
+  ) => void;
+  readonly attributes: Attributes;
+};
+
+export function createColorSlider(given: ColorSliderGiven): ColorSlider {
   const value = () => clampTo(given.props.value, { from: 0, to: given.max });
   const share = () => value() / given.max;
   const valueAt = (to: number) => given.rounded(clampTo(to, { from: 0, to: 1 }) * given.max);
@@ -205,7 +221,7 @@ export function createColorSlider(given: ColorSliderGiven) {
     share,
     active,
     ref: [untrack(() => given.props.ref) ?? [], follow],
-    onKeyDown: (event: KeyboardEvent & { currentTarget: HTMLDivElement; target: Element }) => {
+    onKeyDown: (event) => {
       callHandler(given.props.onKeyDown, event);
       handleKey(event);
     },
@@ -223,7 +239,7 @@ export function createColorSlider(given: ColorSliderGiven) {
 }
 
 type TrackGiven = {
-  readonly slider: ReturnType<typeof createColorSlider>;
+  readonly slider: ColorSlider;
   readonly part: (name: "sliderOverlay" | "thumb", given: GivenToPart) => object;
   readonly overlays: readonly JSX.CSSProperties[];
   readonly thumbColor?: (value: number) => string;

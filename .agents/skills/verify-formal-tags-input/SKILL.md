@@ -19,7 +19,7 @@ A `TagsInput` adds a tag at the end when `isValidTag` lets it in, there is room,
 | `packages/core/src/create-tags-input.ts`: `createTagsInput`, `packages/core/src/create-held.ts`: `createHeld` | The store that holds the tags and the text, which the browser replay drives through `TagsInput`. |
 | `packages/core/src/TagsInput.tsx`: `TagsInput`, `packages/core/src/pills-control.tsx`: `PillsControl`, `packages/core/src/option-field.tsx`: `createOptionField` | How a press, a key, a paste, an edit and a blur become steps. |
 | `formal/tags-input` | The model `TagsInput.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives, 720 states and 11,760 steps. |
+| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives, 840 states and 13,864 steps. |
 | `packages/core/tests/tags-input-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, from each of its 8 starts. |
 
 ## Run it
@@ -36,6 +36,7 @@ When the kernel or the model changes, run `node scripts/check-model-guards.ts fo
 - Each tag is told as added, there already, over `maxTags` or refused, and never as two of them.
 - A split leaves no comma and no space around a tag, and loses no letter.
 - The refused tags of a split stay in the field, and the others leave it.
+- A refused tag that the user mends beside another one is split only once the user ends it.
 - Only the app holds more tags than `maxTags`.
 
 ## Assumptions

@@ -312,7 +312,7 @@ describe("the tags inputs of the playground", () => {
     await caption(browser, component, "タグを 1 つ消した後：送る値は「Ebi」だけ。", sending);
 
     await field.click();
-    const reaching = still("reaches-the-last-option", list.getByRole("listbox"));
+    const reaching = still("reaches-the-last-option", list.locator(".osechi-TagsInput-dropdown"));
     await caption(browser, component, "上矢印を押す前：長い一覧の先頭が見える。", reaching);
     await page.keyboard.press("ArrowUp");
     const last = option("Spice 40");

@@ -23,6 +23,7 @@ const steps: Readonly<Record<string, string | null>> = {
   endTheTag: null,
   escape: null,
   leave: null,
+  mendTheLast: null,
   pasteOverTheText: null,
   press: null,
   removeTheFirst: null,

@@ -1,5 +1,6 @@
 import {
   type AskedTag,
+  hasNewSplit,
   isSameTag,
   refusedText,
   splitTags,
@@ -31,7 +32,7 @@ let accepts!: boolean;
 let takes!: boolean;
 let opened = false;
 let held: Held = "none";
-let typed: "none" | Word | "?,?" = "none";
+let typed: "none" | Word | "?,?" | "?,b" = "none";
 
 const tagsOf = (written: Held): readonly string[] => (written === "none" ? [] : written.split(""));
 const hold = (tags: readonly string[]) => {
@@ -88,6 +89,7 @@ const split = (text: string) => {
 
 const add = () => {
   if (typed === "none") return;
+  if (hasNewSplit(typed, "", [","])) return split(typed);
   const [asked] = ask([typed]);
   const text = textOnceAsked(asked, typed);
   const stays = asked?.change === "invalid" || asked?.change === "full";
@@ -101,6 +103,12 @@ export const type = (word: Word) => {
 
 export const endTheTag = () => {
   if (typed !== "none") split(`${typed},`);
+};
+
+export const mendTheLast = () => {
+  if (typed !== "?,?") return;
+  if (hasNewSplit("?,b", typed, [","])) throw new Error("aMendedTextIsSplitOnlyOnceTheUserEndsIt");
+  typed = "?,b";
 };
 
 export const enter = () => {

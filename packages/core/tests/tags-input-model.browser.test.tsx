@@ -66,6 +66,7 @@ function mountedIn(start: Vars) {
   const steps: Readonly<Record<string, (given: TlaValue) => void>> = {
     type: (word) => edit(stringIn(word, where)),
     endTheTag: () => edit(`${field.value},`),
+    mendTheLast: () => edit(field.value.replace("?,?", "?,b")),
     enter: () => send("Enter"),
     pasteOverTheText: (text) => {
       const clipboardData = new DataTransfer();

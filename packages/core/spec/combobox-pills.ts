@@ -21,19 +21,6 @@ type Entry = MemberEntry<
 
 const holds = (entry: Omit<Entry, "status">): Entry => ({ ...entry, status: "holds" });
 
-export const pillPropsAndParts = {
-  props: [
-    "maxDisplayedValues",
-    "maxDisplayedValuesContent",
-    "wrapPills",
-    "withPillsReorder",
-    "renderPill",
-    "hiddenInputProps",
-    "hiddenInputValuesDivider",
-  ],
-  parts: ["pillsList", "pill", "inputField"],
-} as const;
-
 export const hiddenOf = ({ container }: Pick<Rendered, "container">) => {
   const input = container.querySelector<HTMLInputElement>('input[type="hidden"]');
   if (input === null) throw new Error("The field holds no hidden input.");
@@ -43,7 +30,7 @@ export const hiddenOf = ({ container }: Pick<Rendered, "container">) => {
 export const removeButtonsOf = ({ all }: Pick<Rendered, "all">) =>
   all({ of: "Pill", part: "remove" });
 
-export function pillAt({ all }: Pick<Rendered, "all">, place: number): HTMLElement {
+function pillAt({ all }: Pick<Rendered, "all">, place: number): HTMLElement {
   const pill = all({ part: "pill" })[place];
   if (pill === undefined) throw new Error(`There is no pill ${place}.`);
   return pill;

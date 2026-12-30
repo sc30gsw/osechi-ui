@@ -5,18 +5,18 @@ const where = "the editable focus view";
 export const title = "Where focus is as the reader edits a value in place";
 
 const steps: Readonly<Record<string, string>> = {
-  tab_to_preview: "you tab to the preview",
-  click_preview: "you click the preview",
-  dblclick_preview: "you double-click the preview",
-  key_on_preview: "you press Enter on the preview",
-  press_edit: "you press the edit button",
-  tab_to_trigger: "you tab to a button beside the field",
-  tab_to_field: "you go back to the field",
+  tabToPreview: "you tab to the preview",
+  clickPreview: "you click the preview",
+  dblclickPreview: "you double-click the preview",
+  keyOnPreview: "you press Enter on the preview",
+  pressEdit: "you press the edit button",
+  tabToTrigger: "you tab to a button beside the field",
+  tabToField: "you go back to the field",
   leave: "you move the focus out of it",
-  key_enter: "you press Enter in the field",
-  key_escape: "you press Escape in the field",
-  press_submit: "you press the submit button",
-  press_cancel: "you press the cancel button",
+  keyEnter: "you press Enter in the field",
+  keyEscape: "you press Escape in the field",
+  pressSubmit: "you press the submit button",
+  pressCancel: "you press the cancel button",
 };
 
 type EditableFocusVars = { editing: TlaValue; focus: TlaValue };

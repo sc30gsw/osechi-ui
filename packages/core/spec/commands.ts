@@ -1,4 +1,5 @@
 import type { BrowserCommand } from "vite-plus/test/node";
+import { type Target, targetsOnATouchScreen } from "#/spec/touch-targets.ts";
 
 type Look = {
   readonly background: string;
@@ -13,14 +14,18 @@ type TouchLooks = {
   readonly pressed: Look;
 };
 
+type PressArea = { readonly width: number; readonly height: number };
+
 declare module "vite-plus/test/browser" {
   interface BrowserCommands {
     pressOn: (selector: string) => Promise<void>;
+    targetsOnATouchScreen: (html: string, pressable: string) => Promise<readonly Target[]>;
     releasePress: () => Promise<void>;
     emulateReducedMotion: (reduce: boolean) => Promise<void>;
     emulateForcedColors: (force: boolean) => Promise<void>;
     emulateColorScheme: (scheme: "light" | "dark" | null) => Promise<void>;
     looksOnATouchScreen: (html: string, drawn: string, pressable: string) => Promise<TouchLooks>;
+    pressAreaOnATouchScreen: (html: string, pressable: string) => Promise<PressArea>;
   }
 }
 
@@ -48,17 +53,35 @@ const emulateColorScheme: BrowserCommand<[scheme: "light" | "dark" | null]> = as
   await page.emulateMedia({ colorScheme: scheme });
 };
 
-const looksOnATouchScreen: BrowserCommand<
-  [html: string, drawn: string, pressable: string]
-> = async ({ context }, html, drawn, pressable): Promise<TouchLooks> => {
+type TestedBrowser = Parameters<BrowserCommand<[]>>[0]["context"];
+
+async function onATouchScreen<Seen>(
+  context: TestedBrowser,
+  html: string,
+  look: (page: Awaited<ReturnType<TestedBrowser["newPage"]>>) => Promise<Seen>,
+): Promise<Seen> {
   const touchScreen = await context.browser()?.newContext({
     hasTouch: true,
+    viewport: { width: 390, height: 844 },
     reducedMotion: "reduce",
   });
   if (touchScreen === undefined) throw new Error("The browser of this test is gone.");
   try {
     const page = await touchScreen.newPage();
     await page.setContent(html);
+    return await look(page);
+  } finally {
+    await touchScreen.close();
+  }
+}
+
+const looksOnATouchScreen: BrowserCommand<[html: string, drawn: string, pressable: string]> = (
+  { context },
+  html,
+  drawn,
+  pressable,
+): Promise<TouchLooks> =>
+  onATouchScreen(context, html, async (page) => {
     const target = page.locator(pressable);
     const look = async (): Promise<Look> => ({
       ...(await page.locator(drawn).evaluate((element) => {
@@ -72,16 +95,41 @@ const looksOnATouchScreen: BrowserCommand<
     const hovered = await look();
     await page.mouse.down();
     return { atRest, hovered, pressed: await look() };
-  } finally {
-    await touchScreen.close();
-  }
-};
+  });
+
+const pressAreaOnATouchScreen: BrowserCommand<[html: string, pressable: string]> = (
+  { context },
+  html,
+  pressable,
+) =>
+  onATouchScreen(context, html, (page) =>
+    page
+      .locator(pressable)
+      .first()
+      .evaluate((element) => {
+        element.scrollIntoView({ block: "center" });
+        const { x, y, width, height } = element.getBoundingClientRect();
+        const middle = { x: x + width / 2, y: y + height / 2 };
+        const reach = (byX: number, byY: number): number => {
+          for (let step = 1; ; step += 1) {
+            const there = document.elementFromPoint(middle.x + byX * step, middle.y + byY * step);
+            if (!element.contains(there)) return step - 1;
+          }
+        };
+        return {
+          width: reach(-1, 0) + 1 + reach(1, 0),
+          height: reach(0, -1) + 1 + reach(0, 1),
+        };
+      }),
+  );
 
 export const specCommands = {
   pressOn,
+  targetsOnATouchScreen,
   releasePress,
   emulateReducedMotion,
   emulateForcedColors,
   emulateColorScheme,
   looksOnATouchScreen,
+  pressAreaOnATouchScreen,
 };

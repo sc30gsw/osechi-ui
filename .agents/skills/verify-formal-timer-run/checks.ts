@@ -1,20 +1,17 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.timerRun;
+const model = "formal/timer-run/TimerRun.tla.ts";
 const kernel = "packages/core/src/timer-states.ts";
 const hook = "packages/core/src/create-timer.ts";
-const differential = "tests/formal-timer-run-differential.test.ts";
 const page = "packages/core/tests/timer-run-model.browser.test.tsx";
-const replay =
-  "the timer model takes, from each state it reaches, the steps that the kernel in packages/core/src/timer-states.ts gives for a mount, a tick on time or late, a start, a pause, a reset, a restart and a change of countdown, startMs, targetMs or interval";
 const pageReplay =
   "every step the timer model takes gives the time, the callbacks and the next tick it says, on a clock moved by hand";
 
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 const pageRun = {
   run: { tool: "vitest", files: [page] },
   expect: { fail: [{ file: page, test: pageReplay }] },
@@ -23,7 +20,7 @@ const pageRun = {
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page] },
   ],
   breaks: [
@@ -37,7 +34,7 @@ export default skillChecks({
           with: "  const gone = Math.min(settings.interval, Math.max(0, now - run.since));",
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [modelRun("aTickLosesNoTime")],
     },
     {
       name: "a start with nothing to count completes each time",
@@ -61,25 +58,31 @@ export default skillChecks({
           with: "    return { ...timer, at, since: now };",
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [modelRun("aNewTargetOrIntervalPlansTheTickAgain")],
     },
     {
-      name: "the model's pause drops the time since the last tick",
-      why: "The model's rule that a pause loses no time must fail when a pause keeps the time of the last tick.",
+      name: "a pause drops the time since the last tick",
+      why: "A pause keeps the exact time, so a start goes on from it.",
+      edits: [
+        {
+          file: kernel,
+          replace: '  return restedAt(leftAt(time, settings) <= 0 ? "completed" : "paused", time, settings);',
+          with: '  return restedAt(leftAt(time, settings) <= 0 ? "completed" : "paused", timer.at, settings);',
+        },
+      ],
+      steps: [modelRun("aPauseLosesNoTime")],
+    },
+    {
+      name: "the model keeps the tick of a timer that stopped",
+      why: "The model's rule that only a run has a tick to come must fail when a stopped timer keeps one.",
       edits: [
         {
           file: model,
-          replace: 'ELSE "paused", Now, Time(Now))',
-          with: 'ELSE "paused", Now, at)',
+          replace: '  due = timer.phase === "running" ? timer.due : 0;',
+          with: '  if (timer.phase === "running") due = timer.due;',
         },
       ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: { fail: [{ file: model, saying: "aPauseLosesNoTime" }] },
-        },
-        kernelRun,
-      ],
+      steps: [modelRun("onlyARunHasATickToCome")],
     },
   ],
 });

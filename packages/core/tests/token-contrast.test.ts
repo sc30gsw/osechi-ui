@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { linkedSource } from "#/build-pipeline.mjs";
+import { linkedSource } from "#/build-pipeline.ts";
 import {
   colorVariantTable,
   filledShades,

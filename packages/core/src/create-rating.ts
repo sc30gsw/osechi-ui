@@ -77,7 +77,9 @@ export function createRating(props: RatingState) {
     },
   );
   onSettled(() => {
-    showTheValueAgain();
+    const pressed = Number(radios().find(({ checked }) => checked)?.value ?? value());
+    if (controlled()) showTheValueAgain();
+    else if (pressed !== value()) setHeld(pressed);
   });
   return {
     adopt: (element: HTMLDivElement) => {

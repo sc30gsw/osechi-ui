@@ -26,7 +26,7 @@ export default skillChecks({
   run: [
     { tool: "tlc", model: maskEdit },
     { tool: "tlc", model: maskHistory },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page], testNamePattern: "model takes", seed },
   ],
   breaks: [

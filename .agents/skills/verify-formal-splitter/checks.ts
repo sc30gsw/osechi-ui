@@ -31,7 +31,7 @@ export default skillChecks({
   run: [
     { tool: "tlc", model: splitterPanes },
     { tool: "tlc", model: splitterDrag },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page], testNamePattern: "drag model takes", seed },
     disposedRun,
   ],

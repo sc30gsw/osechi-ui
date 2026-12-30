@@ -18,7 +18,7 @@ A header at or above `fixedAt` shows in full, also when a resize that is still s
 | `packages/primitives/src/internal-scroll-decisions.ts`: `scrolledTo`, `directionOf`, `headroomAt`, `headroomAfterScroll`, `headroomAfterShift`, `headroomCalls` | The pure kernel the scroll fold, the headroom and the scroll direction decide through. |
 | `packages/primitives/src/internal-scroll.ts`: `createScrollFold`, `packages/primitives/src/create-headroom.ts`, `packages/primitives/src/create-scroll-direction.ts` | The primitives that call the kernel. Only the browser replay covers them. |
 | `formal/scroll` | The model `Headroom.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/create-headroom.browser.test.ts`, `packages/primitives/tests/support/model-graph.ts` | The browser replay of every step of the graph. |
 
 ## Run it

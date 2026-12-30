@@ -64,7 +64,11 @@ function tabStopsWithoutTheFocusRing(shown: Element): string[] {
       for (const animation of (fieldBox ?? around).getAnimations({ subtree: true })) {
         if (animation instanceof CSSTransition) animation.finish();
       }
-      const drawnFor = element.matches("input") ? element.nextElementSibling : null;
+      const drawnFor = element.matches("input")
+        ? element.nextElementSibling
+        : element.matches('[role="treeitem"]')
+          ? element.firstElementChild
+          : null;
       return [
         outlineOf(element),
         outlineOf(around, "::after"),
@@ -76,7 +80,7 @@ function tabStopsWithoutTheFocusRing(shown: Element): string[] {
       ].includes("solid 2px")
         ? []
         : [
-            `${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, the ::after of the part around it, the part right after an input, the element with data-field-box around the fields, or the ::after of the thumb in a slider, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
+            `${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, the ::after of the part around it, the part right after an input, the element with data-field-box around the fields, the row of a treeitem, or the ::after of the thumb in a slider, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
           ];
     });
 }

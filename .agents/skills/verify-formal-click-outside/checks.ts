@@ -23,7 +23,6 @@ export default skillChecks({
     {
       tool: "vitest",
       files: [
-        "tests/formal-typescript-models.test.ts",
         "tests/formal-kernels.test.ts",
         "packages/primitives/tests/internal-press-decisions.test.ts",
       ],

@@ -14,7 +14,7 @@ const modelRun = (saying: string) =>
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "e2e", files: [page], timeoutMs: 600_000 },
   ],
   breaks: [

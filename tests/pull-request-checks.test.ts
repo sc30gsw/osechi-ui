@@ -14,6 +14,7 @@ import { fixesWithoutATest, verificationFiles } from "#/scripts/fixes-carry-test
 import type { Commit } from "#/scripts/git.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { caseLine, imagesEnd, imagesStart } from "#/scripts/pull-request-cases.ts";
+import type { AddedPart } from "#/scripts/pull-request-parts.ts";
 import {
   breakLine,
   type PullRequestChanges,
@@ -134,6 +135,7 @@ function changesOf(
     commits: [...commits, ...extra],
     appSkills: [],
     owesCaseImages: false,
+    addedParts: [],
   };
 }
 
@@ -651,6 +653,38 @@ describe("the video lines of a pull request", () => {
     expect(caseProblems([`${videoLine}verify-playground not recorded: no browser`, aCase])).toEqual(
       [],
     );
+  });
+
+  test("refuses an added part or prop that no image names, and takes one image for several names or a line that says why no image can show it", () => {
+    const partProblems = (lines: readonly string[], addedParts: readonly AddedPart[]) =>
+      evidenceProblems(inVerification(bodyWith(minimal), lines.join("\n")), {
+        ...changing([]),
+        addedParts,
+      }).filter((problem) => problem.startsWith("The pull request adds"));
+    const size = { component: "Badge", prop: "size" };
+    const sizes = { component: "Badge", prop: "sizes" };
+    const part = { component: "BadgeLabel" };
+    const image = (text: string) => `![${text}](https://example.com/a.png)`;
+    const missing = (names: string) => [
+      expect.stringContaining(`adds ${names}, but no image in the body names`),
+    ];
+
+    expect(partProblems([], [])).toEqual([]);
+    expect(partProblems([], [size, part])).toEqual(missing("Badge.size, BadgeLabel"));
+    expect(partProblems([image("Badge.size: sm beside lg")], [size, part])).toEqual(
+      missing("BadgeLabel"),
+    );
+    expect(partProblems([image("Badge.size, BadgeLabel: each")], [size, part])).toEqual([]);
+    expect(partProblems([image("Badge.sizes")], [size])).toEqual(missing("Badge.size"));
+    expect(partProblems([image("Badge.size")], [sizes])).toEqual(missing("Badge.sizes"));
+    expect(partProblems(["![Badge.size](./a.png)"], [size])).toEqual(missing("Badge.size"));
+    expect(partProblems(["```md", image("Badge.size"), "```"], [size])).toEqual(
+      missing("Badge.size"),
+    );
+    expect(partProblems([`${noImagesLine}\`Badge.size\``], [size])).toEqual(missing("Badge.size"));
+    expect(
+      partProblems([`${noImagesLine}\`Badge.size\` only names the element for tests`], [size]),
+    ).toEqual([]);
   });
 
   test(

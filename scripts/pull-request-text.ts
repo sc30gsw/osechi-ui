@@ -18,11 +18,13 @@ import {
   imagesStart,
   shownImage,
 } from "#/scripts/pull-request-cases.ts";
+import { type AddedPart, partImageProblems } from "#/scripts/pull-request-parts.ts";
 
 export type AppSkill = { skill: string; paths: readonly string[] };
 export type PullRequestChanges = OwnChanges & {
   appSkills: readonly AppSkill[];
   owesCaseImages: boolean;
+  addedParts: readonly AddedPart[];
 };
 
 export const reviewLines = {
@@ -437,6 +439,7 @@ export function evidenceProblems(body: string, changes: PullRequestChanges | und
     ...videoMarkerProblems(markdown),
     ...caseProblems(markdown, changes),
     ...imageProblems(markdown, changes),
+    ...partImageProblems(markdown, changes?.addedParts ?? [], noImagesLine),
     ...breakProblems(markdown, verificationOf(markdown)),
     ...chartProblems(markdown, changes),
   ];

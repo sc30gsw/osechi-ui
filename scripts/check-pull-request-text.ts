@@ -12,6 +12,7 @@ import {
   pathsReachingTheMap,
   verificationSkillKind,
 } from "#/scripts/verification-skills.ts";
+import { partsAddedSince } from "#/scripts/pull-request-check/added-parts.ts";
 import {
   type AppSkill,
   type PullRequestChanges,
@@ -65,12 +66,13 @@ function appSkills(): AppSkill[] {
 }
 
 const caseImagesRule = "scripts/pull-request-cases.ts";
+const partImagesRule = "scripts/pull-request-parts.ts";
 
-function startedWithCaseImages({ commits }: OwnChanges): boolean {
+function startedWith(rule: string, { commits }: OwnChanges): boolean {
   const own = new Set(commits.map(({ sha }) => sha));
   return commits
     .filter(({ parents }) => !parents.some((parent) => own.has(parent)))
-    .every(({ sha }) => gitRun(["cat-file", "-e", `${sha}:${caseImagesRule}`]).status === 0);
+    .every(({ sha }) => gitRun(["cat-file", "-e", `${sha}:${rule}`]).status === 0);
 }
 
 type ChangesReading = { changes: PullRequestChanges } | { cannotRead: string };
@@ -96,7 +98,12 @@ function changesOf({ baseBranch, head }: PullRequest): ChangesReading {
   const own = ownChangesBetween(base, head);
   if (own === undefined) return cannotRead(`git cannot compare ${remote} with ${head}`);
   return {
-    changes: { ...own, appSkills: appSkills(), owesCaseImages: startedWithCaseImages(own) },
+    changes: {
+      ...own,
+      appSkills: appSkills(),
+      owesCaseImages: startedWith(caseImagesRule, own),
+      addedParts: startedWith(partImagesRule, own) ? partsAddedSince(base, head, own.files) : [],
+    },
   };
 }
 

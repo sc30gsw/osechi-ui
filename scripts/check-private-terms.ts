@@ -7,22 +7,25 @@ const filesWhoseHashesLookLikeWords = ["pnpm-lock.yaml"];
 const verboseCommitScissors = / -{24} >8 -{24}/;
 const nulByte = "\0";
 const mask = "***";
-const usage = "usage: check-private-terms.mjs [--commit <commit message file> | --text <file>]";
+const usage = "usage: check-private-terms.ts [--commit <commit message file> | --text <file>]";
 
-function git(args) {
+type Terms = readonly string[];
+type StagedEntry = { readonly oid: string; readonly path: string };
+
+function git(args: readonly string[]): string {
   const run = gitRun(args);
   if (run.status !== 0) throw gitFailure(args, run);
   return run.stdout;
 }
 
-function gitAllowingNoMatch(args) {
+function gitAllowingNoMatch(args: readonly string[]): string {
   const run = gitRun(args);
   if (run.status === 1) return "";
   if (run.status !== 0) throw gitFailure(args, run);
   return run.stdout;
 }
 
-function lineNumbersNamingATerm(text, terms) {
+function lineNumbersNamingATerm(text: string, terms: Terms): number[] {
   return text
     .split("\n")
     .map((line, index) => ({ line: line.toLowerCase(), number: index + 1 }))
@@ -30,7 +33,7 @@ function lineNumbersNamingATerm(text, terms) {
     .map(({ number }) => number);
 }
 
-function masked(path, terms) {
+function masked(path: string, terms: Terms): string {
   return terms.reduce(
     (current, term) =>
       current.replace(new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), mask),
@@ -38,13 +41,13 @@ function masked(path, terms) {
   );
 }
 
-function messageBeforeScissors(text) {
+function messageBeforeScissors(text: string): string {
   const lines = text.split("\n");
   const scissorsAt = lines.findIndex((line) => verboseCommitScissors.test(line));
   return (scissorsAt === -1 ? lines : lines.slice(0, scissorsAt)).join("\n");
 }
 
-function stagedEntries() {
+function stagedEntries(): StagedEntry[] {
   return git(["ls-files", "-s", "-z", "--cached"])
     .split(nulByte)
     .filter((record) => record.length > 0)
@@ -56,8 +59,8 @@ function stagedEntries() {
     .filter(({ path }) => !filesWhoseHashesLookLikeWords.includes(path));
 }
 
-function contentsOfBatch(output, paths) {
-  const contents = [];
+function contentsOfBatch(output: Buffer, paths: readonly string[]): string[] {
+  const contents: string[] = [];
   let offset = 0;
   for (let index = 0; index < paths.length; index += 1) {
     const lineEnd = output.indexOf(0x0a, offset);
@@ -75,7 +78,7 @@ function contentsOfBatch(output, paths) {
   return contents;
 }
 
-function stagedContents(oids) {
+function stagedContents(oids: readonly string[]): string[] {
   if (oids.length === 0) return [];
   const args = ["cat-file", "--batch"];
   const run = gitRunBytes(args, {
@@ -87,7 +90,7 @@ function stagedContents(oids) {
   return contentsOfBatch(run.stdout, oids);
 }
 
-function findingsInStagedFiles(terms) {
+function findingsInStagedFiles(terms: Terms): string[] {
   const entries = stagedEntries();
   return stagedContents(entries.map(({ oid }) => oid)).flatMap((content, index) => {
     const path = entries[index]?.path ?? "";
@@ -96,14 +99,14 @@ function findingsInStagedFiles(terms) {
   });
 }
 
-function findingsInFileNames(terms) {
+function findingsInFileNames(terms: Terms): string[] {
   return git(["ls-files", "-z"])
     .split(nulByte)
     .filter((path) => lineNumbersNamingATerm(path, terms).length > 0)
     .map((path) => `${masked(path, terms)}: its name`);
 }
 
-function findingsInCommitMessages(terms) {
+function findingsInCommitMessages(terms: Terms): string[] {
   const hasCommits = gitAllowingNoMatch(["rev-parse", "--verify", "-q", "HEAD"]).length > 0;
   if (!hasCommits) return [];
   return git(["log", "-z", "--format=%h%n%B"])
@@ -115,7 +118,9 @@ function findingsInCommitMessages(terms) {
     .map((record) => `commit ${record.trim().split("\n")[0]}: its message`);
 }
 
-const textModes = {
+type TextMode = (path: string, terms: Terms) => string[];
+
+const textModes: Readonly<Record<string, TextMode>> = {
   "--commit": (path, terms) => [
     ...(lineNumbersNamingATerm(messageBeforeScissors(readFileSync(path, "utf8")), terms).length > 0
       ? [`${path}: the commit message`]

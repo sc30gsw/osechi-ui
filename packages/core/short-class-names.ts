@@ -1,3 +1,4 @@
+import type { Rule } from "@stylexjs/babel-plugin";
 import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -5,12 +6,16 @@ import { join } from "node:path";
 const stampLength = 4;
 const word = /[\w-]+/g;
 
-function stampOf(css) {
+function stampOf(css: string): string {
   const digest = createHash("sha256").update(css).digest("hex");
   return BigInt(`0x${digest}`).toString(36).slice(-stampLength);
 }
 
-export function shortClassNames(prefix, rules, css) {
+export function shortClassNames(
+  prefix: string,
+  rules: readonly Rule[],
+  css: string,
+): Map<string, string> {
   const compiled = new Set(
     rules.filter(([name, { ltr }]) => ltr.includes(`.${name}`)).map(([name]) => name),
   );
@@ -19,11 +24,14 @@ export function shortClassNames(prefix, rules, css) {
   return new Map(names.map((name, at) => [name, `${prefix}${stamp}${at.toString(36)}`]));
 }
 
-export function withShortNames(text, names) {
+export function withShortNames(text: string, names: ReadonlyMap<string, string>): string {
   return text.replace(word, (name) => names.get(name) ?? name);
 }
 
-export async function writeShortNames(directory, names) {
+export async function writeShortNames(
+  directory: string,
+  names: ReadonlyMap<string, string>,
+): Promise<void> {
   const files = (await readdir(directory, { recursive: true })).filter((file) =>
     /\.jsx?$/.test(file),
   );

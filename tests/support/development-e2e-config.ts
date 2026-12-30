@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { defineConfig } from "e2e";
 import { affectedSectionTests } from "#/scripts/affected-e2e.ts";
-import { enginesToVerify } from "#/scripts/browser-engines.mjs";
+import { enginesToVerify } from "#/scripts/browser-engines.ts";
 import { playgroundEngines } from "#/apps/playground/e2e-engines.ts";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 import { developmentDiagnostics } from "#/tests/support/development-diagnostics-service.ts";

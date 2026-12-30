@@ -202,10 +202,13 @@ function wrappedBy(name: string): string | undefined {
   return fixtures[name as keyof typeof fixtures]?.wraps;
 }
 
-function drawerOf(name: string, part: string): string | undefined {
-  const drawnBy: Readonly<Record<string, string>> =
+type Drawer = { readonly component: string; readonly part: string };
+
+function drawerOf(name: string, part: string): Drawer | undefined {
+  const drawnBy: Readonly<Record<string, string | Drawer>> =
     fixtures[name as keyof typeof fixtures]?.drawnBy ?? {};
-  return drawnBy[part];
+  const drawer = drawnBy[part];
+  return typeof drawer === "string" ? { component: drawer, part: builtRootPart } : drawer;
 }
 
 function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
@@ -291,13 +294,13 @@ function writtenByItsCarrier(component: string, className: string): boolean {
 
 function expectCompiledClassesFirst(name: string, part: string, element: Element): void {
   const drawer = drawerOf(name, part);
-  const ofTheDrawer = drawer === undefined ? [] : libraryClassesOf(drawer, builtRootPart);
+  const ofTheDrawer = drawer === undefined ? [] : libraryClassesOf(drawer.component, drawer.part);
   const library = [...ofTheDrawer, ...libraryClassesOf(name, part)];
   const wrapped = wrappedBy(name);
   const classes = classesOf(element).filter(
     (found) =>
       (drawer === undefined ||
-        !(writesItsVariable(drawer, found) || stylePropClasses.has(found))) &&
+        !(writesItsVariable(drawer.component, found) || stylePropClasses.has(found))) &&
       (wrapped === undefined ||
         !(writesItsVariable(wrapped, found) || writtenByItsCarrier(wrapped, found))),
   );
@@ -677,7 +680,7 @@ function compiledClassesFor(name: string, element: Element, every: string[]): st
       const drawer = drawerOf(name, part);
       return [
         ...compiled[name][part],
-        ...(drawer === undefined ? [] : compiled[drawer][builtRootPart]),
+        ...(drawer === undefined ? [] : compiled[drawer.component][drawer.part]),
       ];
     });
   }

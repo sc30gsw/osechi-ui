@@ -43,21 +43,30 @@ describe("the parts that a pull request adds", () => {
   });
 
   test("leave out a prop with nothing to see, and name a new component by itself when it has no other", () => {
-    const prop = (name: string, type: string) => ({ name, type, shared: false });
+    const prop = (name: string, type: string, callable = true) => ({
+      name,
+      type,
+      callable,
+      shared: false,
+    });
     const unseen = [
       prop("onChange", "ChangeHandler"),
       prop("rootRef", "(element: HTMLElement) => void"),
-      prop("zIndex", "string | number"),
+      prop("zIndex", "string | number", false),
     ];
-    const seen = prop("getDayProps", "(date: string) => DayProps");
+    const seen = [
+      prop("getDayProps", "(date: string) => DayProps"),
+      prop("onLabel", "Element", false),
+    ];
 
-    expect(partsAdded({ Day: [] }, { Day: [...unseen, seen] })).toEqual([
+    expect(partsAdded({ Day: [] }, { Day: [...unseen, ...seen] })).toEqual([
       { component: "Day", prop: "getDayProps" },
+      { component: "Day", prop: "onLabel" },
     ]);
     expect(partsAdded({}, { Day: unseen })).toEqual([{ component: "Day" }]);
   });
 
-  test("are every own prop of a component that the base does not export, and no prop that every component shares", () => {
+  test("are every own prop to see of a component that the base does not export, and no prop that every component shares", () => {
     const before = new Map([[core, without(core, /^export \{ Badge\b.*\n/m)]]);
     const added = partsAddedOver([before]);
 

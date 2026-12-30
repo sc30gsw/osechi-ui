@@ -3,15 +3,21 @@ import { shownImage } from "#/scripts/pull-request-cases.ts";
 
 export type AddedPart = { readonly component: string; readonly prop?: string };
 
-type Prop = { readonly name: string; readonly shared: boolean; readonly type: string };
+type Prop = {
+  readonly name: string;
+  readonly shared: boolean;
+  readonly callable: boolean;
+  readonly type: string;
+};
 type PropsByComponent = Readonly<Record<string, readonly Prop[]>>;
 
 const unseenNames = new Set(["id", "zIndex"]);
-const eventHandler = /^on[A-Z]/;
+const eventHandlerName = /^on[A-Z]/;
 const returnsNothing = /^\([^]*\) => void$/;
 
-function canBeSeen({ name, type }: Prop): boolean {
-  return !unseenNames.has(name) && !eventHandler.test(name) && !returnsNothing.test(type);
+function canBeSeen({ name, callable, type }: Prop): boolean {
+  const onlyCalls = callable && (eventHandlerName.test(name) || returnsNothing.test(type));
+  return !unseenNames.has(name) && !onlyCalls;
 }
 
 const listed = /`([^`]+)`/g;

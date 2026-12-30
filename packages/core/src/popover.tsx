@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, Show } from "solid-js";
+import { Show } from "solid-js";
 import type { WithDefaults } from "#/src/defaults.ts";
+import { createOptionsOnceLoaded } from "#/src/options-once-loaded.ts";
 import { carrierOf, defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 import type { StylesApiProps } from "#/src/part-props.ts";
 import { createPopoverBase, popoverDefaults, type PopoverOwnProps } from "#/src/popover-base.ts";
@@ -39,17 +40,10 @@ function Provided(props: LoadedPopoverProps): JSX.Element {
   );
 }
 
-function everyOptionOf(props: LoadedPopoverProps): readonly unknown[] {
-  const names = Object.keys(props) as (keyof LoadedPopoverProps)[];
-  return names.filter((name) => name !== "children").map((name) => props[name]);
-}
-
 /** @public */
 export function Popover(rawProps: PopoverProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
-  const optionsOnceLoaded = createMemo<readonly unknown[]>(
-    (loaded) => loaded ?? everyOptionOf(props),
-  );
+  const optionsOnceLoaded = createOptionsOnceLoaded(props);
   return (
     <Show when={optionsOnceLoaded()}>
       <Provided {...props} />

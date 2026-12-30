@@ -5,7 +5,7 @@ import { userEvent } from "vite-plus/test/browser";
 import type { JSX } from "@solidjs/web";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
-const { Accordion, Checkbox, Combobox, createCombobox, Modal, Popover, Radio, Switch, Tabs } =
+const { Accordion, Checkbox, Combobox, createCombobox, Menu, Modal, Popover, Radio, Switch, Tabs } =
   library;
 
 type Case = { readonly view: () => JSX.Element; readonly opensFirst?: boolean };
@@ -105,6 +105,19 @@ const combobox = (targetType: "input" | "button") => () => {
   );
 };
 
+const menu = () => (
+  <Menu transitionProps={{ duration: 0 }}>
+    <Menu.Target>
+      <button data-testid="opener" type="button">
+        Open
+      </button>
+    </Menu.Target>
+    <Menu.Dropdown>
+      <For each={names}>{(name) => <Menu.Item disabled={name === "two"}>{name}</Menu.Item>}</For>
+    </Menu.Dropdown>
+  </Menu>
+);
+
 const radios = () => (
   <Radio.Group defaultValue="one" label="Way">
     <For each={names}>
@@ -145,7 +158,7 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>>> = {
   },
   disclosure: { Popover: { view: popover(false) } },
   listbox: {},
-  menu: {},
+  menu: { Menu: { view: menu, opensFirst: true } },
   menubar: {},
   "radio-group": {
     "Radio.Group": { view: radios },
@@ -166,23 +179,24 @@ const cases = Object.entries(casesOf).flatMap(([pattern, views]) =>
 );
 
 const back = "{Shift>}{Tab}{/Shift}";
+const tabbedThrough = ["{Tab}", "{Tab}", "{Tab}", back, back, back];
 
-async function openedDialog(opener: HTMLElement): Promise<HTMLElement> {
+async function openedBy(opener: HTMLElement, role: string): Promise<HTMLElement> {
   await userEvent.click(opener);
-  const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
-  await expect.poll(() => dialog()?.contains(document.activeElement)).toBe(true);
-  return dialog() as HTMLElement;
+  const layer = () => document.querySelector<HTMLElement>(`[role="${role}"]`);
+  await expect.poll(() => layer()?.contains(document.activeElement)).toBe(true);
+  return layer() as HTMLElement;
 }
 
 test.for(cases)("$name keeps the $pattern pattern", async ({ pattern, view, opensFirst }) => {
   using page = shown(view);
   if (opensFirst) {
-    const dialog = await openedDialog(page.get("opener"));
-    for (const key of ["{Tab}", "{Tab}", "{Tab}", back, back, back]) {
+    const layer = await openedBy(page.get("opener"), pattern);
+    for (const key of pattern === "dialog" ? tabbedThrough : []) {
       const before = document.activeElement;
       await userEvent.keyboard(key);
       expect(document.activeElement, `${key} moves the focus`).not.toBe(before);
-      expect(dialog.contains(document.activeElement), `${key} stays in the dialog`).toBe(true);
+      expect(layer.contains(document.activeElement), `${key} stays in the dialog`).toBe(true);
     }
   }
   await expect

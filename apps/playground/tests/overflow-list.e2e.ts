@@ -51,7 +51,7 @@ describe("teas that do not fit in one row", () => {
     await expect.poll(() => others.isVisible()).toBe(false);
     await stands();
 
-    const rows = { image: "two-rows", parts: [list, button("Two rows")] };
+    const rows = { image: "max-rows", parts: [list, button("Two rows")] };
     await caption(browser, component, "押す前：1 行だけ見える。", rows);
     await press("Two rows");
     await expect.poll(hidden).toBeLessThanOrEqual(before);
@@ -66,7 +66,7 @@ describe("teas that do not fit in one row", () => {
 
     await press("Narrow");
     await expect.poll(async () => (await shown()).length).toBeGreaterThan(3);
-    const three = { image: "three-at-most", parts: [list, button("Three at most")] };
+    const three = { image: "max-visible-items", parts: [list, button("Three at most")] };
     await caption(browser, component, "押す前：3 つより多く見える。", three);
     await press("Three at most");
     await expect.poll(async () => (await shown()).length).toBe(3);

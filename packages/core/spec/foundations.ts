@@ -769,6 +769,36 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "the row of a node in Tree follows a theme's focusRing and focusClassName while the node has the focus",
+      about: "prop theme.focusRing",
+      fixture: fixture("OsechiProvider", { theme: { focusRing: "always" } }, [
+        fixture("Tree", { data: [{ value: "a", label: "A" }], "aria-label": "Files" }),
+      ]),
+      assert: ({ container, update }) => {
+        const node = container.querySelector<HTMLElement>('[role="treeitem"]') ?? container;
+        const row = node.firstElementChild ?? node;
+        const ring = (focusVisible: boolean) => {
+          node.blur();
+          node.focus({ focusVisible });
+          return computed(row, "outline-style");
+        };
+        expect(ring(false), "always, a press").toBe("solid");
+        update({ theme: { focusRing: "auto" } });
+        expect([ring(false), ring(true)], "auto, a press and the keyboard").toEqual([
+          "none",
+          "solid",
+        ]);
+        update({ theme: { focusRing: "never" } });
+        expect(ring(true), "never, the keyboard").toBe("none");
+        update({ theme: { focusClassName: "own-focus" } });
+        expect([ring(true), row.classList.contains("own-focus")], "the app's own class").toEqual([
+          "none",
+          true,
+        ]);
+      },
+      status: "holds",
+    },
+    {
       says: "a theme's focusClassName is on each part that takes focus in place of the ring, and on no field for text",
       about: "prop theme.focusClassName",
       fixture: fixture("OsechiProvider", { theme: { focusClassName: "own-focus" } }, [

@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   canStep,
   isAtBound,
@@ -139,17 +140,19 @@ export const theFieldShowsItsNumberAsItIsHeld = () =>
 export const anEndIsToldOnlyAtTheEnd = () =>
   reached === "none" || isAtBound(told === "none" ? digits : asked, reached, bounds);
 
-/** @always */
-export const anAppThatRefusesKeepsItsNumber = (before: { digits: string }) =>
-  owner !== "refusingApp" || told === "prop" || before.digits === digits;
+export const anAppThatRefusesKeepsItsNumber = TLA.always(
+  (before: { digits: string }) =>
+    owner !== "refusingApp" || told === "prop" || before.digits === digits,
+);
 
-/** @always */
-export const eachNewNumberIsTold = (before: { digits: string }) =>
-  before.digits === digits || (told !== "none" && asked === digits);
+export const eachNewNumberIsTold = TLA.always(
+  (before: { digits: string }) => before.digits === digits || (told !== "none" && asked === digits),
+);
 
-/** @always */
-export const aStrictFieldTakesNoNumberOutside = (before: { digits: string }) =>
-  clamp !== "strict" ||
-  told !== "event" ||
-  isWithin(asked, bounds) ||
-  !isWithin(before.digits, bounds);
+export const aStrictFieldTakesNoNumberOutside = TLA.always(
+  (before: { digits: string }) =>
+    clamp !== "strict" ||
+    told !== "event" ||
+    isWithin(asked, bounds) ||
+    !isWithin(before.digits, bounds),
+);

@@ -9,6 +9,7 @@ import {
 import { buildComponentLibrary } from "#/component-library.mjs";
 import { writeComponentStylesheets } from "#/component-stylesheets.mjs";
 import { typographyClass } from "#/src/typography-class.ts";
+import { typographyRules } from "#/src/typography-rules.ts";
 
 const packageRoot = dirname(fileURLToPath(import.meta.url));
 
@@ -21,7 +22,6 @@ await buildComponentLibrary(import.meta.url, {
     const { stylePropRules } = await built("style-prop-table.js");
     const { colorLayer, stylePropLayer, typographyLayer } = await built("layers.js");
     const { colorRules } = await built("color-rules.js");
-    const { typographyRules } = await built("typography-rules.js");
     return libraryStylesheet(
       rules,
       {

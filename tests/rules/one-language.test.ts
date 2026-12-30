@@ -71,6 +71,7 @@ test(
         "packages/a/config.cjs": "module.exports = {};\n",
         "packages/a/src/index.ts": "export {};\n",
         "packages/a/src/view.jsx": "export {};\n",
+        ".claude/stray.mjs": "export {};\n",
         ".claude/worktrees/other/scripts/hook.mjs": "export {};\n",
         ".source/stray.mjs": "export {};\n",
         "stray.js": "export {};\n",
@@ -81,6 +82,7 @@ test(
             .map((problem) => problem.split(": ")[0])
             .toSorted(),
         ).toEqual([
+          ".claude/stray.mjs",
           ".source/stray.mjs",
           "packages/a/build.mjs",
           "packages/a/config.cjs",

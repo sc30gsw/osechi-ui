@@ -27,11 +27,15 @@ describe("the autocompletes of the playground", () => {
     const page = playwrightPage(hydrated);
     const section = inSection(page, autocompleteSectionId);
     const field = section.getByRole("combobox", { name: autocompleteNames.live, exact: true });
+    const toTheMiddle = () => field.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    await toTheMiddle();
     const list = inSection(page, autocompletePortals.live);
     const names = () => list.getByRole("option").allTextContents();
     const asked = section.getByRole("status", { name: "Asked for", exact: true });
-    const press = (name: (typeof autocompleteToggles)[number]) =>
-      section.getByRole("button", { name, exact: true }).click();
+    const press = async (name: (typeof autocompleteToggles)[number]) => {
+      await section.getByRole("button", { name, exact: true }).click();
+      await toTheMiddle();
+    };
     const isOpen = () => field.getAttribute("aria-expanded");
 
     await caption(
@@ -155,6 +159,7 @@ describe("the autocompletes of the playground", () => {
     const page = playwrightPage(hydrated);
     const section = inSection(page, autocompleteSectionId);
     const field = section.getByRole("combobox", { name: autocompleteNames.store, exact: true });
+    await field.evaluate((node) => node.scrollIntoView({ block: "center" }));
 
     await caption(browser, component, "打つ前：通りの欄は空。", still("takes-by-the-keys", field));
     await field.fill("street");
@@ -205,6 +210,7 @@ describe("the autocompletes of the playground", () => {
     const page = playwrightPage(hydrated);
     const section = inSection(page, autocompleteSectionId);
     const field = section.getByRole("combobox", { name: autocompleteNames.form, exact: true });
+    await field.evaluate((node) => node.scrollIntoView({ block: "center" }));
     const sent = () =>
       section.locator("form").evaluate((form) => new FormData(form as HTMLFormElement).get("dish"));
 

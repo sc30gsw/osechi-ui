@@ -48,7 +48,8 @@ function changedLists(node: ts.Node, listed: readonly string[], file: ts.SourceF
   if (!ts.isArrayLiteralExpression(node)) return [];
   const items = node.elements.map((element) => element.getText(file));
   const written = (list: readonly string[]) => `[${list.join(", ")}]`;
-  const longer = listed.map((word) => [...items, JSON.stringify(word)]);
+  const added = [...listed.map((word) => JSON.stringify(word)), ...items];
+  const longer = added.map((item) => [...items, item]);
   const shorter = items.map((_, left) => items.toSpliced(left, 1));
   const changed = [...longer, ...shorter, items.toReversed()].map(written);
   return [...new Set(changed)].filter((list) => list !== written(items));

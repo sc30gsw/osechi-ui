@@ -388,6 +388,16 @@ test("the days of other months are hidden once there are two columns, unless hid
   expect(hidden({ numberOfColumns: 2, hideOutsideDates: false })).toBe(false);
 });
 
+test("autofocus puts the focus on the outermost element, with presets and without", () => {
+  const presets = [{ label: "First", value: "2022-04-12" }];
+  for (const given of [{}, { presets }]) {
+    using page = mounted(() => (
+      <DatePicker {...april} {...given} id="picker" tabindex={0} autofocus />
+    ));
+    expect(document.activeElement).toBe(page.one("#picker"));
+  }
+});
+
 test("a controller holds the page and the level, with presets too", async () => {
   const calendar = createCalendar({ defaultDate: "2024-06-15" });
   using page = mounted(() => (

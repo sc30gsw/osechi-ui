@@ -18,9 +18,7 @@ const states = {
   owed: "Something changed, and the select will check its value again",
   free: "The app holds no value, and the last choice shows",
   held: "The option of the app's value shows",
-  unmatched: "No option has the app's value, and the first enabled option shows, if there is one",
-  reset:
-    "The form of a page the browser rendered was reset, and the first enabled option shows in place of the app's",
+  away: "The app's value does not show: no option has it, or the form was reset",
 } as const;
 
 export function state({ page, value, options, shows, owed }: Vars): string {
@@ -29,8 +27,7 @@ export function state({ page, value, options, shows, owed }: Vars): string {
   if (value === "none") return states.free;
   const texts = Object.values(options as Record<string, { text: string }>).map(({ text }) => text);
   const place = texts.indexOf(stringIn(value, where)) + 1;
-  if (place === 0) return states.unmatched;
-  return place === numberIn(shows, where) ? states.held : states.reset;
+  return place > 0 && place === numberIn(shows, where) ? states.held : states.away;
 }
 
 const steps: Readonly<Record<string, string>> = {
@@ -45,9 +42,8 @@ const steps: Readonly<Record<string, string>> = {
 };
 
 export function step(action: string, _from: Vars, to: Vars): string {
-  const [name] = action.split("_");
-  if (name === "write" && to.value === "none") return "the app drops its value";
-  const told = steps[name];
+  if (action === "write" && to.value === "none") return "the app drops its value";
+  const told = steps[action];
   if (told === undefined) throw new Error(`${action} is no action of the native select model.`);
   return told;
 }

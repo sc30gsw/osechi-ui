@@ -3,6 +3,7 @@ import { renderBuiltUnder } from "#/tests/built-library.ts";
 import { fixtures } from "#/tests/fixtures.ts";
 
 const daysOfTheTable = 42;
+const asksOfAPlainDay = 4;
 const wrapping = "DatePicker";
 
 function timesAsked(form: "classes" | "styles"): number {
@@ -22,11 +23,11 @@ function timesAsked(form: "classes" | "styles"): number {
 }
 
 test.for(["classes", "styles"] as const)(
-  "a component that wraps another asks the theme's %s for the part it draws, and not for every part",
+  "a component that wraps another asks the theme's %s once for each part, and not again for each day",
   (form) => {
     const asked = timesAsked(form);
 
     expect(asked).toBeGreaterThan(0);
-    expect(asked).toBeLessThan(daysOfTheTable * 4);
+    expect(asked).toBeLessThan(daysOfTheTable * asksOfAPlainDay);
   },
 );

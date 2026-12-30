@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import { stopAfter, type StopEvent } from "#/packages/core/src/transition-stop.ts";
 
 let alive = true;
@@ -32,12 +33,12 @@ export const serverChange = () => {
   if (stopped !== before) throw new Error("aChangeOnTheServerLeavesTheStop");
 };
 
-/** @fair */
 export const settle = () => {
   if (!stopped) return;
   take("settle");
   if (stopped) throw new Error("aSettledStopIsOver");
 };
+TLA.fair(settle);
 
 export const unmount = () => {
   if (!alive) return;
@@ -52,5 +53,4 @@ export const aGoneSchemeHoldsNoStop = () => alive || !stopped;
 
 const nothingIsStopped = () => !stopped;
 
-/** @leadsTo nothingIsStopped */
-export const aStopAlwaysEnds = () => !nothingIsStopped();
+export const aStopAlwaysEnds = TLA.leadsTo(() => !nothingIsStopped(), nothingIsStopped);

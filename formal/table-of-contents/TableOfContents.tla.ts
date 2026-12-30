@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import { headingsAtPlaces, shownHeadings } from "#/packages/core/src/table-of-contents-states.ts";
 
 type Heading = "a" | "b";
@@ -181,11 +182,12 @@ export const theFocusIsOnAControlThatShows = () =>
 
 type Before = { page: Listed; shown: Listed; active: number; focus: string; read: boolean };
 
-/** @always */
-export const thePageAloneChangesNothingShown = (before: Before) =>
-  before.page === page ||
-  (before.shown === shown && before.active === active && before.focus === focus);
+export const thePageAloneChangesNothingShown = TLA.always(
+  (before: Before) =>
+    before.page === page ||
+    (before.shown === shown && before.active === active && before.focus === focus),
+);
 
-/** @always */
-export const onlyReadingChangesTheControls = (before: Before) =>
-  before.shown === shown || (read && shown === page);
+export const onlyReadingChangesTheControls = TLA.always(
+  (before: Before) => before.shown === shown || (read && shown === page),
+);

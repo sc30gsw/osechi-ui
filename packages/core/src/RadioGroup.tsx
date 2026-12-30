@@ -5,6 +5,7 @@ import { createGroupTexts, groupDefaults, GroupField, groupKeys } from "#/src/gr
 import { type InputDivProps, type InputWrapperOwnProps } from "#/src/input-field-props.ts";
 import type { InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import { joinedLook } from "#/src/joined-look.ts";
+import { labelledFieldLook } from "#/src/labelled-field-look.ts";
 import {
   carrierOf,
   createParts,
@@ -17,16 +18,13 @@ import {
 import { RadioGroupContext } from "#/src/radio-context.ts";
 import { createRadioGroup } from "#/src/radio-group.ts";
 import type { RadioSize, RadioValue } from "#/src/radio-types.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
-const styles = stylex.create({
-  root: {
-    display: "grid",
-    lineHeight: 1.55,
-    rowGap: "0.25rem",
-  },
-});
+const own = stylex.create({ root: {} });
+
+const styles = withSharedLook(labelledFieldLook, own);
 
 export type RadioGroupProps<Value extends RadioValue = RadioValue> = ElementProps<
   "div",

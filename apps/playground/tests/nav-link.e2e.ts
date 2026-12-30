@@ -1,12 +1,14 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
+import type { CaseStill } from "#/tests/support/case-still.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { settled } from "#/tests/support/settled.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
+import { textOf } from "#/tests/support/text-box.ts";
 
 const component = "NavLink";
 const test = base.extend(showsOnly("../src/sections/NavLinkSection.tsx"));
@@ -34,9 +36,11 @@ describe("NavLink in a freshly hydrated page", () => {
         { property, pseudo },
       );
     const menu = section.getByRole("navigation", { name: "Kitchen", exact: true });
-    const heard = section.getByText(/Reports heard/);
-    const tell = (text: string, image: string, ...parts: readonly (typeof reports)[]) =>
-      caption(browser, component, text, { image, parts });
+    const heard = textOf(section.getByText(/Reports heard/));
+    const tell = async (text: string, image: string, ...parts: CaseStill["parts"]) => {
+      await settled(page);
+      await caption(browser, component, text, { image, parts });
+    };
     const setting = async (
       name: string,
       { off, on, read }: { off: string; on: string; read: () => Promise<unknown> },
@@ -134,7 +138,7 @@ describe("NavLink in a freshly hydrated page", () => {
     });
     await setting("White text", {
       off: "文字の色は、背景に合わせて決まる。",
-      on: "文字が、どの背景でも白になった。",
+      on: "文字が、どの背景でも白になった。この青では見た目は同じ。",
       read: () => styleOf(yearly, "color"),
     });
 
@@ -233,7 +237,7 @@ describe("NavLink in a freshly hydrated page", () => {
     const heard = section.getByText(/The menu heard/);
     const early = {
       image: "press-before-ready",
-      parts: [section.getByText(/^Shipped$/), heard],
+      parts: [section.getByText(/^Shipped$/), textOf(heard)],
     };
     await caption(
       browser,

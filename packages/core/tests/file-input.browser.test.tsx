@@ -1,11 +1,14 @@
 import { type JSX, render } from "@solidjs/web";
 import { createMemo, createSignal, flush, Loading } from "solid-js";
-import { afterEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeAll, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { createForm } from "../../form/src/index.ts";
 
 const { FileInput } = (await import("#/dist/index.js")) as typeof Library;
+
+beforeAll(linkLibraryStylesheets);
 
 const cleanups: (() => void)[] = [];
 
@@ -28,6 +31,7 @@ function mounted(view: () => JSX.Element) {
   const form = () => one<HTMLFormElement>("form");
   return {
     form,
+    section: () => one<HTMLElement>('[data-position="right"]').getBoundingClientRect().width,
     shown: () => one(".osechi-FileInput-input")?.textContent,
     pick: (files: File | File[]) => userEvent.upload(one('input[type="file"]'), files),
     sent: () =>
@@ -149,4 +153,36 @@ test("a prop of the clear button given as undefined keeps the button's own name"
   ));
   expect(shown()).toBe("tea.png");
   expect(document.querySelector('[aria-label="Clear"]')).not.toBeNull();
+});
+
+test("a disabled field sends no file, also when fileInputProps gives no disabled of its own", () => {
+  const { sent } = mounted(() => (
+    <form>
+      <FileInput
+        label="Photo"
+        name="photo"
+        disabled
+        defaultValue={tea}
+        fileInputProps={{ disabled: undefined }}
+      />
+    </form>
+  ));
+  expect(sent()).toEqual([]);
+});
+
+test("unstyled takes the library's look from the clear button too", () => {
+  mounted(() => <FileInput label="Photo" unstyled clearable defaultValue={tea} />);
+  const looks = document.querySelector('[aria-label="Clear"]')?.className.split(" ") ?? [];
+  expect(looks.filter((name) => !/^(osechi|sx)-/.test(name))).toEqual([]);
+});
+
+test("a loader at the right takes the room of one section", () => {
+  const widthOf = (loading: boolean) => {
+    const { section } = mounted(() => (
+      <FileInput label="Photo" clearable defaultValue={tea} rightSection="R" loading={loading} />
+    ));
+    return section();
+  };
+  const alone = widthOf(true);
+  expect(widthOf(false)).toBe(alone * 2);
 });

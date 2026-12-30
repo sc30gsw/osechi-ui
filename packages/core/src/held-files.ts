@@ -12,6 +12,8 @@ function put(input: HTMLInputElement, files: readonly File[]): void {
   Reflect.set(input, "files", transfer.files);
 }
 
+export const filesOf = (value: File | File[] | null | undefined): File[] => [value ?? []].flat();
+
 export function createHeldFiles(files: Accessor<readonly File[]>) {
   let input: HTMLInputElement | undefined;
   const gone = new AbortController();

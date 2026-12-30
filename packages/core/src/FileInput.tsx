@@ -4,12 +4,13 @@ import { children, type Component, createUniqueId, latest, Show } from "solid-js
 import { type ClearSectionMode, FieldRightSection } from "#/src/field-right-section.tsx";
 import { callHandler } from "#/src/call-handler.ts";
 import { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
+import { FileClearButton } from "#/src/file-clear-button.tsx";
 import { FileInputControl } from "#/src/file-input-control.tsx";
 import type { FileInputValueProps } from "#/src/file-input-types.ts";
 import { FileNames } from "#/src/file-names.tsx";
-import { createHeldFiles } from "#/src/held-files.ts";
+import { createHeldFiles, filesOf } from "#/src/held-files.ts";
 import { InputBase } from "#/src/InputBase.tsx";
-import { InputClearButton, type InputClearButtonProps } from "#/src/InputClearButton.tsx";
+import type { InputClearButtonProps } from "#/src/InputClearButton.tsx";
 import {
   inputFamily,
   inputFieldDefaults,
@@ -80,15 +81,13 @@ export type FileInputProps<Multiple extends boolean = boolean> = ElementProps<
     readonly?: never;
     /** The props of the hidden file input, but `type` and `value`. They win over the ones the field gives it, so an `onChange` here replaces its own. */
     fileInputProps?: FileButtonProps["inputProps"];
-    /** Receives a function that empties the hidden file input. The field calls it itself when its files go. */
+    /** Receives a function that empties the hidden file input and leaves the files the field shows. The field empties the input itself when its files go. */
     resetRef?: FileButtonProps["resetRef"];
   },
   InputWrapperPart | InputFieldPart
 >;
 
 const widthOfBoth = "calc(var(--input-height) * 2)";
-
-const ownClearButton: Pick<InputClearButtonProps, "variant"> = { variant: "subtle" };
 
 const defaults = defaultsOf<FileInputProps>(
   "FileInput",
@@ -102,8 +101,6 @@ const defaults = defaultsOf<FileInputProps>(
   size: inputFieldDefaults.size,
   withAria: inputFieldDefaults.withAria,
 });
-
-const filesOf = (value: File | File[] | null | undefined) => [value ?? []].flat();
 
 export function FileInput<Multiple extends boolean = false>(rawProps: FileInputProps<Multiple>) {
   const props = withDefaults(defaults, rawProps);
@@ -130,6 +127,7 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
     !props.disabled;
   const showsTheGiven = () =>
     props.clearSectionMode !== "clear" && rendersSomething(rightSection());
+  const loadsAtTheRight = () => props.loading && props.loadingPosition !== "left";
   const { root, part } = createParts("FileInput", styles, props, {
     drawnByComponents: ["placeholder"],
     keep: [
@@ -165,14 +163,7 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
     field?.focus();
   };
   const clearButton = () => (
-    <InputClearButton
-      mih={24}
-      miw={24}
-      {...props.clearButtonProps}
-      aria-label={props.clearButtonProps?.["aria-label"] ?? "Clear"}
-      variant={props.clearButtonProps?.variant ?? ownClearButton.variant}
-      onClick={clear}
-    />
+    <FileClearButton given={props.clearButtonProps} onClick={clear} unstyled={props.unstyled} />
   );
   const inTheFileButton = (control: JSX.Element) => (
     <FileButton<boolean>
@@ -180,7 +171,10 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
       capture={props.capture}
       disabled={props.readOnly || props.disabled}
       form={props.form}
-      inputProps={{ disabled: props.disabled, ...props.fileInputProps }}
+      inputProps={{
+        ...props.fileInputProps,
+        disabled: props.fileInputProps?.disabled ?? props.disabled,
+      }}
       multiple={props.multiple}
       name={props.name}
       onChange={(picked) => {
@@ -225,7 +219,8 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
         />
       }
       rightSectionWidth={
-        props.rightSectionWidth ?? (isClearable() && showsTheGiven() ? widthOfBoth : undefined)
+        props.rightSectionWidth ??
+        (isClearable() && showsTheGiven() && !loadsAtTheRight() ? widthOfBoth : undefined)
       }
       size={props.size}
       variant={props.variant}

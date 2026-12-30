@@ -9,7 +9,7 @@ export const pickerInputBaseFixtures = {
     polymorphic: false,
     elementProps: {
       bottomSection: true,
-      children: "opened",
+      children: true,
       description: true,
       error: "flag",
       label: true,
@@ -32,12 +32,14 @@ export const pickerInputBaseFixtures = {
       rightSection: "R",
       bottomSection: "B",
     },
-    opened: {
-      type: "default",
-      value: null,
-      onDropdownChange: () => undefined,
-      dropdownOpened: true,
-      popoverProps: { withinPortal: false },
+    shownWith: {
+      children: {
+        type: "default",
+        value: null,
+        onDropdownChange: () => undefined,
+        dropdownOpened: true,
+        popoverProps: { withinPortal: false },
+      },
     },
     partsMissingFromServerMarkup: ["dropdownContent", "submitButton"],
     drawnBy: { submitButton: "Button" },

@@ -18,6 +18,7 @@ type Field =
   | "InputBase"
   | "JsonInput"
   | "NativeSelect"
+  | "Select"
   | "Textarea"
   | "TimeInput"
   | PickerInputName;
@@ -48,6 +49,7 @@ const boxed = (child: unknown) => {
 const focusEvents: string[] = [];
 
 const popupNames = ["aria-haspopup", "aria-expanded"];
+const opensAPopup = (component: Field) => /^Select$|PickerInput/.test(component);
 
 let fieldRoot: unknown;
 
@@ -176,11 +178,11 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
       id: id("root.class-and-others"),
       says: "the class goes to the root, and every other attribute to the input",
       about: "shared attributes",
-      fixture: field({ class: "given", name: "mail", autocomplete: "email" }),
+      fixture: field({ class: "given", title: "mail", autocomplete: "email" }),
       assert: ({ root, at }) => {
         const marks = (element: HTMLElement) => [
           element.classList.contains("given"),
-          ...["name", "autocomplete", "aria-label"].map((name) => element.getAttribute(name)),
+          ...["title", "autocomplete", "aria-label"].map((name) => element.getAttribute(name)),
         ];
         expect(root.localName, "the root").toBe("div");
         expect(marks(root), "on the root").toEqual([true, null, null, null]);
@@ -255,7 +257,7 @@ export function fieldEntries(
   component: Field,
   id: IdOf,
   control = "input",
-  moreParts: readonly string[] = [],
+  otherParts: readonly string[] = [],
 ): readonly FieldEntry[] {
   const themed = (components: Partial<Record<ComponentName, object>>, props = {}) => ({
     ...unbuilt(component, { label: "Name", ...props }),
@@ -307,7 +309,7 @@ export function fieldEntries(
       assert: ({ exports, classOf }) => {
         expect(Reflect.get(Object(exports[component]), "classes"), "static classes").toEqual(
           Object.fromEntries(
-            [...fieldParts, "success", ...moreParts].map((part) => [part, classOf({ part })]),
+            [...fieldParts, "success", ...otherParts].map((part) => [part, classOf({ part })]),
           ),
         );
       },
@@ -399,7 +401,7 @@ export function fieldEntries(
     {
       ...holds,
       id: id("with-aria.off"),
-      says: "withAria={false} writes no aria attribute on the input, which keeps its id for the label, and stays disabled and required",
+      says: "withAria={false} writes no aria attribute of the field on the input, which keeps its id for the label, and stays disabled and required",
       fixture: unbuilt(component, {
         id: "name",
         label: "Name",
@@ -412,11 +414,9 @@ export function fieldEntries(
       assert: ({ at }) => {
         const input = at({ part: "input" });
         expect(
-          input
-            .getAttributeNames()
-            .filter((name) => name.startsWith("aria-") && !popupNames.includes(name)),
+          input.getAttributeNames().filter((name) => name.startsWith("aria-")),
           "aria attributes",
-        ).toEqual([]);
+        ).toEqual(opensAPopup(component) ? popupNames : []);
         expect(input.id, "id").toBe("name");
         expect(at({ part: "label" }).getAttribute("for"), "the label's for").toBe("name");
         expect(input.hasAttribute("disabled"), "disabled").toBe(true);
@@ -543,7 +543,7 @@ export function fieldEntries(
 type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?: string };
 
 export function entriesOverInputBase(
-  component: "TextInput" | "NativeSelect" | "TimeInput" | "TimePicker" | PickerInputName,
+  component: "TextInput" | "NativeSelect" | "Select" | "TimeInput" | "TimePicker" | PickerInputName,
   id: IdOf,
   own: OwnDefaults = {},
 ): readonly MemberEntry<"shared attributes" | "prop success" | "variable --input-height">[] {

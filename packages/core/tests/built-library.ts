@@ -320,7 +320,14 @@ function sharedStyle(
 ): ts.ObjectLiteralExpression | undefined {
   const module = parse(file)
     .statements.filter(ts.isImportDeclaration)
-    .find(({ importClause }) => importClause?.getText().includes(shared.expression.getText()));
+    .find(({ importClause }) => {
+      const named = importClause?.namedBindings;
+      return (
+        named !== undefined &&
+        ts.isNamedImports(named) &&
+        named.elements.some(({ name }) => name.text === shared.expression.getText())
+      );
+    });
   if (module === undefined || !ts.isStringLiteral(module.moduleSpecifier)) return undefined;
   const from = join(dirname(file), module.moduleSpecifier.text);
   const where = relative(repositoryRoot, from);

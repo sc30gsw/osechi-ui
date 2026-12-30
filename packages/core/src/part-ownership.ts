@@ -68,9 +68,9 @@ export function ownershipOf(
   const owned = (key: PropertyKey) =>
     options?.owns?.(typeof key === "string" ? ariaName(key) : key) === true ||
     (typeof key === "string" &&
-      !root.givenAFunction() &&
+      ownNames.has(asciiLowercase(key)) &&
       !Object.hasOwn(own, ariaName(key)) &&
-      ownNames.has(asciiLowercase(key)));
+      !root.givenAFunction());
   const kept = omit(rest, (key) => handled.has(key) || unwritable(key) || owned(key));
   const fallbackName = (key: PropertyKey): string | undefined => {
     if (typeof key !== "string") return undefined;

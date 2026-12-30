@@ -3,17 +3,6 @@ import { isRecord } from "#/src/box-mod.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { declarationsIn, writtenStyle } from "#/src/css-syntax.ts";
 
-export function readPerPart<Value>(
-  parts: readonly string[],
-  read: (part: string) => Value,
-): Readonly<Record<string, Value>> {
-  const record: Record<string, Value> = {};
-  for (const part of parts) {
-    Object.defineProperty(record, part, { enumerable: true, get: () => read(part) });
-  }
-  return record;
-}
-
 export type PartRecord<Styles, V> = { readonly [Part in keyof Styles]?: V };
 
 export type ThemeForm<Props, R> = R | ((theme: OsechiTheme, props: Props) => R);
@@ -61,16 +50,6 @@ function isClassValue(value: unknown): value is JSX.ClassValue {
     (isRecord(value) &&
       Object.values(value).every((on) => ["boolean", "undefined"].includes(typeof on)))
   );
-}
-
-export function classOf(
-  given: unknown,
-  part: string,
-  theme: OsechiTheme,
-  props: object,
-): JSX.ClassValue {
-  const value = partsOf(given, theme, props)[part];
-  return isClassValue(value) ? value : undefined;
 }
 
 export function classesOf(

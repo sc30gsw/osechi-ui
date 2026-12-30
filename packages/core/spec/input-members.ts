@@ -340,6 +340,7 @@ export function fieldPartProps(
     | "InputBase"
     | "JsonInput"
     | "NativeSelect"
+    | "Select"
     | "TextInput"
     | "Textarea"
     | "TimeInput"

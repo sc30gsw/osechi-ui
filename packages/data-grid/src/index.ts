@@ -15,6 +15,8 @@ export {
   type DataGridRow,
   type DataGridRowProps,
   type DataGridSize,
+  type DataGridSortFn,
+  type DataGridSorting,
   type DataGridStore,
   type DataGridTable,
   type DataGridTableOptions,

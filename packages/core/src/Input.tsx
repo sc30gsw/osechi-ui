@@ -400,6 +400,7 @@ export function Input(rawProps: InputProps) {
     control: "input",
     ring: "kept",
     fallback: {
+      "aria-busy": aria(() => (props.loading ? ("true" as const) : undefined)),
       "aria-describedby": aria(() => field()?.describedBy()),
       "aria-disabled": aria(() =>
         props.disabled && !takes("disabled") ? ("true" as const) : undefined,

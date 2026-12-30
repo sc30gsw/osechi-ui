@@ -206,7 +206,7 @@ export function wrapperPartProps(
     {
       ...holds,
       id: id("part-props.label-element"),
-      says: "labelProps={{ component }} renders the label as that element with no for, over labelElement, and the input is then labelled by it",
+      says: "labelProps={{ component }} renders the label as that element with no for, over labelElement, and the input is then labelled by it, and labelProps={{ labelElement }} wins over the wrapper's",
       fixture: fixtureOf({ label: "Mail", labelProps: { component: "h2" } }),
       assert: ({ root, at, update }) => {
         const label = () => at({ part: "label" });
@@ -218,6 +218,9 @@ export function wrapperPartProps(
         expect(label().localName, "over labelElement").toBe("label");
         expect(label().getAttribute("for"), "for a label").toBe(input(root).id);
         expect(labelledBy(), "not labelled by").toBeNull();
+        update({ labelElement: "label", labelProps: { labelElement: "div" } });
+        expect(label().localName, "labelProps over the wrapper").toBe("div");
+        expect(labelledBy(), "labelled by the div").toBe(label().id);
       },
     },
     {
@@ -673,7 +676,7 @@ const labelSuite = memberSuite({
   component: "InputLabel",
   id: (area) => `Input.label-${area}`,
   reference: {
-    props: [],
+    props: ["labelElement"],
     parts: ["root", "required"],
     variables: ["--input-label-size"],
     exports: [],
@@ -694,13 +697,15 @@ const labelEntries: readonly MemberEntry[] = [
   {
     ...holds,
     id: "Input.label-required.asterisk",
-    says: "required renders an asterisk hidden from assistive technology after the children, and sets data-required",
+    says: "required renders an asterisk hidden from assistive technology after the children, in the colour of --input-asterisk-color when it is set, and sets data-required",
     fixture: unbuilt("InputLabel", { required: true }, "Mail"),
     assert: ({ root, at, all, update }) => {
       expect(root.hasAttribute("data-required"), "data-required").toBe(true);
       expect(at({ part: "required" }).textContent, "the asterisk").toBe("*");
       expect(at({ part: "required" }).getAttribute("aria-hidden"), "aria-hidden").toBe("true");
       expect(root.lastElementChild, "after the children").toBe(at({ part: "required" }));
+      update({ style: { "--input-asterisk-color": "rgb(1, 2, 3)" } });
+      expect(computed(at({ part: "required" }), "color"), "its colour").toBe("rgb(1, 2, 3)");
       update({ required: false });
       expect(root.hasAttribute("data-required"), "no data-required").toBe(false);
       expect(all({ part: "required" }), "no asterisk").toEqual([]);
@@ -725,6 +730,43 @@ const labelEntries: readonly MemberEntry[] = [
     assert: ({ root }) => {
       expect(root.localName, "the element").toBe("div");
       expect(root.hasAttribute("for"), "no for on a div").toBe(false);
+    },
+  },
+  {
+    ...holds,
+    id: "Input.label-element.prop",
+    says: 'labelElement="div" makes the root a div, which takes no for',
+    fixture: unbuilt("InputLabel", { labelElement: "div", for: "target" }, "Mail"),
+    assert: ({ root }) => {
+      expect(root.localName, "the element").toBe("div");
+      expect(root.hasAttribute("for"), "no for on a div").toBe(false);
+    },
+  },
+  {
+    ...holds,
+    id: "Input.label-element.component-wins",
+    says: "component wins over labelElement",
+    fixture: unbuilt(
+      "InputLabel",
+      { component: "label", labelElement: "div", for: "target" },
+      "Mail",
+    ),
+    assert: ({ root }) => {
+      expect(root.localName, "the element").toBe("label");
+      expect(root.getAttribute("for"), "for").toBe("target");
+    },
+  },
+  {
+    ...holds,
+    id: "Input.label-element.theme",
+    says: "a theme's labelElement picks the element",
+    fixture: fixture(
+      "OsechiProvider",
+      { theme: { components: { InputLabel: { defaultProps: { labelElement: "div" } } } } },
+      [unbuilt("InputLabel", {}, "Mail")],
+    ),
+    assert: ({ at }) => {
+      expect(at({ of: "InputLabel", part: "root" }).localName, "the element").toBe("div");
     },
   },
   {

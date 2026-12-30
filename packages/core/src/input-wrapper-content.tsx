@@ -63,9 +63,10 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
     error: () => textId(props.wrapper.errorProps?.id) ?? `${inputId()}-error`,
     success: () => textId(props.wrapper.successProps?.id) ?? `${inputId()}-success`,
   };
+  const labelElement = () => props.wrapper.labelProps?.labelElement ?? props.wrapper.labelElement;
   const labelIsDiv = () =>
     isGiven(props.wrapper.labelProps?.renderRoot) ||
-    (props.wrapper.labelProps?.component ?? props.wrapper.labelElement) !== "label";
+    (props.wrapper.labelProps?.component ?? labelElement()) !== "label";
   const order = () => props.wrapper.inputWrapperOrder ?? defaultOrder;
   const placed = (item: InputWrapperOrderItem) => order().includes(item);
   const message = () => wrapperMessage({ error: props.error, success: props.success });
@@ -150,8 +151,9 @@ function InputWrapperLayout(props: InputWrapperLayoutProps): JSX.Element {
             <Show when={item === "label" && rendersSomething(props.content.label)}>
               <InputLabel<ValidComponent>
                 {...props.content.wrapper.labelProps}
-                component={
-                  props.content.wrapper.labelProps?.component ?? props.content.wrapper.labelElement
+                labelElement={
+                  props.content.wrapper.labelProps?.labelElement ??
+                  props.content.wrapper.labelElement
                 }
                 id={props.ids.label()}
                 for={props.content.wrapper.labelProps?.for || props.inputId()}

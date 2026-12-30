@@ -502,11 +502,12 @@ export const inputSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Input.with-aria.off",
-      says: "withAria={false} writes no aria-invalid, and the input stays required for the browser",
+      says: "withAria={false} writes no aria-invalid and no aria-busy, and the input stays required for the browser",
       about: "prop withAria",
-      fixture: field({ withAria: false, error: true, required: true }),
+      fixture: field({ withAria: false, error: true, loading: true, required: true }),
       assert: ({ root }) => {
         expect(control(root)?.hasAttribute("aria-invalid"), "aria-invalid").toBe(false);
+        expect(control(root)?.hasAttribute("aria-busy"), "aria-busy").toBe(false);
         expect(control(root)?.required, "required").toBe(true);
       },
       status: "holds",

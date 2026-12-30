@@ -532,6 +532,15 @@ test(
   },
 );
 
+function callsAProperty(file: string, readFile: (path: string) => string | undefined): boolean {
+  const text = readFile(file) ?? "";
+  const played = text.match(/^await import\("#\/(tests\/[^"]+\.test\.tsx?)"\);$/m)?.[1];
+  return (
+    text.includes("assertProperty(") ||
+    (played !== undefined && callsAProperty(file.replace(/tests\/[^/]+$/, played), readFile))
+  );
+}
+
 function seedProblemsOf(
   name: string,
   checks: SkillChecks,
@@ -539,7 +548,7 @@ function seedProblemsOf(
 ): string[] {
   return runsOf(checks).flatMap((run) => {
     if (run.tool !== "vitest") return [];
-    const generated = run.files.some((file) => readFile(file)?.includes("assertProperty("));
+    const generated = run.files.some((file) => callsAProperty(file, readFile));
     const seeded = run.seed !== undefined;
     return generated === seeded
       ? []

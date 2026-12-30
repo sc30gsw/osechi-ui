@@ -10,14 +10,17 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
+import { contractBody, contractFiles } from "#/packages/core/tests/contract-share.ts";
 import { engineNames } from "#/scripts/browser-engines.ts";
 import {
   commitFindingOf,
   parentFindingOf,
+  planOf,
   storySpec,
   type RunPlan,
 } from "#/scripts/fails-first.ts";
 import { specSuites } from "#/scripts/fixes-carry-tests.ts";
+import type { Commit } from "#/scripts/git.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
 import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { defaultExecute } from "#/scripts/worktree-run.ts";
@@ -344,6 +347,26 @@ async function inScratchRepository(
 }
 
 const brokenSources = { "src/a.ts": "broken\n", "src/b.ts": "old\n" };
+
+test(
+  "a fix that changes the contract test is judged by every file that plays a share of the components",
+  { tags: ["rule:commit-fix-fails-first"] },
+  () => {
+    const commit: Commit = {
+      sha: "",
+      subject: "",
+      parents: [],
+      committerEmail: "",
+      sessions: [],
+      files: ["packages/core/src/Tooltip.tsx", contractBody],
+    };
+
+    expect(planOf(commit, [])).toMatchObject({
+      kind: "run",
+      tests: contractFiles,
+    });
+  },
+);
 
 test(
   "a fix that was proved is not run again in the same repository, and one that was refused is",

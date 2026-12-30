@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   type EditableActivationMode,
   type EditableSubmitMode,
@@ -147,16 +148,17 @@ export const aPreviewWithTheFocusCanBePressed = () => focus !== "preview" || isI
 
 type Before = { editing: boolean; focus: Place };
 
-/** @always */
-export const anEditStartsInTheField = (before: Before) =>
-  before.editing || !editing || focus === "field";
+export const anEditStartsInTheField = TLA.always(
+  (before: Before) => before.editing || !editing || focus === "field",
+);
 
 export const anExitStartsNoEdit = () => ended === "none" || (!editing && focus !== "field");
 
-/** @always */
-export const onlyLeavingEndsAnEditWithTheFocusOutside = (before: Before) =>
-  !before.editing || editing || focus !== "outside" || before.focus !== "outside" || locked;
+export const onlyLeavingEndsAnEditWithTheFocusOutside = TLA.always(
+  (before: Before) =>
+    !before.editing || editing || focus !== "outside" || before.focus !== "outside" || locked,
+);
 
-/** @always */
-export const onlyAnExitEndsAnEdit = (before: Before) =>
-  !before.editing || editing || ended !== "none";
+export const onlyAnExitEndsAnEdit = TLA.always(
+  (before: Before) => !before.editing || editing || ended !== "none",
+);

@@ -52,13 +52,26 @@ test("a loading Button keeps its own aria-busy, in whatever case the prop is giv
   }
 });
 
+const fixturesByName = new Map(components);
+
 const propsOf = (name: string) => fixtures[name as keyof typeof fixtures].props;
 
+const propsToDraw = (name: string, part: string) => {
+  const drawnWith: Readonly<Record<string, object>> = fixturesByName.get(name)?.drawnWith ?? {};
+  return { ...propsOf(name), ...drawnWith[part] };
+};
+
 const partsDrawnByAComponent = components.flatMap(
-  ([name, { drawnBy = {}, partsMissingFromServerMarkup: late = [] }]) =>
-    Object.entries<string>(drawnBy)
-      .filter(([part]) => !late.includes(part))
-      .map(([part, drawer]) => ({ name, part, drawer })),
+  ([name, { drawnBy = {}, drawnWith = {}, partsMissingFromServerMarkup: late = [] }]) =>
+    Object.entries<string | { readonly component: string; readonly part: string }>(drawnBy)
+      .filter(([part]) => part in drawnWith || !late.includes(part))
+      .map(([part, drawer]) => ({
+        name,
+        part,
+        ...(typeof drawer === "string"
+          ? { drawer, drawnPart: "root" }
+          : { drawer: drawer.component, drawnPart: drawer.part }),
+      })),
 );
 const rootsDrawnByAComponent = components.flatMap(([name, { wraps, carrier }]) =>
   wraps === undefined || carrier !== undefined ? [] : [{ name, part: "root", drawer: wraps }],
@@ -68,7 +81,7 @@ test.each([...partsDrawnByAComponent, ...rootsDrawnByAComponent])(
   "an attributes entry named like a prop of the component that draws the part is an attribute, on the $name part $part",
   ({ name, part }) => {
     const given = { "data-given": "v", c: false, p: "5", component: "b" };
-    const html = renderBuilt(name, { ...propsOf(name), attributes: { [part]: given } });
+    const html = renderBuilt(name, { ...propsToDraw(name, part), attributes: { [part]: given } });
     const drawn = elementsOf(html).filter((element) => valuesOf(element, "data-given").length > 0);
     expect(drawn).not.toEqual([]);
     for (const { attributes } of drawn) {
@@ -80,8 +93,11 @@ test.each([...partsDrawnByAComponent, ...rootsDrawnByAComponent])(
 test.each(partsDrawnByAComponent)(
   "an attributes entry named like a style prop changes no style, on the $name part $part",
   ({ name, part }) => {
-    const plain = renderBuilt(name, propsOf(name));
-    const given = renderBuilt(name, { ...propsOf(name), attributes: { [part]: { p: "5" } } });
+    const plain = renderBuilt(name, propsToDraw(name, part));
+    const given = renderBuilt(name, {
+      ...propsToDraw(name, part),
+      attributes: { [part]: { p: "5" } },
+    });
     expect(given).toContain(' p="5"');
     expect(given.replaceAll(' p="5"', "")).toBe(plain);
   },
@@ -114,16 +130,28 @@ test("an attributes entry named like a prop is an attribute on a native Table.Sc
   expect(written.class).toContain(builtStableClass("TableScrollContainer", "root"));
 });
 
-const tableScroller = { name: "TableScrollContainer", part: "root", drawer: "ScrollArea" };
+const tableScroller = {
+  name: "TableScrollContainer",
+  part: "root",
+  drawer: "ScrollArea",
+  drawnPart: "root",
+};
 
 test.each([...partsDrawnByAComponent, tableScroller])(
   "the attributes the theme gives $drawer stay when it draws the $name part $part, with and without an entry named like a prop",
-  ({ name, part, drawer }) => {
+  ({ name, part, drawer, drawnPart }) => {
     const theme = {
-      components: { [drawer]: { defaultProps: { attributes: { root: { "data-theme": "v" } } } } },
+      components: {
+        [drawer]: { defaultProps: { attributes: { [drawnPart]: { "data-theme": "v" } } } },
+      },
     };
     for (const attributes of [{}, { [part]: { p: "5" } }]) {
-      const html = renderBuiltUnder(theme, name, { ...propsOf(name), attributes }, undefined);
+      const html = renderBuiltUnder(
+        theme,
+        name,
+        { ...propsToDraw(name, part), attributes },
+        undefined,
+      );
       expect(html).toContain('data-theme="v"');
     }
   },

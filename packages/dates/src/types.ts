@@ -47,6 +47,9 @@ export type DateFormatterInput = {
   labelSeparator: string;
 };
 
+/** What a calendar shows: the days of a month, the months of a year or the years of a decade. */
+export type CalendarLevel = "month" | "year" | "decade";
+
 /** Writes the value of a picker as text. */
 export type DateFormatter = (input: DateFormatterInput) => string;
 

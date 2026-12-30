@@ -21,6 +21,6 @@ export function createTabStop(input: TabStopInput): Accessor<string | undefined>
       isSelected: (date) => Boolean(input.controls().get(date)?.selected),
       isCurrent: (date) => now !== undefined && isSamePeriod(date, now, input.period()),
     });
-    return first ?? (input.period() === "quarter" ? undefined : now);
+    return first ?? (input.period() === "day" ? now : undefined);
   });
 }

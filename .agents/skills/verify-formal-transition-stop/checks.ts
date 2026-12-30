@@ -107,7 +107,7 @@ export default skillChecks({
     {
       name: "the browser never applies a change",
       why: "The rule that every stop ends must fail when nothing is owed the settle.",
-      edits: [{ file: model, replace: "/** @fair */\nexport const settle", with: "export const settle" }],
+      edits: [{ file: model, replace: "TLA.fair(settle);\n", with: "" }],
       steps: [modelRun("aStopAlwaysEnds")],
     },
   ],

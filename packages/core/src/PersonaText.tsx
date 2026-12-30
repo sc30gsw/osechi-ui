@@ -37,7 +37,7 @@ const styles = stylex.create({
   },
 });
 
-type PersonaTextLevel = 1 | 2 | 3 | 4;
+export type PersonaTextLevel = 1 | 2 | 3 | 4;
 
 export type PersonaTextProps = ElementProps<
   "div",

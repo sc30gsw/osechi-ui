@@ -1,9 +1,11 @@
 import type { BrowserCommand } from "vite-plus/test/node";
+import { type Target, targetsOnATouchScreen } from "#/spec/touch-targets.ts";
 
 type Look = {
   readonly background: string;
   readonly color: string;
   readonly opacity: string;
+  readonly height: number;
   readonly isHovered: boolean;
 };
 
@@ -18,6 +20,7 @@ type PressArea = { readonly width: number; readonly height: number };
 declare module "vite-plus/test/browser" {
   interface BrowserCommands {
     pressOn: (selector: string) => Promise<void>;
+    targetsOnATouchScreen: (html: string, pressable: string) => Promise<readonly Target[]>;
     releasePress: () => Promise<void>;
     emulateReducedMotion: (reduce: boolean) => Promise<void>;
     emulateForcedColors: (force: boolean) => Promise<void>;
@@ -84,7 +87,8 @@ const looksOnATouchScreen: BrowserCommand<[html: string, drawn: string, pressabl
     const look = async (): Promise<Look> => ({
       ...(await page.locator(drawn).evaluate((element) => {
         const { backgroundColor, color, opacity } = getComputedStyle(element);
-        return { background: backgroundColor, color, opacity };
+        const height = element instanceof HTMLElement ? element.offsetHeight : 0;
+        return { background: backgroundColor, color, opacity, height };
       })),
       isHovered: await target.evaluate((element) => element.matches(":hover")),
     });
@@ -123,6 +127,7 @@ const pressAreaOnATouchScreen: BrowserCommand<[html: string, pressable: string]>
 
 export const specCommands = {
   pressOn,
+  targetsOnATouchScreen,
   releasePress,
   emulateReducedMotion,
   emulateForcedColors,

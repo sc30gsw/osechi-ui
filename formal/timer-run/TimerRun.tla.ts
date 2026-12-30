@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   changedFrom,
   idleTimer,
@@ -240,7 +241,8 @@ export const aStopwatchWithNoTargetNeverCompletes = () =>
 
 type Before = { phase: Phase; called: Called };
 
-/** @always */
-export const itCompletesOnceForEachRun = (before: Before) =>
-  (called !== "onComplete" && called !== "onTickThenOnComplete") ||
-  (before.phase !== "completed" && phase === "completed");
+export const itCompletesOnceForEachRun = TLA.always(
+  (before: Before) =>
+    (called !== "onComplete" && called !== "onTickThenOnComplete") ||
+    (before.phase !== "completed" && phase === "completed"),
+);

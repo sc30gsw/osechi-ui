@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   blurredField,
   caretLimit,
@@ -154,10 +155,11 @@ export const anUnfinishedValueNeverOutlivesTheFocus = () =>
 
 type Before = { raw: Raw };
 
-/** @always */
-export const aCallTellsAChange = (before: Before) =>
-  (called !== "none") === !isRaw(raw, before.raw);
+export const aCallTellsAChange = TLA.always(
+  (before: Before) => (called !== "none") === !isRaw(raw, before.raw),
+);
 
-/** @always */
-export const onCompleteRunsOnlyWhenTheLastSlotFills = (before: Before) =>
-  (called === "complete") === (before.raw.length < width && raw.length === width);
+export const onCompleteRunsOnlyWhenTheLastSlotFills = TLA.always(
+  (before: Before) =>
+    (called === "complete") === (before.raw.length < width && raw.length === width),
+);

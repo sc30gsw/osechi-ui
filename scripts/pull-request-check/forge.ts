@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { setTimeout as wait } from "node:timers/promises";
 import { git } from "#/scripts/git.ts";
 import { type PullRequestRecord, recordIn } from "#/scripts/pull-request-check/record.ts";
 
@@ -107,6 +109,46 @@ export const github: Forge = {
     ".html_url",
   ],
 };
+
+const mostLooks = 24;
+const mostFailures = 3;
+const betweenLooks = 5000;
+
+async function untilSeen<Seen>(what: string, look: () => Seen | undefined): Promise<Seen> {
+  const failures: unknown[] = [];
+  for (let looks = 1; looks <= mostLooks && failures.length < mostFailures; looks += 1) {
+    if (looks > 1) await wait(betweenLooks);
+    try {
+      const seen = look();
+      if (seen !== undefined) return seen;
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  throw new Error([`${what} was not seen.`, ...failures.slice(-1)].join(" "));
+}
+
+const linesOf = (body: string) => body.replaceAll("\r\n", "\n").trim();
+
+export async function keepBodyOnGithub(
+  cwd: string,
+  branch: string,
+  bodyFile: string,
+): Promise<void> {
+  const written = linesOf(readFileSync(bodyFile, "utf8"));
+  const bodyOnGithub = () => {
+    const opened = github.openOn(cwd, branch);
+    if (opened === undefined) return undefined;
+    const address = `repos/${repositoryAt(cwd, "origin")}/pulls/${opened.number}`;
+    return linesOf(outputOf(cwd, ["gh", "api", address, "--jq", ".body"]));
+  };
+  if ((await untilSeen("The pull request on GitHub", bodyOnGithub)) === written) return;
+  process.stdout.write("GitHub changed the body. Sending it again through TanStack Source.\n");
+  const copy = await untilSeen("Its copy on TanStack Source", () => source.openOn(cwd, branch));
+  const repository = repositoryAt(cwd, "source");
+  outputOf(cwd, ["src", "pr", "edit", `${copy.number}`, "-R", repository, "-F", bodyFile]);
+  await untilSeen("The body as it was written", () => bodyOnGithub() === written || undefined);
+}
 
 type Run = { readonly id: string; readonly headSha: string; readonly status: string };
 

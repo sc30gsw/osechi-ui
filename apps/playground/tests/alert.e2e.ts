@@ -1,6 +1,7 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
+import { moving } from "#/tests/support/moving.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
@@ -117,7 +118,10 @@ describe("Alert in a freshly hydrated page", () => {
         }),
       );
 
-    const sizes = { image: "alert-size", parts: [alert, button("Extra small")] };
+    const sizes = {
+      image: "alert-size",
+      parts: [alert, button("Extra small"), button("Extra large")],
+    };
     await expect.poll(lengths).toEqual([14, 24, 22]);
     await caption(
       browser,
@@ -151,6 +155,7 @@ describe("Alert in a freshly hydrated page", () => {
     await caption(browser, component, "押す前：× に背景はない。", cross);
     await button("Raise the cross").click();
     await expect.poll(ground).not.toBe(atRest);
+    await expect.poll(() => moving(section)).toBe(false);
     await caption(
       browser,
       component,

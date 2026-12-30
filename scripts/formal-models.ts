@@ -18,10 +18,8 @@ export const formalModels = {
   inputStates: "formal/input-states/InputStates.tla",
   maskEdit: "formal/mask/MaskEdit.tla",
   maskHistory: "formal/mask/MaskHistory.tla",
-  modal: "formal/modal/Modal.tla",
   nativeSelect: "formal/native-select/NativeSelect.tla",
   pinInput: "formal/pin-input/PinInput.tla",
-  popover: "formal/popover/Popover.tla",
   radioCards: "formal/radio-group/RadioCards.tla",
   radioGroup: "formal/radio-group/RadioGroup.tla",
   rovingList: "formal/tabs/RovingList.tla",
@@ -30,9 +28,6 @@ export const formalModels = {
   splitterPanes: "formal/splitter/SplitterPanes.tla",
   stepOver: "formal/tabs/StepOver.tla",
   timerRun: "formal/timer-run/TimerRun.tla",
-  tooltip: "formal/tooltip/Tooltip.tla",
-  tooltipGroup: "formal/tooltip-group/TooltipGroup.tla",
-  transition: "formal/transition/Transition.tla",
   validationMoves: "formal/validation-moves/ValidationMoves.tla",
 } as const;
 

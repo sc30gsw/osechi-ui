@@ -73,10 +73,6 @@ export const BalancedRows: Story = {
       <Button>Support</Button>
     </Flex>
   ),
-  play: async ({ canvas }) => {
-    const tops = canvas.getAllByRole("button").map((button) => button.getBoundingClientRect().top);
-    await expect(new Set(tops).size).toBe(2);
-  },
 };
 
 const everyWrap = everyValueOf(meta, "wrap", {

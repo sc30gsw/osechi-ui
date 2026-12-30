@@ -1,6 +1,5 @@
 import { Button, Group } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect } from "storybook/test";
 import { everyValueOf, keywordGroupsOfAPropertySetByAVariable } from "#/every-value.tsx";
 import { balancedInChromiumAlone } from "#/flex-wrap-values.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -42,10 +41,6 @@ export const BalancedRows: Story = {
       <Button>Support</Button>
     </Group>
   ),
-  play: async ({ canvas }) => {
-    const tops = canvas.getAllByRole("button").map((button) => button.getBoundingClientRect().top);
-    await expect(new Set(tops).size).toBe(2);
-  },
 };
 
 const everyWrap = everyValueOf(meta, "wrap", {

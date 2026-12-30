@@ -8,19 +8,18 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { type FlexWrap, writtenWrap } from "#/src/flex-wrap.ts";
+import { balancedRowsLook, type FlexWrap, writtenWrap } from "#/src/flex-wrap.ts";
 import { flexVariables } from "#/src/Flex.variables.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import type { GapProps, VariableProp } from "#/src/style-props.ts";
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
-    "--flex-balance": {
-      default: null,
-      "@supports (flex-wrap: balance)": "balance",
-    },
     display: "flex",
   },
 });
+
+const styles = withSharedLook(balancedRowsLook, own);
 
 export type FlexProps<T extends ValidComponent = "div"> = PolymorphicProps<
   T,

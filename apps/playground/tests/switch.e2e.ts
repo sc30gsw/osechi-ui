@@ -23,18 +23,19 @@ const component = "Switch";
 function partsOf(page: Page) {
   const section = inSection(page, switchSectionId);
   const input = (name: string) => section.getByRole("switch", { name, exact: true });
+  const button = (name: (typeof switchLooks)[number]) =>
+    section.getByRole("button", { name, exact: true });
   return {
     input,
     trackOf: (name: string) => input(name).locator(":scope + .osechi-Switch-track"),
     reset: section.getByRole("button", { name: "Bring the first state back", exact: true }),
-    button: (name: (typeof switchLooks)[number]) =>
-      section.getByRole("button", { name, exact: true }),
+    button,
     pressAndShowTheSwitch: async (name: (typeof switchToggles)[number]) => {
       await section.getByRole("button", { name, exact: true }).click();
       await input(switchNames.live).evaluate((node) => node.scrollIntoView({ block: "center" }));
     },
     flipLook: async (name: (typeof switchLooks)[number]) => {
-      await section.getByRole("button", { name, exact: true }).click();
+      await button(name).click();
       await input(switchNames.night).evaluate((node) => node.scrollIntoView({ block: "center" }));
     },
     titled: (title: string) => section.getByTitle(title, { exact: true }),

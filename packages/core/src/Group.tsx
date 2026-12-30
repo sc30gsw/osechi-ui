@@ -9,20 +9,17 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { type FlexWrap, writtenWrap } from "#/src/flex-wrap.ts";
+import { balancedRowsLook, type FlexWrap, writtenWrap } from "#/src/flex-wrap.ts";
 import { groupVariables } from "#/src/Group.variables.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const drawnGap = `var(--group-gap, ${tokens["--osechi-spacing-md"]})`;
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
-    "--flex-balance": {
-      default: null,
-      "@supports (flex-wrap: balance)": "balance",
-    },
     "--group-align": "center",
     "--group-gap": tokens["--osechi-spacing-md"],
     "--group-justify": "flex-start",
@@ -36,6 +33,8 @@ const styles = stylex.create({
     justifyContent: "var(--group-justify, flex-start)",
   },
 });
+
+const styles = withSharedLook(balancedRowsLook, own);
 
 export type GroupProps = ElementProps<
   "div",

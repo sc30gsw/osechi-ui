@@ -504,11 +504,11 @@ export function settled(element: HTMLElement, property: string): string {
 
 export const fiveBoxes = Array.from({ length: 5 }, () => fixture("Box", { w: 50, h: 10 }));
 
-export const roomForFour = { gap: 0, w: 220 };
+export const propsWithRoomForFour = { gap: 0, w: 220 };
 
 const canBalance = () => CSS.supports("flex-wrap", "balance");
 
-function boxesInEachRow(root: HTMLElement): number[] {
+export function boxesInEachRow(root: HTMLElement): number[] {
   const tops = [...root.children].map((child) => child.getBoundingClientRect().top);
   return [...new Set(tops)].map((top) => tops.filter((each) => each === top).length);
 }

@@ -2,10 +2,11 @@ import { expect } from "vite-plus/test";
 import { computed, computedAs, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
 import {
+  boxesInEachRow,
   expectBalancedRows,
   fiveBoxes,
   layoutStatuses,
-  roomForFour,
+  propsWithRoomForFour,
   sharedSuite,
   stylePropEntries,
 } from "#/spec/shared.ts";
@@ -82,8 +83,7 @@ const asByDefault = () => layoutDefaults.map(([property, value]) => computedAs(p
 const widths = (root: HTMLElement) =>
   [...root.children].map((child) => child.getBoundingClientRect().width);
 
-const rows = (root: HTMLElement) =>
-  new Set([...root.children].map((child) => child.getBoundingClientRect().top)).size;
+const rows = (root: HTMLElement) => boxesInEachRow(root).length;
 
 export const groupSpec: FunctionSpec<typeof reference> = {
   reference,
@@ -331,8 +331,12 @@ export const groupSpec: FunctionSpec<typeof reference> = {
       id: "Group.wrap.balance",
       says: 'wrap="balance" evens out the rows where the browser takes flex-wrap: balance, and wraps as wrap="wrap" does elsewhere',
       about: "prop wrap",
-      fixture: unbuilt("Group", { ...roomForFour, wrap: "balance" }, fiveBoxes),
-      assert: ({ root }) => expectBalancedRows(root),
+      fixture: unbuilt("Group", { ...propsWithRoomForFour, wrap: "balance" }, fiveBoxes),
+      assert: ({ root, update }) => {
+        expectBalancedRows(root);
+        update({ wrap: "nowrap" });
+        expect(computed(root, "flex-wrap"), "nowrap").toBe("nowrap");
+      },
       status: "holds",
     },
     {

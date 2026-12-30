@@ -3,11 +3,11 @@ import { For } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
-import { balancedToggles, balancedTopics } from "#/src/sections/group-setups.ts";
+import { balanceToggles, topicsToBalance } from "#/src/sections/balanced-rows.ts";
 import { flexSectionId } from "#/src/sections/flex-setups.ts";
 
 export function FlexSection() {
-  const { has, flip } = createToggles<(typeof balancedToggles)[number]>([]);
+  const { has, flip } = createToggles<(typeof balanceToggles)[number]>([]);
   return (
     <Box component="section" id={flexSectionId} aria-label="Flex">
       <Flex
@@ -45,9 +45,9 @@ export function FlexSection() {
         w={480}
         my="md"
       >
-        <For each={balancedTopics}>{(topic) => <Button>{topic}</Button>}</For>
+        <For each={topicsToBalance}>{(topic) => <Button>{topic}</Button>}</For>
       </Flex>
-      <ToggleButtons names={balancedToggles} has={has} flip={flip} />
+      <ToggleButtons names={balanceToggles} has={has} flip={flip} />
     </Box>
   );
 }

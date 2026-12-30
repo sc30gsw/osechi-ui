@@ -1,8 +1,9 @@
-import type { Locator } from "playwright";
+const startsARow = (left: number, previous: number | undefined) =>
+  previous === undefined || left <= previous;
 
-export async function buttonsInEachRow(group: Locator): Promise<number[]> {
-  const tops = await group
-    .getByRole("button")
-    .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top));
-  return [...new Set(tops)].map((top) => tops.filter((each) => each === top).length);
+export function sizesOfRows(lefts: readonly number[]): number[] {
+  const starts = lefts.flatMap((left, index) =>
+    startsARow(left, lefts[index - 1]) ? [index] : [],
+  );
+  return starts.map((start, row) => (starts[row + 1] ?? lefts.length) - start);
 }

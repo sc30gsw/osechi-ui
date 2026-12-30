@@ -217,22 +217,22 @@ const trackEntries: readonly Entry[] = [
 const lookEntries: readonly Entry[] = [
   {
     id: "Switch.auto-contrast.off",
-    says: "while the switch is on, the thumb and onLabel are dark on a light color, and the theme's white with autoContrast off",
+    says: "while the switch is on, the thumb and onLabel are black on a light color, and the theme's white with autoContrast off",
     about: "prop autoContrast",
     status: "holds",
-    fixture: isOn({ color: "yellow", onLabel: "ON" }),
+    fixture: isOn({ color: "#ffd43b", onLabel: "ON" }),
     assert: ({ root, at, update }) => {
       const white = "rgb(255, 255, 255)";
+      const black = "color(srgb-linear 0 0 0)";
       const drawn = () => [
         settled(thumbOf(root), "background-color"),
         settled(at({ part: "trackLabel" }), "color"),
       ];
-      const byDefault = drawn();
-      expect(byDefault, "unset").not.toContain(white);
+      expect(drawn(), "unset").toEqual([black, black]);
       update({ autoContrast: false });
       expect(drawn(), "off").toEqual([white, white]);
       update({ autoContrast: true });
-      expect(drawn(), "on").toEqual(byDefault);
+      expect(drawn(), "on").toEqual([black, black]);
     },
   },
   {

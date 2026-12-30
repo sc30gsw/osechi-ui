@@ -12,7 +12,7 @@ import {
   expectBalancedRows,
   fiveBoxes,
   layoutStatuses,
-  roomForFour,
+  propsWithRoomForFour,
   sharedSuite,
   stylePropEntries,
 } from "#/spec/shared.ts";
@@ -463,9 +463,9 @@ export const flexSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Flex.wrap.balance",
-      says: 'wrap="balance", given alone or keyed by a width, evens out the rows where the browser takes flex-wrap: balance, and wraps as wrap="wrap" does elsewhere and under unstyled',
+      says: 'wrap="balance", given alone or keyed by a width, evens out the rows where the browser takes flex-wrap: balance, and wraps as wrap="wrap" does elsewhere and under unstyled with no styled Flex or Group around it',
       about: "prop wrap",
-      fixture: unbuilt("Flex", { ...roomForFour, wrap: "balance" }, fiveBoxes),
+      fixture: unbuilt("Flex", { ...propsWithRoomForFour, wrap: "balance" }, fiveBoxes),
       assert: ({ root, update }) => {
         expectBalancedRows(root);
         update({ wrap: { base: "balance" } });

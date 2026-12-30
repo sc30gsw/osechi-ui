@@ -7,7 +7,7 @@ The `Modal stack` section shows three Modals, Account, Settings and Confirm, in 
 - `modal-stack-dim` draws one dim layer, the top Modal's, while the Modals are in the stack, and one for each open Modal while they are not.
 - `modal-stack-escape` closes the top Modal alone on one Escape, and the Modal opened before it dims the page again.
 - `modal-stack-close-under` closes a Modal under the top one without closing the Modals above it.
-- `modal-stack-model` agrees with `formal/modal-stack/ModalStack.tla` at every step from every state it reaches.
+- `modal-stack-model` agrees with `formal/modal-stack/ModalStack.tla.ts` at every step from every state it reaches.
 
 ## How to get to it (user POV)
 

@@ -181,12 +181,25 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
-const placements = ["AroundAField", "OptionalPortal", "Panel", "Show"];
+const placements = ["AroundAField", "OptionalPortal", "Panel", "Show", "WithOptions"];
 
 function hasFallback({ attributes }: JsxTag): boolean {
   return attributes.properties.some(
     (given) => ts.isJsxAttribute(given) && given.name.getText() === "fallback",
   );
+}
+
+const anchoredLayer = "Popover";
+
+function drawnInTheTarget(children: readonly ts.JsxChild[]): ts.Node | undefined {
+  const [target] = rendered(children)
+    .filter(ts.isJsxElement)
+    .filter((child) => child.openingElement.tagName.getText() === `${anchoredLayer}.Target`);
+  const [draws, ...others] = target === undefined ? [] : rendered(target.children);
+  if (draws === undefined || others.length > 0 || !ts.isJsxExpression(draws)) return undefined;
+  const drawn = draws.expression;
+  if (drawn === undefined || !ts.isArrowFunction(drawn)) return undefined;
+  return ts.isParenthesizedExpression(drawn.body) ? unwrapped(drawn.body) : drawn.body;
 }
 
 const targetCall = "target()";
@@ -204,6 +217,9 @@ function inItsPlacement(returned: ts.Node): ts.Node {
     return placed === undefined ? returned : inItsPlacement(placed);
   }
   if (!ts.isJsxElement(returned)) return returned;
+  if (returned.openingElement.tagName.getText() === anchoredLayer) {
+    return drawnInTheTarget(returned.children) ?? returned;
+  }
   if (!placements.includes(returned.openingElement.tagName.getText())) return returned;
   if (hasFallback(returned.openingElement)) return returned;
   const [only, ...others] = rendered(returned.children);
@@ -911,8 +927,8 @@ function parameterProblems(name: string, fn: ts.FunctionDeclaration): string[] {
   const parameter = fn.parameters[0];
   const merged = mergesItsParameterFirst(fn);
   const named = parameter?.name.getText();
-  const typeParameter = fn.typeParameters?.[0]?.name.text;
-  const parameterType = typeParameter === undefined ? propsType : `${propsType}<${typeParameter}>`;
+  const typeParameters = (fn.typeParameters ?? []).map((each) => each.name.text).join(", ");
+  const parameterType = typeParameters === "" ? propsType : `${propsType}<${typeParameters}>`;
   return [
     ...(fn.parameters.length === 1 && (named === "props" || (named === "rawProps" && merged))
       ? []

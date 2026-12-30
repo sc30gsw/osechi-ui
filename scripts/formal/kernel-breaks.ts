@@ -44,10 +44,28 @@ function isGivenField(node: ts.Node): boolean {
   return ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node);
 }
 
+function changedLists(node: ts.Node, listed: readonly string[], file: ts.SourceFile) {
+  if (!ts.isArrayLiteralExpression(node)) return [];
+  const items = node.elements.map((element) => element.getText(file));
+  const written = (list: readonly string[]) => `[${list.join(", ")}]`;
+  const added = [...listed.map((word) => JSON.stringify(word)), ...items];
+  const longer = added.map((item) => [...items, item]);
+  const shorter = items.map((_, left) => items.toSpliced(left, 1));
+  const changed = [...longer, ...shorter, items.toReversed()].map(written);
+  return [...new Set(changed)].filter((list) => list !== written(items));
+}
+
 export function breaksOf(source: string): KernelBreak[] {
   const file = parseText(source, ".ts");
   const nodes = descendants(file).filter((node) => node !== file);
   const words = [...new Set(nodes.flatMap((node) => wordOf(node) ?? []))];
+  const listed = [
+    ...new Set(
+      nodes.flatMap((node) =>
+        ts.isArrayLiteralExpression(node.parent) ? (wordOf(node) ?? []) : [],
+      ),
+    ),
+  ];
   return nodes.flatMap((node) => {
     const start = node.getStart(file);
     const line = file.getLineAndCharacterOfPosition(start).line + 1;
@@ -61,7 +79,7 @@ export function breaksOf(source: string): KernelBreak[] {
       : [];
     return [
       ...withoutField,
-      ...replacementsOf(node, words).map((to) => ({
+      ...[...replacementsOf(node, words), ...changedLists(node, listed, file)].map((to) => ({
         name: `line ${line}: ${node.getText(file)} becomes ${to}`,
         source: source.slice(0, start) + to + source.slice(node.getEnd()),
       })),

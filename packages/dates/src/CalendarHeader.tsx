@@ -12,20 +12,21 @@ import {
   type VariableProp,
   withDefaults,
   withProps,
+  withSharedLook,
 } from "@osechi/core/authoring";
 import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
-import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
 import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { children, For, Show } from "solid-js";
+import { calendarHeaderLook } from "#/src/internal-arrow-look.tsx";
 import { calendarHeaderVariables } from "#/src/CalendarHeader.variables.ts";
 
 const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     "--dch-control-size": {
       default: "2.25rem",
@@ -55,53 +56,8 @@ const styles = stylex.create({
     width: { default: null, "[data-full-width]": "100%" },
   },
   calendarHeaderControl: {
-    WebkitTapHighlightColor: "transparent",
-    WebkitUserSelect: "none",
-    alignItems: "center",
-    appearance: "none",
-    backgroundColor: {
-      default: "transparent",
-      ":hover:not(:disabled, [data-disabled])": {
-        default: null,
-        "@media (hover: hover)": tokens["--osechi-color-default"],
-      },
-      ":active:not(:disabled, [data-disabled])": tokens["--osechi-color-default"],
-    },
-    borderRadius: `var(${defaultRadius.property}, ${tokens["--osechi-radius-2xl"]})`,
-    borderStyle: "none",
-    borderWidth: 0,
-    boxSizing: "border-box",
-    color: primaryColors["9"],
-    cursor: {
-      default: tokens["--osechi-cursor-type"],
-      ":disabled": "not-allowed",
-      "[data-disabled]": "not-allowed",
-    },
-    display: "flex",
-    flexShrink: 0,
-    fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-md"],
     height: "var(--dch-control-size)",
-    justifyContent: "center",
-    opacity: {
-      default: null,
-      ":disabled": statuses.disabledOpacity,
-      "[data-disabled]": statuses.disabledOpacity,
-    },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.outside,
-    outlineStyle: { default: "none", ":focus-visible": "solid" },
-    outlineWidth: focusRing.width,
-    padding: 0,
-    touchAction: "manipulation",
-    transform: { default: null, ":active:not(:disabled, [data-disabled])": "scale(0.95)" },
-    transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}`,
-    transitionProperty: {
-      default: "transform, background-color",
-      "@media (prefers-reduced-motion: reduce)": "none",
-    },
-    transitionTimingFunction: tokens["--osechi-ease-out"],
-    userSelect: "none",
     width: "var(--dch-control-size)",
   },
   calendarHeaderControlIcon: {
@@ -165,6 +121,8 @@ const styles = stylex.create({
     userSelect: "none",
   },
 });
+
+const styles = withSharedLook(calendarHeaderLook, own);
 
 export type CalendarHeaderProps = ElementProps<
   "div",

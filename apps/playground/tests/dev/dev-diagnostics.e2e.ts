@@ -22,24 +22,28 @@ import {
   diagnosticsInConsole,
   openHydrated,
   openedHydrated,
+  servedInDevelopment,
   test as baseTest,
   unexpectedConsoleProblems,
   unexpectedInConsole,
 } from "#/tests/support/e2e-playground.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { pathOfSections, wholePageInParts, withParameter } from "#/tests/support/shows-only.ts";
+import {
+  opens,
+  pathOfSections,
+  wholePageInParts,
+  withParameter,
+} from "#/tests/support/shows-only.ts";
 import { account, optional, panelOf, tabNames } from "#/tests/support/tabs.ts";
 
-const configuredTest = baseTest.extend<{}, {}, typeof config>({});
+const configuredTest = baseTest.extend<{}, {}, typeof config>({}).extend(servedInDevelopment);
 const lateWarningWait = 2_500;
 const test = configuredTest.extend({
-  pagePath: async ({ app: _app }, use) => {
-    await use(pathOfSections(["ModalSection"]));
-  },
+  ...opens(pathOfSections(["ModalSection"])),
   hydrated: [
-    async ({ app, browser, pagePath, reportsToTheConsole, services }, use) => {
+    async ({ app, browser, hydrationLimit, pagePath, reportsToTheConsole, services }, use) => {
       await services.developmentDiagnostics.serverProbe(app.baseUrl, diagnosticProbeParameter);
-      await openedHydrated(app, browser, pagePath);
+      await openedHydrated(app, browser, pagePath, hydrationLimit);
       await use(browser);
       expect(
         unexpectedConsoleProblems(
@@ -129,76 +133,87 @@ async function serverProblems(baseUrl: string): Promise<ServerProblems> {
   return readServerProblems(baseUrl);
 }
 
-test("the page reports no console error or warning, nor a diagnostic of Solid's development build from our own code", async ({
-  app,
-  browser,
-  hydrated,
-  screen,
-  services,
-}) => {
-  const tabIn = (list: string, name: string) =>
-    screen
-      .getByRole("tablist", list)
-      .getByRole("tab")
-      .filter({ has: screen.getByText(name) });
-  const reported: { page: string; problems: string[] }[] = [];
-  for (const page of wholePageInParts) {
-    await openHydrated(app, browser, page);
-    await useThePage(browser);
-    reported.push({ page, problems: await consoleProblems(hydrated) });
-  }
+const pressedPage = pathOfSections([
+  "AccordionSection",
+  "ModalSection",
+  "TextInputSection",
+  "PrimitivesSection",
+  "TabsSection",
+]);
+const reportedPages = [...wholePageInParts, pressedPage];
 
-  const pressedPage = pathOfSections([
-    "AccordionSection",
-    "ModalSection",
-    "TextInputSection",
-    "PrimitivesSection",
-    "TabsSection",
-  ]);
-  await openHydrated(app, browser, pressedPage);
-  const [shipping] = modelledAccordion.items;
-  const control = screen.getByRole("button", shipping.label);
-  const content = screen.getByText(accordionPanelOf(shipping.label));
-  await control.click();
-  await content.waitFor({ state: "visible" });
-  await control.click();
-  await content.waitFor({ state: "hidden" });
+for (const [part, page] of wholePageInParts.entries()) {
+  test.extend(opens(page))(
+    `the page reports no console error or warning, nor a diagnostic of Solid's development build from our own code, in part ${part + 1} of its sections`,
+    async ({ browser, hydrated, services }) => {
+      await useThePage(browser);
+      const problems = await consoleProblems(hydrated);
+      await services.developmentDiagnostics.reportBrowser(
+        browser.name,
+        page,
+        problems.flatMap(diagnosticsInConsole),
+      );
 
-  const dialog = screen.getByRole("dialog", "Settings");
-  await screen.getByRole("button", "Open modal").click();
-  await dialog.waitFor({ state: "visible" });
-  await browser.keyboard.press("Escape");
-  await dialog.waitFor({ state: "hidden" });
-  await screen.getByRole("textbox", "Email").fill("someone@example.com");
-  await screen.getByText("A region that counts presses outside it").click();
-  await screen.getByRole("heading", "Primitives").click();
-  await tabIn(account, security).click();
-  await browser.keyboard.press("ArrowRight");
-  await screen.getByText(panelOf(overview)).waitFor({ state: "visible" });
-  await tabIn(optional, notes).click();
-  await screen.getByText(panelOf(notes)).waitFor({ state: "visible" });
-
-  reported.push({ page: pressedPage, problems: await consoleProblems(hydrated) });
-  await services.developmentDiagnostics.reportBrowser(
-    browser.name,
-    reported.flatMap(({ problems }) => problems.flatMap(diagnosticsInConsole)),
+      expect(problems.flatMap(unexpectedInConsole)).toEqual([]);
+    },
   );
+}
 
-  expect(
-    reported.flatMap(({ page, problems }) =>
-      problems.flatMap(unexpectedInConsole).map((problem) => ({ page, problem })),
-    ),
-  ).toEqual([]);
-});
+test.extend(opens(pressedPage))(
+  "the page reports no console error or warning, nor a diagnostic of Solid's development build from our own code, while its Accordion, Modal, TextInput, primitives and Tabs are used",
+  async ({ browser, hydrated, screen, services }) => {
+    const tabIn = (list: string, name: string) =>
+      screen
+        .getByRole("tablist", list)
+        .getByRole("tab")
+        .filter({ has: screen.getByText(name) });
+    const [shipping] = modelledAccordion.items;
+    const control = screen.getByRole("button", shipping.label);
+    const content = screen.getByText(accordionPanelOf(shipping.label));
+    await control.click();
+    await content.waitFor({ state: "visible" });
+    await control.click();
+    await content.waitFor({ state: "hidden" });
+
+    const dialog = screen.getByRole("dialog", "Settings");
+    await screen.getByRole("button", "Open modal").click();
+    await dialog.waitFor({ state: "visible" });
+    await browser.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    await screen.getByRole("textbox", "Email").fill("someone@example.com");
+    await screen.getByText("A region that counts presses outside it").click();
+    await screen.getByRole("heading", "Primitives").click();
+    await tabIn(account, security).click();
+    await browser.keyboard.press("ArrowRight");
+    await screen.getByText(panelOf(overview)).waitFor({ state: "visible" });
+    await tabIn(optional, notes).click();
+    await screen.getByText(panelOf(notes)).waitFor({ state: "visible" });
+
+    const problems = await consoleProblems(hydrated);
+    await services.developmentDiagnostics.reportBrowser(
+      browser.name,
+      pressedPage,
+      problems.flatMap(diagnosticsInConsole),
+    );
+
+    expect(problems.flatMap(unexpectedInConsole)).toEqual([]);
+  },
+);
 
 test("a page whose Modal is open on load reports no console error or warning, nor a diagnostic of Solid's development build", async ({
   app,
   browser,
   hydrated,
+  hydrationLimit,
   screen,
   pagePath,
 }) => {
-  await openHydrated(app, browser, withParameter(pagePath, modalValues.openParameter));
+  await openHydrated(
+    app,
+    browser,
+    withParameter(pagePath, modalValues.openParameter),
+    hydrationLimit,
+  );
   await screen.getByRole("dialog", "Settings").waitFor({ state: "visible" });
 
   expect((await consoleProblems(hydrated)).flatMap(unexpectedInConsole)).toEqual([]);
@@ -208,7 +223,7 @@ test(
   "the development server prints its address, and the report Solid's development build makes of the diagnostic probe, so what it printed is read and its render runs that build",
   { tags: ["rule:playground-renders-create-export"] },
   async ({ app, services }) => {
-    await services.developmentDiagnostics.browserDiagnostics(enginesToVerify());
+    await services.developmentDiagnostics.browserDiagnostics(enginesToVerify(), reportedPages);
     const probe = await services.developmentDiagnostics.serverProbe(
       app.baseUrl,
       diagnosticProbeParameter,
@@ -226,7 +241,7 @@ test(
   "the development server prints no error, warning or diagnostic of Solid's from our own code while it renders the page",
   { tags: ["rule:our-code-raises-solid", "rule:style-component-renders-carries"] },
   async ({ app, services }) => {
-    await services.developmentDiagnostics.browserDiagnostics(enginesToVerify());
+    await services.developmentDiagnostics.browserDiagnostics(enginesToVerify(), reportedPages);
     await services.developmentDiagnostics.serverProbe(app.baseUrl, diagnosticProbeParameter);
     const { diagnostics, otherErrors } = await serverProblems(app.baseUrl);
 
@@ -238,7 +253,10 @@ test(
   "every upstream exception still describes a diagnostic that is reported, in a browser or by the development server",
   { tags: ["rule:playground-reaches-library"] },
   async ({ app, services }) => {
-    const inBrowsers = await services.developmentDiagnostics.browserDiagnostics(enginesToVerify());
+    const inBrowsers = await services.developmentDiagnostics.browserDiagnostics(
+      enginesToVerify(),
+      reportedPages,
+    );
     await services.developmentDiagnostics.serverProbe(app.baseUrl, diagnosticProbeParameter);
     const server = await serverProblems(app.baseUrl);
     const reported = [...inBrowsers, ...server.diagnostics];

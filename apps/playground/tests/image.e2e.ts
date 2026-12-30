@@ -38,7 +38,7 @@ describe("Image in a freshly hydrated page", () => {
 
     await caption(browser, "Image", "Broken address: before (off). The photo shows a tea house.");
     await becomes(photo, false);
-    expect(await failedLoads()).toBe("0");
+    await expect.poll(failedLoads).toBe("0");
     await toggle("Fallback");
     await becomes(photo, false);
     await toggle("Broken address");
@@ -48,7 +48,7 @@ describe("Image in a freshly hydrated page", () => {
       "Image",
       "Broken address: after (on). The photo failed, so the grey fallback is shown.",
     );
-    expect(await failedLoads()).toBe("1");
+    await expect.poll(failedLoads).toBe("1");
 
     await caption(browser, "Image", "Fallback: before (on). The grey picture stands in.");
     await toggle("Fallback");
@@ -58,7 +58,7 @@ describe("Image in a freshly hydrated page", () => {
       "Image",
       "Fallback: after (off). The browser's broken image and the alt text show.",
     );
-    expect(await failedLoads()).toBe("2");
+    await expect.poll(failedLoads).toBe("2");
     await toggle("Fallback");
     await becomes(spare, true);
 

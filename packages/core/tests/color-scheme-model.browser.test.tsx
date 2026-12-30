@@ -9,7 +9,6 @@ import {
   reachedFrom,
   varsOf,
 } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
 import {
@@ -65,7 +64,7 @@ async function providerAt(vars: Vars) {
   const dispose = render(
     () => (
       <OsechiProvider
-        defaultColorScheme={stringIn(vars.default, where) as Scheme}
+        defaultColorScheme={stringIn(vars.fallback, where) as Scheme}
         forceColorScheme={force()}
         getRootElement={() => root}
       >
@@ -114,7 +113,7 @@ async function providerAt(vars: Vars) {
 }
 
 function shownIn(vars: Vars, stored: string | null) {
-  const held = [vars.force, vars.stored, vars.default]
+  const held = [vars.force, vars.stored, vars.fallback]
     .map((value) => orNone(stringIn(value, where)))
     .find((value) => value !== undefined);
   const written = stringIn(vars.written, where);
@@ -175,7 +174,7 @@ test(
   "from every state of ColorScheme that has read its manager, the rendered provider takes each step of the model: it writes, holds and stores the model's scheme, and a forced one refuses its controls",
   { tags: ["rule:restated-model-color-scheme-tied"], timeout: 120_000 },
   async () => {
-    const graph = await modelGraph(formalModels.colorScheme);
+    const graph = await modelGraph("formal/color-scheme/ColorScheme.tla.ts");
     const starts = graph.initial.flatMap(({ id }) =>
       (graph.out.get(id) ?? []).filter(({ action }) => action === "readManager"),
     );
@@ -199,7 +198,7 @@ test(
   "in every state of NestedScheme, the rendered provider owns its scheme, passes the outer one on or throws, as the model decides",
   { tags: ["rule:restated-model-color-scheme-tied"] },
   async () => {
-    const graph = await modelGraph(formalModels.nestedScheme);
+    const graph = await modelGraph("formal/color-scheme/NestedScheme.tla.ts");
     const decisions = [...graph.states.values()].filter(({ vars }) => vars.decided === true);
     const shown = decisions.map(({ vars }) => {
       const root = document.createElement("div");

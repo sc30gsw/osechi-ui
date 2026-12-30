@@ -2,6 +2,7 @@ import {
   createDataGrid,
   createDataGridColumnHelper,
   DataGrid,
+  type DataGridRowSelection,
   type DataGridSize,
 } from "@osechi/data-grid";
 import { createSignal, createStore, For } from "solid-js";
@@ -40,6 +41,11 @@ const invoiceColumns = invoiceColumn.columns([
   }),
 ]);
 
+const choiceColumns = invoiceColumn.columns([
+  invoiceColumn.accessor("number", { header: "Number", size: 110 }),
+  invoiceColumn.accessor("total", { header: "Total" }),
+]);
+
 const initialCount = peopleCounts[1];
 const initialSize = gridSizes[1];
 
@@ -51,12 +57,28 @@ export function DataGridComponentSection() {
   const [pressed, setPressed] = createSignal("none");
   const [plain, setPlain] = createSignal(false);
   const [touched, setTouched] = createSignal("none");
+  const [oneRow, setOneRow] = createSignal(false);
+  const [rowSelection, setRowSelection] = createSignal<DataGridRowSelection>({});
   const store = createDataGrid<Person>({
     data: people,
     columns,
     getRowId: (person) => person.id,
     get size() {
       return size();
+    },
+  });
+  const invoiceStore = createDataGrid<Invoice>({
+    data: invoices,
+    columns: choiceColumns,
+    getRowId: (invoice) => invoice.number,
+    withRowNumbers: true,
+    onRowSelectionChange: setRowSelection,
+    enableRowSelection: (row) => row.original.total > 10,
+    get enableMultiRowSelection() {
+      return !oneRow();
+    },
+    get rowSelection() {
+      return rowSelection();
     },
   });
   const pay = () =>
@@ -168,6 +190,35 @@ export function DataGridComponentSection() {
         getRowProps={(row) => ({ title: row.original.note })}
         onCellClick={(cell) => setTouched(`cell ${cell.column.id}`)}
         onRowDoubleClick={(row) => setTouched(`twice ${row.original.number}`)}
+      />
+      <h3>{dataGridComponentNames.choice}</h3>
+      <p>
+        A press on a row selects it, with Ctrl or Command it joins the others, and with Shift every
+        row up to it does. An invoice below 10 cannot be selected.
+      </p>
+      <p>
+        <label>
+          <input
+            type="checkbox"
+            onChange={(event) => {
+              setOneRow(event.currentTarget.checked);
+              setRowSelection({});
+            }}
+          />{" "}
+          {dataGridComponentNames.oneRow}
+        </label>
+      </p>
+      <Readout
+        label={dataGridComponentNames.selected}
+        value={Object.keys(rowSelection()).toSorted().join(", ") || "none"}
+      />
+      <DataGrid<Invoice>
+        store={invoiceStore}
+        labels={{ selectAll: "Select all invoices", selectRow: "Select invoice", rowNumber: "Nr" }}
+        selectOnRowClick
+        selectionHitArea={10}
+        withColumnBorders="data"
+        withScrollArea={false}
       />
     </section>
   );

@@ -110,7 +110,9 @@ export function TimeInput(rawProps: TimeInputProps): JSX.Element {
       min={props.min ?? nativeLimits().min}
       max={props.max ?? nativeLimits().max}
       renderRoot={(control) =>
-        agentField("input", <input {...control} ref={watch} />, keepToTheLimits)
+        agentField("input", <input {...control} ref={watch} />, {
+          onFilled: keepToTheLimits,
+        })
       }
       size={props.size}
       variant={props.variant}

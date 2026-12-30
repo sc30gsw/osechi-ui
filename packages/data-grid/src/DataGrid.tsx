@@ -27,9 +27,12 @@ import { GridScroller } from "#/src/internal-grid-scroller.tsx";
 import { createKeptFocus } from "#/src/internal-kept-focus.ts";
 import { MadeOnce } from "#/src/internal-made-once.tsx";
 import type { RowData } from "#/src/internal-table-core.ts";
+import { UtilityCell, UtilityHeader, type UtilityLook } from "#/src/internal-utility-cell.tsx";
+import { utilityOf, widthOfAll } from "#/src/internal-utility-columns.ts";
 import type {
   DataGridColumnDef,
   DataGridEmptyStatePayload,
+  DataGridLabels,
   DataGridSize,
   DataGridStore,
 } from "#/src/types.ts";
@@ -42,8 +45,9 @@ declare module "@osechi/core" {
 
 const canHover = "@media (hover: hover)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
-const striped = "[data-striped]";
-const hovered = "[data-hover]:hover";
+const striped = "[data-striped]:not([data-selected])";
+const hovered = "[data-hover]:not([data-selected]):hover";
+const pressed = ":is([data-hover], [data-takes-press]):not([data-selected]):active";
 const bodyRadius = "max(0px, var(--data-grid-radius) - 0.25rem)";
 const ringRadius = tokens["--osechi-radius-lg"];
 const trayRadius = `min(2rem, calc(${tokens["--osechi-radius-lg"]} * 2.5))`;
@@ -58,15 +62,47 @@ const ringAtTheBottom = {
   ":focus-visible": { default: ringRadius, ":last-child": bodyRadius },
 } as const;
 
+const utilityCell = {
+  any: "[data-utility]",
+  besideAnother: "[data-utility]:has(+ [data-utility])",
+  rowNumber: '[data-utility="rowNumber"]',
+} as const;
+
+const utilityWidth = {
+  default: null,
+  '[data-utility="select"]': "var(--data-grid-select-width)",
+  [utilityCell.rowNumber]: "var(--data-grid-row-number-width)",
+} as const;
+
 const cellLook = {
   borderInlineEndColor: "var(--data-grid-border-color)",
   borderInlineEndStyle: "solid",
-  borderInlineEndWidth: { default: "var(--data-grid-column-border-width)", ":last-child": 0 },
+  borderInlineEndWidth: {
+    default: "var(--data-grid-column-border-width)",
+    ":last-child": 0,
+    [utilityCell.besideAnother]: "var(--data-grid-utility-border-width)",
+  },
   boxSizing: "border-box",
   height: "var(--data-grid-row-height)",
-  overflow: "clip",
-  paddingInline: "var(--data-grid-cell-padding-x)",
+  minWidth: utilityWidth,
+  overflow: { default: "clip", '[data-utility="select"]': "visible" },
+  paddingInlineEnd: {
+    default: "var(--data-grid-cell-padding-x)",
+    [utilityCell.any]: 0,
+    [utilityCell.rowNumber]: "var(--data-grid-cell-padding-x)",
+  },
+  paddingInlineStart: { default: "var(--data-grid-cell-padding-x)", [utilityCell.any]: 0 },
   textAlign: { default: "start", '[data-align="center"]': "center", '[data-align="end"]': "end" },
+  width: utilityWidth,
+} as const;
+
+const selectionBox = {
+  alignItems: "center",
+  display: "flex",
+  inset: 0,
+  justifyContent: "center",
+  overflow: "clip",
+  position: "absolute",
 } as const;
 
 const styles = stylex.create({
@@ -89,6 +125,13 @@ const styles = stylex.create({
     "--data-grid-column-border-width": {
       default: "0px",
       "[data-with-column-borders]": "0.0625rem",
+    },
+    "--data-grid-control-size": {
+      default: "0.875rem",
+      '[data-size="xs"]': "0.75rem",
+      '[data-size="md"]': "1rem",
+      '[data-size="lg"]': "1.125rem",
+      '[data-size="xl"]': "1.25rem",
     },
     "--data-grid-height": "auto",
     "--data-grid-header-end-direction": {
@@ -118,9 +161,28 @@ const styles = stylex.create({
       '[data-size="lg"]': "2.75rem",
       '[data-size="xl"]': "3.25rem",
     },
+    "--data-grid-row-number-width": {
+      default: "2.25rem",
+      '[data-size="xs"]': "2rem",
+      '[data-size="md"]': "2.5rem",
+      '[data-size="lg"]': "2.75rem",
+      '[data-size="xl"]': "3rem",
+    },
+    "--data-grid-select-width": {
+      default: "1.75rem",
+      '[data-size="xs"]': "1.5rem",
+      '[data-size="md"]': "2rem",
+      '[data-size="lg"]': "2.25rem",
+      '[data-size="xl"]': "2.5rem",
+    },
+    "--data-grid-selection-hit-area": "0.5rem",
     "--data-grid-striped-color": tokens["--osechi-color-fill"],
     "--data-grid-text-overflow": { default: "ellipsis", '[data-text-overflow="clip"]': "clip" },
     "--data-grid-tick-size": { default: "1rem", "[data-with-column-borders]": 0 },
+    "--data-grid-utility-border-width": {
+      default: "var(--data-grid-column-border-width)",
+      '[data-with-column-borders="data"]': "0px",
+    },
     "--data-grid-white-space": { default: "nowrap", '[data-text-overflow="wrap"]': "normal" },
     backgroundColor: tokens["--osechi-color-surface-secondary"],
     borderColor: "var(--data-grid-border-color)",
@@ -174,10 +236,13 @@ const styles = stylex.create({
         default: null,
         [canHover]: `var(--data-grid-hover-color, color-mix(in oklab, ${tokens["--osechi-color-surface"]} 40%, ${tokens["--osechi-color-surface-secondary"]}))`,
       },
+      [pressed]: `var(--data-grid-hover-color, color-mix(in oklab, ${tokens["--osechi-color-surface"]} 40%, ${tokens["--osechi-color-surface-secondary"]}))`,
       [`${striped}${hovered}`]: {
         default: null,
         [canHover]: `var(--data-grid-hover-color, color-mix(in oklab, ${tokens["--osechi-color-text"]} 5%, ${tokens["--osechi-color-fill"]}))`,
       },
+      [`${striped}${pressed}`]: `var(--data-grid-hover-color, color-mix(in oklab, ${tokens["--osechi-color-text"]} 5%, ${tokens["--osechi-color-fill"]}))`,
+      "[data-selected]": `color-mix(in oklab, ${tokens["--osechi-color-surface"]} 10%, ${tokens["--osechi-color-surface-secondary"]})`,
     },
     borderEndEndRadius: ringAtTheBottom,
     borderEndStartRadius: ringAtTheBottom,
@@ -202,7 +267,8 @@ const styles = stylex.create({
     borderBlockEndWidth: { default: 0, "[data-header-group]": "0.0625rem" },
     fontWeight: tokens["--osechi-font-weight-medium"],
     paddingBlock: 0,
-    paddingInline: 0,
+    paddingInlineEnd: { default: 0, [utilityCell.rowNumber]: "var(--data-grid-cell-padding-x)" },
+    paddingInlineStart: 0,
     position: "relative",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
@@ -288,8 +354,25 @@ const styles = stylex.create({
     borderBlockStartWidth: "var(--data-grid-line-width)",
     overflowWrap: "break-word",
     paddingBlock: "var(--data-grid-cell-padding-y)",
+    position: { default: null, '[data-utility="select"]': "relative" },
     textOverflow: "var(--data-grid-text-overflow)",
     whiteSpace: "var(--data-grid-white-space)",
+  },
+  selectAllCheckbox: selectionBox,
+  selectionCheckbox: selectionBox,
+  selectionControl: {
+    "::before": {
+      content: '""',
+      insetBlock: "calc(-1 * var(--data-grid-selection-hit-area))",
+      insetInlineEnd: 0,
+      insetInlineStart: "calc(-1 * var(--data-grid-selection-hit-area))",
+      position: "absolute",
+    },
+  },
+  rowNumber: {
+    fontVariantNumeric: "tabular-nums",
+    textAlign: "end",
+    whiteSpace: "nowrap",
   },
   emptyState: {
     backgroundColor: tokens["--osechi-color-surface"],
@@ -317,8 +400,8 @@ export type DataGridProps<Data extends RowData = RowData> = ElementProps<
     withTableBorder?: boolean;
     /** Draws a line between the rows, on unless `false`. `subtle` draws a fainter one, which keeps its own colour. */
     withRowBorders?: boolean | "subtle";
-    /** Draws a line between the columns. */
-    withColumnBorders?: boolean;
+    /** Draws a line between the columns. `data` leaves it out beside the boxes and the row numbers. */
+    withColumnBorders?: boolean | "data";
     /** The corners of the grid: a key of the `radius` scale, a number of pixels or any CSS length. */
     radius?: VariableProp<typeof dataGridVariables, "data-grid-radius">;
     /** The colour of every line of the grid, but the `subtle` ones between the rows: a palette, a palette's shade or any CSS colour. */
@@ -343,6 +426,10 @@ export type DataGridProps<Data extends RowData = RowData> = ElementProps<
     sortIndicator?: "hover" | "always";
     /** Where the sort icon stands: at the far edge of the header, or `inline` beside its label. */
     sortIndicatorPosition?: "trailing" | "inline";
+    /** How far over, under and before a box a press still counts, up to the edge of its cell. 8 pixels unless given. `0` leaves the least size that a finger needs. */
+    selectionHitArea?: VariableProp<typeof dataGridVariables, "data-grid-selection-hit-area">;
+    /** The names of the boxes and the header of the row numbers, for another language. */
+    labels?: Partial<DataGridLabels>;
     /** The height of the rows and the header together, which then scroll inside the grid. `h` and `mah` cut the rows off instead. */
     height?: VariableProp<typeof dataGridVariables, "data-grid-height">;
     /** The least height of the rows and the header together. */
@@ -397,9 +484,8 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
     ...table().getCenterVisibleLeafColumns(),
     ...table().getEndVisibleLeafColumns(),
   ]);
+  const size = () => props.size ?? store().size;
   const isFixed = () => props.tableLayout !== "auto";
-  const widthOfTheColumns = () =>
-    `${leaves().reduce((sum, column) => sum + column.getSize(), 0)}px`;
   const rows = () => table().getRowModel().rows;
   let region: HTMLTableElement | undefined;
   createKeptFocus(() => region, rows);
@@ -424,12 +510,15 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       "height",
       "highlightOnHover",
       "highlightOnHoverColor",
+      "labels",
       "minHeight",
       "onCellClick",
       "onRowClick",
       "onRowDoubleClick",
       "radius",
       "scrollAreaProps",
+      "selectOnRowClick",
+      "selectionHitArea",
       "size",
       "sortIndicator",
       "sortIndicatorPosition",
@@ -452,10 +541,11 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       "data-grid-hover-color": "highlightOnHoverColor",
       "data-grid-min-height": "minHeight",
       "data-grid-radius": "radius",
+      "data-grid-selection-hit-area": "selectionHitArea",
       "data-grid-striped-color": "stripedColor",
     },
     mod: () => [
-      sizeMod(props.size ?? store().size),
+      sizeMod(size()),
       {
         sortIndicator: props.sortIndicator,
         sortIndicatorPosition: props.sortIndicatorPosition,
@@ -467,6 +557,15 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       },
     ],
   });
+  const utilityLook: UtilityLook = {
+    get labels() {
+      return props.labels;
+    },
+    part,
+    get unstyled() {
+      return props.unstyled;
+    },
+  };
   return (
     <div {...root}>
       <div {...part("scrollContainer")} data-native={props.withScrollArea ? undefined : ""}>
@@ -481,7 +580,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
               region = element;
             }}
             {...part("table", () => ({
-              style: isFixed() ? { "min-width": widthOfTheColumns() } : undefined,
+              style: isFixed() ? { "min-width": widthOfAll(leaves()) } : undefined,
             }))}
             data-layout={props.tableLayout}
           >
@@ -500,7 +599,20 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                           scope="col"
                           colspan={header().colSpan}
                         >
-                          <HeaderCell header={header()} icons={props} part={part} />
+                          <Show
+                            when={utilityOf(header().column)}
+                            fallback={<HeaderCell header={header()} icons={props} part={part} />}
+                          >
+                            {(name) => (
+                              <Show when={!header().isPlaceholder}>
+                                <UtilityHeader
+                                  {...utilityLook}
+                                  name={name()}
+                                  table={header().column.table}
+                                />
+                              </Show>
+                            )}
+                          </Show>
                         </th>
                       )}
                     </For>
@@ -538,15 +650,30 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                       >
                         <For each={row().getVisibleCells()} keyed={(cell) => cell.column.id}>
                           {(cell) => (
-                            <MadeOnce make={() => attributes.ofCell(cell)}>
+                            <MadeOnce
+                              make={() => ({
+                                attributes: attributes.ofCell(cell),
+                                utility: utilityOf(cell().column),
+                              })}
+                            >
                               {(ofCell) => (
                                 <td
                                   {...part("td")}
-                                  {...ofCell}
+                                  {...ofCell.attributes}
                                   data-column-id={cell().column.id}
+                                  data-utility={ofCell.utility}
                                   data-align={cell().column.columnDef.meta?.align}
                                 >
-                                  <CellContent cell={cell()} />
+                                  {ofCell.utility ? (
+                                    <UtilityCell
+                                      {...utilityLook}
+                                      name={ofCell.utility}
+                                      row={row()}
+                                      index={index()}
+                                    />
+                                  ) : (
+                                    <CellContent cell={cell()} />
+                                  )}
                                 </td>
                               )}
                             </MadeOnce>
@@ -577,6 +704,10 @@ DataGrid.classes = {
   headerLabel: stableClass("DataGrid", "headerLabel"),
   sortIcon: stableClass("DataGrid", "sortIcon"),
   td: stableClass("DataGrid", "td"),
+  selectAllCheckbox: stableClass("DataGrid", "selectAllCheckbox"),
+  selectionCheckbox: stableClass("DataGrid", "selectionCheckbox"),
+  selectionControl: stableClass("DataGrid", "selectionControl"),
+  rowNumber: stableClass("DataGrid", "rowNumber"),
   emptyState: stableClass("DataGrid", "emptyState"),
 };
 DataGrid.extend = extend<DataGridProps>;

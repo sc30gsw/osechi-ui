@@ -14,15 +14,15 @@ const { breakpointRules, libraryBreakpoints, stylePropRules } = (await import(
   join(dist, "style-prop-table.js")
 )) as typeof StylePropTable;
 
-const mediaRule = /@media [^{]+\{\n[^@]*\n\}/g;
+const widthRule = /@media [^{]*width[^{]*\{\n[^@]*\n\}/g;
 
 function widthsOf(breakpoints: NonNullable<OsechiTheme["breakpoints"]>) {
   return breakpointsOf({ breakpoints }).widths;
 }
 
 test("a theme's breakpoints move every rule by width of the library's stylesheet", () => {
-  const shipped = stylePropRules(builtVariables).match(mediaRule);
-  const moved = breakpointRules(responsiveCoreVariables, libraryBreakpoints).match(mediaRule);
+  const shipped = stylePropRules(builtVariables).match(widthRule);
+  const moved = breakpointRules(responsiveCoreVariables, libraryBreakpoints).match(widthRule);
 
   expect(shipped?.length).toBeGreaterThan(0);
   expect(moved).toEqual(shipped);

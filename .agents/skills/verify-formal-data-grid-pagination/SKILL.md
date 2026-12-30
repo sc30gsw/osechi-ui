@@ -21,7 +21,7 @@ When this breaks, a user sees an empty page of a grid that has rows, reads a sor
 | `packages/data-grid/src/internal-pagination.ts`: `followPages` | It hears of new rows, another order and a new size, and moves the page. Only the browser replay covers it. |
 | `packages/data-grid/src/DataGrid.tsx` | The numbers of the rows go on over the pages. Only the browser replay covers it. |
 | `formal/data-grid-pagination` | The model `DataGridPagination.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/data-grid/tests/pagination-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of all 197 steps. |
 
 ## Run it

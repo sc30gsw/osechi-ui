@@ -1,12 +1,14 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
+import type { CaseStill } from "#/tests/support/case-still.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { settled } from "#/tests/support/settled.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
+import { textOf } from "#/tests/support/text-box.ts";
 
 const test = base.extend(showsOnly("../src/sections/TableOfContentsSection.tsx"));
 
@@ -37,8 +39,10 @@ describe("TableOfContents in the playground", () => {
       await list.getByText(name, { exact: true }).click();
       await expect.poll(() => active.textContent()).toBe(name);
     };
-    const tell = (text: string, image: string, ...parts: readonly (typeof list)[]) =>
-      caption(browser, component, text, { image, parts });
+    const tell = async (text: string, image: string, ...parts: CaseStill["parts"]) => {
+      await settled(page);
+      await caption(browser, component, text, { image, parts });
+    };
     const setting = async (
       name: string,
       { off, on, read }: { off: string; on: string; read: () => Promise<unknown> },
@@ -63,8 +67,8 @@ describe("TableOfContents in the playground", () => {
       "押す前：ページは Sushi rice にあり、印もそこに付いている。",
       "press-a-heading",
       list,
-      heading("Sushi rice"),
-      heading("How often"),
+      textOf(heading("Sushi rice")),
+      textOf(heading("How often")),
     );
     await goTo("How often");
     const { y } = (await heading("How often").boundingBox()) ?? { y: -1 };
@@ -73,23 +77,28 @@ describe("TableOfContents in the playground", () => {
       "How often を押した後：ページがその見出しへ移り、印も移った。",
       "press-a-heading",
       list,
-      heading("How often"),
+      textOf(heading("How often")),
     );
-    await tell("戻す前：印は How often に付いている。", "scroll-back", list, heading("How often"));
+    await tell(
+      "戻す前：印は How often に付いている。",
+      "scroll-back",
+      list,
+      textOf(heading("How often")),
+    );
     await heading("Wash the rice").evaluate((element) => element.scrollIntoView());
     await expect.poll(() => active.textContent()).toBe("Wash the rice");
     await tell(
       "Wash the rice まで戻した後：印も付いてきた。",
       "scroll-back",
       list,
-      heading("Wash the rice"),
+      textOf(heading("Wash the rice")),
     );
     await list.getByRole("button", { name: "Season the rice", exact: true }).focus();
     await tell(
       "Enter を押す前：Season the rice にフォーカスがある。",
       "enter-on-a-heading",
       list,
-      heading("Wash the rice"),
+      textOf(heading("Wash the rice")),
     );
     await page.keyboard.press("Enter");
     await expect.poll(() => active.textContent()).toBe("Season the rice");
@@ -97,7 +106,7 @@ describe("TableOfContents in the playground", () => {
       "Enter を押した後：ページが Season the rice へ移り、印も移った。",
       "enter-on-a-heading",
       list,
-      heading("Season the rice"),
+      textOf(heading("Season the rice")),
     );
 
     const withGuideline = await setting("No guideline", {
@@ -135,7 +144,7 @@ describe("TableOfContents in the playground", () => {
     });
     await setting("White text", {
       off: "文字の色は、背景に合わせて決まる。",
-      on: "文字が、どの背景でも白になった。",
+      on: "文字が、どの背景でも白になった。この青では見た目は同じ。",
       read: () => styleOf(active, "color"),
     });
     await setting("Square", {

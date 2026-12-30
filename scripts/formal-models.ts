@@ -12,6 +12,10 @@ export const formalModels = {
   splitterPanes: "formal/splitter/SplitterPanes.tla",
   stepOver: "formal/tabs/StepOver.tla",
   timerRun: "formal/timer-run/TimerRun.tla",
+  treeDrag: "formal/tree/TreeDrag.tla",
+  treeKeys: "formal/tree/TreeKeys.tla",
+  treeLoad: "formal/tree/TreeLoad.tla",
+  treeMove: "formal/tree/TreeMove.tla",
   validationMoves: "formal/validation-moves/ValidationMoves.tla",
 } as const;
 

@@ -38,8 +38,9 @@ describe("an accordion of the playground that buttons outside it open and close"
       pressed: ReturnType<typeof command>,
       [before, after]: readonly [string, string],
       expected: readonly string[],
+      changed = [control("Meals"), told],
     ) => {
-      const shown = { image, parts: [pressed, control("Meals"), told] };
+      const shown = { image, parts: [pressed, ...changed] };
       await caption(browser, component, before, shown);
       await pressed.click();
       await expect.poll(open).toEqual(expected);
@@ -72,6 +73,7 @@ describe("an accordion of the playground that buttons outside it open and close"
       control("Meals"),
       ["押す前：全部閉じている。", "項目の Meals を押した後：Meals が開き、下の文字も変わった。"],
       ["Meals"],
+      [told],
     );
   });
 });

@@ -10,7 +10,6 @@ export const title =
   "Which rows of a data grid are selected as boxes are pressed, with Shift or without, and rows are clicked, sorted and taken away";
 
 function countOf(selected: number, several: boolean): string {
-  if (selected === 0) return "No row is selected";
   if (selected === 1) return "One row is selected";
   return several ? "Several rows are selected" : "Too many rows are selected";
 }

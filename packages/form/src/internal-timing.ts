@@ -33,11 +33,11 @@ export function idleTiming(): Timing {
 }
 
 function without<Value>(map: ReadonlyMap<string, Value>, key: string): ReadonlyMap<string, Value> {
-  return new Map([...map].filter(([each]) => each !== key));
+  return new Map(Array.from(map).filter(([each]) => each !== key));
 }
 
 function withoutMember(set: ReadonlySet<string>, member: string): ReadonlySet<string> {
-  return new Set([...set].filter((each) => each !== member));
+  return new Set(Array.from(set).filter((each) => each !== member));
 }
 
 function started(timing: Timing, path: string | undefined): Partial<Timing> {
@@ -46,7 +46,7 @@ function started(timing: Timing, path: string | undefined): Partial<Timing> {
     ? { issued, form: issued }
     : {
         issued,
-        fields: new Map([...timing.fields, [path, issued]]),
+        fields: new Map(Array.from(timing.fields).concat([[path, issued]])),
         waiting: withoutMember(timing.waiting, path),
       };
 }
@@ -69,7 +69,7 @@ export function timingMoved(
 ): Partial<Timing> {
   return {
     fields: new Map(
-      [...fieldPlaces].flatMap(([path, at]): [string, number][] => {
+      Array.from(fieldPlaces).flatMap(([path, at]): [string, number][] => {
         const ticket = timing.fields.get(path);
         return ticket === undefined ? [] : [[at, ticket]];
       }),
@@ -93,7 +93,7 @@ export function timingAfter(timing: Timing, event: TimingEvent): TimingStep {
       return {
         changes: {
           fields: without(timing.fields, event.path),
-          waiting: new Set([...timing.waiting, event.path]),
+          waiting: new Set(Array.from(timing.waiting).concat(event.path)),
         },
         current: true,
       };

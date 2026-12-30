@@ -66,10 +66,13 @@ function changed<Item>(
       return spliced(list, operation.index, 0, [operation.item]);
     case "remove":
       return spliced(list, operation.index, 1, []);
-    case "reorder": {
-      const { from, to } = operation;
-      return spliced(spliced(list, from, 1, []), to, 0, list.slice(from, from + 1));
-    }
+    case "reorder":
+      return spliced(
+        spliced(list, operation.from, 1, []),
+        operation.to,
+        0,
+        list.slice(operation.from, operation.from + 1),
+      );
     case "replace":
       return spliced(list, operation.index, 1, [operation.item]);
   }
@@ -170,7 +173,7 @@ export function landedErrors<Value>(
   const kept = Object.entries(shown).filter(([key]) =>
     unjudgedRows.some((row) => isAtOrUnder(key, row)),
   );
-  const landed = [...places].flatMap(([key, at]): [string, Value][] =>
+  const landed = Array.from(places).flatMap(([key, at]): [string, Value][] =>
     Object.hasOwn(judged, key) ? [[at, judged[key]]] : [],
   );
   return Object.fromEntries([...kept, ...landed]);

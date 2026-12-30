@@ -1,7 +1,13 @@
 import { getOwner, onCleanup } from "solid-js";
 import { type Follow, placesOf } from "#/src/internal-follow.ts";
 import { isThenable } from "#/src/internal-outcome.ts";
-import { type Timing, timingAfter, type TimingEvent, timingMoved } from "#/src/internal-timing.ts";
+import {
+  idleTiming,
+  type Timing,
+  timingAfter,
+  type TimingEvent,
+  timingMoved,
+} from "#/src/internal-timing.ts";
 
 type TimingCell = {
   read: () => { timing: Timing };
@@ -40,7 +46,11 @@ type Runs = {
 };
 
 export function timingReset(timing: Timing): Timing {
-  return { ...timing, ...timingAfter(timing, { kind: "reset" }).changes };
+  return {
+    ...idleTiming(),
+    ...timingAfter(timing, { kind: "reset" }).changes,
+    issued: timing.issued,
+  };
 }
 
 const unmoved: Follow = (key) => key;

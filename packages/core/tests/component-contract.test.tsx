@@ -514,21 +514,23 @@ test(
 );
 
 test.each(servedComponents)(
-  "%s reads each prop of its type that takes an element once in a server render of its fixture, so an element a consumer passes is created once",
+  "%s reads each prop of its type that takes an element once in a server render of its fixture, but one it renders only once its user acts, so an element a consumer passes is created once",
   (name, { elementProps, props }) => {
     const rendered = Object.keys(elementProps);
 
     expect(Object.keys(props), "the fixture gives each such prop").toEqual(
       expect.arrayContaining(rendered),
     );
-    for (const prop of rendered) expect(readsInOneRender(name, prop), prop).toBe(1);
+    for (const [prop, kind] of Object.entries(elementProps)) {
+      if (kind !== "late") expect(readsInOneRender(name, prop), prop).toBe(1);
+    }
   },
 );
 
 const valuesThePlatformRendersNothingFor = [null, undefined, false, true, "", []];
 
 function expectNothingFrom(
-  kind: true | "flag" | "state" | "removable",
+  kind: true | "flag" | "late" | "state" | "removable",
   prop: string,
   renderedWith: (value: unknown) => string,
 ): void {
@@ -547,7 +549,7 @@ function expectNothingFrom(
 }
 
 test.each(servedComponents)(
-  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
+  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, or, for one it renders only once its user acts, nothing, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
   { tags: ["rule:exported-component-reads-prop"] },
   (name, { elementProps, hiddenBy, props, refusesAs }) => {
     const rendered = Object.keys(elementProps);
@@ -575,6 +577,8 @@ test.each(servedComponents)(
         const set = render(name, { ...shown, [prop]: true });
         expect(zero, `${prop}={0} as true`).toBe(set);
         expect(render(name, { ...shown, [prop]: "Text" }), `${prop}="Text" as true`).toBe(set);
+      } else if (kind === "late") {
+        expect(zero, `${prop}={0} before the user acts`).toBe(without);
       } else {
         expect(zero, `${prop}={0}`).toContain(">0<");
       }
@@ -1686,7 +1690,7 @@ const wideOnFocus = classesOfRule(
 );
 
 const wideAroundAFocusedField = classesOfRule(
-  /\.([\w-]+)\[data-field-box\]:has\(:is\(input,\s?select\):focus-visible\)\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
+  /\.([\w-]+)\[data-field-box\]:has\(:is\(input,\s?select,\s?textarea\):focus-visible\)\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
 );
 
 const passesTheFocusOn = classesOfRule(
@@ -1745,7 +1749,7 @@ test.each(playedComponents)(
         (element, at) =>
           tabReaches(element) &&
           !drawsTheRing(element, elements[at + 1]) &&
-          !(ringed && element.tag === "input"),
+          !(ringed && ["input", "textarea"].includes(element.tag)),
       )
       .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 

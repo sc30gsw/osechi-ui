@@ -109,6 +109,15 @@ export { MenuDivider, type MenuDividerProps } from "#/src/MenuDivider.tsx";
 export { MenuDropdown, type MenuDropdownProps } from "#/src/MenuDropdown.tsx";
 export { MenuItem, type MenuItemProps } from "#/src/MenuItem.tsx";
 export { MenuLabel, type MenuLabelProps } from "#/src/MenuLabel.tsx";
+export {
+  Mention,
+  type MentionDataFn,
+  type MentionItem,
+  type MentionProps,
+  type MentionRenderSuggestionInput,
+  type MentionResult,
+} from "#/src/mention.ts";
+export { Mentions, type MentionsProps } from "#/src/Mentions.tsx";
 export { Modal, type ModalProps } from "#/src/Modal.tsx";
 export { ModalBody, type ModalBodyProps } from "#/src/ModalBody.tsx";
 export { ModalCloseButton, type ModalCloseButtonProps } from "#/src/ModalCloseButton.tsx";
@@ -475,3 +484,16 @@ export {
   type TreeStore,
   type TreeStoreOptions,
 } from "#/src/tree-store.ts";
+export {
+  createMarkupSerializer,
+  DEFAULT_MENTION_MARKUP,
+  getMentions,
+  makeTriggerRegex,
+  type MentionOccurrence,
+  type MentionSerializer,
+  type MentionSourceConfig,
+} from "#/src/mention-text.ts";
+export type { MentionsFilter } from "#/src/create-mention-suggestions.ts";
+export type { MentionsChangePayload, MentionsChangeReason } from "#/src/create-mentions-value.ts";
+export type { MentionSelectionState, MentionsChangeReasonType } from "#/src/mentions-states.ts";
+export type { MentionsRenderMentionInput, RenderMention } from "#/src/mentions-text-layer.tsx";

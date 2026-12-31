@@ -32,6 +32,7 @@ const {
   Drawer,
   Input,
   InputBase,
+  Mentions,
   Menu,
   JsonInput,
   NativeSelect,
@@ -465,6 +466,16 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         data-testid="target"
         value={given()}
         onInput={(event) => changed(event.currentTarget.value)}
+      />
+    )),
+  },
+  Mentions: {
+    alone: typed(({ given, changed }) => (
+      <Mentions
+        aria-label="Mentions"
+        data-testid="target"
+        value={given()}
+        onChange={(change) => changed(change.value)}
       />
     )),
   },

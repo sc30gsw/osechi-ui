@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { untrack } from "solid-js";
 import { GivenOr } from "#/src/given-or.tsx";
 import { useImageCropper } from "#/src/image-cropper-context.ts";
 import {
@@ -9,8 +8,6 @@ import {
   ResetIcon,
   RotateIcon,
 } from "#/src/image-cropper-icons.tsx";
-import { toMillionths } from "#/src/image-cropper-geometry.ts";
-import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { IconButton } from "#/src/IconButton.tsx";
 import {
   createParts,
@@ -21,9 +18,8 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { isUnstyled } from "#/src/part-sources.ts";
+import { Slider } from "#/src/Slider.tsx";
 import { stableClass } from "#/src/stable-class.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
-import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
@@ -33,18 +29,8 @@ const styles = stylex.create({
     gap: tokens["--osechi-spacing-sm"],
   },
   zoomSlider: {
-    accentColor: focusRing.color,
-    borderRadius: tokens["--osechi-radius-sm"],
-    cursor: { default: null, ":disabled": "not-allowed" },
     flexGrow: 1,
-    height: targetSize.minimum,
-    margin: 0,
     minWidth: 0,
-    opacity: { default: null, ":disabled": statuses.disabledOpacity },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.outside,
-    outlineStyle: { default: "none", ":focus-visible": "solid" },
-    outlineWidth: focusRing.width,
   },
 });
 
@@ -61,14 +47,7 @@ const defaults = defaultsOf<ImageCropperControlsProps>("ImageCropperControls")({
 
 const quarterTurnBack = -90;
 
-const roundingRoom = 1e-6;
-
-function sliderEnd(min: number, max: number, step: number): number {
-  const steps = toMillionths((max - min) / step);
-  const isExact = steps % 1 === 0 && toMillionths(step) === step;
-  if (isExact || !(steps > 0 && Number.isFinite(steps))) return max;
-  return toMillionths(min + Math.ceil(steps) * step + roundingRoom);
-}
+const zoomText = (zoom: number) => `${zoom.toFixed(1)}×`;
 
 type ActionProps = {
   readonly name: string;
@@ -94,20 +73,13 @@ function Action(props: ActionProps) {
 export function ImageCropperControls(rawProps: ImageCropperControlsProps) {
   const props = withDefaults(defaults, rawProps);
   const context = useImageCropper("ImageCropper.Controls");
-  const { controller, disabled, wiring } = context;
+  const { controller, disabled } = context;
   const carried = context.carried({ root: "controls", zoomSlider: "zoomSlider" });
   const { root, part } = createParts("ImageCropperControls", styles, props, {
     keep: ["children"],
     carried,
   });
   const unstyled = () => isUnstyled(props, carried);
-  const zoomSlider = part("zoomSlider");
-  const end = () => sliderEnd(controller.minZoom(), controller.maxZoom(), controller.zoomStep());
-  const placeOf = (zoom: number) => (zoom >= controller.maxZoom() ? end() : zoom);
-  const zoomTo = (slider: HTMLInputElement) => {
-    controller.setZoom(slider.valueAsNumber);
-    queueMicrotask(() => (slider.value = String(untrack(() => placeOf(controller.getZoom())))));
-  };
   return (
     <div {...root}>
       <GivenOr given={props.children}>
@@ -124,17 +96,18 @@ export function ImageCropperControls(rawProps: ImageCropperControlsProps) {
         <Action name="Flip vertical" disabled={disabled()} press={controller.flipVertical}>
           <FlipVerticalIcon unstyled={unstyled()} />
         </Action>
-        <input
-          {...zoomSlider}
-          type="range"
-          aria-label="Zoom"
-          aria-valuetext={`${controller.zoom().toFixed(1)}×`}
+        <Slider
+          {...part("zoomSlider")}
+          unstyled={unstyled()}
+          thumbLabel="Zoom"
+          thumbValueText={zoomText}
+          label={zoomText}
           min={controller.minZoom()}
-          max={end()}
+          max={controller.maxZoom()}
           step={controller.zoomStep()}
-          value={placeOf(controller.zoom())}
+          value={controller.zoom()}
+          onChange={controller.setZoom}
           disabled={disabled()}
-          onInput={(event) => wiring.handles(event, () => zoomTo(event.currentTarget))}
         />
         <Action name="Reset" disabled={disabled()} press={controller.reset}>
           <ResetIcon unstyled={unstyled()} />

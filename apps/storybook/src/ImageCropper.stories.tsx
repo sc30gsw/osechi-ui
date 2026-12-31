@@ -10,7 +10,7 @@ import {
 } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal, Show } from "solid-js";
-import { expect, fireEvent, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
 import {
   cropperPhoto,
@@ -56,7 +56,8 @@ export const WithControls: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Reset" }));
     await waitFor(() => expect(shapeOf(canvasElement)).toEqual([1, 0, 0, 1]));
     const slider = canvas.getByRole("slider", { name: "Zoom" });
-    await fireEvent.input(slider, { target: { value: "2" } });
+    slider.focus();
+    await userEvent.keyboard("{PageUp}");
     await waitFor(() => expect(shapeOf(canvasElement)).toEqual([2, 0, 0, 2]));
     await expect(slider).toHaveAttribute("aria-valuetext", "2.0×");
   },
@@ -158,8 +159,8 @@ export const LimitsOfTheZoom: Story = {
   play: async ({ canvas, canvasElement }) => {
     await windowShown(canvasElement);
     const slider = canvas.getByRole("slider", { name: "Zoom" });
-    await expect(slider).toHaveAttribute("min", "0.5");
-    await expect(slider).toHaveAttribute("max", "2");
+    await expect(slider).toHaveAttribute("aria-valuemin", "0.5");
+    await expect(slider).toHaveAttribute("aria-valuemax", "2");
     viewportOf(canvasElement).focus();
     await userEvent.keyboard("{+}{+}{+}");
     await waitFor(() => expect(shapeOf(canvasElement)).toEqual([2, 0, 0, 2]));
@@ -170,7 +171,7 @@ export const Enabled: Story = {
   args: { disabled: false, withControls: true },
   play: async ({ canvas, canvasElement }) => {
     await windowShown(canvasElement);
-    await expect(canvas.getByRole("slider")).toBeEnabled();
+    await expect(canvas.getByRole("slider")).not.toHaveAttribute("aria-disabled");
     await userEvent.click(canvas.getByRole("button", { name: "Rotate" }));
     await waitFor(() => expect(shapeOf(canvasElement)).toEqual([0, -1, 1, 0]));
   },
@@ -182,7 +183,7 @@ export const Disabled: Story = {
     await windowShown(canvasElement);
     await expect(viewportOf(canvasElement)).toHaveAttribute("aria-disabled", "true");
     for (const button of canvas.getAllByRole("button")) await expect(button).toBeDisabled();
-    await expect(canvas.getByRole("slider")).toBeDisabled();
+    await expect(canvas.getByRole("slider")).toHaveAttribute("aria-disabled", "true");
   },
 };
 

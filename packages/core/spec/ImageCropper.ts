@@ -87,6 +87,12 @@ const image = { part: "image" } as const;
 const overlay = { part: "overlay" } as const;
 const slider = { part: "zoomSlider" } as const;
 
+const thumbOf = ({ at }: Pick<Rendered, "at">) => {
+  const thumb = at(slider).querySelector('[role="slider"]');
+  if (thumb === null) throw new Error("the zoom slider has no thumb");
+  return thumb;
+};
+
 const measured = async ({ at }: Pick<Rendered, "at">) =>
   vi.waitFor(() => expect(at(overlay).getBoundingClientRect().width, "the window").not.toBe(0));
 
@@ -100,10 +106,13 @@ const shownAs = ({ at }: Pick<Rendered, "at">) => {
   return [a, b, c, d].map((value) => Math.round(value * 1000) / 1000 + 0);
 };
 
+const pressedOn = (element: Element, key: string, init: KeyboardEventInit = {}) =>
+  element.dispatchEvent(
+    new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init }),
+  );
+
 const pressed = (rendered: Pick<Rendered, "at">, key: string, init: KeyboardEventInit = {}) =>
-  rendered
-    .at(viewport)
-    .dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init }));
+  pressedOn(rendered.at(viewport), key, init);
 
 const buttonNamed = (root: HTMLElement, name: string): HTMLButtonElement => {
   const button = root.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
@@ -266,11 +275,11 @@ const entries: readonly CropperEntry[] = [
     fixture: cropper({ withControls: true }),
     assert: async (rendered) => {
       await measured(rendered);
-      expect(rendered.at(slider).getAttribute("min"), "unset").toBe("1");
+      expect(thumbOf(rendered).ariaValueMin, "unset").toBe("1");
       pressed(rendered, "-");
       expect(shownAs(rendered), "at the limit").toEqual([1, 0, 0, 1]);
       rendered.update({ minZoom: 0.5 });
-      expect(rendered.at(slider).getAttribute("min"), "given").toBe("0.5");
+      expect(thumbOf(rendered).ariaValueMin, "given").toBe("0.5");
       pressed(rendered, "-");
       await vi.waitFor(() => expect(shownAs(rendered), "below 1").toEqual([0.9, 0, 0, 0.9]));
     },
@@ -283,7 +292,7 @@ const entries: readonly CropperEntry[] = [
     fixture: cropper({ withControls: true, defaultZoom: 2 }),
     assert: async (rendered) => {
       await measured(rendered);
-      expect(rendered.at(slider).getAttribute("max"), "unset").toBe("5");
+      expect(thumbOf(rendered).ariaValueMax, "unset").toBe("5");
       rendered.update({ maxZoom: 2.05 });
       pressed(rendered, "+");
       await vi.waitFor(() => expect(shownAs(rendered), "held").toEqual([2.05, 0, 0, 2.05]));
@@ -297,9 +306,10 @@ const entries: readonly CropperEntry[] = [
     fixture: cropper({ withControls: true, zoomStep: 0.5 }),
     assert: async (rendered) => {
       await measured(rendered);
-      expect(rendered.at(slider).getAttribute("step"), "the slider's").toBe("0.5");
       pressed(rendered, "+");
       await vi.waitFor(() => expect(shownAs(rendered), "one press").toEqual([1.5, 0, 0, 1.5]));
+      pressedOn(thumbOf(rendered), "ArrowRight");
+      await vi.waitFor(() => expect(shownAs(rendered), "the slider's").toEqual([2, 0, 0, 2]));
     },
     status: "holds",
   },
@@ -475,11 +485,11 @@ const entries: readonly CropperEntry[] = [
     assert: ({ root, at, parts, update }) => {
       const controls = at({ part: "controls" });
       expect(
-        [...controls.children].map((child) => child.getAttribute("aria-label")),
+        [...controls.querySelectorAll('button, [role="slider"]')].map((child) => child.ariaLabel),
         "their names",
       ).toEqual(["Rotate", "Flip horizontal", "Flip vertical", "Zoom", "Reset"]);
       expect(controls.previousElementSibling, "what is above").toBe(at(viewport));
-      expect(at(slider).getAttribute("aria-valuetext"), "the zoom read").toBe("1.5×");
+      expect(thumbOf({ at }).ariaValueText, "the zoom read").toBe("1.5×");
       update({ withControls: false });
       expect(parts(), "the parts without it").not.toContain("controls");
       expect(root.querySelector("button"), "a button without it").toBeNull();
@@ -497,7 +507,9 @@ const entries: readonly CropperEntry[] = [
       expect(root.hasAttribute("data-disabled"), "data-disabled").toBe(true);
       expect(at(viewport).hasAttribute("tabindex"), "tabindex").toBe(false);
       expect(at(viewport).getAttribute("aria-disabled"), "aria-disabled").toBe("true");
-      expect(root.querySelectorAll("button:not(:disabled), input:not(:disabled)").length).toBe(0);
+      expect(root.querySelectorAll("button:not(:disabled)").length).toBe(0);
+      expect(thumbOf(rendered).ariaDisabled, "the slider").toBe("true");
+      expect(thumbOf(rendered).getAttribute("tabindex"), "its tab stop").toBe("-1");
       expect(parts(), "the parts").not.toContain("resizeHandle");
       expect(computed(at(viewport), "touch-action"), "touch-action").toBe("auto");
       pressed(rendered, "+");

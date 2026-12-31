@@ -900,27 +900,27 @@ test("the usual controls rotate, flip, zoom and reset, and the slider shows the 
   page.button("Flip vertical").click();
   flush();
   expect(shownAs(page)).toEqual([0, 1, -1, 0, 0, 0]);
-  const slider = page.find<HTMLInputElement>('input[type="range"]');
-  slider.value = "3";
-  slider.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  const slider = page.find('[role="slider"]');
+  slider.focus();
+  await userEvent.keyboard("{End}");
   await frame();
-  expect([slider.value, slider.getAttribute("aria-valuetext")]).toEqual(["2", "2.0×"]);
+  expect([slider.ariaValueNow, slider.ariaValueText]).toEqual(["2", "2.0×"]);
   page.button("Reset").click();
   flush();
   expect(shownAs(page)).toEqual([1, 0, 0, 1, 0, 0]);
 });
 
 test.for([
-  { minZoom: 1.2, maxZoom: 2, zoomStep: 0.3, before: 1.8 },
-  { minZoom: 1, maxZoom: 5, zoomStep: 0.3, before: 4.9 },
-  { minZoom: 1, maxZoom: 4, zoomStep: 2 / 3, before: 3.667 },
+  { minZoom: 1.2, maxZoom: 2, zoomStep: 0.3, before: 1.7 },
+  { minZoom: 1, maxZoom: 5, zoomStep: 0.3, before: 4.7 },
+  { minZoom: 1, maxZoom: 4, zoomStep: 2 / 3, before: 3.333 },
   { minZoom: 1, maxZoom: 5, zoomStep: 1 / 15, before: 4.933 },
   { minZoom: 1, maxZoom: 2, zoomStep: 5, before: 1 },
 ])(
-  "the slider ends at $maxZoom and goes back one stop, from $minZoom by $zoomStep",
+  "the slider ends at $maxZoom and goes back one step, from $minZoom by $zoomStep",
   async ({ before, ...limits }) => {
     const page = await cropper({ withControls: true, ...limits });
-    page.find<HTMLInputElement>('input[type="range"]').focus();
+    page.find('[role="slider"]').focus();
     await userEvent.keyboard("{End}");
     await frame();
     expect(shownAs(page)[0]).toBe(limits.maxZoom);

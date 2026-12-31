@@ -19,6 +19,7 @@ export const imageCropperFixtures = {
     elementProps: { children: true },
     props: { children: undefined },
     drawings: [{}],
+    drawnBy: { zoomSlider: "Slider" },
     within: "ImageCropper",
   },
   ImageCropperImage: {

@@ -88,7 +88,8 @@ describe("the image cropper of the playground", () => {
     await expect.poll(cropped).not.toBe(zoomed);
     await caption(browser, component, "押した後：押した所がまん中へ来る。");
 
-    await slider.fill("2");
+    await slider.press("Home");
+    await slider.press("PageUp");
     await expect.poll(shape).toEqual([2, 0, 0, 2]);
     await caption(browser, component, "スライダーの後：写真が 2 倍になる。");
 
@@ -191,7 +192,7 @@ describe("the image cropper of the playground", () => {
     await flip("Turn it off");
     await expect.poll(() => viewport.getAttribute("aria-disabled")).toBe("true");
     expect(await tool("Rotate").isDisabled()).toBe(true);
-    expect(await slider.isDisabled()).toBe(true);
+    expect(await slider.getAttribute("aria-disabled")).toBe("true");
     await caption(browser, component, "disabled の後：写真は動かず、操作部が薄くなる。");
   });
 

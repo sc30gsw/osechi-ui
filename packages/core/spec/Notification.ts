@@ -303,6 +303,24 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Notification.loader.theme-color",
+      says: "a color that the theme gives Loader wins over the color of the Notification, and one in loaderProps wins over both",
+      about: "prop loaderProps",
+      fixture: {
+        ...notification({ loading: true, color: "red" }),
+        provider: {
+          unbuilt: { theme: { components: { Loader: { defaultProps: { color: salmon } } } } },
+        },
+      },
+      assert: ({ at, update }) => {
+        const paint = () => computed(at(loader), "--loader-color");
+        expect(paint(), "the theme").toBe(salmon);
+        update({ loaderProps: { color: olive } });
+        expect(paint(), "loaderProps").toBe(olive);
+      },
+      status: "holds",
+    },
+    {
       id: "Notification.loader.part",
       says: "attributes, classes and styles that name the loader reach it beside its stable class",
       about: "part loader",
@@ -392,13 +410,15 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Notification.close-button.name",
-      says: "the close button is named Close, or by the aria-label in closeButtonProps",
+      says: "the close button is named by the aria-label in closeButtonProps, or Close without one or with a blank one",
       about: "part closeButton",
       fixture: notification(),
       assert: ({ at, update }) => {
         expect(at(closeButton).getAttribute("aria-label"), "no name given").toBe("Close");
         update({ closeButtonProps: { "aria-label": "Dismiss" } });
         expect(at(closeButton).getAttribute("aria-label"), "a name given").toBe("Dismiss");
+        update({ closeButtonProps: { "aria-label": " " } });
+        expect(at(closeButton).getAttribute("aria-label"), "a blank name").toBe("Close");
       },
       status: "holds",
     },
@@ -424,6 +444,19 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
           expect.arrayContaining(["given-close", classOf(closeButton)]),
         );
         expect(computed(button, "outline-color"), "style").toBe(salmon);
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.close-button.unstyled",
+      says: "unstyled in closeButtonProps drops the look of the close button alone",
+      about: "prop closeButtonProps",
+      fixture: notification(),
+      assert: ({ root, at, update }) => {
+        expect(computed(at(closeButton), "width"), "styled").toBe("22px");
+        update({ closeButtonProps: { unstyled: true } });
+        expect(computed(at(closeButton), "width"), "unstyled").not.toBe("22px");
+        expect(computed(root, "display"), "the Notification").toBe("flex");
       },
       status: "holds",
     },

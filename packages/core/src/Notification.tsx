@@ -1,10 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, Show } from "solid-js";
+import { children, createMemo, Show } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { isGiven } from "#/src/is-given.ts";
 import { Loader, type LoaderProps } from "#/src/Loader.tsx";
 import { notificationVariables } from "#/src/Notification.variables.ts";
 import {
@@ -20,12 +21,12 @@ import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
-import { isLabel, labelFromTheme } from "#/src/theme-entry.ts";
+import { isLabel, labelFromTheme, themeEntryOf } from "#/src/theme-entry.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
 const iconSize = "1.5rem";
-const pressable = '[data-variant="transparent"]';
+const transparent = '[data-variant="transparent"]';
 
 const styles = stylex.create({
   root: {
@@ -71,7 +72,7 @@ const styles = stylex.create({
     color: "var(--notification-icon-color)",
     display: "flex",
     flexShrink: 0,
-    fontSize: { default: "1rem", '[data-variant="transparent"]': "1.25rem" },
+    fontSize: { default: "1rem", [transparent]: "1.25rem" },
     height: iconSize,
     justifyContent: "center",
     lineHeight: 1,
@@ -107,20 +108,20 @@ const styles = stylex.create({
   closeButton: {
     backgroundColor: {
       default: null,
-      [`${pressable}:hover:not(:disabled, [data-disabled])`]: {
+      [`${transparent}:hover:not(:disabled, [data-disabled])`]: {
         default: null,
         "@media (hover: hover)": tokens["--osechi-color-default"],
       },
-      [`${pressable}:active:not(:disabled, [data-disabled])`]: tokens["--osechi-color-default"],
+      [`${transparent}:active:not(:disabled, [data-disabled])`]: tokens["--osechi-color-default"],
     },
     color: {
       default: null,
-      [pressable]: tokens["--osechi-color-muted"],
-      [`${pressable}:hover:not(:disabled, [data-disabled])`]: {
+      [transparent]: tokens["--osechi-color-muted"],
+      [`${transparent}:hover:not(:disabled, [data-disabled])`]: {
         default: null,
         "@media (hover: hover)": tokens["--osechi-color-text"],
       },
-      [`${pressable}:active:not(:disabled, [data-disabled])`]: tokens["--osechi-color-text"],
+      [`${transparent}:active:not(:disabled, [data-disabled])`]: tokens["--osechi-color-text"],
     },
     flexShrink: 0,
   },
@@ -133,22 +134,20 @@ export type NotificationProps = ElementProps<
   typeof styles,
   ColorProps<(typeof variantsOfNotification)[number]> & {
     radius?: VariableProp<typeof notificationVariables, "notification-radius">;
-    /** The heading, above `children`. It is not written as the `title` attribute. A theme's `defaultProps` and `withProps` take it only as text or `false`. */
+    /** Not written as the `title` attribute. A theme's `defaultProps` and `withProps` take it only as text or `false`. */
     title?: JSX.Element;
-    /** The message under the `title`, or the whole message without one. */
     children?: JSX.Element;
     /** Drawn before the text in place of the line. */
     icon?: JSX.Element;
     /** Draws a `Loader` in place of the `icon` or the line. */
     loading?: boolean;
     withBorder?: boolean;
-    /** Shows a close button, unless it is `false`. */
     withCloseButton?: boolean;
     /** Called when the user presses the close button, after the `onClick` in `closeButtonProps`. The notification stays on the page until the app removes it. */
     onClose?: () => void;
-    /** The props of the `CloseButton`, which is named `Close` unless its `aria-label` names it. */
+    /** Without an `aria-label` here, or with a blank one, the button is named by the `aria-label` the theme gives `CloseButton`, or `Close`. */
     closeButtonProps?: CloseButtonProps;
-    /** The props of the `Loader`, over the colour and the size it takes from the notification. */
+    /** The `Loader` takes the notification's colour unless `color` is given here or in the theme's `defaultProps` of `Loader`. */
     loaderProps?: LoaderProps;
   }
 >;
@@ -166,10 +165,14 @@ export function Notification(rawProps: NotificationProps) {
   const icon = children(() => props.icon);
   const hasTitle = () => rendersSomething(title());
   const hasIcon = () => rendersSomething(icon());
+  const closeButtonProps = createMemo(() => props.closeButtonProps, { lazy: true });
+  const loaderProps = createMemo(() => props.loaderProps, { lazy: true });
   const loaderColor = (): LoaderProps["color"] => {
-    const given = props.loaderProps?.color;
-    if (given !== undefined) return given;
-    return props.unstyled ? undefined : "var(--notification-color)";
+    const given = loaderProps()?.color;
+    if (isGiven(given)) return given;
+    const isDecidedElsewhere =
+      props.unstyled || isGiven(themeEntryOf(theme(), "Loader").defaultProps["color"]);
+    return isDecidedElsewhere ? undefined : "var(--notification-color)";
   };
   const { root, part } = createParts(notificationVariables, styles, props, {
     keep: [
@@ -187,19 +190,18 @@ export function Notification(rawProps: NotificationProps) {
     variables: { "notification-radius": "radius" },
     color: { variants: variantsOfNotification, default: unlistedVariant } satisfies ColorOption,
     mod: () => ({
-      "with-icon": props.loading === true || hasIcon(),
+      "with-icon": Boolean(props.loading) || hasIcon(),
       "with-border": props.withBorder,
     }),
     own: { role: "alert" },
     attributesOf: {
-      closeButton: () => {
-        const label = givenUnder(props.closeButtonProps, "aria-label");
-        return {
-          "aria-label": isLabel(label)
-            ? label
-            : (labelFromTheme(theme(), "CloseButton") ?? "Close"),
-        };
-      },
+      closeButton: () => ({
+        "aria-label":
+          [
+            givenUnder(closeButtonProps(), "aria-label"),
+            labelFromTheme(theme(), "CloseButton"),
+          ].find(isLabel) ?? "Close",
+      }),
     },
   });
   return (
@@ -216,7 +218,7 @@ export function Notification(rawProps: NotificationProps) {
       >
         <Loader
           unstyled={props.unstyled}
-          {...part("loader", () => props.loaderProps)}
+          {...part("loader", () => loaderProps())}
           color={loaderColor()}
         />
       </Show>
@@ -230,13 +232,13 @@ export function Notification(rawProps: NotificationProps) {
       </div>
       <Show when={props.withCloseButton}>
         <CloseButton
+          unstyled={props.unstyled}
           variant="transparent"
           size="sm"
           iconSize={16}
-          {...part("closeButton", () => props.closeButtonProps)}
-          unstyled={props.unstyled}
+          {...part("closeButton", () => closeButtonProps())}
           onClick={(event) => {
-            callHandler(props.closeButtonProps?.onClick, event);
+            callHandler(closeButtonProps()?.onClick, event);
             props.onClose?.();
           }}
         />

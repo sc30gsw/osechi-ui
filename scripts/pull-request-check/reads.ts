@@ -375,7 +375,7 @@ function importGraphOf(
   const readBy = memoized((file): readonly string[] => {
     const [, directory] = librarySource.exec(file) ?? [];
     if (directory !== undefined) {
-      const own = ["build.mjs", "package.json", "tsconfig.json"].map(
+      const own = ["build.ts", "package.json", "tsconfig.json"].map(
         (name) => `${directory}/${name}`,
       );
       return [...importsOf(file), ...own];

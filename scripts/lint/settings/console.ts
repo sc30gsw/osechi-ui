@@ -6,7 +6,7 @@ export const settings: LintSettings = {
   },
   overrides: [
     {
-      files: ["scripts/**", "packages/*/build.mjs"],
+      files: ["scripts/**", "packages/*/build.ts"],
       rules: { "no-console": "off" },
     },
     {

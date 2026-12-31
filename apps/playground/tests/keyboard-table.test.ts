@@ -28,7 +28,7 @@ test.each(keyboardTable)(
     const started: NamedSelection = { selected: start, focused: start };
 
     expect(
-      list.list.disabled.has(list.names.indexOf(start)) || !list.names.includes(start),
+      list.list.disabled[list.names.indexOf(start)] === true || !list.names.includes(start),
       "the row starts on an enabled tab of its list",
     ).toBe(false);
     expect(

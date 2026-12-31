@@ -21,7 +21,7 @@ With `autoplay`, the slides move by themselves only while they play and no mouse
 | `packages/carousel/src/internal-autoplay-states.ts` | The pure kernel that decides what a press and focus do to autoplay. |
 | `packages/carousel/src/Carousel.tsx` | The component that asks the kernel and moves the UI SDK's carousel. The browser replay drives the built one. |
 | `formal/carousel` | The models `Carousel.tla.ts` and `Autoplay.tla.ts`, each with its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/carousel/tests/carousel-model.browser.test.tsx`, `packages/carousel/tests/support/steps-after-reset.ts`, `packages/carousel/tests/steps-after-reset.browser.test.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, for four setups that hold every pair of settings. |
 | `packages/carousel/tests/autoplay-model.browser.test.tsx` | The browser replay of every step of the autoplay graph, for every value of its settings, with the timers held. |
 

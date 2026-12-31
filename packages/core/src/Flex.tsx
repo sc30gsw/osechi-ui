@@ -8,14 +8,18 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { balancedRowsLook, type FlexWrap, writtenWrap } from "#/src/flex-wrap.ts";
 import { flexVariables } from "#/src/Flex.variables.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import type { GapProps, VariableProp } from "#/src/style-props.ts";
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     display: "flex",
   },
 });
+
+const styles = withSharedLook(balancedRowsLook, own);
 
 export type FlexProps<T extends ValidComponent = "div"> = PolymorphicProps<
   T,
@@ -27,7 +31,8 @@ export type FlexProps<T extends ValidComponent = "div"> = PolymorphicProps<
       "flex-justify",
       JSX.CSSProperties["justify-content"]
     >;
-    wrap?: VariableProp<typeof flexVariables, "flex-wrap", JSX.CSSProperties["flex-wrap"]>;
+    /** The `flex-wrap` of the root. `balance` wraps, and evens out how full the rows are where the browser can; elsewhere it wraps as `wrap` does. */
+    wrap?: VariableProp<typeof flexVariables, "flex-wrap", FlexWrap>;
     direction?: VariableProp<
       typeof flexVariables,
       "flex-direction",
@@ -43,6 +48,7 @@ export function Flex(props: FlexProps): JSX.Element;
 export function Flex<T extends ValidComponent = "div">(rawProps: FlexProps<T>) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(flexVariables, styles, props, {
+    keep: ["wrap"],
     variables: {
       "flex-align": "align",
       "flex-column-gap": "columnGap",
@@ -50,7 +56,7 @@ export function Flex<T extends ValidComponent = "div">(rawProps: FlexProps<T>) {
       "flex-gap": "gap",
       "flex-justify": "justify",
       "flex-row-gap": "rowGap",
-      "flex-wrap": "wrap",
+      "flex-wrap": (given) => writtenWrap(given.wrap),
     },
   });
   const Root = dynamic(() => props.renderRoot ?? props.component);

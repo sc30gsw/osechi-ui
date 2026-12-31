@@ -9,14 +9,16 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { balancedRowsLook, type FlexWrap, writtenWrap } from "#/src/flex-wrap.ts";
 import { groupVariables } from "#/src/Group.variables.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const drawnGap = `var(--group-gap, ${tokens["--osechi-spacing-md"]})`;
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     "--group-align": "center",
     "--group-gap": tokens["--osechi-spacing-md"],
@@ -37,6 +39,8 @@ type GroupContext = {
   readonly childWidth: string;
 };
 
+const styles = withSharedLook(balancedRowsLook, own);
+
 export type GroupProps = ElementProps<
   "div",
   typeof styles,
@@ -47,7 +51,8 @@ export type GroupProps = ElementProps<
       JSX.CSSProperties["justify-content"]
     >;
     align?: VariableProp<typeof groupVariables, "group-align", JSX.CSSProperties["align-items"]>;
-    wrap?: VariableProp<typeof groupVariables, "group-wrap", JSX.CSSProperties["flex-wrap"]>;
+    /** The `flex-wrap` of the root. `balance` wraps, and evens out how full the rows are where the browser can; elsewhere it wraps as `wrap` does. */
+    wrap?: VariableProp<typeof groupVariables, "group-wrap", FlexWrap>;
     /** The space between children and between wrapped rows: a key of the `spacing` scale, a number of pixels or any CSS length. */
     gap?: VariableProp<typeof groupVariables, "group-gap">;
     grow?: boolean;
@@ -75,9 +80,9 @@ export function Group(rawProps: GroupProps) {
       },
       "group-gap": "gap",
       "group-justify": "justify",
-      "group-wrap": "wrap",
+      "group-wrap": (given) => writtenWrap(given.wrap),
     },
-    keep: ["children", "grow", "preventGrowOverflow"],
+    keep: ["children", "grow", "preventGrowOverflow", "wrap"],
     mod: () => ({ grow: props.grow ? "true" : undefined }),
   });
   return <div {...root}>{present()}</div>;

@@ -1,11 +1,11 @@
+import { contractFileOf, contractFiles } from "#/packages/core/tests/contract-share.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const componentTests = [
+const fixedCaseTests = [
   "packages/core/tests/box.test.tsx",
   "packages/core/tests/carried-consumer-wins.test.tsx",
   "packages/core/tests/color-scheme.test.tsx",
   "packages/core/tests/colors.test.tsx",
-  "packages/core/tests/component-contract.test.tsx",
   "packages/core/tests/headless.test.tsx",
   "packages/core/tests/layout.test.tsx",
   "packages/core/tests/nullish-keeps-own.test.tsx",
@@ -21,14 +21,13 @@ const componentTests = [
   "packages/core/tests/ui-sdk-strict.test.tsx",
 ];
 
-const boxLawFiles = [
-  "packages/core/tests/box.test.tsx",
-  "packages/core/tests/colors.test.tsx",
-  "packages/core/tests/component-contract.test.tsx",
-];
+const boxCaseFiles = ["packages/core/tests/box.test.tsx", "packages/core/tests/colors.test.tsx"];
 
 export default skillChecks({
-  run: [{ tool: "vitest", files: componentTests, seed: -413326733 }],
+  run: [
+    { tool: "vitest", files: contractFiles, seed: -413326733 },
+    { tool: "vitest", files: fixedCaseTests, seed: -413326733 },
+  ],
   breaks: [
     {
       name: "Box drops its root props",
@@ -42,17 +41,17 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: boxLawFiles, seed: -413326733 },
+          run: { tool: "vitest", files: [...boxCaseFiles, contractFileOf("Box")], seed: -413326733 },
           expect: {
             fail: [
-              { file: "packages/core/tests/component-contract.test.tsx", test: "Box starts its root with exactly the classes of its compiled root styles" },
+              { file: contractFileOf("Box"), test: "Box starts its root with exactly the classes of its compiled root styles" },
               { file: "packages/core/tests/box.test.tsx", test: "Box: a responsive value sets its base and each breakpoint it names" },
               { file: "packages/core/tests/colors.test.tsx", test: "the colour style props resolve a palette, its shade and the primary the way color does" },
             ],
           },
         },
         {
-          run: { tool: "vitest", files: componentTests.filter((file) => !boxLawFiles.includes(file)), seed: -413326733 },
+          run: { tool: "vitest", files: fixedCaseTests.filter((file) => !boxCaseFiles.includes(file)), seed: -413326733 },
           expect: { pass: [{ file: "packages/core/tests/headless.test.tsx", test: "bindSlot reaches the consumer's and the component's handlers with an event whose default is already prevented" }] },
         },
       ],
@@ -69,15 +68,15 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["packages/core/tests/component-contract.test.tsx"], seed: -413326733 },
+          run: { tool: "vitest", files: [contractFileOf("Collapse"), contractFileOf("AccordionPanel")], seed: -413326733 },
           expect: {
             fail: [
               {
-                file: "packages/core/tests/component-contract.test.tsx",
+                file: contractFileOf("Collapse"),
                 test: "Collapse with unstyled drops every class of its compiled styles",
               },
               {
-                file: "packages/core/tests/component-contract.test.tsx",
+                file: contractFileOf("AccordionPanel"),
                 test: "AccordionPanel with unstyled drops every class of its compiled styles",
               },
             ],
@@ -98,11 +97,11 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["packages/core/tests/component-contract.test.tsx"], seed: -413326733 },
+          run: { tool: "vitest", files: [contractFileOf("LoadingOverlay")], seed: -413326733 },
           expect: {
             fail: [
               {
-                file: "packages/core/tests/component-contract.test.tsx",
+                file: contractFileOf("LoadingOverlay"),
                 test: "LoadingOverlay renders, under its fixture, the root on one element",
               },
             ],

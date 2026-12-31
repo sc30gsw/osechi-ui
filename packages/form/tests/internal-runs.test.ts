@@ -45,6 +45,7 @@ test("createRuns writes nothing once its owner is disposed, and an unseen step s
     dispose();
     expect(runs.disposed()).toBe(true);
     expect(runs.advance({ kind: "start" })).toBe(false);
+    runs.move((path) => path, undefined);
   });
   expect(seen.state.written).toHaveLength(0);
 

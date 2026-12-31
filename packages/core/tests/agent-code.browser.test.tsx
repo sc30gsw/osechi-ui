@@ -234,7 +234,7 @@ test("an agent finds a PinInput by the label of its Input.Wrapper", async () => 
 });
 
 test("an agent does not see a PinInput outside AgentFields", async () => {
-  const probe = await mount(() => <PinInput aria-label="Code" />);
+  const probe = await mount(() => <PinInput aria-label="Sign-in code" />);
   const host = document.createElement("div");
   probe.host.after(host);
   const dispose = render(() => <PinInput aria-label="Outside" />, host);
@@ -246,5 +246,5 @@ test("an agent does not see a PinInput outside AgentFields", async () => {
   const labels = probe.agent
     .snapshot()
     .flatMap((entry) => (entry.offPage === true ? [] : [entry.label]));
-  expect(labels).toEqual(["Code"]);
+  expect(labels).toEqual(["Sign-in code"]);
 });

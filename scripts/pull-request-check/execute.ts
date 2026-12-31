@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { engineNames } from "#/scripts/browser-engines.mjs";
+import { engineNames } from "#/scripts/browser-engines.ts";
 import { storySpec } from "#/scripts/fails-first.ts";
 import { git } from "#/scripts/git.ts";
 import {
@@ -44,6 +44,7 @@ const commandsAgainst = (base: string): Partial<Record<CheckId, readonly Command
     ["vp", "check", "--deny-warnings"],
     ["vp", "run", "lint:solid"],
     ["vp", "run", "check:fallow"],
+    ["vp", "run", "check:workflows"],
     ["node", "scripts/check-fixes-carry-tests.ts", base, "HEAD", mainRef],
     ["node", "scripts/check-fallow-audit.ts", base],
     ["node", "scripts/check-stylesheet-growth.ts", base],

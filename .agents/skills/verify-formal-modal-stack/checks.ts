@@ -1,18 +1,20 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.modalStack;
+const model = "formal/modal-stack/ModalStack.tla.ts";
 const kernel = "packages/core/src/modal-stack.ts";
-const differential = "tests/formal-differential.test.ts";
 const page = "apps/playground/tests/modal-stack.model.e2e.ts";
 const provider = "packages/core/src/modal-stack-provider.tsx";
-const replay =
-  "the modal stack model takes, from each state it reaches, the stack and the covered set that the kernel in packages/core/src/modal-stack.ts gives for an open, a close, an Escape and a close of all";
+
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "e2e", files: [page], timeoutMs: 600_000 },
   ],
   breaks: [
@@ -50,12 +52,7 @@ export default skillChecks({
           with: "  return [...stack.filter((each) => each !== change.opens), change.opens];",
         },
       ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
+      steps: [modelRun("aNewModalGoesOnTopAndAnOpenOneKeepsItsPlace")],
     },
     {
       name: "a close of a Modal in the middle closes the Modals above it",
@@ -67,12 +64,7 @@ export default skillChecks({
           with: "    return stack.includes(change.closes) ? stack.slice(0, stack.indexOf(change.closes)) : stack;",
         },
       ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
+      steps: [modelRun("aCloseLeavesTheOthersInTheirOrder")],
     },
     {
       name: "the bottom Modal of a stack counts as uncovered",
@@ -84,73 +76,7 @@ export default skillChecks({
           with: "  return stack.includes(id) && stack[0] !== id;",
         },
       ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
-    },
-    {
-      name: "the model has an Escape close the bottom Modal",
-      why: "The model's rule that one Escape closes the top Modal alone must fail when Escape closes another.",
-      edits: [
-        {
-          file: model,
-          replace: "Escape == stack # <<>> /\\ Become(ClosedBy(stack, Top(stack)))",
-          with: "Escape == stack # <<>> /\\ Become(ClosedBy(stack, stack[1]))",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [{ file: model, saying: "Action property oneEscapeClosesTheTopOnly is violated" }],
-          },
-        },
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
-    },
-    {
-      name: "the model moves a Modal that is open again to the top",
-      why: "The model's rule that an open Modal keeps its place must fail when a second open reorders the stack.",
-      edits: [
-        {
-          file: model,
-          replace: "OpenedBy(list, modal) == IF modal \\in Stacked(list) THEN list ELSE Append(list, modal)",
-          with: "OpenedBy(list, modal) == Append(SelectSeq(list, LAMBDA each : each # modal), modal)",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [{ file: model, saying: "Action property anOpenModalKeepsItsPlace is violated" }],
-          },
-        },
-      ],
-    },
-    {
-      name: "the model covers every Modal of the stack",
-      why: "The model's rule that the top Modal is the one uncovered Modal must fail when the top is covered too.",
-      edits: [
-        {
-          file: model,
-          replace: "CoveredIn(list) == IF list = <<>> THEN {} ELSE Stacked(list) \\ {Top(list)}",
-          with: "CoveredIn(list) == Stacked(list)",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [{ file: model, saying: "Invariant onlyTheTopIsUncovered is violated" }],
-          },
-        },
-      ],
+      steps: [modelRun("onlyTheTopIsUncovered")],
     },
   ],
 });

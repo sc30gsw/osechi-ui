@@ -1,6 +1,6 @@
 ---
 name: verify-formal-modals-manager
-description: Model-checks with TLC, on a hand-written TLA+ model, which modals of a ModalsProvider are open, which one it shows and which onClose handlers a close calls, for three modals that open and close while a handler runs, ends or throws, and replays every step of the model's state graph against the kernel in packages/modals/src/internal-order.ts that ModalsProvider calls. Use when a change edits ModalsProvider, packages/modals/src/internal-order.ts, formal/modals-manager, tests/formal-modals-manager-differential.test.ts or tests/support/formal-modals-manager-successors.ts.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/modals/src/internal-order.ts, which modals of a ModalsProvider are open, which one it shows and which onClose handlers a close calls, for three modals that open and close while a handler runs, ends or throws. Use when a change edits ModalsProvider, packages/modals/src/internal-order.ts or formal/modals-manager.
 ---
 
 # Verify formal modals manager
@@ -9,7 +9,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, which modals o
 
 A provider keeps its open modals in the order they opened and shows the last one. An id that is open keeps its place when it is opened again. A close calls the handlers of the modals it names, the top one first, and then takes them out. A close asked for while a handler runs takes its modal out and calls no handler. A handler that throws leaves the modals open. After the last close the provider still holds the modal it showed, for the exit transition.
 
-`formal/modals-manager/ModalsManager.tla` is the hand-written TLA+ specification of that behaviour, for three modals. TLC checks every rule of `ModalsManager.cfg`. The model restates the kernel in `packages/modals/src/internal-order.ts`. `tests/formal-modals-manager-differential.test.ts` ties the two: from every state TLC reaches, the step the kernel gives is the one the model takes.
+`formal/modals-manager/ModalsManager.tla.ts` is the model of that behaviour, for three modals. Its steps call the kernel in `packages/modals/src/internal-order.ts`, so tla-ts checks the model's rules on the code that ships.
 
 ## Covered code
 
@@ -17,8 +17,8 @@ A provider keeps its open modals in the order they opened and shows the last one
 | --- | --- |
 | `packages/modals/src/internal-order.ts`: `afterOpen`, `askClose`, `finishClose`, `abandonClose` | The pure kernel: the open modals, the one shown, and the handlers a close calls. |
 | `packages/modals/src/modals-provider.tsx`: `ModalsProvider` | The component that calls the kernel and runs the handlers, which the browser tests drive. |
-| `formal/modals-manager` | The model `ModalsManager.tla` with its `.cfg`, its chart setup and its view. |
-| `tests/formal-modals-manager-differential.test.ts`, `tests/support/formal-modals-manager-successors.ts` | The kernel replay, and the number of states pinned, 139. |
+| `formal/modals-manager` | The model `ModalsManager.tla.ts`, its chart setup and its view. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/modals/tests/modals-provider.browser.test.tsx` | What the provider renders and which handlers it calls, in every engine. |
 
 ## Run it
@@ -26,6 +26,8 @@ A provider keeps its open modals in the order they opened and shows the last one
 ```sh
 node scripts/run-skill-checks.ts verify-formal-modals-manager
 ```
+
+When the kernel or the model changes, run `node scripts/check-model-guards.ts formal/modals-manager/ModalsManager.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
 
 ## What holds
 
@@ -37,7 +39,7 @@ node scripts/run-skill-checks.ts verify-formal-modals-manager
 
 ## Assumptions
 
-- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
+- tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Three modals stand for any number: each rule speaks of the top, the modal a close names and the rest.
 - The handlers of one close run as one step of the model.
 

@@ -3,11 +3,15 @@ import {
   createDataGrid,
   createDataGridColumnHelper,
   DataGrid,
+  type DataGridOptions,
+  type DataGridPagination,
   type DataGridProps,
+  type DataGridRowSelection,
   type DataGridSize,
+  type DataGridSorting,
 } from "@osechi/data-grid";
 import { argTypesOf } from "virtual:story-controls";
-import { createSignal, createStore, For } from "solid-js";
+import { createSignal, createStore, For, merge } from "solid-js";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -29,6 +33,18 @@ const columns = column.columns([
   column.accessor("role", { header: "Role", size: 120 }),
   column.accessor("city", { header: "City", size: 110 }),
   column.accessor("balance", { header: "Balance", size: 110, meta: { align: "end" } }),
+]);
+
+const sortableColumns = column.columns([
+  column.accessor("name", { header: "Name", size: 160, enableSorting: true }),
+  column.accessor("role", { header: "Role", size: 120, enableSorting: true }),
+  column.accessor("city", { header: "City", size: 110 }),
+  column.accessor("balance", {
+    header: "Balance",
+    size: 110,
+    enableSorting: true,
+    meta: { align: "end" },
+  }),
 ]);
 
 const meta = {
@@ -197,7 +213,10 @@ export const ScrollsInAHeight: Story = {
     }),
   play: async ({ canvas }) => {
     const viewport = canvas.getByRole("table").closest('[data-slot="scroll-area-viewport"]');
-    await waitFor(() => expect(viewport).toHaveAttribute("tabindex", "0"));
+    canvas.getByRole("cell", { name: "Person 1" }).closest("tr")?.focus();
+    await userEvent.keyboard("{End}");
+    await expect(canvas.getByRole("cell", { name: "Person 40" }).closest("tr")).toHaveFocus();
+    await waitFor(() => expect(viewport?.scrollTop).toBeGreaterThan(1000));
   },
 };
 
@@ -269,6 +288,20 @@ export const RowsOfYourOwn: Story = {
   },
 };
 
+export const RowsByKeyboard: Story = {
+  args: { onRowClick: fn() },
+  play: async ({ args, canvas }) => {
+    const rowOf = (name: string) => canvas.getByRole("cell", { name }).closest("tr");
+    rowOf("Aiko Sato")?.focus();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await expect(rowOf("Chidi Okafor")).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onRowClick).toHaveBeenCalledOnce();
+    await userEvent.keyboard("{End}{ArrowUp}");
+    await expect(rowOf("Dana Levi")).toHaveFocus();
+  },
+};
+
 export const LineAroundTheGrid: Story = {
   render: (args) => oneForEach(args, [{ withTableBorder: true }, { withTableBorder: false }]),
   play: async ({ canvasElement }) => {
@@ -291,15 +324,6 @@ export const LinesBetweenTheRows: Story = {
     await expect(ofEachGrid(canvasElement, width)).toEqual(["1px", "1px", "0px"]);
     const [full, subtle] = ofEachGrid(canvasElement, color);
     await expect(subtle).not.toBe(full);
-  },
-};
-
-export const LinesBetweenTheColumns: Story = {
-  render: (args) => oneForEach(args, [{ withColumnBorders: true }, { withColumnBorders: false }]),
-  play: async ({ canvasElement }) => {
-    await expect(
-      ofEachGrid(canvasElement, (grid) => styleOf(grid, secondCell).borderRightWidth),
-    ).toEqual(["1px", "0px"]);
   },
 };
 
@@ -378,5 +402,464 @@ export const Scrollbars: Story = {
         String(grid.querySelector(".osechi-ScrollArea-root") !== null),
       ),
     ).toEqual(["true", "false"]);
+  },
+};
+
+const namesOf = (grid: Element) =>
+  [...grid.querySelectorAll("tbody td:first-child")]
+    .map((cell) => cell.textContent.split(" ")[0])
+    .join(" ");
+
+export const SortsByItsHeaders: Story = {
+  render: (args) => shown(args, { columns: sortableColumns }),
+  play: async ({ canvas }) => {
+    const user = userEvent.setup();
+    const grid = canvas.getByRole("table");
+    await user.click(canvas.getByRole("button", { name: "Role" }));
+    await expect(namesOf(grid)).toBe("Aiko Ben Chidi Elif Dana");
+    await user.keyboard("{Shift>}");
+    await user.click(canvas.getByRole("button", { name: "Balance" }));
+    await user.keyboard("{/Shift}");
+    await expect(namesOf(grid)).toBe("Aiko Chidi Ben Elif Dana");
+    await expect(canvas.getByRole("columnheader", { name: "Balance" })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
+  },
+};
+
+export const SortedByTheApp: Story = {
+  render: (args) => {
+    const [sorting, setSorting] = createSignal<DataGridSorting>([{ id: "name", desc: true }]);
+    const store = createDataGrid<Person>({
+      data: people,
+      columns: sortableColumns,
+      onSortingChange: setSorting,
+      get sorting() {
+        return sorting();
+      },
+    });
+    const told = () =>
+      sorting()
+        .map(({ id, desc }) => `${id} ${desc ? "down" : "up"}`)
+        .join(", then ");
+    return (
+      <Stack>
+        <Group>
+          <Button onClick={() => setSorting([{ id: "balance", desc: true }])}>Richest first</Button>
+          <output aria-label="Sorted by">{told()}</output>
+        </Group>
+        <DataGrid<Person> {...(args as DataGridProps<Person>)} store={store} />
+      </Stack>
+    );
+  },
+  play: async ({ canvas }) => {
+    const grid = canvas.getByRole("table");
+    await expect(namesOf(grid)).toBe("Elif Dana Chidi Ben Aiko");
+    await userEvent.click(canvas.getByRole("button", { name: "Richest first" }));
+    await expect(namesOf(grid)).toBe("Chidi Elif Aiko Dana Ben");
+    await userEvent.click(canvas.getByRole("button", { name: "Name" }));
+    await expect(canvas.getByRole("status", { name: "Sorted by" })).toHaveTextContent("name up");
+  },
+};
+
+export const SortIcons: Story = {
+  render: (args) =>
+    oneForEach(args, [
+      { columns: sortableColumns, sortIndicator: "hover" },
+      { columns: sortableColumns, sortIndicator: "always" },
+    ]),
+  play: async ({ canvasElement }) => {
+    await expect(
+      ofEachGrid(canvasElement, (grid) => styleOf(grid, ".osechi-DataGrid-sortIcon").opacity),
+    ).toEqual(["0", "1"]);
+  },
+};
+
+export const SortIconPositions: Story = {
+  args: { sortIndicator: "always" },
+  render: (args) =>
+    oneForEach(args, [
+      { columns: sortableColumns, sortIndicatorPosition: "trailing" },
+      { columns: sortableColumns, sortIndicatorPosition: "inline" },
+    ]),
+  play: async ({ canvasElement }) => {
+    const order = (grid: Element) => {
+      const header = grid.querySelector('th[data-column-id="balance"]');
+      const left = (part: string) =>
+        header?.querySelector(`.osechi-DataGrid-${part}`)?.getBoundingClientRect().left ?? 0;
+      return left("sortIcon") > left("headerLabel") ? "label, icon" : "icon, label";
+    };
+    await expect(ofEachGrid(canvasElement, order)).toEqual(["label, icon", "icon, label"]);
+  },
+};
+
+export const SortIconsOfYourOwn: Story = {
+  args: { sortIndicator: "always", sortedIcon: "▼", unsortedIcon: () => <i>↕</i> },
+  render: (args) => shown(args, { columns: sortableColumns }),
+  play: async ({ canvas }) => {
+    const name = canvas.getByRole("columnheader", { name: "Name" });
+    await expect(name).toHaveTextContent("Name↕");
+    await userEvent.click(canvas.getByRole("button", { name: "Name" }));
+    await expect(name).toHaveTextContent("Name▼");
+  },
+};
+
+const selecting = (args: DataGridProps, options: Partial<DataGridOptions<Person>> = {}) => {
+  const defaults = {
+    data: people,
+    columns: sortableColumns,
+    getRowId: (person: Person) => person.id,
+    withRowSelection: true,
+  };
+  const store = createDataGrid<Person>(merge(defaults, options));
+  return <DataGrid<Person> {...(args as DataGridProps<Person>)} store={store} />;
+};
+
+const selectedOf = (grid: Element) =>
+  [...grid.querySelectorAll("tbody tr[data-selected] td:nth-child(2)")]
+    .map((cell) => cell.textContent.split(" ")[0])
+    .join(" ");
+
+export const SelectsRowsWithBoxes: Story = {
+  render: (args) => selecting(args),
+  play: async ({ canvas }) => {
+    const user = userEvent.setup();
+    const grid = canvas.getByRole("table");
+    const [ben, , dana] = canvas.getAllByRole("checkbox", { name: "Select row" }).slice(1);
+    await user.click(ben);
+    await user.keyboard("{Shift>}");
+    await user.click(dana);
+    await user.keyboard("{/Shift}");
+    await expect(selectedOf(grid)).toBe("Ben Chidi Dana");
+    const every = canvas.getByRole("checkbox", { name: "Select all rows" });
+    await expect(every).toBePartiallyChecked();
+    await user.click(every);
+    await expect(selectedOf(grid)).toBe("Aiko Ben Chidi Dana Elif");
+    await user.click(every);
+    await expect(selectedOf(grid)).toBe("");
+  },
+};
+
+export const SelectsRowsWithAClick: Story = {
+  args: { selectOnRowClick: true, highlightOnHover: true },
+  render: (args) => selecting(args),
+  play: async ({ canvas }) => {
+    const user = userEvent.setup();
+    const grid = canvas.getByRole("table");
+    const press = (name: string) => user.click(canvas.getByRole("cell", { name }));
+    await press("Leeds");
+    await press("Lagos");
+    await expect(selectedOf(grid)).toBe("Chidi");
+    await user.keyboard("{Control>}");
+    await press("Izmir");
+    await user.keyboard("{/Control}");
+    await expect(selectedOf(grid)).toBe("Chidi Elif");
+    canvas.getByRole("cell", { name: "Osaka" }).closest("tr")?.focus();
+    await user.keyboard(" ");
+    await expect(selectedOf(grid)).toBe("Aiko Chidi Elif");
+  },
+};
+
+export const ClicksLeaveTheRowsAlone: Story = {
+  args: { selectOnRowClick: false },
+  render: (args) => selecting(args),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("cell", { name: "Leeds" }));
+    await expect(selectedOf(canvas.getByRole("table"))).toBe("");
+  },
+};
+
+export const SelectsOneRow: Story = {
+  render: (args) => selecting(args, { enableMultiRowSelection: false }),
+  play: async ({ canvas }) => {
+    const grid = canvas.getByRole("table");
+    const [first, second] = canvas.getAllByRole("radio", { name: "Select row" });
+    await userEvent.click(first);
+    await userEvent.click(second);
+    await expect(selectedOf(grid)).toBe("Ben");
+    await expect(canvas.queryByRole("checkbox")).toBeNull();
+  },
+};
+
+export const SomeRowsCannotBeSelected: Story = {
+  render: (args) =>
+    selecting(args, { enableRowSelection: (row) => row.original.role === "Engineer" }),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Select all rows" }));
+    await expect(selectedOf(canvas.getByRole("table"))).toBe("Ben Chidi");
+    const [aiko] = canvas.getAllByRole("checkbox", { name: "Select row" });
+    await expect(aiko).toBeDisabled();
+  },
+};
+
+export const SelectedByTheApp: Story = {
+  render: (args) => {
+    const [rowSelection, setRowSelection] = createSignal<DataGridRowSelection>({ "2": true });
+    const engineers = Object.fromEntries(
+      people.filter(({ role }) => role === "Engineer").map(({ id }) => [id, true as const]),
+    );
+    return (
+      <Stack>
+        <Group>
+          <Button onClick={() => setRowSelection(engineers)}>Select the engineers</Button>
+          <output aria-label="Selected">{Object.keys(rowSelection()).join(", ")}</output>
+        </Group>
+        {selecting(args, {
+          onRowSelectionChange: setRowSelection,
+          get rowSelection() {
+            return rowSelection();
+          },
+        })}
+      </Stack>
+    );
+  },
+  play: async ({ canvas }) => {
+    const told = canvas.getByRole("status", { name: "Selected" });
+    await expect(told).toHaveTextContent("2");
+    await userEvent.click(canvas.getByRole("button", { name: "Select the engineers" }));
+    await expect(told).toHaveTextContent("2, 3");
+    await userEvent.click(canvas.getAllByRole("checkbox", { name: "Select row" })[0]);
+    await expect(told).toHaveTextContent("1, 2, 3");
+  },
+};
+
+export const RowNumbers: Story = {
+  args: { withColumnBorders: "data" },
+  render: (args) => selecting(args, { withRowNumbers: true }),
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Name" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Name" }));
+    const numbers = [...canvasElement.querySelectorAll("tbody .osechi-DataGrid-rowNumber")];
+    await expect(numbers.map((number) => number.textContent).join(" ")).toBe("1 2 3 4 5");
+  },
+};
+
+export const LinesBetweenTheColumns: Story = {
+  render: (args) => (
+    <Stack gap="lg">
+      <For each={[true, "data", false] as const}>
+        {(withColumnBorders) =>
+          selecting(merge(args, { withColumnBorders }), { withRowNumbers: true })
+        }
+      </For>
+    </Stack>
+  ),
+  play: async ({ canvasElement }) => {
+    const lineAfter = (cell: string) =>
+      ofEachGrid(canvasElement, (grid) => styleOf(grid, `${secondRow} ${cell}`).borderRightWidth);
+    await expect(lineAfter('[data-utility="select"]')).toEqual(["1px", "0px", "0px"]);
+    await expect(lineAfter('[data-column-id="name"]')).toEqual(["1px", "1px", "0px"]);
+  },
+};
+
+export const SelectionInAnotherLanguage: Story = {
+  args: { labels: { selectAll: "Alle Zeilen", selectRow: "Zeile", rowNumber: "Nr" } },
+  render: (args) => selecting(args, { withRowNumbers: true }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("checkbox", { name: "Alle Zeilen" })).toBeVisible();
+    await expect(canvas.getByRole("columnheader", { name: "Nr" })).toBeVisible();
+  },
+};
+
+export const RoomAroundABox: Story = {
+  args: { size: "xl", selectionHitArea: 16 },
+  render: (args) => selecting(args),
+  play: async ({ canvas }) => {
+    const [box] = canvas.getAllByRole("checkbox", { name: "Select row" });
+    const { left, top } = box.getBoundingClientRect();
+    await expect(document.elementFromPoint(left + 5, top - 12)).toBe(box);
+  },
+};
+
+const everyone: readonly Person[] = ["", " II", " III"].flatMap((title, turn) =>
+  people.map((person) => ({
+    ...person,
+    id: `${turn * people.length + Number(person.id)}`,
+    name: `${person.name}${title}`,
+    balance: person.balance + turn * 410,
+  })),
+);
+
+const paged = (args: DataGridProps, options: Partial<DataGridOptions<Person>>) => {
+  const defaults = {
+    data: everyone,
+    columns: sortableColumns,
+    getRowId: (person: Person) => person.id,
+    withRowNumbers: true,
+  };
+  const store = createDataGrid<Person>(merge(defaults, options));
+  const place = () => {
+    const count = store.table.getPageCount();
+    return `Page ${store.pagination.pageIndex + 1}${count === -1 ? "" : ` of ${count}`}`;
+  };
+  return (
+    <Stack>
+      <DataGrid<Person> {...(args as DataGridProps<Person>)} store={store} />
+      <Group>
+        <Button
+          size="xs"
+          variant="default"
+          disabled={!store.table.getCanPreviousPage()}
+          onClick={() => store.table.previousPage()}
+        >
+          Previous
+        </Button>
+        <output aria-label="Page">{place()}</output>
+        <Button
+          size="xs"
+          variant="default"
+          disabled={!store.table.getCanNextPage()}
+          onClick={() => store.table.nextPage()}
+        >
+          Next
+        </Button>
+      </Group>
+    </Stack>
+  );
+};
+
+const numbersOf = (canvasElement: Element) =>
+  [...canvasElement.querySelectorAll("tbody .osechi-DataGrid-rowNumber")]
+    .map((number) => number.textContent)
+    .join(" ");
+
+export const RowsInPages: Story = {
+  render: (args) => paged(args, { pageSize: 6 }),
+  play: async ({ canvas, canvasElement }) => {
+    const page = canvas.getByRole("status", { name: "Page" });
+    const next = canvas.getByRole("button", { name: "Next" });
+    await expect(numbersOf(canvasElement)).toBe("1 2 3 4 5 6");
+    await userEvent.click(next);
+    await userEvent.click(next);
+    await expect(page).toHaveTextContent("Page 3 of 3");
+    await expect(numbersOf(canvasElement)).toBe("13 14 15");
+    await expect(next).toBeDisabled();
+    await userEvent.click(canvas.getByRole("button", { name: "Name" }));
+    await expect(page).toHaveTextContent("Page 1 of 3");
+  },
+};
+
+export const ASortLeavesThePage: Story = {
+  render: (args) => paged(args, { pageSize: 6, autoResetPageIndex: false }),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Next" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Name" }));
+    await expect(canvas.getByRole("status", { name: "Page" })).toHaveTextContent("Page 2 of 3");
+  },
+};
+
+export const RowsOnAPage: Story = {
+  render: (args) => {
+    const [pageSize, setPageSize] = createSignal(3);
+    return (
+      <Stack>
+        <Group>
+          <For each={[3, 5]}>
+            {(size) => (
+              <Button size="xs" onClick={() => setPageSize(size)}>
+                {size} rows
+              </Button>
+            )}
+          </For>
+        </Group>
+        {paged(args, {
+          get pageSize() {
+            return pageSize();
+          },
+        })}
+      </Stack>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const next = canvas.getByRole("button", { name: "Next" });
+    await userEvent.click(next);
+    await userEvent.click(next);
+    await expect(numbersOf(canvasElement)).toBe("7 8 9");
+    await userEvent.click(canvas.getByRole("button", { name: "5 rows" }));
+    await expect(numbersOf(canvasElement)).toBe("6 7 8 9 10");
+  },
+};
+
+export const PageHeldByTheApp: Story = {
+  render: (args) => {
+    const [pagination, setPagination] = createSignal<DataGridPagination>({
+      pageIndex: 1,
+      pageSize: 4,
+    });
+    return (
+      <Stack>
+        <Button onClick={() => setPagination((page) => ({ ...page, pageIndex: 3 }))}>
+          Go to the last page
+        </Button>
+        {paged(args, {
+          onPaginationChange: setPagination,
+          get pagination() {
+            return pagination();
+          },
+        })}
+      </Stack>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(numbersOf(canvasElement)).toBe("5 6 7 8");
+    await userEvent.click(canvas.getByRole("button", { name: "Go to the last page" }));
+    await expect(numbersOf(canvasElement)).toBe("13 14 15");
+    await userEvent.click(canvas.getByRole("button", { name: "Previous" }));
+    await expect(numbersOf(canvasElement)).toBe("9 10 11 12");
+  },
+};
+
+const fromAServer = (args: DataGridProps, counted: { rowCount?: number }) => {
+  const [pagination, setPagination] = createSignal<DataGridPagination>({
+    pageIndex: 0,
+    pageSize: 5,
+  });
+  return paged(args, {
+    data: () => {
+      const { pageIndex, pageSize } = pagination();
+      return everyone.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize);
+    },
+    manualPagination: true,
+    onPaginationChange: setPagination,
+    get pagination() {
+      return pagination();
+    },
+    ...counted,
+  });
+};
+
+export const PagesOfAServer: Story = {
+  render: (args) => fromAServer(args, { rowCount: everyone.length }),
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Next" }));
+    await expect(numbersOf(canvasElement)).toBe("6 7 8 9 10");
+    await expect(canvas.getByRole("status", { name: "Page" })).toHaveTextContent("Page 2 of 3");
+  },
+};
+
+export const PagesOfAnUnknownNumber: Story = {
+  render: (args) => fromAServer(args, {}),
+  play: async ({ canvas }) => {
+    const next = canvas.getByRole("button", { name: "Next" });
+    await userEvent.click(next);
+    await userEvent.click(next);
+    await expect(canvas.getByRole("status", { name: "Page" })).toHaveTextContent("Page 3");
+    await expect(next).toBeEnabled();
+  },
+};
+
+export const SelectsTheRowsOfAPage: Story = {
+  render: (args) => paged(args, { pageSize: 4, withRowSelection: true }),
+  play: async ({ canvas, canvasElement }) => {
+    const every = () => canvas.getByRole("checkbox", { name: "Select all rows" });
+    const selected = () => canvasElement.querySelectorAll("tbody tr[data-selected]").length;
+    await userEvent.click(every());
+    await expect(selected()).toBe(4);
+    await userEvent.click(canvas.getByRole("button", { name: "Next" }));
+    await expect(selected()).toBe(0);
+    await expect(every()).not.toBeChecked();
+    await userEvent.click(canvas.getByRole("button", { name: "Previous" }));
+    await expect(every()).toBeChecked();
   },
 };

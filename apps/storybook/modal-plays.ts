@@ -43,13 +43,13 @@ export function overlayOf(dialog: HTMLElement): HTMLElement | null {
 
 function drawnOverlayOf(dialog: HTMLElement): HTMLElement {
   const overlay = overlayOf(dialog);
-  if (overlay === null) throw new Error("the Modal drew no overlay");
+  if (overlay === null) throw new Error("the dialog drew no overlay");
   return overlay;
 }
 
 function rootOf(input: HTMLElement): Element {
-  const root = input.closest("[class*=osechi-ModalRoot-root]");
-  if (root === null) throw new Error("the kept content has no Modal root");
+  const root = input.closest("[class*=osechi-ModalRoot-root], [class*=osechi-DrawerRoot-root]");
+  if (root === null) throw new Error("the kept content has no root");
   return root;
 }
 

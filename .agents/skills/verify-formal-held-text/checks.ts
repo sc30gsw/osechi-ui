@@ -1,24 +1,17 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.heldText;
+const model = "formal/held-text/HeldText.tla.ts";
 const kernel = "packages/core/src/held-text-states.ts";
 const hook = "packages/core/src/create-held-text.ts";
-const differential = "tests/formal-held-text-differential.test.ts";
 const page = "packages/core/tests/held-text-model.browser.test.tsx";
-const replay =
-  "the held text model takes, from each state it reaches, the steps that the kernel in packages/core/src/held-text-states.ts gives for typing, leaving the field, a composition, a look, a write and leaving the page";
 const pageReplay =
   "a TextInput takes every step of its model from every state, reached from every start: the text that shows, also while it is composed and once the field has left";
 
-const modelBreak = (name: string, why: string, replace: string, by: string, rule: string) => ({
-  name,
-  why,
-  edits: [{ file: model, replace, with: by }],
-  steps: [
-    { run: { tool: "tlc" as const, model }, expect: { fail: [{ file: model, saying: rule }] } },
-  ],
-});
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 
 const pageBreak = (name: string, why: string, replace: string, by: string) => ({
   name,
@@ -35,7 +28,7 @@ const pageBreak = (name: string, why: string, replace: string, by: string) => ({
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts", page] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts", page] },
   ],
   breaks: [
     {
@@ -44,23 +37,19 @@ export default skillChecks({
       edits: [
         { file: kernel, replace: "!looksAfterEdits || unfinished", with: "unfinished" },
       ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
+      steps: [modelRun("onlyAnEditTheAppHearsOwesALookAtOnce")],
     },
     {
       name: "the shown text wins",
       why: "A look shows the text the app holds.",
       edits: [{ file: kernel, replace: "return sameNumber ? shown : text;", with: "return shown;" }],
-      steps: [
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
+      steps: [modelRun("aLookShowsTheHeldTextAndLeavesTheRest")],
+    },
+    {
+      name: "a look comes in the middle of a composition",
+      why: "Text being composed is looked at once the composition ends, and not before.",
+      edits: [{ file: kernel, replace: '  if (composing) return "none";\n', with: "" }],
+      steps: [modelRun("onlyAnEditTheAppHearsOwesALookAtOnce")],
     },
     pageBreak(
       "refused text stays",
@@ -80,19 +69,17 @@ export default skillChecks({
       "if (composedIn === control || !control.isConnected) return;",
       "if (composedIn === control) return;",
     ),
-    modelBreak(
-      "the model's edit owes no look",
-      "The model's rule that a field at rest shows the app's text must fail when an edit owes no look.",
-      "owedNow' = (hears = \"input\" /\\ ~composing)",
-      "owedNow' = FALSE",
-      "Invariant aFieldAtRestShowsTheHeldText is violated",
-    ),
-    modelBreak(
-      "the model's composition owes no look",
-      "The model's rule that a field at rest shows the app's text must fail when the end of a composition owes no look.",
-      "owedLater' = (owedLater \\/ hears = \"input\")",
-      "owedLater' = owedLater",
-      "Invariant aFieldAtRestShowsTheHeldText is violated",
-    ),
+    {
+      name: "the model's look is never taken",
+      why: "The model's rule that an owed look comes must fail when nothing makes the look happen.",
+      edits: [{ file: model, replace: "TLA.fair(look);\n", with: "" }],
+      steps: [modelRun("aLookOwedNowComes")],
+    },
+    {
+      name: "the model's field still owes a look after it left",
+      why: "The model's rule that a field that left owes nothing must fail when the look stays owed.",
+      edits: [{ file: model, replace: "  composing = false;\n  owedLater = false;", with: "  composing = false;" }],
+      steps: [modelRun("aFieldThatLeftOwesNothing")],
+    },
   ],
 });

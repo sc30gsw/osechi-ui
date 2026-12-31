@@ -3,7 +3,7 @@ import { expect, isMockFunction } from "storybook/test";
 
 export { drawnUntil };
 
-export const isVisible = (element: HTMLElement): boolean =>
+export const isVisible = (element: Element): boolean =>
   element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
 
 export async function drawnIn(element: HTMLElement): Promise<void> {

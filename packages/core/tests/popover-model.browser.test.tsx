@@ -1,10 +1,9 @@
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { atRest } from "#/tests/moments.ts";
-import { basic } from "#/tests/popover-pages.tsx";
+import { basic, library } from "#/tests/popover-pages.tsx";
 import { modelGraph, pathBetween, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import { booleanIn, keyOf, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
 import {
   openSolidDiagnosticsGate,
@@ -13,7 +12,7 @@ import {
 
 const { createAgent } = await import("#/dist/headless.js");
 
-const graph = await modelGraph(formalModels.popover);
+const graph = await modelGraph("formal/popover/Popover.tla.ts");
 const where = "the popover replay";
 const kernelAlone = "back";
 
@@ -35,19 +34,27 @@ function modelledPopover(start: Vars) {
   const heard = { asked: "nothing", dismissed: false };
   let held = is(start, "opened");
   let disabled = is(start, "disabled");
-  const page = basic({
-    ...(controlled ? { opened: held } : { defaultOpened: held }),
-    disabled: true,
-    closeOnEscape: is(start, "escapeCloses"),
-    closeOnClickOutside: is(start, "outsideCloses"),
-    transitionProps: { duration: 0 },
-    onChange: (next) => {
-      if (controlled) heard.asked = next ? "open" : "close";
+  const page = basic(
+    {
+      ...(controlled ? { opened: held } : { defaultOpened: held }),
+      disabled: true,
+      closeOnEscape: is(start, "escapeCloses"),
+      closeOnClickOutside: is(start, "outsideCloses"),
+      transitionProps: { duration: 0 },
+      onChange: (next) => {
+        if (controlled) heard.asked = next ? "open" : "close";
+      },
+      onDismiss: () => {
+        heard.dismissed = true;
+      },
     },
-    onDismiss: () => {
-      heard.dismissed = true;
-    },
-  });
+    undefined,
+    () => (
+      <library.Popover.ContextMenu>
+        <div data-testid="area">Area</div>
+      </library.Popover.ContextMenu>
+    ),
+  );
   page.get("target").focus();
   page.setProps({ disabled });
   const escapeOn = (name: string) => {
@@ -70,6 +77,10 @@ function modelledPopover(start: Vars) {
   };
   const steps: Readonly<Record<string, (before: Vars) => void | Promise<void>>> = {
     pressTarget: () => page.get("target").click(),
+    pressContextMenu: () =>
+      void page
+        .get("area")
+        .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })),
     pressOutside: () =>
       void page.get("after").dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
     escapeInside: () => escapeOn("input"),
@@ -84,8 +95,8 @@ function modelledPopover(start: Vars) {
     },
   };
   return {
-    take: async (label: string, before: Vars) => {
-      const step = steps[label];
+    take: async ({ action, label }: GraphEdge, before: Vars) => {
+      const step = steps[action];
       if (step === undefined) throw new Error(`the page takes no step ${label}.`);
       Object.assign(heard, { asked: "nothing", dismissed: false });
       page.get("target").focus();
@@ -128,7 +139,7 @@ function shortestPathTo(id: string): { readonly start: string; readonly path: Gr
   const paths = graph.initial
     .filter((state) => settingsOf(state.vars) === settingsOf(varsOf(graph, id)))
     .map((state) => ({ start: state.id, path: pathBetween(graph, state.id, id) }))
-    .filter(({ path }) => path.every(({ label }) => label !== kernelAlone))
+    .filter(({ path }) => path.every(({ action }) => action !== kernelAlone))
     .sort((one, other) => one.path.length - other.path.length);
   const [shortest] = paths;
   if (shortest === undefined) throw new Error(`no page reaches ${id} without ${kernelAlone}.`);
@@ -143,16 +154,16 @@ for (const [on, states] of statesUnder) {
       for (const { id } of states) {
         const { start, path } = shortestPathTo(id);
         for (const edge of graph.out.get(id) ?? []) {
-          if (edge.label === kernelAlone) continue;
+          if (edge.action === kernelAlone) continue;
           using popover = modelledPopover(varsOf(graph, start));
           for (const step of [...path, edge]) {
-            await popover.take(step.label, varsOf(graph, step.from));
+            await popover.take(step, varsOf(graph, step.from));
           }
           const steps = [...path, edge].map(({ label }) => label).join(", ");
           expect(popover.got(), `${steps} from ${keyOf(varsOf(graph, start))}`).toEqual(
             expectedOf(
               varsOf(graph, edge.to),
-              edge.label === "escapeInside"
+              edge.action === "escapeInside"
                 ? is(varsOf(graph, edge.to), "focusReturned")
                 : expect.any(Boolean),
             ),

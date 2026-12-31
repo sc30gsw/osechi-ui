@@ -56,22 +56,22 @@ The peers are `@osechi/core`, at the same version as this package, `solid-js` an
 
 ## Components
 
-The package exports each component below with its props type, such as `CalendarHeaderProps`.
+The package exports each component below with its props type, such as `CalendarProps`.
 
+- `Calendar`, with `CalendarProps`
 - `CalendarHeader`, with `CalendarHeaderProps`
 - `Day`, with `DayProps`
+- `MiniCalendar`, with `MiniCalendarProps`
 - `Month`, with `MonthProps`
-- `MonthsList`, with `MonthsListProps`
 - `PickerControl`, with `PickerControlProps`
-- `QuartersList`, with `QuartersListProps`
 - `TimeGrid`, with `TimeGridProps`
 - `TimeInput`, with `TimeInputProps`
+- `TimePicker`, with `TimePickerProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
-- `YearsList`, with `YearsListProps`
 
 ## Settings
 
-`DatesProvider` gives every component of the package below it one locale and one first day of the week. `Month` also takes `weekendDays` and `consistentWeeks` from it. With `consistentWeeks: true` a month always has six weeks. A prop of a component wins over the provider, but `consistentWeeks` has no prop.
+`DatesProvider` gives every component of the package below it one locale and one first day of the week. `Month` also takes `weekendDays` and `consistentWeeks` from it. A month always has six weeks, so that no month is taller than another. `consistentWeeks: false` leaves out the weeks with no day of the month. A prop of a component wins over the provider, but `consistentWeeks` has no prop.
 
 ```tsx
 import { DatesProvider, WeekdaysRow } from "@osechi/dates";
@@ -86,6 +86,36 @@ import { DatesProvider, WeekdaysRow } from "@osechi/dates";
 ```
 
 A component of your own reads the same settings with `useDatesContext`. Read each one from the object it returns, such as `dates.locale`: a setting taken out of the object misses later changes.
+
+## A calendar turned from outside
+
+`createCalendar` holds the date and the level of a `Calendar` outside it. Give what it returns to `controller`, and call its actions from anywhere.
+
+```tsx
+const calendar = createCalendar({ defaultDate: "2026-06-15" });
+
+<button onClick={calendar.nextYear}>Next year</button>;
+<button onClick={() => calendar.setLevel("decade")}>Years</button>;
+<Calendar controller={calendar} />;
+<p>{calendar.getDisplayedDate()}</p>;
+```
+
+`next` and `previous` turn the pages of the level shown. The actions step past `minDate` and `maxDate`.
+
+## Control from outside
+
+`createTimePicker` holds the time and the fields of a `TimePicker` outside it. Give what it returns to `controller`, and read it or call its actions from anywhere.
+
+```tsx
+const start = createTimePicker({ defaultValue: "09:00", format: () => "12h" });
+
+<button onClick={() => start.setAmPm("pm")}>Afternoon</button>;
+<button onClick={() => start.focus("minutes")}>Minutes</button>;
+<TimePicker label="Start" controller={start} />;
+<p>{start.getValue() || "No whole time yet"}</p>;
+```
+
+An option that can change is a function, such as `format`. The picker then ignores its own `value`, `defaultValue`, `onChange`, `type`, `format`, `amPmLabels`, `withSeconds`, `min`, `max` and `pasteSplit`.
 
 ## Sending dates with a form
 

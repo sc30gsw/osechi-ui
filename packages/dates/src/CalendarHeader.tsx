@@ -12,20 +12,27 @@ import {
   type VariableProp,
   withDefaults,
   withProps,
+  withSharedLook,
 } from "@osechi/core/authoring";
 import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
-import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
 import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { children, For, Show } from "solid-js";
+import { calendarHeaderLook } from "#/src/internal-arrow-look.tsx";
 import { calendarHeaderVariables } from "#/src/CalendarHeader.variables.ts";
+import { useLevelCarrier } from "#/src/internal-carrier-contexts.tsx";
+import { createLevelSelects } from "#/src/internal-level-select.ts";
+import type {
+  CalendarHeaderLevelSettings,
+  CalendarHeaderSettings,
+} from "#/src/internal-shared-settings.ts";
 
 const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     "--dch-control-size": {
       default: "2.25rem",
@@ -55,53 +62,8 @@ const styles = stylex.create({
     width: { default: null, "[data-full-width]": "100%" },
   },
   calendarHeaderControl: {
-    WebkitTapHighlightColor: "transparent",
-    WebkitUserSelect: "none",
-    alignItems: "center",
-    appearance: "none",
-    backgroundColor: {
-      default: "transparent",
-      ":hover:not(:disabled, [data-disabled])": {
-        default: null,
-        "@media (hover: hover)": tokens["--osechi-color-default"],
-      },
-      ":active:not(:disabled, [data-disabled])": tokens["--osechi-color-default"],
-    },
-    borderRadius: `var(${defaultRadius.property}, ${tokens["--osechi-radius-2xl"]})`,
-    borderStyle: "none",
-    borderWidth: 0,
-    boxSizing: "border-box",
-    color: primaryColors["9"],
-    cursor: {
-      default: tokens["--osechi-cursor-type"],
-      ":disabled": "not-allowed",
-      "[data-disabled]": "not-allowed",
-    },
-    display: "flex",
-    flexShrink: 0,
-    fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-md"],
     height: "var(--dch-control-size)",
-    justifyContent: "center",
-    opacity: {
-      default: null,
-      ":disabled": statuses.disabledOpacity,
-      "[data-disabled]": statuses.disabledOpacity,
-    },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.outside,
-    outlineStyle: { default: "none", ":focus-visible": "solid" },
-    outlineWidth: focusRing.width,
-    padding: 0,
-    touchAction: "manipulation",
-    transform: { default: null, ":active:not(:disabled, [data-disabled])": "scale(0.95)" },
-    transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}`,
-    transitionProperty: {
-      default: "transform, background-color",
-      "@media (prefers-reduced-motion: reduce)": "none",
-    },
-    transitionTimingFunction: tokens["--osechi-ease-out"],
-    userSelect: "none",
     width: "var(--dch-control-size)",
   },
   calendarHeaderControlIcon: {
@@ -146,6 +108,7 @@ const styles = stylex.create({
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--dch-fz)",
     fontWeight: tokens["--osechi-font-weight-medium"],
+    gap: { default: null, "[data-native-level-select]": "0.75rem" },
     height: "var(--dch-control-size)",
     justifyContent: "center",
     opacity: { default: null, ":disabled": statuses.disabledOpacity },
@@ -164,47 +127,59 @@ const styles = stylex.create({
     transitionTimingFunction: tokens["--osechi-ease-out"],
     userSelect: "none",
   },
+  calendarHeaderSelect: {
+    WebkitTapHighlightColor: "transparent",
+    appearance: "none",
+    backgroundColor: "transparent",
+    backgroundImage:
+      "linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%)",
+    backgroundPosition: {
+      default: "right 0.25rem center, right 0 center",
+      [onRightToLeft]: "left 0 center, left 0.25rem center",
+    },
+    backgroundRepeat: "no-repeat",
+    backgroundSize: "0.25rem 0.25rem",
+    borderRadius: `var(${defaultRadius.property}, ${tokens["--osechi-radius-lg"]})`,
+    borderStyle: "none",
+    borderWidth: 0,
+    color: "inherit",
+    cursor: { default: "pointer", ":disabled": "not-allowed" },
+    fontFamily: "inherit",
+    fontSize: "inherit",
+    fontWeight: "inherit",
+    height: "100%",
+    opacity: { default: null, ":disabled": statuses.disabledOpacity },
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: focusRing.width,
+    paddingBlock: 0,
+    paddingInlineEnd: "0.875rem",
+    paddingInlineStart: 0,
+    textTransform: "inherit",
+  },
 });
+
+const styles = withSharedLook(calendarHeaderLook, own);
 
 export type CalendarHeaderProps = ElementProps<
   "div",
   typeof styles,
-  {
-    /** Shown between the two arrows, such as the month. A screen reader is told when it changes while `hasNextLevel` stays the same. */
-    label: JSX.Element;
-    /** The accessible name of the label, in place of its text. A screen reader may ignore it while `hasNextLevel` is off. */
-    levelControlAriaLabel?: string;
-    /** Called when the label is pressed, while `hasNextLevel` is on. */
-    onLevelClick?: () => void;
-    /** Off, the label is shown as a `<div>` in place of the `<button>`. */
-    hasNextLevel?: boolean;
-    /** The accessible name of the previous button. */
-    previousLabel?: string;
-    /** The accessible name of the next button. */
-    nextLabel?: string;
-    /** Replaces the arrow of the previous button. It is not mirrored from right to left. */
-    previousIcon?: JSX.Element;
-    /** Replaces the arrow of the next button. It is not mirrored from right to left. */
-    nextIcon?: JSX.Element;
-    onPrevious?: () => void;
-    onNext?: () => void;
-    previousDisabled?: boolean;
-    nextDisabled?: boolean;
-    withPrevious?: boolean;
-    withNext?: boolean;
-    /** The controls to show, in this order. Name each one once. One that is left out is not shown. Without this prop: previous, level, next. */
-    headerControlsOrder?: readonly ("previous" | "level" | "next")[];
-    /** Height of the controls: `xs` to `xl`, a number of pixels or any CSS length. The text and the greatest width of the header grow with it. */
-    size?: VariableProp<
-      typeof calendarHeaderVariables,
-      "dch-control-size",
-      "xs" | "sm" | "md" | "lg" | "xl" | (string & {}) | number
-    >;
-    /** Fills the width of the parent. */
-    fullWidth?: boolean;
-    /** Not taken: `label` and the icons are the content. */
-    children?: never;
-  }
+  CalendarHeaderSettings &
+    CalendarHeaderLevelSettings & {
+      /** Shown between the two arrows, such as the month. A screen reader is told when it changes while `hasNextLevel` stays the same. */
+      label: JSX.Element;
+      previousDisabled?: boolean;
+      nextDisabled?: boolean;
+      /** Height of the controls: `xs` to `xl`, a number of pixels or any CSS length. The text and the greatest width of the header grow with it. */
+      size?: VariableProp<
+        typeof calendarHeaderVariables,
+        "dch-control-size",
+        "xs" | "sm" | "md" | "lg" | "xl" | (string & {}) | number
+      >;
+      /** Not taken: `label` and the icons are the content. */
+      children?: never;
+    }
 >;
 
 const everyControl = ["previous", "level", "next"] as const;
@@ -220,6 +195,7 @@ const defaults = defaultsOf<CalendarHeaderProps>(calendarHeaderVariables)({
 
 export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
+  const selects = createLevelSelects();
   const { root, part } = createParts(calendarHeaderVariables, styles, props, {
     keep: [
       "label",
@@ -243,6 +219,13 @@ export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
     ],
     variables: { "dch-control-size": () => (isNamedSize(props.size) ? undefined : props.size) },
     mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
+    carried: useLevelCarrier()?.({
+      root: "calendarHeader",
+      calendarHeaderControl: "calendarHeaderControl",
+      calendarHeaderControlIcon: "calendarHeaderControlIcon",
+      calendarHeaderLevel: "calendarHeaderLevel",
+      calendarHeaderSelect: "calendarHeaderSelect",
+    }),
     attributesOf: { calendarHeaderLevel: () => ({ disabled: !props.hasNextLevel }) },
   });
   const previousIcon = children(() => props.previousIcon);
@@ -275,6 +258,37 @@ export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
       </button>
     </Show>
   );
+  const levelControl = () => (
+    <Show
+      when={props.hasNextLevel}
+      fallback={
+        <div
+          aria-live="polite"
+          {...part("calendarHeaderLevel")}
+          data-level-control=""
+          data-static=""
+          aria-label={props.levelControlAriaLabel}
+          tabindex={-1}
+        >
+          {props.label}
+        </div>
+      }
+    >
+      <button
+        type="button"
+        aria-live="polite"
+        {...part("calendarHeaderLevel")}
+        data-level-control=""
+        data-static={undefined}
+        disabled={false}
+        aria-label={props.levelControlAriaLabel}
+        tabindex={0}
+        onClick={() => props.onLevelClick?.()}
+      >
+        {props.label}
+      </button>
+    </Show>
+  );
   const controls = {
     previous: () =>
       turn("previous", {
@@ -283,34 +297,33 @@ export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
         press: () => props.onPrevious?.(),
       }),
     level: () => (
-      <Show
-        when={props.hasNextLevel}
-        fallback={
-          <div
-            aria-live="polite"
-            {...part("calendarHeaderLevel")}
-            data-level-control=""
-            data-static=""
-            aria-label={props.levelControlAriaLabel}
-            tabindex={-1}
-          >
-            {props.label}
+      <Show when={selects?.isShown() && selects} fallback={levelControl()}>
+        {(shown) => (
+          <div {...part("calendarHeaderLevel")} data-static="" data-native-level-select="">
+            <For each={shown().fields()}>
+              {(field) => (
+                <select
+                  {...part("calendarHeaderSelect")}
+                  data-select={field}
+                  disabled={shown().isDisabled()}
+                  aria-label={props.levelControlAriaLabel ?? (field === "month" ? "Month" : "Year")}
+                  onChange={(event) => shown().choose(field, event.currentTarget)}
+                >
+                  <For each={shown().optionsOf(field)}>
+                    {(option) => (
+                      <option
+                        value={option.value}
+                        selected={option.value === shown().chosenOf(field)}
+                      >
+                        {option.label}
+                      </option>
+                    )}
+                  </For>
+                </select>
+              )}
+            </For>
           </div>
-        }
-      >
-        <button
-          type="button"
-          aria-live="polite"
-          {...part("calendarHeaderLevel")}
-          data-level-control=""
-          data-static={undefined}
-          disabled={false}
-          aria-label={props.levelControlAriaLabel}
-          tabindex={0}
-          onClick={() => props.onLevelClick?.()}
-        >
-          {props.label}
-        </button>
+        )}
       </Show>
     ),
     next: () =>
@@ -332,6 +345,7 @@ CalendarHeader.classes = {
   calendarHeaderControl: stableClass("CalendarHeader", "calendarHeaderControl"),
   calendarHeaderControlIcon: stableClass("CalendarHeader", "calendarHeaderControlIcon"),
   calendarHeaderLevel: stableClass("CalendarHeader", "calendarHeaderLevel"),
+  calendarHeaderSelect: stableClass("CalendarHeader", "calendarHeaderSelect"),
 };
 CalendarHeader.extend = extend<CalendarHeaderProps>;
 CalendarHeader.withProps = withProps(CalendarHeader);

@@ -8,7 +8,7 @@ import {
   reachedFrom,
   varsOf,
 } from "../../primitives/tests/support/model-graph.ts";
-import { type FormalModel, formalModels } from "../../../scripts/formal-models.ts";
+import type { FormalModel } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { recordIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
 
@@ -40,7 +40,7 @@ function placed(view: () => JSX.Element) {
 const heldIn = (value: string) => (value === "unset" ? undefined : value === "none" ? null : value);
 
 function groupIn(vars: Vars): App {
-  const model = formalModels.radioGroup;
+  const model = "formal/radio-group/RadioGroup.tla.ts";
   const [value, setValue] = createSignal(heldIn(stringIn(vars.app, model)));
   const [rule, setRule] = createSignal(stringIn(vars.rule, model));
   let takes = false;
@@ -95,7 +95,7 @@ function groupShownIn({ own, app, rule, ticked }: Vars) {
 }
 
 function cardsIn(vars: Vars): App {
-  const model = formalModels.radioCards;
+  const model = "formal/radio-group/RadioCards.tla.ts";
   const [value, setValue] = createSignal(heldIn(stringIn(vars.value, model)));
   const [off, setOff] = createSignal(recordIn(vars.off, model));
   let takes = false;
@@ -125,7 +125,7 @@ function cardsIn(vars: Vars): App {
     leave,
     steps: {
       write: (next) => setValue(heldIn(next)),
-      switch: (name) => setOff((before) => ({ ...before, [name]: before[name] !== true })),
+      switchCard: (name) => setOff((before) => ({ ...before, [name]: before[name] !== true })),
       tab: () => cards.find((card) => card.tabIndex === 0 && !card.disabled)?.focus(),
       leave: () => (document.activeElement as HTMLElement).blur(),
       take: (towards) => move(towards, true),
@@ -161,13 +161,13 @@ const replays: readonly (readonly [
 ])[] = [
   [
     "a Radio.Group of two radios and a card takes every step of its model from every state: the chosen radio, what is disabled and the card",
-    formalModels.radioGroup,
+    "formal/radio-group/RadioGroup.tla.ts",
     groupIn,
     groupShownIn,
   ],
   [
     "a Radio.Group of cards takes every step of its model from every state: the chosen card, the tab stop and the focus",
-    formalModels.radioCards,
+    "formal/radio-group/RadioCards.tla.ts",
     cardsIn,
     cardsShownIn,
   ],
@@ -190,7 +190,7 @@ test.for(replays)("%s", { timeout: 120_000 }, async ([, model, appIn, shownIn]) 
       const [name] = parameters.map(String);
       const done = app.steps[action](name);
       flush();
-      if (action === "look" || model === formalModels.radioCards) await done;
+      if (action === "look" || model === "formal/radio-group/RadioCards.tla.ts") await done;
       flush();
     }
     const shown = app.shown();

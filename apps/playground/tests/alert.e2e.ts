@@ -1,6 +1,7 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
+import { moving } from "#/tests/support/moving.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
@@ -96,5 +97,70 @@ describe("Alert in a freshly hydrated page", () => {
     expect(await named.count()).toBe(1);
     await close.click();
     expect(await alert.count()).toBe(0);
+  });
+
+  test("size changes the padding, the text, the icon and the cross together, and closeButtonProps change the cross alone", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "alert", component);
+    const section = inSection(playwrightPage(hydrated), "alert");
+    const alert = section.getByTestId("alert-live");
+    const close = alert.getByRole("button", { name: "Dismiss the message", exact: true });
+    const button = (name: string) => section.getByRole("button", { name, exact: true });
+    const lengths = () =>
+      alert.evaluate((root) =>
+        ["title", "icon", "closeButton"].map((part) => {
+          const found = root.querySelector(`.osechi-Alert-${part}`);
+          if (found === null) return 0;
+          const { fontSize, width } = getComputedStyle(found);
+          return Number.parseFloat(part === "title" ? fontSize : width);
+        }),
+      );
+
+    const sizes = {
+      image: "alert-size",
+      parts: [alert, button("Extra small"), button("Extra large")],
+    };
+    await expect.poll(lengths).toEqual([14, 24, 22]);
+    await caption(
+      browser,
+      component,
+      "押す前：size は渡していない。文字は 14px、アイコンの枠は 24px、× は 22px。",
+      sizes,
+    );
+    await button("Extra small").click();
+    await expect.poll(lengths).toEqual([12, 20, 18]);
+    await caption(
+      browser,
+      component,
+      "「xs」にした後：余白も文字も小さくなる。文字は 12px、アイコンの枠は 20px、× は 18px。",
+      sizes,
+    );
+    await button("Extra large").click();
+    await expect.poll(lengths).toEqual([18, 32, 34]);
+    await caption(
+      browser,
+      component,
+      "「xl」にした後：余白も文字も大きくなる。文字は 18px、アイコンの枠は 32px、× は 34px。",
+      sizes,
+    );
+    await button("Extra large").click();
+    await button("Extra small").click();
+    await expect.poll(lengths).toEqual([14, 24, 22]);
+
+    const cross = { image: "alert-close-button-props", parts: [close, button("Raise the cross")] };
+    const ground = () => close.evaluate((element) => getComputedStyle(element).backgroundColor);
+    const atRest = await ground();
+    await caption(browser, component, "押す前：× に背景はない。", cross);
+    await button("Raise the cross").click();
+    await expect.poll(ground).not.toBe(atRest);
+    await expect.poll(() => moving(section)).toBe(false);
+    await caption(
+      browser,
+      component,
+      "押した後：closeButtonProps の variant を「subtle」にすると、× に丸い背景が付く。",
+      cross,
+    );
   });
 });

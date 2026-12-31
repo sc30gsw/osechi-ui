@@ -1,27 +1,17 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const { scroller, scrollIntoView } = formalModels;
+const scroller = "formal/scroller/Scroller.tla.ts";
+const scrollIntoView = "formal/scroll-into-view/ScrollIntoView.tla.ts";
 const scrollerKernel = "packages/primitives/src/internal-scroller-decisions.ts";
 const scrollIntoViewKernel = "packages/primitives/src/internal-scroll-into-view-decisions.ts";
-const differential = "tests/formal-scroll-to-differential.test.ts";
 const scrollerPage = "packages/primitives/tests/create-scroller.browser.test.ts";
 const scrollIntoViewPage = "packages/primitives/tests/create-scroll-into-view.browser.test.ts";
 
-const scrollerKernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: {
-    fail: [{ file: differential, test: "the scroller model takes, from each state it reaches" }],
-  },
-} as const;
-const scrollIntoViewKernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: {
-    fail: [
-      { file: differential, test: "the scroll into view model takes, from each state it reaches" },
-    ],
-  },
-} as const;
+const modelRun = (model: typeof scroller | typeof scrollIntoView, saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 const scrollerPageRun = {
   run: { tool: "vitest", files: [scrollerPage], testNamePattern: "model takes" },
   expect: { fail: [{ file: scrollerPage, test: "every step the scroller model takes" }] },
@@ -37,7 +27,7 @@ export default skillChecks({
   run: [
     { tool: "tlc", model: scroller },
     { tool: "tlc", model: scrollIntoView },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     {
       tool: "vitest",
       files: [scrollerPage, scrollIntoViewPage],
@@ -56,7 +46,7 @@ export default skillChecks({
           with: "swallowing: state.swallowing };",
         },
       ],
-      steps: [scrollerKernelRun, scrollerPageRun],
+      steps: [modelRun(scroller, "onlyTheReleaseOfAFarDragArmsTheSwallow")],
     },
     {
       name: "a drag that is dropped swallows the next click",
@@ -68,7 +58,7 @@ export default skillChecks({
           with: '      return { drag: "none", swallowing: state.drag === "far" };',
         },
       ],
-      steps: [scrollerKernelRun, scrollerPageRun],
+      steps: [modelRun(scroller, "aDropLeavesTheSwallow")],
     },
     {
       name: "the swallow outlives a release that no click follows",
@@ -116,7 +106,7 @@ export default skillChecks({
           with: '      if (phase === "stopping" && signal === "frame") return',
         },
       ],
-      steps: [scrollIntoViewKernelRun, scrollIntoViewPageRun],
+      steps: [modelRun(scrollIntoView, "aScrollAnswersTheUserAtTheNextFrame")],
     },
     {
       name: "a cancelled scroll keeps its frame",
@@ -129,44 +119,6 @@ export default skillChecks({
         },
       ],
       steps: [scrollIntoViewPageRun],
-    },
-    {
-      name: "the model starts a drag at any press",
-      why: "The model's rule that only a draggable strip is dragged must fail when a press ignores draggable.",
-      edits: [
-        {
-          file: scroller,
-          replace: "  /\\ drag' = IF draggable THEN \"near\" ELSE drag",
-          with: "  /\\ drag' = \"near\"",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model: scroller },
-          expect: { fail: [{ file: scroller, saying: "aDragStartsAtAPressWhileDraggable" }] },
-        },
-        scrollerKernelRun,
-      ],
-    },
-    {
-      name: "the model lets the user stop a scroll that is not cancelable",
-      why: "The model's rule on cancelable must fail when a user's scroll ignores it.",
-      edits: [
-        {
-          file: scrollIntoView,
-          replace: 'IF cancelable /\\ phase = "running"',
-          with: 'IF phase = "running"',
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model: scrollIntoView },
-          expect: {
-            fail: [{ file: scrollIntoView, saying: "aScrollThatIsNotCancelableIsNotStopped" }],
-          },
-        },
-        scrollIntoViewKernelRun,
-      ],
     },
   ],
 });

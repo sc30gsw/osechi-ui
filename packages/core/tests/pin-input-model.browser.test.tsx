@@ -4,21 +4,28 @@ import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { pasteInto } from "../../primitives/spec/paste.ts";
 import { modelGraph, varsOf } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { keyOf, type TlaValue, type Vars } from "../../../scripts/formal/tla-value.ts";
 
 const { PinInput } = (await import("#/dist/index.js")) as typeof Library;
 
-const model = formalModels.pinInput;
+const model = "formal/pin-input/PinInput.tla.ts";
+
+const wrongCharacter = "-";
+
+const writtenCodes: Readonly<Record<string, string>> = {
+  nothing: "",
+  two: "ab",
+  whole: "aba",
+  gap: " ba",
+};
 
 type Graph = Awaited<ReturnType<typeof modelGraph>>;
 
 const settled = () => new Promise((resolve) => setTimeout(resolve));
 
-const whole = "aba";
-
-const codeIn = (row: TlaValue) => (row as string[]).filter((cell) => cell !== "none").join("");
+const codeIn = (row: TlaValue) =>
+  (row as string[]).map((cell) => (cell === "none" ? " " : cell)).join("");
 
 function mountedIn(vars: Vars) {
   const holds = vars.app === "holds";
@@ -65,9 +72,9 @@ function mountedIn(vars: Vars) {
     type: (character) => typed(character as string, false),
     add: (character) => typed(character as string, true),
     typeAgain: (_, cell) => typed(cell, false),
-    mistype: () => typed("x", false),
-    addWrong: () => typed("x", true),
-    delete: () => press("Delete"),
+    mistype: () => typed(wrongCharacter, false),
+    addWrong: () => typed(wrongCharacter, true),
+    erase: () => press("Delete"),
     backspace: () => press("Backspace"),
     backOver: () => press("Backspace"),
     right: () => press("ArrowRight"),
@@ -76,7 +83,7 @@ function mountedIn(vars: Vars) {
     pasteAll: () => paste("abab"),
     blur: () => outside.focus(),
     press: (to) => inputs[Number(to) - 1].focus(),
-    write: (filled) => setCode(whole.slice(0, Number(filled))),
+    write: (name) => setCode(writtenCodes[name as string]),
     resetTheForm: () => form.reset(),
     settle: settled,
     leave: () => setOnPage(false),
@@ -177,7 +184,7 @@ test.each([
   { holds: true, whose: "whose app holds the code" },
 ])(
   "a PinInput $whose takes every step of its model from every state: what the cells show, the one with the focus and whether the code was told complete, and it writes nothing after it left",
-  { tags: ["rule:restated-model-pin-input-tied"], timeout: 120_000 },
+  { tags: ["rule:restated-model-pin-input-tied"], timeout: 240_000 },
   async ({ holds }) => {
     const graph = await modelGraph(model);
     const isOfThisHalf = ({ vars }: { vars: Vars }) => (vars.app === "holds") === holds;

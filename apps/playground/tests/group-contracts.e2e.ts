@@ -2,29 +2,32 @@ import type { Page } from "playwright";
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { groupSectionId } from "#/src/sections/group-setups.ts";
+import { expectTheButtonToBalanceTheRows } from "#/tests/support/balanced-rows.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { sizesOfRows } from "#/tests/support/rows.ts";
 
 const test = base.extend(showsOnly("../src/sections/GroupSection.tsx"));
 
 const component = "Group";
 
-function childrenOf(page: Page, label: string) {
-  return inSection(page, groupSectionId)
+async function childrenOf(page: Page, label: string) {
+  const { lefts, ...measured } = await inSection(page, groupSectionId)
     .getByLabel(label, { exact: true })
     .evaluate((group) => {
       const around = group.getBoundingClientRect();
       const boxes = [...group.children].map((child) => child.getBoundingClientRect());
       return {
         widths: boxes.map(({ width }) => Math.round(width)),
-        rows: new Set(boxes.map(({ top }) => top)).size,
+        lefts: boxes.map(({ left }) => left),
         after: Math.round(around.right - (boxes.at(-1)?.right ?? around.right)),
         before: Math.round((boxes[0]?.left ?? around.left) - around.left),
       };
     });
+  return { ...measured, rows: sizesOfRows(lefts).length };
 }
 
 describe("a Group in the Group section", () => {
@@ -99,5 +102,16 @@ describe("a Group in the Group section", () => {
     );
     expect(fromTheVariable.after).toBe(0);
     expect(fromTheVariable.before).toBeGreaterThan(0);
+  });
+
+  test('evens out its rows with wrap="balance" where the browser can, and wraps as before elsewhere', async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, groupSectionId, component);
+    await expectTheButtonToBalanceTheRows(browser, playwrightPage(hydrated), {
+      component,
+      sectionId: groupSectionId,
+    });
   });
 });

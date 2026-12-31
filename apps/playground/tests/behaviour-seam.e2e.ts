@@ -5,7 +5,7 @@ import type { Locator, Page } from "playwright";
 import {
   BEHAVIOUR_SDK_LAYER,
   LIBRARY_CASCADE_LAYER,
-} from "../../../packages/core/build-pipeline.mjs";
+} from "../../../packages/core/build-pipeline.ts";
 import {
   builtRootPart,
   builtStableClass,
@@ -147,7 +147,7 @@ describe("behaviour seam", () => {
     await clickTab(page, optional, notes);
     await expect.poll(() => stateOf(page, optional)).toMatchObject({ selected: null });
 
-    expect(await runTimeWrites(page)).toEqual(writesOnceTheSdkHasMeasured);
+    await expect.poll(() => runTimeWrites(page)).toEqual(writesOnceTheSdkHasMeasured);
   });
 
   test(

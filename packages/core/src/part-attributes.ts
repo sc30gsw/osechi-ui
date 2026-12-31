@@ -1,18 +1,23 @@
 import { ChildProperties } from "@solidjs/web";
 import { isAttributeName, isRecord } from "#/src/box-mod.ts";
-import { type CarriedStyling, carriedAs, type StylesApiInput } from "#/src/carried-styling.ts";
+import {
+  type CarriedStyling,
+  carriersOf,
+  type StylesApiInput,
+  type WrappedTheme,
+} from "#/src/carried-styling.ts";
 import { handledKeys, type PartAttributes } from "#/src/part-props.ts";
 
 export const unwritable = (key: PropertyKey) => typeof key === "string" && !isAttributeName(key);
 
 export const asciiLowercase = (name: string) =>
-  name.replace(/[A-Z]+/g, (upper) => upper.toLowerCase());
+  name.replace(/[A-Z]/g, (upper) => upper.toLowerCase());
 
 export const ariaKey = /^aria-/i;
 
 export const ariaName = (key: string) => (ariaKey.test(key) ? asciiLowercase(key) : key);
 
-const ariaValue = <Value>(key: string, value: Value): Value | string =>
+export const ariaValue = <Value>(key: string, value: Value): Value | string =>
   typeof value === "boolean" && ariaKey.test(key) ? String(value) : value;
 
 export const isWritten = (value: unknown) =>
@@ -23,9 +28,11 @@ const writtenAsAProperty = (key: string) =>
 
 export function givenUnder(from: unknown, name: string): unknown {
   if (!isRecord(from)) return undefined;
-  const key = Object.keys(from).findLast(
-    (given) => ariaName(given) === name && isWritten(from[given]),
-  );
+  const key = ariaKey.test(name)
+    ? Object.keys(from).findLast((given) => ariaName(given) === name && isWritten(from[given]))
+    : isWritten(from[name])
+      ? name
+      : undefined;
   return key === undefined ? undefined : ariaValue(key, from[key]);
 }
 
@@ -53,12 +60,42 @@ export function carriedAttributes(
   name: string,
   refused: (key: PropertyKey) => boolean,
 ): PartAttributes {
-  const as = carriedAs(carried, name);
-  return as === undefined ? {} : givenAttributes(as.from, as.as, refused);
+  return Object.fromEntries(
+    carriersOf(carried, name).flatMap((as) =>
+      Object.entries(givenAttributes(as.from, as.as, refused)),
+    ),
+  );
 }
 
 export function dataOf(attributes: PartAttributes): PartAttributes {
   return Object.fromEntries(Object.entries(attributes).filter(([key]) => key.startsWith("data-")));
+}
+
+function joinedPart(under: object, over: object): Readonly<Record<string, unknown>> {
+  const winning = Object.entries(over).filter(([, value]) => isWritten(value));
+  const replaced = new Set(winning.map(([key]) => asciiLowercase(key)));
+  const kept = Object.entries(under).filter(([key]) => !replaced.has(asciiLowercase(key)));
+  return Object.fromEntries([...kept, ...winning]);
+}
+
+export function joinedAttributes(
+  under: Readonly<Record<string, unknown>>,
+  over: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> {
+  const partOf = (given: unknown) => (isRecord(given) ? given : {});
+  return Object.fromEntries(
+    Object.keys({ ...under, ...over }).map((name) => [
+      name,
+      joinedPart(partOf(under[name]), partOf(over[name])),
+    ]),
+  );
+}
+
+/** The props that write attributes on a part of a component of the library, beside the ones its theme entry gives. Its own `attributes` prop would take their place. */
+export function besideTheTheme(attributes: Readonly<Record<string, object>>): {
+  readonly wrappedTheme: WrappedTheme;
+} {
+  return { wrappedTheme: { attributes } };
 }
 
 const handled = new Set<string>(handledKeys);

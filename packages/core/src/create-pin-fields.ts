@@ -1,6 +1,6 @@
 import { type Accessor, createEffect, onCleanup, onSettled, untrack } from "solid-js";
 import { giveRef } from "#/src/give-ref.ts";
-import type { PinCells } from "#/src/pin-input-states.ts";
+import type { PinBoard } from "#/src/create-pin-board.ts";
 import type { EarlyText } from "#/src/typed-early-step.ts";
 
 export type TypedText = {
@@ -15,8 +15,7 @@ type PinFieldsProps = {
 };
 
 type PinFieldsCode = {
-  readonly onPage: Accessor<PinCells>;
-  readonly newest: () => PinCells;
+  readonly board: Accessor<PinBoard>;
   readonly onTypedEarly: (early: readonly EarlyText[], focused: number) => void;
 };
 
@@ -41,7 +40,7 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
     clearTimeout(owed);
     owed = undefined;
     if (left) return;
-    const cells = code.newest();
+    const cells = code.board().taken();
     for (const [index, element] of inputs.entries()) {
       const cell = cells[index];
       if (cell === undefined || index === composed?.index) continue;
@@ -59,10 +58,18 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
       inputs.findIndex((element) => element === document.activeElement),
     );
   };
-  createEffect(code.onPage, ({ length }) => {
-    inputs.splice(length);
-    if (hearsFrom !== untilTheTextIsRead) untrack(show);
-  });
+  const readEarly = () => {
+    if (hearsFrom === untilTheTextIsRead) readTypedEarly();
+  };
+  createEffect(code.board, (board) => board.show(inputs, readEarly));
+  createEffect(
+    () => ({ board: code.board(), cells: code.board().cells() }),
+    ({ board, cells: { length } }) => {
+      inputs.splice(length);
+      board.shortened(length);
+      if (hearsFrom !== untilTheTextIsRead) untrack(show);
+    },
+  );
   onSettled(() => {
     setTimeout(() => {
       if (left) return;
@@ -73,16 +80,16 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
   return {
     adopt: (element: HTMLInputElement, index: number) => {
       inputs[index] = element;
+      untrack(code.board).connect(inputs, readEarly);
       if (element.isConnected) hearsFrom = untilTheTextIsRead;
       if (index === 0) giveRef(props.ref, element);
     },
-    focus: (index: number) => inputs[index]?.focus(),
     showSoon: () => {
       clearTimeout(owed);
       owed = setTimeout(show);
     },
     catchUp: () => {
-      if (hearsFrom === untilTheTextIsRead) readTypedEarly();
+      readEarly();
       if (owed !== undefined) show();
     },
     hears: (index: number, { text, composing, at }: TypedText) =>

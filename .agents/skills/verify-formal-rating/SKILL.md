@@ -18,7 +18,7 @@ A `Rating` shows the stars under the mouse, or those an arrow key moved to, and 
 | `packages/core/src/rating-states.ts`: `afterRatingSignal` | The pure kernel that decides what a star under the mouse, an arrow key, a blur and an ask show and call. |
 | `packages/core/src/create-rating.ts`: `createRating` | The state of the component, which steps the kernel, which the browser replay drives. |
 | `formal/rating` | The model `Rating.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives, 372 states. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives, 372 states. |
 | `packages/core/tests/rating-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, from each of its 12 starts. |
 
 ## Run it

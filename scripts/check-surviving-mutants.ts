@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { addedTo, type MutationReport, survivorsIn } from "#/scripts/surviving-mutants.ts";
-import mutationTests from "#/stryker.config.mjs";
+import mutationTests from "#/stryker.config.ts";
 
 const name = process.env.OSECHI_MUTATED_PACKAGE ?? "form";
 const { values } = parseArgs({ options: { write: { type: "boolean", default: false } } });

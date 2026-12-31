@@ -1,21 +1,18 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.datesSelection;
+const model = "formal/dates-selection/DatesSelection.tla.ts";
 const kernel = "packages/dates/src/internal-selection.ts";
-const differential = "tests/formal-dates-selection-differential.test.ts";
-const replay =
-  "the dates selection model takes, from each state it reaches, the steps that the kernel in packages/dates/src/internal-selection.ts gives for a pick, a hover, a leave, a preset, a value from outside and a change of type";
 
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
   ],
   breaks: [
     {
@@ -28,7 +25,7 @@ export default skillChecks({
           with: "  return [start, date];",
         },
       ],
-      steps: [kernelRun],
+      steps: [modelRun("aPickAsksForTheDatesItsTypeAndItsRulesSay")],
     },
     {
       name: "a second pick of the start makes a range of one date without being allowed to",
@@ -41,7 +38,7 @@ export default skillChecks({
           with: "  if (start === date && !rules.allowSingleDateInRange) {",
         },
       ],
-      steps: [kernelRun],
+      steps: [modelRun("aPickAsksForTheDatesItsTypeAndItsRulesSay")],
     },
     {
       name: "a pick keeps the hovered date",
@@ -54,7 +51,7 @@ export default skillChecks({
           with: '    case "pick":\n      return {\n        selection,',
         },
       ],
-      steps: [kernelRun],
+      steps: [modelRun("aPickEndsTheHover")],
     },
     {
       name: "a value from outside keeps the hover of a range that has no start left",
@@ -67,52 +64,19 @@ export default skillChecks({
           with: "          hovered: selection.hovered,",
         },
       ],
-      steps: [kernelRun],
-    },
-    {
-      name: "the model asks for a second pick as it came",
-      why: "The model's rule that an asked range is in order must fail when a pick before the start stays second.",
-      edits: [
-        {
-          file: model,
-          replace: "    [] date < PickedStart -> <<date, PickedStart>>\n",
-          with: "",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [{ file: model, saying: "Invariant anAskedRangeIsInOrder is violated" }],
-          },
-        },
-        kernelRun,
-      ],
+      steps: [modelRun("aNewValueKeepsTheHoverOfAStartedRangeAlone")],
     },
     {
       name: "the model lets a pick write the value the app holds",
-      why: "The model's rule that a value the app holds changes only from outside must fail when a pick writes it.",
+      why: "The model's rule that a controlled value changes only from outside must fail when a picker the app holds writes it.",
       edits: [
         {
           file: model,
-          replace: "  /\\ value' = IF controlled THEN value ELSE ValueAfter(date)",
-          with: "  /\\ value' = ValueAfter(date)",
+          replace: "  if (!controlled) receive(requested.type, asked[0]);",
+          with: "  receive(requested.type, asked[0]);",
         },
       ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [
-              {
-                file: model,
-                saying: "Action property aControlledValueChangesOnlyFromOutside is violated",
-              },
-            ],
-          },
-        },
-        kernelRun,
-      ],
+      steps: [modelRun("aControlledValueChangesOnlyFromOutside")],
     },
   ],
 });

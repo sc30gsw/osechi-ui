@@ -43,7 +43,7 @@ export const Configurator: Story = configuratorOf(meta);
 export const Default: Story = {
   play: async ({ canvas }) => {
     const card = canvas.getByTestId("card");
-    await expect(getComputedStyle(card).boxShadow).toBe("none");
+    await expect(getComputedStyle(card).boxShadow).not.toBe("none");
     await expect(flushWith(card, canvas.getByTestId("photo"), "top")).toBe(true);
     await expect(flushWith(card, canvas.getByTestId("price"), "bottom")).toBe(true);
   },

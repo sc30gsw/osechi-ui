@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   edgesAt,
   edgesReached,
@@ -108,7 +109,6 @@ export const shrink = () => {
   else hear();
 };
 
-/** @fair */
 export const measure = () => {
   if (!waiting) return;
   const before = { start: seenStart, end: seenEnd };
@@ -120,6 +120,7 @@ export const measure = () => {
     throw new Error("aMeasureForgetsTheEdgesItHasLeftAlone");
   }
 };
+TLA.fair(measure);
 
 export const contentThatFitsIsAtTheStart = () => overflows || isAtStart();
 
@@ -136,10 +137,10 @@ export const aMeasuredAreaHasToldWhetherItOverflows = () => waiting || told === 
 
 type Before = { told: boolean };
 
-/** @always */
-export const onlyAChangeOfTheOverflowIsTold = (before: Before) => said === (told !== before.told);
+export const onlyAChangeOfTheOverflowIsTold = TLA.always(
+  (before: Before) => said === (told !== before.told),
+);
 
 const nothingWaits = () => !waiting;
 
-/** @leadsTo nothingWaits */
-export const aChangeOfTheContentIsAlwaysMeasured = () => !nothingWaits();
+export const aChangeOfTheContentIsAlwaysMeasured = TLA.leadsTo(() => !nothingWaits(), nothingWaits);

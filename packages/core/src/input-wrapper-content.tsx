@@ -2,11 +2,13 @@ import type { JSX, ValidComponent } from "@solidjs/web";
 import { children, For, Show, untrack } from "solid-js";
 import type { Ticket } from "#/src/field-box.ts";
 import { createFieldClaims } from "#/src/field-claims.ts";
+import { inputOffsets } from "#/src/input-offsets.ts";
 import { inputWiring, wrapperMessage } from "#/src/input-states.ts";
 import {
   type ClaimingInput,
   type InputCarriers,
   InputMessagesContext,
+  InputOffsetsContext,
   InputWrapperContext,
 } from "#/src/input-wrapper-context.ts";
 import type { InputWrapperOwnProps } from "#/src/input-field-props.ts";
@@ -82,6 +84,11 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
         description: rendersSomething(props.description) && placed("description"),
       },
     });
+  const offsets = () =>
+    inputOffsets(order(), {
+      description: rendersSomething(props.description),
+      error: wrapperMessage(props) !== undefined,
+    });
   const field = {
     id: inputId,
     wiring,
@@ -104,13 +111,15 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
       }}
     >
       <InputMessagesContext value={{ carry: props.carriers.messages, size: () => props.size }}>
-        <InputWrapperLayout
-          content={props}
-          inputId={inputId}
-          ids={ids}
-          asterisk={() => wiring().asterisk}
-          message={message}
-        />
+        <InputOffsetsContext value={offsets}>
+          <InputWrapperLayout
+            content={props}
+            inputId={inputId}
+            ids={ids}
+            asterisk={() => wiring().asterisk}
+            message={message}
+          />
+        </InputOffsetsContext>
       </InputMessagesContext>
     </InputWrapperContext>
   );

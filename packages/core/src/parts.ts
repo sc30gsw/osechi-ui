@@ -57,6 +57,7 @@ import {
   styleOf,
   withConsumerStyle,
 } from "#/src/styles-api.ts";
+import type { OsechiTheme } from "#/src/create-theme.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import type { ContainerQueries, Used } from "#/src/query-container.ts";
 import {
@@ -134,7 +135,14 @@ export type OwnOnly<Options, Props> = {
   };
 };
 
+type ContextOf<Props> = Props extends { readonly vars?: infer Given }
+  ? NonNullable<Given> extends (theme: never, props: never, context: infer Context) => unknown
+    ? Context
+    : undefined
+  : undefined;
+
 export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props> & {
+  readonly context?: () => ContextOf<Props>;
   readonly keep?: readonly (keyof Props & string)[];
   readonly own?: { readonly [Key in OwnKey<Props>]?: Props[Key] };
   readonly owns?: (key: PropertyKey) => boolean;
@@ -220,7 +228,7 @@ type Parts<
           : Part;
     };
 
-type PartsInput = StylesApiProps<Compiled, object> &
+type PartsInput = StylesApiProps<Compiled, object, never> &
   StyleProps &
   Styling & { component?: unknown } & Record<string, unknown>;
 
@@ -237,6 +245,19 @@ function readOnce(reads: Readonly<Record<string, () => unknown>>): object {
         { enumerable: true, configurable: true, get: createMemo(read, { lazy: true }) },
       ]),
     ),
+  );
+}
+
+function readWhenAsked<Given>(
+  names: readonly string[],
+  read: (name: string) => Given,
+): Readonly<Record<string, Given>> {
+  return new Proxy<Record<string, Given>>(
+    {},
+    {
+      get: (_none, name) =>
+        typeof name === "string" && names.includes(name) ? read(name) : undefined,
+    },
   );
 }
 
@@ -281,7 +302,7 @@ function withFallback(
 export function createParts<
   Of extends string | Variables,
   Styles extends Compiled,
-  Props extends Omit<StylesApiProps<Styles>, OwnableKey> &
+  Props extends Omit<StylesApiProps<Styles, never, never>, OwnableKey> &
     StyleProps &
     Styling & { component?: unknown },
   const Options extends PartsOptions<Of, Props, Styles>,
@@ -309,6 +330,7 @@ export function createParts(
     compiled,
     props,
     theme,
+    context: () => options?.context?.(),
     carried: () => options?.carried,
     staticClasses: useStaticClasses(),
     ring: options?.ring,
@@ -351,8 +373,10 @@ export function createParts(
       ...givenOf(rootPart),
     },
   });
-  const ofEachWrappedPart = <Given>(read: (name: string) => Given) =>
-    Object.fromEntries(wrappedParts().map((name) => [name, read(name)]));
+  const drawnInTheWrapped =
+    <Given>(read: (styling: PartStyling, name: string) => Given) =>
+    (_theme: OsechiTheme, _props: object, context: unknown) =>
+      readWhenAsked(wrappedParts(), (name) => read({ ...styling, context: () => context }, name));
   const stylesApi = merge(
     omit(rest, (key) => !isPassedToAComponentRoot(key)),
     wraps === undefined
@@ -369,15 +393,15 @@ export function createParts(
         }
       : readOnce({
           classes: () =>
-            ofEachWrappedPart((name) => [
-              libraryClass(styling, name),
-              staticPartClasses(styling, name),
-              consumerClasses(styling, name),
+            drawnInTheWrapped((drawn, name) => [
+              libraryClass(drawn, name),
+              staticPartClasses(drawn, name),
+              consumerClasses(drawn, name),
             ]),
-          styles: () => ofEachWrappedPart((name) => consumerStyle(styling, name)),
+          styles: () => drawnInTheWrapped(consumerStyle),
           wrappedTheme: () => ({
-            classes: ofEachWrappedPart((name) => themeClasses(styling, name)),
-            styles: ofEachWrappedPart((name) => themeStyle(styling, name)),
+            classes: drawnInTheWrapped(themeClasses),
+            styles: drawnInTheWrapped(themeStyle),
             rootStyleProps,
             rootAttributes: outerAttributes(),
             attributes: handsOnAttributes() ? undefined : attributesHandedOn(),

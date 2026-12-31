@@ -2,7 +2,7 @@ import { join } from "node:path";
 import type { StoryIndexEntry } from "storybook/internal/types";
 import { beforeAll, expect, inject, test } from "vite-plus/test";
 import type { Option } from "../../../scripts/component-props.ts";
-import { repositoryRoot } from "../../../scripts/repository.ts";
+import { repositoryRoot, storiesOfTheSharedProps } from "../../../scripts/repository.ts";
 import { type RecordedStory, recordedStories } from "#/story-records-command.ts";
 import {
   openSpecProgram,
@@ -26,6 +26,7 @@ type Received = {
 
 const indexTimeout = 120_000;
 const playFunctionTag = "play-fn";
+const sharedPropsAreJudged = isPlayed(storiesOfTheSharedProps);
 let components: SpecComponent[] = [];
 let judged: SpecComponent[] = [];
 let stories: StoryIndexEntry[] = [];
@@ -68,7 +69,7 @@ function held(keep: (prop: SpecProp) => boolean, among: readonly SpecComponent[]
   return among.flatMap((component) =>
     component.props.filter(keep).flatMap((prop): Held[] => {
       if (!prop.common) return [{ holder: { kind: "component", name: component.name }, prop }];
-      if (shared.has(prop.name) || (among === judged && !everyStoryIsPlayed)) return [];
+      if (shared.has(prop.name) || (among === judged && !sharedPropsAreJudged)) return [];
       shared.add(prop.name);
       return [{ holder: { kind: "shared" }, prop }];
     }),

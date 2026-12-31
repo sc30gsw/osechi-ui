@@ -2,12 +2,10 @@ import { spawnSync } from "node:child_process";
 import { globSync } from "node:fs";
 import { basename } from "node:path";
 import {
+  environmentJudging,
   installedVp,
   keptStoryRecords,
-  onlyTheStories,
-  playedStoriesVariable,
   repositoryRoot,
-  unreachedComponentsVariable,
 } from "#/scripts/repository.ts";
 
 const suffix = ".stories.tsx";
@@ -44,8 +42,7 @@ const { status } = spawnSync(
     env: {
       ...process.env,
       OSECHI_ENGINES: "chromium",
-      [playedStoriesVariable]: onlyTheStories(files),
-      [unreachedComponentsVariable]: others.join(" "),
+      ...environmentJudging({ playedStories: files, unreachedComponents: others }),
       [keptStoryRecords]: undefined,
     },
   },

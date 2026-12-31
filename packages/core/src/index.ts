@@ -434,6 +434,7 @@ export {
   type OsechiVirtualColor,
   virtualColor,
 } from "#/src/theme-palettes.ts";
+export { type OsechiSurfaces } from "#/src/theme-surfaces.ts";
 export {
   formatTimerValue,
   getTimerValue,

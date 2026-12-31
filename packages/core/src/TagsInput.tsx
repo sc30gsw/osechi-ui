@@ -109,7 +109,7 @@ export type TagsInputProps = ElementProps<
       filter?: OptionsFilter<ComboboxOptionValue, JSX.Element>;
       /** Renders the content of an option in place of its label. */
       renderOption?: (rendered: RenderedOption<ComboboxOptionValue>) => JSX.Element;
-      /** Called with the value of the option that is pressed or that Enter chooses, and with a tag that the user typed once it is added. */
+      /** Called with the value of the option that is pressed or that Enter chooses, and with a typed tag that Enter or leaving the field adds, but not one that `splitChars` ends. */
       onOptionSubmit?: (value: ComboboxOptionValue) => void;
       /** The props of the hidden input that a form sends. */
       hiddenInputProps?: Omit<HiddenInputProps, "type" | "value">;

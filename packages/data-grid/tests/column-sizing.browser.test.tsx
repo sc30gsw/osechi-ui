@@ -579,26 +579,30 @@ test("autosizeColumns removes the temporary measuring table even if measurement 
 test.each([false, true])(
   "the handle and the guide take what the theme and the app give their parts, with unstyled %s",
   (unstyled) => {
-    const { all } = drawn(() => (
-      <OsechiProvider
-        theme={{
-          components: {
-            DataGrid: { classes: { resizeHandle: "theme-handle", resizeGuide: "theme-guide" } },
-          },
-        }}
-      >
-        <DataGrid<Person>
-          store={createDataGrid<Person>({ data, columns, withColumnResizing: true })}
-          unstyled={unstyled}
-          attributes={{
-            resizeHandle: { "data-test-id": "handle" },
-            resizeGuide: { "data-test-id": "guide" },
+    const themed = "DataGrid";
+    const { all } = drawn(() => {
+      const store = createDataGrid<Person>({ data, columns, withColumnResizing: true });
+      return (
+        <OsechiProvider
+          theme={{
+            components: {
+              [themed]: { classes: { resizeHandle: "theme-handle", resizeGuide: "theme-guide" } },
+            },
           }}
-          classes={() => ({ resizeHandle: "own-handle", resizeGuide: "own-guide" })}
-          styles={{ resizeHandle: { opacity: "0.5" }, resizeGuide: { opacity: "0.25" } }}
-        />
-      </OsechiProvider>
-    ));
+        >
+          <DataGrid<Person>
+            store={store}
+            unstyled={unstyled}
+            attributes={{
+              resizeHandle: { "data-test-id": "handle" },
+              resizeGuide: { "data-test-id": "guide" },
+            }}
+            classes={() => ({ resizeHandle: "own-handle", resizeGuide: "own-guide" })}
+            styles={{ resizeHandle: { opacity: "0.5" }, resizeGuide: { opacity: "0.25" } }}
+          />
+        </OsechiProvider>
+      );
+    });
     const [handle] = all(handleSelector);
     press(must(handle, "handle"), 100);
     const [guide] = all(guideSelector);

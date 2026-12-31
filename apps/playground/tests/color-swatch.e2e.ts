@@ -26,32 +26,50 @@ describe("ColorSwatches that choose a colour", () => {
       }));
     const pressed = async (name: string) => await swatch(name).getAttribute("aria-pressed");
 
-    await caption(browser, component, "Before: Red is chosen, and the large swatch is red.");
+    await caption(browser, component, "押す前：Red が選ばれ、大きな見本は赤。");
     expect(await shown()).toMatchObject({ name: "Your label: Red" });
     expect((await shown()).layers).toContain("rgb(220, 38, 38)");
     expect(await pressed("Red")).toBe("true");
 
     await swatch("Blue").click();
-    await caption(browser, component, "After: Blue is pressed, and the large swatch is blue.");
+    await caption(browser, component, "Blue を押した後：大きな見本が青になった。");
     expect(await shown()).toMatchObject({ name: "Your label: Blue" });
     expect((await shown()).layers).toContain("rgb(29, 78, 216)");
     expect([await pressed("Red"), await pressed("Blue")]).toEqual(["false", "true"]);
 
     await swatch("Green").press("Enter");
-    await caption(
-      browser,
-      component,
-      "By keyboard: Enter is pressed on Green, and the large swatch is green.",
-    );
+    await caption(browser, component, "Green で Enter を押した後：大きな見本が緑になった。");
     expect((await shown()).layers).toContain("rgb(22, 101, 52)");
 
     await section.getByRole("checkbox", { name: "See-through", exact: true }).click();
     await caption(
       browser,
       component,
-      "See-through: each colour is at 40%, and the squares behind it show.",
+      "See-through をオンにした後：色が 40% になり、うしろの市松模様が見える。",
     );
     expect((await shown()).layers).toContain("rgba(22, 101, 52, 0.4)");
+  });
+
+  test("a swatch that is a button grows under the mouse and shrinks while it is pressed", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "color-swatch", component);
+    const page = playwrightPage(hydrated);
+    const blue = inSection(page, "color-swatch").getByRole("button", { name: "Blue", exact: true });
+    const width = () => blue.evaluate((swatch) => swatch.getBoundingClientRect().width);
+    const atRest = await width();
+
+    await caption(browser, component, "マウスを乗せる前：見本の大きさはどれも同じ。");
+    await blue.hover();
+    await caption(browser, component, "Blue にマウスを乗せた後：Blue が少し大きくなった。");
+    await expect.poll(width).toBeGreaterThan(atRest);
+    await page.mouse.down();
+    await caption(browser, component, "Blue を押したまま：少し小さくなった。");
+    await expect.poll(width).toBeLessThan(atRest);
+    await page.mouse.up();
+    await caption(browser, component, "Blue を離した後：Blue が選ばれた。");
+    expect(await blue.getAttribute("aria-pressed")).toBe("true");
   });
 
   for (const colorScheme of ["light", "dark"] as const) {
@@ -64,12 +82,12 @@ describe("ColorSwatches that choose a colour", () => {
       const section = inSection(page, "color-swatch");
       const large = section.getByRole("img");
       await section.getByRole("checkbox", { name: "See-through", exact: true }).click();
-      await caption(browser, component, "Before: the page picks the colours, and squares show.");
+      await caption(browser, component, "切り替える前：ページが決めた色で、市松模様が見える。");
       await page.emulateMedia({ colorScheme, forcedColors: "active" });
       await caption(
         browser,
         component,
-        `After: the system forces its ${colorScheme} colours, and squares still show.`,
+        `OS が ${colorScheme} の色を強制した後：市松模様は見えたまま。`,
       );
 
       const contrasts = await large.evaluate((root) => {

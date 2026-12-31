@@ -11,7 +11,7 @@ type ShownCase = {
   readonly evidenceLines: number;
 };
 
-export const shownImage = /^ {0,3}!\[.*\]\((https:\/\/\S+)\)\s*$/;
+export const shownImage = /^ {0,3}!\[(?<text>.*)\]\((?<address>https:\/\/\S+)\)\s*$/;
 const evidenceEnd = "Images";
 const explanation = /^ {0,3}\d+\. .*\p{L}/u;
 
@@ -27,7 +27,7 @@ export function shownCasesOf(markdown: Markdown): ShownCase[] {
       (next) => next.trim() !== "" && !shownImage.test(next) && !explanation.test(next),
     );
     const evidence = end === -1 ? after : after.slice(0, end);
-    const images = evidence.flatMap((next) => shownImage.exec(next)?.[1] ?? []);
+    const images = evidence.flatMap((next) => shownImage.exec(next)?.groups?.address ?? []);
     return [
       {
         line,

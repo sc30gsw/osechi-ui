@@ -12,7 +12,7 @@ const modelRun = (saying: string) =>
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
   ],
   breaks: [
     {
@@ -66,7 +66,7 @@ export default skillChecks({
     {
       name: "the size of a change never arrives",
       why: "The rule that a change left alone ends must fail when nothing is owed the size.",
-      edits: [{ file: model, replace: "/** @fair */\nexport const settle", with: "export const settle" }],
+      edits: [{ file: model, replace: "TLA.fair(settle);\n", with: "" }],
       steps: [modelRun("theSizeOfAChangeArrives")],
     },
   ],

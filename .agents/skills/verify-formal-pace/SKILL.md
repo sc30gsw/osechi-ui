@@ -19,7 +19,7 @@ A debounced callback runs the last call once none has come for its delay. With `
 | `packages/primitives/src/internal-pace.ts`: `createPace` | The two timers, the latest call and the cleanup, which the browser replay drives. |
 | `packages/primitives/src/create-debounced-callback.ts`, `packages/primitives/src/create-debounced-value.ts`, `packages/primitives/src/create-throttled-callback.ts`, `packages/primitives/src/internal-paced-state.ts` | The primitives the browser replay calls. |
 | `formal/pace` | The model `Pace.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/internal-pace.browser.test.ts`, `packages/primitives/tests/support/model-graph.ts` | The browser replay of every step of the graph, from each setting. |
 
 ## Run it

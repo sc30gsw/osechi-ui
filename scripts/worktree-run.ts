@@ -2,7 +2,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join, posix } from "node:path";
-import { engineNames } from "#/scripts/browser-engines.mjs";
+import { engineNames } from "#/scripts/browser-engines.ts";
 import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
 import { git, gitRun } from "#/scripts/git.ts";
 import { pinnedPnpmOf } from "#/scripts/package-manager.ts";
@@ -449,7 +449,7 @@ export function installBrowsersIn(worktreeDirectory: string): void {
 export function drawFirstFrameIn(worktreeDirectory: string): void {
   try {
     execIn(worktreeDirectory, {
-      args: ["node", join(import.meta.dirname, "draw-first-frame.mjs")],
+      args: ["node", join(import.meta.dirname, "draw-first-frame.ts")],
       timeout: 60_000,
       failure: "WebKit drew no frame",
     });

@@ -390,6 +390,7 @@ test("ruleForPath walks the rules beside the values by the path's segments, step
   const values = { a: [{}, {}, {}, { b: 1 }], c: 1 };
 
   expect(ruleForPath("a.3.b", rules, values)).toBe(rule);
+  expect(ruleForPath("a.0.d.e", { a: { d: { e: rule } } }, { a: [{ d: { e: 1 } }] })).toBe(rule);
   expect(ruleForPath("c", rules, values)).toBe(rule);
   expect(ruleForPath("a", rules, values)).toBeUndefined();
   expect(ruleForPath("c.d", rules, values)).toBeUndefined();

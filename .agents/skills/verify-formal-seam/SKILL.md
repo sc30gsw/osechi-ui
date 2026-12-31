@@ -18,7 +18,7 @@ A part bound to a behaviour slot tells the SDK the consumer's id, else the compo
 | `packages/core/src/seam-states.ts`: `idToldTheSdk`, `idOnThePart`, `classOnThePart`, `hearsHandler`, `stopsDispatch` | The kernel `bindSlot` calls for the id, the class and whether a handler hears the event. |
 | `packages/core/src/headless.ts`: `bindSlot` | `bindSlot` takes the id, the class and the dispatch from the kernel. No check of this skill renders a part: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
 | `formal/seam` | The model `Seam.tla.ts`, its chart setup `Seam.chart.ts` and its view `Seam.view.ts`. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 
 ## Run it
 

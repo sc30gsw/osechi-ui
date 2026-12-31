@@ -288,6 +288,17 @@ const followed: {
     unset: true,
     shows: (child) => child !== null && child.contains(document.activeElement),
   },
+  Menu: {
+    prop: "withOverlay",
+    unset: false,
+    given: { opened: true, transitionProps: { duration: 0 } },
+    shows: () => document.querySelector(`.${library.Menu.classes.overlay}`) !== null,
+  },
+  MenuTarget: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
+  },
   OptionalPortal: {
     prop: "withinPortal",
     unset: true,
@@ -298,6 +309,11 @@ const followed: {
     unset: false,
     given: { opened: true, transitionProps: { duration: 0 } },
     shows: () => document.querySelector(`.${library.Popover.classes.overlay}`) !== null,
+  },
+  PopoverContextMenu: {
+    prop: "disabled",
+    unset: false,
+    shows: (child) => child instanceof HTMLElement && child.style.length === 0,
   },
   PopoverTarget: {
     prop: "popupType",

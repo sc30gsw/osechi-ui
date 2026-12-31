@@ -19,7 +19,7 @@ A `Transition` whose `mounted` changes waits its delay, shows its child in its o
 | `packages/core/src/transition.tsx`: `Transition` | It waits for what the kernel's stage says, one wait at a time, calls the handlers the step names, shows the phase, and cancels its wait on the next change and when it leaves. Only the browser replay covers it. |
 | `packages/core/src/transition-timing.ts`: `createTransitionTiming` | The duration and the delay of each side. The browser replay covers the durations and delays a `Transition` is given, not reduced motion or `env="test"`. |
 | `formal/transition` | The model `Transition.tla.ts`, its chart setup `Transition.chart.ts` and its view `Transition.view.ts`. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/transition-model.browser.test.tsx` | The browser replay: every step of the graph from every state, against the built library. |
 
 ## Run it

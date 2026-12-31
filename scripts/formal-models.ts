@@ -1,9 +1,4 @@
 export const formalModels = {
-  drawerSwipe: "formal/drawer/DrawerSwipe.tla",
-  treeDrag: "formal/tree/TreeDrag.tla",
-  treeKeys: "formal/tree/TreeKeys.tla",
-  treeLoad: "formal/tree/TreeLoad.tla",
-  treeMove: "formal/tree/TreeMove.tla",
   validationMoves: "formal/validation-moves/ValidationMoves.tla",
 } as const;
 

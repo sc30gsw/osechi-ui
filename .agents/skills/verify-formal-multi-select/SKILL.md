@@ -19,7 +19,7 @@ A `MultiSelect` holds each value once. A press on an option takes its value out,
 | `packages/core/src/create-multi-select.ts`: `createMultiSelect` | The store that holds the values and the text, which the browser replay drives through `MultiSelect`. |
 | `packages/core/src/MultiSelect.tsx`: `MultiSelect`, `packages/core/src/create-pills-reorder.ts`: `createPillsReorder`, `packages/core/src/option-field.tsx`: `createOptionField` | How a press, a key, a drag, an edit and a blur become steps. |
 | `formal/multi-select` | The model `MultiSelect.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives, 328 states and 5,104 steps. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives, 328 states and 5,104 steps. |
 | `packages/core/tests/multi-select-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, from each of its 16 starts. |
 
 ## Run it

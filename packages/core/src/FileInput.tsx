@@ -9,6 +9,7 @@ import { FileInputControl } from "#/src/file-input-control.tsx";
 import type { FileInputValueProps } from "#/src/file-input-types.ts";
 import { FileNames } from "#/src/file-names.tsx";
 import { createHeldFiles, filesOf } from "#/src/held-files.ts";
+import { madeInInput } from "#/src/input-context.ts";
 import { InputBase } from "#/src/InputBase.tsx";
 import type { InputClearButtonProps } from "#/src/InputClearButton.tsx";
 import {
@@ -118,7 +119,9 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
   let field: HTMLElement | undefined;
   let openDialog = () => {};
   const placeholder = children(() => props.placeholder);
-  const rightSection = children(() => props.rightSection);
+  const rightSection = madeInInput({ size: () => props.size }, () =>
+    children(() => props.rightSection),
+  );
   const isClearable = () =>
     props.clearSectionMode !== "rightSection" &&
     props.clearable &&

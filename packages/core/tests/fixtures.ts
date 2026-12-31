@@ -82,6 +82,7 @@ type Fixture<Component> = {
   drawnWith?: {
     readonly [Part in OtherPartOf<PropsOf<Component>>]?: Readonly<Partial<PropsOf<Component>>>;
   };
+  placedFromTheLeft?: readonly OtherPartOf<PropsOf<Component>>[];
   keptStyle?: Readonly<Record<string, string>>;
   behaviourWrites?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: readonly string[] };
   behaviourWritesUnstyled?: {

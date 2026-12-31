@@ -116,22 +116,11 @@ export function createVirtualRows(options: VirtualRowsOptions): VirtualRows {
     },
   });
   const aim = createScrollAim(() => untrack(keys));
-  const measuring = { now: false, moved: false };
   const changed = () => {
-    measuring.moved ||= measuring.now;
+    aim.noteChange();
     setChanges((count) => count + 1);
   };
-  const measured = (index: number, element: HTMLElement) => {
-    measuring.now = true;
-    const forget = virtualizer.measure(index, element);
-    measuring.now = false;
-    return forget;
-  };
-  createEffect(changes, () => {
-    if (!measuring.moved) return;
-    measuring.moved = false;
-    aim.goAgain();
-  });
+  createEffect(changes, aim.goAgainWhenResized);
   onCleanup(virtualizer.subscribe(changed));
   const shown = createMemo(() => {
     changes();
@@ -179,7 +168,7 @@ export function createVirtualRows(options: VirtualRowsOptions): VirtualRows {
       createEffect(
         () => ({ element: drawn(), at: index() }),
         ({ element, at }) => {
-          if (element !== undefined) return measured(at, element);
+          if (element !== undefined) return aim.measure(() => virtualizer.measure(at, element));
         },
       );
       return {

@@ -65,9 +65,9 @@ describe("Table with 5,000 rows in a freshly hydrated page", () => {
     const rowOf = (plant: number) => table.locator(`tr[aria-rowindex="${plant + 1}"]`);
     const show = (name: string) => section.getByRole("button", { name, exact: true });
     const scrolled = { image: "scrolled", parts: [table.locator("thead")] };
-    const asked = { image: "asked-row", parts: [rowOf(2500), show("Show plant 2500")] };
-    const end = { image: "one-scroll-to-the-end", parts: [rowOf(count)] };
-    const last = { image: "asked-last-row", parts: [rowOf(count), show("Show the last plant")] };
+    const asked = { image: "plant-2500", parts: [rowOf(2500), show("Show plant 2500")] };
+    const end = { image: "scroll-to-end", parts: [rowOf(count)] };
+    const last = { image: "last-row", parts: [rowOf(count), show("Show the last plant")] };
 
     await caption(
       browser,

@@ -11,6 +11,7 @@ import {
   merge,
 } from "solid-js";
 import { afterAll, afterEach, beforeAll, expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
 const { createVirtualRows, Table } = (await import("#/dist/index.js")) as typeof Library;
@@ -228,6 +229,60 @@ test("the end is let go at a scroll up, and when rows are added or a row grows",
   await nextFrames();
   await nextFrames();
   expect(fromTheEnd(scroller)).toBeGreaterThan(900);
+});
+
+test.for(["the End key", "a smooth scroll"])(
+  "%s reaches the end, where the rows are taller than the estimate",
+  async (way) => {
+    const { scroller, drawn } = plainList(
+      () => numbers.slice(0, 300),
+      () => 90,
+    );
+    await nextFrames();
+    if (way === "the End key") {
+      scroller.tabIndex = 0;
+      scroller.focus();
+      await userEvent.keyboard("{End}");
+    } else {
+      scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" });
+    }
+    await expect.poll(() => drawn().map(keyOf), { timeout: 5000 }).toContain("299");
+    await expect.poll(() => fromTheEnd(scroller)).toBe(0);
+  },
+);
+
+test("a row that is folded after showRow does not move the view, though it makes room for new rows", async () => {
+  const { scroller, drawn, virtual } = plainList(
+    () => numbers,
+    () => 150,
+  );
+  await nextFrames();
+  virtual.showRow("1500", "end");
+  await nextFrames();
+  await nextFrames();
+  const before = scroller.scrollTop;
+  const rowBefore = drawn().find((row) => keyOf(row) === "1499") as HTMLElement;
+  rowBefore.style.height = "45px";
+  await nextFrames();
+  await nextFrames();
+  expect(scroller.scrollTop).toBe(before);
+});
+
+test("a scroll that the app makes right after showRow stays", async () => {
+  const { scroller, drawn, virtual } = plainList(
+    () => numbers,
+    () => 90,
+  );
+  await nextFrames();
+  virtual.showRow("1500", "start");
+  await nextFrames();
+  await nextFrames();
+  virtual.showRow("2000", "start");
+  scroller.scrollTop = 0;
+  await nextFrames();
+  await nextFrames();
+  expect(scroller.scrollTop).toBeLessThan(1000);
+  expect(drawn().map(keyOf)).toContain("5");
 });
 
 test("a row that stays in view keeps its element while the table scrolls", async () => {

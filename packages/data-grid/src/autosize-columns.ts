@@ -78,6 +78,38 @@ function toTableCell(clone: HTMLElement): HTMLElement {
   return wrapper;
 }
 
+function groupCellsByRow(
+  cellGroups: readonly HTMLElement[][],
+): Map<Element | null, (HTMLElement | undefined)[]> {
+  const sourceRows = new Map<Element | null, (HTMLElement | undefined)[]>();
+  for (const [groupIndex, cells] of cellGroups.entries()) {
+    for (const cell of cells) {
+      const sourceRow = cell.parentElement;
+      const rowCells = sourceRows.get(sourceRow) ?? Array.from({ length: cellGroups.length });
+      rowCells[groupIndex] ??= cell;
+      sourceRows.set(sourceRow, rowCells);
+    }
+  }
+  return sourceRows;
+}
+
+function cloneMeasuredCell(cell: HTMLElement | undefined): HTMLElement {
+  if (!cell) {
+    const placeholder = document.createElement("td");
+    placeholder.style.cssText = "padding:0;border:0;width:0;min-width:0;";
+    return placeholder;
+  }
+  const clone = cell.cloneNode(true) as HTMLElement;
+  clone.removeAttribute("id");
+  clone.removeAttribute("colspan");
+  clone.removeAttribute("rowspan");
+  clone.style.width = "auto";
+  clone.style.minWidth = "0";
+  clone.style.maxWidth = "none";
+  clone.style.position = "static";
+  return toTableCell(clone);
+}
+
 function measureContentWidths(
   cellGroups: readonly HTMLElement[][],
   host: HTMLElement,
@@ -85,19 +117,7 @@ function measureContentWidths(
 ): number[] {
   if (!cellGroups.some((cells) => cells.length > 0)) return cellGroups.map(() => 0);
 
-  const sourceRows = new Map<Element | null, (HTMLElement | undefined)[]>();
-  for (const [groupIndex, cells] of cellGroups.entries()) {
-    for (const cell of cells) {
-      const sourceRow = cell.parentElement;
-      let rowCells = sourceRows.get(sourceRow);
-      if (!rowCells) {
-        rowCells = Array.from({ length: cellGroups.length });
-        sourceRows.set(sourceRow, rowCells);
-      }
-      rowCells[groupIndex] ??= cell;
-    }
-  }
-
+  const sourceRows = groupCellsByRow(cellGroups);
   const measureTable = document.createElement("table");
   measureTable.className = grid instanceof HTMLTableElement ? grid.className : "";
   measureTable.setAttribute("aria-hidden", "true");
@@ -113,23 +133,9 @@ function measureContentWidths(
     row.style.display = "table-row";
     for (let groupIndex = 0; groupIndex < cellGroups.length; groupIndex += 1) {
       const cell = rowCells[groupIndex];
-      if (!cell) {
-        const placeholder = document.createElement("td");
-        placeholder.style.cssText = "padding:0;border:0;width:0;min-width:0;";
-        row.appendChild(placeholder);
-        continue;
-      }
-      const clone = cell.cloneNode(true) as HTMLElement;
-      clone.removeAttribute("id");
-      clone.removeAttribute("colspan");
-      clone.removeAttribute("rowspan");
-      clone.style.width = "auto";
-      clone.style.minWidth = "0";
-      clone.style.maxWidth = "none";
-      clone.style.position = "static";
-      const measuredCell = toTableCell(clone);
+      const measuredCell = cloneMeasuredCell(cell);
       row.appendChild(measuredCell);
-      columnClones[groupIndex] ??= measuredCell;
+      if (cell) columnClones[groupIndex] ??= measuredCell;
     }
     tbody.appendChild(row);
   }

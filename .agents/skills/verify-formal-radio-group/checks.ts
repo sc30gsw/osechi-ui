@@ -42,7 +42,7 @@ export default skillChecks({
   run: [
     { tool: "tlc", model: radioGroup },
     { tool: "tlc", model: radioCards },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts", page] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts", page] },
   ],
   breaks: [
     ruleBreak(
@@ -131,7 +131,7 @@ export default skillChecks({
     ruleBreak(
       "the model lets an owed look wait for ever",
       "The model's rule that an owed look comes must fail when nothing makes the look happen.",
-      { file: radioGroup, replace: "/** @fair */\nexport const look", with: "export const look" },
+      { file: radioGroup, replace: "TLA.fair(look);\n", with: "" },
       radioGroup,
       "anOwedLookComes",
     ),

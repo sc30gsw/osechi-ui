@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   type LongPress,
   longPressAfter,
@@ -81,26 +82,28 @@ export const onlyAPressHasAnInput = () => (phase === "idle") === (input === "non
 
 type Before = { phase: LongPress["phase"]; input: LongPressInput | "none" };
 
-/** @always */
-export const aLongPressIsToldOnce = (before: Before) =>
-  (called === "onLongPress") === (before.phase === "pressed" && phase === "long");
+export const aLongPressIsToldOnce = TLA.always(
+  (before: Before) =>
+    (called === "onLongPress") === (before.phase === "pressed" && phase === "long"),
+);
 
-/** @always */
-export const everyPressEndsWithOneCall = (before: Before) =>
-  (called === "onFinish") === (before.phase === "long" && phase === "idle") &&
-  (called === "onCancel") === (before.phase === "pressed" && phase === "idle");
+export const everyPressEndsWithOneCall = TLA.always(
+  (before: Before) =>
+    (called === "onFinish") === (before.phase === "long" && phase === "idle") &&
+    (called === "onCancel") === (before.phase === "pressed" && phase === "idle"),
+);
 
-/** @always */
-export const aPressNeverStartsInsideAnother = (before: Before) =>
-  called !== "onStart" || before.phase === "idle";
+export const aPressNeverStartsInsideAnother = TLA.always(
+  (before: Before) => called !== "onStart" || before.phase === "idle",
+);
 
-/** @always */
-export const onlyAChangeOfThePressIsTold = (before: Before) =>
-  (called === "none") === (before.phase === phase);
+export const onlyAChangeOfThePressIsTold = TLA.always(
+  (before: Before) => (called === "none") === (before.phase === phase),
+);
 
-/** @always */
-export const aPressKeepsItsInput = (before: Before) =>
-  before.phase === "idle" || phase === "idle" || before.input === input;
+export const aPressKeepsItsInput = TLA.always(
+  (before: Before) => before.phase === "idle" || phase === "idle" || before.input === input,
+);
 
 export const onlyAListedInputStartsAPress = () =>
   called !== "onStart" || (input !== "none" && isListed(input));

@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import { holdsTab, takesFirstFocus } from "#/packages/primitives/src/internal-focus-decisions.ts";
 
 type Trap = "outer" | "inner" | "beside";
@@ -85,6 +86,6 @@ export const theBrowserMovesFocusOnlyWhenNoTrapHoldsIt = () =>
 
 type Before = { on: Set<Trap> };
 
-/** @always */
-export const aTrapThatTurnsOnEndsWithFocusInside = (before: Before) =>
-  [...on].every((trap) => before.on.has(trap) || isInside(trap, focus));
+export const aTrapThatTurnsOnEndsWithFocusInside = TLA.always((before: Before) =>
+  [...on].every((trap) => before.on.has(trap) || isInside(trap, focus)),
+);

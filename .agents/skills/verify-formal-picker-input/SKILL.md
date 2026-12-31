@@ -18,7 +18,7 @@ A choice in the dropdown is asked for at once. With a submit button it stays a d
 | `packages/dates/src/internal-picker-input-states.ts`: `pickerInputAfter`, `askedAtClose`, `isSameSelection`, `isEmptySelection` | The pure kernel: the value, the draft and the open state that each event asks for, the empty range a close asks for, and when there is a value to clear. |
 | `formal/picker-input` | The model `PickerInput.tla.ts`, its chart setup `PickerInput.chart.ts`, which also pins how many states and steps it reaches, and its view `PickerInput.view.ts`. |
 | `tests/formal-picker-input-differential.test.ts`, `tests/support/formal-picker-input-successors.ts` | The kernel replay. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 
 ## Run it
 

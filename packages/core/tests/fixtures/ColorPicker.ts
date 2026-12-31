@@ -18,7 +18,7 @@ export const colorPickerFixtures = {
         "--color-slider-tile",
         "--osechic-slider-color",
       ],
-      swatch: ["--color-picker-swatch", "color"],
+      swatch: ["--color-picker-swatch", "--color-picker-tick"],
       thumb: ["--color-slider-at", "--color-slider-down", "background-color"],
     },
     props: { format: "hexa", swatches: ["#ff00ff"], defaultValue: "#ff00ff" },

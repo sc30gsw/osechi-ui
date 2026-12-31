@@ -115,6 +115,7 @@ const own = stylex.create({
   },
   swatch: {
     aspectRatio: "1",
+    color: "var(--color-picker-tick)",
     flex: "0 0 calc(var(--cp-swatch-size) - 0.25rem)",
     margin: "0.125rem",
     scale: { default: null, [isChosen]: "0.77" },
@@ -335,7 +336,7 @@ export function ColorPicker(rawProps: ColorPickerProps): JSX.Element {
                   ...buttonAttributes({ component: "button" }, undefined),
                   style: {
                     "--color-picker-swatch": color(),
-                    color: luminance(color()) < 0.5 ? "white" : "black",
+                    "--color-picker-tick": luminance(color()) < 0.5 ? "white" : "black",
                   },
                 }))}
                 component="button"
@@ -349,7 +350,7 @@ export function ColorPicker(rawProps: ColorPickerProps): JSX.Element {
                 onClick={() => chooseSwatch(color())}
               >
                 <Show when={isChosenSwatch(color())}>
-                  <CheckIcon size="35%" />
+                  <CheckIcon width="35%" height="35%" />
                 </Show>
               </ColorSwatch>
             )}

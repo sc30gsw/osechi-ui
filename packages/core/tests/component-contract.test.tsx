@@ -242,7 +242,15 @@ function behaviourWrites(name: string, element: Element, unstyled: boolean): rea
   const alsoWritten: Readonly<Record<string, readonly string[]>> =
     (unstyled ? fixture?.behaviourWritesUnstyled : undefined) ?? {};
   const wrapped = wrappedBy(name);
+  const drawers = new Set(
+    Object.keys(fixture?.drawnBy ?? {}).flatMap((part) => drawerOf(name, part)?.component ?? []),
+  );
   return [
+    ...[...drawers].flatMap((drawer) =>
+      partsOn(drawer, element)
+        .filter((part) => part !== builtRootPart)
+        .flatMap((part) => keptStyleOf(drawer, part).map(([property]) => property)),
+    ),
     ...partsOn(name, element).flatMap((part) => [
       ...(written[part] ?? []),
       ...(alsoWritten[part] ?? []),

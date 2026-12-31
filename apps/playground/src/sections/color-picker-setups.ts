@@ -16,3 +16,5 @@ export const colorPickerNames = {
 } as const;
 
 export const brandSwatches = ["#e03131", "#2f9e44", "#1971c2", "#f08c00"] as const;
+
+export const lineSwatches = ["#343a40", "#868e96", "#9c36b5"] as const;

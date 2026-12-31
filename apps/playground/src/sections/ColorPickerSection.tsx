@@ -6,6 +6,7 @@ import {
   brandSwatches,
   colorPickerNames,
   colorPickerSectionId,
+  lineSwatches,
 } from "#/src/sections/color-picker-setups.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
@@ -61,8 +62,8 @@ export function ColorPickerSection() {
           hiddenInputProps={{ id: "line-field" }}
           fullWidth
           radius={0}
-          swatches={brandSwatches}
-          swatchesPerRow={4}
+          swatches={lineSwatches}
+          swatchesPerRow={3}
           saturationLabel={colorPickerNames.line}
           hueLabel={colorPickerNames.lineHue}
           onColorSwatchClick={(color) => setPressed(color)}

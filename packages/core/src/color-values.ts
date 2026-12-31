@@ -46,7 +46,7 @@ function channelsOf({ h, s, v }: HsvaColor): readonly number[] {
   return [5, 3, 1].map((turn) => {
     const along = (turn + h / 60) % 6;
     const share = (s / 100) * Math.max(0, Math.min(along, 4 - along, 1));
-    return Math.round((v / 100) * (1 - share) * 255);
+    return Math.round(rounded((v / 100) * (1 - share) * 255, 6));
   });
 }
 

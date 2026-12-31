@@ -398,7 +398,7 @@ describe("check-receipts-fresh", () => {
   );
 
   test(
-    "a failure counts only from a run of this branch with no newer one still running, and a run by hand for this branch counts too",
+    "a failure counts only from a run of this branch with no newer one still running that may check the skill, and a run by hand for this branch counts over an older receipt",
     { tags: ["rule:pull-request-receipts-fresh"] },
     async () => {
       const outcomeOf = async (title: string, newer: readonly unknown[]) => {
@@ -414,6 +414,10 @@ describe("check-receipts-fresh", () => {
             [jobsEndpoint]: jobs("failure"),
             [logEndpoint]: failedLogOf(`verify-primitives ${digest}`),
             "repos/{owner}/{repo}/actions/runs/8/jobs": jobs(null),
+            "repos/{owner}/{repo}/actions/runs/6/jobs": {
+              jobs: [{ id: 12, name: "receipts", conclusion: "success" }],
+            },
+            "repos/{owner}/{repo}/actions/jobs/12/logs": logOf(`verify-primitives ${digest}`),
           }),
           ({ run }) => {
             outcome = run(check, ...head).status;
@@ -429,6 +433,16 @@ describe("check-receipts-fresh", () => {
           { id: 8, conclusion: null, display_title: onTopic },
         ]),
       ).toBe(0);
+      expect(
+        await outcomeOf("Skill checks for topic: verify-primitives", [
+          { id: 8, conclusion: null, display_title: "Skill checks for topic: verify-form" },
+        ]),
+      ).toBe(1);
+      expect(
+        await outcomeOf("Skill checks for topic: verify-primitives", [
+          { id: 6, conclusion: "success", display_title: onTopic },
+        ]),
+      ).toBe(1);
     },
   );
 
@@ -483,20 +497,23 @@ describe("check-receipts-fresh", () => {
   );
 
   test(
-    "passes over a run whose log cannot be read and a skipped run, and counts a run whose last job failed after its receipts job passed, without listing the runs started by hand",
+    "passes over a run whose log cannot be read and a skipped run, and counts a run whose last job failed after its receipts job passed",
     { tags: ["rule:pull-request-receipts-fresh"] },
     async () => {
       const list = `api -X GET -f branch=topic -f per_page=100 -f page=1 ${runs}`;
       await inScratchBranch(
         (digest) => ({
+          [`api -X GET -f event=workflow_dispatch -f per_page=100 -f page=1 ${runs}`]: {
+            workflow_runs: [],
+          },
           [list]: {
             workflow_runs: [
-              { id: 6, conclusion: "success", display_title: onTopic },
+              { id: 10, conclusion: "success", display_title: onTopic },
               { id: 9, conclusion: "skipped", display_title: onTopic },
               { id: 7, conclusion: "failure", display_title: onTopic },
             ],
           },
-          "repos/{owner}/{repo}/actions/runs/6/jobs": {
+          "repos/{owner}/{repo}/actions/runs/10/jobs": {
             jobs: [{ id: 10, name: "receipts", conclusion: "success" }],
           },
           [jobsEndpoint]: jobs("success"),
@@ -506,9 +523,8 @@ describe("check-receipts-fresh", () => {
           const done = run(check, ...head);
 
           expect(done.status).toBe(0);
-          expect(done.stderr).toContain("Passed over run 6: gh api");
+          expect(done.stderr).toContain("Passed over run 10: gh api");
           expect(done.calls.some((call) => call.endsWith("actions/runs/9/jobs"))).toBe(false);
-          expect(done.calls.some((call) => call.includes("event=workflow_dispatch"))).toBe(false);
         },
       );
     },
@@ -521,6 +537,9 @@ describe("check-receipts-fresh", () => {
       const list = `api -X GET -f branch=topic -f per_page=100 -f page=1 ${runs}`;
       await inScratchBranch(
         (digest) => ({
+          [`api -X GET -f event=workflow_dispatch -f per_page=100 -f page=1 ${runs}`]: {
+            workflow_runs: [],
+          },
           [list]: { workflow_runs: [{ id: 7, conclusion: "cancelled", display_title: onTopic }] },
           [jobsEndpoint]: jobs("success"),
           [logEndpoint]: logOf(`verify-primitives ${digest}`),

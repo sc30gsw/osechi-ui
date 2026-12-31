@@ -5,6 +5,7 @@ import {
   receiptsOfReceiptLine,
   type Receipt,
 } from "#/scripts/skill-receipt.ts";
+import { verificationSkillPrefix } from "#/scripts/verification-skills.ts";
 
 export const skillChecksWorkflow = "skill-checks.yml";
 export const askForSkillChecks = "Skill-Checks: run";
@@ -93,6 +94,13 @@ export function runTitleStartOf(ref: string): string {
 
 export function checksBranch({ title }: Run, branch: string): boolean {
   return typeof title === "string" && title.startsWith(runTitleStartOf(branch));
+}
+
+export function mayCheck({ title }: Run, skill: string): boolean {
+  const named = String(title)
+    .split(/[\s,]+/)
+    .filter((word) => word.startsWith(verificationSkillPrefix));
+  return named.length === 0 || named.includes(skill);
 }
 
 export function endedReceiptsJobOf(

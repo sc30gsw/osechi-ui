@@ -25,7 +25,6 @@ import { isLabel, labelFromTheme, themeEntryOf } from "#/src/theme-entry.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
-const iconSize = "1.5rem";
 const transparent = '[data-variant="transparent"]';
 
 const styles = stylex.create({
@@ -39,7 +38,7 @@ const styles = stylex.create({
     borderColor: tokens["--osechi-color-border"],
     borderRadius: "var(--notification-radius)",
     borderStyle: "solid",
-    borderWidth: { default: 0, "[data-with-border]": "1px" },
+    borderWidth: { default: 0, "[data-with-border]": "0.0625rem" },
     boxShadow: tokens["--osechi-shadow-md"],
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
@@ -73,11 +72,11 @@ const styles = stylex.create({
     display: "flex",
     flexShrink: 0,
     fontSize: { default: "1rem", [transparent]: "1.25rem" },
-    height: iconSize,
+    height: "1.5rem",
     justifyContent: "center",
     lineHeight: 1,
     userSelect: "none",
-    width: iconSize,
+    width: "1.5rem",
   },
   loader: {
     flexShrink: 0,
@@ -108,6 +107,7 @@ const styles = stylex.create({
   closeButton: {
     backgroundColor: {
       default: null,
+      [transparent]: "transparent",
       [`${transparent}:hover:not(:disabled, [data-disabled])`]: {
         default: null,
         "@media (hover: hover)": tokens["--osechi-color-default"],

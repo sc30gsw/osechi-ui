@@ -1011,6 +1011,7 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
       reference,
       fixture: untyped,
       otherPartsWith: { data: records },
+      partsElsewhere: ["resizeHandle", "resizeGuide"],
       statuses: { ...layoutStatuses, "static classes": "holds" },
     }),
     ...rootPromises<typeof reference>("DataGrid", untyped),

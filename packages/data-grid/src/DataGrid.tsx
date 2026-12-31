@@ -78,14 +78,16 @@ const utilityWidth = {
   [utilityCell.rowNumber]: "var(--data-grid-row-number-width)",
 } as const;
 
+const lineAfterACell = {
+  default: "var(--data-grid-column-border-width)",
+  ":last-child": 0,
+  [utilityCell.besideAnother]: "var(--data-grid-utility-border-width)",
+} as const;
+
 const cellLook = {
   borderInlineEndColor: "var(--data-grid-border-color)",
   borderInlineEndStyle: "solid",
-  borderInlineEndWidth: {
-    default: "var(--data-grid-column-border-width)",
-    ":last-child": 0,
-    [utilityCell.besideAnother]: "var(--data-grid-utility-border-width)",
-  },
+  borderInlineEndWidth: lineAfterACell,
   boxSizing: "border-box",
   height: "var(--data-grid-row-height)",
   minWidth: utilityWidth,
@@ -407,7 +409,7 @@ const styles = stylex.create({
   td: {
     ...cellLook,
     borderInlineEndWidth: {
-      ...cellLook.borderInlineEndWidth,
+      ...lineAfterACell,
       ":last-child": "var(--data-grid-last-cell-border-width)",
     },
     borderBlockStartColor: "var(--data-grid-row-border-color)",

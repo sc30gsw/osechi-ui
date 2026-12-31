@@ -5,7 +5,7 @@ import {
   checksBranch,
   endedReceiptsJobOf,
   failuresInLog,
-  mayCheck,
+  notBeingChecked,
   owedOf,
   receiptsInLog,
   runsIn,
@@ -110,7 +110,7 @@ function judgementOf(
   }
   return {
     left: stillOwed(owed, passed),
-    failed: failed.filter(({ skill }) => !running.some((run) => mayCheck(run, skill))),
+    failed: notBeingChecked(failed, running, branch),
     running: running.map(({ id }) => id),
     unreadable,
   };

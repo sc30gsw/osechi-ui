@@ -5,6 +5,7 @@ import { describe, expect, test } from "vite-plus/test";
 import {
   endedReceiptsJobOf,
   failuresInLog,
+  notBeingChecked,
   owedOf,
   receiptsInLog,
   runsIn,
@@ -111,8 +112,32 @@ describe("the receipts a pull request owes", () => {
     );
     expect(endedReceiptsJobOf(jobs("skipped"))).toBeUndefined();
     expect(endedReceiptsJobOf(jobs("cancelled"))).toBeUndefined();
+    expect(
+      endedReceiptsJobOf({
+        jobs: [...jobs("cancelled").jobs, { name: "rerun-receipts-fresh", conclusion: null }],
+      }),
+    ).toBeUndefined();
   });
 });
+
+test(
+  "a failure is held back only by a newer run that is still running and may check its skill, whatever the branch is called",
+  { tags: ["rule:pull-request-receipts-fresh"] },
+  () => {
+    const failure = { skill: "verify-a", digest: "aaaaaaaaaaaa", run: 8 };
+    const heldBackBy = (id: number, asked: string) => {
+      const running = runsIn({
+        workflow_runs: [{ id, display_title: `Skill checks for verify-tabs: ${asked}` }],
+      });
+      return notBeingChecked([failure], running, "verify-tabs").length === 0;
+    };
+
+    expect(heldBackBy(7, "the skills the branch changes")).toBe(false);
+    expect(heldBackBy(9, "the skills the branch changes")).toBe(true);
+    expect(heldBackBy(9, "verify-b, verify-a")).toBe(true);
+    expect(heldBackBy(9, "verify-b")).toBe(false);
+  },
+);
 
 async function inScratchBranch(
   answers: (digest: string) => Record<string, unknown>,

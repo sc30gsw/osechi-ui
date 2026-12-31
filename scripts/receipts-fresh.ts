@@ -96,11 +96,22 @@ export function checksBranch({ title }: Run, branch: string): boolean {
   return typeof title === "string" && title.startsWith(runTitleStartOf(branch));
 }
 
-export function mayCheck({ title }: Run, skill: string): boolean {
+function mayCheck({ title }: Run, skill: string, branch: string): boolean {
   const named = String(title)
+    .slice(runTitleStartOf(branch).length)
     .split(/[\s,]+/)
     .filter((word) => word.startsWith(verificationSkillPrefix));
   return named.length === 0 || named.includes(skill);
+}
+
+export function notBeingChecked(
+  failed: readonly Failure[],
+  running: readonly Run[],
+  branch: string,
+): Failure[] {
+  return failed.filter(
+    ({ skill, run }) => !running.some((each) => each.id > run && mayCheck(each, skill, branch)),
+  );
 }
 
 export function endedReceiptsJobOf(
@@ -113,6 +124,7 @@ export function endedReceiptsJobOf(
   const conclusion = field(job, "conclusion");
   if (typeof id === "number" && (conclusion === "success" || conclusion === "failure"))
     return { id, passed: conclusion === "success" };
+  if (typeof conclusion === "string") return undefined;
   const hasNotEnded = (each: unknown) => typeof field(each, "conclusion") !== "string";
   return list.some(hasNotEnded) ? "running" : undefined;
 }

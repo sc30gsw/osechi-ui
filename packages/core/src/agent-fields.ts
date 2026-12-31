@@ -7,10 +7,17 @@ export type ChoiceFieldHooks = {
   readonly onTold: (tellWhatIsShown: () => void) => void;
 };
 
+export type CodeFieldHooks = {
+  readonly code: () => string;
+  readonly isOff: () => boolean;
+  readonly entering: (text: string) => (() => void) | undefined;
+};
+
 type AgentFields = {
   input: [element: HTMLInputElement, hooks?: TextFieldHooks<HTMLInputElement>];
   textarea: [element: HTMLTextAreaElement, hooks?: TextFieldHooks<HTMLTextAreaElement>];
   select: [element: HTMLSelectElement, hooks: ChoiceFieldHooks];
+  code: [element: HTMLDivElement, hooks: CodeFieldHooks];
 };
 
 type HooksOf<Field extends unknown[]> = Field extends [unknown, ...infer Hooks] ? Hooks : never;

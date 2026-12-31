@@ -26,7 +26,7 @@ Preconditions:
 - **Narrow.** The same file drives "a press on a segment that is half out of sight brings the whole of it into view".
 - **Held.** The same file drives "a control that can only be read and a disabled one keep their value".
 - **Form.** The same file drives "a form sends the segment, and its reset brings back the first one".
-- **Early press.** The same file drives "a segment pressed before the page's script runs is kept, and the mark goes to it".
+- **Early press.** The same file drives "a segment pressed before the page's script runs is kept, and one that the app or readOnly holds goes back".
 
 ## Gotchas
 

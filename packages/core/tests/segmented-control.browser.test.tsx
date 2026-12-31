@@ -1,5 +1,5 @@
 import { type JSX, render } from "@solidjs/web";
-import { createSignal, flush, Show } from "solid-js";
+import { createMemo, createSignal, Errored, flush, Loading, Show } from "solid-js";
 import { afterEach, beforeAll, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -230,6 +230,59 @@ test("the segments keep their elements, their value and the focus when the app g
     undefined,
     0,
   ]);
+});
+
+test("the mark finds its segment when the first data comes late, and when all data goes and comes back", async () => {
+  const [data, setData] = createSignal<string[]>([]);
+  const view = mounted(() => (
+    <>
+      <p>Above</p>
+      <form>
+        <SegmentedControl aria-label="Time" data={data()} value="Noon" transitionDuration={0} />
+        <SegmentedControl aria-label="Free" data={data()} />
+      </form>
+    </>
+  ));
+  const freelyChosen = () =>
+    view.host.querySelector<HTMLInputElement>('[aria-label="Free"] input:checked')?.value;
+  const give = async (next: string[]) => {
+    setData(next);
+    flush();
+    await atRest();
+  };
+  await give(times);
+  view.markLiesOver("Noon");
+  expect(freelyChosen()).toBe("Morning");
+
+  await give([]);
+  expect(view.all("root")).toHaveLength(0);
+  view.host.querySelector("p")?.remove();
+  await give(times);
+  view.markLiesOver("Noon");
+
+  view.form().reset();
+  await atRest();
+  expect(freelyChosen()).toBe("Morning");
+});
+
+test("data that is still on its way suspends the control, which then starts at its first segment", async () => {
+  const arrived = Promise.withResolvers<string[]>();
+  const view = mounted(() => {
+    const data = createMemo(() => arrived.promise);
+    return (
+      <Errored fallback="It failed">
+        <Loading fallback="Not yet">
+          <SegmentedControl aria-label="Time" data={data()} transitionDuration={0} />
+        </Loading>
+      </Errored>
+    );
+  });
+  expect(view.host.textContent).toBe("Not yet");
+
+  arrived.resolve(times);
+  await expect.poll(() => view.chosen()).toBe("Morning");
+  await atRest();
+  view.markLiesOver("Morning");
 });
 
 test("a narrow page keeps the control within its width, and an arrow key or a press brings the whole of its segment into view", async () => {

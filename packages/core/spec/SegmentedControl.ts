@@ -352,11 +352,15 @@ const lookEntries: readonly Entry[] = [
   {
     ...holds,
     id: "SegmentedControl.look.color",
-    says: "color is the colour of the mark",
+    says: "color is the colour of the mark, which then has no shadow",
     about: "prop color",
     fixture: segments({ color: "salmon" }),
     assert: (rendered) => {
       expect(markOf(rendered)).toBe(painted(rendered.container, testColours.salmon));
+      const shadow = () => computed(rendered.at(part("indicator")), "box-shadow");
+      expect(shadow()).toBe("none");
+      rendered.update({ color: undefined });
+      expect(shadow()).not.toBe("none");
     },
   },
   {

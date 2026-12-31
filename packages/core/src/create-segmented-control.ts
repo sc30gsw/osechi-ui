@@ -1,4 +1,4 @@
-import { createSignal, createUniqueId, latest, onSettled, untrack } from "solid-js";
+import { createMemo, createSignal, createUniqueId, latest, untrack } from "solid-js";
 import { afterFormReset } from "#/src/after-form-reset.ts";
 import { createFloatingIndicator } from "#/src/create-floating-indicator.ts";
 import {
@@ -25,30 +25,32 @@ export function createSegmentedControl<Value>(
 ) {
   let root: HTMLDivElement | undefined;
   const generatedName = createUniqueId();
-  const first = untrack(() => props.defaultValue ?? firstSegment(segments()));
-  const [value, setValue, controlled] = createShownValue<Value | null>({
+  const first = createMemo<Value | null>(
+    (before) => before ?? props.defaultValue ?? firstSegment(segments()),
+  );
+  const [chosen, setChosen, controlled] = createShownValue<Value | null>({
     value: () => props.value,
-    finalValue: () => first,
+    finalValue: null,
   });
-  const [track, setTrack] = createSignal<HTMLDivElement>();
+  const value = () => chosen() ?? first();
   const [joined, setJoined] = createSignal<ReadonlyMap<Value, Parts>>(new Map());
   const indicator = createFloatingIndicator({
     target: () => {
-      const chosen = value();
-      return chosen === null ? undefined : joined().get(chosen)?.label;
+      const segment = value();
+      return segment === null ? undefined : joined().get(segment)?.label;
     },
-    parent: track,
+    parent: () => (joined().size > 0 ? root : undefined),
     waitsForParent: () => false,
     onCall: () => undefined,
   });
 
   const showTheValueAgain = () => {
-    const chosen = untrack(() => latest(value));
-    for (const [each, { input }] of untrack(joined)) input.checked = each === chosen;
+    const shown = untrack(() => latest(value));
+    for (const [segment, { input }] of untrack(joined)) input.checked = segment === shown;
   };
   const take = (signal: SegmentSignal<Value>) => {
     const { held, asked } = afterSegmentSignal(signal);
-    if (held !== undefined) setValue(held);
+    if (held !== undefined) setChosen(held);
     if (asked !== undefined) {
       const label = untrack(joined).get(asked)?.label;
       label?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -60,11 +62,8 @@ export function createSegmentedControl<Value>(
   afterFormReset(
     () => root,
     () => root?.closest("form"),
-    () => take({ name: "reset", first, controlled: untrack(controlled) }),
+    () => take({ name: "reset", first: untrack(first), controlled: untrack(controlled) }),
   );
-  onSettled(() => {
-    setTrack(root);
-  });
   return {
     adopt: (element: HTMLDivElement) => {
       root = element;
@@ -76,8 +75,8 @@ export function createSegmentedControl<Value>(
     join: (segment: Value, parts: Parts) => {
       setJoined((before) => new Map(before).set(segment, parts));
       if (parts.input.checked && untrack(value) !== segment) {
-        if (untrack(controlled) || props.readOnly) showTheValueAgain();
-        else setValue(segment);
+        if (untrack(controlled) || props.readOnly) setTimeout(showTheValueAgain);
+        else setChosen(segment);
       }
       return () =>
         setJoined((before) => {

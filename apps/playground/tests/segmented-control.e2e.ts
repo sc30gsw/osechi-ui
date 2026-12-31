@@ -137,13 +137,13 @@ describe("the segmented controls of the playground", () => {
     await caption(browser, component, "リセットの後：最初の Double に戻った。", still);
   });
 
-  test("a segment pressed before the page's script runs is kept, and the mark goes to it", async ({
+  test("a segment pressed before the page's script runs is kept, and one that the app or readOnly holds goes back", async ({
     browser,
     hydrated,
   }) => {
     const page = playwrightPage(hydrated);
     const { group, segment, radio, markIsOver } = partsOf(page);
-    const { room } = names;
+    const { room, view, held } = names;
     const released = Promise.withResolvers<void>();
     await page.route(clientScript, async (route) => {
       await released.promise;
@@ -151,6 +151,8 @@ describe("the segmented controls of the playground", () => {
     });
     await page.reload({ waitUntil: "commit" });
     await segment(room, "Single").click();
+    await segment(view, "Week").click();
+    await segment(held, "Small").click();
     await focusOn(browser, segmentedControlSectionId, component);
     const still = { image: "before-the-script", parts: [group(room)] };
     await caption(
@@ -162,6 +164,8 @@ describe("the segmented controls of the playground", () => {
     released.resolve();
     await expect.poll(markIsOver(room, "Single")).toBe(true);
     expect(await radio(room, "Single").isChecked()).toBe(true);
+    await expect.poll(() => radio(view, "Day").isChecked()).toBe(true);
+    await expect.poll(() => radio(held, "Large").isChecked()).toBe(true);
     await caption(browser, component, "動いた後：Single が残り、印も移った。", still);
     await page.unroute(clientScript);
   });

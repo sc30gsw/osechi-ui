@@ -17,6 +17,7 @@ import {
   type SegmentedControlValue,
   segmentOf,
 } from "#/src/segmented-control-item.ts";
+import { createPanelDuration } from "#/src/panel-duration.ts";
 import { SegmentedControlSegment } from "#/src/segmented-control-segment.tsx";
 import { segmentedControlVariables } from "#/src/SegmentedControl.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -196,7 +197,7 @@ export type SegmentedControlProps<Value extends SegmentedControlValue = string> 
   typeof styles,
   {
     children?: never;
-    /** The segments, in order: a value alone, which is its own label, or a value with its label. With none, nothing renders. */
+    /** The segments, in order: a value alone, which is its own label, or a value with its label. With none, nothing renders. No two may have the same value as text. */
     data: readonly (Value | SegmentedControlItem<Value>)[];
     /** The value of the chosen segment. While it is given, the app keeps it and `onChange` asks for each change. */
     value?: Value;
@@ -217,7 +218,7 @@ export type SegmentedControlProps<Value extends SegmentedControlValue = string> 
     size?: SegmentedControlSize;
     /** The corners of the whole. Those of a segment follow it. */
     radius?: VariableProp<typeof segmentedControlVariables, "sc-radius">;
-    /** The colour behind the chosen segment. */
+    /** The colour behind the chosen segment, which then has no shadow. */
     color?: OsechiColor;
     /** Whether the text of the chosen segment takes black or white, whichever reads better on `color`. The theme's `autoContrast` unless given. */
     autoContrast?: boolean;
@@ -239,9 +240,10 @@ const defaults = defaultsOf<SegmentedControlProps>(segmentedControlVariables)({
 export function SegmentedControl<Value extends SegmentedControlValue = string>(
   rawProps: SegmentedControlProps<Value>,
 ) {
-  const props = withDefaults(defaults, rawProps as unknown as SegmentedControlProps);
+  const props = withDefaults(defaults, rawProps);
   const items = createMemo(() => props.data.map(segmentOf));
   const control = createSegmentedControl(props, items);
+  const duration = createPanelDuration();
   const { root, part } = createParts(segmentedControlVariables, styles, props, {
     keep: [
       "autoContrast",
@@ -265,8 +267,8 @@ export function SegmentedControl<Value extends SegmentedControlValue = string>(
     ],
     variables: {
       "sc-radius": "radius",
-      "sc-transition-duration": ({ transitionDuration }) =>
-        transitionDuration === undefined ? undefined : `${transitionDuration}ms`,
+      "sc-shadow": ({ color }) => (color === undefined ? undefined : "none"),
+      "sc-transition-duration": ({ transitionDuration }) => duration(transitionDuration),
       "sc-transition-timing-function": "transitionTimingFunction",
     },
     mod: () => [

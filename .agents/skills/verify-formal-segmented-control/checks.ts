@@ -67,7 +67,7 @@ export default skillChecks({
       edits: [
         {
           file: component,
-          replace: '() => take({ name: "reset", first, controlled: untrack(controlled) }),',
+          replace: '() => take({ name: "reset", first: untrack(first), controlled: untrack(controlled) }),',
           with: "() => undefined,",
         },
       ],

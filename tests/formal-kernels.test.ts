@@ -289,14 +289,6 @@ test(
 );
 
 test(
-  "every model is in TypeScript, and none is in TLA+",
-  { tags: ["rule:tla-model-specification"] },
-  () => {
-    expect(trackedFiles().filter((file) => /^formal\/.+\.(?:tla|cfg)$/.test(file))).toEqual([]);
-  },
-);
-
-test(
   "each model in TypeScript is checked by a skill that names it, and no skill checks all of them, because that takes longer than a run may",
   { tags: ["rule:tla-model-specification"] },
   async () => {

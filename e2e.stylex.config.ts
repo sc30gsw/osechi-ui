@@ -2,7 +2,7 @@ import { globSync } from "node:fs";
 import { defineConfig } from "e2e";
 import { stylexConsumerBuild } from "#/apps/stylex-consumer/tests/support/stylex-consumer-service.ts";
 import { affectedTests } from "#/scripts/affected-e2e.ts";
-import { enginesToVerify } from "#/scripts/browser-engines.mjs";
+import { enginesToVerify } from "#/scripts/browser-engines.ts";
 import { webEngine } from "#/tests/support/e2e-browser.ts";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 

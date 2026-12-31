@@ -1,12 +1,14 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, onTestFinished, test } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
+import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import {
   booleanIn,
+  booleansIn,
   keyOf,
   numberIn,
-  numbersIn,
+  stringIn,
+  type TlaValue,
   type Vars,
 } from "../../../scripts/formal/tla-value.ts";
 import { modelGraph } from "../../primitives/tests/support/model-graph.ts";
@@ -16,16 +18,21 @@ import type { DataGridStore } from "#/src/types.ts";
 
 const { DataGrid } = await import("#/dist/DataGrid.jsx");
 
-const graph = await modelGraph(formalModels.dataGridRowSelection);
+const graph = await modelGraph("formal/data-grid-row-selection/DataGridRowSelection.tla.ts");
 const where = "the row selection replay";
 const none = 0;
+const every = [1, 2, 3, 4];
+
+const orderIn = (order: TlaValue) => stringIn(order, where).split("").map(Number);
+const selectedIn = (selected: TlaValue) =>
+  every.filter((row) => booleansIn(selected, where)[row - 1]);
 
 type Placed = { id: string; place: number };
 
 const column = createDataGridColumnHelper<Placed>();
 
-function modelledGrid(selectable: readonly number[], several: boolean) {
-  const [order, setOrder] = createSignal<readonly number[]>([1, 2, 3, 4]);
+function modelledGrid(takesSecondRow: boolean, several: boolean) {
+  const [order, setOrder] = createSignal<readonly number[]>(every);
   const host = document.createElement("div");
   document.body.append(host);
   let store: DataGridStore<Placed>;
@@ -41,7 +48,7 @@ function modelledGrid(selectable: readonly number[], several: boolean) {
       ]),
       getRowId: ({ id }) => id,
       withRowSelection: true,
-      enableRowSelection: ({ id }) => selectable.includes(Number(id)),
+      enableRowSelection: ({ id }) => takesSecondRow || id !== "2",
       enableMultiRowSelection: several,
       sorting: [{ id: "place", desc: false }],
     });
@@ -52,33 +59,33 @@ function modelledGrid(selectable: readonly number[], several: boolean) {
     host.remove();
   });
   const rows = () => [...host.querySelectorAll<HTMLElement>("tbody tr[data-row-id]")];
-  const rowOf = (id: string) => rows().find((row) => row.dataset.rowId === id);
+  const rowOf = (id: TlaValue) =>
+    rows().find((row) => row.dataset.rowId === `${numberIn(id, where)}`);
   const click = (element: Element | null | undefined, shiftKey = false) => {
     if (!element) throw new Error("the grid does not show what the model presses.");
     element.dispatchEvent(
       new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, shiftKey }),
     );
   };
-  const acts: Readonly<Record<string, (value: string) => void>> = {
+  const acts: Readonly<Record<string, (value: TlaValue) => void>> = {
     press: (id) => click(rowOf(id)?.querySelector("input")),
     shiftPress: (id) => click(rowOf(id)?.querySelector("input"), true),
     clickRow: (id) => click(rowOf(id)),
     pressAll: () => click(host.querySelector("thead input")),
-    show: (next) => setOrder(next.split("").map(Number)),
+    show: (next) => setOrder(orderIn(next)),
   };
   return {
     startAt: (vars: Vars) => {
-      setOrder(numbersIn(vars.order, where));
+      setOrder(orderIn(vars.order));
       store.table.setRowSelection(
-        Object.fromEntries(numbersIn(vars.selected, where).map((row) => [row, true])),
+        Object.fromEntries(selectedIn(vars.selected).map((row) => [row, true])),
       );
       const anchor = numberIn(vars.anchor, where);
       store.table._lastSelectedRowId = anchor === none ? null : `${anchor}`;
       flush();
     },
-    take: (label: string) => {
-      const [action = "", value = ""] = label.split("_");
-      acts[action]?.(value);
+    take: ({ action, parameters }: GraphEdge) => {
+      acts[action](parameters[0]);
       flush();
     },
     got: () => ({
@@ -96,8 +103,8 @@ function modelledGrid(selectable: readonly number[], several: boolean) {
 }
 
 function expectedOf(vars: Vars) {
-  const order = numbersIn(vars.order, where);
-  const selected = numbersIn(vars.selected, where).toSorted((one, other) => one - other);
+  const order = orderIn(vars.order);
+  const selected = selectedIn(vars.selected);
   const shown = order.filter((row) => selected.includes(row));
   return { order, marked: shown, boxes: shown, selected, anchor: numberIn(vars.anchor, where) };
 }
@@ -110,16 +117,16 @@ test(
     const wrong: string[] = [];
     let taken = 0;
     for (const { id, vars } of graph.states.values()) {
-      const kind = keyOf([vars.selectable, vars.several]);
+      const kind = keyOf([vars.takesSecondRow, vars.several]);
       const grid =
         grids.get(kind) ??
-        modelledGrid(numbersIn(vars.selectable, where), booleanIn(vars.several, where));
+        modelledGrid(booleanIn(vars.takesSecondRow, where), booleanIn(vars.several, where));
       grids.set(kind, grid);
       for (const edge of graph.out.get(id) ?? []) {
         const to = graph.states.get(edge.to)?.vars;
         if (to === undefined) throw new Error(`the model's graph has no state ${edge.to}.`);
         grid.startAt(vars);
-        grid.take(edge.label);
+        grid.take(edge);
         taken += 1;
         const [got, expected] = [grid.got(), expectedOf(to)].map(keyOf);
         if (got !== expected) wrong.push(`${keyOf(vars)}, ${edge.label}: ${got}, not ${expected}`);

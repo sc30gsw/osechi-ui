@@ -1,8 +1,8 @@
 import { existsSync, globSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { VARIABLES_MODULE } from "#/packages/core/build-pipeline.mjs";
-import { STYLEX_MODULE } from "#/packages/core/stylex-module.mjs";
+import { VARIABLES_MODULE } from "#/packages/core/build-pipeline.ts";
+import { STYLEX_MODULE } from "#/packages/core/stylex-module.ts";
 import { fontSmoothing } from "#/packages/core/src/font-smoothing.ts";
 import { stylePropKeys, stylePropTable } from "#/packages/core/src/style-prop-table.ts";
 import {
@@ -392,6 +392,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/create-text-fit.ts",
     reason:
       "it measures the text at each change of the field, its text, its width or the fonts, in an engine whose stylesheet cannot size a field to its text or its placeholder",
+  },
+  {
+    file: "packages/core/src/drawer-gesture-target.ts",
+    reason:
+      "it reads at each press what is under the finger, how far it is scrolled and where the Drawer is, so that the pull starts from there",
   },
   {
     file: "packages/core/src/grow-to-content.ts",
@@ -1407,7 +1412,7 @@ test(
             ]),
         ...runTimeImports.map(
           (statement) =>
-            `import only ${variablesFile}, or ${authoringEntry} outside the core, at run time, so build.mjs loads this module in plain Node: ${firstLine(statement)}`,
+            `import only ${variablesFile}, or ${authoringEntry} outside the core, at run time, so build.ts loads this module in plain Node: ${firstLine(statement)}`,
         ),
       ].map((problem) => `${relativePath(file)}: ${problem}.`);
     });
@@ -1417,29 +1422,29 @@ test(
   },
 );
 
-function mjsFilesThatWrite(directory: string, specifier: string): string[] {
+function buildScriptsThatWrite(directory: string, specifier: string): string[] {
   return readdirSync(directory)
-    .filter((entry) => entry.endsWith(".mjs"))
+    .filter((entry) => entry.endsWith(".ts"))
     .filter((entry) => readFileSync(join(directory, entry), "utf8").includes(specifier))
     .sort();
 }
 
 test(
-  "the StyleX specifier the component library's build scripts hold is written once, in stylex-module.mjs",
+  "the StyleX specifier the component library's build scripts hold is written once, in stylex-module.ts",
   { tags: ["rule:stylex-module-written-once"] },
   async () => {
-    expect(mjsFilesThatWrite(join(repositoryRoot, "packages/core"), STYLEX_MODULE)).toEqual([
-      "stylex-module.mjs",
+    expect(buildScriptsThatWrite(join(repositoryRoot, "packages/core"), STYLEX_MODULE)).toEqual([
+      "stylex-module.ts",
     ]);
     await inTemporaryTree(
       {
-        "build-declarations.mjs": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
-        "build-pipeline.mjs": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
+        "build-declarations.ts": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
+        "build-pipeline.ts": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
       },
       (root) => {
-        expect(mjsFilesThatWrite(root, STYLEX_MODULE)).toEqual([
-          "build-declarations.mjs",
-          "build-pipeline.mjs",
+        expect(buildScriptsThatWrite(root, STYLEX_MODULE)).toEqual([
+          "build-declarations.ts",
+          "build-pipeline.ts",
         ]);
       },
     );

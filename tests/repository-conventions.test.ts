@@ -13,7 +13,7 @@ import {
 import { basename, dirname, join, matchesGlob } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
-import { engineNames } from "#/scripts/browser-engines.mjs";
+import { engineNames } from "#/scripts/browser-engines.ts";
 import { frontMatterOf, outsideSkills } from "#/scripts/package-skills.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
 import { installedVp } from "#/scripts/repository.ts";
@@ -443,7 +443,7 @@ function checksWithBreakRun(run: Run): SkillChecks {
 }
 
 test("the formal-verification naming rule reads a skill's typed runs, not shell text", () => {
-  const model = { tool: "tlc", model: "formal/tabs/RovingList.tla" } as const;
+  const model = { tool: "tlc", model: "formal/tabs/RovingList.tla.ts" } as const;
   const vitest = { tool: "vitest", files: ["packages/core/tests/tabs.test.ts"] } as const;
   expect(formalNamingProblems(plain, "", checksWithRuns([model])).join("\n")).toContain(
     `name it ${formal}`,
@@ -849,8 +849,8 @@ const accordionChecks: SkillChecks = {
       edits: [{ file: "packages/core/src/roving-step.ts", replace: "old", with: "new" }],
       steps: [
         {
-          run: { tool: "vitest", files: ["tests/formal-differential.test.ts"] },
-          expect: { fail: [{ file: "tests/formal-differential.test.ts" }] },
+          run: { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
+          expect: { fail: [{ file: "tests/formal-kernels.test.ts" }] },
         },
       ],
     },

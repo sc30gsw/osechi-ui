@@ -14,7 +14,7 @@ import { expect, test } from "vite-plus/test";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 
-const script = join(repositoryRoot, "scripts/check-private-terms.mjs");
+const script = join(repositoryRoot, "scripts/check-private-terms.ts");
 const commitMessageHook = join(repositoryRoot, ".vite-hooks/commit-msg");
 const madeUpTerm = "zorblax";
 const otherMadeUpTerm = "quindle widgets";

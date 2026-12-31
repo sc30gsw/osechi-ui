@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { engineNames } from "#/scripts/browser-engines.mjs";
+import { engineNames } from "#/scripts/browser-engines.ts";
 import { earlierRuns, hasJudged } from "#/scripts/commits-on-main.ts";
 import { firesEveryDay } from "#/tests/support/daily-workflow.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";

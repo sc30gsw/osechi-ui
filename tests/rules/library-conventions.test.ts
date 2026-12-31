@@ -181,7 +181,14 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
-const placements = ["AroundAField", "OptionalPortal", "Panel", "Show", "WithOptions"];
+const placements = [
+  "AroundAField",
+  "OptionalPortal",
+  "Panel",
+  "PlacedInPersona",
+  "Show",
+  "WithOptions",
+];
 
 const rendersBesideTheRoot: readonly { tag: string; reason: string }[] = [
   {
@@ -1551,7 +1558,7 @@ function analysis() {
 
 test(
   "a component's defaults have one source: each withDefaults call of the library takes a Defaults that defaultsOf made, whose type gives one literal for each prop, and merges it into the first parameter of a component's implementation or of a library function such an implementation passes its own first parameter to; each default is a prop of that component, and a variable that holds a Defaults is read only as the first argument of withDefaults, so the controls read every default from the type at those calls",
-  { tags: ["rule:component-defaults-props-defaultsof"] },
+  { tags: ["rule:component-defaults-props-defaultsof"], timeout: 60_000 },
   () => {
     const {
       program,

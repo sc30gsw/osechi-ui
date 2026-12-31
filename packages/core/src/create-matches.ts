@@ -14,6 +14,14 @@ export type MatchesValues<T> = {
   readonly base?: T;
 } & { readonly [Name in Breakpoint]?: T } & { readonly [Own in Width]: T | undefined };
 
+const askedOnce = new Map<string, MediaQueryList>();
+
+function isReachedNow(query: string): boolean {
+  const list = askedOnce.get(query) ?? window.matchMedia(query);
+  askedOnce.set(query, list);
+  return list.matches;
+}
+
 function minWidthOf(key: string, { widths }: BreakpointSet): string | undefined {
   const named = widths.find(([name]) => name === key)?.[1];
   const own = ownWidthOf(key);
@@ -72,7 +80,7 @@ export function createMatches<T>(values: MaybeAccessor<MatchesValues<T>>): Acces
   const widest = createMemo(() => {
     const listed = followed();
     if (listed.filter(({ matches }) => matches()).length === 0) return "base";
-    return listed.findLast(({ query }) => window.matchMedia(query()).matches)?.key ?? "base";
+    return listed.findLast(({ query }) => isReachedNow(query()))?.key ?? "base";
   });
   return createMemo(() => Reflect.get(access(values), widest()));
 }

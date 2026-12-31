@@ -28,7 +28,7 @@ test(
       with: { version: catalogVitePlus(), "node-version-file": "package.json", cache: true },
     });
     expect(steps[2]?.run).toBe(
-      'printf \'%s\\n\\n%s\\n\' "$PULL_REQUEST_TITLE" "$PULL_REQUEST_BODY" > "$RUNNER_TEMP/pull-request.md"\nnode scripts/check-private-terms.mjs --text "$RUNNER_TEMP/pull-request.md"\n',
+      'printf \'%s\\n\\n%s\\n\' "$PULL_REQUEST_TITLE" "$PULL_REQUEST_BODY" > "$RUNNER_TEMP/pull-request.md"\nnode scripts/check-private-terms.ts --text "$RUNNER_TEMP/pull-request.md"\n',
     );
     expect(steps[2]?.env).toEqual({
       PULL_REQUEST_TITLE: "${{ github.event.pull_request.title }}",

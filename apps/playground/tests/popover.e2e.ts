@@ -42,7 +42,7 @@ describe("Popover in a freshly hydrated page", () => {
     };
     const closes = () => dropdown.waitFor({ state: "hidden" });
 
-    await caption(browser, name, "Before: closed. The target says it opens a dialog.");
+    await caption(browser, name, "押す前：閉じている。対象は、ダイアログを開くと伝える。");
     expect(await dropdown.count()).toBe(0);
     expect(await target.getAttribute("aria-haspopup")).toBe("dialog");
     expect(await target.getAttribute("aria-expanded")).toBe("false");
@@ -51,11 +51,7 @@ describe("Popover in a freshly hydrated page", () => {
     await expect
       .poll(() => field.evaluate((element) => element === document.activeElement))
       .toBe(true);
-    await caption(
-      browser,
-      name,
-      "After a press: the dropdown is under the target, focus is in its field.",
-    );
+    await caption(browser, name, "押した後：対象の下に開き、中の入力欄にフォーカスが移った。");
     expect(await target.getAttribute("aria-expanded")).toBe("true");
     const under = await boxes();
     expect(under.panel.y).toBeGreaterThan(under.on.y + under.on.height);
@@ -63,14 +59,14 @@ describe("Popover in a freshly hydrated page", () => {
 
     await field.press("Escape");
     await closes();
-    await caption(browser, name, "After Escape: closed, and focus is back on the target.");
+    await caption(browser, name, "Escape を押した後：閉じて、フォーカスが対象に戻った。");
     expect(await target.evaluate((element) => element === document.activeElement)).toBe(true);
     expect(await calls.textContent()).toBe("open dismiss close");
 
     await opens();
     await section.getByRole("heading", { name, exact: true }).click();
     await closes();
-    await caption(browser, name, "After a press outside: closed again.");
+    await caption(browser, name, "外を押した後：また閉じた。");
     expect(await calls.textContent()).toBe("open dismiss close open dismiss close");
 
     await toggle("To the right");
@@ -79,7 +75,7 @@ describe("Popover in a freshly hydrated page", () => {
     await caption(
       browser,
       name,
-      "To the right, With arrow: after (on). The arrow points at the target.",
+      "To the right と With arrow をオンにした後：右に開き、矢印が対象を指す。",
     );
     const beside = await boxes();
     expect(beside.panel.x).toBeGreaterThan(beside.on.x + beside.on.width);
@@ -90,7 +86,7 @@ describe("Popover in a freshly hydrated page", () => {
     await toggle("With overlay");
     await opens();
     await expect.poll(targetTakesPresses).toBe(false);
-    await caption(browser, name, "With overlay: after (on). The page behind is dimmed.");
+    await caption(browser, name, "With overlay をオンにした後：うしろのページが暗くなった。");
     await field.press("Escape");
     await closes();
     await expect.poll(targetTakesPresses).toBe(true);
@@ -101,7 +97,7 @@ describe("Popover in a freshly hydrated page", () => {
     await field.fill("Osechi");
     await field.press("Escape");
     await closes();
-    await caption(browser, name, "Keep mounted: after (on). The closed dropdown keeps its text.");
+    await caption(browser, name, "Keep mounted をオンにして閉じた後：中の文字が残っている。");
     expect(await dropdown.locator("input").inputValue()).toBe("Osechi");
   });
 
@@ -116,10 +112,10 @@ describe("Popover in a freshly hydrated page", () => {
     await focusOn(browser, "popover", name, ["[data-osechi-shared-portal-node]"]);
     const card = inSection(page, "popover").getByTestId("popover-confirm");
     const dropdown = card.getByTestId("popover-confirm-dropdown");
-    await caption(browser, name, "Before: the app holds opened, and it is false.");
+    await caption(browser, name, "押す前：アプリが opened を持ち、値は false。");
     await card.getByRole("button", { name: "Delete the project", exact: true }).click();
     await dropdown.waitFor();
-    await caption(browser, name, "After: the app opened the dropdown, over the target.");
+    await caption(browser, name, "押した後：アプリが開き、対象の上に出た。");
     expect(await dropdown.getAttribute("data-position")).toBe("top");
     expect(await dropdown.locator(".osechi-Popover-arrow").count()).toBe(1);
     await card.getByRole("button", { name: "Keep it", exact: true }).click();
@@ -184,7 +180,7 @@ describe("Popover in a freshly hydrated page", () => {
 
     await target.evaluate((element) => element.scrollIntoView({ block: "center" }));
     await opens();
-    await caption(browser, name, "Before: 8 pixels under the target, with a middle shadow.");
+    await caption(browser, name, "切り替える前：対象の 8 ピクセル下にあり、影は中くらい。");
     const near = await isAwayBy();
     const shadow = await styleOf("box-shadow");
     expect(near.down).toBe(8);
@@ -195,7 +191,11 @@ describe("Popover in a freshly hydrated page", () => {
     await flip("Moved both ways");
     await flip("Large shadow");
     await opens();
-    await caption(browser, name, "Moved both ways, Large shadow: after (on).");
+    await caption(
+      browser,
+      name,
+      "Moved both ways と Large shadow をオンにした後：位置がずれ、影が大きくなった。",
+    );
     const moved = await isAwayBy();
     expect(moved.down).toBe(24);
     expect(moved.across - near.across).toBe(40);
@@ -212,25 +212,29 @@ describe("Popover in a freshly hydrated page", () => {
       return side;
     };
     expect(await sideAtThePageEnd()).toBe("top");
-    await caption(browser, name, "At the end of the page: before. It goes above the target.");
+    await caption(browser, name, "切り替える前：ページの下の端では、対象の上に出る。");
     await closes();
     await flip("Kept on its side");
     expect(await sideAtThePageEnd()).toBe("bottom");
-    await caption(browser, name, "Kept on its side: after (on). It stays under the target.");
+    await caption(browser, name, "Kept on its side をオンにした後：対象の下のまま動かない。");
     await closes();
     await flip("Kept on its side");
     await target.evaluate((element) => element.scrollIntoView({ block: "center" }));
 
     await flip("Large round arrow");
     await opens();
-    await caption(browser, name, "Large round arrow: after (on).");
+    await caption(browser, name, "Large round arrow をオンにした後：矢印が大きく丸くなった。");
     expect(await arrowWidth()).toBe(20);
     await closes();
     await flip("Large round arrow");
 
     await flip("Arrow near the corner");
     await opens();
-    await caption(browser, name, "Arrow near the corner: after (on). 40 pixels from the start.");
+    await caption(
+      browser,
+      name,
+      "Arrow near the corner をオンにした後：矢印が端から 40 ピクセルの所にある。",
+    );
     expect(
       await dropdown
         .locator(".osechi-Popover-arrow")
@@ -241,7 +245,7 @@ describe("Popover in a freshly hydrated page", () => {
 
     await flip("Arrow on the corner");
     await opens();
-    await caption(browser, name, "Arrow on the corner: after (on). It is part of the corner.");
+    await caption(browser, name, "Arrow on the corner をオンにした後：矢印が角の一部になった。");
     expect(await styleOf("border-top-left-radius")).toBe("0px");
     await closes();
     await flip("Arrow on the corner");
@@ -262,7 +266,7 @@ describe("Popover in a freshly hydrated page", () => {
     await caption(
       browser,
       name,
-      "Stays on Escape, Stays on a press outside: after (on). Both leave it open.",
+      "Stays on Escape と Stays on a press outside をオンにした後：どちらでも閉じない。",
     );
     expect(await dropdown.isVisible()).toBe(true);
     await closes();
@@ -271,7 +275,7 @@ describe("Popover in a freshly hydrated page", () => {
 
     await flip("Without roles");
     await opens();
-    await caption(browser, name, "Without roles: after (on). The dropdown is no dialog.");
+    await caption(browser, name, "Without roles をオンにした後：ダイアログの役割がなくなった。");
     expect(await dropdown.getAttribute("role")).toBe(null);
     await closes();
     await flip("Without roles");
@@ -279,7 +283,7 @@ describe("Popover in a freshly hydrated page", () => {
     await flip("Never opens");
     await target.click();
     await settled(page);
-    await caption(browser, name, "Never opens: after (on). A press on the target does nothing.");
+    await caption(browser, name, "Never opens をオンにした後：対象を押しても開かない。");
     expect(await dropdown.count()).toBe(0);
   });
 
@@ -310,14 +314,14 @@ describe("Popover in a freshly hydrated page", () => {
     };
 
     await shows();
-    await caption(browser, name, "Before: above the middle of all lines of the word.");
+    await caption(browser, name, "切り替える前：折り返した語の、すべての行のまん中の上に出る。");
     expect(await isAboveItsFirstLine()).toBe(false);
     await word.click();
     await dropdown.waitFor({ state: "hidden" });
 
     await card.getByRole("button", { name: "Beside one line", exact: true }).click();
     await shows();
-    await caption(browser, name, "Beside one line: after (on). Above the first line.");
+    await caption(browser, name, "Beside one line をオンにした後：最初の行の上に出る。");
     expect(await isAboveItsFirstLine()).toBe(true);
   });
 
@@ -329,15 +333,54 @@ describe("Popover in a freshly hydrated page", () => {
     const page = playwrightPage(hydrated);
     const card = inSection(page, "popover").getByTestId("popover-tip");
     const dropdown = card.getByTestId("popover-tip-dropdown");
-    await caption(browser, name, "Before: the new feature is not on the page.");
+    await caption(browser, name, "押す前：新しい機能は、まだページにない。");
     await card.getByRole("button", { name: "Show the new feature", exact: true }).click();
     await dropdown.waitFor();
     await settled(page);
-    await caption(browser, name, "After: its Popover came with it, open.");
+    await caption(browser, name, "押した後：Popover が開いた状態で現れた。");
     const share = card.getByRole("button", { name: "Share", exact: true });
     expect(await share.getAttribute("aria-expanded")).toBe("true");
     expect(await share.evaluate((node) => node.classList.contains("outlined"))).toBe(true);
     await share.click();
     await dropdown.waitFor({ state: "hidden" });
+  });
+
+  test("a right click opens the Popover of a file at the pointer, a second one moves it, and the browser's menu comes back while the app asks", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "popover", name, ["[data-osechi-shared-portal-node]"]);
+    const page = playwrightPage(hydrated);
+    const card = inSection(page, "popover").getByTestId("popover-file");
+    const file = card.getByText(/^report\.pdf/);
+    const dropdown = card.getByTestId("popover-file-dropdown");
+    await file.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    const rightClick = async (x: number, y: number) => {
+      await file.click({ button: "right", position: { x, y } });
+      await dropdown.waitFor();
+      await settled(page);
+      const [on, panel] = await Promise.all([file.boundingBox(), dropdown.boundingBox()]);
+      if (on === null || panel === null) throw new Error("The file or the dropdown has no box.");
+      return Math.max(
+        Math.abs(panel.x + panel.width / 2 - on.x - x),
+        Math.abs(panel.y - on.y - y - 8),
+      );
+    };
+
+    expect(await file.evaluate((node) => node.classList.contains("outlined"))).toBe(true);
+    expect(await rightClick(120, 60)).toBeLessThanOrEqual(1);
+    await caption(browser, name, "右クリックした後：押した位置の下に開いた。");
+    expect(await rightClick(250, 20)).toBeLessThanOrEqual(1);
+    await caption(browser, name, "別の位置を右クリックした後：その位置へ動いた。");
+    await dropdown.getByRole("button", { name: "Copy", exact: true }).click();
+    await dropdown.waitFor({ state: "hidden" });
+    expect(await card.getByTestId("popover-file-choice").textContent()).toBe("copy");
+
+    await card.getByRole("button", { name: "Browser's menu", exact: true }).click();
+    const isLeftToTheBrowser = await file.evaluate((element) =>
+      element.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })),
+    );
+    expect(isLeftToTheBrowser).toBe(true);
+    expect(await dropdown.count()).toBe(0);
   });
 });

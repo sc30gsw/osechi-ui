@@ -3,7 +3,7 @@ import type { Page } from "playwright";
 import {
   behaviourSdkHiddenRule,
   LIBRARY_CLASS_PREFIX,
-} from "../../../../packages/core/build-pipeline.mjs";
+} from "../../../../packages/core/build-pipeline.ts";
 import { stableClassPrefix } from "../../../../packages/core/src/stable-class.ts";
 import { baseKey, stylePropClass } from "../../../../packages/core/src/style-prop-table.ts";
 import {

@@ -254,7 +254,11 @@ function forwardedPartOf(
   return forwarded() as Part;
 }
 
-function withFallback(given: Part, fallback: readonly [string, () => unknown][]): Part {
+function withFallback(
+  given: Part,
+  fallback: readonly [string, () => unknown][],
+  handedOn: () => unknown,
+): Part {
   if (fallback.length === 0) return given;
   return merge(
     given,
@@ -266,7 +270,7 @@ function withFallback(given: Part, fallback: readonly [string, () => unknown][])
           {
             enumerable: true,
             configurable: true,
-            get: () => givenUnder(given, key) ?? make(),
+            get: () => givenUnder(given, key) ?? givenUnder(handedOn(), key) ?? make(),
           },
         ]),
       ),
@@ -343,7 +347,7 @@ export function createParts(
       ]),
     ),
     [rootPart]: {
-      ...dataOf(carriedAttributes(options?.carried, rootPart, ownership.owned)),
+      ...carriedAttributes(options?.carried, rootPart, ownership.owned),
       ...givenOf(rootPart),
     },
   });
@@ -401,7 +405,9 @@ export function createParts(
   const fallback = Object.entries(options?.fallback ?? {});
   const fallenBackOn = (name: string, given: Part): Part => {
     if (name !== (control ?? rootPart)) return given;
-    const holder = withFallback(given, fallback);
+    const holder = withFallback(given, fallback, () =>
+      wraps === undefined ? undefined : attributesHandedOn()[rootPart],
+    );
     return wraps === undefined && forwards === undefined ? focusOnceAdded(rest, holder) : holder;
   };
   const givenTo = (name: string, sources: readonly (() => PartAttributes)[]) =>

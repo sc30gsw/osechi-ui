@@ -1,9 +1,13 @@
 import { Box, Button, Group } from "@osechi/core";
+import { For } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
+import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
+import { balanceToggles, topicsToBalance } from "#/src/sections/balanced-rows.ts";
 import { groupSectionId } from "#/src/sections/group-setups.ts";
 
 export function GroupSection() {
+  const { has, flip } = createToggles<(typeof balanceToggles)[number]>([]);
   return (
     <Box component="section" id={groupSectionId} aria-label="Group">
       <Group ref={refOf("Group")}>
@@ -45,6 +49,16 @@ export function GroupSection() {
       >
         <Button>From the variable</Button>
       </Group>
+      <Group
+        role="group"
+        aria-label="Topics"
+        wrap={has("Balance the rows") ? "balance" : "wrap"}
+        w={480}
+        my="md"
+      >
+        <For each={topicsToBalance}>{(topic) => <Button>{topic}</Button>}</For>
+      </Group>
+      <ToggleButtons names={balanceToggles} has={has} flip={flip} />
     </Box>
   );
 }

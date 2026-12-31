@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   endAfter,
   endNear,
@@ -31,14 +32,46 @@ const ruler = (): SliderRuler => ({
 
 const pair = (): SliderPair => [from, to];
 
+const stops = () => (reach === "marks" ? [0, 1, 3] : [0, 1, 2, 3]);
+
+const mayStandAt = (lower: number, upper: number) =>
+  reach === "marks" ? lower < upper : upper - lower >= minRange && upper - lower <= maxRange;
+
+const mayHold = (end: SliderEnd, own: number, other: number) =>
+  end === 0 ? mayStandAt(own, other) : mayStandAt(other, own);
+
+const isNearest = (value: number, wanted: number, choices: readonly number[]) =>
+  choices.every((choice) => Math.abs(value - wanted) <= Math.abs(choice - wanted));
+
 const ask = (end: SliderEnd, asked: number) => {
-  const next = pairAfter(pair(), end, asked, ruler(), { minRange, maxRange, pushOnOverlap });
+  const before = pair();
+  const next = pairAfter(before, end, asked, ruler(), { minRange, maxRange, pushOnOverlap });
+  const other = before[1 - end] as number;
+  const others = pushOnOverlap ? stops() : [other];
+  const own = next[end];
+  const reachable = [...stops(), before[end]].filter((stop) =>
+    others.some((held) => mayHold(end, stop, held)),
+  );
+  if (!isNearest(own, asked, reachable)) throw new Error("aThumbGoesAsNearAsItMay");
+  const left = others.filter((held) => mayHold(end, own, held));
+  if (!isNearest(next[1 - end] as number, other, left)) {
+    throw new Error("theOtherThumbMovesNoMoreThanItMust");
+  }
   from = next[0] as Value;
   to = next[1] as Value;
 };
 
+const nearerThumb = (at: Value): SliderEnd | "undecided" => {
+  if (from === to) return at === from ? "undecided" : at > to ? 1 : 0;
+  return Math.abs(at - to) < Math.abs(at - from) ? 1 : 0;
+};
+
 const dragHeldTo = (at: Value) => {
+  const nearer = nearerThumb(at);
   const end = held === 0 || held === 1 ? held : endNear(pair(), at);
+  if ((held === "none" || held === "undecided") && (end ?? "undecided") !== nearer) {
+    throw new Error("aPressTakesTheNearerThumb");
+  }
   held = end ?? "undecided";
   if (end !== undefined) ask(end, at);
 };
@@ -55,7 +88,18 @@ export const dragTo = (at: Value) => {
   dragHeldTo(at);
 };
 
-export const key = (end: SliderEnd, move: "first" | "last" | "up" | "down") => {
+type Move = "first" | "last" | "up" | "down";
+
+const wantedBy = (end: SliderEnd, move: Move): number => {
+  const [own, other] = end === 0 ? [from, to] : [to, from];
+  if (move === "up") return stops().find((stop) => stop > own) ?? own;
+  if (move === "down") return stops().findLast((stop) => stop < own) ?? own;
+  if (move === (end === 0 ? "first" : "last")) return end === 0 ? 0 : 3;
+  const free = stops().filter((stop) => mayHold(end, stop, other));
+  return end === 0 ? Math.max(...free) : Math.min(...free);
+};
+
+export const key = (end: SliderEnd, move: Move) => {
   const asked = endAfter(
     pair(),
     end,
@@ -63,7 +107,8 @@ export const key = (end: SliderEnd, move: "first" | "last" | "up" | "down") => {
     ruler(),
     minRange,
   );
-  if (asked !== undefined) ask(end, asked);
+  if (asked !== wantedBy(end, move)) throw new Error("aKeyAsksForTheNextStopOrAnEnd");
+  ask(end, asked);
 };
 
 export const release = () => {
@@ -79,28 +124,30 @@ export const theRangeKeepsItsLimits = () =>
 
 export const twoThumbsNeverShareAMark = () => reach === "step" || from < to;
 
-/** @always */
-export const oneThumbStaysWithoutAPush = (before: { from: Value; to: Value }) =>
-  pushOnOverlap || before.from === from || before.to === to;
+export const oneThumbStaysWithoutAPush = TLA.always(
+  (before: { from: Value; to: Value }) => pushOnOverlap || before.from === from || before.to === to,
+);
 
-/** @always */
-export const aDragKeepsItsThumb = (before: { held: Held }) =>
-  before.held === "none" || before.held === "undecided" || held === "none" || before.held === held;
+export const aDragKeepsItsThumb = TLA.always(
+  (before: { held: Held }) =>
+    before.held === "none" ||
+    before.held === "undecided" ||
+    held === "none" ||
+    before.held === held,
+);
 
-/** @always */
-export const aPressOnASharedValueMovesNothing = (before: { from: Value; to: Value; held: Held }) =>
-  before.held !== "none" ||
-  held !== "undecided" ||
-  (before.from === from && before.to === to && from === to);
+export const aPressOnASharedValueMovesNothing = TLA.always(
+  (before: { from: Value; to: Value; held: Held }) =>
+    before.held !== "none" ||
+    held !== "undecided" ||
+    (before.from === from && before.to === to && from === to),
+);
 
-/** @always */
-export const aDragFromASharedValueMovesTheThumbOnItsSide = (before: {
-  from: Value;
-  to: Value;
-  held: Held;
-}) =>
-  before.held !== "undecided" ||
-  before.from !== before.to ||
-  held === "none" ||
-  held === "undecided" ||
-  (held === 0 ? from <= before.from : to >= before.to);
+export const aDragFromASharedValueMovesTheThumbOnItsSide = TLA.always(
+  (before: { from: Value; to: Value; held: Held }) =>
+    before.held !== "undecided" ||
+    before.from !== before.to ||
+    held === "none" ||
+    held === "undecided" ||
+    (held === 0 ? from <= before.from : to >= before.to),
+);

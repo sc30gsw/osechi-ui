@@ -186,6 +186,7 @@ const placements = [
   "OptionalPortal",
   "Panel",
   "PlacedInPersona",
+  "PlacedInSplitter",
   "Show",
   "WithOptions",
 ];

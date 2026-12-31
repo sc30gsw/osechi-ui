@@ -54,6 +54,7 @@ const steps: Readonly<Record<string, string>> = {
   pick: "you click a date",
   hover: "you point at a date",
   leave: "the pointer goes off the calendar",
+  give: "your code gives another value",
   preset: "you choose a ready-made value",
   toDefault: "your code changes the type",
   toMultiple: "your code changes the type",
@@ -61,7 +62,7 @@ const steps: Readonly<Record<string, string>> = {
 };
 
 export function step(action: string, from: Vars, to: Vars): string | null {
-  const said = steps[action.split("_")[0]];
+  const said = steps[action];
   if (said === undefined) throw new Error(`${action} is no action of the dates selection model.`);
   const bothPicked = state(from) !== noStart && state(to) !== noStart;
   return bothPicked && isRange(from) !== isRange(to) ? null : said;

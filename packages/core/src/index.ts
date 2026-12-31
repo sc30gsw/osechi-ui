@@ -48,6 +48,15 @@ export { DataListItem, type DataListItemProps } from "#/src/DataListItem.tsx";
 export { DataListItemLabel, type DataListItemLabelProps } from "#/src/DataListItemLabel.tsx";
 export { DataListItemValue, type DataListItemValueProps } from "#/src/DataListItemValue.tsx";
 export { Divider, type DividerProps } from "#/src/Divider.tsx";
+export { Drawer, type DrawerProps } from "#/src/Drawer.tsx";
+export { DrawerBody, type DrawerBodyProps } from "#/src/DrawerBody.tsx";
+export { DrawerCloseButton, type DrawerCloseButtonProps } from "#/src/DrawerCloseButton.tsx";
+export { DrawerContent, type DrawerContentProps } from "#/src/DrawerContent.tsx";
+export { DrawerFooter, type DrawerFooterProps } from "#/src/DrawerFooter.tsx";
+export { DrawerHeader, type DrawerHeaderProps } from "#/src/DrawerHeader.tsx";
+export { DrawerOverlay, type DrawerOverlayProps } from "#/src/DrawerOverlay.tsx";
+export { DrawerRoot, type DrawerRootProps } from "#/src/DrawerRoot.tsx";
+export { DrawerTitle, type DrawerTitleProps } from "#/src/DrawerTitle.tsx";
 export { Editable, type EditableProps } from "#/src/Editable.tsx";
 export { EditableArea, type EditableAreaProps } from "#/src/EditableArea.tsx";
 export {
@@ -263,6 +272,12 @@ export {
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 export { CopyButton, type CopyButtonProps } from "#/src/copy-button.tsx";
 export {
+  type AccordionController,
+  type AccordionOptions,
+  type AccordionValue,
+  createAccordion,
+} from "#/src/create-accordion.ts";
+export {
   type AutocompleteStore,
   type AutocompleteStoreOptions,
   createAutocomplete,
@@ -328,6 +343,7 @@ export {
   type DownloadTriggerPayload,
   type DownloadTriggerProps,
 } from "#/src/download-trigger.tsx";
+export { type DrawerSnapPoint } from "#/src/drawer-snap-points.ts";
 export { type EditablePlaceholder } from "#/src/editable-context.ts";
 export {
   type EditableActivationMode,
@@ -385,6 +401,11 @@ export { type PersonaTextLevel } from "#/src/persona-text-level.ts";
 export { type PillSize } from "#/src/pill-sizes.ts";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";
 export { type PopoverTransitionProps } from "#/src/popover-base.ts";
+export {
+  PopoverContextMenu,
+  type PopoverContextMenuChildProps,
+  type PopoverContextMenuProps,
+} from "#/src/popover-context-menu.tsx";
 export {
   PopoverTarget,
   type PopoverTargetChildProps,

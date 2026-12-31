@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { Browser, Page } from "playwright";
 import { expect, inject, test } from "vite-plus/test";
-import { behaviourSdkHiddenRule } from "../../../packages/core/build-pipeline.mjs";
+import { behaviourSdkHiddenRule } from "../../../packages/core/build-pipeline.ts";
 import { libraryStyleMark } from "../../../packages/core/src/style-prop-table";
 import { expectedValues } from "../../../scripts/expected-values";
 import { elementsOf, valuesOf } from "../../../packages/core/tests/markup";

@@ -9,6 +9,8 @@ import {
 
 const outlined = '[data-variant="outline"]';
 const page = "--osechi-color-body";
+const occupied =
+  ':is([data-status="busy"], [data-status="do-not-disturb"], [data-status="blocked"])';
 const mark = "--osechi-color-red-contrast";
 
 const badge = (condition: string) => componentPart("PersonaPresence", rootPart, condition);
@@ -34,12 +36,7 @@ export const personaContrast: PartContrast = {
         badge(`[data-status="${status}"]`),
       ),
     ]),
-    ...excused(
-      "text",
-      mark,
-      "--osechi-color-red-6",
-      bothSchemes,
-      badge(':is([data-status="busy"], [data-status="do-not-disturb"], [data-status="blocked"])'),
-    ),
+    ...excused("text", "--osechi-color-red-6", page, ["light"], badge(`${outlined}${occupied}`)),
+    ...excused("text", mark, "--osechi-color-red-6", bothSchemes, badge(occupied)),
   ],
 };

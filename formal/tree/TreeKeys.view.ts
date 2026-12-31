@@ -1,4 +1,5 @@
-import { numberIn, numbersIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { booleansIn, numberIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords } from "#/scripts/formal/view-words.ts";
 
 export const title =
   "The nodes src, components in it, Button in that, and readme, one selected at most";
@@ -10,13 +11,12 @@ type TreeKeysVars = {
 
 const where = "the TreeKeys view";
 
-const names = ["src", "components", "Button", "readme"];
-
 export function state({ focused, selected }: TreeKeysVars) {
-  return {
-    Focus: names[numberIn(focused, where) - 1],
-    Selection: numbersIn(selected, where).length === 0 ? "none" : "one node",
-  };
+  const nodes = booleansIn(selected, where);
+  if (!nodes.includes(true)) return "No node is selected";
+  return nodes[numberIn(focused, where) - 1] === true
+    ? "The node with the focus is selected"
+    : "Another node than the one with the focus is selected";
 }
 
 const steps: Readonly<Record<string, string>> = {
@@ -29,8 +29,6 @@ const steps: Readonly<Record<string, string>> = {
   appClears: "the app clears the selection",
 };
 
-export function step(action: string): string {
-  const told = steps[action.split("_")[0]];
-  if (told === undefined) throw new Error(`${action} is no action of the TreeKeys model.`);
-  return told;
+export function step(label: string): string {
+  return stepWords(steps, label, where);
 }

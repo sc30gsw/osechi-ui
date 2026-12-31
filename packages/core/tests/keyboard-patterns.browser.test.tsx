@@ -16,6 +16,7 @@ const {
   Modal,
   Popover,
   Radio,
+  SegmentedControl,
   Slider,
   Switch,
   Tabs,
@@ -230,6 +231,18 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
     "Radio.Group of cards": {
       builtBy: ["packages/core/src/RadioCard.tsx", "packages/core/src/RadioGroup.tsx"],
       view: radioCards,
+    },
+    SegmentedControl: {
+      builtBy: [
+        "packages/core/src/SegmentedControl.tsx",
+        "packages/core/src/segmented-control-segment.tsx",
+      ],
+      view: () => (
+        <SegmentedControl
+          aria-label="Pages"
+          data={names.map((value) => ({ value, label: value, disabled: value === "two" }))}
+        />
+      ),
     },
   },
   slider: {

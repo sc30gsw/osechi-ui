@@ -315,6 +315,21 @@ test("a drag whose getFilesFromEvent fails shows nothing, and the failure reache
   expect([errors, controller.shown()]).toEqual([["unreadable"], "idle"]);
 });
 
+test("a drag whose getFilesFromEvent fails leaves a drop still being read to arrive", async () => {
+  const onDrop = vi.fn();
+  const { waiting, getFilesFromEvent } = filesOnRequest();
+  const { root } = zoneWith({ getFilesFromEvent, onDrop });
+  const errors = errorsOfThePage();
+  drag(root, "drop");
+  drag(root, "dragenter");
+  waiting[1]?.fail("unreadable");
+  await settled();
+  waiting[0]?.arrive([png()]);
+  await settled();
+  expect(errors).toEqual(["unreadable"]);
+  expect(onDrop.mock.calls.map(([files]) => files)).toMatchObject([[{ name: "a.png" }]]);
+});
+
 test("a dropzone that leaves the page calls nothing for a drop still being read, nor for open()", async () => {
   const { waiting, getFilesFromEvent } = filesOnRequest();
   const { root, input, controller, calls } = zoneWith({ getFilesFromEvent });

@@ -1,7 +1,7 @@
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { atRest } from "#/tests/moments.ts";
-import { basic } from "#/tests/popover-pages.tsx";
+import { basic, library } from "#/tests/popover-pages.tsx";
 import { modelGraph, pathBetween, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
@@ -34,19 +34,27 @@ function modelledPopover(start: Vars) {
   const heard = { asked: "nothing", dismissed: false };
   let held = is(start, "opened");
   let disabled = is(start, "disabled");
-  const page = basic({
-    ...(controlled ? { opened: held } : { defaultOpened: held }),
-    disabled: true,
-    closeOnEscape: is(start, "escapeCloses"),
-    closeOnClickOutside: is(start, "outsideCloses"),
-    transitionProps: { duration: 0 },
-    onChange: (next) => {
-      if (controlled) heard.asked = next ? "open" : "close";
+  const page = basic(
+    {
+      ...(controlled ? { opened: held } : { defaultOpened: held }),
+      disabled: true,
+      closeOnEscape: is(start, "escapeCloses"),
+      closeOnClickOutside: is(start, "outsideCloses"),
+      transitionProps: { duration: 0 },
+      onChange: (next) => {
+        if (controlled) heard.asked = next ? "open" : "close";
+      },
+      onDismiss: () => {
+        heard.dismissed = true;
+      },
     },
-    onDismiss: () => {
-      heard.dismissed = true;
-    },
-  });
+    undefined,
+    () => (
+      <library.Popover.ContextMenu>
+        <div data-testid="area">Area</div>
+      </library.Popover.ContextMenu>
+    ),
+  );
   page.get("target").focus();
   page.setProps({ disabled });
   const escapeOn = (name: string) => {
@@ -69,6 +77,10 @@ function modelledPopover(start: Vars) {
   };
   const steps: Readonly<Record<string, (before: Vars) => void | Promise<void>>> = {
     pressTarget: () => page.get("target").click(),
+    pressContextMenu: () =>
+      void page
+        .get("area")
+        .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })),
     pressOutside: () =>
       void page.get("after").dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
     escapeInside: () => escapeOn("input"),

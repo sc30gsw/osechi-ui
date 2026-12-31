@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, inject, test } from "vite-plus/test";
-import { LIBRARY_CASCADE_LAYER } from "../../../packages/core/build-pipeline.mjs";
+import { LIBRARY_CASCADE_LAYER } from "../../../packages/core/build-pipeline.ts";
 import { builtRootPart, builtStableClass } from "../../../packages/core/tests/built-library";
 import { appDirectory } from "#/tests/support/playground.ts";
 

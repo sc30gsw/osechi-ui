@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   type PressSignal,
   type PressStarts,
@@ -92,12 +93,13 @@ export const cancel = (pointer: Pointer) => end(pointer);
 
 type Before = { start: Record<Pointer, Start> };
 
-/** @always */
-export const onlyAPressThatStartedOutsideCalls = (before: Before) =>
-  !called ||
-  (before.start.first === "outside" && start.first === "none") ||
-  (before.start.second === "outside" && start.second === "none");
+export const onlyAPressThatStartedOutsideCalls = TLA.always(
+  (before: Before) =>
+    !called ||
+    (before.start.first === "outside" && start.first === "none") ||
+    (before.start.second === "outside" && start.second === "none"),
+);
 
-/** @always */
-export const aPointerNeverMovesAnother = (before: Before) =>
-  before.start.first === start.first || before.start.second === start.second;
+export const aPointerNeverMovesAnother = TLA.always(
+  (before: Before) => before.start.first === start.first || before.start.second === start.second,
+);

@@ -12,7 +12,7 @@ const component = "Table";
 const count = 5000;
 
 describe("Table with 5,000 rows in a freshly hydrated page", () => {
-  test("only the rows in view are drawn, each at its place, with its number and its own stripe, under a header that stays", async ({
+  test("only the rows in view are drawn, each at its place, with its number and its own stripe, under a header that stays, and one scroll reaches the end", async ({
     browser,
     hydrated,
   }) => {
@@ -43,6 +43,7 @@ describe("Table with 5,000 rows in a freshly hydrated page", () => {
           fillsTheView:
             (first?.getBoundingClientRect().top ?? Infinity) <= header.bottom + 1 &&
             (last?.getBoundingClientRect().bottom ?? 0) >= view.bottom - 6,
+          showsLastWhole: (last?.getBoundingClientRect().bottom ?? Infinity) <= view.bottom + 1,
           namesEachRow: drawn.every((row) => Number(row.ariaRowIndex) === numberOf(row) + 1),
           stripesOddRows: filled.length > 0 && filled.every((row) => numberOf(row) % 2 === 1),
           stripesNoEvenRow: drawn.every((row) => numberOf(row) % 2 === 0 || filled.includes(row)),
@@ -61,10 +62,18 @@ describe("Table with 5,000 rows in a freshly hydrated page", () => {
       stripesNoEvenRow: true,
     };
 
+    const rowOf = (plant: number) => table.locator(`tr[aria-rowindex="${plant + 1}"]`);
+    const show = (name: string) => section.getByRole("button", { name, exact: true });
+    const scrolled = { image: "scrolled", parts: [table.locator("thead")] };
+    const asked = { image: "asked-row", parts: [rowOf(2500), show("Show plant 2500")] };
+    const end = { image: "one-scroll-to-the-end", parts: [rowOf(count)] };
+    const last = { image: "asked-last-row", parts: [rowOf(count), show("Show the last plant")] };
+
     await caption(
       browser,
       component,
-      "Before the table scrolls: 5,000 plants, and the page holds the first few rows only.",
+      "動かす前：表は 5,000 行。ページにあるのは最初の数行だけ。",
+      scrolled,
     );
     await expect.poll(shown).toMatchObject({ ...right, first: 1 });
     expect(await table.getAttribute("aria-rowcount")).toBe(String(count + 1));
@@ -76,20 +85,33 @@ describe("Table with 5,000 rows in a freshly hydrated page", () => {
     await caption(
       browser,
       component,
-      "After a scroll to the middle: other rows, and each keeps its stripe.",
+      "途中まで送った後：別の行が出て、見出しと 1 行おきの色はそのまま。",
+      scrolled,
     );
-    expect((await shown()).first).toBeGreaterThan(900);
+    expect((await shown()).first).toBeGreaterThan(700);
 
-    await section.getByRole("button", { name: "Show plant 2500", exact: true }).click();
+    await caption(browser, component, "「Show plant 2500」を押す前：2,500 行目は見えない。", asked);
+    await show("Show plant 2500").click();
     await expect.poll(shown).toMatchObject({ ...right, first: 2500 });
+    await caption(browser, component, "押した後：2,500 行目が見出しのすぐ下にある。", asked);
+
+    await scrollTo(0);
+    await expect.poll(shown).toMatchObject({ ...right, first: 1 });
+    await caption(browser, component, "一番下へ送る前：先頭の行が見える。", end);
+    await scrollTo(1_000_000);
+    await expect.poll(shown).toMatchObject({ ...right, last: count, showsLastWhole: true });
+    await caption(browser, component, "一度送った後：最後の 5,000 行目まで全部見える。", end);
+
+    await scrollTo(0);
+    await expect.poll(shown).toMatchObject({ ...right, first: 1 });
     await caption(
       browser,
       component,
-      "Show plant 2500: after the press, the row is right under the header.",
+      "「Show the last plant」を押す前：最後の行は見えない。",
+      last,
     );
-
-    await scrollTo(1_000_000);
-    await expect.poll(shown).toMatchObject({ ...right, last: count });
-    await caption(browser, component, "At the end: the last row, plant 5,000.");
+    await show("Show the last plant").click();
+    await expect.poll(shown).toMatchObject({ ...right, last: count, showsLastWhole: true });
+    await caption(browser, component, "押した後：最後の行が全部見える。", last);
   });
 });

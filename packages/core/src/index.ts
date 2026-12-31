@@ -189,6 +189,7 @@ export {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
+export { camelToKebabCase } from "#/src/camel-to-kebab-case.ts";
 export { CheckIcon, type CheckIconProps } from "#/src/check-icon.tsx";
 export {
   type CheckboxIconComponent,
@@ -199,6 +200,7 @@ export {
 } from "#/src/checkbox-types.ts";
 export { type ChipSize, type ChipValue, type ChipVariant } from "#/src/chip-types.ts";
 export { CloseIcon, type CloseIconProps } from "#/src/close-icon.tsx";
+export { closeOnEscape, type CloseOnEscapeOptions, noop } from "#/src/close-on-escape.ts";
 export {
   alpha,
   colorsTuple,
@@ -322,6 +324,7 @@ export {
   type OsechiCssVariablesResolver,
 } from "#/src/css-variables-resolver.ts";
 export { defaultTheme, type OsechiDefaultTheme } from "#/src/default-theme.ts";
+export { getDefaultZIndex, type OsechiElevation } from "#/src/default-z-index.ts";
 export {
   createDirection,
   type Direction,
@@ -344,6 +347,7 @@ export { createEnv, type OsechiEnv } from "#/src/env.ts";
 export { type ClearSectionMode } from "#/src/field-right-section.tsx";
 export { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
 export { FileSize, type FileSizeProps } from "#/src/file-size.tsx";
+export { findClosestNumber } from "#/src/find-closest-number.ts";
 export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";
 export {
   type FloatingFlip,
@@ -364,6 +368,7 @@ export { formatBytes, type FormatBytesOptions } from "#/src/format-bytes.ts";
 export { type HighlightTerm } from "#/src/highlight-pieces.ts";
 export { osechiHtmlProps } from "#/src/html-props.ts";
 export { type IndicatorOffset, type IndicatorPosition } from "#/src/indicator-place.ts";
+export { isNumberLike } from "#/src/is-number-like.ts";
 export { em, px, rem } from "#/src/length-units.ts";
 export {
   type BuiltInLoader,
@@ -377,6 +382,7 @@ export { Menu, type MenuProps } from "#/src/menu.tsx";
 export { MenuTarget, type MenuTargetChildProps, type MenuTargetProps } from "#/src/menu-target.tsx";
 export { mergeThemes } from "#/src/merge-themes.ts";
 export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx";
+export { deepMerge, filterProps, keys } from "#/src/object-functions.ts";
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";
 export { type RenderedOption } from "#/src/options-dropdown.tsx";
 export { type OptionsFilter, type OptionsFilterInput } from "#/src/options-filter.ts";

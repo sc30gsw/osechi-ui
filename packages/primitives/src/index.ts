@@ -1,3 +1,4 @@
+export { clamp } from "#/src/clamp.ts";
 export { clampMovePosition, type MovePosition } from "#/src/clamp-move-position.ts";
 export { createActiveElement, type ActiveElementOptions } from "#/src/create-active-element.ts";
 export {
@@ -211,11 +212,15 @@ export { formatMask } from "#/src/format-mask.ts";
 export { generatePattern } from "#/src/generate-pattern.ts";
 export { getHotkeyHandler } from "#/src/get-hotkey-handler.ts";
 export { isMaskComplete } from "#/src/is-mask-complete.ts";
+export { lowerFirst } from "#/src/lower-first.ts";
 export { normalizeRadialValue } from "#/src/normalize-radial-value.ts";
+export { randomId } from "#/src/random-id.ts";
+export { range } from "#/src/range.ts";
 export { readLocalStorageValue } from "#/src/read-local-storage-value.ts";
 export { readSessionStorageValue } from "#/src/read-session-storage-value.ts";
 export { removeLocalStorageValue } from "#/src/remove-local-storage-value.ts";
 export { removeSessionStorageValue } from "#/src/remove-session-storage-value.ts";
+export { shallowEqual } from "#/src/shallow-equal.ts";
 export type {
   BrowserValue,
   CollapseOptions,
@@ -262,5 +267,6 @@ export type {
   StorageWriteOptions,
 } from "#/src/types.ts";
 export { unformatMask } from "#/src/unformat-mask.ts";
+export { upperFirst } from "#/src/upper-first.ts";
 export { writeLocalStorageValue } from "#/src/write-local-storage-value.ts";
 export { writeSessionStorageValue } from "#/src/write-session-storage-value.ts";

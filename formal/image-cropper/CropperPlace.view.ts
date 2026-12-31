@@ -1,4 +1,5 @@
 import { numberIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords } from "#/scripts/formal/view-words.ts";
 
 const where = "the cropper place view";
 
@@ -25,14 +26,11 @@ const steps: Readonly<Record<string, string>> = {
   panRight: "the user moves the image",
   turn: "the user rotates the image",
   resize: "the cropper changes its width",
-  load_A: "an image loads",
-  load_B: "an image loads",
+  load: "an image loads",
   unload: "the image goes, or fails to load",
   reset: "Reset",
 };
 
-export function step(action: string): string {
-  const told = steps[action];
-  if (told === undefined) throw new Error(`${action} is no action of the cropper place model.`);
-  return told;
+export function step(label: string): string {
+  return stepWords(steps, label, where);
 }

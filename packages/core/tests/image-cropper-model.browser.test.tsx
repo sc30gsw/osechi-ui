@@ -3,9 +3,8 @@ import { createSignal, flush } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
-import { stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
+import { stringIn, type TlaValue, type Vars } from "../../../scripts/formal/tla-value.ts";
 
 const { createImageCropper, ImageCropper } = (await import("#/dist/index.js")) as typeof Library;
 
@@ -127,7 +126,7 @@ async function placeIn(mode: string) {
     for (const finger of [2, 3]) send("pointermove", finger, then);
     for (const finger of [2, 3]) send("pointerup", finger, then);
   };
-  const steps: Readonly<Record<string, () => unknown>> = {
+  const steps: Readonly<Record<string, (value: TlaValue) => unknown>> = {
     zoomIn: () => controller.zoomBy(1),
     zoomOut: () => controller.zoomBy(-1),
     pinchIn: () => pinch(1),
@@ -140,16 +139,15 @@ async function placeIn(mode: string) {
       host.style.width = `${width}px`;
       await page.isWide(width);
     },
-    load_A: () => load("A"),
-    load_B: () => load("B"),
+    load: (name) => load(stringIn(name, "the test")),
     unload: () => image.dispatchEvent(new Event("error")),
     reset: () => controller.reset(),
   };
   return {
     leave: page.leave,
-    take: async (action: string) => {
+    take: async ({ action, parameters }: GraphEdge) => {
       told = 0;
-      await steps[action]();
+      await steps[action](parameters[0]);
       flush();
     },
     shown: () => ({
@@ -173,14 +171,14 @@ const placeShownIn = ({ zoom, offset, turned, image, told }: Vars) => ({
 test.each(["own", "takes", "refuses"])(
   "every step the cropper place model takes, from every state, gives the zoom, the offset, the rotation and the callback the model says: %s",
   async (mode) => {
-    const model = formalModels.imageCropperPlace;
+    const model = "formal/image-cropper/CropperPlace.tla.ts";
     const graph = await modelGraph(model);
     const start = graph.initial.find(({ vars }) => stringIn(vars.mode, model) === mode);
     if (start === undefined) throw new Error(`no ${mode}`);
     const page = await placeIn(mode);
     const wrong: object[] = [];
     await takeEveryStep(graph, start, async (edge) => {
-      await page.take(edge.label);
+      await page.take(edge);
       const expected = placeShownIn(varsOf(graph, edge.to));
       const shown = page.shown();
       if (JSON.stringify(shown) !== JSON.stringify(expected)) {
@@ -249,12 +247,11 @@ async function gestureIn(resizable: boolean) {
   };
   return {
     leave: page.leave,
-    take: (action: string, from: Vars, to: Vars) => {
-      const [kind, name] = action.split("_");
-      const pointer = Number(name);
+    take: ({ action, parameters }: GraphEdge, from: Vars, to: Vars) => {
+      const pointer = Number(parameters[0]);
       const at = travelled.get(pointer) ?? 0;
       let before = seen();
-      switch (kind) {
+      switch (action) {
         case "press":
           if (from.kind === "none" || to.kind !== from.kind) before = press(pointer, from, to);
           else send("pointerdown", pointer);
@@ -299,14 +296,14 @@ function gestureShownIn(to: Vars) {
 test.each([false, true])(
   "every step the cropper gesture model takes, from every state, moves the image, the window or its corner, or zooms, as the model says: resizable %s",
   async (resizable) => {
-    const graph = await modelGraph(formalModels.imageCropperGesture);
+    const graph = await modelGraph("formal/image-cropper/CropperGesture.tla.ts");
     const start = graph.initial.find(({ vars }) => vars.resizable === resizable);
     if (start === undefined) throw new Error("no start");
     const page = await gestureIn(resizable);
     const wrong: object[] = [];
     await takeEveryStep(graph, start, async (edge: GraphEdge) => {
       const [from, to] = [varsOf(graph, edge.from), varsOf(graph, edge.to)];
-      const shown = page.take(edge.label, from, to);
+      const shown = page.take(edge, from, to);
       const expected = gestureShownIn(to);
       if (JSON.stringify(shown) !== JSON.stringify(expected)) {
         wrong.push({ from, action: edge.label, shown, expected });

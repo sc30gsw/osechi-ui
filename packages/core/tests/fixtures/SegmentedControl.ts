@@ -1,0 +1,20 @@
+import type * as Library from "#/src/index.ts";
+import type { FixtureOf } from "#/tests/fixtures.ts";
+
+export const segmentedControlFixtures = {
+  SegmentedControl: {
+    tag: "div",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: {},
+    behaviourWrites: { indicator: ["height", "transform", "width"] },
+    props: { data: ["Day", "Week"] },
+  },
+} satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
+
+type Own = typeof segmentedControlFixtures;
+
+declare module "#/tests/fixtures.ts" {
+  interface Fixtures extends Own {}
+}

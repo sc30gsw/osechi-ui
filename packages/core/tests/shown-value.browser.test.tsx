@@ -42,6 +42,7 @@ const {
   Chip,
   Radio,
   Rating,
+  SegmentedControl,
   Select,
   Slider,
   Switch,
@@ -611,6 +612,22 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         await userEvent.click(radio);
       },
       state: (target) => target.querySelector<HTMLInputElement>("input:checked")?.value,
+    },
+  },
+  SegmentedControl: {
+    alone: {
+      view: holding("a", ({ given, changed }) => (
+        <SegmentedControl
+          aria-label="SegmentedControl"
+          data={["a", "b"]}
+          data-testid="target"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        userEvent.click(target.querySelectorAll<HTMLElement>("label")[round % 2]),
+      state: chosenOf("input:checked").state,
     },
   },
   Autocomplete: {

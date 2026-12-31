@@ -871,6 +871,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     reason: "the root draws the ring while its viewport holds the keyboard's focus",
   },
   {
+    file: "packages/core/src/SegmentedControl.tsx",
+    property: "outlineStyle",
+    value: '"var(--sc-outline)"',
+    alone: false,
+    reason:
+      "its input lies unseen behind the label, so the label takes the ring while the input has the focus of the keyboard",
+  },
+  {
     file: "packages/core/src/Slider.tsx",
     property: "outlineStyle",
     value: '"none"',

@@ -80,6 +80,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Rating`, with `RatingProps`
 - `RollingNumber`, with `RollingNumberProps`
 - `ScrollArea`, with `ScrollAreaProps`, carries `ScrollArea.Autosize`
+- `SegmentedControl`, with `SegmentedControlProps`
 - `Select`, with `SelectProps`
 - `SemiCircleProgress`, with `SemiCircleProgressProps`
 - `SimpleGrid`, with `SimpleGridProps`

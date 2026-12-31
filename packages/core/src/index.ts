@@ -42,6 +42,7 @@ export { ComboboxHeader, type ComboboxHeaderProps } from "#/src/ComboboxHeader.t
 export { ComboboxOption, type ComboboxOptionProps } from "#/src/ComboboxOption.tsx";
 export { ComboboxOptions, type ComboboxOptionsProps } from "#/src/ComboboxOptions.tsx";
 export { ComboboxSearch, type ComboboxSearchProps } from "#/src/ComboboxSearch.tsx";
+export { CompareSlider, type CompareSliderProps } from "#/src/CompareSlider.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
 export { DataList, type DataListProps } from "#/src/DataList.tsx";
 export { DataListItem, type DataListItemProps } from "#/src/DataListItem.tsx";

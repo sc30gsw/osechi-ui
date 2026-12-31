@@ -33,13 +33,16 @@ export type LiteralValues<D> = { readonly [K in keyof D]-?: OneLiteral<D[K]> };
 export type ControlledKey = keyof ControlledProps<unknown>;
 
 export type ElementKey =
+  | "after"
   | "avatar"
+  | "before"
   | "bottomSection"
   | "children"
   | "chevron"
   | "cite"
   | "description"
   | "error"
+  | "handle"
   | "icon"
   | "label"
   | "leftSection"
@@ -61,12 +64,15 @@ const unfilled = {
   value: true,
   defaultValue: true,
   onChange: true,
+  after: true,
   avatar: true,
+  before: true,
   bottomSection: true,
   children: true,
   cite: "text",
   description: true,
   error: true,
+  handle: true,
   icon: true,
   label: true,
   leftSection: true,

@@ -37,6 +37,7 @@ The package exports each component below with its props type, such as `Accordion
 - `ComboboxOption`, with `ComboboxOptionProps`
 - `ComboboxOptions`, with `ComboboxOptionsProps`
 - `ComboboxSearch`, with `ComboboxSearchProps`
+- `CompareSlider`, with `CompareSliderProps`
 - `Container`, with `ContainerProps`
 - `DataList`, with `DataListProps`, carries `DataList.Item`, `DataList.ItemLabel`, `DataList.ItemValue`
 - `Divider`, with `DividerProps`

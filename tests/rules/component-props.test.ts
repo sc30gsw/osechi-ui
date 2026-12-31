@@ -16,7 +16,7 @@ const probe = `import type { JSX } from "@solidjs/web";
 
 type Responsive<V> = V | { base?: V; md?: V };
 
-type ProbeProps = {
+type ProbeProps<Several extends boolean> = {
   closed?: "start" | "end";
   suggested?: "start" | "end" | (string & {});
   scale?: "sm" | "md" | number | (string & {});
@@ -34,9 +34,10 @@ type ProbeProps = {
   partialHolder?: { size: string; methods?: { get: () => void } };
   tag?: "div" | "span" | ((props: object) => JSX.Element) | (string & {});
   handler?: () => void;
+  picked?: Several extends true ? File[] : File | null;
 };
 
-function Probe(props: ProbeProps): JSX.Element {
+function Probe<Several extends boolean>(props: ProbeProps<Several>): JSX.Element {
   return <div>{String(props.closed)}</div>;
 }
 
@@ -70,6 +71,7 @@ test("a prop's control is a select only for a closed union of literals or litera
     partialHolder: { type: "object" },
     tag: select("div", "span"),
     handler: { type: false },
+    picked: { type: false },
   });
 
   const callable = Object.fromEntries(props.map(({ name, callable }) => [name, callable]));
@@ -516,6 +518,7 @@ type NoOpProps = {
   manager?: Manager;
   open?: () => "yes" | "no";
   list?: () => File[];
+  record?: () => Record<string, boolean>;
   read?: (from: string) => Promise<File[]>;
   save?: () => Promise<void>;
   scale?: (from: number) => number;
@@ -541,7 +544,7 @@ test("a hash import and Storybook's relative import of component-props are one m
   expect(hashed.libraryComponentProps()).toBe(relative.libraryComponentProps());
 });
 
-test("a prop whose callbacks return nothing or a union of literals has a no-op to substitute, as has one that returns a number, a text, a list or a promise of these, and one that returns another type has none", () => {
+test("a prop whose callbacks return nothing or a union of literals has a no-op to substitute, as has one that returns a number, a text, a list, a record of any keys or a promise of these, and one that returns another type has none", () => {
   const [props] = Object.values(componentPropsOf([virtualFile(noOpProbe, ".tsx")]));
   const substitutes = Object.fromEntries(props.map(({ name, substitute }) => [name, substitute]));
 
@@ -558,6 +561,7 @@ test("a prop whose callbacks return nothing or a union of literals has a no-op t
     },
     open: { kind: "no-op", noOp: { returns: { gives: expect.toBeOneOf(["yes", "no"]) } } },
     list: { kind: "no-op", noOp: { returns: { gives: [] } } },
+    record: { kind: "no-op", noOp: { returns: { gives: {} } } },
     read: { kind: "no-op", noOp: { returns: { resolves: { gives: [] } } } },
     save: { kind: "no-op", noOp: { returns: { resolves: "nothing" } } },
     scale: { kind: "no-op", noOp: { returns: { gives: 0 } } },

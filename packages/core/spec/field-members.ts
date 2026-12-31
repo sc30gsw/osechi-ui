@@ -11,9 +11,12 @@ import {
 import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-props.ts";
 
 type Field =
+  | "Autocomplete"
   | "InputBase"
   | "JsonInput"
+  | "MaskInput"
   | "NativeSelect"
+  | "NumberInput"
   | "PasswordInput"
   | "Select"
   | "TextInput"
@@ -48,6 +51,11 @@ const focusEvents: string[] = [];
 let fieldRoot: unknown;
 
 const ariaNames = ["aria-labelledby", "aria-describedby", "aria-invalid"] as const;
+
+const ariaOfItsOwn: Partial<Record<Field, readonly string[]>> = {
+  Autocomplete: ["aria-haspopup", "aria-expanded", "aria-autocomplete"],
+  Select: ["aria-haspopup", "aria-expanded"],
+};
 
 function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
   const field = (props: Props) => unbuilt(component, { "aria-label": "Mail", ...props });
@@ -224,10 +232,12 @@ function overInputBase(component: Exclude<Field, "InputBase">, id: IdOf): FieldE
     about: "shared attributes",
     fixture: unbuilt(component, { label: "Mail", leftSection: "L", class: "given" }),
     assert: ({ root, at }) => {
+      const names = ["osechi-InputBase-root", `osechi-${component}-root`, "given"];
       expect(
-        [...root.classList].filter((name) => name === "given" || name.startsWith("osechi-")),
+        [...root.classList].filter((name) => names.includes(name)),
         "the root's classes",
-      ).toEqual(["osechi-InputBase-root", `osechi-${component}-root`, "given"]);
+      ).toEqual(names);
+      expect([...root.classList].at(-1), "the last one").toBe("given");
       for (const part of ["label", "wrapper", "input", "section"]) {
         expect(
           [...at({ part }).classList].filter((name) =>
@@ -335,11 +345,16 @@ export function fieldEntries(
         ]);
         expect(input.getAttribute("size"), "inputSize").toBe("12");
         expect(computed(input, "border-top-left-radius"), "radius").toBe("3px");
-        expect(computed(input, "cursor"), "pointer").toBe("pointer");
+        expect(computed(input, "cursor"), "pointer").toBe(
+          component === "Autocomplete" ? "text" : "pointer",
+        );
         update({ loading: true, loadingPosition: "left", loaderProps: { "data-given": "given" } });
         const [loader] = all({ of: "Loader", part: "root" });
         expect(loader?.parentElement, "the loader").toBe(all({ part: "section" })[0]);
         expect(loader?.getAttribute("data-given"), "loaderProps").toBe("given");
+        expect(input.getAttribute("aria-busy"), "busy while loading").toBe("true");
+        update({ loading: false });
+        expect(input.hasAttribute("aria-busy"), "busy after loading").toBe(false);
         update({ disabled: true });
         expect(input.hasAttribute("disabled"), "disabled").toBe(true);
         update({ error: "Wrong" });
@@ -403,7 +418,7 @@ export function fieldEntries(
         expect(
           input.getAttributeNames().filter((name) => name.startsWith("aria-")),
           "aria attributes",
-        ).toEqual(component === "Select" ? ["aria-haspopup", "aria-expanded"] : []);
+        ).toEqual(ariaOfItsOwn[component] ?? []);
         expect(input.id, "id").toBe("name");
         expect(at({ part: "label" }).getAttribute("for"), "the label's for").toBe("name");
         expect(input.hasAttribute("disabled"), "disabled").toBe(true);
@@ -530,7 +545,16 @@ export function fieldEntries(
 type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?: string };
 
 export function entriesOverInputBase(
-  component: "NativeSelect" | "PasswordInput" | "Select" | "TextInput" | "TimeInput" | "TimePicker",
+  component:
+    | "Autocomplete"
+    | "MaskInput"
+    | "NativeSelect"
+    | "NumberInput"
+    | "PasswordInput"
+    | "Select"
+    | "TextInput"
+    | "TimeInput"
+    | "TimePicker",
   id: IdOf,
   own: OwnDefaults = {},
 ): readonly MemberEntry<"shared attributes" | "prop success" | "variable --input-height">[] {
@@ -612,6 +636,19 @@ export function entriesOverInputBase(
         );
         expect(at({ part: "input" }).getAttribute("data-variant"), "variant").toBe("filled");
         expect(at({ part: "label" }).localName, "labelElement").toBe("div");
+      },
+      status: "holds",
+    },
+    {
+      id: id("theme.wrapper-block"),
+      says: "a theme's withBlockChildren for InputWrapper reaches no element of a field",
+      about: "shared attributes",
+      fixture: themed({ InputWrapper: { defaultProps: { withBlockChildren: true } } }),
+      assert: ({ root }) => {
+        const given = [root, ...root.querySelectorAll("*")].filter((element) =>
+          element.hasAttribute("withblockchildren"),
+        );
+        expect(given.map(({ localName }) => localName)).toEqual([]);
       },
       status: "holds",
     },

@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { resolve } from "node:path";
 import { staticStorybookDirectory } from "#/apps/storybook/tests/support/test-servers.ts";
-import { engineNames } from "#/scripts/browser-engines.mjs";
+import { engineNames } from "#/scripts/browser-engines.ts";
 import { commitSteps, hookCommand } from "#/scripts/pre-commit.ts";
 import { rootManifest } from "#/scripts/repository.ts";
 import { mostStoryFilesInOneWebkit, partsOf, storyFiles } from "#/scripts/story-files.ts";

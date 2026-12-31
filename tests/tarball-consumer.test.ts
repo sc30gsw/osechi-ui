@@ -21,7 +21,7 @@ import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { solidPackages } from "#/scripts/newest-releases.ts";
 import { allowedRuntimeDependencies } from "#/scripts/runtime-dependencies.ts";
 import { stateOf, tabNamed } from "#/apps/playground/tests/support/tabs.ts";
-import { browserType, enginesToVerify } from "#/scripts/browser-engines.mjs";
+import { browserType, enginesToVerify } from "#/scripts/browser-engines.ts";
 import { isRelative } from "#/scripts/subpath.ts";
 import {
   descendants,

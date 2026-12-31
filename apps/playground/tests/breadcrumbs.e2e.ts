@@ -11,7 +11,7 @@ const test = base.extend(showsOnly("../src/sections/BreadcrumbsSection.tsx"));
 const component = "Breadcrumbs";
 
 describe("Breadcrumbs in a freshly hydrated page", () => {
-  test("a folder opened joins the path behind a separator, a link goes back to its folder, and each setting changes the separators", async ({
+  test("a folder opened joins the path behind a separator, a link goes back to its folder, each setting changes the separators, and an ellipsis stands for the folders between", async ({
     browser,
     hydrated,
   }) => {
@@ -21,10 +21,11 @@ describe("Breadcrumbs in a freshly hydrated page", () => {
     const path = section.getByRole("navigation", { name: "Path", exact: true });
     const separators = path.locator(".osechi-Breadcrumbs-separator");
     const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
-    const drawn = () =>
-      path.evaluate((root) =>
+    const drawnIn = (shown: typeof path) =>
+      shown.evaluate((root) =>
         [...root.children].map((part) => (part.ariaHidden === "true" ? ">" : part.textContent)),
       );
+    const drawn = () => drawnIn(path);
     const eachSeparator = () =>
       separators.evaluateAll((all) =>
         all.map((separator) => {
@@ -114,5 +115,28 @@ describe("Breadcrumbs in a freshly hydrated page", () => {
       await press(name);
       expect(await eachSeparator()).toEqual([chevron, chevron]);
     }
+
+    const shortPath = section.getByRole("navigation", { name: "Short path", exact: true });
+    const folders = "All folders";
+    const shortened = { image: "ellipsis", parts: [shortPath, button(folders)] };
+    const dots = shortPath.locator(".osechi-BreadcrumbsEllipsis-root");
+    expect(await dots.evaluate((element) => element.ariaHidden)).toBe("true");
+    expect(await drawnIn(shortPath)).toEqual(["Home", ">", "", ">", "2026"]);
+    await press(folders);
+    await caption(
+      browser,
+      component,
+      "省略しない道のり：Home から 2026 まで、4 つのフォルダーが並んでいる。",
+      shortened,
+    );
+    expect(await drawnIn(shortPath)).toEqual(["Home", ">", "Library", ">", "Data", ">", "2026"]);
+    await press(folders);
+    await caption(
+      browser,
+      component,
+      "Breadcrumbs.Ellipsis を置いた道のり：Library と Data の代わりに、3 つの点が並んだ。",
+      shortened,
+    );
+    expect(await drawnIn(shortPath)).toEqual(["Home", ">", "", ">", "2026"]);
   });
 });

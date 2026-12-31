@@ -7,7 +7,7 @@ import {
   row_getIsSomeSelected,
   type RowData,
   type Table,
-  table_getIsAllRowsSelected,
+  table_getIsAllPageRowsSelected,
 } from "#/src/internal-table-core.ts";
 import type { UtilityColumn } from "#/src/internal-utility-columns.ts";
 import type { DataGridLabels, DataGridRow, DataGridFeatures } from "#/src/types.ts";
@@ -33,7 +33,7 @@ type UtilityHeaderProps<Data extends RowData> = UtilityLook & {
 type UtilityCellProps<Data extends RowData> = UtilityLook & {
   readonly name: UtilityColumn;
   readonly row: DataGridRow<Data>;
-  readonly index: number;
+  readonly number: number;
 };
 
 const controlSize = "var(--data-grid-control-size)";
@@ -56,7 +56,7 @@ function selectsSeveral<Data extends RowData>({ options }: Table<DataGridFeature
 }
 
 function SelectAllBox<Data extends RowData>(props: UtilityHeaderProps<Data>): JSX.Element {
-  const isAll = createMemo(() => table_getIsAllRowsSelected(props.table));
+  const isAll = createMemo(() => table_getIsAllPageRowsSelected(props.table));
   const control = controlPart(props);
   return (
     <div {...props.part("selectAllCheckbox")}>
@@ -65,8 +65,8 @@ function SelectAllBox<Data extends RowData>(props: UtilityHeaderProps<Data>): JS
         aria-label={props.labels?.selectAll ?? "Select all rows"}
         checked={isAll()}
         classes={{ input: control.class }}
-        indeterminate={!isAll() && props.table.getIsSomeRowsSelected()}
-        onChange={(event) => props.table.toggleAllRowsSelected(event.currentTarget.checked)}
+        indeterminate={!isAll() && props.table.getIsSomePageRowsSelected()}
+        onChange={(event) => props.table.toggleAllPageRowsSelected(event.currentTarget.checked)}
         size={controlSize}
         styles={{ input: control.style }}
         unstyled={props.unstyled}
@@ -148,7 +148,7 @@ export function UtilityCell<Data extends RowData>(props: UtilityCellProps<Data>)
   return (
     <Show
       when={props.name === "select"}
-      fallback={<div {...props.part("rowNumber")}>{props.index + 1}</div>}
+      fallback={<div {...props.part("rowNumber")}>{props.number}</div>}
     >
       <SelectRowBox {...props} />
     </Show>

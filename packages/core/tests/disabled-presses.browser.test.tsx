@@ -14,11 +14,13 @@ const {
   CloseButton,
   IconButton,
   JsonInput,
+  MaskInput,
   NativeSelect,
+  NumberInput,
   PasswordInput,
   PinInput,
-  TextInput,
   Textarea,
+  TextInput,
 } = await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -52,7 +54,9 @@ test.each<[string, () => JSX.Element, string]>([
   ["TextInput", () => <TextInput label="Name" disabled />, "input"],
   ["JsonInput", () => <JsonInput label="Settings" disabled />, "textarea"],
   ["Textarea", () => <Textarea label="Note" disabled />, "textarea"],
+  ["MaskInput", () => <MaskInput label="Phone" mask="999" disabled />, "input"],
   ["NativeSelect", () => <NativeSelect label="Size" data={["S"]} disabled />, "select"],
+  ["NumberInput", () => <NumberInput label="Price" disabled />, "input"],
   ["PasswordInput", () => <PasswordInput label="Password" disabled />, "input"],
   ["PinInput", () => <PinInput aria-label="Code" disabled />, "input"],
   ["Button", () => <Button disabled>Save</Button>, "button"],

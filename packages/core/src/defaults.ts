@@ -33,6 +33,7 @@ export type LiteralValues<D> = { readonly [K in keyof D]-?: OneLiteral<D[K]> };
 export type ControlledKey = keyof ControlledProps<unknown>;
 
 export type ElementKey =
+  | "avatar"
   | "bottomSection"
   | "children"
   | "chevron"
@@ -46,10 +47,14 @@ export type ElementKey =
   | "nothingFoundMessage"
   | "offLabel"
   | "onLabel"
+  | "quaternaryText"
   | "rightSection"
+  | "secondaryText"
   | "success"
+  | "tertiaryText"
   | "thumbChildren"
   | "thumbIcon"
+  | "placeholder"
   | "title"
   | "validationError";
 
@@ -57,6 +62,7 @@ const unfilled = {
   value: true,
   defaultValue: true,
   onChange: true,
+  avatar: true,
   bottomSection: true,
   children: true,
   cite: "text",
@@ -69,11 +75,15 @@ const unfilled = {
   nothingFoundMessage: true,
   offLabel: true,
   onLabel: true,
+  quaternaryText: true,
   rightSection: true,
+  secondaryText: true,
   chevron: true,
   success: true,
+  tertiaryText: true,
   thumbChildren: true,
   thumbIcon: true,
+  placeholder: "text",
   title: "text",
   validationError: "text",
 } as const satisfies Record<ControlledKey | ElementKey, true | "text">;
@@ -129,6 +139,7 @@ type DefaultsFor<P, D> = {
 export type Family = readonly {
   readonly component: string;
   readonly props?: readonly string[];
+  readonly except?: readonly string[];
 }[];
 
 type DefaultsGiven = {
@@ -208,7 +219,7 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   const familyEntryOf = (member: Family[number]) =>
     Object.fromEntries(
       Object.entries(entryOf(member.component)).filter(
-        ([key]) => member.props?.includes(key) ?? true,
+        ([key]) => (member.props?.includes(key) ?? true) && !member.except?.includes(key),
       ),
     );
   const entries = () => [
@@ -253,7 +264,7 @@ export type FixedComponent<P> = ((props: P) => JSX.Element) & {
   withProps: (fixed: Fixed<P>) => FixedComponent<P>;
 };
 
-/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite`, a `title` or a `validationError` only as text or `false`. */
+/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite`, a `placeholder`, a `title` or a `validationError` only as text or `false`. */
 export function withProps<P extends object>(
   component: (props: P) => JSX.Element,
 ): (fixed: Fixed<P>) => FixedComponent<P> {

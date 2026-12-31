@@ -1,4 +1,11 @@
-import { Accordion, Button, Group } from "@osechi/core";
+import {
+  Accordion,
+  type AccordionProps,
+  Button,
+  createAccordion,
+  Group,
+  Stack,
+} from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { createMemo, createSignal, Loading } from "solid-js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
@@ -71,6 +78,47 @@ function headedAt(order: 2 | 3 | 4 | 5 | 6): Story {
 }
 
 export const Configurator: Story = configuratorOf(meta);
+
+function WithAController(props: AccordionProps) {
+  const items = createAccordion({ multiple: true, defaultValue: ["shipping"] });
+  return (
+    <Stack>
+      <Group>
+        <Button onClick={items.expandAll}>Open all</Button>
+        <Button onClick={items.collapseAll}>Close all</Button>
+        <Button onClick={() => items.toggle("returns")}>Toggle Returns</Button>
+      </Group>
+      <Accordion {...props} controller={items} />
+      <p>Open: {items.value().join(", ")}</p>
+    </Stack>
+  );
+}
+
+export const FromOutside: Story = {
+  render: (args) => (
+    <WithAController {...args}>
+      <Accordion.Item value="shipping">
+        <Accordion.Control>Shipping</Accordion.Control>
+        <Accordion.Panel>Shipping panel</Accordion.Panel>
+      </Accordion.Item>
+      <Accordion.Item value="returns">
+        <Accordion.Control>Returns</Accordion.Control>
+        <Accordion.Panel>Returns panel</Accordion.Panel>
+      </Accordion.Item>
+    </WithAController>
+  ),
+  play: async ({ canvas }) => {
+    const press = (name: string) => userEvent.click(canvas.getByRole("button", { name }));
+    await press("Toggle Returns");
+    await openIs(canvas, "Returns", true);
+    await press("Close all");
+    await openIs(canvas, "Shipping", false);
+    await press("Open all");
+    await openIs(canvas, "Shipping", true);
+    await press("Returns");
+    await expect(canvas.getByText("Open: shipping")).toBeInTheDocument();
+  },
+};
 
 export const Default: Story = {
   play: async ({ canvas }) => {

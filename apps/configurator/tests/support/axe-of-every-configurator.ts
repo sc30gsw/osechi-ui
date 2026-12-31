@@ -4,7 +4,7 @@ import { configuredComponents } from "#/tests/support/inputs.ts";
 import { mountsOfEachTest } from "#/tests/support/each-test.ts";
 import { groupsAreOpen, openEveryGroup } from "#/tests/support/mount.tsx";
 import { wcag2AAndAATags } from "../../../../tests/support/browser-gates.ts";
-import { colorContrastRule } from "../../../../tests/support/contrast-exceptions.ts";
+import { accessibilityRules } from "../../../../tests/support/accessibility-rules.ts";
 
 export function everyConfiguratorPassesAxeIn(
   scheme: "light" | "dark",
@@ -18,7 +18,7 @@ export function everyConfiguratorPassesAxeIn(
 
   for (const name of components) {
     test(`axe finds no violation of WCAG 2 A or AA in the configurator of ${name}, every group open, in the ${scheme} scheme`, async () => {
-      axe.configure({ rules: [colorContrastRule] });
+      axe.configure({ rules: accessibilityRules });
       try {
         const host = mount(name, scheme);
         openEveryGroup(host);

@@ -5,7 +5,9 @@ export {
   constructRow,
   constructTable,
   createColumnHelper,
+  createPaginatedRowModel,
   createSortedRowModel,
+  rowPaginationFeature,
   rowSelectionFeature,
   rowSortingFeature,
   sortFn_alphanumeric,
@@ -18,7 +20,7 @@ export {
 } from "@tanstack/table-core";
 export {
   row_getIsSomeSelected,
-  table_getIsAllRowsSelected,
+  table_getIsAllPageRowsSelected,
 } from "@tanstack/table-core/static-functions";
 export type {
   Cell,
@@ -26,6 +28,7 @@ export type {
   ColumnHelper,
   Header,
   OnChangeFn,
+  PaginationState,
   Row,
   RowData,
   RowModel,

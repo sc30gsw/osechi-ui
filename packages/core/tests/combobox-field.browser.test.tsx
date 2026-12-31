@@ -3,7 +3,16 @@ import { expect, test, vi } from "vite-plus/test";
 import { library, shown } from "#/tests/popover-pages.tsx";
 import type { ComboboxStore, ComboboxTargetChildProps, ComboboxTargetProps } from "#/src/index.ts";
 
-const { Combobox, createCombobox, createVirtualizedCombobox, Input, TextInput } = library;
+const {
+  Combobox,
+  createCombobox,
+  createVirtualizedCombobox,
+  Input,
+  InputBase,
+  OsechiProvider,
+  PillsInput,
+  TextInput,
+} = library;
 
 function page(
   child: () => ComboboxTargetProps["children"],
@@ -123,6 +132,44 @@ test("the ref of a field in a target is called once, however often the dropdown 
   expect(refs).toEqual([field]);
 });
 
+test("a field in a target keeps its ref when other props of its spread change", () => {
+  const ref = vi.fn();
+  const [title, setTitle] = createSignal("first");
+  const rest = () => ({ title: title() });
+  using shows = page(() => <TextInput data-testid="field" {...rest()} ref={ref} />);
+  const field = shows.get("field");
+  setTitle("second");
+  flush();
+  expect(field.title).toBe("second");
+  expect(ref.mock.calls).toEqual([[field]]);
+});
+
+test("a field drawn as a select becomes the target, starts at its default, and calls its ref once", async () => {
+  const ref = vi.fn();
+  using shows = page(() => (
+    <Input component="select" data-testid="select" defaultValue="uji" ref={ref}>
+      <option value="nara">Nara</option>
+      <option value="uji">Uji</option>
+    </Input>
+  ));
+  const select = shows.get("select");
+  expect(select).toHaveProperty("value", "uji");
+  await isTheOnlyTarget(shows, select);
+  expect(ref.mock.calls).toEqual([[select]]);
+});
+
+test("a field in a target that comes later with autofocus takes the focus", async () => {
+  const [comes, setComes] = createSignal(false);
+  using shows = page(() => (
+    <Show when={comes()} fallback={<button type="button">Before</button>}>
+      <TextInput aria-label="Fruit" data-testid="later" autofocus />
+    </Show>
+  ));
+  setComes(true);
+  flush();
+  await vi.waitFor(() => expect(document.activeElement).toBe(shows.get("later")));
+});
+
 test("a handler that a target and its field both have runs for both, the field's first", () => {
   const heard: string[] = [];
   using shows = page(
@@ -145,6 +192,32 @@ test("a handler that a target and its field both have runs for both, the field's
   field.dispatchEvent(new InputEvent("input", { bubbles: true }));
   field.blur();
   expect(heard).toEqual(["field's input", "target's input", "field's blur", "target's blur"]);
+});
+
+test("a PillsInput.Field in a target calls its ref once, and its onMouseDown before the target's", () => {
+  const refs: Element[] = [];
+  const heard: string[] = [];
+  using shows = page(
+    () => (
+      <PillsInput.Field
+        data-testid="field"
+        ref={(element: HTMLInputElement) => void refs.push(element)}
+        onMouseDown={() => void heard.push("field")}
+      />
+    ),
+    { given: { onMouseDown: () => void heard.push("target") } },
+  );
+  const field = shows.get("field");
+  field.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+  expect(refs).toEqual([field]);
+  expect(heard).toEqual(["field", "target"]);
+});
+
+test("an InputBase that is a div without its own ARIA is still the target", async () => {
+  using shows = page(() => (
+    <InputBase component="div" tabindex="0" withAria={false} data-testid="field" />
+  ));
+  await isTheOnlyTarget(shows, shows.get("field"));
 });
 
 test("a component that is no native control gives both handlers all that it calls them with", () => {
@@ -279,4 +352,21 @@ test("a virtualized store reads the index its app writes, in the turn of the cal
   setIndex(0);
   flush();
   expect(held.store?.getSelectedOptionIndex()).toBe(0);
+});
+
+test("a class that a theme gives to the arrow of Combobox.Dropdown reaches the arrow", async () => {
+  const part = "ComboboxDropdown";
+  using page = shown(() => (
+    <OsechiProvider theme={{ components: { [part]: { classes: { arrow: "pointer" } } } }}>
+      <Combobox store={createCombobox({ defaultOpened: true })} withinPortal={false} withArrow>
+        <Combobox.Target>
+          <button type="button">Fruit</button>
+        </Combobox.Target>
+        <Combobox.Dropdown>Apple</Combobox.Dropdown>
+      </Combobox>
+    </OsechiProvider>
+  ));
+  await expect
+    .poll(() => page.host.querySelector(`.osechi-${part}-arrow`)?.classList)
+    .toContain("pointer");
 });

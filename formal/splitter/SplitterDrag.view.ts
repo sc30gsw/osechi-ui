@@ -3,9 +3,9 @@ import { booleanIn, numberIn, type TlaValue } from "#/scripts/formal/tla-value.t
 const where = "the splitter drag view";
 const nobody = 0;
 
-export const title = "Two pointers over one handle of a splitter: whose drag it is";
+export const title = "Whose drag it is, with two pointers over one handle of a splitter";
 
-type Vars = { holder: TlaValue; resizing: TlaValue; waits: TlaValue };
+type Vars = { holder: TlaValue; resizing: TlaValue; waits: TlaValue; last: TlaValue };
 
 export function state({ holder, resizing, waits }: Vars): string {
   if (numberIn(holder, where) === nobody) return "No drag";
@@ -22,15 +22,20 @@ const steps: Readonly<Record<string, string>> = {
   cancel: "the browser cancels it, and the panes stay where they are",
 };
 
-export function step(action: string, from: Vars): string {
+const stray = "another pointer does something";
+const idlePress = "a pointer presses, and the drag goes on";
+
+export function step(action: string, from: Vars, to: Vars): string {
   if (action === "frame") return "the page repaints, and the panes go to its last move";
   if (action === "letGo") return "the handle is turned off or its owner goes";
-  const [kind, pointer] = action.split("_");
-  const told = steps[kind];
+  const told = steps[action];
   if (told === undefined) throw new Error(`${action} is no action of the splitter drag model.`);
-  const holder = numberIn(from.holder, where);
-  if (holder === Number(pointer)) {
-    return kind === "press" ? "it presses again, and the first drag ends" : told;
+  const before = numberIn(from.holder, where);
+  if (action === "press") {
+    if (before === nobody) return told;
+    const isAgain = to.resizing !== from.resizing || to.waits !== from.waits;
+    return isAgain ? "it presses again, and the first drag ends" : idlePress;
   }
-  return holder === nobody && kind === "press" ? told : "another pointer does something";
+  const isStray = action === "move" ? to.last === from.last : before === numberIn(to.holder, where);
+  return isStray ? stray : told;
 }

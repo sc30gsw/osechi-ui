@@ -121,7 +121,7 @@ export const WithMessages: Story = {
 export const WithErrorStyles: Story = {
   args: { error: true, withErrorStyles: true },
   play: async ({ canvas }) => {
-    await expect(getComputedStyle(canvas.getByRole("checkbox")).borderTopWidth).toBe("2px");
+    await expect(getComputedStyle(canvas.getByRole("checkbox")).outlineWidth).toBe("1px");
   },
 };
 
@@ -130,7 +130,7 @@ export const WithoutErrorStyles: Story = {
   play: async ({ canvas }) => {
     const box = canvas.getByRole("checkbox");
     await expect(box).toBeInvalid();
-    await expect(getComputedStyle(box).borderTopWidth).toBe("1px");
+    await expect(getComputedStyle(box).outlineWidth).toBe("0px");
   },
 };
 

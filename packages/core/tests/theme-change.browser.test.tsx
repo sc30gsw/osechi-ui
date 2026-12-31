@@ -54,8 +54,12 @@ const neededToRender = (name: string): Record<string, unknown> => {
 };
 
 const takesAFunction = (name: string) =>
-  name === "CopyButton" || name === "FileButton" || name === "Transition";
+  name === "CopyButton" ||
+  name === "DownloadTrigger" ||
+  name === "FileButton" ||
+  name === "Transition";
 
+const takesText = (name: string) => name === "Highlight";
 const holdsAList = (name: string) => name === "CheckboxGroup" || name === "SwitchGroup";
 
 const required = (name: string) => ({
@@ -64,6 +68,7 @@ const required = (name: string) => ({
   ...(holdsAList(name) ? { value: ["first"] } : {}),
   ...(name === "Transition" ? { mounted: true } : {}),
   ...(takesAFunction(name) ? { children: () => null } : {}),
+  ...(takesText(name) ? { children: "" } : {}),
   ...neededToRender(name),
 });
 
@@ -111,7 +116,8 @@ function mount(
     createComponent(component, {
       ...props,
       get children() {
-        return takesAFunction(name) ? child : child();
+        if (takesAFunction(name)) return child;
+        return takesText(name) ? child().textContent : child();
       },
     });
   const created = () =>
@@ -247,6 +253,11 @@ const followed: {
     unset: false,
     shows: (child) => child?.hasAttribute("data-given") === true,
   },
+  DownloadTrigger: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
+  },
   FileButton: {
     prop: "data-given",
     unset: false,
@@ -264,6 +275,17 @@ const followed: {
     unset: true,
     shows: (child) => child !== null && child.contains(document.activeElement),
   },
+  Menu: {
+    prop: "withOverlay",
+    unset: false,
+    given: { opened: true, transitionProps: { duration: 0 } },
+    shows: () => document.querySelector(`.${library.Menu.classes.overlay}`) !== null,
+  },
+  MenuTarget: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
+  },
   OptionalPortal: {
     prop: "withinPortal",
     unset: true,
@@ -274,6 +296,11 @@ const followed: {
     unset: false,
     given: { opened: true, transitionProps: { duration: 0 } },
     shows: () => document.querySelector(`.${library.Popover.classes.overlay}`) !== null,
+  },
+  PopoverContextMenu: {
+    prop: "disabled",
+    unset: false,
+    shows: (child) => child instanceof HTMLElement && child.style.length === 0,
   },
   PopoverTarget: {
     prop: "popupType",

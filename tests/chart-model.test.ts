@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { globSync, readFileSync, rmSync } from "node:fs";
+import { globSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
@@ -7,7 +7,7 @@ import {
   besideModel,
   type ChartSetup,
   checkAndWriteChartFiles,
-  checkAndWriteTypeScriptChart,
+  checkedTypeScriptChart,
   modelOfChart,
 } from "#/scripts/formal/chart.ts";
 import { checkerCommand } from "#/scripts/formal/tlc.ts";
@@ -94,7 +94,7 @@ test.each(chartSetups)(
     );
     const model = modelOfChart(file);
     if (model.endsWith(".ts")) {
-      rmSync(await checkAndWriteTypeScriptChart(model, loaded.setup));
+      await checkedTypeScriptChart(model, loaded.setup);
       return;
     }
     const files = await checkAndWriteChartFiles(model, loaded.setup);
@@ -102,6 +102,16 @@ test.each(chartSetups)(
   },
   60_000,
 );
+
+test("checking a chart of a TypeScript model writes nothing beside the models, where other checks read every file", async () => {
+  const models = () => readdirSync(join(repositoryRoot, "formal/press-drag"));
+  const before = models();
+
+  const checked = checkedTypeScriptChart("formal/press-drag/HoldRepeat.tla.ts", { repeats: true });
+
+  expect(models()).toEqual(before);
+  await checked;
+}, 60_000);
 
 test("a setup that no initial state of the model matches is refused, because the chart would draw nothing and pass every rule", async () => {
   await expect(inChartFiles(() => undefined, { limit: 4, count: 0 })).rejects.toThrow(
@@ -116,10 +126,10 @@ test("a setup that pins no variable is refused, because the chart would draw eve
 });
 
 test("the view and the setup are named beside the model", () => {
-  expect(besideModel("formal/tabs/RovingList.tla", ".view.ts")).toBe(
-    "formal/tabs/RovingList.view.ts",
+  expect(besideModel("formal/validation-moves/ValidationMoves.tla", ".view.ts")).toBe(
+    "formal/validation-moves/ValidationMoves.view.ts",
   );
-  expect(besideModel("formal/tabs/RovingList.tla", ".chart.ts")).toBe(
+  expect(besideModel("formal/tabs/RovingList.tla.ts", ".chart.ts")).toBe(
     "formal/tabs/RovingList.chart.ts",
   );
   expect(() => besideModel("formal/tabs/roving-list.ts", ".view.ts")).toThrow(
@@ -130,16 +140,22 @@ test("the view and the setup are named beside the model", () => {
 test("the command prints the spec, the config, the view and the two variables the plugin needs", async () => {
   const printed = run(
     process.execPath,
-    [join(repositoryRoot, "scripts/chart-model.ts"), "formal/tabs/StepOver.tla"],
+    [join(repositoryRoot, "scripts/chart-model.ts"), "formal/validation-moves/ValidationMoves.tla"],
     repositoryRoot,
   );
-  const spec = / {2}spec {7}(\S+\/StepOverChart\.tla)\n/.exec(printed.stdout)?.[1];
+  const spec = / {2}spec {7}(\S+\/ValidationMovesChart\.tla)\n/.exec(printed.stdout)?.[1];
   try {
     expect(printed.status).toBe(0);
-    expect(printed.stdout).toContain("The chart of formal/tabs/StepOver.tla is ready to draw:");
+    expect(printed.stdout).toContain(
+      "The chart of formal/validation-moves/ValidationMoves.tla is ready to draw:",
+    );
     expect(spec).toBeDefined();
-    expect(printed.stdout).toContain(`  config     ${dirname(spec ?? "")}/StepOverChart.cfg\n`);
-    expect(printed.stdout).toContain(join(repositoryRoot, "formal/tabs/StepOver.view.ts"));
+    expect(printed.stdout).toContain(
+      `  config     ${dirname(spec ?? "")}/ValidationMovesChart.cfg\n`,
+    );
+    expect(printed.stdout).toContain(
+      join(repositoryRoot, "formal/validation-moves/ValidationMoves.view.ts"),
+    );
     expect(printed.stdout).toContain(`  JAVA       ${chartChecker}\n`);
     expect(printed.stdout).toContain(`  TLA2TOOLS  ${checkerCommand}\n`);
   } finally {

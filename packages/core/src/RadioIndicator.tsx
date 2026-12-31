@@ -2,7 +2,11 @@ import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
 import type { ColorOption, ColorProps, OsechiColor } from "#/src/colors.ts";
 import { indicatorLook } from "#/src/inline-control-look.ts";
-import { inlineControlLengths, inlineControlSizes } from "#/src/inline-control.stylex.ts";
+import {
+  inlineControlLengths,
+  inlineControlMotion,
+  inlineControlSizes,
+} from "#/src/inline-control.stylex.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {
   createParts,
@@ -45,6 +49,7 @@ const own = stylex.create({
     "--radio-indicator-icon-transform": { default: radioIcon.hidden, [checked]: "none" },
     borderRadius: "var(--radio-indicator-radius)",
     height: "var(--radio-indicator-size)",
+    transitionDuration: inlineControlMotion.duration,
     width: "var(--radio-indicator-size)",
   },
   icon: {

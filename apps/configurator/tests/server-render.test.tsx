@@ -8,22 +8,14 @@ import { configuredComponents, inputOf } from "#/tests/support/inputs.ts";
 
 const markup = /<[^>]*>/g;
 
-test(
-  "the configurator of every component the library exports renders on the server, with its preview, a control for its first prop and its code",
+test.each(configuredComponents)(
+  "the configurator of %s renders on the server, with its preview and its code",
   { tags: ["rule:component-exports-configurator"] },
-  () => {
-    const problems = configuredComponents.flatMap((name) => {
-      const input = inputOf(name);
-      const html = renderToString(() => <StandaloneConfigurator input={input} />);
-      const missing = [
-        ...(html.includes('aria-label="Preview"') ? [] : ["the preview"]),
-        ...(html.replaceAll(markup, "").includes("export function Demo(") ? [] : ["the code"]),
-      ];
-      return missing.map((part) => `${name}: the server's markup lacks ${part}`);
-    });
+  (name) => {
+    const html = renderToString(() => <StandaloneConfigurator input={inputOf(name)} />);
 
-    expect(configuredComponents.length).toBeGreaterThan(0);
-    expect(problems).toEqual([]);
+    expect(html).toContain('aria-label="Preview"');
+    expect(html.replaceAll(markup, "")).toContain("export function Demo(");
   },
 );
 
@@ -31,6 +23,10 @@ test("a JSON control does not report its pending edit during a server render", (
   const html = renderToString(() => <StandaloneConfigurator input={inputOf("Grid")} />);
 
   expect(html.replaceAll(markup, "")).toContain("breakpoints");
+});
+
+test("the library exports components to configure", () => {
+  expect(configuredComponents.length).toBeGreaterThan(0);
 });
 
 test("a scene gives its component content of its own when the component's story starts with text, which the scene does not get", () => {

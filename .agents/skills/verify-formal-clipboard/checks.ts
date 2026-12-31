@@ -1,20 +1,17 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.clipboard;
+const model = "formal/clipboard/Clipboard.tla.ts";
 const kernel = "packages/primitives/src/internal-clipboard-decisions.ts";
 const primitive = "packages/primitives/src/create-clipboard.ts";
-const differential = "tests/formal-clipboard-differential.test.ts";
 const page = "packages/primitives/tests/create-clipboard.browser.test.ts";
-const replay =
-  "the clipboard model takes, from each state it reaches, the steps that copyAfter in packages/primitives/src/internal-clipboard-decisions.ts gives for a copy, its result, the timeout and a reset";
 const pageReplay =
   "every step the clipboard model takes shows in copied and error what the model says";
 
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 const pageRun = {
   run: { tool: "vitest", files: [page], testNamePattern: "model takes", seed: 1049353790 },
   expect: { fail: [{ file: page, test: pageReplay }] },
@@ -23,7 +20,7 @@ const pageRun = {
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page], testNamePattern: "model takes", seed: 1049353790 },
   ],
   breaks: [
@@ -38,7 +35,7 @@ export default skillChecks({
           with: '  if (event.kind === "reset") return { latest: state.latest, outcome: { kind: "none" } };',
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [modelRun("aResetCountsNoCopyThatWasAskedFor")],
     },
     {
       name: "a refused copy names the copy asked for before it",
@@ -53,22 +50,16 @@ export default skillChecks({
       steps: [pageRun],
     },
     {
-      name: "the model shows the result of an older copy",
-      why: "The model's rule that only the latest copy counts must fail when any result shows.",
+      name: "a copy that is not the latest shows its result",
+      why: "A result that arrives late must not replace what the latest copy shows.",
       edits: [
         {
-          file: model,
-          replace: "  /\\ outcome' = IF c = latest THEN result ELSE outcome",
-          with: "  /\\ outcome' = result",
+          file: kernel,
+          replace: "  if (event.copy !== state.latest) return state;",
+          with: "  if (event.copy > state.latest) return state;",
         },
       ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: { fail: [{ file: model, saying: "is violated" }] },
-        },
-        kernelRun,
-      ],
+      steps: [modelRun("whatShowsIsACopyThatSettled")],
     },
   ],
 });

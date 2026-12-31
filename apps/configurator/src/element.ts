@@ -64,14 +64,17 @@ export function givenOf(
 }
 
 export function elementOf(input: ConfiguratorInput, values: Values): Element {
-  const props = [...input.props, ...argSpecsOf(input)].flatMap(
-    (spec): (readonly [string, Value])[] => {
-      if (spec.name === contentProp || kindOf(spec).kind === "fixed") return [];
-      const value = givenOf(spec, input.initial, values);
-      return isValue(value) && value !== spec.defaultValue ? [[spec.name, value]] : [];
-    },
-  );
-  const content = input.scene === undefined ? values[contentProp] : undefined;
+  const specs = [...input.props, ...argSpecsOf(input)];
+  const props = specs.flatMap((spec): (readonly [string, Value])[] => {
+    if (spec.name === contentProp || kindOf(spec).kind === "fixed") return [];
+    const value = givenOf(spec, input.initial, values);
+    return isValue(value) && value !== spec.defaultValue ? [[spec.name, value]] : [];
+  });
+  const contentSpec = specs.find(({ name }) => name === contentProp);
+  const content =
+    input.scene === undefined && contentSpec !== undefined
+      ? givenOf(contentSpec, input.initial, values)
+      : undefined;
   return {
     name: input.name,
     from: input.from,

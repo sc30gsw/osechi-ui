@@ -1,5 +1,6 @@
 import type { JSX, ValidComponent } from "@solidjs/web";
 import { children, For, Show, untrack } from "solid-js";
+import type { Ticket } from "#/src/field-box.ts";
 import { createFieldClaims } from "#/src/field-claims.ts";
 import { inputWiring, wrapperMessage } from "#/src/input-states.ts";
 import {
@@ -44,6 +45,7 @@ type InputWrapperContentProps = {
   readonly withAria: boolean;
   readonly size: ScaleValue<"font-size"> | null | undefined;
   readonly variant: string | undefined;
+  readonly box?: Ticket;
   readonly children: JSX.Element;
 };
 
@@ -89,7 +91,10 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
     },
     labelledBy: () => (wiring().labelledBy ? ids.label() : undefined),
   };
-  const claim = (input: ClaimingInput) => ({ ...field, held: claims.claim(input) });
+  const claim = (input: ClaimingInput) => {
+    const holdsAField = props.box?.take() ?? false;
+    return { ...field, holdsAField, held: holdsAField ? () => false : claims.claim(input) };
+  };
   return (
     <InputWrapperContext
       value={{
@@ -98,7 +103,7 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
         labelIdOf: (nextInputId) => (labelShown() ? labelId(nextInputId) : undefined),
       }}
     >
-      <InputMessagesContext value={props.carriers.messages}>
+      <InputMessagesContext value={{ carry: props.carriers.messages, size: () => props.size }}>
         <InputWrapperLayout
           content={props}
           inputId={inputId}
@@ -128,9 +133,6 @@ function InputWrapperLayout(props: InputWrapperLayoutProps): JSX.Element {
       get id() {
         return props.ids[message]();
       },
-      get size() {
-        return given()?.size ?? props.content.size;
-      },
       get variant() {
         return props.content.variant ?? given()?.variant;
       },
@@ -151,7 +153,6 @@ function InputWrapperLayout(props: InputWrapperLayoutProps): JSX.Element {
                 id={props.ids.label()}
                 for={props.content.wrapper.labelProps?.for || props.inputId()}
                 required={props.content.wrapper.labelProps?.required ?? props.asterisk()}
-                size={props.content.wrapper.labelProps?.size ?? props.content.size}
                 variant={props.content.wrapper.labelProps?.variant ?? props.content.variant}
               >
                 {props.content.label}

@@ -85,6 +85,7 @@ export const DefaultVariant: Story = {
 export const OutlineVariant: Story = {
   args: { variant: "outline" },
   play: async ({ canvas }) => {
+    await expect(canvas.getByRole("tablist")).toHaveAttribute("data-variant", "outline");
     await expectLook(canvas.getByRole("tablist"), {
       "background-color": "transparent",
       "border-block-end-color": "var(--osechi-color-muted)",
@@ -93,9 +94,54 @@ export const OutlineVariant: Story = {
   },
 };
 
+export const InsetVariant: Story = {
+  args: { variant: "inset" },
+  play: async ({ canvas }) => {
+    await expectLook(canvas.getByRole("tablist"), {
+      "background-color": "transparent",
+      "border-block-end-color": "var(--osechi-color-border)",
+      "border-block-end-width": "1px",
+    });
+  },
+};
+
+export const PillCompactVariant: Story = {
+  args: { variant: "pill-compact" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("tablist")).toHaveAttribute("data-variant", "pill-compact");
+    await expectLook(canvas.getByRole("tablist"), {
+      "background-color": "transparent",
+      "border-block-end-width": "0px",
+      "column-gap": "4px",
+    });
+  },
+};
+
+export const ContainedVariant: Story = {
+  args: { variant: "contained" },
+  play: async ({ canvas }) => {
+    await expectLook(canvas.getByRole("tablist"), {
+      "background-color": "var(--osechi-color-fill)",
+      "align-self": "flex-start",
+    });
+  },
+};
+
+export const EnclosedVariant: Story = {
+  args: { variant: "enclosed" },
+  play: async ({ canvas }) => {
+    await expectLook(canvas.getByRole("tablist"), {
+      "background-color": "transparent",
+      "border-block-end-width": "0px",
+      "margin-block-end": "-1px",
+    });
+  },
+};
+
 export const PillsVariant: Story = {
   args: { variant: "pills" },
   play: async ({ canvas }) => {
+    await expect(canvas.getByRole("tablist")).toHaveAttribute("data-variant", "pills");
     await expectLook(canvas.getByRole("tablist"), {
       "background-color": "var(--osechi-color-fill)",
       "border-block-end-width": "0px",

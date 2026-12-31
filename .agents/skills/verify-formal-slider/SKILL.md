@@ -19,7 +19,7 @@ A drag calls `onChange` with each new value, and `onChangeEnd` once, at the rele
 | `packages/core/src/slider-control.ts`: `createSliderControl` | The code that steps the kernel for the pointer and the keys. |
 | `packages/core/src/Slider.tsx`: `Slider` | The component that calls it, which the browser replay drives. |
 | `formal/slider` | The model `Slider.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts and the states its `.chart.ts` gives, 189 states. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/slider-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, from each of its 6 starts. |
 
 ## Run it

@@ -36,6 +36,7 @@ import {
   copyInEffect,
   describeLook,
   directionReader,
+  downloadControl,
   type Fixture,
   type FunctionEntry,
   type FunctionSpec,
@@ -44,6 +45,7 @@ import {
   linkRoot,
   LookDiffers,
   type LookEntry,
+  type Media,
   type LookFixture,
   type LookProperty,
   lookProperties,
@@ -64,13 +66,13 @@ import { orderTiesIn } from "#/spec/order-ties.ts";
 import type { Named } from "#/spec/registry.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
-import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
+import { accessibilityRules } from "../../../tests/support/accessibility-rules.ts";
 import {
   openSolidDiagnosticsGate,
   solidDevelopmentBuildLoaded,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-axe.configure({ rules: [colorContrastRule] });
+axe.configure({ rules: accessibilityRules });
 
 type Cleanup = () => void | Promise<void>;
 
@@ -79,6 +81,8 @@ export type Scope = { readonly defer: (cleanup: Cleanup) => void };
 type Component = (props: Props) => JSX.Element;
 
 type CopyPayload = Parameters<ComponentProps<LibraryExports["CopyButton"]>["children"]>[0];
+
+type DownloadPayload = Parameters<ComponentProps<LibraryExports["DownloadTrigger"]>["children"]>[0];
 
 type ChildFunction = (given: never) => JSX.Element;
 
@@ -194,6 +198,18 @@ function renderCopyInEffect({ copy }: CopyPayload): HTMLElement {
   return document.createElement("output");
 }
 
+function renderDownloadControl({
+  download,
+  loading,
+  ...others
+}: DownloadPayload): HTMLButtonElement {
+  const control = document.createElement("button");
+  spread(control, others);
+  control.addEventListener("click", download);
+  insert(control, () => (loading() ? "Loading" : "Download"));
+  return control;
+}
+
 function renderDirectionReader(): JSX.Element {
   const { dir, setDirection, toggleDirection } = library.createDirection();
   const shown = document.createElement("output");
@@ -216,6 +232,7 @@ const childFunctions = {
   [styledChild]: renderStyledChild,
   [copyControl]: renderCopyControl,
   [copyInEffect]: renderCopyInEffect,
+  [downloadControl]: renderDownloadControl,
   [directionReader]: renderDirectionReader,
 } satisfies Record<Extract<Children, symbol>, ChildFunction>;
 
@@ -400,14 +417,16 @@ function shownIn(
 
 function holdsALayer({ path, children }: Resolved): boolean {
   return (
-    /^(Combobox|Modal|Popover|Tooltip)/.test(path) ||
+    /^(Combobox|Drawer|Menu|Modal|Popover|Tooltip)/.test(path) ||
     (Array.isArray(children) && children.some(holdsALayer))
   );
 }
 
+const sharedPortal = "data-osechi-shared-portal-node";
+
 function sharedPortalNode(): HTMLElement {
   const node = document.createElement("div");
-  node.setAttribute("data-osechi-shared-portal-node", "true");
+  node.setAttribute(sharedPortal, "true");
   return node;
 }
 
@@ -429,7 +448,10 @@ export function mount(
   const portal = holdsALayer(resolved) ? sharedPortalNode() : undefined;
   if (portal !== undefined) host.append(portal);
   document.body.append(host);
-  scope.defer(() => host.remove());
+  scope.defer(() => {
+    host.remove();
+    for (const left of document.querySelectorAll(`[${sharedPortal}]`)) left.remove();
+  });
   const { innermost, update, unmount } = shownIn(
     scope,
     host,
@@ -537,10 +559,14 @@ async function tabbedTo(target: HTMLElement): Promise<void> {
   if (target.matches(":focus-visible")) return;
   window.focus();
   blurred();
-  for (let tried = 0; tried < tabStopsTried && document.activeElement !== target; tried += 1) {
+  for (
+    let tried = 0;
+    tried < tabStopsTried && !target.contains(document.activeElement);
+    tried += 1
+  ) {
     await userEvent.tab();
   }
-  if (document.activeElement !== target) {
+  if (!target.contains(document.activeElement)) {
     throw new SpecError(
       `The keyboard did not reach the part within ${tabStopsTried} tab stops, so its focus look is unread.`,
     );
@@ -567,10 +593,7 @@ export async function enter(scope: Scope, state: State, target: HTMLElement): Pr
   await commands.pressOn(`[${targetMark}]`);
 }
 
-async function under(
-  scope: Scope,
-  media: (NonNullable<LookEntry["media"]> & { readonly forcedColors?: true }) | undefined,
-): Promise<void> {
+async function under(scope: Scope, media: Media | undefined): Promise<void> {
   if (media?.width !== undefined) {
     scope.defer(() => page.viewport(startingViewport.width, startingViewport.height));
     await page.viewport(breakpoints[media.width], startingViewport.height);

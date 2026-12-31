@@ -708,6 +708,17 @@ test("a required text prop left blank keeps its first value in the preview and t
   expect(code(host)).toContain('value="care"');
 });
 
+test("a component's required text left blank keeps its first text in the preview and the code", async () => {
+  const host = mount("Highlight");
+  const field = page.elementLocator(host).getByRole("textbox", { name: "children", exact: true });
+
+  await userEvent.clear(field);
+  flush();
+
+  expect(preview(host).textContent).toContain("Osechi is served");
+  expect(code(host)).toContain("Osechi is served");
+});
+
 test("JsonControl clears invalid JSON and aria-invalid on Reset and preserves formatted whitespace while typing valid JSON", async () => {
   const host = mount("Grid");
   const within = page.elementLocator(host);

@@ -52,7 +52,17 @@ export { carousel } from "@ui-sdk/core/carousel";
 export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsible";
 export { dialog } from "@ui-sdk/core/dialog";
 export { input, textarea } from "@ui-sdk/core/input";
-export { isRTL } from "@ui-sdk/core";
+export {
+  createChange,
+  createRovingFocus,
+  createTypeahead,
+  createVirtualizer,
+  definePrimitive,
+  isRTL,
+  isTypeaheadKey,
+  selects,
+} from "@ui-sdk/core";
+export { usePrimitive };
 export { popover } from "@ui-sdk/core/popover";
 export { scrollArea } from "@ui-sdk/core/scroll-area";
 export { separator } from "@ui-sdk/core/separator";
@@ -61,6 +71,7 @@ export { tabs } from "@ui-sdk/core/tabs";
 export { tabsIndicator } from "@ui-sdk/core/renderer";
 export { toggle } from "@ui-sdk/core/toggle";
 export { tooltip } from "@ui-sdk/core/tooltip";
+export { tree } from "@ui-sdk/core/tree";
 
 type SdkChangeDetails<Reason extends string> = {
   readonly reason: Reason;
@@ -233,15 +244,9 @@ export function bindSlot(
     dispatchers.set(name, dispatch);
     return dispatch;
   };
-  let named = "";
-  let dispatching: Record<string, (event: Handled) => void> = {};
   const handlers = () => {
     const names = inOrder.flatMap((props) => Object.keys(props)).filter(isHandlerProp);
-    if (names.join() !== named) {
-      named = names.join();
-      dispatching = Object.fromEntries(names.map((name) => [name, dispatcherOf(name)]));
-    }
-    return dispatching;
+    return Object.fromEntries(names.map((name) => [name, dispatcherOf(name)]));
   };
   return merge(behaviour, oursAlone(ours, attributes), handlers, {
     ref: untrack(() =>

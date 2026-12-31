@@ -1,4 +1,4 @@
-export const title = "A nested provider: own the scheme, pass the outer one on, or throw";
+export const title = "A nested provider owns the scheme, passes the outer one on, or throws";
 
 type NestedVars = {
   decided: unknown;

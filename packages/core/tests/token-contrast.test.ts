@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { linkedSource } from "#/build-pipeline.mjs";
+import { linkedSource } from "#/build-pipeline.ts";
 import {
   colorVariantTable,
   filledShades,
@@ -143,19 +143,36 @@ function withoutItsType(expression: ts.Expression): ts.Expression {
     : expression;
 }
 
-function memberOf(expression: ts.PropertyAccessExpression): ts.Expression | undefined {
+type Access = ts.PropertyAccessExpression | ts.ElementAccessExpression;
+
+function isAccess(expression: ts.Expression): expression is Access {
+  return ts.isPropertyAccessExpression(expression) || ts.isElementAccessExpression(expression);
+}
+
+function memberName(expression: Access): string {
+  if (ts.isPropertyAccessExpression(expression)) return expression.name.text;
+  const key = expression.argumentExpression;
+  return ts.isStringLiteral(key) ? key.text : key.getText();
+}
+
+function memberOf(expression: Access): ts.Expression | undefined {
   if (!ts.isIdentifier(expression.expression)) return undefined;
-  const constant = constantNamed(expression.getSourceFile(), expression.expression.text);
-  const members = constant && withoutItsType(constant);
+  const file = importedFrom(expression.expression);
+  const constant = constantNamed(
+    file === undefined ? expression.getSourceFile() : parse(file),
+    expression.expression.text,
+  );
+  const written = constant && withoutItsType(constant);
+  const members = written && ts.isCallExpression(written) ? written.arguments[0] : written;
   return members && ts.isObjectLiteralExpression(members)
     ? members.properties
         .filter(ts.isPropertyAssignment)
-        .find(({ name }) => name.getText() === expression.name.text)?.initializer
+        .find(({ name }) => keyText(name) === memberName(expression))?.initializer
     : undefined;
 }
 
 function writtenAs(expression: ts.Expression): string {
-  if (ts.isPropertyAccessExpression(expression)) {
+  if (isAccess(expression)) {
     const member = memberOf(expression);
     return member === undefined ? expression.getText() : writtenAs(member);
   }
@@ -294,7 +311,7 @@ function minimumFor(property: string): Minimum | undefined {
   return minimumContrast.find(([pattern]) => pattern.test(property))?.[1];
 }
 
-const simpleSelector = /\[[^\]]+\]|:not\([^)]*\)|:has\((?:[^()]|\([^)]*\))*\)|:[\w-]+(?!\()/g;
+const simpleSelector = /\[[^\]]+\]|:[\w-]+(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|(?!\())/g;
 
 function selectorsOf(condition: string): string[] | undefined {
   const selectors = condition.match(simpleSelector);
@@ -320,13 +337,6 @@ function variableIn(root: Block | undefined, value: ts.Expression): Conditional 
   if (ts.isPropertyAccessExpression(value)) return root?.properties.get(value.getText());
   const name = ts.isStringLiteral(value) ? variableAlone.exec(value.text)?.[1] : undefined;
   return name === undefined ? undefined : root?.properties.get(name);
-}
-
-function variablesFrom(root: Block | undefined, value: ts.Expression | undefined): Conditional[] {
-  const variable = value && variableIn(root, value);
-  return variable === undefined
-    ? []
-    : [variable, ...[...variable.values()].flatMap((each) => variablesFrom(root, each))];
 }
 
 function resolvedIn(
@@ -482,7 +492,9 @@ function side(
     shade: shadeReferencedBy(resolved),
     token: tokenReferencedBy(resolved, property),
     transparent:
-      resolved !== undefined && ts.isStringLiteral(resolved) && resolved.text === "transparent",
+      resolved !== undefined &&
+      ts.isStringLiteral(resolved) &&
+      /^(?:[\d.]+rem solid )?transparent$/.test(resolved.text),
     written:
       written !== undefined && resolved !== written
         ? `${written.getText()}, which the root block sets to ${resolved?.getText() ?? "nothing"}`
@@ -514,12 +526,12 @@ function overTheRoot(
 }
 
 function conditionsOf(values: Conditional, root: Block | undefined): string[] {
-  return [...values].flatMap(([condition, value]) => [
-    condition,
-    ...variablesFrom(root, value).flatMap((variable) =>
-      [...variable.keys()].map((within) => together(condition, within)),
-    ),
-  ]);
+  return [...values].flatMap(([condition, value]) => {
+    const variable = variableIn(root, value);
+    return variable === undefined
+      ? [condition]
+      : [condition, ...conditionsOf(variable, root).map((within) => together(condition, within))];
+  });
 }
 
 const thePage: Side = { property: "the page", token: pageBackground, written: pageBackground };
@@ -598,7 +610,11 @@ function isTransparent({ transparent }: Side): boolean {
   return transparent === true;
 }
 
-const variantNamed = new RegExp(`\\[${variantAttribute}="([\\w-]+)"\\]`);
+const variantName = new RegExp(`\\[${variantAttribute}="([\\w-]+)"\\]`, "g");
+
+function variantsNamedIn(condition: string): string[] {
+  return [...condition.matchAll(variantName)].flatMap(([, variant]) => variant ?? []);
+}
 
 function variantsTakenIn(source: ts.SourceFile): readonly string[] {
   const list = descendants(source)
@@ -632,15 +648,15 @@ function variantsUnder(
   conditions: ReadonlySet<string>,
   taken: readonly string[],
 ): readonly string[] {
-  const named = variantNamed.exec(condition)?.[1];
-  if (named !== undefined) return [named];
+  const named = variantsNamedIn(condition);
+  if (named.length > 0) return named;
   const own = condition === "default" ? [] : selectorsOf(condition);
   if (own === undefined) return taken;
   const namedBeside = [...conditions].flatMap((each) => {
-    const variant = variantNamed.exec(each)?.[1];
-    const others = selectorsOf(each)?.filter((selector) => !variantNamed.test(selector)) ?? [];
-    return variant !== undefined && new Set(own).symmetricDifference(new Set(others)).size === 0
-      ? [variant]
+    const others =
+      selectorsOf(each)?.filter((selector) => variantsNamedIn(selector).length === 0) ?? [];
+    return new Set(own).symmetricDifference(new Set(others)).size === 0
+      ? variantsNamedIn(each)
       : [];
   });
   return taken.filter((variant) => !namedBeside.includes(variant));
@@ -669,7 +685,10 @@ function variantFixedOn(source: ts.SourceFile, part: string): string | undefined
     .filter(({ properties }) =>
       properties.some(
         (given) =>
-          ts.isJsxSpreadAttribute(given) && given.expression.getText() === `part("${part}")`,
+          ts.isJsxSpreadAttribute(given) &&
+          ts.isCallExpression(given.expression) &&
+          given.expression.expression.getText() === "part" &&
+          given.expression.arguments[0]?.getText() === `"${part}"`,
       ),
     )
     .flatMap(({ properties }) => properties.filter(ts.isJsxAttribute))
@@ -805,12 +824,14 @@ function pairingsIn(
   });
 }
 
-const pairings = componentPackages.flatMap(({ directory }) =>
+const componentFiles = componentPackages.flatMap(({ directory }) =>
   readdirSync(join(directory, "src"))
     .filter((entry) => entry.endsWith(".tsx"))
     .sort()
-    .flatMap((entry) => pairingsIn(relative(repositoryRoot, join(directory, "src", entry)))),
+    .map((entry) => join(directory, "src", entry)),
 );
+
+const pairings = componentFiles.flatMap((file) => pairingsIn(relative(repositoryRoot, file)));
 
 test("every colour token is written in OKLCH, once for the light scheme and once for the dark", () => {
   const violations = colourTokens
@@ -993,6 +1014,11 @@ test.for([
     "styles.root (:hover): color --osechi-color-body on backgroundColor --osechi-color-body",
   ],
   [
+    "a colour is read through a hovered variable that reads another, which another state changes",
+    `"--a": { default: ${text}, ":hover": "var(--b)" }, "--b": { default: ${text}, "[data-x]": ${body} }, color: "var(--a)", backgroundColor: ${body}`,
+    "styles.root (:hover[data-x]): color --osechi-color-body on backgroundColor --osechi-color-body",
+  ],
+  [
     "a border has the colour of its fill, and that colour is too near the page's",
     `borderColor: tokens["--osechi-color-gray-1"], backgroundColor: tokens["--osechi-color-gray-1"]`,
     "styles.root (default): borderColor --osechi-color-gray-1 on the page --osechi-color-body",
@@ -1006,7 +1032,8 @@ test.for([
 
 test("each graphic the contrast check compares with the part under it names that part, and a state the part has", () => {
   const unknown = drawnOverAPart.filter(({ component, name, part, shownIn }) => {
-    const blocks = stylexBlocks(parse(join(repositoryRoot, sourceDirectory, `${component}.tsx`)));
+    const file = componentFiles.find((each) => basename(each, ".tsx") === component);
+    const blocks = file === undefined ? [] : stylexBlocks(parse(file));
     const root = blocks.find((block) => block.name === "root");
     const under = blocks.find((block) => block.name === part)?.properties.get("backgroundColor");
     return (
@@ -1023,9 +1050,15 @@ test("the contrast check leaves out a border colour null by default, which is th
   expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);
 });
 
-test("a condition on the variant that a part fixes on the component it draws holds in every variant of its own", () => {
+test.each([
+  ["fixes on the component it draws", `{...part("part")} variant="transparent"`],
+  [
+    "gives the component it draws, under the consumer's props,",
+    `variant="transparent" {...part("part", () => props.closeButtonProps)}`,
+  ],
+])("a condition on the variant that a part %s holds in every variant of its own", (_, given) => {
   const part = `color: { default: null, '[data-variant="transparent"]': ${text} }, backgroundColor: { default: null, '[data-variant="transparent"]': ${body}, '[data-variant="transparent"]:hover': ${text} }`;
-  const jsx = `const drawn = <CloseButton {...part("part")} variant="transparent" />;`;
+  const jsx = `const drawn = <CloseButton ${given} />;`;
   expect(violationsOf("", part, jsx)).toEqual([
     expect.stringContaining("styles.part (:hover): color --osechi-color-text on"),
     expect.stringContaining("styles.part (:hover): color --osechi-color-text on"),

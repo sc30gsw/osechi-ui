@@ -41,6 +41,10 @@ async function widthsOf(page: Page, list: string): Promise<number[]> {
 const slides = [
   { list: "Default variant", mark: "The line" },
   { list: pillsList, mark: "The pill" },
+  { list: "Inset variant", mark: "The short line" },
+  { list: "Pill-compact variant", mark: "The small pill" },
+  { list: "Contained variant", mark: "The pill" },
+  { list: "Enclosed variant", mark: "The open edge" },
   { list: "Vertical on the left", mark: "The line" },
 ];
 
@@ -197,5 +201,30 @@ describe("a member of Tabs with its own props", () => {
       inSection(page, sectionId).getByText(lookPanelOf(unstyledList, tab), { exact: true });
     expect(await panel(second).isVisible()).toBe(true);
     expect(await panel(first).isVisible()).toBe(false);
+  });
+
+  test("with forced colours the selected tab of every variant draws a line, and the others draw none", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sectionId, component);
+    const page = playwrightPage(hydrated);
+    await page.emulateMedia({ forcedColors: "active" });
+    const lines = (list: string) =>
+      tabsOf(page, list).evaluateAll((tabs) =>
+        tabs.map((tab) => {
+          const { borderTopWidth, borderBottomWidth, borderLeftWidth } = getComputedStyle(tab);
+          return (
+            [borderTopWidth, borderBottomWidth, borderLeftWidth].some((width) => width !== "0px") ||
+            getComputedStyle(tab, "::after").content !== "none"
+          );
+        }),
+      );
+
+    for (const { list } of [...slides, { list: "Outline variant" }]) {
+      await tabList(page, list).scrollIntoViewIfNeeded();
+      await caption(browser, component, `Forced colours, ${list}: only ${first} draws a line.`);
+      expect(await lines(list)).toEqual([true, false, false]);
+    }
   });
 });

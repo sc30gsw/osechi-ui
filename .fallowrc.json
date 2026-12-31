@@ -7,7 +7,7 @@
     "apps/stylex-consumer/tests/stylex-consumer.e2e.ts"
   ],
   "supportEntry": [
-    "scripts/check-private-terms.mjs",
+    "scripts/check-private-terms.ts",
     "scripts/check-commit-message.ts",
     "scripts/check-pull-request-text.ts",
     "scripts/check-bot-review-replies.ts",
@@ -18,13 +18,13 @@
     "scripts/refuse-git-stash.mjs",
     "scripts/refuse-forbidden-commands.mjs",
     "scripts/run-project-hooks.mjs",
-    "scripts/check-push-fast-forward.mjs",
+    "scripts/check-push-fast-forward.ts",
     "scripts/check-pushed-fixes.ts",
     "scripts/check-push-merged-branch.ts",
     "scripts/check-pushed-records.ts",
     "scripts/check-stylesheet-growth.ts",
     "scripts/build-mutated-package.ts",
-    "scripts/stylex-ignorer.mjs",
+    "scripts/stylex-ignorer.ts",
     "scripts/formal/chart-checker.ts",
     "scripts/open-checked-pull-request.ts",
     "scripts/check-pull-request.ts",
@@ -41,6 +41,7 @@
     "scripts/check-model-guards.ts",
     "scripts/write-migration.ts",
     "scripts/vendor-skill.ts",
+    "scripts/take-newest-solid.ts",
     "scripts/run-skill-checks.ts",
     "scripts/measure-skill-checks.ts",
     "scripts/skill-checks-ci.ts",
@@ -56,6 +57,7 @@
     "tests/support/global-setup.ts",
     "tests/support/ui-sdk-strict.ts",
     "tests/support/pointer-away.ts",
+    "tests/support/elements-by-identity.ts",
     "tests/support/fullscreen-refused.ts",
     "tests/support/solid-diagnostics-check.ts",
     "apps/playground/tests/support/console-check.ts",
@@ -69,7 +71,7 @@
   "resolve": { "conditions": ["osechi-source"] },
   "ignoreFindings": ["tests/fixtures/tarball-consumer/**", "apps/configurator/scenes/**"],
   "ignoreUnresolvedImports": ["#/tests/fixtures/primitive-rules/*/tests/support/*"],
-  "ignoreBinaries": ["src"],
+  "ignoreBinaries": ["fc-list", "src"],
   "ignoreDependencies": ["@tanstack-source/ci"],
   "ignoreDependencyOverrides": [
     { "package": "@solidjs/start" },
@@ -82,6 +84,7 @@
   "circularDependencies": {
     "allow": [
       ["packages/dropzone/src/Dropzone.tsx", "packages/dropzone/src/DropzoneFullScreen.tsx"],
+      ["packages/core/src/Avatar.tsx", "packages/core/src/AvatarGroup.tsx"],
       ["packages/core/src/ScrollArea.tsx", "packages/core/src/ScrollAreaAutosize.tsx"]
     ]
   },
@@ -101,7 +104,8 @@
     "unresolved-catalog-reference": "error",
     "unresolved-import": "error",
     "unused-class-member": "error",
-    "unused-enum-member": "error"
+    "unused-enum-member": "error",
+    "unused-file": "error"
   },
   "health": { "maxCrap": 0 }
 }

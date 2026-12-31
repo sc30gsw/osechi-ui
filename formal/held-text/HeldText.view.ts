@@ -43,8 +43,7 @@ const steps: Readonly<Record<string, string>> = {
 };
 
 export function step(action: string): string {
-  const [name] = action.split("_");
-  const told = steps[name];
+  const told = steps[action];
   if (told === undefined) throw new Error(`${action} is no action of the held text model.`);
   return told;
 }

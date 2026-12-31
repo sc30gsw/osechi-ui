@@ -50,6 +50,14 @@ export const tabsLooks: readonly TabsLookSetup[] = [
   { list: "Default variant", root: { variant: "default" } },
   { list: "Outline variant", root: { variant: "outline", radius: tabsLooksValues.radius } },
   { list: pillsList, root: { variant: "pills" } },
+  { list: "Inset variant", root: { variant: "inset" } },
+  { list: "Pill-compact variant", root: { variant: "pill-compact" } },
+  { list: "Contained variant", root: { variant: "contained" } },
+  { list: "Enclosed variant", root: { variant: "enclosed" } },
+  {
+    list: "Vertical enclosed on the right",
+    root: { variant: "enclosed", orientation: "vertical", placement: "right" },
+  },
   { list: "Pills in yellow", root: { variant: "pills", color: tabsLooksValues.color } },
   {
     list: "Pills in yellow with white text",

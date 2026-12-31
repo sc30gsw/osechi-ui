@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { resolve } from "node:path";
 import { staticStorybookDirectory } from "#/apps/storybook/tests/support/test-servers.ts";
-import { engineNames } from "#/scripts/browser-engines.mjs";
+import { engineNames } from "#/scripts/browser-engines.ts";
 import { commitSteps, hookCommand } from "#/scripts/pre-commit.ts";
 import { rootManifest } from "#/scripts/repository.ts";
 import { mostStoryFilesInOneWebkit, partsOf, storyFiles } from "#/scripts/story-files.ts";
@@ -19,7 +19,7 @@ import {
   type Step,
   type Workflow,
 } from "#/tests/support/workflows.ts";
-import { firesEveryDay } from "#/tests/support/weekly-workflow.ts";
+import { firesEveryDay } from "#/tests/support/daily-workflow.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 export const ciWorkflow = ".github/workflows/ci.yml";
@@ -115,14 +115,15 @@ type Chain = {
   check: string;
   privateTerms: string;
   fallow: string;
+  workflows: string;
   build: string;
   vitest: string;
   e2e: string[];
 };
 
 function chainOf(): Chain {
-  const [lockfile, check, , privateTerms, fallow, build, vitest, ...e2e] = verifyChain();
-  return { lockfile, check, privateTerms, fallow, build, vitest, e2e };
+  const [lockfile, check, , privateTerms, fallow, workflows, build, vitest, ...e2e] = verifyChain();
+  return { lockfile, check, privateTerms, fallow, workflows, build, vitest, e2e };
 }
 
 function projectsSelected(filters: readonly string[], name: string): boolean {
@@ -512,7 +513,7 @@ export function verifyJobsProblems(
     ...dailyRunProblems(ci.on),
     ...piece("static", chain.privateTerms, {
       env: privateTermsEnv,
-      runsBeforeTheGate: [chain.lockfile, hookCommand, chain.fallow],
+      runsBeforeTheGate: [chain.lockfile, hookCommand, chain.fallow, chain.workflows],
     }),
     ...piece("test", `${chain.vitest} --shard=\${{ matrix.shard }}/${shards}`, {
       env: testShardEnv,

@@ -1,12 +1,13 @@
 import type { WebEngine } from "@e2e-dev/web";
 import type { E2EConfig } from "e2e";
 import { affectedSectionTests } from "#/scripts/affected-e2e.ts";
-import { enginesToVerify } from "#/scripts/browser-engines.mjs";
+import { enginesToVerify } from "#/scripts/browser-engines.ts";
 import { playgroundEngines } from "#/apps/playground/e2e-engines.ts";
 
 function servedPlayground(engine: string) {
   return {
     url: "http://127.0.0.1:0",
+    readyUrl: "http://127.0.0.1:{port}/?section=SpaceSection",
     command: {
       executable: process.execPath,
       args: ["dist/server/node.js"],

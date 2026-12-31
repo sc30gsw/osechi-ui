@@ -19,7 +19,14 @@ export function recordsOfStoryFile(directory: string, file: string): string {
 
 export const packageManagerAnswerTimeout = 30_000;
 
-const generatedOrInstalled = new Set(["node_modules", "dist", ".git", ".stryker-tmp"]);
+const generatedOrInstalled = new Set([
+  "node_modules",
+  "dist",
+  ".git",
+  ".stryker-tmp",
+  ".round-trip",
+  "worktrees",
+]);
 
 export function outsideGeneratedOrInstalled(entry: string | Dirent): boolean {
   return (typeof entry === "string" ? entry : entry.name)
@@ -31,7 +38,7 @@ export function manifestPaths(root: string = repositoryRoot): string[] {
   return globSync("**/package.json", { cwd: root, exclude: outsideGeneratedOrInstalled });
 }
 
-const scriptFile = "*.{ts,tsx,mjs,cjs,js}";
+const scriptFile = "*.{ts,tsx,mjs,cjs,js,jsx}";
 
 export function scriptFilesIn(root: string = repositoryRoot): string[] {
   return globSync(`**/${scriptFile}`, { cwd: root, exclude: outsideGeneratedOrInstalled });

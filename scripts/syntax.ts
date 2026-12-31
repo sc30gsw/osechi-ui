@@ -32,6 +32,7 @@ export {
 } from "#/scripts/syntax/checker.ts";
 export {
   compileErrorsOf,
+  compileErrorsWith,
   openProgram,
   parse,
   parseAll,
@@ -43,6 +44,7 @@ export {
   type TypeCheckedProject,
   stringLiteralTypesOf,
   virtualFile,
+  withFilesAs,
   type Program,
 } from "#/scripts/syntax/program.ts";
 export {

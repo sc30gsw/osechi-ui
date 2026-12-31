@@ -1,20 +1,17 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.clickOutside;
+const model = "formal/click-outside/ClickOutside.tla.ts";
 const kernel = "packages/primitives/src/internal-press-decisions.ts";
 const primitive = "packages/primitives/src/create-click-outside.ts";
-const differential = "tests/formal-differential.test.ts";
 const page = "packages/primitives/tests/create-click-outside.browser.test.ts";
-const replay =
-  "the click outside model takes, from each state it reaches, the starts and the calls that startsAfter and startedOutside in packages/primitives/src/internal-press-decisions.ts give for each event of each pointer";
 const pageReplay =
   "every step the click outside model takes, and each pointer's next pointerup outside after it, calls the handler exactly when the model says, once, with the pointer that ended";
 
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 const pageRun = {
   run: { tool: "vitest", files: [page], testNamePattern: "model takes" },
   expect: { fail: [{ file: page, test: pageReplay }] },
@@ -26,7 +23,6 @@ export default skillChecks({
     {
       tool: "vitest",
       files: [
-        differential,
         "tests/formal-kernels.test.ts",
         "packages/primitives/tests/internal-press-decisions.test.ts",
       ],
@@ -44,7 +40,7 @@ export default skillChecks({
           with: '  else if (signal.type === "end") return next;',
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [modelRun("aPressStartsWhereItWentDown")],
     },
     {
       name: "a press inside a closed shadow root counts as outside",
@@ -56,7 +52,7 @@ export default skillChecks({
           with: "{ ...start, outside: true }",
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [modelRun("aPressStartsWhereItWentDown")],
     },
     {
       name: "a press on an element that left the page counts",
@@ -68,7 +64,7 @@ export default skillChecks({
           with: "  return start !== undefined && start.outside;",
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [modelRun("onlyAPressThatStartedOutsideAndEndsThereCalls")],
     },
     {
       name: "a cancelled press is kept",
@@ -83,48 +79,28 @@ export default skillChecks({
       steps: [pageRun],
     },
     {
-      name: "the model lets a press from inside call the handler",
-      why: "The model's rule that only a press that started outside calls the handler must fail when another does.",
+      name: "a press from inside calls the handler",
+      why: "A press that started inside the region stays its own, wherever it ends.",
       edits: [
         {
-          file: model,
-          replace: 'upOutside_first == End("first", start["first"] = "outside") /\\ TRUE',
-          with: 'upOutside_first == End("first", start["first"] # "none") /\\ TRUE',
+          file: kernel,
+          replace: 'start !== undefined && start.outside && isOnPage(start.target)',
+          with: 'start !== undefined && isOnPage(start.target)',
         },
       ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [
-              {
-                file: model,
-                saying: "Action property onlyAPressThatStartedOutsideCalls is violated",
-              },
-            ],
-          },
-        },
-        kernelRun,
-      ],
+      steps: [modelRun("onlyAPressThatStartedOutsideAndEndsThereCalls")],
     },
     {
-      name: "the model's end of one pointer ends the other's press",
-      why: "The model's rule that no pointer moves another must fail when one end clears both.",
+      name: "the end of one pointer ends the other's press",
+      why: "Each pointer is followed on its own, so a second finger that lifts leaves the first one pressing.",
       edits: [
         {
-          file: model,
-          replace: '  /\\ start\' = [start EXCEPT ![pointer] = "none"]',
-          with: '  /\\ start\' = [other \\in Pointers |-> "none"]',
+          file: kernel,
+          replace: 'next.delete(signal.pointer)',
+          with: 'next.clear()',
         },
       ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [{ file: model, saying: "Action property aPointerNeverMovesAnother is violated" }],
-          },
-        },
-      ],
+      steps: [modelRun("aPointerNeverMovesAnother")],
     },
   ],
 });

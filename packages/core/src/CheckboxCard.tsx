@@ -3,7 +3,7 @@ import { createShownValue } from "#/src/shown-value.ts";
 import { createAskedValue } from "#/src/asked-value.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
-import { inlineCardLook } from "#/src/inline-control-look.ts";
+import { inlineCardLook, inlineCardRings } from "#/src/inline-control-look.ts";
 import { CheckboxCardContext, useCheckboxGroup } from "#/src/checkbox-context.ts";
 import type { CheckboxValue } from "#/src/checkbox-types.ts";
 import { checkboxCardVariables } from "#/src/CheckboxCard.variables.ts";
@@ -37,8 +37,9 @@ export type CheckboxCardProps = ElementProps<
     onChange?: (checked: boolean) => void;
     /** Shows the card as partly checked, over `checked`. A press still asks for the opposite of `checked`. */
     indeterminate?: boolean;
+    /** Draws a line in the primary colour round a card that is checked or partly checked, on unless `false` is given. */
     withBorder?: boolean;
-    /** The theme's `defaultRadius` unless given, or the `md` radius when the theme has none. */
+    /** The theme's `defaultRadius` unless given, or the `3xl` radius when the theme has none. */
     radius?: VariableProp<typeof checkboxCardVariables, "card-radius">;
     /** What the card adds to the value of the `Checkbox.Group` around it. A card with none adds nothing. */
     value?: Exclude<CheckboxValue, boolean>;
@@ -71,6 +72,7 @@ export function CheckboxCard(rawProps: CheckboxCardProps) {
       "value",
       "withBorder",
     ],
+    ring: inlineCardRings,
     variables: { "card-radius": "radius" },
     mod: () => ({
       checked: checked(),

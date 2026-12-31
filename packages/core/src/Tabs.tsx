@@ -33,14 +33,22 @@ import { TabsIndicator } from "#/src/TabsIndicator.tsx";
 import { TabsList } from "#/src/TabsList.tsx";
 import { TabsPanel } from "#/src/TabsPanel.tsx";
 import { TabsTab } from "#/src/TabsTab.tsx";
+import { tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import { tabsVariables } from "#/src/Tabs.variables.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const tab = '[role="tab"]';
 
+const firstTabJoinsThePanel =
+  ':has(> [role="tablist"][data-open]:is(:not([data-justify]), [data-justify="flex-start"], [data-justify="start"], [data-justify="space-between"], [data-grow], [data-orientation="vertical"]) > :nth-child(1 of [role="tab"])[data-selected][data-open])';
+const lastTabJoinsThePanel =
+  ':has(> [role="tablist"][data-open]:is([data-justify="flex-end"], [data-justify="end"], [data-justify="space-between"], [data-grow], [data-orientation="vertical"]) > :nth-last-child(1 of [role="tab"])[data-selected][data-open])';
+
 const styles = stylex.create({
   root: {
+    "--tabs-first-corner": { default: tabsRadius.card, [firstTabJoinsThePanel]: "0" },
+    "--tabs-last-corner": { default: tabsRadius.card, [lastTabJoinsThePanel]: "0" },
     display: "flex",
     flexDirection: {
       default: "column",
@@ -49,7 +57,7 @@ const styles = stylex.create({
         '[data-placement="right"]': "row-reverse",
       },
     },
-    gap: tokens["--osechi-spacing-md"],
+    gap: { default: tokens["--osechi-spacing-md"], '[data-variant="enclosed"]': 0 },
   },
 });
 
@@ -69,9 +77,9 @@ export type TabsProps = ElementProps<
     variant?: TabsVariant;
     /** The side of its panels a vertical list sits on. */
     placement?: TabsPlacement;
-    /** A horizontal list draws its line and its selected tab's edge above the tabs. */
+    /** For a horizontal list below its panels. `default`, `inset` and `outline` draw their lines above the tabs, and `enclosed` opens the selected tab upwards. */
     inverted?: boolean;
-    /** The selected tab's line, or its pill. */
+    /** The selected tab's line, or its pill. Does nothing for `outline`, `contained` and `enclosed`. */
     color?: OsechiColor;
     /** The theme's `autoContrast` unless given. On, the text of a selected pill in `color` is the one that meets its contrast; `false` makes it the theme's white. */
     autoContrast?: boolean;
@@ -153,7 +161,10 @@ export function Tabs(rawProps: TabsProps) {
   const steps = stepOverDisabled({
     items: tab,
     loop,
-    claims: (items) => (items.some(isLink) ? "everyMove" : "exceptPlainMoves"),
+    claims: (items) =>
+      items.some((item) => isLink(item) || item.closest("[inert]") !== null)
+        ? "everyMove"
+        : "exceptPlainMoves",
     activate: (reached: string, event, focusStays, item) => {
       if (!activateTabWithKeyboard()) return;
       const { getValue, setValue } = behaviour.api;

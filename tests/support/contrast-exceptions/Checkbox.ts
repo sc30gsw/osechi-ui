@@ -1,18 +1,23 @@
+import { paletteToken } from "#/packages/core/src/color-table.ts";
 import {
-  border,
-  bothSchemes,
   componentPart,
   excused,
-  rootOf,
   type PartContrast,
+  rootPart,
 } from "#/tests/support/contrast-parts.ts";
 
 export const checkboxContrast: PartContrast = {
-  exceptions: [
-    componentPart("Checkbox", "input", "default"),
-    rootOf("CheckboxCard"),
-    rootOf("CheckboxIndicator"),
-  ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
+  exceptions: excused(
+    "edge",
+    paletteToken("primary", "6"),
+    paletteToken("primary", "1"),
+    ["light"],
+    componentPart(
+      "CheckboxCard",
+      rootPart,
+      ":is([data-checked], [data-indeterminate]):not(:focus-visible)",
+    ),
+  ),
   drawnOverAPart: [
     { component: "Checkbox", name: "icon", part: "input", shownIn: ":checked" },
     { component: "Checkbox", name: "icon", part: "input", shownIn: "[data-indeterminate]" },

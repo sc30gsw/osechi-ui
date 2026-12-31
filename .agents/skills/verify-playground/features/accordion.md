@@ -8,7 +8,7 @@ The `Accordion` section shows five accordions. The modelled one has Shipping, Re
 - `accordion-press` opens an item over its duration and closes it, one item at a time in the modelled accordion.
 - `accordion-handlers` calls the panel's `onTransitionStart` and `onTransitionEnd` once per change of its own item, and not when another item changes.
 - `accordion-keys` opens and closes by Enter and Space, and moves focus with ArrowDown, ArrowUp, Home and End past the disabled control.
-- `accordion-model` agrees with `formal/accordion/Accordion.tla` at every step from every state it reaches.
+- `accordion-model` agrees with `formal/accordion/Accordion.tla.ts` at every step from every state it reaches.
 - `accordion-controlled` follows the app's `value` and `onChange` with several items open, and unmounts a closed panel.
 - `accordion-look` separates the styled items, puts each chevron before its label and each control in an `h4`.
 - `accordion-content-on-open` grows a panel that mounts its content only while it is open to that content's height.
@@ -16,6 +16,7 @@ The `Accordion` section shows five accordions. The modelled one has Shipping, Re
 - `accordion-unstyled-motion` grows and shrinks an unstyled panel over its duration.
 - `accordion-beside-button` leaves an item as it is when the button beside its control is pressed, and moves focus from control to control past the button.
 - `accordion-reduced-motion` opens and closes a panel at once under `prefers-reduced-motion: reduce`.
+- `accordion-outside` opens and closes the items with buttons outside the accordion, through the controller of `createAccordion`, in a section of its own.
 - `accordion-details` sizes the chevrons, gives them room, holds them still and squares the items, in a section of its own. One control has an icon, one a chevron of its own, and each closed panel is hidden another way.
 
 ## How to get to it (user POV)
@@ -39,6 +40,7 @@ Preconditions:
 - **No look and no chevrons.** `apps/playground/tests/accordion-contracts.e2e.ts` drives "unstyled takes the look off the items, the controls and the panels, and a null chevron draws none" on the fourth accordion of the section, and "a panel of an unstyled accordion still grows and shrinks over its duration" on the same one.
 - **A button beside a control.** Press `Edit address`, then Address. `apps/playground/tests/accordion.e2e.ts` drives "a button beside a control keeps its whole label and leaves the item as it is, and the arrows go from control to control".
 - **Details.** `apps/playground/tests/accordion-details.e2e.ts` drives "the chevrons take a size, a width and no turn, the items take their corners, an icon stands beside a label, and each closed panel is kept, hidden or gone".
+- **From outside.** `apps/playground/tests/accordion-outside.e2e.ts` drives "each button opens or closes the items, and a press on an item tells the app too".
 - **Reduced motion.** `apps/playground/tests/accordion.e2e.ts` drives "where the user asks for reduced motion, a panel opens and closes at once, and reports the end of each change".
 
 ## Gotchas

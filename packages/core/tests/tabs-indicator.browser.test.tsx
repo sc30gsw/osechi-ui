@@ -239,13 +239,28 @@ function plainTabs(
 const drawnBy = (element: HTMLElement) => {
   const { backgroundColor, borderBottomColor, borderBottomWidth, boxShadow, borderRadius } =
     getComputedStyle(element);
-  return { backgroundColor, borderBottomColor, borderBottomWidth, boxShadow, borderRadius };
+  const line = getComputedStyle(element, "::after");
+  return {
+    backgroundColor,
+    borderBottomColor,
+    borderBottomWidth,
+    boxShadow,
+    borderRadius,
+    line: [line.content, line.borderTopColor, line.height, line.left, line.top],
+  };
 };
 
 const slow = (host: HTMLElement) =>
   host.style.setProperty("--osechi-duration-normal", `${endsByHand}ms`);
 
-for (const variant of ["default", "pills"] as const) {
+for (const variant of [
+  "default",
+  "pills",
+  "inset",
+  "pill-compact",
+  "contained",
+  "enclosed",
+] as const) {
   test(`in a ${variant} list, one mark slides from the old tab to the new one, draws what the tab draws, and leaves the drawing to the tab`, async () => {
     const page = plainTabs({ variant });
     slow(page.host);

@@ -7,7 +7,7 @@ import {
   buildDeclarations,
   withLocalSpecifiers,
   withoutStylexTypes,
-} from "#/build-declarations.mjs";
+} from "#/build-declarations.ts";
 
 const stylesDeclaration = [
   'import * as stylex from "@stylexjs/stylex";',
@@ -64,6 +64,21 @@ test(
 
     expect(written).not.toContain("import type { CompiledPart }");
     expect(written).toContain('Record<"root" | "inner-part", CompiledPart>');
+  },
+);
+
+test.for([
+  'import type { CompiledPart } from "./part-sources.js";',
+  'import { type CompiledPart, createParts } from "./part-sources.js";',
+])(
+  "a file that imports the part type itself gets no second import of it: %s",
+  { tags: ["rule:library-dist-needs-no-stylex"] },
+  (own) => {
+    const written = withoutStylexTypes(`${own}\n${stylesDeclaration}`, {
+      partTypeFrom: "./parts.js",
+    });
+
+    expect(written.match(/^import .*$/gm)).toEqual([own]);
   },
 );
 

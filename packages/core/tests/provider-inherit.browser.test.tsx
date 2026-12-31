@@ -52,6 +52,7 @@ const outerTheme = {
   fontWeights: { regular: "1", medium: "1", bold: "1" },
   fontSmoothing: true,
   cursorType: "default",
+  disabledOpacity: 0.2,
   headings: {
     fontFamily: "serif",
     fontWeight: "1",

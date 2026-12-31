@@ -12,6 +12,7 @@ import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts
 import { ShardSequencer } from "#/scripts/shard-sequencer.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
 import {
+  elementsByIdentity,
   fullscreenRefused,
   nodeTestFiles,
   packagesBuiltFirst,
@@ -108,7 +109,11 @@ function withBrowserSetups<P extends { test?: object }>(project: P) {
   Object.assign(browser, { commands: Object.assign({}, own, pointerCommands) });
   const sharesItsBrowser =
     project.test === undefined || Reflect.get(project.test, "fileParallelism") !== false;
-  return withSetups(project, [pointerAway, ...(sharesItsBrowser ? [fullscreenRefused] : [])]);
+  return withSetups(project, [
+    pointerAway,
+    elementsByIdentity,
+    ...(sharesItsBrowser ? [fullscreenRefused] : []),
+  ]);
 }
 
 function withoutRefresh<P extends { test: object }>(project: P) {
@@ -167,7 +172,7 @@ const projects = [
     test: {
       name: "rules",
       environment: "node",
-      maxWorkers: availableParallelism(),
+      maxWorkers: Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2))),
       include: rulesTests,
     },
   },

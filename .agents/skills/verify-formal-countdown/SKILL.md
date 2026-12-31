@@ -1,6 +1,6 @@
 ---
 name: verify-formal-countdown
-description: Model-checks with TLC, on a hand-written TLA+ model, what createCountdown counts and calls as it starts, stops, resets and ticks on time or late, and as targetDate, countStart and interval change, with and without autoStart, replays every step of the model's state graph against the kernel in packages/primitives/src/internal-countdown-decisions.ts that createCountdown calls, and against the primitive itself in the browser project with a clock moved by hand. Use when a change edits createCountdown, packages/primitives/src/internal-countdown-decisions.ts, formal/countdown, tests/formal-countdown-differential.test.ts, tests/support/formal-countdown-successors.ts, packages/primitives/tests/support/clock.ts, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/primitives/src/internal-countdown-decisions.ts, what createCountdown counts and calls as it starts, stops, resets and ticks on time or late, and as targetDate, countStart and interval change, with and without autoStart, and replays every step of the model's state graph against the primitive itself in the browser project with a clock moved by hand. Use when a change edits createCountdown, packages/primitives/src/internal-countdown-decisions.ts, formal/countdown, packages/primitives/tests/support/clock.ts, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal countdown
@@ -9,7 +9,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, what createCou
 
 `createCountdown` calls `onComplete` when a run ends at 0, or when a start or a new `targetDate` finds no time left, and only again after it has run again. A `stop` or `reset` that leaves 0 does not call it. While it runs, one timer waits for the next tick, no later than the end. A tick gives the time left to the nearest interval, however late it comes, and plans a later one. An invalid `targetDate`, or a `countStart` of `NaN` without a `targetDate`, gives 0, and neither runs nor completes. A change of `countStart` leaves a running countdown alone.
 
-`formal/countdown/Countdown.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `Countdown.cfg`. The model restates the kernel in `packages/primitives/src/internal-countdown-decisions.ts`, through which `createCountdown` takes every step. `tests/formal-countdown-differential.test.ts` ties the two: from every state TLC reaches, the state the kernel gives for each step is the one the model takes. `packages/primitives/tests/create-countdown.browser.test.ts` ties the model to the primitive: it takes every step of the graph with a clock and a timer moved by hand, and compares the count, whether it runs, the callbacks and when the next tick is due.
+`formal/countdown/Countdown.tla.ts` is the model of that behaviour. Its steps call the kernel in `packages/primitives/src/internal-countdown-decisions.ts`, through which `createCountdown` takes every step, so tla-ts checks the model's rules on the code that ships. `packages/primitives/tests/create-countdown.browser.test.ts` ties the model to the primitive: it takes every step of the graph with a clock and a timer moved by hand, and compares the count, whether it runs, the callbacks and when the next tick is due.
 
 ## Covered code
 
@@ -17,8 +17,8 @@ description: Model-checks with TLC, on a hand-written TLA+ model, what createCou
 | --- | --- |
 | `packages/primitives/src/internal-countdown-decisions.ts`: `begun`, `started`, `stopped`, `restored`, `changedFrom`, `ticked`, `idleCountdown` | The pure kernel that takes each step from the countdown, the clock and the options. |
 | `packages/primitives/src/create-countdown.ts`: `createCountdown` | The primitive that steps the kernel, sets the timer and calls the callbacks, which the browser replay drives. |
-| `formal/countdown` | The model `Countdown.tla` with its `.cfg`, its chart setup and its view. |
-| `tests/formal-countdown-differential.test.ts`, `tests/support/formal-countdown-successors.ts` | The kernel replay, and the number of states pinned, 4994. |
+| `formal/countdown` | The model `Countdown.tla.ts`, its chart setup and its view. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/create-countdown.browser.test.ts`, `packages/primitives/tests/support/clock.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph. |
 
 ## Run it
@@ -26,6 +26,8 @@ description: Model-checks with TLC, on a hand-written TLA+ model, what createCou
 ```sh
 node scripts/run-skill-checks.ts verify-formal-countdown
 ```
+
+When the kernel or the model changes, run `node scripts/check-model-guards.ts formal/countdown/Countdown.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
 
 ## What holds
 
@@ -38,7 +40,7 @@ node scripts/run-skill-checks.ts verify-formal-countdown
 
 ## Assumptions
 
-- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
+- tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The model's clock takes whole steps and only goes forward. A timer fires at any instant from the one it is due.
 - One option changes at a time. The primitive's own tests change two at once.
 

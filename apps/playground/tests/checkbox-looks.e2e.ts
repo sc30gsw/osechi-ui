@@ -41,11 +41,43 @@ function partsOf(page: Page) {
 }
 
 describe("the looks of the checkboxes of the playground", () => {
+  test("a checkbox shrinks a little while a press is held, on its box or on its label", async ({
+    browser,
+    hydrated,
+  }) => {
+    const component = "Checkbox";
+    await focusOn(browser, checkboxLooksSectionId, component);
+    const page = playwrightPage(hydrated);
+    const { section, gift } = partsOf(page);
+    const width = async () => (await gift.boundingBox())?.width ?? 0;
+    const label = section.getByText(checkboxLooksNames.wrap, { exact: true });
+    const atRest = await width();
+    const still = { image: "press-held", parts: [gift] };
+    await caption(browser, component, "押す前：箱は元の大きさ。", still);
+
+    for (const [part, name] of [
+      [gift, "箱"],
+      [label, "ラベル"],
+    ] as const) {
+      const ticked = await gift.isChecked();
+      await part.hover();
+      await page.mouse.down();
+      await expect.poll(async () => (await width()) / atRest).toBeCloseTo(0.95, 3);
+      expect(await gift.isChecked()).toBe(ticked);
+      const held = `${name}を押している間：箱が少し小さい。`;
+      await caption(browser, component, held, still);
+      await page.mouse.up();
+      await expect.poll(width).toBeCloseTo(atRest, 3);
+      expect(await gift.isChecked()).toBe(!ticked);
+    }
+    await caption(browser, component, "離した後：箱が元の大きさに戻った。", still);
+  });
+
   test("a checkbox and a mark alone take each setting of their looks", async ({
     browser,
     hydrated,
   }) => {
-    const component = "Checkbox and Checkbox.Indicator";
+    const component = "Checkbox / Checkbox.Indicator";
     await focusOn(browser, checkboxLooksSectionId, component);
     const { section, gift, mark, message, press } = partsOf(playwrightPage(hydrated));
     const flip = (name: (typeof checkboxLooks)[number]) => press(name, gift);
@@ -62,12 +94,12 @@ describe("the looks of the checkboxes of the playground", () => {
       );
 
     expect(await gift.isChecked()).toBe(true);
-    await caption(browser, component, "Looks: before. Two ticks with round corners.");
+    await caption(browser, component, "変える前：角の丸いチェックが 2 つ。");
     const ticks = await drawn();
     await flip("Tick the mark partly");
     await expect.poll(async () => (await drawn())[1]).not.toBe(ticks[1]);
     expect((await drawn())[0]).toBe(ticks[0]);
-    await caption(browser, component, "Mark: a dash took the place of its tick.");
+    await caption(browser, component, "印のチェックが横線に変わった。");
     await flip("Tick the mark partly");
     await expect.poll(drawn).toEqual(ticks);
     await flip("Draw a star");
@@ -77,7 +109,7 @@ describe("the looks of the checkboxes of the playground", () => {
     await expect
       .poll(async () => (await colours()).filter((now) => plain.includes(now)))
       .toEqual([]);
-    await caption(browser, component, "Icon: a yellow star took the place of each tick.");
+    await caption(browser, component, "どちらのチェックも黄色い星に変わった。");
 
     expect(await corners()).not.toContain("0px");
     const [smallBox, smallMark] = await widths();
@@ -90,7 +122,7 @@ describe("the looks of the checkboxes of the playground", () => {
         return [boxWidth > smallBox, markWidth > smallMark];
       })
       .toEqual([true, true]);
-    await caption(browser, component, "Shape: the corners are square and the boxes are larger.");
+    await caption(browser, component, "角が四角くなり、箱が大きくなった。");
 
     const look = async () => [
       await styleOf(gift, "border-top-color"),
@@ -101,11 +133,11 @@ describe("the looks of the checkboxes of the playground", () => {
     await flip("Say the paper is gone");
     await expect.poll(() => message("We are out of paper").isVisible()).toBe(true);
     await expect.poll(look).not.toEqual(calm);
-    await caption(browser, component, "Error: a message, and the box is in the error colour.");
+    await caption(browser, component, "エラー：文が出て、箱もエラーの色になった。");
     await flip("Keep the error off its box");
     await expect.poll(look).toEqual(calm);
     expect(await message("We are out of paper").isVisible()).toBe(true);
-    await caption(browser, component, "Error: the message stays, and the box is calm again.");
+    await caption(browser, component, "エラー：文は残り、箱の色だけ元に戻った。");
 
     const strength = () => styleOf(mark, "opacity");
     expect(await strength()).toBe("1");
@@ -114,7 +146,7 @@ describe("the looks of the checkboxes of the playground", () => {
     expect(await mark.getAttribute("data-checked")).not.toBeNull();
     await flip("Clear the mark");
     await expect.poll(() => mark.getAttribute("data-checked")).toBeNull();
-    await caption(browser, component, "Mark: it is off and clear, and the box kept its star.");
+    await caption(browser, component, "変えた後：印は無効で空になり、箱の星は残った。");
     expect(await gift.isChecked()).toBe(true);
   });
 
@@ -134,12 +166,16 @@ describe("the looks of the checkboxes of the playground", () => {
     expect(await state()).toBe("mixed");
     const drawn = () => every.locator("svg path").first().getAttribute("d");
     const dash = await drawn();
-    await caption(browser, component, "One topping is ticked, so the card shows a dash.");
+    const still = {
+      image: "card-ticks-all",
+      parts: [every, ...checkboxToppings.map(box)],
+    };
+    await caption(browser, component, "押す前：1 つだけ選んであるので、カードは横線。", still);
     await every.click();
     await expect.poll(() => ticked(checkboxToppings)).toEqual([...checkboxToppings]);
     expect(await state()).toBe("true");
     expect(await drawn()).not.toBe(dash);
-    await caption(browser, component, "A press on the card ticked all three.");
+    await caption(browser, component, "押した後：3 つすべてにチェックが付いた。", still);
     await box("Olives").click();
     await expect.poll(state).toBe("mixed");
     await box("Olives").click();
@@ -147,16 +183,12 @@ describe("the looks of the checkboxes of the playground", () => {
     await every.click();
     await expect.poll(() => ticked(checkboxToppings)).toEqual([]);
     expect(await state()).toBe("false");
-    await caption(browser, component, "A press on the full card cleared them all.");
+    await caption(browser, component, "もう一度押すと、すべて外れた。");
 
     expect(await napkins.getAttribute("aria-checked")).toBe("true");
     await napkins.click();
     await expect.poll(() => napkins.getAttribute("aria-checked")).toBe("false");
-    await caption(
-      browser,
-      component,
-      "The napkins were ticked at first, and a press cleared them.",
-    );
+    await caption(browser, component, "最初から付いていた紙ナプキンが、押すと外れた。");
 
     const cards = [every, napkins];
     const lines = () => Promise.all(cards.map((card) => styleOf(card, "border-top-width")));
@@ -167,7 +199,7 @@ describe("the looks of the checkboxes of the playground", () => {
     await expect.poll(lines).toEqual(["0px", "0px"]);
     await press("Square them", every);
     await expect.poll(corners).toEqual(["0px", "0px"]);
-    await caption(browser, component, "Looks: the cards have no line and square corners.");
+    await caption(browser, component, "カードの線が消え、角が四角くなった。");
   });
 
   test("a group sends its values with the form, joined as it is told, and each setting reaches its boxes", async ({
@@ -197,29 +229,29 @@ describe("the looks of the checkboxes of the playground", () => {
     ).toBe(names.length);
     await send.click();
     await expect.poll(sent).toBe("Basil, Olives");
-    await caption(browser, component, "Send: the form got the two values with a comma.");
+    await caption(browser, component, "送信：2 つの値がカンマ区切りで届いた。");
     await flip("Join them with a slash");
     await send.click();
     await expect.poll(sent).toBe("Basil / Olives");
-    await caption(browser, component, "Send: a slash stands between them now.");
+    await caption(browser, component, "送信：区切りがスラッシュに変わった。");
 
     await flip("Lock the toppings");
     await box(onion).click();
     await expect.poll(() => ticked(names)).toEqual(names.slice(0, 2));
-    await caption(browser, component, "Lock: a press on Onion ticks nothing.");
+    await caption(browser, component, "読み取り専用：Onion を押しても付かない。");
     await flip("Lock the toppings");
     await box(onion).click();
     await expect.poll(() => ticked(names)).toEqual(names);
-    await caption(browser, component, "Lock: after it is off, a press ticks Onion.");
+    await caption(browser, component, "解除した後：Onion を押すと付いた。");
 
     const width = async () => Number.parseFloat(await styleOf(box(basil), "width"));
     const small = await width();
     await flip("Enlarge the toppings");
     await expect.poll(width).toBeGreaterThan(small);
-    await caption(browser, component, "Size: every box of the group is larger.");
+    await caption(browser, component, "グループの箱がすべて大きくなった。");
     expect(await box(basil).isDisabled()).toBe(false);
     await flip("Turn the toppings off");
     for (const name of names) await expect.poll(() => box(name).isDisabled()).toBe(true);
-    await caption(browser, component, "Off: no box of the group takes a press.");
+    await caption(browser, component, "無効：どの箱も押せない。");
   });
 });

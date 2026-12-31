@@ -1,6 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { buttonAttributes, buttonType, isNativeButton } from "#/src/button-behaviour.ts";
+import {
+  buttonAttributes,
+  buttonType,
+  isNativeButton,
+  opensNoLinkWhile,
+} from "#/src/button-behaviour.ts";
 import { children, createMemo, onSettled, Show } from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
 import { booleanAttribute } from "#/src/css-syntax.ts";
@@ -20,6 +25,7 @@ import { rendersSomething } from "#/src/renders-something.ts";
 import {
   memberLook,
   type TabsLineSelectors,
+  type TabsOpenSelectors,
   type TabsVariant,
   type TabsVariantSelectors,
   useTabs,
@@ -34,6 +40,10 @@ const variant = {
   default: '[data-variant="default"]',
   outline: '[data-variant="outline"]',
   pills: '[data-variant="pills"]',
+  inset: '[data-variant="inset"]',
+  "pill-compact": '[data-variant="pill-compact"]',
+  contained: '[data-variant="contained"]',
+  enclosed: '[data-variant="enclosed"]',
 } as const satisfies TabsVariantSelectors;
 const lineAt = {
   "block-start": '[data-line="block-start"]',
@@ -41,10 +51,20 @@ const lineAt = {
   "inline-start": '[data-line="inline-start"]',
   "inline-end": '[data-line="inline-end"]',
 } as const satisfies TabsLineSelectors;
+const openAt = {
+  "block-start": '[data-open="block-start"]',
+  "block-end": '[data-open="block-end"]',
+  "inline-start": '[data-open="inline-start"]',
+  "inline-end": '[data-open="inline-end"]',
+} as const satisfies TabsOpenSelectors;
+const filled = `:is(${variant.pills}, ${variant["pill-compact"]}, ${variant.contained})`;
+const forcedColors = "@media (forced-colors: active)";
 const drawnInForcedColors = {
   default: "solid",
-  "@media (forced-colors: active)": { default: "none", "[data-selected]": "solid" },
+  [forcedColors]: { default: "none", "[data-selected]": "solid" },
 } as const;
+
+const drawsItsMark = "[data-selected]:not([data-indicated])";
 
 const styles = stylex.create({
   root: {
@@ -54,74 +74,113 @@ const styles = stylex.create({
     backgroundColor: {
       default: "transparent",
       [`[data-selected]${variant.outline}`]: tokens["--osechi-color-surface"],
-      [`[data-selected]${variant.pills}`]: tabsColors.pill,
-      [`[data-selected]${variant.pills}[data-indicated]`]: "transparent",
+      [`${drawsItsMark}${variant.pills}`]: tabsColors.pill,
+      [`${drawsItsMark}${variant["pill-compact"]}`]: tabsColors.compactPill,
+      [`${drawsItsMark}${variant.contained}`]: tokens["--osechi-color-segment"],
+      [`${drawsItsMark}${variant.enclosed}`]: tokens["--osechi-color-surface"],
     },
     borderColor: {
       default: "transparent",
-      [`[data-selected]${variant.default}`]: tabsColors.line,
-      [`[data-selected]${variant.default}[data-indicated]`]: "transparent",
+      [`${drawsItsMark}${variant.default}`]: tabsColors.line,
       [`[data-selected]${variant.outline}`]: tokens["--osechi-color-muted"],
+      [`${drawsItsMark}${variant.enclosed}`]: tokens["--osechi-color-border"],
+    },
+    borderRadius: {
+      default: tabsRadius.pill,
+      [variant.default]: 0,
+      [variant.inset]: 0,
+      [variant.outline]: tabsRadius.corner,
+      [variant.enclosed]: tabsRadius.card,
+    },
+    borderStartStartRadius: {
+      default: null,
+      [openAt["block-start"]]: 0,
+      [`${variant.outline}${lineAt["block-start"]}`]: 0,
+      [openAt["inline-start"]]: 0,
+      [`${variant.outline}${lineAt["inline-start"]}`]: 0,
+    },
+    borderStartEndRadius: {
+      default: null,
+      [openAt["block-start"]]: 0,
+      [`${variant.outline}${lineAt["block-start"]}`]: 0,
+      [openAt["inline-end"]]: 0,
+      [`${variant.outline}${lineAt["inline-end"]}`]: 0,
+    },
+    borderEndStartRadius: {
+      default: null,
+      [openAt["block-end"]]: 0,
+      [`${variant.outline}${lineAt["block-end"]}`]: 0,
+      [openAt["inline-start"]]: 0,
+      [`${variant.outline}${lineAt["inline-start"]}`]: 0,
+    },
+    borderEndEndRadius: {
+      default: null,
+      [openAt["block-end"]]: 0,
+      [`${variant.outline}${lineAt["block-end"]}`]: 0,
+      [openAt["inline-end"]]: 0,
+      [`${variant.outline}${lineAt["inline-end"]}`]: 0,
+    },
+    borderBlockEndColor: {
+      default: null,
+      [`${drawsItsMark}${openAt["block-end"]}`]: "transparent",
+    },
+    borderBlockStartColor: {
+      default: null,
+      [`${drawsItsMark}${openAt["block-start"]}`]: "transparent",
+    },
+    borderInlineEndColor: {
+      default: null,
+      [`${drawsItsMark}${openAt["inline-end"]}`]: "transparent",
+    },
+    borderInlineStartColor: {
+      default: null,
+      [`${drawsItsMark}${openAt["inline-start"]}`]: "transparent",
     },
     borderStyle: drawnInForcedColors,
     borderBlockEndWidth: {
       default: 0,
+      [filled]: { default: 0, [forcedColors]: tabsLengths.edge },
       [variant.outline]: tabsLengths.edge,
+      [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-end"]}`]: tabsLengths.line,
       [`${variant.outline}${lineAt["block-end"]}`]: 0,
     },
     borderBlockStartWidth: {
       default: 0,
+      [filled]: { default: 0, [forcedColors]: tabsLengths.edge },
       [variant.outline]: tabsLengths.edge,
+      [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["block-start"]}`]: tabsLengths.line,
       [`${variant.outline}${lineAt["block-start"]}`]: 0,
     },
     borderInlineEndWidth: {
       default: 0,
+      [filled]: { default: 0, [forcedColors]: tabsLengths.edge },
       [variant.outline]: tabsLengths.edge,
+      [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-end"]}`]: tabsLengths.line,
       [`${variant.outline}${lineAt["inline-end"]}`]: 0,
     },
     borderInlineStartWidth: {
       default: 0,
+      [filled]: { default: 0, [forcedColors]: tabsLengths.edge },
       [variant.outline]: tabsLengths.edge,
+      [variant.enclosed]: tabsLengths.edge,
       [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
       [`${variant.outline}${lineAt["inline-start"]}`]: 0,
     },
-    borderStartStartRadius: {
-      default: 0,
-      [variant.pills]: tabsRadius.pill,
-      [`${variant.outline}${lineAt["block-end"]}`]: tabsRadius.corner,
-      [`${variant.outline}${lineAt["inline-end"]}`]: tabsRadius.corner,
-    },
-    borderStartEndRadius: {
-      default: 0,
-      [variant.pills]: tabsRadius.pill,
-      [`${variant.outline}${lineAt["block-end"]}`]: tabsRadius.corner,
-      [`${variant.outline}${lineAt["inline-start"]}`]: tabsRadius.corner,
-    },
-    borderEndStartRadius: {
-      default: 0,
-      [variant.pills]: tabsRadius.pill,
-      [`${variant.outline}${lineAt["block-start"]}`]: tabsRadius.corner,
-      [`${variant.outline}${lineAt["inline-end"]}`]: tabsRadius.corner,
-    },
-    borderEndEndRadius: {
-      default: 0,
-      [variant.pills]: tabsRadius.pill,
-      [`${variant.outline}${lineAt["block-start"]}`]: tabsRadius.corner,
-      [`${variant.outline}${lineAt["inline-start"]}`]: tabsRadius.corner,
-    },
     boxShadow: {
       default: null,
-      [`[data-selected]${variant.pills}`]: tokens["--osechi-shadow-xs"],
-      [`[data-selected]${variant.pills}[data-indicated]`]: "none",
+      [`${drawsItsMark}${variant.pills}`]: tokens["--osechi-shadow-xs"],
+      [`${drawsItsMark}${variant.contained}`]: tokens["--osechi-shadow-xs"],
     },
     boxSizing: "border-box",
     color: {
       default: tokens["--osechi-color-text"],
       [`:not([data-selected]):not(${variant.outline})`]: tokens["--osechi-color-muted"],
       [`[data-selected]${variant.pills}`]: tabsColors.pillText,
+      [`[data-selected]${variant["pill-compact"]}`]: tabsColors.compactPillText,
+      [`[data-selected]${variant.contained}`]: tokens["--osechi-color-segment-foreground"],
     },
     cursor: {
       default: tokens["--osechi-cursor-type"],
@@ -135,7 +194,11 @@ const styles = stylex.create({
     fontSize: tokens["--osechi-font-size-sm"],
     fontWeight: tokens["--osechi-font-weight-medium"],
     gap: tokens["--osechi-spacing-xs"],
-    height: "2rem",
+    height: {
+      default: "2rem",
+      [variant["pill-compact"]]: "1.625rem",
+      [variant.inset]: "2.5rem",
+    },
     justifyContent: "center",
     lineHeight: tokens["--osechi-line-height-sm"],
     marginBlockEnd: {
@@ -176,7 +239,10 @@ const styles = stylex.create({
     },
     outlineWidth: focusRing.width,
     paddingBlock: 0,
-    paddingInline: tokens["--osechi-spacing-md"],
+    paddingInline: {
+      default: tokens["--osechi-spacing-md"],
+      [variant["pill-compact"]]: tokens["--osechi-spacing-sm"],
+    },
     position: "relative",
     textDecoration: "none",
     transitionDuration: "150ms",
@@ -191,6 +257,36 @@ const styles = stylex.create({
     transitionTimingFunction: tokens["--osechi-ease-smooth"],
     userSelect: "none",
     zIndex: 1,
+    "::after": {
+      borderColor: tabsColors.line,
+      borderRadius: tabsLengths.insetLine,
+      borderStyle: "solid",
+      borderWidth: 0,
+      borderInlineStartWidth: {
+        default: 0,
+        [lineAt["inline-start"]]: tabsLengths.insetLine,
+        [lineAt["inline-end"]]: tabsLengths.insetLine,
+      },
+      borderTopWidth: {
+        default: tabsLengths.insetLine,
+        [lineAt["inline-start"]]: 0,
+        [lineAt["inline-end"]]: 0,
+      },
+      content: { default: null, [`${drawsItsMark}${variant.inset}`]: '""' },
+      insetBlock: {
+        default: "auto 0",
+        [lineAt["block-start"]]: "0 auto",
+        [lineAt["inline-start"]]: tokens["--osechi-spacing-xs"],
+        [lineAt["inline-end"]]: tokens["--osechi-spacing-xs"],
+      },
+      insetInline: {
+        default: tokens["--osechi-spacing-md"],
+        [lineAt["inline-start"]]: "0 auto",
+        [lineAt["inline-end"]]: "auto 0",
+      },
+      pointerEvents: "none",
+      position: "absolute",
+    },
   },
   tabSection: {
     alignItems: "center",
@@ -291,6 +387,7 @@ export function TabsTab(rawProps: TabsTabProps) {
             tab.blur();
             tab.focus({ preventScroll: true });
           },
+          onAuxClick: opensNoLinkWhile(() => booleanAttribute(props.disabled)),
           onClick: (event: MouseEvent & { currentTarget: HTMLElement }) => {
             if (booleanAttribute(props.disabled)) {
               event.preventDefault();

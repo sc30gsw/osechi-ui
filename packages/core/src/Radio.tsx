@@ -11,6 +11,7 @@ import {
   inlineControlMotion,
   inlineControlSizes,
 } from "#/src/inline-control.stylex.ts";
+import { inlineControlRings } from "#/src/inline-control-rings.ts";
 import {
   clickUnlessReadOnly,
   createInlineField,
@@ -223,30 +224,6 @@ const own = stylex.create({
 
 const styles = withSharedLook(inlineControlLook, own);
 
-const rings = stylex.create({
-  always: {
-    outlineWidth: {
-      default: "0px",
-      ":focus": focusRing.width,
-      "[data-with-error-styles]:user-invalid": {
-        default: inlineControlLengths.border,
-        ":focus": focusRing.width,
-      },
-      "[data-with-error-styles][data-error]": {
-        default: inlineControlLengths.border,
-        ":focus": focusRing.width,
-      },
-    },
-  },
-  never: {
-    outlineWidth: {
-      default: "0px",
-      "[data-with-error-styles]:user-invalid": inlineControlLengths.border,
-      "[data-with-error-styles][data-error]": inlineControlLengths.border,
-    },
-  },
-});
-
 export type RadioProps = ElementProps<
   "input",
   typeof styles,
@@ -307,7 +284,7 @@ export function Radio(rawProps: RadioProps) {
   const { ref, showAfterTheEvent } = createHeldChecked(held, () => props.readOnly);
   const { root, part } = createParts(radioVariables, styles, props, {
     control: "radio",
-    ring: rings,
+    ring: inlineControlRings,
     owns: isTheType,
     fallback: {
       "aria-invalid": () => (field.isInvalid() ? ("true" as const) : undefined),

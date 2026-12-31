@@ -23,7 +23,7 @@ const pageRun = {
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page, leaving] },
   ],
   breaks: [
@@ -52,12 +52,24 @@ export default skillChecks({
       steps: [pageRun],
     },
     {
+      name: "clearTimeouts leaves the call that waits",
+      why: "A menu that an item closes must not open again when the delay ends.",
+      edits: [
+        {
+          file: hook,
+          replace: "  const clearTimeouts = () => clearTimeout(waiting.timer);",
+          with: "  const clearTimeouts = () => {};",
+        },
+      ],
+      steps: [pageRun],
+    },
+    {
       name: "a disposed owner leaves its timer",
       why: "Nothing may run once the component has left the page.",
       edits: [
         {
           file: hook,
-          replace: "    owner.live = false;\n    clearTimeout(waiting.timer);",
+          replace: "    owner.live = false;\n    clearTimeouts();",
           with: "    owner.live = false;",
         },
       ],
@@ -75,8 +87,9 @@ export default skillChecks({
       edits: [
         {
           file: hook,
-          replace: "    if (!owner.live) return;\n    const delay = untrack(delayNow);\n",
-          with: "    const delay = untrack(delayNow);\n    if (!owner.live) return;\n",
+          replace:
+            "    if (!owner.live) return;\n    clearTimeout(waiting.timer);\n    const delay = untrack(delayNow);\n",
+          with: "    clearTimeout(waiting.timer);\n    const delay = untrack(delayNow);\n    if (!owner.live) return;\n",
         },
       ],
       steps: [

@@ -26,7 +26,8 @@ const specNodeModules = [
   "shared",
   "system-props",
   "input-members",
-  "date-list-members",
+  "calendar-lists",
+  "calendar-pages",
   "field-members",
   "button-members",
   "inline-icon-members",
@@ -40,17 +41,23 @@ const specNodeModules = [
   "inline-control-readings",
   "inline-field-members",
   "refused-children",
+  "menu-*",
   "modal-*",
+  "dialog-members",
+  "drawer-*",
   "table-*",
   "carousel-slide",
   "dropzone-*",
   "slider-*",
   "timer-clock",
+  "tree-*",
   "fixtures",
   "commands",
   "look/reference",
 ].map((module) => `packages/core/spec/${module}.ts`);
-const sharedLookModule = "packages/core/spec/look/button-family.ts";
+const sharedLookModules = ["button-family", "inline-card"].map(
+  (module) => `packages/core/spec/look/${module}.ts`,
+);
 const specRunnerModuleNames = ["spec/runner.ts", "spec/computed.ts"];
 const specRunnerModules = specRunnerModuleNames.map((name) => `packages/core/${name}`);
 const specRunnerImporters = [
@@ -89,7 +96,8 @@ const functionSpecDocumentImports = [
     "inline-control-readings",
     "inline-field-members",
     "input-members",
-    "date-list-members",
+    "calendar-lists",
+    "calendar-pages",
     "field-members",
     "button-members",
   ].map((module) => `\\#/spec/${module}.ts`),
@@ -97,19 +105,26 @@ const functionSpecDocumentImports = [
   "\\#/spec/combobox-*.ts",
   "\\#/spec/switch-*.ts",
   "\\#/spec/table-*.ts",
+  "\\#/spec/accordion-*.ts",
   "\\#/spec/radio-*.ts",
+  "\\#/spec/menu-*.ts",
   "\\#/spec/modal-*.ts",
+  "\\#/spec/dialog-members.ts",
+  "\\#/spec/drawer-*.ts",
   "\\#/spec/popover-*.ts",
+  "\\#/spec/pin-input-*.ts",
   "\\#/spec/tooltip-*.ts",
   "\\#/spec/carousel-slide.ts",
   "\\#/spec/dropzone-*.ts",
   "\\#/spec/slider-*.ts",
   "\\#/spec/timer-clock.ts",
+  "\\#/spec/tree-*.ts",
 ];
 const lookSpecDocumentImports = [
   ...functionSpecDocumentImports,
   "\\#/spec/look/reference.ts",
   "\\#/spec/look/button-family.ts",
+  "\\#/spec/look/inline-card.ts",
 ];
 const specBrowserModules = [
   "@solidjs/web",
@@ -259,7 +274,7 @@ export const settings: LintSettings = {
       },
     },
     {
-      files: [sharedLookModule],
+      files: sharedLookModules,
       rules: {
         "no-restricted-imports": restrictedImports({
           patterns: [sourceValues, runnerOnlyInItsTests, noBrowserModule],

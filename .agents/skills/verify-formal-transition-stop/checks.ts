@@ -1,18 +1,20 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.transitionStop;
+const model = "formal/transition-stop/TransitionStop.tla.ts";
 const kernel = "packages/core/src/transition-stop.ts";
-const differential = "tests/formal-differential.test.ts";
 const page = "apps/playground/tests/transition-stop.model.e2e.ts";
 const stopper = "packages/core/src/transition-stopper.ts";
-const replay =
-  "the transition stop model takes, from each state it reaches, the state that the kernel in packages/core/src/transition-stop.ts gives for a mount, a change, a change on the server, a settle and an unmount";
+
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "e2e", files: [page], timeoutMs: 600_000 },
   ],
   breaks: [
@@ -51,12 +53,7 @@ export default skillChecks({
           with: '    case "change":\n      return stop.alive ? { ...stop, stopped: true } : stop;',
         },
       ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
+      steps: [modelRun("aChangeStopsNothingWhenKeptOrGone")],
     },
     {
       name: "a change after the component left turns the transitions off",
@@ -69,12 +66,7 @@ export default skillChecks({
           with: '    case "change":\n      return !stop.keeps ? { ...stop, stopped: true } : stop;',
         },
       ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
+      steps: [modelRun("aChangeStopsNothingWhenKeptOrGone")],
     },
     {
       name: "a change on the server turns the transitions off",
@@ -86,12 +78,7 @@ export default skillChecks({
           with: '    case "serverChange":\n      return stop.alive && !stop.keeps ? { ...stop, stopped: true } : stop;',
         },
       ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
+      steps: [modelRun("aChangeOnTheServerLeavesTheStop")],
     },
     {
       name: "a settle leaves the transitions off",
@@ -103,12 +90,7 @@ export default skillChecks({
           with: '    case "settle":\n      return stop;',
         },
       ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
+      steps: [modelRun("aSettledStopIsOver")],
     },
     {
       name: "a component that leaves keeps the transitions off",
@@ -120,73 +102,13 @@ export default skillChecks({
           with: '    case "unmount":\n      return { ...stop, alive: false };',
         },
       ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
+      steps: [modelRun("aGoneSchemeHoldsNoStop")],
     },
     {
-      name: "the model turns the transitions off for a component that keeps them",
-      why: "The model's rule that a change turns nothing off while keepTransitions is on must fail when a change does.",
-      edits: [
-        {
-          file: model,
-          replace: "  /\\ stopped' = IF alive /\\ ~keeps THEN TRUE ELSE stopped",
-          with: "  /\\ stopped' = IF alive THEN TRUE ELSE stopped",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [{ file: model, saying: "Action property aStopNeverStartsWhileKept is violated" }],
-          },
-        },
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
-    },
-    {
-      name: "the model has a component that left keep a stop",
-      why: "The model's rule that a component that is gone holds no stop must fail when an unmount leaves one.",
-      edits: [
-        {
-          file: model,
-          replace: "  /\\ alive' = FALSE\n  /\\ stopped' = FALSE\n  /\\ UNCHANGED keeps",
-          with: "  /\\ alive' = FALSE\n  /\\ UNCHANGED <<keeps, stopped>>",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [{ file: model, saying: "Invariant aGoneSchemeHoldsNoStop is violated" }],
-          },
-        },
-      ],
-    },
-    {
-      name: "the model's browser never applies a change",
-      why: "The model's rule that every stop ends must fail when nothing is owed the settle.",
-      edits: [
-        {
-          file: model,
-          replace: "Spec == Init /\\ [][Next]_vars /\\ WF_vars(settle)",
-          with: "Spec == Init /\\ [][Next]_vars",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [{ file: model, saying: "Temporal property aStopAlwaysEnds was violated" }],
-          },
-        },
-      ],
+      name: "the browser never applies a change",
+      why: "The rule that every stop ends must fail when nothing is owed the settle.",
+      edits: [{ file: model, replace: "TLA.fair(settle);\n", with: "" }],
+      steps: [modelRun("aStopAlwaysEnds")],
     },
   ],
 });

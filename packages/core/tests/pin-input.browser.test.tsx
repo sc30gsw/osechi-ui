@@ -1,11 +1,11 @@
 import { type JSX, render } from "@solidjs/web";
-import { createMemo, createSignal, flush, Loading, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, flush, Loading, onSettled, Show } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { createForm } from "../../form/src/index.ts";
 
-const { Input, PinInput } = (await import("#/dist/index.js")) as typeof Library;
+const { createPinInput, Input, PinInput } = (await import("#/dist/index.js")) as typeof Library;
 
 const cleanups: (() => void)[] = [];
 
@@ -110,6 +110,116 @@ test("a held code that the app refuses is shown again only after every listener 
   await keyboard("3");
   await expect.poll(shown).toBe("12__");
   expect(seen).toEqual(["3"]);
+});
+
+test("an effect and onSettled of the app that run before the PinInput's own fill and focus its cells", async () => {
+  const { shown, focused } = mounted(() => {
+    const code = createPinInput();
+    createEffect(
+      () => true,
+      () => code.setValue("12"),
+    );
+    onSettled(() => code.focus(2));
+    return <PinInput controller={code} />;
+  });
+  await settled();
+  expect([shown(), focused()]).toEqual(["12__", 2]);
+});
+
+test("a command shows the code the app makes of it, not the one it asked for", async () => {
+  const made: { code?: ReturnType<typeof createPinInput> } = {};
+  const { shown } = mounted(() => {
+    const [value, setValue] = createSignal("12");
+    const code = createPinInput({
+      value,
+      onChange: (next) => setValue(next === "0000" ? "" : next.toUpperCase()),
+    });
+    made.code = code;
+    return <PinInput controller={code} />;
+  });
+  made.code?.setValue("ab");
+  flush();
+  await settled();
+  expect(shown(), "upper case").toBe("AB__");
+  made.code?.setValue("0000");
+  flush();
+  await settled();
+  expect(shown(), "dropped").toBe("____");
+});
+
+test("a code that the app clears as it hears of it leaves the cells empty and is not complete", async () => {
+  const completed: string[] = [];
+  const made: { code?: ReturnType<typeof createPinInput> } = {};
+  const { cells, shown } = mounted(() => {
+    const code = createPinInput({
+      defaultValue: "12",
+      onChange: (next) => {
+        if (next.startsWith("0000")) code.clear();
+      },
+      onComplete: (next) => completed.push(next),
+    });
+    made.code = code;
+    return <PinInput controller={code} />;
+  });
+  made.code?.setValue("0000");
+  flush();
+  await settled();
+  expect([shown(), made.code?.value()], "by a command").toEqual(["____", ""]);
+  await click(cells()[0]);
+  await keyboard("0000");
+  await settled();
+  expect([shown(), made.code?.value()], "by keys").toEqual(["____", ""]);
+  expect(completed).toEqual([]);
+  made.code?.setValue("1234");
+  flush();
+  await settled();
+  expect(completed, "the next whole code").toEqual(["1234"]);
+});
+
+test("a code whose onChange throws is forgotten", async () => {
+  const heard: string[] = [];
+  const made: { code?: ReturnType<typeof createPinInput>; set?: (value: string) => void } = {};
+  mounted(() => {
+    const [value, setValue] = createSignal("1");
+    const code = createPinInput({
+      length: 2,
+      value,
+      onChange: (next) => {
+        if (next === "12") throw new Error("refused");
+        heard.push(next);
+        setValue(next);
+      },
+      onComplete: (next) => heard.push(`complete ${next}`),
+    });
+    Object.assign(made, { code, set: setValue });
+    return <PinInput controller={code} />;
+  });
+  expect(() => made.code?.setValue("12")).toThrow("refused");
+  made.set?.("");
+  flush();
+  made.code?.setFieldValue(0, "5");
+  flush();
+  await settled();
+  expect(heard).toEqual(["5"]);
+});
+
+test("a command that only moves the focus works while the code still loads", () => {
+  const made: { code?: ReturnType<typeof createPinInput> } = {};
+  mounted(() => {
+    const value = createMemo(() => new Promise<string>(() => {}));
+    const code = createPinInput({ value });
+    made.code = code;
+    return (
+      <Loading fallback="Loading">
+        <PinInput controller={code} />
+      </Loading>
+    );
+  });
+  expect(() => {
+    made.code?.focus(0);
+    made.code?.focusNext();
+    made.code?.focusPrevious();
+  }).not.toThrow();
 });
 
 test("a PinInput takes the props of a form's field, and shows its error", async () => {
@@ -353,7 +463,7 @@ test("each of several fast characters is asked for alone while the app refuses t
   await click(refusing.cells()[3]);
   keyInOneTask("345");
   await settled();
-  expect(heard, "refused by the app").toEqual(["123", "124", "125"]);
+  expect(heard, "refused by the app").toEqual(["12 3", "12 4", "12 5"]);
   expect(refusing.shown()).toBe("12__");
   const digits = mounted(() => {
     const [code, setCode] = createSignal("");
@@ -404,7 +514,7 @@ test("a composed character the app refuses is asked for once", async () => {
   await settled();
   last.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
   await settled();
-  expect(heard).toEqual(["1e"]);
+  expect(heard).toEqual(["1  e"]);
   expect(shown()).toBe("1___");
 });
 

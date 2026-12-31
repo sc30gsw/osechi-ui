@@ -1,5 +1,5 @@
 import type { Page } from "playwright";
-import { BEHAVIOUR_SDK_LAYER } from "../../../../packages/core/build-pipeline.mjs";
+import { BEHAVIOUR_SDK_LAYER } from "../../../../packages/core/build-pipeline.ts";
 import {
   libraryStyleMark,
   transitionStopRules,
@@ -17,6 +17,10 @@ export function stylesAddedToThePage(page: Page): Promise<string[]> {
     ],
     libraryStyleMark,
   );
+}
+
+export async function theSdkHidesParts(page: Page): Promise<boolean> {
+  return (await page.locator("style#ui-sdk-hidden").count()) > 0;
 }
 
 type PageStyleRule = {

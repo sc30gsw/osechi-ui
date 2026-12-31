@@ -1,4 +1,5 @@
 import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords, wordsFor } from "#/scripts/formal/view-words.ts";
 
 const where = "the focus within view";
 
@@ -29,17 +30,12 @@ const callbacks: Readonly<Record<string, string>> = {
 type Vars = { focus: TlaValue; inside: TlaValue; waiting: TlaValue; called: TlaValue };
 
 export function state({ focus, inside, waiting }: Vars): string {
-  const place = places[stringIn(focus, where)];
-  if (place === undefined) throw new Error(`${where} knows no such place.`);
+  const place = wordsFor(places, stringIn(focus, where), where);
   const held = inside === true ? "focused is true" : "focused is false";
   return `${place}, ${held}${waiting === true ? ", and it will look again" : ""}`;
 }
 
 export function step(action: string, _from: Vars, to: Vars): string {
-  const told = steps[action];
-  const callback = callbacks[stringIn(to.called, where)];
-  if (told === undefined || callback === undefined) {
-    throw new Error(`${action} is no action of the focus within model.`);
-  }
-  return `${told}${callback}`;
+  const callback = wordsFor(callbacks, stringIn(to.called, where), where);
+  return `${stepWords(steps, action, where)}${callback}`;
 }

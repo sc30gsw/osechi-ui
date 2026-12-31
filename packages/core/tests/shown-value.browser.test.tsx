@@ -12,23 +12,37 @@ import {
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { pullOn } from "#/spec/drawer-actions.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
 const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
+  Autocomplete,
   Checkbox,
   Editable,
   Combobox,
+  createAccordion,
+  createAutocomplete,
   createCombobox,
+  createSelect,
   createVirtualizedCombobox,
+  Drawer,
   Input,
   InputBase,
+  Menu,
+  JsonInput,
   NativeSelect,
+  createPinInput,
   PinInput,
+  PillsInput,
   Popover,
+  Chip,
   Radio,
   RangeSlider,
+  Select,
   Slider,
   Switch,
   Tabs,
@@ -37,6 +51,7 @@ const {
   Toggle,
   Tooltip,
 } = library;
+const { TimeGrid } = await builtLibraries<LibraryExports>();
 
 type DefaultsOf<Props> = Props extends unknown ? Extract<keyof Props, `default${string}`> : never;
 
@@ -48,9 +63,14 @@ type ExportWithADefault = {
     : never;
 }[keyof typeof Library];
 
-type NotPressed = "ColorSchemeScript" | "ComboboxHiddenInput" | "OsechiProvider" | "createTheme";
+type NotPressed =
+  | "ColorSchemeScript"
+  | "ComboboxHiddenInput"
+  | "OsechiProvider"
+  | "createTheme"
+  | "mergeThemes";
 type HeldByEditable = "EditableInput" | "EditableTextarea" | "createEditable";
-type ValueHolder = Exclude<ExportWithADefault, NotPressed | HeldByEditable>;
+type ValueHolder = Exclude<ExportWithADefault, NotPressed | HeldByEditable> | "TimeGrid";
 
 type Held<Value> = {
   readonly given: () => Value | undefined;
@@ -151,6 +171,26 @@ const popoverOf = (act: Case["act"]): Case => ({
   }),
 });
 
+const menuOf = (act: Case["act"]): Case => ({
+  view: holding(false, ({ given, changed }) => (
+    <Menu opened={given()} transitionProps={{ duration: 0 }} onChange={changed}>
+      <Menu.Target>
+        <button data-testid="target" type="button">
+          Target
+        </button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item>Item</Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  )),
+  act,
+  state: (target) => ({
+    said: target.getAttribute("aria-expanded"),
+    open: shownPopover(),
+  }),
+});
+
 type HeldDropdown = Pick<Library.ComboboxStoreOptions, "opened" | "onOpenedChange">;
 
 const comboboxOf = (
@@ -181,6 +221,18 @@ const comboboxOf = (
   }),
 });
 
+type HeldSelect = Held<string | null>;
+
+const selectOf = (view: (held: HeldSelect) => JSX.Element): Case => ({
+  view: holding<string | null>("a", view),
+  act: async (target, round) => {
+    await userEvent.click(target);
+    const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+    await userEvent.click(options[round % 2]);
+  },
+  state: valueOf,
+});
+
 const virtualized = (held: HeldDropdown) =>
   createVirtualizedCombobox({
     ...held,
@@ -190,6 +242,18 @@ const virtualized = (held: HeldDropdown) =>
     setSelectedOptionIndex: () => {},
     onSelectedOptionSubmit: () => {},
   });
+
+const snapHeights = [0.5, 1] as const;
+
+const pulledToItsNextSnapPoint: Pick<Case, "act" | "state"> = {
+  act: async (target, round) => {
+    const pull = pullOn(target);
+    pull.to(0, (round % 2 === 1 ? -0.4 : 0.4) * innerHeight);
+    pull.letGo();
+  },
+  state: (target) =>
+    target.closest<HTMLElement>("[role=dialog]")?.style.getPropertyValue("--drawer-rest"),
+};
 
 const arrowThenEscape: Case["act"] = async (target, round) => {
   target.focus();
@@ -210,6 +274,18 @@ const item = () => (
   </Accordion.Item>
 );
 
+const pinInputOf = (view: Case["view"]): Case => ({
+  view,
+  act: (target, round) => userEvent.fill(target.querySelectorAll("input")[round - 1], `${round}`),
+  state: (target) => {
+    const cells = [...target.querySelectorAll("input")];
+    return {
+      shown: cells.map(({ value }) => value),
+      focused: cells.findIndex((cell) => cell === document.activeElement),
+    };
+  },
+});
+
 const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
   Accordion: {
     "one item": accordionOf(
@@ -222,6 +298,15 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
     "with multiple": accordionOf(
       holding<string[]>([], ({ given, changed }) => (
         <Accordion multiple value={given()} onChange={changed}>
+          {item()}
+        </Accordion>
+      )),
+    ),
+  },
+  createAccordion: {
+    "one item": accordionOf(
+      holding<string | null>(null, ({ given, changed }) => (
+        <Accordion controller={createAccordion({ value: given, onChange: changed })}>
           {item()}
         </Accordion>
       )),
@@ -263,6 +348,45 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       act: press,
       state: attribute("aria-checked"),
+    },
+  },
+  Drawer: {
+    "pulled to its next snap point": {
+      view: holding<Library.DrawerSnapPoint>(0.5, ({ given, changed }) => (
+        <Drawer
+          opened
+          position="bottom"
+          snapPoints={snapHeights}
+          defaultActiveSnapPoint={0.5}
+          activeSnapPoint={given()}
+          transitionProps={{ duration: 0 }}
+          label={<span data-testid="target">Drawer</span>}
+          onClose={() => undefined}
+          onSnapPointChange={changed}
+        />
+      )),
+      ...pulledToItsNextSnapPoint,
+    },
+  },
+  DrawerRoot: {
+    "pulled to its next snap point": {
+      view: holding<Library.DrawerSnapPoint>(0.5, ({ given, changed }) => (
+        <Drawer.Root
+          opened
+          position="bottom"
+          snapPoints={snapHeights}
+          defaultActiveSnapPoint={0.5}
+          activeSnapPoint={given()}
+          transitionProps={{ duration: 0 }}
+          onClose={() => undefined}
+          onSnapPointChange={changed}
+        >
+          <Drawer.Content aria-label="Drawer">
+            <Drawer.Body data-testid="target">Body</Drawer.Body>
+          </Drawer.Content>
+        </Drawer.Root>
+      )),
+      ...pulledToItsNextSnapPoint,
     },
   },
   Editable: {
@@ -348,6 +472,14 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       />
     )),
   },
+  Menu: {
+    "pressed on its target": menuOf(press),
+    "pressed on its target and on an item": menuOf((target, round) =>
+      round % 2 === 1
+        ? press(target)
+        : userEvent.click(document.querySelectorAll('[role="menuitem"]')[0]),
+    ),
+  },
   NativeSelect: {
     alone: {
       view: holding("a", ({ given, changed }) => (
@@ -363,21 +495,22 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       state: valueOf,
     },
   },
+  PillsInputField: {
+    alone: typed(({ given, changed }) => (
+      <PillsInput.Field
+        aria-label="PillsInputField"
+        data-testid="target"
+        value={given()}
+        onInput={(event) => changed(event.currentTarget.value)}
+      />
+    )),
+  },
   PinInput: {
-    alone: {
-      view: holding("", ({ given, changed }) => (
+    alone: pinInputOf(
+      holding("", ({ given, changed }) => (
         <PinInput data-testid="target" length={4} value={given()} onChange={changed} />
       )),
-      act: (target, round) =>
-        userEvent.fill(target.querySelectorAll("input")[round - 1], `${round}`),
-      state: (target) => {
-        const cells = [...target.querySelectorAll("input")];
-        return {
-          shown: cells.map(({ value }) => value),
-          focused: cells.findIndex((cell) => cell === document.activeElement),
-        };
-      },
-    },
+    ),
   },
   Popover: {
     "pressed on its target": popoverOf(press),
@@ -386,6 +519,39 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         ? press(target)
         : userEvent.click(document.body, { position: { x: 1, y: 300 } }),
     ),
+  },
+  Chip: {
+    alone: {
+      view: holding(false, ({ given, changed }) => (
+        <Chip checked={given()} data-testid="target" onChange={(next) => changed(next)}>
+          Tea
+        </Chip>
+      )),
+      act: press,
+      state: (target) => (target as HTMLInputElement).checked,
+    },
+  },
+  ChipGroup: {
+    "of one": {
+      view: holding<string | number | boolean | null>(null, ({ given, changed }) => (
+        <Chip.Group data-testid="target" value={given()} onChange={(next) => changed(next)}>
+          <Chip value="a">A</Chip>
+          <Chip value="b">B</Chip>
+        </Chip.Group>
+      )),
+      ...chosenOf(":checked"),
+    },
+    "of several": {
+      view: holding<string[]>([], ({ given, changed }) => (
+        <Chip.Group multiple value={given()} onChange={(next) => changed(next)}>
+          <Chip data-testid="target" value="a">
+            A
+          </Chip>
+        </Chip.Group>
+      )),
+      act: press,
+      state: (target) => (target as HTMLInputElement).checked,
+    },
   },
   Radio: {
     "two of one name": {
@@ -454,6 +620,53 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       state: attribute("aria-valuenow"),
     },
   },
+  Autocomplete: {
+    "its text": typed(({ given, changed }) => (
+      <Autocomplete
+        aria-label="Autocomplete"
+        data={["a"]}
+        data-testid="target"
+        value={given()}
+        onChange={changed}
+      />
+    )),
+  },
+  createAutocomplete: {
+    "its text": typed(({ given, changed }) => {
+      const store = createAutocomplete({ value: given, onChange: changed });
+      return (
+        <Autocomplete aria-label="Autocomplete" data={["a"]} data-testid="target" store={store} />
+      );
+    }),
+  },
+  Select: {
+    "its value": selectOf(({ given, changed }) => (
+      <Select
+        aria-label="Select"
+        data={["a", "b"]}
+        data-testid="target"
+        defaultValue="a"
+        value={given()}
+        onChange={changed}
+      />
+    )),
+    "its text": typed(({ given, changed }) => (
+      <Select
+        aria-label="Select"
+        data={["a"]}
+        data-testid="target"
+        searchable
+        searchValue={given()}
+        onSearchChange={changed}
+      />
+    )),
+  },
+  createSelect: {
+    "its value": selectOf(({ given, changed }) => {
+      const store = createSelect({ defaultValue: "a", value: given, onChange: changed });
+      return <Select aria-label="Select" data={["a", "b"]} data-testid="target" store={store} />;
+    }),
+  },
   Slider: {
     alone: {
       view: holding(0, ({ given, changed }) => (
@@ -501,6 +714,11 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
     "with the panels not shown out of the layout": tabsOf({ keepMountedMode: "display-none" }),
     "with only the shown panel on the page": tabsOf({ keepMounted: false }),
   },
+  JsonInput: {
+    alone: typed(({ given, changed }) => (
+      <JsonInput aria-label="JsonInput" data-testid="target" value={given()} onChange={changed} />
+    )),
+  },
   Textarea: {
     alone: typed(({ given, changed }) => (
       <Textarea
@@ -520,6 +738,21 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         onInput={(event) => changed(event.currentTarget.value)}
       />
     )),
+  },
+  TimeGrid: {
+    alone: {
+      view: holding<string | null>(null, ({ given, changed }) => (
+        <TimeGrid
+          data={["10:00", "11:00"]}
+          data-testid="target"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) => userEvent.click(target.querySelectorAll("button")[round % 2]),
+      state: (target) => target.querySelector('[aria-pressed="true"]')?.textContent,
+      last: "10:00",
+    },
   },
   Toggle: {
     alone: {
@@ -572,6 +805,14 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       },
       state: shownPopover,
     },
+  },
+  createPinInput: {
+    "in a PinInput": pinInputOf(
+      holding("", ({ given, changed }) => {
+        const code = createPinInput({ length: 4, value: given, onChange: changed });
+        return <PinInput data-testid="target" controller={code} />;
+      }),
+    ),
   },
 };
 

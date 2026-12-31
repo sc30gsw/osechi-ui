@@ -9,7 +9,7 @@ import {
   variantAttribute,
 } from "#/packages/core/src/color-table.ts";
 import { colorSchemeAttribute, defaultColorScheme } from "#/packages/core/src/color-schemes.ts";
-import { stableClass } from "#/packages/core/src/stable-class.ts";
+import { stableClass, stableClassPrefix } from "#/packages/core/src/stable-class.ts";
 
 export const contrastFolder = "tests/support/contrast-exceptions";
 
@@ -43,14 +43,15 @@ export function variantPart(palette: Palette | undefined, variant: string): stri
 
 export function componentPart(component: string, part: string, condition: string): string {
   const own = `.${stableClass(component, part)}`;
-  if (condition === "default") return own;
-  return part === rootPart
-    ? `${own}${condition}`
-    : `.${stableClass(component, rootPart)}${condition} ${own}`;
+  return condition === "default" ? own : `${own}${condition}`;
 }
 
+const componentOfPart = new RegExp(`^\\.${stableClassPrefix}([A-Z]\\w*)-(?!${rootPart}\\b)`);
+
 export function inPalette(palette: Palette, part: string): string {
-  return `${part}.${paletteClass(palette)}:not(.${shadeClass})`;
+  const painted = `.${paletteClass(palette)}:not(.${shadeClass})`;
+  const component = componentOfPart.exec(part)?.[1];
+  return component === undefined ? `${part}${painted}` : `${rootOf(component)}${painted} ${part}`;
 }
 
 export function rootOf(component: string): string {
@@ -72,6 +73,11 @@ export function excused(
     drawnIn: inScheme(scheme, part),
   }));
 }
+
+export const mutedTextOf = (component: string): ContrastException[] =>
+  excused("text", "--osechi-color-muted", "--osechi-color-body", ["light"], rootOf(component)).map(
+    (exception) => ({ ...exception, checkedByAxe: true as const }),
+  );
 
 export function inVariant(
   palette: Palette,

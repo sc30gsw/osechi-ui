@@ -91,6 +91,12 @@ export const statuses = {
   hoveredOpacity: "0.7",
 } as const;
 
+export const breadcrumbsReference = {
+  fontSize: "0.875rem",
+  fontWeight: "500",
+  lineHeight: "1.25rem",
+} as const;
+
 export const tabsReference = {
   height: "2rem",
   paddingInline: "1rem",
@@ -101,6 +107,10 @@ export const tabsReference = {
   pillsPadding: "0.25rem",
   pillRadius: "1.5rem",
   radius: "0.5rem",
+  cardRadius: "0.75rem",
+  insetHeight: "2.5rem",
+  insetLine: "3px",
+  compact: { height: "1.625rem", paddingInline: "0.75rem" },
   transition: { property: "color, opacity", duration: "150ms" },
   outlineTransition: "color, opacity, background-color",
   slide: { duration: "250ms", ease: "cubic-bezier(0.32, 0.72, 0, 1)" },
@@ -149,6 +159,20 @@ export const weekdaysReference = {
   fontWeight: "500",
   lineHeight: "1rem",
   paddingBottom: "0.5rem",
+} as const;
+
+export const calendarHeaderReference = {
+  controlSide: "2.25rem",
+  controlRadius: "1rem",
+  controlTransition: {
+    property: "transform, background-color",
+    duration: "0.25s, 0.1s",
+  },
+  pressedScale: "scale(0.95)",
+  levelRadius: "0.5rem",
+  fontSize: "0.875rem",
+  fontWeight: "500",
+  paddingBottom: "1rem",
 } as const;
 
 export const monthReference = {

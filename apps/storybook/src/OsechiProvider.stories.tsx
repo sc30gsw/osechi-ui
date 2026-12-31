@@ -4,8 +4,10 @@ import {
   colorSchemeAttribute,
   createColorScheme,
   createTheme,
+  defaultTheme,
   Group,
   localStorageColorSchemeManager,
+  mergeThemes,
   OptionalPortal,
   type OsechiColorScheme,
   type OsechiColorSchemeManager,
@@ -13,8 +15,11 @@ import {
   OsechiProvider,
   type OsechiProviderProps,
   type OsechiTheme,
+  px,
+  rem,
   SimpleGrid,
   Text,
+  useTheme,
 } from "@osechi/core";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
@@ -429,6 +434,36 @@ export const Breakpoints: Story = {
   },
 };
 
+function PageFrame(props: { children: string }) {
+  const theme = useTheme();
+  const space = () => mergeThemes(defaultTheme, theme()).spacing.md;
+  return (
+    <Box role="group" aria-label="Frame" style={{ padding: space(), "min-height": rem(120) }}>
+      <Text>{props.children}</Text>
+      <output aria-label="Space in the frame">{px(space())}px</output>
+    </Box>
+  );
+}
+
+export const ReadInAComponent: Story = {
+  args: {
+    theme: mergeThemes(createTheme({ spacing: { md: "1rem" } }), { spacing: { md: "3rem" } }),
+  },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <PageFrame>A frame of the app's own, with the theme's medium space</PageFrame>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const { padding, minHeight } = getComputedStyle(canvas.getByRole("group", { name: "Frame" }));
+    await expect(padding).toBe("48px");
+    await expect(minHeight).toBe("120px");
+    await expect(canvas.getByRole("status", { name: "Space in the frame" })).toHaveTextContent(
+      "48px",
+    );
+  },
+};
+
 export const CursorType: Story = {
   ...onItsOwnText(createTheme({ cursorType: "default" })),
   play: async ({ canvas }) => {
@@ -436,6 +471,29 @@ export const CursorType: Story = {
       getComputedStyle(canvas.getByRole("button", { name })).cursor;
     await expect(cursorOf("Button of the page")).toBe("pointer");
     await expect(cursorOf("Themed button")).toBe("default");
+  },
+};
+
+export const DisabledOpacity: Story = {
+  args: {
+    theme: createTheme({ disabledOpacity: 0.25 }),
+    cssVariablesSelector: `[${textScope}]`,
+  },
+  render: (args) => (
+    <Group>
+      <Button disabled>Disabled on the page</Button>
+      <OnItsOwnElement {...args}>
+        <Group {...{ [textScope]: "" }}>
+          <Button disabled>Disabled and themed</Button>
+        </Group>
+      </OnItsOwnElement>
+    </Group>
+  ),
+  play: async ({ canvas }) => {
+    const opacityOf = (name: string) =>
+      getComputedStyle(canvas.getByRole("button", { name })).opacity;
+    await expect(opacityOf("Disabled on the page")).toBe("0.5");
+    await expect(opacityOf("Disabled and themed")).toBe("0.25");
   },
 };
 

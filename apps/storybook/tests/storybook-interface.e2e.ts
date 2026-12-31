@@ -23,6 +23,10 @@ const typedArg = "Saved again";
 const namingArg = "value";
 const componentsThatDrawNoValue = ["ComboboxOption", "CopyButton"];
 const typedNamingArg = "elsewhere";
+const typedInTheFormOfTheFirst: readonly (readonly [form: RegExp, typed: string])[] = [
+  [/^\d{4}-\d{2}-\d{2}$/, "2031-07-09"],
+  [/^\d{2}:\d{2}$/, "21:45"],
+];
 const selectedProp = "variant";
 const configuratorStory = "button--configurator";
 const switchedArg = "fullWidth";
@@ -82,6 +86,10 @@ function previewShows(): "the story" | "the error page" | "neither" {
   const shown = frame.contentDocument?.body.classList;
   if (shown?.contains("sb-show-errordisplay")) return "the error page";
   return shown?.contains("sb-show-main") ? "the story" : "neither";
+}
+
+function anotherValueFor(first: string): string {
+  return typedInTheFormOfTheFirst.find(([form]) => form.test(first))?.[1] ?? typedNamingArg;
 }
 
 function storiesNamedByARequiredText(stories: readonly StoryIndexEntry[]): StoryIndexEntry[] {
@@ -323,11 +331,12 @@ for (const mode of interfaceModes) {
           expect(await browser.evaluate(previewShows), `${id}, cleared`).toBe("the story");
           expect(await browser.evaluate(previewHtml), `${id}, cleared`).toBe(drawnFirst);
 
-          await control.pressSequentially(typedNamingArg);
+          const typed = anotherValueFor(first);
+          await control.pressSequentially(typed);
           if (drawsItsValue) {
             await expect
               .poll(() => browser.evaluate(previewHtml), { timeout: panelTimeout })
-              .toContain(typedNamingArg);
+              .toContain(typed);
           } else {
             await settled();
             expect(await browser.evaluate(previewHtml), `${id}, typed`).toBe(drawnFirst);

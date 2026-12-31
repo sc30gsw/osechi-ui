@@ -38,7 +38,7 @@ const parts = Array.from({ length: 20 }, (_, at) => `P${at}`);
 const sources: Record<string, string> = {
   "package.json": `{ "name": "scratch", "imports": { "#/*": "./*" } }`,
   "packages/sample/package.json": `{ "name": "@scratch/core", "imports": { "#/*": "./*" } }`,
-  "packages/sample/build.mjs": "",
+  "packages/sample/build.ts": "",
   "packages/sample/src/index.ts": [
     ...parts.map((part) => `export { ${part} } from "#/src/${part}.ts";`),
     `export { Card } from "#/src/Card.ts";`,
@@ -134,7 +134,9 @@ function executing(failing: readonly string[] = [], testsInAFile = 3) {
         Array.from({ length: testsInAFile }, (_, at) => ({
           file,
           name: `test ${at}`,
-          state: failing.includes(file) ? ("failed" as const) : ("passed" as const),
+          ...(failing.includes(file)
+            ? { state: "failed" as const, why: "as before" }
+            : { state: "passed" as const }),
         })),
       );
     const failed = check.files.some((file) => failing.includes(file));
@@ -158,7 +160,14 @@ function redOnBase(red: readonly string[]): FailedOnBase {
     Promise.resolve(
       files
         .filter((file) => red.includes(file))
-        .flatMap((file) => [0, 1, 2].map((at) => ({ check: id, file, name: `test ${at}` }))),
+        .flatMap((file) =>
+          [0, 1, 2].map((at) => ({
+            check: id,
+            file,
+            name: `test ${at}`,
+            why: "as before",
+          })),
+        ),
     );
 }
 
@@ -218,6 +227,7 @@ describe("the check of a pull request", () => {
         "tests/tracked.test.ts":
           "const source = /^packages\\/[\\w-]+\\/src\\/.+\\.tsx?$/;\ntrackedFiles().filter((file) => source.test(file));",
         "tests/glob.test.ts": `globSync(["packages/*/src/C*.ts"], { cwd: root });`,
+        "tests/packages-glob.test.ts": `globSync("*/src/**/*.ts", { cwd: packages });`,
         "tests/other-glob.test.ts": `globSync("apps/*/src/**/*.css", { cwd: root });`,
       };
       commitOnBase("main", "origin", lists);
@@ -229,6 +239,7 @@ describe("the check of a pull request", () => {
         "packages/sample/tests/sheets.test.ts",
         "tests/tracked.test.ts",
         "tests/glob.test.ts",
+        "tests/packages-glob.test.ts",
       ]);
     },
   );
@@ -370,6 +381,7 @@ describe("the check of a pull request", () => {
     async () => {
       const core = "packages/core";
       const contract = `${core}/tests/component-contract.test.tsx`;
+      const nextShare = `${core}/tests/component-contract-2.test.tsx`;
       const files = {
         [`${core}/package.json`]: JSON.stringify({
           name: "@scratch/parts",
@@ -384,7 +396,11 @@ describe("the check of a pull request", () => {
         [`${core}/src/unread.ts`]: "export const unread = 1;",
         [`${core}/tests/fixtures/Inner.ts`]: `export const rows = { Inner: { within: "Outer" } };`,
         [`${core}/tests/fixtures.ts`]: `import.meta.glob("./fixtures/*.ts", { eager: true });`,
-        [contract]: `import { isReached } from "../../../tests/support/reached-components.ts";\nimport "#/tests/fixtures.ts";\nimport "../../../tests/support/contrast-exceptions.ts";\nread("packages/*/dist/index.js");`,
+        [contract]: `import { isReached } from "../../../tests/support/reached-components.ts";\nimport "#/tests/fixtures.ts";\nimport "../../../tests/support/contrast-exceptions.ts";\nread("packages/*/dist/index.js");\nplay("Outer");`,
+        [nextShare]: `import { playTheComponentsOf } from "#/tests/contract-share.ts";\nawait import("#/tests/component-contract.test.tsx");`,
+        [`${core}/tests/contract-share.ts`]: "export const playTheComponentsOf = 1;",
+        "tests/of-the-tools.test.ts": `import { contractFiles } from "../packages/core/tests/contract-share.ts";\nimport "./support/words.ts";`,
+        "tests/support/words.ts": `export const word = "Outer";`,
         "tests/support/contrast-exceptions.ts": `import.meta.glob("./contrast-exceptions/*.ts", { eager: true });`,
         "tests/support/contrast-exceptions/Alone.ts": `export const aloneContrast = rootOf("Alone");`,
       };
@@ -397,7 +413,7 @@ describe("the check of a pull request", () => {
           if (check.id === "related tests") checked = check;
           return executing().execute(check);
         });
-        expect(checked?.files).toContain(contract);
+        expect(checked?.files).toEqual(expect.arrayContaining([contract, nextShare]));
         return checked?.unreachedComponents;
       };
       const leftOutBy = async (...changed: (keyof typeof files)[]) => {
@@ -421,7 +437,7 @@ describe("the check of a pull request", () => {
       const again = await relatedFiles();
       expect(again).not.toContain(contract);
       await leftOutBy(`${core}/src/Outer.tsx`, `${core}/tests/fixtures/Inner.ts`);
-      expect(await relatedFiles()).toEqual([contract]);
+      expect(await relatedFiles()).toEqual([nextShare, contract]);
       git("switch", "--quiet", "--create", "deleted", start);
       git("rm", "--quiet", `${core}/tests/fixtures/Inner.ts`);
       commit({});
@@ -927,6 +943,35 @@ describe("the check of a pull request", () => {
   });
 
   test(
+    "a test that fails on the base with another message is not excused, so a second wrong component is seen behind the first",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit({ "packages/sample/src/shared.ts": "export const shared = 3;" });
+      const wrongHere = (wrong: readonly string[]) =>
+        checkRelated(cwd, baseNamed("main", "source"), {
+          async execute(check) {
+            const { exit, tests } = await executing([everyPartTest]).execute(check);
+            const why = wrong.join();
+            return {
+              check,
+              exit,
+              tests: tests.map((each) => (each.state === "failed" ? { ...each, why } : each)),
+            };
+          },
+          failedOnBase: async (check, files) =>
+            (await redOnBase([everyPartTest])(check, files)).map((each) => ({
+              ...each,
+              why: "the first component",
+            })),
+        });
+      expect(await wrongHere(["the first component", "the second component"])).toEqual([
+        `related tests: ${everyPartTest} failed more often, or with another message, than on the base.`,
+      ]);
+      expect(await wrongHere(["the first component"])).toEqual([]);
+    },
+  );
+
+  test(
     "a test that fails in more engines than on the base is not excused",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
@@ -936,7 +981,7 @@ describe("the check of a pull request", () => {
         return { ...seen, tests: [...seen.tests, ...seen.tests] };
       };
       expect((await related("main", inTwoEngines, [everyPartTest])).join()).toContain(
-        `${everyPartTest} failed.`,
+        `${everyPartTest} failed more often, or with another message, than on the base.`,
       );
     },
   );
@@ -977,7 +1022,12 @@ describe("the check of a pull request", () => {
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       commit(changedCard);
-      const story = { file: "Card.stories.tsx", name: "Dark", state: "failed" as const };
+      const story = {
+        file: "Card.stories.tsx",
+        name: "Dark",
+        state: "failed" as const,
+        why: "as before",
+      };
       const besideARedStory: Execute = async (check) => {
         const seen = await executing().execute(check);
         return check.id === "changed tests"
@@ -1073,6 +1123,30 @@ describe("the check of a pull request", () => {
         `shared code: ${everyPartTest} failed.`,
       ]);
       expect(await repeated(recordHere(), execute, [everyPartTest])).toEqual([]);
+    },
+  );
+
+  test(
+    "Source excuses a red structure test that is red on its base, and refuses one that only the local base had red",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const conventions = "tests/repository-conventions.test.ts";
+      commitOnBase("main", "origin", { [conventions]: "" });
+      git("push", "--quiet", "source", "main");
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({ "packages/sample/src/shared.ts": "export const shared = 3;" });
+      const { execute } = executing([conventions]);
+      expect(await related()).toEqual([]);
+      expect(await repeated(recordHere(), execute, [conventions])).toEqual([]);
+      const record = recordHere();
+      const redOnBase = [0, 1, 2].map((at) => ({
+        check: "structure",
+        file: conventions,
+        name: `test ${at}`,
+      }));
+      expect(await repeated({ ...record, redOnBase }, execute)).toEqual([
+        `structure: ${conventions} failed.`,
+      ]);
     },
   );
 
@@ -1406,6 +1480,55 @@ esac`);
       standInForGh("echo '{}'");
       git("commit", "--quiet", "--allow-empty", "--message", "change\n\nSkill-Checks: run");
       expect(checked()).not.toContain("skill receipts");
+    },
+  );
+
+  test(
+    "a body that GitHub's API turns into plain text is written again through TanStack Source, and a body that stays changed is told",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      commit(changedCard);
+      standInForSrc([{ number: 9, base: "main" }], "pass");
+      const onGithub = join(scratch, "github-body");
+      const github = `for each in "$@"; do
+  case "$each" in
+    body=@*) sed 's/</\\&lt;/g' "\${each#body=@}" > ${onGithub}; exit ;;
+    *pulls?state=open*) [ -f ${onGithub} ] && echo '[{"number":7,"base":"main"}]' || echo '[]'; exit ;;
+    *pulls/7) cat ${onGithub}; exit ;;
+  esac
+done
+echo '{}'`;
+      standInForGh(github);
+      const video = '<video src="https://source.example/a.mp4" controls></video>';
+      const openOnGithub = () =>
+        script("open-checked-pull-request.ts", [
+          ...titled({ "scope.md": video }),
+          "--summary",
+          summaryOf(summaryParts),
+          "--on",
+          "github",
+        ]);
+      const src = readFileSync(join(scratch, "bin/src"), "utf8");
+      const edits = src.replace(
+        "esac",
+        `  "pr edit") while [ "$1" != "-F" ]; do shift; done; cp "$2" ${onGithub} ;;\nesac`,
+      );
+      writeFileSync(join(scratch, "bin/src"), edits);
+      expect(openOnGithub()).toMatchObject({ status: 0 });
+      expect(readFileSync(onGithub, "utf8")).toContain(video);
+
+      rmSync(onGithub);
+      writeFileSync(join(scratch, "bin/src"), src.replace("esac", '  "pr edit") exit 1 ;;\nesac'));
+      const run = openOnGithub();
+      expect(run.status).toBe(1);
+      expect(run.said).toContain("its body on GitHub may not be the one written");
+      const again = openOnGithub();
+      expect(again.status).toBe(0);
+      expect(again.said).toContain("its title and body stay as they are");
+
+      rmSync(onGithub);
+      standInForGh(github.replace("s/</\\&lt;/g", "s/$/\\r/"));
+      expect(openOnGithub()).toMatchObject({ status: 0 });
     },
   );
 

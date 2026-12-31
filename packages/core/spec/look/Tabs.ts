@@ -3,13 +3,15 @@ import type { LookEntry, LookFixture, LookProperty, LookSpec, Scheme } from "#/s
 import { mix, schemes, statuses, tabsReference, visualReference } from "#/spec/look/reference.ts";
 
 const firstTab = { of: "TabsTab", part: "root" } as const;
+const panel = { of: "TabsPanel", part: "root" } as const;
 const list = { of: "TabsList", part: "root" } as const;
 const indicator = { of: "TabsIndicator", part: "root" } as const;
+const atPanel = { at: panel } as const;
 const atList = { at: list } as const;
 const atIndicator = { at: indicator } as const;
 
 type Spot = {
-  readonly at?: typeof firstTab | typeof list | typeof indicator;
+  readonly at?: typeof firstTab | typeof panel | typeof list | typeof indicator;
   readonly state?: "hover";
 };
 
@@ -125,6 +127,24 @@ const lineBesidePill = tabs({
   indicator: true,
 });
 
+const inset = tabs({ root: { variant: "inset" } });
+const indicatedInset = tabs({ root: { variant: "inset" }, indicator: true });
+const verticalInset = tabs({ root: { variant: "inset", orientation: "vertical" } });
+const compact = tabs({ root: { variant: "pill-compact" } });
+const colouredCompact = tabs({ root: { variant: "pill-compact", color: testColours.salmon } });
+const indicatedCompact = tabs({ root: { variant: "pill-compact" }, indicator: true });
+const contained = tabs({ root: { variant: "contained" } });
+const colouredContained = tabs({ root: { variant: "contained", color: testColours.salmon } });
+const indicatedContained = tabs({ root: { variant: "contained" }, indicator: true });
+const grownContained = tabs({ root: { variant: "contained" }, list: { grow: true } });
+const enclosed = tabs({ root: { variant: "enclosed" } });
+const indicatedEnclosed = tabs({ root: { variant: "enclosed" }, indicator: true });
+const invertedEnclosed = tabs({ root: { variant: "enclosed", inverted: true } });
+const enclosedOnTheLeft = tabs({ root: { variant: "enclosed", orientation: "vertical" } });
+const enclosedOnTheRight = tabs({
+  root: { variant: "enclosed", orientation: "vertical", placement: "right" },
+});
+
 function coloursIn(scheme: Scheme): LookEntry[] {
   const tokens = visualReference[scheme];
   return [
@@ -169,6 +189,39 @@ function coloursIn(scheme: Scheme): LookEntry[] {
     entry(indicatedInvertedOutline, "background-color", "transparent", atIndicator, scheme),
     entry(restingOutline, "color", tokens.foreground, undefined, scheme),
     entry(defaultTabInPills, "border-bottom-color", tokens.accent, undefined, scheme),
+    entry(inset, "color", tokens.foreground, undefined, scheme),
+    entry(inset, "border-bottom-color", tokens.border, atList, scheme),
+    entry(compact, "background-color", tokens.accent, undefined, scheme),
+    entry(indicatedCompact, "background-color", tokens.accent, atIndicator, scheme),
+    entry(indicatedCompact, "background-color", "transparent", undefined, scheme),
+    entry(compact, "background-color", "transparent", atList, scheme),
+    entry(colouredCompact, "background-color", testColours.salmon, undefined, scheme),
+    entry(colouredCompact, "color", "black", undefined, scheme),
+    ...[contained, colouredContained].flatMap((fixture) => [
+      entry(fixture, "background-color", tokens.segment, undefined, scheme),
+      entry(fixture, "color", tokens.segmentForeground, undefined, scheme),
+    ]),
+    entry(contained, "box-shadow", tokens.surfaceShadow, undefined, scheme),
+    entry(
+      contained,
+      "background-color",
+      mix(tokens.foreground, tokens.fill, "transparent"),
+      atList,
+      scheme,
+    ),
+    entry(indicatedContained, "background-color", tokens.segment, atIndicator, scheme),
+    entry(indicatedContained, "box-shadow", tokens.surfaceShadow, atIndicator, scheme),
+    ...[
+      { fixture: enclosed, spot: undefined },
+      { fixture: indicatedEnclosed, spot: atIndicator },
+    ].flatMap(({ fixture, spot }) => [
+      entry(fixture, "background-color", tokens.surface, spot, scheme),
+      entry(fixture, "border-top-color", tokens.border, spot, scheme),
+      entry(fixture, "border-bottom-color", "transparent", spot, scheme),
+    ]),
+    entry(indicatedEnclosed, "border-top-color", "transparent", undefined, scheme),
+    entry(enclosed, "background-color", tokens.surface, atPanel, scheme),
+    entry(enclosed, "border-top-color", tokens.border, atPanel, scheme),
     entry(defaultListInPills, "border-bottom-color", tokens.border, atList, scheme),
     entry(pillBesideLine, "background-color", tokens.segment, undefined, scheme),
     entry(pillBesideLine, "box-shadow", tokens.surfaceShadow, undefined, scheme),
@@ -281,6 +334,58 @@ export const tabsLook: LookSpec = [
   entry(invertedOutline, "border-top-left-radius", "0px"),
   entry(invertedOutline, "border-end-end-radius", tabsReference.radius),
   entry(defaultTabInPills, "border-bottom-width", line),
+  entry(inset, "height", tabsReference.insetHeight),
+  entry(inset, "border-bottom-width", border, atList),
+  entry(inset, "border-bottom-width", "0px"),
+  entry(verticalInset, "border-left-width", border, atList),
+  ...[
+    { fixture: inset, at: firstTab },
+    { fixture: indicatedInset, at: indicator },
+  ].flatMap(({ fixture, at }) => [
+    ...schemes.map((scheme) =>
+      looks(fixture, "border-top-color", visualReference[scheme].accent, undefined, {
+        at,
+        scheme,
+        pseudo: "::after",
+      }),
+    ),
+    looks(fixture, "border-top-width", tabsReference.insetLine, undefined, {
+      at,
+      pseudo: "::after",
+    }),
+    looks(fixture, "border-bottom-width", "0px", undefined, { at, pseudo: "::after" }),
+  ]),
+  looks(verticalInset, "border-left-width", tabsReference.insetLine, undefined, {
+    at: firstTab,
+    pseudo: "::after",
+  }),
+  looks(verticalInset, "border-top-width", "0px", undefined, {
+    at: firstTab,
+    pseudo: "::after",
+  }),
+  entry(compact, "height", tabsReference.compact.height),
+  entry(compact, "padding-inline-start", tabsReference.compact.paddingInline),
+  entry(compact, "border-top-left-radius", tabsReference.pillRadius),
+  entry(compact, "column-gap", tabsReference.pillsPadding, atList),
+  entry(contained, "box-sizing", "border-box", atList),
+  entry(enclosed, "box-sizing", "border-box", atPanel),
+  entry(contained, "align-self", "flex-start", atList),
+  entry(grownContained, "align-self", "stretch", atList),
+  entry(contained, "padding-inline-start", tabsReference.pillsPadding, atList),
+  entry(contained, "column-gap", tabsReference.pillsPadding, atList),
+  entry(contained, "border-top-left-radius", tabsReference.pillRadius),
+  entry(enclosed, "margin-bottom", "-1px", atList),
+  entry(enclosed, "padding-inline-start", tabsReference.paddingInline, atPanel),
+  entry(enclosed, "border-top-width", border, atPanel),
+  ...[
+    { fixture: enclosed, open: "end-start" as const, rounded: "start-start" as const },
+    { fixture: invertedEnclosed, open: "start-start" as const, rounded: "end-start" as const },
+    { fixture: enclosedOnTheLeft, open: "start-end" as const, rounded: "start-start" as const },
+    { fixture: enclosedOnTheRight, open: "start-start" as const, rounded: "start-end" as const },
+  ].flatMap(({ fixture, open, rounded }) => [
+    entry(fixture, `border-${open}-radius`, "0px"),
+    entry(fixture, `border-${rounded}-radius`, tabsReference.cardRadius),
+  ]),
   entry(outlineTabInPills, "border-top-width", border),
   entry(outlineTabInPills, "border-bottom-width", "0px"),
   entry(outlineTabInPills, "border-top-left-radius", tabsReference.radius),

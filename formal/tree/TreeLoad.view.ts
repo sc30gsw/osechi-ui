@@ -1,4 +1,5 @@
 import { booleanIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords } from "#/scripts/formal/view-words.ts";
 
 export const title = "One node of a Tree whose children the app loads when it opens";
 
@@ -33,8 +34,6 @@ const steps: Readonly<Record<string, string>> = {
   invalidate: "the app asks for a new load next time",
 };
 
-export function step(action: string): string {
-  const told = steps[action];
-  if (told === undefined) throw new Error(`${action} is no action of the TreeLoad model.`);
-  return told;
+export function step(label: string): string {
+  return stepWords(steps, label, where);
 }

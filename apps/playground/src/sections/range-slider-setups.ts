@@ -7,7 +7,7 @@ export const rangeSliderNames = {
   opens: "From",
   closes: "Until",
   floors: "Floors",
-  rooms: "Rooms",
+  rooms: "Bedrooms",
   search: "Find rooms",
   searched: "What was searched",
 } as const;

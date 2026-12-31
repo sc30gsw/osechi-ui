@@ -63,6 +63,7 @@ export const Dragged: Story = {
 export const ByKeyboard: Story = {
   args: { step: 5, largeStep: 20, disabled: false, orientation: "horizontal" },
   play: async ({ canvas }) => {
+    await expect(thumbsIn(canvas)[0]).toHaveAttribute("aria-orientation", "horizontal");
     await userEvent.tab();
     await expect(thumbsIn(canvas)[0]).toHaveFocus();
     await userEvent.keyboard("{ArrowRight}");
@@ -139,13 +140,23 @@ export const LabelsOnHover: Story = {
 export const LabelOnFocusOnly: Story = {
   args: { showLabelOnHover: false, labelTransitionProps: { transition: "pop", duration: 150 } },
   play: async ({ canvas }) => {
+    const [lower, upper] = thumbsIn(canvas);
+    await userEvent.hover(lower as HTMLElement);
+    await expect(lower).toHaveTextContent("");
     await userEvent.tab();
     await expect(await canvas.findByText("20")).toBeInTheDocument();
-    await expect(thumbsIn(canvas)[1]).toHaveTextContent("");
+    await expect(upper).toHaveTextContent("");
   },
 };
 
-export const Marks: Story = { args: { marks: quarters, restrictToMarks: false } };
+export const Marks: Story = {
+  args: { marks: quarters, restrictToMarks: false },
+  play: async ({ canvas }) => {
+    await userEvent.tab();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(valuesIn(canvas)).toEqual([21, 60]);
+  },
+};
 
 export const OnlyTheMarks: Story = {
   args: { marks: quarters, restrictToMarks: true, defaultValue: [25, 50] },
@@ -190,23 +201,29 @@ export const Scaled: Story = {
   },
 };
 
-export const FilledBetween: Story = { args: { inverted: false, marks: quarters } };
+const filledMarksIn = (canvas: Canvas) =>
+  [...(rootIn(canvas)?.querySelectorAll(`.${RangeSlider.classes.mark}`) ?? [])].map((mark) =>
+    mark.hasAttribute("data-filled"),
+  );
+
+export const FilledBetween: Story = {
+  args: { inverted: false, marks: quarters },
+  play: async ({ canvas }) => {
+    await expect(filledMarksIn(canvas)).toEqual([true, true, false]);
+  },
+};
 
 export const Inverted: Story = {
   args: { inverted: true, marks: quarters },
   play: async ({ canvas }) => {
-    const marks = [...(rootIn(canvas)?.querySelectorAll(`.${RangeSlider.classes.mark}`) ?? [])];
-    await expect(marks.map((mark) => mark.hasAttribute("data-filled"))).toEqual([
-      false,
-      false,
-      true,
-    ]);
+    await expect(filledMarksIn(canvas)).toEqual([false, false, true]);
   },
 };
 
 export const Vertical: Story = {
   args: { orientation: "vertical", marks: quarters },
   play: async ({ canvas }) => {
+    await expect(thumbsIn(canvas)[0]).toHaveAttribute("aria-orientation", "vertical");
     await userEvent.tab();
     await userEvent.keyboard("{ArrowUp}");
     await expect(valuesIn(canvas)).toEqual([21, 60]);
@@ -233,18 +250,26 @@ export const EverySize: Story = {
   ),
 };
 
-const drawnAs = (variant: "default" | "filled" | "white"): Story => ({
-  args: { variant },
+export const LightThumbs: Story = {
+  args: { variant: "default" },
   play: async ({ canvas }) => {
-    await expect(rootIn(canvas)).toHaveAttribute("data-variant", variant);
+    await expect(rootIn(canvas)).toHaveAttribute("data-variant", "default");
   },
-});
+};
 
-export const LightThumbs: Story = drawnAs("default");
+export const FilledThumbs: Story = {
+  args: { variant: "filled" },
+  play: async ({ canvas }) => {
+    await expect(rootIn(canvas)).toHaveAttribute("data-variant", "filled");
+  },
+};
 
-export const FilledThumbs: Story = drawnAs("filled");
-
-export const WhiteThumbs: Story = drawnAs("white");
+export const WhiteThumbs: Story = {
+  args: { variant: "white" },
+  play: async ({ canvas }) => {
+    await expect(rootIn(canvas)).toHaveAttribute("data-variant", "white");
+  },
+};
 
 export const LightContrast: Story = {
   args: { color: "yellow", variant: "filled", autoContrast: false, thumbChildren: ["‹", "›"] },

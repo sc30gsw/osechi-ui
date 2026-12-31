@@ -32,7 +32,7 @@ export type RegisteredPickerInput = {
 export type PickerInputController = CalendarController & {
   /** Whether the dropdown is open. A disabled or read-only input shows none all the same. */
   readonly isDropdownOpened: Accessor<boolean>;
-  /** Opens the dropdown on the page of the value, or of `defaultDate`, or of today, and at `defaultLevel`. It does nothing while the dropdown is open or the input is disabled or read only. */
+  /** Opens the dropdown on the page of the value, or of `defaultDate`, or of today, and at `defaultLevel`. A `DateInput` opens again on the page it showed last. It does nothing while the dropdown is open or the input is disabled or read only. */
   readonly openDropdown: () => void;
   /** Closes the dropdown. The input then empties a range that has a start and no end, as when the user closes it. */
   readonly closeDropdown: () => void;

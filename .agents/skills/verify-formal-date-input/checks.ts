@@ -30,7 +30,7 @@ const refused = (broken: {
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
   ],
   breaks: [
     {

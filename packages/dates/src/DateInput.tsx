@@ -61,7 +61,7 @@ export type DateInputProps = ElementProps<
   typeof styles,
   Omit<CalendarSettings, "static" | "controller" | "size"> &
     DatesInputSharedProps & {
-      /** Holds the dropdown, the date and the level outside, made by `createDateInput`. The input then ignores `date`, `defaultDate`, `onDateChange`, `level`, `defaultLevel`, `onLevelChange` and the `opened` and `onChange` of `popoverProps`. */
+      /** Holds the dropdown, the date and the level outside, made by `createDateInput`. The input then ignores `date`, `defaultDate`, `onDateChange`, `level`, `defaultLevel`, `onLevelChange` and the `opened`, `defaultOpened` and `onChange` of `popoverProps`. */
       controller?: PickerInputController;
       /** The date. Giving it makes the input controlled: a typed or picked date then only calls `onChange`. */
       value?: DateValue;
@@ -75,9 +75,9 @@ export type DateInputProps = ElementProps<
       dateParser?: (text: string) => DateValue | null;
       /** Keeps the time of a typed date. For a `valueFormat` with a time. */
       withTime?: boolean;
-      /** Writes the date again when the input loses focus, in place of a text that names none. With `false` the text stays. */
+      /** Writes the date in `valueFormat` in place of the typed text when the input loses focus. With `false` the text stays. */
       fixOnBlur?: boolean;
-      /** Lets the input be emptied by its text and by a press on the picked date. That of `clearable` unless given. */
+      /** Lets a press on the picked date empty the input, that of `clearable` unless given. An emptied text does so with either of them. */
       allowDeselect?: boolean;
       /** Dates to pick with one press, listed beside the calendar. */
       presets?: readonly PickerPreset[];

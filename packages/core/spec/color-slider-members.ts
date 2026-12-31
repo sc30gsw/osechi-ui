@@ -274,7 +274,7 @@ export function colorSliderEntries({
     {
       ...holds,
       id: `${component}.layout.press-area`,
-      says: "a press 11px over or under the middle of the smallest track reaches the slider, also beside another one",
+      says: "a press 11px over or under the middle of the smallest track reaches the slider, also beside another one of its size",
       about: "part root",
       fixture: slider({ value: 0, size: "xs", style: { "margin-block-start": "2rem" } }),
       assert: ({ root }) => {

@@ -16,7 +16,6 @@ export default skillChecks({
     { tool: "tlc", model: scheme },
     { tool: "tlc", model: nested },
     { tool: "vitest", files: [
-        "tests/formal-typescript-models.test.ts",
         "tests/formal-kernels.test.ts",
         rendered,
       ],
@@ -73,7 +72,7 @@ export default skillChecks({
     {
       name: "the model's provider may never read its manager",
       why: "The model's rule that the provider reads in the end must fail when nothing makes the read happen.",
-      edits: [{ file: scheme, replace: "/** @fair */\nexport const readManager", with: "export const readManager" }],
+      edits: [{ file: scheme, replace: "TLA.fair(readManager);\n", with: "" }],
       steps: [modelRun(scheme, "theProviderEventuallyReads")],
     },
     {

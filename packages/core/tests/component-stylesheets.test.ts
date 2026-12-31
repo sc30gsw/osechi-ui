@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import postcss from "postcss";
 import { expect, test } from "vite-plus/test";
-import { baseComponents } from "#/component-stylesheets.mjs";
+import { baseComponents } from "#/component-stylesheets.ts";
 import { builtNamed, builtStylesheet, componentExports, dist } from "#/tests/built-library.ts";
 import { enclosingAtRules } from "#/tests/cascade-layers.ts";
 import {

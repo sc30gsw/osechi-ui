@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   heldColorScheme,
   type HeldColorScheme,
@@ -35,12 +36,12 @@ const writeIfRead = () => {
   if (read) written = shownWith(stored);
 };
 
-/** @fair */
 export const readManager = () => {
   if (read) return;
   read = true;
   writeIfRead();
 };
+TLA.fair(readManager);
 
 export const write = () => writeIfRead();
 
@@ -83,5 +84,4 @@ export const nothingIsWrittenBeforeTheManagerIsRead = () => read || written === 
 
 export const aReadProviderWritesTheComputedScheme = () => !read || written === expectedWith(stored);
 
-/** @eventually */
-export const theProviderEventuallyReads = () => read;
+export const theProviderEventuallyReads = TLA.eventually(() => read);

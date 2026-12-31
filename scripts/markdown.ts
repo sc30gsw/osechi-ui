@@ -42,6 +42,10 @@ export function outsideCodeSpans(text: string): string {
   return text.replace(codeSpan, "…");
 }
 
+export function hasProse(line: string): boolean {
+  return /\p{L}/u.test(outsideCodeSpans(line));
+}
+
 export function markerOutsideCodeSpans(text: string, marker: string): number {
   const spans = [...text.matchAll(codeSpan)].map(({ index, 0: span }) => [
     index,

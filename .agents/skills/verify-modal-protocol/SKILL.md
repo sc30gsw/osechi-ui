@@ -33,7 +33,7 @@ It does if it edits any of these:
 | `apps/playground/tests/modal-protocol.e2e.ts` | In each installed engine it runs the commands against the built app and holds the model of the two facts. `everyActionInEachRun` runs before the generated sequences. After each action it calls `settled`. |
 | `apps/playground/tests/support/settled.ts`: `settled` | It waits two frames, then for every running transition and animation that has an end, then two frames more, so a closing dialog has run its exit transition and left the page before the page is compared with the model. |
 | `tests/support` | `assertPropertyWithin` of `properties.ts` runs the property within the test's time limit, and `seedFrom` of `property-seed.ts` reads its seed from `OSECHI_PROPERTY_SEED`. |
-| `scripts/browser-engines.mjs` | It lists the engines the test runs on, and which of them are installed. |
+| `scripts/browser-engines.ts` | It lists the engines the test runs on, and which of them are installed. |
 | `e2e.config.ts`, `apps/playground/tests/support/e2e-playground.ts`: `test`, and `apps/playground/tests/support/opening.ts`: `opened` | `e2e.config.ts` serves the production build of the playground, `dist/server/node.js`, once for each installed engine, and gives the test its URL as `app.baseUrl`. `test` opens the page and waits for hydration before the test, and after it fails the test on any console error, warning or page error that the page it ends on recorded. `opened` loads the page afresh for each sequence and waits for hydration. |
 | `playwright`, `solid-js`, `@solidjs/signals`, `@solidjs/web`, `@solidjs/compiler`, `@solidjs/vite-plugin` and `fast-check` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
 

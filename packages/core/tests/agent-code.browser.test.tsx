@@ -5,7 +5,7 @@ import type * as Library from "#/src/index.ts";
 
 const { AgentFields } = await import("#/dist/agent.jsx");
 const { createAgent } = await import("#/dist/headless.js");
-const { Input, PinInput } = (await import("#/dist/index.js")) as typeof Library;
+const { createPinInput, Input, PinInput } = (await import("#/dist/index.js")) as typeof Library;
 
 const open: (() => void)[] = [];
 
@@ -147,6 +147,20 @@ test("a code the app refuses goes back, and the agent can ask for it again", asy
   await probe.fill("3456");
   await expect.poll(probe.shown).toEqual(["3", "4", "5", "6"]);
   expect(asked).toEqual(["3456", "3456"]);
+});
+
+test("an agent fills a PinInput that createPinInput holds", async () => {
+  const heard: string[] = [];
+  const code = createPinInput({ length: 3, onComplete: (whole) => heard.push(whole) });
+  const probe = await mount(() => <PinInput aria-label="Code" controller={code} />);
+  expect((await probe.fill("1234")).ok).toBe(false);
+  expect((await probe.fill("123")).ok).toBe(true);
+  await expect.poll(code.value).toBe("123");
+  code.clear();
+  flush();
+  expect((await probe.fill("123")).ok).toBe(true);
+  await expect.poll(probe.shown).toEqual(["1", "2", "3"]);
+  expect(heard).toEqual(["123", "123"]);
 });
 
 test("an agent finds a PinInput by the label of its Input.Wrapper", async () => {

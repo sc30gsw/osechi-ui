@@ -7,7 +7,8 @@ import {
 import type { JSX } from "@solidjs/web";
 import { createUniqueId, onCleanup, Show, untrack } from "solid-js";
 import type { AppShellContextValue } from "#/src/app-shell-context.ts";
-import type { AppShellSectionName, ResizeSignal } from "#/src/app-shell-resize-states.ts";
+import type { AppShellSectionName } from "#/src/app-shell-resize-states.ts";
+import type { ResizeBoard } from "#/src/create-app-shell-resize.ts";
 import { scaleToken } from "#/src/scale.ts";
 import { pixelsPerRem } from "#/src/style-prop-table.ts";
 import { textId } from "#/src/text-id.ts";
@@ -40,129 +41,157 @@ export type SectionHandle = {
   readonly element: () => JSX.Element;
 };
 
-export function createSectionHandle(
-  shell: AppShellContextValue,
-  section: AppShellSectionName,
-  givenId: () => unknown,
-): SectionHandle {
-  const { across, grows, label } = placed[section];
-  const ownId = createUniqueId();
-  const options = () => shell.board()?.given(section);
-  const isResizable = () => shell.board()?.given(section) !== undefined;
-  const id = () => textId(givenId()) ?? (isResizable() ? ownId : undefined);
-  const viewport = createViewportSize();
-  const box = createElementSize<HTMLElement>({ box: "border-box" });
-  const held: { section?: HTMLElement; from?: number; stop?: () => void } = {};
+type GripProps = {
+  readonly shell: AppShellContextValue;
+  readonly section: AppShellSectionName;
+  readonly controls: string | undefined;
+  readonly element: () => HTMLElement | undefined;
+  readonly hasBox: boolean;
+};
 
-  const measured = (element: HTMLElement) => {
-    const { width, height } = element.getBoundingClientRect();
-    const covered = getComputedStyle(element).getPropertyValue("--app-shell-covered");
+function Grip(props: GripProps) {
+  const { shell, section, element } = untrack(() => props);
+  const { across, grows, label } = placed[section];
+  const options = () => shell.board()?.given(section);
+  const viewport = createViewportSize();
+  const pressed: { board?: ResizeBoard; from?: number; stop?: () => void } = {};
+
+  const measured = (of: HTMLElement) => {
+    const { width, height } = of.getBoundingClientRect();
+    const covered = getComputedStyle(of).getPropertyValue("--app-shell-covered");
     const pixels = across ? width : height - (Number.parseFloat(covered) || 0);
-    return pixels / pixelsPerUnit(element);
+    return pixels / pixelsPerUnit(of);
   };
-  const hasBox = () => box.width() + box.height() > 0;
+  const box = () => (props.hasBox ? element() : undefined);
   const room = () => {
     const pixels = across ? viewport.width() : viewport.height();
-    return hasBox() && held.section ? pixels / pixelsPerUnit(held.section) : pixels;
+    const measurable = box();
+    return measurable ? pixels / pixelsPerUnit(measurable) : pixels;
   };
-  const send = (signal: ResizeSignal) => shell.board()?.send(section, signal, room());
-  const toward = ([right, down]: readonly [number, number], element: Element) => {
+  const toward = ([right, down]: readonly [number, number], of: Element) => {
     if (!across) return down * grows;
-    return right * grows * (getComputedStyle(element).direction === "rtl" ? -1 : 1);
+    return right * grows * (getComputedStyle(of).direction === "rtl" ? -1 : 1);
   };
-  const end = (name: "release" | "cancel") => {
-    held.from = undefined;
-    held.stop = undefined;
-    send({ name });
+  const end = (name: "release" | "cancel" | "drop", viewportSize: number) => {
+    const { board } = pressed;
+    pressed.board = undefined;
+    pressed.from = undefined;
+    pressed.stop = undefined;
+    board?.send(section, { name }, viewportSize);
   };
 
   const drag = createDrag<HTMLElement>(({ canceled, cancel, first, last, movement }) => {
-    const element = held.section;
-    if (element === undefined) return;
+    const of = element();
+    if (of === undefined) return;
     if (first) {
-      held.from = measured(element);
-      held.stop = cancel;
-      send({ name: "press", from: held.from });
+      const from = measured(of);
+      pressed.board = shell.board();
+      pressed.from = from;
+      pressed.stop = cancel;
+      pressed.board?.send(section, { name: "press", from }, room());
     }
-    if (held.from === undefined) return;
+    if (pressed.from === undefined) return;
     if (!first && !last) {
-      const moved = toward(movement, element) / pixelsPerUnit(element);
-      send({ name: "drag", to: held.from + moved });
+      const to = pressed.from + toward(movement, of) / pixelsPerUnit(of);
+      pressed.board?.send(section, { name: "drag", to }, room());
     }
-    if (last) end(canceled ? "cancel" : "release");
+    if (last) end(canceled ? "cancel" : "release", room());
   });
-  const abandon = () => {
-    held.stop?.();
-    end("cancel");
-  };
   createWindowEvent(
     "keydown",
     (event) => {
-      if (event.key !== "Escape" || held.from === undefined) return;
+      if (event.key !== "Escape" || pressed.board === undefined) return;
       event.preventDefault();
-      abandon();
+      pressed.stop?.();
+      end("cancel", room());
     },
     { capture: true },
   );
   onCleanup(() => {
-    if (held.from !== undefined) queueMicrotask(() => end("cancel"));
+    if (pressed.board !== undefined) queueMicrotask(() => end("drop", Number.POSITIVE_INFINITY));
   });
 
   const keepPointer = (event: PointerEvent & { currentTarget: Element }) => {
     if (event.isTrusted) event.currentTarget.setPointerCapture(event.pointerId);
   };
+  const shown = () => {
+    const size = shell.board()?.shown(section);
+    return size !== undefined && room() > 0 ? Math.min(size, room()) : size;
+  };
   const pressKey = (event: KeyboardEvent) => {
-    const element = held.section;
-    if (element === undefined || event.ctrlKey || event.altKey || event.metaKey) return;
+    const of = element();
+    if (of === undefined || event.ctrlKey || event.altKey || event.metaKey) return;
     const { min = 0, max = room() } = options() ?? {};
-    const from = shell.board()?.shown(section) ?? measured(element);
-    const direction = toward(keySteps[event.key] ?? [0, 0], element);
+    const from = shown() ?? measured(of);
+    const direction = toward(keySteps[event.key] ?? [0, 0], of);
     const ends: Readonly<Record<string, number>> = { Home: min, End: max };
     const to = ends[event.key] ?? from + direction * (event.shiftKey ? shiftStep : step);
     if (direction === 0 && ends[event.key] === undefined) return;
     event.preventDefault();
-    send({ name: "key", from, to });
+    shell.board()?.send(section, { name: "key", from, to }, room());
   };
+  const reset = () => shell.board()?.send(section, { name: "reset" }, room());
 
-  const now = () => {
-    const shown = shell.board()?.shown(section);
-    if (shown !== undefined) return Math.round(room() > 0 ? Math.min(shown, room()) : shown);
-    return hasBox() && held.section ? Math.round(measured(held.section)) : undefined;
-  };
   const most = () => {
     const max = options()?.max;
     if (room() === 0) return max;
     return Math.round(Math.min(max ?? room(), room()));
   };
+  const withinMost = (size: number) => Math.min(size, most() ?? size);
+  const now = () => {
+    const measurable = box();
+    const size = shown() ?? (measurable && measured(measurable));
+    return size === undefined ? undefined : withinMost(Math.round(size));
+  };
 
-  const handle = () => (
-    <Show when={isResizable()}>
-      <div
-        {...shell.handle()}
-        ref={drag.ref}
-        role="separator"
-        tabindex={0}
-        aria-label={options()?.label ?? label}
-        aria-controls={id()}
-        aria-orientation={across ? "vertical" : "horizontal"}
-        aria-valuemin={options()?.min ?? 0}
-        aria-valuemax={most()}
-        aria-valuenow={now()}
-        data-section={section}
-        data-orientation={across ? "vertical" : "horizontal"}
-        data-active={drag.active() ? "" : undefined}
-        onPointerDown={keepPointer}
-        onKeyDown={pressKey}
-        onDblClick={() => send({ name: "reset" })}
-      />
-    </Show>
+  return (
+    <div
+      {...shell.handle()}
+      ref={drag.ref}
+      role="separator"
+      tabindex={0}
+      aria-label={options()?.label ?? label}
+      aria-controls={props.controls}
+      aria-orientation={across ? "vertical" : "horizontal"}
+      aria-valuemin={withinMost(options()?.min ?? 0)}
+      aria-valuemax={most()}
+      aria-valuenow={now()}
+      data-section={section}
+      data-orientation={across ? "vertical" : "horizontal"}
+      data-active={shell.board()?.isDragged(section) ? "" : undefined}
+      onPointerDown={keepPointer}
+      onKeyDown={pressKey}
+      onDblClick={reset}
+    />
   );
+}
+
+export function createSectionHandle(
+  shell: AppShellContextValue,
+  section: AppShellSectionName,
+  givenId: () => unknown,
+): SectionHandle {
+  const ownId = createUniqueId();
+  const isResizable = () => shell.board()?.given(section) !== undefined;
+  const id = () => textId(givenId()) ?? (isResizable() ? ownId : undefined);
+  const box = createElementSize<HTMLElement>({ box: "border-box" });
+  const held: { section?: HTMLElement } = {};
   return {
     id,
     ref: (element) => {
       held.section = element;
       untrack(() => box.ref(element));
     },
-    element: handle,
+    element: () => (
+      <Show when={isResizable()}>
+        <Grip
+          shell={shell}
+          section={section}
+          controls={id()}
+          element={() => held.section}
+          hasBox={box.width() + box.height() > 0}
+        />
+      </Show>
+    ),
   };
 }

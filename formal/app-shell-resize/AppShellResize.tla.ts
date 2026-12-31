@@ -92,6 +92,14 @@ export const cancel = () => {
   if (collapse !== crossed(before, from)) throw new Error("aCancelTakesBackACollapse");
 };
 
+export const drop = () => {
+  if (drag === undefined) return;
+  const before = kept();
+  asked = "none";
+  take({ name: "drop" });
+  if (!isQuiet() || kept() !== before) throw new Error("aDropTellsAndKeepsNothing");
+};
+
 export const asideIsDraggedMeanwhile = () => {
   if (drag === undefined) return;
   const before = { from: drag.from, to: drag.to };

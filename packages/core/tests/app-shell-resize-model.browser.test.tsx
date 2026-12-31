@@ -1,5 +1,5 @@
 import { render } from "@solidjs/web";
-import { flush } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
@@ -45,13 +45,17 @@ function modelledShell(start: Vars) {
   const calls: string[] = [];
   const commands: { set?: (size: number) => void } = {};
   const host = document.body.appendChild(document.createElement("div"));
+  const [isResizable, setIsResizable] = createSignal(true);
   const dispose = render(() => {
     const resize = createAppShellResize({
-      navbar: {
-        min: configured * pixels,
-        max: 2 * pixels,
-        collapseThreshold: threshold === 0 ? undefined : threshold,
-      },
+      navbar: () =>
+        isResizable()
+          ? {
+              min: configured * pixels,
+              max: 2 * pixels,
+              collapseThreshold: threshold === 0 ? undefined : threshold,
+            }
+          : undefined,
       aside: {},
       initialSizes: initially === 0 ? undefined : { navbar: initially },
       onResize: ({ navbar = 0 }) => calls.push(`resize ${navbar / pixels}`),
@@ -82,28 +86,35 @@ function modelledShell(start: Vars) {
     if (element === null) throw new Error(`the ${section} has no handle.`);
     return element;
   };
-  const [navbar, aside] = [handleOf("navbar"), handleOf("aside")];
+  const navbar = () => handleOf("navbar");
+  const aside = handleOf("aside");
   const pointer = (on: EventTarget, type: string, clientX = 0, pointerId = 1) =>
     on.dispatchEvent(
       new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, clientX, pointerId }),
     );
-  const shown = () => (navbar.parentElement?.getBoundingClientRect().width ?? 0) / pixels;
+  const shown = () => (navbar().parentElement?.getBoundingClientRect().width ?? 0) / pixels;
   const pressed = { at: 0 };
-  const steps: Readonly<Record<string, (to: TlaValue) => void>> = {
+  const steps: Readonly<Record<string, (to: TlaValue) => unknown>> = {
     press: () => {
       pressed.at = shown();
-      pointer(navbar, "pointerdown");
+      pointer(navbar(), "pointerdown");
     },
     dragTo: (to) => pointer(document, "pointermove", (numberIn(to, where) - pressed.at) * pixels),
     release: () => pointer(document, "pointerup"),
     cancel: () => pointer(document, "pointercancel"),
+    drop: async () => {
+      setIsResizable(false);
+      flush();
+      await Promise.resolve();
+      setIsResizable(true);
+    },
     asideIsDraggedMeanwhile: () => {
       pointer(aside, "pointerdown", 0, 2);
       pointer(document, "pointermove", -pixels, 2);
       pointer(document, "pointerup", -pixels, 2);
     },
     key: (key) =>
-      navbar.dispatchEvent(
+      navbar().dispatchEvent(
         new KeyboardEvent("keydown", {
           key: keys[stringIn(key, where)],
           bubbles: true,
@@ -111,16 +122,16 @@ function modelledShell(start: Vars) {
         }),
       ),
     set: (to) => commands.set?.(numberIn(to, where) * pixels),
-    reset: () => navbar.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })),
+    reset: () => navbar().dispatchEvent(new MouseEvent("dblclick", { bubbles: true })),
   };
   return {
-    take: ({ action, parameters: [given] }: GraphEdge) => {
+    take: async ({ action, parameters: [given] }: GraphEdge) => {
       const step = steps[action];
       if (step === undefined) throw new Error(`the shell takes no step ${action}.`);
       calls.length = 0;
-      step(given);
+      await step(given);
       flush();
-      return { calls: [...calls], size: shown(), dragged: navbar.hasAttribute("data-active") };
+      return { calls: [...calls], size: shown(), dragged: navbar().hasAttribute("data-active") };
     },
     [Symbol.dispose]: () => {
       dispose();
@@ -152,7 +163,7 @@ for (const start of graph.initial) {
       await takeEveryStep(graph, start, async (edge) => {
         const after = varsOf(graph, edge.to);
         taken.push(edge.label);
-        expect(shell.take(edge), taken.slice(-10).join(", ")).toEqual({
+        expect(await shell.take(edge), taken.slice(-10).join(", ")).toEqual({
           calls: [
             ...callOf("resize", after.resized),
             ...callOf("navbar", after.collapse),

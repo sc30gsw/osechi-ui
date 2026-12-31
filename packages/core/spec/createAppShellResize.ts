@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { unbuilt } from "#/spec/fixtures.ts";
+import { framesDrawn, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, FunctionEntry, FunctionSpec, Reference, Rendered } from "#/spec/format.ts";
 import type * as Library from "#/src/index.ts";
 
@@ -14,10 +14,6 @@ type Options = Library.AppShellResizeOptions;
 type Name = "navbar" | "aside" | "header" | "footer";
 
 const about = "export createAppShellResize";
-async function framesDrawn(): Promise<void> {
-  for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame);
-}
-
 const holds = { about, status: "holds" } as const;
 const names = ["navbar", "aside", "header", "footer"] as const;
 
@@ -68,7 +64,7 @@ async function resizing(rendered: Rendered, options: Options) {
     }),
   );
   rendered.update({ resize });
-  await framesDrawn();
+  await framesDrawn(4);
   const section = (name: Name) => {
     const found = rendered.root.querySelector<HTMLElement>(`:scope > ${tags[name]}`);
     if (found === null) throw new Error(`the shell has no ${name}`);
@@ -86,7 +82,7 @@ async function resizing(rendered: Rendered, options: Options) {
   const press = async (name: Name, key: string, given: KeyboardEventInit = {}) => {
     const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...given });
     handleOf(name).dispatchEvent(event);
-    await framesDrawn();
+    await framesDrawn(4);
     return event.defaultPrevented;
   };
   const drag = async (
@@ -98,7 +94,7 @@ async function resizing(rendered: Rendered, options: Options) {
     handleOf(name).dispatchEvent(pointer("pointerdown", left, top));
     for (const [x, y] of moves) {
       document.dispatchEvent(pointer("pointermove", left + x, top + y));
-      await framesDrawn();
+      await framesDrawn(4);
     }
     if (end === "Escape") {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
@@ -106,7 +102,7 @@ async function resizing(rendered: Rendered, options: Options) {
     if (end !== "none") {
       document.dispatchEvent(pointer(end === "Escape" ? "pointerup" : end, left, top));
     }
-    await framesDrawn();
+    await framesDrawn(4);
   };
   return { resize, section, sizeOf, handleOf, press, drag, heard: () => heard.splice(0) };
 }
@@ -210,7 +206,7 @@ const entries: readonly FunctionEntry<typeof reference>[] = [
       const { left, top } = handleOf("navbar").getBoundingClientRect();
       document.dispatchEvent(pointer("pointermove", left + 100, top));
       document.dispatchEvent(pointer("pointerup", left + 100, top));
-      await framesDrawn();
+      await framesDrawn(4);
       expect(heard()).toEqual([
         "resize navbar 210 footer 55",
         "resize navbar 240 footer 55",
@@ -258,10 +254,10 @@ const entries: readonly FunctionEntry<typeof reference>[] = [
       handleOf("aside").dispatchEvent(pointer("pointerdown", 0, 0, 2));
       document.dispatchEvent(pointer("pointermove", -50, 0, 2));
       document.dispatchEvent(pointer("pointerup", -50, 0, 2));
-      await framesDrawn();
+      await framesDrawn(4);
       expect([sizeOf("navbar"), sizeOf("aside")]).toEqual([210, 150]);
       document.dispatchEvent(pointer("pointerup", 0, 0));
-      await framesDrawn();
+      await framesDrawn(4);
       expect(sizeOf("navbar")).toBe(210);
     },
   },
@@ -347,18 +343,18 @@ const entries: readonly FunctionEntry<typeof reference>[] = [
       });
       expect([sizeOf("navbar"), sizeOf("aside")], "initial").toEqual([260, 170]);
       handleOf("navbar").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
-      await framesDrawn();
+      await framesDrawn(4);
       expect([sizeOf("navbar"), sizeOf("aside")], "a double click").toEqual([200, 170]);
       expect(handleOf("navbar").getAttribute("aria-valuenow"), "aria-valuenow").toBe("200");
       resize.navbar.setSize(222);
-      await framesDrawn();
+      await framesDrawn(4);
       expect(resize.navbar.size(), "setSize").toBe(222);
       expect(sizeOf("navbar"), "setSize").toBe(222);
       resize.navbar.reset();
-      await framesDrawn();
+      await framesDrawn(4);
       expect(resize.navbar.size(), "reset").toBeUndefined();
       resize.resetAll();
-      await framesDrawn();
+      await framesDrawn(4);
       expect(resize.sizes(), "resetAll").toEqual({});
       expect(sizeOf("aside"), "resetAll").toBe(150);
       expect(heard(), "commands call nothing").toEqual([]);

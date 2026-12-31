@@ -26,7 +26,7 @@ export type ResizeSignal =
   | { readonly name: "press"; readonly from: number }
   | { readonly name: "drag" | "set"; readonly to: number }
   | { readonly name: "key"; readonly from: number; readonly to: number }
-  | { readonly name: "release" | "cancel" | "reset" };
+  | { readonly name: "release" | "cancel" | "drop" | "reset" };
 
 export type ResizeStep = {
   readonly state: ResizeState;
@@ -76,6 +76,7 @@ export function afterSignal(
     };
   }
   if (drag === undefined || drag.section !== section) return { state };
+  if (signal.name === "drop") return { state: { held, drag: undefined } };
   if (signal.name === "drag") {
     const to = within(limits, signal.to);
     const collapsed = isCollapsed(limits, signal.to);

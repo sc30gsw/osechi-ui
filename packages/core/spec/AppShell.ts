@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, unbuilt } from "#/spec/fixtures.ts";
+import { framesDrawn, computed, unbuilt } from "#/spec/fixtures.ts";
 import type {
   Children,
   ComponentName,
@@ -72,10 +72,6 @@ const reference = {
 
 type Entry = FunctionEntry<typeof reference>;
 type AppShellProps = PropsOf<"AppShell">;
-
-async function framesDrawn(): Promise<void> {
-  for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame);
-}
 
 const holds = { status: "holds" } as const;
 
@@ -476,7 +472,7 @@ const entries: readonly Entry[] = [
       expect(time(), "unless given").toBe("0.2s");
       rendered.update({ transitionDuration: 500 });
       expect(time(), "500").toBe("0.5s");
-      await framesDrawn();
+      await framesDrawn(4);
     },
   },
   {
@@ -517,7 +513,7 @@ const entries: readonly Entry[] = [
       expect(others(), "disabled").toEqual([0, 0, 0, 0]);
       expect(roomOf(rendered), "the room").toBe("8px 8px 8px 8px");
       update({ disabled: false });
-      await framesDrawn();
+      await framesDrawn(4);
       expect(others(), "enabled").toEqual([1, 1, 1, 1]);
     },
   },

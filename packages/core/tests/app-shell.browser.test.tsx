@@ -36,8 +36,8 @@ function shown(ui: () => ReturnType<typeof AppShell>): HTMLElement {
   return host;
 }
 
-const handleIn = (host: HTMLElement) => {
-  const handle = host.querySelector<HTMLElement>('[role="separator"]');
+const handleIn = (host: HTMLElement, section = "navbar") => {
+  const handle = host.querySelector<HTMLElement>(`[role="separator"][data-section="${section}"]`);
   if (handle === null) throw new Error("no handle");
   return handle;
 };
@@ -47,35 +47,137 @@ const pointer = (on: EventTarget, type: string, clientX: number) =>
     new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, clientX, pointerId: 1 }),
   );
 
-test("a section that leaves the page during a drag gives the size back, tells no end and takes back the collapse it told", async () => {
-  const heard: string[] = [];
-  const resize = createAppShellResize({
-    navbar: { collapseThreshold: 100 },
-    onResizeEnd: () => heard.push("end"),
-    onCollapseChange: (section, collapsed) => heard.push(`${section} ${collapsed}`),
-  });
-  const [isThere, setIsThere] = createSignal(true);
+const leaving = {
+  "its section leaves the page": { isThere: false },
+  "the AppShell is disabled": { disabled: true },
+  "its section is no longer resizable": { isResizable: false },
+} as const;
+
+test.for(Object.entries(leaving))(
+  "a drag ends without a call when %s, and every handle works after it comes back",
+  async ([, change]) => {
+    const heard: string[] = [];
+    const [now, setNow] = createSignal<{
+      isThere?: boolean;
+      disabled?: boolean;
+      isResizable?: boolean;
+    }>({});
+    const resize = createAppShellResize({
+      navbar: () => (now().isResizable === false ? undefined : { collapseThreshold: 100 }),
+      aside: {},
+      onResizeEnd: () => heard.push("end"),
+      onCollapseChange: (section, collapsed) => heard.push(`${section} ${collapsed}`),
+    });
+    const side = { width: 200, breakpoint: 1 };
+    const host = shown(() => (
+      <AppShell navbar={side} aside={side} resize={resize} disabled={now().disabled}>
+        <Show when={now().isThere !== false}>
+          <AppShell.Navbar>Files</AppShell.Navbar>
+        </Show>
+        <AppShell.Main>Text</AppShell.Main>
+        <AppShell.Aside>Outline</AppShell.Aside>
+      </AppShell>
+    ));
+    pointer(handleIn(host), "pointerdown", 200);
+    pointer(document, "pointermove", 50);
+    flush();
+    expect(resize.navbar.active()).toBe(true);
+
+    setNow(change);
+    flush();
+    await Promise.resolve();
+    flush();
+
+    expect(resize.navbar.active()).toBe(false);
+    expect(resize.navbar.size()).toBeUndefined();
+    expect(heard).toEqual(["navbar true"]);
+
+    pointer(document, "pointerup", 50);
+    setNow({});
+    flush();
+    handleIn(host, "aside").dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }),
+    );
+    flush();
+    expect(resize.aside.size()).toBe(210);
+  },
+);
+
+test("a drag ends on the controller it started on when the AppShell gets another one", () => {
+  const ended: string[] = [];
+  const named = (name: string) =>
+    createAppShellResize({ navbar: {}, onResizeEnd: () => ended.push(name) });
+  const [first, second] = [named("first"), named("second")];
+  const [resize, setResize] = createSignal(first);
   const host = shown(() => (
-    <AppShell navbar={{ width: 200, breakpoint: 1 }} resize={resize}>
-      <Show when={isThere()}>
-        <AppShell.Navbar>Files</AppShell.Navbar>
-      </Show>
-      <AppShell.Main>Text</AppShell.Main>
+    <AppShell navbar={{ width: 200, breakpoint: 1 }} resize={resize()}>
+      <AppShell.Navbar>Files</AppShell.Navbar>
     </AppShell>
   ));
   pointer(handleIn(host), "pointerdown", 200);
-  pointer(document, "pointermove", 50);
+  pointer(document, "pointermove", 250);
   flush();
-  expect(resize.navbar.active()).toBe(true);
+  setResize(() => second);
+  flush();
+  pointer(document, "pointerup", 250);
+  flush();
+  expect(ended).toEqual(["first"]);
+  expect(first.navbar.active()).toBe(false);
+});
 
-  setIsThere(false);
+test("a kept size wider than the window tells the size that shows, and a key starts from it", () => {
+  const resize = createAppShellResize({ navbar: {}, initialSizes: { navbar: innerWidth + 500 } });
+  const host = shown(() => (
+    <AppShell navbar={{ width: 200, breakpoint: 1 }} resize={resize}>
+      <AppShell.Navbar>Files</AppShell.Navbar>
+    </AppShell>
+  ));
+  const handle = handleIn(host);
+  expect(handle.ariaValueNow).toBe(`${innerWidth}`);
+  handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
   flush();
-  await Promise.resolve();
-  flush();
+  expect(resize.navbar.size()).toBe(innerWidth - 10);
+});
 
-  expect(resize.navbar.active()).toBe(false);
-  expect(resize.navbar.size()).toBeUndefined();
-  expect(heard).toEqual(["navbar true", "navbar false"]);
+test("the value of a handle stays between its least and its most when the app sets a size over max", () => {
+  const resize = createAppShellResize({ navbar: { max: 300 }, initialSizes: { navbar: 350 } });
+  const host = shown(() => (
+    <AppShell navbar={{ width: 200, breakpoint: 1 }} resize={resize}>
+      <AppShell.Navbar>Files</AppShell.Navbar>
+    </AppShell>
+  ));
+  expect(handleIn(host).ariaValueNow).toBe("300");
+});
+
+test("a second handle pressed during a drag does not look dragged", () => {
+  const resize = createAppShellResize({ navbar: {}, aside: {} });
+  const side = { width: 200, breakpoint: 1 };
+  const host = shown(() => (
+    <AppShell navbar={side} aside={side} resize={resize}>
+      <AppShell.Navbar>Files</AppShell.Navbar>
+      <AppShell.Aside>Outline</AppShell.Aside>
+    </AppShell>
+  ));
+  pointer(handleIn(host), "pointerdown", 200);
+  handleIn(host, "aside").dispatchEvent(
+    new PointerEvent("pointerdown", { bubbles: true, button: 0, clientX: 500, pointerId: 2 }),
+  );
+  flush();
+  expect(handleIn(host).hasAttribute("data-active")).toBe(true);
+  expect(handleIn(host, "aside").hasAttribute("data-active")).toBe(false);
+  pointer(document, "pointerup", 200);
+});
+
+test("the content keeps its padding where the navbar has no width yet", () => {
+  const host = shown(() => (
+    <AppShell navbar={{ width: { xl: 300 }, breakpoint: 1 }} padding={16}>
+      <AppShell.Navbar>Files</AppShell.Navbar>
+      <AppShell.Main>Text</AppShell.Main>
+    </AppShell>
+  ));
+  const main = host.querySelector("main");
+  if (main === null) throw new Error("no main");
+  expect(getComputedStyle(main).paddingLeft).toBe("16px");
 });
 
 test("an AppShell refuses a copy of the controller, which holds no sizes", () => {

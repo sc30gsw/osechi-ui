@@ -72,8 +72,8 @@ export default skillChecks({
       edits: [
         {
           file: handle,
-          replace: 'end(canceled ? "cancel" : "release")',
-          with: 'end("release")',
+          replace: 'end(canceled ? "cancel" : "release", room())',
+          with: 'end("release", room())',
         },
       ],
       steps: [pageRun],

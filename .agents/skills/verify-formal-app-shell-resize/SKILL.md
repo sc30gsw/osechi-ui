@@ -37,6 +37,7 @@ When the kernel or the model changes, run `node scripts/check-model-guards.ts fo
 - Each crossing of `collapseThreshold` is told, by a drag and by a key.
 - A release keeps and tells the last size of the drag.
 - A cancel gives the size back and ends nothing.
+- A drag whose handle leaves the page gives the size back and tells nothing.
 - While one handle is dragged, another handle and the keys do nothing.
 - A size the app sets is kept and told to nobody, and a reset forgets `initialSizes` too.
 - Every drag ends, as long as the pointer is released.
@@ -49,5 +50,5 @@ When the kernel or the model changes, run `node scripts/check-model-guards.ts fo
 ## What this does not check
 
 - The side a pointer or an arrow key grows, right to left included, which `packages/core/spec/createAppShellResize.ts` holds.
-- A handle that leaves the page during a drag, which `packages/core/tests/app-shell.browser.test.tsx` holds.
+- The ways a handle leaves the page during a drag, and a controller that is replaced during one, which `packages/core/tests/app-shell.browser.test.tsx` holds.
 - A callback that changes the controller while it runs.

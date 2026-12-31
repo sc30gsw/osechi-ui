@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createUniqueId, Show } from "solid-js";
+import { createMemo, createUniqueId, Show } from "solid-js";
 import { appShellVariables } from "#/src/AppShell.variables.ts";
 import {
   type AppShellCarriedPart,
@@ -247,10 +247,10 @@ export function AppShell(rawProps: AppShellProps) {
       visibility: given.collapsed ? "hidden" : undefined,
     };
   };
-  const navbar = () => side("navbar", awayAtStart);
-  const aside = () => side("aside", awayAtEnd);
-  const header = () => bar("header", "translateY(-100%)");
-  const footer = () => bar("footer", "translateY(100%)");
+  const navbar = createMemo(() => side("navbar", awayAtStart));
+  const aside = createMemo(() => side("aside", awayAtEnd));
+  const header = createMemo(() => bar("header", "translateY(-100%)"));
+  const footer = createMemo(() => bar("footer", "translateY(100%)"));
   const quiet = createQuiet(
     () => [props.disabled, JSON.stringify(props.resize?.sizes())].join(" "),
     () => props.transitionDuration,

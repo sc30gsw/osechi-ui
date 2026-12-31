@@ -11,7 +11,7 @@ export type AppShellSize = number | (string & {});
 export type AppShellBar = {
   /** One height, or one for each breakpoint. */
   height: StyleProp<AppShellSize>;
-  /** Moves the bar out of the page and gives its room to the content. */
+  /** Moves the bar out of the page. In the `fixed` mode the content takes its room. */
   collapsed?: boolean;
   /** Keeps room for the bar, `true` unless given. `false` lets the content go under it. In the `static` mode the bar always has its room. */
   offset?: boolean;
@@ -114,9 +114,10 @@ export function placesOf(
       [from]: "100%",
     },
   };
+  const room = mode === "fixed" && wide[from] === "auto" ? { ...wide, [from]: 0 } : wide;
   return {
     width: { base: "100%", ...wide },
-    offset: { base: 0, ...(desktop ? { [from]: 0 } : wide) },
+    offset: { base: 0, ...(desktop ? { [from]: 0 } : room) },
     transform: byState("none", away),
     visibility: byState("inherit", "hidden"),
     handle: { base: "none", [from]: desktop ? "none" : "block" },

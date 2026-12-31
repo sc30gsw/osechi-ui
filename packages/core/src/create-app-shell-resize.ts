@@ -33,9 +33,9 @@ export type AppShellResizeOptions = {
   initialSizes?: MaybeAccessor<AppShellResizeSizes | undefined>;
   /** Called at each move of a drag, with the size of every section that has one of its own. */
   onResize?: (sizes: AppShellResizeSizes) => void;
-  /** Called when a drag ends or a key changes a size. A command and a double click do not call it. */
+  /** Called when the user lets go of a handle they moved, or a key changes a size. A drag that Escape or the browser cancels, a command and a double click do not call it. */
   onResizeEnd?: (sizes: AppShellResizeSizes) => void;
-  /** Called when the user takes a section below its `collapseThreshold` or back over it. */
+  /** Called when the user takes a section below its `collapseThreshold` or back over it, or cancels a drag that did so. */
   onCollapseChange?: (section: AppShellSectionName, collapsed: boolean) => void;
 };
 
@@ -70,6 +70,7 @@ export type ResizeBoard = {
   readonly given: (section: AppShellSectionName) => AppShellResizeSection | undefined;
   readonly shown: (section: AppShellSectionName) => number | undefined;
   readonly isDragging: () => boolean;
+  readonly isDragged: (section: AppShellSectionName) => boolean;
   readonly send: (section: AppShellSectionName, signal: ResizeSignal, viewport: number) => void;
 };
 
@@ -109,14 +110,14 @@ export function createAppShellResize(
   const [state, setState] = createSignal<ShellState>({ held: {}, drag: undefined });
   const initial = () => access(options.initialSizes) ?? {};
   const given = (section: AppShellSectionName) => access(options[section]);
-  const sizesIn = ({ held }: ShellState): AppShellResizeSizes =>
+  const sizesIn = (held: ShellState["held"]): AppShellResizeSizes =>
     Object.fromEntries(
       appShellSections.flatMap((section) => {
         const size = sizeHeld(held[section], initial()[section]);
         return size === undefined ? [] : [[section, size]];
       }),
     );
-  const sizes = createMemo(() => sizesIn(state()));
+  const sizes = createMemo(() => sizesIn(state().held));
   const limitsOf = (section: AppShellSectionName, viewport: number): ResizeLimits => {
     const { min = 0, max = viewport, collapseThreshold } = given(section) ?? {};
     return { min, max: Math.min(max, viewport), collapseThreshold };
@@ -141,8 +142,8 @@ export function createAppShellResize(
       const taken = step(section, signal, limitsOf(section, viewport));
       if (taken.step === undefined || taken.state === undefined) return;
       const { resize, collapse, end } = taken.step;
-      const { held, drag } = taken.state;
-      const withSize = (size: number) => sizesIn({ held: { ...held, [section]: size }, drag });
+      const { held } = taken.state;
+      const withSize = (size: number) => sizesIn({ ...held, [section]: size });
       if (resize !== undefined) options.onResize?.(withSize(resize));
       if (collapse !== undefined) options.onCollapseChange?.(section, collapse);
       if (end !== undefined) options.onResizeEnd?.(withSize(end));
@@ -173,6 +174,7 @@ export function createAppShellResize(
       return (drag?.section === section ? drag.to : undefined) ?? sizes()[section];
     },
     isDragging: () => state().drag !== undefined,
+    isDragged: (section) => state().drag?.section === section,
     send,
   });
   return controller;

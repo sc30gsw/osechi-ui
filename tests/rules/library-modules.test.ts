@@ -452,6 +452,16 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     reason:
       "it reads the size of the tooltip and of the page each time the pointer moves, to keep the tooltip in view",
   },
+  {
+    file: "packages/data-grid/src/autosize-columns.ts",
+    reason:
+      "it reads how wide the content of the columns is when the app or a double press asks to fit them",
+  },
+  {
+    file: "packages/data-grid/src/internal-column-resize.ts",
+    reason:
+      "it reads where the edge of the header is at each step of a drag, after the page has the new width, so that the guide stands on it",
+  },
 ];
 
 const layoutReadsOfTheSeam: readonly string[] = ["isRTL"];

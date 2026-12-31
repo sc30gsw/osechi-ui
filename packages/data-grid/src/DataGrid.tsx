@@ -15,24 +15,27 @@ import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
-import { children, createMemo, For, Show, untrack } from "solid-js";
+import { children, createMemo, For, Show } from "solid-js";
+import { autosizeColumns } from "#/src/autosize-columns.ts";
 import { createDataGrid } from "#/src/create-data-grid.ts";
 import { dataGridVariables } from "#/src/DataGrid.variables.ts";
+import { createColumnResize, resizableLeaves } from "#/src/internal-column-resize.ts";
 import { createGridAttributes, type GridFeatureProps } from "#/src/internal-attributes.ts";
 import { CellContent } from "#/src/internal-content.tsx";
 import { headerAttributes, headerKey } from "#/src/internal-header.ts";
-import { HeaderCell, type SortIcons } from "#/src/internal-header-cell.tsx";
+import { HeaderFiller, HeaderCell, type SortIcons } from "#/src/internal-header-cell.tsx";
 import { GridColumns } from "#/src/internal-grid-columns.tsx";
 import { GridScroller } from "#/src/internal-grid-scroller.tsx";
 import { createKeptFocus } from "#/src/internal-kept-focus.ts";
 import { MadeOnce } from "#/src/internal-made-once.tsx";
-import { createResizeGuide, hasResizeHandle } from "#/src/internal-resize-guide.ts";
+import { ResizeHandle } from "#/src/internal-resize-handle.tsx";
 import type { RowData } from "#/src/internal-table-core.ts";
 import { UtilityCell, UtilityHeader, type UtilityLook } from "#/src/internal-utility-cell.tsx";
 import { utilityOf, widthOfAll } from "#/src/internal-utility-columns.ts";
 import type {
   DataGridColumnDef,
   DataGridEmptyStatePayload,
+  DataGridHeader,
   DataGridLabels,
   DataGridSize,
   DataGridStore,
@@ -105,19 +108,6 @@ const selectionBox = {
   overflow: "clip",
   position: "absolute",
 } as const;
-
-const extraStyles = stylex.create({
-  headerRow: {
-    "::after": {
-      backgroundColor: tokens["--osechi-color-surface-secondary"],
-      borderBlockEndColor: "var(--data-grid-border-color)",
-      borderBlockEndStyle: "solid",
-      borderBlockEndWidth: { default: 0, '[data-resize-buffer="group"]': "0.0625rem" },
-      content: { default: null, "[data-resize-buffer]": '""' },
-      display: "table-cell",
-    },
-  },
-});
 
 const styles = stylex.create({
   root: {
@@ -560,20 +550,23 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       isFixed() &&
       Boolean(leaves().at(-1)?.getCanResize()),
   );
+  const resizesLast = () =>
+    isFixed() ? withLastColumnResizeBuffer() : Boolean(props.withLastColumnResizing);
   const rows = () => table().getRowModel().rows;
   const numberBefore = () => {
     const { pageIndex, pageSize } = store().pagination;
     return store().withPagination && Number.isFinite(pageSize) ? pageIndex * pageSize : 0;
   };
-  let rootElement: HTMLDivElement | undefined;
-  let scrollElement: HTMLDivElement | undefined;
+  let scroller: HTMLDivElement | undefined;
   let region: HTMLTableElement | undefined;
   createKeptFocus(() => region, rows);
-  const resize = createResizeGuide({
-    store,
-    rootElement: () => rootElement,
-    scrollElement: () => scrollElement,
-  });
+  const resize = createColumnResize({ store, scroller: () => scroller });
+  const fit = (header: DataGridHeader<Data>) => {
+    if (!region) return;
+    autosizeColumns(table(), region, {
+      columnIds: resizableLeaves(header).map((column) => column.id),
+    });
+  };
   const attributes = createGridAttributes<Data>({ props: own, rows });
   const hasRows = createMemo(() => rows().length > 0);
   const emptyState = children(() => {
@@ -653,22 +646,14 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       return props.unstyled;
     },
   };
+  const guide = part("resizeGuide");
   return (
-    <div
-      {...root}
-      ref={[
-        (element) => {
-          rootElement = element;
-        },
-        untrack(() => root.ref) ?? [],
-      ]}
-    >
+    <div {...root}>
       <div
         ref={(element) => {
-          scrollElement = element;
+          scroller = element;
         }}
         {...part("scrollContainer")}
-        data-dg-scroll=""
         data-native={props.withScrollArea ? undefined : ""}
       >
         <GridScroller
@@ -695,19 +680,8 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
             </Show>
             <thead {...part("thead")}>
               <For each={headerGroups()} keyed={(group) => group.id}>
-                {(group, groupIndex) => (
-                  <tr
-                    class={
-                      props.unstyled ? undefined : stylex.props(extraStyles.headerRow).className
-                    }
-                    data-resize-buffer={
-                      withLastColumnResizeBuffer()
-                        ? groupIndex() < headerGroups().length - 1
-                          ? "group"
-                          : "leaf"
-                        : undefined
-                    }
-                  >
+                {(group) => (
+                  <tr>
                     <For each={group().headers} keyed={headerKey}>
                       {(header, index) => (
                         <th
@@ -731,24 +705,24 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                             )}
                           </Show>
                           <Show
-                            when={hasResizeHandle(
-                              header(),
-                              store().withColumnResizing,
-                              isFixed()
-                                ? withLastColumnResizeBuffer()
-                                : props.withLastColumnResizing,
-                              index() === group().headers.length - 1,
-                            )}
+                            when={
+                              (index() < group().headers.length - 1 || resizesLast()) &&
+                              resizableLeaves(header()).length > 0
+                            }
                           >
-                            <div
-                              {...part("resizeHandle")}
-                              {...resize.handleProps(header())}
-                              data-resizing={header().column.getIsResizing() ? "" : undefined}
+                            <ResizeHandle
+                              header={header()}
+                              part={part}
+                              resize={resize}
+                              onFit={() => fit(header())}
                             />
                           </Show>
                         </th>
                       )}
                     </For>
+                    <Show when={withLastColumnResizeBuffer()}>
+                      <HeaderFiller part={part} />
+                    </Show>
                   </tr>
                 )}
               </For>
@@ -825,8 +799,8 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
           </table>
         </GridScroller>
       </div>
-      <Show when={resize.isResizing()}>
-        <div ref={resize.guideRef} {...part("resizeGuide")} />
+      <Show when={resize.held()}>
+        <div ref={resize.guideRef} {...guide} />
       </Show>
     </div>
   );

@@ -1,190 +1,106 @@
 import type { RowData } from "#/src/internal-table-core.ts";
+import { utilityOf } from "#/src/internal-utility-columns.ts";
 import type { DataGridTable } from "#/src/types.ts";
 
-/** Options for `autosizeColumns`. */
+/** Which columns `autosizeColumns` fits, and how narrow and wide they can get. */
 export type AutosizeColumnsOptions = {
-  /** The ids of the columns to measure. Default: all visible leaf columns. */
-  columnIds?: readonly string[];
-  /** Whether to include header cells when measuring widths. Default: `true`. */
-  includeHeaders?: boolean;
-  /** The greatest width to assign, in pixels. Default: `500`. */
-  maxWidth?: number;
-  /** The least width to assign, in pixels. Default: `50`. */
-  minWidth?: number;
+  /** The ids of the columns to fit. Every visible column unless given. */
+  columnIds?: readonly string[] | undefined;
+  /** Whether a column is at least as wide as its header. Default `true`. */
+  includeHeaders?: boolean | undefined;
+  /** The greatest width of a column, in pixels. Default `500`. */
+  maxWidth?: number | undefined;
+  /** The least width of a column, in pixels. Default `50`. */
+  minWidth?: number | undefined;
 };
 
-const gridSelector = 'table, [role="grid"]';
-const scrollContainerSelector = "[data-dg-scroll]";
-const excludedRowSelector =
+const rowsWithoutColumns =
   "[data-expanded-row], [data-empty-row], [data-skeleton-row], [data-group-row]";
 
-function isOwnedBy(container: HTMLElement, element: Element): boolean {
-  const owner = element.closest(scrollContainerSelector);
-  return owner === null || owner === container;
+function tableIn(container: HTMLElement): HTMLTableElement | null {
+  return container.matches("table")
+    ? (container as HTMLTableElement)
+    : container.querySelector("table");
 }
 
-function getGridElement(containerElement: HTMLElement): HTMLElement | null {
-  if (containerElement.matches(gridSelector)) return containerElement;
-  const scrollContainer = containerElement.matches(scrollContainerSelector)
-    ? containerElement
-    : containerElement.querySelector<HTMLElement>(scrollContainerSelector);
-  if (scrollContainer) {
-    const owned = [...scrollContainer.querySelectorAll<HTMLElement>(gridSelector)].find((element) =>
-      isOwnedBy(scrollContainer, element),
-    );
-    if (owned) return owned;
+function withoutNames<Copy extends HTMLElement>(copy: Copy): Copy {
+  for (const named of copy.querySelectorAll("[name], [id]")) {
+    named.removeAttribute("name");
+    named.removeAttribute("id");
   }
-  return containerElement.querySelector<HTMLElement>(gridSelector);
+  return copy;
 }
 
-function isHeaderCell(cell: HTMLElement): boolean {
-  return cell.tagName === "TH" || cell.getAttribute("role") === "columnheader";
-}
-
-function isSpanningCell(cell: HTMLElement): boolean {
-  return Number(cell.getAttribute("colspan") ?? cell.getAttribute("aria-colspan") ?? 1) > 1;
-}
-
-function collectColumnCells(
-  grid: HTMLElement,
-  columnIds: readonly string[],
-  includeHeaders: boolean,
-): HTMLElement[][] {
-  const groupIndexById = new Map(columnIds.map((id, index) => [id, index]));
-  const cellGroups: HTMLElement[][] = columnIds.map(() => []);
-  for (const cell of grid.querySelectorAll<HTMLElement>("[data-column-id]")) {
-    const columnId = cell.getAttribute("data-column-id");
-    const groupIndex = columnId === null ? undefined : groupIndexById.get(columnId);
-    const excludedRow = cell.closest(excludedRowSelector);
-    if (
-      groupIndex === undefined ||
-      cell.closest(gridSelector) !== grid ||
-      (excludedRow !== null && grid.contains(excludedRow)) ||
-      (!includeHeaders && isHeaderCell(cell)) ||
-      isSpanningCell(cell)
-    ) {
-      continue;
+function naturalWidths(
+  drawn: HTMLTableElement,
+  isFitted: (cell: HTMLTableCellElement) => boolean,
+): Record<string, number> {
+  const copy = drawn.cloneNode(false) as HTMLTableElement;
+  const fitted = new Map<string, HTMLElement>();
+  for (const row of drawn.rows) {
+    if (row.matches(rowsWithoutColumns)) continue;
+    const copiedRow = row.cloneNode(false) as HTMLTableRowElement;
+    for (const cell of row.cells) {
+      const isCounted = isFitted(cell);
+      const copiedCell = withoutNames(cell.cloneNode(isCounted) as HTMLTableCellElement);
+      copiedRow.append(copiedCell);
+      if (isCounted) fitted.set(cell.dataset.columnId ?? "", copiedCell);
     }
-    cellGroups[groupIndex]?.push(cell);
+    copy.append(copiedRow);
   }
-  return cellGroups;
-}
-
-function toTableCell(clone: HTMLElement): HTMLElement {
-  if (clone.tagName === "TD" || clone.tagName === "TH") return clone;
-  const wrapper = document.createElement("td");
-  wrapper.style.cssText = "padding:0;border:0;";
-  wrapper.appendChild(clone);
-  return wrapper;
-}
-
-function groupCellsByRow(
-  cellGroups: readonly HTMLElement[][],
-): Map<Element | null, (HTMLElement | undefined)[]> {
-  const sourceRows = new Map<Element | null, (HTMLElement | undefined)[]>();
-  for (const [groupIndex, cells] of cellGroups.entries()) {
-    for (const cell of cells) {
-      const sourceRow = cell.parentElement;
-      const rowCells = sourceRows.get(sourceRow) ?? Array.from({ length: cellGroups.length });
-      rowCells[groupIndex] ??= cell;
-      sourceRows.set(sourceRow, rowCells);
-    }
-  }
-  return sourceRows;
-}
-
-function cloneMeasuredCell(cell: HTMLElement | undefined): HTMLElement {
-  if (!cell) {
-    const placeholder = document.createElement("td");
-    placeholder.style.cssText = "padding:0;border:0;width:0;min-width:0;";
-    return placeholder;
-  }
-  const clone = cell.cloneNode(true) as HTMLElement;
-  clone.removeAttribute("id");
-  clone.removeAttribute("colspan");
-  clone.removeAttribute("rowspan");
-  clone.style.width = "auto";
-  clone.style.minWidth = "0";
-  clone.style.maxWidth = "none";
-  clone.style.position = "static";
-  return toTableCell(clone);
-}
-
-function measureContentWidths(
-  cellGroups: readonly HTMLElement[][],
-  host: HTMLElement,
-  grid: HTMLElement | null,
-): number[] {
-  if (!cellGroups.some((cells) => cells.length > 0)) return cellGroups.map(() => 0);
-
-  const sourceRows = groupCellsByRow(cellGroups);
-  const measureTable = document.createElement("table");
-  measureTable.className = grid instanceof HTMLTableElement ? grid.className : "";
-  measureTable.setAttribute("aria-hidden", "true");
-  measureTable.style.cssText =
-    "position:absolute;visibility:hidden;pointer-events:none;top:0;left:0;width:max-content;table-layout:auto;";
-
-  const tbody = document.createElement("tbody");
-  const columnClones: (HTMLElement | undefined)[] = Array.from({ length: cellGroups.length });
-
-  for (const [sourceRow, rowCells] of sourceRows) {
-    const row = document.createElement("tr");
-    row.className = sourceRow instanceof HTMLElement ? sourceRow.className : "";
-    row.style.display = "table-row";
-    for (let groupIndex = 0; groupIndex < cellGroups.length; groupIndex += 1) {
-      const cell = rowCells[groupIndex];
-      const measuredCell = cloneMeasuredCell(cell);
-      row.appendChild(measuredCell);
-      if (cell) columnClones[groupIndex] ??= measuredCell;
-    }
-    tbody.appendChild(row);
-  }
-
-  measureTable.appendChild(tbody);
-  host.appendChild(measureTable);
+  copy.removeAttribute("id");
+  copy.inert = true;
+  copy.style.cssText =
+    "position:absolute;visibility:hidden;inset:0 auto auto 0;min-width:0;width:max-content;table-layout:auto";
+  drawn.after(copy);
   try {
-    return cellGroups.map((_, groupIndex) =>
-      Math.ceil(columnClones[groupIndex]?.getBoundingClientRect().width ?? 0),
+    return Object.fromEntries(
+      [...fitted].map(([id, cell]) => [id, Math.ceil(cell.getBoundingClientRect().width)]),
     );
   } finally {
-    measureTable.remove();
+    copy.remove();
   }
 }
 
 /**
- * Measures rendered cell content and sets column sizes to fit it.
+ * Makes columns as wide as what their cells show, between `minWidth` and `maxWidth`. It reads the
+ * rows that are on the page now, and leaves a column without a cell there as it is.
  *
- * @param table Table instance of the grid (`store.table`).
- * @param containerElement Grid root element, its scroll container, or the table element itself.
- * @param options Columns to measure and width bounds.
+ * ```tsx
+ * let root!: HTMLDivElement;
+ * <Button onClick={() => autosizeColumns(grid.table, root)}>Fit the columns</Button>;
+ * <DataGrid ref={root} store={grid} />;
+ * ```
+ *
+ * @param table The table of the grid, `store.table`.
+ * @param container The root element of the grid, or its `table` element.
+ * @param options The columns to fit and their limits.
  */
 export function autosizeColumns<Data extends RowData>(
   table: DataGridTable<Data>,
-  containerElement: HTMLElement,
-  options?: AutosizeColumnsOptions,
+  container: HTMLElement,
+  options: AutosizeColumnsOptions = {},
 ): void {
-  const { columnIds, includeHeaders = true, maxWidth = 500, minWidth = 50 } = options ?? {};
-  const columns = columnIds
-    ? columnIds.flatMap((id) => {
-        const column = table.getColumn(id);
-        return column ? [column] : [];
-      })
-    : table.getVisibleLeafColumns();
-  const grid = getGridElement(containerElement);
-  const cellGroups = grid
-    ? collectColumnCells(
-        grid,
-        columns.map((column) => column.id),
-        includeHeaders,
-      )
-    : columns.map(() => []);
-  const widths = measureContentWidths(cellGroups, grid?.parentElement ?? containerElement, grid);
-  const sizing: Record<string, number> = {};
-  for (const [index, column] of columns.entries()) {
-    if ((cellGroups[index]?.length ?? 0) > 0) {
-      sizing[column.id] = Math.min(Math.max(minWidth, widths[index] ?? 0), maxWidth);
-    }
-  }
-  if (Object.keys(sizing).length === 0) return;
-  table.setColumnSizing((prev) => ({ ...prev, ...sizing }));
+  const drawn = tableIn(container);
+  if (!drawn) return;
+  const ids = new Set(
+    options.columnIds ??
+      table
+        .getVisibleLeafColumns()
+        .filter((column) => utilityOf(column) === undefined)
+        .map((column) => column.id),
+  );
+  const natural = naturalWidths(
+    drawn,
+    (cell) =>
+      ids.has(cell.dataset.columnId ?? "") &&
+      cell.colSpan === 1 &&
+      ((options.includeHeaders ?? true) || cell.tagName !== "TH"),
+  );
+  const widths = Object.entries(natural).map(([id, width]) => [
+    id,
+    Math.min(Math.max(options.minWidth ?? 50, width), options.maxWidth ?? 500),
+  ]);
+  if (widths.length === 0) return;
+  table.setColumnSizing((before) => ({ ...before, ...Object.fromEntries(widths) }));
 }

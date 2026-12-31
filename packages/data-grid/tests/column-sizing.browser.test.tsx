@@ -65,37 +65,19 @@ function renderGrid(
   return { ...view, store };
 }
 
-function pointerDown(element: Element, init: PointerEventInit = {}) {
-  element.dispatchEvent(
-    new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, ...init }),
-  );
-  flush();
-}
-
-function mouseMove(clientX: number) {
-  document.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, cancelable: true, clientX }));
-  flush();
-}
-
-function mouseUp(clientX: number) {
-  document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true, clientX }));
-  flush();
-}
-
-function touch(target: EventTarget, type: string, clientX?: number) {
-  const points =
-    clientX === undefined ? [] : [new Touch({ identifier: 1, target, clientX, clientY: 0 })];
+function pointer(target: EventTarget, type: string, clientX: number, init: PointerEventInit = {}) {
   target.dispatchEvent(
-    new TouchEvent(type, {
-      bubbles: true,
-      cancelable: true,
-      touches: points,
-      targetTouches: points,
-      changedTouches: points,
-    }),
+    new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, clientX, ...init }),
   );
   flush();
 }
+
+const press = (handle: Element, clientX: number, init?: PointerEventInit) =>
+  pointer(handle, "pointerdown", clientX, init);
+const moveTo = (clientX: number, init?: PointerEventInit) =>
+  pointer(document, "pointermove", clientX, init);
+const release = (clientX: number, init?: PointerEventInit) =>
+  pointer(document, "pointerup", clientX, init);
 
 test("infers withColumnResizing from sizing options and respects explicit false", () => {
   drawn(() => {
@@ -200,13 +182,13 @@ test("shows the guide while dragging in onEnd mode and commits the size on relea
   const handle = must(all(handleSelector)[0], "resize handle");
   expect(host.querySelector(guideSelector)).toBeNull();
 
-  pointerDown(handle, { clientX: 100 });
+  press(handle, 100);
   expect(host.querySelector("th[data-resizing]")).toHaveTextContent("Name");
   expect(host.querySelector(guideSelector)).not.toBeNull();
 
-  mouseMove(120);
+  moveTo(120);
   expect(store.columnSizing.name).toBeUndefined();
-  mouseUp(120);
+  release(120);
   expect(host.querySelector(guideSelector)).toBeNull();
   expect(store.columnSizing.name).toBe(120);
 });
@@ -214,57 +196,108 @@ test("shows the guide while dragging in onEnd mode and commits the size on relea
 test("resizes the column live in onChange mode", () => {
   const { all, store } = renderGrid({ columnResizeMode: "onChange" });
   const handle = must(all(handleSelector)[0], "resize handle");
-  pointerDown(handle, { clientX: 100 });
-  mouseMove(145);
+  press(handle, 100);
+  moveTo(145);
   expect(store.columnSizing.name).toBe(145);
-  mouseUp(145);
+  release(145);
   expect(store.columnSizing.name).toBe(145);
 });
 
 test("resizes the last column and shrinks it while keeping the fill column", () => {
   const { all, store } = renderGrid({}, { withLastColumnResizing: true });
   const handle = must(all("thead th")[3]?.querySelector(handleSelector), "last resize handle");
-  pointerDown(handle, { clientX: 100 });
-  mouseMove(140);
-  mouseUp(140);
+  press(handle, 100);
+  moveTo(140);
+  release(140);
   expect(store.columnSizing.country).toBe(190);
 
-  pointerDown(handle, { clientX: 100 });
-  mouseMove(60);
-  mouseUp(60);
+  press(handle, 100);
+  moveTo(60);
+  release(60);
   expect(store.columnSizing.country).toBe(150);
   expect(all("colgroup col").at(-1)?.getAttribute("style")).toBeNull();
 });
 
-test("starts exactly one resize session for a touch gesture", () => {
+test("a finger resizes a column, and a second finger changes nothing", () => {
   const { all, host, store } = renderGrid();
-  const handle = must(all(handleSelector)[0], "resize handle");
-  const addListener = vi.spyOn(document, "addEventListener");
-
-  pointerDown(handle, { clientX: 100, pointerType: "touch" });
-  touch(handle, "touchstart", 100);
-  const types = addListener.mock.calls.map(([type]) => type);
-  addListener.mockRestore();
-  expect(types.filter((type) => type === "mousemove")).toHaveLength(0);
-  expect(types.filter((type) => type === "touchmove")).toHaveLength(1);
-
-  touch(document, "touchmove", 130);
-  touch(document, "touchend");
+  const finger = { pointerType: "touch", pointerId: 5 };
+  const other = { pointerType: "touch", pointerId: 6 };
+  press(must(all(handleSelector)[0], "resize handle"), 100, finger);
+  moveTo(130, finger);
+  moveTo(300, other);
+  release(300, other);
+  expect(store.columnSizing.name).toBeUndefined();
+  release(130, finger);
   expect(store.columnSizing.name).toBe(130);
   expect(host.querySelector(guideSelector)).toBeNull();
 });
 
-test("starts a mouse resize session from a mouse pointer", () => {
-  const { all, store } = renderGrid();
-  const handle = must(all(handleSelector)[0], "resize handle");
-  const addListener = vi.spyOn(document, "addEventListener");
+test("a press with another button than the primary one resizes nothing", () => {
+  const { all, host, store } = renderGrid();
+  press(must(all(handleSelector)[0], "resize handle"), 100, { button: 2 });
+  expect(host.querySelector(guideSelector)).toBeNull();
+  moveTo(150);
+  release(150);
+  expect(store.columnSizing).toEqual({});
+});
 
-  pointerDown(handle, { clientX: 100, pointerType: "mouse" });
-  const types = addListener.mock.calls.map(([type]) => type);
-  addListener.mockRestore();
-  expect(types.filter((type) => type === "mousemove")).toHaveLength(1);
-  mouseUp(110);
-  expect(store.columnSizing.name).toBe(110);
+test("a press that does not move tells the app of no new width", () => {
+  const onColumnSizingChange = vi.fn();
+  const { all } = renderGrid({ onColumnSizingChange });
+  press(must(all(handleSelector)[0], "resize handle"), 100);
+  release(100);
+  expect(onColumnSizingChange).not.toHaveBeenCalled();
+});
+
+test("the guide goes when the column leaves the grid during a drag", () => {
+  const { all, host, store } = renderGrid();
+  press(must(all(handleSelector)[0], "resize handle"), 100);
+  moveTo(130);
+  store.table.getColumn("name")?.toggleVisibility(false);
+  flush();
+  expect(host.querySelector(guideSelector)).toBeNull();
+  release(130);
+  store.table.getColumn("name")?.toggleVisibility(true);
+  flush();
+  expect(host.querySelector("[data-resizing]")).toBeNull();
+  expect(store.columnSizing).toEqual({});
+});
+
+test("the app is told a width within the limits of the column", () => {
+  const { all, store } = renderGrid({
+    columns: [
+      { accessorKey: "name", header: "Name", size: 100, maxSize: 130 },
+      ...columns.slice(1),
+    ],
+  });
+  press(must(all(handleSelector)[0], "resize handle"), 100);
+  moveTo(400);
+  release(400);
+  expect(store.columnSizing.name).toBe(130);
+});
+
+test("autosizeColumns leaves the page's own fields as they are", () => {
+  const { host, store } = renderGrid({
+    columns: [
+      {
+        accessorKey: "name",
+        header: "Name",
+        cell: ({ row }) => <input type="radio" name="person" checked={row.index === 0} />,
+      },
+    ],
+  });
+  const checked = () => [...host.querySelectorAll("input")].map((input) => input.checked);
+  expect(checked()).toEqual([true, false]);
+  autosizeColumns(store.table, host);
+  flush();
+  expect(checked()).toEqual([true, false]);
+});
+
+test("autosizeColumns stores no width for the columns of boxes and numbers", () => {
+  const { host, store } = renderGrid({ withRowSelection: true, withRowNumbers: true });
+  autosizeColumns(store.table, host);
+  flush();
+  expect(Object.keys(store.columnSizing).sort()).toEqual(["age", "city", "country", "name"]);
 });
 
 test("clamps the resize guide and committed width to minSize and maxSize", () => {
@@ -282,17 +315,17 @@ test("clamps the resize guide and committed width to minSize and maxSize", () =>
     root.clientLeft;
 
   const initialEdge = headerRight();
-  pointerDown(handle, { clientX: 100 });
-  mouseMove(200);
+  press(handle, 100);
+  moveTo(200);
   expect(parseFloat(the(guideSelector).style.left)).toBeCloseTo(initialEdge + 30, 1);
-  mouseUp(200);
+  release(200);
   expect(store.table.getColumn("name")?.getSize()).toBe(130);
 
   const grownEdge = headerRight();
-  pointerDown(handle, { clientX: 100 });
-  mouseMove(1);
+  press(handle, 100);
+  moveTo(1);
   expect(parseFloat(the(guideSelector).style.left)).toBeCloseTo(grownEdge - 50, 1);
-  mouseUp(1);
+  release(1);
   expect(store.table.getColumn("name")?.getSize()).toBe(80);
 });
 
@@ -315,10 +348,10 @@ test("places the group resize guide where the proportionally distributed leaf si
   const group = the("th[data-header-group]");
   const initialEdge =
     group.getBoundingClientRect().right - root.getBoundingClientRect().left - root.clientLeft;
-  pointerDown(must(group.querySelector(handleSelector), "group resize handle"), { clientX: 100 });
-  mouseMove(200);
+  press(must(group.querySelector(handleSelector), "group resize handle"), 100);
+  moveTo(200);
   const guideLeft = parseFloat(the(guideSelector).style.left);
-  mouseUp(200);
+  release(200);
 
   expect(store.table.getColumn("city")?.getSize()).toBe(130);
   expect(store.table.getColumn("country")?.getSize()).toBe(266.67);
@@ -386,11 +419,11 @@ test("resizes enabled nested leaves in RTL (onEnd)", () => {
   const initialLeft =
     person.getBoundingClientRect().left - root.getBoundingClientRect().left - root.clientLeft;
   const handle = must(person.querySelector(handleSelector), "group resize handle");
-  pointerDown(handle, { clientX: 100 });
-  mouseMove(40);
+  press(handle, 100);
+  moveTo(40);
   expect(parseFloat(the(guideSelector).style.left)).toBeCloseTo(initialLeft - 55, 1);
   expect(store.table.getColumn("country")?.getSize()).toBe(200);
-  mouseUp(40);
+  release(40);
   expect(store.table.getColumn("city")?.getSize()).toBe(115);
   expect(store.table.getColumn("country")?.getSize()).toBe(240);
   expect(store.columnSizing).not.toHaveProperty("name");
@@ -405,9 +438,9 @@ test("keeps controlled columnSizing in sync with the app", () => {
     onColumnSizingChange: setSizing,
   });
   expect(all<HTMLElement>("colgroup col")[0]?.style.width).toBe("140px");
-  pointerDown(must(all(handleSelector)[0], "resize handle"), { clientX: 100 });
-  mouseMove(160);
-  mouseUp(160);
+  press(must(all(handleSelector)[0], "resize handle"), 100);
+  moveTo(160);
+  release(160);
   expect(sizing().name).toBe(200);
   expect(store.columnSizing.name).toBe(200);
   expect(all<HTMLElement>("colgroup col")[0]?.style.width).toBe("200px");

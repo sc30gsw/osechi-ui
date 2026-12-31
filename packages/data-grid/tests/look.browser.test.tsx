@@ -225,6 +225,8 @@ test("every part has the class that is named for it", () => {
     headerCell: 2,
     headerLabel: 2,
     sortIcon: 0,
+    resizeHandle: 0,
+    resizeGuide: 0,
     td: 6,
     selectAllCheckbox: 0,
     selectionCheckbox: 0,

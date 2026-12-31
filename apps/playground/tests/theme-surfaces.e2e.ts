@@ -39,14 +39,21 @@ describe("the surfaces of a theme in the playground", () => {
       const panel = panels[at];
       return {
         page: await panel.evaluate(ground),
+        card: await panel.locator(":scope > *").first().evaluate(ground),
         sunken: await panel.getByRole("tablist").evaluate(ground),
         muted: await panel.getByText(themeSurfacesNames.code, { exact: true }).evaluate(ground),
         input: await panel.getByRole("textbox", { name: themeSurfacesNames.dish }).evaluate(ground),
       };
     };
     const given = themeSurfacesSchemes.map((scheme) => {
-      const { page, sunken, muted, input } = themeSurfacesGiven[scheme];
-      return { page: inRgb(page), sunken: inRgb(sunken), muted: inRgb(muted), input: inRgb(input) };
+      const { page, panel, sunken, muted, input } = themeSurfacesGiven[scheme];
+      return {
+        page: inRgb(page),
+        card: inRgb(panel),
+        sunken: inRgb(sunken),
+        muted: inRgb(muted),
+        input: inRgb(input),
+      };
     });
 
     const before = [await painted(0), await painted(1)];
@@ -89,6 +96,12 @@ describe("the surfaces of a theme in the playground", () => {
     await caption(browser, component, "変える前：成功の文は緑、進み具合の空きは灰色。", still);
     await section.getByRole("button", { name: themeSurfacesSwitches.tokens }).click();
     await expect.poll(colour).toBe(own);
+    const track = panels[0]
+      .getByRole("progressbar", { name: themeSurfacesNames.progress })
+      .locator("..");
+    await expect
+      .poll(() => track.evaluate((element) => getComputedStyle(element).backgroundColor))
+      .toBe(inRgb(themeSurfacesTokens["--osechi-color-track"]));
     await caption(
       browser,
       component,

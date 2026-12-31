@@ -25,7 +25,7 @@ export const themeSurfacesGiven = {
 
 export const themeSurfacesTokens = {
   "--osechi-color-track": "#b9a7ff",
-  "--osechi-color-success": "#c2185b",
+  "--osechi-color-success": "#e64980",
 } as const;
 
 export const themeSurfacesSwitches = {

@@ -64,14 +64,24 @@ function inSrgb(colour: string): string {
 
 type Shown = Readonly<Record<string, string>>;
 
-function shownWith(theme: unknown, scheme: Scheme = "light", inner?: () => unknown): Shown {
-  const { read, dispose } = mounted(() => theme, scheme, inner);
+function shownWith(
+  theme: unknown,
+  scheme: Scheme = "light",
+  inner?: () => unknown,
+  inherit = true,
+): Shown {
+  const { read, dispose } = mounted(() => theme, scheme, inner, inherit);
   const shown = read();
   dispose();
   return shown;
 }
 
-function mounted(theme: () => unknown, scheme: Scheme = "light", inner?: () => unknown) {
+function mounted(
+  theme: () => unknown,
+  scheme: Scheme = "light",
+  inner?: () => unknown,
+  inherit = true,
+) {
   const host = document.createElement("div");
   host.className = "themed";
   const still = document.createElement("style");
@@ -85,6 +95,7 @@ function mounted(theme: () => unknown, scheme: Scheme = "light", inner?: () => u
         ) : (
           <OsechiProvider
             theme={inner() as Library.OsechiTheme}
+            inherit={inherit}
             cssVariablesSelector=".themed-inside"
           >
             <div class="themed-inside">
@@ -172,6 +183,50 @@ test(
       flush();
       expect(read(), String(none)).toEqual(plain);
     }
+  },
+);
+
+test(
+  "a provider with inherit={false} has the library's surfaces, whatever the outer theme gives",
+  tag,
+  () => {
+    const every = {
+      page: olive,
+      panel: olive,
+      panel2: olive,
+      sunken: olive,
+      muted: olive,
+      input: olive,
+    };
+    const outer = { surfaces: { light: every, dark: every } };
+    for (const scheme of ["light", "dark"] as const) {
+      expect(
+        shownWith(outer, scheme, () => ({}), false),
+        scheme,
+      ).toEqual(shownWith({}, scheme));
+    }
+  },
+);
+
+test(
+  "the monochrome tints follow the page of an inner theme under a black of the outer one",
+  tag,
+  () => {
+    const tintOf = (page: string) => {
+      const { host, dispose } = mounted(
+        () => ({ black: "#003" }),
+        "light",
+        () => ({
+          surfaces: { light: { page } },
+        }),
+      );
+      const box = host.querySelector("[data-part]");
+      const tint = box && getComputedStyle(box).getPropertyValue("--osechi-color-monochrome-1");
+      dispose();
+      return tint;
+    };
+    expect(tintOf(olive)).toContain("128, 128, 0");
+    expect(tintOf(salmon)).toContain("250, 128, 114");
   },
 );
 

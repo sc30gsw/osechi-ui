@@ -3,8 +3,9 @@ const isSame = (one: unknown, other: unknown) =>
 
 /**
  * Whether two values are the same, or two objects or lists have the same keys with the same values,
- * one level deep. `NaN` is the same as `NaN`. Give it as the `equals` of a signal that holds an
- * object, so that an equal one runs nothing again.
+ * one level deep. `NaN` is the same as `NaN`. Give it as the `equals` of a signal that holds a
+ * plain object or a list, so that an equal one runs nothing again. A `Map`, a `Set` and a `Date`
+ * have no keys to compare, so two of them always count as equal.
  *
  * ```ts
  * shallowEqual({ a: 1 }, { a: 1 }); // true

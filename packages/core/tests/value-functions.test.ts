@@ -14,7 +14,10 @@ test("keys gives the keys of an object with their type", () => {
 
 test("filterProps leaves out what is undefined, and only that", () => {
   const given: { a: number; b: string | undefined; c: null } = { a: 0, b: undefined, c: null };
-  expect(filterProps(given)).toStrictEqual({ a: 0, c: null });
+  const filtered = filterProps(given);
+  expect(filtered).toStrictEqual({ a: 0, c: null });
+  expectTypeOf(filtered.a).toEqualTypeOf<number>();
+  expectTypeOf(filtered.b).toEqualTypeOf<string | undefined>();
 });
 
 test("deepMerge merges plain objects at every depth and changes neither", () => {
@@ -33,6 +36,13 @@ test("deepMerge replaces a list, an instance of a class and a value as a whole",
       { list: [3], day, name: "Ada", kept: undefined },
     ),
   ).toStrictEqual({ list: [3], day, name: "Ada", kept: undefined });
+});
+
+test("deepMerge keeps a symbol of the target and types a key by the source", () => {
+  const mark = Symbol("mark");
+  const merged = deepMerge({ [mark]: 1, size: 1 }, { size: "md" });
+  expect(merged).toStrictEqual({ [mark]: 1, size: "md" });
+  expectTypeOf(merged.size).toEqualTypeOf<string>();
 });
 
 test("deepMerge writes a key named __proto__ as a key", () => {
@@ -87,6 +97,19 @@ test("closeOnEscape calls back at Escape alone, then onTrigger", () => {
   expect(calls).toEqual([]);
   handler(keyNamed("Escape"));
   expect(calls).toEqual(["Escape", "trigger"]);
+});
+
+test("closeOnEscape reads an accessor given as active at each key", () => {
+  let opened = false;
+  const calls: string[] = [];
+  const handler = closeOnEscape(() => calls.push("closed"), {
+    active: () => opened,
+    onKeyDown: () => calls.push("onKeyDown"),
+  });
+  handler(keyNamed("Escape"));
+  opened = true;
+  handler(keyNamed("Escape"));
+  expect(calls).toEqual(["onKeyDown", "closed"]);
 });
 
 test("closeOnEscape hands every key to onKeyDown while it is not active", () => {

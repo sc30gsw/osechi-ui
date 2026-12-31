@@ -1,4 +1,5 @@
 import { isNumberLike } from "#/src/is-number-like.ts";
+
 type ModValue = string | number | boolean | null | undefined;
 
 export type BoxMod = string | Readonly<Record<string, ModValue>> | readonly BoxMod[];

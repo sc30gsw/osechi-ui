@@ -382,7 +382,7 @@ export { Menu, type MenuProps } from "#/src/menu.tsx";
 export { MenuTarget, type MenuTargetChildProps, type MenuTargetProps } from "#/src/menu-target.tsx";
 export { mergeThemes } from "#/src/merge-themes.ts";
 export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx";
-export { deepMerge, filterProps, keys } from "#/src/object-functions.ts";
+export { deepMerge, type FilteredProps, filterProps, keys } from "#/src/object-functions.ts";
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";
 export { type RenderedOption } from "#/src/options-dropdown.tsx";
 export { type OptionsFilter, type OptionsFilterInput } from "#/src/options-filter.ts";

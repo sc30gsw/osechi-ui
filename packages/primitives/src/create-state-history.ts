@@ -1,7 +1,7 @@
 import { type Accessor, createMemo } from "solid-js";
 import { accessUntracked } from "#/src/internal-access.ts";
-import { sameItems } from "#/src/internal-equal.ts";
 import { clamp } from "#/src/clamp.ts";
+import { sameItems } from "#/src/internal-equal.ts";
 import { createValue } from "#/src/internal-value.ts";
 import type { ReadAtReset } from "#/src/types.ts";
 

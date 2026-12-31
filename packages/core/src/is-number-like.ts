@@ -2,7 +2,7 @@ const numberOrLength =
   /^[+-]?(\d*\.)?\d+(%|px|em|rem|ex|ch|lh|rlh|vw|vh|vmin|vmax|vb|vi|svw|svh|lvw|lvh|dvw|dvh|cm|mm|in|pt|pc|q|cqw|cqh|cqi|cqb|cqmin|cqmax)?$/;
 
 /**
- * Whether a prop's value is a number or a CSS length, such as `"1.5rem"` or `"calc(100% - 10px)"`, and no name of a scale, such as `"md"`. A text with a space between words counts as one, because no name of a scale holds a space.
+ * Whether a prop's value is a number or a CSS length, such as `"1.5rem"`, `"calc(100% - 10px)"` or `"var(--gap)"`, and no name of a scale, such as `"md"`. A text with a space between words counts as one, because no name of a scale holds a space.
  *
  * @public
  */

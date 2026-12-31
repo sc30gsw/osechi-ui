@@ -35,7 +35,7 @@ export type AlphaSliderProps = ElementProps<
   "div",
   typeof styles,
   ColorSliderOwnProps & {
-    /** The opacity, from 0 to 1. `onChange` and `onChangeEnd` get it with two decimals. */
+    /** The opacity, from 0 to 1. `onChange` and `onChangeEnd` get it rounded to two decimals. */
     value: number;
     /** Any CSS colour, written with no comment and no backslash, which the track fades into. */
     color: string;

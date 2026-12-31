@@ -71,7 +71,7 @@ export const alphaSliderSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "AlphaSlider.color.invalid",
-      says: "a color that is no CSS colour, or blank, leaves the checkerboard",
+      says: "a color that no gradient can take, or a blank one, leaves the checkerboard",
       about: "prop color",
       fixture: slider(),
       assert: ({ all, update }) => {

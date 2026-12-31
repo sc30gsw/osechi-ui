@@ -21,7 +21,10 @@ export const colorSliderLook = stylex.create({
     WebkitTapHighlightColor: "transparent",
     cursor: tokens["--osechi-cursor-type"],
     height: "calc(var(--cp-thumb-size) + 0.25rem)",
-    marginBlockStart: { default: 0, [`:is(${afterAnotherColorSlider})`]: "0.375rem" },
+    marginBlockStart: {
+      default: 0,
+      [`:is(${afterAnotherColorSlider})`]: "max(0.375rem, 1.25rem - var(--cp-thumb-size))",
+    },
     marginInline: "var(--color-slider-cap)",
     outlineStyle: "none",
     outlineWidth: focusRing.width,

@@ -31,7 +31,7 @@ export type HueSliderProps = ElementProps<
   "div",
   typeof styles,
   ColorSliderOwnProps & {
-    /** The hue in degrees, from 0 to 360. */
+    /** The hue in degrees, from 0 to 360. `onChange` and `onChangeEnd` get it rounded to a whole degree. */
     value: number;
   }
 >;

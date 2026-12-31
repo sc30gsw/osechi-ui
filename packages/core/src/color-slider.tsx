@@ -43,7 +43,7 @@ export type ColorSliderOwnProps = {
   onScrubEnd?: () => void;
   /** The diameter of the thumb, which the height of the track follows: a step, a number of pixels or any CSS length. */
   size?: ColorSliderSize;
-  /** `false` takes the slider out of the tab order. Give it only where the keyboard has another way to the same value. */
+  /** `false` takes the slider out of the tab order. Give it only where the keyboard has another way to the same value. A press moves the thumb and leaves the focus where it was. */
   focusable?: boolean;
 };
 
@@ -93,13 +93,7 @@ type ColorSliderGiven = {
 
 type Attributes = Pick<
   JSX.HTMLAttributes<HTMLDivElement>,
-  | "aria-valuemax"
-  | "aria-valuemin"
-  | "aria-valuenow"
-  | "aria-valuetext"
-  | "dir"
-  | "role"
-  | "tabindex"
+  "aria-valuemax" | "aria-valuemin" | "aria-valuenow" | "aria-valuetext" | "role" | "tabindex"
 >;
 
 type ColorSlider = {
@@ -157,7 +151,6 @@ export function createColorSlider(given: ColorSliderGiven): ColorSlider {
     get attributes() {
       return {
         role: "slider",
-        dir: "ltr",
         tabindex: given.props.focusable ? 0 : -1,
         "aria-valuemin": 0,
         "aria-valuemax": given.max,

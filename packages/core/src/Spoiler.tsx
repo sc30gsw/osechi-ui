@@ -16,6 +16,7 @@ import {
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { createShownValue } from "#/src/shown-value.ts";
+import { SpoilerColumn } from "#/src/spoiler-column.tsx";
 import { spoilerVariables } from "#/src/Spoiler.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
@@ -26,6 +27,7 @@ const styles = stylex.create({
   content: {
     display: "flex",
     flexDirection: "column",
+    flexShrink: 0,
     overflow: "hidden",
     transitionDuration: "var(--spoiler-transition-duration, 200ms)",
     transitionProperty: {
@@ -40,8 +42,6 @@ const styles = stylex.create({
     order: 1,
   },
 });
-
-const layout = stylex.create({ column: { display: "flex", flexDirection: "column" } });
 
 export type SpoilerProps = ElementProps<
   "div",
@@ -143,7 +143,7 @@ export function Spoiler(rawProps: SpoilerProps) {
   );
   return (
     <div {...root}>
-      <div {...stylex.attrs(layout.column)}>
+      <SpoilerColumn unstyled={props.unstyled}>
         <Show when={hasControl()}>
           <Link component="button" {...part("control")} unstyled={props.unstyled}>
             {label()}
@@ -155,7 +155,7 @@ export function Spoiler(rawProps: SpoilerProps) {
         >
           <div ref={contentRef}>{props.children}</div>
         </div>
-      </div>
+      </SpoilerColumn>
     </div>
   );
 }

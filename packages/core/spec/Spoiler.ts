@@ -181,11 +181,10 @@ export const spoilerSpec: FunctionSpec<typeof reference> = {
       fixture: holding(40.4),
       assert: async ({ root }) => {
         expect(controlIn(root), "at first").toBeNull();
-        resize(root, 20);
-        await drawnUntil(() => shownHeight(root) === 20, "the content did not shrink");
+        resize(root, 120);
+        await drawnUntil(() => controlIn(root) !== null, "no control for taller content");
         resize(root, 40.4);
-        await drawnUntil(() => shownHeight(root) === 40, "the content did not grow");
-        expect(controlIn(root), "measured again").toBeNull();
+        await drawnUntil(() => controlIn(root) === null, "the control stayed for 0.4 pixels");
       },
       status: "holds",
     },
@@ -194,10 +193,15 @@ export const spoilerSpec: FunctionSpec<typeof reference> = {
       says: "a root of a limited height scrolls the whole of its expanded content, when its overflow lets it",
       about: "part root",
       fixture: tall({ mah: 60, style: { overflow: "auto" }, expanded: true }),
-      assert: ({ root }) => {
-        expect(shownHeight(root), "the content").toBe(120);
-        expect(root.offsetHeight, "the root").toBe(60);
-        expect(root.scrollHeight, "what the root scrolls").toBeGreaterThanOrEqual(120);
+      assert: ({ root, update }) => {
+        for (const display of [undefined, "flex", "grid"]) {
+          update({ display });
+          expect(shownHeight(root), `the content, ${display}`).toBe(120);
+          expect(root.offsetHeight, `the root, ${display}`).toBe(60);
+          expect(root.scrollHeight, `what the root scrolls, ${display}`).toBeGreaterThanOrEqual(
+            120,
+          );
+        }
       },
       status: "holds",
     },
@@ -207,8 +211,9 @@ export const spoilerSpec: FunctionSpec<typeof reference> = {
       about: "part root",
       fixture: tall({ display: "block" }),
       assert: ({ root, update }) => {
-        for (const display of ["block", "grid", "inline-block"]) {
+        for (const display of ["block", "flex", "grid"]) {
           update({ display });
+          expect(contentOf(root).offsetWidth, `the width, ${display}`).toBe(root.clientWidth);
           expect(controlOf(root).getBoundingClientRect().top, display).toBe(
             contentOf(root).getBoundingClientRect().bottom,
           );

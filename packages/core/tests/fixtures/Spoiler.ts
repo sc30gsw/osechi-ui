@@ -9,6 +9,7 @@ export const spoilerFixtures = {
     polymorphic: false,
     elementProps: { showLabel: true, hideLabel: true, children: true },
     props: { showLabel: "Show more", hideLabel: "Show less", maxHeight: 4, children: "Content" },
+    drawings: [{ showLabel: "Show more", hideLabel: "Show less" }],
     partsMissingFromServerMarkup: ["control"],
     elementPropsMissingFromServerMarkup: ["showLabel", "hideLabel"],
     behaviourWrites: { content: ["max-height"] },

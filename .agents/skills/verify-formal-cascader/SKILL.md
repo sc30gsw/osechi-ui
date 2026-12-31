@@ -21,7 +21,7 @@ A `Cascader` shows one column for each level of the path its user is on. The up 
 | `packages/core/src/select-states.ts`: `valueOnceSubmitted` | What a choice leaves chosen, with `allowDeselect` and without. |
 | `packages/core/src/create-cascader.ts`: `createCascaderStore`, `packages/core/src/cascader-columns.tsx`, `packages/core/src/Cascader.tsx`: `Cascader` | How a press, a key and a choice become steps, and what the page shows of the path. |
 | `formal/cascader` | The model `Cascader.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives, 176 states and 2,088 steps. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives, 176 states and 2,088 steps. |
 | `packages/core/tests/cascader-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, from each of its 8 starts. |
 
 ## Run it

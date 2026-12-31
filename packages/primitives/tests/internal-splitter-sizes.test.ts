@@ -183,6 +183,27 @@ test("an arrow that grows a collapsed pane goes far enough to open it, and the o
   expect(delta("ArrowRight", 5)).toEqual({ kind: "resize", delta: 20 });
   expect(delta("ArrowRight", 25)).toEqual({ kind: "resize", delta: 25 });
   expect(delta("ArrowLeft", 5)).toEqual({ kind: "resize", delta: -5 });
+  expect(
+    keyOnHandle(
+      { ...across, key: "ArrowLeft", step: 5 },
+      {
+        from: [100, 0],
+        current: [100, 0],
+        panels: panels.toReversed(),
+        handle: 0,
+        ruler: undefined,
+      },
+    ),
+  ).toEqual({ kind: "resize", delta: -20 });
+});
+
+test("Enter toggles the first of two collapsible panes of one size", () => {
+  const closable = { defaultSize: 50, collapsible: true };
+  const panes = { panels: [closable, closable], handle: 0, ruler: undefined };
+
+  expect(
+    keyOnHandle({ ...across, key: "Enter" }, { from: [50, 50], current: [50, 50], ...panes }),
+  ).toEqual({ kind: "toggle", index: 0 });
 });
 
 test("Enter toggles the collapsible pane beside the handle, and the smaller one of two", () => {

@@ -34,6 +34,42 @@ test("a real mouse that drags the window moves it by as much as the mouse moved,
   expect(style()).toMatchObject({ left: "200px", top: "200px" });
 });
 
+test("without options the window follows a drag and an arrow key", () => {
+  const element = placed({ position: "fixed", left: "20px", top: "30px" });
+  const { ref, style } = mount(() => createFloatingWindow());
+  ref(element);
+  flush();
+
+  mouse(element, "mousedown", [25, 35]);
+  mouse(document, "mousemove", [65, 85]);
+  mouse(document, "mouseup", [65, 85]);
+  flush();
+  expect(style()).toMatchObject({ left: "60px", top: "80px" });
+  element.tabIndex = 0;
+  element.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+  flush();
+  expect(style()).toMatchObject({ left: "60px", top: "90px" });
+});
+
+test("a constrained window that grows stays inside the viewport", async () => {
+  const element = placed({ position: "fixed" });
+  const right = window.innerWidth - 100;
+  const { ref, style } = mount(() => {
+    const floating = createFloatingWindow({
+      initialPosition: { left: right, top: 0 },
+      constrainToViewport: true,
+    });
+    watch(() => Object.assign(element.style, floating.style()));
+    return floating;
+  });
+  ref(element);
+  flush();
+  expect(style().left).toBe(`${right}px`);
+
+  element.style.width = "250px";
+  await expect.poll(() => (flush(), style().left), engineWait).toBe(`${window.innerWidth - 250}px`);
+});
+
 const windows = await modelGraph("formal/press-drag/FloatingWindow.tla.ts");
 const inWindows = "the floating window replay";
 const unit = 10;

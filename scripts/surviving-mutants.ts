@@ -56,6 +56,10 @@ export function survivorsIn({ files }: MutationReport): string[] {
     .toSorted();
 }
 
+export function fileOf(survivor: string): string {
+  return survivor.slice(0, survivor.indexOf(": "));
+}
+
 const placeAmongAlike = / \(\d+ of (\d+)\)$/;
 
 const withoutPlace = (survivor: string) => survivor.replace(placeAmongAlike, "");

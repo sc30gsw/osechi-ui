@@ -28,3 +28,13 @@ test("for every generated mask and text, what formatMask writes reads back and w
     }),
   );
 });
+
+test("formatMask fits the value again where the other mask differs in one literal or one token alone", () => {
+  const dotted = (raw: string) => (raw.length > 2 ? { mask: "99.99" } : undefined);
+  const lowDigits = (raw: string) => (raw.startsWith("1") ? { tokens: { 9: /[0-5]/ } } : undefined);
+  expect([
+    formatMask("91(", { mask: "99-99", modify: dotted }),
+    formatMask("912", { mask: "99-99", modify: dotted }),
+    formatMask("a1.9", { mask: "99-99", modify: lowDigits }),
+  ]).toEqual(["91-", "91.2", "1"]);
+});

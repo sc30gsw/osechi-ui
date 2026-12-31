@@ -27,6 +27,9 @@ const restStyle = {
   exited: "box-sizing: border-box; {axis}: 0px; overflow: hidden; display: none;",
 } as const;
 
+const paddings = { height: 3 + 7, width: 5 + 11 } as const;
+const automaticDuration = { height: 249, width: 294 } as const;
+
 const restOf = (expanded: boolean) => (expanded ? "entered" : "exited");
 const restStyleOf = (axis: Axis, expanded: boolean) =>
   restStyle[restOf(expanded)].replace("{axis}", axis);
@@ -237,7 +240,7 @@ describe.for([
     const { state, panel } = rendered(
       make,
       { expanded, ...linear, onTransitionEnd: () => ends.push(state()) },
-      () => ({ style: { "box-sizing": "content-box", padding: "10px 0 0 10px" } }),
+      () => ({ style: { "box-sizing": "content-box", padding: "3px 5px 7px 11px" } }),
     );
     setExpanded(true);
     flush();
@@ -250,8 +253,162 @@ describe.for([
     setExpanded(false);
     flush();
     const closing = await halfway(panel, axis);
-    expect(sizeOf(panel, axis)).toBeCloseTo(10 + (open - 10) / 2, 0);
+    expect(sizeOf(panel, axis)).toBeCloseTo(paddings[axis] + (open - paddings[axis]) / 2, 0);
     closing.finish();
     await expect.poll(() => ends, engineWait).toEqual(["entered", "exited"]);
+  });
+
+  test("a padded border-box panel opens to its content and its padding", async () => {
+    const [expanded, setExpanded] = createSignal(false);
+    const { panel } = rendered(make, { expanded, ...linear }, () => ({
+      style: { padding: "3px 5px 7px 11px" },
+    }));
+    setExpanded(true);
+    flush();
+    await transitionRuns(() => panel);
+    expect(panel.style[axis]).toBe(`${contentSize[axis] + paddings[axis]}px`);
+  });
+
+  test("a panel given no duration and no timing eases for a time that follows its size", async () => {
+    const [expanded, setExpanded] = createSignal(false);
+    const { panel } = rendered(make, { expanded });
+    setExpanded(true);
+    flush();
+    const transition = await halfway(panel, axis);
+    const timing = transition.effect?.getTiming();
+    expect([timing?.duration, timing?.easing]).toEqual([automaticDuration[axis], "ease"]);
+    transition.cancel();
+  });
+
+  test("a moving panel is a block that hides what does not fit", async () => {
+    for (const next of [true, false]) {
+      const [expanded, setExpanded] = createSignal(!next);
+      const { panel } = rendered(make, { expanded, ...linear });
+      setExpanded(next);
+      flush();
+      await transitionRuns(() => panel);
+      const { display, overflow } = getComputedStyle(panel);
+      expect([display, overflow]).toEqual(["block", "hidden"]);
+    }
+  });
+
+  test("a panel with nothing in it closes without a moment of exiting", async () => {
+    const ends: string[] = [];
+    const [expanded, setExpanded] = createSignal(true);
+    const { state, states, panel } = rendered(make, {
+      expanded,
+      ...linear,
+      onTransitionEnd: () => ends.push(state()),
+    });
+    panel.style[axis] = "0px";
+    panel.replaceChildren();
+    setExpanded(false);
+    flush();
+    await expect.poll(() => ends, engineWait).toEqual(["exited"]);
+    expect(states).toEqual(["entered", "exited"]);
+  });
+
+  test("another transition that runs on the panel does not keep it from settling", async () => {
+    stylesheetArrives(`* { transition: opacity ${slow}ms linear !important; }`);
+    const [expanded, setExpanded] = createSignal(true);
+    const { state, panel } = rendered(make, { expanded, ...linear });
+    expect(getComputedStyle(panel).opacity).toBe("1");
+    panel.style.opacity = "0";
+    await expect.poll(() => panel.getAnimations(), engineWait).toHaveLength(1);
+    setExpanded(false);
+    flush();
+    await expect.poll(state, engineWait).toBe("exited");
+  });
+
+  test("an engine that cannot list animations settles the panel when its transition ends", async () => {
+    const [expanded, setExpanded] = createSignal(false);
+    const { state, panel } = rendered(make, { expanded, ...linear });
+    Object.defineProperty(panel, "getAnimations", { value: undefined });
+    setExpanded(true);
+    flush();
+    await expect.poll(() => panel.style[axis], engineWait).toBe(`${contentSize[axis]}px`);
+    await settled();
+    expect(state()).toBe("entering");
+    for (const animation of document.getAnimations()) animation.finish();
+    await expect.poll(state, engineWait).toBe("entered");
+  });
+
+  test("a panel closed as its opening is cancelled still moves shut and ends once", async () => {
+    const ends: string[] = [];
+    const [expanded, setExpanded] = createSignal(false);
+    const { state, states, panel } = rendered(make, {
+      expanded,
+      ...linear,
+      onTransitionEnd: () => ends.push(state()),
+    });
+    setExpanded(true);
+    flush();
+    const opening = await halfway(panel, axis);
+    await settled();
+    setExpanded(false);
+    flush();
+    opening.cancel();
+    (await halfway(panel, axis)).finish();
+    await expect.poll(state, engineWait).toBe("exited");
+    await settled();
+    expect(states).toEqual(["exited", "entering", "exiting", "exited"]);
+    expect(ends).toEqual(["exited"]);
+  });
+
+  test("a panel closed as its opening ends moves shut and ends once", async () => {
+    const ends: string[] = [];
+    const [expanded, setExpanded] = createSignal(false);
+    const { state, states, panel } = rendered(make, {
+      expanded,
+      ...linear,
+      onTransitionEnd: () => ends.push(state()),
+    });
+    setExpanded(true);
+    flush();
+    const opening = await halfway(panel, axis);
+    opening.finish();
+    setExpanded(false);
+    flush();
+    (await halfway(panel, axis)).finish();
+    await expect.poll(() => ends, engineWait).toEqual(["exited"]);
+    expect(states).toEqual(["exited", "entering", "exiting", "exited"]);
+  });
+
+  test("content that grew while the panel opened settles when transitions go off at its end", async () => {
+    const ends: string[] = [];
+    const [expanded, setExpanded] = createSignal(false);
+    const off = attached(document.createElement("style"), document.head);
+    onTestFinished(() => off.remove());
+    const { panel } = rendered(make, {
+      expanded,
+      ...linear,
+      onTransitionEnd: () => {
+        off.textContent = "* { transition: none !important; }";
+        ends.push(panel.style[axis]);
+      },
+    });
+    setExpanded(true);
+    flush();
+    const opening = await halfway(panel, axis);
+    await settled();
+    const grown = `${contentSize[axis] + 60}px`;
+    (panel.firstElementChild as HTMLElement).style[axis] = grown;
+    opening.finish();
+    await expect.poll(() => ends, engineWait).toEqual([grown, ""]);
+    expect(panel.getAttribute("style")).toBe(restStyleOf(axis, true));
+  });
+
+  test("a panel element replaced before its size is set still moves", async () => {
+    const [expanded, setExpanded] = createSignal(false);
+    const [version, setVersion] = createSignal(1);
+    const { state, panel } = shownPanel(make, { expanded, ...linear }, version);
+    setExpanded(true);
+    flush();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(state()).toBe("entering");
+    setVersion(2);
+    flush();
+    await transitionRuns(panel);
+    expect(state()).toBe("entering");
   });
 });

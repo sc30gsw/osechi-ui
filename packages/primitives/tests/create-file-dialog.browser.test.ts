@@ -126,3 +126,27 @@ test("for every generated sequence of opens, picks and cancels in any dialog sti
     }),
   );
 });
+
+test("with no callback given, a pick reaches files and a cancel leaves them, with no error", async () => {
+  const errors: unknown[] = [];
+  const caught = (event: ErrorEvent) => errors.push(event.error);
+  window.addEventListener("error", caught);
+  onTestFinished(() => window.removeEventListener("error", caught));
+  const { files } = mount(() => createFileDialog());
+
+  await userEvent.upload(onlyInput(), new File(["a"], "a.txt"));
+  await applied();
+  onlyInput().dispatchEvent(new Event("cancel"));
+  expect([namesIn(files()), errors]).toEqual([["a.txt"], []]);
+});
+
+test("a cancel with no callback given raises no error", () => {
+  const errors: unknown[] = [];
+  const caught = (event: ErrorEvent) => errors.push(event.error);
+  window.addEventListener("error", caught);
+  onTestFinished(() => window.removeEventListener("error", caught));
+  mount(() => createFileDialog());
+
+  onlyInput().dispatchEvent(new Event("cancel"));
+  expect(errors).toEqual([]);
+});

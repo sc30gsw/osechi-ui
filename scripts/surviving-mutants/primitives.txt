@@ -1,0 +1,493 @@
+packages/primitives/src/create-active-element.ts: const nextTask: { read: ReturnType<typeof setTimeout> | undefined } = { read: undefined }; | { read: undefined } => {}
+packages/primitives/src/create-active-element.ts: if (event.relatedTarget === null) follow(); | event.relatedTarget === null => false
+packages/primitives/src/create-active-element.ts: if (records.some(({ removedNodes }) => removedNodes.length > 0)) read(); | records.some(({ removedNodes }) => removedNodes.length > 0) => records.every(({ …
+packages/primitives/src/create-active-element.ts: if (records.some(({ removedNodes }) => removedNodes.length > 0)) read(); | records.some(({ removedNodes }) => removedNodes.length > 0) => true
+packages/primitives/src/create-active-element.ts: if (records.some(({ removedNodes }) => removedNodes.length > 0)) read(); | removedNodes.length > 0 => removedNodes.length >= 0
+packages/primitives/src/create-active-element.ts: if (records.some(({ removedNodes }) => removedNodes.length > 0)) read(); | removedNodes.length > 0 => true
+packages/primitives/src/create-active-element.ts: if (sameItems(followed.roots, roots)) return; | sameItems(followed.roots, roots) => false
+packages/primitives/src/create-active-element.ts: keep(watchEvents(window, ["blur"], follow)); | "blur" => ""
+packages/primitives/src/create-active-element.ts: keep(watchEvents(window, ["blur"], follow)); | ["blur"] => []
+packages/primitives/src/create-active-element.ts: roots: [], | [] => ["Stryker was here"]
+packages/primitives/src/create-broadcast-channel.ts: const live: { open: { instance: BroadcastChannel; close: () => void } | undefined } = { | { … => {}
+packages/primitives/src/create-browser-language.ts: { loadingValue: undefined }, | { loadingValue: undefined } => {}
+packages/primitives/src/create-click-outside.ts: const look: { at: ReturnType<typeof setTimeout> | undefined } = { at: undefined }; | { at: undefined } => {}
+packages/primitives/src/create-click-outside.ts: if (!isNode(target) || target.ownerDocument === null) return false; | !isNode(target) || target.ownerDocument === null => !isNode(target) && target.ownerDocument === null
+packages/primitives/src/create-click-outside.ts: if (!isNode(target) || target.ownerDocument === null) return false; | !isNode(target) || target.ownerDocument === null => false
+packages/primitives/src/create-click-outside.ts: if (!isNode(target) || target.ownerDocument === null) return false; | target.ownerDocument === null => false
+packages/primitives/src/create-click-outside.ts: starts = startsAfter(starts, { type: "downInside", pointer: event.pointerId }); | "downInside" => ""
+packages/primitives/src/create-click-outside.ts: starts = startsAfter(starts, { type: "end", pointer: event.pointerId }); | "end" => "" (1 of 2)
+packages/primitives/src/create-click-outside.ts: starts = startsAfter(starts, { type: "end", pointer: event.pointerId }); | "end" => "" (2 of 2)
+packages/primitives/src/create-click-outside.ts: watchEvents(viewOf(page) ?? window, ["blur"], (event) => { | viewOf(page) ?? window => viewOf(page) && window
+packages/primitives/src/create-clipboard.ts: const outcome = createValue<CopyOutcome>({ kind: "none" }, sameValue); | "none" => ""
+packages/primitives/src/create-clipboard.ts: const outcome = createValue<CopyOutcome>({ kind: "none" }, sameValue); | { kind: "none" } => {}
+packages/primitives/src/create-clipboard.ts: const refuse = (error: Error) => take({ kind: "refused", copy: latest, error }); | "refused" => ""
+packages/primitives/src/create-clipboard.ts: state: { latest: 0, outcome: { kind: "none" } }, | "none" => ""
+packages/primitives/src/create-clipboard.ts: state: { latest: 0, outcome: { kind: "none" } }, | { kind: "none" } => {}
+packages/primitives/src/create-countdown.ts: const before: Pick<Countdown, "completed" | "run"> = { completed: false, run: undefined }; | false => true
+packages/primitives/src/create-countdown.ts: const before: Pick<Countdown, "completed" | "run"> = { completed: false, run: undefined }; | { completed: false, run: undefined } => {}
+packages/primitives/src/create-countdown.ts: const settings = createMemo(() => settingsOf(options), { equals: sameValue }); | { equals: sameValue } => {}
+packages/primitives/src/create-countdown.ts: const target = held.settings?.target; | held.settings?.target => held.settings.target
+packages/primitives/src/create-countdown.ts: else if (before !== current) take(changedFrom(before), current); | before !== current => true
+packages/primitives/src/create-countdown.ts: formatted: createMemo(() => formattedOf(count()), { equals: sameKeys }), | { equals: sameKeys } => {}
+packages/primitives/src/create-countdown.ts: if (step === ticked && before.run !== undefined) { | before.run !== undefined => true
+packages/primitives/src/create-countdown.ts: left > longestTimeout | left > longestTimeout => left >= longestTimeout
+packages/primitives/src/create-countdown.ts: return (countdown.update((latest) => latest).value?.count ?? 0) > 0; | countdown.update((latest) => latest).value?.count => countdown.update(latest => latest).value.count
+packages/primitives/src/create-debounced-state.ts: return createPacedState(defaultValue, "debouncedValue", { | "debouncedValue" => ""
+packages/primitives/src/create-debounced-value.ts: const { get, cancel, flush } = createPacedValue(value, "debouncedValue", { | "debouncedValue" => ""
+packages/primitives/src/create-drag.ts: if (state.attached && state.gesture === gesture) { | state.gesture === gesture => true
+packages/primitives/src/create-eye-dropper.ts: () => Promise.resolve(undefined), | () => Promise.resolve(undefined) => () => undefined
+packages/primitives/src/create-favicon.ts: const own: { link: HTMLLinkElement | undefined } = { link: undefined }; | { link: undefined } => {}
+packages/primitives/src/create-file-dialog.ts: const held: { input: HTMLInputElement | undefined } = { input: undefined }; | { input: undefined } => {}
+packages/primitives/src/create-file-dialog.ts: dialogs.delete(earlier); | dialogs.delete(earlier); => ;
+packages/primitives/src/create-file-dialog.ts: if (!held.input) putInput(); | !held.input => true
+packages/primitives/src/create-file-dialog.ts: stop(); | stop(); => ;
+packages/primitives/src/create-floating-window.ts: () => access(options?.enabled) !== false, | options?.enabled => options.enabled
+packages/primitives/src/create-floating-window.ts: const farEdges = { | { … => {}
+packages/primitives/src/create-floating-window.ts: const late: { letGo?: () => void; gone: boolean } = { gone: false }; | { gone: false } => {}
+packages/primitives/src/create-floating-window.ts: const styles = viewOf(element)?.getComputedStyle(element); | viewOf(element)?.getComputedStyle => viewOf(element).getComputedStyle
+packages/primitives/src/create-floating-window.ts: constrained: access(options?.constrainToViewport) ?? false, | options?.constrainToViewport => options.constrainToViewport
+packages/primitives/src/create-floating-window.ts: for (const asked of placement.asked.splice(0)) whileOwned(() => placement.window?.move(asked)); | placement.window?.move => placement.window.move
+packages/primitives/src/create-floating-window.ts: if (!enabled) placement.window?.endLater(); | !enabled => true
+packages/primitives/src/create-floating-window.ts: if (late.gone) return; | late.gone => false
+packages/primitives/src/create-floating-window.ts: if (placement.given !== element) { | placement.given !== element => true
+packages/primitives/src/create-floating-window.ts: if (placement.given === element) placement.given = undefined; | placement.given === element => false (1 of 2)
+packages/primitives/src/create-floating-window.ts: if (placement.given === element) placement.given = undefined; | placement.given === element => false (2 of 2)
+packages/primitives/src/create-floating-window.ts: if (placement.given === element) placement.given = undefined; | placement.given === element => placement.given !== element (2 of 2)
+packages/primitives/src/create-floating-window.ts: if (placement.given === element) placement.given = undefined; | placement.given === element => true (2 of 2)
+packages/primitives/src/create-floating-window.ts: if (placement.window?.element === element) untrack(tell); | placement.window?.element === element => true
+packages/primitives/src/create-floating-window.ts: if (placement.window?.element === element) untrack(tell); | placement.window?.element => placement.window.element
+packages/primitives/src/create-floating-window.ts: late.gone = true; | true => false
+packages/primitives/src/create-floating-window.ts: late.letGo?.(); | late.letGo?.() => late.letGo()
+packages/primitives/src/create-floating-window.ts: observe("ResizeObserver", element, undefined, keepWhileOwned), | "ResizeObserver" => ""
+packages/primitives/src/create-floating-window.ts: observe("ResizeObserver", element.ownerDocument.documentElement, undefined, resized), | "ResizeObserver" => ""
+packages/primitives/src/create-floating-window.ts: offset: access(options?.constrainOffset) ?? 0, | options?.constrainOffset => options.constrainOffset
+packages/primitives/src/create-floating-window.ts: placement.window?.tellPlace(); | placement.window?.tellPlace => placement.window.tellPlace
+packages/primitives/src/create-floating-window.ts: return (edges.left ?? edges.right) !== undefined && (edges.top ?? edges.bottom) !== undefined; | (edges.left ?? edges.right) !== undefined && (edges.top ?? edges.bottom) !== undefined => (edges.left ?? edges.right) !== undefined || (edges.top ?? edges.bottom) !== undefined
+packages/primitives/src/create-floating-window.ts: return (edges.left ?? edges.right) !== undefined && (edges.top ?? edges.bottom) !== undefined; | (edges.left ?? edges.right) !== undefined => true
+packages/primitives/src/create-floating-window.ts: return (edges.left ?? edges.right) !== undefined && (edges.top ?? edges.bottom) !== undefined; | (edges.top ?? edges.bottom) !== undefined => true
+packages/primitives/src/create-floating-window.ts: return length?.endsWith("px") ? Number.parseFloat(length) : 0; | "px" => ""
+packages/primitives/src/create-floating-window.ts: return length?.endsWith("px") ? Number.parseFloat(length) : 0; | length?.endsWith => length.endsWith
+packages/primitives/src/create-floating-window.ts: watchEvents(page, ["mouseup", "touchend", "touchcancel"], () => whileOwned(end)), | "touchcancel" => ""
+packages/primitives/src/create-floating-window.ts: watchEvents(page, ["mouseup", "touchend", "touchcancel"], () => whileOwned(end)), | "touchend" => ""
+packages/primitives/src/create-floating-window.ts: watchEvents<Window, "resize">(viewOf(element) ?? window, ["resize"], resized), | viewOf(element) ?? window => viewOf(element) && window
+packages/primitives/src/create-floating-window.ts: x: pixels(styles?.left) || farEdges.x || room.offset, | pixels(styles?.left) || farEdges.x => pixels(styles?.left) && farEdges.x
+packages/primitives/src/create-floating-window.ts: x: pixels(styles?.left) || farEdges.x || room.offset, | styles?.left => styles.left
+packages/primitives/src/create-floating-window.ts: x: room.viewport.width - room.size.width - pixels(styles?.right), | room.viewport.width - room.size.width - pixels(styles?.right) => room.viewport.width - room.size.width + pixels(styles?.right)
+packages/primitives/src/create-floating-window.ts: x: room.viewport.width - room.size.width - pixels(styles?.right), | styles?.right => styles.right
+packages/primitives/src/create-floating-window.ts: y: pixels(styles?.top) || farEdges.y || room.offset, | pixels(styles?.top) || farEdges.y => pixels(styles?.top) && farEdges.y
+packages/primitives/src/create-floating-window.ts: y: pixels(styles?.top) || farEdges.y || room.offset, | styles?.top => styles.top
+packages/primitives/src/create-floating-window.ts: y: room.viewport.height - room.size.height - pixels(styles?.bottom), | room.viewport.height - room.size.height - pixels(styles?.bottom) => room.viewport.height - room.size.height + pixels(styles?.bottom)
+packages/primitives/src/create-floating-window.ts: y: room.viewport.height - room.size.height - pixels(styles?.bottom), | styles?.bottom => styles.bottom
+packages/primitives/src/create-floating-window.ts: { passive: false }, | false => true
+packages/primitives/src/create-floating-window.ts: { passive: false }, | { passive: false } => {}
+packages/primitives/src/create-floating-window.ts: } = { bounds: { constrained: false, offset: 0 }, asked: [], borrowsPlace: false }; | [] => ["Stryker was here"]
+packages/primitives/src/create-floating-window.ts: } = { bounds: { constrained: false, offset: 0 }, asked: [], borrowsPlace: false }; | false => true (2 of 2)
+packages/primitives/src/create-floating-window.ts: } = { bounds: { constrained: false, offset: 0 }, asked: [], borrowsPlace: false }; | { constrained: false, offset: 0 } => {}
+packages/primitives/src/create-focus-return.ts: const state: { remembered: Element | null } = { remembered: null }; | { remembered: null } => {}
+packages/primitives/src/create-focus-return.ts: if (focused === null) return "nothing"; | "nothing" => ""
+packages/primitives/src/create-focus-return.ts: if (focused === page.body) return "body"; | "body" => ""
+packages/primitives/src/create-focus-return.ts: return surface !== undefined && containsComposed(surface, focused) ? "inside" : "elsewhere"; | "inside" => ""
+packages/primitives/src/create-focus-return.ts: return surface !== undefined && containsComposed(surface, focused) ? "inside" : "elsewhere"; | surface !== undefined => true
+packages/primitives/src/create-focus-trap.ts: (box.top < 0 || box.left < 0 || box.bottom > view.innerHeight || box.right > view.innerWidth) | box.bottom > view.innerHeight => box.bottom >= view.innerHeight
+packages/primitives/src/create-focus-trap.ts: (box.top < 0 || box.left < 0 || box.bottom > view.innerHeight || box.right > view.innerWidth) | box.right > view.innerWidth => box.right >= view.innerWidth
+packages/primitives/src/create-focus-trap.ts: (box.top < 0 || box.left < 0 || box.bottom > view.innerHeight || box.right > view.innerWidth) | box.top < 0 => box.top <= 0
+packages/primitives/src/create-focus-trap.ts: clearTimeout(correction.pending); | clearTimeout(correction.pending); => ; (2 of 2)
+packages/primitives/src/create-focus-trap.ts: const around: HTMLElement[] = []; | [] => ["Stryker was here"]
+packages/primitives/src/create-focus-trap.ts: const asksForTraps = "osechi-focus-trap-asks"; | "osechi-focus-trap-asks" => ""
+packages/primitives/src/create-focus-trap.ts: const before: { container?: HTMLElement; focused: Element | null } = { focused: null }; | { focused: null } => {}
+packages/primitives/src/create-focus-trap.ts: const correction: { pending: ReturnType<typeof setTimeout> | undefined } = { | { … => {}
+packages/primitives/src/create-focus-trap.ts: const isInside = (at: Element | null) => at !== null && containsComposed(container, at); | at !== null => true
+packages/primitives/src/create-focus-trap.ts: if (!isFocusTarget(target)) return false; | !isFocusTarget(target) => false
+packages/primitives/src/create-focus-trap.ts: if (!isFocusTarget(target)) return false; | false => true
+packages/primitives/src/create-focus-trap.ts: if (active === null || !holdsTab(container, trapsAround(active))) return undefined; | active === null => false
+packages/primitives/src/create-focus-trap.ts: if (event.defaultPrevented || landed === active || landed === targets[0]) return; | landed === targets[0] => false
+packages/primitives/src/create-focus-trap.ts: if (typeof answer === "function") answer(container); | typeof answer === "function" => true
+packages/primitives/src/create-focus-trap.ts: return true; | true => false
+packages/primitives/src/create-focus-trap.ts: view !== null && | view !== null => true
+packages/primitives/src/create-focus-within.ts: if (state.attached) leaveAfter(holdsFocus(element) ? "foundInside" : "foundOutside"); | "foundInside" => ""
+packages/primitives/src/create-fullscreen-document.ts: () => Promise.resolve(), | () => Promise.resolve() => () => undefined
+packages/primitives/src/create-fullscreen-element.ts: () => { | { … => {}
+packages/primitives/src/create-fullscreen-element.ts: const current: { element: E | undefined } = { element: undefined }; | { element: undefined } => {}
+packages/primitives/src/create-fullscreen-element.ts: observe("ResizeObserver", element, undefined, read), | "ResizeObserver" => ""
+packages/primitives/src/create-fullscreen-element.ts: return (isDocument(root) || isShadowRoot(root)) && fullscreenElementOf(root) === element; | isDocument(root) || isShadowRoot(root) => true
+packages/primitives/src/create-hash.ts: window.location.hash = next.startsWith("#") ? next : `#${next}`; | "#" => ""
+packages/primitives/src/create-headroom.ts: fixed: true, | true => false
+packages/primitives/src/create-headroom.ts: pinnedByDirection: true, | true => false
+packages/primitives/src/create-hold-repeat-handlers.ts: const down: { key: string | undefined } = { key: undefined }; | { key: undefined } => {}
+packages/primitives/src/create-hold-repeat-handlers.ts: optionIfLoaded(() => holdsWith(access(options?.keys), key)) ?? false; | options?.keys => options.keys
+packages/primitives/src/create-hold-repeat-handlers.ts: watchEvents(element, ["touchstart"], touched(press), { passive: true }), | true => false
+packages/primitives/src/create-hold-repeat-handlers.ts: watchEvents(element, ["touchstart"], touched(press), { passive: true }), | { passive: true } => {}
+packages/primitives/src/create-idle.ts: () => timer("stop"), | "stop" => ""
+packages/primitives/src/create-idle.ts: const latest = { wait: 0 }; | { wait: 0 } => {}
+packages/primitives/src/create-idle.ts: { passive: true }, | true => false
+packages/primitives/src/create-idle.ts: { passive: true }, | { passive: true } => {}
+packages/primitives/src/create-intersection.ts: if (last) deliver(last); | last => true
+packages/primitives/src/create-interval.ts: access(options?.autoInvoke ?? false); | false => true
+packages/primitives/src/create-interval.ts: return "ready"; | "ready" => ""
+packages/primitives/src/create-interval.ts: stop: () => send("stop"), | "stop" => ""
+packages/primitives/src/create-long-press.ts: const passive = { passive: true }; | true => false
+packages/primitives/src/create-long-press.ts: const passive = { passive: true }; | { passive: true } => {}
+packages/primitives/src/create-long-press.ts: if (call === "none") return undefined; | "none" => ""
+packages/primitives/src/create-long-press.ts: if (call === "none") return undefined; | call === "none" => false
+packages/primitives/src/create-long-press.ts: if (state.press.phase !== "pressed" || !at || !state.startedAt) return; | state.press.phase !== "pressed" => false
+packages/primitives/src/create-long-press.ts: take({ type: "tooFar", input }, event); | "tooFar" => ""
+packages/primitives/src/create-long-press.ts: whileOwned(() => take({ type: "end", input: "mouse" }, event)), | "end" => ""
+packages/primitives/src/create-long-press.ts: whileOwned(() => take({ type: "end", input: "touch" }, event)), | "end" => ""
+packages/primitives/src/create-mask.ts: const attachment = { ended: false }; | { ended: false } => {}
+packages/primitives/src/create-mask.ts: const frame = { pending: 0 }; | { pending: 0 } => {}
+packages/primitives/src/create-mask.ts: const insert = event.clipboardData?.getData("text") ?? ""; | "" => "Stryker was here!"
+packages/primitives/src/create-mask.ts: const insert = event.clipboardData?.getData("text") ?? ""; | event.clipboardData?.getData => event.clipboardData.getData
+packages/primitives/src/create-mask.ts: const letter = withCommand(event) ? event.key.toLowerCase() : ""; | "" => "Stryker was here!"
+packages/primitives/src/create-mask.ts: const raw = editedField(emptyField, read, 0, field.rules())?.field.raw ?? ""; | "" => "Stryker was here!"
+packages/primitives/src/create-mask.ts: frame.pending = view?.requestAnimationFrame(() => clamp(target)) ?? 0; | view?.requestAnimationFrame => view.requestAnimationFrame
+packages/primitives/src/create-mask.ts: if (!composing) readChange(inputType ?? ""); | "" => "Stryker was here!"
+packages/primitives/src/create-mask.ts: if (!isLeaving()) leave(before, input.isConnected); | !isLeaving() => true
+packages/primitives/src/create-mask.ts: if (clears && relatedTarget === null) leaveUnlessBeingRemoved(before); | relatedTarget === null => true
+packages/primitives/src/create-mask.ts: if (hasFocus(input)) input.setSelectionRange(caret, caret); | hasFocus(input) => true
+packages/primitives/src/create-mask.ts: if (hasFocus(input)) input.setSelectionRange(next.start, next.end); | hasFocus(input) => true
+packages/primitives/src/create-mask.ts: if (hasFocus(input)) { | hasFocus(input) => true
+packages/primitives/src/create-mask.ts: if (input.value === current.display) { | input.value === current.display => false
+packages/primitives/src/create-mask.ts: if (input.value === current.display) { | { … => {}
+packages/primitives/src/create-mask.ts: if (invalid) input.removeAttribute(ariaInvalid); | invalid => true
+packages/primitives/src/create-mask.ts: if (isLeaving()) return; | isLeaving() => false (1 of 8)
+packages/primitives/src/create-mask.ts: if (isLeaving()) return; | isLeaving() => false (2 of 8)
+packages/primitives/src/create-mask.ts: if (isLeaving()) return; | isLeaving() => false (4 of 8)
+packages/primitives/src/create-mask.ts: if (isLeaving()) return; | isLeaving() => false (5 of 8)
+packages/primitives/src/create-mask.ts: if (isLeaving()) return; | isLeaving() => false (8 of 8)
+packages/primitives/src/create-mask.ts: if (start === end && target(start) !== start) putCaret(input, target(start)); | target(start) !== start => true
+packages/primitives/src/create-mask.ts: leave(before, clears && input.isConnected); | clears && input.isConnected => clears || input.isConnected
+packages/primitives/src/create-mask.ts: removals.stop(); | removals.stop(); => ; (1 of 3)
+packages/primitives/src/create-mask.ts: return true; | true => false
+packages/primitives/src/create-mask.ts: show(page, input, field.shown()); | show(page, input, field.shown()); => ; (3 of 3)
+packages/primitives/src/create-mask.ts: show(page, input, now); | show(page, input, now); => ; (2 of 4)
+packages/primitives/src/create-mask.ts: show(page, input, now); | show(page, input, now); => ; (4 of 4)
+packages/primitives/src/create-mask.ts: view?.cancelAnimationFrame(frame.pending); | view?.cancelAnimationFrame => view.cancelAnimationFrame (1 of 2)
+packages/primitives/src/create-mask.ts: view?.cancelAnimationFrame(frame.pending); | view?.cancelAnimationFrame => view.cancelAnimationFrame (2 of 2)
+packages/primitives/src/create-mask.ts: watchRemovals(); | watchRemovals(); => ; (2 of 2)
+packages/primitives/src/create-os.ts: (deliver) => deliver(osOf(lookUp(navigator, "userAgent") ?? "", "ontouchend" in document)), | "" => "Stryker was here!"
+packages/primitives/src/create-resize-observer.ts: box === undefined ? undefined : { box }, | box === undefined => false
+packages/primitives/src/create-resize-observer.ts: const frame = { pending: 0 }; | { pending: 0 } => {}
+packages/primitives/src/create-resize-observer.ts: if (entry === undefined) return; | entry === undefined => false
+packages/primitives/src/create-resize-observer.ts: if (view === null || !watchesBox(element, box)) return () => undefined; | view === null => false
+packages/primitives/src/create-resize-observer.ts: return entryClass !== undefined && Reflect.has(entryClass.prototype, "devicePixelContentBoxSize"); | entryClass !== undefined => true
+packages/primitives/src/create-resize-observer.ts: return view !== null && !view.getComputedStyle(element).writingMode.startsWith("horizontal"); | view !== null => true
+packages/primitives/src/create-roving-index.ts: direction: optionIfLoaded(() => options.dir) ?? "ltr", | "ltr" => ""
+packages/primitives/src/create-scroll-into-view.ts: if (animation.phase !== "idle") step("cancelled"); | "idle" => ""
+packages/primitives/src/create-scroll-into-view.ts: if (animation.phase !== "idle") step("cancelled"); | animation.phase !== "idle" => true
+packages/primitives/src/create-scroll-into-view.ts: phase: "idle", | "idle" => ""
+packages/primitives/src/create-scroll-into-view.ts: return document.body[scroll] + document.documentElement[scroll]; | document.body[scroll] + document.documentElement[scroll] => document.body[scroll] - document.documentElement[scroll]
+packages/primitives/src/create-scroll-spy.ts: const id = generated.get(element) ?? `${generatedId}-${given++}`; | given++ => given--
+packages/primitives/src/create-scroll-spy.ts: const seen: { data: readonly ScrollSpyHeading[] } = { data: [] }; | [] => ["Stryker was here"]
+packages/primitives/src/create-scroll-spy.ts: const seen: { data: readonly ScrollSpyHeading[] } = { data: [] }; | { data: [] } => {}
+packages/primitives/src/create-scroll-spy.ts: const stop = watchEvents<EventTarget, "scroll">(scrollHost ?? window, ["scroll"], look, { | { … => {}
+packages/primitives/src/create-scroll-spy.ts: passive: true, | true => false
+packages/primitives/src/create-scroller.ts: clearTimeout(held.taskEnd); | clearTimeout(held.taskEnd); => ; (1 of 2)
+packages/primitives/src/create-scroller.ts: const shown = { view: still }; | { view: still } => {}
+packages/primitives/src/create-scroller.ts: if (held.state.swallowing) take("expired"); | held.state.swallowing => true
+packages/primitives/src/create-scroller.ts: if (records.some(({ target }) => target === element)) { | records.some(({ target }) => target === element) => true
+packages/primitives/src/create-scroller.ts: if (records.some(({ target }) => target === element)) { | target === element => true
+packages/primitives/src/create-scroller.ts: scrollStart: () => scrollTowards("start"), | "start" => ""
+packages/primitives/src/create-scroller.ts: watchEvents<HTMLElement, "scroll">(element, ["scroll"], measure, { passive: true }), | true => false
+packages/primitives/src/create-scroller.ts: watchEvents<HTMLElement, "scroll">(element, ["scroll"], measure, { passive: true }), | { passive: true } => {}
+packages/primitives/src/create-scroller.ts: } = { state: { drag: "none", swallowing: false }, unfollow: undefined, taskEnd: undefined }; | "none" => ""
+packages/primitives/src/create-scroller.ts: } = { state: { drag: "none", swallowing: false }, unfollow: undefined, taskEnd: undefined }; | { drag: "none", swallowing: false } => {}
+packages/primitives/src/create-selection.ts: const period = last === undefined ? 0 : last.period + (resets ? 1 : 0); | last.period + (resets ? 1 : 0) => last.period - (resets ? 1 : 0)
+packages/primitives/src/create-tilt.ts: if (!tracksWindow()) moved(event); | !tracksWindow() => true
+packages/primitives/src/create-tilt.ts: type: "moved", | "moved" => ""
+packages/primitives/src/create-timeout.ts: access(options?.autoInvoke ?? false); | false => true
+packages/primitives/src/create-timeout.ts: const send = createBrowserCommand(timer, () => false); | () => false => () => undefined
+packages/primitives/src/create-timeout.ts: const send = createBrowserCommand(timer, () => false); | false => true
+packages/primitives/src/create-timeout.ts: send("stop", ...noArguments<Args>()); | "stop" => ""
+packages/primitives/src/create-timeout.ts: timer("stop", ...noArguments<Args>()); | "stop" => ""
+packages/primitives/src/create-toggle.ts: if (options.length === 0) return staged; | options.length === 0 => false
+packages/primitives/src/create-viewport-size.ts: { passive: true }, | true => false
+packages/primitives/src/create-viewport-size.ts: { passive: true }, | { passive: true } => {}
+packages/primitives/src/create-window-scroll.ts: if (typeof target.x === "number") options.left = target.x; | typeof target.x === "number" => true
+packages/primitives/src/create-window-scroll.ts: if (typeof target.y === "number") options.top = target.y; | typeof target.y === "number" => true
+packages/primitives/src/create-window-scroll.ts: { passive: true }, | true => false
+packages/primitives/src/create-window-scroll.ts: { passive: true }, | { passive: true } => {}
+packages/primitives/src/internal-access.ts: const state = { returned: false }; | { returned: false } => {}
+packages/primitives/src/internal-active.ts: return isDocument(root) || isShadowRoot(root) ? root.activeElement : null; | isDocument(root) || isShadowRoot(root) => true
+packages/primitives/src/internal-attachment.ts: if (last) failInOwner(() => remove(last)); | last => true
+packages/primitives/src/internal-attachment.ts: setFailures((count) => count + 1); | count + 1 => count - 1
+packages/primitives/src/internal-attachment.ts: } = { started: false }; | { started: false } => {}
+packages/primitives/src/internal-browser-value.ts: () => deliver(loading), | () => deliver(loading) => () => undefined
+packages/primitives/src/internal-browser-value.ts: const reported: { last: { value: T } | undefined } = { last: undefined }; | { last: undefined } => {}
+packages/primitives/src/internal-browser-value.ts: for (const teardown of teardowns.splice(0).reverse()) teardown(); | teardowns.splice(0).reverse() => teardowns.splice(0)
+packages/primitives/src/internal-browser-value.ts: if (options.onChange) { | options.onChange => true
+packages/primitives/src/internal-browser-value.ts: return branded(createMemo(() => project(source()), { equals: sameValue })); | { equals: sameValue } => {}
+packages/primitives/src/internal-browser-value.ts: typeof error === "object" && error !== null && Reflect.get(error, "name") === "SecurityError" | error !== null => true
+packages/primitives/src/internal-browser-value.ts: typeof error === "object" && error !== null && Reflect.get(error, "name") === "SecurityError" | typeof error === "object" && error !== null => true
+packages/primitives/src/internal-browser-value.ts: typeof error === "object" && error !== null && Reflect.get(error, "name") === "SecurityError" | typeof error === "object" && error !== null => typeof error === "object" || error !== null
+packages/primitives/src/internal-browser-value.ts: typeof error === "object" && error !== null && Reflect.get(error, "name") === "SecurityError" | typeof error === "object" => true
+packages/primitives/src/internal-browser-value.ts: { loadingValue: undefined }, | { loadingValue: undefined } => {}
+packages/primitives/src/internal-collapse.ts: access(options.transitionTimingFunction) ?? "ease", | "ease" => ""
+packages/primitives/src/internal-collapse.ts: const style = viewOf(element)?.getComputedStyle(element); | viewOf(element)?.getComputedStyle => viewOf(element).getComputedStyle
+packages/primitives/src/internal-collapse.ts: if (element === undefined || frame.cancel !== undefined) return; | element === undefined => false
+packages/primitives/src/internal-collapse.ts: if (element === undefined || styles === undefined) return; | element === undefined => false
+packages/primitives/src/internal-collapse.ts: if (event.target === element && event.propertyName === axis) settleUnlessTransitioning(element); | event.propertyName === axis => true
+packages/primitives/src/internal-collapse.ts: if (event.target === element && event.propertyName === axis) settleUnlessTransitioning(element); | event.target === element && event.propertyName === axis => event.target === element || event.propertyName === axis
+packages/primitives/src/internal-collapse.ts: if (event.target === element && event.propertyName === axis) settleUnlessTransitioning(element); | event.target === element && event.propertyName === axis => true
+packages/primitives/src/internal-collapse.ts: if (event.target === element && event.propertyName === axis) settleUnlessTransitioning(element); | event.target === element => true
+packages/primitives/src/internal-collapse.ts: if (frame.cancel === undefined && untrack(stage).styles !== undefined) { | untrack(stage).styles !== undefined => true
+packages/primitives/src/internal-collapse.ts: if (frame.cancel === undefined) onNextFrame(settleUnlessTransitioning); | frame.cancel === undefined => true
+packages/primitives/src/internal-collapse.ts: if (panel.element !== undefined) run(panel.element); | panel.element !== undefined => true
+packages/primitives/src/internal-collapse.ts: if (size === 0) { | size === 0 => false (1 of 2)
+packages/primitives/src/internal-collapse.ts: if (size === 0) { | { … => {} (1 of 2)
+packages/primitives/src/internal-collapse.ts: if (style?.boxSizing !== "content-box") return 0; | style?.boxSizing => style.boxSizing
+packages/primitives/src/internal-collapse.ts: restyle("entering", { "will-change": axis, display: "block", overflow: "hidden" }); | "block" => ""
+packages/primitives/src/internal-command.ts: () => false, | () => false => () => undefined
+packages/primitives/src/internal-command.ts: () => { | { … => {}
+packages/primitives/src/internal-command.ts: const effects = { ran: false }; | { ran: false } => {}
+packages/primitives/src/internal-command.ts: effects.ran = true; | true => false
+packages/primitives/src/internal-controllable.ts: if (!controlled) onPage.correction = { of: untrack(inside.get), to: shown }; | !controlled => true
+packages/primitives/src/internal-controllable.ts: if (options.settle) { | options.settle => true
+packages/primitives/src/internal-controllable.ts: last !== undefined && | last !== undefined && … => false
+packages/primitives/src/internal-controllable.ts: settled(); | settled(); => ;
+packages/primitives/src/internal-countdown-decisions.ts: : finished(countdown, now + settings.from); | now + settings.from => now - settings.from
+packages/primitives/src/internal-drag-decisions.ts: if (rules.axis !== "lock" || locked !== undefined) return locked; | rules.axis !== "lock" => false
+packages/primitives/src/internal-drag-decisions.ts: return { gesture, report: undefined }; | { gesture, report: undefined } => {} (1 of 2)
+packages/primitives/src/internal-element-holder.ts: if (holder.given === element) holder.given = undefined; | holder.given === element => true
+packages/primitives/src/internal-floating-window-decisions.ts: default: | default: … => default:
+packages/primitives/src/internal-focus-decisions.ts: return [...order.slice(start), ...order.slice(0, start)].filter((stop) => stop !== from); | [...order.slice(start), ...order.slice(0, start)].filter((stop) => stop !== from) => [...order.slice(start), ...order.slice(0, start)]
+packages/primitives/src/internal-focus-decisions.ts: return [...order.slice(start), ...order.slice(0, start)].filter((stop) => stop !== from); | stop !== from => true
+packages/primitives/src/internal-held-elements.ts: if (!holders?.delete(ended) || holders.size > 0) return; | holders.size > 0 => false
+packages/primitives/src/internal-held-elements.ts: if (isDisposed(branch)) release(each); | release(each); => ;
+packages/primitives/src/internal-hold-repeat-decisions.ts: calls: [], | [] => ["Stryker was here"]
+packages/primitives/src/internal-hold-repeat-decisions.ts: return { hold, calls: ["onTrigger"], waits: "none" }; | "none" => ""
+packages/primitives/src/internal-hold-repeat-decisions.ts: return { hold: { held: true, count: 0 }, calls: ["onStart", "onTrigger"], waits: "none" }; | "none" => ""
+packages/primitives/src/internal-hold-repeat.ts: const lengths = state.hold === hold ? waitsAfter(hold.count + 1) : undefined; | state.hold === hold => true
+packages/primitives/src/internal-hold-repeat.ts: const { waits } = take({ kind: "triggered", repeats: lengths !== undefined }); | lengths !== undefined => true
+packages/primitives/src/internal-hold-repeat.ts: if (lengths && waits !== "none") { | "none" => ""
+packages/primitives/src/internal-hold-repeat.ts: if (lengths && waits !== "none") { | lengths && waits !== "none" => lengths || waits !== "none"
+packages/primitives/src/internal-hold-repeat.ts: if (lengths && waits !== "none") { | waits !== "none" => true
+packages/primitives/src/internal-hold-repeat.ts: timer("stop"); | "stop" => "" (1 of 2)
+packages/primitives/src/internal-hold-repeat.ts: timer("stop"); | "stop" => "" (2 of 2)
+packages/primitives/src/internal-hotkey.ts: if (hotkey.key === undefined) return false; | hotkey.key === undefined => false
+packages/primitives/src/internal-hotkey.ts: key: key === undefined || key === "" ? undefined : keyName(key).replace(/^key(?=[a-z]$)/, ""), | "" => "Stryker was here!" (1 of 2)
+packages/primitives/src/internal-hotkey.ts: key: key === undefined || key === "" ? undefined : keyName(key).replace(/^key(?=[a-z]$)/, ""), | /^key(?=[a-z]$)/ => /^key(?=[a-z])/
+packages/primitives/src/internal-hotkey.ts: key: key === undefined || key === "" ? undefined : keyName(key).replace(/^key(?=[a-z]$)/, ""), | /^key(?=[a-z]$)/ => /key(?=[a-z]$)/
+packages/primitives/src/internal-hotkey.ts: key: key === undefined || key === "" ? undefined : keyName(key).replace(/^key(?=[a-z]$)/, ""), | key === "" => false
+packages/primitives/src/internal-hotkey.ts: return keyName(code).replace(/^(?:key(?=[a-z]$)|digit(?=\d$))/, ""); | /^(?:key(?=[a-z]$)|digit(?=\d$))/ => /(?:key(?=[a-z]$)|digit(?=\d$))/
+packages/primitives/src/internal-hotkey.ts: return keyName(code).replace(/^(?:key(?=[a-z]$)|digit(?=\d$))/, ""); | /^(?:key(?=[a-z]$)|digit(?=\d$))/ => /^(?:key(?=[a-z]$)|digit(?=\d))/
+packages/primitives/src/internal-hotkey.ts: return keyName(code).replace(/^(?:key(?=[a-z]$)|digit(?=\d$))/, ""); | /^(?:key(?=[a-z]$)|digit(?=\d$))/ => /^(?:key(?=[a-z])|digit(?=\d$))/
+packages/primitives/src/internal-leaving.ts: return () => [owner, child].some((each) => each !== null && isDisposed(each)); | each !== null => true
+packages/primitives/src/internal-long-press-decisions.ts: if (signal.type === "tooFar") return unchanged; | "tooFar" => ""
+packages/primitives/src/internal-long-press-decisions.ts: if (signal.type === "tooFar") return unchanged; | signal.type === "tooFar" => false
+packages/primitives/src/internal-long-press-decisions.ts: return { press: { phase: "long", input: press.input }, call: "onLongPress" }; | "long" => ""
+packages/primitives/src/internal-mask-decisions.ts: return caret > limit || caret < firstToken(view.slots) ? limit : caret; | caret > limit => caret >= limit
+packages/primitives/src/internal-mask.ts: !isTakenBy(slots, read) && slots.some((_slot, slot) => isLiteralAt(slots, slot, read.char)), | !isTakenBy(slots, read) && slots.some((_slot, slot) => isLiteralAt(slots, slot, read.char)) => !isTakenBy(slots, read) || slots.some((_slot, slot) => isLiteralAt(slots, slot, read.char))
+packages/primitives/src/internal-mask.ts: !isTakenBy(slots, read) && slots.some((_slot, slot) => isLiteralAt(slots, slot, read.char)), | !isTakenBy(slots, read) && slots.some((_slot, slot) => isLiteralAt(slots, slot, read.char)) => true
+packages/primitives/src/internal-mask.ts: !isTakenBy(slots, read) && slots.some((_slot, slot) => isLiteralAt(slots, slot, read.char)), | !isTakenBy(slots, read) => isTakenBy(slots, read)
+packages/primitives/src/internal-mask.ts: const ahead = text.slice(index, index + layout.slots.length + 1); | index + layout.slots.length + 1 => index + layout.slots.length - 1
+packages/primitives/src/internal-mask.ts: const next = slot >= target ? slotTaking(slots, target, char) : firstToken(slots, target); | slot >= target => slot > target
+packages/primitives/src/internal-mask.ts: const other = slots.findIndex((_slot, slot) => slot > start && !isSharedLiteral(slots, slot)); | slot > start => slot >= start
+packages/primitives/src/internal-mask.ts: const reading = readText(charsRead(masked, options), layoutFor(options, ""), 0, "all"); | "all" => ""
+packages/primitives/src/internal-mask.ts: if (literals === "none" || read === undefined) return undefined; | "none" => ""
+packages/primitives/src/internal-mask.ts: if (literals === "none" || read === undefined) return undefined; | literals === "none" => false
+packages/primitives/src/internal-mask.ts: if (literals === "none" || read === undefined) return undefined; | literals === "none" || read === undefined => false
+packages/primitives/src/internal-mask.ts: if (literals === "none" || read === undefined) return undefined; | literals === "none" || read === undefined => literals === "none" && read === undefined
+packages/primitives/src/internal-mask.ts: if (literals === "none" || read === undefined) return undefined; | read === undefined => false
+packages/primitives/src/internal-mask.ts: if (slot.kind === "literal") return other.kind === "literal" && slot.char === other.char; | other.kind === "literal" => true
+packages/primitives/src/internal-mask.ts: if (slot.optional !== other?.optional) return false; | false => true
+packages/primitives/src/internal-mask.ts: if (slot.optional !== other?.optional) return false; | other?.optional => other.optional
+packages/primitives/src/internal-mask.ts: if (slot.optional !== other?.optional) return false; | slot.optional !== other?.optional => false
+packages/primitives/src/internal-mask.ts: literals === "none" ? from : lastToken(layout.slots, from - 1) + 1, | "none" => ""
+packages/primitives/src/internal-mask.ts: literals === "none" ? from : lastToken(layout.slots, from - 1) + 1, | literals === "none" => false
+packages/primitives/src/internal-mask.ts: return bringsLiteral ? "anchored" : "none"; | "anchored" => ""
+packages/primitives/src/internal-mask.ts: return bringsLiteral ? "anchored" : "none"; | "none" => ""
+packages/primitives/src/internal-mask.ts: return other.kind === "token" && String(slot.pattern) === String(other.pattern); | other.kind === "token" => true
+packages/primitives/src/internal-mask.ts: return slot?.kind === "literal" && slot.optional; | slot?.kind => slot.kind
+packages/primitives/src/internal-mask.ts: return slot?.kind === "literal" && slotTaking(slots, 0, slot.char) < slots.length; | slot?.kind => slot.kind
+packages/primitives/src/internal-mask.ts: slot < place.before && | slot < place.before => slot <= place.before
+packages/primitives/src/internal-native-gesture-hold.ts: const roots = press.composedPath().filter((node) => isDocument(node) || isShadowRoot(node)); | isDocument(node) || isShadowRoot(node) => true
+packages/primitives/src/internal-native-gesture-hold.ts: const roots = press.composedPath().filter((node) => isDocument(node) || isShadowRoot(node)); | press.composedPath().filter((node) => isDocument(node) || isShadowRoot(node)) => press.composedPath()
+packages/primitives/src/internal-node.ts: return (isDocument(node) ? node : node.ownerDocument)?.defaultView ?? null; | (isDocument(node) ? node : node.ownerDocument)?.defaultView => (isDocument(node) ? node : node.ownerDocument).defaultView
+packages/primitives/src/internal-pace-decisions.ts: ? { pace: idle, runs: true, startsQuiet: false } | false => true
+packages/primitives/src/internal-pace-decisions.ts: return { pace: idle, runs: false, startsQuiet: false }; | false => true (2 of 2)
+packages/primitives/src/internal-pace-decisions.ts: return { pace: idle, runs: waits(pace), startsQuiet: false }; | false => true
+packages/primitives/src/internal-pace.ts: const held: { id: ReturnType<typeof setTimeout> | undefined } = { id: undefined }; | { id: undefined } => {}
+packages/primitives/src/internal-pace.ts: const outcome = { returned: false }; | { returned: false } => {}
+packages/primitives/src/internal-pace.ts: if (held.id === undefined) return; | held.id === undefined => false
+packages/primitives/src/internal-pace.ts: if (pace.phase !== "idle" && !outcome.returned) take({ kind: "cancelled" }); | "idle" => ""
+packages/primitives/src/internal-pace.ts: if (pace.phase !== "idle" && !outcome.returned) take({ kind: "cancelled" }); | pace.phase !== "idle" => true
+packages/primitives/src/internal-pace.ts: if (startsQuiet && held.pace.phase !== "idle") { | "idle" => ""
+packages/primitives/src/internal-pace.ts: if (startsQuiet && held.pace.phase !== "idle") { | held.pace.phase !== "idle" => true
+packages/primitives/src/internal-pace.ts: limit.start(() => take({ kind: "limitEnded" }), read?.maxWait); | read?.maxWait => read.maxWait
+packages/primitives/src/internal-paced-effect.ts: const last: { cleanUp: (() => void) | undefined } = { cleanUp: undefined }; | { cleanUp: undefined } => {}
+packages/primitives/src/internal-pages.ts: const right = Math.min(active + pages.siblings, firstAtEnd - 1); | firstAtEnd - 1 => firstAtEnd + 1
+packages/primitives/src/internal-pages.ts: if (page < start) return start; | page < start => page <= start
+packages/primitives/src/internal-pages.ts: return page > end ? end : page; | page > end => page >= end
+packages/primitives/src/internal-press-decisions.ts: else if (signal.type === "end") next.delete(signal.pointer); | "end" => ""
+packages/primitives/src/internal-press-decisions.ts: else if (signal.type === "end") next.delete(signal.pointer); | signal.type === "end" => false
+packages/primitives/src/internal-reduced-motion.ts: return browserMethod(window, "matchMedia")?.(reducedMotionQuery)?.matches ?? false; | browserMethod(window, "matchMedia")?.(reducedMotionQuery)?.matches => browserMethod(window, "matchMedia")?.(reducedMotionQuery).matches
+packages/primitives/src/internal-roving-decisions.ts: const length = Math.min(columns, items.total - start); | items.total - start => items.total + start
+packages/primitives/src/internal-roving-decisions.ts: const rowsBelow = Math.ceil((items.total - start) / columns) - 1; | (items.total - start) / columns => (items.total - start) * columns
+packages/primitives/src/internal-roving-decisions.ts: const rowsBelow = Math.ceil((items.total - start) / columns) - 1; | Math.ceil((items.total - start) / columns) - 1 => Math.ceil((items.total - start) / columns) + 1
+packages/primitives/src/internal-roving-decisions.ts: const rowsBelow = Math.ceil((items.total - start) / columns) - 1; | items.total - start => items.total + start
+packages/primitives/src/internal-roving-decisions.ts: if (index < 0) return firstEnabled(items); | index < 0 => index <= 0
+packages/primitives/src/internal-scroll-decisions.ts: return move.to < move.from ? "up" : "down"; | move.to < move.from => move.to <= move.from
+packages/primitives/src/internal-scroll-decisions.ts: return setup.distance > 0 ? scrolled / setup.distance : Math.sign(scrolled); | setup.distance > 0 => setup.distance >= 0
+packages/primitives/src/internal-scroll-geometry.ts: nearest !== -1 && Math.abs(tops[nearest] - offset) < Math.abs(top - offset) ? nearest : index, | nearest !== -1 => true
+packages/primitives/src/internal-scroll-geometry.ts: return placed.isList && distance < -slackOf(placed) ? 0 : distance; | distance < -slackOf(placed) => distance <= -slackOf(placed)
+packages/primitives/src/internal-scroll.ts: keep(watchEvents(window, ["scroll"], follow, { passive: true })); | true => false
+packages/primitives/src/internal-scroll.ts: keep(watchEvents(window, ["scroll"], follow, { passive: true })); | { passive: true } => {}
+packages/primitives/src/internal-scroll.ts: { passive: true }, | true => false
+packages/primitives/src/internal-scroll.ts: { passive: true }, | { passive: true } => {}
+packages/primitives/src/internal-scroller-decisions.ts: return { drag: "near", swallowing: state.swallowing }; | "near" => ""
+packages/primitives/src/internal-scrub-decisions.ts: return steps[scrub]?.[signal] ?? { scrub, calls: [] }; | steps[scrub]?.[signal] => steps[scrub][signal]
+packages/primitives/src/internal-scrub.ts: (id) => view?.cancelAnimationFrame(id), | view?.cancelAnimationFrame => view.cancelAnimationFrame
+packages/primitives/src/internal-scrub.ts: (id) => view?.clearTimeout(id), | view?.clearTimeout => view.clearTimeout
+packages/primitives/src/internal-scrub.ts: (run) => view?.requestAnimationFrame(run), | view?.requestAnimationFrame => view.requestAnimationFrame
+packages/primitives/src/internal-scrub.ts: (run) => view?.setTimeout(run, 0), | view?.setTimeout => view.setTimeout
+packages/primitives/src/internal-scrub.ts: const isOver = () => scope !== null && isDisposed(scope); | scope !== null => true
+packages/primitives/src/internal-scrub.ts: const state: { id: number | undefined } = { id: undefined }; | { id: undefined } => {}
+packages/primitives/src/internal-scrub.ts: if (event.cancelable) event.preventDefault(); | event.cancelable => true
+packages/primitives/src/internal-scrub.ts: if (signal !== "disposed" && isOver()) return; | signal !== "disposed" && isOver() => false
+packages/primitives/src/internal-scrub.ts: if (state.id !== undefined) cancel(state.id); | state.id !== undefined => true
+packages/primitives/src/internal-scrub.ts: point: { x: 0, y: 0 }, | { x: 0, y: 0 } => {}
+packages/primitives/src/internal-scrub.ts: { passive: false }, | { passive: false } => {} (2 of 2)
+packages/primitives/src/internal-scrub.ts: { transparent: true }, | true => false
+packages/primitives/src/internal-scrub.ts: { transparent: true }, | { transparent: true } => {}
+packages/primitives/src/internal-splitter-decisions.ts: (to, index) => to !== panes.sizes[index] && to < panes.panels[index].min - sizeTolerance, | to !== panes.sizes[index] => true
+packages/primitives/src/internal-splitter-decisions.ts: (to, index) => to !== panes.sizes[index] && to < panes.panels[index].min - sizeTolerance, | to < panes.panels[index].min - sizeTolerance => to <= panes.panels[index].min - sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: asked.to < panes.sizes[asked.index] && | asked.to < panes.sizes[asked.index] => asked.to <= panes.sizes[asked.index]
+packages/primitives/src/internal-splitter-decisions.ts: const growth = sizes.map((size, index) => size - shown[index]); | size - shown[index] => size + shown[index]
+packages/primitives/src/internal-splitter-decisions.ts: const isFitting = next.every((size, index) => Math.abs(size - panes.sizes[index]) < 0.01); | Math.abs(size - panes.sizes[index]) < 0.01 => Math.abs(size - panes.sizes[index]) <= 0.01
+packages/primitives/src/internal-splitter-decisions.ts: const isForgotten = held === 0 && memory?.wasShown === false; | memory?.wasShown === false => true
+packages/primitives/src/internal-splitter-decisions.ts: const isHeld = totalOf(parts) >= panes.sizes[index] - sizeTolerance; | totalOf(parts) >= panes.sizes[index] - sizeTolerance => totalOf(parts) > panes.sizes[index] - sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: const isResidue = (size: number) => Math.abs(size) <= sizeTolerance; | Math.abs(size) <= sizeTolerance => Math.abs(size) < sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: const isTowardsEnd = end === "last" ? growth > 0 : growth < 0; | growth < 0 => growth <= 0
+packages/primitives/src/internal-splitter-decisions.ts: const isTowardsEnd = end === "last" ? growth > 0 : growth < 0; | growth < 0 => true
+packages/primitives/src/internal-splitter-decisions.ts: const isTowardsEnd = end === "last" ? growth > 0 : growth < 0; | growth > 0 => growth >= 0
+packages/primitives/src/internal-splitter-decisions.ts: const isTowardsEnd = end === "last" ? growth > 0 : growth < 0; | growth > 0 => true
+packages/primitives/src/internal-splitter-decisions.ts: const next = left > 0 ? borrowed(shut, { handle: move.handle, delta }, strategy) : sizes; | left > 0 => left >= 0
+packages/primitives/src/internal-splitter-decisions.ts: const next = withParts(clamped, indexes, parts, left > 0 ? 1 : -1); | left > 0 => left >= 0
+packages/primitives/src/internal-splitter-decisions.ts: const opens = next.some((to, index) => panes.collapsed[index] && to > 0); | panes.collapsed[index] && to > 0 => panes.collapsed[index] || to > 0
+packages/primitives/src/internal-splitter-decisions.ts: const opens = next.some((to, index) => panes.collapsed[index] && to > 0); | panes.collapsed[index] && to > 0 => true
+packages/primitives/src/internal-splitter-decisions.ts: const opens = next.some((to, index) => panes.collapsed[index] && to > 0); | to > 0 => to >= 0
+packages/primitives/src/internal-splitter-decisions.ts: const opens = next.some((to, index) => panes.collapsed[index] && to > 0); | to > 0 => true
+packages/primitives/src/internal-splitter-decisions.ts: const roomOf = left > 0 ? roomToGrow : roomToGive; | left > 0 => left >= 0
+packages/primitives/src/internal-splitter-decisions.ts: const wasShown = laid.shown[index] > 0; | laid.shown[index] > 0 => false
+packages/primitives/src/internal-splitter-decisions.ts: ends: false, | false => true
+packages/primitives/src/internal-splitter-decisions.ts: if (!collapsed) return [{ index, collapsed }]; | !collapsed => false
+packages/primitives/src/internal-splitter-decisions.ts: if (grip === undefined) return stays; | grip === undefined => false
+packages/primitives/src/internal-splitter-decisions.ts: if (next) return next; | next => true
+packages/primitives/src/internal-splitter-decisions.ts: if (receivers.length === 0 || !isHeld) return undefined; | receivers.length === 0 => false
+packages/primitives/src/internal-splitter-decisions.ts: if (size <= sizeTolerance || size < min - sizeTolerance) return undefined; | size < min - sizeTolerance => size <= min - sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: if (size <= sizeTolerance || size < min - sizeTolerance) return undefined; | size <= sizeTolerance => false
+packages/primitives/src/internal-splitter-decisions.ts: if (size <= sizeTolerance || size < min - sizeTolerance) return undefined; | size <= sizeTolerance => size < sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: if (strategy && both <= panes.panels[other].max + sizeTolerance) { | both <= panes.panels[other].max + sizeTolerance => both < panes.panels[other].max + sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: if (strategy && both <= panes.panels[other].max + sizeTolerance) { | panes.panels[other].max + sizeTolerance => panes.panels[other].max - sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: if (total < before.min + after.min - sizeTolerance) return panes.sizes; | before.min + after.min - sizeTolerance => before.min + after.min + sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: if (total < before.min + after.min - sizeTolerance) return panes.sizes; | total < before.min + after.min - sizeTolerance => total <= before.min + after.min - sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: if (total > before.max + after.max + sizeTolerance) return changeTo(panes.sizes, laid); | before.max + after.max + sizeTolerance => before.max + after.max - sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: if (total > before.max + after.max + sizeTolerance) return changeTo(panes.sizes, laid); | total > before.max + after.max + sizeTolerance => total >= before.max + after.max + sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: if (totalOf(least) > ruler.container + sizeTolerance) return sizes; | ruler.container + sizeTolerance => ruler.container - sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: if (totalOf(least) > ruler.container + sizeTolerance) return sizes; | totalOf(least) > ruler.container + sizeTolerance => totalOf(least) >= ruler.container + sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: let open = room.flatMap((most, at) => (most > 0 ? [at] : [])); | most > 0 => most >= 0
+packages/primitives/src/internal-splitter-decisions.ts: let open = room.flatMap((most, at) => (most > 0 ? [at] : [])); | most > 0 => true
+packages/primitives/src/internal-splitter-decisions.ts: move.delta > 0 | move.delta > 0 => move.delta >= 0
+packages/primitives/src/internal-splitter-decisions.ts: open = open.filter((at) => room[at] - parts[at] > sizeTolerance); | room[at] - parts[at] > sizeTolerance => room[at] - parts[at] >= sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: return grown < min - sizeTolerance | grown < min - sizeTolerance => grown <= min - sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: return next[asked.other] < panes.panels[asked.other].min - sizeTolerance ? undefined : next; | next[asked.other] < panes.panels[asked.other].min - sizeTolerance => next[asked.other] <= panes.panels[asked.other].min - sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: return next[asked.other] < panes.panels[asked.other].min - sizeTolerance ? undefined : next; | panes.panels[asked.other].min - sizeTolerance => panes.panels[asked.other].min + sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: return size < panes.panels[index].collapseThreshold - sizeTolerance; | size < panes.panels[index].collapseThreshold - sizeTolerance => size <= panes.panels[index].collapseThreshold - sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: return to <= 0 ? strategy === undefined : isUnderThreshold(panes, index, to); | to <= 0 => to < 0
+packages/primitives/src/internal-splitter-decisions.ts: size > laid.shown[index] + sizeTolerance ? [index] : [], | size > laid.shown[index] + sizeTolerance => size >= laid.shown[index] + sizeTolerance
+packages/primitives/src/internal-splitter-decisions.ts: while (wanted - shared > sizeTolerance && open.length > 0) { | wanted - shared > sizeTolerance => wanted - shared >= sizeTolerance
+packages/primitives/src/internal-splitter-sizes.ts: const fitsNow = shrink < 1 && totalOf(next) - flexible < ruler.container - sizeTolerance; | totalOf(next) - flexible < ruler.container - sizeTolerance => totalOf(next) - flexible <= ruler.container - sizeTolerance
+packages/primitives/src/internal-splitter-sizes.ts: const flexible = totalOf(next.filter((size, index) => isFlexible(index) && size > sizeTolerance)); | size > sizeTolerance => size >= sizeTolerance
+packages/primitives/src/internal-splitter-sizes.ts: const flexible = totalOf(next.filter((size, index) => isFlexible(index) && size > sizeTolerance)); | size > sizeTolerance => true
+packages/primitives/src/internal-splitter-sizes.ts: const hasChanged = (size: number, index: number) => Math.abs(size - shown[index]) > sizeTolerance; | Math.abs(size - shown[index]) > sizeTolerance => Math.abs(size - shown[index]) >= sizeTolerance
+packages/primitives/src/internal-splitter-sizes.ts: const opened = handle + (delta > 0 ? 0 : 1); | delta > 0 => delta >= 0
+packages/primitives/src/internal-splitter-sizes.ts: if (isFlexible(index) && size <= sizeTolerance) return zeroIn(sizes[index]); | size <= sizeTolerance => size < sizeTolerance
+packages/primitives/src/internal-splitter-sizes.ts: return fixed > ruler.container ? ruler.container / fixed : 1; | fixed > ruler.container => fixed >= ruler.container
+packages/primitives/src/internal-splitter-sizes.ts: return flexible > 0 ? Math.min(container, flexible * 100) : container; | flexible > 0 => flexible >= 0
+packages/primitives/src/internal-splitter-sizes.ts: return flexible > 0 ? Math.min(container, flexible * 100) : container; | flexible > 0 => true
+packages/primitives/src/internal-splitter-sizes.ts: return sizes.map((size, index) => panels[index]?.collapsible === true && isCollapsed(size)); | panels[index]?.collapsible => panels[index].collapsible
+packages/primitives/src/internal-splitter-sizes.ts: return typeof size === "number" ? size : Number.parseFloat(size); | "number" => ""
+packages/primitives/src/internal-splitter-sizes.ts: return typeof size === "number" ? size : Number.parseFloat(size); | typeof size === "number" => false
+packages/primitives/src/internal-splitter.ts: () => (pixelMode() ? `${orientation()} ${layout().id}` : undefined), | `${orientation()} ${layout().id}` => ``
+packages/primitives/src/internal-splitter.ts: () => true, | () => true => () => undefined
+packages/primitives/src/internal-splitter.ts: () => true, | true => false
+packages/primitives/src/internal-splitter.ts: () => view?.cancelAnimationFrame(frame.pending), | view?.cancelAnimationFrame => view.cancelAnimationFrame
+packages/primitives/src/internal-splitter.ts: browserMethod(handle, "setPointerCapture")?.(pressed.pointerId); | browserMethod(handle, "setPointerCapture")?.(pressed.pointerId) => browserMethod(handle, "setPointerCapture")(pressed.pointerId)
+packages/primitives/src/internal-splitter.ts: const collapsed = createMemo(() => collapsedPanes(panels(), sizes()), { equals: sameItems }); | { equals: sameItems } => {}
+packages/primitives/src/internal-splitter.ts: const frame = { pending: 0 }; | { pending: 0 } => {}
+packages/primitives/src/internal-splitter.ts: const inside = [...new Set(handles.values())].filter((handle) => element.contains(handle)); | [...new Set(handles.values())].filter((handle) => element.contains(handle)) => [...new Set(handles.values())]
+packages/primitives/src/internal-splitter.ts: const isOutside = (event: PointerEvent) => !event.composedPath().includes(handle); | (event: PointerEvent) => !event.composedPath().includes(handle) => () => undefined
+packages/primitives/src/internal-splitter.ts: const isStaged = value !== undefined && value !== newest(requested.get); | value !== undefined => true
+packages/primitives/src/internal-splitter.ts: const lostItsPressedChild = () => isNode(target) && !target.isConnected; | !target.isConnected => target.isConnected
+packages/primitives/src/internal-splitter.ts: const lostItsPressedChild = () => isNode(target) && !target.isConnected; | () => isNode(target) && !target.isConnected => () => undefined
+packages/primitives/src/internal-splitter.ts: const lostItsPressedChild = () => isNode(target) && !target.isConnected; | isNode(target) && !target.isConnected => false
+packages/primitives/src/internal-splitter.ts: const lostItsPressedChild = () => isNode(target) && !target.isConnected; | isNode(target) && !target.isConnected => isNode(target) || !target.isConnected
+packages/primitives/src/internal-splitter.ts: const lostItsPressedChild = () => isNode(target) && !target.isConnected; | isNode(target) && !target.isConnected => true
+packages/primitives/src/internal-splitter.ts: const measured = createValue<Ruler>({ container: 0, rem: defaultRem }, sameValue); | { container: 0, rem: defaultRem } => {}
+packages/primitives/src/internal-splitter.ts: const noPointer = -1; | -1 => +1
+packages/primitives/src/internal-splitter.ts: const ruler = rulerFor([...from, ...(memory?.from ?? [])]); | [] => ["Stryker was here"]
+packages/primitives/src/internal-splitter.ts: const size = Number.parseFloat(style?.fontSize ?? ""); | "" => "Stryker was here!"
+packages/primitives/src/internal-splitter.ts: const size = Number.parseFloat(style?.fontSize ?? ""); | style?.fontSize => style.fontSize
+packages/primitives/src/internal-splitter.ts: const style = viewOf(element)?.getComputedStyle(element.ownerDocument.documentElement); | viewOf(element)?.getComputedStyle => viewOf(element).getComputedStyle
+packages/primitives/src/internal-splitter.ts: const style = viewOf(handle)?.getComputedStyle(handle); | viewOf(handle)?.getComputedStyle => viewOf(handle).getComputedStyle
+packages/primitives/src/internal-splitter.ts: if (!between || ruler?.container === 0) return undefined; | ruler?.container === 0 => false
+packages/primitives/src/internal-splitter.ts: if (!drag.grip.waits || view === null) return; | view === null => false
+packages/primitives/src/internal-splitter.ts: if (!leaving()) untrack(() => options.onCollapseChange?.(index, collapsed)); | !leaving() => true
+packages/primitives/src/internal-splitter.ts: if (drag.owesFit && !leaving()) fitTo(newest(measured.get)); | drag.owesFit && !leaving() => drag.owesFit || !leaving()
+packages/primitives/src/internal-splitter.ts: if (drag.owesFit && !leaving()) fitTo(newest(measured.get)); | drag.owesFit && !leaving() => true
+packages/primitives/src/internal-splitter.ts: if (grip === undefined || grip === held?.grip) return; | grip === undefined => false
+packages/primitives/src/internal-splitter.ts: if (handles.get(index) === element) return; | handles.get(index) === element => false
+packages/primitives/src/internal-splitter.ts: if (isPressed(event) && lostItsPressedChild() && isOutside(event)) capture(); | capture(); => ;
+packages/primitives/src/internal-splitter.ts: if (isPressed(event) && lostItsPressedChild() && isOutside(event)) capture(); | isPressed(event) && lostItsPressedChild() && isOutside(event) => false
+packages/primitives/src/internal-splitter.ts: if (isPressed(event) && lostItsPressedChild() && isOutside(event)) capture(); | isPressed(event) && lostItsPressedChild() => isPressed(event) || lostItsPressedChild()
+packages/primitives/src/internal-splitter.ts: if (isPressed(event) && lostItsPressedChild() && isOutside(event)) capture(); | isPressed(event) && lostItsPressedChild() => true
+packages/primitives/src/internal-splitter.ts: if (leaving() || state.drag !== drag) return; | leaving() || state.drag !== drag => false
+packages/primitives/src/internal-splitter.ts: if (leaving() || state.drag !== drag) return; | leaving() || state.drag !== drag => leaving() && state.drag !== drag
+packages/primitives/src/internal-splitter.ts: if (leaving() || state.drag !== drag) return; | state.drag !== drag => false
+packages/primitives/src/internal-splitter.ts: if (leaving()) return; | leaving() => false (3 of 4)
+packages/primitives/src/internal-splitter.ts: if (leaving()) return; | leaving() => false (4 of 4)
+packages/primitives/src/internal-splitter.ts: if (ruler.container === 0) return; | ruler.container === 0 => false
+packages/primitives/src/internal-splitter.ts: if (size !== undefined && isCollapsed(size)) expand(index); | size !== undefined => true
+packages/primitives/src/internal-splitter.ts: isAway: false, | false => true
+packages/primitives/src/internal-splitter.ts: owesFit: false, | false => true
+packages/primitives/src/internal-splitter.ts: return () => { | { … => {}
+packages/primitives/src/internal-splitter.ts: return size > 0 ? size : defaultRem; | size > 0 => size >= 0
+packages/primitives/src/internal-splitter.ts: return size > 0 ? size : defaultRem; | size > 0 => true
+packages/primitives/src/internal-splitter.ts: return viewOf(element)?.getComputedStyle(element).direction === "rtl"; | viewOf(element)?.getComputedStyle => viewOf(element).getComputedStyle
+packages/primitives/src/internal-splitter.ts: view.cancelAnimationFrame(frame.pending); | view.cancelAnimationFrame(frame.pending); => ;
+packages/primitives/src/internal-splitter.ts: watchEvents(handle.ownerDocument, ["pointerover"], (event) => { | "pointerover" => ""
+packages/primitives/src/internal-splitter.ts: watchEvents(handle.ownerDocument, ["pointerover"], (event) => { | ["pointerover"] => []
+packages/primitives/src/internal-splitter.ts: watchEvents(handle.ownerDocument, ["pointerover"], (event) => { | { … => {}
+packages/primitives/src/internal-splitter.ts: watchEvents(page, ["pointerup"], (event) => signal("release", event)), | "release" => ""
+packages/primitives/src/internal-splitter.ts: whenThePageShowsThis(() => measure(true)); | true => false
+packages/primitives/src/internal-storage.ts: () => false, | () => false => () => undefined
+packages/primitives/src/internal-storage.ts: () => false, | false => true
+packages/primitives/src/internal-storage.ts: () => null, | () => null => () => undefined
+packages/primitives/src/internal-storage.ts: const concerns = event.key === key || event.key === null; | event.key === key || event.key === null => true
+packages/primitives/src/internal-storage.ts: if (!concerns || event.storageArea === null || !followsNow()) return; | !concerns || event.storageArea === null => !concerns && event.storageArea === null
+packages/primitives/src/internal-storage.ts: if (!concerns || event.storageArea === null || !followsNow()) return; | !concerns || event.storageArea === null => false
+packages/primitives/src/internal-storage.ts: if (!concerns || event.storageArea === null || !followsNow()) return; | event.storageArea === null => false
+packages/primitives/src/internal-storage.ts: if (!current) access(options.key); | !current => true
+packages/primitives/src/internal-storage.ts: if (!current) return; | !current => false
+packages/primitives/src/internal-storage.ts: if (DEV) | DEV => true
+packages/primitives/src/internal-storage.ts: if (entry.show === show) entry.show = undefined; | entry.show === show => true
+packages/primitives/src/internal-storage.ts: keep(key, held); | keep(key, held); => ; (1 of 2)
+packages/primitives/src/internal-storage.ts: signal.kind === "settle" ? fallbackIfLoaded : fallback, | "settle" => ""
+packages/primitives/src/internal-storage.ts: signal.kind === "settle" ? fallbackIfLoaded : fallback, | signal.kind === "settle" => false
+packages/primitives/src/internal-storage.ts: value(); | value(); => ;
+packages/primitives/src/internal-tabbable.ts: !(element.parentElement?.isContentEditable ?? false) | element.parentElement?.isContentEditable ?? false => element.parentElement?.isContentEditable && false
+packages/primitives/src/internal-tabbable.ts: !group.some((member) => groupLeft.includes(member)) && | group.some((member) => groupLeft.includes(member)) => group.every(member => groupLeft.includes(member))
+packages/primitives/src/internal-tabbable.ts: ...inside.filter(isFocusable), | inside.filter(isFocusable) => inside
+packages/primitives/src/internal-tabbable.ts: const groupLeft = from === undefined ? [] : radioGroupOf(from, stops); | [] => ["Stryker was here"]
+packages/primitives/src/internal-tabbable.ts: const groupLeft = from === undefined ? [] : radioGroupOf(from, stops); | from === undefined => false
+packages/primitives/src/internal-tabbable.ts: const isSkipped = tabPosition(element) < 0 && (from === undefined || !inside.includes(from)); | from === undefined => false
+packages/primitives/src/internal-tabbable.ts: element.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true }) | true => false (1 of 2)
+packages/primitives/src/internal-tabbable.ts: element.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true }) | true => false (2 of 2)
+packages/primitives/src/internal-tabbable.ts: if (element === from) return true; | element === from => false
+packages/primitives/src/internal-tabbable.ts: return Number.parseInt(element.getAttribute(tabindex) ?? "", 10) || 0; | "" => "Stryker was here!"
+packages/primitives/src/internal-tabbable.ts: return isSkipped ? [] : inside; | [] => ["Stryker was here"]
+packages/primitives/src/internal-timer.ts: const scheduled: Scheduled = { cancel: undefined }; | { cancel: undefined } => {}
+packages/primitives/src/internal-value.ts: staged: () => cell.value, | () => cell.value => () => undefined
+packages/primitives/src/internal-value.ts: staged: () => untrack(box).value, | () => untrack(box).value => () => undefined
+packages/primitives/src/normalize-radial-value.ts: return rounded >= 360 || 360 - angle <= Math.abs(angle - rounded) ? 0 : rounded; | rounded >= 360 => false
+packages/primitives/src/normalize-radial-value.ts: return rounded >= 360 || 360 - angle <= Math.abs(angle - rounded) ? 0 : rounded; | rounded >= 360 => rounded > 360

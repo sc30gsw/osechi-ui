@@ -1,7 +1,7 @@
 import { insert, render } from "@solidjs/web";
 import { createComponent, createEffect, createMemo, createSignal, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
-import { createStorage, readStorage } from "#/src/internal-storage.ts";
+import { createStorage, readStorage, writeStorage } from "#/src/internal-storage.ts";
 import { flush, mount } from "#/tests/support/browser-harness.ts";
 
 const key = "kept";
@@ -124,4 +124,26 @@ test("a hook that does not follow others reads the storage again as its key come
   flush();
 
   expect(value()).toBe("newer");
+});
+
+test("writing undefined removes the entry, whatever serialize would make of it", () => {
+  localStorage.setItem(key, "stored");
+  writeStorage("localStorage", { key, value: undefined, serialize: String });
+
+  expect(localStorage.getItem(key)).toBeNull();
+});
+
+test("a function set before the hook stored its default is given the default", () => {
+  const [value] = mount(() => {
+    const made: { set?: (next: (previous: number | undefined) => number) => void } = {};
+    createEffect(
+      () => undefined,
+      () => made.set?.((previous) => (previous ?? 100) + 1),
+    );
+    const storage = createStorage("localStorage", { key, defaultValue: 5 });
+    made.set = storage[1];
+    return storage;
+  });
+
+  expect([value(), localStorage.getItem(key)]).toEqual([6, "6"]);
 });

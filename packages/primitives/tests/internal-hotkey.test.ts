@@ -22,7 +22,7 @@ const keys: readonly Key[] = [
   { names: ["1"], key: "1", code: "Digit1" },
   { names: ["escape", "Esc", "ESCAPE"], key: "Escape", code: "Escape" },
   { names: ["enter", "Enter"], key: "Enter", code: "Enter" },
-  { names: ["space", "Space"], key: " ", code: "Space" },
+  { names: ["space", "Space", "Spacebar"], key: " ", code: "Space" },
   { names: ["tab"], key: "Tab", code: "Tab" },
   { names: ["backspace"], key: "Backspace", code: "Backspace" },
   { names: ["delete"], key: "Delete", code: "Delete" },
@@ -191,7 +191,10 @@ test("parsing reads the hotkey case-insensitively, of two keys the first counts,
 });
 
 test("names and codes reduce to one spelling: a space, the plus sign and the arrows by name, letters and digits by character", () => {
-  expect([" ", "+", "-", "*", "/", "Esc", "ArrowUp", "up", "constructor"].map(keyName)).toEqual([
+  expect(
+    [" ", "Spacebar", "+", "-", "*", "/", "Esc", "ArrowUp", "up", "constructor"].map(keyName),
+  ).toEqual([
+    "space",
     "space",
     "plus",
     "minus",

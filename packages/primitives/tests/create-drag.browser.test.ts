@@ -1,4 +1,4 @@
-import { createMemo, createSignal } from "solid-js";
+import { createEffect, createMemo, createSignal } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
@@ -9,6 +9,7 @@ import {
   recordIn,
   stringIn,
 } from "../../../scripts/formal/tla-value.ts";
+import { branch } from "#/spec/branch.ts";
 import { editedTextIn, nextReportedError, placed, pointerAt } from "#/spec/gestures.ts";
 import { createDrag, type DragState } from "#/src/index.ts";
 import { flush, mount } from "#/tests/support/browser-harness.ts";
@@ -46,6 +47,28 @@ test("a real pointer that presses text the user edits inside the element puts th
   });
   expect(document.getSelection()?.anchorNode).toBe(edited);
   expect(document.getSelection()?.anchorOffset).toBeGreaterThan(0);
+});
+
+test("an element that leaves the page as its drag ends hears no end", () => {
+  const states: DragState[] = [];
+  const element = placed();
+  const onPage: { leave?: () => void } = {};
+  const { ref } = mount(() => {
+    const drag = createDrag<HTMLElement>((state) => states.push(state));
+    createEffect(drag.active, (isActive, wasActive) => {
+      if (wasActive && !isActive) onPage.leave?.();
+    });
+    return drag;
+  });
+  onPage.leave = branch(() => ref(element));
+  flush();
+
+  pointerAt(element, "pointerdown", [0, 0]);
+  pointerAt(document, "pointermove", [5, 0]);
+  const heard = states.length;
+  pointerAt(document, "pointerup", [5, 0]);
+  expect(heard).toBeGreaterThan(0);
+  expect(states).toHaveLength(heard);
 });
 
 test("an option whose load fails during a drag ends the drag, and its error reaches the page", async () => {

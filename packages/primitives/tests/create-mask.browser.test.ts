@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
-import { expect, test } from "vite-plus/test";
+import { createSignal } from "solid-js";
+import { expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import {
@@ -13,7 +14,7 @@ import {
 import { pasteInto } from "#/spec/paste.ts";
 import { createMask, type MaskOptions } from "#/src/index.ts";
 import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
-import { attached, settled } from "#/tests/support/dom.ts";
+import { attached, button, settled } from "#/tests/support/dom.ts";
 import { modelGraph, pathBetween, reachedFrom, varsOf } from "#/tests/support/model-graph.ts";
 import { command, flushCommand, type Tick } from "#/tests/support/model.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
@@ -61,6 +62,139 @@ test("a phone number typed on the keyboard, corrected and undone, stays in its m
     "complete 5551234568",
   ]);
 });
+
+test("a caret past the value goes to its end when the field takes focus, and when the ref finds the field with focus", async () => {
+  const shown = maskedField({ mask: "99-99", alwaysShowMask: true });
+  shown.mask.setValue("12");
+  shown.input.setSelectionRange(5, 5);
+  shown.input.focus();
+  await settled();
+  expect(shown.input.selectionStart).toBe(3);
+
+  const input = attached(document.createElement("input"));
+  input.value = "12-__";
+  input.focus();
+  input.setSelectionRange(5, 5);
+  const mask = mount(() => createMask({ mask: "99-99" }));
+  mask.ref(input);
+  flush();
+  await settled();
+  expect([input.value, input.selectionStart]).toEqual(["12-__", 3]);
+});
+
+test("setValue with the value the field has puts the caret at its end", () => {
+  const { input, mask } = maskedField({ mask: "99-99" });
+  input.focus();
+  mask.setValue("12");
+  input.setSelectionRange(1, 1);
+
+  mask.setValue("12");
+  expect([input.value, input.selectionStart]).toEqual(["12-__", 3]);
+});
+
+const beforeTheMaskChanges: readonly [string, (field: Field) => HTMLInputElement][] = [
+  ["the field held the text of the mask from the start", ({ input }) => input],
+  [
+    "a composition that wrote nothing ended",
+    ({ input }) => {
+      input.dispatchEvent(new CompositionEvent("compositionstart"));
+      input.dispatchEvent(new CompositionEvent("compositionend"));
+      return input;
+    },
+  ],
+  [
+    "the ref moved to another field with that text",
+    ({ mask }) => {
+      const next = attached(document.createElement("input"));
+      next.value = "12-34";
+      mask.ref(next);
+      flush();
+      return next;
+    },
+  ],
+];
+
+for (const [what, happens] of beforeTheMaskChanges) {
+  test(`once ${what}, a change of the mask changes the text`, () => {
+    const [pattern, setPattern] = createSignal("99-99");
+    const input = attached(document.createElement("input"));
+    input.value = "12-34";
+    const mask = mount(() => createMask({ mask: pattern }));
+    mask.ref(input);
+    flush();
+    const now = happens({ input, mask, calls: [], press: () => undefined });
+
+    setPattern("9/999");
+    flush();
+    expect(now.value).toBe("1/234");
+  });
+}
+
+test("the paste is the mask's: it prevents the browser's own, and where the field is read-only it writes nothing", () => {
+  const { input, mask } = maskedField({ mask: "99-99" });
+  const prevented: boolean[] = [];
+  input.addEventListener("paste", (event) => prevented.push(event.defaultPrevented));
+  pasteInto(input, "12");
+  input.readOnly = true;
+  pasteInto(input, "34");
+  flush();
+  expect([prevented, mask.rawValue()]).toEqual([[true, true], "12"]);
+});
+
+test("with no callback given, a value typed to its end raises no error", () => {
+  const errors: unknown[] = [];
+  const caught = (event: ErrorEvent) => errors.push(event.error);
+  window.addEventListener("error", caught);
+  onTestFinished(() => window.removeEventListener("error", caught));
+  const { input, press } = maskedField({
+    mask: "9",
+    onChangeRaw: undefined,
+    onComplete: undefined,
+  });
+
+  press("1");
+  expect([input.value, errors]).toEqual(["1", []]);
+});
+
+test("invalid false takes aria-invalid off the markup, and a field the ref leaves loses the one the mask set", () => {
+  const marked = attached(document.createElement("input"));
+  marked.setAttribute("aria-invalid", "true");
+  mount(() => createMask({ mask: "99", invalid: false })).ref(marked);
+  flush();
+  expect(marked.hasAttribute("aria-invalid")).toBe(false);
+
+  const { input, mask } = maskedField({ mask: "99", invalid: true });
+  const next = attached(document.createElement("input"));
+  mask.ref(next);
+  flush();
+  expect([input, next].map((field) => field.getAttribute("aria-invalid"))).toEqual([null, "true"]);
+});
+
+test("a change of the page around a focused field leaves a value that is not complete, with autoClear", async () => {
+  const { input, mask, press } = maskedField({ mask: "99-99", autoClear: true });
+  input.focus();
+  press("1");
+
+  button("added");
+  await settled();
+  expect([input.value, mask.rawValue()]).toEqual(["1_-__", "1"]);
+});
+
+for (const [autoClear, raw] of [
+  [true, ""],
+  [false, "1"],
+] as const) {
+  test(`a focused field that is put elsewhere on the page and loses focus holds "${raw}" with autoClear ${autoClear}`, async () => {
+    const { input, mask, press } = maskedField({ mask: "99-99", autoClear });
+    input.focus();
+    press("1");
+
+    const elsewhere = attached(document.createElement("div"));
+    elsewhere.append(input);
+    await settled();
+    expect([document.activeElement === input, mask.rawValue()]).toEqual([false, raw]);
+  });
+}
 
 type Model = Tick<string> & { undo: string[]; redo: string[]; calls: string[] };
 

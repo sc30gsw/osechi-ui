@@ -116,3 +116,67 @@ test("a container marked data-autofocus comes before its marked descendants only
   ]);
   expect(ids(initialFocusCandidates(plain))).toEqual(["inside", "inside", "inside"]);
 });
+
+const stopsOf: readonly [string, string, readonly string[]][] = [
+  [
+    "the content of an element with tabindex -1",
+    `<div><div tabindex="-1"><button id="in">In</button></div><button id="out">Out</button></div>`,
+    ["in", "out"],
+  ],
+  [
+    "a positive tabindex deep in the tree before the rest",
+    `<div><div><button id="plain">Plain</button></div><div><button id="one" tabindex="1">One</button></div></div>`,
+    ["one", "plain"],
+  ],
+  [
+    "each radio without a name",
+    `<div><input type="radio" id="first" aria-label="First"><input type="radio" id="second" aria-label="Second"></div>`,
+    ["first", "second"],
+  ],
+  [
+    "a text field that has the name of a radio group",
+    `<div><input type="radio" name="size" id="small" aria-label="Small"><input name="size" id="other" aria-label="Other"></div>`,
+    ["small", "other"],
+  ],
+  [
+    "one radio of each form, for groups of one name",
+    `<div><form><input type="radio" name="size" id="here" aria-label="Here"></form><form><input type="radio" name="size" id="there" aria-label="There"></form></div>`,
+    ["here", "there"],
+  ],
+  [
+    "no editable element with tabindex -1",
+    `<div><div id="editor" contenteditable tabindex="-1">Editor</div><button id="after">After</button></div>`,
+    ["after"],
+  ],
+];
+
+for (const [what, markup, expected] of stopsOf) {
+  test(`the stops Tab tries hold ${what}`, () => {
+    const region = html(markup);
+    expect(ids(tabTargetsFrom(region, region, false))).toEqual(expected);
+  });
+}
+
+test("Tab from a radio that is not checked leaves its group past the checked one, both ways", () => {
+  const region = html(`<div>
+    <button id="before">Before</button>
+    <input type="radio" name="size" id="small" aria-label="Small">
+    <input type="radio" name="size" id="medium" aria-label="Medium" checked>
+    <input type="radio" name="size" id="large" aria-label="Large">
+    <button id="after">After</button>
+  </div>`);
+  const [small, , large] = region.querySelectorAll("input");
+
+  expect([
+    ids(tabTargetsFrom(region, small, false))[0],
+    ids(tabTargetsFrom(region, large, true))[0],
+  ]).toEqual(["after", "before"]);
+});
+
+test("an editable element right under a shadow root is a stop", () => {
+  const region = html(`<div><div></div></div>`);
+  const shadow = region.children[0].attachShadow({ mode: "open" });
+  shadow.innerHTML = `<div id="editor" contenteditable>Editor</div>`;
+
+  expect(ids(tabTargetsFrom(region, region, false))).toEqual(["editor"]);
+});

@@ -1,6 +1,6 @@
 import { flush, omit } from "solid-js";
 import { For, render, type JSX } from "@solidjs/web";
-import { afterEach, describe, expect, test, vi } from "vite-plus/test";
+import { afterEach, describe, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createField, createForm, type InputProps, isEmail, isNotEmpty } from "#/src/index.ts";
 import { mount, mountForm } from "#/tests/support/harness.ts";
@@ -153,6 +153,26 @@ describe("createForm bound to native controls", () => {
     const host = renderInto(() => <ProfileControls form={form} />);
     elementOf(host, "[aria-label=name]").remove();
     expect(form.getInputNode("name")).toBeNull();
+  });
+
+  test("getInputNode finds the control that takes the place of one the browser has collected", () => {
+    const collected = new WeakSet<WeakKey>();
+    class Collectable<Target extends WeakKey> extends WeakRef<Target> {
+      override deref() {
+        const target = super.deref();
+        return target === undefined || collected.has(target) ? undefined : target;
+      }
+    }
+    vi.stubGlobal("WeakRef", Collectable);
+    onTestFinished(() => void vi.unstubAllGlobals());
+    const form = mountForm({ initialValues: { name: "" } });
+    const [gone, next] = [document.createElement("input"), document.createElement("input")];
+    onTestFinished(() => next.remove());
+    document.body.append(next);
+    form.getInputProps("name").ref(gone);
+    collected.add(gone);
+    form.getInputProps("name").ref(next);
+    expect(form.getInputNode("name")).toBe(next);
   });
 
   test("getInputNode finds a control again once it is back in the document", () => {

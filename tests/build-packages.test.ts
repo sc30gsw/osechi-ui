@@ -14,7 +14,7 @@ function checkoutWith(files: Readonly<Record<string, string>>): string {
   return root;
 }
 
-const built = JSON.stringify({ scripts: { build: "node build.mjs" } });
+const built = JSON.stringify({ scripts: { build: "node build.ts" } });
 
 test(
   "a cached build starts from no build output, because a restore keeps a file that an earlier build left in dist",

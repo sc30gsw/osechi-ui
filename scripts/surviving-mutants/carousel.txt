@@ -57,7 +57,11 @@ packages/carousel/src/internal-carousel-keys.ts: return from === null || from ==
 packages/carousel/src/internal-carousel-keys.ts: return widget !== null && within.contains(widget) ? widget : undefined; | widget !== null => true
 packages/carousel/src/internal-carousel-states.ts: if (heard.indicator !== undefined && heard.count > 0) { | heard.count > 0 => heard.count >= 0
 packages/carousel/src/internal-carousel-states.ts: if (heard.indicator !== undefined && heard.count > 0) { | heard.count > 0 => true
+packages/carousel/src/internal-carousel-states.ts: if (typeof move === "object") return Math.min(Math.max(0, move.to), from.count - 1); | "object" => ""
+packages/carousel/src/internal-carousel-states.ts: if (typeof move === "object") return Math.min(Math.max(0, move.to), from.count - 1); | Math.max(0, move.to) => Math.min(0, move.to)
+packages/carousel/src/internal-carousel-states.ts: if (typeof move === "object") return Math.min(Math.max(0, move.to), from.count - 1); | Math.min(Math.max(0, move.to), from.count - 1) => Math.max(Math.max(0, move.to), from.count - 1)
 packages/carousel/src/internal-carousel-states.ts: if (typeof move === "object") return Math.min(Math.max(0, move.to), from.count - 1); | from.count - 1 => from.count + 1
+packages/carousel/src/internal-carousel-states.ts: if (typeof move === "object") return Math.min(Math.max(0, move.to), from.count - 1); | typeof move === "object" => false
 packages/carousel/src/internal-carousel-states.ts: return key === "End" ? { to: count - 1 } : undefined; | count - 1 => count + 1
 packages/carousel/src/internal-element.ts: target !== null && "closest" in target; | target !== null && "closest" in target => target !== null || "closest" in target
 packages/carousel/src/internal-element.ts: target !== null && "closest" in target; | target !== null && "closest" in target => true

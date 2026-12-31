@@ -8,6 +8,7 @@ export const hueSliderFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: {},
+    placedFromTheLeft: ["thumb"],
     behaviourWrites: {
       sliderOverlay: ["--color-slider-image", "--color-slider-line"],
       thumb: ["--color-slider-at", "background-color"],

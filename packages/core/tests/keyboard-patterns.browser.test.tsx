@@ -8,19 +8,29 @@ import { files } from "#/tests/tree-pages.tsx";
 
 const {
   Accordion,
+  AlphaSlider,
   Checkbox,
+  Chip,
   Combobox,
   createCombobox,
+  HueSlider,
   Menu,
   Modal,
   Popover,
   Radio,
+  Slider,
   Switch,
   Tabs,
   Tree,
 } = library;
 
-type Case = { readonly view: () => JSX.Element; readonly opensFirst?: boolean };
+type Case = {
+  readonly builtBy: readonly string[];
+  readonly view: () => JSX.Element;
+  readonly opensFirst?: boolean;
+};
+
+const noComponentYet = "no component has it yet";
 
 const names = ["one", "two", "three"];
 
@@ -130,12 +140,41 @@ const menu = () => (
   </Menu>
 );
 
+const hueSlider = () => {
+  const [value, setValue] = createSignal(180);
+  return <HueSlider aria-label="Hue" value={value()} onChange={(hue) => setValue(hue)} />;
+};
+
+const alphaSlider = () => {
+  const [value, setValue] = createSignal(0.5);
+  return (
+    <AlphaSlider
+      aria-label="Opacity"
+      color="red"
+      value={value()}
+      onChange={(alpha) => setValue(alpha)}
+    />
+  );
+};
+
 const radios = () => (
   <Radio.Group defaultValue="one" label="Way">
     <For each={names}>
       {(name) => <Radio disabled={name === "two"} label={name} value={name} />}
     </For>
   </Radio.Group>
+);
+
+const chips = () => (
+  <Chip.Group defaultValue="one" aria-label="Way">
+    <For each={names}>
+      {(name) => (
+        <Chip disabled={name === "two"} value={name}>
+          {name}
+        </Chip>
+      )}
+    </For>
+  </Chip.Group>
 );
 
 const radioCards = () => (
@@ -150,44 +189,107 @@ const radioCards = () => (
   </Radio.Group>
 );
 
-const casesOf: Record<Pattern, Readonly<Record<string, Case>>> = {
+const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
   accordion: {
-    Accordion: { view: accordion(false) },
-    "Accordion with multiple": { view: accordion(true) },
+    Accordion: { builtBy: ["packages/core/src/Accordion.tsx"], view: accordion(false) },
+    "Accordion with multiple": {
+      builtBy: ["packages/core/src/Accordion.tsx"],
+      view: accordion(true),
+    },
   },
-  alertdialog: {},
+  alertdialog: noComponentYet,
   checkbox: {
-    Checkbox: { view: () => <Checkbox label="Agree" /> },
-    "Checkbox.Card": { view: () => <Checkbox.Card>Agree</Checkbox.Card> },
+    Checkbox: {
+      builtBy: ["packages/core/src/Checkbox.tsx"],
+      view: () => <Checkbox label="Agree" />,
+    },
+    Chip: { builtBy: ["packages/core/src/Chip.tsx"], view: () => <Chip>Agree</Chip> },
+    "Checkbox.Card": {
+      builtBy: ["packages/core/src/CheckboxCard.tsx"],
+      view: () => <Checkbox.Card>Agree</Checkbox.Card>,
+    },
   },
   combobox: {
-    "Combobox on a field": { view: combobox("input") },
-    "Combobox on a button": { view: combobox("button") },
+    "Combobox on a field": {
+      builtBy: [
+        "packages/core/src/ComboboxOptions.tsx",
+        "packages/core/src/create-combobox-target-props.ts",
+      ],
+      view: combobox("input"),
+    },
+    "Combobox on a button": {
+      builtBy: [
+        "packages/core/src/ComboboxOptions.tsx",
+        "packages/core/src/create-combobox-target-props.ts",
+      ],
+      view: combobox("button"),
+    },
   },
   dialog: {
-    Modal: { view: modal, opensFirst: true },
-    "Popover with trapFocus": { view: popover(true), opensFirst: true },
+    Modal: { builtBy: ["packages/core/src/modal-base.ts"], view: modal, opensFirst: true },
+    "Popover with trapFocus": {
+      builtBy: ["packages/core/src/popover-base.ts"],
+      view: popover(true),
+      opensFirst: true,
+    },
   },
-  disclosure: { Popover: { view: popover(false) } },
-  listbox: {},
-  menu: { Menu: { view: menu, opensFirst: true } },
-  menubar: {},
+  disclosure: { Popover: { builtBy: ["packages/core/src/popover-base.ts"], view: popover(false) } },
+  listbox: noComponentYet,
+  menu: { Menu: { builtBy: ["packages/core/src/MenuDropdown.tsx"], view: menu, opensFirst: true } },
+  menubar: noComponentYet,
   "radio-group": {
-    "Radio.Group": { view: radios },
-    "Radio.Group of cards": { view: radioCards },
+    "Radio.Group": {
+      builtBy: ["packages/core/src/Radio.tsx", "packages/core/src/RadioGroup.tsx"],
+      view: radios,
+    },
+    "Chip.Group": {
+      builtBy: ["packages/core/src/Chip.tsx", "packages/core/src/ChipGroup.tsx"],
+      view: chips,
+    },
+    "Radio.Group of cards": {
+      builtBy: ["packages/core/src/RadioCard.tsx", "packages/core/src/RadioGroup.tsx"],
+      view: radioCards,
+    },
   },
-  slider: {},
-  switch: { "Switch with a label": { view: () => <Switch label="Alerts" /> } },
+  slider: {
+    Slider: {
+      builtBy: ["packages/core/src/slider-thumb.tsx"],
+      view: () => <Slider defaultValue={40} thumbLabel="Volume" />,
+    },
+    "vertical Slider": {
+      builtBy: ["packages/core/src/slider-thumb.tsx"],
+      view: () => <Slider defaultValue={40} orientation="vertical" thumbLabel="Volume" />,
+    },
+    HueSlider: { builtBy: ["packages/core/src/color-slider.tsx"], view: hueSlider },
+    AlphaSlider: { builtBy: ["packages/core/src/color-slider.tsx"], view: alphaSlider },
+  },
+  switch: {
+    "Switch with a label": {
+      builtBy: ["packages/core/src/Switch.tsx"],
+      view: () => <Switch label="Alerts" />,
+    },
+  },
   tabs: {
-    Tabs: { view: tabs("horizontal") },
-    "vertical Tabs": { view: tabs("vertical") },
+    Tabs: { builtBy: ["packages/core/src/Tabs.tsx"], view: tabs("horizontal") },
+    "vertical Tabs": { builtBy: ["packages/core/src/Tabs.tsx"], view: tabs("vertical") },
   },
-  toolbar: {},
-  tree: { "Tree of files": { view: () => <Tree data={files} aria-label="Files" /> } },
+  toolbar: noComponentYet,
+  tree: {
+    "Tree of files": {
+      builtBy: ["packages/core/src/Tree.tsx", "packages/core/src/tree-item.ts"],
+      view: () => <Tree data={files} aria-label="Files" />,
+    },
+  },
 };
 
 const cases = Object.entries(casesOf).flatMap(([pattern, views]) =>
-  Object.entries(views).map(([name, given]) => ({ name, pattern: pattern as Pattern, ...given })),
+  typeof views === "string"
+    ? []
+    : Object.entries(views).map(([name, given]) => ({
+        name,
+        pattern: pattern as Pattern,
+        ...given,
+      })),
 );
 
 const back = "{Shift>}{Tab}{/Shift}";

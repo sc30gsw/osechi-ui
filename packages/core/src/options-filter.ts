@@ -8,7 +8,7 @@ import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
 
 /** @public */
 export type OptionsFilterInput<Value extends ComboboxOptionValue = string, Group = string> = {
-  /** Every option and group of the data, each with a label. */
+  /** The options and groups to filter, each with a label. Those the field leaves out, such as the chosen ones, are not among them. */
   readonly options: readonly ComboboxParsedItem<Value, Group>[];
   /** The text to look for, empty while all options are shown. */
   readonly search: string;

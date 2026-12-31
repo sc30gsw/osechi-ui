@@ -120,7 +120,7 @@ const primitiveTests = [
   "packages/primitives/tests/internal-mask.test.ts",
   "packages/primitives/tests/internal-native-gesture-hold.browser.test.ts",
   "packages/primitives/tests/internal-node.browser.test.ts",
-  "packages/primitives/tests/internal-number.test.ts",
+  "packages/primitives/tests/value-functions.test.ts",
   "packages/primitives/tests/internal-owner.browser.test.ts",
   "packages/primitives/tests/internal-os.test.ts",
   "packages/primitives/tests/internal-pace-decisions.test.ts",

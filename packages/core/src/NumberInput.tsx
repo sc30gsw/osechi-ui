@@ -404,7 +404,7 @@ export function NumberInput<T extends NumberBound = NumberBound>(rawProps: Numbe
             aria-valuenow={native["aria-valuenow"] ?? spinbutton(field.number())}
             aria-valuetext={native["aria-valuetext"] ?? spinbutton(field.text() || undefined)}
           />,
-          (element) => field.edit(element),
+          { onFilled: (element) => field.edit(element) },
         );
       }}
       ref={(element: HTMLInputElement) => {

@@ -16,6 +16,7 @@ const {
   IconButton,
   Input,
   InputBase,
+  MaskInput,
   JsonInput,
   NativeSelect,
   NumberInput,
@@ -100,6 +101,7 @@ const controls: Record<string, readonly [() => JSX.Element, string]> = {
   ],
   InputBase: [() => <InputBase label="Name" autofocus />, "input"],
   Input: [() => <Input aria-label="Name" autofocus />, "input"],
+  MaskInput: [() => <MaskInput label="Phone" mask="999" autofocus />, "input"],
   "Input as a select": [
     () => (
       <Input component="select" aria-label="City" defaultValue="Nara" autofocus>

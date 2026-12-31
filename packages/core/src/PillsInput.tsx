@@ -105,6 +105,7 @@ export function PillsInput(rawProps: PillsInputProps) {
             isFilled: () => props.variant === "filled",
             isDisabled: () => props.disabled === true,
             isInvalid: () => given(error()),
+            isLoading: () => props.loading === true,
             registerField: (field) => {
               fields.add(field);
               return () => fields.delete(field);

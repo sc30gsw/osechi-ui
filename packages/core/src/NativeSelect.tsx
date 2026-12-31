@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { isServer, type JSX } from "@solidjs/web";
 import { children, createEffect, Show } from "solid-js";
 import { createMutationObserver } from "@osechi/primitives";
+import { agentField } from "#/src/agent-fields.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { NativeSelectChevron } from "#/src/native-select-chevron.tsx";
 import type { ComboboxData } from "#/src/combobox-data.ts";
@@ -94,6 +95,11 @@ export function NativeSelect(rawProps: NativeSelectProps) {
   let committed: NativeSelectValue | undefined;
   let started = false;
   let onPage = false;
+  let tellAgentWhatIsShown = () => {};
+  const show = (element: HTMLSelectElement, value: NativeSelectValue | undefined) => {
+    showValue(element, value);
+    tellAgentWhatIsShown();
+  };
   const showNewest = () => {
     if (select === undefined || !onPage) return;
     const pending = newestOf(
@@ -102,7 +108,7 @@ export function NativeSelect(rawProps: NativeSelectProps) {
     );
     if (pending === undefined) return;
     const { value: newest } = pending;
-    showValue(select, newest === undefined || hasOptionOf(select, newest) ? newest : committed);
+    show(select, newest === undefined || hasOptionOf(select, newest) ? newest : committed);
   };
   const observed = createMutationObserver<HTMLSelectElement>(showNewest, optionChanges);
   createEffect(
@@ -114,7 +120,7 @@ export function NativeSelect(rawProps: NativeSelectProps) {
       committed = value;
       if (select !== undefined) {
         if (!started && initial !== undefined) showDefaultValue(select, initial);
-        showValue(select, value);
+        show(select, value);
       }
       started = true;
       onPage = true;
@@ -129,7 +135,13 @@ export function NativeSelect(rawProps: NativeSelectProps) {
       {...inMarkup()}
       component="select"
       pointer
-      renderRoot={(control) => <select {...control} />}
+      renderRoot={(control) =>
+        agentField("select", <select {...control} />, {
+          onTold: (tellWhatIsShown) => {
+            tellAgentWhatIsShown = tellWhatIsShown;
+          },
+        })
+      }
       size={props.size}
       variant={props.variant}
       rightSection={

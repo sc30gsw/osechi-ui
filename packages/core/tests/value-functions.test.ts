@@ -38,11 +38,12 @@ test("deepMerge replaces a list, an instance of a class and a value as a whole",
   ).toStrictEqual({ list: [3], day, name: "Ada", kept: undefined });
 });
 
-test("deepMerge keeps a symbol of the target and types a key by the source", () => {
+test("deepMerge keeps a symbol of the target and types the keys of both at every depth", () => {
   const mark = Symbol("mark");
-  const merged = deepMerge({ [mark]: 1, size: 1 }, { size: "md" });
-  expect(merged).toStrictEqual({ [mark]: 1, size: "md" });
-  expectTypeOf(merged.size).toEqualTypeOf<string>();
+  const merged = deepMerge({ [mark]: 1, b: { c: 2 } }, { b: { d: "md" } });
+  expect(merged).toStrictEqual({ [mark]: 1, b: { c: 2, d: "md" } });
+  expectTypeOf(merged.b.c).toEqualTypeOf<number>();
+  expectTypeOf(merged.b.d).toEqualTypeOf<string>();
 });
 
 test("deepMerge writes a key named __proto__ as a key", () => {

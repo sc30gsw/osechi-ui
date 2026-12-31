@@ -57,6 +57,6 @@ function merged(target: unknown, source: unknown): unknown {
 export function deepMerge<Target extends object, Source extends object>(
   target: Target,
   source: Source,
-): Omit<Target, keyof Source> & Source {
-  return merged(target, source) as Omit<Target, keyof Source> & Source;
+): Target & Source {
+  return merged(target, source) as Target & Source;
 }

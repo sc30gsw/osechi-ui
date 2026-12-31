@@ -104,9 +104,10 @@ export async function takeEveryStep(
   graph: ModelGraph,
   start: GraphState,
   take: (edge: GraphEdge) => Promise<void>,
+  isAsked: (edge: GraphEdge) => boolean = () => true,
 ): Promise<void> {
   const left = new Map<string, GraphEdge[]>(
-    reachedFrom(graph, start.id).map((id) => [id, [...(graph.out.get(id) ?? [])]]),
+    reachedFrom(graph, start.id).map((id) => [id, (graph.out.get(id) ?? []).filter(isAsked)]),
   );
   let here = start.id;
   const go = async (edge: GraphEdge) => {

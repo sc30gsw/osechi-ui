@@ -14,9 +14,20 @@ export const dataGridComponentNames = {
   invoices: "Invoices",
   plain: "No lines and the browser's own scrollbars",
   touched: "Touched",
+  choice: "Choice of invoices",
+  selected: "Selected",
+  oneRow: "One row at most",
+  pages: "People in pages",
+  pageSize: "Rows on a page",
+  previousPage: "Previous page",
+  nextPage: "Next page",
+  page: "Page",
+  hire: "Add a person",
 } as const;
 
 export const peopleCounts = ["0", "4", "1000"] as const;
+
+export const pageSizes = [5, 10] as const;
 
 export const gridSizes = ["xs", "sm", "md", "lg", "xl"] as const satisfies readonly DataGridSize[];
 

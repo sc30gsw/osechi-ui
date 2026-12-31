@@ -1,3 +1,4 @@
+import { pressedMuted } from "#/src/pressable.stylex.ts";
 import {
   blackAndWhite,
   colorClass,
@@ -236,9 +237,9 @@ export type OsechiTheme = {
   disabledOpacity?: number | null;
   /** When a part that takes focus shows its ring: `auto`, unless given, at the keyboard's focus, `always` at every focus, a press included, and `never` at none. A field for text and a `ScrollArea` keep their own. Give `never` only with another mark of the focus, or a user of the keyboard cannot see where they are. */
   focusRing?: FocusRing | null;
-  /** A class of the app's own for each part that has the ring, in place of the ring and of `focusRing`. The part holds it at all times, a `Text` or a `Paper` that an app may make focusable too, so write its rules under `:focus-visible` or `:focus`. A field for text and a `ScrollArea` keep the library's ring. An empty string drops the class of an outer theme, so `focusRing` applies again. */
+  /** A class of the app's own for each part that has the ring, in place of the ring and of `focusRing`. The part holds it at all times, a `Text` or a `Paper` that an app may make focusable too, so write its rules under `:focus-visible` or `:focus`. The row of a node in `Tree` holds it while the node around the row takes the focus, so add `:focus-visible > .own-class`. A field for text and a `ScrollArea` keep the library's ring. An empty string drops the class of an outer theme, so `focusRing` applies again. */
   focusClassName?: string | null;
-  /** A class of the app's own for each part that moves as it is pressed, such as a `Button`, a `Day` or an `Avatar` that is a link or a button, in place of that movement. The part holds it unless it is disabled, loading or static, so write its rules under `:active`. An empty string leaves the movement out and adds no class. */
+  /** A class of the app's own for each part that moves as it is pressed, such as a `Button`, a `Day`, or an `Avatar` or a `Card` that is a link or a button, in place of that movement. The part holds it unless it is disabled, loading or static, so write its rules under `:active`. An empty string leaves the movement out and adds no class. */
   activeClassName?: string | null;
   /** The font of the headings: `fontFamily` is the theme's `fontFamily` unless given, and an inner theme's `fontFamily` replaces the one of an outer theme's headings too. `fontWeight` is 600 and `textWrap` is `wrap`. `sizes` gives `h1` to `h6` a font size, over the same key of `fontSizes`, a line height, over the one of `lineHeights`, and a weight, over `fontWeight`. */
   headings?: {
@@ -553,6 +554,17 @@ const pageSelectors: readonly string[] = [":root", ":host"];
 
 const noDeclarations = { everyScheme: [], perScheme: [], filledShades: [] } as const;
 
+const mutedOnPress = `--osechic-muted-on-press:${pressedMuted.mix};`;
+const mixedInMutedOnPress = ["--osechi-color-muted:", "--osechi-color-text:"];
+
+function mutedOnPressOver(resolved: readonly string[]): string[] {
+  return resolved.some((declaration) =>
+    mixedInMutedOnPress.some((token) => declaration.startsWith(token)),
+  )
+    ? [mutedOnPress]
+    : [];
+}
+
 const defaultDeclarations = {
   everyScheme: [
     ...tokenDefaults.everyScheme,
@@ -563,6 +575,7 @@ const defaultDeclarations = {
   perScheme: [
     ...tokenDefaults.perScheme,
     ...pointersAt(primaryPalette, {}),
+    mutedOnPress,
     ...[
       ...Object.values(blackAndWhite).map(({ token }) => token),
       ...Object.values(gradientProperties),
@@ -674,7 +687,10 @@ export function themeStyleSheet(
     ],
     ...paletteClassRulesOf(own, selector, merged.primaryShade),
     ...monochromeShadeRulesOf(theme, own, merged, selector),
-    [(block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`, resolved],
+    [
+      (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
+      [...resolved, ...mutedOnPressOver(resolved)],
+    ],
   ];
   const rules = placed.flatMap(([rule, declarations]) =>
     declarations.length === 0 ? [] : [rule(`{${declarations.join("")}}`)],

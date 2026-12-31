@@ -172,7 +172,7 @@ const projects = [
     test: {
       name: "rules",
       environment: "node",
-      maxWorkers: availableParallelism(),
+      maxWorkers: Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2))),
       include: rulesTests,
     },
   },

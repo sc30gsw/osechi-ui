@@ -19,6 +19,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Choosing a colour.** Press `Blue`, then press Enter on `Green`, then check `See-through`, and read the name and the colour of the large swatch. `apps/playground/tests/color-swatch.e2e.ts` drives "a pressed swatch gives its colour to the large one, and See-through makes each colour translucent".
+- **A swatch under the mouse and pressed.** Move the mouse onto `Blue`, hold the button down, and let go. `apps/playground/tests/color-swatch.e2e.ts` drives "a swatch that is a button grows under the mouse and shrinks while it is pressed".
 - **Forced colours.** Check `See-through`, force the system's colours in a light and in a dark palette, and read the squares of the large swatch. The same file drives "with forced colours and a dark palette the checkerboard stays, in squares that the text of the swatch stands out from", and the same for a light one.
 
 ## Gotchas

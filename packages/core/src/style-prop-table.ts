@@ -15,6 +15,7 @@ export type Scale =
   | "control-height"
   | "control-padding"
   | "divider-size"
+  | "drawer-size"
   | "loader-size"
   | "modal-size"
   | "progress-size";

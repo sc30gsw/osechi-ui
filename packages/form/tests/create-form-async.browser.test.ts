@@ -349,6 +349,30 @@ describe("a newer validation supersedes an older one", () => {
     expect(form.validateField("a")).toStrictEqual({ hasError: true, error: "taken" });
   });
 
+  test("a field's rule that answers at once stays synchronous while the form's validation by rules settles", async () => {
+    const { calls, rule } = pendingRule();
+    const form = mountForm({
+      initialValues: { a: "", b: "" },
+      validate: { a: rule, b: (value) => (value === "" ? "required" : null) },
+    });
+
+    const validation = form.validate();
+    call(calls, 0).resolve(null);
+    const settling = { ended: false };
+    void Promise.resolve(validation).then(() => {
+      settling.ended = true;
+    });
+    const answers: unknown[] = [];
+    while (!settling.ended && answers.length < 1000) {
+      answers.push(form.validateField("b"));
+      await Promise.resolve();
+    }
+
+    expect(settling.ended).toBe(true);
+    expect(answers).toStrictEqual(answers.map(() => ({ hasError: true, error: "required" })));
+    expect(await validation).toStrictEqual({ hasErrors: true, errors: { b: "required" } });
+  });
+
   test("a validation from before a reset resolves with its own result when no later one started", async () => {
     const { calls, rule } = pendingRule();
     const form = mountForm({ initialValues: { a: "" }, validate: { a: rule } });

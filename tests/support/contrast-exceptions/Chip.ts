@@ -10,13 +10,24 @@ import { stableClass } from "#/packages/core/src/stable-class.ts";
 const label = stableClass("Chip", "label");
 
 export const chipContrast: PartContrast = {
-  exceptions: excused(
-    "edge",
-    border,
-    "--osechi-color-body",
-    bothSchemes,
-    componentPart("Chip", "label", '[data-variant="outline"]'),
-  ),
+  exceptions: [
+    ...excused(
+      "edge",
+      border,
+      "--osechi-color-body",
+      bothSchemes,
+      componentPart("Chip", "label", '[data-variant="outline"]'),
+    ),
+    ...["hover", "active"].flatMap((state) =>
+      excused(
+        "edge",
+        border,
+        "--osechi-color-default",
+        bothSchemes,
+        componentPart("Chip", "label", `:has(> :enabled:${state})[data-variant="outline"]`),
+      ),
+    ),
+  ],
   labels: [label, `${label} > span`],
   drawnOverAPart: [
     {

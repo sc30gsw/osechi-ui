@@ -25,7 +25,7 @@
     "./tailwind.css": "./dist/tailwind.css"
   },
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.ts"
   },
   "dependencies": {
     "@tanstack/table-core": "catalog:"

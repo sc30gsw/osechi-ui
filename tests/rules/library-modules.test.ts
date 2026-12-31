@@ -1,8 +1,8 @@
 import { existsSync, globSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { VARIABLES_MODULE } from "#/packages/core/build-pipeline.mjs";
-import { STYLEX_MODULE } from "#/packages/core/stylex-module.mjs";
+import { VARIABLES_MODULE } from "#/packages/core/build-pipeline.ts";
+import { STYLEX_MODULE } from "#/packages/core/stylex-module.ts";
 import { fontSmoothing } from "#/packages/core/src/font-smoothing.ts";
 import { stylePropKeys, stylePropTable } from "#/packages/core/src/style-prop-table.ts";
 import {
@@ -389,6 +389,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads how far a closing layer has faded as it opens again, so that it enters from there",
   },
   {
+    file: "packages/core/src/create-tree-drag.ts",
+    reason:
+      "it reads the row under the pointer at each step of a drag, to tell whether the drop goes before it, after it or inside it",
+  },
+  {
     file: "packages/core/src/create-text-fit.ts",
     reason:
       "it measures the text at each change of the field, its text, its width or the fonts, in an engine whose stylesheet cannot size a field to its text or its placeholder",
@@ -397,6 +402,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/create-pills-reorder.ts",
     reason:
       "it reads which half of a pill the pointer is over each time a dragged pill moves on it, and the way the text runs at a drag and at an arrow key",
+  },
+  {
+    file: "packages/core/src/drawer-gesture-target.ts",
+    reason:
+      "it reads at each press what is under the finger, how far it is scrolled and where the Drawer is, so that the pull starts from there",
   },
   {
     file: "packages/core/src/grow-to-content.ts",
@@ -412,6 +422,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/measured-style.ts",
     reason:
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
+  },
+  {
+    file: "packages/core/src/tree-item.ts",
+    reason:
+      "it reads at each arrow key which way the tree runs, so that the key opens towards the text",
   },
   {
     file: "packages/core/src/place-over-tab.ts",
@@ -814,6 +829,7 @@ type OtherOutline = {
   readonly file: string;
   readonly property: string;
   readonly value: string;
+  readonly color?: string;
   readonly alone: boolean;
   readonly reason: string;
 };
@@ -873,6 +889,67 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "its input lies unseen over the track, so the track takes the ring while the input has the focus of the keyboard",
   },
   {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outline",
+    value: '{default:null,":focus":"none"}',
+    alone: true,
+    reason: "the row of the node draws its ring, so that the ring leaves out the nodes in it",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[focused]:"solid"}',
+    color: '{default:focusRing.color,[selected]:primaryColors["9"]}',
+    alone: false,
+    reason:
+      "the row takes the ring while the node around it has the focus of the keyboard, in a colour that stands out from the background of a selected one",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[everyFocus]:"solid"}',
+    alone: true,
+    reason: "a theme shows the ring at every focus, which the node around the row takes",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "a theme shows no ring",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outline",
+    value: '{default:null,":focus":"none"}',
+    alone: true,
+    reason: "the row of the node draws its ring, so that the ring leaves out the nodes in it",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[focused]:"solid",[dropInside]:"solid"}',
+    color:
+      '{default:focusRing.color,[selected]:primaryColors["9"],[dropInside]:primaryColors["9"]}',
+    alone: false,
+    reason:
+      "the row takes the ring while the node around it has the focus of the keyboard, and marks the node that a drop goes into, in a colour that stands out from the background of a selected one",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[everyFocus]:"solid",[dropInside]:"solid"}',
+    alone: true,
+    reason: "a theme shows the ring at every focus, which the node around the row takes",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[dropInside]:"solid"}',
+    alone: true,
+    reason: "a theme shows no ring, but the node that a drop goes into keeps its mark",
+  },
+  {
     file: "packages/core/src/tooltip-look.ts",
     property: "outline",
     value: '{default:null,[forcedColors]:"0.0625remsolidCanvasText"}',
@@ -920,6 +997,7 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
     const wrong = [...new Set([...needed, ...outlines.keys()])].filter(
       (name) =>
         name !== other?.property &&
+        !(name === "outlineColor" && other?.color === outlines.get(name)) &&
         !focusRingDeclarations[name]?.includes(outlines.get(name) ?? ""),
     );
     if (wrong.length === 0) return [];
@@ -1330,7 +1408,7 @@ test(
             ]),
         ...runTimeImports.map(
           (statement) =>
-            `import only ${variablesFile}, or ${authoringEntry} outside the core, at run time, so build.mjs loads this module in plain Node: ${firstLine(statement)}`,
+            `import only ${variablesFile}, or ${authoringEntry} outside the core, at run time, so build.ts loads this module in plain Node: ${firstLine(statement)}`,
         ),
       ].map((problem) => `${relativePath(file)}: ${problem}.`);
     });
@@ -1340,29 +1418,29 @@ test(
   },
 );
 
-function mjsFilesThatWrite(directory: string, specifier: string): string[] {
+function buildScriptsThatWrite(directory: string, specifier: string): string[] {
   return readdirSync(directory)
-    .filter((entry) => entry.endsWith(".mjs"))
+    .filter((entry) => entry.endsWith(".ts"))
     .filter((entry) => readFileSync(join(directory, entry), "utf8").includes(specifier))
     .sort();
 }
 
 test(
-  "the StyleX specifier the component library's build scripts hold is written once, in stylex-module.mjs",
+  "the StyleX specifier the component library's build scripts hold is written once, in stylex-module.ts",
   { tags: ["rule:stylex-module-written-once"] },
   async () => {
-    expect(mjsFilesThatWrite(join(repositoryRoot, "packages/core"), STYLEX_MODULE)).toEqual([
-      "stylex-module.mjs",
+    expect(buildScriptsThatWrite(join(repositoryRoot, "packages/core"), STYLEX_MODULE)).toEqual([
+      "stylex-module.ts",
     ]);
     await inTemporaryTree(
       {
-        "build-declarations.mjs": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
-        "build-pipeline.mjs": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
+        "build-declarations.ts": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
+        "build-pipeline.ts": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
       },
       (root) => {
-        expect(mjsFilesThatWrite(root, STYLEX_MODULE)).toEqual([
-          "build-declarations.mjs",
-          "build-pipeline.mjs",
+        expect(buildScriptsThatWrite(root, STYLEX_MODULE)).toEqual([
+          "build-declarations.ts",
+          "build-pipeline.ts",
         ]);
       },
     );

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, inject, test } from "vite-plus/t
 import {
   BEHAVIOUR_SDK_LAYER,
   LIBRARY_CASCADE_LAYER,
-} from "../../../packages/core/build-pipeline.mjs";
+} from "../../../packages/core/build-pipeline.ts";
 import { computed, inEveryEngine, openPage, type OpenPage } from "#/tests/support/playground.ts";
 import { pageStyleRules, stylesAddedToThePage } from "#/tests/support/page-styles.ts";
 import {

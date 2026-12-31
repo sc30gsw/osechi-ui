@@ -4,6 +4,7 @@ import type { RegistryRows } from "#/spec/registry.ts";
 
 export const breadcrumbsRows = {
   Breadcrumbs: { function: { written: breadcrumbsSpec }, look: { written: breadcrumbsLook } },
+  BreadcrumbsEllipsis: { coveredBy: "Breadcrumbs" },
 } as const satisfies RegistryRows;
 
 type Own = typeof breadcrumbsRows;

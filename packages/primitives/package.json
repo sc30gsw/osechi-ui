@@ -20,7 +20,7 @@
     }
   },
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.ts"
   },
   "devDependencies": {
     "@babel/core": "catalog:",

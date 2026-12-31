@@ -29,12 +29,15 @@ const reference = {
     "height",
     "highlightOnHover",
     "highlightOnHoverColor",
+    "labels",
     "minHeight",
     "onCellClick",
     "onRowClick",
     "onRowDoubleClick",
     "radius",
     "scrollAreaProps",
+    "selectOnRowClick",
+    "selectionHitArea",
     "size",
     "sortIndicator",
     "sortIndicatorPosition",
@@ -63,6 +66,10 @@ const reference = {
     "headerLabel",
     "sortIcon",
     "td",
+    "selectAllCheckbox",
+    "selectionCheckbox",
+    "selectionControl",
+    "rowNumber",
     "emptyState",
   ],
   variables: [
@@ -71,6 +78,7 @@ const reference = {
     "--data-grid-hover-color",
     "--data-grid-min-height",
     "--data-grid-radius",
+    "--data-grid-selection-hit-area",
     "--data-grid-striped-color",
   ],
   exports: [],
@@ -97,13 +105,25 @@ const sortable = columns.map((column) => ({
   enableSorting: true,
 })) as unknown as typeof columns;
 
+const withUtilities = [
+  { id: "__select__" },
+  { id: "__rowNumber__" },
+  ...sortable,
+] as unknown as typeof columns;
+
 const shown = { data: records, columns, style: { width: "400px" } } as const;
 
 const grid = (props: GridProps = {}): Node<"DataGrid"> =>
   fixture("DataGrid", { ...shown, ...props });
 
 const untyped = (props: Props): Node<"DataGrid"> =>
-  unbuilt("DataGrid", { data: [], columns: sortable, emptyState: "Nobody", size: "md", ...props });
+  unbuilt("DataGrid", {
+    data: [],
+    columns: withUtilities,
+    emptyState: "Nobody",
+    size: "md",
+    ...props,
+  });
 
 const headers = (rendered: Rendered) => rendered.all({ part: "headerCell" });
 
@@ -227,7 +247,7 @@ const lineEntries: GridEntry[] = [
   },
   {
     id: "DataGrid.lines.columns",
-    says: "withColumnBorders draws a line after each column but the last",
+    says: "withColumnBorders draws a line after each column but the last, and data leaves it out between the columns of the grid itself",
     about: "prop withColumnBorders",
     fixture: grid(),
     assert: (rendered) => {
@@ -238,6 +258,10 @@ const lineEntries: GridEntry[] = [
       expect(lines()).toEqual(["0px", "0px"]);
       rendered.update({ withColumnBorders: true });
       expect(lines()).toEqual(["1px", "0px"]);
+      rendered.update({ columns: withUtilities });
+      expect(lines()).toEqual(["1px", "1px"]);
+      rendered.update({ withColumnBorders: "data" });
+      expect(lines()).toEqual(["0px", "1px"]);
     },
     status: "holds",
   },
@@ -666,6 +690,133 @@ const sortEntries: GridEntry[] = [
   },
 ];
 
+const boxOf = (cell: HTMLElement | undefined): HTMLInputElement => {
+  const box = cell?.querySelector("input");
+  if (!(box instanceof HTMLInputElement)) throw new Error("It has no box.");
+  return box;
+};
+
+const selectedRows = (rendered: Rendered) =>
+  rowsOf(rendered).map((row) => row.hasAttribute("data-selected"));
+
+const selectionEntries: GridEntry[] = [
+  {
+    id: "DataGrid.selection.box",
+    says: "a press on the box of a row selects that row, which takes a fill of its own over the stripes",
+    about: "part selectionCheckbox",
+    fixture: grid({ columns: withUtilities, striped: true }),
+    assert: (rendered) => {
+      const fills = () => rowsOf(rendered).map((row) => computed(row, "background-color"));
+      const [stripe] = fills();
+      boxOf(rendered.all({ part: "selectionCheckbox" })[0]).click();
+      rendered.update({});
+      expect(selectedRows(rendered)).toEqual([true, false, false]);
+      expect(fills()[0]).not.toBe(stripe);
+      expect(fills()[2]).toBe(stripe);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.selection.all",
+    says: "the box of the header selects every row, and shows a dash while only some are selected",
+    about: "part selectAllCheckbox",
+    fixture: grid({ columns: withUtilities }),
+    assert: (rendered) => {
+      const all = () => boxOf(rendered.at({ part: "selectAllCheckbox" }));
+      boxOf(rendered.all({ part: "selectionCheckbox" })[0]).click();
+      rendered.update({});
+      expect([all().checked, all().indeterminate]).toEqual([false, true]);
+      all().click();
+      rendered.update({});
+      expect(selectedRows(rendered)).toEqual([true, true, true]);
+      expect([all().checked, all().indeterminate]).toEqual([true, false]);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.selection.row-numbers",
+    says: "the column of row numbers counts the rows from 1, in digits of one width at the end of the cell",
+    about: "part rowNumber",
+    fixture: grid({ columns: withUtilities }),
+    assert: (rendered) => {
+      const numbers = rendered.all({ part: "rowNumber" });
+      expect(texts(numbers)).toEqual(["#", "1", "2", "3"]);
+      expect(numbers.map((number) => computed(number, "text-align"))).toEqual(
+        numbers.map(() => "end"),
+      );
+      expect(numbers.map((number) => computed(number, "font-variant-numeric"))).toEqual(
+        numbers.map(() => "tabular-nums"),
+      );
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.selection.labels",
+    says: "labels names the boxes and the header of the row numbers, each in English unless given",
+    about: "prop labels",
+    fixture: grid({ columns: withUtilities }),
+    assert: (rendered) => {
+      const names = () => [
+        boxOf(rendered.at({ part: "selectAllCheckbox" })).ariaLabel,
+        boxOf(rendered.all({ part: "selectionCheckbox" })[0]).ariaLabel,
+        rendered.all({ part: "rowNumber" })[0]?.textContent,
+      ];
+      expect(names()).toEqual(["Select all rows", "Select row", "#"]);
+      rendered.update({ labels: { selectAll: "Alle", selectRow: "Zeile", rowNumber: "Nr" } });
+      expect(names()).toEqual(["Alle", "Zeile", "Nr"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.selection.row-click",
+    says: "selectOnRowClick selects the row that is clicked and no other, in a grid that shows the boxes",
+    about: "prop selectOnRowClick",
+    fixture: grid({ columns: withUtilities }),
+    assert: (rendered) => {
+      const click = (index: number) => {
+        rowsOf(rendered)[index]?.click();
+        rendered.update({});
+      };
+      click(0);
+      expect(selectedRows(rendered)).toEqual([false, false, false]);
+      rendered.update({ selectOnRowClick: true });
+      click(0);
+      click(2);
+      expect(selectedRows(rendered)).toEqual([false, false, true]);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.selection.hit-area",
+    says: "selectionHitArea sets how far over, under and before a box a press still counts, 8 pixels by default",
+    about: "prop selectionHitArea",
+    fixture: grid({ columns: withUtilities, size: "xl" }),
+    assert: (rendered) => {
+      const box = boxOf(rendered.all({ part: "selectionCheckbox" })[1]);
+      const reaches = (over: number) => {
+        const { left, top } = box.getBoundingClientRect();
+        return document.elementFromPoint(left + 5, top - over) === box;
+      };
+      expect([reaches(6), reaches(10)]).toEqual([true, false]);
+      rendered.update({ selectionHitArea: 14 });
+      expect(reaches(10)).toBe(true);
+      rendered.update({ selectionHitArea: 0 });
+      expect(reaches(6)).toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.selection.hit-area-variable",
+    says: "selectionHitArea writes --data-grid-selection-hit-area on the root",
+    about: "variable --data-grid-selection-hit-area",
+    fixture: grid({ selectionHitArea: 16 }),
+    assert: ({ root }) => {
+      expect(computed(root, "--data-grid-selection-hit-area")).toBe(pixelsInRem(16));
+    },
+    status: "holds",
+  },
+];
+
 const layoutEntries: GridEntry[] = [
   {
     id: "DataGrid.layout.fixed",
@@ -822,6 +973,7 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
       component: "DataGrid",
       reference,
       fixture: untyped,
+      otherPartsWith: { data: records },
       statuses: { ...layoutStatuses, "static classes": "holds" },
     }),
     ...rootPromises<typeof reference>("DataGrid", untyped),
@@ -831,6 +983,7 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
     ...pressEntries,
     ...keyEntries,
     ...sortEntries,
+    ...selectionEntries,
     ...layoutEntries,
   ],
 };

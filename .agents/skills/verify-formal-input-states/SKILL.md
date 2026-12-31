@@ -1,6 +1,6 @@
 ---
 name: verify-formal-input-states
-description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/input-states.ts, which Input under an Input.Wrapper holds the wrapper's field as Inputs mount and unmount, and the wiring and look the input family renders for every combination of the wrapper's required, the Input's required, withAsterisk, withAria, the label element, the wrapper's error and success messages and the Inputs' own error. Use when a change edits Input, Input.Wrapper, InputBase, TextInput, packages/core/src/input-states.ts, packages/core/src/field-claims.ts, packages/core/src/input-wrapper-content.tsx, formal/input-states or tests/formal-typescript-models.test.ts.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/input-states.ts, which Input under an Input.Wrapper holds the wrapper's field as Inputs mount and unmount, and the wiring and look the input family renders for every combination of the wrapper's required, the Input's required, withAsterisk, withAria, the label element, the wrapper's error and success messages and the Inputs' own error. Use when a change edits Input, Input.Wrapper, InputBase, TextInput, packages/core/src/input-states.ts, packages/core/src/field-claims.ts, packages/core/src/input-wrapper-content.tsx or formal/input-states.
 ---
 
 # Verify formal input states
@@ -18,7 +18,7 @@ Under an `Input.Wrapper`, exactly one mounted Input holds the wrapper's field: t
 | `packages/core/src/input-states.ts`: `claimStep`, `fieldHolderOf`, `holdsTheField`, `inputWiring`, `unheldInputWiring`, `wrapperMessage`, `inputLook` | The pure kernel the wrapper and the Input call: the step that adds or removes a mounted Input and says whether the holder changed, which the wrapper renders again on, whether an Input holds the field, the wiring of the holder and of any other Input, and the look. |
 | `packages/core/src/field-claims.ts`: `createFieldClaims`, `packages/core/src/input-wrapper-content.tsx`: `InputWrapperContent`, `packages/core/src/Input.tsx`: `Input`, `packages/core/src/InputWrapper.tsx`: `InputWrapper`, `packages/core/src/InputBase.tsx`: `InputBase`, `packages/core/src/TextInput.tsx`: `TextInput` | The wrapper's content keeps its mounted Inputs through `claimStep` and renders the label again when it says the holder changed, and the input family renders the wiring and look the kernel gives. No check of this skill renders them: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
 | `formal/input-states` | The model `InputStates.tla.ts`, its chart setup `InputStates.chart.ts` and its view `InputStates.view.ts`. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 
 ## Run it
 

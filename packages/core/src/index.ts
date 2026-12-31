@@ -6,6 +6,7 @@ export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.t
 export { Affix, type AffixProps } from "#/src/Affix.tsx";
 export { Alert, type AlertProps } from "#/src/Alert.tsx";
 export { AspectRatio, type AspectRatioProps } from "#/src/AspectRatio.tsx";
+export { Autocomplete, type AutocompleteProps } from "#/src/Autocomplete.tsx";
 export { Avatar, type AvatarProps } from "#/src/Avatar.tsx";
 export { AvatarGroup, type AvatarGroupProps } from "#/src/AvatarGroup.tsx";
 export { BackgroundImage, type BackgroundImageProps } from "#/src/BackgroundImage.tsx";
@@ -13,6 +14,7 @@ export { Badge, type BadgeProps } from "#/src/Badge.tsx";
 export { Blockquote, type BlockquoteProps } from "#/src/Blockquote.tsx";
 export { Box, type BoxProps } from "#/src/Box.tsx";
 export { Breadcrumbs, type BreadcrumbsProps } from "#/src/Breadcrumbs.tsx";
+export { BreadcrumbsEllipsis, type BreadcrumbsEllipsisProps } from "#/src/BreadcrumbsEllipsis.tsx";
 export { Burger, type BurgerProps } from "#/src/Burger.tsx";
 export { Button, type ButtonProps } from "#/src/Button.tsx";
 export { ButtonGroup, type ButtonGroupProps } from "#/src/ButtonGroup.tsx";
@@ -46,6 +48,15 @@ export { DataListItem, type DataListItemProps } from "#/src/DataListItem.tsx";
 export { DataListItemLabel, type DataListItemLabelProps } from "#/src/DataListItemLabel.tsx";
 export { DataListItemValue, type DataListItemValueProps } from "#/src/DataListItemValue.tsx";
 export { Divider, type DividerProps } from "#/src/Divider.tsx";
+export { Drawer, type DrawerProps } from "#/src/Drawer.tsx";
+export { DrawerBody, type DrawerBodyProps } from "#/src/DrawerBody.tsx";
+export { DrawerCloseButton, type DrawerCloseButtonProps } from "#/src/DrawerCloseButton.tsx";
+export { DrawerContent, type DrawerContentProps } from "#/src/DrawerContent.tsx";
+export { DrawerFooter, type DrawerFooterProps } from "#/src/DrawerFooter.tsx";
+export { DrawerHeader, type DrawerHeaderProps } from "#/src/DrawerHeader.tsx";
+export { DrawerOverlay, type DrawerOverlayProps } from "#/src/DrawerOverlay.tsx";
+export { DrawerRoot, type DrawerRootProps } from "#/src/DrawerRoot.tsx";
+export { DrawerTitle, type DrawerTitleProps } from "#/src/DrawerTitle.tsx";
 export { Editable, type EditableProps } from "#/src/Editable.tsx";
 export { EditableArea, type EditableAreaProps } from "#/src/EditableArea.tsx";
 export {
@@ -63,6 +74,7 @@ export {
 export { EditableTextarea, type EditableTextareaProps } from "#/src/EditableTextarea.tsx";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
 export { FileInput, type FileInputProps } from "#/src/FileInput.tsx";
+export { FlatTreeNode, type FlatTreeNodeProps } from "#/src/FlatTreeNode.tsx";
 export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { FloatingIndicator, type FloatingIndicatorProps } from "#/src/FloatingIndicator.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
@@ -94,6 +106,7 @@ export { ListItem, type ListItemProps } from "#/src/ListItem.tsx";
 export { Loader, type LoaderProps } from "#/src/Loader.tsx";
 export { LoadingOverlay, type LoadingOverlayProps } from "#/src/LoadingOverlay.tsx";
 export { Mark, type MarkProps } from "#/src/Mark.tsx";
+export { MaskInput, type MaskInputProps } from "#/src/MaskInput.tsx";
 export { MenuDivider, type MenuDividerProps } from "#/src/MenuDivider.tsx";
 export { MenuDropdown, type MenuDropdownProps } from "#/src/MenuDropdown.tsx";
 export { MenuItem, type MenuItemProps } from "#/src/MenuItem.tsx";
@@ -110,6 +123,10 @@ export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { NumberFormatter, type NumberFormatterProps } from "#/src/NumberFormatter.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
+export { Persona, type PersonaProps } from "#/src/Persona.tsx";
+export { PersonaAvatar, type PersonaAvatarProps } from "#/src/PersonaAvatar.tsx";
+export { PersonaPresence, type PersonaPresenceProps } from "#/src/PersonaPresence.tsx";
+export { PersonaText, type PersonaTextProps } from "#/src/PersonaText.tsx";
 export { Pill, type PillProps } from "#/src/Pill.tsx";
 export { PillGroup, type PillGroupProps } from "#/src/PillGroup.tsx";
 export { PillsInput, type PillsInputProps } from "#/src/PillsInput.tsx";
@@ -166,6 +183,7 @@ export { Title, type TitleProps } from "#/src/Title.tsx";
 export { Toggle, type ToggleProps } from "#/src/Toggle.tsx";
 export { Tooltip, type TooltipProps } from "#/src/Tooltip.tsx";
 export { TooltipFloating, type TooltipFloatingProps } from "#/src/TooltipFloating.tsx";
+export { Tree, type TreeProps } from "#/src/Tree.tsx";
 export { UnstyledButton, type UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
 export { VisuallyHidden, type VisuallyHiddenProps } from "#/src/VisuallyHidden.tsx";
 export {
@@ -246,6 +264,17 @@ export {
 } from "#/src/combobox-targets.tsx";
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 export { CopyButton, type CopyButtonProps } from "#/src/copy-button.tsx";
+export {
+  type AccordionController,
+  type AccordionOptions,
+  type AccordionValue,
+  createAccordion,
+} from "#/src/create-accordion.ts";
+export {
+  type AutocompleteStore,
+  type AutocompleteStoreOptions,
+  createAutocomplete,
+} from "#/src/create-autocomplete.ts";
 export { type ComboboxStoreOptions, createCombobox } from "#/src/create-combobox.ts";
 export {
   type ComboboxTargetAttributes,
@@ -278,6 +307,7 @@ export {
   type OsechiThemeOther,
 } from "#/src/create-theme.ts";
 export { createTimer, type TimerController, type TimerOptions } from "#/src/create-timer.ts";
+export { createTree } from "#/src/create-tree.ts";
 export {
   createVirtualRows,
   type VirtualRow,
@@ -306,6 +336,7 @@ export {
   type DownloadTriggerPayload,
   type DownloadTriggerProps,
 } from "#/src/download-trigger.tsx";
+export { type DrawerSnapPoint } from "#/src/drawer-snap-points.ts";
 export { type EditablePlaceholder } from "#/src/editable-context.ts";
 export {
   type EditableActivationMode,
@@ -345,6 +376,11 @@ export {
   type LoaderType,
 } from "#/src/loader-types.ts";
 export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
+export {
+  type MaskInputFormat,
+  type MaskInputPattern,
+  type MaskInputTokens,
+} from "#/src/mask-types.ts";
 export { Menu, type MenuProps } from "#/src/menu.tsx";
 export { MenuTarget, type MenuTargetChildProps, type MenuTargetProps } from "#/src/menu-target.tsx";
 export { mergeThemes } from "#/src/merge-themes.ts";
@@ -353,9 +389,22 @@ export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.
 export { type RenderedOption } from "#/src/options-dropdown.tsx";
 export { type OptionsFilter, type OptionsFilterInput } from "#/src/options-filter.ts";
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
+export {
+  type PersonaPresenceConfig,
+  type PersonaPresenceLabels,
+  type PersonaPresenceStatus,
+  type PersonaPresenceValue,
+} from "#/src/persona-presence.ts";
+export { type PersonaSize } from "#/src/persona-size.ts";
+export { type PersonaTextLevel } from "#/src/persona-text-level.ts";
 export { type PillSize } from "#/src/pill-sizes.ts";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";
 export { type PopoverTransitionProps } from "#/src/popover-base.ts";
+export {
+  PopoverContextMenu,
+  type PopoverContextMenuChildProps,
+  type PopoverContextMenuProps,
+} from "#/src/popover-context-menu.tsx";
 export {
   PopoverTarget,
   type PopoverTargetChildProps,
@@ -406,3 +455,31 @@ export { type TooltipTransitionProps } from "#/src/tooltip-motion.ts";
 export { type TooltipTarget } from "#/src/tooltip-target.ts";
 export { Transition, type TransitionProps } from "#/src/transition.tsx";
 export { type TransitionName, type TransitionStyles } from "#/src/transitions.ts";
+export {
+  type CheckedNodeStatus,
+  defaultTreeNodeFilter,
+  filterTreeData,
+  type FlattenedTreeNodeData,
+  flattenTreeData,
+  type FlatTreeLineState,
+  getTreeExpandedState,
+  mergeAsyncChildren,
+  moveTreeNode,
+  type TreeAllowDrop,
+  type TreeDragDropPayload,
+  type TreeDragDropPosition,
+  type TreeExpandedState,
+  type TreeNodeData,
+  type TreeNodeFilter,
+} from "#/src/tree-data.ts";
+export { type TreeDragDropAnnouncementPayload, type TreeLabels } from "#/src/tree-labels.ts";
+export {
+  type RenderTreeNode,
+  type RenderTreeNodePayload,
+  type TreeDragHandleProps,
+} from "#/src/tree-node-payload.ts";
+export {
+  type TreeScrollToOptions,
+  type TreeStore,
+  type TreeStoreOptions,
+} from "#/src/tree-store.ts";

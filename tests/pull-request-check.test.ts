@@ -38,7 +38,7 @@ const parts = Array.from({ length: 20 }, (_, at) => `P${at}`);
 const sources: Record<string, string> = {
   "package.json": `{ "name": "scratch", "imports": { "#/*": "./*" } }`,
   "packages/sample/package.json": `{ "name": "@scratch/core", "imports": { "#/*": "./*" } }`,
-  "packages/sample/build.mjs": "",
+  "packages/sample/build.ts": "",
   "packages/sample/src/index.ts": [
     ...parts.map((part) => `export { ${part} } from "#/src/${part}.ts";`),
     `export { Card } from "#/src/Card.ts";`,
@@ -381,6 +381,7 @@ describe("the check of a pull request", () => {
     async () => {
       const core = "packages/core";
       const contract = `${core}/tests/component-contract.test.tsx`;
+      const nextShare = `${core}/tests/component-contract-2.test.tsx`;
       const files = {
         [`${core}/package.json`]: JSON.stringify({
           name: "@scratch/parts",
@@ -395,7 +396,11 @@ describe("the check of a pull request", () => {
         [`${core}/src/unread.ts`]: "export const unread = 1;",
         [`${core}/tests/fixtures/Inner.ts`]: `export const rows = { Inner: { within: "Outer" } };`,
         [`${core}/tests/fixtures.ts`]: `import.meta.glob("./fixtures/*.ts", { eager: true });`,
-        [contract]: `import { isReached } from "../../../tests/support/reached-components.ts";\nimport "#/tests/fixtures.ts";\nimport "../../../tests/support/contrast-exceptions.ts";\nread("packages/*/dist/index.js");`,
+        [contract]: `import { isReached } from "../../../tests/support/reached-components.ts";\nimport "#/tests/fixtures.ts";\nimport "../../../tests/support/contrast-exceptions.ts";\nread("packages/*/dist/index.js");\nplay("Outer");`,
+        [nextShare]: `import { playTheComponentsOf } from "#/tests/contract-share.ts";\nawait import("#/tests/component-contract.test.tsx");`,
+        [`${core}/tests/contract-share.ts`]: "export const playTheComponentsOf = 1;",
+        "tests/of-the-tools.test.ts": `import { contractFiles } from "../packages/core/tests/contract-share.ts";\nimport "./support/words.ts";`,
+        "tests/support/words.ts": `export const word = "Outer";`,
         "tests/support/contrast-exceptions.ts": `import.meta.glob("./contrast-exceptions/*.ts", { eager: true });`,
         "tests/support/contrast-exceptions/Alone.ts": `export const aloneContrast = rootOf("Alone");`,
       };
@@ -408,7 +413,7 @@ describe("the check of a pull request", () => {
           if (check.id === "related tests") checked = check;
           return executing().execute(check);
         });
-        expect(checked?.files).toContain(contract);
+        expect(checked?.files).toEqual(expect.arrayContaining([contract, nextShare]));
         return checked?.unreachedComponents;
       };
       const leftOutBy = async (...changed: (keyof typeof files)[]) => {
@@ -432,7 +437,7 @@ describe("the check of a pull request", () => {
       const again = await relatedFiles();
       expect(again).not.toContain(contract);
       await leftOutBy(`${core}/src/Outer.tsx`, `${core}/tests/fixtures/Inner.ts`);
-      expect(await relatedFiles()).toEqual([contract]);
+      expect(await relatedFiles()).toEqual([nextShare, contract]);
       git("switch", "--quiet", "--create", "deleted", start);
       git("rm", "--quiet", `${core}/tests/fixtures/Inner.ts`);
       commit({});

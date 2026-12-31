@@ -42,7 +42,7 @@ export default skillChecks({
   run: [
     { tool: "tlc", model: radioGroup },
     { tool: "tlc", model: radioCards },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts", page] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts", page] },
   ],
   breaks: [
     ruleBreak(

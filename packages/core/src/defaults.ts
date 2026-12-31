@@ -33,6 +33,7 @@ export type LiteralValues<D> = { readonly [K in keyof D]-?: OneLiteral<D[K]> };
 export type ControlledKey = keyof ControlledProps<unknown>;
 
 export type ElementKey =
+  | "avatar"
   | "bottomSection"
   | "children"
   | "chevron"
@@ -46,8 +47,11 @@ export type ElementKey =
   | "nothingFoundMessage"
   | "offLabel"
   | "onLabel"
+  | "quaternaryText"
   | "rightSection"
+  | "secondaryText"
   | "success"
+  | "tertiaryText"
   | "thumbChildren"
   | "thumbIcon"
   | "placeholder"
@@ -58,6 +62,7 @@ const unfilled = {
   value: true,
   defaultValue: true,
   onChange: true,
+  avatar: true,
   bottomSection: true,
   children: true,
   cite: "text",
@@ -70,9 +75,12 @@ const unfilled = {
   nothingFoundMessage: true,
   offLabel: true,
   onLabel: true,
+  quaternaryText: true,
   rightSection: true,
+  secondaryText: true,
   chevron: true,
   success: true,
+  tertiaryText: true,
   thumbChildren: true,
   thumbIcon: true,
   placeholder: "text",
@@ -131,6 +139,7 @@ type DefaultsFor<P, D> = {
 export type Family = readonly {
   readonly component: string;
   readonly props?: readonly string[];
+  readonly except?: readonly string[];
 }[];
 
 type DefaultsGiven = {
@@ -210,7 +219,7 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   const familyEntryOf = (member: Family[number]) =>
     Object.fromEntries(
       Object.entries(entryOf(member.component)).filter(
-        ([key]) => member.props?.includes(key) ?? true,
+        ([key]) => (member.props?.includes(key) ?? true) && !member.except?.includes(key),
       ),
     );
   const entries = () => [

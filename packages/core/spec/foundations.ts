@@ -42,6 +42,8 @@ const reference = {
   exports: [],
 } as const satisfies Reference;
 
+const pressableSurfaces = ["Badge", "BackgroundImage", "Card", "ColorSwatch", "Paper"] as const;
+
 function radiusOf(element: HTMLElement): string {
   return getComputedStyle(element).borderTopLeftRadius;
 }
@@ -767,6 +769,36 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "the row of a node in Tree follows a theme's focusRing and focusClassName while the node has the focus",
+      about: "prop theme.focusRing",
+      fixture: fixture("OsechiProvider", { theme: { focusRing: "always" } }, [
+        fixture("Tree", { data: [{ value: "a", label: "A" }], "aria-label": "Files" }),
+      ]),
+      assert: ({ container, update }) => {
+        const node = container.querySelector<HTMLElement>('[role="treeitem"]') ?? container;
+        const row = node.firstElementChild ?? node;
+        const ring = (focusVisible: boolean) => {
+          node.blur();
+          node.focus({ focusVisible });
+          return computed(row, "outline-style");
+        };
+        expect(ring(false), "always, a press").toBe("solid");
+        update({ theme: { focusRing: "auto" } });
+        expect([ring(false), ring(true)], "auto, a press and the keyboard").toEqual([
+          "none",
+          "solid",
+        ]);
+        update({ theme: { focusRing: "never" } });
+        expect(ring(true), "never, the keyboard").toBe("none");
+        update({ theme: { focusClassName: "own-focus" } });
+        expect([ring(true), row.classList.contains("own-focus")], "the app's own class").toEqual([
+          "none",
+          true,
+        ]);
+      },
+      status: "holds",
+    },
+    {
       says: "a theme's focusClassName is on each part that takes focus in place of the ring, and on no field for text",
       about: "prop theme.focusClassName",
       fixture: fixture("OsechiProvider", { theme: { focusClassName: "own-focus" } }, [
@@ -787,7 +819,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "a theme's activeClassName is on a Button, a Burger, a Day and an Avatar that is a link or a button in place of the movement of a press, and on no disabled, loading or static one, and an empty one leaves the movement out",
+      says: "a theme's activeClassName is on a Button, a Burger, a Day and an Avatar, a Badge, a BackgroundImage, a Card, a ColorSwatch or a Paper that is a link or a button in place of the movement of a press, and on no disabled, loading or static one, and an empty one leaves the movement out",
       about: "prop theme.activeClassName",
       fixture: fixture("OsechiProvider", { theme: { activeClassName: "own-active" } }, [
         fixture("Button", {}, "Save"),
@@ -812,6 +844,12 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
           { component: "button", attributes: { root: { "aria-disabled": "true" } } },
           "+13",
         ),
+        ...pressableSurfaces.flatMap((name) => [
+          unbuilt(name, { component: "button" }, name),
+          unbuilt(name, { component: "button", disabled: true }, `${name} off`),
+          unbuilt(name, { component: "a", href: "#test-link" }, `${name} link`),
+          unbuilt(name, {}, `${name} still`),
+        ]),
       ]),
       assert: ({ container, update }) => {
         const button = container.querySelector("button") ?? container;
@@ -824,6 +862,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
           "+5",
           "+10",
           "+12",
+          ...pressableSurfaces.flatMap((name) => [name, `${name} link`]),
         ]);
         expect(button.classList.contains("own-active")).toBe(true);
         update({ theme: { activeClassName: "" } });

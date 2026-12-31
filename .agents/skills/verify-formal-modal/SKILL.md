@@ -21,7 +21,7 @@ The app holds a Modal's `opened` and closes it from `onClose`. Escape asks to cl
 | `packages/core/src/modal-base.ts`: `createModalBase` | It gives the dialog behaviour `opened` as `open`, with a close taken ahead of a load that holds it and an open only after that load, and `closeOnClickOutside` as `closeOnOutsidePress`, cancels each close the behaviour asks for and calls `onClose` when the kernel says so, mounts the content by the kernel, and calls `onExitTransitionEnd` when the behaviour finishes closing. |
 | `packages/core/src/Modal.tsx`, `packages/core/src/ModalRoot.tsx`, `packages/core/src/ModalContent.tsx`, `packages/core/src/ModalCloseButton.tsx`, `packages/core/src/ModalOverlay.tsx` | `Modal` passes its props to `Modal.Root`, renders its children in the content, and renders a Close button bound to the dialog behaviour's close slot; `Modal.Overlay` is the backdrop a press outside lands on. |
 | `formal/modal` | The model `Modal.tla.ts`, its chart setup `Modal.chart.ts` and its view `Modal.view.ts`. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `apps/playground/src/sections/ModalSection.tsx`, `apps/playground/tests/modal.model.e2e.ts`, `apps/playground/tests/support/graph-replay.ts` | The page replay: every step of the graph from the playground's start, against the built playground. |
 
 ## Run it

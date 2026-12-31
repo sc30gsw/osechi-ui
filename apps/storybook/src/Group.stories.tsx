@@ -1,6 +1,7 @@
 import { Button, Group } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { everyValueOf, keywordGroupsOfAPropertySetByAVariable } from "#/every-value.tsx";
+import { balancedInChromiumAlone } from "#/flex-wrap-values.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -29,9 +30,22 @@ export const Grown: Story = {
   args: { grow: true },
 };
 
+export const BalancedRows: Story = {
+  args: { wrap: "balance", gap: "sm", w: 420 },
+  render: (args) => (
+    <Group {...args}>
+      <Button>Design</Button>
+      <Button>Engineering</Button>
+      <Button>Marketing</Button>
+      <Button>Sales</Button>
+      <Button>Support</Button>
+    </Group>
+  ),
+};
+
 const everyWrap = everyValueOf(meta, "wrap", {
   within: { "flex-wrap": "wrap-reverse" },
-  alike: keywordGroupsOfAPropertySetByAVariable("wrap", "nowrap"),
+  alike: [...keywordGroupsOfAPropertySetByAVariable("wrap", "nowrap"), balancedInChromiumAlone],
 });
 export const EveryWrap: Story = { ...everyWrap, play: everyWrap.play };
 

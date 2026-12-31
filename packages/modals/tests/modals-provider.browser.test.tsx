@@ -992,6 +992,17 @@ describe("the motion of one modal taking another's place", () => {
     expect(rewoundStarts()).toEqual([]);
   });
 
+  test("moves nothing as the top modal and the one below it close at once", async () => {
+    const context = provide(withMotion);
+    const first = context.openModal(opened("First"));
+    const second = context.openModal(opened("Second"));
+    await settle();
+    context.closeModal(second);
+    context.closeModal(first);
+    await settle();
+    expect([heading(), rewoundStarts()]).toEqual(["First", []]);
+  });
+
   test("shows no horizontal scroll bar while the content moves", async () => {
     const context = provide(withMotion);
     context.openModal(opened("First"));
@@ -1008,6 +1019,8 @@ describe("the motion of one modal taking another's place", () => {
       return found;
     };
     expect(scrollable()).toEqual([]);
+    for (const animation of dialog().getAnimations()) animation.currentTime = 150;
+    expect(getComputedStyle(dialog()).overflowX).toBe("hidden");
     for (const animation of document.getAnimations()) animation.finish();
     expect(scrollable()).toEqual([]);
     expect(getComputedStyle(dialog()).overflowX).toBe("auto");
@@ -1026,6 +1039,15 @@ describe("the motion of one modal taking another's place", () => {
     context.openModal(opened("Second"));
     await settle();
     expect(rewoundStarts()).toEqual([]);
+  });
+
+  test("hands the root to the provider's ref while a modal has none of its own", async () => {
+    const ref = vi.fn();
+    const context = provide({ modalProps: { ref } });
+    context.openModal(opened("First"));
+    await settle();
+    expect(ref).toHaveBeenCalledOnce();
+    expect(ref.mock.calls[0]?.[0].contains(dialog())).toBe(true);
   });
 
   test("calls a ref once while an update or a close leaves it the same", async () => {

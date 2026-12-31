@@ -13,7 +13,7 @@ import {
 } from "solid-js";
 import { createShownValue } from "#/src/shown-value.ts";
 import { callEach } from "#/src/call-each.ts";
-import { createFloating, type Floating } from "#/src/create-floating.ts";
+import { createFloating, type Floating, type FloatingPoint } from "#/src/create-floating.ts";
 import {
   createLayerMotion,
   createLayerTiming,
@@ -73,7 +73,7 @@ export type PopoverOwnProps = {
   opened?: boolean;
   /** Whether the dropdown starts open while `opened` is not given. */
   defaultOpened?: boolean;
-  /** Called with the state a press on the target, a press outside or Escape asks for. A change the app makes to `opened` does not call it. */
+  /** Called with the state a press on the target, a right click on `Popover.ContextMenu`, a press outside or Escape asks for. A change the app makes to `opened` does not call it. */
   onChange?: (opened: boolean) => void;
   /** Called each time the dropdown opens, whoever opens it. */
   onOpen?: () => void;
@@ -81,7 +81,7 @@ export type PopoverOwnProps = {
   onClose?: () => void;
   /** Called when a press outside or Escape closes the dropdown, or asks a controlled one to close. */
   onDismiss?: () => void;
-  /** A Popover with `disabled` shows no dropdown, whatever `opened` is, and a press on its target does nothing. */
+  /** A Popover with `disabled` shows no dropdown, whatever `opened` is, a press on its target does nothing, and a right click on its `Popover.ContextMenu` shows the browser's menu. */
   disabled?: boolean;
   /** The side of the target the dropdown is on, and the end it lines up with. In a right-to-left `DirectionProvider`, `left` and `right` change places, and `start` and `end` follow the direction. */
   position?: FloatingPosition;
@@ -200,6 +200,8 @@ export type PopoverBase = {
   readonly contentProps: SlotProps;
   readonly setDropdown: (element: HTMLElement) => void;
   readonly keyPressed: (event: KeyboardEvent) => void;
+  readonly opensAt: (point: FloatingPoint) => void;
+  readonly takesContextPresses: (area: HTMLElement) => () => void;
   readonly targetId: () => string;
   readonly dropdownId: () => string;
   readonly nameDropdown: (given: () => string | undefined) => void;
@@ -321,14 +323,26 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     return true;
   };
 
-  const pressedOutside = () => {
-    if (!ask("outside-press") || !untrack(() => props.returnFocus)) return;
+  const contextAreas = new Set<EventTarget>();
+  const isContextPress = (event: Event) =>
+    event instanceof MouseEvent &&
+    event.button === 2 &&
+    event.composedPath().some((node) => contextAreas.has(node));
+
+  const pressedOutside = (press: Event) => {
+    if (isContextPress(press) || !ask("outside-press") || !untrack(() => props.returnFocus)) return;
     setTimeout(() => {
       if (isFocusLost() && !untrack(shown)) giveFocusBack();
     });
   };
   const outsideEventsAsked = () => [...(props.clickOutsideEvents ?? outsideEvents)];
-  const inside = () => [floating.target(), floating.dropdown()];
+  const inside = () => {
+    const target = floating.target();
+    const area = floating.area();
+    return target === undefined && area !== undefined
+      ? [floating.dropdown()]
+      : [target, floating.dropdown()];
+  };
 
   createClickOutside(
     pressedOutside,
@@ -346,10 +360,10 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
         const path = press.composedPath();
         const isInside = untrack(inside).some((node) => node !== undefined && path.includes(node));
         if (isInside) return;
-        const [target, dropdown] = untrack(inside);
+        const [target, dropdown] = untrack(() => [floating.target(), floating.dropdown()] as const);
         const holdsFocus = () => dropdown?.contains(document.activeElement) === true;
         const heldFocus = holdsFocus();
-        callEach([pressedOutside, flush]);
+        callEach([() => pressedOutside(press), flush]);
         if (heldFocus && (holdsFocus() || isFocusLost()) && !untrack(shown)) {
           target?.focus({ preventScroll: true });
         }
@@ -436,6 +450,14 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
       );
     },
     keyPressed,
+    opensAt: (point) => {
+      floating.pointAt(point);
+      ask("context-press");
+    },
+    takesContextPresses: (area) => {
+      contextAreas.add(area);
+      return () => contextAreas.delete(area);
+    },
     targetId,
     dropdownId,
     nameDropdown: (id) => {

@@ -336,6 +336,7 @@ export const isPickerInput = (component: string): component is PickerInputName =
 
 export function fieldPartProps(
   component:
+    | "Autocomplete"
     | "Input"
     | "InputBase"
     | "JsonInput"

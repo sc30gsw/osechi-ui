@@ -146,16 +146,19 @@ function sectionsFromTheInlineStart(dir: Direction, name: ComponentName) {
 
 afterEach(() => document.documentElement.removeAttribute("dir"));
 
-const partless = "ModalRoot" satisfies ComponentName;
 const boxless = "ChipGroup" satisfies ComponentName;
+const drawsNoBox = (name: ComponentName) => name === boxless || /^(?:Modal|Drawer)Root$/.test(name);
 
 const placedInThisFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 async function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName) {
   const page = document.documentElement;
   page.dir = dir;
-  using _ = mounted(() => created(name));
+  using _ = mounted(() => (
+    <DirectionProvider initialDirection={dir}>{created(name)}</DirectionProvider>
+  ));
   await placedInThisFrame();
+  for (const move of document.getAnimations()) if (move instanceof CSSTransition) move.finish();
   const around = page.getBoundingClientRect();
   return [...document.querySelectorAll('[class*="osechi-"]:not(body [dir="ltr"] *)')]
     .filter((part) => part.getClientRects().length > 0)
@@ -172,7 +175,7 @@ async function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName)
 for (const name of named) {
   test(`every shown part of ${name} lies on a dir="rtl" page at the mirror image of its place on a dir="ltr" page`, async () => {
     const shown = await shownPartsFromTheInlineStart("ltr", name);
-    expect(shown.length > 0).toBe(name !== partless && name !== boxless);
+    expect(shown.length > 0).toBe(!drawsNoBox(name));
     expect(await shownPartsFromTheInlineStart("rtl", name)).toEqual(shown);
   });
 }

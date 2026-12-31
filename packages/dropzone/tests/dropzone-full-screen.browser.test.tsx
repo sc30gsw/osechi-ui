@@ -33,9 +33,11 @@ function shown(given: Partial<DropzoneFullScreenProps> = {}) {
 
 const covers = (root: HTMLElement) => {
   const { opacity, pointerEvents, visibility } = root.style;
-  return ![opacity, pointerEvents, visibility].some((value) =>
-    ["0", "none", "hidden"].includes(value),
-  );
+  const hides = [opacity === "0", pointerEvents === "none", visibility === "hidden"];
+  if (new Set(hides).size > 1) {
+    throw new Error(`Dropzone.FullScreen is half hidden: ${root.style.cssText}`);
+  }
+  return !hides.includes(true);
 };
 
 test("Dropzone.FullScreen covers the page while files are dragged over it, and gives the drop to onDrop", async () => {

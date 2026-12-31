@@ -11,6 +11,15 @@ export const breadcrumbsFixtures = {
     props: { children: ["Home", "Current"], separator: "/" },
     drawings: [{ separator: undefined }],
   },
+  BreadcrumbsEllipsis: {
+    tag: "span",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "x" },
+    standalone: true,
+  },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 
 type Own = typeof breadcrumbsFixtures;

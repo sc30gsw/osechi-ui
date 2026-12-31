@@ -1,3 +1,5 @@
+import { TLA } from "tla";
+
 type Type = "default" | "multiple" | "range";
 type Dates = "none" | "first" | "last";
 type Asked = Dates | "nothing";
@@ -81,22 +83,26 @@ export const theSubmitButtonNeverAsksForHalfARange = () => !drafting || !isHalf(
 
 type Before = { opened: boolean; value: Dates; draft: Dates };
 
-/** @always */
-export const aDraftAsksForNothing = (before: Pick<Before, "opened" | "draft">) =>
-  draft === before.draft || draft === value || (asked === "nothing" && opened === before.opened);
+export const aDraftAsksForNothing = TLA.always(
+  (before: Pick<Before, "opened" | "draft">) =>
+    draft === before.draft || draft === value || (asked === "nothing" && opened === before.opened),
+);
 
-/** @always */
-export const aHeldValueChangesOnlyFromOutside = (before: Pick<Before, "opened" | "value">) =>
-  !valueHeld || value === before.value || (asked === "nothing" && opened === before.opened);
+export const aHeldValueChangesOnlyFromOutside = TLA.always(
+  (before: Pick<Before, "opened" | "value">) =>
+    !valueHeld || value === before.value || (asked === "nothing" && opened === before.opened),
+);
 
-/** @always */
-export const askingForDatesLeavesAHeldDropdown = (before: Pick<Before, "opened">) =>
-  !openedHeld || opened === before.opened || asked === "none" || asked === "nothing";
+export const askingForDatesLeavesAHeldDropdown = TLA.always(
+  (before: Pick<Before, "opened">) =>
+    !openedHeld || opened === before.opened || asked === "none" || asked === "nothing",
+);
 
-/** @always */
-export const aCloseLeavesNoHalfRange = (before: Pick<Before, "opened">) =>
-  valueHeld || opened || !before.opened || !isHalf(value);
+export const aCloseLeavesNoHalfRange = TLA.always(
+  (before: Pick<Before, "opened">) => valueHeld || opened || !before.opened || !isHalf(value),
+);
 
-/** @always */
-export const severalDatesKeepTheDropdownOpen = (before: Pick<Before, "opened">) =>
-  type !== "multiple" || drafting || opened || !before.opened || asked === "nothing";
+export const severalDatesKeepTheDropdownOpen = TLA.always(
+  (before: Pick<Before, "opened">) =>
+    type !== "multiple" || drafting || opened || !before.opened || asked === "nothing",
+);

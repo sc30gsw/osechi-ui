@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   type StorageSignal,
   storageStep,
@@ -174,5 +175,6 @@ export const everyHookShowsWhatIsStoredOnceNothingWaits = () =>
 
 type Before = { stored: Value };
 
-/** @always */
-export const aRefusedStorageNeverChanges = (before: Before) => !refused || before.stored === stored;
+export const aRefusedStorageNeverChanges = TLA.always(
+  (before: Before) => !refused || before.stored === stored,
+);

@@ -1,3 +1,5 @@
+import { TLA } from "tla";
+
 type Dates = "none" | "first" | "last";
 type Text = Dates | "other";
 
@@ -85,16 +87,18 @@ export const onlyAnInputThatCanBeEmptyAsksForNoDate = () => canEmpty || asked !=
 
 type Before = { opened: boolean; value: Dates; beside: Dates; typed: Text | "nothing" };
 
-/** @always */
-export const aValueFromElsewhereReplacesTheText = (before: Pick<Before, "value" | "beside">) =>
-  value === before.value || asked !== "nothing" || typed === "nothing" || before.beside === value;
+export const aValueFromElsewhereReplacesTheText = TLA.always(
+  (before: Pick<Before, "value" | "beside">) =>
+    value === before.value || asked !== "nothing" || typed === "nothing" || before.beside === value,
+);
 
-/** @always */
-export const aHeldValueChangesOnlyFromOutside = (before: Pick<Before, "value">) =>
-  !valueHeld || value === before.value || asked === "nothing";
+export const aHeldValueChangesOnlyFromOutside = TLA.always(
+  (before: Pick<Before, "value">) => !valueHeld || value === before.value || asked === "nothing",
+);
 
-/** @always */
-export const aHeldDropdownChangesOnlyFromOutside = (before: Before) =>
-  !openedHeld ||
-  opened === before.opened ||
-  (asked === "nothing" && typed === before.typed && value === before.value);
+export const aHeldDropdownChangesOnlyFromOutside = TLA.always(
+  (before: Before) =>
+    !openedHeld ||
+    opened === before.opened ||
+    (asked === "nothing" && typed === before.typed && value === before.value),
+);

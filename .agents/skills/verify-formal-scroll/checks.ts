@@ -24,7 +24,7 @@ const browserFails = {
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     inTheBrowser,
   ],
   breaks: [
@@ -103,7 +103,7 @@ export default skillChecks({
     {
       name: "a resize never settles",
       why: "The rule that every resize settles must fail when nothing is owed the settle.",
-      edits: [{ file: model, replace: "/** @fair */\nexport const settle", with: "export const settle" }],
+      edits: [{ file: model, replace: "TLA.fair(settle);\n", with: "" }],
       steps: [modelRun("aResizeSettles")],
     },
   ],

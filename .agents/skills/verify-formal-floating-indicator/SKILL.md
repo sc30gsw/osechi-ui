@@ -19,7 +19,7 @@ At rest the indicator is on the layout place that its target had at the last cha
 | `packages/core/src/create-floating-indicator.ts`: `createFloatingIndicator` | What makes the component read the place again, that a resize is followed before paint with no loop error, that no observer is left behind, and what stops a slide. |
 | `packages/core/src/floating-indicator-place.ts`: `placeOver`, `isAround`, `rootsAround` | The layout place of the target inside the parent, which no transform changes, and the trees whose transitions show the indicator. |
 | `formal/floating-indicator` | The model `FloatingIndicator.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts and the states its `.chart.ts` gives, 570 states. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts and the states its `.chart.ts` gives, 570 states. |
 | `packages/core/tests/floating-indicator.browser.test.tsx` | The built component as its target and parent change. |
 
 ## Run it

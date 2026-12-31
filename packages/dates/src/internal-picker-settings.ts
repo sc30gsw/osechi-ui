@@ -65,7 +65,7 @@ export type MonthsSettings = Omit<
   defaultLevel?: LevelOfMonths;
   /** The highest level a press reaches. At `year` the label is no button. */
   maxLevel?: LevelOfMonths;
-  /** Called with the level to show when the label or a year is pressed. */
+  /** Called with the level to show when the label, a year or a preset is pressed. */
   onLevelChange?: (level: LevelOfMonths) => void;
 };
 

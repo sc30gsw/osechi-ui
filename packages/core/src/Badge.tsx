@@ -15,18 +15,30 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
+import { isLinkOrButton } from "#/src/is-link-or-button.ts";
+import { pressable } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
+const neutral = ':is([data-variant="default"], [data-variant="dot"])';
+const canPress = `:is(${pressable.elements}):not(${pressable.locked})`;
+const hovered = `${canPress}:hover`;
+const pressed = `${canPress}:active`;
+
 const styles = stylex.create({
   root: {
-    "--badge-bd": variantBorder.plain,
+    "--badge-bd": {
+      default: variantBorder.plain,
+      [neutral]: "0.0625rem solid transparent",
+    },
     "--badge-bg": {
       default: variantColors.background,
-      '[data-variant="default"]': tokens["--osechi-color-default"],
+      [neutral]: tokens["--osechi-color-default"],
+      [hovered]: { default: null, "@media (hover: hover)": "var(--osechic-badge-hover)" },
+      [pressed]: "var(--osechic-badge-hover)",
     },
     "--badge-color": variantColors.color,
     "--badge-dot-color": {
@@ -37,7 +49,12 @@ const styles = stylex.create({
     "--badge-height": "1.5rem",
     "--badge-padding-x": "0.5rem",
     "--badge-radius": "9999px",
+    "--osechic-badge-hover": {
+      default: variantColors.hover,
+      [neutral]: tokens["--osechi-color-default-hover"],
+    },
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: { default: null, [canPress]: "none" },
     alignItems: "center",
     backgroundColor: "var(--badge-bg)",
     backgroundImage: variantColors.image,
@@ -47,7 +64,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: "var(--badge-color)",
     columnGap: "0.125rem",
-    cursor: "default",
+    cursor: { default: "default", [canPress]: tokens["--osechi-cursor-type"] },
     display: {
       default: "inline-grid",
       "[data-block]": "flex",
@@ -84,6 +101,17 @@ const styles = stylex.create({
       "[data-circle]": 0,
     },
     textDecoration: "none",
+    transform: { default: null, [pressed]: "scale(0.97)" },
+    transitionDuration: tokens["--osechi-duration-fast"],
+    transitionProperty: {
+      default: "none",
+      [canPress]: {
+        default: "transform, background-color",
+        "@media (prefers-reduced-motion: reduce)": "none",
+      },
+    },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
+    userSelect: { default: null, [canPress]: "none" },
     width: {
       default: "fit-content",
       "[data-block]:not([data-circle])": "100%",
@@ -166,6 +194,7 @@ export function Badge(rawProps: BadgeProps) {
       "badge-padding-x": () => badgeSizeLengths(props.size).paddingX,
       "badge-radius": () => (props.circle ? undefined : props.radius),
     },
+    isPressable: () => isLinkOrButton(props),
     mod: () => [
       sizeMod(props.size),
       {

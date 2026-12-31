@@ -18,7 +18,7 @@ Each change of `expanded` calls `onTransitionStart` once. The change calls `onTr
 | `packages/core/src/collapse-states.ts`: `motionAfter`, `isSettledBy`, `atRest`, `reportsEnd`, `holdsContent` | The pure kernel that `Collapse` calls, and `Accordion.Panel` all of it but `holdsContent`: whether a value of `expanded` is a change, whether the behaviour settled that change, whether a wait may report its end, and whether the content is in the document. |
 | `packages/core/src/Collapse.tsx`: `Collapse` | It calls `onTransitionStart` and `onTransitionEnd`, writes `data-moving` and renders its content by the kernel. No check of this skill renders it: `packages/core/tests/collapse.browser.test.tsx` does. |
 | `formal/collapse` | The model `Collapse.tla.ts`, its chart setup `Collapse.chart.ts` and its view `Collapse.view.ts`. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 
 ## Run it
 

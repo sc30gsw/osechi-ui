@@ -1,7 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { children, createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
+import { Combobox, type ComboboxProps } from "#/src/combobox.tsx";
+import { type ComboboxStore, closeApartFromTheChoice } from "#/src/combobox-store.ts";
 import { useCombobox } from "#/src/combobox-context.ts";
 import { ComboboxChevron } from "#/src/ComboboxChevron.tsx";
 import { ComboboxDropdown } from "#/src/ComboboxDropdown.tsx";
@@ -10,15 +12,20 @@ import { ComboboxOption } from "#/src/ComboboxOption.tsx";
 import { ComboboxOptions } from "#/src/ComboboxOptions.tsx";
 import { ComboboxSearch } from "#/src/ComboboxSearch.tsx";
 import { createComboboxTargetProps } from "#/src/create-combobox-target-props.ts";
+import { ownStyle } from "#/src/option-field.tsx";
 import { compiledClass } from "#/src/part-sources.ts";
 import { type PhoneInputCountryData, searchedCountries } from "#/src/phone-countries.ts";
+import { usePopover } from "#/src/popover-context.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import type { Style } from "#/src/styles-api.ts";
+import { SoleTarget } from "#/src/sole-target.tsx";
 import { ScrollArea } from "#/src/ScrollArea.tsx";
 
 type Country = PhoneInputCountryData;
 
 type PartName =
+  | "dropdown"
+  | "search"
   | "countryButton"
   | "countryButtonFlag"
   | "countryButtonCode"
@@ -114,33 +121,87 @@ export function PhoneCountryButton(props: CountryButtonProps) {
   );
 }
 
-type CountryDropdownProps = {
+function Divider(props: { readonly part: PartLook }) {
+  const divider = props.part("divider");
+  return <div {...divider} aria-hidden="true" />;
+}
+
+type CountriesProps = {
+  readonly of: {
+    readonly attributes?: ComboboxProps["attributes"];
+    readonly comboboxProps?: Omit<ComboboxProps, "children" | "store">;
+    readonly getCountryLabel?: (country: Country) => string;
+    readonly maxDropdownHeight: string | number;
+    readonly nothingFoundMessage?: JSX.Element;
+    readonly renderCountryOption?: (country: Country) => JSX.Element;
+    readonly renderFlag?: (country: Country | null) => JSX.Element;
+    readonly searchPlaceholder: string;
+    readonly searchable: boolean;
+    readonly selectCountryLabel: string;
+    readonly size?: ComboboxProps["size"] | null;
+    readonly unstyled?: boolean;
+  };
   readonly part: PartLook;
   readonly country: Country | null;
-  readonly preferred: readonly Country[];
-  readonly others: readonly Country[];
-  readonly getCountryLabel: ((country: Country) => string) | undefined;
-  readonly hidden: boolean;
-  readonly label: string;
-  readonly maxDropdownHeight: string | number;
-  readonly nothingFoundMessage: JSX.Element;
-  readonly renderCountryOption: ((country: Country) => JSX.Element) | undefined;
-  readonly renderFlag: ((country: Country | null) => JSX.Element) | undefined;
-  readonly searchable: boolean;
-  readonly searchPlaceholder: string;
-  readonly unstyled: boolean | undefined;
+  readonly offered: { readonly preferred: readonly Country[]; readonly others: readonly Country[] };
+  readonly readOnly: boolean;
 };
 
-export function PhoneCountryDropdown(props: CountryDropdownProps) {
+type WithCountriesProps = CountriesProps & {
+  readonly store: ComboboxStore;
+  readonly onPicked: (iso2: string) => void;
+  readonly children: JSX.Element;
+};
+
+function BesideTheField(props: { readonly children: JSX.Element }) {
+  const popover = usePopover("PhoneInput");
+  return (
+    <SoleTarget
+      given={{ ref: [popover.floating.setTargetWithoutTrigger] }}
+      refusal="PhoneInput renders one field."
+      toTheFieldInside
+    >
+      {props.children}
+    </SoleTarget>
+  );
+}
+
+export function WithCountries(props: WithCountriesProps) {
+  const store = untrack(() => props.store);
+  const dropdown = () => props.part("dropdown");
+  const search = () => props.part("search");
+  return (
+    <Combobox
+      size={props.of.size ?? undefined}
+      classes={{ dropdown: dropdown().class, search: search().class }}
+      styles={{ dropdown: ownStyle(dropdown().style), search: ownStyle(search().style) }}
+      attributes={props.of.attributes}
+      unstyled={props.of.unstyled}
+      {...props.of.comboboxProps}
+      store={store}
+      readOnly={props.readOnly}
+      onOptionSubmit={(value, option) => {
+        props.onPicked(String(value));
+        closeApartFromTheChoice(store);
+        props.of.comboboxProps?.onOptionSubmit?.(value, option);
+      }}
+    >
+      <BesideTheField>{props.children}</BesideTheField>
+      <CountryDropdown {...props} />
+    </Combobox>
+  );
+}
+
+function CountryDropdown(props: CountriesProps) {
   const combobox = useCombobox("PhoneInput");
   const { store } = combobox;
-  const message = children(() => props.nothingFoundMessage);
+  const message = children(() => props.of.nothingFoundMessage);
   const [search, setSearch] = createSignal<string>((before = "") =>
     store.dropdownOpened() ? before : "",
   );
   const found = createMemo(() => ({
-    preferred: searchedCountries(props.preferred, search(), props.getCountryLabel),
-    others: searchedCountries(props.others, search(), props.getCountryLabel),
+    preferred: searchedCountries(props.offered.preferred, search(), props.of.getCountryLabel),
+    others: searchedCountries(props.offered.others, search(), props.of.getCountryLabel),
   }));
   createEffect(store.dropdownOpened, (opened) => {
     if (opened) {
@@ -163,11 +224,11 @@ export function PhoneCountryDropdown(props: CountryDropdownProps) {
         <ComboboxOption
           value={country().iso2}
           active={country().iso2 === props.country?.iso2}
-          class={props.unstyled ? undefined : compiledClass(styles.option)}
+          class={props.of.unstyled ? undefined : compiledClass(styles.option)}
         >
-          {props.renderCountryOption?.(country()) ?? (
+          {props.of.renderCountryOption?.(country()) ?? (
             <span {...props.part("countryOption")}>
-              {props.renderFlag?.(country())}
+              {props.of.renderFlag?.(country())}
               <span {...props.part("optionName")}>{country().name}</span>
               <span {...props.part("optionDialCode")}>+{country().dialCode}</span>
             </span>
@@ -177,11 +238,11 @@ export function PhoneCountryDropdown(props: CountryDropdownProps) {
     </For>
   );
   return (
-    <ComboboxDropdown hidden={props.hidden}>
-      <Show when={props.searchable}>
+    <ComboboxDropdown hidden={props.readOnly}>
+      <Show when={props.of.searchable}>
         <ComboboxSearch
-          aria-label={props.searchPlaceholder}
-          placeholder={props.searchPlaceholder}
+          aria-label={props.of.searchPlaceholder}
+          placeholder={props.of.searchPlaceholder}
           value={search()}
           onInput={(event) => setSearch(event.currentTarget.value)}
         />
@@ -190,17 +251,17 @@ export function PhoneCountryDropdown(props: CountryDropdownProps) {
         mah={
           combobox.floatingHeight() === "viewport"
             ? "var(--combobox-floating-options-max-height)"
-            : props.maxDropdownHeight
+            : props.of.maxDropdownHeight
         }
         type="scroll"
         scrollbarSize="var(--combobox-padding)"
         offsetScrollbars="y"
-        class={props.unstyled ? undefined : compiledClass(styles.area)}
+        class={props.of.unstyled ? undefined : compiledClass(styles.area)}
       >
-        <ComboboxOptions aria-label={props.label}>
+        <ComboboxOptions aria-label={props.of.selectCountryLabel}>
           {options(() => found().preferred)}
           <Show when={found().preferred.length > 0}>
-            <div {...props.part("divider")} aria-hidden="true" />
+            <Divider part={props.part} />
           </Show>
           {options(() => found().others)}
         </ComboboxOptions>

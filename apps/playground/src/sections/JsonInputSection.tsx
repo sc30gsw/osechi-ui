@@ -36,6 +36,8 @@ export function JsonInputSection() {
         />
         <JsonInput
           label={jsonNames.own}
+          bottomSection="Commas part the tags"
+          bottomSectionPointerEvents="none"
           formatOnBlur
           deserialize={splitTags}
           serialize={joinTags}

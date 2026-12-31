@@ -10,6 +10,7 @@ A `PhoneInput` takes a telephone number and writes it the way its country does. 
 - `phone-extension`: an `x` starts an extension.
 - `phone-held`: the app holds the number, and an edit it refuses goes.
 - `phone-national`: the field hides the dial code, and the app hears the number without it.
+- `phone-names`: the app names the countries, and decides between two with one dial code.
 - `phone-touch`: text that a phone's keyboard writes at once is written in the format, and the list fits a narrow screen.
 
 ## How to get to it (user POV)
@@ -23,7 +24,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Number and country.** Type a number into `Mobile number`, then press its button, search and press Enter. `apps/playground/tests/phone-input.e2e.ts` drives "write a number in the format of its country, which the digits and the list choose".
-- **Extension and app.** Type an extension into `Office number`, type a digit too many into `Number the app holds`, and type into `Number inside Britain`. `apps/playground/tests/phone-input.e2e.ts` drives "take an extension, keep what the app refuses out, and give the app a national number".
+- **Extension and app.** Type an extension into `Office number`, type a digit too many into `Number the app holds`, type into `Number inside Britain`, and change the country of `Number with local names`. `apps/playground/tests/phone-input.e2e.ts` drives "take an extension, keep what the app refuses out, and give the app a national number".
 - **Phone.** Fill `Mobile number` at once on a screen 390 pixels wide and press its button. `apps/playground/tests/phone-input.e2e.ts` drives "a phone's keyboard, which sends no keys, still fills the number, and a finger picks a country".
 
 ## Gotchas

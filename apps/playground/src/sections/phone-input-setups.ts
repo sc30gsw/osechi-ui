@@ -7,7 +7,10 @@ export const phoneNames = {
   office: "Office number",
   held: "Number the app holds",
   national: "Number inside Britain",
+  local: "Number with local names",
   disabled: "Locked number",
 } as const;
+
+export const noCountryName = "Choose a country";
 
 export const searchName = "Search countries";

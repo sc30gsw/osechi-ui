@@ -1,6 +1,7 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import {
+  noCountryName,
   phoneInputSectionId,
   phoneNames,
   phonePortal,
@@ -32,12 +33,14 @@ describe("the phone inputs of the playground", () => {
 
     const typed = { image: "type-a-number", parts: [phone, country] };
     await caption(browser, component, "入力する前：国はまだなく、地球の絵が出る。", typed);
-    expect(await chosen()).toBe("Select country");
+    expect(await chosen()).toBe(noCountryName);
     await phone.click();
     await page.keyboard.type("+12025551234", { delay: 40 });
     await expect.poll(text).toBe("+1 (202) 555-1234");
     expect(await chosen()).toBe("United States");
-    await section.getByText("The number is +12025551234", { exact: true }).waitFor();
+    await section
+      .getByText("The number is +12025551234 in United States", { exact: true })
+      .waitFor();
     await caption(browser, component, "入力した後：国が決まり、番号に区切りが付いた。", typed);
 
     await country.click();
@@ -91,6 +94,16 @@ describe("the phone inputs of the playground", () => {
     await page.keyboard.type("07911123456", { delay: 40 });
     await expect.poll(textOf(phoneNames.national)).toBe("7911 123456");
     await section.getByText("The app reads 7911123456", { exact: true }).waitFor();
+    const local = { image: "own-country-names", parts: [named(phoneNames.local)] };
+    const countryNamed = (name: string) => section.getByRole("combobox", { name, exact: true });
+    await caption(browser, component, "入力する前：国はまだない。", local);
+    await named(phoneNames.local).click();
+    await page.keyboard.type("+12025551234", { delay: 40 });
+    await countryNamed("Kanada").waitFor();
+    await named(phoneNames.local).fill("+4930123456");
+    await countryNamed("Deutschland").waitFor();
+    await caption(browser, component, "番号を変えた後：国の名前はアプリが決めたドイツ語。", local);
+
     expect(await named(phoneNames.disabled).isDisabled()).toBe(true);
     await caption(
       browser,
@@ -115,7 +128,7 @@ describe("the phone inputs of the playground", () => {
     await caption(browser, component, "電話の画面。候補を選ぶ前：欄は空。", filled);
     await phone.fill("+819012345678");
     await expect.poll(() => country.getAttribute("aria-label")).toBe("Japan");
-    await section.getByText("The number is +819012345678", { exact: true }).waitFor();
+    await section.getByText("The number is +819012345678 in Japan", { exact: true }).waitFor();
     await caption(browser, component, "候補を選んだ後：日本の番号になった。", filled);
     await country.click();
     const list = portal.getByRole("listbox");

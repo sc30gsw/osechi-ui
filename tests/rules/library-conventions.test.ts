@@ -187,6 +187,7 @@ const placements = [
   "Panel",
   "PlacedInPersona",
   "Show",
+  "WithCountries",
   "WithOptions",
 ];
 

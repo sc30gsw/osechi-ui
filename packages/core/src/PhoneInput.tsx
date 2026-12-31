@@ -3,9 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { children } from "solid-js";
 import { agentField } from "#/src/agent-fields.ts";
 import { callHandler } from "#/src/call-handler.ts";
-import { closeApartFromTheChoice } from "#/src/combobox-store.ts";
-import { ComboboxDropdownTarget } from "#/src/combobox-targets.tsx";
-import { Combobox, type ComboboxProps } from "#/src/combobox.tsx";
+import type { ComboboxProps } from "#/src/combobox.tsx";
 import { createPhoneNumber } from "#/src/create-phone-number.ts";
 import { createDropdownStore } from "#/src/dropdown-store.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
@@ -18,7 +16,6 @@ import {
   type InputControlChildren,
 } from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
-import { ownStyle } from "#/src/option-field.tsx";
 import {
   createParts,
   defaultsOf,
@@ -28,7 +25,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import type { PhoneInputCountryData } from "#/src/phone-countries.ts";
-import { PhoneCountryButton, PhoneCountryDropdown } from "#/src/phone-country.tsx";
+import { PhoneCountryButton, WithCountries } from "#/src/phone-country.tsx";
 import type { PhoneInputChangeDetails } from "#/src/phone-value.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass, stableClassesLike } from "#/src/stable-class.ts";
@@ -281,103 +278,74 @@ export function PhoneInput(rawProps: PhoneInputProps) {
     country === null
       ? props.selectCountryLabel
       : (props.getCountryLabel?.(country) ?? country.name);
-  const dropdown = () => part("dropdown");
-  const search = () => part("search");
   return (
-    <Combobox
-      size={props.size ?? undefined}
-      classes={{ dropdown: dropdown().class, search: search().class }}
-      styles={{ dropdown: ownStyle(dropdown().style), search: ownStyle(search().style) }}
-      attributes={props.attributes}
-      unstyled={props.unstyled}
-      {...props.comboboxProps}
+    <WithCountries
+      of={props}
+      part={part}
       store={store}
+      country={phone.country()}
+      offered={phone.offered()}
       readOnly={isFixed()}
-      onOptionSubmit={(value, option) => {
-        phone.pick(String(value));
-        closeApartFromTheChoice(store);
-        props.comboboxProps?.onOptionSubmit?.(value, option);
-      }}
+      onPicked={phone.pick}
     >
-      <ComboboxDropdownTarget>
-        {(target) => (
-          <InputBase
-            {...root}
-            type="tel"
-            value={phone.text()}
-            size={props.size}
-            variant={props.variant}
-            leftSection={
-              withButton() ? (
-                <PhoneCountryButton
-                  part={part}
-                  country={phone.country()}
-                  disabled={isFixed()}
-                  label={labelOf(phone.country())}
-                  renderFlag={props.renderFlag}
-                  unstyled={props.unstyled}
-                  withChevron={props.withChevron}
-                />
-              ) : (
-                ownSection()
-              )
-            }
-            leftSectionPointerEvents={
-              props.leftSectionPointerEvents ?? (withButton() ? "all" : undefined)
-            }
-            leftSectionWidth={props.leftSectionWidth ?? (withButton() ? buttonWidth() : undefined)}
-            renderRoot={(given) => {
-              const native = given as JSX.InputHTMLAttributes<HTMLInputElement>;
-              return agentField(
-                "input",
-                <input
-                  {...native}
-                  inputmode={native.inputmode ?? (props.withExtension ? "text" : undefined)}
-                />,
-                { onFilled: (element) => phone.edit(element) },
-              );
-            }}
-            ref={(element: HTMLInputElement) => {
-              phone.adopt(element);
-              giveRef(target.ref, element);
-              giveRef(props.ref, element);
-            }}
-            onInput={(event) => {
-              callHandler(props.onInput, event);
-              if (!event.isComposing) phone.edit(event.currentTarget, event);
-            }}
-            onCompositionEnd={(event) => {
-              callHandler(props.onCompositionEnd, event);
-              phone.edit(event.currentTarget, event);
-            }}
-            onPaste={(event) => {
-              callHandler(props.onPaste, event);
-              phone.hearPaste(event);
-            }}
-            onClick={(event) => {
-              store.closeDropdown("mouse");
-              callHandler(props.onClick, event);
-            }}
-          />
-        )}
-      </ComboboxDropdownTarget>
-      <PhoneCountryDropdown
-        part={part}
-        country={phone.country()}
-        preferred={phone.offered().preferred}
-        others={phone.offered().others}
-        getCountryLabel={props.getCountryLabel}
-        hidden={isFixed()}
-        label={props.selectCountryLabel}
-        maxDropdownHeight={props.maxDropdownHeight}
-        nothingFoundMessage={props.nothingFoundMessage}
-        renderCountryOption={props.renderCountryOption}
-        renderFlag={props.renderFlag}
-        searchable={props.searchable}
-        searchPlaceholder={props.searchPlaceholder}
-        unstyled={props.unstyled}
+      <InputBase
+        {...root}
+        type="tel"
+        value={phone.text()}
+        size={props.size}
+        variant={props.variant}
+        leftSection={
+          withButton() ? (
+            <PhoneCountryButton
+              part={part}
+              country={phone.country()}
+              disabled={isFixed()}
+              label={labelOf(phone.country())}
+              renderFlag={props.renderFlag}
+              unstyled={props.unstyled}
+              withChevron={props.withChevron}
+            />
+          ) : (
+            ownSection()
+          )
+        }
+        leftSectionPointerEvents={
+          props.leftSectionPointerEvents ?? (withButton() ? "all" : undefined)
+        }
+        leftSectionWidth={props.leftSectionWidth ?? (withButton() ? buttonWidth() : undefined)}
+        renderRoot={(given) => {
+          const native = given as JSX.InputHTMLAttributes<HTMLInputElement>;
+          return agentField(
+            "input",
+            <input
+              {...native}
+              inputmode={native.inputmode ?? (props.withExtension ? "text" : undefined)}
+            />,
+            { onFilled: (element) => phone.edit(element) },
+          );
+        }}
+        ref={(element: HTMLInputElement) => {
+          phone.adopt(element);
+          giveRef(props.ref, element);
+        }}
+        onInput={(event) => {
+          callHandler(props.onInput, event);
+          if (!event.isComposing) phone.edit(event.currentTarget, event);
+        }}
+        onCompositionEnd={(event) => {
+          callHandler(props.onCompositionEnd, event);
+          phone.edit(event.currentTarget, event);
+        }}
+        onPaste={(event) => {
+          callHandler(props.onPaste, event);
+          phone.hearPaste(event);
+        }}
+        onClick={(event) => {
+          store.closeDropdown("mouse");
+          callHandler(props.onClick, event);
+        }}
       />
-    </Combobox>
+    </WithCountries>
   );
 }
 

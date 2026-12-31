@@ -259,6 +259,9 @@ const withoutAKeyboardPattern = {
   "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",
   "packages/core/src/Divider.tsx": "a separator takes no focus",
   "packages/core/src/ProgressSection.tsx": "a progress bar takes no focus",
+  "packages/core/src/Rating.tsx":
+    "its arrow keys only show the next rating, and Space or Enter chooses it, while the radio pattern wants an arrow key to choose",
+  "packages/core/src/rating-radio.tsx": "it is a radio of Rating, whose arrow keys do not choose",
   "packages/core/src/ScrollArea.tsx": "the browser scrolls it, and the SDK has no pattern for it",
   "packages/core/src/SemiCircleProgress.tsx": "a progress bar takes no focus",
   "packages/core/src/TabsIndicator.tsx": "it is a mark beside the tabs, which Tabs checks",

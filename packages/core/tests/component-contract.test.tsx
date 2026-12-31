@@ -4,7 +4,7 @@ import type { JSX } from "@solidjs/web";
 import * as fc from "fast-check";
 import postcss from "postcss";
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
+import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.ts";
 import type { collapseVariables } from "#/src/Collapse.variables.ts";
 import type { MovingPanel } from "#/src/panel-motion.ts";
 import type * as Library from "#/src/index.ts";
@@ -79,6 +79,7 @@ import {
   renderTwiceOnOnePage,
   renderUnderTheme,
 } from "#/tests/fixture-markup.ts";
+import { colorClass } from "#/src/color-table.ts";
 import {
   browserOnlyComponents,
   components,
@@ -193,9 +194,18 @@ function partsOf(name: string): string[] {
   return Object.keys(compiled[name]).filter((part) => !late.includes(part));
 }
 
+const partClasses = Object.fromEntries(
+  builtComponents.map((name) => [
+    name,
+    partsOf(name).map((part) => ({ part, stableClass: builtStableClass(name, part) })),
+  ]),
+);
+
 function partsOn(name: string, element: Element): string[] {
   const classes = classesOf(element);
-  return partsOf(name).filter((part) => classes.includes(builtStableClass(name, part)));
+  return partClasses[name]
+    .filter(({ stableClass }) => classes.includes(stableClass))
+    .map(({ part }) => part);
 }
 
 function wrappedBy(name: string): string | undefined {
@@ -285,6 +295,11 @@ function writesItsVariable(component: string, className: string): boolean {
   );
 }
 
+function paintsItsColour(component: string, className: string): boolean {
+  if (fixtureOf(component)?.paintsAColor !== true) return false;
+  return className === colorClass || className.startsWith(`${colorClass}-`);
+}
+
 function writtenByItsCarrier(component: string, className: string): boolean {
   const carrier = fixtureOf(component)?.carrier;
   const carried: unknown =
@@ -302,7 +317,11 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
       (drawer === undefined ||
         !(writesItsVariable(drawer.component, found) || stylePropClasses.has(found))) &&
       (wrapped === undefined ||
-        !(writesItsVariable(wrapped, found) || writtenByItsCarrier(wrapped, found))),
+        !(
+          writesItsVariable(wrapped, found) ||
+          writtenByItsCarrier(wrapped, found) ||
+          paintsItsColour(wrapped, found)
+        )),
   );
   expect(
     classes.slice(0, library.length),
@@ -694,10 +713,10 @@ function compiledClassesFor(name: string, element: Element, every: string[]): st
     });
   }
   const classes = classesOf(element);
-  const ofAMember = builtComponents.some(
-    (other) =>
-      other !== name && classes.some((found) => found.startsWith(builtStableClass(other, ""))),
-  );
+  const ofAMember = builtComponents.some((other) => {
+    const start = builtStableClass(other, "");
+    return other !== name && classes.some((found) => found.startsWith(start));
+  });
   return ofAMember ? [] : every;
 }
 
@@ -714,13 +733,12 @@ test.for(servedNames)(
         const elements = elementsOf(html);
 
         expect(
-          elements.flatMap((element) =>
-            classesOf(element)
-              .filter((found) =>
-                compiledClassesFor(name, element, everyCompiledClass).includes(found),
-              )
-              .map((found) => `${found} on <${element.tag}>`),
-          ),
+          elements.flatMap((element) => {
+            const compiledClasses = compiledClassesFor(name, element, everyCompiledClass);
+            return classesOf(element)
+              .filter((found) => compiledClasses.includes(found))
+              .map((found) => `${found} on <${element.tag}>`);
+          }),
           "no class of the compiled styles",
         ).toEqual([]);
         expect(
@@ -1687,11 +1705,19 @@ const takesTheFocus = classesOfRule(
   /\.([\w-]+)\{outline-style:var\(--(?:chip|switch)-outline\)\}/g,
 );
 
+const rowRingOnFocus = classesOfRule(
+  /\.([\w-]+):is\(\[role="treeitem"\]:focus-visible > \*\)\{outline-style:solid\}/g,
+);
+
 const carries = (element: Element, rule: ReadonlySet<string>) =>
   classesOf(element).some((found) => rule.has(found));
 
-const drawsTheRing = (element: Element) =>
-  carries(element, ringOnFocus) || (carries(element, alwaysSolid) && carries(element, wideOnFocus));
+const drawsTheRing = (element: Element, next: Element | undefined) =>
+  carries(element, ringOnFocus) ||
+  (carries(element, alwaysSolid) && carries(element, wideOnFocus)) ||
+  (next !== undefined &&
+    valuesOf(element, "role").includes("treeitem") &&
+    carries(next, rowRingOnFocus));
 
 const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
   [passesTheFocusOn, takesTheFocus].every((rule) =>
@@ -1724,8 +1750,12 @@ test.each(playedComponents)(
       drawsTheRingOfItsInput(elements) ||
       (ringDrawnBy !== undefined && elementsOf(render(ringDrawnBy)).some(drawsTheRingAroundIt));
     const withoutARing = elements
-      .filter(tabReaches)
-      .filter((element) => !(drawsTheRing(element) || (ringed && element.tag === "input")))
+      .filter(
+        (element, at) =>
+          tabReaches(element) &&
+          !drawsTheRing(element, elements[at + 1]) &&
+          !(ringed && element.tag === "input"),
+      )
       .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 
     expect(

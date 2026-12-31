@@ -5,7 +5,7 @@ import type { Locator, Page } from "playwright";
 import {
   BEHAVIOUR_SDK_LAYER,
   LIBRARY_CASCADE_LAYER,
-} from "../../../packages/core/build-pipeline.mjs";
+} from "../../../packages/core/build-pipeline.ts";
 import {
   builtRootPart,
   builtStableClass,

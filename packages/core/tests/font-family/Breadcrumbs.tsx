@@ -17,12 +17,18 @@ const reads = {
     ["breadcrumb", theToken, inside("Breadcrumbs", `.${Breadcrumbs.classes.breadcrumb}`)],
     ["separator", theToken, inside("Breadcrumbs", `.${Breadcrumbs.classes.separator}`)],
   ],
+  BreadcrumbsEllipsis: [["root", theToken, byTestId("Breadcrumbs.Ellipsis")]],
 } satisfies {
   readonly [Name in keyof typeof Library as Name extends ComponentName ? Name : never]?: Read[];
 };
 
 export const breadcrumbsFontFamily: FontFamilySection = {
-  markup: () => <Breadcrumbs data-testid="Breadcrumbs">{["Home", "Current"]}</Breadcrumbs>,
+  markup: () => (
+    <>
+      <Breadcrumbs data-testid="Breadcrumbs">{["Home", "Current"]}</Breadcrumbs>
+      <Breadcrumbs.Ellipsis data-testid="Breadcrumbs.Ellipsis" />
+    </>
+  ),
   reads,
 };
 

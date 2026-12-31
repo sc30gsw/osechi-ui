@@ -4,6 +4,7 @@ import {
   createDataGridColumnHelper,
   DataGrid,
   type DataGridOptions,
+  type DataGridPagination,
   type DataGridProps,
   type DataGridRowSelection,
   type DataGridSize,
@@ -668,5 +669,197 @@ export const RoomAroundABox: Story = {
     const [box] = canvas.getAllByRole("checkbox", { name: "Select row" });
     const { left, top } = box.getBoundingClientRect();
     await expect(document.elementFromPoint(left + 5, top - 12)).toBe(box);
+  },
+};
+
+const everyone: readonly Person[] = ["", " II", " III"].flatMap((title, turn) =>
+  people.map((person) => ({
+    ...person,
+    id: `${turn * people.length + Number(person.id)}`,
+    name: `${person.name}${title}`,
+    balance: person.balance + turn * 410,
+  })),
+);
+
+const paged = (args: DataGridProps, options: Partial<DataGridOptions<Person>>) => {
+  const defaults = {
+    data: everyone,
+    columns: sortableColumns,
+    getRowId: (person: Person) => person.id,
+    withRowNumbers: true,
+  };
+  const store = createDataGrid<Person>(merge(defaults, options));
+  const place = () => {
+    const count = store.table.getPageCount();
+    return `Page ${store.pagination.pageIndex + 1}${count === -1 ? "" : ` of ${count}`}`;
+  };
+  return (
+    <Stack>
+      <DataGrid<Person> {...(args as DataGridProps<Person>)} store={store} />
+      <Group>
+        <Button
+          size="xs"
+          variant="default"
+          disabled={!store.table.getCanPreviousPage()}
+          onClick={() => store.table.previousPage()}
+        >
+          Previous
+        </Button>
+        <output aria-label="Page">{place()}</output>
+        <Button
+          size="xs"
+          variant="default"
+          disabled={!store.table.getCanNextPage()}
+          onClick={() => store.table.nextPage()}
+        >
+          Next
+        </Button>
+      </Group>
+    </Stack>
+  );
+};
+
+const numbersOf = (canvasElement: Element) =>
+  [...canvasElement.querySelectorAll("tbody .osechi-DataGrid-rowNumber")]
+    .map((number) => number.textContent)
+    .join(" ");
+
+export const RowsInPages: Story = {
+  render: (args) => paged(args, { pageSize: 6 }),
+  play: async ({ canvas, canvasElement }) => {
+    const page = canvas.getByRole("status", { name: "Page" });
+    const next = canvas.getByRole("button", { name: "Next" });
+    await expect(numbersOf(canvasElement)).toBe("1 2 3 4 5 6");
+    await userEvent.click(next);
+    await userEvent.click(next);
+    await expect(page).toHaveTextContent("Page 3 of 3");
+    await expect(numbersOf(canvasElement)).toBe("13 14 15");
+    await expect(next).toBeDisabled();
+    await userEvent.click(canvas.getByRole("button", { name: "Name" }));
+    await expect(page).toHaveTextContent("Page 1 of 3");
+  },
+};
+
+export const ASortLeavesThePage: Story = {
+  render: (args) => paged(args, { pageSize: 6, autoResetPageIndex: false }),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Next" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Name" }));
+    await expect(canvas.getByRole("status", { name: "Page" })).toHaveTextContent("Page 2 of 3");
+  },
+};
+
+export const RowsOnAPage: Story = {
+  render: (args) => {
+    const [pageSize, setPageSize] = createSignal(3);
+    return (
+      <Stack>
+        <Group>
+          <For each={[3, 5]}>
+            {(size) => (
+              <Button size="xs" onClick={() => setPageSize(size)}>
+                {size} rows
+              </Button>
+            )}
+          </For>
+        </Group>
+        {paged(args, {
+          get pageSize() {
+            return pageSize();
+          },
+        })}
+      </Stack>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const next = canvas.getByRole("button", { name: "Next" });
+    await userEvent.click(next);
+    await userEvent.click(next);
+    await expect(numbersOf(canvasElement)).toBe("7 8 9");
+    await userEvent.click(canvas.getByRole("button", { name: "5 rows" }));
+    await expect(numbersOf(canvasElement)).toBe("6 7 8 9 10");
+  },
+};
+
+export const PageHeldByTheApp: Story = {
+  render: (args) => {
+    const [pagination, setPagination] = createSignal<DataGridPagination>({
+      pageIndex: 1,
+      pageSize: 4,
+    });
+    return (
+      <Stack>
+        <Button onClick={() => setPagination((page) => ({ ...page, pageIndex: 3 }))}>
+          Go to the last page
+        </Button>
+        {paged(args, {
+          onPaginationChange: setPagination,
+          get pagination() {
+            return pagination();
+          },
+        })}
+      </Stack>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(numbersOf(canvasElement)).toBe("5 6 7 8");
+    await userEvent.click(canvas.getByRole("button", { name: "Go to the last page" }));
+    await expect(numbersOf(canvasElement)).toBe("13 14 15");
+    await userEvent.click(canvas.getByRole("button", { name: "Previous" }));
+    await expect(numbersOf(canvasElement)).toBe("9 10 11 12");
+  },
+};
+
+const fromAServer = (args: DataGridProps, counted: { rowCount?: number }) => {
+  const [pagination, setPagination] = createSignal<DataGridPagination>({
+    pageIndex: 0,
+    pageSize: 5,
+  });
+  return paged(args, {
+    data: () => {
+      const { pageIndex, pageSize } = pagination();
+      return everyone.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize);
+    },
+    manualPagination: true,
+    onPaginationChange: setPagination,
+    get pagination() {
+      return pagination();
+    },
+    ...counted,
+  });
+};
+
+export const PagesOfAServer: Story = {
+  render: (args) => fromAServer(args, { rowCount: everyone.length }),
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Next" }));
+    await expect(numbersOf(canvasElement)).toBe("6 7 8 9 10");
+    await expect(canvas.getByRole("status", { name: "Page" })).toHaveTextContent("Page 2 of 3");
+  },
+};
+
+export const PagesOfAnUnknownNumber: Story = {
+  render: (args) => fromAServer(args, {}),
+  play: async ({ canvas }) => {
+    const next = canvas.getByRole("button", { name: "Next" });
+    await userEvent.click(next);
+    await userEvent.click(next);
+    await expect(canvas.getByRole("status", { name: "Page" })).toHaveTextContent("Page 3");
+    await expect(next).toBeEnabled();
+  },
+};
+
+export const SelectsTheRowsOfAPage: Story = {
+  render: (args) => paged(args, { pageSize: 4, withRowSelection: true }),
+  play: async ({ canvas, canvasElement }) => {
+    const every = () => canvas.getByRole("checkbox", { name: "Select all rows" });
+    const selected = () => canvasElement.querySelectorAll("tbody tr[data-selected]").length;
+    await userEvent.click(every());
+    await expect(selected()).toBe(4);
+    await userEvent.click(canvas.getByRole("button", { name: "Next" }));
+    await expect(selected()).toBe(0);
+    await expect(every()).not.toBeChecked();
+    await userEvent.click(canvas.getByRole("button", { name: "Previous" }));
+    await expect(every()).toBeChecked();
   },
 };

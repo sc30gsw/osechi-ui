@@ -13,13 +13,15 @@ function filesReachedFrom(entry: string, reached = new Set<string>()): ReadonlyS
   return reached;
 }
 
-const tellsAnAgent = "tell-agent-of-text.js";
+const tellAnAgent = ["tell-agent-of-choice.js", "tell-agent-of-text.js"];
 
 test("only the entry for an agent brings the code that tells an agent of the native fields, so an app without an agent does not load it", () => {
   const entries = ["agent.jsx", "authoring.js", "index.js"];
 
-  expect(entries.filter((entry) => filesReachedFrom(entry).has(tellsAnAgent))).toEqual([
-    "agent.jsx",
-  ]);
+  for (const file of tellAnAgent)
+    expect(
+      entries.filter((entry) => filesReachedFrom(entry).has(file)),
+      file,
+    ).toEqual(["agent.jsx"]);
   expect(filesReachedFrom("index.js")).toContain("agent-fields.js");
 });

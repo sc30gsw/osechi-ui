@@ -64,7 +64,8 @@ export function CheckboxCard(rawProps: CheckboxCardProps) {
   const asked = createAskedValue(checked, setChecked);
   const tellAgent = agentRef("check", {
     component: "checkbox",
-    shown: () => [checked(), props.indeterminate],
+    held: checked,
+    isPartly: () => props.indeterminate,
   });
   const { root } = createParts(checkboxCardVariables, styles, props, {
     keep: [

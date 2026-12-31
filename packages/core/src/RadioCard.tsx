@@ -54,8 +54,8 @@ export function RadioCard(rawProps: RadioCardProps) {
   const group = useRadioGroup();
   const checked = createMemo(() => props.checked ?? group?.has(props.value) ?? false);
   const name = () => props.name || group?.name();
-  const place = group?.join();
-  const tellAgent = group ? undefined : agentRef("check", { component: "radio", shown: checked });
+  const place = group?.join(() => props.value);
+  const tellAgent = group ? undefined : agentRef("check", { component: "radio", held: checked });
   const { root } = createParts(radioCardVariables, styles, props, {
     keep: ["checked", "children", "name", "type", "value", "withBorder"],
     ring: inlineCardRings,

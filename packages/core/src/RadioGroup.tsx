@@ -63,7 +63,7 @@ export function RadioGroup<Value extends RadioValue = string>(rawProps: RadioGro
   const theme = useTheme();
   const texts = createGroupTexts(props);
   const group = createRadioGroup(props as RadioGroupProps);
-  const tellAgent = agentRef("radios", { shown: group.value });
+  const tellAgent = agentRef("radios", { chosen: group.value, valueOfCard: group.valueOfCard });
   const { root } = createParts("RadioGroup", styles, props, {
     keep: groupKeys,
     mod: () => [sizeMod(props.size), texts.marks()],

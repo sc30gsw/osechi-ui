@@ -1,5 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
+import type { Locator } from "playwright";
 import type config from "../../../../e2e.dev.config.ts";
 import {
   checkboxExtras,
@@ -13,6 +14,7 @@ import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as playgroundTest } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { settled } from "#/tests/support/settled.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 
 const [, busCard] = checkboxExtras;
@@ -27,6 +29,8 @@ const test = base.extend(
     "../../src/sections/SwitchSection.tsx",
   ),
 );
+
+const toTheTop = (section: Locator) => section.evaluate((element) => element.scrollIntoView());
 
 describe("an agent on the development playground", () => {
   test("ticks a box and a card, is told of a tick the app refuses, and cannot tick a disabled box", async ({
@@ -50,9 +54,11 @@ describe("an agent on the development playground", () => {
     const carded = { image: "agent-ticks-card", parts: [card] };
     await caption(browser, component, "カードに頼む前：選ばれていない。", carded);
     expect(await asksToCheck(page, busCard, true)).toEqual({ ok: true, checked: true });
+    await settled(page);
     await caption(browser, component, "カードに頼んだ後：選ばれた。", carded);
 
     await section.getByRole("button", { name: "Refuse the tick", exact: true }).click();
+    await toTheTop(section);
     const refused = { image: "agent-tick-refused", parts: [box] };
     await caption(
       browser,
@@ -60,11 +66,12 @@ describe("an agent on the development playground", () => {
       "アプリが断る設定で、オフを頼む前：印が付いている。",
       refused,
     );
-    await asksToCheck(page, checkboxNames.live, false);
+    expect((await asksToCheck(page, checkboxNames.live, false)).ok).toBe(false);
     await expect.poll(() => box.isChecked()).toBe(true);
     await caption(browser, component, "オフを頼んだ後：アプリが断り、印は付いたまま。", refused);
 
     await section.getByRole("button", { name: "Turn it off", exact: true }).click();
+    await toTheTop(section);
     const off = { image: "agent-tick-disabled", parts: [box] };
     await caption(browser, component, "無効な箱に頼む前：印が付いている。", off);
     expect((await asksToCheck(page, checkboxNames.live, false)).ok).toBe(false);
@@ -93,6 +100,7 @@ describe("an agent on the development playground", () => {
     const carded = { image: "agent-chooses-card", parts: [kyoto] };
     await caption(browser, component, "カードに頼む前：別の街が選ばれている。", carded);
     expect(await asks(page, radioNames.cards, lastCity)).toEqual({ ok: true, value: lastCity });
+    await settled(page);
     await caption(browser, component, "カードに頼んだ後：頼んだ街が選ばれた。", carded);
   });
 
@@ -111,6 +119,7 @@ describe("an agent on the development playground", () => {
     await caption(browser, component, "オンを頼んだ後：オンになり、アプリに届いた。", on);
 
     await section.getByRole("button", { name: "Make it read-only", exact: true }).click();
+    await toTheTop(section);
     const locked = { image: "agent-switch-read-only", parts: [wifi] };
     await caption(browser, component, "読み取り専用でオフを頼む前：オン。", locked);
     expect((await asksToCheck(page, switchNames.live, false)).ok).toBe(false);

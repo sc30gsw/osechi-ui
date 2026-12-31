@@ -1,5 +1,5 @@
 import { type createComponent, render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createSignal, flush, Show } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
@@ -71,7 +71,7 @@ for (const component of ["checkbox", "switch"] as const) {
   test(`an agent is told that a ${component} the app holds back, or that is off or read-only, did not change`, async () => {
     const [setting, setSetting] = createSignal<object>({ checked: false });
     const probe = await mount(() => <Control label="News" {...setting()} />);
-    await probe.check("News", true);
+    expect(await probe.check("News", true)).toBe(false);
     expect(probe.seen("News")).toMatchObject({ checked: false });
     for (const off of [{ disabled: true }, { readOnly: true }]) {
       setSetting(off);
@@ -145,7 +145,7 @@ test("an agent reads the radios and the cards of a Radio.Group as one field, and
       { value: "free", label: "Free" },
       { value: "pro", label: "Pro" },
       { value: "old", label: "Old" },
-      { label: "Team" },
+      { value: "team", label: "Team" },
     ],
   });
   expect(await probe.choose("Plan", "pro")).toBe(true);
@@ -168,7 +168,7 @@ test("an agent cannot choose in a Radio.Group that is off, read-only or that the
   for (const held of [{}, { disabled: true }, { readOnly: true }]) {
     setSetting({ value: "a", ...held });
     flush();
-    await probe.choose("Plan", "b");
+    expect(await probe.choose("Plan", "b"), JSON.stringify(held)).toBe(false);
     expect(probe.seen("Plan"), JSON.stringify(held)).toMatchObject({ value: "a" });
     expect(probe.host.querySelector<HTMLInputElement>("input:checked")?.value).toBe("a");
   }
@@ -206,6 +206,126 @@ test("a card still gives its element to the app's ref", async () => {
     "In a group",
     "News",
   ]);
+});
+
+test("an agent is told that an app takes what it asks for", async () => {
+  const [checked, setChecked] = createSignal(false);
+  const [plan, setPlan] = createSignal("a");
+  const probe = await mount(() => (
+    <>
+      <Checkbox
+        label="News"
+        checked={checked()}
+        onChange={(event) => setChecked(event.currentTarget.checked)}
+      />
+      <Radio.Group label="Plan" value={plan()} onChange={(value) => setPlan(value)}>
+        <Radio value="a" label="A" />
+        <Radio.Card value="b">B</Radio.Card>
+      </Radio.Group>
+    </>
+  ));
+  expect(await probe.check("News", true)).toBe(true);
+  expect(await probe.choose("Plan", "B")).toBe(true);
+  expect(probe.seen("News")).toMatchObject({ checked: true });
+  expect(probe.seen("Plan")).toMatchObject({ value: "b" });
+});
+
+test("an agent presses a partly checked card once while the app has not answered", async () => {
+  for (const asked of [true, false]) {
+    const heard: boolean[] = [];
+    const probe = await mount(() => (
+      <Checkbox.Card indeterminate checked={false} onChange={(next) => heard.push(next)}>
+        {`All ${asked}`}
+      </Checkbox.Card>
+    ));
+    expect(await probe.check(`All ${asked}`, asked)).toBe(false);
+    expect(heard).toEqual([true]);
+  }
+});
+
+test("an agent sees a press whose change event the app stops, and one inside a shadow root", async () => {
+  const probe = await mount(() => (
+    <Checkbox label="Stopped" onChange={(event) => event.stopPropagation()} />
+  ));
+  probe.host.querySelector("input")?.click();
+  await expect.poll(() => probe.seen("Stopped")?.checked).toBe(true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = host.attachShadow({ mode: "open" });
+  const dispose = render(
+    () => (
+      <AgentFields>
+        <Switch label="Shadowed" />
+      </AgentFields>
+    ),
+    root,
+  );
+  open.push(() => {
+    dispose();
+    host.remove();
+  });
+  await expect.poll(() => probe.seen("Shadowed")?.checked).toBe(false);
+  root.querySelector("input")?.click();
+  await expect.poll(() => probe.seen("Shadowed")?.checked).toBe(true);
+});
+
+test("an agent sees the value of a Radio.Group whose radios come later", async () => {
+  const [isLoaded, setLoaded] = createSignal(false);
+  const probe = await mount(() => (
+    <Radio.Group label="Plan" defaultValue="b">
+      <Show when={isLoaded()}>
+        <Radio value="a" label="A" />
+        <Radio value="b" label="B" />
+      </Show>
+    </Radio.Group>
+  ));
+  setLoaded(true);
+  await inTheNextTask();
+  expect(probe.seen("Plan")).toMatchObject({ value: "b", items: [{ value: "a" }, { value: "b" }] });
+});
+
+test("an agent tells cards apart by their values, and reads the names a screen reader gives", async () => {
+  const probe = await mount(() => (
+    <Radio.Group label="Plan" defaultValue="two">
+      <Radio.Card value="one">Same</Radio.Card>
+      <Radio.Card value="two">Same</Radio.Card>
+      <Radio.Card value={3}>
+        <img alt="Visa" />
+      </Radio.Card>
+      <Radio.Card value="pro">
+        <b>Pro</b>
+        <p>For teams</p>
+      </Radio.Card>
+      <Radio.Card>No value</Radio.Card>
+    </Radio.Group>
+  ));
+  expect(probe.seen("Plan")?.items).toMatchObject([
+    { value: "one", label: "Same" },
+    { value: "two", label: "Same" },
+    { value: "3", label: "Visa" },
+    { value: "pro", label: "Pro For teams" },
+  ]);
+  for (const [asked, chosen] of [
+    ["one", "one"],
+    ["Visa", "3"],
+    ["Pro For teams", "pro"],
+  ]) {
+    expect(await probe.choose("Plan", asked), asked).toBe(true);
+    expect(probe.seen("Plan"), asked).toMatchObject({ value: chosen });
+  }
+});
+
+test("an agent chooses a Radio whose value is empty in a group with nothing chosen", async () => {
+  const heard: unknown[] = [];
+  const probe = await mount(() => (
+    <Radio.Group label="Plan" defaultValue={null} onChange={(value) => heard.push(value)}>
+      <Radio value="" label="Any" />
+      <Radio value="x" label="X" />
+    </Radio.Group>
+  ));
+  expect(await probe.choose("Plan", "Any")).toBe(true);
+  expect(probe.host.querySelector("input")?.checked).toBe(true);
+  expect(heard).toEqual([""]);
 });
 
 test("an agent does not see the checks and radios outside AgentFields", async () => {

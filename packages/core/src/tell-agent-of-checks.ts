@@ -1,6 +1,7 @@
-import { createEffect, flush, onFlush } from "solid-js";
+import { createEffect, flush, onFlush, untrack } from "solid-js";
 import type { CheckComponent, CheckFieldHooks, RadiosFieldHooks } from "#/src/agent-fields.ts";
 import { createBehaviour, createChange, definePrimitive } from "#/src/headless.ts";
+import type { RadioValue } from "#/src/radio-types.ts";
 
 type Checked = boolean | "indeterminate";
 
@@ -18,22 +19,22 @@ function press(element: HTMLElement): void {
 }
 
 function tellsAfterEachChange(element: HTMLElement, tell: () => void): () => void {
-  const page = element.ownerDocument;
-  const afterTheComponent = () => setTimeout(tell);
-  page.addEventListener("change", afterTheComponent);
-  page.addEventListener("reset", afterTheComponent);
+  const page = element.getRootNode();
+  const afterTheComponentsTimer = () => setTimeout(() => setTimeout(tell));
+  page.addEventListener("change", afterTheComponentsTimer, true);
+  page.addEventListener("reset", afterTheComponentsTimer, true);
   tell();
   return () => {
-    page.removeEventListener("change", afterTheComponent);
-    page.removeEventListener("reset", afterTheComponent);
+    page.removeEventListener("change", afterTheComponentsTimer, true);
+    page.removeEventListener("reset", afterTheComponentsTimer, true);
   };
 }
 
 const checkOf = (name: CheckComponent) =>
   definePrimitive({
     name,
-    options: {},
-    state: (_options: object): { checked: Checked } => ({ checked: false }),
+    options: { held: "callback" },
+    state: (_options: Pick<CheckFieldHooks, "held">): { checked: Checked } => ({ checked: false }),
     api: (context) => {
       const change = createChange(context);
       const tell = () => {
@@ -44,12 +45,13 @@ const checkOf = (name: CheckComponent) =>
         setChecked: (asked: unknown) => {
           const element = context.element("root");
           if (typeof asked !== "boolean" || !element) return false;
-          const pressesNeeded = shownBy(element) === "indeterminate" ? 2 : 1;
-          for (let made = 0; made < pressesNeeded && shownBy(element) !== asked; made++) {
-            press(element);
-          }
+          const wasPartly = shownBy(element) === "indeterminate";
+          if (shownBy(element) !== asked) press(element);
+          if (wasPartly && shownBy(element) === !asked) press(element);
           tell();
-          return shownBy(element) === asked;
+          const shown = shownBy(element);
+          const kept = shown === "indeterminate" ? shown : untrack(context.options().held);
+          return (kept ?? shown) === asked;
         },
         tell,
       };
@@ -66,65 +68,56 @@ const checks = {
   switch: checkOf("switch"),
 };
 
-export function tellAgentOfCheck({ component, shown }: CheckFieldHooks) {
-  const behaviour = createBehaviour(checks[component], () => ({}));
-  createEffect(shown, () => onFlush(() => behaviour.api.tell()));
+export function tellAgentOfCheck({ component, held, isPartly }: CheckFieldHooks) {
+  const behaviour = createBehaviour(checks[component], () => ({ held }));
+  createEffect(
+    () => [held(), isPartly?.()],
+    () => onFlush(() => behaviour.api.tell()),
+  );
   return behaviour.refOf("root");
 }
 
 const radioIn = 'input[type="radio"], [role="radio"]';
 
-const labelOf = (radio: HTMLElement) =>
-  (
-    radio.ariaLabel ??
-    (isInput(radio) ? radio.labels?.[0]?.textContent : radio.textContent) ??
-    ""
-  ).trim();
-
-const valueOf = (radio: HTMLElement) =>
-  isInput(radio) && radio.hasAttribute("value") ? radio.value : labelOf(radio);
+const asText = (value: RadioValue | null | undefined) => String(value ?? "");
 
 const radioGroup = definePrimitive({
   name: "radio-group",
-  options: {},
-  state: (_options: object) => ({ value: "" }),
+  options: { chosen: "callback", valueOfCard: "callback" },
+  state: (_options: RadiosFieldHooks) => ({ value: "" }),
   api: (context) => {
     const change = createChange(context);
+    const chosen = () => untrack(context.options().chosen);
     const radios = () =>
-      Array.from(context.element("root")?.querySelectorAll<HTMLElement>(radioIn) ?? []);
-    const shown = () => {
-      const chosen = radios().find((radio) => shownBy(radio) === true);
-      return chosen ? valueOf(chosen) : "";
-    };
-    const tell = () => {
-      change("value", shown(), { reason: "reset" });
-    };
+      Array.from(
+        context.element("root")?.querySelectorAll<HTMLElement>(radioIn) ?? [],
+        (element) => ({
+          element,
+          value: isInput(element) ? element.value : context.options().valueOfCard(element),
+          disabled: element.matches(":disabled"),
+        }),
+      ).filter(({ value }) => value !== undefined);
     return {
       setValue: (asked: unknown) => {
-        const value = String(asked);
-        const radio = radios().find((each) => valueOf(each) === value);
+        const radio = radios().find(({ value }) => asText(value) === String(asked))?.element;
         if (!radio) return false;
-        if (shown() !== value) press(radio);
-        tell();
-        return shown() === value;
+        if (shownBy(radio) === true) return true;
+        const before = chosen();
+        press(radio);
+        return chosen() !== before;
       },
-      radiosShown: () =>
-        radios().map((radio) => ({
-          value: valueOf(radio),
-          label: labelOf(radio),
-          disabled: radio.matches(":disabled"),
-        })),
-      tell,
+      radios,
+      tell: (value: RadioValue | null) => {
+        change("value", asText(value), { reason: "reset" });
+      },
     };
   },
-  slots: (slot) => ({
-    root: slot({ bind: (element, { api }) => tellsAfterEachChange(element, api.tell) }),
-  }),
-  agent: { actions: ["setValue"], closed: true, items: (api) => api.radiosShown() },
+  slots: (slot) => ({ root: slot({}) }),
+  agent: { actions: ["setValue"], closed: true, items: (api) => api.radios() },
 });
 
-export function tellAgentOfRadios({ shown }: RadiosFieldHooks) {
-  const behaviour = createBehaviour(radioGroup, () => ({}));
-  createEffect(shown, () => onFlush(() => behaviour.api.tell()));
+export function tellAgentOfRadios(hooks: RadiosFieldHooks) {
+  const behaviour = createBehaviour(radioGroup, () => hooks);
+  createEffect(hooks.chosen, behaviour.api.tell);
   return behaviour.refOf("root");
 }

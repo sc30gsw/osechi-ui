@@ -283,7 +283,7 @@ export function Radio(rawProps: RadioProps) {
   const disabled = () => props.disabled === true || group?.disabled() === true;
   const held = () => group?.has(groupValue()) ?? props.checked ?? undefined;
   const { ref, showAfterTheEvent } = createHeldChecked(held, () => props.readOnly);
-  const tellAgent = group ? undefined : agentRef("check", { component: "radio", shown: held });
+  const tellAgent = group ? undefined : agentRef("check", { component: "radio", held });
   const { root, part } = createParts(radioVariables, styles, props, {
     control: "radio",
     ring: inlineControlRings,

@@ -351,7 +351,8 @@ export function Checkbox(rawProps: CheckboxProps) {
   );
   const tellAgent = agentRef("check", {
     component: "checkbox",
-    shown: () => [held(), props.indeterminate],
+    held,
+    isPartly: () => props.indeterminate,
   });
   const { root, part } = createParts(checkboxVariables, styles, props, {
     control: "input",

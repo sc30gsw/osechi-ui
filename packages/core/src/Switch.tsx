@@ -381,7 +381,7 @@ export function Switch(rawProps: SwitchProps) {
     () => props.defaultChecked,
     () => props.readOnly,
   );
-  const tellAgent = agentRef("check", { component: "switch", shown: held });
+  const tellAgent = agentRef("check", { component: "switch", held });
   const { root, part } = createParts(switchVariables, styles, props, {
     control: "input",
     owns: isFixed,

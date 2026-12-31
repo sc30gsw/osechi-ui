@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { agentRef } from "#/src/agent-fields.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 import { createAskedValue } from "#/src/asked-value.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
@@ -61,6 +62,10 @@ export function CheckboxCard(rawProps: CheckboxCardProps) {
     onChange: (next) => props.onChange?.(next),
   });
   const asked = createAskedValue(checked, setChecked);
+  const tellAgent = agentRef("check", {
+    component: "checkbox",
+    shown: () => [checked(), props.indeterminate],
+  });
   const { root } = createParts(checkboxCardVariables, styles, props, {
     keep: [
       "checked",
@@ -91,6 +96,7 @@ export function CheckboxCard(rawProps: CheckboxCardProps) {
     <button
       {...root}
       {...buttonAttributes({ component: "button" }, undefined)}
+      ref={tellAgent}
       role="checkbox"
       aria-checked={props.indeterminate ? "mixed" : checked() ? "true" : "false"}
       onClick={handleClick}

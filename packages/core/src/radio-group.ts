@@ -51,6 +51,7 @@ export function createRadioGroup(props: RadioGroupState) {
   });
   return {
     itemsRef,
+    value,
     has: (item: unknown) => value() === item,
     disabled: () => props.disabled === true,
     name: () => props.name ?? generatedName,

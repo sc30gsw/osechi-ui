@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
+import { agentRef } from "#/src/agent-fields.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ColorOption, OsechiColor } from "#/src/colors.ts";
@@ -380,6 +381,7 @@ export function Switch(rawProps: SwitchProps) {
     () => props.defaultChecked,
     () => props.readOnly,
   );
+  const tellAgent = agentRef("check", { component: "switch", shown: held });
   const { root, part } = createParts(switchVariables, styles, props, {
     control: "input",
     owns: isFixed,
@@ -425,7 +427,10 @@ export function Switch(rawProps: SwitchProps) {
           type="checkbox"
           role="switch"
           {...input}
-          ref={ref}
+          ref={(element) => {
+            ref(element);
+            tellAgent?.(element);
+          }}
           id={field.id()}
           aria-describedby={field.describedBy()}
           defaultChecked={held() ?? props.defaultChecked}

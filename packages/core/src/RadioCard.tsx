@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { createMemo } from "solid-js";
+import { agentRef } from "#/src/agent-fields.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { inlineCardLook, inlineCardRings } from "#/src/inline-control-look.ts";
@@ -54,6 +55,7 @@ export function RadioCard(rawProps: RadioCardProps) {
   const checked = createMemo(() => props.checked ?? group?.has(props.value) ?? false);
   const name = () => props.name || group?.name();
   const place = group?.join();
+  const tellAgent = group ? undefined : agentRef("check", { component: "radio", shown: checked });
   const { root } = createParts(radioCardVariables, styles, props, {
     keep: ["checked", "children", "name", "type", "value", "withBorder"],
     ring: inlineCardRings,
@@ -76,7 +78,7 @@ export function RadioCard(rawProps: RadioCardProps) {
     <button
       {...root}
       {...buttonAttributes({ component: "button" }, undefined)}
-      ref={place?.ref}
+      ref={place?.ref ?? tellAgent}
       role="radio"
       aria-checked={checked() ? "true" : "false"}
       name={name()}

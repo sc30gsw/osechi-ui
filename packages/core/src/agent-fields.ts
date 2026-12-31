@@ -19,7 +19,18 @@ type AgentFields = {
   select: [element: HTMLSelectElement, hooks: ChoiceFieldHooks];
 };
 
+export type CheckComponent = "checkbox" | "radio" | "switch";
+
+export type CheckFieldHooks = {
+  readonly component: CheckComponent;
+  readonly shown: () => unknown;
+};
+
+export type RadiosFieldHooks = Pick<CheckFieldHooks, "shown">;
+
 type AgentRefs = {
+  check: [hooks: CheckFieldHooks, element: HTMLElement];
+  radios: [hooks: RadiosFieldHooks, element: HTMLElement];
   code: [hooks: CodeFieldHooks, element: HTMLDivElement];
 };
 

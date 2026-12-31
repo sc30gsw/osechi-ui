@@ -85,6 +85,7 @@ const styles = stylex.create({
     textAlign: "center",
     touchAction: "manipulation",
     transform: { default: null, ":active:not(:disabled, [data-disabled])": "scale(0.97)" },
+    transformOrigin: statuses.pressOrigin,
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {
       default: "transform, background-color",
@@ -149,6 +150,7 @@ const defaultGrid: SimpleGridProps = { cols: 3, spacing: "xs" };
 export function TimeGrid(rawProps: TimeGridProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts(timeGridVariables, styles, props, {
+    shrinks: ["control"],
     drawnByComponents: ["simpleGrid"],
     keep: [
       "data",

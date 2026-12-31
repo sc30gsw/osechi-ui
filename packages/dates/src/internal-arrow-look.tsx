@@ -44,6 +44,7 @@ const arrow = {
   padding: 0,
   touchAction: "manipulation",
   transform: { default: null, ":active:not(:disabled, [data-disabled])": "scale(0.95)" },
+  transformOrigin: statuses.pressOrigin,
   transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}`,
   transitionProperty: {
     default: "transform, background-color",

@@ -116,6 +116,7 @@ const styles = stylex.create({
       default: null,
       ":active:not(:disabled, [data-static], [data-disabled])": "scale(0.95)",
     },
+    transformOrigin: statuses.pressOrigin,
     transitionDuration: tokens["--osechi-duration-normal"],
     transitionProperty: {
       default: "transform",
@@ -174,6 +175,7 @@ export function Day(rawProps: DayProps): JSX.Element {
   const isToday = () => today() === date();
   const enabled = (given: boolean | undefined) => Boolean(given) && !props.disabled;
   const { root } = createParts(dayVariables, styles, props, {
+    shrinks: ["root"],
     keep: [
       "date",
       "size",

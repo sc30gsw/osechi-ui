@@ -53,7 +53,7 @@ import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
-import { targetSize } from "#/src/target-size.stylex.ts";
+import { finger, targetSize } from "#/src/target-size.stylex.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
@@ -65,6 +65,7 @@ const variant = {
 } as const;
 const labelAtTheLeft = '[data-label-position="left"]';
 const drawn = "[data-drawn]";
+const hasALabel = ":has(> * > label)";
 const holdsADisabledInput = ":has(> * > :disabled)";
 
 const own = stylex.create({
@@ -115,8 +116,25 @@ const own = stylex.create({
       default: 1,
       [holdsADisabledInput]: statuses.disabledOpacity,
     },
+    "--checkbox-label-room": {
+      default: "0px",
+      [finger.media]: `max(0px, calc((${targetSize.finger} - var(--checkbox-line-height)) / 2))`,
+    },
+    "--checkbox-target-width": {
+      default: targetSize.minimum,
+      [finger.media]: {
+        default: targetSize.finger,
+        [hasALabel]: targetSize.minimum,
+      },
+    },
     display: "flex",
-    paddingBlock: `max(0px, calc((${targetSize.minimum} - var(--checkbox-line-height)) / 2))`,
+    paddingBlock: {
+      default: `max(0px, calc((${targetSize.minimum} - var(--checkbox-line-height)) / 2))`,
+      [hasALabel]: {
+        default: null,
+        [finger.media]: "var(--checkbox-label-room)",
+      },
+    },
   },
   inner: {
     "--checkbox-icon-opacity": {
@@ -150,6 +168,7 @@ const own = stylex.create({
         "@media (prefers-reduced-motion: reduce)": "none",
       },
     },
+    transformOrigin: statuses.pressOrigin,
     transitionDuration: inlineControlMotion.iconDuration,
     transitionProperty: "transform",
     transitionTimingFunction: tokens["--osechi-ease-out"],
@@ -242,7 +261,11 @@ const own = stylex.create({
     },
     "::after": {
       content: '""',
-      inset: `calc((${targetSize.minimum} - var(--checkbox-size)) / -2 - ${inlineControlLengths.border})`,
+      insetBlock: {
+        default: `calc((${targetSize.minimum} - var(--checkbox-size)) / -2 - ${inlineControlLengths.border})`,
+        [finger.media]: `calc((${targetSize.finger} - var(--checkbox-size)) / -2 - ${inlineControlLengths.border})`,
+      },
+      insetInline: `calc((var(--checkbox-target-width) - var(--checkbox-size)) / -2 - ${inlineControlLengths.border})`,
       position: "absolute",
     },
   },
@@ -273,9 +296,11 @@ const own = stylex.create({
   },
   label: {
     cursor: "var(--checkbox-cursor)",
+    marginBlock: "calc(var(--checkbox-label-room) * -1)",
     marginInlineEnd: "calc(var(--checkbox-gap-end) * -1)",
     marginInlineStart: "calc(var(--checkbox-gap-start) * -1)",
     opacity: "var(--checkbox-opacity)",
+    paddingBlock: "var(--checkbox-label-room)",
     paddingInlineEnd: "var(--checkbox-gap-end)",
     paddingInlineStart: "var(--checkbox-gap-start)",
   },
@@ -349,6 +374,7 @@ export function Checkbox(rawProps: CheckboxProps) {
     },
   );
   const { root, part } = createParts(checkboxVariables, styles, props, {
+    shrinks: ["inner"],
     control: "input",
     ring: inlineControlRings,
     owns: isTheType,

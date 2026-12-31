@@ -92,6 +92,7 @@ const styles = stylex.create({
     textDecoration: "none",
     touchAction: "manipulation",
     transform: { default: null, [`${enabled}:active`]: "scale(0.98)" },
+    transformOrigin: statuses.pressOrigin,
     transitionDuration: "250ms",
     transitionProperty: { default: "transform", [stillness]: "none" },
     transitionTimingFunction: tokens["--osechi-ease-out"],
@@ -148,6 +149,7 @@ export function MenuItem(rawProps: MenuItemProps) {
   const isOff = () =>
     disabledMark(props) !== undefined || String(props["aria-disabled"]) === "true";
   const { root, part } = createParts("MenuItem", styles, props, {
+    shrinks: ["root"],
     keep: [
       "children",
       "closeMenuOnClick",

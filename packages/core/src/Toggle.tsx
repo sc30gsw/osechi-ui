@@ -116,6 +116,7 @@ const styles = stylex.create({
       '[data-size="xs"]:active:not([data-disabled])': "scale(0.98)",
       '[data-size="md"]:active:not([data-disabled])': "scale(0.96)",
     },
+    transformOrigin: statuses.pressOrigin,
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {
       default: "transform, background-color, box-shadow",
@@ -222,6 +223,7 @@ export function Toggle(rawProps: ToggleProps) {
   };
   const { root } = behaviour.bind(
     createParts(toggleVariables, styles, props, {
+      shrinks: ["root"],
       owns: (key) => stateKeys.has(key),
       keep: [
         "active",

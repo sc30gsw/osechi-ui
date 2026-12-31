@@ -120,6 +120,7 @@ const controlLook = {
   pointerEvents: "auto",
   touchAction: "manipulation",
   transform: { default: null, [`:active:not(${inactive})`]: "scale(0.97)" },
+  transformOrigin: statuses.pressOrigin,
   transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
   transitionProperty: { default: "transform, background-color, opacity", [reducedMotion]: "none" },
   transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-out"]}`,
@@ -496,6 +497,7 @@ export function Carousel(rawProps: CarouselProps) {
 
   const { root, part } = behaviour.bind(
     createParts(carouselVariables, styles, props, {
+      shrinks: ["control", "playControl"],
       variables: {
         "carousel-control-size": "controlSize",
         "carousel-controls-offset": "controlsOffset",

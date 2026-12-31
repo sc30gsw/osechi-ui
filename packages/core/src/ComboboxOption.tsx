@@ -52,6 +52,7 @@ const styles = stylex.create({
       default: null,
       [`${enabled}:active`]: "scale(0.98)",
     },
+    transformOrigin: statuses.pressOrigin,
     transitionDuration: "250ms",
     transitionProperty: {
       default: "transform",
@@ -94,6 +95,7 @@ export function ComboboxOption(rawProps: ComboboxOptionProps) {
     };
   });
   const { root } = createParts("ComboboxOption", styles, props, {
+    shrinks: ["root"],
     keep: ["active", "children", "disabled", "selected", "value"],
     mod: () => [
       "combobox-option",

@@ -105,6 +105,7 @@ const choiceLook = {
   textAlign: "center",
   touchAction: "manipulation",
   transform: { default: null, ":active:not([data-disabled])": "scale(0.98)" },
+  transformOrigin: statuses.pressOrigin,
   transitionDuration: "250ms",
   transitionProperty: {
     default: "transform",
@@ -305,6 +306,7 @@ function isInside(event: FocusEvent & { currentTarget: HTMLElement }): boolean {
 export function TimePicker(rawProps: TimePickerProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts(timePickerVariables, styles, props, {
+    shrinks: ["control", "presetControl"],
     variables: { "control-font-size": "size" },
     fallback: { role: () => "group" as const, "aria-labelledby": () => namedBy() },
     keep: [

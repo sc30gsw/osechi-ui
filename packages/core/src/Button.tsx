@@ -32,6 +32,7 @@ import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
+import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
@@ -103,6 +104,7 @@ const own = stylex.create({
       '[data-size="xs"]:active:not(:disabled, [data-disabled])': "scale(0.98)",
       '[data-size="md"]:active:not(:disabled, [data-disabled])': "scale(0.96)",
     },
+    transformOrigin: statuses.pressOrigin,
     width: {
       default: null,
       "[data-block]": "100%",
@@ -181,6 +183,7 @@ export function Button(rawProps: ButtonProps) {
   const { behaviour, owns, focusAttrs, root: rootSlot } = createLoadingButtonBehaviour(props);
   const { root, part } = behaviour.bind(
     createParts(buttonVariables, styles, props, {
+      shrinks: ["root"],
       owns,
       keep: [
         "size",

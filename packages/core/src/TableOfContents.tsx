@@ -25,6 +25,7 @@ import type {
   TableOfContentsScrollSpyOptions,
 } from "#/src/table-of-contents-types.ts";
 import { tableOfContentsVariables } from "#/src/TableOfContents.variables.ts";
+import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { UnstyledButton } from "#/src/UnstyledButton.tsx";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
@@ -136,6 +137,7 @@ const styles = stylex.create({
     paddingInlineStart: "calc(var(--toc-level) * var(--toc-depth-offset) + var(--toc-padding-x))",
     position: "relative",
     transform: { default: null, [`:active${enabled}`]: "scale(0.98)" },
+    transformOrigin: statuses.pressOrigin,
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {
       default: "transform, background-color",
@@ -208,6 +210,7 @@ export function TableOfContents(rawProps: TableOfContentsProps) {
   const props = withDefaults(defaults, rawProps);
   const { controls, reinitialize } = createHeadingControls(props);
   const { root, part } = createParts(tableOfContentsVariables, styles, props, {
+    shrinks: ["control"],
     drawnByComponents: ["control"],
     keep: [
       "children",

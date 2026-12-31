@@ -91,6 +91,7 @@ const styles = stylex.create({
       default: null,
       ":active:not(:disabled)": "scale(0.95)",
     },
+    transformOrigin: statuses.pressOrigin,
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {
       default: "transform, background-color",
@@ -185,6 +186,7 @@ const defaults = defaultsOf<BurgerProps>(burgerVariables)({ closedState: "x" });
 export function Burger(rawProps: BurgerProps) {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts(burgerVariables, styles, props, {
+    shrinks: ["root"],
     keep: ["children", "closedState", "lineSize", "opened", "size", "transitionDuration"],
     variables: {
       "burger-color": "color",

@@ -150,6 +150,7 @@ export const inlineCardLook = stylex.create({
         "@media (prefers-reduced-motion: reduce)": "none",
       },
     },
+    transformOrigin: statuses.pressOrigin,
     transitionDuration: `${inlineControlMotion.duration}, ${inlineControlMotion.duration}, ${inlineControlMotion.pressDuration}`,
     transitionProperty: {
       default: "background-color, border-color, transform",

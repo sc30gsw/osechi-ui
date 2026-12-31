@@ -24,6 +24,7 @@ import {
 } from "#/src/parts.ts";
 import { reloadIfFailedBeforeHydration } from "#/src/reload-if-failed-before-hydration.ts";
 import { stableClass } from "#/src/stable-class.ts";
+import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
@@ -74,6 +75,7 @@ const styles = stylex.create({
     position: "relative",
     textDecoration: "none",
     transform: { default: null, [`${canPress}:active`]: "scale(0.97)" },
+    transformOrigin: statuses.pressOrigin,
     transitionDuration: tokens["--osechi-duration-fast"],
     transitionProperty: {
       default: "none",
@@ -140,6 +142,7 @@ export function Avatar(rawProps: AvatarProps) {
   const src = createMemo(() => props.src);
   const [failed, setFailed] = createSignal(() => !src());
   const { root, part } = createParts(avatarVariables, styles, props, {
+    shrinks: ["root"],
     keep: [
       "allowedInitialsColors",
       "alt",

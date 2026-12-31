@@ -30,6 +30,7 @@ import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
+import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
@@ -90,6 +91,7 @@ const own = stylex.create({
       ':is([data-size="md"], [data-size="input-md"]):active:not(:disabled, [data-disabled])':
         "scale(0.96)",
     },
+    transformOrigin: statuses.pressOrigin,
     width: "var(--ai-size)",
   },
   icon: {
@@ -146,6 +148,7 @@ export function IconButton(rawProps: IconButtonProps) {
   const { behaviour, owns, focusAttrs, root: rootSlot } = createLoadingButtonBehaviour(props);
   const { root, part } = behaviour.bind(
     createParts(iconButtonVariables, styles, props, {
+      shrinks: ["root"],
       owns,
       keep: ["size", "disabled", "loading", "loaderProps", "children"],
       variables: {

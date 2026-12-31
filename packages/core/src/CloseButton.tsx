@@ -27,7 +27,7 @@ import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
-import { targetSize } from "#/src/target-size.stylex.ts";
+import { finger, targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const sharesOfTheButton = (iconSize: string | number | null | undefined) =>
@@ -119,9 +119,13 @@ const styles = stylex.create({
       default: null,
       ":active:not(:disabled, [data-disabled])": "scale(0.93)",
     },
+    transformOrigin: statuses.pressOrigin,
     "::after": {
       content: '""',
-      inset: `calc((${targetSize.minimum} - var(--cb-size)) / -2)`,
+      inset: {
+        default: `calc((${targetSize.minimum} - var(--cb-size)) / -2)`,
+        [finger.media]: `min(0px, calc((${targetSize.finger} - var(--cb-size)) / -2))`,
+      },
       position: "absolute",
     },
   },
@@ -167,6 +171,7 @@ export function CloseButton(rawProps: CloseButtonProps) {
   }));
   const { root } = behaviour.bind(
     createParts(closeButtonVariables, styles, props, {
+      shrinks: ["root"],
       owns,
       keep: ["variant", "size", "icon", "iconSize", "disabled", "children"],
       variables: {

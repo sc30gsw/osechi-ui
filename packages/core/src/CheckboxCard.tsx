@@ -62,6 +62,7 @@ export function CheckboxCard(rawProps: CheckboxCardProps) {
   });
   const asked = createAskedValue(checked, setChecked);
   const { root } = createParts(checkboxCardVariables, styles, props, {
+    shrinks: ["root"],
     keep: [
       "checked",
       "children",

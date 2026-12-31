@@ -74,6 +74,12 @@ const styles = stylex.create({
     transitionTimingFunction: tokens["--osechi-ease-out"],
     userSelect: { default: null, [canPress]: "none" },
     width: "var(--cs-size)",
+    "::after": {
+      borderRadius: "inherit",
+      content: { default: null, [pressed]: '""' },
+      inset: "-7%",
+      position: "absolute",
+    },
   },
   alphaOverlay: {
     backgroundImage: {

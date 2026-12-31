@@ -18,6 +18,7 @@ import {
 import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
+import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -103,6 +104,7 @@ const own = stylex.create({
     padding: "0.75em",
     touchAction: "manipulation",
     transform: { default: null, ":active:not(:disabled, [data-disabled])": "scale(0.95)" },
+    transformOrigin: statuses.pressOrigin,
     transitionDuration: tokens["--osechi-duration-normal"],
     transitionProperty: {
       default: "transform",
@@ -189,6 +191,7 @@ export function MiniCalendar(rawProps: MiniCalendarProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const dates = useDatesContext();
   const { root, part } = createParts(miniCalendarVariables, styles, props, {
+    shrinks: ["control", "day"],
     keep: [
       "date",
       "defaultDate",

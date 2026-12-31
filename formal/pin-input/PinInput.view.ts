@@ -1,4 +1,5 @@
-import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import type { TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords } from "#/scripts/formal/view-words.ts";
 
 const where = "the pin input view";
 
@@ -35,7 +36,7 @@ const steps: Readonly<Record<string, string>> = {
   typeAgain: "the character the cell shows is typed",
   mistype: "a character the type refuses is typed in an empty cell or in place of another",
   addWrong: "a character the type refuses is typed after the one the cell shows",
-  delete: "Delete is pressed",
+  erase: "Delete is pressed",
   backspace: "Backspace is pressed in a filled cell",
   backOver: "Backspace is pressed in an empty cell",
   right: "ArrowRight is pressed",
@@ -50,14 +51,6 @@ const steps: Readonly<Record<string, string>> = {
   leave: "the app takes the PinInput away",
 };
 
-export function step(action: string, from: Vars, to: Vars): string {
-  const [name, ...rest] = action.split("_");
-  const answer = rest.at(-1);
-  const told = steps[name];
-  if (told === undefined) throw new Error(`${action} is no action of the pin input model.`);
-  if (stringIn(from.app, where) === "free" || (answer !== "taken" && answer !== "refused")) {
-    return told;
-  }
-  const completes = to.completed === true ? ", told complete" : "";
-  return `${told}${completes}, and the app ${answer === "taken" ? "takes it" : "keeps its code"}`;
+export function step(label: string): string {
+  return stepWords(steps, label, where);
 }

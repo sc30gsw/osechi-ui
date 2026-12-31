@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vite-plus/test";
-import { enginesToVerify } from "../../../scripts/browser-engines.mjs";
+import { enginesToVerify } from "../../../scripts/browser-engines.ts";
 import type * as BrokenStories from "#/fixtures/Broken.stories.tsx";
 import { childRunMargin, runVitest } from "#/tests/support/child-runs.ts";
 import {

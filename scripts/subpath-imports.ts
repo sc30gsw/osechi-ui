@@ -1,6 +1,7 @@
 import { existsSync, globSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, sep } from "node:path";
+import { importClosure } from "#/scripts/import-closure.ts";
 import {
   type Manifest,
   manifestPaths,
@@ -129,16 +130,8 @@ function hookScriptsIn(root: string): string[] {
     });
 }
 
-function loadedByAHook(references: readonly ModuleReference[], root: string): Set<string> {
-  const byFile = Map.groupBy(references, ({ file }) => file);
-  const loaded = new Set<string>();
-  const load = (file: string) => {
-    if (loaded.has(file)) return;
-    loaded.add(file);
-    for (const { reach } of byFile.get(file) ?? []) if (reach.kind === "file") load(reach.path);
-  };
-  for (const script of hookScriptsIn(root)) load(script);
-  return loaded;
+export function filesLoadedByAHook(root: string = repositoryRoot): Set<string> {
+  return new Set(importClosure(hookScriptsIn(root)));
 }
 
 function relativeSpecifierOf(importer: string, file: string): string {
@@ -151,7 +144,7 @@ export function misspelt(
   root: string = repositoryRoot,
 ): Misspelt[] {
   const realRoot = realpathSync(root);
-  const hookFiles = loadedByAHook(references, realRoot);
+  const hookFiles = filesLoadedByAHook(realRoot);
   return references.flatMap((reference) => {
     const { reach } = reference;
     if (

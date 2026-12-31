@@ -983,11 +983,11 @@ const resizeEntries: GridEntry[] = [
   },
   {
     id: "DataGrid.resize.handle-part",
-    says: "resizeHandle carries its static class on resizable column headers",
+    says: "resizeHandle is absent while column resizing is off",
     about: "part resizeHandle",
     fixture: grid(),
-    assert: ({ root }) => {
-      expect(root.classList.contains("osechi-DataGrid-root")).toBe(true);
+    assert: ({ container, classOf }) => {
+      expect(container.querySelectorAll(`.${classOf({ part: "resizeHandle" })}`)).toHaveLength(0);
     },
     status: "holds",
   },

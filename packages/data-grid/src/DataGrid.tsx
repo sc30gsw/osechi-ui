@@ -734,7 +734,9 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                             when={hasResizeHandle(
                               header(),
                               store().withColumnResizing,
-                              props.withLastColumnResizing,
+                              isFixed()
+                                ? withLastColumnResizeBuffer()
+                                : props.withLastColumnResizing,
                               index() === group().headers.length - 1,
                             )}
                           >

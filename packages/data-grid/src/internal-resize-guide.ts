@@ -82,14 +82,19 @@ export function createResizeGuide<Data extends RowData>(options: ResizeGuideOpti
   );
 
   createEffect(
-    () => ({
-      active: isResizing(),
-      state: resizing(),
-      mode: table().options.columnResizeMode ?? "onEnd",
-      resizeDir: table().options.columnResizeDirection ?? "ltr",
-      layoutDir: dir(),
-    }),
-    ({ active: shown, state, mode, resizeDir, layoutDir }) => {
+    () => {
+      const shown = isResizing();
+      const state = resizing();
+      const mode = table().options.columnResizeMode ?? "onEnd";
+      const resizeDir = table().options.columnResizeDirection ?? "ltr";
+      const layoutDir = dir();
+      const resizedSize =
+        shown && state?.isResizingColumn && mode === "onEnd" && active?.header
+          ? resizedHeaderSize(table(), active.header, state)
+          : null;
+      return { active: shown, state, mode, resizeDir, layoutDir, resizedSize };
+    },
+    ({ active: shown, state, mode, resizeDir, layoutDir, resizedSize }) => {
       const root = options.rootElement();
       if (!shown || !state?.isResizingColumn || !root || !guideElement || !active?.element) {
         if (!shown) active = null;
@@ -98,8 +103,7 @@ export function createResizeGuide<Data extends RowData>(options: ResizeGuideOpti
       const rect = active.element.getBoundingClientRect();
       const edge = layoutDir === "rtl" ? rect.left : rect.right;
       let x = edge;
-      if (mode === "onEnd") {
-        const resizedSize = resizedHeaderSize(table(), active.header, state);
+      if (mode === "onEnd" && resizedSize !== null) {
         x += (resizedSize - (state.startSize ?? 0)) * (resizeDir === "rtl" ? -1 : 1);
       }
       const rootRect = root.getBoundingClientRect();

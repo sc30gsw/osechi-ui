@@ -474,3 +474,46 @@ test("resize handle click does not trigger column sorting", () => {
   flush();
   expect(store.sorting).toEqual([]);
 });
+
+test("omits the trailing group resize handle when the last leaf is not resizable and there is no buffer", () => {
+  const { all, the } = renderGrid(
+    {
+      columns: [
+        { accessorKey: "name", header: "Name", size: 100 },
+        {
+          id: "tail",
+          header: "Tail",
+          columns: [
+            { accessorKey: "city", header: "City", size: 120 },
+            { accessorKey: "country", header: "Country", size: 120, enableResizing: false },
+          ],
+        },
+      ],
+    },
+    { withLastColumnResizing: true },
+  );
+  expect(the(".osechi-DataGrid-root")).not.toHaveAttribute("data-last-column-resize-buffer");
+  expect(all("colgroup col")).toHaveLength(3);
+  expect(the("th[data-header-group]").querySelector(handleSelector)).toBeNull();
+});
+
+test("autosizeColumns skips onColumnSizingChange when no cells are measured", () => {
+  const onColumnSizingChange = vi.fn();
+  const { host, store } = renderGrid({ data: [], onColumnSizingChange });
+  autosizeColumns(store.table, host, { includeHeaders: false });
+  flush();
+  expect(onColumnSizingChange).not.toHaveBeenCalled();
+});
+
+test("autosizeColumns removes the temporary measuring table even if measurement throws", () => {
+  const { host, store } = renderGrid();
+  const spy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => {
+    throw new Error("boom");
+  });
+  try {
+    expect(() => autosizeColumns(store.table, host)).toThrow("boom");
+  } finally {
+    spy.mockRestore();
+  }
+  expect(host.querySelector('table[aria-hidden="true"]')).toBeNull();
+});

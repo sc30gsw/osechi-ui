@@ -136,11 +136,13 @@ function measureContentWidths(
 
   measureTable.appendChild(tbody);
   host.appendChild(measureTable);
-  const widths = cellGroups.map((_, groupIndex) =>
-    Math.ceil(columnClones[groupIndex]?.getBoundingClientRect().width ?? 0),
-  );
-  measureTable.remove();
-  return widths;
+  try {
+    return cellGroups.map((_, groupIndex) =>
+      Math.ceil(columnClones[groupIndex]?.getBoundingClientRect().width ?? 0),
+    );
+  } finally {
+    measureTable.remove();
+  }
 }
 
 /**
@@ -177,5 +179,6 @@ export function autosizeColumns<Data extends RowData>(
       sizing[column.id] = Math.min(Math.max(minWidth, widths[index] ?? 0), maxWidth);
     }
   }
+  if (Object.keys(sizing).length === 0) return;
   table.setColumnSizing((prev) => ({ ...prev, ...sizing }));
 }

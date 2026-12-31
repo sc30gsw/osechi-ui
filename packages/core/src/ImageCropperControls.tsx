@@ -80,6 +80,7 @@ export function ImageCropperControls(rawProps: ImageCropperControlsProps) {
   const { root, part } = createParts("ImageCropperControls", styles, props, {
     keep: ["children"],
     carried,
+    drawnByComponents: ["zoomSlider"],
   });
   const unstyled = () => isUnstyled(props, carried);
   return (

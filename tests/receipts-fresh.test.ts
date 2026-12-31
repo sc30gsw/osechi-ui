@@ -7,7 +7,7 @@ import {
   failuresInLog,
   owedOf,
   receiptsInLog,
-  runIdsOf,
+  runsIn,
   stillOwed,
 } from "#/scripts/receipts-fresh.ts";
 import { coveredDigest, type CoveredDigest } from "#/scripts/verification-skills.ts";
@@ -28,7 +28,9 @@ const { appendFileSync, readFileSync } = require("node:fs");
 const args = process.argv.slice(2);
 appendFileSync(${JSON.stringify(log)}, args.join(" ") + "\\n");
 const answers = JSON.parse(readFileSync(${JSON.stringify(answers)}, "utf8"));
-const answer = answers[args.join(" ")] ?? answers[args.at(-1)];
+const found = answers[args.join(" ")] ?? answers[args.at(-1)];
+const asked = readFileSync(${JSON.stringify(log)}, "utf8").split("\\n").filter((line) => line === args.join(" ")).length;
+const answer = found?.inTurn === undefined ? found : found.inTurn[Math.min(asked, found.inTurn.length) - 1];
 if (answer === undefined) {
   process.stderr.write("HTTP 404: Not Found " + args.at(-1));
   process.exit(1);
@@ -89,10 +91,9 @@ describe("the receipts a pull request owes", () => {
   );
 
   test("the runs and the receipts job are read from GitHub's answers, a receipts job that has not ended or was skipped not at all", () => {
-    expect(runIdsOf({ workflow_runs: [{ id: 3 }, { id: 2 }, { status: "queued" }] })).toEqual([
-      3, 2,
-    ]);
-    expect(runIdsOf({})).toEqual([]);
+    const listed = runsIn({ workflow_runs: [{ id: 3 }, { id: 2 }, { status: "queued" }] });
+    expect(listed.map(({ id }) => id)).toEqual([3, 2]);
+    expect(runsIn({})).toEqual([]);
     const jobs = (conclusion: string | null) => ({
       jobs: [
         { id: 10, name: "checks (verify-a)", conclusion: "success" },
@@ -176,6 +177,7 @@ const logOf = (receipts: string) =>
   `2026-12-17T10:00:01.0000000Z \u001b[36;1mnode scripts/run-skill-checks.ts\u001b[0m\n2026-12-17T10:00:02.0000000Z - Skill checks: ${receipts}\n`;
 const failedLogOf = (failures: string) =>
   `2026-12-17T10:00:02.0000000Z - Skill checks failed: ${failures}\n`;
+const onTopic = "Skill checks for topic: the skills the branch changes";
 const jobsEndpoint = "repos/{owner}/{repo}/actions/runs/7/jobs";
 const logEndpoint = "repos/{owner}/{repo}/actions/jobs/11/logs";
 const head = ["--base", "refs/remotes/origin/main", "--head", "HEAD", "--branch", "topic"];
@@ -234,7 +236,7 @@ describe("check-receipts-fresh", () => {
       );
       await inScratchBranch(
         (digest) => ({
-          [runs]: { workflow_runs: [{ id: 7, conclusion: null }] },
+          [runs]: { workflow_runs: [{ id: 7, conclusion: null, display_title: onTopic }] },
           [jobsEndpoint]: jobs("success"),
           [logEndpoint]: logOf(`verify-primitives ${digest}`),
         }),
@@ -254,7 +256,7 @@ describe("check-receipts-fresh", () => {
       await inScratchBranch(
         (digest) => ({
           knowsNoEscapeFlag: true,
-          [runs]: { workflow_runs: [{ id: 7, conclusion: null }] },
+          [runs]: { workflow_runs: [{ id: 7, conclusion: null, display_title: onTopic }] },
           [jobsEndpoint]: jobs("success"),
           [logEndpoint]: logOf(`verify-primitives ${digest}`),
         }),
@@ -268,12 +270,12 @@ describe("check-receipts-fresh", () => {
   );
 
   test(
-    "says not run for a receipt or a failure of another digest, and fails for a failure of this one unless another run printed its receipt",
+    "says not run for a receipt or a failure of another digest, and for this one follows the newest run that judged it",
     { tags: ["rule:pull-request-receipts-fresh"] },
     async () => {
       await inScratchBranch(
         () => ({
-          [runs]: { workflow_runs: [{ id: 7, conclusion: "success" }] },
+          [runs]: { workflow_runs: [{ id: 7, conclusion: "success", display_title: onTopic }] },
           [jobsEndpoint]: jobs("success"),
           [logEndpoint]: logOf("verify-primitives 111111111111"),
         }),
@@ -286,7 +288,7 @@ describe("check-receipts-fresh", () => {
       );
       await inScratchBranch(
         () => ({
-          [runs]: { workflow_runs: [{ id: 7, conclusion: "failure" }] },
+          [runs]: { workflow_runs: [{ id: 7, conclusion: "failure", display_title: onTopic }] },
           [jobsEndpoint]: jobs("failure"),
           [logEndpoint]: failedLogOf("verify-primitives 111111111111"),
         }),
@@ -300,7 +302,7 @@ describe("check-receipts-fresh", () => {
       for (const conclusion of ["success", "failure"]) {
         await inScratchBranch(
           (digest) => ({
-            [runs]: { workflow_runs: [{ id: 7, conclusion: "failure" }] },
+            [runs]: { workflow_runs: [{ id: 7, conclusion: "failure", display_title: onTopic }] },
             [jobsEndpoint]: jobs(conclusion),
             [logEndpoint]: `${logOf("verify-form 222222222222")}${failedLogOf(`verify-primitives ${digest}`)}`,
           }),
@@ -318,8 +320,8 @@ describe("check-receipts-fresh", () => {
         (digest) => ({
           [runs]: {
             workflow_runs: [
-              { id: 7, conclusion: "failure" },
-              { id: 8, conclusion: "success" },
+              { id: 7, conclusion: "failure", display_title: onTopic },
+              { id: 8, conclusion: "success", display_title: onTopic },
             ],
           },
           [jobsEndpoint]: jobs("failure"),
@@ -337,7 +339,27 @@ describe("check-receipts-fresh", () => {
       );
       await inScratchBranch(
         (digest) => ({
-          [runs]: { workflow_runs: [{ id: 7, conclusion: "success" }] },
+          [runs]: {
+            workflow_runs: [
+              { id: 7, conclusion: "failure", display_title: onTopic },
+              { id: 6, conclusion: "success", display_title: onTopic },
+            ],
+          },
+          [jobsEndpoint]: jobs("failure"),
+          [logEndpoint]: failedLogOf(`verify-primitives ${digest}`),
+          "repos/{owner}/{repo}/actions/runs/6/jobs": {
+            jobs: [{ id: 12, name: "receipts", conclusion: "success" }],
+          },
+          "repos/{owner}/{repo}/actions/jobs/12/logs": logOf(`verify-primitives ${digest}`),
+        }),
+        ({ run }) => {
+          expect(run(check, ...head).status).toBe(1);
+          expect(run(check, ...head, "--print").status).toBe(1);
+        },
+      );
+      await inScratchBranch(
+        (digest) => ({
+          [runs]: { workflow_runs: [{ id: 7, conclusion: "success", display_title: onTopic }] },
           [jobsEndpoint]: jobs("failure"),
           [logEndpoint]: logOf(`verify-primitives ${digest}`),
         }),
@@ -358,7 +380,7 @@ describe("check-receipts-fresh", () => {
       await inScratchBranch(
         () => ({
           [`api -X GET -f branch=topic -f per_page=100 -f page=1 ${runs}`]: {
-            workflow_runs: [{ id: 7, conclusion: null }],
+            workflow_runs: [{ id: 7, conclusion: null, display_title: onTopic }],
           },
           [`api -X GET -f event=workflow_dispatch -f per_page=100 -f page=1 ${runs}`]: {
             workflow_runs: [],
@@ -372,6 +394,41 @@ describe("check-receipts-fresh", () => {
           expect(running.stdout).toContain("Run 7 on topic has not ended");
         },
       );
+    },
+  );
+
+  test(
+    "a failure counts only from a run of this branch with no newer one still running, and a run by hand for this branch counts too",
+    { tags: ["rule:pull-request-receipts-fresh"] },
+    async () => {
+      const outcomeOf = async (title: string, newer: readonly unknown[]) => {
+        let outcome: unknown;
+        await inScratchBranch(
+          (digest) => ({
+            [`api -X GET -f branch=topic -f per_page=100 -f page=1 ${runs}`]: {
+              workflow_runs: newer,
+            },
+            [`api -X GET -f event=workflow_dispatch -f per_page=100 -f page=1 ${runs}`]: {
+              workflow_runs: [{ id: 7, conclusion: "failure", display_title: title }],
+            },
+            [jobsEndpoint]: jobs("failure"),
+            [logEndpoint]: failedLogOf(`verify-primitives ${digest}`),
+            "repos/{owner}/{repo}/actions/runs/8/jobs": jobs(null),
+          }),
+          ({ run }) => {
+            outcome = run(check, ...head).status;
+          },
+        );
+        return outcome;
+      };
+
+      expect(await outcomeOf("Skill checks for topic: verify-primitives", [])).toBe(1);
+      expect(await outcomeOf("Skill checks for topic-2: verify-primitives", [])).toBe(0);
+      expect(
+        await outcomeOf("Skill checks for topic: verify-primitives", [
+          { id: 8, conclusion: null, display_title: onTopic },
+        ]),
+      ).toBe(0);
     },
   );
 
@@ -393,7 +450,9 @@ describe("check-receipts-fresh", () => {
       await inScratchBranch(
         (digest) => ({
           [list("-f branch=topic", 1)]: { workflow_runs: failed },
-          [list("-f branch=topic", 2)]: { workflow_runs: [{ id: 7, conclusion: "success" }] },
+          [list("-f branch=topic", 2)]: {
+            workflow_runs: [{ id: 7, conclusion: "success", display_title: onTopic }],
+          },
           [list("-f event=workflow_dispatch", 1)]: { workflow_runs: [] },
           ...Object.fromEntries([jobOf(7, 11)]),
           [logAt(11)]: logOf(`verify-primitives ${digest}`),
@@ -409,7 +468,7 @@ describe("check-receipts-fresh", () => {
         (digest) => ({
           [list("-f branch=topic", 1)]: { workflow_runs: [] },
           [list("-f event=workflow_dispatch", 1)]: {
-            workflow_runs: [{ id: 8, conclusion: "success" }],
+            workflow_runs: [{ id: 8, conclusion: "success", display_title: onTopic }],
           },
           ...Object.fromEntries([jobOf(8, 12)]),
           [logAt(12)]: logOf(`verify-primitives ${digest}`),
@@ -432,9 +491,9 @@ describe("check-receipts-fresh", () => {
         (digest) => ({
           [list]: {
             workflow_runs: [
-              { id: 6, conclusion: "success" },
-              { id: 9, conclusion: "skipped" },
-              { id: 7, conclusion: "failure" },
+              { id: 6, conclusion: "success", display_title: onTopic },
+              { id: 9, conclusion: "skipped", display_title: onTopic },
+              { id: 7, conclusion: "failure", display_title: onTopic },
             ],
           },
           "repos/{owner}/{repo}/actions/runs/6/jobs": {
@@ -462,7 +521,7 @@ describe("check-receipts-fresh", () => {
       const list = `api -X GET -f branch=topic -f per_page=100 -f page=1 ${runs}`;
       await inScratchBranch(
         (digest) => ({
-          [list]: { workflow_runs: [{ id: 7, conclusion: "cancelled" }] },
+          [list]: { workflow_runs: [{ id: 7, conclusion: "cancelled", display_title: onTopic }] },
           [jobsEndpoint]: jobs("success"),
           [logEndpoint]: logOf(`verify-primitives ${digest}`),
         }),
@@ -474,7 +533,7 @@ describe("check-receipts-fresh", () => {
       );
       await inScratchBranch(
         () => ({
-          [list]: { workflow_runs: [{ id: 7, conclusion: "success" }] },
+          [list]: { workflow_runs: [{ id: 7, conclusion: "success", display_title: onTopic }] },
           [`api -X GET -f event=workflow_dispatch -f per_page=100 -f page=1 ${runs}`]: {
             workflow_runs: [],
           },
@@ -496,7 +555,7 @@ describe("check-receipts-fresh", () => {
     async () => {
       await inScratchBranch(
         (digest) => ({
-          [runs]: { workflow_runs: [{ id: 7, conclusion: "success" }] },
+          [runs]: { workflow_runs: [{ id: 7, conclusion: "success", display_title: onTopic }] },
           [jobsEndpoint]: jobs("success"),
           [logEndpoint]: logOf(`verify-form 222222222222, verify-primitives ${digest}`),
         }),
@@ -573,7 +632,7 @@ describe("rerun-receipts-fresh", () => {
     async () => {
       await inScratchBranch(
         () => ({
-          [rerunRuns]: { workflow_runs: [{ id: 5, conclusion: "success" }] },
+          [rerunRuns]: { workflow_runs: [{ id: 5, status: "completed" }] },
           "repos/{owner}/{repo}/actions/runs/5/rerun": "",
         }),
         ({ run }) => {
@@ -585,12 +644,28 @@ describe("rerun-receipts-fresh", () => {
         },
       );
       await inScratchBranch(
-        () => ({ [rerunRuns]: { workflow_runs: [{ id: 5 }] } }),
+        () => ({ [rerunRuns]: { workflow_runs: [{ id: 5, status: "completed" }] } }),
         ({ run }) => {
           const refused = run(rerun, "topic");
 
           expect(refused.status).toBe(0);
           expect(refused.stdout).toContain("cannot be run again");
+        },
+      );
+      await inScratchBranch(
+        () => ({
+          [rerunRuns]: {
+            inTurn: ["in_progress", "completed"].map((status) => ({
+              workflow_runs: [{ id: 5, status }],
+            })),
+          },
+          "repos/{owner}/{repo}/actions/runs/5/rerun": "",
+        }),
+        ({ run }) => {
+          const waited = run(rerun, "topic");
+
+          expect(waited.stdout).toContain("Ran receipts-fresh.yml run 5 again.");
+          expect(waited.calls).toHaveLength(3);
         },
       );
       await inScratchBranch(

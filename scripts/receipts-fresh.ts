@@ -53,7 +53,7 @@ export function notRunNoteOf(
   const names = notRun.map(({ skill, digest }) => `${skill} (receipt at ${digest})`).join(", ");
   const next =
     running.length > 0
-      ? `Run ${running.join(", ")} on ${branch} has not ended, and this check runs again when it does.`
+      ? `Run ${running.join(", ")} on ${branch} has not ended. This check runs again when that run has its results.`
       : `To run them, end the message of the commit you push with a ${askForSkillChecks} line, as step 3 of open-pull-request says. The daily run on main checks every skill.`;
   const count = unreadable.length;
   const unread =
@@ -63,20 +63,36 @@ export function notRunNoteOf(
   return `The skill checks of this code have not run, or no result of them was found, for ${names}. A result of older code does not count. ${next}${unread}`;
 }
 
-export function runIdsOf(
-  answer: unknown,
-  keep: (conclusion: unknown) => boolean = () => true,
-): number[] {
+type Run = {
+  readonly id: number;
+  readonly title: unknown;
+  readonly status: unknown;
+  readonly conclusion: unknown;
+};
+
+export function runsIn(answer: unknown): Run[] {
   const list = field(answer, "workflow_runs");
   if (!Array.isArray(list)) return [];
   return list.flatMap((each) => {
     const id = field(each, "id");
-    return typeof id === "number" && keep(field(each, "conclusion")) ? [id] : [];
+    if (typeof id !== "number") return [];
+    return [
+      {
+        id,
+        title: field(each, "display_title"),
+        status: field(each, "status"),
+        conclusion: field(each, "conclusion"),
+      },
+    ];
   });
 }
 
-export function mayHoldReceipts(conclusion: unknown): boolean {
-  return conclusion !== "skipped";
+export function runTitleStartOf(ref: string): string {
+  return `Skill checks for ${ref}: `;
+}
+
+export function checksBranch({ title }: Run, branch: string): boolean {
+  return typeof title === "string" && title.startsWith(runTitleStartOf(branch));
 }
 
 export function endedReceiptsJobOf(

@@ -1,10 +1,31 @@
 import { parseArgs } from "node:util";
 import { owedAt, unprinted } from "#/scripts/branch-receipts.ts";
 import { failureProblemOf, notRunNoteOf } from "#/scripts/receipts-fresh.ts";
-import { receiptLineOf } from "#/scripts/skill-receipt.ts";
+import { receiptLineOf, type Receipt } from "#/scripts/skill-receipt.ts";
 
 const usage =
   "usage: check-receipts-fresh.ts --base <commit> --head <commit> --branch <name> [--print]";
+
+function judgedWithProblems(owed: readonly Receipt[], branch: string) {
+  const judgement = unprinted(owed, branch);
+  for (const line of judgement.unreadable) console.error(line);
+  for (const failure of judgement.failed) console.error(failureProblemOf(failure));
+  return { ...judgement, notRun: notRunNoteOf(judgement, branch) };
+}
+
+function printed(owed: readonly Receipt[], branch: string): number {
+  const { left, notRun } = judgedWithProblems(owed, branch);
+  if (notRun !== undefined) console.error(notRun);
+  if (left.length > 0) return 1;
+  console.log(receiptLineOf(owed));
+  return 0;
+}
+
+function judged(owed: readonly Receipt[], branch: string): number {
+  const { failed, notRun } = judgedWithProblems(owed, branch);
+  if (notRun !== undefined) console.log(`::notice title=Skill checks not run::${notRun}`);
+  return failed.length > 0 ? 1 : 0;
+}
 
 function main(): number {
   const { values } = parseArgs({
@@ -30,19 +51,7 @@ function main(): number {
       else console.log(noneOwed);
       return 0;
     }
-    const judgement = unprinted(owed, branch);
-    const { left, failed, unreadable } = judgement;
-    for (const line of unreadable) console.error(line);
-    for (const failure of failed) console.error(failureProblemOf(failure));
-    const notRun = notRunNoteOf(judgement, branch);
-    if (print) {
-      if (notRun !== undefined) console.error(notRun);
-      if (left.length > 0) return 1;
-      console.log(receiptLineOf(owed));
-      return 0;
-    }
-    if (notRun !== undefined) console.log(`::notice title=Skill checks not run::${notRun}`);
-    return failed.length > 0 ? 1 : 0;
+    return print ? printed(owed, branch) : judged(owed, branch);
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     return 2;

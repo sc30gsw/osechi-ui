@@ -8,8 +8,8 @@ import { importChecks } from "#/scripts/skill-checks.ts";
 import {
   failureLineOf,
   receiptLineOf,
-  receiptsOfReceiptLine,
   shardReceiptOf,
+  type Receipt,
 } from "#/scripts/skill-receipt.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 
@@ -130,12 +130,14 @@ function shardLinesIn(directory: string): string[] {
     .flatMap((file) => readFileSync(join(directory, file), "utf8").split("\n").filter(Boolean));
 }
 
-function printFailures(planned: readonly string[], line = ""): void {
-  const passed = receiptsOfReceiptLine(line).map(({ skill }) => skill);
-  const failures = planned
-    .filter((skill) => !passed.includes(skill))
+function failuresOf(planned: readonly string[], texts: readonly string[]): Receipt[] {
+  const receipts = texts.flatMap((text) => shardReceiptOf(text) ?? []);
+  return planned
+    .filter((skill) => {
+      const [first, ...others] = receipts.filter((each) => each.skill === skill);
+      return first === undefined || others.length + 1 < first.shards;
+    })
     .map((skill) => ({ skill, digest: coveredDigestForSkill(repositoryRoot, skill).digest }));
-  if (failures.length > 0) console.log(failureLineOf(failures));
 }
 
 async function main(argv: readonly string[]): Promise<void> {
@@ -152,16 +154,12 @@ async function main(argv: readonly string[]): Promise<void> {
     return;
   }
   if (command === "merge" && value !== "") {
-    const planned = requestedSkills(base);
-    let line: string | undefined;
-    try {
-      const merged = mergedReceipts(shardLinesIn(value));
-      for (const skill of merged.leftOut) console.error(`No receipt for ${skill}.`);
-      ({ line } = merged);
-      console.log(line);
-    } finally {
-      printFailures(planned, line);
-    }
+    const texts = shardLinesIn(value);
+    const failures = failuresOf(requestedSkills(base), texts);
+    if (failures.length > 0) console.log(failureLineOf(failures));
+    const { line, leftOut } = mergedReceipts(texts);
+    for (const skill of leftOut) console.error(`No receipt for ${skill}.`);
+    console.log(line);
     return;
   }
   console.error(

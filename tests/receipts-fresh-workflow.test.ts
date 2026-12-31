@@ -1,4 +1,5 @@
 import { expect, test } from "vite-plus/test";
+import { runTitleStartOf } from "#/scripts/receipts-fresh.ts";
 import { pinnedAction } from "#/tests/support/pinned-action.ts";
 import { catalogVitePlus, type Step, workflowAt } from "#/tests/support/workflows.ts";
 
@@ -55,6 +56,9 @@ test(
     const job = workflowAt(skillChecks).jobs?.["rerun-receipts-fresh"] as SkillChecksJob;
 
     expect(job.needs).toBe("receipts");
+    expect(workflowAt(skillChecks)["run-name"]).toContain(
+      runTitleStartOf("${{ inputs.ref || github.ref_name }}"),
+    );
     expect(job.if).toBe(
       "${{ !cancelled() && needs.receipts.result != 'skipped' && github.event_name != 'schedule' }}",
     );

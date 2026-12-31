@@ -237,35 +237,42 @@ test(
 );
 
 test(
-  "the merge names each planned skill that did not pass whole, with the digest of its covered code, when others passed, when none did and when no machine left a file",
+  "the merge names each planned skill with a shard of its own that did not pass, and none that only shares a run with it, with the digest of its covered code, when others passed, when none did and when no machine left a file",
   { tags: ["rule:job-daily-skill-checks"] },
   async () => {
     const shard = "- Skill checks shard 1/1: verify-form 0123456789ab\n";
-    await inTemporaryTree({ "some/receipt-0.txt": shard, "none/receipt-0.txt": "" }, (root) => {
-      const merge = (folder: string) =>
-        spawnSync(
-          process.execPath,
-          [
-            "scripts/skill-checks-ci.ts",
-            "merge",
-            join(root, folder),
-            "verify-form,verify-primitives",
-          ],
-          { cwd: repositoryRoot, encoding: "utf8" },
+    const sharing = "- Skill checks shard 1/1: verify-form 0123456789ab + verify-primitives\n";
+    await inTemporaryTree(
+      { "some/receipt-0.txt": shard, "sharing/receipt-0.txt": sharing, "none/receipt-0.txt": "" },
+      (root) => {
+        const merge = (folder: string) =>
+          spawnSync(
+            process.execPath,
+            [
+              "scripts/skill-checks-ci.ts",
+              "merge",
+              join(root, folder),
+              "verify-form,verify-primitives",
+            ],
+            { cwd: repositoryRoot, encoding: "utf8" },
+          );
+        const some = merge("some");
+        expect(some.status).toBe(0);
+        expect(some.stdout).toMatch(
+          /^- Skill checks failed: verify-primitives [0-9a-f]{12}\n- Skill checks: verify-form 0123456789ab\n$/,
         );
-      const some = merge("some");
-      expect(some.status).toBe(0);
-      expect(some.stdout).toMatch(
-        /^- Skill checks: verify-form 0123456789ab\n- Skill checks failed: verify-primitives [0-9a-f]{12}\n$/,
-      );
-      for (const folder of ["none", "missing"]) {
-        const none = merge(folder);
-        expect(none.status).toBe(1);
-        expect(none.stdout).toMatch(
-          /^- Skill checks failed: verify-form [0-9a-f]{12}, verify-primitives [0-9a-f]{12}\n$/,
+        expect(merge("sharing").stdout).toMatch(
+          /^- Skill checks failed: verify-primitives [0-9a-f]{12}\n$/,
         );
-      }
-    });
+        for (const folder of ["none", "missing"]) {
+          const none = merge(folder);
+          expect(none.status).toBe(1);
+          expect(none.stdout).toMatch(
+            /^- Skill checks failed: verify-form [0-9a-f]{12}, verify-primitives [0-9a-f]{12}\n$/,
+          );
+        }
+      },
+    );
   },
 );
 

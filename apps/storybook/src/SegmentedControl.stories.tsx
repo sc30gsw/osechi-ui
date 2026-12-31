@@ -159,10 +159,21 @@ export const Square: Story = {
 };
 
 export const Coloured: Story = {
-  args: { color: "orange", autoContrast: true },
+  args: { color: "orange" },
   play: async ({ canvasElement }) => {
     const mark = () => getComputedStyle(firstIn(canvasElement, "indicator")).backgroundColor;
     await waitFor(() => expect(mark()).not.toBe("rgba(0, 0, 0, 0)"));
+  },
+};
+
+export const BlackOnItsColour: Story = {
+  args: { color: "#ffd43b", autoContrast: true },
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(getComputedStyle(firstIn(canvasElement, "label")).color).toMatch(
+        /\(0, 0, 0\)| 0 0 0\)/,
+      ),
+    );
   },
 };
 

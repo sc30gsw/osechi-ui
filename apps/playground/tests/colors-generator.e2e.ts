@@ -81,8 +81,8 @@ describe("a palette made out of one colour in the playground", () => {
     await caption(browser, component, "変える前：hueShift は 0。10 色とも同じ色あい。", turned);
     await check(colorsGeneratorNames.turn).click();
     await expect.poll(() => read(colorsGeneratorNames.base).textContent()).toBe("6");
+    await expect.poll(hexes).not.toEqual(before);
     const after = await hexes();
-    expect(after).not.toEqual(before);
     expect(after[6]).toBe(before[6]);
     expect(await colorOf(button)).toBe("34 197 94");
     await caption(

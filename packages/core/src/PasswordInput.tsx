@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, type Component, Show } from "solid-js";
+import type { Component } from "solid-js";
+import { GivenSection } from "#/src/given-section.tsx";
 import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import { createFlip } from "#/src/flip.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -25,7 +26,6 @@ import { passwordInputVariables } from "#/src/PasswordInput.variables.ts";
 import { PasswordToggleIcon, type PasswordToggleIconProps } from "#/src/password-toggle-icon.tsx";
 import { createShownValue } from "#/src/shown-value.ts";
 import { stableClass, stableClassesLike } from "#/src/stable-class.ts";
-import { rendersSomething } from "#/src/renders-something.ts";
 
 const styles = stylex.create({
   root: {
@@ -104,15 +104,6 @@ const defaults = defaultsOf<PasswordInputProps>(
   visibilityToggleFocusable: true,
 });
 
-function RightSection(props: { readonly given: JSX.Element; readonly toggle: JSX.Element }) {
-  const given = children(() => props.given);
-  return (
-    <Show when={rendersSomething(given())} fallback={props.toggle}>
-      {given()}
-    </Show>
-  );
-}
-
 export function PasswordInput(rawProps: PasswordInputProps) {
   const props = withDefaults(defaults, rawProps);
   const [visible, setVisible] = createShownValue({
@@ -148,9 +139,9 @@ export function PasswordInput(rawProps: PasswordInputProps) {
       size={props.size}
       variant={props.variant}
       rightSection={
-        <RightSection
+        <GivenSection
           given={props.rightSection}
-          toggle={
+          own={
             <IconButton
               {...part("visibilityToggle", () => props.visibilityToggleButtonProps)}
               aria-label={toggle()["aria-label"] ?? ownToggle["aria-label"]}

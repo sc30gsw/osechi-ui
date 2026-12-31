@@ -1,4 +1,4 @@
-import { Box, JsonInput, Stack } from "@osechi/core";
+import { Box, Button, JsonInput, Stack } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
@@ -33,11 +33,15 @@ export function JsonInputSection() {
           resize="vertical"
           value={body()}
           onChange={(next) => setBody(next)}
+          bottomSection={
+            <Button size="xs" variant="subtle" onClick={() => setBody("")}>
+              {jsonNames.clear}
+            </Button>
+          }
+          bottomSectionPointerEvents="all"
         />
         <JsonInput
           label={jsonNames.own}
-          bottomSection="Commas part the tags"
-          bottomSectionPointerEvents="none"
           formatOnBlur
           deserialize={splitTags}
           serialize={joinTags}

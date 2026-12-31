@@ -420,7 +420,7 @@ export type DataGridProps<Data extends RowData = RowData> = ElementProps<
     tableLayout?: "fixed" | "auto";
     /** What a cell of a row does with text wider than it: ends it with an ellipsis, wraps it or cuts it. A header always ends it with an ellipsis. */
     textOverflow?: "ellipsis" | "wrap" | "clip";
-    /** Shown in one cell over all columns while there are no rows. A function receives the number of records and the table. */
+    /** Shown in one cell over all columns while there are no rows. A function receives the number of records, or `rowCount` when it is given, and the table. */
     emptyState?: JSX.Element | ((payload: DataGridEmptyStatePayload<Data>) => JSX.Element);
     /** When a sortable column shows the icon of no sort: under the pointer and with keyboard focus, or `always`. */
     sortIndicator?: "hover" | "always";
@@ -487,6 +487,10 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
   const size = () => props.size ?? store().size;
   const isFixed = () => props.tableLayout !== "auto";
   const rows = () => table().getRowModel().rows;
+  const numberBefore = () => {
+    const { pageIndex, pageSize } = store().pagination;
+    return store().withPagination && Number.isFinite(pageSize) ? pageIndex * pageSize : 0;
+  };
   let region: HTMLTableElement | undefined;
   createKeptFocus(() => region, rows);
   const attributes = createGridAttributes<Data>({ props: own, rows });
@@ -496,7 +500,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
     const given = own.emptyState;
     if (typeof given !== "function") return given;
     return given({
-      rowCount: table().getCoreRowModel().rows.length,
+      rowCount: table().options.rowCount ?? table().getCoreRowModel().rows.length,
       table: table(),
     });
   });
@@ -669,7 +673,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                                       {...utilityLook}
                                       name={ofCell.utility}
                                       row={row()}
-                                      index={index()}
+                                      number={numberBefore() + index() + 1}
                                     />
                                   ) : (
                                     <CellContent cell={cell()} />

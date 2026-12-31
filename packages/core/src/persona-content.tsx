@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { children, createMemo, Show } from "solid-js";
 import { isRecord } from "#/src/box-mod.ts";
+import { isHeadlessLook } from "#/src/headless-look.ts";
 import { KeptUntilHydrated } from "#/src/kept-until-hydrated.tsx";
 import { personaName } from "#/src/persona-context.ts";
 import type { PersonaProps } from "#/src/Persona.tsx";
@@ -41,9 +42,10 @@ function Layout(props: {
   const avatar = children(() => props.avatar);
   const presence = children(() => props.presence);
   const hasText = () => body.toArray().some(isContent);
+  const isHeadless = isHeadlessLook();
   const ownRadius = () => {
     const radius = radiusOfThePlaced(avatar.toArray());
-    return radius === undefined
+    return radius === undefined || isHeadless
       ? undefined
       : { "--persona-radius": cssValue(personaVariables.rows["persona-radius"], radius, theme()) };
   };

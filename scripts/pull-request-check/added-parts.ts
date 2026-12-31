@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   componentPropsOf,
@@ -20,6 +21,14 @@ function textAt(commit: string, file: string): string | undefined {
 
 type Texts = ReadonlyMap<string, string | undefined>;
 
+function matchesDisk(before: Texts): boolean {
+  return [...before].every(([file, text]) =>
+    text === undefined
+      ? !existsSync(file)
+      : existsSync(file) && readFileSync(file, "utf8") === text,
+  );
+}
+
 function propsWith(before: Texts) {
   const existing = new Map(
     [...before].flatMap(([file, text]) => (text === undefined ? [] : [[file, text] as const])),
@@ -29,6 +38,7 @@ function propsWith(before: Texts) {
 }
 
 export function partsAddedOver(starts: readonly Texts[]): AddedPart[] {
+  if (starts.some(matchesDisk)) return [];
   const now = libraryComponentProps(entries);
   const [first = [], ...others] = starts.map((before) => partsAdded(propsWith(before), now));
   return first.filter((part) =>

@@ -150,6 +150,32 @@ test("a theme that changes its breakpoints keeps the children, and createMatches
   expect(live.host.querySelector("[data-name]")).toBe(first);
 });
 
+test("fullScreenBelow of a Drawer takes a breakpoint by its name and follows the theme's width of it", async () => {
+  const [tablet, setTablet] = createSignal("1px", { ownedWrite: true });
+  const drawer = {
+    opened: true,
+    onClose: () => undefined,
+    withinPortal: false,
+    fullScreenBelow: "tablet",
+    "data-name": "drawer",
+  };
+  using live = mounted(() => ({
+    get theme() {
+      return { breakpoints: { tablet: tablet() } } as Library.OsechiTheme;
+    },
+    get children() {
+      return createComponent(library.Drawer, drawer as Parameters<typeof Library.Drawer>[0]);
+    },
+  }));
+  const fills = () => live.host.querySelector("[data-full-screen]") !== null;
+  await expect.poll(() => live.host.querySelector('[role="dialog"]')).not.toBeNull();
+
+  expect(fills()).toBe(false);
+  setTablet("9999em");
+  flush();
+  await expect.poll(fills).toBe(true);
+});
+
 test.each([
   { what: "a width that only Grid.breakpoints names", theme: {}, breakpoints: { tablet: "1px" } },
   {

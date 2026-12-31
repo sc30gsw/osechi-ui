@@ -22,6 +22,7 @@ const {
   OsechiProvider,
   Loader,
   NativeSelect,
+  Persona,
   Popover,
   Radio,
   Select,
@@ -292,6 +293,9 @@ test("no icon of the library grows to the width of the page", () => {
       <Avatar />
       <CloseButton aria-label="Close" />
       <Loader />
+      <Persona name="Ada" presence="blocked" />
+      <Persona name="Bo" presence="do-not-disturb" />
+      <Persona name="Cy" presence="out-of-office" />
       <Select label="Fruit" data={["Apple"]} />
       <NativeSelect label="Colour" data={["Red"]} />
       <Accordion defaultValue="one">
@@ -303,7 +307,7 @@ test("no icon of the library grows to the width of the page", () => {
     </HeadlessOsechiProvider>
   ));
   const icons = [...page.host.querySelectorAll("svg")];
-  expect(icons.length).toBeGreaterThanOrEqual(11);
+  expect(icons.length).toBeGreaterThanOrEqual(14);
   expect(
     icons
       .map((icon) => ({ width: icon.getBoundingClientRect().width, in: icon.outerHTML }))

@@ -69,6 +69,7 @@ type Fixture<Component> = {
   namesAPart?: readonly string[];
   controlOwner?: ComponentName;
   wraps?: string;
+  paintsAColor?: true;
   containerInsideRoot?: true;
   besideTheRoot?: readonly string[];
   partsMissingFromServerMarkup?: readonly string[];

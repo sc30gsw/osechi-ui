@@ -6,6 +6,7 @@ A `Breadcrumbs` shows the path to the current page, with a separator between eac
 
 - `breadcrumbs-path`: a folder that opens joins the path behind a separator, and a click on an earlier folder takes the later ones away with theirs.
 - `breadcrumbs-separators`: each switch, `Arrows`, `Dots` and `Wide margins`, changes the separators.
+- `breadcrumbs-ellipsis`: in the short path, one `Breadcrumbs.Ellipsis`, hidden from assistive technology, stands for the folders between the first and the current one, and `All folders` shows them.
 - `breadcrumbs-loaded`: paths whose folders are loaded, with the boundary around the path and inside it, show each folder once, also beside a boundary that settles to nothing or to several texts, or one that settles after the page is hydrated, and a folder that goes is cleaned up.
 
 ## How to get to it (user POV)
@@ -18,7 +19,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Open a folder, go back, then each setting off and on.** `apps/playground/tests/breadcrumbs.e2e.ts` drives "a folder opened joins the path behind a separator, a link goes back to its folder, and each setting changes the separators": it hides the rest of the page, captions the state before and after each step, and reads the parts of the path and the separators' text, icon and margins.
+- **Open a folder, go back, then each setting off and on.** `apps/playground/tests/breadcrumbs.e2e.ts` drives "a folder opened joins the path behind a separator, a link goes back to its folder, each setting changes the separators, and an ellipsis stands for the folders between": it hides the rest of the page, captions the state before and after each step, and reads the parts of the path, the separators' text, icon and margins, and the ellipsis.
 - **Loaded folders.** `apps/playground/tests/breadcrumbs-loaded.e2e.ts` drives "a path of loaded folders shows each of them once with a separator between each two, and a folder that comes and goes is cleaned up". The development page of `apps/playground/tests/dev/dev-diagnostics.e2e.ts` hydrates after the folders have arrived, and fails on the hydration key miss that a misplaced element gives. A misplaced text gives none, so `apps/playground/tests/dev/breadcrumbs.e2e.ts` reads the same paths on the development page in "each path of loaded folders shows every folder once, and the page reports nothing while it hydrates".
 - **Folders that arrive after hydration.** With the parameter `breadcrumbs-late-folders` the section adds two paths whose loaded folder the server streams six seconds after the rest, and a path without loaded folders that a button changes. `breadcrumbs-loaded.e2e.ts` and the development `breadcrumbs.e2e.ts` open that page: "a folder that arrives after the page is hydrated joins its path once, behind a separator", and in development "a folder that arrives after the page is hydrated joins its path once, and the page reports nothing". A page whose script starts later than six seconds passes them without proving it. In both builds "a path that changes while another path still waits for its folder shows its new folders" presses the button before the late folders arrive, and fails when they are already there.
 

@@ -117,9 +117,9 @@ describe("the range slider on a freshly hydrated page", () => {
     const prices = pairOf(cheapest, dearest);
     const both = [thumb(cheapest), thumb(dearest)];
     const off = { image: "disabled", parts: both };
-    const stops = { image: "pushOnOverlap", parts: both };
+    const stops = { image: "push-on-overlap", parts: both };
     const filled = { image: "inverted", parts: both };
-    const marked = { image: "restrictToMarks", parts: [thumb(opens), thumb(closes)] };
+    const marked = { image: "restrict-to-marks", parts: [thumb(opens), thumb(closes)] };
 
     await toggle("pushOnOverlap").click();
     await caption(browser, component, "引く前：pushOnOverlap は無効で、4000 円。", stops);

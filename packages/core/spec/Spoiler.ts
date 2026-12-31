@@ -48,7 +48,7 @@ const controlOf = (root: HTMLElement) => {
   return control;
 };
 
-const isExpanded = (root: HTMLElement) => controlOf(root).getAttribute("aria-expanded");
+const expandedState = (root: HTMLElement) => controlOf(root).getAttribute("aria-expanded");
 
 const shownHeight = (root: HTMLElement) => contentOf(root).offsetHeight;
 
@@ -121,13 +121,13 @@ export const spoilerSpec: FunctionSpec<typeof reference> = {
           const control = controlOf(root);
           expect(control.type, "type").toBe("button");
           expect(control.textContent, "label").toBe("Show more");
-          expect(isExpanded(root), "aria-expanded").toBe("false");
+          expect(expandedState(root), "aria-expanded").toBe("false");
           expect(control.getAttribute("aria-controls"), "aria-controls").toBe(contentOf(root).id);
           control.click();
           await drawnUntil(() => shownHeight(root) === 120, "the content did not expand");
           expect(controlOf(root), "the same button").toBe(control);
           expect(control.textContent, "label").toBe("Show less");
-          expect(isExpanded(root), "aria-expanded").toBe("true");
+          expect(expandedState(root), "aria-expanded").toBe("true");
           expect(calls, "calls").toEqual([[true]]);
           control.click();
           await drawnUntil(() => shownHeight(root) === 40, "the content did not collapse");
@@ -164,10 +164,10 @@ export const spoilerSpec: FunctionSpec<typeof reference> = {
           calls.length = 0;
           controlOf(root).click();
           expect(calls, "asked").toEqual([true]);
-          expect(isExpanded(root), "the app refused").toBe("false");
+          expect(expandedState(root), "the app refused").toBe("false");
           expect(shownHeight(root), "the app refused").toBe(40);
           update({ expanded: true });
-          expect(isExpanded(root), "the app agreed").toBe("true");
+          expect(expandedState(root), "the app agreed").toBe("true");
           expect(shownHeight(root), "the app agreed").toBe(120);
           expect(calls, "the app's own change asks nothing").toEqual([true]);
         },
@@ -175,12 +175,57 @@ export const spoilerSpec: FunctionSpec<typeof reference> = {
       } satisfies SpoilerEntry;
     })(),
     {
+      id: "Spoiler.max-height.fraction",
+      says: "content taller than maxHeight by less than half a pixel shows no control, at first and after the content is measured again",
+      about: "prop maxHeight",
+      fixture: holding(40.4),
+      assert: async ({ root }) => {
+        expect(controlIn(root), "at first").toBeNull();
+        resize(root, 20);
+        await drawnUntil(() => shownHeight(root) === 20, "the content did not shrink");
+        resize(root, 40.4);
+        await drawnUntil(() => shownHeight(root) === 40, "the content did not grow");
+        expect(controlIn(root), "measured again").toBeNull();
+      },
+      status: "holds",
+    },
+    {
+      id: "Spoiler.root.limited-height",
+      says: "a root of a limited height scrolls the whole of its expanded content, when its overflow lets it",
+      about: "part root",
+      fixture: tall({ mah: 60, style: { overflow: "auto" }, expanded: true }),
+      assert: ({ root }) => {
+        expect(shownHeight(root), "the content").toBe(120);
+        expect(root.offsetHeight, "the root").toBe(60);
+        expect(root.scrollHeight, "what the root scrolls").toBeGreaterThanOrEqual(120);
+      },
+      status: "holds",
+    },
+    {
+      id: "Spoiler.root.display",
+      says: "the control stays below the content whatever display the root is given",
+      about: "part root",
+      fixture: tall({ display: "block" }),
+      assert: ({ root, update }) => {
+        for (const display of ["block", "grid", "inline-block"]) {
+          update({ display });
+          expect(controlOf(root).getBoundingClientRect().top, display).toBe(
+            contentOf(root).getBoundingClientRect().bottom,
+          );
+        }
+      },
+      status: "holds",
+    },
+    {
       id: "Spoiler.show-label.none",
       says: "a showLabel that renders nothing leaves collapsed content without a control",
       about: "prop showLabel",
       fixture: tall({ showLabel: null }),
       assert: ({ root, update }) => {
-        expect(controlIn(root), "no showLabel").toBeNull();
+        for (const nothing of [null, undefined, false, true, "", []]) {
+          update({ showLabel: nothing });
+          expect(controlIn(root), `a label of ${JSON.stringify(nothing)}`).toBeNull();
+        }
         expect(shownHeight(root), "still cut").toBe(40);
         update({ showLabel: 0 });
         expect(controlOf(root).textContent, "a label of 0").toBe("0");
@@ -189,14 +234,19 @@ export const spoilerSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Spoiler.hide-label.none",
-      says: "with hideLabel={null} the control goes once the content is expanded",
+      says: "with a hideLabel that renders nothing, such as null, the control goes once the content is expanded",
       about: "prop hideLabel",
       fixture: tall({ hideLabel: null }),
-      assert: async ({ root }) => {
+      assert: async ({ root, update }) => {
         controlOf(root).click();
         await drawnUntil(() => shownHeight(root) === 120, "the content did not expand");
-        expect(controlIn(root), "expanded").toBeNull();
+        for (const nothing of [null, undefined, false, true, "", []]) {
+          update({ hideLabel: nothing });
+          expect(controlIn(root), `a label of ${JSON.stringify(nothing)}`).toBeNull();
+        }
         expect(root.hasAttribute("data-has-spoiler"), "data-has-spoiler").toBe(false);
+        update({ hideLabel: 0 });
+        expect(controlOf(root).textContent, "a label of 0").toBe("0");
       },
       status: "holds",
     },

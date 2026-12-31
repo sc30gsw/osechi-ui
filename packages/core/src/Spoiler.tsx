@@ -1,7 +1,7 @@
-import { createElementSize } from "@osechi/primitives";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { children, createSignal, createUniqueId, onSettled, Show } from "solid-js";
+import { children, createUniqueId, Show } from "solid-js";
+import { createContentHeight } from "#/src/content-height.ts";
 import { giveRef } from "#/src/give-ref.ts";
 import { collapsible, createBehaviour } from "#/src/headless.ts";
 import { Link } from "#/src/Link.tsx";
@@ -18,14 +18,11 @@ import { rendersSomething } from "#/src/renders-something.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 import { spoilerVariables } from "#/src/Spoiler.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
+import { targetSize } from "#/src/target-size.stylex.ts";
 import { textId } from "#/src/text-id.ts";
 
 const styles = stylex.create({
-  root: {
-    display: "flex",
-    flexDirection: "column",
-    position: "relative",
-  },
+  root: { position: "relative" },
   content: {
     display: "flex",
     flexDirection: "column",
@@ -39,10 +36,12 @@ const styles = stylex.create({
   },
   control: {
     alignSelf: "flex-start",
-    minHeight: { default: "1.5rem", "@media (pointer: coarse)": "2.5rem" },
+    minHeight: { default: targetSize.minimum, "@media (pointer: coarse)": "2.5rem" },
     order: 1,
   },
 });
+
+const layout = stylex.create({ column: { display: "flex", flexDirection: "column" } });
 
 export type SpoilerProps = ElementProps<
   "div",
@@ -54,7 +53,7 @@ export type SpoilerProps = ElementProps<
     maxHeight?: number;
     /** What the control says while the content is collapsed. A theme's `defaultProps` and `withProps` take it only as text or `false`. */
     showLabel: JSX.Element;
-    /** What the control says while the content is expanded. With `null`, expanded content shows no control. A theme's `defaultProps` and `withProps` take it only as text or `false`. */
+    /** What the control says while the content is expanded. With `null`, expanded content shows no control, so a press by the keyboard leaves the focus on the page. A theme's `defaultProps` and `withProps` take it only as text or `false`. */
     hideLabel: JSX.Element;
     /** Takes the control's `button`. */
     controlRef?: ComponentProps<"button">["ref"];
@@ -90,12 +89,7 @@ export function Spoiler(rawProps: SpoilerProps) {
     finalValue: false,
     onChange: (next) => props.onExpandedChange?.(next),
   });
-  const size = createElementSize<HTMLDivElement>();
-  let measured: HTMLDivElement | undefined;
-  const [height, setHeight] = createSignal(() => size.height());
-  onSettled(() => {
-    if (measured !== undefined) setHeight(measured.offsetHeight);
-  });
+  const [contentRef, height] = createContentHeight();
   const label = children(() => (expanded() ? props.hideLabel : props.showLabel));
   const hasControl = () => height() > props.maxHeight && rendersSomething(label());
   const shownHeight = () => {
@@ -149,16 +143,18 @@ export function Spoiler(rawProps: SpoilerProps) {
   );
   return (
     <div {...root}>
-      <Show when={hasControl()}>
-        <Link component="button" {...part("control")} unstyled={props.unstyled}>
-          {label()}
-        </Link>
-      </Show>
-      <div
-        {...part("content", () => ({ style: { "max-height": shownHeight() } }))}
-        id={contentId()}
-      >
-        <div ref={[size.ref, (element) => (measured = element)]}>{props.children}</div>
+      <div {...stylex.attrs(layout.column)}>
+        <Show when={hasControl()}>
+          <Link component="button" {...part("control")} unstyled={props.unstyled}>
+            {label()}
+          </Link>
+        </Show>
+        <div
+          {...part("content", () => ({ style: { "max-height": shownHeight() } }))}
+          id={contentId()}
+        >
+          <div ref={contentRef}>{props.children}</div>
+        </div>
       </div>
     </div>
   );

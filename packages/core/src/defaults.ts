@@ -39,16 +39,16 @@ export type ElementKey =
   | "cite"
   | "description"
   | "error"
+  | "hideLabel"
   | "icon"
   | "label"
   | "leftSection"
   | "legend"
-  | "hideLabel"
   | "nothingFoundMessage"
-  | "showLabel"
   | "offLabel"
   | "onLabel"
   | "rightSection"
+  | "showLabel"
   | "success"
   | "thumbChildren"
   | "thumbIcon"
@@ -64,17 +64,17 @@ const unfilled = {
   cite: "text",
   description: true,
   error: true,
+  hideLabel: "text",
   icon: true,
   label: true,
   leftSection: true,
   legend: true,
-  hideLabel: "text",
   nothingFoundMessage: true,
-  showLabel: "text",
   offLabel: true,
   onLabel: true,
   rightSection: true,
   chevron: true,
+  showLabel: "text",
   success: true,
   thumbChildren: true,
   thumbIcon: true,
@@ -257,7 +257,7 @@ export type FixedComponent<P> = ((props: P) => JSX.Element) & {
   withProps: (fixed: Fixed<P>) => FixedComponent<P>;
 };
 
-/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite`, a `title` or a `validationError` only as text or `false`. */
+/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite`, a `title`, a `validationError`, a `showLabel` or a `hideLabel` only as text or `false`. */
 export function withProps<P extends object>(
   component: (props: P) => JSX.Element,
 ): (fixed: Fixed<P>) => FixedComponent<P> {

@@ -1,5 +1,17 @@
 [
   {
+    "library": "@osechi/colors-generator",
+    "dependency": "@types/culori",
+    "seam": "packages/colors-generator/src/internal-color-space.ts",
+    "reason": "The types of culori, which ships none, so that a consumer's compiler can read the sources of this package."
+  },
+  {
+    "library": "@osechi/colors-generator",
+    "dependency": "culori",
+    "seam": "packages/colors-generator/src/internal-color-space.ts",
+    "reason": "Reads every CSS colour and turns it into OKLCH and back, and finds the nearest colour a screen can show, instead of writing them here."
+  },
+  {
     "library": "@osechi/core",
     "dependency": "@ui-sdk/core",
     "seam": "packages/core/src/headless.ts",

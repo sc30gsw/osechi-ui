@@ -1,4 +1,3 @@
-import { isServer } from "@solidjs/web";
 import { createEffect } from "solid-js";
 import type { CodeFieldHooks } from "#/src/agent-fields.ts";
 import { createBehaviour, createChange, definePrimitive } from "#/src/headless.ts";
@@ -32,12 +31,8 @@ const pinInput = definePrimitive({
   agent: { actions: ["setValue", "clear"], secret: true },
 });
 
-export function tellAgentOfCode(
-  group: HTMLDivElement,
-  { code, isOff, enter }: CodeFieldHooks,
-): void {
+export function tellAgentOfCode({ code, isOff, enter }: CodeFieldHooks) {
   const behaviour = createBehaviour(pinInput, () => ({ disabled: isOff(), enter }));
-  const tellTheSdk = behaviour.refOf("root");
-  if (!isServer) tellTheSdk(group);
   createEffect(code, behaviour.api.tell);
+  return behaviour.refOf("root");
 }

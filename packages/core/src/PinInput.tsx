@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps } from "@solidjs/web";
 import { createMemo, createUniqueId, Repeat } from "solid-js";
-import { agentField } from "#/src/agent-fields.ts";
+import { agentRef } from "#/src/agent-fields.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { createPinBoard } from "#/src/create-pin-board.ts";
 import { createPinCells } from "#/src/create-pin-cells.ts";
@@ -199,11 +199,14 @@ export function PinInput(rawProps: PinInputProps) {
   const cells = () => board().cells();
   const count = createMemo(() => cells().length);
   const { adopt, eventsOf, isOff, enter } = createPinCells(props, board);
-  return agentField(
-    "code",
+  const tellAgent = agentRef("code", { code: () => board().code(), isOff, enter });
+  return (
     <div
       {...root}
-      ref={(element: HTMLDivElement) => giveRef(props.rootRef, element)}
+      ref={(element: HTMLDivElement) => {
+        tellAgent?.(element);
+        giveRef(props.rootRef, element);
+      }}
       role="group"
       id={id()}
       dir="ltr"
@@ -242,8 +245,7 @@ export function PinInput(rawProps: PinInputProps) {
         value={board().code()}
         {...props.hiddenInputProps}
       />
-    </div>,
-    { code: () => board().code(), isOff, enter },
+    </div>
   );
 }
 

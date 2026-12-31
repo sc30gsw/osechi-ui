@@ -1,4 +1,4 @@
-import { type FormalModel, formalModels } from "#/scripts/formal-verification.ts";
+import { type FormalModel, formalModels } from "#/scripts/formal-models.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const { imageCropperGesture: gesture, imageCropperPlace: place } = formalModels;

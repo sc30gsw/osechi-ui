@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { createEffect } from "solid-js";
 import { AccordionItemContext, useAccordion } from "#/src/accordion-context.ts";
 import { notBlank } from "#/src/headless.ts";
 import {
@@ -72,6 +73,10 @@ export function AccordionItem(rawProps: AccordionItemProps) {
   const accordion = useAccordion("Accordion.Item");
   const value = () => notBlank("Accordion.Item", props.value);
   const settled = new Set<(open: boolean) => void>();
+  createEffect(
+    () => ({ state: accordion.state(), item: value() }),
+    ({ state, item }) => state.addItem(item),
+  );
   const { root } = accordion.behaviour.bind(
     createParts("AccordionItem", styles, props, {
       keep: ["value", "children"],

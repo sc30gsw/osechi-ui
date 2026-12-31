@@ -1,6 +1,7 @@
 import type { RowData } from "#/src/internal-table-core.ts";
 import { createEffect, createMemo, merge, untrack } from "solid-js";
 import { createPlainRecords } from "#/src/internal-records.ts";
+import { createPages, followPages, rowCountsOf } from "#/src/internal-pagination.ts";
 import { createHeldRowSelection } from "#/src/internal-row-selection.ts";
 import { createSortingOptions, withSortingDecided } from "#/src/internal-sorting.ts";
 import { createLiveTable } from "#/src/internal-table.ts";
@@ -55,10 +56,11 @@ export function createDataGrid<Data extends RowData>(
       options.withRowSelection ??
       (options.rowSelection !== undefined || options.onRowSelectionChange !== undefined),
   );
+  const withRowNumbers = createMemo(() => options.withRowNumbers ?? false);
   const utilities = createMemo(() =>
     utilityColumns<Data>({
       select: withRowSelection(),
-      rowNumber: options.withRowNumbers ?? false,
+      rowNumber: withRowNumbers(),
     }),
   );
   const columns = createMemo(() => [
@@ -66,9 +68,10 @@ export function createDataGrid<Data extends RowData>(
     ...withSortingDecided(written(), defaultColumn()?.enableSorting ?? false),
   ]);
   const sorting = createSortingOptions(options);
+  const pages = createPages(options);
   const rowSelection = createHeldRowSelection(options);
   const state = createMemo(() =>
-    merge(options.tableOptions?.state ?? {}, sorting.state, rowSelection()),
+    merge(options.tableOptions?.state ?? {}, sorting.state, pages.options.state, rowSelection()),
   );
   const getRowId = createMemo(() => options.getRowId);
   const getSubRows = createMemo(() => options.tableOptions?.getSubRows);
@@ -89,7 +92,13 @@ export function createDataGrid<Data extends RowData>(
       return state();
     },
   };
-  const table = createLiveTable<Data>(merge(sorting, given), options, () => options.tableOptions);
+  const table = createLiveTable<Data>(
+    merge(sorting, pages.options, given),
+    options,
+    () => options.tableOptions,
+    pages.initial,
+  );
+  followPages(table, options, pages.isPaged);
   createEffect(
     data,
     () => {
@@ -101,6 +110,13 @@ export function createDataGrid<Data extends RowData>(
     table,
     get size() {
       return size();
+    },
+    get withPagination() {
+      return pages.isPaged();
+    },
+    getRowCounts: () => rowCountsOf(table, options),
+    get pagination() {
+      return table.atoms.pagination.get();
     },
     get rowSelection() {
       return table.atoms.rowSelection.get();

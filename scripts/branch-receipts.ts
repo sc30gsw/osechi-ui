@@ -13,6 +13,7 @@ import {
   stillOwed,
   type Failure,
   type Judgement,
+  type Run,
 } from "#/scripts/receipts-fresh.ts";
 import { coverageOf, withTrees } from "#/scripts/skill-coverage.ts";
 import type { Receipt } from "#/scripts/skill-receipt.ts";
@@ -47,7 +48,7 @@ function receiptsOfRun(run: number): Reading {
 }
 
 function runsOf(filter: string) {
-  const found: ReturnType<typeof runsIn> = [];
+  const found: Run[] = [];
   for (let page = 1; page <= pagesToRead; page += 1) {
     const answer = ghApiJson(`repos/{owner}/{repo}/actions/workflows/${skillChecksWorkflow}/runs`, {
       flags: ["-X", "GET", "-f", filter, "-f", `per_page=${pageSize}`, "-f", `page=${page}`],
@@ -82,35 +83,35 @@ function newestFirst(filters: readonly string[]) {
 const names = (receipts: readonly Receipt[], { skill, digest }: Receipt) =>
   receipts.some((each) => each.skill === skill && each.digest === digest);
 
+function readingOf(run: Run, branch: string): Reading {
+  const read = receiptsOfRun(run.id);
+  return checksBranch(run, branch) ? read : { ...read, failures: [], running: false };
+}
+
 function judgementOf(
   owed: readonly Receipt[],
   branch: string,
   filters: readonly string[],
 ): Judgement {
   const unreadable: string[] = [];
-  const running: number[] = [];
+  const running: Run[] = [];
   const failed: Failure[] = [];
-  const waiting = new Set<string>();
   const passed: Receipt[] = [];
   let unjudged = owed;
   for (const run of owed.length === 0 ? [] : newestFirst(filters)) {
-    const read = receiptsOfRun(run.id);
+    const read = readingOf(run, branch);
     if (read.unreadable !== undefined) unreadable.push(read.unreadable);
-    const here = checksBranch(run, branch);
-    if (here && read.running === true) {
-      running.push(run.id);
-      for (const { skill } of owed) if (mayCheck(run, skill)) waiting.add(skill);
-    }
-    const failures = here ? unjudged.filter((each) => names(read.failures, each)) : [];
-    passed.push(...unjudged.filter((each) => names(read.receipts, each)));
+    if (read.running === true) running.push(run);
+    const failures = unjudged.filter((each) => names(read.failures, each));
     failed.push(...failures.map((each) => ({ ...each, run: run.id })));
+    passed.push(...unjudged.filter((each) => names(read.receipts, each)));
     unjudged = stillOwed(unjudged, [...read.receipts, ...failures]);
     if (unjudged.length === 0) break;
   }
   return {
     left: stillOwed(owed, passed),
-    failed: failed.filter(({ skill }) => !waiting.has(skill)),
-    running,
+    failed: failed.filter(({ skill }) => !running.some((run) => mayCheck(run, skill))),
+    running: running.map(({ id }) => id),
     unreadable,
   };
 }

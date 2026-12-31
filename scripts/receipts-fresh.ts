@@ -64,7 +64,7 @@ export function notRunNoteOf(
   return `The skill checks of this code have not run, or no result of them was found, for ${names}. A result of older code does not count. ${next}${unread}`;
 }
 
-type Run = {
+export type Run = {
   readonly id: number;
   readonly title: unknown;
   readonly status: unknown;

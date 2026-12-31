@@ -1,11 +1,10 @@
 import { afterEach, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { checkedGraph } from "../../../../scripts/formal/tlc.ts";
 import { consoleProblemsSinceLastAsked } from "#/tests/support/opening.ts";
 import { manuallyOpenedTest as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { replayGraph } from "#/tests/support/graph-replay.ts";
-import { controlledReplays, controlledTabsModel } from "#/tests/support/tabs-replay.ts";
+import { controlledGraph, controlledReplays } from "#/tests/support/tabs-replay.ts";
 
 const test = base.extend(showsOnly("../../src/sections/TabsSection.tsx"));
 
@@ -16,12 +15,12 @@ afterEach(() => {
   ).toEqual([]);
 });
 
-const controlledGraph = await checkedGraph(controlledTabsModel);
+const requests = await controlledGraph();
 
 describe(
   "the controlled model of Tabs, replayed with an agent on the development playground",
   { tags: ["rule:restated-model-tied"] },
   () => {
-    for (const replay of controlledReplays(controlledGraph, "agent")) replayGraph(replay, test);
+    for (const replay of controlledReplays(requests, "agent")) replayGraph(replay, test);
   },
 );

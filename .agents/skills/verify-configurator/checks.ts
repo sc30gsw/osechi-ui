@@ -1,33 +1,46 @@
+import { partPatterns, storyNames } from "#/scripts/component-parts.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const nodeFiles = [
   "apps/configurator/tests/imports.test.ts",
   "apps/configurator/tests/normalised.test.ts",
   "apps/configurator/tests/print-element.test.ts",
-  "apps/configurator/tests/round-trip.test.tsx",
   "apps/configurator/tests/scenes.test.ts",
   "apps/configurator/tests/server-render.test.tsx",
   "apps/configurator/tests/values.test.ts",
 ];
-const printFiles = ["apps/configurator/tests/round-trip.test.tsx", "apps/configurator/tests/print-element.test.ts"];
+const serverRoundTripFile = "apps/configurator/tests/round-trip.test.tsx";
+const rendersTheSame = (component: string) =>
+  `for generated values of ${component}, the printed code, compiled as a module of its own, renders on the server exactly the markup the configurator's preview renders`;
 const browserFile = "apps/configurator/tests/configurator.browser.test.tsx";
 const everyConfiguratorFile = "apps/configurator/tests/every-configurator.browser.test.tsx";
-const browserFiles = [
+const oneOffFiles = [
   browserFile,
+  "apps/configurator/tests/pending-edits.browser.test.tsx",
+  "apps/configurator/tests/preview-room.browser.test.tsx",
+];
+const everyComponentFiles = [
   everyConfiguratorFile,
   "apps/configurator/tests/axe-dark.browser.test.tsx",
   "apps/configurator/tests/axe-light.browser.test.tsx",
-  "apps/configurator/tests/pending-edits.browser.test.tsx",
-  "apps/configurator/tests/preview-room.browser.test.tsx",
   "apps/configurator/tests/round-trip.browser.test.tsx",
 ];
+const mostComponentsInOneRun = 80;
+const partsByComponent = partPatterns(storyNames, mostComponentsInOneRun, (names) => `.*\\b${names}\\b`);
+
+function browserRunsIn(engine: string) {
+  const run = { tool: "vitest", projects: [`configurator (${engine})`], timeoutMs: 600_000 } as const;
+  return [
+    { ...run, files: oneOffFiles },
+    ...partsByComponent.map((testNamePattern) => ({ ...run, files: everyComponentFiles, testNamePattern, seed: 1 })),
+  ];
+}
 
 export default skillChecks({
   run: [
     { tool: "vitest", files: nodeFiles, seed: 1, timeoutMs: 600_000 },
-    { tool: "vitest", files: browserFiles, projects: ["configurator (chromium)"], seed: 1, timeoutMs: 600_000 },
-    { tool: "vitest", files: browserFiles, projects: ["configurator (firefox)"], seed: 1, timeoutMs: 600_000 },
-    { tool: "vitest", files: browserFiles, projects: ["configurator (webkit)"], seed: 1, timeoutMs: 600_000 },
+    ...partsByComponent.map((testNamePattern) => ({ tool: "vitest", files: [serverRoundTripFile], testNamePattern, seed: 1, timeoutMs: 600_000 }) as const),
+    ...["chromium", "firefox", "webkit"].flatMap(browserRunsIn),
   ],
   breaks: [
     {
@@ -40,13 +53,13 @@ export default skillChecks({
       name: "object keys print in sorted order",
       why: "The printer must preserve the object declaration order so the printed snippet renders the same object the controls hold.",
       edits: [{ file: "apps/configurator/src/print-element.ts", replace: "Object.keys(value).map", with: "Object.keys(value).sort().map" }],
-      steps: [{ run: { tool: "vitest", files: printFiles, seed: 1 }, expect: { fail: [{ file: "apps/configurator/tests/round-trip.test.tsx", test: "renders on the server exactly the markup the configurator's preview renders" }, { file: "apps/configurator/tests/print-element.test.ts", test: "an object's keys are printed in the object's own order" }] } }],
+      steps: [{ run: { tool: "vitest", files: [serverRoundTripFile, "apps/configurator/tests/print-element.test.ts"], seed: 1 }, expect: { fail: [{ file: serverRoundTripFile, test: rendersTheSame("Button") }, { file: "apps/configurator/tests/print-element.test.ts", test: "an object's keys are printed in the object's own order" }] } }],
     },
     {
       name: "the printed element drops its last prop",
       why: "The snippet must print every prop whose value rendered the preview.",
       edits: [{ file: "apps/configurator/src/print-element.ts", replace: "sceneTokens(scene.before, attributesOf(element), scene.after", with: "sceneTokens(scene.before, attributesOf(element).slice(0, -1), scene.after" }],
-      steps: [{ run: { tool: "vitest", files: ["apps/configurator/tests/round-trip.test.tsx"], seed: 1 }, expect: { fail: [{ file: "apps/configurator/tests/round-trip.test.tsx", test: "renders on the server exactly the markup the configurator's preview renders" }] } }],
+      steps: [{ run: { tool: "vitest", files: [serverRoundTripFile], seed: 1 }, expect: { fail: [{ file: serverRoundTripFile, test: rendersTheSame("Grid") }] } }],
     },
     {
       name: "every slider is named size",

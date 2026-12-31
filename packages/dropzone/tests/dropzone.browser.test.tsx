@@ -1,6 +1,6 @@
 import { OsechiProvider, type OsechiTheme } from "@osechi/core";
 import { render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createSignal, Errored, flush } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { Dropzone, type DropzoneProps } from "#/dist/index.js";
@@ -368,6 +368,12 @@ test("progressProps name and size the bar, and what they leave out keeps its def
   expect([barIn(unnamed)?.ariaLabel, height(unnamed)]).toEqual(["Upload progress", "4px"]);
 });
 
+test("a size among the attributes of the bar is written on it and does not size it", () => {
+  const { root } = shown({ progress: 5, attributes: { progress: { size: "9" } } });
+  const bar = root.querySelector<HTMLElement>(".osechi-Dropzone-progress");
+  expect([bar?.getAttribute("size"), bar && getComputedStyle(bar).height]).toEqual(["9", "4px"]);
+});
+
 test("the root is a button with a hidden input only while a press and a key open the dialog", () => {
   const told = (given: Partial<DropzoneProps>) => {
     const { root, input } = shown(given);
@@ -405,4 +411,22 @@ test("the root keeps the focus while it loads, and takes none when disabled or w
     const zone = shown(given).root;
     expect(zone.hasAttribute("tabindex"), JSON.stringify(given)).toBe("loading" in given);
   }
+});
+
+test("a part outside a Dropzone says which component it needs", () => {
+  const parent = document.body.appendChild(document.createElement("div"));
+  const dispose = render(
+    () => (
+      <Errored fallback={(error) => <output>{String(error())}</output>}>
+        <Dropzone.Accept>accept</Dropzone.Accept>
+      </Errored>
+    ),
+    parent,
+  );
+  onTeardown(() => {
+    dispose();
+    parent.remove();
+  });
+  flush();
+  expect(parent.textContent).toContain("Dropzone.Accept must be rendered inside Dropzone.");
 });

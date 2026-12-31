@@ -7,12 +7,13 @@ import {
   type Table,
   tableFeatures,
 } from "#/src/internal-table-core.ts";
-import type { DataGridFeatures, DataGridTableOptions } from "#/src/types.ts";
+import type { DataGridFeatures, DataGridPagination, DataGridTableOptions } from "#/src/types.ts";
 
 export function createLiveTable<Data extends RowData>(
   given: object,
   own: object,
   passed: () => DataGridTableOptions<Data> | undefined,
+  pagination: DataGridPagination,
 ): Table<DataGridFeatures, Data> {
   const table = untrack(() => {
     const { debugAll, debugTable, initialState } = passed() ?? {};
@@ -22,7 +23,7 @@ export function createLiveTable<Data extends RowData>(
       features: tableFeatures(dataGridFeatures),
       debugAll,
       debugTable,
-      initialState,
+      initialState: { ...initialState, pagination },
     });
   });
   return Object.assign(table, {

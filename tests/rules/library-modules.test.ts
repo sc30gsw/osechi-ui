@@ -252,6 +252,118 @@ test(
   },
 );
 
+const keyboardPatternTest = "packages/core/tests/keyboard-patterns.browser.test.tsx";
+const withoutAKeyboardPattern = {
+  "packages/carousel/src/Carousel.tsx":
+    "its indicators are tabs whose slides have the role group, and the tabs pattern wants a tabpanel",
+  "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",
+  "packages/core/src/Divider.tsx": "a separator takes no focus",
+  "packages/core/src/ProgressSection.tsx": "a progress bar takes no focus",
+  "packages/core/src/Rating.tsx":
+    "its arrow keys only show the next rating, and Space or Enter chooses it, while the radio pattern wants an arrow key to choose",
+  "packages/core/src/rating-radio.tsx": "it is a radio of Rating, whose arrow keys do not choose",
+  "packages/core/src/ScrollArea.tsx": "the browser scrolls it, and the SDK has no pattern for it",
+  "packages/core/src/SemiCircleProgress.tsx": "a progress bar takes no focus",
+  "packages/core/src/TabsIndicator.tsx": "it is a mark beside the tabs, which Tabs checks",
+  "packages/core/src/Toggle.tsx":
+    "a button that stays pressed is one control, and the SDK has no pattern for it",
+  "packages/core/src/button-behaviour.ts":
+    "a button is one control, and the SDK has no pattern for it",
+  "packages/core/src/tell-agent-of-text.ts":
+    "it tells an agent of a field that the browser draws, and adds no key",
+  "packages/core/src/tooltip-base.ts":
+    "a tooltip takes no focus, and the SDK has no pattern for it",
+};
+const headlessSeam = "packages/core/src/headless.ts";
+const headlessModules = ["#/src/headless.ts", authoringEntry];
+const attributesThatNameAControl = ["role", "type"];
+const patternRoles = [
+  "alertdialog",
+  "checkbox",
+  "combobox",
+  "dialog",
+  "listbox",
+  "menu",
+  "menubar",
+  "radio",
+  "radiogroup",
+  "range",
+  "slider",
+  "switch",
+  "tab",
+  "tablist",
+  "toolbar",
+  "tree",
+];
+
+const [{ dependency: sdk }] = importedThroughASeam;
+const sdkPrimitives = typedSource(join(repositoryRoot, headlessSeam)).statements.flatMap(
+  (statement) =>
+    ts.isExportDeclaration(statement) &&
+    statement.moduleSpecifier !== undefined &&
+    ts.isStringLiteral(statement.moduleSpecifier) &&
+    statement.moduleSpecifier.text.startsWith(`${sdk}/`) &&
+    statement.exportClause !== undefined &&
+    ts.isNamedExports(statement.exportClause)
+      ? statement.exportClause.elements.map(({ name }) => name.text)
+      : [],
+);
+
+function takesASdkPrimitive(node: ts.Node): boolean {
+  if (
+    !ts.isImportDeclaration(node) ||
+    isTypeOnlyImport(node.importClause) ||
+    !ts.isStringLiteral(node.moduleSpecifier) ||
+    !headlessModules.includes(node.moduleSpecifier.text)
+  ) {
+    return false;
+  }
+  const bindings = node.importClause?.namedBindings;
+  return (
+    bindings !== undefined &&
+    ts.isNamedImports(bindings) &&
+    bindings.elements.some(
+      ({ isTypeOnly, name, propertyName }) =>
+        !isTypeOnly && sdkPrimitives.includes((propertyName ?? name).text),
+    )
+  );
+}
+
+function namesAControl(node: ts.Node): boolean {
+  return (
+    (ts.isJsxAttribute(node) || ts.isPropertyAssignment(node)) &&
+    attributesThatNameAControl.includes(node.name.getText()) &&
+    node.initializer !== undefined &&
+    [node.initializer, ...descendants(node.initializer)].some(
+      (part) => ts.isStringLiteral(part) && patternRoles.includes(part.text),
+    )
+  );
+}
+
+const buildsAControl = (source: ts.SourceFile) =>
+  descendants(source).some((node) => takesASdkPrimitive(node) || namesAControl(node));
+
+const filesWithACase = descendants(parse(join(repositoryRoot, keyboardPatternTest))).flatMap(
+  (node) =>
+    ts.isPropertyAssignment(node) && node.name.getText() === "builtBy"
+      ? descendants(node.initializer).filter(ts.isStringLiteral)
+      : [],
+);
+
+test("every source of a library that takes a primitive of the SDK, or names the role or the input type of a keyboard pattern, is what a case of the keyboard pattern test is built by, or has a reason to have none", () => {
+  const built = librarySourceFiles
+    .filter((file) => buildsAControl(typedSource(file)))
+    .map(relativePath);
+  const known = [
+    ...filesWithACase.map(({ text }) => text),
+    ...Object.keys(withoutAKeyboardPattern),
+  ];
+
+  expect(sdkPrimitives).toContain("tabs");
+  expect(built.filter((file) => !known.includes(file))).toEqual([]);
+  expect(known.filter((file) => !built.includes(file))).toEqual([]);
+});
+
 const styleElement = "style";
 const styleSheetClass = "CSSStyleSheet";
 const adoptedStyleSheets = "adoptedStyleSheets";

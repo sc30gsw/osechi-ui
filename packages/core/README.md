@@ -46,6 +46,7 @@ The package exports each component below with its props type, such as `Accordion
 - `FlatTreeNode`, with `FlatTreeNodeProps`
 - `Flex`, with `FlexProps`
 - `FloatingIndicator`, with `FloatingIndicatorProps`
+- `FloatingWindow`, with `FloatingWindowProps`, carries `FloatingWindow.ResizeHandle`
 - `Grid`, with `GridProps`, carries `Grid.Col`
 - `Group`, with `GroupProps`
 - `Highlight`, with `HighlightProps`

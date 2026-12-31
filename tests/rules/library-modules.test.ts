@@ -409,6 +409,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads where the target of an indicator lies in its parent as it is chosen, as it or the parent is resized, and when the children or the direction of the page change or a transition around the parent ends",
   },
   {
+    file: "packages/core/src/floating-window-place.ts",
+    reason:
+      "it reads the size of the window, where it lies and the size of the viewport at each move and key of a resize handle, so that the window grows from its size and stays in view",
+  },
+  {
     file: "packages/core/src/measured-style.ts",
     reason:
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",

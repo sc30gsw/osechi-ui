@@ -1,24 +1,17 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.nativeSelect;
+const model = "formal/native-select/NativeSelect.tla.ts";
 const kernel = "packages/core/src/native-select-states.ts";
 const component = "packages/core/src/NativeSelect.tsx";
-const differential = "tests/formal-native-select-differential.test.ts";
 const page = "packages/core/tests/native-select-model.browser.test.tsx";
-const replay =
-  "the native select model takes, from each state it reaches, the steps that the kernel in packages/core/src/native-select-states.ts gives for a value, a choice, a change of the options, a reset, a look and leaving";
 const pageReplay =
   "a NativeSelect takes every step of its model from every state: the option that shows, on the page and after it left, where it reads the app's value no more";
 
-const modelBreak = (name: string, why: string, replace: string, by: string, rule: string) => ({
-  name,
-  why,
-  edits: [{ file: model, replace, with: by }],
-  steps: [
-    { run: { tool: "tlc" as const, model }, expect: { fail: [{ file: model, saying: rule }] } },
-  ],
-});
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 
 const pageBreak = (name: string, why: string, replace: string, by: string) => ({
   name,
@@ -35,7 +28,7 @@ const pageBreak = (name: string, why: string, replace: string, by: string) => ({
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts", page] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts", page] },
   ],
   breaks: [
     {
@@ -48,12 +41,13 @@ export default skillChecks({
           with: "options.length - 1",
         },
       ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
+      steps: [modelRun("aValueNoOptionHasShowsTheFirstEnabledOption")],
+    },
+    {
+      name: "a dropped value blanks the select",
+      why: "A dropped value leaves the last choice, because the select is then the user's.",
+      edits: [{ file: kernel, replace: "if (held === undefined) return shown;", with: "if (held === undefined) return -1;" }],
+      steps: [modelRun("aDroppedValueLeavesTheLastChoice")],
     },
     pageBreak(
       "a refused choice stays",
@@ -73,26 +67,29 @@ export default skillChecks({
       "      return () => {\n        onPage = false;\n      };\n",
       "",
     ),
-    modelBreak(
-      "the model's refused choice owes no look",
-      "The model's rule that a held value shows must fail when a choice owes no look.",
-      "  /\\ shows' = PlaceOf(text, options)\n  /\\ owed' = TRUE",
-      "  /\\ shows' = PlaceOf(text, options)\n  /\\ owed' = FALSE",
-      "Action property aHeldValueShowsAfterEverySettledStepButAReset is violated",
-    ),
-    modelBreak(
-      "the model's dropped value blanks the select",
-      "The model's rule that a dropped value leaves the last choice must fail when it blanks the select.",
-      'IF held = "none" THEN now',
-      'IF held = "none" THEN 0',
-      "Action property aDroppedValueLeavesTheLastChoice is violated",
-    ),
-    modelBreak(
-      "the model's select still owes a look after it left",
-      "The model's rule that a select that left owes nothing must fail when the look stays owed.",
-      "  /\\ page' = \"left\"\n  /\\ owed' = FALSE\n  /\\ UNCHANGED <<value, options, shows>>",
-      "  /\\ page' = \"left\"\n  /\\ UNCHANGED <<value, options, shows, owed>>",
-      "Invariant aSelectThatLeftOwesNothing is violated",
-    ),
+    {
+      name: "the model's owed look never comes",
+      why: "The model's rule that an owed look comes must fail when nothing makes the look happen.",
+      edits: [{ file: model, replace: "TLA.fair(look);\n", with: "" }],
+      steps: [modelRun("anOwedLookComes")],
+    },
+    {
+      name: "the model's select still owes a look after it left",
+      why: "The model's rule that a select that left owes nothing must fail when the look stays owed.",
+      edits: [{ file: model, replace: '  page = "left";\n  owed = false;', with: '  page = "left";' }],
+      steps: [modelRun("aSelectThatLeftOwesNothing")],
+    },
+    {
+      name: "the model's refused choice owes no look",
+      why: "The model's rule that a held value shows must fail when a choice owes no look.",
+      edits: [
+        {
+          file: model,
+          replace: "  owed = true;\n  if (isTaken)",
+          with: "  owed = isTaken;\n  if (isTaken)",
+        },
+      ],
+      steps: [modelRun("aHeldValueShowsAfterEverySettledStepButAReset")],
+    },
   ],
 });

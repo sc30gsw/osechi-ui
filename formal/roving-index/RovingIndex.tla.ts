@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   firstEnabled,
   moveOf,
@@ -172,14 +173,15 @@ type Before = { total: Total; active: Place; focus: Place | -1; disabled: Disabl
 const itemsChanged = (before: Before) =>
   before.total !== total || before.disabled.some((off, place) => off !== disabled[place]);
 
-/** @always */
-export const aKeyOrAClickThatAsksMovesFocusThere = (before: Before) =>
-  asked === none || (focus === asked && !itemsChanged(before));
+export const aKeyOrAClickThatAsksMovesFocusThere = TLA.always(
+  (before: Before) => asked === none || (focus === asked && !itemsChanged(before)),
+);
 
-/** @always */
-export const aChangeOfTheItemsLeavesFocusOnAnItemThatStays = (before: Before) =>
-  !itemsChanged(before) || before.focus >= total || before.focus === focus;
+export const aChangeOfTheItemsLeavesFocusOnAnItemThatStays = TLA.always(
+  (before: Before) => !itemsChanged(before) || before.focus >= total || before.focus === focus,
+);
 
-/** @always */
-export const aTabStopThatStillServesStays = (before: Before) =>
-  !itemsChanged(before) || !enabled().includes(before.active) || before.active === active;
+export const aTabStopThatStillServesStays = TLA.always(
+  (before: Before) =>
+    !itemsChanged(before) || !enabled().includes(before.active) || before.active === active,
+);

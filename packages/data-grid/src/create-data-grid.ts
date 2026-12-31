@@ -1,7 +1,11 @@
 import type { RowData } from "#/src/internal-table-core.ts";
-import { createMemo } from "solid-js";
+import { createEffect, createMemo, merge, untrack } from "solid-js";
 import { createPlainRecords } from "#/src/internal-records.ts";
+import { createPages, followPages, rowCountsOf } from "#/src/internal-pagination.ts";
+import { createHeldRowSelection } from "#/src/internal-row-selection.ts";
+import { createSortingOptions, withSortingDecided } from "#/src/internal-sorting.ts";
 import { createLiveTable } from "#/src/internal-table.ts";
+import { utilityColumns } from "#/src/internal-utility-columns.ts";
 import type { DataGridOptions, DataGridStore } from "#/src/types.ts";
 
 function read<Value extends object>(value: Value | (() => Value)): Value {
@@ -14,9 +18,9 @@ function read<Value extends object>(value: Value | (() => Value)): Value {
  *
  * Reads of the table are tracked. Lists keyed by the ids of rows and cells keep their elements while
  * records change, so an edit writes only the text that differs. While a record is the same object at
- * the same place, over the same rows and with the same columns, its row is the same object too. A
- * row's id is its index, after the id of its parent if it has one, unless `getRowId` gives another,
- * so give one when records can move.
+ * the same place, over the same rows and with the same columns, its row is the same object too,
+ * unless a sort moves the rows under it. A row's id is its index, after the id of its parent if it
+ * has one, unless `getRowId` gives another, so give one when records can move.
  *
  * `data` can be an array that is replaced on each change and never changed itself, or a Solid store
  * that is written in place.
@@ -45,11 +49,30 @@ export function createDataGrid<Data extends RowData>(
 ): DataGridStore<Data> {
   const data = createPlainRecords(() => read(options.data));
   const defaultColumn = createMemo(() => options.tableOptions?.defaultColumn);
-  const columns = createMemo(() => {
-    const shared = defaultColumn();
-    const written = read(options.columns);
-    return shared === undefined ? written : [...written];
-  });
+  const written = createMemo(() => read(options.columns));
+  const size = () => options.size ?? "sm";
+  const withRowSelection = createMemo(
+    () =>
+      options.withRowSelection ??
+      (options.rowSelection !== undefined || options.onRowSelectionChange !== undefined),
+  );
+  const withRowNumbers = createMemo(() => options.withRowNumbers ?? false);
+  const utilities = createMemo(() =>
+    utilityColumns<Data>({
+      select: withRowSelection(),
+      rowNumber: withRowNumbers(),
+    }),
+  );
+  const columns = createMemo(() => [
+    ...utilities(),
+    ...withSortingDecided(written(), defaultColumn()?.enableSorting ?? false),
+  ]);
+  const sorting = createSortingOptions(options);
+  const pages = createPages(options);
+  const rowSelection = createHeldRowSelection(options);
+  const state = createMemo(() =>
+    merge(options.tableOptions?.state ?? {}, sorting.state, pages.options.state, rowSelection()),
+  );
   const getRowId = createMemo(() => options.getRowId);
   const getSubRows = createMemo(() => options.tableOptions?.getSubRows);
   const given = {
@@ -65,12 +88,41 @@ export function createDataGrid<Data extends RowData>(
     get getSubRows() {
       return getSubRows();
     },
+    get state() {
+      return state();
+    },
   };
-  const table = createLiveTable<Data>(given, () => options.tableOptions);
+  const table = createLiveTable<Data>(
+    merge(sorting, pages.options, given),
+    options,
+    () => options.tableOptions,
+    pages.initial,
+  );
+  followPages(table, options, pages.isPaged);
+  createEffect(
+    data,
+    () => {
+      untrack(() => table.autoResetSorting());
+    },
+    { defer: true },
+  );
   return {
     table,
     get size() {
-      return options.size ?? "sm";
+      return size();
+    },
+    get withPagination() {
+      return pages.isPaged();
+    },
+    getRowCounts: () => rowCountsOf(table, options),
+    get pagination() {
+      return table.atoms.pagination.get();
+    },
+    get rowSelection() {
+      return table.atoms.rowSelection.get();
+    },
+    get sorting() {
+      return table.atoms.sorting.get();
     },
   };
 }

@@ -14,7 +14,7 @@ const modelRun = (saying: string) =>
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "e2e", files: [page], timeoutMs: 600_000 },
   ],
   breaks: [
@@ -107,7 +107,7 @@ export default skillChecks({
     {
       name: "the browser never applies a change",
       why: "The rule that every stop ends must fail when nothing is owed the settle.",
-      edits: [{ file: model, replace: "/** @fair */\nexport const settle", with: "export const settle" }],
+      edits: [{ file: model, replace: "TLA.fair(settle);\n", with: "" }],
       steps: [modelRun("aStopAlwaysEnds")],
     },
   ],

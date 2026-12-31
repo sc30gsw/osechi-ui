@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { type Browser, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { behaviourSdkHiddenRule } from "../../../packages/core/build-pipeline.mjs";
+import { behaviourSdkHiddenRule } from "../../../packages/core/build-pipeline.ts";
 import { libraryStyleMark } from "../../../packages/core/src/style-prop-table.ts";
 import { policyHeader } from "#/src/middleware.ts";
 import { themedByTheProvider, themedSpacing, themeNames } from "#/src/sections/theme-setups.ts";

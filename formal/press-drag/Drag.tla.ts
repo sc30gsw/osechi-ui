@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   dragAfter,
   type DragGesture,
@@ -203,13 +204,14 @@ export const aTapIsShort = () => !called.tap || (filterTaps && isShort(called.mo
 
 type Before = { phase: Phase; locked: Lock };
 
-/** @always */
-export const firstIsToldOnce = (before: Before) => !called.first || before.phase !== "dragging";
+export const firstIsToldOnce = TLA.always(
+  (before: Before) => !called.first || before.phase !== "dragging",
+);
 
 export const aPressUnderTheThresholdMovesNothing = () => phase !== "held" || !called.told;
 
 export const aReportIsActiveUntilTheLast = () => !called.told || called.active !== called.last;
 
-/** @always */
-export const aLockNeverChanges = (before: Before) =>
-  before.locked === "none" || phase === "up" || before.locked === locked;
+export const aLockNeverChanges = TLA.always(
+  (before: Before) => before.locked === "none" || phase === "up" || before.locked === locked,
+);

@@ -25,7 +25,7 @@ const pageRun = (hooks: readonly string[]) =>
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page], testNamePattern: "scrub model takes" },
   ],
   breaks: [
@@ -69,7 +69,7 @@ export default skillChecks({
     {
       name: "a released drag never ends",
       why: "The rule that every released drag ends must fail when nothing is owed the settle.",
-      edits: [{ file: model, replace: "/** @fair */\nexport const settle", with: "export const settle" }],
+      edits: [{ file: model, replace: "TLA.fair(settle);\n", with: "" }],
       steps: [modelRun("aReleasedDragEnds")],
     },
   ],

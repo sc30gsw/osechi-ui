@@ -2,20 +2,20 @@ import { createRoot, createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { type ClockByHand, clockByHand } from "../../primitives/tests/support/clock.ts";
-import { modelGraph, varsOf } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
+import { modelGraph, shortestRoutes, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import {
   booleanIn,
   keyOf,
   numberIn,
   stringIn,
+  type TlaValue,
   type Vars,
 } from "../../../scripts/formal/tla-value.ts";
 
 const { createTimer } = (await import("#/dist/index.js")) as typeof Library;
 
-const graph = await modelGraph(formalModels.timerRun);
+const graph = await modelGraph("formal/timer-run/TimerRun.tla.ts");
 const where = "the timer replay";
 const newYear = Date.parse("2026-01-01T00:00:00Z");
 const oneSecond = 1000;
@@ -57,30 +57,26 @@ function modelledTimer(start: Vars, clock: ClockByHand) {
       return dispose;
     });
   };
-  const presses: Readonly<Record<string, () => void>> = {
-    start: () => timer().start(),
-    pause: () => timer().pause(),
-    reset: () => timer().reset(),
-    restart: () => timer().restart(),
-  };
-  const steps: Readonly<Record<string, (value: string) => void>> = {
+  const steps: Readonly<Record<string, (value: TlaValue) => void>> = {
     mount,
     wait: () => clock.pass(oneSecond),
     tick: () => clock.fire(),
-    press: (name) => presses[name]?.(),
-    countdown: () => setCountdown((held) => !held),
-    start: (value) => setStartMs(Number(value) * oneSecond),
-    target: (value) => setTargetMs(value === "none" ? undefined : Number(value) * oneSecond),
-    interval: (value) => setInterval(Number(value) * oneSecond),
+    pressStart: () => timer().start(),
+    pressPause: () => timer().pause(),
+    pressReset: () => timer().reset(),
+    pressRestart: () => timer().restart(),
+    flipCountdown: () => setCountdown((held) => !held),
+    setStart: (value) => setStartMs(numberIn(value, where) * oneSecond),
+    setTarget: (value) => setTargetMs(targetOf(numberIn(value, where))),
+    setEvery: (value) => setInterval(numberIn(value, where) * oneSecond),
   };
   return {
     dispose: () => page.dispose(),
     take: (edge: GraphEdge): string[] => {
-      const [name, value] = edge.label.split("_");
-      const step = steps[name];
+      const step = steps[edge.action];
       if (step === undefined) throw new Error(`the page takes no step ${edge.label}.`);
       calls.length = 0;
-      step(value);
+      step(edge.parameters[0]);
       flush();
       const to = varsOf(graph, edge.to);
       const phase = stringIn(to.phase, where);
@@ -108,33 +104,28 @@ function modelledTimer(start: Vars, clock: ClockByHand) {
   };
 }
 
-function pathsFrom(start: string): ReadonlyMap<string, readonly GraphEdge[]> {
-  const paths = new Map<string, readonly GraphEdge[]>([[start, []]]);
-  for (const [id, path] of paths) {
-    for (const edge of graph.out.get(id) ?? []) {
-      if (!paths.has(edge.to)) paths.set(edge.to, [...path, edge]);
-    }
-  }
-  return paths;
-}
+const routes = shortestRoutes(graph);
 
-test(
-  "every step the timer model takes gives the time, the callbacks and the next tick it says, on a clock moved by hand",
-  { tags: ["rule:restated-model-timer-run-tied"] },
-  () => {
-    const left = new Map([...graph.out].map(([id, edges]) => [id, [...edges]]));
-    const total = [...graph.out.values()].flat().length;
-    const taken = new Set<GraphEdge>();
-    const wrong: string[] = [];
-    for (const start of graph.initial) {
-      for (const [id, path] of pathsFrom(start.id)) {
+test("the timer replay reaches every state of the model", () => {
+  expect(graph.states.size).toBeGreaterThan(0);
+  expect(routes.size).toBe(graph.states.size);
+});
+
+for (const start of graph.initial) {
+  test(
+    `every step the timer model takes gives the time, the callbacks and the next tick it says, on a clock moved by hand, for the states nearest to ${keyOf(start.vars)}`,
+    { tags: ["rule:restated-model-timer-run-tied"] },
+    () => {
+      const nearest = [...routes].filter(([, route]) => route.start === start);
+      const left = new Map(nearest.map(([id]) => [id, [...(graph.out.get(id) ?? [])]]));
+      const wrong: string[] = [];
+      for (const [id, { path }] of nearest) {
         while ((left.get(id) ?? []).length > 0) {
           const clock = clockByHand(newYear);
           const page = modelledTimer(start.vars, clock);
           for (const edge of path) page.take(edge);
           for (let at = id, edge = left.get(at)?.pop(); edge !== undefined;) {
             wrong.push(...page.take(edge));
-            taken.add(edge);
             at = edge.to;
             edge = left.get(at)?.pop();
           }
@@ -142,9 +133,8 @@ test(
           clock.restore();
         }
       }
-    }
-    expect(wrong.slice(0, 5)).toEqual([]);
-    expect(total).toBeGreaterThan(0);
-    expect(taken.size).toBe(total);
-  },
-);
+      expect(wrong.slice(0, 5)).toEqual([]);
+      expect([...left.values()].flat()).toEqual([]);
+    },
+  );
+}

@@ -42,6 +42,7 @@ A component ships without a feature of the reference and nothing says so, or a f
 | --- | --- |
 | `packages/core/spec/*.ts` | The spec modules. Each function spec is one of them, the shared foundations' in `foundations.ts` and each component's in `<Component>.ts`, exported under a name of its own, such as `buttonSpec`. The registry names the step that completes Modal's and OsechiProvider's. The table below covers the others. |
 | `packages/core/tests/component-spec.browser.test.ts` | It runs `functionSpecs` through `runFunctionSpecs`. |
+| `scripts/component-parts.ts`: `partPatterns`, `specSections` and `scripts/story-files.ts`: `partsOf` | They share the sections out into runs by the name of their module in `packages/core/spec/registry`. A section without a module of its own is in the first run, so none is left out. |
 | `packages/core/tests/spec-runner.browser.test.ts` | It holds each rule of the runner, the diagnostics gate among them, in every engine. |
 | `packages/core/tests/spec-format.test.ts` | It holds `held` to the rule. |
 | `packages/core/tests/spec-types.test.ts` | It holds the refusals of the types, which `vp check` runs. |
@@ -71,7 +72,7 @@ The checks assume this of the other modules of the spec:
 | `packages/core/spec/shared.ts`: `sharedSuite`, `stylePropEntries` | The shared promises and their checks, and the entries that give each style prop to a component's root. |
 | `packages/core/spec/fixtures.ts`: `fixture`, `unbuilt`, `tabs`, `modal`, `button`, `unbuiltButton`, `group`, `buttonLabel`, `testColours`, `computed`, `hidden`, `breakpointPixels`, `elementRoot` | The fixtures, test colours and readers the specs share. |
 | `packages/core/spec/runner.ts`: `runFunctionSpecs`, `mount`, `runCleanups`, `resolveProps`, `specTest` | It imports every built component library and links its stylesheet once, both through `tests/support/built-libraries.ts`, takes the stable-class and panel-motion modules from `packages/core/dist`, refuses Solid's production build, opens Solid's diagnostics gate for each entry, turns reduced motion or forced colours on for an entry whose `media` asks for it, resolves each fixture before it mounts it in a host that carries the library's colour-scheme attribute, and gives a check the root, the parts by their stable class, the classes of a panel's motion, a reactive `update`, `beside`, which renders another fixture in the same host and gives its own `update` and `unmount`, for a component that draws nothing where it stands, `atWidth`, which runs a check at a viewport width and then gives back the width it found, `leave`, which takes the fixture off the page, the exports and an axe scan with every WCAG 2 A and AA tag. `resolveProps` turns `linkRoot` into a root that hands its props to Solid's `spread`, and `specTest` runs a test in a scope that holds Solid's exclusive diagnostics gate and runs its cleanups and reads the gate in a `finally`, so a test that throws still has both. |
-| `packages/core/spec/commands.ts`: `specCommands` | The browser commands that hold a press down, emulate reduced motion, forced colours and a colour scheme, and read a control's looks on a touch screen, through Playwright. |
+| `packages/core/spec/commands.ts`: `specCommands` | The browser commands that hold a press down, emulate reduced motion, forced colours and a colour scheme, and read the looks and the target sizes of controls on a touch screen, through Playwright. |
 | `packages/core/spec/runner.ts`: `mount` | For a fixture with `pageDir`, it writes that direction on `<html>` and puts the earlier `dir` back when the entry ends. |
 
 ## Run it
@@ -80,7 +81,7 @@ The checks assume this of the other modules of the spec:
 node scripts/run-skill-checks.ts verify-component-spec --run
 ```
 
-The first line takes about a minute with all three engines installed, most of it the build every run starts with. With `CI` set, all three engines must be installed. The second runs the type tests.
+The first run holds the runner, the format, the types, the registry and the lint boundaries. The next runs play the entries of `functionSpecs`, shared out by section with `partPatterns` of `scripts/component-parts.ts`, so that more sections make more runs and not longer ones. With `CI` set, all three engines must be installed. The last run is `vp check`, which runs the type tests.
 
 ## The tool and why
 

@@ -45,6 +45,7 @@ import {
   linkRoot,
   LookDiffers,
   type LookEntry,
+  type Media,
   type LookFixture,
   type LookProperty,
   lookProperties,
@@ -65,13 +66,13 @@ import { orderTiesIn } from "#/spec/order-ties.ts";
 import type { Named } from "#/spec/registry.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
-import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
+import { accessibilityRules } from "../../../tests/support/accessibility-rules.ts";
 import {
   openSolidDiagnosticsGate,
   solidDevelopmentBuildLoaded,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-axe.configure({ rules: [colorContrastRule] });
+axe.configure({ rules: accessibilityRules });
 
 type Cleanup = () => void | Promise<void>;
 
@@ -416,14 +417,16 @@ function shownIn(
 
 function holdsALayer({ path, children }: Resolved): boolean {
   return (
-    /^(Combobox|Modal|Popover|Tooltip)/.test(path) ||
+    /^(Combobox|Drawer|Menu|Modal|Popover|Tooltip)/.test(path) ||
     (Array.isArray(children) && children.some(holdsALayer))
   );
 }
 
+const sharedPortal = "data-osechi-shared-portal-node";
+
 function sharedPortalNode(): HTMLElement {
   const node = document.createElement("div");
-  node.setAttribute("data-osechi-shared-portal-node", "true");
+  node.setAttribute(sharedPortal, "true");
   return node;
 }
 
@@ -445,7 +448,10 @@ export function mount(
   const portal = holdsALayer(resolved) ? sharedPortalNode() : undefined;
   if (portal !== undefined) host.append(portal);
   document.body.append(host);
-  scope.defer(() => host.remove());
+  scope.defer(() => {
+    host.remove();
+    for (const left of document.querySelectorAll(`[${sharedPortal}]`)) left.remove();
+  });
   const { innermost, update, unmount } = shownIn(
     scope,
     host,
@@ -587,10 +593,7 @@ export async function enter(scope: Scope, state: State, target: HTMLElement): Pr
   await commands.pressOn(`[${targetMark}]`);
 }
 
-async function under(
-  scope: Scope,
-  media: (NonNullable<LookEntry["media"]> & { readonly forcedColors?: true }) | undefined,
-): Promise<void> {
+async function under(scope: Scope, media: Media | undefined): Promise<void> {
   if (media?.width !== undefined) {
     scope.defer(() => page.viewport(startingViewport.width, startingViewport.height));
     await page.viewport(breakpoints[media.width], startingViewport.height);

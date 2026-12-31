@@ -1,25 +1,23 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.carousel;
-const autoplay = formalModels.carouselAutoplay;
+const model = "formal/carousel/Carousel.tla.ts";
+const autoplay = "formal/carousel/Autoplay.tla.ts";
 const kernel = "packages/carousel/src/internal-carousel-states.ts";
+const autoplayKernel = "packages/carousel/src/internal-autoplay-states.ts";
 const autoplaySource = "packages/carousel/src/internal-carousel-autoplay.ts";
 const component = "packages/carousel/src/Carousel.tsx";
-const differential = "tests/formal-carousel-differential.test.ts";
 const page = "packages/carousel/tests/carousel-model.browser.test.tsx";
 const mergedSteps = "packages/carousel/tests/steps-after-reset.browser.test.ts";
 const moving = "packages/carousel/tests/carousel.browser.test.tsx";
 const autoplayPage = "packages/carousel/tests/autoplay-model.browser.test.tsx";
-const replay =
-  "the carousel model takes, from each state it reaches, the slide shown, the focus and the calls that the kernel in packages/carousel/src/internal-carousel-states.ts gives for a press, a key and a call";
 const pageReplay =
   "a carousel with loop false, vertical true and keys true takes every step of the model's state graph";
 
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (refused: typeof model | typeof autoplay, saying: string) =>
+  ({
+    run: { tool: "tlc", model: refused },
+    expect: { fail: [{ file: refused, saying }] },
+  }) as const;
 const pageRun = {
   run: { tool: "vitest", files: [page] },
   expect: { fail: [{ file: page, test: pageReplay }] },
@@ -29,7 +27,7 @@ export default skillChecks({
   run: [
     { tool: "tlc", model },
     { tool: "tlc", model: autoplay },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page, mergedSteps, autoplayPage, moving] },
   ],
   breaks: [
@@ -43,7 +41,7 @@ export default skillChecks({
           with: "count: heard.count, loop: false }",
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [modelRun(model, "aKeyShowsTheSlideItNames")],
     },
     {
       name: "an arrow at an end is not announced",
@@ -100,22 +98,16 @@ export default skillChecks({
       ],
     },
     {
-      name: "the model goes round without a loop",
-      why: "Without a loop the last slide is an end, so the model's rule must fail when a press goes round.",
+      name: "what a press stopped never goes on",
+      why: "With stopOnInteraction off, the slides go on once the pointer lets them go.",
       edits: [
         {
-          file: model,
-          replace: "ELSE IF loop THEN Around(index, by) ELSE index",
-          with: "ELSE Around(index, by)",
+          file: autoplayKernel,
+          replace: "    resumes: before.playing ? !stops.stopOnInteraction : before.resumes,",
+          with: "    resumes: before.resumes,",
         },
       ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: { fail: [{ file: model, saying: "is violated" }] },
-        },
-        kernelRun,
-      ],
+      steps: [modelRun(autoplay, "whatAPressStoppedResumesUnlessItEnds")],
     },
   ],
 });

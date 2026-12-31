@@ -46,7 +46,7 @@ const runnerSettings = /^(?:vite|e2e(?:\.\w+)?)\.config\.ts$/;
 const testSettings = "vite.config.ts";
 const everySheet = /["'`]\.\/styles\.css["'`]\]/;
 const listsFiles = /\b(?:readdirSync|globSync)\(/;
-const sourceFolder = /["'`](?:packages\/[^"'`\s]*\/)?src(?:["'`]|\/[^"'`\s]*\*)/;
+const sourceFolder = /["'`](?:packages\/[^"'`\s]*\/|\*\/)?src(?:["'`]|\/[^"'`\s]*\*)/;
 const listsTrackedFiles = /\btrackedFiles\(\)/;
 const walksItsFolder = /\breaddirSync\([^]*\brecursive: true/;
 const itsFolder = /new URL\("\.\/", import\.meta\.url\)/;
@@ -375,7 +375,7 @@ function importGraphOf(
   const readBy = memoized((file): readonly string[] => {
     const [, directory] = librarySource.exec(file) ?? [];
     if (directory !== undefined) {
-      const own = ["build.mjs", "package.json", "tsconfig.json"].map(
+      const own = ["build.ts", "package.json", "tsconfig.json"].map(
         (name) => `${directory}/${name}`,
       );
       return [...importsOf(file), ...own];

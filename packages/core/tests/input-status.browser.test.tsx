@@ -140,6 +140,8 @@ type TakesAnError = {
 const named = { "aria-label": "Field" } as const;
 
 const fields = {
+  Autocomplete: () =>
+    createComponent(library.Autocomplete, { ...named, data: ["a"], error: "Wrong" }),
   Checkbox: () => createComponent(library.Checkbox, { ...named, error: true }),
   ComboboxSearch: () =>
     createComponent(library.Combobox, {
@@ -160,6 +162,7 @@ const fields = {
     }),
   PinInput: () => createComponent(library.PinInput, { ...named, error: true, length: 1 }),
   Radio: () => createComponent(library.Radio, { ...named, error: "Wrong", value: "a" }),
+  Select: () => createComponent(library.Select, { ...named, data: ["a"], error: "Wrong" }),
   TextInput: () => createComponent(library.TextInput, { ...named, error: "Wrong" }),
   JsonInput: () => createComponent(library.JsonInput, { ...named, error: "Wrong" }),
   Textarea: () => createComponent(library.Textarea, { ...named, error: "Wrong" }),

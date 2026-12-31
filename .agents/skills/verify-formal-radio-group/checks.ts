@@ -1,18 +1,9 @@
-import { type FormalModel, formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const { radioGroup, radioCards } = formalModels;
+const radioGroup = "formal/radio-group/RadioGroup.tla.ts";
+const radioCards = "formal/radio-group/RadioCards.tla.ts";
 const kernel = "packages/core/src/radio-group-states.ts";
-const differential = "tests/formal-radio-group-differential.test.ts";
 const page = "packages/core/tests/radio-group-model.browser.test.tsx";
-const groupReplay = {
-  file: differential,
-  test: "the radio group model takes, from each state it reaches, the steps that the kernel in packages/core/src/radio-group-states.ts gives for a press, a value of the app, a change of the rules and a look",
-};
-const cardsReplay = {
-  file: differential,
-  test: "the radio cards model takes, from each state it reaches, the steps that the kernels in packages/core/src/radio-group-states.ts and packages/core/src/roving-step.ts give for Tab, an arrow key, a value of the app and a card that is disabled or enabled",
-};
 const groupOnThePage = {
   file: page,
   test: "a Radio.Group of two radios and a card takes every step of its model from every state: the chosen radio, what is disabled and the card",
@@ -22,17 +13,16 @@ const cardsOnThePage = {
   test: "a Radio.Group of cards takes every step of its model from every state: the chosen card, the tab stop and the focus",
 };
 
-const modelBreak = (
-  model: FormalModel,
+const ruleBreak = (
   name: string,
   why: string,
-  replace: string,
-  by: string,
+  edit: { file: string; replace: string; with: string },
+  model: typeof radioGroup | typeof radioCards,
   saying: string,
 ) => ({
   name,
   why,
-  edits: [{ file: model, replace, with: by }],
+  edits: [edit],
   steps: [{ run: { tool: "tlc" as const, model }, expect: { fail: [{ file: model, saying }] } }],
 });
 
@@ -52,16 +42,17 @@ export default skillChecks({
   run: [
     { tool: "tlc", model: radioGroup },
     { tool: "tlc", model: radioCards },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts", page] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts", page] },
   ],
   breaks: [
-    codeBreak(
+    ruleBreak(
       "a read-only group takes a press",
       "A read-only group keeps its value, whatever is pressed.",
       { file: kernel, replace: "readOnly ? undefined : pressed", with: "pressed" },
-      groupReplay,
+      radioGroup,
+      "aPressChoosesItsOwnItemUnlessReadOnly",
     ),
-    codeBreak(
+    ruleBreak(
       "Tab reaches the first card and not the chosen one",
       "A keyboard user comes back to the choice they made.",
       {
@@ -69,7 +60,8 @@ export default skillChecks({
         replace: "enabled.find(({ checked }) => checked) ?? enabled[0]",
         with: "enabled[0]",
       },
-      cardsReplay,
+      radioCards,
+      "theChosenCardIsTheTabStop",
     ),
     codeBreak(
       "a refused press gives nothing back to the radio that lost the choice",
@@ -101,141 +93,75 @@ export default skillChecks({
       },
       cardsOnThePage,
     ),
-    modelBreak(
-      radioGroup,
-      "the model chooses a value that no control has",
-      "The model's rule on the kind of each variable must fail when a press gives another value than the ones there are.",
-      'THEN value ELSE item\n',
-      'THEN value ELSE "d"\n',
-      "Invariant theStateIsTyped is violated",
+    ruleBreak(
+      "Tab reaches no card until one is chosen",
+      "Tab reaches the first enabled card of a group with no choice.",
+      { file: kernel, replace: "?? enabled[0]", with: "" },
+      radioCards,
+      "tabReachesTheGroupWhileACardIsEnabled",
     ),
-    modelBreak(
-      radioGroup,
+    ruleBreak(
+      "an arrow key stops at a disabled card",
+      "An arrow key goes to the next enabled card, round the ends.",
+      { file: "packages/core/src/roving-step.ts", replace: "walk.find((index) => disabled[index] === false) ?? from", with: "walk[0] ?? from" },
+      radioCards,
+      "anArrowGoesToTheNextEnabledCard",
+    ),
+    ruleBreak(
       "the model owes no look after a press",
       "The model's rule that a group at rest shows its value must fail when a refused press owes no look.",
-      "owed' = (item \\in Radios \\/ owed)",
-      "owed' = owed",
-      "Invariant aSettledGroupShowsItsValue is violated",
-    ),
-    modelBreak(
+      { file: radioGroup, replace: "    owed = true;\n", with: "" },
       radioGroup,
-      "the model lets a press change nothing",
-      "The model's rule on the control pressed must fail when a press keeps the value.",
-      'IF rule = "readOnly" THEN value ELSE item',
-      "value",
-      "Action property aPressChoosesItsOwnItem is violated",
+      "aSettledGroupShowsItsValue",
     ),
-    modelBreak(
-      radioGroup,
-      "the model lets a read-only group change",
-      "The model's rule on a read-only group must fail when a press changes its value.",
-      'IF rule = "readOnly" THEN value ELSE item',
-      "item",
-      "Action property aReadOnlyGroupKeepsItsValue is violated",
-    ),
-    modelBreak(
-      radioGroup,
+    ruleBreak(
       "the model lets a refused press through",
       "The model's rule on a refused press must fail when the app has the value it refused.",
-      "  /\\ Chooses(item, app)\n  /\\ UNCHANGED <<own, app, rule>>",
-      "  /\\ app' = item\n  /\\ Chooses(item, app')\n  /\\ UNCHANGED <<own, rule>>",
-      "Action property aRefusedPressKeepsTheValue is violated",
-    ),
-    modelBreak(
+      { file: radioGroup, replace: "choose(item, () => {});", with: "choose(item, (value) => {\n    app = value;\n  });" },
       radioGroup,
-      "the model lets a radio of a disabled group be pressed",
-      "The model's rule on a disabled group must fail when its radios take a press.",
-      'rule # "disabled" /\\ ticked # item',
-      "ticked # item",
-      "Action property aDisabledGroupTakesNoPressOfARadio is violated",
+      "aRefusedPressKeepsTheValue",
     ),
-    modelBreak(
-      radioGroup,
+    ruleBreak(
       "the model keeps a value the app took as the group's own",
       "The model's rule on the group's own value must fail when a press the app takes changes it too.",
-      "  /\\ Chooses(item, app')\n  /\\ UNCHANGED <<own, rule>>",
-      "  /\\ Chooses(item, app')\n  /\\ own' = app'\n  /\\ UNCHANGED rule",
-      "Action property theOwnValueWaitsWhileTheAppHolds is violated",
-    ),
-    modelBreak(
+      { file: radioGroup, replace: "    app = value;\n", with: "    app = value;\n    own = value;\n" },
       radioGroup,
+      "theOwnValueWaitsWhileTheAppHolds",
+    ),
+    ruleBreak(
       "the model lets an owed look wait for ever",
       "The model's rule that an owed look comes must fail when nothing makes the look happen.",
-      " /\\ WF_vars(look)",
-      "",
-      "Temporal property anOwedLookComes was violated",
+      { file: radioGroup, replace: "TLA.fair(look);\n", with: "" },
+      radioGroup,
+      "anOwedLookComes",
     ),
-    modelBreak(
-      radioCards,
-      "the model lets the focus go to no card",
-      "The model's rule on the kind of each variable must fail when Tab reaches a card that is not there.",
-      "  /\\ focus' = Stop\n",
-      "  /\\ focus' = \"d\"\n",
-      "Invariant theStateIsTyped is violated",
-    ),
-    modelBreak(
-      radioCards,
-      "the model has no tab stop until a card is chosen",
-      "The model's rule that Tab reaches the group must fail when a group with no choice has no stop.",
-      "THEN value ELSE FirstEnabled",
-      'THEN value ELSE "none"',
-      "Invariant tabReachesTheGroupWhileACardIsEnabled is violated",
-    ),
-    modelBreak(
-      radioCards,
-      "the model's tab stop is always the first card",
-      "The model's rule on the tab stop must fail when Tab passes by the chosen card.",
-      "Stop == IF value \\in Enabled THEN value ELSE FirstEnabled",
-      "Stop == FirstEnabled",
-      "Invariant theChosenCardIsTheTabStop is violated",
-    ),
-    modelBreak(
-      radioCards,
+    ruleBreak(
       "the model disables the card that has the focus",
       "The model's rule on the focus must fail when a card with the focus is disabled.",
-      "  /\\ focus # card\n",
-      "",
-      "Invariant theFocusIsNeverOnADisabledCard is violated",
-    ),
-    modelBreak(
+      { file: radioCards, replace: "  if (focus === card) return;\n", with: "" },
       radioCards,
+      "theFocusIsNeverOnADisabledCard",
+    ),
+    ruleBreak(
       "the model's arrow key moves the focus alone",
       "The model's rule that the focus and the choice move together must fail when the value stays.",
-      "  /\\ value' = focus'\n  /\\ UNCHANGED off",
-      "  /\\ UNCHANGED <<value, off>>",
-      "Action property anArrowChoosesTheCardItFocuses is violated",
-    ),
-    modelBreak(
+      { file: radioCards, replace: "  value = focus;\n", with: "" },
       radioCards,
-      "the model's arrow key stays on its card",
-      "The model's rule that an arrow key leaves the card must fail when it goes nowhere.",
-      "Beside(from, by) == Walked(from, StepsTo(from, by) * by)",
-      "Beside(from, by) == from",
-      "Action property anArrowGoesToTheNextEnabledCard is violated",
+      "anArrowChoosesTheCardItFocuses",
     ),
-    modelBreak(
-      radioCards,
-      "the model's arrow key stops at a disabled card",
-      "The model's rule on disabled cards must fail when an arrow key goes to the card beside it, whatever it is.",
-      "Beside(from, by) == Walked(from, StepsTo(from, by) * by)",
-      "Beside(from, by) == Walked(from, by)",
-      "Invariant theFocusIsNeverOnADisabledCard is violated",
+    ruleBreak(
+      "the model lets a radio of a disabled group be pressed",
+      "The model's rule on a disabled group must fail when its radios take a press.",
+      { file: radioGroup, replace: '(rule !== "disabled" && ticked !== item)', with: "ticked !== item" },
+      radioGroup,
+      "aDisabledGroupTakesNoPressOfARadio",
     ),
-    modelBreak(
-      radioCards,
-      "the model's arrow key goes the other way",
-      "The model's rule on the next card must fail when an arrow key goes to the enabled card before it.",
-      "Beside(from, by) == Walked(from, StepsTo(from, by) * by)",
-      "Beside(from, by) == Walked(from, StepsTo(from, 3 - by) * (3 - by))",
-      "Action property anArrowGoesToTheNextEnabledCard is violated",
-    ),
-    modelBreak(
-      radioCards,
+    ruleBreak(
       "the model chooses a card when Tab reaches it",
       "The model's rule that Tab chooses nothing must fail when it chooses.",
-      "  /\\ focus' = Stop\n  /\\ UNCHANGED <<value, off>>",
-      "  /\\ focus' = Stop\n  /\\ value' = Stop\n  /\\ UNCHANGED off",
-      "Action property aPassOfTheFocusChoosesNothing is violated",
+      { file: radioCards, replace: "  focus = stopNow();\n", with: "  focus = stopNow();\n  value = focus;\n" },
+      radioCards,
+      "aPassOfTheFocusChoosesNothing",
     ),
   ],
 });

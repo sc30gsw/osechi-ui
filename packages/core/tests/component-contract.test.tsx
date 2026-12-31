@@ -4,7 +4,7 @@ import type { JSX } from "@solidjs/web";
 import * as fc from "fast-check";
 import postcss from "postcss";
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
+import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.ts";
 import type { collapseVariables } from "#/src/Collapse.variables.ts";
 import type { MovingPanel } from "#/src/panel-motion.ts";
 import type * as Library from "#/src/index.ts";
@@ -73,11 +73,13 @@ import {
   styleWritten,
 } from "#/tests/consumer-props.ts";
 import {
+  propsThatShow,
   readsInOneRender,
   render,
   renderTwiceOnOnePage,
   renderUnderTheme,
 } from "#/tests/fixture-markup.ts";
+import { colorClass } from "#/src/color-table.ts";
 import {
   browserOnlyComponents,
   components,
@@ -101,12 +103,19 @@ import {
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
 import { inRem } from "#/tests/in-rem.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
+import {
+  contractFileOf,
+  mostComponentsInAContractFile,
+  playedFile,
+} from "#/tests/contract-share.ts";
 import { isReached } from "../../../tests/support/reached-components.ts";
 
 const generatedRuns = 300;
-const playedComponents = components.filter(([name]) => isReached(name));
-const playedBuiltComponents = builtComponents.filter(isReached);
-const playedPolymorphicComponents = polymorphicComponents.filter(isReached);
+const isOfThisFile = (name: string) => contractFileOf(name) === playedFile();
+const isPlayedHere = (name: string) => isReached(name) && isOfThisFile(name);
+const playedComponents = components.filter(([name]) => isPlayedHere(name));
+const playedBuiltComponents = builtComponents.filter(isPlayedHere);
+const playedPolymorphicComponents = polymorphicComponents.filter(isPlayedHere);
 const containerPart = "container";
 const repositoryRoot = join(import.meta.dirname, "../../..");
 const contractSkill = ".agents/skills/verify-component-contract/SKILL.md";
@@ -185,19 +194,31 @@ function partsOf(name: string): string[] {
   return Object.keys(compiled[name]).filter((part) => !late.includes(part));
 }
 
+const partClasses = Object.fromEntries(
+  builtComponents.map((name) => [
+    name,
+    partsOf(name).map((part) => ({ part, stableClass: builtStableClass(name, part) })),
+  ]),
+);
+
 function partsOn(name: string, element: Element): string[] {
   const classes = classesOf(element);
-  return partsOf(name).filter((part) => classes.includes(builtStableClass(name, part)));
+  return partClasses[name]
+    .filter(({ stableClass }) => classes.includes(stableClass))
+    .map(({ part }) => part);
 }
 
 function wrappedBy(name: string): string | undefined {
   return fixtures[name as keyof typeof fixtures]?.wraps;
 }
 
-function drawerOf(name: string, part: string): string | undefined {
-  const drawnBy: Readonly<Record<string, string>> =
+type Drawer = { readonly component: string; readonly part: string };
+
+function drawerOf(name: string, part: string): Drawer | undefined {
+  const drawnBy: Readonly<Record<string, string | Drawer>> =
     fixtures[name as keyof typeof fixtures]?.drawnBy ?? {};
-  return drawnBy[part];
+  const drawer = drawnBy[part];
+  return typeof drawer === "string" ? { component: drawer, part: builtRootPart } : drawer;
 }
 
 function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
@@ -274,6 +295,11 @@ function writesItsVariable(component: string, className: string): boolean {
   );
 }
 
+function paintsItsColour(component: string, className: string): boolean {
+  if (fixtureOf(component)?.paintsAColor !== true) return false;
+  return className === colorClass || className.startsWith(`${colorClass}-`);
+}
+
 function writtenByItsCarrier(component: string, className: string): boolean {
   const carrier = fixtureOf(component)?.carrier;
   const carried: unknown =
@@ -283,15 +309,19 @@ function writtenByItsCarrier(component: string, className: string): boolean {
 
 function expectCompiledClassesFirst(name: string, part: string, element: Element): void {
   const drawer = drawerOf(name, part);
-  const ofTheDrawer = drawer === undefined ? [] : libraryClassesOf(drawer, builtRootPart);
+  const ofTheDrawer = drawer === undefined ? [] : libraryClassesOf(drawer.component, drawer.part);
   const library = [...ofTheDrawer, ...libraryClassesOf(name, part)];
   const wrapped = wrappedBy(name);
   const classes = classesOf(element).filter(
     (found) =>
       (drawer === undefined ||
-        !(writesItsVariable(drawer, found) || stylePropClasses.has(found))) &&
+        !(writesItsVariable(drawer.component, found) || stylePropClasses.has(found))) &&
       (wrapped === undefined ||
-        !(writesItsVariable(wrapped, found) || writtenByItsCarrier(wrapped, found))),
+        !(
+          writesItsVariable(wrapped, found) ||
+          writtenByItsCarrier(wrapped, found) ||
+          paintsItsColour(wrapped, found)
+        )),
   );
   expect(
     classes.slice(0, library.length),
@@ -329,7 +359,7 @@ function controlOf(name: string, html: string): Element {
   return elementCarrying(html, builtStableClass(name, controlPartOf(name)));
 }
 
-test.each(browserOnlyComponents.filter(isReached))(
+test.each(browserOnlyComponents.filter(isPlayedHere))(
   "%s, whose fixture says it renders in the browser alone, renders nothing on the server",
   (name) => {
     expect(render(name)).toBe("");
@@ -533,7 +563,10 @@ test.each(servedComponents)(
         continue;
       }
       const hiding = hides.get(prop);
-      const shown = hiding === undefined ? {} : { [String(hiding)]: undefined };
+      const shown = {
+        ...(hiding === undefined ? {} : { [String(hiding)]: undefined }),
+        ...propsThatShow(name, prop),
+      };
       const without = render(name, { ...shown, [prop]: undefined });
 
       const zero = render(name, { ...shown, [prop]: 0 });
@@ -666,15 +699,15 @@ function compiledClassesFor(name: string, element: Element, every: string[]): st
       const drawer = drawerOf(name, part);
       return [
         ...compiled[name][part],
-        ...(drawer === undefined ? [] : compiled[drawer][builtRootPart]),
+        ...(drawer === undefined ? [] : compiled[drawer.component][drawer.part]),
       ];
     });
   }
   const classes = classesOf(element);
-  const ofAMember = builtComponents.some(
-    (other) =>
-      other !== name && classes.some((found) => found.startsWith(builtStableClass(other, ""))),
-  );
+  const ofAMember = builtComponents.some((other) => {
+    const start = builtStableClass(other, "");
+    return other !== name && classes.some((found) => found.startsWith(start));
+  });
   return ofAMember ? [] : every;
 }
 
@@ -691,13 +724,12 @@ test.for(servedNames)(
         const elements = elementsOf(html);
 
         expect(
-          elements.flatMap((element) =>
-            classesOf(element)
-              .filter((found) =>
-                compiledClassesFor(name, element, everyCompiledClass).includes(found),
-              )
-              .map((found) => `${found} on <${element.tag}>`),
-          ),
+          elements.flatMap((element) => {
+            const compiledClasses = compiledClassesFor(name, element, everyCompiledClass);
+            return classesOf(element)
+              .filter((found) => compiledClasses.includes(found))
+              .map((found) => `${found} on <${element.tag}>`);
+          }),
           "no class of the compiled styles",
         ).toEqual([]);
         expect(
@@ -877,7 +909,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
 
 test.for(servedComponents)(
   "%s gives every kept style-prop value it takes one class and the one custom property that class reads, drops null, an empty or blank string and every value that holds ;, { or } outside a string or a URL that it closes, keeps the consumer's class and style on top, renders the element component names, and renders the same markup twice",
-  async ([name, { tag, polymorphic }], context) => {
+  async ([name, { tag, polymorphic, drawsLeastWith }], context) => {
     await assertProperty(
       context,
       fc.property(
@@ -885,6 +917,7 @@ test.for(servedComponents)(
         polymorphic ? elementsToRender : fc.constant(undefined),
         (generated, component) => {
           const props = {
+            ...drawsLeastWith,
             ...stylePropPropsOf(generated),
             ...(component === undefined ? {} : { component }),
           };
@@ -1396,7 +1429,7 @@ test.each(playedBuiltComponents)(
 );
 
 test.each(servedNames)(
-  "%s renders under its fixture its rules first, if any, and then one element, the root or, when its styles have a container part, that part with the root as its only element child",
+  "%s renders under its fixture its rules first, if any, and then one element, the root or, when its styles have a container part, that part with the root as its only element child, before the hidden ones its fixture lists beside the root",
   (name) => {
     const html = render(name);
     const outer = withoutLeadingRules(html);
@@ -1404,7 +1437,11 @@ test.each(servedNames)(
     const first = rootElementOf(outer);
     const inside = outer.slice(outer.indexOf(">") + 1, outer.lastIndexOf("</"));
 
-    expect(topLevelTags(html)).toEqual([...(outer === html ? [] : ["style"]), first.tag]);
+    expect(topLevelTags(html)).toEqual([
+      ...(outer === html ? [] : ["style"]),
+      first.tag,
+      ...(fixtureOf(name)?.besideTheRoot ?? []),
+    ]);
     expect(classesOf(first)).toContain(
       builtStableClass(name, wrapped ? containerPart : builtRootPart),
     );
@@ -1642,7 +1679,7 @@ const classesOfRule = (rule: RegExp): ReadonlySet<string> =>
     ),
   );
 
-const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible\{outline-style:solid\}/g);
+const ringOnFocus = classesOfRule(/\.([\w-]+):focus-visible(?::?:before)?\{outline-style:solid\}/g);
 const alwaysSolid = classesOfRule(/\.([\w-]+)\{outline-style:solid\}/g);
 const wideOnFocus = classesOfRule(
   /\.([\w-]+):focus-visible\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
@@ -1659,11 +1696,19 @@ const takesTheFocus = classesOfRule(
   /\.([\w-]+)\{outline-style:var\(--(?:chip|switch)-outline\)\}/g,
 );
 
+const rowRingOnFocus = classesOfRule(
+  /\.([\w-]+):is\(\[role="treeitem"\]:focus-visible > \*\)\{outline-style:solid\}/g,
+);
+
 const carries = (element: Element, rule: ReadonlySet<string>) =>
   classesOf(element).some((found) => rule.has(found));
 
-const drawsTheRing = (element: Element) =>
-  carries(element, ringOnFocus) || (carries(element, alwaysSolid) && carries(element, wideOnFocus));
+const drawsTheRing = (element: Element, next: Element | undefined) =>
+  carries(element, ringOnFocus) ||
+  (carries(element, alwaysSolid) && carries(element, wideOnFocus)) ||
+  (next !== undefined &&
+    valuesOf(element, "role").includes("treeitem") &&
+    carries(next, rowRingOnFocus));
 
 const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
   [passesTheFocusOn, takesTheFocus].every((rule) =>
@@ -1696,8 +1741,12 @@ test.each(playedComponents)(
       drawsTheRingOfItsInput(elements) ||
       (ringDrawnBy !== undefined && elementsOf(render(ringDrawnBy)).some(drawsTheRingAroundIt));
     const withoutARing = elements
-      .filter(tabReaches)
-      .filter((element) => !(drawsTheRing(element) || (ringed && element.tag === "input")))
+      .filter(
+        (element, at) =>
+          tabReaches(element) &&
+          !drawsTheRing(element, elements[at + 1]) &&
+          !(ringed && element.tag === "input"),
+      )
       .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 
     expect(
@@ -1706,3 +1755,14 @@ test.each(playedComponents)(
     ).toEqual([]);
   },
 );
+
+test("each contract file plays its own share of the components", () => {
+  expect(expect.getState().testPath).toBe(join(repositoryRoot, playedFile()));
+});
+
+test("one contract file plays few enough components to end in time", () => {
+  expect(
+    builtComponents.filter(isOfThisFile).length,
+    "Too many components share this file. Add one more component-contract file, name it in contractFiles of packages/core/tests/contract-share.ts, and share the files out over two runs in the checks.ts of verify-component-contract.",
+  ).toBeLessThanOrEqual(mostComponentsInAContractFile);
+});

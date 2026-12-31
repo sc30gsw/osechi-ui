@@ -18,7 +18,7 @@ With no list of events, `createClickOutside` calls its handler once for a press 
 | `packages/primitives/src/internal-press-decisions.ts`: `startsAfter`, `startedOutside` | The pure kernel that keeps where each pointer's press started and decides whether it may call the handler. |
 | `packages/primitives/src/create-click-outside.ts`: `createClickOutside` | The primitive that steps the kernel, which the browser replay drives. |
 | `formal/click-outside` | The model `ClickOutside.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/internal-press-decisions.test.ts` | What the kernel does that no model state shows. |
 | `packages/primitives/tests/create-click-outside.browser.test.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph. |
 

@@ -302,3 +302,23 @@ test("runHotkeys with physical keys compares the code, so a shortcut survives an
   ]);
   expect(calls).toEqual(["mod+a ф"]);
 });
+
+test("with physical keys, a hotkey with no key does not match a key that has no code, and one of modifiers alone matches nothing", () => {
+  const unknown = chord(
+    { names: [], key: "Unidentified", code: "" },
+    { alt: false, ctrl: true, meta: false, shift: false },
+  );
+
+  expect(
+    ["ctrl+", "ctrl"].map((written) => matchesHotkey(parseHotkey(written), unknown, true)),
+  ).toEqual([false, false]);
+});
+
+test("with physical keys, a key whose code starts with Key and is no letter is matched by that code", () => {
+  const code = "KeyboardLayoutSelect";
+  const pressed = { alt: false, ctrl: false, meta: false, shift: false };
+
+  expect(matchesHotkey(parseHotkey(code), chord({ names: [], key: "", code }, pressed), true)).toBe(
+    true,
+  );
+});

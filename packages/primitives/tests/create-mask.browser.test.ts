@@ -13,7 +13,7 @@ import {
 } from "../../../scripts/formal/tla-value.ts";
 import { pasteInto } from "#/spec/paste.ts";
 import { createMask, type MaskOptions } from "#/src/index.ts";
-import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
+import { flush, mount, record, unmount } from "#/tests/support/browser-harness.ts";
 import { attached, button, settled } from "#/tests/support/dom.ts";
 import { modelGraph, pathBetween, reachedFrom, varsOf } from "#/tests/support/model-graph.ts";
 import { command, flushCommand, type Tick } from "#/tests/support/model.ts";
@@ -195,6 +195,83 @@ for (const [autoClear, raw] of [
     expect([document.activeElement === input, mask.rawValue()]).toEqual([false, raw]);
   });
 }
+
+test("a paste that brings no clipboard changes nothing, with no error", () => {
+  const errors = record(window, "error");
+  const { input, calls } = maskedField({ mask: "aaa" });
+  const event = new ClipboardEvent("paste", { cancelable: true });
+  Object.defineProperty(event, "clipboardData", { value: null });
+
+  input.dispatchEvent(event);
+  flush();
+  expect([input.value, calls]).toEqual(["", []]);
+  expect(errors).toEqual([]);
+});
+
+test("text of the markup that has nothing for the mask leaves the field empty", () => {
+  const input = attached(document.createElement("input"));
+  input.value = "!!";
+  const mask = mount(() => createMask({ mask: "aaa" }));
+  mask.ref(input);
+  flush();
+
+  expect([input.value, mask.rawValue()]).toEqual(["", ""]);
+});
+
+test("with autoClear, an unfinished field is empty and told as such at once when another element takes its focus", () => {
+  const { input, calls, press } = maskedField({ mask: "99-99", autoClear: true });
+  const other = button("other");
+  input.focus();
+  press("1");
+  calls.length = 0;
+
+  other.focus();
+  expect([input.value, calls]).toEqual(["", ["change "]]);
+});
+
+test("a field without focus keeps its selection at the end of what is written to it, also when that refuses a change", () => {
+  const { input, mask } = maskedField({ mask: "99-99", alwaysShowMask: true });
+  mask.setValue("12");
+  const written = [input.value, input.selectionStart];
+  input.value = "12x-__";
+  input.dispatchEvent(new InputEvent("input", { inputType: "insertText" }));
+
+  expect(written).toEqual(["12-__", 5]);
+  expect([input.value, input.selectionStart]).toEqual(["12-__", 5]);
+});
+
+test("with autoClear, an unfinished field that has no focus keeps its value as it is put elsewhere on the page", async () => {
+  const { input, mask } = maskedField({ mask: "99-99", autoClear: true });
+  mask.setValue("1");
+  flush();
+
+  attached(document.createElement("div")).append(input);
+  await settled();
+  expect(mask.rawValue()).toBe("1");
+});
+
+test("an aria-invalid that the page sets on a valid field outlives the mask", () => {
+  const input = attached(document.createElement("input"));
+  mount(() => createMask({ mask: "99", invalid: false })).ref(input);
+  flush();
+  input.setAttribute("aria-invalid", "true");
+
+  unmount();
+  expect(input.getAttribute("aria-invalid")).toBe("true");
+});
+
+test("with autoClear, a field that had focus as the ref found it is empty once it is put elsewhere on the page", async () => {
+  const input = attached(document.createElement("input"));
+  input.focus();
+  const mask = mount(() => createMask({ mask: "99-99", autoClear: true }));
+  mask.ref(input);
+  flush();
+  mask.setValue("1");
+
+  attached(document.createElement("div")).append(input);
+  await settled();
+  expect(mask.rawValue()).toBe("");
+});
 
 type Model = Tick<string> & { undo: string[]; redo: string[]; calls: string[] };
 

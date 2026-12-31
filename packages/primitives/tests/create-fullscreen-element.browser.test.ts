@@ -1,8 +1,10 @@
-import { expect, test } from "vite-plus/test";
+import { expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createFullscreenElement } from "#/src/index.ts";
+import { branch } from "#/spec/branch.ts";
 import { flush, mount, record, unmount } from "#/tests/support/browser-harness.ts";
-import { attached, box, button, engineWait, reported } from "#/tests/support/dom.ts";
+import { attached, box, button, engineWait, reported, settled } from "#/tests/support/dom.ts";
+import { replaced } from "#/tests/support/replace.ts";
 
 test("in the browser's own fullscreen, a click shows the element, and it turns false when the element leaves the page with what holds it", async () => {
   const element = box("picture");
@@ -66,4 +68,37 @@ test("for an element in a frame, toggle leaves the fullscreen of the frame's own
 
   await toggle();
   expect(exits).toEqual(["frame"]);
+});
+
+test("once the ref lets go of an element still on the page, toggle does not ask it for fullscreen", async () => {
+  const element = box("picture");
+  const asked: string[] = [];
+  Object.defineProperty(element, "requestFullscreen", {
+    value: () => {
+      asked.push("picture");
+      return Promise.resolve();
+    },
+  });
+  const { ref, toggle } = mount(() => createFullscreenElement<HTMLElement>());
+  const release = branch(() => ref(element));
+  flush();
+  release();
+  flush();
+
+  await expect(toggle()).rejects.toThrow(TypeError);
+  expect(asked).toEqual([]);
+});
+
+test("fullscreen that came with no event is read when the element's size changes", async () => {
+  const element = box("picture");
+  const { ref, fullscreen } = mount(() => createFullscreenElement<HTMLElement>());
+  ref(element);
+  flush();
+  await settled();
+  onTestFinished(replaced(document, "fullscreenElement", element));
+  await settled();
+  expect(fullscreen()).toBe(false);
+
+  element.style.width = "10px";
+  await expect.poll(fullscreen, engineWait).toBe(true);
 });

@@ -1014,3 +1014,39 @@ for (const backwards of [false, true]) {
     },
   );
 }
+
+const atAnEdge: readonly [string, () => { left: number; top: number }][] = [
+  ["top", () => ({ left: 1100, top: 1000 })],
+  ["left", () => ({ left: 1000, top: 1100 })],
+  ["bottom", () => ({ left: 1100, top: 1000 + window.innerHeight - 20 })],
+  ["right", () => ({ left: 1000 + window.innerWidth - 40, top: 1100 })],
+];
+
+for (const [edge, place] of atAnEdge) {
+  test(`the first focus does not scroll an element at the ${edge} edge of the viewport, whatever its scroll margin`, async () => {
+    const page = html(`<div style="position: absolute; inset: 0; width: 4000px; height: 4000px">
+      <div id="dialog"><button id="target" style="position: absolute; width: 40px; height: 20px; scroll-margin: 50px">T</button></div>
+    </div>`);
+    const { left, top } = place();
+    const target = document.getElementById("target") as HTMLElement;
+    Object.assign(target.style, { left: `${left}px`, top: `${top}px` });
+    window.scrollTo(1000, 1000);
+
+    await trapped(page.querySelector("#dialog") as HTMLElement);
+    const seen = [window.scrollX, window.scrollY];
+    window.scrollTo(0, 0);
+    expect(focusedId()).toBe("target");
+    expect(seen).toEqual([1000, 1000]);
+  });
+}
+
+test("focus that a handler inside moves out of the trap on Tab, without stopping the key, stays outside", async () => {
+  const outside = button("outside");
+  const region = html(`<div><button id="a">A</button><button id="b">B</button></div>`);
+  await trapped(region);
+  region.addEventListener("keydown", () => outside.focus());
+
+  pressing(document.getElementById("a") as HTMLElement, {});
+  await nextTask();
+  expect(focusedId()).toBe("outside");
+});

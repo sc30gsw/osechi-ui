@@ -3,6 +3,7 @@ import { createComponent, createEffect, createMemo, createSignal, Loading } from
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { createStorage, readStorage, writeStorage } from "#/src/internal-storage.ts";
 import { flush, mount } from "#/tests/support/browser-harness.ts";
+import { replaced } from "#/tests/support/replace.ts";
 
 const key = "kept";
 
@@ -146,4 +147,121 @@ test("a function set before the hook stored its default is given the default", (
   });
 
   expect([value(), localStorage.getItem(key)]).toEqual([6, "6"]);
+});
+
+function refusing(run: () => void): void {
+  const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  const refuse = () => {
+    throw new DOMException("refused", "SecurityError");
+  };
+  const restore = replaced(window, "localStorage", {
+    getItem: refuse,
+    setItem: refuse,
+    removeItem: refuse,
+  });
+  try {
+    run();
+  } finally {
+    restore();
+    warned.mockRestore();
+  }
+}
+
+test("a storage that refuses to be read gives deserialize nothing to read", () => {
+  const read: unknown[] = [];
+  refusing(() => {
+    const deserialize = (text: string) => {
+      read.push(text);
+      return text;
+    };
+    expect(readStorage("localStorage", { key, deserialize })).toBeUndefined();
+  });
+  expect(read).toEqual([]);
+});
+
+test("a storage event of another key, or of another storage, leaves the value", () => {
+  localStorage.setItem(key, '"shown"');
+  const [value] = mount(() => createStorage<string>("localStorage", { key }));
+  localStorage.setItem(key, '"written past the hook"');
+
+  for (const init of [
+    { key: "other", storageArea: localStorage },
+    { key, storageArea: sessionStorage },
+  ]) {
+    window.dispatchEvent(new StorageEvent("storage", init));
+    flush();
+    expect(value()).toBe("shown");
+  }
+  window.dispatchEvent(new StorageEvent("storage", { key, storageArea: localStorage }));
+  flush();
+  expect(value()).toBe("written past the hook");
+});
+
+test("a storage event that comes while the storage refuses to be read leaves the value", () => {
+  const area = localStorage;
+  area.setItem(key, '"shown"');
+  const [value] = mount(() => createStorage<string>("localStorage", { key }));
+  const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  const own = Object.getOwnPropertyDescriptor(window, "localStorage");
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    get: () => {
+      throw new DOMException("refused", "SecurityError");
+    },
+  });
+  try {
+    window.dispatchEvent(new StorageEvent("storage", { key, storageArea: area }));
+    flush();
+    expect(value()).toBe("shown");
+  } finally {
+    if (own) Object.defineProperty(window, "localStorage", own);
+    else Reflect.deleteProperty(window, "localStorage");
+    warned.mockRestore();
+  }
+});
+
+test("a default that comes after there was none is shown and not stored", () => {
+  const [fallback, setFallback] = createSignal<string | undefined>(undefined);
+  const [value] = mount(() =>
+    createStorage<string | undefined>("localStorage", { key, defaultValue: fallback }),
+  );
+  setFallback("late");
+  flush();
+
+  expect([value(), localStorage.getItem(key)]).toEqual(["late", null]);
+});
+
+test("a default that loads later is stored once it is there", async () => {
+  const loaded = Promise.withResolvers<string>();
+  const [value] = mount(() => {
+    const fallback = createMemo(() => loaded.promise);
+    return createStorage<string>("localStorage", { key, defaultValue: fallback });
+  });
+  expect(localStorage.getItem(key)).toBeNull();
+  loaded.resolve("late");
+  await loaded.promise;
+  await Promise.resolve();
+  flush();
+
+  expect([value(), localStorage.getItem(key)]).toEqual(["late", '"late"']);
+});
+
+test("an entry that goes before the hook has settled reports no error while the default still loads", () => {
+  localStorage.setItem(key, '"stored"');
+  const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  try {
+    mount(() => {
+      createEffect(
+        () => undefined,
+        () => localStorage.removeItem(key),
+      );
+      const fallback = createMemo(() => new Promise<string>(() => undefined));
+      return createStorage<string>("localStorage", { key, defaultValue: fallback });
+    });
+    flush();
+    expect(reported).not.toHaveBeenCalled();
+    expect(localStorage.getItem(key)).toBeNull();
+  } finally {
+    reported.mockRestore();
+  }
 });

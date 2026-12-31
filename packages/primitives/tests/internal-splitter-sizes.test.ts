@@ -62,6 +62,12 @@ test("fixed panes keep their pixels, flexible ones share the rest by weight, and
   expect(shownSizes([30, "70%"], undefined)).toEqual([30, 70]);
 });
 
+test("panes of no size in a container of no size have no size", () => {
+  const panels = [{ defaultSize: "0px" }, { defaultSize: 100 }] as const;
+
+  expect(shownPanes(["0px", 100], panels, { container: 0, rem: 16 }).sizes).toEqual([0, 0]);
+});
+
 test("a changed size goes back to the unit its pane was declared in, and an unchanged one stays as it was", () => {
   expect(declaredSizes([300, 200, 500], [200, 300, 500], ["200px", "15rem", 1], ruler)).toEqual([
     "300px",

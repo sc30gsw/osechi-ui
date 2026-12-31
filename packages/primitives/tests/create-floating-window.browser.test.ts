@@ -1,12 +1,17 @@
-import { createSignal } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { createEffect, createSignal } from "solid-js";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf, numberIn, stringIn } from "../../../scripts/formal/tla-value.ts";
-import { childOf, mouse, placed } from "#/spec/gestures.ts";
-import { createFloatingWindow } from "#/src/index.ts";
-import { flush, mount, watch } from "#/tests/support/browser-harness.ts";
-import { box, engineWait } from "#/tests/support/dom.ts";
+import { branch } from "#/spec/branch.ts";
+import { childOf, mouse, placed, touch } from "#/spec/gestures.ts";
+import {
+  createFloatingWindow,
+  type FloatingWindowOptions,
+  type FloatingWindowPosition,
+} from "#/src/index.ts";
+import { flush, mount, record, unmount, watch } from "#/tests/support/browser-harness.ts";
+import { attached, box, engineWait, nextTask, settled } from "#/tests/support/dom.ts";
 import { fakeObserver } from "#/tests/support/fake-observer.ts";
 import { modelGraph, takeEveryStep, varsOf } from "#/tests/support/model-graph.ts";
 import { replaced } from "#/tests/support/replace.ts";
@@ -49,6 +54,243 @@ test("without options the window follows a drag and an arrow key", () => {
   element.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
   flush();
   expect(style()).toMatchObject({ left: "60px", top: "90px" });
+});
+
+test("without options nothing is reported as the window is made and placed", () => {
+  const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  try {
+    mount(() => createFloatingWindow()).ref(placed({ position: "fixed" }));
+    flush();
+    expect(reported).not.toHaveBeenCalled();
+  } finally {
+    reported.mockRestore();
+  }
+});
+
+const [placedWidth, placedHeight] = [100, 50];
+
+const placesOfTheStyles: readonly [string, Readonly<Record<string, string>>, () => number[]][] = [
+  ["the corner of the viewport", { position: "fixed", left: "0", top: "0" }, () => [0, 0]],
+  [
+    "left and top, whatever the margins",
+    { position: "fixed", left: "20px", top: "30px", margin: "10px" },
+    () => [20, 30],
+  ],
+  [
+    "right and bottom alone",
+    { position: "static", right: "20px", bottom: "30px" },
+    () => [
+      document.documentElement.clientWidth - placedWidth - 20,
+      document.documentElement.clientHeight - placedHeight - 30,
+    ],
+  ],
+  [
+    "the far corner for an element with no edges",
+    { position: "static" },
+    () => [
+      document.documentElement.clientWidth - placedWidth,
+      document.documentElement.clientHeight - placedHeight,
+    ],
+  ],
+];
+
+for (const [what, styles, expected] of placesOfTheStyles) {
+  test(`with no initial position the window starts where its styles put it: ${what}`, () => {
+    const { ref, style } = mount(() => createFloatingWindow());
+    ref(placed(styles));
+    flush();
+
+    const [left, top] = expected();
+    expect(style()).toMatchObject({ left: `${left}px`, top: `${top}px` });
+  });
+}
+
+function windowInPlaceOfAnother(options: FloatingWindowOptions = {}) {
+  const told: FloatingWindowPosition[] = [];
+  const floating = mount(() =>
+    createFloatingWindow({ ...options, onPositionChange: (position) => told.push(position) }),
+  );
+  floating.ref(placed({ position: "fixed", left: "20px", top: "30px" }));
+  flush();
+  const next = placed({ position: "fixed", left: "70px", top: "80px" });
+  const release = branch(() => floating.ref(next));
+  flush();
+  return { ...floating, next, release, told };
+}
+
+test("a window that leaves in the update that put it in the place of another is not placed, with no error", async () => {
+  const errors = record(window, "error");
+  const { told } = windowInPlaceOfAnother();
+  const before = told.length;
+
+  unmount();
+  await nextTask();
+  expect(told).toHaveLength(before);
+  expect(errors).toEqual([]);
+});
+
+for (const [initialPosition, left, top] of [
+  [{ left: 5 }, "5px", "40px"],
+  [{ top: 5 }, "35px", "5px"],
+] as const) {
+  test(`with only ${Object.keys(initialPosition)[0]} given, a window in the place of another reads its other edge once its own styles are there`, async () => {
+    const { next, style } = windowInPlaceOfAnother({ initialPosition });
+    Object.assign(next.style, { left: "35px", top: "40px" });
+
+    await nextTask();
+    flush();
+    expect(style()).toMatchObject({ left, top });
+  });
+}
+
+test("a position set before the window is placed holds when its ref gets the same element again", () => {
+  const element = placed({ position: "fixed" });
+  const { ref, setPosition, style } = mount(() => createFloatingWindow());
+  ref(element);
+  setPosition({ left: 5, top: 6 });
+  ref(element);
+  flush();
+
+  expect(style()).toMatchObject({ left: "5px", top: "6px" });
+});
+
+test("a position set after a window was let go does not move it when it comes back", () => {
+  const element = placed({ position: "fixed", left: "20px", top: "30px" });
+  const { ref, setPosition, style } = mount(() => createFloatingWindow());
+  const release = branch(() => ref(element));
+  flush();
+  release();
+  flush();
+  setPosition({ left: 99 });
+  ref(element);
+  flush();
+
+  expect(style().left).toBe("20px");
+});
+
+test("a position set after a window not yet placed was let go does not move it when it comes back", async () => {
+  const { ref, setPosition, style, next, release } = windowInPlaceOfAnother();
+  release();
+  flush();
+  setPosition({ left: 99 });
+  ref(next);
+  flush();
+  await nextTask();
+  flush();
+
+  expect(style().left).toBe("70px");
+});
+
+test("a move whose own style takes the window away is not told, with no error", () => {
+  const element = placed({ position: "fixed", left: "20px", top: "30px" });
+  const errors = record(window, "error");
+  const told: number[] = [];
+  const { ref } = mount(() => {
+    const floating = createFloatingWindow({ onPositionChange: ({ x }) => told.push(x) });
+    createEffect(
+      () => floating.style().left,
+      (left) => {
+        if (left === "60px") release();
+      },
+    );
+    return floating;
+  });
+  const release = branch(() => ref(element));
+  flush();
+
+  mouse(element, "mousedown", [25, 35]);
+  mouse(document, "mousemove", [65, 35]);
+  flush();
+  expect(told).toEqual([20]);
+  expect(errors).toEqual([]);
+});
+
+test("an effect on style runs again for a move, and not for a press alone", () => {
+  const element = placed({ position: "fixed", left: "20px", top: "30px" });
+  const { floating, seen } = mount(() => {
+    const floating = createFloatingWindow();
+    return { floating, seen: watch(() => floating.style().left && floating.style()) };
+  });
+  floating.ref(element);
+  flush();
+  const before = seen.length;
+
+  mouse(element, "mousedown", [25, 35]);
+  flush();
+  expect(floating.isDragging()).toBe(true);
+  expect(seen).toHaveLength(before);
+});
+
+for (const type of ["touchend", "touchcancel"]) {
+  test(`a drag ends at a ${type} that reaches the page past the element touched`, () => {
+    const element = placed({ position: "fixed" });
+    const { ref, isDragging } = mount(() => createFloatingWindow());
+    ref(element);
+    flush();
+    touch(element, "touchstart");
+    flush();
+    expect(isDragging()).toBe(true);
+
+    touch(document.body, type);
+    flush();
+    expect(isDragging()).toBe(false);
+  });
+}
+
+test("a constrained window in a frame stays inside the frame as it gets lower", async () => {
+  const frame = document.createElement("iframe");
+  frame.srcdoc = "<!doctype html><title>Frame</title>";
+  Object.assign(frame.style, { width: "300px", height: "300px" });
+  const loaded = new Promise((resolve) => frame.addEventListener("load", resolve));
+  attached(frame);
+  await loaded;
+  const page = frame.contentDocument;
+  if (!page) throw new Error("the frame has no page");
+  const element = placed({ position: "fixed" });
+  page.body.append(element);
+  const { ref, style } = mount(() =>
+    createFloatingWindow({ initialPosition: { left: 0, top: 250 }, constrainToViewport: true }),
+  );
+  ref(element);
+  flush();
+  await settled();
+  await settled();
+  expect(style().top).toBe("250px");
+
+  frame.style.height = "200px";
+  await expect.poll(() => (flush(), style().top), engineWait).toBe("150px");
+});
+
+test("a constrained window stays beside a scrollbar that takes room from the page", async () => {
+  const root = document.documentElement;
+  const left = root.clientWidth - 100;
+  const { ref, style } = mount(() =>
+    createFloatingWindow({ initialPosition: { left, top: 0 }, constrainToViewport: true }),
+  );
+  ref(placed({ position: "fixed" }));
+  flush();
+  await settled();
+  await settled();
+
+  onTestFinished(replaced(root, "clientWidth", left + 85));
+  onTestFinished(() => void root.style.removeProperty("width"));
+  root.style.width = `${left + 85}px`;
+  await expect.poll(() => (flush(), style().left), engineWait).toBe(`${left - 15}px`);
+});
+
+test("a constrained window that grows once the page has settled stays inside the viewport", async () => {
+  const element = placed({ position: "fixed" });
+  const left = window.innerWidth - 100;
+  const { ref, style } = mount(() =>
+    createFloatingWindow({ initialPosition: { left, top: 0 }, constrainToViewport: true }),
+  );
+  ref(element);
+  flush();
+  await settled();
+  await settled();
+
+  element.style.width = "250px";
+  await expect.poll(() => (flush(), style().left), engineWait).toBe(`${window.innerWidth - 250}px`);
 });
 
 test("a constrained window that grows stays inside the viewport", async () => {

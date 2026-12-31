@@ -224,3 +224,22 @@ for (const options of [undefined, { duration: 800 }]) {
     target.remove();
   });
 }
+
+test("a scroll of the page starts from where the page is", () => {
+  const above = box("");
+  above.style.height = "3000px";
+  const target = box("");
+  const frames = heldFrames(replaced);
+  try {
+    window.scrollTo(0, 100);
+    const hook = mount(() => createScrollIntoView<HTMLElement>({ duration }));
+    hook.targetRef(target);
+    flush();
+    hook.scrollIntoView();
+    expect(window.scrollY).toBe(100);
+  } finally {
+    unmount();
+    frames.restore();
+    window.scrollTo(0, 0);
+  }
+});

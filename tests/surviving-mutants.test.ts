@@ -1,12 +1,20 @@
 import { readdirSync } from "node:fs";
 import { basename } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { addedTo, fileOf, type MutationReport, survivorsIn } from "#/scripts/surviving-mutants.ts";
+import {
+  addedTo,
+  fileOf,
+  isMeasuredBy,
+  type MutationReport,
+  survivorsIn,
+} from "#/scripts/surviving-mutants.ts";
 import { workflowAt } from "#/tests/support/workflows.ts";
+
+type Measured = Pick<MutationReport, "files">;
 
 const at = (line: number, column: number) => ({ line, column });
 
-const report: MutationReport = {
+const report: Measured = {
   files: {
     "src/a.ts": {
       source: "const on = true;\nif (on) {\n  go();\n}\n",
@@ -31,7 +39,7 @@ test("a change no test caught is named by its file and what it changes, not by i
   ]);
 });
 
-const onEqualLines = (...statuses: string[]): MutationReport => ({
+const onEqualLines = (...statuses: string[]): Measured => ({
   files: {
     "src/a.ts": {
       source: "return true;\n".repeat(statuses.length),
@@ -119,4 +127,10 @@ test("a survivor names its file, also when the line of code has a colon", () => 
     },
   });
   expect(fileOf(survivor)).toBe("src/a.ts");
+});
+
+test("a file that a run was asked for is measured, also when nothing in it can change", () => {
+  const report = { config: { mutate: ["src/**/*.{ts,tsx}", "!src/b.tsx"] }, files: {} };
+  expect(isMeasuredBy(report, "src/a.ts: const a = 1; | 1 => 2")).toBe(true);
+  expect(isMeasuredBy(report, "other/a.ts: const a = 1; | 1 => 2")).toBe(false);
 });

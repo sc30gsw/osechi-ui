@@ -140,13 +140,24 @@ test("with no callback given, a pick reaches files and a cancel leaves them, wit
   expect([namesIn(files()), errors]).toEqual([["a.txt"], []]);
 });
 
-test("a cancel with no callback given raises no error", () => {
-  const errors: unknown[] = [];
-  const caught = (event: ErrorEvent) => errors.push(event.error);
-  window.addEventListener("error", caught);
-  onTestFinished(() => window.removeEventListener("error", caught));
-  mount(() => createFileDialog());
+test("a second change event of one input is no second pick", () => {
+  const calls: unknown[] = [];
+  mount(() => createFileDialog({ onChange: (picked) => calls.push(namesIn(picked)) }));
+  const input = onlyInput();
 
-  onlyInput().dispatchEvent(new Event("cancel"));
-  expect(errors).toEqual([]);
+  input.dispatchEvent(new Event("change"));
+  input.dispatchEvent(new Event("change"));
+  expect(calls).toEqual([[]]);
+});
+
+test("open called as the component is made asks an input that stays on the page", () => {
+  const asked: HTMLInputElement[] = [];
+  onTestFinished(
+    replaced(HTMLInputElement.prototype, "click", function (this: HTMLInputElement) {
+      asked.push(this);
+    }),
+  );
+  mount(() => createFileDialog().open());
+
+  expect(asked).toEqual([onlyInput()]);
 });

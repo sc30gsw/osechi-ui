@@ -248,6 +248,14 @@ const insertions: readonly Inserted[] = [
     shows: "12__",
     caret: "nothing done",
   },
+  {
+    what: "digits around a literal of the slot character",
+    options: { mask: "_9_9" },
+    at: 3,
+    text: "1_)1",
+    shows: "_1_1",
+    caret: 4,
+  },
 ];
 
 function shownAfter(options: MaskFormatOptions, raw: string, edit: MaskEdit) {

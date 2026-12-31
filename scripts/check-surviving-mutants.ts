@@ -2,20 +2,25 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
-import { addedTo, fileOf, type MutationReport, survivorsIn } from "#/scripts/surviving-mutants.ts";
+import {
+  addedTo,
+  fileOf,
+  isMeasuredBy,
+  type MutationReport,
+  survivorsIn,
+} from "#/scripts/surviving-mutants.ts";
 import mutationTests from "#/stryker.config.ts";
 
 const name = process.env.OSECHI_MUTATED_PACKAGE ?? "form";
+const part = process.env.OSECHI_MUTATED_PART;
 const { values } = parseArgs({ options: { write: { type: "boolean", default: false } } });
 const reportFile = join(repositoryRoot, `reports/mutation/${name}.json`);
 const list = join(repositoryRoot, `scripts/surviving-mutants/${name}.txt`);
 
 const report = JSON.parse(readFileSync(reportFile, "utf8")) as MutationReport;
 const listed = existsSync(list) ? readFileSync(list, "utf8").split("\n").filter(Boolean) : [];
-const isOfAnotherPart = (survivor: string) => {
-  const file = fileOf(survivor);
-  return !(file in report.files) && existsSync(join(repositoryRoot, file));
-};
+const isOfAnotherPart = (survivor: string) =>
+  !isMeasuredBy(report, survivor) && existsSync(join(repositoryRoot, fileOf(survivor)));
 const found = survivorsIn(report);
 if (values.write) {
   const written = [...listed.filter(isOfAnotherPart), ...found].toSorted();
@@ -25,7 +30,7 @@ if (values.write) {
 const known = values.write ? found : listed.filter((survivor) => !isOfAnotherPart(survivor));
 const added = addedTo(known, found);
 const gone = known.filter((survivor) => !found.includes(survivor));
-const writeTheList = `run "OSECHI_MUTATED_PACKAGE=${name} vp run test:mutation" and then "OSECHI_MUTATED_PACKAGE=${name} node scripts/check-surviving-mutants.ts --write"`;
+const writeTheList = `run "OSECHI_MUTATED_PACKAGE=${name}${part ? ` OSECHI_MUTATED_PART=${part}` : ""} vp run test:mutation" and then "OSECHI_MUTATED_PACKAGE=${name} node scripts/check-surviving-mutants.ts --write"`;
 
 console.log(
   `${name}: ${found.length} changes survive the tests, ${known.length} are listed for the files measured.`,

@@ -4,8 +4,8 @@ import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { tellingCalls } from "#/spec/splitter-calls.ts";
 import { createSplitter, type SplitterPanel, type SplitterPaneSize } from "#/src/index.ts";
-import { flush, mount, record } from "#/tests/support/browser-harness.ts";
-import { attached, nextTask, settled } from "#/tests/support/dom.ts";
+import { flush, mount, record, unmount, watch } from "#/tests/support/browser-harness.ts";
+import { attached, box, nextTask, settled } from "#/tests/support/dom.ts";
 import {
   halves,
   logged,
@@ -620,4 +620,181 @@ test("a handle or a command used while a Show takes the splitter away reads no o
     ["sizes", 60, 40],
     ["end", 0, 60, 40],
   ]);
+});
+
+test("an effect on collapsed runs once over resizes that collapse nothing", () => {
+  const { splitter, handle } = logged({ panels: halves });
+  const { seen } = mount(() => ({ seen: watch(splitter.collapsed) }));
+
+  pressed(handle(), "ArrowRight");
+  pressed(handle(), "ArrowRight");
+  expect(splitter.sizes()).toEqual([52, 48]);
+  expect(seen).toEqual([[false, false]]);
+});
+
+test("a handle outside the container takes no room from the panes", () => {
+  const { splitter, container, handle, value } = logged({ panels: halves });
+  container.style.width = "200px";
+  const outside = box("outside");
+  outside.style.width = "100px";
+  mount(() => splitter.getHandleProps({ index: 1 }).ref(outside));
+
+  pointerAt("pointerdown", handle(), 100);
+  pointerAt("pointerup", document, 120);
+  flush();
+  expect(value()).toBe("60");
+});
+
+test("with no container on the page a pane in pixels is shown at 0, and one in percentages opens at its min", () => {
+  const inPixels = mount(() =>
+    createSplitter({ panels: [{ defaultSize: "200px" }, { defaultSize: 100 }] }),
+  );
+  const inShares = mount(() =>
+    createSplitter({
+      panels: [{ defaultSize: 0, min: 20, collapsible: true }, { defaultSize: 100 }],
+    }),
+  );
+  inShares.expand(0);
+  flush();
+
+  expect(inPixels.getHandleProps({ index: 0 })["aria-valuenow"]).toBe(0);
+  expect(inShares.sizes()).toEqual([20, 80]);
+});
+
+test("a size in rem counts 16 pixels where the page has no font size", async () => {
+  document.documentElement.style.fontSize = "0";
+  onTestFinished(() => void document.documentElement.style.removeProperty("font-size"));
+  const { value } = logged({ panels: [{ defaultSize: "10rem" }, { defaultSize: 100 }] });
+
+  await expect.poll(() => value()).toBe("160");
+});
+
+test("in pixels a key asks no function for sizes while the container is hidden", () => {
+  const asked: number[] = [];
+  const { container, handle } = logged({
+    panels: [{ defaultSize: "200px" }, { defaultSize: 100 }],
+    step: "10px",
+    redistribute: ({ sizes, delta }) => {
+      asked.push(delta);
+      return sizes;
+    },
+  });
+  container.style.display = "none";
+  asked.length = 0;
+
+  pressed(handle(), "ArrowRight");
+  expect(asked).toEqual([]);
+});
+
+test("a splitter that an onCollapseChange takes away tells no other pane", () => {
+  const told: number[] = [];
+  const side = { defaultSize: 40, collapsible: true };
+  const { handle } = renderedSplitter({
+    panels: [side, side, { defaultSize: 20 }],
+    redistribute: () => [0, 0, 100],
+    onCollapseChange: (index) => {
+      told.push(index);
+      unmount();
+    },
+  });
+
+  pressed(handle(), "ArrowRight");
+  expect(told).toEqual([0]);
+});
+
+test("a press that moves nothing does not ask again for sizes that the app refused", async () => {
+  const { handle, value, calls } = logged({
+    panels: [{ defaultSize: "200px", min: "100px" }, { defaultSize: 100 }],
+    sizes: () => ["50px", 100],
+  });
+  await expect.poll(() => value()).toBe("50");
+  await settled();
+  await settled();
+  calls.length = 0;
+
+  pointerAt("pointerdown", handle(), 100);
+  pointerAt("pointerup", document, 100);
+  flush();
+  expect(calls).toEqual([]);
+});
+
+test("a pane in pixels that opens once its container has gone counts in the width that container had", async () => {
+  const [shown, setShown] = createSignal(true);
+  const host = attached(document.createElement("div"));
+  const splitter = mount(() =>
+    createSplitter<HTMLDivElement>({
+      panels: [{ defaultSize: "200px", collapsible: true }, { defaultSize: 100 }],
+    }),
+  );
+  onTestFinished(
+    render(
+      () => (
+        <Show when={shown()}>
+          <div ref={splitter.ref} style={{ width: "1000px", height: "10px" }} />
+        </Show>
+      ),
+      host,
+    ),
+  );
+  flush();
+  await settled();
+  await settled();
+  splitter.collapse(0);
+  flush();
+  setShown(false);
+  flush();
+
+  splitter.expand(0);
+  flush();
+  expect(splitter.sizes()).toEqual(["200px", 80]);
+});
+
+test("moves of one frame ask a function for sizes once more, in the next frame", async () => {
+  const asked: number[] = [];
+  const { handle } = logged({
+    panels: halves,
+    redistribute: ({ sizes, delta }) => {
+      asked.push(delta);
+      return sizes;
+    },
+  });
+  pointerAt("pointerdown", handle(), 100);
+  for (const at of [110, 120, 130]) pointerAt("pointermove", document, at);
+  const before = asked.length;
+  await settled();
+  await settled();
+  pointerAt("pointercancel", document, 130);
+
+  expect(asked.length - before).toBe(1);
+});
+
+test("a handle that takes no room and arrives later asks for no sizes that the app refused before", async () => {
+  const { splitter, value, calls } = logged({
+    panels: [{ defaultSize: "200px", min: "100px" }, { defaultSize: 100 }],
+    sizes: () => ["50px", 100],
+  });
+  await expect.poll(() => value()).toBe("50");
+  await settled();
+  await settled();
+  calls.length = 0;
+  const later = box("later");
+  later.style.position = "absolute";
+
+  mount(() => splitter.getHandleProps({ index: 1 }).ref(later));
+  await settled();
+  expect(calls).toEqual([]);
+});
+
+test("in pixels a container whose sides differ is read again along the new axis once it has settled", async () => {
+  const [orientation, setOrientation] = createSignal<"horizontal" | "vertical">("horizontal");
+  const { container, handle } = logged({
+    panels: [{ defaultSize: "200px" }, { defaultSize: 100 }],
+    orientation,
+  });
+  container.style.height = "500px";
+  await settled();
+  await settled();
+  setOrientation("vertical");
+  flush();
+  await expect.poll(() => handle().getAttribute("aria-valuemax")).toBe("500");
 });

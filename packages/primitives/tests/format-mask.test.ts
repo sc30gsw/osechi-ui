@@ -38,3 +38,15 @@ test("formatMask fits the value again where the other mask differs in one litera
     formatMask("a1.9", { mask: "99-99", modify: lowDigits }),
   ]).toEqual(["91-", "91.2", "1"]);
 });
+
+test("a value that makes a part of the mask optional is written up to the literal before that part", () => {
+  const modify = (raw: string) => ({ mask: raw.length > 1 ? "9?-9" : "9-9" });
+
+  expect(formatMask("-1", { mask: "99-99", modify })).toBe("1-");
+});
+
+test("isMaskComplete takes a literal of the text for the value where the slots take any character", () => {
+  const modify = (raw: string) => ({ mask: raw.length > 1 ? "9?-9" : "9-9" });
+
+  expect(isMaskComplete(".-", { mask: "99-99", modify, tokens: { 9: /.*/ } })).toBe(false);
+});

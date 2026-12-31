@@ -180,3 +180,23 @@ test("an editable element right under a shadow root is a stop", () => {
 
   expect(ids(tabTargetsFrom(region, region, false))).toEqual(["editor"]);
 });
+
+test("the first focus candidates hold no element that takes no focus", () => {
+  const region = html(
+    `<div><p id="text">Text</p><button id="off" disabled>Off</button><button id="stop">Stop</button></div>`,
+  );
+
+  expect(ids(initialFocusCandidates(region))).toEqual(["stop", "stop"]);
+});
+
+test("Tab from a radio that comes first by its tabindex goes to the first of the other stops", () => {
+  const region = html(`<div>
+    <button id="a">A</button>
+    <input type="radio" name="size" id="small" aria-label="Small" tabindex="1">
+    <button id="b">B</button>
+  </div>`);
+  const small = region.querySelector("input");
+  if (small === null) throw new Error("the radio is not on the page");
+
+  expect(ids(tabTargetsFrom(region, small, false))[0]).toBe("a");
+});

@@ -698,3 +698,119 @@ test("a pane less than a hundredth of a pixel past its limit keeps the sizes as 
 
   expect(fittedPanes(sizes, panels, { container: 1000, rem: 16 })).toBe(sizes);
 });
+
+test("a handle opens a shut pane while a pane it does not touch is shut", () => {
+  const side: SplitterPanel = { defaultSize: 0, min: 10, collapsible: true };
+
+  expect(resized([0, 100, 0], [side, free, side], 20)).toEqual({
+    sizes: [20, 80, 0],
+    toggled: [{ index: 0, collapsed: false }],
+  });
+});
+
+test("panes with exactly the space of their mins, or of their maxes, still move to them", () => {
+  const least = [
+    { defaultSize: 0, min: 20 },
+    { defaultSize: 100, min: 80 },
+  ];
+  const most = [{ defaultSize: 0, max: 0 }, { defaultSize: 100 }];
+  const reset = (from: number[], panels: readonly SplitterPanel[]) =>
+    resetPanes({ from, current: from, panels, handle: 0, ruler: undefined }).sizes;
+
+  expect(resized([0, 100], least, 30).sizes).toEqual([20, 80]);
+  expect(reset([10, 90], most)).toEqual([0, 100]);
+});
+
+const endsThatStay: readonly [
+  string,
+  HandleEnd,
+  number[],
+  readonly SplitterPanel[],
+  SplitterRedistribute?,
+][] = [
+  ["the pane before it is empty", "first", [30, 0, 70], [free, free, free], "nearest"],
+  [
+    "Home would make the pane before it larger",
+    "first",
+    [20, 80],
+    [{ defaultSize: 50, min: 40 }, free],
+  ],
+  [
+    "End would make the pane before it smaller",
+    "last",
+    [30, 70],
+    [free, { defaultSize: 50, min: 80 }],
+  ],
+];
+
+for (const [what, end, from, panels, redistribute] of endsThatStay) {
+  test(`a handle asked for its end stays where ${what}`, () => {
+    const handle = from.length - 2;
+    const resize = { from, current: from, panels, handle, ruler: undefined };
+
+    expect(panesAtEnd(resize, end, redistribute).sizes).toEqual(from);
+  });
+}
+
+test("a handle takes a pane whose min is past its max to the max, whether or not a pane is shut", () => {
+  const panels = [
+    { defaultSize: 50, collapsible: true },
+    { defaultSize: 40, min: 35, max: 25 },
+    { defaultSize: 0 },
+  ];
+
+  expect(resized([10, 10, 80], panels, -80, { handle: 1 }).sizes).toEqual([10, 25, 65]);
+  expect(resized([0, 10, 90], panels, -90, { handle: 1 }).sizes).toEqual([0, 25, 75]);
+});
+
+test("nearest shuts a neighbour whose whole space the handle asks for, where the other pane then has exactly its min or its max", () => {
+  const half: SplitterPanel = { defaultSize: 50, min: 10, collapsible: true };
+  const second = (min: number) =>
+    resized([50, 50], [{ defaultSize: 50, min }, half], 50, { redistribute: "nearest" });
+  const shut = { sizes: [100, 0], toggled: [{ index: 1, collapsed: true }] };
+
+  expect(second(0)).toEqual(shut);
+  expect(second(100)).toEqual(shut);
+});
+
+test("nearest opens a shut pane with all the space of its neighbour, and shuts that one", () => {
+  const panels = [
+    { defaultSize: 40, collapsible: true },
+    { defaultSize: 60, min: 25, collapsible: true },
+  ];
+
+  expect(resized([0, 100], panels, 100, { redistribute: "nearest" })).toEqual({
+    sizes: [100, 0],
+    toggled: [
+      { index: 0, collapsed: false },
+      { index: 1, collapsed: true },
+    ],
+  });
+});
+
+test("panes whose mins fill the container exactly are put on them", () => {
+  const panels: readonly SplitterPanel[] = [
+    { defaultSize: "400px", min: "200px" },
+    { defaultSize: "400px", min: "300px" },
+  ];
+
+  expect(fittedPanes(["400px", 80], panels, { container: 500, rem: 16 })).toEqual(["200px", 60]);
+});
+
+test("a pane that shut in a wide container and has no room in a narrow one stays shut there", () => {
+  const panels: readonly SplitterPanel[] = [
+    { defaultSize: 25, collapsible: true },
+    { defaultSize: "100px" },
+  ];
+  const shut = collapsedPane([80, "400px"], panels, 0, rulerOf(1000));
+  const toggle = shut?.toggled[0];
+  if (!shut || !toggle?.collapsed) throw new Error("the pane did not shut");
+
+  expect(expandedPane(shut.sizes, panels, 0, rulerOf(400), toggle.memory)).toBeUndefined();
+});
+
+test("a function that answers with a size for a pane that is not there resizes the ones that are", () => {
+  const redistribute = () => [50, 50, 0];
+
+  expect(resized([20, 80], [free, free], 30, { redistribute }).sizes.slice(0, 2)).toEqual([50, 50]);
+});

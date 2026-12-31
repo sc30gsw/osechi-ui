@@ -191,3 +191,15 @@ for (const start of graph.initial) {
     },
   );
 }
+
+test("a press before the content was first measured says that nothing is left to scroll", () => {
+  const { scroller, send } = strip(() => true);
+
+  send("mousedown", 100);
+  flush();
+  expect([scroller.isDragging(), scroller.canScrollStart(), scroller.canScrollEnd()]).toEqual([
+    true,
+    false,
+    false,
+  ]);
+});

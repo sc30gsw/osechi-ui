@@ -1,3 +1,5 @@
+import { matchesGlob } from "node:path";
+
 type Position = { readonly line: number; readonly column: number };
 
 type Mutant = {
@@ -7,6 +9,7 @@ type Mutant = {
 };
 
 export type MutationReport = {
+  readonly config: { readonly mutate: readonly string[] };
   readonly files: {
     readonly [file: string]: { readonly source: string; readonly mutants: readonly Mutant[] };
   };
@@ -35,7 +38,7 @@ function inOrderOfTheFile({ location: a }: Mutant, { location: b }: Mutant): num
   );
 }
 
-export function survivorsIn({ files }: MutationReport): string[] {
+export function survivorsIn({ files }: Pick<MutationReport, "files">): string[] {
   return Object.entries(files)
     .flatMap(([file, { source, mutants }]) => {
       const lines = source.split("\n");
@@ -58,6 +61,10 @@ export function survivorsIn({ files }: MutationReport): string[] {
 
 export function fileOf(survivor: string): string {
   return survivor.slice(0, survivor.indexOf(": "));
+}
+
+export function isMeasuredBy({ config }: MutationReport, survivor: string): boolean {
+  return config.mutate.some((pattern) => matchesGlob(fileOf(survivor), pattern));
 }
 
 const placeAmongAlike = / \(\d+ of (\d+)\)$/;

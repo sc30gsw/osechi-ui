@@ -333,6 +333,54 @@ describe.for([
     await expect.poll(state, engineWait).toBe("entered");
   });
 
+  test("a cancelled transition of the content or of another property does not settle a panel whose own transition has just finished", async () => {
+    const [expanded, setExpanded] = createSignal(false);
+    const { state, panel } = rendered(make, { expanded, ...linear });
+    setExpanded(true);
+    flush();
+    const transition = await halfway(panel, axis);
+    await settled();
+    await settled();
+    transition.finish();
+    for (const [target, propertyName] of [
+      [panel.firstElementChild, axis],
+      [panel, "opacity"],
+    ] as const) {
+      const cancelled = new TransitionEvent("transitioncancel", { propertyName, bubbles: true });
+      target?.dispatchEvent(cancelled);
+      flush();
+      expect(state()).toBe("entering");
+    }
+    await expect.poll(state, engineWait).toBe("entered");
+  });
+
+  test("a panel that is a span opens with a transition", async () => {
+    const [expanded, setExpanded] = createSignal(false);
+    const host = attached(document.createElement("div"));
+    const [spreads, setSpreads] = createSignal(true, { ownedWrite: true });
+    const collapse = mount(() => {
+      onCleanup(() => setSpreads(false));
+      return make({ expanded, ...linear });
+    });
+    onTestFinished(
+      render(
+        () => (
+          <span {...(spreads() ? collapse.getCollapseProps() : {})}>
+            <Content />
+          </span>
+        ),
+        host,
+      ),
+    );
+    const panel = host.querySelector("span");
+    if (panel === null) throw new Error("the panel did not render");
+    setExpanded(true);
+    flush();
+
+    await transitionRuns(() => panel);
+    expect(panel.style[axis]).toBe(`${contentSize[axis]}px`);
+  });
+
   test("a panel closed as its opening is cancelled still moves shut and ends once", async () => {
     const ends: string[] = [];
     const [expanded, setExpanded] = createSignal(false);

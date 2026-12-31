@@ -115,3 +115,9 @@ test("a page is at its end once it was scrolled as far as it goes, and never wit
   ]);
   expect([isAtTheEnd(0, 0.5), isAtTheEnd(5, 0)]).toEqual([false, false]);
 });
+
+test("a list scrolls back to a target that ends as far before the edge of the view as it is wide", () => {
+  const placement = { axis: "x", alignment: "end", offset: 0, isList: true } as const;
+
+  expect(distanceTo({ ...placement, fromStart: 10, targetSize: 20, viewSize: 50 })).toBe(-20);
+});

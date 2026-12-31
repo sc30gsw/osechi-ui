@@ -212,3 +212,23 @@ for (const start of drag.initial) {
     },
   );
 }
+
+test("a gesture that an effect cancels as the pointer moves is not told that move", () => {
+  const states: DragState[] = [];
+  const element = placed();
+  const [stopped, setStopped] = createSignal(false);
+  const { ref, active } = mount(() => {
+    createEffect(stopped, (isStopped) => {
+      if (isStopped) states[0]?.cancel();
+    });
+    return createDrag<HTMLElement>((state) => states.push(state));
+  });
+  ref(element);
+  flush();
+  pointerAt(element, "pointerdown", [0, 0]);
+  setStopped(true);
+
+  pointerAt(document, "pointermove", [5, 0]);
+  flush();
+  expect([states.length, active()]).toEqual([1, false]);
+});

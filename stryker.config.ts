@@ -3,7 +3,13 @@ import { existsSync, globSync } from "node:fs";
 const name = process.env.OSECHI_MUTATED_PACKAGE ?? "form";
 const mutated = `packages/${name}`;
 const everySource = `${mutated}/src/**/*.{ts,tsx}`;
-const [part = 1, parts = 1] = (process.env.OSECHI_MUTATED_PART ?? "1/1").split("/").map(Number);
+const mutatedPart = process.env.OSECHI_MUTATED_PART || "1/1";
+const [part, parts] = /^\d+\/\d+$/.test(mutatedPart) ? mutatedPart.split("/").map(Number) : [0, 0];
+if (part < 1 || part > parts) {
+  throw new Error(
+    `OSECHI_MUTATED_PART is "${mutatedPart}". Give it a part and the number of parts, such as 2/4.`,
+  );
+}
 const inThisPart = (_file: string, index: number) => index % parts === part - 1;
 const testsReadTheBuild = existsSync(`${mutated}/tests/built-dist.d.ts`);
 const unseenByTheirOwnTests: Readonly<Record<string, readonly string[]>> = {

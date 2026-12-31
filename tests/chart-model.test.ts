@@ -126,8 +126,8 @@ test("a setup that pins no variable is refused, because the chart would draw eve
 });
 
 test("the view and the setup are named beside the model", () => {
-  expect(besideModel("formal/pin-input/PinInput.tla", ".view.ts")).toBe(
-    "formal/pin-input/PinInput.view.ts",
+  expect(besideModel("formal/validation-moves/ValidationMoves.tla", ".view.ts")).toBe(
+    "formal/validation-moves/ValidationMoves.view.ts",
   );
   expect(besideModel("formal/tabs/RovingList.tla.ts", ".chart.ts")).toBe(
     "formal/tabs/RovingList.chart.ts",
@@ -140,18 +140,22 @@ test("the view and the setup are named beside the model", () => {
 test("the command prints the spec, the config, the view and the two variables the plugin needs", async () => {
   const printed = run(
     process.execPath,
-    [join(repositoryRoot, "scripts/chart-model.ts"), "formal/pin-input/PinInput.tla"],
+    [join(repositoryRoot, "scripts/chart-model.ts"), "formal/validation-moves/ValidationMoves.tla"],
     repositoryRoot,
   );
-  const spec = / {2}spec {7}(\S+\/PinInputChart\.tla)\n/.exec(printed.stdout)?.[1];
+  const spec = / {2}spec {7}(\S+\/ValidationMovesChart\.tla)\n/.exec(printed.stdout)?.[1];
   try {
     expect(printed.status).toBe(0);
     expect(printed.stdout).toContain(
-      "The chart of formal/pin-input/PinInput.tla is ready to draw:",
+      "The chart of formal/validation-moves/ValidationMoves.tla is ready to draw:",
     );
     expect(spec).toBeDefined();
-    expect(printed.stdout).toContain(`  config     ${dirname(spec ?? "")}/PinInputChart.cfg\n`);
-    expect(printed.stdout).toContain(join(repositoryRoot, "formal/pin-input/PinInput.view.ts"));
+    expect(printed.stdout).toContain(
+      `  config     ${dirname(spec ?? "")}/ValidationMovesChart.cfg\n`,
+    );
+    expect(printed.stdout).toContain(
+      join(repositoryRoot, "formal/validation-moves/ValidationMoves.view.ts"),
+    );
     expect(printed.stdout).toContain(`  JAVA       ${chartChecker}\n`);
     expect(printed.stdout).toContain(`  TLA2TOOLS  ${checkerCommand}\n`);
   } finally {

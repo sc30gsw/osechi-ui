@@ -5,6 +5,13 @@ export { AccordionItem, type AccordionItemProps } from "#/src/AccordionItem.tsx"
 export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.tsx";
 export { Affix, type AffixProps } from "#/src/Affix.tsx";
 export { Alert, type AlertProps } from "#/src/Alert.tsx";
+export { AppShell, type AppShellProps } from "#/src/AppShell.tsx";
+export { AppShellAside, type AppShellAsideProps } from "#/src/AppShellAside.tsx";
+export { AppShellFooter, type AppShellFooterProps } from "#/src/AppShellFooter.tsx";
+export { AppShellHeader, type AppShellHeaderProps } from "#/src/AppShellHeader.tsx";
+export { AppShellMain, type AppShellMainProps } from "#/src/AppShellMain.tsx";
+export { AppShellNavbar, type AppShellNavbarProps } from "#/src/AppShellNavbar.tsx";
+export { AppShellSection, type AppShellSectionProps } from "#/src/AppShellSection.tsx";
 export { AspectRatio, type AspectRatioProps } from "#/src/AspectRatio.tsx";
 export { Autocomplete, type AutocompleteProps } from "#/src/Autocomplete.tsx";
 export { Avatar, type AvatarProps } from "#/src/Avatar.tsx";
@@ -304,6 +311,14 @@ export {
   type OsechiThemedComponents,
   type OsechiThemeOther,
 } from "#/src/create-theme.ts";
+export {
+  createAppShellResize,
+  type AppShellResizeController,
+  type AppShellResizeOptions,
+  type AppShellResizeSection,
+  type AppShellResizeSectionController,
+} from "#/src/create-app-shell-resize.ts";
+export type { AppShellResizeSizes } from "#/src/app-shell-resize-states.ts";
 export { createTimer, type TimerController, type TimerOptions } from "#/src/create-timer.ts";
 export { createTree } from "#/src/create-tree.ts";
 export {

@@ -9,6 +9,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Accordion`, with `AccordionProps`, carries `Accordion.Item`, `Accordion.Control`, `Accordion.Panel`, `Accordion.Chevron`
 - `Affix`, with `AffixProps`
 - `Alert`, with `AlertProps`
+- `AppShell`, with `AppShellProps`, carries `AppShell.Header`, `AppShell.Navbar`, `AppShell.Main`, `AppShell.Aside`, `AppShell.Footer`, `AppShell.Section`
 - `AspectRatio`, with `AspectRatioProps`
 - `Autocomplete`, with `AutocompleteProps`
 - `Avatar`, with `AvatarProps`, carries `Avatar.Group`

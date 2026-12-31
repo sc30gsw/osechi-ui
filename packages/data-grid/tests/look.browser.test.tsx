@@ -435,3 +435,13 @@ test.each([
     expect(look("tbody td:last-of-type").borderInlineEndWidth).toBe(line);
   },
 );
+
+test("the row that says there is nothing has no line at the edge of the grid", () => {
+  const { look } = drawn(() => ({
+    store: createDataGrid<Person>({ data: [], columns, withColumnResizing: true }),
+    emptyState: "Nobody",
+    withColumnBorders: true,
+    withLastColumnResizing: true,
+  }));
+  expect(look("tbody td").borderInlineEndWidth).toBe("0px");
+});

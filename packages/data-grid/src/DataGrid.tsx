@@ -138,10 +138,6 @@ const styles = stylex.create({
       '[data-size="xl"]': "1.25rem",
     },
     "--data-grid-height": "auto",
-    "--data-grid-last-cell-border-width": {
-      default: "0px",
-      "[data-last-column-resize-buffer]": "var(--data-grid-column-border-width)",
-    },
     "--data-grid-header-end-direction": {
       default: "row",
       '[data-sort-indicator-position="inline"]': "row-reverse",
@@ -233,6 +229,10 @@ const styles = stylex.create({
     clipPath: `inset(0 round ${bodyRadius})`,
   },
   tr: {
+    "--data-grid-last-cell-border-width": {
+      default: "0px",
+      '[data-resize-buffer="row"]': "var(--data-grid-column-border-width)",
+    },
     "--data-grid-line-width": {
       default: "var(--data-grid-row-border-width)",
       ":first-child": "0px",

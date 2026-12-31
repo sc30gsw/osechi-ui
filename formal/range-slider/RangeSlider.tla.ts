@@ -69,10 +69,8 @@ const checkTaken = (end: SliderEnd | undefined, at: Value) => {
     }
     return;
   }
-  const leaves = at !== from && Math.sign(at - from) === Math.sign(at - origin);
-  if ((end !== undefined) !== leaves) {
-    throw new Error("aSharedValueIsLeftOnlyByADragAwayFromIt");
-  }
+  const free = at > Math.max(from, origin) ? 1 : at < Math.min(from, origin) ? 0 : undefined;
+  if (end !== free) throw new Error("aSharedValueIsLeftPastItAndThePlaceOfThePress");
 };
 
 const dragHeldTo = (at: Value) => {

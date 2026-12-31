@@ -139,6 +139,18 @@ test("a second finger on the other thumb does not change the one that is dragged
   expect(now()).toEqual([25, 60]);
 });
 
+test("a press on the other thumb in the moment of a release takes that thumb", async () => {
+  const { move, press, release, lower, upper, now } = mounted(() => (
+    <RangeSlider defaultValue={[20, 60]} />
+  ));
+  await press(0.6, upper);
+  void release();
+  await press(0.2, lower);
+  await move(0.25);
+  await release();
+  expect(now()).toEqual([25, 60]);
+});
+
 test("a tabindex of the app stays on the root", () => {
   const { host } = mounted(() => <RangeSlider tabindex={0} />);
   expect(host.firstElementChild?.getAttribute("tabindex")).toBe("0");

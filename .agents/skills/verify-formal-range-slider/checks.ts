@@ -45,12 +45,12 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "if (pointed > origin && at > to) return 1;",
-          with: "if (pointed > origin && at > to) return 0;",
+          replace: "const end = at > to ? 1 : 0;",
+          with: "const end = 0;",
         },
       ],
       steps: [
-        modelRun("Action property aDragFromASharedValueMovesTheThumbOnItsSide is violated"),
+        modelRun("throws: aSharedValueIsLeftPastItAndThePlaceOfThePress"),
       ],
     },
     {

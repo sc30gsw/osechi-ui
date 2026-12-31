@@ -29,7 +29,7 @@ export type SliderSharedProps = {
   scale?: (value: number) => number;
   /** Points drawn on the track. */
   marks?: readonly SliderMark[];
-  /** Lets the user choose only the values of `marks` that are in reach, hidden ones too: a drag goes to the nearest, an arrow key to the one beside it, and Home and End to the furthest one the thumb can go to. */
+  /** Lets the user choose only the values of `marks` that are in reach, hidden ones too: a drag goes to the nearest, an arrow or Page key to the one beside it, and Home and End to the first and the last, short of the other thumb in a `RangeSlider`. */
   restrictToMarks?: boolean;
   /** `vertical` counts from the bottom up. The slider is then `12.5rem` high unless `h` is given. */
   orientation?: "horizontal" | "vertical";

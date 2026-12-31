@@ -51,7 +51,10 @@ export function createSliderControl<Value extends number | SliderPair>(
   const { dir } = createDirection();
   const ruler = createMemo(() => rulerOf(props));
   const [hovered, setHovered] = createSignal(false);
-  const state: { root?: HTMLDivElement; drag: SliderDrag<Value> } = { drag: "resting" };
+  const state: { root?: HTMLDivElement; pressed: EventTarget | null; drag: SliderDrag<Value> } = {
+    pressed: null,
+    drag: "resting",
+  };
   const isOff = () =>
     props.disabled === true || (state.root !== undefined && isInAnOffFieldset(state.root));
   const take = (signal: SliderSignal<Value>) => {
@@ -72,11 +75,12 @@ export function createSliderControl<Value extends number | SliderPair>(
     {
       shouldStart: (event) => {
         if (isOff() || ("button" in event && event.button !== 0)) return false;
-        if (state.drag === "resting") answers.onPress?.(event.target);
+        state.pressed = event.target;
         return true;
       },
       onScrubStart: () => {
         state.root?.focus({ preventScroll: true });
+        answers.onPress?.(state.pressed);
         take({ name: "press" });
       },
       onScrubEnd: () => take({ name: "release" }),

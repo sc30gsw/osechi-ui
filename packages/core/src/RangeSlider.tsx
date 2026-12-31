@@ -59,9 +59,9 @@ export type RangeSliderProps = ElementProps<
     onChange?: (value: [from: number, to: number]) => void;
     /** Called with both values when a drag ends, after its last `onChange`, and at each key that moves a thumb, also when the thumb is at its end already. */
     onChangeEnd?: (value: [from: number, to: number]) => void;
-    /** The least distance a thumb the user moves keeps from the other one, with all its decimals whatever `precision` is. `restrictToMarks` does not read it: the thumbs then only keep to different marks. */
+    /** The closest the user can bring one thumb to the other, not rounded to `precision`. `restrictToMarks` does not read it: the thumbs then only keep to different marks. */
     minRange?: number;
-    /** The greatest distance a thumb the user moves keeps from the other one, any unless given. `restrictToMarks` does not read it. */
+    /** The furthest the user can take one thumb from the other, any unless given. `restrictToMarks` does not read it. */
     maxRange?: number;
     /** Moves the other thumb along when one comes closer to it than `minRange`, or further from it than `maxRange`. With `false` the thumb stops there. */
     pushOnOverlap?: boolean;
@@ -125,7 +125,7 @@ export function RangeSlider(rawProps: RangeSliderProps) {
     pushOnOverlap: props.pushOnOverlap,
   });
   const thumbs: { 0?: HTMLDivElement; 1?: HTMLDivElement } = {};
-  const grip: { end?: SliderEnd; origin?: number } = {};
+  const grip: { end?: SliderEnd; origin?: number; isOnThumb: boolean } = { isOnThumb: false };
   const endHolding = (target: EventTarget | null) =>
     ([0, 1] as const).find((end) => target instanceof Node && thumbs[end]?.contains(target));
   const control = createSliderControl<SliderPair>(props, {
@@ -133,10 +133,11 @@ export function RangeSlider(rawProps: RangeSliderProps) {
       const [from, to] = pair();
       const pressed = endHolding(target);
       grip.end = from === to ? undefined : pressed;
-      grip.origin = pressed === undefined ? from : undefined;
+      grip.origin = undefined;
+      grip.isOnThumb = pressed !== undefined;
     },
     draggedTo: (at, ruler, pointed) => {
-      grip.origin ??= pointed;
+      if (grip.isOnThumb) grip.origin ??= pointed;
       grip.end ??= endNear(pair(), { at, pointed, origin: grip.origin });
       return grip.end === undefined ? pair() : pairAfter(pair(), grip.end, at, ruler, limits());
     },

@@ -18,6 +18,8 @@ export type PairLimits = {
   readonly pushOnOverlap: boolean;
 };
 
+const otherOf = (end: SliderEnd): SliderEnd => (end === 0 ? 1 : 0);
+
 type Stops = readonly number[];
 
 const shifted = (value: number, by: number) =>
@@ -30,7 +32,7 @@ const outwardStop = (end: SliderEnd, from: number, stops: Stops) =>
   end === 0 ? stops.findLast((stop) => stop < from) : stops.find((stop) => stop > from);
 
 const inwardStop = (end: SliderEnd, from: number, stops: Stops) =>
-  outwardStop(end === 0 ? 1 : 0, from, stops);
+  outwardStop(otherOf(end), from, stops);
 
 const isShortOf = (end: SliderEnd, value: number, limit: number) =>
   end === 0 ? value < limit : value > limit;
@@ -42,7 +44,7 @@ function pairOnStops(
   stops: Stops,
   pushes: boolean,
 ): SliderPair {
-  const other = pair[end === 0 ? 1 : 0];
+  const other = pair[otherOf(end)];
   if (isShortOf(end, to, other)) return placed(end, to, other);
   if (pushes) {
     const pushed = inwardStop(end, to, stops);
@@ -71,14 +73,14 @@ function pairStopped({ pair, end, to, reached, limits }: PairStep): SliderPair {
   const isInward = isShortOf(end, own, to);
   const distance = isInward ? limits.minRange : limits.maxRange;
   const limit = shifted(other, -inwardOf(end) * distance);
-  const isPast = (one: number, two: number) =>
-    isInward ? isShortOf(end, one, two) : isShortOf(end, two, one);
-  if (!isPast(limit, to)) return placed(end, to, other);
-  return placed(end, isPast(own, limit) && isWithin(limit, reached) ? limit : own, other);
+  const way = isInward ? end : otherOf(end);
+  if (!isShortOf(way, limit, to)) return placed(end, to, other);
+  const isAhead = isShortOf(way, own, limit) && isWithin(limit, reached);
+  return placed(end, isAhead ? limit : own, other);
 }
 
 function pairPushed({ pair, end, to, reached, limits }: PairStep): SliderPair {
-  const other = pair[end === 0 ? 1 : 0];
+  const other = pair[otherOf(end)];
   const inward = inwardOf(end);
   const wall = end === 0 ? reached.to : reached.from;
   const last = clampTo(shifted(wall, -inward * limits.minRange), reached);
@@ -110,18 +112,23 @@ export function endAfter(
 ): number | undefined {
   const inward = end === 0 ? "last" : "first";
   if (move !== inward) return valueAfter(pair[end], move, ruler);
-  const other = pair[end === 0 ? 1 : 0];
+  const other = pair[otherOf(end)];
   if (ruler.stops !== undefined) return outwardStop(end, other, ruler.stops);
   return clampTo(shifted(other, end === 0 ? -minRange : minRange), ruler.reached);
 }
 
-type SliderPointer = { readonly at: number; readonly pointed: number; readonly origin: number };
+type SliderPointer = {
+  readonly at: number;
+  readonly pointed: number;
+  readonly origin: number | undefined;
+};
 
 export function endNear(
   [from, to]: SliderPair,
   { at, pointed, origin }: SliderPointer,
 ): SliderEnd | undefined {
   if (from !== to) return Math.abs(pointed - to) < Math.abs(pointed - from) ? 1 : 0;
-  if (pointed > origin && at > to) return 1;
-  return pointed < origin && at < from ? 0 : undefined;
+  if (at === from) return undefined;
+  const end = at > to ? 1 : 0;
+  return origin === undefined || isShortOf(otherOf(end), origin, pointed) ? end : undefined;
 }

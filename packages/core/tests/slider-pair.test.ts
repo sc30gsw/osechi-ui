@@ -62,13 +62,14 @@ test("Home and End go to the limit that the other thumb sets", () => {
 
 test("a press takes the nearest thumb, the lower one half way, and the one on its side where both share a value", () => {
   const nearest = (pair: SliderPair, at: number) =>
-    endNear(pair, { at, pointed: at, origin: pair[0] });
+    endNear(pair, { at, pointed: at, origin: undefined });
   expect([30, 40, 41].map((at) => nearest([20, 60], at))).toEqual([0, 0, 1]);
   expect([10, 20, 30].map((at) => nearest([20, 20], at))).toEqual([0, undefined, 1]);
 });
 
 test("between marks the pointer, and not the mark it goes to, says which thumb is nearest", () => {
-  expect(endNear([0, 30], { at: 10, pointed: 19, origin: 0 })).toBe(1);
+  expect(endNear([0, 30], { at: 10, pointed: 19, origin: undefined })).toBe(1);
+  expect(endNear([30, 30], { at: 20, pointed: 33, origin: undefined })).toBe(0);
 });
 
 test.each<[number, number, 0 | 1 | undefined]>([

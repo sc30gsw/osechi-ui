@@ -8,7 +8,7 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { Modal, ScrollArea, TextInput } = library;
+const { Button, Modal, ScrollArea, TextInput } = library;
 
 await linkLibraryStylesheets();
 
@@ -125,3 +125,66 @@ test.each([true, false])(
     expect(box("footer").bottom <= content.bottom + 1, "the footer").toBe(sticky);
   },
 );
+
+const tall = { "box-sizing": "border-box", height: "1500px" } as const;
+
+test.each([
+  { name: "a full-screen header and body", styles: { header: tall, body: tall }, fullScreen: true },
+  { name: "a content", styles: { content: { "min-height": "400px" } }, fullScreen: false },
+])(
+  "$name of a Modal keeps the height an app gives it, and the footer is at the end",
+  async (given) => {
+    const { fullScreen, styles } = given;
+    shown(() => (
+      <Modal.Root opened onClose={() => undefined} fullScreen={fullScreen} styles={styles}>
+        <Modal.Content aria-label="Modal">
+          <Modal.Header>Title</Modal.Header>
+          <Modal.Body>Body</Modal.Body>
+          <Modal.Footer>Footer</Modal.Footer>
+        </Modal.Content>
+      </Modal.Root>
+    ));
+    await atRest();
+    if (fullScreen) {
+      expect(box("header").height, "the header").toBeCloseTo(1500, 0);
+      expect(box("header + *").height, "the body").toBeCloseTo(1500, 0);
+    } else {
+      expect(box("[role=dialog]").height, "the content").toBeCloseTo(400, 0);
+      expect(box("footer").bottom, "the footer").toBeCloseTo(box("[role=dialog]").bottom, 0);
+    }
+  },
+);
+
+test("a field that Tab reaches stands clear of the sticky header and footer", async () => {
+  shown(() => (
+    <Modal.Root opened onClose={() => undefined}>
+      <Modal.Content aria-label="Modal">
+        <Modal.Header>
+          <Modal.Title>Title</Modal.Title>
+          <Modal.CloseButton aria-label="Close" />
+        </Modal.Header>
+        <Modal.Body>
+          {Array.from({ length: 30 }, (_, at) => (
+            <TextInput aria-label={`Field ${at}`} />
+          ))}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button>Save</Button>
+        </Modal.Footer>
+      </Modal.Content>
+    </Modal.Root>
+  ));
+  await atRest();
+  const isClear = (field: Element) => {
+    const { top, bottom } = field.getBoundingClientRect();
+    return top >= box("header").bottom - 1 && bottom <= box("footer").top + 1;
+  };
+  for (const key of ["{Tab}", "{Shift>}{Tab}{/Shift}"]) {
+    for (let press = 0; press < 31; press += 1) {
+      await userEvent.keyboard(key);
+      const field = document.activeElement;
+      if (!(field instanceof HTMLInputElement)) continue;
+      await expect.poll(() => [field.ariaLabel, isClear(field)]).toEqual([field.ariaLabel, true]);
+    }
+  }
+});

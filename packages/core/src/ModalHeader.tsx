@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { dialogHeaderLook } from "#/src/dialog-header-look.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { useModal } from "#/src/modal-context.ts";
 import {
@@ -9,6 +10,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -17,11 +19,9 @@ const padding = `var(--mb-padding, calc(1.5 * ${tokens["--osechi-spacing-md"]}))
 const spaceBelow = `calc(${padding} / 2)`;
 const roomForFocusRing = `min(${focusRing.width} + ${focusRing.outside}, ${spaceBelow})`;
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
-    alignItems: "center",
     backgroundClip: "padding-box",
-    backgroundColor: tokens["--osechi-color-overlay"],
     borderBlockEndColor: "transparent",
     borderBlockEndStyle: {
       default: "solid",
@@ -32,18 +32,11 @@ const styles = stylex.create({
     borderEndStartRadius: 0,
     borderStartEndRadius: "inherit",
     borderStartStartRadius: "inherit",
-    display: "flex",
-    fontFamily: tokens["--osechi-font-family"],
-    justifyContent: "space-between",
     marginBlockEnd: {
       default: null,
       "@media (forced-colors: active)": roomForFocusRing,
     },
-    padding,
-    paddingBlockEnd: `calc(${spaceBelow} - ${roomForFocusRing})`,
     position: { default: "relative", "[data-sticky]": "sticky" },
-    top: { default: null, "[data-sticky]": 0 },
-    zIndex: 1000,
     "::before": {
       borderRadius: {
         default: "inherit",
@@ -59,6 +52,8 @@ const styles = stylex.create({
     },
   },
 });
+
+const styles = withSharedLook(dialogHeaderLook, own);
 
 export type ModalHeaderProps = ElementProps<"header", typeof styles>;
 

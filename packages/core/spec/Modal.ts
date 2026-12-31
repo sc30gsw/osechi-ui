@@ -761,7 +761,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Modal.footer.at-the-end",
-      says: "Modal.Footer is at the end of a full-screen content however little the body holds",
+      says: "Modal.Footer is at the end of a full-screen content however little the body holds, without a scrollAreaComponent",
       about: "export ModalFooter",
       fixture: compoundModal({ root: { fullScreen: true } }),
       assert: ({ at }) => {

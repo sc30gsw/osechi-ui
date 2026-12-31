@@ -73,7 +73,7 @@ export type ModalRootOwnProps = OpenedProps & {
   radius?: VariableProp<typeof modalRootVariables, "modal-radius">;
   /** The padding of the header, the body and the footer, `--mb-padding`: a key of the `spacing` scale, a number of pixels or any CSS length, 1.5 times the theme's `md` spacing unless given. Half of it is between the header and the body. */
   padding?: VariableProp<typeof modalRootVariables, "mb-padding">;
-  /** The content's shadow, `--mb-shadow`: a key of the `shadow` scale or any CSS box-shadow; the `md` shadow unless given, or none with `fullScreen`. The header draws its share of the shadow's inner edge, so remove the shadow with `none` here, not with `box-shadow`. */
+  /** The content's shadow, `--mb-shadow`: a key of the `shadow` scale or any CSS box-shadow; the `md` shadow unless given, or none with `fullScreen`. The header and the footer draw their share of the shadow's inner edge, so remove the shadow with `none` here, not with `box-shadow`. */
   shadow?: VariableProp<typeof modalRootVariables, "mb-shadow", ScaleKey<"shadow"> | (string & {})>;
   /** `--mb-z-index` on the root and `--overlay-z-index` on the overlay, 200 unless given. The content and the overlay are in the top layer, which stacks them over the page in the order they opened whatever their z-index, so it changes nothing a user sees. */
   zIndex?: VariableProp<typeof modalRootVariables, "mb-z-index", number | string>;

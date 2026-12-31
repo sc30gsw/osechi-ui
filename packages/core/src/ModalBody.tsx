@@ -20,6 +20,7 @@ const styles = stylex.create({
     "--modal-part-edge": "none",
     "--scrollarea-scrollbar-z-index": "initial",
     color: tokens["--osechi-color-muted"],
+    flex: "1 0 auto",
     fontSize: tokens["--osechi-font-size-sm"],
     lineHeight: 1.43,
     padding,

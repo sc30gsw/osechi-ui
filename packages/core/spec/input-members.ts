@@ -325,6 +325,7 @@ export function fieldPartProps(
     | "NativeSelect"
     | "NumberInput"
     | "PasswordInput"
+    | "PhoneInput"
     | "Select"
     | "TextInput"
     | "Textarea"

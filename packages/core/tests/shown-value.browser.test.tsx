@@ -39,6 +39,7 @@ const {
   NativeSelect,
   NumberInput,
   PasswordInput,
+  PhoneInput,
   createPinInput,
   PinInput,
   PillsInput,
@@ -560,6 +561,20 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         pressed: target.getAttribute("aria-pressed"),
         type: target.closest(".osechi-PasswordInput-root")?.querySelector("input")?.type,
       }),
+    },
+  },
+  PhoneInput: {
+    alone: {
+      view: holding("", ({ given, changed }) => (
+        <PhoneInput
+          aria-label="PhoneInput"
+          data-testid="target"
+          value={given()}
+          onChange={(next) => changed(next)}
+        />
+      )),
+      act: (target, round) => userEvent.fill(target, `+${round}`),
+      state: valueOf,
     },
   },
   PillsInputField: {

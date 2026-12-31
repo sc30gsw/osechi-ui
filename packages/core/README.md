@@ -75,6 +75,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Paper`, with `PaperProps`
 - `PasswordInput`, with `PasswordInputProps`
 - `Persona`, with `PersonaProps`, carries `Persona.Avatar`, `Persona.Presence`, `Persona.Text`
+- `PhoneInput`, with `PhoneInputProps`
 - `Pill`, with `PillProps`, carries `Pill.Group`
 - `PillsInput`, with `PillsInputProps`, carries `PillsInput.Field`
 - `PinInput`, with `PinInputProps`

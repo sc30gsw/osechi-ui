@@ -144,7 +144,7 @@ export function dropdownClasses(component: string): DropdownParts {
   ) as DropdownParts;
 }
 
-const ownStyle = (style: unknown) =>
+export const ownStyle = (style: unknown) =>
   typeof style === "object" && style !== null ? (style as JSX.CSSProperties) : {};
 
 const opensQuickly = { duration: 150 } as const;

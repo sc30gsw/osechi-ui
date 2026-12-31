@@ -1,30 +1,27 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.drawerSwipe;
+const model = "formal/drawer/DrawerSwipe.tla.ts";
 const kernel = "packages/core/src/drawer-states.ts";
 const component = "packages/core/src/create-drawer-swipe.ts";
-const differential = "tests/formal-drawer-swipe-differential.test.ts";
 const page = "packages/core/tests/drawer-model.browser.test.tsx";
-const replay =
-  "the drawer swipe model takes, from each state it reaches, the steps that the kernel in packages/core/src/drawer-states.ts gives for a press, a move, a release, a pointer the browser takes and a snap point the app asks for";
 const pageReplay = (settings: string) =>
   `every step the Drawer model takes with ${settings} moves, asks, closes and rests as the model says`;
 
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
-const pageRun = (settings: string) =>
+const modelRun = (rule: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying: rule }] },
+  }) as const;
+const pageRun = (...settings: readonly string[]) =>
   ({
     run: { tool: "vitest", files: [page] },
-    expect: { fail: [{ file: page, test: pageReplay(settings) }] },
+    expect: { fail: settings.map((each) => ({ file: page, test: pageReplay(each) })) },
   }) as const;
 
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page] },
   ],
   breaks: [
@@ -38,7 +35,7 @@ export default skillChecks({
           with: "  const flicked = false;",
         },
       ],
-      steps: [kernelRun, pageRun("none of its settings")],
+      steps: [modelRun("aFlickTowardClosingCloses")],
     },
     {
       name: "a Drawer that the app keeps open stays where the finger left it",
@@ -63,37 +60,19 @@ export default skillChecks({
           with: "  const pulls = () => (props.snapPoints && enabled() ? content() : undefined);",
         },
       ],
-      steps: [pageRun("snaps")],
+      steps: [pageRun("none of its settings", "snaps")],
     },
     {
       name: "the model has a press given up leave the Drawer moved",
-      why: "The model's rule that a Drawer at rest is at its snap point must fail when it stays moved.",
+      why: "The model's rule that a gesture given up puts the Drawer back must fail when it stays moved.",
       edits: [
         {
           file: model,
-          replace: `  /\\ offset' = Rest
-  /\\ said' = "nothing"
-  /\\ UNCHANGED <<setup, opened, snap>>
-
-browserTakesThePointer`,
-          with: `  /\\ UNCHANGED offset
-  /\\ said' = "nothing"
-  /\\ UNCHANGED <<setup, opened, snap>>
-
-browserTakesThePointer`,
+          replace: "const giveUp = () => {\n  letGo();\n  moveTo(rest());",
+          with: "const giveUp = () => {\n  letGo();",
         },
       ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [
-              { file: model, saying: "Invariant aDrawerAtRestIsAtItsSnapPoint is violated" },
-            ],
-          },
-        },
-        kernelRun,
-      ],
+      steps: [modelRun("aGestureGivenUpAsksForNothing")],
     },
   ],
 });

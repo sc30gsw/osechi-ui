@@ -16,6 +16,7 @@ const {
   createColorScheme,
   createEnv,
   createTheme,
+  Drawer,
   HeadlessOsechiProvider,
   Menu,
   Modal,
@@ -313,4 +314,38 @@ test("no icon of the library grows to the width of the page", () => {
       .map((icon) => ({ width: icon.getBoundingClientRect().width, in: icon.outerHTML }))
       .filter(({ width }) => width > 40),
   ).toEqual([]);
+});
+
+test("the text for a screen reader stays out of sight", () => {
+  using page = mounted(() => (
+    <HeadlessOsechiProvider>
+      <Persona name="Ada" presence="available" />
+    </HeadlessOsechiProvider>
+  ));
+  const words = [...page.host.querySelectorAll("span")].findLast(
+    ({ textContent }) => textContent === "Available",
+  );
+  expect(words?.getBoundingClientRect().width).toBe(1);
+  expect(words && getComputedStyle(words).position).toBe("absolute");
+});
+
+test("a Drawer rests at its snap point where the app places it by --drawer-rest", () => {
+  using _page = mounted(() => (
+    <HeadlessOsechiProvider>
+      <Drawer
+        opened
+        onClose={() => {}}
+        title="Menu"
+        position="bottom"
+        snapPoints={[0.25, 0.5, 1]}
+        defaultActiveSnapPoint={0.5}
+        styles={{ content: { position: "fixed", bottom: "0", top: "var(--drawer-rest)" } }}
+      >
+        Text
+      </Drawer>
+    </HeadlessOsechiProvider>
+  ));
+  const content = document.querySelector('[role="dialog"]');
+  if (content === null) throw new Error("There is no dialog.");
+  expect(Number.parseFloat(getComputedStyle(content).top)).toBeCloseTo(innerHeight / 2, 0);
 });

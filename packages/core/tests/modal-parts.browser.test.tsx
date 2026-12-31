@@ -263,3 +263,36 @@ test("the text of a Modal stays where it is when Tab reaches a button of the foo
     expect(one("[role=dialog]").scrollTop, name).toBeCloseTo(1000, 0);
   }
 });
+
+test.each([
+  {
+    name: "an editor that takes Tab for itself",
+    children: () => (
+      <textarea
+        aria-label="Code"
+        ref={(editor) => {
+          queueMicrotask(() => editor.focus({ preventScroll: true }));
+        }}
+        style={{ height: "3000px" }}
+        onKeyDown={(event) => {
+          if (event.key === "Tab") event.preventDefault();
+        }}
+      />
+    ),
+  },
+  {
+    name: "no control",
+    children: () => Array.from({ length: 80 }, () => <p>Terms</p>),
+  },
+])("Tab leaves the text of a Modal with $name where it is", async (given) => {
+  shown(() => (
+    <Modal label="Terms" opened onClose={() => undefined} withCloseButton={false}>
+      {given.children()}
+    </Modal>
+  ));
+  await atRest();
+  one("[role=dialog]").scrollTop = 1000;
+  for (let press = 0; press < 3; press += 1) await userEvent.keyboard("{Tab}");
+  await atRest();
+  expect(one("[role=dialog]").scrollTop).toBeCloseTo(1000, 0);
+});

@@ -11,7 +11,7 @@ import {
 import { isServer, type JSX, type ValidComponent } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
 import { type BelowWidth, createBelowWidth } from "#/src/create-below-width.ts";
-import { keepFocusClear } from "#/src/keep-focus-clear.ts";
+import { dialogContent, keepFocusClear } from "#/src/keep-focus-clear.ts";
 import { callEach } from "#/src/call-each.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
@@ -254,8 +254,6 @@ export type ModalBase = {
 
 const modalOf = (trapFocus: boolean, lockScroll: boolean): boolean | "trap-focus" =>
   trapFocus ? (lockScroll ? true : "trap-focus") : false;
-
-const dialogContent = "[data-slot=dialog-content]";
 
 function initialFocusIn(content: HTMLElement | undefined): HTMLElement | "auto" {
   const marked = content?.querySelectorAll<HTMLElement>("[data-autofocus]") ?? [];

@@ -1,5 +1,13 @@
-const stickyPart = (content: HTMLElement, part: "header" | "footer") =>
-  content.querySelector<HTMLElement>(`${part}[data-sticky]`);
+/** The element of a Modal or a Drawer that has the role of a dialog. */
+export const dialogContent = "[data-slot=dialog-content]";
+
+const stickyPart = (content: HTMLElement, part: "header" | "footer"): HTMLElement | null =>
+  [...content.querySelectorAll<HTMLElement>(`${part}[data-sticky]`)].find(
+    (each) => each.closest(dialogContent) === content,
+  ) ?? null;
+
+const holdsOrIsIn = (part: HTMLElement | null, focused: Element): boolean =>
+  part !== null && (part.contains(focused) || focused.contains(part));
 
 const roomForFocusRing = 4;
 
@@ -27,13 +35,14 @@ function hiddenLengthOf(
 export function keepFocusClear(content: HTMLElement): void {
   content.addEventListener("keydown", (event) => {
     if (event.key !== "Tab") return;
+    const before = document.activeElement;
     requestAnimationFrame(() => {
       const focused = document.activeElement;
+      if (focused === null || focused === before || !content.contains(focused)) return;
       const header = stickyPart(content, "header");
       const footer = stickyPart(content, "footer");
       const part = header ?? footer;
-      if (part === null || focused === null || !content.contains(focused)) return;
-      if (header?.contains(focused) === true || footer?.contains(focused) === true) return;
+      if (part === null || holdsOrIsIn(header, focused) || holdsOrIsIn(footer, focused)) return;
       const top = hiddenLengthOf(focused, header, footer);
       if (top !== 0) scrollerOf(part, content).scrollBy({ top, behavior: "instant" });
     });

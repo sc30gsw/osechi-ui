@@ -79,6 +79,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Radio`, with `RadioProps`, carries `Radio.Group`, `Radio.Card`, `Radio.Indicator`
 - `RollingNumber`, with `RollingNumberProps`
 - `ScrollArea`, with `ScrollAreaProps`, carries `ScrollArea.Autosize`
+- `Scroller`, with `ScrollerProps`
 - `Select`, with `SelectProps`
 - `SemiCircleProgress`, with `SemiCircleProgressProps`
 - `SimpleGrid`, with `SimpleGridProps`

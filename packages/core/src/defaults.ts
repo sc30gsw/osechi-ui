@@ -39,6 +39,7 @@ export type ElementKey =
   | "chevron"
   | "cite"
   | "description"
+  | "endControlIcon"
   | "error"
   | "icon"
   | "label"
@@ -50,6 +51,7 @@ export type ElementKey =
   | "quaternaryText"
   | "rightSection"
   | "secondaryText"
+  | "startControlIcon"
   | "success"
   | "tertiaryText"
   | "thumbChildren"
@@ -66,6 +68,7 @@ const unfilled = {
   children: true,
   cite: "text",
   description: true,
+  endControlIcon: true,
   error: true,
   icon: true,
   label: true,
@@ -78,6 +81,7 @@ const unfilled = {
   rightSection: true,
   secondaryText: true,
   chevron: true,
+  startControlIcon: true,
   success: true,
   tertiaryText: true,
   thumbChildren: true,

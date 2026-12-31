@@ -24,8 +24,9 @@ export const checkSeconds: Readonly<Record<string, Readonly<Record<string, numbe
     "break:a part a library component draws lands on a box around it": 17,
     "break:a wrap forwards its theme as the inner carrier's consumer props": 18,
     "break:unstyled drops a panel's motion": 17,
-    "run:1": 396,
-    "run:2": 32,
+    "run:1": 240,
+    "run:2": 180,
+    "run:3": 32,
   },
   "verify-component-spec": {
     "break:Button drops its default type": 37,

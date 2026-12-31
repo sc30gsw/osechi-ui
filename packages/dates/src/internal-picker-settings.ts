@@ -59,7 +59,7 @@ export type MonthsSettings = Omit<
   | "maxLevel"
   | "onLevelChange"
 > & {
-  /** What to show: the months of a year or the years of a decade. Giving it makes the level controlled: a press then only calls `onLevelChange`. */
+  /** What to show: the months or quarters of a year, or the years of a decade. Giving it makes the level controlled: a press then only calls `onLevelChange`. */
   level?: LevelOfMonths;
   /** What to show at first while `level` is not given, `year` unless given. */
   defaultLevel?: LevelOfMonths;
@@ -98,7 +98,13 @@ export type QuartersSettings = Omit<
   | "monthsListFormat"
   | "onMonthMouseEnter"
   | "onMonthSelect"
+  | "onNextYear"
+  | "onPreviousYear"
 > & {
+  /** Called with the new date when the quarters turn onward. */
+  onNextYear?: (date: DateStringValue) => void;
+  /** Called with the new date when the quarters turn back. */
+  onPreviousYear?: (date: DateStringValue) => void;
   /** Writes the label of each quarter: format tokens, or a function that gets the first day of the quarter as `YYYY-MM-DD`. */
   quartersListFormat?: DateLabelFormat<JSX.Element>;
   /** Gives the `PickerControl` of a quarter its props, such as `disabled`, from the first day of the quarter as `YYYY-MM-DD`. They win over the props of the selection, and `disabled` over the bounds. */

@@ -42,6 +42,8 @@ const reference = {
   exports: [],
 } as const satisfies Reference;
 
+const pressableSurfaces = ["Badge", "BackgroundImage", "Card", "ColorSwatch", "Paper"] as const;
+
 function radiusOf(element: HTMLElement): string {
   return getComputedStyle(element).borderTopLeftRadius;
 }
@@ -817,7 +819,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "a theme's activeClassName is on a Button, a Burger, a Day and an Avatar that is a link or a button in place of the movement of a press, and on no disabled, loading or static one, and an empty one leaves the movement out",
+      says: "a theme's activeClassName is on a Button, a Burger, a Day and an Avatar, a Badge, a BackgroundImage, a Card, a ColorSwatch or a Paper that is a link or a button in place of the movement of a press, and on no disabled, loading or static one, and an empty one leaves the movement out",
       about: "prop theme.activeClassName",
       fixture: fixture("OsechiProvider", { theme: { activeClassName: "own-active" } }, [
         fixture("Button", {}, "Save"),
@@ -842,6 +844,12 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
           { component: "button", attributes: { root: { "aria-disabled": "true" } } },
           "+13",
         ),
+        ...pressableSurfaces.flatMap((name) => [
+          unbuilt(name, { component: "button" }, name),
+          unbuilt(name, { component: "button", disabled: true }, `${name} off`),
+          unbuilt(name, { component: "a", href: "#test-link" }, `${name} link`),
+          unbuilt(name, {}, `${name} still`),
+        ]),
       ]),
       assert: ({ container, update }) => {
         const button = container.querySelector("button") ?? container;
@@ -854,6 +862,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
           "+5",
           "+10",
           "+12",
+          ...pressableSurfaces.flatMap((name) => [name, `${name} link`]),
         ]);
         expect(button.classList.contains("own-active")).toBe(true);
         update({ theme: { activeClassName: "" } });

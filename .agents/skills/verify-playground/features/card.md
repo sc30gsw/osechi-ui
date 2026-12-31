@@ -19,7 +19,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Sections come and go, then each prop off and on.** `apps/playground/tests/card.e2e.ts` drives "sections reach the card's edges as they come and go, draw lines, take the card's padding, turn into a row and show the focus ring, and the card gains a shadow and a border": it hides the rest of the page, captions the state before and after each switch, and measures which edges of the card each section reaches.
+- **Sections come and go, then each prop off and on.** `apps/playground/tests/card.e2e.ts` drives "sections reach the card's edges as they come and go, draw lines, take the card's padding, turn into a row and show the focus ring, and the card's thin edge gives way to a shadow and a border": it hides the rest of the page, captions the state before and after each switch, and measures which edges of the card each section reaches.
 - **The server's page.** `apps/playground/tests/card.test.ts` opens the page with scripts off and on, and checks that the first section reaches the top of the card and the last its bottom.
 
 ## Gotchas

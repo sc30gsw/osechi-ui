@@ -104,6 +104,7 @@ const functionSpecDocumentImports = [
   "\\#/spec/combobox-*.ts",
   "\\#/spec/switch-*.ts",
   "\\#/spec/table-*.ts",
+  "\\#/spec/accordion-*.ts",
   "\\#/spec/radio-*.ts",
   "\\#/spec/menu-*.ts",
   "\\#/spec/modal-*.ts",

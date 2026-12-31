@@ -57,6 +57,7 @@ The package exports each component below with its props type, such as `Accordion
 - `PopoverDropdown`, with `PopoverDropdownProps`
 - `Progress`, with `ProgressProps`, carries `Progress.Root`, `Progress.Section`, `Progress.Label`
 - `Radio`, with `RadioProps`, carries `Radio.Group`, `Radio.Card`, `Radio.Indicator`
+- `RangeSlider`, with `RangeSliderProps`
 - `ScrollArea`, with `ScrollAreaProps`, carries `ScrollArea.Autosize`
 - `SemiCircleProgress`, with `SemiCircleProgressProps`
 - `SimpleGrid`, with `SimpleGridProps`

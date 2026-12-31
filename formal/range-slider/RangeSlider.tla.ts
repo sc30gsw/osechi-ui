@@ -5,7 +5,7 @@ import {
   type SliderEnd,
   type SliderPair,
 } from "#/packages/core/src/slider-pair.ts";
-import { rulerOf } from "#/packages/core/src/slider-values.ts";
+import type { SliderRuler } from "#/packages/core/src/slider-values.ts";
 
 type Value = 0 | 1 | 2 | 3;
 type Reach = "step" | "marks";
@@ -16,16 +16,18 @@ let maxRange!: 2 | 3;
 let pushOnOverlap!: boolean;
 let from: Value = 0;
 let to: Value = 2;
-let held: SliderEnd | "none" = "none";
+type Held = SliderEnd | "undecided" | "none";
 
-const ruler = () =>
-  rulerOf({
-    min: 0,
-    max: 3,
-    step: 1,
-    restrictToMarks: reach === "marks",
-    marks: [{ value: 0 }, { value: 1 }, { value: 3 }],
-  });
+let held: Held = "none";
+
+const ruler = (): SliderRuler => ({
+  shown: { from: 0, to: 3 },
+  reached: { from: 0, to: 3 },
+  step: 1,
+  largeStep: 10,
+  decimals: 0,
+  stops: reach === "marks" ? [0, 1, 3] : undefined,
+});
 
 const pair = (): SliderPair => [from, to];
 
@@ -35,17 +37,22 @@ const ask = (end: SliderEnd, asked: number) => {
   to = next[1] as Value;
 };
 
+const dragHeldTo = (at: Value) => {
+  const end = held === 0 || held === 1 ? held : endNear(pair(), at);
+  held = end ?? "undecided";
+  if (end !== undefined) ask(end, at);
+};
+
 const isAMark = (value: Value) => value !== 2;
 
 export const press = (at: Value) => {
   if (held !== "none" || (reach === "marks" && !isAMark(at))) return;
-  held = endNear(pair(), at);
-  ask(held, at);
+  dragHeldTo(at);
 };
 
 export const dragTo = (at: Value) => {
   if (held === "none" || (reach === "marks" && !isAMark(at))) return;
-  ask(held, at);
+  dragHeldTo(at);
 };
 
 export const key = (end: SliderEnd, move: "first" | "last" | "up" | "down") => {
@@ -77,5 +84,23 @@ export const oneThumbStaysWithoutAPush = (before: { from: Value; to: Value }) =>
   pushOnOverlap || before.from === from || before.to === to;
 
 /** @always */
-export const aDragKeepsItsThumb = (before: { held: SliderEnd | "none" }) =>
-  before.held === "none" || held === "none" || before.held === held;
+export const aDragKeepsItsThumb = (before: { held: Held }) =>
+  before.held === "none" || before.held === "undecided" || held === "none" || before.held === held;
+
+/** @always */
+export const aPressOnASharedValueMovesNothing = (before: { from: Value; to: Value; held: Held }) =>
+  before.held !== "none" ||
+  held !== "undecided" ||
+  (before.from === from && before.to === to && from === to);
+
+/** @always */
+export const aDragFromASharedValueMovesTheThumbOnItsSide = (before: {
+  from: Value;
+  to: Value;
+  held: Held;
+}) =>
+  before.held !== "undecided" ||
+  before.from !== before.to ||
+  held === "none" ||
+  held === "undecided" ||
+  (held === 0 ? from <= before.from : to >= before.to);

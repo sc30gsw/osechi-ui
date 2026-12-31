@@ -3,7 +3,7 @@ export type SliderMove =
   | "last"
   | { readonly by: "step" | "largeStep"; readonly toward: 1 | -1 };
 
-type Span = { readonly from: number; readonly to: number };
+export type Span = { readonly from: number; readonly to: number };
 
 export type SliderRuler = {
   readonly shown: Span;
@@ -28,6 +28,15 @@ type RulerOptions = {
 export const clampTo = (value: number, { from, to }: Span) => Math.min(Math.max(value, from), to);
 
 const isWithin = (value: number, { from, to }: Span) => value >= from && value <= to;
+
+export function pairWithin(
+  [one, other]: readonly [number, number],
+  span: Span,
+): readonly [from: number, to: number] {
+  const from = clampTo(one, span);
+  const to = clampTo(other, span);
+  return from > to ? [to, from] : [from, to];
+}
 
 export function decimalsOf(value: number): number {
   const [coefficient = "", exponent = "0"] = String(value).split("e");

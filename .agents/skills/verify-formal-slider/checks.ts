@@ -2,7 +2,7 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const model = "formal/slider/Slider.tla.ts";
 const kernel = "packages/core/src/slider-states.ts";
-const component = "packages/core/src/Slider.tsx";
+const control = "packages/core/src/slider-control.ts";
 const page = "packages/core/tests/slider-model.browser.test.tsx";
 const replayOf = (held: string, state: string) =>
   `every step the slider model takes with the value held by ${held}, ${state} at the start, calls and shows what the model says`;
@@ -33,8 +33,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: '    return isOff || typeof drag === "string"',
-          with: '    return typeof drag === "string"',
+          replace: '    return isOff || drag === "resting"',
+          with: '    return drag === "resting"',
         },
       ],
       steps: [modelRun("Invariant anOffSliderCallsNothing is violated")],
@@ -52,23 +52,23 @@ export default skillChecks({
       steps: [modelRun("Invariant aDragHoldsTheLastValueAskedFor is violated")],
     },
     {
-      name: "the component never tells the end",
+      name: "the control never tells the end",
       why: "An app that saves a value at the end of a drag must hear of it.",
       edits: [
         {
-          file: component,
-          replace: "    if (end !== undefined) props.onChangeEnd?.(end);\n",
+          file: control,
+          replace: "    if (end !== undefined) answers.onChangeEnd(end);\n",
           with: "",
         },
       ],
       steps: [pageRun],
     },
     {
-      name: "the component does not tell the kernel of a release",
+      name: "the control does not tell the kernel of a release",
       why: "A drag that is never released ends with no value.",
       edits: [
         {
-          file: component,
+          file: control,
           replace: '      onScrubEnd: () => take({ name: "release" }),\n',
           with: "",
         },

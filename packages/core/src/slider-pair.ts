@@ -67,10 +67,11 @@ export function pairAfter(
   if (!pushOnOverlap) {
     const closest = shifted(other, -inward * minRange);
     const furthest = shifted(other, -inward * maxRange);
-    if (isShortOf(end, closest, to)) {
+    const isCloser = isShortOf(end, own, to);
+    if (isShortOf(end, closest, to) && (isCloser || !isShortOf(end, closest, own))) {
       return placed(end, isShortOf(end, own, closest) ? closest : own, other);
     }
-    if (isShortOf(end, to, furthest)) {
+    if (isShortOf(end, to, furthest) && (!isCloser || !isShortOf(end, own, furthest))) {
       return placed(end, isShortOf(end, furthest, own) ? furthest : own, other);
     }
     return placed(end, to, other);
@@ -98,7 +99,7 @@ export function endAfter(
   return clampTo(shifted(other, end === 0 ? -minRange : minRange), ruler.reached);
 }
 
-export function endNear([from, to]: SliderPair, value: number): SliderEnd {
-  const isNearerTo = Math.abs(value - to) < Math.abs(value - from);
-  return isNearerTo || (from === to && value > to) ? 1 : 0;
+export function endNear([from, to]: SliderPair, value: number): SliderEnd | undefined {
+  if (from === to) return value === from ? undefined : value > to ? 1 : 0;
+  return Math.abs(value - to) < Math.abs(value - from) ? 1 : 0;
 }

@@ -1,7 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import { createHoldRepeatHandlers } from "@osechi/primitives";
 import { isServer, type JSX } from "@solidjs/web";
-import { children, runWithOwner, Show, untrack } from "solid-js";
+import { runWithOwner, Show, untrack } from "solid-js";
+import { GivenSection } from "#/src/given-section.tsx";
 import { agentField } from "#/src/agent-fields.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -32,7 +33,6 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass, stableClassesLike } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -233,15 +233,6 @@ const ariaBound = (bound: NumberBound | null | undefined) => {
   return Number.isFinite(number) ? number : undefined;
 };
 
-function Section(props: { readonly given: JSX.Element; readonly controls: JSX.Element }) {
-  const given = children(() => props.given);
-  return (
-    <Show when={rendersSomething(given())} fallback={props.controls}>
-      {given()}
-    </Show>
-  );
-}
-
 export function NumberInput<T extends NumberBound = NumberBound>(rawProps: NumberInputProps<T>) {
   const props = withDefaults(defaults, rawProps);
   const field = createNumberField(props);
@@ -353,9 +344,9 @@ export function NumberInput<T extends NumberBound = NumberBound>(rawProps: Numbe
       variant={props.variant}
       leftSection={
         withControls() && onSides() ? (
-          <Section
+          <GivenSection
             given={props.leftSection}
-            controls={
+            own={
               <div {...part("controls")} data-side="start">
                 {control("decrement")}
               </div>
@@ -370,9 +361,9 @@ export function NumberInput<T extends NumberBound = NumberBound>(rawProps: Numbe
       }
       rightSection={
         withControls() ? (
-          <Section
+          <GivenSection
             given={props.rightSection}
-            controls={
+            own={
               <div {...part("controls")} data-side={onSides() ? "end" : undefined}>
                 <Show when={!onSides()}>{control("decrement")}</Show>
                 {control("increment")}

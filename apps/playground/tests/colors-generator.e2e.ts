@@ -35,7 +35,8 @@ describe("a palette made out of one colour in the playground", () => {
     const section = inSection(playwrightPage(hydrated), colorsGeneratorId);
     const button = section.getByRole("button", { name: colorsGeneratorNames.button, exact: true });
     const read = (name: string) => section.getByLabel(name, { exact: true });
-    const shades = section.getByRole("group", { name: colorsGeneratorNames.shades });
+    const hexes = async () =>
+      (await read(colorsGeneratorNames.hex).textContent())?.split(" ") ?? [];
     const input = section.getByRole("textbox", { name: colorsGeneratorNames.input });
     const check = (name: string) => section.getByRole("checkbox", { name, exact: true });
     const parts = [section.locator(`#${colorsGeneratorScope}`)];
@@ -64,7 +65,7 @@ describe("a palette made out of one colour in the playground", () => {
     await caption(browser, component, "変える前：baseShade は 6。渡した緑が 6 番になる。", auto);
     await check(colorsGeneratorNames.auto).click();
     await expect.poll(() => read(colorsGeneratorNames.base).textContent()).toBe("3");
-    expect(await read(colorsGeneratorNames.hex).textContent()).toBe("#168c41");
+    expect((await hexes())[6]).toBe("#168c41");
     await expect.poll(() => colorOf(button)).toBe("22 140 65");
     await caption(
       browser,
@@ -76,12 +77,13 @@ describe("a palette made out of one colour in the playground", () => {
     await expect.poll(() => colorOf(button)).toBe("34 197 94");
 
     const turned = { image: "generate-turned", parts };
-    const lightest = shades.locator(":scope > *").first();
-    const before = await colorOf(lightest);
+    const before = await hexes();
     await caption(browser, component, "変える前：hueShift は 0。10 色とも同じ色あい。", turned);
     await check(colorsGeneratorNames.turn).click();
     await expect.poll(() => read(colorsGeneratorNames.base).textContent()).toBe("6");
-    await expect.poll(() => colorOf(lightest)).not.toBe(before);
+    const after = await hexes();
+    expect(after).not.toEqual(before);
+    expect(after[6]).toBe(before[6]);
     expect(await colorOf(button)).toBe("34 197 94");
     await caption(
       browser,

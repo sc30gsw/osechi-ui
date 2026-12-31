@@ -67,9 +67,12 @@ export function ColorsGeneratorSection() {
           <p>
             {colorsGeneratorNames.base}:{" "}
             <output aria-label={colorsGeneratorNames.base}>{generated().baseColorIndex}</output>
-            {", "}
+          </p>
+          <p>
             {colorsGeneratorNames.hex}:{" "}
-            <output aria-label={colorsGeneratorNames.hex}>{generated().formats.hex[6]}</output>
+            <output aria-label={colorsGeneratorNames.hex}>
+              {generated().formats.hex.join(" ")}
+            </output>
           </p>
         </Stack>
       </OsechiProvider>

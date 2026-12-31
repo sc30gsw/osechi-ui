@@ -21,7 +21,7 @@ export const colorsGeneratorNames = {
   turn: "Turn the hue by 60 degrees",
   shades: "The ten shades",
   base: "The shade of the brand colour",
-  hex: "Hex of shade 6",
+  hex: "The ten shades in hex",
   button: "Button in the brand colour",
   light: "Light Button in the brand colour",
 } as const;

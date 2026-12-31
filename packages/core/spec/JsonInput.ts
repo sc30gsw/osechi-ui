@@ -15,6 +15,7 @@ const reference = {
     "serialize",
     "deserialize",
     "indentSpaces",
+    "bottomSectionPointerEvents",
     "label",
     "error",
     "success",
@@ -226,6 +227,20 @@ const overTextarea: Entry = {
   status: "holds",
 };
 
+const bottomSectionPress: Entry = {
+  id: id("bottom-section.pointer-events"),
+  says: "the bottom section lets a press through to the field, and takes it with bottomSectionPointerEvents",
+  about: "prop bottomSectionPointerEvents",
+  fixture: json({ bottomSection: "Format" }),
+  assert: ({ at, update }) => {
+    const section = at({ part: "bottomSection" });
+    expect(computed(section, "pointer-events"), "with no prop").toBe("none");
+    update({ bottomSectionPointerEvents: "all" });
+    expect(computed(section, "pointer-events"), "given").toBe("all");
+  },
+  status: "holds",
+};
+
 export const jsonInputSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
@@ -233,6 +248,7 @@ export const jsonInputSpec: FunctionSpec<typeof reference> = {
     ...layouts,
     attributes,
     overTextarea,
+    bottomSectionPress,
     ...fieldEntries("JsonInput", id, "textarea").filter(
       (entry) => entry.id !== id("parts.over-input-base"),
     ),

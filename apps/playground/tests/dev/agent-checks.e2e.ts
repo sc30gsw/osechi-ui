@@ -49,6 +49,7 @@ describe("an agent on the development playground", () => {
     await caption(browser, component, "エージェントに頼む前：箱は空。", ticked);
     expect(await asksToCheck(page, checkboxNames.live, true)).toEqual({ ok: true, checked: true });
     expect(await box.isChecked()).toBe(true);
+    await settled(page);
     await caption(browser, component, "オンを頼んだ後：箱に印が付き、アプリに届いた。", ticked);
 
     const carded = { image: "agent-ticks-card", parts: [card] };
@@ -95,6 +96,7 @@ describe("an agent on the development playground", () => {
     await caption(browser, component, "エージェントに頼む前：何も選ばれていない。", chosen);
     expect(await asks(page, radioNames.group, busWay)).toEqual({ ok: true, value: busWay });
     expect(await bus.isChecked()).toBe(true);
+    await settled(page);
     await caption(browser, component, "バスを頼んだ後：選ばれ、アプリに届いた。", chosen);
 
     const carded = { image: "agent-chooses-card", parts: [kyoto] };
@@ -116,6 +118,7 @@ describe("an agent on the development playground", () => {
     await caption(browser, component, "エージェントに頼む前：Wi-Fi はオフ。", on);
     expect(await asksToCheck(page, switchNames.live, true)).toEqual({ ok: true, checked: true });
     expect(await wifi.isChecked()).toBe(true);
+    await settled(page);
     await caption(browser, component, "オンを頼んだ後：オンになり、アプリに届いた。", on);
 
     await section.getByRole("button", { name: "Make it read-only", exact: true }).click();

@@ -1,11 +1,12 @@
 import { type createComponent, render } from "@solidjs/web";
-import { createSignal, flush, Show } from "solid-js";
+import { createMemo, createSignal, flush, Loading, Show } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
 const { AgentFields } = await import("#/dist/agent.jsx");
 const { createAgent } = await import("#/dist/headless.js");
-const { Checkbox, Radio, Switch } = (await import("#/dist/index.js")) as typeof Library;
+const { Checkbox, NativeSelect, Radio, Switch } =
+  (await import("#/dist/index.js")) as typeof Library;
 
 const open: (() => void)[] = [];
 
@@ -269,6 +270,42 @@ test("an agent sees a press whose change event the app stops, and one inside a s
   await expect.poll(() => probe.seen("Shadowed")?.checked).toBe(true);
 });
 
+test("an agent sees presses and a reset in a form that waited for its data", async () => {
+  let load: (text: string) => void = () => {};
+  const loading = new Promise<string>((resolve) => {
+    load = resolve;
+  });
+  const Waits = () => {
+    const text = createMemo(() => loading);
+    return <p>{text()}</p>;
+  };
+  const probe = await mount(() => (
+    <form>
+      <Loading fallback="Wait">
+        <Checkbox label="Box" defaultChecked />
+        <Radio name="size" label="One" defaultChecked />
+        <Radio name="size" label="Two" />
+        <NativeSelect label="City" data={["Tokyo", "Osaka"]} defaultValue="Osaka" />
+        <Waits />
+      </Loading>
+    </form>
+  ));
+  load("ready");
+  await expect.poll(() => probe.host.querySelectorAll("input").length).toBe(3);
+  await expect.poll(() => probe.seen("City")?.value).toBe("Osaka");
+  const shown = () => [
+    ...["Box", "One", "Two"].map((label) => probe.seen(label)?.checked),
+    probe.seen("City")?.value,
+  ];
+  const [box, , two] = probe.host.querySelectorAll("input");
+  box?.click();
+  two?.click();
+  expect(await probe.choose("City", "Tokyo")).toBe(true);
+  await expect.poll(shown).toEqual([false, false, true, "Tokyo"]);
+  probe.host.querySelector("form")?.reset();
+  await expect.poll(shown).toEqual([true, true, false, "Osaka"]);
+});
+
 test("an agent sees the value of a Radio.Group whose radios come later", async () => {
   const [isLoaded, setLoaded] = createSignal(false);
   const probe = await mount(() => (
@@ -284,7 +321,7 @@ test("an agent sees the value of a Radio.Group whose radios come later", async (
   expect(probe.seen("Plan")).toMatchObject({ value: "b", items: [{ value: "a" }, { value: "b" }] });
 });
 
-test("an agent tells cards apart by their values, and reads the names a screen reader gives", async () => {
+test("an agent tells cards apart by their values, and reads their names, and does not see a card without a value", async () => {
   const probe = await mount(() => (
     <Radio.Group label="Plan" defaultValue="two">
       <Radio.Card value="one">Same</Radio.Card>

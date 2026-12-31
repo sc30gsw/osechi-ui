@@ -19,14 +19,18 @@ function press(element: HTMLElement): void {
 }
 
 function tellsAfterEachChange(element: HTMLElement, tell: () => void): () => void {
-  const page = element.getRootNode();
-  const afterTheComponentsTimer = () => setTimeout(() => setTimeout(tell));
-  page.addEventListener("change", afterTheComponentsTimer, true);
-  page.addEventListener("reset", afterTheComponentsTimer, true);
+  const places = new Set([document, element.getRootNode()]);
+  const afterTheEvent = () => setTimeout(tell);
+  for (const place of places) {
+    place.addEventListener("change", afterTheEvent, true);
+    place.addEventListener("reset", afterTheEvent, true);
+  }
   tell();
   return () => {
-    page.removeEventListener("change", afterTheComponentsTimer, true);
-    page.removeEventListener("reset", afterTheComponentsTimer, true);
+    for (const place of places) {
+      place.removeEventListener("change", afterTheEvent, true);
+      place.removeEventListener("reset", afterTheEvent, true);
+    }
   };
 }
 
@@ -37,9 +41,14 @@ const checkOf = (name: CheckComponent) =>
     state: (_options: Pick<CheckFieldHooks, "held">): { checked: Checked } => ({ checked: false }),
     api: (context) => {
       const change = createChange(context);
+      const keptBy = (element: HTMLElement): Checked => {
+        const shown = shownBy(element);
+        if (shown === "indeterminate") return shown;
+        return untrack(context.options().held) ?? shown;
+      };
       const tell = () => {
         const element = context.element("root");
-        if (element) change("checked", shownBy(element), { reason: "reset" });
+        if (element) change("checked", keptBy(element), { reason: "reset" });
       };
       return {
         setChecked: (asked: unknown) => {
@@ -49,9 +58,7 @@ const checkOf = (name: CheckComponent) =>
           if (shownBy(element) !== asked) press(element);
           if (wasPartly && shownBy(element) === !asked) press(element);
           tell();
-          const shown = shownBy(element);
-          const kept = shown === "indeterminate" ? shown : untrack(context.options().held);
-          return (kept ?? shown) === asked;
+          return keptBy(element) === asked;
         },
         tell,
       };

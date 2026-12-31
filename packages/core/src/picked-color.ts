@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, type Accessor } from "solid-js";
+import { createEffect, createMemo, createSignal, type Accessor, untrack } from "solid-js";
 import {
   type ColorFormat,
   convertHsvaTo,
@@ -43,7 +43,7 @@ export function createPickedColor(options: PickedColorOptions): PickedColor {
   createEffect(
     options.format,
     () => {
-      setValue(textOf({}));
+      untrack(() => setValue(textOf({})));
     },
     { defer: true },
   );

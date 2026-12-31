@@ -35,8 +35,6 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
-const reducedMotion = "@media (prefers-reduced-motion: reduce)";
-const hover = "@media (hover: hover)";
 const isChosen = "[data-chosen]";
 
 const own = stylex.create({
@@ -116,20 +114,10 @@ const own = stylex.create({
     marginTop: { default: "0.3125rem", ":only-child": 0 },
   },
   swatch: {
-    WebkitTapHighlightColor: "transparent",
     aspectRatio: "1",
-    cursor: tokens["--osechi-cursor-type"],
     flex: "0 0 calc(var(--cp-swatch-size) - 0.25rem)",
     margin: "0.125rem",
-    transform: {
-      default: "none",
-      ":hover": { default: null, [hover]: "scale(1.1)" },
-      ":active": "scale(0.95)",
-      [isChosen]: "scale(0.77)",
-    },
-    transitionDuration: "100ms",
-    transitionProperty: { default: "transform", [reducedMotion]: "none" },
-    transitionTimingFunction: tokens["--osechi-ease-out"],
+    scale: { default: null, [isChosen]: "0.77" },
     "::after": {
       borderColor: "var(--color-picker-swatch)",
       borderRadius: "calc(var(--cs-radius) + 15%)",
@@ -232,6 +220,7 @@ export function ColorPicker(rawProps: ColorPickerProps): JSX.Element {
     },
     mod: () => [sizeMod(props.size), { "full-width": props.fullWidth }],
     ring: colorSliderRings,
+    drawnByComponents: ["preview", "swatch"],
   });
   const picked = createPickedColor({
     value: () => props.value,
@@ -329,6 +318,7 @@ export function ColorPicker(rawProps: ColorPickerProps): JSX.Element {
           <Show when={hasAlpha()}>
             <ColorSwatch
               {...part("preview")}
+              unstyled={props.unstyled}
               color={convertHsvaTo("rgba", picked.color())}
               size="var(--cp-preview-size)"
               radius={`var(--cp-radius, ${tokens["--osechi-radius-md"]})`}
@@ -349,6 +339,7 @@ export function ColorPicker(rawProps: ColorPickerProps): JSX.Element {
                   },
                 }))}
                 component="button"
+                unstyled={props.unstyled}
                 color={color()}
                 size="auto"
                 radius={`var(--cp-radius, ${tokens["--osechi-radius-sm"]})`}

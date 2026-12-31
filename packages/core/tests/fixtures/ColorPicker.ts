@@ -8,6 +8,7 @@ export const colorPickerFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: {},
+    placedFromTheLeft: ["thumb"],
     drawnBy: { preview: "ColorSwatch", swatch: "ColorSwatch" },
     behaviourWrites: {
       saturationOverlay: ["--color-picker-hue"],

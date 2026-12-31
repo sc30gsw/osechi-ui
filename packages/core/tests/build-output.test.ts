@@ -14,7 +14,7 @@ import {
   libraryStylex,
   sdkHiddenRuleSource,
   STYLE_PROP_LAYER,
-} from "#/build-pipeline.mjs";
+} from "#/build-pipeline.ts";
 import {
   colorLayer,
   breakpointLayer,

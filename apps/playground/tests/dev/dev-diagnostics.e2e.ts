@@ -5,7 +5,7 @@ import type { Browser } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type config from "../../../../e2e.dev.config.ts";
 import { isExpected } from "../../../../tests/support/console-recorder.ts";
-import { enginesToVerify } from "../../../../scripts/browser-engines.mjs";
+import { enginesToVerify } from "../../../../scripts/browser-engines.ts";
 import { repositoryRoot } from "../../../../scripts/repository.ts";
 import {
   isCoveredBy,

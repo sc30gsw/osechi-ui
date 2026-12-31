@@ -1,3 +1,4 @@
+import { drawnUntil } from "../../packages/core/drawn-until.ts";
 import { expect, fireEvent, waitFor } from "storybook/test";
 import { dialogAfterOpening, entered } from "#/modal-plays.ts";
 
@@ -43,9 +44,8 @@ const farPull = async (canvas: Canvas) => {
 
 const near = (value: number, expected: number) => Math.abs(value - expected) <= 1;
 
-const restsAt = async (dialog: HTMLElement, height: number) => {
-  await waitFor(() => expect(near(boxOf(dialog).height, height)).toBe(true));
-};
+const restsAt = (dialog: HTMLElement, height: number) =>
+  drawnUntil(() => near(boxOf(dialog).height, height), `the Drawer is not ${height}px high`);
 
 const atSide =
   (side: "top" | "right" | "bottom" | "left"): Play =>
@@ -73,7 +73,7 @@ export const drawerPlays = {
   },
   staysWhenPulledUnderItsThreshold: async ({ canvas }) => {
     const dialog = await farPull(canvas);
-    await waitFor(() => expect(near(boxOf(dialog).left, 0)).toBe(true));
+    await drawnUntil(() => near(boxOf(dialog).left, 0), "the Drawer is not back at its side");
     await expect(dialog).toBeVisible();
   },
   closesByItsHandle: async ({ canvas }) => {

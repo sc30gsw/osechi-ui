@@ -2,8 +2,13 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, relative } from "node:path";
-import { compiledSourcesOf, distSpecifier, libraryLayout } from "../../scripts/dist-specifiers.ts";
-import { STYLEX_MODULE } from "#/stylex-module.mjs";
+import {
+  compiledSourcesOf,
+  distSpecifier,
+  libraryLayout,
+  type SourceLayout,
+} from "../../scripts/dist-specifiers.ts";
+import { STYLEX_MODULE } from "#/stylex-module.ts";
 
 const PARTS_MODULE = "parts";
 const PARTS_DECLARATION = `${PARTS_MODULE}.d.ts`;
@@ -17,14 +22,16 @@ const KEPT_BETWEEN_BUILDS = join("node_modules", ".cache", "declarations");
 const STYLES_DECLARATION = /^((?:export )?declare const (\w+)): Readonly<\{$/;
 const PART_KEY = /^ {4}readonly ("[^"]+"|[A-Za-z_$][\w$]*):/;
 
-function braceDelta(line) {
-  return [...line].reduce(
-    (depth, character) => depth + (character === "{" ? 1 : character === "}" ? -1 : 0),
+type LocalImporter = { readonly importer: string; readonly layout: SourceLayout };
+
+function braceDelta(line: string): number {
+  return [...line.matchAll(/[{}]/g)].reduce(
+    (depth, [brace]) => depth + (brace === "{" ? 1 : -1),
     0,
   );
 }
 
-function stylesDeclarationEnd(lines, start) {
+function stylesDeclarationEnd(lines: readonly string[], start: number): number {
   let depth = 0;
   for (let index = start; index < lines.length; index += 1) {
     depth += braceDelta(lines[index]);
@@ -33,13 +40,16 @@ function stylesDeclarationEnd(lines, start) {
   throw new Error(`The declaration that starts at "${lines[start]}" never closes.`);
 }
 
-function partImport(specifier) {
+function partImport(specifier: string): string {
   return ["import type { ", PART_TYPE, " } from ", JSON.stringify(specifier), ";"].join("");
 }
 
-export function withoutStylexTypes(text, { partTypeFrom }) {
+export function withoutStylexTypes(
+  text: string,
+  { partTypeFrom }: { readonly partTypeFrom: string | undefined },
+): string {
   const lines = text.split("\n");
-  const written = [];
+  const written: string[] = [];
   let replaced = false;
   for (let index = 0; index < lines.length; index += 1) {
     const declaration = STYLES_DECLARATION.exec(lines[index]);
@@ -69,7 +79,7 @@ export function withoutStylexTypes(text, { partTypeFrom }) {
     : unwrapped;
 }
 
-export function withLocalSpecifiers(text, { importer, layout }) {
+export function withLocalSpecifiers(text: string, { importer, layout }: LocalImporter): string {
   return text
     .replace(
       LOCAL_SPECIFIER,
@@ -81,19 +91,19 @@ export function withLocalSpecifiers(text, { importer, layout }) {
     );
 }
 
-function missingTargets(file, text) {
+function missingTargets(file: string, text: string): string[] {
   return [...text.matchAll(/(?:\bfrom\s+|\bimport\()"(\.{1,2}\/[^"]+)\.js"/g)]
     .map((match) => match[1])
     .filter((target) => !existsSync(join(file, "..", `${target}${DECLARATION_SUFFIX}`)));
 }
 
-function declarationFiles(directory) {
+function declarationFiles(directory: string): string[] {
   return readdirSync(directory, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(DECLARATION_SUFFIX))
     .map((entry) => join(entry.parentPath, entry.name));
 }
 
-export function emitDeclarations(packageRoot, outputDirectory) {
+export function emitDeclarations(packageRoot: string, outputDirectory: string): string[] {
   const layout = libraryLayout(packageRoot, {
     ".ts": DECLARATION_SUFFIX,
     ".tsx": DECLARATION_SUFFIX,
@@ -137,7 +147,10 @@ export function emitDeclarations(packageRoot, outputDirectory) {
   return declarationFiles(outputDirectory);
 }
 
-export function buildDeclarations(packageRoot, partTypeFrom = `./${PARTS_MODULE}.js`) {
+export function buildDeclarations(
+  packageRoot: string,
+  partTypeFrom = `./${PARTS_MODULE}.js`,
+): void {
   const layout = libraryLayout(packageRoot, { ".ts": ".js", ".tsx": ".js" });
   for (const file of emitDeclarations(packageRoot, layout.outputDirectory)) {
     const name = relative(layout.outputDirectory, file);

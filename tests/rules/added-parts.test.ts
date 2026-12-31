@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, test } from "vite-plus/test";
+import { beforeAll, describe, expect, test } from "vite-plus/test";
+import { libraryComponentProps, libraryEntries } from "#/scripts/component-props.ts";
+import { composedPackages } from "#/scripts/libraries.ts";
 import { partsAddedOver } from "#/scripts/pull-request-check/added-parts.ts";
 import { partsAdded } from "#/scripts/pull-request-parts.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
@@ -19,6 +21,10 @@ function without(file: string, removed: RegExp): string {
 const addedByNoChange = partsAddedOver([new Map([[badge, readFileSync(badge, "utf8")]])]);
 
 describe("the parts that a pull request adds", () => {
+  beforeAll(() => {
+    libraryComponentProps([...libraryEntries, ...composedPackages.map(({ entry }) => entry)]);
+  });
+
   test("are none when the base's types take the same props", () => {
     expect(addedByNoChange).toEqual([]);
   });

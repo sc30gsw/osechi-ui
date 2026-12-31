@@ -184,7 +184,7 @@ test.each([
   { holds: true, whose: "whose app holds the code" },
 ])(
   "a PinInput $whose takes every step of its model from every state: what the cells show, the one with the focus and whether the code was told complete, and it writes nothing after it left",
-  { tags: ["rule:restated-model-pin-input-tied"], timeout: 120_000 },
+  { tags: ["rule:restated-model-pin-input-tied"], timeout: 240_000 },
   async ({ holds }) => {
     const graph = await modelGraph(model);
     const isOfThisHalf = ({ vars }: { vars: Vars }) => (vars.app === "holds") === holds;

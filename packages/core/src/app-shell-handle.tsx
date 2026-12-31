@@ -49,12 +49,22 @@ type GripProps = {
   readonly hasBox: boolean;
 };
 
+type Press = {
+  readonly board: ResizeBoard;
+  readonly from: number;
+  readonly stop: () => void;
+};
+
 function Grip(props: GripProps) {
-  const { shell, section, element } = untrack(() => props);
+  const { shell, section, element } = untrack(() => ({
+    shell: props.shell,
+    section: props.section,
+    element: props.element,
+  }));
   const { across, grows, label } = placed[section];
   const options = () => shell.board()?.given(section);
   const viewport = createViewportSize();
-  const pressed: { board?: ResizeBoard; from?: number; stop?: () => void } = {};
+  const held: { press?: Press } = {};
 
   const measured = (of: HTMLElement) => {
     const { width, height } = of.getBoundingClientRect();
@@ -72,43 +82,41 @@ function Grip(props: GripProps) {
     if (!across) return down * grows;
     return right * grows * (getComputedStyle(of).direction === "rtl" ? -1 : 1);
   };
-  const end = (name: "release" | "cancel" | "drop", viewportSize: number) => {
-    const { board } = pressed;
-    pressed.board = undefined;
-    pressed.from = undefined;
-    pressed.stop = undefined;
-    board?.send(section, { name }, viewportSize);
+  const end = (name: "release" | "cancel") => {
+    const { press } = held;
+    held.press = undefined;
+    press?.board.send(section, { name }, room());
   };
 
   const drag = createDrag<HTMLElement>(({ canceled, cancel, first, last, movement }) => {
     const of = element();
-    if (of === undefined) return;
+    const board = held.press?.board ?? shell.board();
+    if (of === undefined || board === undefined) return;
     if (first) {
-      const from = measured(of);
-      pressed.board = shell.board();
-      pressed.from = from;
-      pressed.stop = cancel;
-      pressed.board?.send(section, { name: "press", from }, room());
+      held.press = { board, from: measured(of), stop: cancel };
+      board.send(section, { name: "press", from: held.press.from }, room());
     }
-    if (pressed.from === undefined) return;
+    if (held.press === undefined) return;
     if (!first && !last) {
-      const to = pressed.from + toward(movement, of) / pixelsPerUnit(of);
-      pressed.board?.send(section, { name: "drag", to }, room());
+      const to = held.press.from + toward(movement, of) / pixelsPerUnit(of);
+      board.send(section, { name: "drag", to }, room());
     }
-    if (last) end(canceled ? "cancel" : "release", room());
+    if (last) end(canceled ? "cancel" : "release");
   });
   createWindowEvent(
     "keydown",
     (event) => {
-      if (event.key !== "Escape" || pressed.board === undefined) return;
+      if (event.key !== "Escape" || held.press === undefined) return;
       event.preventDefault();
-      pressed.stop?.();
-      end("cancel", room());
+      held.press.stop();
+      end("cancel");
     },
     { capture: true },
   );
   onCleanup(() => {
-    if (pressed.board !== undefined) queueMicrotask(() => end("drop", Number.POSITIVE_INFINITY));
+    const { press } = held;
+    if (press === undefined) return;
+    queueMicrotask(() => press.board.send(section, { name: "drop" }, Number.POSITIVE_INFINITY));
   });
 
   const keepPointer = (event: PointerEvent & { currentTarget: Element }) => {
@@ -138,10 +146,11 @@ function Grip(props: GripProps) {
     return Math.round(Math.min(max ?? room(), room()));
   };
   const withinMost = (size: number) => Math.min(size, most() ?? size);
+  const least = () => withinMost(options()?.min ?? 0);
   const now = () => {
     const measurable = box();
     const size = shown() ?? (measurable && measured(measurable));
-    return size === undefined ? undefined : withinMost(Math.round(size));
+    return size === undefined ? undefined : Math.max(least(), withinMost(Math.round(size)));
   };
 
   return (
@@ -153,7 +162,7 @@ function Grip(props: GripProps) {
       aria-label={options()?.label ?? label}
       aria-controls={props.controls}
       aria-orientation={across ? "vertical" : "horizontal"}
-      aria-valuemin={withinMost(options()?.min ?? 0)}
+      aria-valuemin={least()}
       aria-valuemax={most()}
       aria-valuenow={now()}
       data-section={section}

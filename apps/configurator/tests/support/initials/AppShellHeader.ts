@@ -1,1 +1,1 @@
-export const AppShellHeader = { children: "Osechi Tours", p: "sm" };
+export const AppShellHeader = { children: "Osechi Tours", p: "md" };

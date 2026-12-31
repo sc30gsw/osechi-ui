@@ -8,10 +8,7 @@ const alt = '[data-layout="alt"]';
 export const sideLook = stylex.create({
   root: {
     backgroundColor: tokens["--osechi-color-body"],
-    borderColor: {
-      default: tokens["--osechi-color-separator"],
-      [appShellShape.forcedColors]: "CanvasText",
-    },
+    borderColor: tokens["--osechi-color-separator"],
     borderStyle: "solid",
     borderWidth: 0,
     boxSizing: "border-box",
@@ -33,10 +30,7 @@ export const sideLook = stylex.create({
 export const barLook = stylex.create({
   root: {
     backgroundColor: tokens["--osechi-color-body"],
-    borderColor: {
-      default: tokens["--osechi-color-separator"],
-      [appShellShape.forcedColors]: "CanvasText",
-    },
+    borderColor: tokens["--osechi-color-separator"],
     borderStyle: "solid",
     borderWidth: 0,
     boxSizing: "border-box",

@@ -1,7 +1,7 @@
 import { AppShell } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
-import { beside, Orders, ownPage, styleOf } from "#/app-shell-scene.tsx";
+import { beside, ownPage, styleOf } from "#/app-shell-scene.tsx";
 import { configuratorOf } from "#/configurator-story.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
@@ -9,6 +9,7 @@ const meta = {
   component: AppShell.Main,
   argTypes: argTypesOf(AppShell.Main),
   parameters: ownPage,
+  args: { children: "Your orders" },
   render: (args) => (
     <AppShell
       header={{ height: 56 }}
@@ -20,9 +21,7 @@ const meta = {
       <AppShell.Navbar p="md" aria-label="Pages">
         Orders
       </AppShell.Navbar>
-      <AppShell.Main {...args}>
-        <Orders />
-      </AppShell.Main>
+      <AppShell.Main {...args} />
     </AppShell>
   ),
 } satisfies ComponentMeta<typeof AppShell.Main>;

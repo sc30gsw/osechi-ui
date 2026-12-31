@@ -1,1 +1,1 @@
-export const AppShellFooter = { children: "3 orders", p: "sm" };
+export const AppShellFooter = { children: "30 orders", p: "md" };

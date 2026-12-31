@@ -284,7 +284,35 @@ const variableEntry = (
   assert,
 });
 
+const withHandle = (rendered: Rendered) => {
+  const { createAppShellResize } = rendered.exports as unknown as {
+    createAppShellResize: (options: object) => AppShellProps["resize"];
+  };
+  rendered.update({ resize: rendered.inside(() => createAppShellResize({ navbar: {} })) });
+  const handle = rendered.root.querySelector<HTMLElement>("[role=separator]");
+  if (handle === null) throw new Error("the navbar has no handle");
+  return handle;
+};
+
 const entries: readonly Entry[] = [
+  {
+    ...holds,
+    id: "AppShell.resize.handles",
+    says: "resize gives a handle to each section that createAppShellResize was told of, on its inner edge",
+    about: "prop resize",
+    fixture: shell(),
+    assert: (rendered) => {
+      const edge = withHandle(rendered).getBoundingClientRect();
+      const { right } = rendered.at(of.navbar).getBoundingClientRect();
+      expect((edge.left + edge.right) / 2, "its middle").toBeCloseTo(right, 0);
+    },
+  },
+  variableEntry(
+    "--app-shell-resize-handle-size",
+    "is the width of the area that takes the pointer",
+    "20px",
+    (rendered) => expect(computed(withHandle(rendered), "width")).toBe("20px"),
+  ),
   {
     ...holds,
     id: "AppShell.semantics.landmarks",

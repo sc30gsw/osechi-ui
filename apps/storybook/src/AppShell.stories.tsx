@@ -24,7 +24,6 @@ const meta = {
     header: { height: 56 },
     navbar: { width: 140, breakpoint: beside },
     padding: "md",
-    transitionDuration: 0,
   },
   render: (args) => (
     <AppShell {...args}>
@@ -64,7 +63,7 @@ const everySection = {
   footer: { height: 56 },
 } as const;
 
-export const Configurator: Story = configuratorOf(meta);
+export const Configurator: Story = { ...configuratorOf(meta), args: { mode: "static" } };
 
 export const Default: Story = {
   args: { mode: "fixed", withBorder: true },

@@ -1,1 +1,1 @@
-export const AppShellSection = { children: "Orders", grow: true, p: "sm" };
+export const AppShellSection = { children: "Orders", bg: "surface", p: "md" };

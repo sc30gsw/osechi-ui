@@ -1,1 +1,1 @@
-export const AppShellNavbar = { children: "Orders", p: "sm", "aria-label": "Pages" };
+export const AppShellNavbar = { children: "Orders", p: "md", "aria-label": "Pages" };

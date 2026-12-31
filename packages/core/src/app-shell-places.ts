@@ -114,7 +114,12 @@ export function placesOf(
       [from]: "100%",
     },
   };
-  const room = mode === "fixed" && wide[from] === "auto" ? { ...wide, [from]: 0 } : wide;
+  const room =
+    mode === "fixed"
+      ? Object.fromEntries(
+          Object.entries(wide).map(([key, size]) => [key, size === "auto" ? 0 : size]),
+        )
+      : wide;
   return {
     width: { base: "100%", ...wide },
     offset: { base: 0, ...(desktop ? { [from]: 0 } : room) },

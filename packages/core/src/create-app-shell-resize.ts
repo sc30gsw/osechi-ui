@@ -33,7 +33,7 @@ export type AppShellResizeOptions = {
   initialSizes?: MaybeAccessor<AppShellResizeSizes | undefined>;
   /** Called at each move of a drag, with the size of every section that has one of its own. */
   onResize?: (sizes: AppShellResizeSizes) => void;
-  /** Called when the user lets go of a handle they moved, or a key changes a size. A drag that Escape or the browser cancels, a command and a double click do not call it. */
+  /** Called when the user lets go of a handle they moved, and at each key that resizes, at a limit too. A drag that is cancelled or whose handle leaves the page, a command and a double click do not call it. */
   onResizeEnd?: (sizes: AppShellResizeSizes) => void;
   /** Called when the user takes a section below its `collapseThreshold` or back over it, or cancels a drag that did so. */
   onCollapseChange?: (section: AppShellSectionName, collapsed: boolean) => void;
@@ -64,12 +64,14 @@ export type AppShellResizeController = {
 type ShellState = {
   readonly held: { readonly [Section in AppShellSectionName]?: HeldSize };
   readonly drag: ResizeState["drag"];
+  readonly dragsEnded: number;
 };
 
 export type ResizeBoard = {
   readonly given: (section: AppShellSectionName) => AppShellResizeSection | undefined;
   readonly shown: (section: AppShellSectionName) => number | undefined;
   readonly isDragging: () => boolean;
+  readonly dragsEnded: () => number;
   readonly isDragged: (section: AppShellSectionName) => boolean;
   readonly send: (section: AppShellSectionName, signal: ResizeSignal, viewport: number) => void;
 };
@@ -107,7 +109,7 @@ export function boardOf(controller: AppShellResizeController): ResizeBoard {
 export function createAppShellResize(
   options: AppShellResizeOptions = {},
 ): AppShellResizeController {
-  const [state, setState] = createSignal<ShellState>({ held: {}, drag: undefined });
+  const [state, setState] = createSignal<ShellState>({ held: {}, drag: undefined, dragsEnded: 0 });
   const initial = () => access(options.initialSizes) ?? {};
   const given = (section: AppShellSectionName) => access(options[section]);
   const sizesIn = (held: ShellState["held"]): AppShellResizeSizes =>
@@ -132,7 +134,12 @@ export function createAppShellResize(
         limits,
       );
       const { held, drag } = taken.step.state;
-      taken.state = { held: { ...before.held, [section]: held }, drag };
+      const ends = before.drag !== undefined && drag === undefined;
+      taken.state = {
+        held: { ...before.held, [section]: held },
+        drag,
+        dragsEnded: before.dragsEnded + (ends ? 1 : 0),
+      };
       return taken.state;
     });
     return taken;
@@ -150,10 +157,11 @@ export function createAppShellResize(
     });
   const command = (section: AppShellSectionName, signal: ResizeSignal) =>
     send(section, signal, Number.POSITIVE_INFINITY);
+  const isDragged = (section: AppShellSectionName) => state().drag?.section === section;
   const controllerOf = (section: AppShellSectionName): AppShellResizeSectionController => ({
     enabled: () => given(section) !== undefined,
     size: () => sizes()[section],
-    active: () => state().drag?.section === section,
+    active: () => isDragged(section),
     setSize: (to) => command(section, { name: "set", to }),
     reset: () => command(section, { name: "reset" }),
   });
@@ -174,7 +182,8 @@ export function createAppShellResize(
       return (drag?.section === section ? drag.to : undefined) ?? sizes()[section];
     },
     isDragging: () => state().drag !== undefined,
-    isDragged: (section) => state().drag?.section === section,
+    dragsEnded: () => state().dragsEnded,
+    isDragged,
     send,
   });
   return controller;

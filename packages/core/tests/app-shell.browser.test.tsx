@@ -139,14 +139,42 @@ test("a kept size wider than the window tells the size that shows, and a key sta
   expect(resize.navbar.size()).toBe(innerWidth - 10);
 });
 
-test("the value of a handle stays between its least and its most when the app sets a size over max", () => {
-  const resize = createAppShellResize({ navbar: { max: 300 }, initialSizes: { navbar: 350 } });
+test.for([
+  [350, "300"],
+  [150, "200"],
+] as const)(
+  "the value of a handle stays between its least and its most when the app keeps a size of %s",
+  ([navbar, value]) => {
+    const resize = createAppShellResize({
+      navbar: { min: 200, max: 300 },
+      initialSizes: { navbar },
+    });
+    const host = shown(() => (
+      <AppShell navbar={{ width: 250, breakpoint: 1 }} resize={resize}>
+        <AppShell.Navbar>Files</AppShell.Navbar>
+      </AppShell>
+    ));
+    expect(handleIn(host).ariaValueNow).toBe(value);
+  },
+);
+
+test("the content does not slide after a cancelled drag, which puts the section back at once", () => {
+  const resize = createAppShellResize({ navbar: {} });
   const host = shown(() => (
     <AppShell navbar={{ width: 200, breakpoint: 1 }} resize={resize}>
       <AppShell.Navbar>Files</AppShell.Navbar>
+      <AppShell.Main>Text</AppShell.Main>
     </AppShell>
   ));
-  expect(handleIn(host).ariaValueNow).toBe("300");
+  const main = host.querySelector("main");
+  if (main === null) throw new Error("no main");
+  pointer(handleIn(host), "pointerdown", 200);
+  pointer(document, "pointermove", 280);
+  flush();
+  expect(getComputedStyle(main).paddingLeft).toBe("280px");
+  pointer(document, "pointercancel", 280);
+  flush();
+  expect(getComputedStyle(main).paddingLeft).toBe("200px");
 });
 
 test("a second handle pressed during a drag does not look dragged", () => {

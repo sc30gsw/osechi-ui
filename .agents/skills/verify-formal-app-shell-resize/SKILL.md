@@ -1,13 +1,13 @@
 ---
 name: verify-formal-app-shell-resize
-description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/app-shell-resize-states.ts, the size of a section of AppShell and which of onResize, onResizeEnd and onCollapseChange createAppShellResize calls, as its handle is pressed, dragged, released and cancelled, keys move it, another handle is dragged meanwhile and the app sets or resets the size, and replays every step of the model's state graph against the built AppShell in the browser project. Use when a change edits createAppShellResize, packages/core/src/create-app-shell-resize.ts, packages/core/src/app-shell-handle.tsx, packages/core/src/app-shell-resize-states.ts, formal/app-shell-resize, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/app-shell-resize-states.ts, the size of a section of AppShell and which of onResize, onResizeEnd and onCollapseChange createAppShellResize calls, as its handle is pressed, dragged, released and cancelled, or leaves the page, keys move it, another handle is dragged meanwhile and the app sets or resets the size, and replays every step of the model's state graph against the built AppShell in the browser project. Use when a change edits createAppShellResize, packages/core/src/create-app-shell-resize.ts, packages/core/src/app-shell-handle.tsx, packages/core/src/app-shell-resize-states.ts, formal/app-shell-resize, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal app shell resize
 
 ## The promise
 
-A drag of a section's handle calls `onResize` with each size, held between `min` and `max`, and `onResizeEnd` once, at the release. It calls `onCollapseChange` each time the pointer crosses `collapseThreshold`. A cancelled drag gives the size back and takes back a collapse it told. A key does what a whole drag does at once. One handle is dragged at a time.
+A drag of a section's handle calls `onResize` with each size, held between `min` and `max`, and `onResizeEnd` once, at the release. It calls `onCollapseChange` each time the pointer crosses `collapseThreshold`. A cancelled drag gives the size back and takes back a collapse it told. A drag whose handle leaves the page gives the size back and tells nothing. A key does what a whole drag does at once. One handle is dragged at a time.
 
 `formal/app-shell-resize/AppShellResize.tla.ts` is the model of that behaviour. Its steps call the kernel in `packages/core/src/app-shell-resize-states.ts`, through which the controller decides what to call, so tla-ts checks the model's rules on the code that ships. `packages/core/tests/app-shell-resize-model.browser.test.tsx` ties the model to the built component: it takes every step from every state, and compares the calls, the width of the navbar and whether its handle is dragged.
 

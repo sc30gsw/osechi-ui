@@ -251,11 +251,12 @@ export function AppShell(rawProps: AppShellProps) {
   const aside = createMemo(() => side("aside", awayAtEnd));
   const header = createMemo(() => bar("header", "translateY(-100%)"));
   const footer = createMemo(() => bar("footer", "translateY(100%)"));
+  const isDragging = () => board()?.isDragging() === true;
   const quiet = createQuiet(
-    () => [props.disabled, JSON.stringify(props.resize?.sizes())].join(" "),
+    () => [props.disabled, board()?.dragsEnded(), JSON.stringify(props.resize?.sizes())].join(" "),
     () => props.transitionDuration,
   );
-  const isStill = () => quiet() || board()?.isDragging() === true;
+  const isStill = () => quiet() || isDragging();
 
   const { root, part } = createParts(appShellVariables, styles, props, {
     keep: [

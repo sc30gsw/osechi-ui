@@ -33,12 +33,14 @@ export const dataGridContrast: PartContrast = {
         componentPart("DataGrid", "td", condition),
       ),
     ),
-    ...excused(
-      "edge",
-      "--osechi-color-fill",
-      "--osechi-color-body",
-      bothSchemes,
-      componentPart("DataGrid", "td", '[data-row-borders="subtle"]'),
+    ...["td", "tr::after"].flatMap((part) =>
+      excused(
+        "edge",
+        "--osechi-color-fill",
+        "--osechi-color-body",
+        bothSchemes,
+        componentPart("DataGrid", part, '[data-row-borders="subtle"]'),
+      ),
     ),
     ...excused(
       "edge",
@@ -46,13 +48,6 @@ export const dataGridContrast: PartContrast = {
       "--osechi-color-body",
       bothSchemes,
       componentPart("DataGrid", "tr::after", "default"),
-    ),
-    ...excused(
-      "edge",
-      "--osechi-color-fill",
-      "--osechi-color-body",
-      bothSchemes,
-      componentPart("DataGrid", "tr::after", '[data-row-borders="subtle"]'),
     ),
   ],
   labels: [stableClass("DataGrid", "headerLabel")],

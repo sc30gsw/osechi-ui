@@ -1,4 +1,4 @@
-import { DirectionProvider } from "@osechi/core";
+import { DirectionProvider, OsechiProvider } from "@osechi/core";
 import {
   autosizeColumns,
   createDataGrid,
@@ -576,29 +576,44 @@ test("autosizeColumns removes the temporary measuring table even if measurement 
   expect(host.querySelectorAll("table")).toHaveLength(1);
 });
 
-test("the handle and the guide take the classes, styles and attributes given to their parts", () => {
-  const { all, the } = renderGrid(
-    {},
-    {
-      attributes: {
-        resizeHandle: { "data-test-id": "handle" },
-        resizeGuide: { "data-test-id": "guide" },
-      },
-      classes: { resizeHandle: "own-handle", resizeGuide: "own-guide" },
-      styles: { resizeHandle: { opacity: "0.5" }, resizeGuide: { opacity: "0.25" } },
-    },
-  );
-  const handles = all(handleSelector);
-  expect(handles.length).toBeGreaterThan(0);
-  for (const handle of handles) {
-    expect(handle).toHaveClass("own-handle");
-    expect(handle).toHaveAttribute("data-test-id", "handle");
-    expect(handle.style.opacity).toBe("0.5");
-  }
-  press(must(handles[0], "handle"), 100);
-  const guide = the(guideSelector);
-  expect(guide).toHaveClass("own-guide");
-  expect(guide).toHaveAttribute("data-test-id", "guide");
-  expect(guide.style.opacity).toBe("0.25");
-  release(100);
-});
+test.each([false, true])(
+  "the handle and the guide take what the theme and the app give their parts, with unstyled %s",
+  (unstyled) => {
+    const { all } = drawn(() => (
+      <OsechiProvider
+        theme={{
+          components: {
+            DataGrid: { classes: { resizeHandle: "theme-handle", resizeGuide: "theme-guide" } },
+          },
+        }}
+      >
+        <DataGrid<Person>
+          store={createDataGrid<Person>({ data, columns, withColumnResizing: true })}
+          unstyled={unstyled}
+          attributes={{
+            resizeHandle: { "data-test-id": "handle" },
+            resizeGuide: { "data-test-id": "guide" },
+          }}
+          classes={() => ({ resizeHandle: "own-handle", resizeGuide: "own-guide" })}
+          styles={{ resizeHandle: { opacity: "0.5" }, resizeGuide: { opacity: "0.25" } }}
+        />
+      </OsechiProvider>
+    ));
+    const [handle] = all(handleSelector);
+    press(must(handle, "handle"), 100);
+    const [guide] = all(guideSelector);
+    const parts = [
+      { element: must(handle, "handle"), name: "handle", opacity: "0.5", stable: handleSelector },
+      { element: must(guide, "guide"), name: "guide", opacity: "0.25", stable: guideSelector },
+    ];
+    for (const { element, name, opacity, stable } of parts) {
+      const given = [stable.slice(1), `theme-${name}`, `own-${name}`];
+      const others = [...element.classList].filter((each) => !given.includes(each));
+      expect([...element.classList]).toEqual(expect.arrayContaining(given));
+      expect(others.length === 0, `${name} has no class of the library's look`).toBe(unstyled);
+      expect(element).toHaveAttribute("data-test-id", name);
+      expect(element.style.opacity).toBe(opacity);
+    }
+    release(100);
+  },
+);

@@ -21,16 +21,16 @@ const modelsOfTheUnmutatedCode = join(checkout, "formal");
 rmSync("formal", { recursive: true });
 symlinkSync(modelsOfTheUnmutatedCode, "formal");
 
-const withDeclarations = "packages/core/build-declarations.whole.mjs";
-renameSync("packages/core/build-declarations.mjs", withDeclarations);
+const withDeclarations = "packages/core/build-declarations.whole.ts";
+renameSync("packages/core/build-declarations.ts", withDeclarations);
 writeFileSync(
-  "packages/core/build-declarations.mjs",
-  'export * from "./build-declarations.whole.mjs";\nexport function buildDeclarations() {}\n',
+  "packages/core/build-declarations.ts",
+  'export * from "./build-declarations.whole.ts";\nexport function buildDeclarations() {}\n',
 );
 for (const file of globSync(`${mutated}/src/**/*.tsx`)) {
   writeFileSync(file, withConstantCallbacks(readFileSync(file, "utf8")));
 }
-execFileSync(process.execPath, [`${mutated}/build.mjs`], {
+execFileSync(process.execPath, [`${mutated}/build.ts`], {
   env: { ...process.env, NODE_ENV: "production" },
   stdio: "inherit",
 });

@@ -7,7 +7,8 @@ import { treeLoadAfter } from "#/packages/core/src/tree-load-states.ts";
 import { disagreementsOf } from "#/scripts/formal/differential.ts";
 import type { StateGraph } from "#/scripts/formal/state-graph.ts";
 import { checkedGraph, runTlc } from "#/scripts/formal/tlc.ts";
-import { type FormalModel, formalModels } from "#/scripts/formal-verification.ts";
+import { formalModels } from "#/scripts/formal-verification.ts";
+import type { FormalModel } from "#/scripts/formal-models.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   treeDragSuccessors,

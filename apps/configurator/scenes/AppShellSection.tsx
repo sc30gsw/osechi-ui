@@ -6,7 +6,7 @@ export function Demo(props: AppShellSectionProps) {
       <AppShell mode="static" navbar={{ width: 140, breakpoint: 200 }} padding="sm">
         <AppShell.Navbar aria-label="Pages">
           <AppShell.Section p="sm">Osechi Tours</AppShell.Section>
-          <AppShell.Section {...props} />
+          <AppShell.Section {...props}>Orders</AppShell.Section>
           <AppShell.Section p="sm">Sign out</AppShell.Section>
         </AppShell.Navbar>
         <AppShell.Main>Your orders</AppShell.Main>

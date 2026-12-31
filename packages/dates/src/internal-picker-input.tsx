@@ -28,7 +28,7 @@ import { toDateString } from "#/src/to-date-string.ts";
 import type { CalendarLevel, DateFormatter, DatePickerType, DatePickerValue } from "#/src/types.ts";
 
 export type PickerInputSettings = PickerInputSharedProps & {
-  /** Holds the dropdown, the date and the level outside. The input then ignores `date`, `defaultDate`, `onDateChange`, `level`, `defaultLevel`, `onLevelChange` and the `opened` and `onChange` of `popoverProps`. */
+  /** Holds the dropdown, the date and the level outside. The input then ignores `date`, `defaultDate`, `onDateChange`, `level`, `defaultLevel`, `onLevelChange` and the `opened`, `defaultOpened` and `onChange` of `popoverProps`. */
   controller?: PickerInputController;
   /** The format of each date in the input, in format tokens. */
   valueFormat?: string;

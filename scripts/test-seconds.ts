@@ -151,6 +151,7 @@ export const testSeconds: Readonly<Record<string, Readonly<Record<string, number
     "packages/core/tests/component-contract-2.test.tsx": 163,
     "packages/core/tests/component-contract-3.test.tsx": 219,
     "packages/core/tests/component-contract-4.test.tsx": 205,
+    "packages/core/tests/component-contract-5.test.tsx": 205,
     "packages/core/tests/component-contract.test.tsx": 173,
     "packages/core/tests/stylesheet-properties.test.ts": 17,
     "packages/dates/tests/internal-bounds.test.ts": 7,

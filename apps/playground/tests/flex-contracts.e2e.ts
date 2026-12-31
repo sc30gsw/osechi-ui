@@ -2,6 +2,7 @@ import type { Page } from "playwright";
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { flexSectionId } from "#/src/sections/flex-setups.ts";
+import { expectTheButtonToBalanceTheRows } from "#/tests/support/balanced-rows.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
@@ -42,5 +43,16 @@ describe("a Flex in the Flex section", () => {
       'After: the Flex given gap="1rem 2rem". Its rows stay 16px apart and its columns move to 32px.',
     );
     expect(await gapsOf(page, "Gap of two values")).toEqual({ row: "16px", column: "32px" });
+  });
+
+  test('evens out its rows with wrap="balance" where the browser can, and wraps as before elsewhere', async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, flexSectionId, component);
+    await expectTheButtonToBalanceTheRows(browser, playwrightPage(hydrated), {
+      component,
+      sectionId: flexSectionId,
+    });
   });
 });

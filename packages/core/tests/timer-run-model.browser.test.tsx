@@ -3,19 +3,19 @@ import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { type ClockByHand, clockByHand } from "../../primitives/tests/support/clock.ts";
 import { modelGraph, shortestRoutes, varsOf } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import {
   booleanIn,
   keyOf,
   numberIn,
   stringIn,
+  type TlaValue,
   type Vars,
 } from "../../../scripts/formal/tla-value.ts";
 
 const { createTimer } = (await import("#/dist/index.js")) as typeof Library;
 
-const graph = await modelGraph(formalModels.timerRun);
+const graph = await modelGraph("formal/timer-run/TimerRun.tla.ts");
 const where = "the timer replay";
 const newYear = Date.parse("2026-01-01T00:00:00Z");
 const oneSecond = 1000;
@@ -57,30 +57,26 @@ function modelledTimer(start: Vars, clock: ClockByHand) {
       return dispose;
     });
   };
-  const presses: Readonly<Record<string, () => void>> = {
-    start: () => timer().start(),
-    pause: () => timer().pause(),
-    reset: () => timer().reset(),
-    restart: () => timer().restart(),
-  };
-  const steps: Readonly<Record<string, (value: string) => void>> = {
+  const steps: Readonly<Record<string, (value: TlaValue) => void>> = {
     mount,
     wait: () => clock.pass(oneSecond),
     tick: () => clock.fire(),
-    press: (name) => presses[name]?.(),
-    countdown: () => setCountdown((held) => !held),
-    start: (value) => setStartMs(Number(value) * oneSecond),
-    target: (value) => setTargetMs(value === "none" ? undefined : Number(value) * oneSecond),
-    interval: (value) => setInterval(Number(value) * oneSecond),
+    pressStart: () => timer().start(),
+    pressPause: () => timer().pause(),
+    pressReset: () => timer().reset(),
+    pressRestart: () => timer().restart(),
+    flipCountdown: () => setCountdown((held) => !held),
+    setStart: (value) => setStartMs(numberIn(value, where) * oneSecond),
+    setTarget: (value) => setTargetMs(targetOf(numberIn(value, where))),
+    setEvery: (value) => setInterval(numberIn(value, where) * oneSecond),
   };
   return {
     dispose: () => page.dispose(),
     take: (edge: GraphEdge): string[] => {
-      const [name, value] = edge.label.split("_");
-      const step = steps[name];
+      const step = steps[edge.action];
       if (step === undefined) throw new Error(`the page takes no step ${edge.label}.`);
       calls.length = 0;
-      step(value);
+      step(edge.parameters[0]);
       flush();
       const to = varsOf(graph, edge.to);
       const phase = stringIn(to.phase, where);

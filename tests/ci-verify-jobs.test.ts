@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { engineNames } from "#/scripts/browser-engines.mjs";
+import { engineNames } from "#/scripts/browser-engines.ts";
 import { hookCommand } from "#/scripts/pre-commit.ts";
 import { configuredProjectNames } from "#/vite.config.ts";
 import {

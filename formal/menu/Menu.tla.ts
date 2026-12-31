@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import { askedAfter, type HoverRequest } from "#/packages/core/src/delayed-hover-states.ts";
 import {
   menuAfterDelay,
@@ -74,7 +75,6 @@ export const agentOpens = () => {
   if (!opened && !disabled) ask("agent-open");
 };
 
-/** @fair */
 export const delayEnds = () => {
   if (waiting === "none") return;
   const ended = waiting;
@@ -83,6 +83,7 @@ export const delayEnds = () => {
   asked = "none";
   follow(menuAfterDelay(ended, { opened, pinned }, { trigger, disabled }));
 };
+TLA.fair(delayEnds);
 
 export const switchDisabled = () => {
   disabled = !disabled;
@@ -117,79 +118,86 @@ type Before = {
   disabled: boolean;
 };
 
-/** @always */
-export const aDisabledMenuTellsNothing = (before: Before) =>
-  !before.disabled || !disabled || told === "none";
+export const aDisabledMenuTellsNothing = TLA.always(
+  (before: Before) => !before.disabled || !disabled || told === "none",
+);
 
-/** @always */
-export const aDisabledMenuKeepsWhatItAskedFor = (before: Before) =>
-  asked === "none" ||
-  !before.disabled ||
-  (before.waiting === waiting && before.opened === opened && before.pinned === pinned);
+export const aDisabledMenuKeepsWhatItAskedFor = TLA.always(
+  (before: Before) =>
+    asked === "none" ||
+    !before.disabled ||
+    (before.waiting === waiting && before.opened === opened && before.pinned === pinned),
+);
 
-/** @always */
-export const itTellsOnlyAChange = (before: Before) =>
-  told === "none" || before.opened === (told === "close");
+export const itTellsOnlyAChange = TLA.always(
+  (before: Before) => told === "none" || before.opened === (told === "close"),
+);
 
-/** @always */
-export const aPressSwitchesAClickMenu = (before: Before) =>
-  asked !== "target-press" ||
-  trigger !== "click" ||
-  disabled ||
-  told === (before.opened ? "close" : "open");
+export const aPressSwitchesAClickMenu = TLA.always(
+  (before: Before) =>
+    asked !== "target-press" ||
+    trigger !== "click" ||
+    disabled ||
+    told === (before.opened ? "close" : "open"),
+);
 
-/** @always */
-export const aPressPinsAMenuThatHovers = (before: Before) =>
-  asked !== "target-press" ||
-  trigger !== "click-hover" ||
-  disabled ||
-  (pinned &&
-    (before.opened
-      ? told === "none" && waiting === before.waiting
-      : delayed
-        ? told === "none" && waiting === "open"
-        : told === "open"));
+export const aPressPinsAMenuThatHovers = TLA.always(
+  (before: Before) =>
+    asked !== "target-press" ||
+    trigger !== "click-hover" ||
+    disabled ||
+    (pinned &&
+      (before.opened
+        ? told === "none" && waiting === before.waiting
+        : delayed
+          ? told === "none" && waiting === "open"
+          : told === "open")),
+);
 
-/** @always */
-export const aPressDoesNothingToAHoverMenu = (before: Before) =>
-  asked !== "target-press" ||
-  trigger !== "hover" ||
-  (told === "none" && before.waiting === waiting);
+export const aPressDoesNothingToAHoverMenu = TLA.always(
+  (before: Before) =>
+    asked !== "target-press" ||
+    trigger !== "hover" ||
+    (told === "none" && before.waiting === waiting),
+);
 
-/** @always */
-export const thePointerThatComesKeepsItOpen = (before: Before) =>
-  (asked !== "target-enter" && asked !== "dropdown-enter") ||
-  trigger === "click" ||
-  disabled ||
-  (waiting !== "close" &&
-    (delayed ? waiting === "open" : before.opened || told === "open") &&
-    pinned === (before.opened && before.pinned));
+export const thePointerThatComesKeepsItOpen = TLA.always(
+  (before: Before) =>
+    (asked !== "target-enter" && asked !== "dropdown-enter") ||
+    trigger === "click" ||
+    disabled ||
+    (waiting !== "close" &&
+      (delayed ? waiting === "open" : before.opened || told === "open") &&
+      pinned === (before.opened && before.pinned)),
+);
 
-/** @always */
-export const aPinnedMenuStaysWhenThePointerLeavesItsTarget = (before: Before) =>
-  asked !== "target-leave" ||
-  !before.pinned ||
-  (told === "none" && before.waiting === waiting && pinned);
+export const aPinnedMenuStaysWhenThePointerLeavesItsTarget = TLA.always(
+  (before: Before) =>
+    asked !== "target-leave" ||
+    !before.pinned ||
+    (told === "none" && before.waiting === waiting && pinned),
+);
 
-/** @always */
-export const thePointerThatLeavesCloses = (before: Before) =>
-  (asked !== "target-leave" && asked !== "dropdown-leave") ||
-  trigger === "click" ||
-  disabled ||
-  (asked === "target-leave" && before.pinned) ||
-  (delayed ? waiting === "close" : !before.opened || told === "close");
+export const thePointerThatLeavesCloses = TLA.always(
+  (before: Before) =>
+    (asked !== "target-leave" && asked !== "dropdown-leave") ||
+    trigger === "click" ||
+    disabled ||
+    (asked === "target-leave" && before.pinned) ||
+    (delayed ? waiting === "close" : !before.opened || told === "close"),
+);
 
-/** @always */
-export const anEndedDelayDoesWhatWaited = (before: Before) =>
-  before.waiting === "none" ||
-  waiting !== "none" ||
-  asked !== "none" ||
-  disabled !== before.disabled ||
-  before.opened !== opened ||
-  disabled ||
-  told === (before.opened === (before.waiting === "open") ? "none" : before.waiting);
+export const anEndedDelayDoesWhatWaited = TLA.always(
+  (before: Before) =>
+    before.waiting === "none" ||
+    waiting !== "none" ||
+    asked !== "none" ||
+    disabled !== before.disabled ||
+    before.opened !== opened ||
+    disabled ||
+    told === (before.opened === (before.waiting === "open") ? "none" : before.waiting),
+);
 
 const nothingWaits = () => waiting === "none";
 
-/** @leadsTo nothingWaits */
-export const whatWaitsEnds = () => !nothingWaits();
+export const whatWaitsEnds = TLA.leadsTo(() => !nothingWaits(), nothingWaits);

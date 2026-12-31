@@ -20,9 +20,12 @@ import { library, shown } from "#/tests/popover-pages.tsx";
 const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
+  Autocomplete,
   Checkbox,
   Editable,
   Combobox,
+  createAccordion,
+  createAutocomplete,
   createCombobox,
   createSelect,
   createVirtualizedCombobox,
@@ -32,6 +35,7 @@ const {
   Menu,
   JsonInput,
   NativeSelect,
+  createPinInput,
   PinInput,
   PillsInput,
   Popover,
@@ -266,6 +270,18 @@ const item = () => (
   </Accordion.Item>
 );
 
+const pinInputOf = (view: Case["view"]): Case => ({
+  view,
+  act: (target, round) => userEvent.fill(target.querySelectorAll("input")[round - 1], `${round}`),
+  state: (target) => {
+    const cells = [...target.querySelectorAll("input")];
+    return {
+      shown: cells.map(({ value }) => value),
+      focused: cells.findIndex((cell) => cell === document.activeElement),
+    };
+  },
+});
+
 const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
   Accordion: {
     "one item": accordionOf(
@@ -278,6 +294,15 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
     "with multiple": accordionOf(
       holding<string[]>([], ({ given, changed }) => (
         <Accordion multiple value={given()} onChange={changed}>
+          {item()}
+        </Accordion>
+      )),
+    ),
+  },
+  createAccordion: {
+    "one item": accordionOf(
+      holding<string | null>(null, ({ given, changed }) => (
+        <Accordion controller={createAccordion({ value: given, onChange: changed })}>
           {item()}
         </Accordion>
       )),
@@ -477,20 +502,11 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
     )),
   },
   PinInput: {
-    alone: {
-      view: holding("", ({ given, changed }) => (
+    alone: pinInputOf(
+      holding("", ({ given, changed }) => (
         <PinInput data-testid="target" length={4} value={given()} onChange={changed} />
       )),
-      act: (target, round) =>
-        userEvent.fill(target.querySelectorAll("input")[round - 1], `${round}`),
-      state: (target) => {
-        const cells = [...target.querySelectorAll("input")];
-        return {
-          shown: cells.map(({ value }) => value),
-          focused: cells.findIndex((cell) => cell === document.activeElement),
-        };
-      },
-    },
+    ),
   },
   Popover: {
     "pressed on its target": popoverOf(press),
@@ -582,6 +598,25 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         return userEvent.keyboard("{ArrowDown}");
       },
     },
+  },
+  Autocomplete: {
+    "its text": typed(({ given, changed }) => (
+      <Autocomplete
+        aria-label="Autocomplete"
+        data={["a"]}
+        data-testid="target"
+        value={given()}
+        onChange={changed}
+      />
+    )),
+  },
+  createAutocomplete: {
+    "its text": typed(({ given, changed }) => {
+      const store = createAutocomplete({ value: given, onChange: changed });
+      return (
+        <Autocomplete aria-label="Autocomplete" data={["a"]} data-testid="target" store={store} />
+      );
+    }),
   },
   Select: {
     "its value": selectOf(({ given, changed }) => (
@@ -749,6 +784,14 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       },
       state: shownPopover,
     },
+  },
+  createPinInput: {
+    "in a PinInput": pinInputOf(
+      holding("", ({ given, changed }) => {
+        const code = createPinInput({ length: 4, value: given, onChange: changed });
+        return <PinInput data-testid="target" controller={code} />;
+      }),
+    ),
   },
 };
 

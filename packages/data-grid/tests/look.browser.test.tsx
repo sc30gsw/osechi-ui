@@ -189,11 +189,16 @@ test("no setting of the grid becomes an attribute of its element", () => {
     withRowBorders: true,
     withScrollArea: true,
     withTableBorder: true,
+    labels: { rowNumber: "Nr" },
+    selectionHitArea: 4,
+    selectOnRowClick: true,
   }));
   expect(all(root)[0]?.getAttributeNames().sort()).toEqual([
     "class",
     "data-row-borders",
     "data-size",
+    "data-sort-indicator",
+    "data-sort-indicator-position",
     "data-tabular-nums",
     "data-text-overflow",
     "data-with-column-borders",
@@ -217,7 +222,14 @@ test("every part has the class that is named for it", () => {
     tbody: 1,
     tr: 3,
     th: 2,
+    headerCell: 2,
+    headerLabel: 2,
+    sortIcon: 0,
     td: 6,
+    selectAllCheckbox: 0,
+    selectionCheckbox: 0,
+    selectionControl: 0,
+    rowNumber: 0,
     emptyState: 0,
   });
   setData([]);

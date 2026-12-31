@@ -7,7 +7,7 @@ import {
   buildDeclarations,
   withLocalSpecifiers,
   withoutStylexTypes,
-} from "#/build-declarations.mjs";
+} from "#/build-declarations.ts";
 
 const stylesDeclaration = [
   'import * as stylex from "@stylexjs/stylex";',

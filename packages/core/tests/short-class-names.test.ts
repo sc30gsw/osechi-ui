@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { shortClassNames, withShortNames } from "#/short-class-names.mjs";
+import { shortClassNames, withShortNames } from "#/short-class-names.ts";
 import { libraryOutputs } from "#/tests/built-library.ts";
 
 type Rule = [name: string, rule: { ltr: string }, priority: number];

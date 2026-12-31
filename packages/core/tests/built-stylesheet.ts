@@ -7,7 +7,7 @@ import {
   LIBRARY_CASCADE_LAYER,
   LIBRARY_CLASS_PREFIX,
   sdkHiddenRuleSource,
-} from "#/build-pipeline.mjs";
+} from "#/build-pipeline.ts";
 import { colorSchemeLayer } from "#/src/layers.ts";
 import { stableClassPrefix } from "#/src/stable-class.ts";
 import { builtStylesheet } from "#/tests/built-library.ts";

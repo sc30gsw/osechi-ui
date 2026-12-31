@@ -1,10 +1,8 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.dataGridRowSelection;
+const model = "formal/data-grid-row-selection/DataGridRowSelection.tla.ts";
 const selection = "packages/data-grid/src/internal-row-selection.ts";
 const presses = "packages/data-grid/src/internal-selection-presses.ts";
-const modelTest = "tests/formal-data-grid-row-selection-model.test.ts";
 const page = "packages/data-grid/tests/row-selection-model.browser.test.tsx";
 const boxes = "packages/data-grid/tests/row-selection.browser.test.tsx";
 const pageReplay =
@@ -18,7 +16,7 @@ const pageRun = {
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [modelTest] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page, boxes] },
   ],
   breaks: [
@@ -64,8 +62,8 @@ export default skillChecks({
       edits: [
         {
           file: model,
-          replace: "With(Between(start, row) \\cap selectable, row \\notin selected)",
-          with: "With(Between(start, row), row \\notin selected)",
+          replace: "isBetween(each, start, row) && canSelect(each)",
+          with: "isBetween(each, start, row)",
         },
       ],
       steps: [

@@ -257,8 +257,8 @@ export default skillChecks({
       edits: [
         {
           file: "apps/storybook/src/Group.stories.tsx",
-          replace: '  alike: keywordGroupsOfAPropertySetByAVariable("wrap", "nowrap"),\n',
-          with: '  alike: keywordGroupsOfAPropertySetByAVariable("wrap", "nowrap").map((group) => ({ ...group, because: { ...group.because, reason: "another because" } })),\n',
+          replace: '...keywordGroupsOfAPropertySetByAVariable("wrap", "nowrap"),',
+          with: '...keywordGroupsOfAPropertySetByAVariable("wrap", "nowrap").map((group) => ({ ...group, because: { ...group.because, reason: "another because" } })),',
         },
       ],
       steps: [

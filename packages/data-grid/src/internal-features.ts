@@ -2,9 +2,11 @@ import {
   columnPinningFeature,
   columnSizingFeature,
   columnVisibilityFeature,
+  createPaginatedRowModel,
   createSortedRowModel,
   type RowData,
   type RowModel,
+  rowPaginationFeature,
   rowSelectionFeature,
   rowSortingFeature,
   sortFn_alphanumeric,
@@ -25,6 +27,12 @@ function createSortedRows(
   return createSortedRowModel<DataGridFeatures, RowData>()(table);
 }
 
+function createPageOfRows(
+  table: Table<DataGridFeatures, RowData>,
+): () => RowModel<DataGridFeatures, RowData> {
+  return createPaginatedRowModel<DataGridFeatures, RowData>()(table);
+}
+
 export const dataGridFeatures = {
   coreReactivityFeature: solidReactivity,
   columnMeta: {} as DataGridColumnMeta,
@@ -32,6 +40,8 @@ export const dataGridFeatures = {
   columnPinningFeature,
   columnSizingFeature,
   columnVisibilityFeature,
+  paginatedRowModel: createPageOfRows,
+  rowPaginationFeature,
   rowSelectionFeature,
   rowSortingFeature,
   sortedRowModel: createSortedRows,

@@ -1,8 +1,15 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, onTestFinished, test } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
-import { keyOf, numberIn, numbersIn, type Vars } from "../../../scripts/formal/tla-value.ts";
+import {
+  booleansIn,
+  keyOf,
+  numberIn,
+  stringIn,
+  type TlaValue,
+  type Vars,
+} from "../../../scripts/formal/tla-value.ts";
+import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { modelGraph } from "../../primitives/tests/support/model-graph.ts";
 import { createDataGridColumnHelper } from "#/src/create-data-grid-column-helper.ts";
 import { createDataGrid } from "#/src/create-data-grid.ts";
@@ -10,10 +17,12 @@ import { focusSettled } from "#/tests/support/harness.ts";
 
 const { DataGrid } = await import("#/dist/DataGrid.jsx");
 
-const graph = await modelGraph(formalModels.dataGridRowFocus);
+const graph = await modelGraph("formal/data-grid-row-focus/DataGridRowFocus.tla.ts");
 const where = "the row focus replay";
 const none = 0;
 const every = [1, 2, 3, 4];
+
+const rowsIn = (shown: TlaValue) => every.filter((row) => booleansIn(shown, where)[row - 1]);
 
 type Numbered = { id: string };
 
@@ -50,13 +59,17 @@ function modelledGrid() {
     setShown(next);
     flush();
   };
-  const acts: Readonly<Record<string, (value: string) => void>> = {
+  const acts: Readonly<Record<string, (value: TlaValue) => void>> = {
     press: (key) =>
       focused()?.dispatchEvent(
-        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+        new KeyboardEvent("keydown", {
+          key: stringIn(key, where),
+          bubbles: true,
+          cancelable: true,
+        }),
       ),
     focusOn: (id) => focusOn(Number(id)),
-    switch: (id) => show(every.filter((row) => shown().includes(row) !== (row === Number(id)))),
+    comeOrGo: (id) => show(every.filter((row) => shown().includes(row) !== (row === Number(id)))),
     turnPage: () => show(every.filter((row) => !shown().includes(row))),
   };
   return {
@@ -64,11 +77,10 @@ function modelledGrid() {
       show(every);
       focusOn(numberIn(vars.held, where));
       if (numberIn(vars.focus, where) === none) focusOn(none);
-      show(numbersIn(vars.shown, where));
+      show(rowsIn(vars.shown));
     },
-    take: (label: string) => {
-      const [action, value] = label.split("_");
-      acts[action]?.(value);
+    take: ({ action, parameters }: GraphEdge) => {
+      acts[action](parameters[0]);
       flush();
     },
     got: () => {
@@ -85,7 +97,7 @@ function modelledGrid() {
 function expectedOf({ shown, focus, tabStop }: Vars) {
   const stop = numberIn(tabStop, where);
   return {
-    shown: numbersIn(shown, where),
+    shown: rowsIn(shown),
     focus: numberIn(focus, where),
     tabStops: stop === none ? [] : [stop],
   };
@@ -105,7 +117,7 @@ test(
         if (to === undefined) throw new Error(`the model's graph has no state ${edge.to}.`);
         grid.startAt(vars);
         await focusSettled();
-        grid.take(edge.label);
+        grid.take(edge);
         await focusSettled();
         taken += 1;
         const [got, expected] = [grid.got(), expectedOf(to)].map(keyOf);

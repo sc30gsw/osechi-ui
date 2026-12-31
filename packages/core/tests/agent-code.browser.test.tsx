@@ -149,6 +149,18 @@ test("a code the app refuses goes back, and the agent can ask for it again", asy
   expect(asked).toEqual(["3456", "3456"]);
 });
 
+test("a listener tells what the agent wrote from what the user typed", async () => {
+  const probe = await mount(() => <PinInput aria-label="Code" />);
+  const sources: string[] = [];
+  open.push(probe.agent.subscribe(({ source }) => sources.push(source)));
+  await probe.fill("1234");
+  await probe.clear();
+  probe.host.querySelector("input")?.focus();
+  document.execCommand("insertText", false, "5");
+  await expect.poll(probe.shown).toEqual(["5", "", "", ""]);
+  await expect.poll(() => sources).toEqual(["agent", "agent", "programmatic"]);
+});
+
 test("an agent asks again for a code after the app failed to take it", async () => {
   let fails = true;
   const [code, setCode] = createSignal("");

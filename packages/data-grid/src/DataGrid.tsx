@@ -138,6 +138,10 @@ const styles = stylex.create({
       '[data-size="xl"]': "1.25rem",
     },
     "--data-grid-height": "auto",
+    "--data-grid-last-cell-border-width": {
+      default: "0px",
+      "[data-last-column-resize-buffer]": "var(--data-grid-column-border-width)",
+    },
     "--data-grid-header-end-direction": {
       default: "row",
       '[data-sort-indicator-position="inline"]': "row-reverse",
@@ -402,6 +406,10 @@ const styles = stylex.create({
   },
   td: {
     ...cellLook,
+    borderInlineEndWidth: {
+      ...cellLook.borderInlineEndWidth,
+      ":last-child": "var(--data-grid-last-cell-border-width)",
+    },
     borderBlockStartColor: "var(--data-grid-row-border-color)",
     borderBlockStartStyle: "solid",
     borderBlockStartWidth: "var(--data-grid-line-width)",
@@ -539,7 +547,6 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
     ...table().getCenterVisibleLeafColumns(),
     ...table().getEndVisibleLeafColumns(),
   ]);
-  const headerGroups = () => table().getHeaderGroups();
   const size = () => props.size ?? store().size;
   const isFixed = () => props.tableLayout !== "auto";
   const hasColumnWidths = () => isFixed() || store().withColumnResizing;
@@ -679,7 +686,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
               />
             </Show>
             <thead {...part("thead")}>
-              <For each={headerGroups()} keyed={(group) => group.id}>
+              <For each={table().getHeaderGroups()} keyed={(group) => group.id}>
                 {(group) => (
                   <tr>
                     <For each={group().headers} keyed={headerKey}>

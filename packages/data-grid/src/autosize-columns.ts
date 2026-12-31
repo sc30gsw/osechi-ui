@@ -1,3 +1,4 @@
+import { widthWithinLimits } from "#/src/internal-column-sizing.ts";
 import type { RowData } from "#/src/internal-table-core.ts";
 import { utilityOf } from "#/src/internal-utility-columns.ts";
 import type { DataGridTable } from "#/src/types.ts";
@@ -13,9 +14,6 @@ export type AutosizeColumnsOptions = {
   /** The least width of a column, in pixels. Default `50`. */
   minWidth?: number | undefined;
 };
-
-const rowsWithoutColumns =
-  "[data-expanded-row], [data-empty-row], [data-skeleton-row], [data-group-row]";
 
 function tableIn(container: HTMLElement): HTMLTableElement | null {
   return container.matches("table")
@@ -38,7 +36,7 @@ function naturalWidths(
   const copy = drawn.cloneNode(false) as HTMLTableElement;
   const fitted = new Map<string, HTMLElement>();
   for (const row of drawn.rows) {
-    if (row.matches(rowsWithoutColumns)) continue;
+    if (row.matches("[data-empty-row]")) continue;
     const copiedRow = row.cloneNode(false) as HTMLTableRowElement;
     for (const cell of row.cells) {
       const isCounted = isFitted(cell);
@@ -63,8 +61,8 @@ function naturalWidths(
 }
 
 /**
- * Makes columns as wide as what their cells show, between `minWidth` and `maxWidth`. It reads the
- * rows that are on the page now, and leaves a column without a cell there as it is.
+ * Makes columns as wide as what their cells show, between `minWidth` and `maxWidth` and within the
+ * `minSize` and `maxSize` of each. It reads the rows that are on the page now, and leaves a column without a cell there as it is.
  *
  * ```tsx
  * let root!: HTMLDivElement;
@@ -99,7 +97,11 @@ export function autosizeColumns<Data extends RowData>(
   );
   const widths = Object.entries(natural).map(([id, width]) => [
     id,
-    Math.min(Math.max(options.minWidth ?? 50, width), options.maxWidth ?? 500),
+    widthWithinLimits(
+      table,
+      id,
+      Math.min(Math.max(options.minWidth ?? 50, width), options.maxWidth ?? 500),
+    ),
   ]);
   if (widths.length === 0) return;
   table.setColumnSizing((before) => ({ ...before, ...Object.fromEntries(widths) }));

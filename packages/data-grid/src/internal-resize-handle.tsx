@@ -16,9 +16,13 @@ export function ResizeHandle<Data extends RowData>(props: ResizeHandleProps<Data
   const handle = props.part("resizeHandle");
   let element!: HTMLDivElement;
   let starts: ReturnType<ColumnResize<Data>["start"]> = [];
-  const { ref, isActive } = createSideDrag(({ isFirst, isLast, right, hasMoved }) => {
+  const { ref, isActive } = createSideDrag(({ isFirst, isLast, isCanceled, right, hasMoved }) => {
     if (isFirst && element.parentElement)
       starts = props.resize.start(props.header, element.parentElement);
+    if (isCanceled) {
+      if (props.resize.isLive() && right !== 0) props.resize.commit(starts, 0);
+      return;
+    }
     if (!isLast) props.resize.move(starts, right);
     if (props.resize.isLive() ? hasMoved : isLast && right !== 0)
       props.resize.commit(starts, right);

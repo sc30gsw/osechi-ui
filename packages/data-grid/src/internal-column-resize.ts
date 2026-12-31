@@ -1,5 +1,6 @@
 import { createDirection } from "@osechi/core";
 import { createEffect, createSignal } from "solid-js";
+import { widthWithinLimits } from "#/src/internal-column-sizing.ts";
 import type { columnResizingState, RowData } from "#/src/internal-table-core.ts";
 import type { DataGridHeader, DataGridStore, DataGridTable } from "#/src/types.ts";
 
@@ -39,9 +40,8 @@ function widthsAfter<Data extends RowData>(
   return Object.fromEntries(
     starts.map(([id, width]) => {
       const share = before > 0 ? width / before : 1 / starts.length;
-      const { minSize = 0, maxSize = Infinity } = table.getColumn(id)?.columnDef ?? {};
       const wanted = Math.round((width + growth * share) * 100) / 100;
-      return [id, Math.min(Math.max(minSize, wanted), maxSize)];
+      return [id, widthWithinLimits(table, id, wanted)];
     }),
   );
 }

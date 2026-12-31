@@ -419,3 +419,19 @@ test("the templates of a column receive its cell, row, column, header and table"
   expect(texts(all("th"))).toEqual(["who who 3"]);
   expect(texts(all("td"))).toEqual(["who who 36 3 Ada", "who who 20 3 Bo", "who who 28 3 Cy"]);
 });
+
+test.each([
+  { withLastColumnResizing: false, line: "0px" },
+  { withLastColumnResizing: true, line: "1px" },
+])(
+  "the line after the last column is $line in the header and in the rows with withLastColumnResizing $withLastColumnResizing",
+  ({ withLastColumnResizing, line }) => {
+    const { look } = drawn(() => ({
+      store: createDataGrid<Person>({ data: people, columns, withColumnResizing: true }),
+      withColumnBorders: true,
+      withLastColumnResizing,
+    }));
+    expect(look("thead th:last-of-type").borderInlineEndWidth).toBe(line);
+    expect(look("tbody td:last-of-type").borderInlineEndWidth).toBe(line);
+  },
+);

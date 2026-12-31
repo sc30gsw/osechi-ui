@@ -916,7 +916,7 @@ export const ResizeHandles: Story = {
     await expect(canvasElement.querySelectorAll(".osechi-DataGrid-resizeHandle")).toHaveLength(4);
     await expect(canvasElement.querySelectorAll("colgroup col")).toHaveLength(5);
     await userEvent.click(canvas.getByRole("button", { name: "Auto-size columns" }));
-    await expect(canvasElement.querySelector("table[aria-hidden='true']")).toBeNull();
+    await expect(canvasElement.querySelectorAll("table")).toHaveLength(1);
   },
 };
 

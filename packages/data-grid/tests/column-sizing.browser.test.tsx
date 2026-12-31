@@ -276,6 +276,31 @@ test("the app is told a width within the limits of the column", () => {
   expect(store.columnSizing.name).toBe(130);
 });
 
+test.each(["onEnd", "onChange"] as const)(
+  "a drag that the browser cancels leaves the width as it was with %s",
+  (columnResizeMode) => {
+    const { all, host, store } = renderGrid({ columnResizeMode });
+    press(must(all(handleSelector)[0], "resize handle"), 100);
+    moveTo(130);
+    pointer(document, "pointercancel", 130);
+    expect(store.table.getColumn("name")?.getSize()).toBe(100);
+    expect(host.querySelector(guideSelector)).toBeNull();
+  },
+);
+
+test("autosizeColumns stores a width within the limits of the column", () => {
+  const { host, store } = renderGrid({
+    columns: [
+      { accessorKey: "name", header: "Name", minSize: 180 },
+      { accessorKey: "city", header: "City", maxSize: 60 },
+    ],
+    data: [{ name: "A", age: 1, city: "A city with a long name", country: "FR" }],
+  });
+  autosizeColumns(store.table, host);
+  flush();
+  expect(store.columnSizing).toEqual({ name: 180, city: 60 });
+});
+
 test("autosizeColumns leaves the page's own fields as they are", () => {
   const { host, store } = renderGrid({
     columns: [
@@ -458,7 +483,7 @@ test("autosizeColumns measures content, ignores spanning cells, and removes the 
 
   autosizeColumns(store.table, host, { minWidth: 50, maxWidth: 500 });
   flush();
-  expect(host.querySelector('table[aria-hidden="true"]')).toBeNull();
+  expect(host.querySelectorAll("table")).toHaveLength(1);
   expect(store.columnSizing.name).toBeGreaterThanOrEqual(50);
   expect(store.table.getColumn("city")?.getSize()).toBe(
     baseline.store.table.getColumn("city")?.getSize(),
@@ -548,5 +573,5 @@ test("autosizeColumns removes the temporary measuring table even if measurement 
   } finally {
     spy.mockRestore();
   }
-  expect(host.querySelector('table[aria-hidden="true"]')).toBeNull();
+  expect(host.querySelectorAll("table")).toHaveLength(1);
 });

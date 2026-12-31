@@ -1,12 +1,26 @@
 import { createDirection } from "@osechi/core";
 import { createMemo } from "solid-js";
 import type { RowData, TableOptions } from "#/src/internal-table-core.ts";
-import type { DataGridColumnSizing, DataGridFeatures, DataGridOptions } from "#/src/types.ts";
+import type {
+  DataGridColumnSizing,
+  DataGridFeatures,
+  DataGridOptions,
+  DataGridTable,
+} from "#/src/types.ts";
 
 type ColumnSizing = {
   readonly isResizable: () => boolean;
   readonly options: Partial<TableOptions<DataGridFeatures, RowData>>;
 };
+
+export function widthWithinLimits<Data extends RowData>(
+  table: DataGridTable<Data>,
+  id: string,
+  width: number,
+): number {
+  const { minSize = 0, maxSize = Infinity } = table.getColumn(id)?.columnDef ?? {};
+  return Math.min(Math.max(minSize, width), maxSize);
+}
 
 export function createColumnSizing<Data extends RowData>(
   options: DataGridOptions<Data>,

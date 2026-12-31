@@ -11,6 +11,7 @@ import {
 import { isServer, type JSX, type ValidComponent } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
 import { type BelowWidth, createBelowWidth } from "#/src/create-below-width.ts";
+import { keepFocusClear } from "#/src/keep-focus-clear.ts";
 import { callEach } from "#/src/call-each.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
@@ -362,6 +363,7 @@ export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBa
     swipedAway: () => closeAsked("swipe"),
     setContent: (element) => {
       content = element;
+      keepFocusClear(element);
     },
     initialFocus: () => initialFocusIn(content),
     scrollArea: () => props.scrollAreaComponent,

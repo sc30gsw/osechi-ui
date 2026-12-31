@@ -8,7 +8,7 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { Button, Modal, ScrollArea, TextInput } = library;
+const { Button, Drawer, Modal, ScrollArea, TextInput } = library;
 
 await linkLibraryStylesheets();
 
@@ -155,36 +155,111 @@ test.each([
   },
 );
 
-test("a field that Tab reaches stands clear of the sticky header and footer", async () => {
-  shown(() => (
-    <Modal.Root opened onClose={() => undefined}>
-      <Modal.Content aria-label="Modal">
-        <Modal.Header>
-          <Modal.Title>Title</Modal.Title>
-          <Modal.CloseButton aria-label="Close" />
-        </Modal.Header>
-        <Modal.Body>
-          {Array.from({ length: 30 }, (_, at) => (
-            <TextInput aria-label={`Field ${at}`} />
-          ))}
-        </Modal.Body>
+const fields = () =>
+  Array.from({ length: 20 }, (_, at) => <TextInput aria-label={`Field ${at}`} />);
+
+const threeRows = () => [0, 1, 2].map((row) => <Button fullWidth>{`Choice ${row}`}</Button>);
+
+test.each([
+  {
+    name: "a Modal",
+    dialog: () => (
+      <Modal label="Title" opened onClose={() => undefined}>
+        {fields()}
         <Modal.Footer>
           <Button>Save</Button>
         </Modal.Footer>
-      </Modal.Content>
-    </Modal.Root>
-  ));
+      </Modal>
+    ),
+  },
+  {
+    name: "a Modal with a tall header and footer",
+    dialog: () => (
+      <Modal.Root opened onClose={() => undefined} styles={{ header: { height: "120px" } }}>
+        <Modal.Content aria-label="Modal">
+          <Modal.Header>
+            <Modal.CloseButton aria-label="Close" />
+          </Modal.Header>
+          <Modal.Body>{fields()}</Modal.Body>
+          <Modal.Footer style={{ "flex-direction": "column" }}>{threeRows()}</Modal.Footer>
+        </Modal.Content>
+      </Modal.Root>
+    ),
+  },
+  {
+    name: "a Modal with a scroll area",
+    dialog: () => (
+      <Modal.Root
+        opened
+        onClose={() => undefined}
+        scrollAreaComponent={ScrollArea.Autosize}
+        transitionProps={{ duration: 0 }}
+      >
+        <Modal.Content aria-label="Modal">
+          <Modal.Header>
+            <Modal.CloseButton aria-label="Close" />
+          </Modal.Header>
+          <Modal.Body>{fields()}</Modal.Body>
+          <Modal.Footer>
+            <Button>Save</Button>
+          </Modal.Footer>
+        </Modal.Content>
+      </Modal.Root>
+    ),
+  },
+  {
+    name: "a Drawer",
+    dialog: () => (
+      <Drawer.Root opened onClose={() => undefined}>
+        <Drawer.Content aria-label="Drawer">
+          <Drawer.Header>
+            <Drawer.CloseButton aria-label="Close" />
+          </Drawer.Header>
+          <Drawer.Body>{fields()}</Drawer.Body>
+          <Drawer.Footer>
+            <Button>Save</Button>
+          </Drawer.Footer>
+        </Drawer.Content>
+      </Drawer.Root>
+    ),
+  },
+])("a field of $name that Tab reaches stands clear of its header and footer", async (given) => {
+  shown(given.dialog);
   await atRest();
   const isClear = (field: Element) => {
     const { top, bottom } = field.getBoundingClientRect();
     return top >= box("header").bottom - 1 && bottom <= box("footer").top + 1;
   };
   for (const key of ["{Tab}", "{Shift>}{Tab}{/Shift}"]) {
-    for (let press = 0; press < 31; press += 1) {
+    const reached = new Set<Element>();
+    for (let press = 0; press < 26; press += 1) {
       await userEvent.keyboard(key);
       const field = document.activeElement;
       if (!(field instanceof HTMLInputElement)) continue;
+      reached.add(field);
       await expect.poll(() => [field.ariaLabel, isClear(field)]).toEqual([field.ariaLabel, true]);
     }
+    expect(reached.size).toBe(20);
+  }
+});
+
+test("the text of a Modal stays where it is when Tab reaches a button of the footer", async () => {
+  shown(() => (
+    <Modal label="Terms" opened onClose={() => undefined}>
+      {Array.from({ length: 80 }, () => (
+        <p>Terms</p>
+      ))}
+      <Modal.Footer>
+        <Button>Decline</Button>
+        <Button>Accept</Button>
+      </Modal.Footer>
+    </Modal>
+  ));
+  await atRest();
+  one("[role=dialog]").scrollTop = 1000;
+  for (const name of ["Decline", "Accept"]) {
+    while (document.activeElement?.textContent !== name) await userEvent.keyboard("{Tab}");
+    await atRest();
+    expect(one("[role=dialog]").scrollTop, name).toBeCloseTo(1000, 0);
   }
 });

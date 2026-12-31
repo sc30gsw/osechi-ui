@@ -17,8 +17,6 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleKey, VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
-const padding = `var(--mb-padding, calc(1.5 * ${tokens["--osechi-spacing-md"]}))`;
-
 const styles = stylex.create({
   root: {
     "--modal-content-radius": "initial",
@@ -98,14 +96,6 @@ const styles = stylex.create({
     pointerEvents: {
       default: "auto",
       "[data-hidden]": "none",
-    },
-    scrollPaddingBlockEnd: {
-      default: null,
-      ":has(> footer[data-sticky])": `calc(${padding} + 4.5rem)`,
-    },
-    scrollPaddingBlockStart: {
-      default: null,
-      ":has(> header[data-sticky])": `calc(1.5 * ${padding} + 2.5rem)`,
     },
     transform: {
       default: "var(--layer-in-transform, none)",

@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import { type Hearing, lookAfter, textToShow } from "#/packages/core/src/held-text-states.ts";
 
 type Text = "a" | "b";
@@ -86,19 +87,19 @@ const lookAtTheField = () => {
   }
 };
 
-/** @fair */
 export const look = () => {
   if (!owedNow) return;
   owedNow = false;
   lookAtTheField();
 };
+TLA.fair(look);
 
-/** @strongFair */
 export const lookLater = () => {
   if (!isFree() || !owedLater) return;
   owedLater = false;
   lookAtTheField();
 };
+TLA.strongFair(lookLater);
 
 export const write = (text: Text) => {
   if (owedNow || held === text) return;
@@ -126,16 +127,14 @@ export const aFieldThatLeftOwesNothing = () => page === "live" || (!owedNow && !
 
 type Before = { page: "live" | "left"; shows: Text };
 
-/** @always */
-export const aFieldThatLeftIsNotWritten = (before: Before) =>
-  before.page === "live" || shows === before.shows;
+export const aFieldThatLeftIsNotWritten = TLA.always(
+  (before: Before) => before.page === "live" || shows === before.shows,
+);
 
 const noLookIsOwedNow = () => !owedNow;
 
-/** @leadsTo noLookIsOwedNow */
-export const aLookOwedNowComes = () => !noLookIsOwedNow();
+export const aLookOwedNowComes = TLA.leadsTo(() => !noLookIsOwedNow(), noLookIsOwedNow);
 
 const noLookIsOwedLater = () => !owedLater;
 
-/** @leadsTo noLookIsOwedLater */
-export const aLookOwedLaterComes = () => !noLookIsOwedLater();
+export const aLookOwedLaterComes = TLA.leadsTo(() => !noLookIsOwedLater(), noLookIsOwedLater);

@@ -1,8 +1,11 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
+import { importChecks } from "#/scripts/skill-checks.ts";
 import {
   everyStoryRuns,
+  firefoxStoryRuns,
+  mostStoryFilesInOneFirefox,
   mostStoryFilesInOneWebkit,
   partsOf,
   storyFiles,
@@ -10,6 +13,8 @@ import {
   trackedFilesIn,
   webkitStoryRuns,
 } from "#/scripts/story-files.ts";
+import { repositoryRoot } from "#/scripts/repository.ts";
+import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
@@ -79,15 +84,16 @@ test(
   },
 );
 
-test(
-  "the check skills run each story file in WebKit once, and no part holds more files than one WebKit takes",
+test.each([
+  { engine: "WebKit", runs: webkitStoryRuns, most: mostStoryFilesInOneWebkit },
+  { engine: "Firefox", runs: firefoxStoryRuns, most: mostStoryFilesInOneFirefox },
+])(
+  "the check skills run each story file in $engine once, and no part holds more files than one run of it takes",
   { tags: ["rule:check-skills-run-every-story"] },
-  () => {
-    const runs = webkitStoryRuns.map(({ files }) => files);
-    expect(runs.flat().sort()).toEqual(storyFiles);
-    expect(Math.max(...runs.map(({ length }) => length))).toBeLessThanOrEqual(
-      mostStoryFilesInOneWebkit,
-    );
+  ({ runs, most }) => {
+    const parts = runs.map(({ files }) => files);
+    expect(parts.flat().sort()).toEqual(storyFiles);
+    expect(Math.max(...parts.map(({ length }) => length))).toBeLessThanOrEqual(most);
   },
 );
 
@@ -113,5 +119,26 @@ test.each(["stories (chromium)", "stories in*(chromium)", "stories*(firefox)", "
       .flatMap(({ files }) => files);
 
     expect(storyFiles.filter((file) => !opened.includes(file))).toEqual([]);
+  },
+);
+
+test(
+  "no break of a skill runs more story files than one browser takes, so its time does not grow with the stories",
+  { tags: ["rule:check-skills-run-every-story"] },
+  async () => {
+    const tooWide = [];
+    for (const skill of checkSkillNames(repositoryRoot)) {
+      const { breaks } = await importChecks(repositoryRoot, skill);
+      for (const { name, steps } of breaks) {
+        const opened = steps.flatMap(({ run }) => ("files" in run ? run.files : []));
+        const stories = storyFiles.filter((file) => opened.includes(file)).length;
+        if (stories > mostStoryFilesInOneWebkit) {
+          tooWide.push(
+            `${skill}, "${name}": it runs ${stories} story files. Name only the files that hold the stories it breaks.`,
+          );
+        }
+      }
+    }
+    expect(tooWide).toEqual([]);
   },
 );

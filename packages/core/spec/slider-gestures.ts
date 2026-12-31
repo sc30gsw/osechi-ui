@@ -13,10 +13,14 @@ const later = () => new Promise((resolve) => requestAnimationFrame(() => setTime
 
 export async function pressAt(area: Element, share: number, button = 0) {
   const { left, top, width, height } = area.getBoundingClientRect();
-  const place = { clientX: left + width * share, clientY: top + height / 2 };
-  area.dispatchEvent(
-    new MouseEvent("mousedown", { ...place, button, bubbles: true, cancelable: true }),
-  );
+  await pressPlace(area, { clientX: left + width * share, clientY: top + height / 2, button });
+}
+
+export async function pressPlace(
+  area: Element,
+  place: Pick<MouseEventInit, "button" | "clientX" | "clientY">,
+) {
+  area.dispatchEvent(new MouseEvent("mousedown", { ...place, bubbles: true, cancelable: true }));
   await later();
   document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
   await later();

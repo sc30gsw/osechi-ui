@@ -32,6 +32,7 @@ export { ChipGroup, type ChipGroupProps } from "#/src/ChipGroup.tsx";
 export { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 export { Code, type CodeProps } from "#/src/Code.tsx";
 export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
+export { ColorPicker, type ColorPickerProps } from "#/src/ColorPicker.tsx";
 export { ColorSwatch, type ColorSwatchProps } from "#/src/ColorSwatch.tsx";
 export { ComboboxChevron, type ComboboxChevronProps } from "#/src/ComboboxChevron.tsx";
 export { ComboboxClearButton, type ComboboxClearButtonProps } from "#/src/ComboboxClearButton.tsx";
@@ -233,6 +234,13 @@ export {
   type OsechiColorScheme,
 } from "#/src/color-schemes.ts";
 export { type ColorVariant, type OsechiPalettes } from "#/src/color-table.ts";
+export {
+  type ColorFormat,
+  convertHsvaTo,
+  type HsvaColor,
+  isColorValid,
+  parseColor,
+} from "#/src/color-values.ts";
 export { type ColorProps, type OsechiColor, type OsechiGradient } from "#/src/colors.ts";
 export { Combobox, type ComboboxProps } from "#/src/combobox.tsx";
 export {

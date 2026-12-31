@@ -163,7 +163,7 @@ export function toRgba(color: string): OsechiRgba {
   return { r: Math.round(read.r), g: Math.round(read.g), b: Math.round(read.b), a: read.a };
 }
 
-function readRgba(color: string): OsechiRgba | undefined {
+export function readRgba(color: string): OsechiRgba | undefined {
   const trimmed = color.trim();
   if (hexColor.test(trimmed)) return hexToRgba(trimmed);
   return oklchToRgba(trimmed) ?? hslToRgba(trimmed) ?? rgbToRgba(trimmed);

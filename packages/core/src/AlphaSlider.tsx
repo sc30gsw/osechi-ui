@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
 import { alphaSliderVariables } from "#/src/AlphaSlider.variables.ts";
-import { checkerboard } from "#/src/checkerboard.stylex.ts";
+import { alphaChannel, alphaOverlays } from "#/src/color-channels.ts";
 import { colorSliderLook } from "#/src/color-slider-look.ts";
 import {
   colorSliderKeys,
@@ -9,10 +9,7 @@ import {
   colorSliderRings,
   ColorSliderTrack,
   createColorSlider,
-  gradientBetweenCaps,
-  innerLine,
 } from "#/src/color-slider.tsx";
-import { isWritableValue } from "#/src/css-syntax.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {
   createParts,
@@ -24,8 +21,6 @@ import {
 } from "#/src/parts.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
-
-const shownColor = "--osechic-slider-color";
 
 const own = stylex.create({ root: {}, sliderOverlay: {}, thumb: {} });
 
@@ -42,13 +37,6 @@ export type AlphaSliderProps = ElementProps<
   }
 >;
 
-const checkers = {
-  "--color-slider-image": checkerboard.image,
-  "--color-slider-tile": checkerboard.size,
-};
-const fade = gradientBetweenCaps(["transparent", `var(${shownColor})`]);
-const hundredths = (value: number) => Math.round(value * 100) / 100;
-
 const defaults = defaultsOf<AlphaSliderProps>(alphaSliderVariables)({
   focusable: true,
   size: "md",
@@ -62,23 +50,10 @@ export function AlphaSlider(rawProps: AlphaSliderProps) {
     mod: () => [sizeMod(props.size), { alpha: true }],
     ring: colorSliderRings,
   });
-  const overlays = () => {
-    const color = isWritableValue(props.color) ? props.color : undefined;
-    return [
-      checkers,
-      { [shownColor]: color, "--color-slider-image": color === undefined ? undefined : fade },
-      innerLine,
-    ];
-  };
-  const slider = createColorSlider({
-    props,
-    max: 1,
-    rounded: hundredths,
-    valueText: (alpha) => `${Math.round(alpha * 100)}%`,
-  });
+  const slider = createColorSlider({ props, ...alphaChannel });
   return (
     <div {...root} {...slider.attributes} ref={slider.ref} onKeyDown={slider.onKeyDown}>
-      <ColorSliderTrack slider={slider} part={part} overlays={overlays()} />
+      <ColorSliderTrack slider={slider} part={part} overlays={alphaOverlays(props.color)} />
     </div>
   );
 }

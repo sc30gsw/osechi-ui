@@ -23,6 +23,7 @@ const {
   Autocomplete,
   Checkbox,
   Editable,
+  ColorPicker,
   Combobox,
   createAccordion,
   createAutocomplete,
@@ -645,6 +646,25 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       const store = createSelect({ defaultValue: "a", value: given, onChange: changed });
       return <Select aria-label="Select" data={["a", "b"]} data-testid="target" store={store} />;
     }),
+  },
+  ColorPicker: {
+    alone: {
+      view: holding("#ff0000", ({ given, changed }) => (
+        <ColorPicker
+          data-testid="target"
+          hueLabel="Hue"
+          saturationLabel="Shade"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: async (target) => {
+        target.querySelector<HTMLElement>('[aria-label="Hue"]')?.focus();
+        await userEvent.keyboard("{ArrowRight}");
+      },
+      state: (target) =>
+        target.querySelector('[aria-label="Hue"]')?.getAttribute("aria-valuenow") ?? "",
+    },
   },
   Slider: {
     alone: {

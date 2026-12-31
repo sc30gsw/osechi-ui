@@ -71,24 +71,15 @@ const shareAfterKey = new Map<string, (share: number) => number>([
   ["End", () => 1],
 ]);
 
-export const innerLine: JSX.CSSProperties = {
-  "--color-slider-line": "inset 0 0 0 0.0625rem rgba(0, 0, 0, 0.1)",
-};
-
-export function gradientBetweenCaps(colors: readonly string[]): string {
-  const cap = "var(--color-slider-cap, 0px)";
-  const stops = colors.map(
-    (color, at) => `${color} calc(${cap} + (100% - 2 * ${cap}) * ${at / (colors.length - 1)})`,
-  );
-  return `linear-gradient(to right, ${stops.join(", ")})`;
-}
-
-type ColorSliderGiven = {
-  readonly props: ColorSliderOwnProps &
-    Pick<JSX.HTMLAttributes<HTMLDivElement>, "onKeyDown" | "ref"> & { value: number };
+export type ColorSliderChannel = {
   readonly max: number;
   readonly rounded: (value: number) => number;
   readonly valueText: (value: number) => string;
+};
+
+type ColorSliderGiven = ColorSliderChannel & {
+  readonly props: ColorSliderOwnProps &
+    Pick<JSX.HTMLAttributes<HTMLDivElement>, "onKeyDown" | "ref"> & { value: number };
 };
 
 type Attributes = Pick<

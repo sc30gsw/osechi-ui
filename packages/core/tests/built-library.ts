@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { createComponent, renderToString } from "@solidjs/web";
 import type { Component } from "solid-js";
-import { definedVariables } from "#/build-pipeline.mjs";
+import { definedVariables } from "#/build-pipeline.ts";
 import type * as Colors from "#/src/colors.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";

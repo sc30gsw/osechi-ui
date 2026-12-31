@@ -20,7 +20,7 @@ import {
   readLedger,
 } from "#/scripts/migration.ts";
 import { type E2eListing, e2eListing } from "#/tests/support/e2e-listing.ts";
-import { enginesToVerify } from "#/scripts/browser-engines.mjs";
+import { enginesToVerify } from "#/scripts/browser-engines.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 

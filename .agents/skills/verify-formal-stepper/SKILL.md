@@ -21,7 +21,7 @@ When this breaks, a user skips a step of a checkout that must be done in order, 
 | `packages/core/src/create-stepper.ts`: `createStepper` | It holds the step or follows the app's, and the count of steps. Only the browser replay covers it. |
 | `packages/core/src/stepper-steps.tsx`, `packages/core/src/StepperStep.tsx`, `packages/core/src/stepper-drawn-step.tsx` | They tell the controller the steps, and draw the state and the content. Only the browser replay covers them. |
 | `formal/stepper` | The model `Stepper.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/stepper-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay: every step of the graph from every state, against the built library. |
 
 ## Run it

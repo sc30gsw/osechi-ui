@@ -74,7 +74,7 @@ Start two reviewers, each an agent of its own. The first instruction of one is t
 For each formal model the branch adds or changes, a file that `modelFilePatterns` in `scripts/formal-verification.ts` matches, draw its chart with the command below. pstack `statechart` draws a model in TLA+, with tla-ts as its checker. The `tla` skill draws a model in TypeScript, and the command says how:
 
 ```bash
-node scripts/chart-model.ts formal/tabs/RovingList.tla
+node scripts/chart-model.ts formal/tabs/RovingList.tla.ts
 ```
 
 It copies the model's modules into a scratch folder, writes beside them a module that pins the setup the chart draws and a config that points its `SPECIFICATION` at it, then prints the spec, the config, the model's view and the two variables. Read pstack `statechart` and follow it with those; the repository writes down none of its commands, options or paths, because they change between its releases. The chart's config draws the setup the playground renders, which keeps it inside the plugin's state budget. The whole space of each model is checked by its `verify-formal-*` skill, whose receipt step 3 takes from CI, so a rule that breaks only in a setup the chart leaves out fails that run.

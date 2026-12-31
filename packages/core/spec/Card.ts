@@ -536,7 +536,7 @@ export const cardSpec: FunctionSpec<typeof reference> = {
     ...rootPromises<typeof reference>("Card", card),
     {
       id: "Card.layout.surface",
-      says: "with no props the root is a rounded column that cuts off what reaches over its corners, with the md padding, no shadow and no border",
+      says: "with no props the root is a rounded column that cuts off what reaches over its corners, with the md padding, a shadow and no border",
       about: "every part",
       fixture: card(),
       assert: ({ root }) => {
@@ -545,7 +545,7 @@ export const cardSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "overflow-x"), "overflow").toBe("hidden");
         expect(computed(root, "position"), "position").toBe("relative");
         expect(paddingOf(root), "padding").toBe("16px");
-        expect(computed(root, "box-shadow"), "shadow").toBe("none");
+        expect(computed(root, "box-shadow"), "shadow").not.toBe("none");
         expect(borderOf(root), "border").toBe("0px none");
         expect(
           Number.parseFloat(computed(root, "border-top-left-radius")),

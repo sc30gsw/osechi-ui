@@ -18,6 +18,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Each prop off, then on.** `apps/playground/tests/paper.e2e.ts` drives "the surface gains a shadow, a border and square corners as each is switched on, the link inside keeps its own look, and the keyboard shows a ring on it": it hides the rest of the page, captions the state before and after each switch, and reads the shadow, border width, radius and outline of both.
+- **A link under the mouse and pressed.** Move the mouse onto the inner Paper, hold the button down, and let go. `apps/playground/tests/paper.e2e.ts` drives "a Paper that is a link turns grey under the mouse and shrinks while it is pressed, and the Paper around it does neither".
 
 ## Gotchas
 

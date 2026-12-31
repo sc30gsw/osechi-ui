@@ -42,6 +42,8 @@ export function SegmentedControlSection() {
           data={["Garden", "Street", "Yard"]}
           orientation="vertical"
           radius="md"
+          transitionDuration={400}
+          transitionTimingFunction="ease-in-out"
         />
         <SegmentedControl
           aria-label={names.season}
@@ -49,7 +51,7 @@ export function SegmentedControlSection() {
           w={260}
         />
         <SegmentedControl aria-label={names.held} data={["Large", "Small"]} readOnly />
-        <SegmentedControl aria-label={names.locked} data={["First", "Second"]} disabled />
+        <SegmentedControl aria-label={names.locked} data={["Ground floor", "Top floor"]} disabled />
         <form
           onSubmit={(event) => {
             event.preventDefault();

@@ -283,6 +283,7 @@ export function SegmentedControl<Value extends SegmentedControlValue = string>(
     ],
     color: { filled: { color: "--sc-color", text: "--sc-label-color" } },
   });
+  const indicator = part("indicator", () => ({ style: control.indicator.style() }));
   const isSeparated = (index: number) => {
     const [before, here] = [items()[index - 1], items()[index]];
     if (!props.withItemsBorders || before === undefined || here === undefined) return false;
@@ -303,10 +304,7 @@ export function SegmentedControl<Value extends SegmentedControlValue = string>(
       >
         <FormReset />
         <Show when={control.indicator.followed()}>
-          <span
-            {...part("indicator", () => ({ style: control.indicator.style() }))}
-            ref={control.indicator.ref}
-          />
+          <span {...indicator} ref={control.indicator.ref} />
         </Show>
         <For each={items()} keyed={({ value }) => value}>
           {(item, index) => (

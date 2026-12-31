@@ -113,9 +113,9 @@ describe("the segmented controls of the playground", () => {
     const still = { image: "read-only-and-disabled", parts: [group(held), group(locked)] };
     await caption(browser, component, "押す前：上は readOnly、下は disabled。", still);
     await segment(held, "Small").click();
-    await segment(locked, "Second").click({ force: true });
+    await segment(locked, "Top floor").click({ force: true });
     await expect.poll(() => radio(held, "Large").isChecked()).toBe(true);
-    expect(await radio(locked, "First").isChecked()).toBe(true);
+    expect(await radio(locked, "Ground floor").isChecked()).toBe(true);
     await caption(browser, component, "両方の右側を押した後：どちらも変わらない。", still);
   });
 

@@ -25,6 +25,7 @@ export function SegmentedControlSegment<Value>(
   let input: HTMLInputElement | undefined;
   let label: HTMLLabelElement | undefined;
   const id = createUniqueId();
+  const inputPart = untrack(() => props.part("input"));
   const chosen = () => props.control.isChosen(props.item.value);
   onSettled(() => {
     if (input === undefined || label === undefined) return undefined;
@@ -39,7 +40,7 @@ export function SegmentedControlSegment<Value>(
       data-separated={flag(props.separated)}
     >
       <input
-        {...props.part("input")}
+        {...inputPart}
         ref={(element) => {
           input = element;
         }}

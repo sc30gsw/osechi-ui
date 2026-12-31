@@ -436,7 +436,7 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
     file: "packages/core/src/scroll-aim.ts",
     reason:
-      "it reads at each scroll whether the view is at its end, and where a scroll that goes again left it, so that the next scroll elsewhere lets it go",
+      "it reads where the view and its end are at each scroll, as a scroll ends and around each measuring of a row, to tell whether to go to the end or to the row again",
   },
   {
     file: "packages/core/src/step-over-disabled.ts",

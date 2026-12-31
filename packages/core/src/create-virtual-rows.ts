@@ -63,7 +63,8 @@ function withoutScrollAnchoring({ style }: HTMLElement) {
  * one for each, so that `striped` stays with its rows. Until the page has hydrated it gives the
  * first few rows, on the server too. A row that scrolls far out of view leaves the page, and focus
  * inside it is lost. Rows added above the view push it down. A scroll to the end and `showRow` keep
- * their place while the rows they draw are measured. For thousands of rows in a store, keep the keys
+ * their place while the rows they draw are measured, but `showRow` can miss its row in a scroller
+ * with `scroll-behavior: smooth`. For thousands of rows in a store, keep the keys
  * in an array of their own, so that a change of one row does not read them all again.
  * While async keys are fetched again, the rows that were there stay and scroll. Find what a row shows
  * by its key and with `latest`, as here: without `latest`, Solid holds back a new row until the fetch

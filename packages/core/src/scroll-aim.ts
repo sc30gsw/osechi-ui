@@ -1,38 +1,40 @@
 type Aim = { readonly rows: unknown; readonly go: () => void; at: number };
-type Start = { readonly rows: unknown; end: number };
+type Scroll = { readonly rows: unknown; endsSeen: readonly number[]; drewResized: boolean };
 
 const endOf = ({ scrollHeight, clientHeight }: HTMLElement) => scrollHeight - clientHeight;
 const isNear = (one: number, other: number) => Math.abs(one - other) < 1;
 const isAtEnd = (scroller: HTMLElement) =>
   scroller.scrollTop > 0 && isNear(scroller.scrollTop, endOf(scroller));
 
+const afterTwoFrames = (run: () => void) => requestAnimationFrame(() => requestAnimationFrame(run));
+
 export function createScrollAim(rows: () => unknown) {
   let scroller: HTMLElement | undefined;
   let aim: Aim | undefined;
-  let start: Start | undefined;
+  let scroll: Scroll | undefined;
   let measuring = false;
   let resized = false;
 
-  const keep = (element: HTMLElement, go: () => void) => {
+  const keepForTwoFrames = (element: HTMLElement, go: () => void) => {
     const kept: Aim = { rows: rows(), go, at: element.scrollTop };
     aim = kept;
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        if (aim === kept) aim = undefined;
-      }),
-    );
+    afterTwoFrames(() => {
+      if (aim === kept) aim = undefined;
+    });
   };
   const goTo = (go: () => void) => {
     if (scroller === undefined) return;
     go();
-    keep(scroller, go);
+    keepForTwoFrames(scroller, go);
   };
 
   return {
     isConnected: () => scroller !== undefined,
     goTo,
     noteChange: () => {
-      resized ||= measuring;
+      if (!measuring) return;
+      resized = true;
+      if (scroll !== undefined) scroll.drewResized = true;
     },
     goAgainWhenResized: () => {
       if (!resized) return;
@@ -51,22 +53,27 @@ export function createScrollAim(rows: () => unknown) {
         measuring = false;
         const after = scroller?.scrollTop ?? 0;
         if (aim !== undefined) aim.at = after;
-        if (start !== undefined) start.end += after - before;
+        if (scroll !== undefined && after !== before) {
+          scroll.endsSeen = scroll.endsSeen.map((end) => end + after - before);
+        }
       }
     },
     connect: (element: HTMLElement) => {
       const toEnd = () => element.scrollTo({ top: element.scrollHeight, behavior: "instant" });
       const onScroll = () => {
-        start ??= { rows: rows(), end: endOf(element) };
+        scroll ??= { rows: rows(), endsSeen: [], drewResized: false };
+        const end = endOf(element);
+        if (scroll.endsSeen.at(-1) !== end) scroll.endsSeen = [...scroll.endsSeen, end];
         if (aim?.at === element.scrollTop) return;
         aim = undefined;
-        if (isAtEnd(element)) keep(element, toEnd);
+        if (isAtEnd(element)) keepForTwoFrames(element, toEnd);
       };
       const onScrollEnd = () => {
-        const reached =
-          start !== undefined && start.rows === rows() && isNear(start.end, element.scrollTop);
-        start = undefined;
-        if (reached && !isAtEnd(element)) goTo(toEnd);
+        const done = scroll;
+        scroll = undefined;
+        if (done === undefined || !done.drewResized || done.rows !== rows()) return;
+        const stoppedAtAnEnd = done.endsSeen.some((end) => isNear(end, element.scrollTop));
+        if (stoppedAtAnEnd && !isAtEnd(element)) goTo(toEnd);
       };
       element.addEventListener("scroll", onScroll, { passive: true });
       element.addEventListener("scrollend", onScrollEnd, { passive: true });
@@ -76,7 +83,7 @@ export function createScrollAim(rows: () => unknown) {
         element.removeEventListener("scrollend", onScrollEnd);
         scroller = undefined;
         aim = undefined;
-        start = undefined;
+        scroll = undefined;
       };
     },
   };

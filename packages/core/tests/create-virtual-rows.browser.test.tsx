@@ -231,7 +231,7 @@ test("the end is let go at a scroll up, and when rows are added or a row grows",
   expect(fromTheEnd(scroller)).toBeGreaterThan(900);
 });
 
-test.for(["the End key", "a smooth scroll"])(
+test.for(["the End key", "the End key pressed twice", "a smooth scroll"])(
   "%s reaches the end, where the rows are taller than the estimate",
   async (way) => {
     const { scroller, drawn } = plainList(
@@ -239,17 +239,40 @@ test.for(["the End key", "a smooth scroll"])(
       () => 90,
     );
     await nextFrames();
-    if (way === "the End key") {
+    if (way === "a smooth scroll") {
+      scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" });
+    } else {
       scroller.tabIndex = 0;
       scroller.focus();
       await userEvent.keyboard("{End}");
-    } else {
-      scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" });
+    }
+    if (way === "the End key pressed twice") {
+      await expect.poll(() => scroller.scrollTop, { interval: 10 }).toBeGreaterThan(500);
+      await userEvent.keyboard("{End}");
     }
     await expect.poll(() => drawn().map(keyOf), { timeout: 5000 }).toContain("299");
     await expect.poll(() => fromTheEnd(scroller)).toBe(0);
   },
 );
+
+test("content after the rows that loads more at the end loads once for one scroll", async () => {
+  const { scroller } = plainList(
+    () => numbers,
+    () => 45,
+  );
+  await nextFrames();
+  const loads: number[] = [];
+  scroller.addEventListener("scroll", () => {
+    if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight > 300) return;
+    loads.push(scroller.scrollTop);
+    const more = document.createElement("div");
+    more.style.height = "1000px";
+    scroller.append(more);
+  });
+  scroller.scrollTop = scroller.scrollHeight;
+  for (let frame = 0; frame < 10; frame += 1) await nextFrames();
+  expect(loads.length).toBe(1);
+});
 
 test("a row that is folded after showRow does not move the view, though it makes room for new rows", async () => {
   const { scroller, drawn, virtual } = plainList(

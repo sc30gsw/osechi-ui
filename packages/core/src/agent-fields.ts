@@ -10,7 +10,7 @@ export type ChoiceFieldHooks = {
 export type CodeFieldHooks = {
   readonly code: () => string;
   readonly isOff: () => boolean;
-  readonly entering: (text: string) => (() => void) | undefined;
+  readonly enter: (text: string) => boolean;
 };
 
 type AgentFields = {

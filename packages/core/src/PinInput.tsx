@@ -198,7 +198,7 @@ export function PinInput(rawProps: PinInputProps) {
   const board = createMemo(() => (props.controller ? boardOf(props.controller) : own));
   const cells = () => board().cells();
   const count = createMemo(() => cells().length);
-  const { adopt, eventsOf, isOff, entering } = createPinCells(props, board);
+  const { adopt, eventsOf, isOff, enter } = createPinCells(props, board);
   return agentField(
     "code",
     <div
@@ -243,7 +243,7 @@ export function PinInput(rawProps: PinInputProps) {
         {...props.hiddenInputProps}
       />
     </div>,
-    { code: () => board().code(), isOff, entering },
+    { code: () => board().code(), isOff, enter },
   );
 }
 

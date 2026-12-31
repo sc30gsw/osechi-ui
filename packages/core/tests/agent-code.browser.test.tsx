@@ -149,6 +149,51 @@ test("a code the app refuses goes back, and the agent can ask for it again", asy
   expect(asked).toEqual(["3456", "3456"]);
 });
 
+test("an agent asks again for a code after the app failed to take it", async () => {
+  let fails = true;
+  const [code, setCode] = createSignal("");
+  const probe = await mount(() => (
+    <PinInput
+      aria-label="Code"
+      value={code()}
+      onChange={(next) => {
+        if (fails) throw new Error("The app cannot take it.");
+        setCode(next);
+      }}
+    />
+  ));
+  expect((await probe.fill("1234")).ok).toBe(false);
+  expect(probe.seen()).toMatchObject({ value: "" });
+  fails = false;
+  expect((await probe.fill("1234")).ok).toBe(true);
+  await expect.poll(probe.shown).toEqual(["1", "2", "3", "4"]);
+});
+
+test("an agent puts back the shown code while another one waits for the app", async () => {
+  const asked: string[] = [];
+  const [code, setCode] = createSignal("1234");
+  const probe = await mount(() => (
+    <PinInput aria-label="Code" value={code()} onChange={(next) => asked.push(next)} />
+  ));
+  expect((await probe.fill("5678")).ok).toBe(true);
+  expect((await probe.fill("1234")).ok).toBe(true);
+  setCode(asked.at(-1) ?? "");
+  flush();
+  expect(asked).toEqual(["5678", "1234"]);
+  expect(probe.shown()).toEqual(["1", "2", "3", "4"]);
+});
+
+test("an agent neither fills nor clears a PinInput whose cells the page turns off", async () => {
+  const probe = await mount(() => (
+    <fieldset disabled>
+      <PinInput aria-label="Code" defaultValue="12" />
+    </fieldset>
+  ));
+  expect((await probe.fill("5678")).ok).toBe(false);
+  expect((await probe.clear()).ok).toBe(false);
+  expect(probe.shown()).toEqual(["1", "2", "", ""]);
+});
+
 test("an agent fills a PinInput that createPinInput holds", async () => {
   const heard: string[] = [];
   const code = createPinInput({ length: 3, onComplete: (whole) => heard.push(whole) });

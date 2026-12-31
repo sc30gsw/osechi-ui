@@ -14,7 +14,7 @@ const test = base.extend(showsOnly("../../src/sections/PinInputSection.tsx"));
 const component = "PinInput";
 
 describe("an agent on the development playground", () => {
-  test("fills a code it cannot read, is told of a code that does not go in, and clears the cells", async ({
+  test("fills a code it cannot read, is told of a code that does not go in, clears the cells, and cannot fill a disabled one", async ({
     browser,
     hydrated,
   }) => {

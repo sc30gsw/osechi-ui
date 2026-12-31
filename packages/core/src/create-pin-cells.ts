@@ -74,11 +74,13 @@ export function createPinCells(props: PinCellsProps, board: Accessor<PinBoard>) 
     };
   };
   const isOff = () => props.disabled === true || props.readOnly === true;
-  const entering = (text: string) => {
-    if (isOff() || text.length > cells().length) return undefined;
+  const enter = (text: string) => {
+    if (isOff() || board().inputs()[0]?.matches(":disabled")) return false;
+    if (text.length > cells().length) return false;
     fields.catchUp();
     const next = text === "" ? pinCells(cells().length) : pasteStep(newest(), text, rules()).cells;
-    return next && (() => take({ cells: next }));
+    if (next !== undefined) take({ cells: next });
+    return next !== undefined;
   };
-  return { adopt: fields.adopt, eventsOf, isOff, entering };
+  return { adopt: fields.adopt, eventsOf, isOff, enter };
 }

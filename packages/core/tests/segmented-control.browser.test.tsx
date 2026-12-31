@@ -265,6 +265,33 @@ test("the mark finds its segment when the first data comes late, and when all da
   expect(freelyChosen()).toBe("Morning");
 });
 
+test("a control in a shadow root whose first data comes late follows the reset of its form", async () => {
+  const [data, setData] = createSignal<string[]>([]);
+  const host = document.body.appendChild(document.createElement("div"));
+  const shadow = host.attachShadow({ mode: "open" });
+  const dispose = render(
+    () => (
+      <form>
+        <SegmentedControl aria-label="Time" data={data()} />
+      </form>
+    ),
+    shadow,
+  );
+  cleanups.push(() => {
+    dispose();
+    host.remove();
+  });
+  setData(times);
+  flush();
+  shadow.querySelector<HTMLInputElement>('input[value="Evening"]')?.click();
+  await atRest();
+  shadow.querySelector("form")?.reset();
+  await atRest();
+  expect(shadow.querySelector("[data-active] > input:checked")?.getAttribute("value")).toBe(
+    "Morning",
+  );
+});
+
 test("data that is still on its way suspends the control, which then starts at its first segment", async () => {
   const arrived = Promise.withResolvers<string[]>();
   const view = mounted(() => {

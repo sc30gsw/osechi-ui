@@ -288,6 +288,10 @@ export function SegmentedControl<Value extends SegmentedControlValue = string>(
     if (!props.withItemsBorders || before === undefined || here === undefined) return false;
     return !control.isChosen(before.value) && !control.isChosen(here.value);
   };
+  const FormReset = () => {
+    control.followTheForm();
+    return undefined;
+  };
   return (
     <Show when={items().length > 0}>
       <div
@@ -297,6 +301,7 @@ export function SegmentedControl<Value extends SegmentedControlValue = string>(
         aria-readonly={props["aria-readonly"] ?? (props.readOnly ? "true" : undefined)}
         ref={[untrack(() => props.ref) ?? [], control.adopt]}
       >
+        <FormReset />
         <Show when={control.indicator.followed()}>
           <span
             {...part("indicator", () => ({ style: control.indicator.style() }))}

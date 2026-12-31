@@ -45,8 +45,10 @@ export function createSegmentedControl<Value>(
   });
 
   const showTheValueAgain = () => {
-    const shown = untrack(() => latest(value));
-    for (const [segment, { input }] of untrack(joined)) input.checked = segment === shown;
+    const shown = String(untrack(() => latest(value)));
+    for (const radio of root?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? []) {
+      radio.checked = radio.value === shown;
+    }
   };
   const take = (signal: SegmentSignal<Value>) => {
     const { held, asked } = afterSegmentSignal(signal);
@@ -59,15 +61,16 @@ export function createSegmentedControl<Value>(
     setTimeout(showTheValueAgain);
   };
 
-  afterFormReset(
-    () => root,
-    () => root?.closest("form"),
-    () => take({ name: "reset", first: untrack(first), controlled: untrack(controlled) }),
-  );
   return {
     adopt: (element: HTMLDivElement) => {
       root = element;
     },
+    followTheForm: () =>
+      afterFormReset(
+        () => root,
+        () => root?.closest("form"),
+        () => take({ name: "reset", first: untrack(first), controlled: untrack(controlled) }),
+      ),
     indicator,
     name: () => props.name ?? generatedName,
     isChosen: (segment: Value) => value() === segment,
@@ -75,7 +78,7 @@ export function createSegmentedControl<Value>(
     join: (segment: Value, parts: Parts) => {
       setJoined((before) => new Map(before).set(segment, parts));
       if (parts.input.checked && untrack(value) !== segment) {
-        if (untrack(controlled) || props.readOnly) setTimeout(showTheValueAgain);
+        if (untrack(controlled) || props.readOnly) showTheValueAgain();
         else setChosen(segment);
       }
       return () =>

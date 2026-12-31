@@ -176,6 +176,10 @@ describe("the date pickers section in a freshly hydrated page", () => {
     await tells(["2026-07-01", "2026-01-01"]);
     expect(await button("Qtr 4").isDisabled()).toBe(true);
     await caption(browser, "QuarterPicker", "The third and the first quarter are picked.");
+    await press("Next");
+    await expect.poll(last).toBe("a year on to 2027-03-14");
+    await press("Previous");
+    await expect.poll(last).toBe("a year back to 2026-03-14");
   });
 
   test("a picker that starts at the years goes on to the quarters of the year that is pressed", async ({

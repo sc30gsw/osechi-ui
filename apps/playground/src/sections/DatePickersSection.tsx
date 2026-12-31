@@ -133,6 +133,8 @@ export function DatePickersSection() {
           getQuarterControlProps={(date) => ({ disabled: date === "2026-10-01" })}
           onQuarterSelect={(date) => setLastQuarter(`pressed ${date}`)}
           onQuarterMouseEnter={(_, date) => setLastQuarter(`pointed at ${date}`)}
+          onPreviousYear={(date) => setLastQuarter(`a year back to ${date}`)}
+          onNextYear={(date) => setLastQuarter(`a year on to ${date}`)}
           onChange={tell("quarters")}
         />
         <Told of="quarters" />

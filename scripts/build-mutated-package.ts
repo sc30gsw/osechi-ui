@@ -1,9 +1,14 @@
 import { execFileSync } from "node:child_process";
-import { globSync, readFileSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { globSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 import { withConstantCallbacks } from "#/scripts/wrapped-callbacks.ts";
 
 const checkout = resolve("../..");
+if (basename(resolve("..")) !== ".stryker-tmp") {
+  throw new Error(
+    "This script rewrites the folder it runs in. Run `vp run test:mutation` instead.",
+  );
+}
 const mutated = `packages/${process.env.OSECHI_MUTATED_PACKAGE}`;
 
 for (const modules of globSync(["node_modules", "{apps,packages}/*/node_modules"], {
@@ -11,6 +16,10 @@ for (const modules of globSync(["node_modules", "{apps,packages}/*/node_modules"
 })) {
   symlinkSync(join(checkout, modules), modules);
 }
+
+const modelsOfTheUnmutatedCode = join(checkout, "formal");
+rmSync("formal", { recursive: true });
+symlinkSync(modelsOfTheUnmutatedCode, "formal");
 
 const withDeclarations = "packages/core/build-declarations.whole.ts";
 renameSync("packages/core/build-declarations.ts", withDeclarations);

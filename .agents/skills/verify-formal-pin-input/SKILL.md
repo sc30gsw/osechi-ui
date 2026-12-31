@@ -1,6 +1,6 @@
 ---
 name: verify-formal-pin-input
-description: Model-checks with TLC, on a hand-written TLA+ model, what the cells of one PinInput show, which one has the focus and when a code is told complete, as its user types, deletes, moves and pastes, its app takes, refuses or writes the code, its form is reset and it leaves the page, and replays every step of the model's state graph against the kernel in packages/core/src/pin-input-states.ts that PinInput calls and against the built PinInput in the browser. Use when a change edits PinInput, packages/core/src/PinInput.tsx, packages/core/src/pin-input-states.ts, packages/core/src/create-pin-board.ts, packages/core/src/create-pin-cells.ts, packages/core/src/create-pin-fields.ts, packages/core/src/pin-input-cell.tsx, formal/pin-input, tests/formal-pin-input-differential.test.ts, tests/support/formal-pin-input-successors.ts or packages/core/tests/pin-input-model.browser.test.tsx.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/pin-input-states.ts, what the cells of one PinInput show, which one has the focus and when a code is told complete, as its user types, deletes, moves and pastes, its app takes, refuses or writes the code, its form is reset and it leaves the page, and replays every step of the model's state graph against the built PinInput in the browser. Use when a change edits PinInput, packages/core/src/PinInput.tsx, packages/core/src/pin-input-states.ts, packages/core/src/create-pin-board.ts, packages/core/src/create-pin-cells.ts, packages/core/src/create-pin-fields.ts, packages/core/src/pin-input-cell.tsx, formal/pin-input or packages/core/tests/pin-input-model.browser.test.tsx.
 ---
 
 # Verify formal pin input
@@ -11,7 +11,7 @@ The cells of a `PinInput` show the code. While the app holds the code, a change 
 
 When this breaks, the form sends a code the cells do not show, an app checks one code twice or never, or the focus is lost in the middle of a code.
 
-`formal/pin-input/PinInput.tla` is the hand-written TLA+ specification of that behaviour: whether the app holds the code, the three cells, what they show, the one with the focus, whether a full code was asked for, and whether the last step told one complete. TLC checks every rule of `PinInput.cfg`. `tests/formal-pin-input-differential.test.ts` ties the model to the kernel: from each of the 1325 states TLC reaches, the steps the kernel gives are the ones the model takes. `packages/core/tests/pin-input-model.browser.test.tsx` ties the model to the page: it takes every step from every state on the built `PinInput`, once for states that differ only in whether the last step told a code complete, and fails when the model gives such states different steps.
+`formal/pin-input/PinInput.tla.ts` is the model of that behaviour: whether the app holds the code, the three cells, what they show, the one with the focus, whether a full code was asked for, and whether the last step told one complete. Its steps call the kernel in `packages/core/src/pin-input-states.ts`. So tla-ts checks the model's rules on the code that ships. `packages/core/tests/pin-input-model.browser.test.tsx` ties the model to the page: it takes every step from every state on the built `PinInput`, once for states that differ only in whether the last step told a code complete, and fails when the model gives such states different steps.
 
 ## Covered code
 
@@ -22,8 +22,8 @@ When this breaks, the form sends a code the cells do not show, an app checks one
 | `packages/core/src/create-pin-cells.ts`: `createPinCells` | It turns the events of the cells into steps. Only the browser replay covers it. |
 | `packages/core/src/create-pin-fields.ts`: `createPinFields` | It shows the cells again after a change the app refused, at the latest before the next key. Only the browser replay covers it. |
 | `packages/core/src/pin-input-cell.tsx`: `PinInputCell`, `packages/core/src/PinInput.tsx`: `PinInput` | The events of a cell reach `createPinCells`. Only the browser replay covers it. |
-| `formal/pin-input` | The model `PinInput.tla` with its `.cfg`, its chart setup `PinInput.chart.ts` and its view `PinInput.view.ts`. |
-| `tests/formal-pin-input-differential.test.ts`, `tests/support/formal-pin-input-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 1325. |
+| `formal/pin-input` | The model `PinInput.tla.ts`, its chart setup `PinInput.chart.ts` and its view `PinInput.view.ts`. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/pin-input-model.browser.test.tsx` | The browser replay: every step of the graph from every state, against the built library. |
 
 ## Run it
@@ -32,12 +32,14 @@ When this breaks, the form sends a code the cells do not show, an app checks one
 node scripts/run-skill-checks.ts verify-formal-pin-input
 ```
 
-A break that TLC reports is a rule of the model: read its path with pstack `/statechart`. A break of the first replay is a kernel and a model that differ. A break of the browser replay names the steps to take on the page: take them by hand before you call the model wrong.
+When the kernel or the model changes, run `node scripts/check-model-guards.ts formal/pin-input/PinInput.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
+
+A break that tla-ts reports is a rule of the model: read its path with pstack `/statechart`. A break of the browser replay names the steps to take on the page: take them by hand before you call the model wrong.
 
 ## Assumptions
 
-- tla-ts, a port of TLC, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
-- Three cells, two characters the type takes and one it refuses. A character is typed in place of the one a cell shows, or after it. One typed before it is left to the entries of `verify-component-spec`.
+- tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
+- Three cells, two characters the type takes and one it refuses. The model takes the type `"alphanumeric"`, and the page a pattern of its own: both take the two characters and refuse the third. A character is typed in place of the one a cell shows, or after it. One typed before it is left to the entries of `verify-component-spec`.
 - Keys can follow each other before the cells show the code again. A press on another cell, a paste, a form reset and a press elsewhere come after it: in the code that is a task of its own after the event, so that every listener of the event sees the typed text first.
 - The browser replay walks from step to step on one `PinInput` and starts again only after a step that leaves the page.
 

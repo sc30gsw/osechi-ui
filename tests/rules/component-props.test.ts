@@ -522,6 +522,7 @@ type NoOpProps = {
   scale?: (from: number) => number;
   text?: () => string;
   later?: () => Promise<string>;
+  settings?: () => { size?: number } & { tone?: string };
   made?: () => Date;
 };
 
@@ -542,7 +543,7 @@ test("a hash import and Storybook's relative import of component-props are one m
   expect(hashed.libraryComponentProps()).toBe(relative.libraryComponentProps());
 });
 
-test("a prop whose callbacks return nothing or a union of literals has a no-op to substitute, as has one that returns a number, a text, a list, a record of any keys or a promise of these, and one that returns another type has none", () => {
+test("a prop whose callbacks return nothing or a union of literals has a no-op to substitute, as has one that returns a number, a text, a list, a record of any keys, an object whose keys are all optional or a promise of these, and one that returns another type has none", () => {
   const [props] = Object.values(componentPropsOf([virtualFile(noOpProbe, ".tsx")]));
   const substitutes = Object.fromEntries(props.map(({ name, substitute }) => [name, substitute]));
 
@@ -565,6 +566,7 @@ test("a prop whose callbacks return nothing or a union of literals has a no-op t
     scale: { kind: "no-op", noOp: { returns: { gives: 0 } } },
     text: { kind: "no-op", noOp: { returns: { gives: "" } } },
     later: { kind: "no-op", noOp: { returns: { resolves: { gives: "" } } } },
+    settings: { kind: "no-op", noOp: { returns: { gives: {} } } },
     made: undefined,
   });
 });

@@ -3,7 +3,7 @@ import { defineConfig } from "e2e";
 import { affectedTests } from "#/scripts/affected-e2e.ts";
 import { staticStorybook } from "#/apps/storybook/tests/support/static-storybook-service.ts";
 import { staticStorybookDirectory } from "#/apps/storybook/tests/support/test-servers.ts";
-import { engineNames, enginesToVerify } from "#/scripts/browser-engines.mjs";
+import { engineNames, enginesToVerify } from "#/scripts/browser-engines.ts";
 import { webEngine } from "#/tests/support/e2e-browser.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 

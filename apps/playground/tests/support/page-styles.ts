@@ -1,5 +1,5 @@
 import type { Page } from "playwright";
-import { BEHAVIOUR_SDK_LAYER } from "../../../../packages/core/build-pipeline.mjs";
+import { BEHAVIOUR_SDK_LAYER } from "../../../../packages/core/build-pipeline.ts";
 import {
   libraryStyleMark,
   transitionStopRules,

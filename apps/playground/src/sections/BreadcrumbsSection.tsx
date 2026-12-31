@@ -1,12 +1,12 @@
 import { Breadcrumbs, Button, Link, Text } from "@osechi/core";
-import { createSignal, For } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 const folders = ["Home", "Library", "Data", "2026"] as const;
 
-const toggles = ["Arrows", "Dots", "Wide margins"] as const;
+const toggles = ["Arrows", "Dots", "Wide margins", "All folders"] as const;
 
 type Toggle = (typeof toggles)[number];
 
@@ -44,6 +44,19 @@ export function BreadcrumbsSection() {
         </For>
         <Text span inherit aria-current="page">
           {folders[depth() - 1]}
+        </Text>
+      </Breadcrumbs>
+      <Breadcrumbs aria-label="Short path">
+        <Link href="#breadcrumbs">Home</Link>
+        <Show
+          when={has("All folders")}
+          fallback={<Breadcrumbs.Ellipsis ref={refOf("BreadcrumbsEllipsis")} />}
+        >
+          <Link href="#breadcrumbs">Library</Link>
+          <Link href="#breadcrumbs">Data</Link>
+        </Show>
+        <Text span inherit aria-current="page">
+          2026
         </Text>
       </Breadcrumbs>
       <Button

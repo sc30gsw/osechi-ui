@@ -21,7 +21,7 @@ const pageRun = {
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page, turning] },
   ],
   breaks: [
@@ -112,7 +112,7 @@ export default skillChecks({
     {
       name: "a change of the content is never measured",
       why: "The rule that every change of the content is measured must fail when nothing is owed the measurement.",
-      edits: [{ file: model, replace: "/** @fair */\nexport const measure", with: "export const measure" }],
+      edits: [{ file: model, replace: "TLA.fair(measure);\n", with: "" }],
       steps: [modelRun("aChangeOfTheContentIsAlwaysMeasured")],
     },
   ],

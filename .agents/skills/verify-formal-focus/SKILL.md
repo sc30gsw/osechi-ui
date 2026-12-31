@@ -19,7 +19,7 @@ A focus trap that is on holds Tab only while focus is inside it, and of nested t
 | `packages/primitives/src/internal-tabbable.ts`: `tabTargetsFrom` | The function that lists the stops of the page for `tabTargets`; the tab step replay runs it on real stops. |
 | `packages/primitives/src/create-focus-trap.ts`, `packages/primitives/src/create-focus-return.ts` | The primitives that call the kernel, which the browser replays drive. |
 | `formal/focus` | The models `TabHold.tla.ts`, `TabStep.tla.ts` and `FocusReturn.tla.ts`, each with its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/internal-focus-decisions.test.ts` | What the kernel does that no model state shows: `firstTaking` tries no candidate after the one that takes, and `returnsFocus` reads `shouldReturnFocus` only where a close may return focus. |
 | `packages/primitives/tests/create-focus-trap.browser.test.tsx`, `packages/primitives/tests/create-focus-return.browser.test.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of each graph. |
 

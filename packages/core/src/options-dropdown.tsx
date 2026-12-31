@@ -19,7 +19,8 @@ import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import { itemsOf } from "#/src/options-filter.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
-import { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
+import { ScrollArea } from "#/src/ScrollArea.tsx";
+import type { ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 
 const styles = stylex.create({
   area: {
@@ -59,7 +60,7 @@ export type OptionLook<Value extends ComboboxOptionValue> = {
 type OptionsDropdownProps<Value extends ComboboxOptionValue> = {
   readonly data: ParsedComboboxData<Value, JSX.Element>;
   readonly look: OptionLook<Value>;
-  readonly isChecked: (value: Value) => boolean;
+  readonly isChecked?: (value: Value) => boolean;
   readonly hidden: boolean;
   readonly nothingFoundMessage: JSX.Element;
   readonly labelledBy: string | undefined;
@@ -105,13 +106,14 @@ function DropdownOption<Value extends ComboboxOptionValue>(props: {
   readonly item: ComboboxItem<Value>;
   readonly of: OptionsDropdownProps<Value>;
 }): JSX.Element {
-  const isChecked = createMemo(() => props.of.isChecked(props.item.value));
-  const checked = () => latest(isChecked);
+  const isChecked = createMemo(() => props.of.isChecked?.(props.item.value));
+  const active = () => latest(isChecked);
+  const checked = () => active() === true;
   return (
     <ComboboxOption
       value={props.item.value}
       disabled={props.item.disabled}
-      active={checked()}
+      active={active()}
       mod={{ checked: checked() }}
       class={props.of.unstyled ? undefined : compiledClass(styles.option)}
     >
@@ -179,7 +181,7 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
       onMouseDown={keepsTheFocus(() => undefined)}
     >
       <Show when={props.withScrollArea} fallback={list()}>
-        <ScrollAreaAutosize
+        <ScrollArea.Autosize
           mah={
             combobox.floatingHeight() === "viewport"
               ? "var(--combobox-floating-options-max-height)"
@@ -192,7 +194,7 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
           {...props.scrollAreaProps}
         >
           {list()}
-        </ScrollAreaAutosize>
+        </ScrollArea.Autosize>
       </Show>
     </ComboboxDropdown>
   );

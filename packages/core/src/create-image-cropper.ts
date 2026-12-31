@@ -133,7 +133,7 @@ type LoadedImage = CropperImage & {
 
 export type Wiring = {
   readonly layout: Accessor<CropLayout | undefined>;
-  readonly handles: <T>(event: Event, act: () => T) => T;
+  readonly handles: <T>(event: Pick<Event, "isTrusted">, act: () => T) => T;
   readonly measures: (size: () => ImageCropperSize) => void;
   readonly loads: (element: HTMLImageElement, isWanted: () => boolean) => void;
   readonly unloads: (element: HTMLImageElement | undefined) => void;

@@ -571,6 +571,27 @@ test("a zoom set from onCropChange, on a real key, is the last one that onZoomCh
   expect(shownAs(page)).toEqual([2, 0, 0, 2, 0, 0]);
 });
 
+test.for<[how: string, use: (page: Page) => Promise<void>]>([
+  ["a key", () => userEvent.keyboard("{ArrowRight}")],
+  [
+    "a press on the track",
+    (page) => userEvent.click(page.find(`.${ImageCropper.Controls.classes.zoomSlider}`)),
+  ],
+])("onZoomChange reads the zoom that %s of the slider gave", async ([, use]) => {
+  const read: [told: number, shown: number][] = [];
+  const page = mounted(() => {
+    const controller = createImageCropper({
+      onZoomChange: (next) => read.push([next, controller.zoom()]),
+    });
+    return <ImageCropper controller={controller} src={wide} withControls />;
+  }, 600);
+  await isMeasured(page);
+  page.find('[role="slider"]').focus();
+  await use(page);
+  await vi.waitFor(() => expect(read.length).toBeGreaterThan(0), { interval: 5 });
+  for (const [told, shown] of read) expect(shown).toBe(told);
+});
+
 test("a rotation set from onZoomChange, on Reset, is the last one that onRotationChange is told", async () => {
   const told: number[] = [];
   const page = await controlled({

@@ -49,6 +49,8 @@ const quarterTurnBack = -90;
 
 const zoomText = (zoom: number) => `${zoom.toFixed(1)}×`;
 
+const animationFrame = { isTrusted: true };
+
 type ActionProps = {
   readonly name: string;
   readonly disabled: boolean;
@@ -73,7 +75,7 @@ function Action(props: ActionProps) {
 export function ImageCropperControls(rawProps: ImageCropperControlsProps) {
   const props = withDefaults(defaults, rawProps);
   const context = useImageCropper("ImageCropper.Controls");
-  const { controller, disabled } = context;
+  const { controller, disabled, wiring } = context;
   const carried = context.carried({ root: "controls", zoomSlider: "zoomSlider" });
   const { root, part } = createParts("ImageCropperControls", styles, props, {
     keep: ["children"],
@@ -106,7 +108,9 @@ export function ImageCropperControls(rawProps: ImageCropperControlsProps) {
           max={controller.maxZoom()}
           step={controller.zoomStep()}
           value={controller.zoom()}
-          onChange={controller.setZoom}
+          onChange={(zoom) =>
+            wiring.handles(window.event ?? animationFrame, () => controller.setZoom(zoom))
+          }
           disabled={disabled()}
         />
         <Action name="Reset" disabled={disabled()} press={controller.reset}>

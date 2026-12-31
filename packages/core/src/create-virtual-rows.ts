@@ -9,6 +9,7 @@ import {
   untrack,
 } from "solid-js";
 import { createVirtualizer } from "#/src/headless.ts";
+import { createScrollAim } from "#/src/scroll-aim.ts";
 import { placed } from "#/src/virtual-rows.ts";
 
 /** @public */
@@ -61,8 +62,9 @@ function withoutScrollAnchoring({ style }: HTMLElement) {
  * space that holds the place of the rows left out: draw a space as an empty `<tr>` of its height,
  * one for each, so that `striped` stays with its rows. Until the page has hydrated it gives the
  * first few rows, on the server too. A row that scrolls far out of view leaves the page, and focus
- * inside it is lost. Rows added above the view push it down. For thousands of rows in a store, keep
- * the keys in an array of their own, so that a change of one row does not read them all again.
+ * inside it is lost. Rows added above the view push it down. A scroll to the end and `showRow` keep
+ * their place while the rows they draw are measured. For thousands of rows in a store, keep the keys
+ * in an array of their own, so that a change of one row does not read them all again.
  * While async keys are fetched again, the rows that were there stay and scroll. Find what a row shows
  * by its key and with `latest`, as here: without `latest`, Solid holds back a new row until the fetch
  * ends, and by its index a row can show the data of another one while a new order waits.
@@ -113,7 +115,23 @@ export function createVirtualRows(options: VirtualRowsOptions): VirtualRows {
       return untrack(() => options.overscan);
     },
   });
-  const changed = () => setChanges((count) => count + 1);
+  const aim = createScrollAim(() => untrack(keys));
+  const measuring = { now: false, moved: false };
+  const changed = () => {
+    measuring.moved ||= measuring.now;
+    setChanges((count) => count + 1);
+  };
+  const measured = (index: number, element: HTMLElement) => {
+    measuring.now = true;
+    const forget = virtualizer.measure(index, element);
+    measuring.now = false;
+    return forget;
+  };
+  createEffect(changes, () => {
+    if (!measuring.moved) return;
+    measuring.moved = false;
+    aim.goAgain();
+  });
   onCleanup(virtualizer.subscribe(changed));
   const shown = createMemo(() => {
     changes();
@@ -131,15 +149,14 @@ export function createVirtualRows(options: VirtualRowsOptions): VirtualRows {
     keys();
     return scroller();
   });
-  const view = { connected: false };
   createEffect(scrollerOnceKeysCame, (element) => {
     if (element === undefined) return;
     const anchoring = withoutScrollAnchoring(element);
+    const letGo = aim.connect(element);
     const disconnect = virtualizer.connect(element);
-    view.connected = true;
     return () => {
-      view.connected = false;
       disconnect();
+      letGo();
       anchoring.restore();
     };
   });
@@ -162,7 +179,7 @@ export function createVirtualRows(options: VirtualRowsOptions): VirtualRows {
       createEffect(
         () => ({ element: drawn(), at: index() }),
         ({ element, at }) => {
-          if (element !== undefined) return virtualizer.measure(at, element);
+          if (element !== undefined) return measured(at, element);
         },
       );
       return {
@@ -181,9 +198,9 @@ export function createVirtualRows(options: VirtualRowsOptions): VirtualRows {
     entries,
     scrollerRef: setScroller,
     showRow: (key, align) => {
-      if (!view.connected) return;
+      if (!aim.isConnected()) return;
       const index = untrack(indexes).get(key);
-      if (index !== undefined) virtualizer.scrollToIndex(index, { align });
+      if (index !== undefined) aim.goTo(() => virtualizer.scrollToIndex(index, { align }));
     },
   };
 }

@@ -150,6 +150,86 @@ test("only the rows in view are drawn, with no gap and each with its own stripe 
   await settled();
 });
 
+const fromTheEnd = ({ scrollHeight, scrollTop, clientHeight }: HTMLElement) =>
+  Math.round(scrollHeight - scrollTop - clientHeight);
+
+test("one scroll to the end shows the last row whole, where the rows never drawn are taller than the estimate", async () => {
+  const { view, inView, settled } = mountedTable();
+  await settled();
+  view().scrollTop = view().scrollHeight;
+  await settled();
+  await expect.poll(() => fromTheEnd(view())).toBe(0);
+  expect(keyOf(inView().at(-1))).toBe(String(count - 1));
+});
+
+test.for(["auto", "start", "center", "end"] as const)(
+  "showRow of the last row shows it whole with align %s, where the rows are taller than the estimate",
+  async (align) => {
+    const { scroller, drawn, virtual } = plainList(
+      () => numbers,
+      () => 90,
+    );
+    await nextFrames();
+    virtual.showRow(String(count - 1), align);
+    await expect.poll(() => drawn().map(keyOf)).toContain(String(count - 1));
+    await nextFrames();
+    expect(fromTheEnd(scroller)).toBe(0);
+  },
+);
+
+test.for([
+  ["start", 0],
+  ["center", 155],
+  ["end", 310],
+] as const)(
+  "showRow puts a row in the middle of the list at its place with align %s, where the rows are taller than the estimate",
+  async ([align, place]) => {
+    const { scroller, drawn, virtual } = plainList(
+      () => numbers,
+      () => 90,
+    );
+    await nextFrames();
+    virtual.showRow("1500", align);
+    const top = () =>
+      Math.round(
+        (drawn()
+          .find((row) => keyOf(row) === "1500")
+          ?.getBoundingClientRect().top ?? NaN) - scroller.getBoundingClientRect().top,
+      );
+    await expect.poll(top).toBe(place);
+    await nextFrames();
+    expect(top()).toBe(place);
+  },
+);
+
+test("the end is let go at a scroll up, and when rows are added or a row grows", async () => {
+  const [keys, setKeys] = createSignal<readonly string[]>(numbers);
+  const { scroller, drawn } = plainList(keys, () => 90);
+  await nextFrames();
+  scroller.scrollTop = scroller.scrollHeight;
+  await nextFrames();
+  await nextFrames();
+  expect(fromTheEnd(scroller)).toBe(0);
+  const end = scroller.scrollTop;
+  setKeys([...numbers, "a", "b", "c", "d", "e", "f"]);
+  await nextFrames();
+  await nextFrames();
+  expect(scroller.scrollTop).toBe(end);
+  scroller.scrollTop = scroller.scrollHeight;
+  await nextFrames();
+  await nextFrames();
+  expect(fromTheEnd(scroller)).toBe(0);
+  const before = scroller.scrollTop;
+  (drawn().at(-1) as HTMLElement).style.height = "200px";
+  await nextFrames();
+  await nextFrames();
+  expect(scroller.scrollTop).toBe(before);
+  scroller.scrollTop -= 1000;
+  await nextFrames();
+  await nextFrames();
+  expect(fromTheEnd(scroller)).toBeGreaterThan(900);
+});
+
 test("a row that stays in view keeps its element while the table scrolls", async () => {
   const { view, inView, settled, made } = mountedTable();
   await settled();

@@ -4,9 +4,9 @@ import { type Commit } from "#/scripts/git.ts";
 import type { OwnChanges } from "#/scripts/pull-request-check/own-changes.ts";
 import {
   type FencedBlock,
+  hasProse,
   type Markdown,
   markerOutsideCodeSpans,
-  outsideCodeSpans,
   parseMarkdown,
   type Section,
   sectionNamed,
@@ -18,11 +18,13 @@ import {
   imagesStart,
   shownImage,
 } from "#/scripts/pull-request-cases.ts";
+import { type AddedPart, partImageProblems } from "#/scripts/pull-request-parts.ts";
 
 export type AppSkill = { skill: string; paths: readonly string[] };
 export type PullRequestChanges = OwnChanges & {
   appSkills: readonly AppSkill[];
   owesCaseImages: boolean;
+  addedParts: readonly AddedPart[];
 };
 
 export const reviewLines = {
@@ -53,10 +55,6 @@ const diagramType =
 const breakMark = /^\s*class \S+ (?:breaks|mayBreak|bugPath|repeats)\s*$/;
 const breakLegend =
   /^\s*lg\d+: (?:Breaks (.+?)(?: in some cases)?|Path to the (.+?) bug|Repeats forever, so (.+?) breaks)\s*$/;
-
-export function hasProse(line: string): boolean {
-  return /\p{L}/u.test(outsideCodeSpans(line));
-}
 
 function diagramLine(lines: readonly string[]): string {
   let at = lines.findIndex((line) => line.trim() !== "");
@@ -437,6 +435,7 @@ export function evidenceProblems(body: string, changes: PullRequestChanges | und
     ...videoMarkerProblems(markdown),
     ...caseProblems(markdown, changes),
     ...imageProblems(markdown, changes),
+    ...partImageProblems(markdown, changes?.addedParts ?? [], noImagesLine),
     ...breakProblems(markdown, verificationOf(markdown)),
     ...chartProblems(markdown, changes),
   ];

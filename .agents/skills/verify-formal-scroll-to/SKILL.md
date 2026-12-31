@@ -22,7 +22,7 @@ description: Model-checks with tla-ts, on two models in TypeScript that call the
 | `packages/primitives/src/internal-scroll-into-view-decisions.ts`: `phaseAfter` | The pure kernel of a scroll: idle, running, or about to stop. |
 | `packages/primitives/src/create-scroll-into-view.ts`: `createScrollIntoView` | The primitive that steps it, which the browser replay drives with a held clock and held frames. |
 | `formal/scroller`, `formal/scroll-into-view` | The two models with their chart setup and view. |
-| `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/create-scroller.browser.test.ts`, `packages/primitives/tests/create-scroll-into-view.browser.test.ts` | The browser replay of every step of each graph. |
 
 ## Run it

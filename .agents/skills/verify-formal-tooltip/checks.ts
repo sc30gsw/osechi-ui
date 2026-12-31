@@ -24,7 +24,7 @@ export default skillChecks({
   run: [
     { tool: "tlc", model },
     { tool: "tlc", model: groupModel },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page] },
   ],
   breaks: [
@@ -79,7 +79,7 @@ export default skillChecks({
     {
       name: "a delay never ends",
       why: "The rule that what waits ends must fail when nothing is owed the end of a delay.",
-      edits: [{ file: model, replace: "/** @fair */\nexport const delayEnds", with: "export const delayEnds" }],
+      edits: [{ file: model, replace: "TLA.fair(delayEnds);\n", with: "" }],
       steps: [modelRun(model, "whatWaitsEnds")],
     },
   ],

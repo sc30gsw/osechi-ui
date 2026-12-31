@@ -41,7 +41,7 @@ const switchReplay = { file: page, test: switchesOnThePage };
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts", page] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts", page] },
   ],
   breaks: [
     ruleBreak(
@@ -109,7 +109,7 @@ export default skillChecks({
     ruleBreak(
       "the model lets an owed look wait for ever",
       "The model's rule that an owed look comes must fail when nothing makes the look happen.",
-      { file: model, replace: "/** @fair */\nexport const look", with: "export const look" },
+      { file: model, replace: "TLA.fair(look);\n", with: "" },
       "anOwedLookComes",
     ),
   ],

@@ -31,7 +31,7 @@
     "./tailwind.css": "./dist/tailwind.css"
   },
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.ts"
   },
   "devDependencies": {
     "@js-temporal/polyfill": "catalog:",

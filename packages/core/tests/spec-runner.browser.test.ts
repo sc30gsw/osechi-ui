@@ -2,6 +2,7 @@ import { createComponent, type JSX, render } from "@solidjs/web";
 import { createEffect, createRoot, createSignal, createStore, flush, merge, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { fixture, looks, unbuilt } from "#/spec/fixtures.ts";
+import { orderTiesIn } from "#/spec/order-ties.ts";
 import {
   type Fixture,
   givenProps,
@@ -336,6 +337,16 @@ specTest("a look entry's scheme reaches its provider as the forced scheme", ({ s
   expect(container.getAttribute(String(exports.colorSchemeAttribute))).toBe("dark");
 });
 
+test("the portal node that a component of a fixture makes in the page leaves with the fixture", async () => {
+  const portals = () => document.querySelectorAll("[data-osechi-shared-portal-node]").length;
+  const { scope, close } = scoped();
+  mount(scope, fixture("Autocomplete", { label: "City" }), "light", "function");
+  await atRest();
+  expect(portals()).toBe(1);
+  await close();
+  expect(portals()).toBe(0);
+});
+
 test("an expected value that reads a custom property, in any case, is a SpecError", () => {
   expect(() => expected("color", "VAR(--osechi-color-blue-6)")).toThrow(SpecError);
   expect(() => expected("color", "var(--osechi-color-blue-6)")).toThrow(SpecError);
@@ -552,6 +563,26 @@ test("two compiled classes on one element that set one property to two values in
   try {
     await expect(closed("sx-tie-red sx-tie-blue")).rejects.toThrow("takes red and blue");
     await closed("sx-tie-red sx-tie-red-again sx-tie-hover");
+  } finally {
+    styles.remove();
+  }
+});
+
+test("a class of the base stylesheet, which loads first, ties only with a class that the whole stylesheet puts before it", () => {
+  const styles = document.createElement("style");
+  styles.textContent = `@layer components {
+    .sx-tie-red { color: red }
+    .sx-tie-blue { color: blue }
+    .sx-tie-green { color: green }
+  }`;
+  const element = document.createElement("p");
+  element.className = "sx-tie-blue sx-tie-red";
+  document.head.append(styles);
+  try {
+    expect(orderTiesIn(element, new Set(["sx-tie-red"]))).toEqual([]);
+    expect(orderTiesIn(element, new Set(["sx-tie-blue"]))).toHaveLength(1);
+    element.classList.add("sx-tie-green");
+    expect(orderTiesIn(element, new Set(["sx-tie-red"]))).toHaveLength(1);
   } finally {
     styles.remove();
   }

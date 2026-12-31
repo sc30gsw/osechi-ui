@@ -1,12 +1,13 @@
 import { jargon } from "#/scripts/pull-request-jargon.ts";
 import { shownCasesOf, imagesEnd, imagesStart } from "#/scripts/pull-request-cases.ts";
 import {
+  hasProse,
   type Markdown,
   outsideCodeSpans,
   parseMarkdown,
   sectionNamed,
 } from "#/scripts/markdown.ts";
-import { evidenceMarker, hasProse, imagesBlockOf, isChart } from "#/scripts/pull-request-text.ts";
+import { evidenceMarker, imagesBlockOf, isChart } from "#/scripts/pull-request-text.ts";
 
 type PullRequestText = { title: string; body: string };
 

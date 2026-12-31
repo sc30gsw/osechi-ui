@@ -51,6 +51,7 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
       if (element.defaultValue !== cell) element.defaultValue = cell;
     }
   };
+  const hasFocus = () => inputs.some((element) => element === document.activeElement);
   const readTypedEarly = () => {
     hearsFrom = performance.now();
     code.onTypedEarly(
@@ -74,7 +75,7 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
     setTimeout(() => {
       if (left) return;
       if (hearsFrom === untilTheTextIsRead) readTypedEarly();
-      else if (props.autoFocus && hearsFrom === beforeAnyEvent) inputs[0]?.focus();
+      else if (props.autoFocus && hearsFrom === beforeAnyEvent && !hasFocus()) inputs[0]?.focus();
     });
   });
   return {

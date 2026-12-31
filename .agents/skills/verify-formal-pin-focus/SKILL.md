@@ -18,7 +18,7 @@ description: Model-checks with tla-ts, on a model in TypeScript that calls the k
 | `packages/core/src/pin-focus-states.ts` | The pure kernel: the cell with the focus, the one that had it last, and the cell a command goes to. |
 | `packages/core/src/create-pin-input.ts`: `createPinInput`, `packages/core/src/create-pin-board.ts`: `createPinBoard` | The commands and the memory of the focus, which the browser replay drives. |
 | `formal/pin-focus` | The model `PinFocus.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts and the states its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts and the states its `.chart.ts` gives. |
 | `packages/core/tests/pin-focus-model.browser.test.tsx` | The browser replay of every step of the graph. |
 
 ## Run it

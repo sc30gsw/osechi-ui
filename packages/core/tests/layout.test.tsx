@@ -2,7 +2,7 @@ import type { CompiledStyles } from "@stylexjs/stylex";
 import { createComponent, renderToString } from "@solidjs/web";
 import { createMemo, createSignal, Errored, Loading } from "solid-js";
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
+import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.ts";
 import type {
   CenterProps,
   ContainerProps,

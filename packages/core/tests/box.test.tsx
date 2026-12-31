@@ -1,6 +1,6 @@
 import { createComponent, renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
-import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
+import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.ts";
 import type { BoxProps } from "#/src/index.ts";
 import { type ConsumerProps, library } from "#/tests/built-library.ts";
 import { render } from "#/tests/fixture-markup.ts";

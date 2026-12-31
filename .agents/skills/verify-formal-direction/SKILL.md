@@ -18,7 +18,7 @@ A provider holds `initialDirection` until it mounts. With `detectDirection` it t
 | `packages/core/src/direction-states.ts`: `directionRead`, `otherDirection`, `writesThePage` | The pure kernel: the direction after a read of the page, the direction a toggle gives, and whether a control writes the page. |
 | `packages/core/src/direction.tsx`: `DirectionProvider`, `createDirection` | The component that calls the kernel, which the browser replay drives. |
 | `formal/direction` | The model `Direction.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/direction-model.browser.test.tsx`, `packages/core/tests/direction-pages.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, from each of its 16 starts. |
 
 ## Run it

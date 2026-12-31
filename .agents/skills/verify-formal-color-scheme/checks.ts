@@ -16,7 +16,6 @@ export default skillChecks({
     { tool: "tlc", model: scheme },
     { tool: "tlc", model: nested },
     { tool: "vitest", files: [
-        "tests/formal-typescript-models.test.ts",
         "tests/formal-kernels.test.ts",
         rendered,
       ],

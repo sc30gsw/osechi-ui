@@ -9,7 +9,7 @@ import {
 } from "#/src/modal-base.ts";
 import { ModalBody } from "#/src/ModalBody.tsx";
 import { ModalCloseButton, type ModalCloseButtonProps } from "#/src/ModalCloseButton.tsx";
-import { ModalLabelledHeader } from "#/src/modal-labelled-header.tsx";
+import { LabelledHeader } from "#/src/labelled-header.tsx";
 import { ModalContent } from "#/src/ModalContent.tsx";
 import { ModalHeader } from "#/src/ModalHeader.tsx";
 import { ModalOverlay, type ModalOverlayProps } from "#/src/ModalOverlay.tsx";
@@ -74,7 +74,10 @@ export function Modal(rawProps: ModalProps) {
         <ModalOverlay {...props.overlayProps} />
       </Show>
       <ModalContent>
-        <ModalLabelledHeader
+        <LabelledHeader
+          header={ModalHeader}
+          title={ModalTitle}
+          closeButton={ModalCloseButton}
           label={props.label}
           withCloseButton={props.withCloseButton}
           closeButtonProps={props.closeButtonProps}

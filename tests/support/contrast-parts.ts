@@ -74,6 +74,11 @@ export function excused(
   }));
 }
 
+export const mutedTextOf = (component: string): ContrastException[] =>
+  excused("text", "--osechi-color-muted", "--osechi-color-body", ["light"], rootOf(component)).map(
+    (exception) => ({ ...exception, checkedByAxe: true as const }),
+  );
+
 export function inVariant(
   palette: Palette,
   variant: ColorVariant,

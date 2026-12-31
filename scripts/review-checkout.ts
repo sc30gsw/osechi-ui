@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import semver from "semver";
-import { browserType, engineNames } from "#/scripts/browser-engines.mjs";
+import { browserType, engineNames } from "#/scripts/browser-engines.ts";
 import { gitRun } from "#/scripts/git.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 

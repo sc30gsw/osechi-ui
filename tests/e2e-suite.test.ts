@@ -9,7 +9,7 @@ import agentsE2eConfig from "#/e2e.agents.config.ts";
 import devE2eConfig from "#/e2e.dev.config.ts";
 import storybookE2eConfig from "#/e2e.storybook.config.ts";
 import stylexE2eConfig from "#/e2e.stylex.config.ts";
-import { browserType, engineNames, enginesToVerify } from "#/scripts/browser-engines.mjs";
+import { browserType, engineNames, enginesToVerify } from "#/scripts/browser-engines.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
 import {
   isImportDeclaration,

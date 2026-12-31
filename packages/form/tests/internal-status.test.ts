@@ -56,6 +56,13 @@ test("each change of the dirty state that changes nothing gives the state it was
   expect(updatedDirty(clean, "a", values, values)).toBe(clean);
 });
 
+test("a field that a value makes dirty is no longer one the app set, though its flag stays", () => {
+  const current = givenDirty({ a: true });
+  const { flags, given } = updatedDirty(current, "a", { a: 2 }, { a: 1 });
+  expect(flags).toEqual({ a: true });
+  expect(given.size).toBe(0);
+});
+
 test("refreshedDirty adds no flag for a field whose child the app set, and one for a field that differs", () => {
   const { flags } = refreshedDirty(
     givenDirty({ "a.x": false }),

@@ -6,12 +6,7 @@ import {
   rootOf,
 } from "#/tests/support/contrast-parts.ts";
 
-const mutedText = [
-  rootOf("MenuLabel"),
-  componentPart("MenuItem", "description", "default"),
-  componentPart("MenuItem", "description", '[data-variant="filled"]'),
-  componentPart("MenuItem", "description", '[data-variant="subtle"][data-with-color]'),
-];
+const mutedText = [rootOf("MenuLabel"), componentPart("MenuItem", "description", "default")];
 
 export const menuContrast: PartContrast = {
   exceptions: mutedText

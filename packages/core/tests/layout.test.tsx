@@ -2,7 +2,7 @@ import type { CompiledStyles } from "@stylexjs/stylex";
 import { createComponent, renderToString } from "@solidjs/web";
 import { createMemo, createSignal, Errored, Loading } from "solid-js";
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
+import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.ts";
 import type {
   CenterProps,
   ContainerProps,
@@ -18,10 +18,11 @@ import type { createParts, PartsOptions } from "#/src/parts.ts";
 import type { spaceVariables } from "#/src/Space.variables.ts";
 import type { VariableRow, Variables } from "#/src/variables.ts";
 import { breakpointWidths } from "#/src/style-prop-table.ts";
-import type { ContainerWidth } from "#/src/query-container.ts";
-import { builtQueryContainer, library } from "#/tests/built-library.ts";
+import type { QueryWidth } from "#/src/query-width.ts";
+import { builtQueryWidth, library } from "#/tests/built-library.ts";
 import { expectingSolidDiagnostic } from "../../../tests/support/solid-diagnostics.ts";
 import { render } from "#/tests/fixture-markup.ts";
+import { inRem } from "#/tests/in-rem.ts";
 import {
   classesOf,
   declarationsIn,
@@ -65,9 +66,9 @@ const spaceCases: [what: string, props: SpaceProps, expected: Rendered][] = [
     {
       classes: ["sx-h", "sx-h-md", "sx-space-min-height", "sx-space-min-height-md"],
       style: {
-        "--sx-h": "0.5rem",
+        "--sx-h": inRem(0.5),
         "--sx-h-md": "var(--osechi-spacing-xl)",
-        "--sx-space-min-height": "0.5rem",
+        "--sx-space-min-height": inRem(0.5),
         "--sx-space-min-height-md": "var(--osechi-spacing-xl)",
       },
     },
@@ -101,7 +102,7 @@ const spaceCases: [what: string, props: SpaceProps, expected: Rendered][] = [
     { h: 4, mih: null },
     {
       classes: ["sx-h", "sx-space-min-height"],
-      style: { "--sx-h": "0.25rem", "--sx-space-min-height": "0.25rem" },
+      style: { "--sx-h": inRem(0.25), "--sx-space-min-height": inRem(0.25) },
     },
   ],
   ...["", " "].map((mih): [string, SpaceProps, Rendered] => [
@@ -161,7 +162,7 @@ const stackCases: [what: string, props: StackProps, expected: Rendered][] = [
   [
     "writes a number of pixels as rem",
     { gap: 24 },
-    { classes: ["sx-stack-gap"], style: { "--sx-stack-gap": "1.5rem" } },
+    { classes: ["sx-stack-gap"], style: { "--sx-stack-gap": inRem(1.5) } },
   ],
 ];
 
@@ -309,7 +310,7 @@ const flexCases: [what: string, props: FlexProps<"div" | "section">, expected: R
         "--sx-flex-direction": "column",
         "--sx-flex-direction-md": "row",
         "--sx-flex-gap": "var(--osechi-spacing-xs)",
-        "--sx-flex-gap-md": "2rem",
+        "--sx-flex-gap-md": inRem(2),
         "--sx-flex-justify": "flex-start",
         "--sx-flex-justify-sm": "center",
         "--sx-flex-row-gap": "var(--osechi-spacing-sm)",
@@ -319,9 +320,9 @@ const flexCases: [what: string, props: FlexProps<"div" | "section">, expected: R
   ],
   [
     "gives a CSS-wide keyword to the property its variable feeds, through a class of its own and no custom property",
-    { wrap: "inherit", direction: { base: "column", md: "-moz-initial" } },
+    { wrap: "inherit", direction: { base: "column", md: "revert" } },
     {
-      classes: ["sx-flex-direction", "sx-flex-direction-md-initial", "sx-flex-wrap-inherit"],
+      classes: ["sx-flex-direction", "sx-flex-direction-md-revert", "sx-flex-wrap-inherit"],
       style: { "--sx-flex-direction": "column" },
     },
   ],
@@ -365,7 +366,7 @@ const containerCases: [
     { size: 640 },
     {
       classes: ["sx-container-size"],
-      style: { "--sx-container-size": "40rem" },
+      style: { "--sx-container-size": inRem(40) },
       strategy: "block",
       fluid: [],
     },
@@ -456,7 +457,7 @@ test("SimpleGrid: with media queries, keys its columns and spacing by breakpoint
       "--sx-sg-cols": "1",
       "--sx-sg-cols-sm": "2",
       "--sx-sg-spacing-x": "var(--osechi-spacing-xs)",
-      "--sx-sg-spacing-x-lg": "1.5rem",
+      "--sx-sg-spacing-x-lg": inRem(1.5),
       "--sx-sg-spacing-y": "var(--osechi-spacing-xl)",
     },
     autoColumns: [],
@@ -535,7 +536,7 @@ test("SimpleGrid: with minColWidth, fills the row with columns at least that wid
     }),
   ).toEqual({
     classes: ["sx-sg-auto-rows", "sx-sg-min-col-width"],
-    style: { "--sx-sg-auto-rows": "8rem", "--sx-sg-min-col-width": "12.5rem" },
+    style: { "--sx-sg-auto-rows": "8rem", "--sx-sg-min-col-width": inRem(12.5) },
     autoColumns: ["auto-fill"],
     rules: [],
     wrapped: false,
@@ -708,13 +709,13 @@ test("Grid: gives justify, align, overflow and its gaps to their variables, and 
     "--sx-grid-gap-md": "var(--osechi-spacing-xl)",
     "--sx-grid-justify": "center",
     "--sx-grid-overflow": "hidden",
-    "--sx-grid-row-gap": "0.25rem",
+    "--sx-grid-row-gap": inRem(0.25),
   });
 });
 
 const columnCases: [what: string, grid: GridProps, column: GridColProps, expected: Rendered][] = [
   [
-    "spans all 12 columns by default",
+    "spans every column of the grid by default",
     {},
     {},
     {
@@ -727,7 +728,7 @@ const columnCases: [what: string, grid: GridProps, column: GridColProps, expecte
     },
   ],
   [
-    "takes the share of the grid's columns its span names, at each breakpoint, with a base of 12",
+    "takes the share of the grid's columns its span names, at each breakpoint, with every column as its base",
     { columns: 24 },
     { span: { md: 6 } },
     {
@@ -740,11 +741,11 @@ const columnCases: [what: string, grid: GridProps, column: GridColProps, expecte
         "sx-col-max-width-md",
       ],
       style: {
-        "--sx-col-flex-basis": basisOf("12 / 24"),
+        "--sx-col-flex-basis": "100%",
         "--sx-col-flex-basis-md": basisOf("6 / 24"),
         "--sx-col-flex-grow": "0",
         "--sx-col-flex-grow-md": "0",
-        "--sx-col-max-width": basisOf("12 / 24"),
+        "--sx-col-max-width": "100%",
         "--sx-col-max-width-md": basisOf("6 / 24"),
       },
     },
@@ -960,14 +961,12 @@ const widthCases = [
 type WidthCase = (typeof widthCases)[number];
 type Written = WidthCase[0];
 type AcceptedByTheType = {
-  [Width in Written]: Width extends ContainerWidth ? Width : never;
+  [Width in Written]: Width extends QueryWidth ? Width : never;
 }[Written];
 type AcceptedByTheTable = Extract<WidthCase, readonly [string, true]>[0];
 
 test("a container width is a non-negative decimal length with a unit and no space, and the type and the run time take the same ones", () => {
-  const acceptedAtRunTime = widthCases.filter(([written]) =>
-    builtQueryContainer.isContainerWidth(written),
-  );
+  const acceptedAtRunTime = widthCases.filter(([written]) => builtQueryWidth.isQueryWidth(written));
 
   expectTypeOf<AcceptedByTheType>().toEqualTypeOf<AcceptedByTheTable>();
   expect(acceptedAtRunTime).toEqual(widthCases.filter(([, accepted]) => accepted));

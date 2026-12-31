@@ -4,8 +4,9 @@ import { dayDates, dayNames, daySectionId, dayTheme } from "#/src/sections/day-s
 import { opened } from "#/tests/support/opening.ts";
 import { inEveryEngine, scriptModes } from "#/tests/support/playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/DaySection.tsx");
 const root = stableClass("Day", "root");
 
 test("the server renders every Day with no mark for today, since it does not know the reader's time zone", async () => {

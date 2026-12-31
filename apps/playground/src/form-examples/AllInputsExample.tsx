@@ -2,7 +2,7 @@ import { Button, Group, Input, InputBase, Stack, TextInput } from "@osechi/core"
 import { createForm, isNotEmpty } from "@osechi/form";
 import { For } from "solid-js";
 import { RadioSet } from "#/src/form-examples/RadioSet.tsx";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 const months = ["January", "February"] as const;
 const days = ["Monday", "Tuesday", "Friday"] as const;

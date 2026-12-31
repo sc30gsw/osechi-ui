@@ -10,8 +10,13 @@ import {
   styledItems,
 } from "#/src/sections/accordion-setups.ts";
 import { computed, inEveryEngine, openPage, scriptModes } from "#/tests/support/playground.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(
+  inject("playgroundUrl"),
+  "../src/sections/AccordionSection.tsx",
+  "../src/sections/StylesApiSection.tsx",
+);
 
 inEveryEngine((browser) => {
   describe.each(scriptModes)("the Accordion section, with scripts %s", (_, scripts) => {

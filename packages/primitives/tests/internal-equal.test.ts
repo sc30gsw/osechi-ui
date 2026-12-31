@@ -1,6 +1,16 @@
 import { expect, test } from "vite-plus/test";
 import { sameValue, sameItems, sameKeys } from "#/src/internal-equal.ts";
 
+test("sameItems and sameKeys take a value that is not there yet", () => {
+  for (const same of [sameItems, sameKeys]) {
+    expect([same(undefined, undefined), same(undefined, []), same([], undefined)]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  }
+});
+
 test("sameItems compares two lists item by item with Object.is", () => {
   const shared = {};
 

@@ -5,6 +5,7 @@ import type { Fixture, FunctionSpec, PropsOf, Reference, Rendered } from "#/spec
 const reference = {
   props: [
     "children",
+    "classNamesPrefix",
     "colorSchemeManager",
     "cssVariablesResolver",
     "cssVariablesSelector",
@@ -16,6 +17,7 @@ const reference = {
     "inherit",
     "theme",
     "withCssVariables",
+    "withStaticClasses",
   ],
   parts: [],
   variables: [],
@@ -972,6 +974,81 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         expect(nonces, "outer, inner").toEqual(["spec-nonce", "spec-nonce"]);
         const createEnv = exportedFunction(exports, "createEnv") as () => () => string;
         expect(inside(createEnv)(), "env").toBe("test");
+      },
+      status: "holds",
+      decision: "Q507",
+    },
+    {
+      id: "OsechiProvider.parts.prefix",
+      says: "classNamesPrefix starts the class that names each part, a provider inside another passes it on, and the classes a component is given stay",
+      about: "prop classNamesPrefix",
+      fixture: fixture(
+        "OsechiProvider",
+        { getRootElement: schemeRootOnceMounted, classNamesPrefix: "app" },
+        [
+          fixture("OsechiProvider", {}, [
+            fixture(
+              "Button",
+              { [schemeRootMark]: "", class: "own", classes: { label: "own-label" } },
+              "Save",
+            ),
+          ]),
+        ],
+      ),
+      assert: ({ update }) => {
+        const button = schemeRoot();
+        expect([...button.classList]).toEqual(expect.arrayContaining(["app-Button-root", "own"]));
+        const label = button.querySelector(".app-Button-label");
+        expect(label?.classList.contains("own-label"), "the given class").toBe(true);
+        expect(button.outerHTML).not.toContain("osechi-Button");
+        update({ classNamesPrefix: undefined });
+        expect([...button.classList]).toContain("osechi-Button-root");
+      },
+      status: "holds",
+      decision: "Q507",
+    },
+    {
+      id: "OsechiProvider.parts.none",
+      says: "withStaticClasses={false} leaves out the class that names each part, a provider inside another passes it on, and the library's look stays",
+      about: "prop withStaticClasses",
+      fixture: fixture(
+        "OsechiProvider",
+        { getRootElement: schemeRootOnceMounted, withStaticClasses: false },
+        [
+          fixture("OsechiProvider", {}, [
+            fixture("Button", { [schemeRootMark]: "", loading: true }, "Save"),
+          ]),
+        ],
+      ),
+      assert: ({ update }) => {
+        const button = schemeRoot();
+        const look = () => [
+          computed(button, "background-color"),
+          ...[...button.querySelectorAll("svg")].map((svg) => svg.getAttribute("width")),
+        ];
+        const without = look();
+        expect(button.outerHTML).not.toMatch(/osechi-[A-Z]/);
+        update({ withStaticClasses: true });
+        expect([...button.classList]).toContain("osechi-Button-root");
+        expect(look(), "the look").toEqual(without);
+      },
+      status: "holds",
+      decision: "Q507",
+    },
+    {
+      id: "OsechiProvider.parts.hidden",
+      says: "a hidden part stays hidden under classNamesPrefix and under withStaticClasses={false}",
+      about: "prop withStaticClasses",
+      fixture: fixture(
+        "OsechiProvider",
+        { getRootElement: schemeRootOnceMounted, withStaticClasses: false },
+        [fixture("Button", { [schemeRootMark]: "", hidden: true }, "Save")],
+      ),
+      assert: ({ update }) => {
+        const button = schemeRoot();
+        expect(computed(button, "display"), "with no static class").toBe("none");
+        update({ withStaticClasses: true, classNamesPrefix: "app" });
+        expect(computed(button, "display"), "with a prefix").toBe("none");
       },
       status: "holds",
       decision: "Q507",

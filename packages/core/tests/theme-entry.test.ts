@@ -7,7 +7,9 @@ import type { ButtonProps } from "#/src/index.ts";
 import { dist } from "#/tests/built-library.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-const { themeEntryOf } = (await import(join(dist, "theme-entry.js"))) as typeof ThemeEntryModule;
+const { labelFromTheme, themeEntryOf } = (await import(
+  join(dist, "theme-entry.js")
+)) as typeof ThemeEntryModule;
 
 test("a theme's entry for a component gives its defaultProps, classes, styles and vars as given", () => {
   const button: CreateTheme.ThemeComponent<ButtonProps> = {
@@ -62,6 +64,25 @@ test("components, an entry or defaultProps that is not a record gives no entry, 
   for (const name of ["toString", "constructor", "__proto__", "hasOwnProperty"]) {
     expect(themeEntryOf({ components: {} }, name)).toStrictEqual({ defaultProps: {} });
   }
+});
+
+test.each([
+  ["its default", { "aria-label": "Close" }, "Close"],
+  ["its attributes", { attributes: { root: { "aria-label": "Close" } } }, "Close"],
+  [
+    "its default before its attributes",
+    { "aria-label": "Close", attributes: { root: { "aria-label": "Other" } } },
+    "Close",
+  ],
+  [
+    "its attributes when its default is blank",
+    { "aria-label": " ", attributes: { root: { "aria-label": "Close" } } },
+    "Close",
+  ],
+  ["nothing when it is no text", { "aria-label": 5 }, undefined],
+  ["nothing when there is none", {}, undefined],
+])("the label a theme gives a component is %s", (_, defaultProps, label) => {
+  expect(labelFromTheme(Object({ components: { Probe: { defaultProps } } }), "Probe")).toBe(label);
 });
 
 test("for any theme and any name, the entry never throws and its defaults hold no undefined or null", async (context) => {

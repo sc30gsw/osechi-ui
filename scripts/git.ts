@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
 
 export type Commit = {
   sha: string;
@@ -218,4 +219,8 @@ export function commitsBetween(
     ...commit,
     files: remergedFiles.get(commit.sha) ?? commit.files,
   }));
+}
+
+export function sharedGitFolder(cwd: string): string {
+  return resolve(cwd, git(["rev-parse", "--git-common-dir"], { cwd }).trim());
 }

@@ -121,7 +121,9 @@ onEveryTemporal(() => {
         .map((day) => written(`2021-08-${String(day).padStart(2, "0")}`, "Do", "en-GB"))
         .join(" "),
     ).toBe("1st 2nd 3rd 4th 10th 11th 12th 13th 14th 21st 22nd 23rd 24th 30th 31st");
+    expect(written("2021-08-01", "Do", "en")).toBe("1st");
     expect(written("2021-08-01", "Do", "de")).toBe("1");
+    expect(written("2021-08-01", "Do", "men")).toBe("1");
   });
 
   test("a time zone token writes nothing, since a value has no zone", () => {
@@ -134,6 +136,7 @@ onEveryTemporal(() => {
 
   test("a month beside a day takes the form its language uses there", () => {
     expect(written("2021-09-13", "D MMMM YYYY", "ru")).toBe("13 сентября 2021");
+    expect(written("2021-09-13", "Do MMMM YYYY", "ru")).toBe("13 сентября 2021");
     expect(written("2021-09-13", "MMMM YYYY", "ru")).toBe("сентябрь 2021");
   });
 
@@ -155,6 +158,7 @@ onEveryTemporal(() => {
   test("the day period is AM and PM in Latin script and the locale's own elsewhere", () => {
     expect(written("2021-09-13T09:00", "A a", "es")).toBe("AM am");
     expect(written("2021-09-13T21:00", "A", "ja")).toBe("午後");
+    expect(written("2021-09-13T09:00", "A", "mni")).toBe("AM");
   });
 });
 

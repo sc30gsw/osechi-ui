@@ -39,13 +39,13 @@ test(
 );
 
 test(
-  "a run that covers some skills replaces only those, and a malformed line fails loudly",
+  "a run replaces the seconds of the checks it ran and keeps every other one, and a malformed line fails loudly",
   { tags: ["rule:skill-checks-data-runner"] },
   () => {
-    const base = { "verify-a": { "run:1": 1 }, "verify-b": { "run:1": 2 } };
+    const base = { "verify-a": { "run:1": 1 }, "verify-b": { "run:1": 2, "break:x": 4 } };
     expect(overlaySeconds(base, { "verify-b": { "run:1": 9, "run:2": 3 } })).toEqual({
       "verify-a": { "run:1": 1 },
-      "verify-b": { "run:1": 9, "run:2": 3 },
+      "verify-b": { "run:1": 9, "run:2": 3, "break:x": 4 },
     });
     expect(() => secondsOfLogs(['check-seconds {"skill":"verify-a","key":"run:1"}'])).toThrow(
       "Not a check-seconds line",

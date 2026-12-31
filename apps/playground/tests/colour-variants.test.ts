@@ -5,8 +5,9 @@ import {
   colourVariantsValues,
 } from "#/src/sections/colour-variants-setups.ts";
 import { computed, inEveryEngine, openPage, scriptModes } from "#/tests/support/playground.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/ColourVariantsSection.tsx");
 const white = "rgb(255, 255, 255)";
 
 function button(page: Page, name: string): Locator {

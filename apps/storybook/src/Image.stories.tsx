@@ -1,6 +1,6 @@
 import { Image, type ImageProps } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, fn, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf, keywordGroupsOfAPropertySetByAVariable } from "#/every-value.tsx";
@@ -82,6 +82,9 @@ export const RenderedAsAnImageButton: Story = {
     const button = canvas.getByRole("button", { name: "Open the tea house" });
     await expect(button).toHaveAttribute("src", photo);
     await expect(getComputedStyle(button).objectFit).toBe("cover");
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    await expect(getComputedStyle(button).outlineStyle).toBe("solid");
   },
 };
 

@@ -1,20 +1,17 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.countdown;
+const model = "formal/countdown/Countdown.tla.ts";
 const kernel = "packages/primitives/src/internal-countdown-decisions.ts";
 const primitive = "packages/primitives/src/create-countdown.ts";
-const differential = "tests/formal-countdown-differential.test.ts";
 const page = "packages/primitives/tests/create-countdown.browser.test.ts";
-const replay =
-  "the countdown model takes, from each state it reaches, the steps that the kernel in packages/primitives/src/internal-countdown-decisions.ts gives for a mount, a tick on time or late, a start, a stop, a reset and a change of targetDate, countStart or interval";
 const pageReplay =
   "every step the countdown model takes gives the count, the callbacks and the next tick it says, on a clock moved by hand";
 
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 const pageRun = {
   run: { tool: "vitest", files: [page], testNamePattern: "model takes", seed: 517300921 },
   expect: { fail: [{ file: page, test: pageReplay }] },
@@ -23,7 +20,7 @@ const pageRun = {
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page], testNamePattern: "model takes", seed: 517300921 },
   ],
   breaks: [
@@ -38,7 +35,7 @@ export default skillChecks({
           with: "  const nearestLine = interval > 0 ? now : run.origin;",
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [modelRun("aTickShowsTheTimeLeftFromALine")],
     },
     {
       name: "a start with no time left completes each time",
@@ -46,8 +43,8 @@ export default skillChecks({
       edits: [
         {
           file: primitive,
-          replace: "    if (value.completed && !before.completed) tell(() => options.onComplete?.());",
-          with: "    if (value.completed) tell(() => options.onComplete?.());",
+          replace: "    if (value.completed && !before.completed && ",
+          with: "    if (value.completed && ",
         },
       ],
       steps: [pageRun],
@@ -62,25 +59,19 @@ export default skillChecks({
           with: "    if (settings.interval > 0) return countdown;",
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [modelRun("aNewIntervalPlansTheNextTickAgain")],
     },
     {
-      name: "the model completes again with no run between",
-      why: "The model's rule that it completes once at 0 must fail when every step at 0 calls onComplete.",
+      name: "a stop at zero forgets that it completed",
+      why: "A countdown that is stopped after its end must not call onComplete again.",
       edits: [
         {
-          file: model,
-          replace: "  LET completes == completed' /\\ ~completed",
-          with: "  LET completes == completed'",
+          file: kernel,
+          replace: "  return { count, completed: countdown.completed, run: undefined };",
+          with: "  return { count, completed: false, run: undefined };",
         },
       ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: { fail: [{ file: model, saying: "itCompletesOnceAtZero" }] },
-        },
-        kernelRun,
-      ],
+      steps: [modelRun("itCompletesAgainOnlyOnceItHasRun")],
     },
   ],
 });

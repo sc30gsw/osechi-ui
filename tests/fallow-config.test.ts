@@ -7,6 +7,7 @@ import devE2eConfig from "#/e2e.dev.config.ts";
 import storybookE2eConfig from "#/e2e.storybook.config.ts";
 import stylexE2eConfig from "#/e2e.stylex.config.ts";
 import { copyScript } from "#/scripts/agent-kit.ts";
+import { modelSuffixes } from "#/scripts/formal/chart.ts";
 import { manualEntryPointsIn, unusedFilesIn } from "#/scripts/fallow-audit.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
 import { exportsOf, parse } from "#/scripts/syntax.ts";
@@ -136,7 +137,10 @@ function matchesAny(file: string, patterns: readonly string[]): boolean {
 
 function isBesideItsModel(file: string): boolean {
   return (
-    chartOrView.test(file) && existsSync(join(repositoryRoot, file.replace(chartOrView, ".tla")))
+    chartOrView.test(file) &&
+    modelSuffixes.some((suffix) =>
+      existsSync(join(repositoryRoot, file.replace(chartOrView, suffix))),
+    )
   );
 }
 
@@ -144,6 +148,8 @@ function isGlobbedSupportFile(file: string, setups: ReadonlySet<string>): boolea
   return (
     matchesAny(file, e2eTestGlobs) ||
     (file.startsWith("formal/") && isBesideItsModel(file)) ||
+    matchesGlob(file, "formal/**/*.tla.ts") ||
+    matchesGlob(file, readByLint) ||
     setups.has(file)
   );
 }
@@ -155,6 +161,8 @@ function projectSetupFiles(purpose: string): string[] {
   ]);
 }
 
+const readByLint = "scripts/lint/{rules,settings}/*.ts";
+
 const strayFixes: readonly { name: RegExp; fix: string }[] = [
   {
     name: /\.e2e\.ts$/,
@@ -162,7 +170,7 @@ const strayFixes: readonly { name: RegExp; fix: string }[] = [
   },
   {
     name: chartOrView,
-    fix: "Add the .tla model of the same name beside it, or remove the file.",
+    fix: "Add the .tla.ts or .tla model of the same name beside it, or remove the file.",
   },
   {
     name: /\.setup\.ts$/,
@@ -283,7 +291,7 @@ test(
 );
 
 test(
-  `every tracked file fallow takes as an entry point through a glob of supportEntry in ${configFile} is an e2e test file the tests glob of an e2e config takes, a chart or view beside its model in formal/, or a setup file a test project of vp run verify names, so a glob never makes a file outside these three kinds an entry point`,
+  `every tracked file fallow takes as an entry point through a glob of supportEntry in ${configFile} is an e2e test file the tests glob of an e2e config takes, a chart or view beside its model in formal/, a file lint reads by its folder, or a setup file a test project of vp run verify names, so a glob never makes a file outside these four kinds an entry point`,
   { tags: ["rule:fallowrc-json-file-entry"] },
   () => {
     const setups = new Set(

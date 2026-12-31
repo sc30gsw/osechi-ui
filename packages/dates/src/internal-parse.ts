@@ -22,7 +22,7 @@ type Fields = {
 type Reader = { pattern: string; read: (text: string) => Fields };
 
 function lowered(text: string, locale: string): string {
-  return text.toLocaleLowerCase([locale, "en"]);
+  return text.toLocaleLowerCase(locale);
 }
 
 function escaped(text: string): string {
@@ -134,7 +134,7 @@ function dateTimeOf(fields: Fields, today: Temporal.PlainDate): Temporal.PlainDa
     minute: fields.minute ?? 0,
     second: fields.second ?? 0,
   };
-  if (wanted.hour === undefined || wanted.month < 1 || wanted.day < 1) return null;
+  if (wanted.month < 1 || wanted.day < 1) return null;
   const nearest = platformTemporal().PlainDateTime.from(wanted);
   const isWanted =
     nearest.month === wanted.month &&

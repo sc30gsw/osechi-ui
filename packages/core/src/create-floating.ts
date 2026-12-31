@@ -23,6 +23,9 @@ import {
   type FloatingPosition,
   sideOf,
 } from "#/src/floating-position.ts";
+import { createFloatingTurns } from "#/src/floating-turns.ts";
+
+export type FloatingPoint = { readonly x: number; readonly y: number };
 
 type FloatingArrow = { readonly size: number; readonly offset: number };
 
@@ -45,14 +48,19 @@ type Kept = { readonly wanted: FloatingPosition; readonly position: FloatingPosi
 
 export type Floating = {
   readonly target: () => HTMLElement | undefined;
+  readonly area: () => HTMLElement | undefined;
   readonly dropdown: () => HTMLElement | undefined;
   readonly setTarget: (element: HTMLElement) => void;
+  readonly addArea: (element: HTMLElement) => () => void;
+  readonly pointAt: (point: FloatingPoint) => void;
+  readonly setTargetWithoutTrigger: (element: HTMLElement) => void;
   readonly setDropdown: (element: HTMLElement) => void;
   readonly position: () => FloatingPosition;
   readonly room: () => Size | undefined;
   readonly rightToLeft: () => boolean;
   readonly detached: () => boolean;
   readonly contentProps: () => AnchoredAt & {
+    readonly anchor: HTMLElement | FloatingPoint | undefined;
     readonly collisionPadding: number;
     readonly arrowPadding: number;
   };
@@ -101,8 +109,24 @@ function offsetsOf(offset: number | FloatingOffsets, arrow: FloatingArrow | unde
   return { mainAxis, crossAxis, alignmentAxis };
 }
 
+function boxAt(anchor: HTMLElement, at: FloatingPoint | undefined) {
+  return at === undefined ? boxOf(anchor) : { ...at, width: 0, height: 0 };
+}
+
 export function createFloating(input: FloatingInput): Floating {
   const [target, setTargetElement] = createSignal<HTMLElement | undefined>(undefined, {
+    ownedWrite: true,
+  });
+  const [areas, setAreas] = createSignal<readonly HTMLElement[]>([], { ownedWrite: true });
+  const area = createMemo(() => areas().at(-1));
+  const [point, setPoint] = createSignal<FloatingPoint | undefined>(undefined, {
+    ownedWrite: true,
+  });
+  let isPointOfAnOldOpening = false;
+  const forgetAnOldPoint = () => {
+    if (isPointOfAnOldOpening && !disposed) setPoint(undefined);
+  };
+  const [anchor, setAnchor] = createSignal<HTMLElement | undefined>(undefined, {
     ownedWrite: true,
   });
   const [dropdown, setDropdown] = createSignal<HTMLElement | undefined>(undefined, {
@@ -137,6 +161,7 @@ export function createFloating(input: FloatingInput): Floating {
 
   let kept: Kept | undefined;
   let frame = 0;
+  const turns = createFloatingTurns();
   let latest:
     | {
         readonly placed: Placed;
@@ -151,6 +176,7 @@ export function createFloating(input: FloatingInput): Floating {
   onCleanup(() => {
     disposed = true;
     if (frame !== 0) cancelAnimationFrame(frame);
+    turns.stop();
   });
 
   const keepSideSoon = (position: FloatingPosition) => {
@@ -181,33 +207,49 @@ export function createFloating(input: FloatingInput): Floating {
     ]);
   };
 
+  const anchorAt = (at: FloatingPoint | undefined) =>
+    at === undefined ? (target() ?? area()) : (area() ?? target());
+
+  const placedAt = () => {
+    const { position } = wanted();
+    return latest?.at ?? restingAt(position);
+  };
+
   const place = (): AnchoredAt => {
     const now = wanted();
-    const [anchor, floating] = untrack(() => [target(), dropdown()] as const);
-    if (disposed || !anchor?.isConnected || !floating?.offsetWidth) {
-      return latest?.at ?? restingAt(now.position);
-    }
+    const at = point();
+    const [anchor, floating] = untrack(() => [anchorAt(at), dropdown()] as const);
+    if (disposed || !anchor?.isConnected || !floating?.offsetWidth) return placedAt();
     const style = getComputedStyle(floating);
     const rightToLeft = style.direction === "rtl";
-    const box = boxOf(anchor);
+    const box = boxAt(anchor, at);
     const size = sizeOf(floating, style);
-    const held = now.keepsSide && kept?.wanted === now.position ? kept.position : undefined;
+    const viewport = viewportNow();
+    const side = latest?.placed.position;
+    const sideWithoutTurns = () =>
+      now.apply !== undefined &&
+      turns.areSpentFor({ wanted: now.position, flip: now.flip, side, anchor: box, viewport, size })
+        ? side
+        : undefined;
+    const held =
+      now.keepsSide && kept?.wanted === now.position ? kept.position : sideWithoutTurns();
     const placement = placementOf({
       ...now,
       anchor: box,
-      ...(now.inline && { lines: [...anchor.getClientRects()] }),
+      ...(now.inline && at === undefined && { lines: [...anchor.getClientRects()] }),
       size,
       inner: { width: floating.clientWidth, height: floating.clientHeight },
-      viewport: viewportNow(),
+      viewport,
       position: held ?? now.position,
       flip: held === undefined ? now.flip : undefined,
       rightToLeft,
     });
-    const at = anchoredOffsets({ anchor: box, size, rightToLeft }, placement);
+    const offsets = anchoredOffsets({ anchor: box, size, rightToLeft }, placement);
     const { position, room, x, y } = placement;
+    if (side !== position) turns.add();
     latest = {
       placed: { position, room: now.apply === undefined ? room : undefined, rightToLeft },
-      at,
+      at: offsets,
       applied: room && {
         availableWidth: room.width,
         availableHeight: room.height,
@@ -221,33 +263,63 @@ export function createFloating(input: FloatingInput): Floating {
       publishing = true;
       queueMicrotask(publish);
     }
-    return at;
+    return offsets;
   };
 
-  const placedAt = () => {
-    const { position } = wanted();
-    return latest?.at ?? restingAt(position);
-  };
-
-  createEffect(input.opened, (opened) => {
-    if (!opened) return;
+  createEffect(input.opened, (opened, wasOpen) => {
+    if (!opened) {
+      isPointOfAnOldOpening ||= wasOpen === true;
+      return;
+    }
     kept = undefined;
+    if (isPointOfAnOldOpening) queueMicrotask(forgetAnOldPoint);
   });
+
+  const setTarget = (element: HTMLElement) => {
+    setTargetElement(element);
+    intersection.ref(element);
+  };
 
   return {
     target,
+    area,
     dropdown,
-    setTarget: (element) => {
-      setTargetElement(element);
-      intersection.ref(element);
+    setTarget,
+    setTargetWithoutTrigger: (element) => {
+      setTarget(element);
+      setAnchor(element);
+    },
+    addArea: (element) => {
+      setAreas((held) => [...held, element]);
+      return () => {
+        setAreas((held) => held.filter((other) => other !== element));
+      };
+    },
+    pointAt: (next) => {
+      kept = undefined;
+      isPointOfAnOldOpening = false;
+      setPoint(next);
     },
     setDropdown,
     position: () => placed().position,
     room: () => placed().room,
     rightToLeft: () => placed().rightToLeft,
-    detached: () =>
-      input.opened() && input.hidesDetached() && intersection.entry()?.isIntersecting === false,
+    detached: () => {
+      const pointer = point();
+      return (
+        input.opened() &&
+        input.hidesDetached() &&
+        pointer === undefined &&
+        intersection.entry()?.isIntersecting === false
+      );
+    },
     contentProps: () => ({
+      get anchor() {
+        const pointer = point();
+        const besideAnAnchor = anchor();
+        const besideATarget = target();
+        return pointer ?? besideAnAnchor ?? (besideATarget === undefined ? area() : undefined);
+      },
       get side() {
         return place().side;
       },

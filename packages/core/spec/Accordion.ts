@@ -1,5 +1,14 @@
 import { expect, vi } from "vite-plus/test";
-import { accordion, computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { commanded, controllerOf } from "#/spec/accordion-controller.ts";
+import {
+  accordion,
+  atRest,
+  computed,
+  fixture,
+  testColours,
+  unbuilt,
+  pixelsInRem,
+} from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -20,6 +29,7 @@ import { unstyledLook } from "#/spec/system-props.ts";
 
 const reference = {
   props: [
+    "controller",
     "multiple",
     "value",
     "defaultValue",
@@ -533,6 +543,37 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Accordion.controller.given",
+      says: "with a controller the items show and change its value and read none of the props that createAccordion takes, and without it again they go back to their own",
+      about: "prop controller",
+      fixture: rows({ defaultValue: ["row-0"], onChange }, {}, { control: { disabled: true } }, {}),
+      assert: (rendered) => {
+        onChange.mockClear();
+        const { all, update } = rendered;
+        const controller = controllerOf(rendered, { defaultValue: "row-2" });
+        const open = () => expanded(all(control)).map((each) => each === "true");
+        update({ controller });
+        expect(open(), "its value").toEqual([false, false, true]);
+        expect(controller.getItems(), "getItems").toEqual(["row-0", "row-1", "row-2"]);
+        commanded(() => all(control)[0].click());
+        expect(open(), "one at most").toEqual([true, false, false]);
+        expect(controller.value(), "a press").toBe("row-0");
+        commanded(() => controller.expand("row-1"));
+        expect(open(), "a disabled control").toEqual([false, true, false]);
+        commanded(controller.collapseAll);
+        expect(open(), "collapseAll").toEqual([false, false, false]);
+        expect(onChange, "the onChange of the props").not.toHaveBeenCalled();
+        const many = controllerOf(rendered, { multiple: true });
+        update({ controller: many });
+        commanded(many.expandAll);
+        expect(open(), "expandAll").toEqual([true, true, true]);
+        expect(controller.getItems(), "the controller it left").toEqual([]);
+        update({ controller: undefined });
+        expect(open(), "its own").toEqual([true, false, false]);
+      },
+      status: "holds",
+    },
+    {
       id: "Accordion.disable-collapse.keeps",
       says: "disableCollapse keeps the open item open on a click of its control, and calls no onChange",
       about: "prop disableCollapse",
@@ -540,7 +581,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       assert: async ({ all }) => {
         onChange.mockClear();
         all(control)[0].click();
-        await new Promise((settled) => setTimeout(settled, 50));
+        await atRest();
         expect(expanded(all(control)), "aria-expanded").toEqual(["true", "false", "false"]);
         expect(onChange, "onChange").not.toHaveBeenCalled();
       },
@@ -614,7 +655,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
         expect(first.disabled, "disabled").toBe(true);
         expect(first.hasAttribute("data-disabled"), "data-disabled").toBe(true);
         first.click();
-        await new Promise((settled) => setTimeout(settled, 50));
+        await atRest();
         expect(expanded(all(control)), "aria-expanded").toEqual(["false", "false", "false"]);
       },
       status: "holds",
@@ -644,6 +685,19 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
           panels.map((each) => each.getAttribute("aria-labelledby")),
           "aria-labelledby",
         ).toEqual(controls.map((each) => each.id));
+      },
+      status: "holds",
+    },
+    {
+      id: "Accordion.aria.role",
+      says: "a role given to a panel takes the place of region, as a page of more than six items needs",
+      about: "export AccordionPanel",
+      fixture: accordion({ firstPanel: { role: "group" } }),
+      assert: ({ all }) => {
+        expect(
+          all(panel).map((each) => each.getAttribute("role")),
+          "role",
+        ).toEqual(["group", "region", "region"]);
       },
       status: "holds",
     },
@@ -726,7 +780,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       about: "prop chevronSize",
       fixture: accordion({ root: { chevronSize: 24 } }),
       assert: ({ root, all }) => {
-        expect(computed(root, "--accordion-chevron-size"), "the variable").toBe("1.5rem");
+        expect(computed(root, "--accordion-chevron-size"), "the variable").toBe(pixelsInRem(24));
         expect(computed(all(chevron)[0], "width"), "the chevron's width").toBe("24px");
       },
       status: "holds",
@@ -859,7 +913,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       about: "prop radius",
       fixture: accordion({ root: { radius: 8 } }),
       assert: ({ root }) => {
-        expect(computed(root, "--accordion-radius"), "the variable").toBe("0.5rem");
+        expect(computed(root, "--accordion-radius"), "the variable").toBe(pixelsInRem(8));
       },
       status: "holds",
     },
@@ -1105,7 +1159,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
         );
         expect(onClick, "onClick").toHaveBeenCalledTimes(1);
         all(control)[1].click();
-        await new Promise((settled) => setTimeout(settled, 50));
+        await atRest();
         expect(expanded(all(control)), "after a prevented click").toEqual(["true", "false"]);
       },
       status: "holds",

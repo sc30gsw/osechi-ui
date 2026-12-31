@@ -10,14 +10,17 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { engineNames } from "#/scripts/browser-engines.mjs";
+import { contractBody, contractFiles } from "#/packages/core/tests/contract-share.ts";
+import { engineNames } from "#/scripts/browser-engines.ts";
 import {
   commitFindingOf,
   parentFindingOf,
+  planOf,
   storySpec,
   type RunPlan,
 } from "#/scripts/fails-first.ts";
 import { specSuites } from "#/scripts/fixes-carry-tests.ts";
+import type { Commit } from "#/scripts/git.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
 import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { defaultExecute } from "#/scripts/worktree-run.ts";
@@ -40,8 +43,13 @@ if (process.argv[2] === "--version") {
 }
 if (process.argv[2] === "exec") {
   appendFileSync(join(__dirname, "vp.calls"), process.cwd() + " " + process.argv.slice(2).join(" ") + "\\n");
+  if (process.argv[3] === "node" && existsSync("webkit-cannot-start")) process.exit(1);
   process.exit(0);
 }
+appendFileSync(
+  join(__dirname, "reaches"),
+  (process.env.OSECHI_ENGINES || "every engine") + (process.argv.includes("--bail=1") ? ", first failure" : "") + "\\n",
+);
 appendFileSync(join(__dirname, "path.first"), process.env.PATH.split(":")[0] + "\\n");
 if (process.env.TMPDIR) {
   const versionFile = join(__dirname, "vp.version");
@@ -85,7 +93,7 @@ const tests = readdirSync(".", { recursive: true })
   .sort()
   .flatMap((file) => {
     const projects = [JSON.parse(readFileSync(file, "utf8"))].flat();
-    return projects.flatMap(({ loads = [], tests }) => {
+    return projects.filter(({ engine }) => !engine || !process.env.OSECHI_ENGINES || engine === process.env.OSECHI_ENGINES).flatMap(({ loads = [], tests }) => {
       if (loads.some((path) => !existsSync(path))) {
         return [{ file, name: "the file's collection", state: "failed", messages: ["Cannot find module"], ms: 0, collectionError: true }];
       }
@@ -211,8 +219,9 @@ type CheckRun = {
   readonly skipped: readonly string[];
   readonly flagged: readonly string[];
   readonly installs: readonly string[];
-  readonly browserInstalls: readonly string[];
+  readonly browserSteps: readonly string[];
   readonly pathFirsts: readonly string[];
+  readonly reaches: readonly string[];
   readonly vpVersions: readonly string[];
   readonly pnpmVersions: readonly string[];
   readonly stdout: string;
@@ -289,6 +298,7 @@ async function inScratchRepository(
         env: {
           ...process.env,
           PATH: `${bin}:${process.env.PATH}`,
+          OSECHI_ENGINES: "",
           TMPDIR: join(root, "tmp"),
         },
       });
@@ -296,7 +306,7 @@ async function inScratchRepository(
       const installs = existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n") : [];
       rmSync(calls, { force: true });
       const browserCalls = join(bin, "vp.calls");
-      const browserInstalls = existsSync(browserCalls)
+      const browserSteps = existsSync(browserCalls)
         ? readFileSync(browserCalls, "utf8").trim().split("\n")
         : [];
       rmSync(browserCalls, { force: true });
@@ -305,6 +315,11 @@ async function inScratchRepository(
         ? readFileSync(pathFirstRecord, "utf8").trim().split("\n")
         : [];
       rmSync(pathFirstRecord, { force: true });
+      const reachRecord = join(bin, "reaches");
+      const reaches = existsSync(reachRecord)
+        ? readFileSync(reachRecord, "utf8").trim().split("\n")
+        : [];
+      rmSync(reachRecord, { force: true });
       const temporary = join(root, "tmp");
       const linesOf = (name: string): string[] => {
         const file = join(temporary, name);
@@ -318,8 +333,9 @@ async function inScratchRepository(
         skipped: subjectsIn(run.stdout, (line) => line.includes(": skipped, because")),
         flagged: subjectsIn(run.stderr, () => true),
         installs,
-        browserInstalls,
+        browserSteps,
         pathFirsts,
+        reaches,
         vpVersions: linesOf("vp.version.seen"),
         pnpmVersions: linesOf("pnpm.version.seen"),
         stdout: run.stdout,
@@ -331,6 +347,26 @@ async function inScratchRepository(
 }
 
 const brokenSources = { "src/a.ts": "broken\n", "src/b.ts": "old\n" };
+
+test(
+  "a fix that changes the contract test is judged by every file that plays a share of the components",
+  { tags: ["rule:commit-fix-fails-first"] },
+  () => {
+    const commit: Commit = {
+      sha: "",
+      subject: "",
+      parents: [],
+      committerEmail: "",
+      sessions: [],
+      files: ["packages/core/src/Tooltip.tsx", contractBody],
+    };
+
+    expect(planOf(commit, [])).toMatchObject({
+      kind: "run",
+      tests: contractFiles,
+    });
+  },
+);
 
 test(
   "a fix that was proved is not run again in the same repository, and one that was refused is",
@@ -348,9 +384,38 @@ test(
       const first = check(base, head);
       const second = check(base, head);
 
-      expect(first.pathFirsts).toHaveLength(4);
+      expect(first.pathFirsts).toHaveLength(5);
       expect(second).toMatchObject({ status: 1, held: ["fix: a"], flagged: ["fix: b"] });
-      expect(second.pathFirsts).toHaveLength(2);
+      expect(second.pathFirsts).toHaveLength(3);
+    });
+  },
+);
+
+test(
+  "the parent runs until its first failure in Chromium, and in every engine only when that proves nothing",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, git, check }) => {
+      const failingIn = (engine: string) =>
+        JSON.stringify([
+          { engine, tests: { "a is fixed": "src/a.ts has fixed" } },
+          { tests: { "b stays old": "src/b.ts has old" } },
+        ]);
+      const from = (engine: string) => {
+        git("reset", "--quiet", "--hard", base);
+        return check(
+          base,
+          commit("fix: a", { "src/a.ts": "fixed\n", "tests/a.test.ts": failingIn(engine) }),
+        );
+      };
+      const everywhere = "every engine";
+      const quick = "chromium, first failure";
+
+      expect(from("chromium")).toMatchObject({ held: ["fix: a"], reaches: [everywhere, quick] });
+      expect(from("firefox")).toMatchObject({
+        held: ["fix: a"],
+        reaches: [everywhere, quick, everywhere],
+      });
     });
   },
 );
@@ -456,6 +521,32 @@ test(
       expect(run.stderr).toContain(
         '"fix: b" is a fix with no test that passes at the commit and fails on its parent with only the commit\'s verification files applied: each of its tests (tests/b.test.ts) that passes at the commit passes on its parent too',
       );
+    });
+  },
+);
+
+test(
+  "a flagged fix that also changes an e2e test is told that the check does not run it, and to move its Vitest changes to a commit of their own, but a fix that deletes one is not",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const e2eTest = "apps/playground/tests/b.e2e.ts";
+    const advice = `The check does not run ${e2eTest}. If you saw the test there fail without the fix, move the changes to tests/b.test.ts into a test commit of their own.`;
+    const vacuousTest = testOf({ "a is still broken": "src/a.ts has broken" });
+
+    await inScratchRepository(brokenSources, ({ commit, check, git }) => {
+      const base = commit("test: b", { [e2eTest]: "old\n" });
+      const fix = { "src/b.ts": "new\n", "tests/b.test.ts": vacuousTest };
+      const changed = check(base, commit("fix: b", { ...fix, [e2eTest]: "new\n" }));
+
+      expect(changed).toMatchObject({ status: 1, flagged: ["fix: b"] });
+      expect(changed.stderr).toContain(advice);
+
+      git("reset", "--quiet", "--hard", base);
+      git("rm", "--quiet", e2eTest);
+      const deleted = check(base, commit("fix: b", fix));
+
+      expect(deleted).toMatchObject({ status: 1, flagged: ["fix: b"] });
+      expect(deleted.stderr).not.toContain("The check does not run");
     });
   },
 );
@@ -882,9 +973,13 @@ test(
 );
 
 test(
-  "each run of a fix installs the browsers of its own tree, at the commit and on its parent, so a branch behind the browser revisions of its base still finds its own",
+  "each run of a fix installs the browsers of its own tree, then has WebKit draw a frame so that no test waits for its first shaders, at the commit and on its parent",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
+    const stepsOfARun = [
+      `exec playwright install ${engineNames.join(" ")}`,
+      `exec node ${join(repositoryRoot, "scripts/draw-first-frame.ts")}`,
+    ];
     await inScratchRepository(brokenSources, ({ base, commit, check }) => {
       const head = commit("fix: a", {
         "src/a.ts": "fixed\n",
@@ -894,10 +989,28 @@ test(
 
       expect(run).toMatchObject({ status: 0, held: ["fix: a"] });
       expect(
-        run.browserInstalls.map((call) => call.replace(/^\S+osechi-fails-first-\S+ /, "")),
-      ).toEqual(Array(2).fill(`exec playwright install ${engineNames.join(" ")}`));
-      expect(run.browserInstalls.every((call) => call.includes("osechi-fails-first-"))).toBe(true);
+        run.browserSteps.map((call) => call.replace(/^\S+osechi-fails-first-\S+ /, "")),
+      ).toEqual([...stepsOfARun, ...stepsOfARun]);
+      expect(run.browserSteps.every((call) => call.includes("osechi-fails-first-"))).toBe(true);
     });
+  },
+);
+
+test(
+  "a fix is judged by its own tests on a machine where WebKit cannot start, because they may need no browser",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      { ...brokenSources, "webkit-cannot-start": "" },
+      ({ base, commit, check }) => {
+        const head = commit("fix: a", {
+          "src/a.ts": "fixed\n",
+          "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+        });
+
+        expect(check(base, head)).toMatchObject({ status: 0, held: ["fix: a"] });
+      },
+    );
   },
 );
 
@@ -1296,7 +1409,6 @@ test(
     expect(workflow.jobs?.["fails-first"]?.["timeout-minutes"]).toBe(30);
     expect(
       gateJobProblems(workflow, "fails-first", failsFirstStep, {
-        setsUpJava: true,
         env: {
           PULL_REQUEST_BASE: "${{ github.event.pull_request.base.sha }}",
           PULL_REQUEST_HEAD: "${{ github.event.pull_request.head.sha }}",

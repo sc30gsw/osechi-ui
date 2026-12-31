@@ -6,8 +6,9 @@ import {
   themeInheritSwitchScope,
 } from "#/src/sections/theme-inherit-setups.ts";
 import { computed, inEveryEngine, openPage } from "#/tests/support/playground.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/ThemeInheritSection.tsx");
 
 async function lookOf(button: Locator) {
   return {
@@ -40,7 +41,9 @@ inEveryEngine((browser) => {
           );
         const served = await (await fetch(url)).text();
 
-        expect(written).toEqual([expect.stringContaining("--osechi-spacing-md:1rem;")]);
+        expect(written).toEqual([
+          expect.stringContaining("--osechi-spacing-md:calc(1rem * var(--osechi-scale));"),
+        ]);
         expect(written.every((css) => served.includes(css))).toBe(true);
         expect(await lookOf(button(themeInheritNames.leave))).toEqual({
           variant: "filled",

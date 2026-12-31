@@ -177,6 +177,44 @@ export const createScrollSpySpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createScrollSpy.active.last-at-the-end",
+      says: "is the last heading while the window or scrollHost is scrolled to its end, to within a pixel, and the last one inside scrollHost, though another is nearer to the offset, at first and after a scroll",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush, engineWait }) => {
+        const section = (parent: Element) => {
+          const parts = headings(4, parent);
+          for (const part of parts.slice(1)) part.style.marginBottom = "0";
+          return parts;
+        };
+        const element = host();
+        const [, , , last] = section(element);
+        const after = document.createElement("h2");
+        document.body.append(after);
+        const inHost = mount(() => library.createScrollSpy({ scrollHost: element }));
+        flush();
+        expect(inHost.active()).toBe(0);
+        element.scrollTop = element.scrollHeight;
+        await expect.poll(inHost.active, engineWait).toBe(3);
+        element.scrollTop -= 1;
+        element.dispatchEvent(new Event("scroll"));
+        flush();
+        expect(inHost.active()).toBe(3);
+        element.scrollTop -= 100;
+        await expect.poll(inHost.active, engineWait).not.toBe(3);
+        expect(inHost.data()[3]?.getNode()).toBe(last);
+        element.remove();
+        after.remove();
+        section(document.body);
+        jump(document.documentElement.scrollHeight);
+        const inWindow = mount(() => library.createScrollSpy());
+        flush();
+        expect(inWindow.active()).toBe(3);
+        jump(0);
+        await expect.poll(inWindow.active, engineWait).toBe(0);
+      },
+    },
+    {
       id: "createScrollSpy.host.follows-the-element",
       says: "follows the scrolls of the scrollHost element, and those of another once it changes",
       status: "holds",

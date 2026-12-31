@@ -4,7 +4,7 @@ A `SemiCircleProgress` draws how much of something is done or used as a half cir
 
 ## Sub-features
 
-- `semi-circle-progress-live`: one half circle at 40%. Each switch, `Fill 80%`, `Empty at 0`, `Hang down`, `Fill from the right`, `Label in the middle`, `Thick stroke`, `Larger`, `Own colours` and `Animate changes`, changes one prop of it.
+- `semi-circle-progress-live`: one half circle at 40%. Each switch, `Fill 80%`, `Empty at 0`, `Hang down`, `Fill from the right`, `Label in the middle`, `Thick stroke`, `Larger`, `Own colours`, `Move for 800 ms` and `Decoration only`, changes one prop of it. `Decoration only` also takes its name away.
 
 ## How to get to it (user POV)
 
@@ -20,5 +20,5 @@ Preconditions:
 
 ## Gotchas
 
-- The component writes no role. The section gives it `role="progressbar"`, a name and `aria-valuenow`, and the drive finds it by them.
+- The component is a `progressbar` that reads its value. The section gives it a name, and the drive finds it by both.
 - `verify-component-spec` holds each prop, part and variable. This drive proves them on the hydrated page.

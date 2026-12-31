@@ -1,21 +1,13 @@
+import { clampDate } from "#/src/clamp-date.ts";
 import { type Period, periodStart } from "#/src/internal-periods.ts";
-import { platformTemporal } from "#/src/internal-temporal.ts";
-import { readDateTime } from "#/src/internal-values.ts";
+import { compareDates, readDateTime } from "#/src/internal-values.ts";
 import { toDateString } from "#/src/to-date-string.ts";
-import { toDateTimeString } from "#/src/to-date-time-string.ts";
-import { type DateStringValue, type DateTimeStringValue } from "#/src/types.ts";
+import { type DateStringValue } from "#/src/types.ts";
 
 export type DateBounds = {
   readonly minDate?: DateStringValue | null;
   readonly maxDate?: DateStringValue | null;
 };
-
-function compareDates(one: DateStringValue, other: DateStringValue): number {
-  const first = readDateTime(one);
-  const second = readDateTime(other);
-  if (first === null || second === null) return Number.NaN;
-  return platformTemporal().PlainDateTime.compare(first, second);
-}
 
 export function comparePeriods(
   one: DateStringValue,
@@ -46,16 +38,6 @@ export function isDateValid(date: DateStringValue | null, bounds: DateBounds): b
   return date !== null && readDateTime(date) !== null && !isOutOfBounds(date, "day", bounds);
 }
 
-export function clampDate(date: DateStringValue, bounds: DateBounds): DateTimeStringValue {
-  if (bounds.minDate && compareDates(date, bounds.minDate) < 0) {
-    return toDateTimeString(bounds.minDate);
-  }
-  if (bounds.maxDate && compareDates(date, bounds.maxDate) > 0) {
-    return toDateTimeString(bounds.maxDate);
-  }
-  return toDateTimeString(date);
-}
-
 export function defaultShownDate(today: DateStringValue, bounds: DateBounds): DateStringValue {
-  return toDateString(clampDate(today, bounds));
+  return toDateString(clampDate(bounds.minDate, bounds.maxDate, today));
 }

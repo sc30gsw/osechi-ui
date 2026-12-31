@@ -40,11 +40,12 @@ const inEachScheme = schemes.flatMap((scheme) => {
     inVariant("outline", "border-top-color", tokens.accent, "Button 22"),
     inVariant("white", "background-color", tokens.surface),
     inVariant("white", "color", tokens.accent, "Button 22"),
-    inVariant("default", "background-color", tokens.neutral, "Button 22"),
+    inVariant("default", "background-color", tokens.neutral),
     inVariant("default", "color", tokens.neutralForeground),
-    inVariant("dot", "background-color", tokens.surface),
+    inVariant("default", "border-top-color", "transparent"),
+    inVariant("dot", "background-color", tokens.neutral),
     inVariant("dot", "color", tokens.foreground),
-    inVariant("dot", "border-top-color", tokens.border),
+    inVariant("dot", "border-top-color", "transparent"),
     inVariant(
       "gradient",
       "background-image",
@@ -69,10 +70,28 @@ const focused = schemes.flatMap((scheme) =>
   ),
 );
 
+const neutralLinks = (["default", "dot"] as const).map((variant) =>
+  unbuilt("Badge", { component: "a", href: "#badge", variant }, "New"),
+);
+
+const pressed = schemes.flatMap((scheme) => {
+  const { neutral, neutralForeground } = visualReference[scheme];
+  const neutralHover = mix(neutral, 96, neutralForeground, 4);
+  return neutralLinks.flatMap((neutralLink) =>
+    (["hover", "pressed"] as const).map((state) =>
+      looks(neutralLink, "background-color", neutralHover, undefined, { scheme, state }),
+    ),
+  );
+});
+
 export const badgeLook: LookSpec = [
   ...inEachScheme,
   ...focused,
+  ...pressed,
   looks(link, "outline-style", "none"),
+  looks(link, "transform", statuses.pressedScale, undefined, { state: "pressed" }),
+  looks(link, "transition-property", "none", undefined, { media: { reducedMotion: true } }),
+  looks(link, "cursor", "pointer"),
   looks(badge(), "height", "1.5rem"),
   looks(badge({ size: "xs" }), "height", "1rem"),
   looks(badge({ size: "sm" }), "height", "1.25rem"),

@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, givesBackItsEntry, staticOf, testColours } from "#/spec/fixtures.ts";
+import { computed, fixture, givesBackItsEntry, staticOf, testColours } from "#/spec/fixtures.ts";
 import {
   type ComponentPath,
   type ContractId,
@@ -80,6 +80,8 @@ export type SharedSuite<R extends Reference> = {
   readonly component: ComponentPath;
   readonly reference: R;
   readonly fixture: (props: Props) => Fixture;
+  readonly otherPartsWith?: Props;
+  readonly partsElsewhere?: readonly R["parts"][number][];
   readonly statuses: { readonly [Promise in SharedFor<R>]: "holds" | GapItem };
 };
 
@@ -110,19 +112,37 @@ function sharedChecks<R extends Reference>({
   component,
   reference,
   fixture,
+  otherPartsWith,
+  partsElsewhere = [],
 }: SharedSuite<R>): Record<SharedPromise, Shared | undefined> {
-  const parts = [...reference.parts].sort();
+  const shown = reference.parts.filter((part) => !partsElsewhere.includes(part));
+  const parts = [...shown].sort();
   const firstVariable = reference.variables.at(0);
   const plain = fixture({});
   const themed = (theme: Props): Fixture => ({ ...plain, provider: { unbuilt: { theme } } });
   const onEveryPart = (value: (part: string) => unknown) =>
-    Object.fromEntries(reference.parts.map((part) => [part, value(part)]));
+    Object.fromEntries(shown.map((part) => [part, value(part)]));
+  const partsThat = ({ update }: Rendered, find: () => readonly string[]) => {
+    const found = find();
+    if (otherPartsWith === undefined) return [...found];
+    update(otherPartsWith);
+    return [...new Set([...found, ...find()])].sort();
+  };
+  const partsWithout = (rendered: Rendered, selectorOf: (part: string) => string) => {
+    const found = partsThat(rendered, () =>
+      shown.filter((part) => rendered.container.querySelector(selectorOf(part))),
+    );
+    return shown.filter((part) => !found.includes(part));
+  };
   return {
     parts: {
       says: `renders exactly the reference's parts, ${parts.join(", ")}, each with its stable class`,
       fixture: plain,
       assert: (rendered) => {
-        expect(rendered.parts(), "parts").toEqual(parts);
+        expect(
+          partsThat(rendered, () => rendered.parts()),
+          "parts",
+        ).toEqual(parts);
       },
       pin: "parts: expected",
     },
@@ -181,11 +201,11 @@ function sharedChecks<R extends Reference>({
             pin: "vars: expected",
           },
     attributes: {
-      says: `attributes puts data-test-id on each of ${reference.parts.join(", ")}`,
+      says: `attributes puts data-test-id on each of ${shown.join(", ")}`,
       fixture: fixture({ attributes: onEveryPart((part) => ({ "data-test-id": part })) }),
-      assert: ({ container }) => {
+      assert: (rendered) => {
         expect(
-          reference.parts.filter((part) => !container.querySelector(`[data-test-id="${part}"]`)),
+          partsWithout(rendered, (part) => `[data-test-id="${part}"]`),
           "parts without their attributes",
         ).toEqual([]);
       },
@@ -198,9 +218,9 @@ function sharedChecks<R extends Reference>({
         classes: (_theme: unknown, props: Record<string, unknown>) =>
           onEveryPart((part) => `test-${String(props["data-test"])}-${part}`),
       }),
-      assert: ({ container }) => {
+      assert: (rendered) => {
         expect(
-          reference.parts.filter((part) => !container.querySelector(`.test-__test-${part}`)),
+          partsWithout(rendered, (part) => `.test-__test-${part}`),
           "parts without their classes",
         ).toEqual([]);
       },
@@ -257,7 +277,7 @@ function sharedChecks<R extends Reference>({
       fixture: plain,
       assert: ({ exports, classOf }) => {
         expect(staticOf(exports, component, "classes"), "static classes").toEqual(
-          onEveryPart((part) => classOf({ part })),
+          Object.fromEntries(reference.parts.map((part) => [part, classOf({ part })])),
         );
       },
       pin: "static classes: expected undefined to deeply equal",
@@ -299,7 +319,7 @@ function sharedChecks<R extends Reference>({
       pin: "theme default: expected null to be 'theme'",
     },
     "theme classes": {
-      says: `a theme's components classes reach each of ${reference.parts.join(", ")} beside the caller's`,
+      says: `a theme's components classes reach each of ${shown.join(", ")} beside the caller's`,
       fixture: {
         ...fixture({ classes: onEveryPart((part) => `from-the-caller-${part}`) }),
         provider: {
@@ -314,11 +334,9 @@ function sharedChecks<R extends Reference>({
           },
         },
       },
-      assert: ({ container }) => {
+      assert: (rendered) => {
         expect(
-          reference.parts.filter(
-            (part) => !container.querySelector(`.from-the-theme-${part}.from-the-caller-${part}`),
-          ),
+          partsWithout(rendered, (part) => `.from-the-theme-${part}.from-the-caller-${part}`),
           "parts without the theme's class beside the caller's",
         ).toEqual([]);
       },
@@ -402,7 +420,7 @@ const stylePropGroups: readonly (readonly [
       ["m", 1, sides("margin"), "1px"],
       ["mx", 22, inline("margin"), "22px"],
       ["my", 3, block("margin"), "3px"],
-      ["mt", 4, ["margin-top"], "4px"],
+      ["mt", 24, ["margin-top"], "24px"],
       ["mb", 5, ["margin-bottom"], "5px"],
       ["ml", 6, ["margin-left"], "6px"],
       ["mr", 7, ["margin-right"], "7px"],
@@ -419,13 +437,13 @@ const stylePropGroups: readonly (readonly [
       ["p", 21, sides("padding"), "21px"],
       ["px", 2, inline("padding"), "2px"],
       ["py", 3, block("padding"), "3px"],
-      ["pt", 4, ["padding-top"], "4px"],
+      ["pt", 22, ["padding-top"], "22px"],
       ["pb", 5, ["padding-bottom"], "5px"],
-      ["pl", 6, ["padding-left"], "6px"],
+      ["pl", 26, ["padding-left"], "26px"],
       ["pr", 7, ["padding-right"], "7px"],
-      ["ps", 8, ["padding-left"], "8px"],
+      ["ps", 18, ["padding-left"], "18px"],
       ["pe", 9, ["padding-right"], "9px"],
-      ["pis", 10, ["padding-left"], "10px"],
+      ["pis", 19, ["padding-left"], "19px"],
       ["pie", 11, ["padding-right"], "11px"],
     ],
   ],
@@ -444,7 +462,7 @@ const stylePropGroups: readonly (readonly [
     [
       ["ff", "Georgia, serif", ["font-family"], "Georgia, serif"],
       ["fz", 13, ["font-size"], "13px"],
-      ["fw", 700, ["font-weight"], "700"],
+      ["fw", 900, ["font-weight"], "900"],
       ["lts", 3, ["letter-spacing"], "3px"],
       ["ta", "right", ["text-align"], "right"],
       ["lh", "21px", ["line-height"], "21px"],
@@ -500,6 +518,23 @@ export function settled(element: HTMLElement, property: string): string {
     if (animation instanceof CSSTransition) animation.finish();
   }
   return computed(element, property);
+}
+
+export const fiveBoxes = Array.from({ length: 5 }, () => fixture("Box", { w: 50, h: 10 }));
+
+export const propsWithRoomForFour = { gap: 0, w: 220 };
+
+const canBalance = () => CSS.supports("flex-wrap", "balance");
+
+export function boxesInEachRow(root: HTMLElement): number[] {
+  const tops = [...root.children].map((child) => child.getBoundingClientRect().top);
+  return [...new Set(tops)].map((top) => tops.filter((each) => each === top).length);
+}
+
+export function expectBalancedRows(root: HTMLElement): void {
+  expect(computed(root, "flex-wrap"), "flex-wrap").toBe(canBalance() ? "balance" : "wrap");
+  expect(root.hasAttribute("wrap"), "wrap attribute").toBe(false);
+  expect(boxesInEachRow(root), "boxes in each row").toEqual(canBalance() ? [3, 2] : [4, 1]);
 }
 
 export function expectStyleProps(

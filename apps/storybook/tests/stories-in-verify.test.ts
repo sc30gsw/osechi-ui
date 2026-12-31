@@ -1,6 +1,6 @@
 import type { StoryIndexEntry } from "storybook/internal/types";
 import { beforeAll, describe, expect, inject, type ProvidedContext, test } from "vite-plus/test";
-import { enginesToVerify } from "../../../scripts/browser-engines.mjs";
+import { enginesToVerify } from "../../../scripts/browser-engines.ts";
 import { storyFiles } from "../../../scripts/story-files.ts";
 import {
   isRunByTheProject,

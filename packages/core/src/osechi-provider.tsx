@@ -12,20 +12,24 @@ import {
   type OsechiCssVariablesResolver,
   resolvedDeclarationsOf,
 } from "#/src/css-variables-resolver.ts";
-import { mergeThemes, type OsechiTheme, themeStyleSheet } from "#/src/create-theme.ts";
+import { type OsechiTheme, themeStyleSheet } from "#/src/create-theme.ts";
+import { mergeTheme } from "#/src/merge-themes.ts";
 import { EnvContext, type OsechiEnv, createEnv } from "#/src/env.ts";
 import { LibraryStyle } from "#/src/library-style.tsx";
 import { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 import { type GetStyleNonce, nonceOf, PageNonceContext } from "#/src/run-time-style.ts";
 import { type DefaultValues, defaultsOf, type WithDefaults, withDefaults } from "#/src/parts.ts";
+import { StaticClassesContext, useStaticClasses } from "#/src/static-classes.ts";
 import { transitionStopRules } from "#/src/style-prop-table.ts";
+import { breakpointStyleSheet } from "#/src/breakpoint-style-sheet.ts";
+import { breakpointsOf } from "#/src/theme-breakpoints.ts";
 import { noTheme, ThemeContext, useTheme } from "#/src/theme-context.ts";
 
 /** @public */
 export type OsechiProviderProps = ColorSchemeOptions & {
-  /** The components below it take their `components` entry from it, and the function forms of `classes`, `styles`, `vars` and `style` below it receive it. A provider inside another gives them the outer provider's theme with its own keys over it: where both hold a record the two merge one level down, so an inner `components` entry for a component replaces the outer one, and an entry given `undefined` or `null`, at either level, leaves the outer value. A new theme keeps the children of every component, including when the entry adds or removes a `defaultProps` key. With no provider they receive an empty theme. */
+  /** The components below it take their `components` entry from it, and the function forms of `classes`, `styles`, `vars` and `style` below it receive it. A provider inside another gives them the outer provider's theme with its own keys over it: where both hold a record the two merge one level down, so an inner `components` entry for a component replaces the outer one, and an entry given `undefined` or `null`, at either level, leaves the outer value, but for a `null` in `other`, which stays. A new theme keeps the children of every component, including when the entry adds or removes a `defaultProps` key. With no provider they receive an empty theme. */
   theme?: OsechiTheme;
-  /** Given `false`, a provider inside another starts its theme from the defaults, not from the outer provider's theme, so no key, component entry or palette of the outer theme reaches the components below it. Under a `cssVariablesSelector` of its own, one that no other provider uses, it also writes the library's default tokens, so the outer theme's values for them do not reach what it selects, while the custom properties of a palette the outer theme adds, and those the outer `cssVariablesResolver` adds, still do. Under `:root`, the default, and `:host` it does not write them, so the outer theme's values stay. The colour scheme, the nonce and `env` still pass on. */
+  /** Given `false`, a provider inside another starts its theme from the defaults, not from the outer provider's theme, so no key, component entry or palette of the outer theme reaches the components below it. Under a `cssVariablesSelector` of its own, one that no other provider uses, it also writes the library's default tokens, so the outer theme's values for them do not reach what it selects, while the custom properties of a palette the outer theme adds, and those the outer `cssVariablesResolver` adds, still do. Under `:root`, the default, and `:host` it does not write them, so the outer theme's values stay. The colour scheme, the nonce, `env`, `classNamesPrefix` and `withStaticClasses` still pass on. */
   inherit?: boolean;
   /** The nonce goes on every style the library adds at run time; without it, or when it gives `undefined`, `null` or an empty or blank string, a provider inside another uses the outer provider's nonce. */
   getStyleNonce?: GetStyleNonce;
@@ -38,6 +42,10 @@ export type OsechiProviderProps = ColorSchemeOptions & {
   colorSchemeManager?: OsechiColorSchemeManager;
   /** `test` turns off what the browser would take time over: a `Transition` shows or hides its child at once, an `OptionalPortal` renders in place, and a `Collapse`, an `Accordion` and a `Modal` open and close with no transition. A provider inside another that is not given it passes on the outer provider's. */
   env?: OsechiEnv;
+  /** The one word, with no space in it, that the class that names each part starts with, `osechi` unless given: with `app`, the root of a Button carries `app-Button-root`, not `osechi-Button-root`. The part then also carries `osechi-part`, which the library's stylesheet knows its parts by. `Button.classes` keeps the default names. A provider inside another that is not given it passes on the outer provider's. */
+  classNamesPrefix?: string;
+  /** Given `false`, no part carries the class that names it, as `osechi-Button-root`, and each carries `osechi-part` instead, which the library's stylesheet knows its parts by. The classes of the library's look, and the ones a component or the theme is given, stay. A provider inside another that is not given it passes on the outer provider's. */
+  withStaticClasses?: boolean;
   /** `<html>` unless given. A provider inside another that is not given it passes on the outer provider's scheme, and throws if it is given `colorSchemeManager`, `defaultColorScheme` or `forceColorScheme`. */
   getRootElement?: () => HTMLElement | undefined;
   children?: JSX.Element;
@@ -101,10 +109,15 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
   const colorScheme = colorSchemeOf(rawProps, props, outerScheme);
   const outerTheme = useTheme();
   const outerEnv = createEnv();
+  const outerStaticClasses = useStaticClasses();
   const ownsScheme = outerScheme !== colorScheme;
   const mergedTheme = createMemo(() =>
-    mergeThemes(props.inherit ? outerTheme() : noTheme, props.theme),
+    mergeTheme(props.inherit ? outerTheme() : noTheme, props.theme),
   );
+  const staticClasses = () => ({
+    prefix: props.classNamesPrefix ?? outerStaticClasses().prefix,
+    shown: props.withStaticClasses ?? outerStaticClasses().shown,
+  });
   const styleSheet = () =>
     props.withCssVariables
       ? themeStyleSheet(props.theme ?? {}, {
@@ -114,17 +127,28 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
           resetsOuterTheme: outerScheme !== null && !props.inherit,
         })
       : undefined;
+  const ownBreakpoints = createMemo(() => {
+    const own = breakpointsOf(mergedTheme());
+    return own.id === undefined || own.id === breakpointsOf(outerTheme()).id
+      ? undefined
+      : breakpointStyleSheet(own);
+  });
   return (
     <PageNonceContext value={() => nonceOf(props.getStyleNonce?.()) ?? outerNonce()}>
       <ColorSchemeContext value={colorScheme}>
         <EnvContext value={() => props.env ?? outerEnv()}>
-          <ThemeContext value={mergedTheme}>
-            <Show when={styleSheet()}>{(css) => <LibraryStyle of="theme" css={css()} />}</Show>
-            <Show when={ownsScheme && colorScheme.transitionsStopped()}>
-              <LibraryStyle of={transitionStopRules} css={transitionStopRule} />
-            </Show>
-            {props.children}
-          </ThemeContext>
+          <StaticClassesContext value={staticClasses}>
+            <ThemeContext value={mergedTheme}>
+              <Show when={styleSheet()}>{(css) => <LibraryStyle of="theme" css={css()} />}</Show>
+              <Show when={ownBreakpoints()}>
+                {(css) => <LibraryStyle of="breakpoints" css={css()} />}
+              </Show>
+              <Show when={ownsScheme && colorScheme.transitionsStopped()}>
+                <LibraryStyle of={transitionStopRules} css={transitionStopRule} />
+              </Show>
+              {props.children}
+            </ThemeContext>
+          </StaticClassesContext>
         </EnvContext>
       </ColorSchemeContext>
     </PageNonceContext>

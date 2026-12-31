@@ -27,7 +27,7 @@ export const foundationsLook: LookSpec = [
   looks(tabs(), "outline-color", visualReference.light.accent, undefined, focusedPanel),
   looks(disabledField, "opacity", statuses.disabledOpacity, undefined, atInput),
   looks(disabledField, "cursor", "not-allowed", undefined, atInput),
-  looks(disabledField, "pointer-events", "none", undefined, atInput),
+  looks(disabledField, "pointer-events", "auto", undefined, atInput),
   looks(disabledFirstTab, "opacity", statuses.disabledOpacity, undefined, firstTab),
   looks(disabledFirstTab, "cursor", "not-allowed", undefined, firstTab),
   looks(tabs(), "transition-property", "none", undefined, {

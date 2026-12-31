@@ -23,8 +23,10 @@ function counterTo(size: number, limit: number): string {
   ].join("\n");
 }
 
-async function withoutJava<T>(run: () => Promise<T>): Promise<T> {
-  vi.stubEnv("JAVA", "/no/java/here");
+const notRun = "tla-ts did not finish";
+
+async function withoutTheChecker<T>(run: () => Promise<T>): Promise<T> {
+  vi.stubEnv("NODE_OPTIONS", "--require=/no/checker/here.cjs");
   try {
     return await run();
   } finally {
@@ -33,24 +35,24 @@ async function withoutJava<T>(run: () => Promise<T>): Promise<T> {
 }
 
 test(
-  "TLC gives the state graph of a model once and the graph is read again while no file beside the model changes, and an edit of the model or of its config makes TLC run again",
+  "tla-ts gives the state graph of a model once and the graph is read again while no file beside the model changes, and an edit of the model or of its config makes tla-ts run again",
   { tags: ["rule:tlc-graph-kept-by-content"] },
   async () => {
     await inTemporaryTree(
       { [model]: counterTo(3, 3), "formal/Counter.cfg": config },
       async (root) => {
         const graph = () => checkedGraph(model, { root });
-        await expect(withoutJava(graph)).rejects.toThrow("TLC needs Java");
+        await expect(withoutTheChecker(graph)).rejects.toThrow(notRun);
 
         const first = await graph();
         expect(first.states.size).toBe(3);
-        expect(await withoutJava(graph)).toEqual(first);
+        expect(await withoutTheChecker(graph)).toEqual(first);
 
         writeFileSync(join(root, "formal/Counter.cfg"), `${config}\n`);
-        await expect(withoutJava(graph)).rejects.toThrow("TLC needs Java");
+        await expect(withoutTheChecker(graph)).rejects.toThrow(notRun);
 
         writeFileSync(join(root, model), counterTo(5, 5));
-        await expect(withoutJava(graph)).rejects.toThrow("TLC needs Java");
+        await expect(withoutTheChecker(graph)).rejects.toThrow(notRun);
         expect((await graph()).states.size).toBe(5);
       },
     );
@@ -58,18 +60,18 @@ test(
 );
 
 test(
-  "a model edited after its graph was asked for and before TLC reads it leaves no graph of the edit behind for the model as it was",
+  "a model edited while tla-ts checks it gets a graph of its own, not the one that was asked for before the edit",
   { tags: ["rule:tlc-graph-kept-by-content"] },
   async () => {
-    const before = counterTo(3, 3);
-    await inTemporaryTree({ [model]: before, "formal/Counter.cfg": config }, async (root) => {
-      const asked = checkedGraph(model, { root });
-      writeFileSync(join(root, model), counterTo(5, 5));
-      expect((await asked).states.size).toBe(5);
-
-      writeFileSync(join(root, model), before);
-      expect((await checkedGraph(model, { root })).states.size).toBe(3);
-    });
+    await inTemporaryTree(
+      { [model]: counterTo(3, 3), "formal/Counter.cfg": config },
+      async (root) => {
+        const asked = checkedGraph(model, { root });
+        writeFileSync(join(root, model), counterTo(5, 5));
+        expect((await asked).states.size).toBe(3);
+        expect((await checkedGraph(model, { root })).states.size).toBe(5);
+      },
+    );
   },
 );
 

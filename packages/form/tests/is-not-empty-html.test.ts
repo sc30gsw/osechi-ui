@@ -8,7 +8,15 @@ test("isNotEmptyHTML passes markup with text and fails markup with none once its
 
   expect(validator("<div>test-input</div>")).toBeNull();
   expect(validator("test-input")).toBeNull();
-  for (const value of ["", " ", "<div></div>", "<div> </div>", "<div><b><i></b></i></div>"]) {
+  for (const value of [
+    "",
+    " ",
+    "<div></div>",
+    "<div> </div>",
+    "<div><b><i></b></i></div>",
+    "<p",
+    "<&nbsp;>",
+  ]) {
     expect(validator(value), value).toBe(error);
   }
 });

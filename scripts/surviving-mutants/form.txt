@@ -1,0 +1,54 @@
+packages/form/src/create-field.ts: "", | "" => "Stryker was here!"
+packages/form/src/create-field.ts: if (!started && "error" in thrown) reject(thrown.error); | !started && "error" in thrown => !started || "error" in thrown
+packages/form/src/create-field.ts: if (!started && "error" in thrown) reject(thrown.error); | !started && "error" in thrown => true
+packages/form/src/create-field.ts: run.asked += 1; | run.asked += 1 => run.asked -= 1
+packages/form/src/create-form.ts: () => options.name ?? "", | "" => "Stryker was here!"
+packages/form/src/create-form.ts: if (at !== undefined) setFieldError(at, result.error); | at !== undefined => true
+packages/form/src/create-form.ts: if (event?.type === "submit" && resumes.skips(root)) return; | event?.type === "submit" => true
+packages/form/src/create-form.ts: if (kept.length < Object.keys(errors).length) | kept.length < Object.keys(errors).length => kept.length <= Object.keys(errors).length
+packages/form/src/create-form.ts: if (kept.length < Object.keys(errors).length) | kept.length < Object.keys(errors).length => true
+packages/form/src/internal-input.ts: return isContainer(value) && Reflect.get(value, "nodeType") === elementNode; | Reflect.get(value, "nodeType") === elementNode => true
+packages/form/src/internal-lists.ts: const [segment, ...rest] = splitPath(key.slice(path.length + 1)) ?? [""]; | "" => "Stryker was here!"
+packages/form/src/internal-lists.ts: const [segment, ...rest] = splitPath(key.slice(path.length + 1)) ?? [""]; | [""] => []
+packages/form/src/internal-lists.ts: if (from < to) copy.copyWithin(from, from + 1, to + 1); | from < to => from <= to
+packages/form/src/internal-lists.ts: resolved.kind === "insert" ? { ...resolved, item: undefined } : resolved, | resolved.kind === "insert" => true
+packages/form/src/internal-lists.ts: return index > operation.index ? index - 1 : index; | index > operation.index => index >= operation.index
+packages/form/src/internal-lists.ts: return move.from < move.to ? index - 1 : index + 1; | move.from < move.to => move.from <= move.to
+packages/form/src/internal-paths.ts: const [first = "", ...rest] = path.split("."); | "" => "Stryker was here!"
+packages/form/src/internal-paths.ts: const key = segments.at(depth) ?? ""; | "" => "Stryker was here!"
+packages/form/src/internal-paths.ts: if (descriptor !== undefined && !Object.hasOwn(copy, own)) { | descriptor !== undefined => true
+packages/form/src/internal-paths.ts: return typeof value === "number" && isWholeUpTo(value, longestList); | typeof value === "number" => true
+packages/form/src/internal-paths.ts: { isOwn: false, value: values }, | false => true
+packages/form/src/internal-runs.ts: const lifetime = { disposed: false }; | { disposed: false } => {}
+packages/form/src/internal-runs.ts: running.clear(); | running.clear(); => ; (1 of 2)
+packages/form/src/internal-runs.ts: running.delete(path); | running.delete(path); => ;
+packages/form/src/internal-staged.ts: cell.revision += 1; | cell.revision += 1 => cell.revision -= 1
+packages/form/src/internal-staged.ts: configurable: true, | true => false
+packages/form/src/internal-staged.ts: const id = typeof prior === "number" ? prior : (rows.next += 1); | rows.next += 1 => rows.next -= 1
+packages/form/src/internal-staged.ts: const previous = slot === undefined ? undefined : shown[slot]; | slot === undefined => false
+packages/form/src/internal-staged.ts: slot === undefined ? undefined : before[slot], | slot === undefined => false
+packages/form/src/internal-staged.ts: writable: true, | true => false
+packages/form/src/internal-submissions.ts: const handled: { outcome: unknown } = { outcome: undefined }; | { outcome: undefined } => {}
+packages/form/src/internal-submissions.ts: const newer = () => (cell.newest === asked ? undefined : cell.newest?.answer); | cell.newest === asked => false
+packages/form/src/internal-submissions.ts: else if (replaced !== undefined) end(replaced); | replaced !== undefined => true
+packages/form/src/internal-submissions.ts: if (isThenable(handled.outcome)) { | isThenable(handled.outcome) => true
+packages/form/src/internal-submit.ts: .find((node) => dataPaths.has(node.getAttribute("data-path") ?? "")) | "" => "Stryker was here!"
+packages/form/src/internal-submit.ts: return node?.localName === formName; | node?.localName => node.localName
+packages/form/src/internal-timing.ts: current: true, | true => false (1 of 4)
+packages/form/src/internal-timing.ts: current: true, | true => false (3 of 4)
+packages/form/src/internal-timing.ts: current: true, | true => false (4 of 4)
+packages/form/src/internal-timing.ts: return { timing: moved(timing, event.fields, event.waiting), current: true }; | true => false
+packages/form/src/internal-timing.ts: return { timing: submitted(timing), current: true }; | true => false
+packages/form/src/internal-timing.ts: return { timing: timingWith(timing, { submitting: event.submitting }), current: true }; | true => false
+packages/form/src/internal-validate.ts: const segment = segments.at(depth) ?? ""; | "" => "Stryker was here!"
+packages/form/src/internal-validate.ts: if (isRule(rule)) return inScope ? [[rulePath, runRule(rule, rulePath, validation)]] : []; | [] => ["Stryker was here"]
+packages/form/src/internal-validate.ts: segment === segments[at] || (segment === FORM_INDEX && isIndexSegment(segments[at] ?? "")), | "" => "Stryker was here!"
+packages/form/src/internal-values.ts: const alike = candidates.get(shapeOf(key)) ?? []; | [] => ["Stryker was here"]
+packages/form/src/internal-values.ts: if (Array.isArray(left) && Array.isArray(right) && left.length !== right.length) return false; | Array.isArray(left) && Array.isArray(right) => Array.isArray(left) || Array.isArray(right)
+packages/form/src/internal-values.ts: if (isCollection(left) && isCollection(right)) return collectionsEqual(left, right, verdicts); | isCollection(left) && isCollection(right) => isCollection(left) || isCollection(right)
+packages/form/src/internal-values.ts: return valuesEqual(left, right, { known: new Map(), assumed: [] }); | [] => ["Stryker was here"]
+packages/form/src/internal-values.ts: verdicts.known.get(later.left)?.delete(later.right); | verdicts.known.get(later.left)?.delete => verdicts.known.get(later.left).delete
+packages/form/src/internal-values.ts: } catch { | { … => {}
+packages/form/src/internal-watch.ts: (registry.get(path) ?? []).filter((registered) => registered !== subscriber), | [] => ["Stryker was here"]
+packages/form/src/is-in-range.ts: typeof value === "number" && | typeof value === "number" => true
+packages/form/src/schema-resolver.ts: const places: number[] = []; | [] => ["Stryker was here"]

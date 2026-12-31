@@ -73,6 +73,11 @@ test.each([
   ]);
 });
 
+test("a file over the limit is told so", () => {
+  const { rejected } = judgeDrop([file("a"), file("b")], { ...anything, maxFiles: 1 });
+  expect(rejected[0]?.errors).toEqual([{ code: "too-many-files", message: "Too many files" }]);
+});
+
 test("a wrong type is told with what is accepted", () => {
   const messages = (accept: readonly string[]) =>
     judgeDrop([file("a", "text/csv")], { ...anything, accept }).rejected[0]?.errors;
@@ -101,6 +106,8 @@ test.each([
   ["a type that passes", ["image/png"], {}, "accept"],
   ["a type that does not", ["text/csv"], {}, "reject"],
   ["no type, which only the drop can tell", [""], {}, "accept"],
+  ["as many items as maxFiles", ["image/png", "image/gif"], { maxFiles: 2 }, "accept"],
+  ["one type that passes beside one that does not", ["image/png", "text/csv"], {}, "reject"],
   ["more items than maxFiles", ["image/png", "image/png"], { maxFiles: 1 }, "reject"],
   ["two items with multiple false", ["image/png", "image/png"], { multiple: false }, "reject"],
   ["nothing", [], {}, "idle"],

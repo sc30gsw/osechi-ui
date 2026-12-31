@@ -2,21 +2,25 @@ import "#/scripts/supported-node.ts";
 import solid from "@solidjs/vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import type { BrowserCommand } from "vite-plus/test/node";
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { storiesProject } from "#/apps/storybook/stories-project.ts";
 import { storiesServers } from "#/apps/storybook/tests/support/test-servers.ts";
 import { browserInEveryEngine } from "#/scripts/browser-instances.ts";
-import { waitingForTouch } from "#/scripts/lint/waiting-for-touch.ts";
+import { lintSettings } from "#/scripts/lint/settings.ts";
 import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
 import { ShardSequencer } from "#/scripts/shard-sequencer.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
 import {
+  elementsByIdentity,
   fullscreenRefused,
   nodeTestFiles,
   packagesBuiltFirst,
   pointerAway,
   uiSdkStrict,
 } from "#/tests/support/project-setups.ts";
+import { playedStoriesVariable, unreachedComponentsVariable } from "#/scripts/repository.ts";
+import { runsVariable } from "#/tests/support/property-runs.ts";
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
 import { specCommands } from "#/packages/core/spec/commands.ts";
@@ -24,38 +28,26 @@ import { pointerCommands } from "#/tests/support/pointer-command.ts";
 import { formalCommands } from "#/tests/support/state-graph-command.ts";
 import { memoryCommands } from "#/tests/support/collect-garbage.ts";
 
-const filesOwnedByOtherTools = [".agents/**", ".claude/**", "skills-lock.json"];
-const tablesKeptCompact = ["MIGRATION.md"];
-const e2eModules = [
-  "**/*.e2e.ts",
-  "apps/playground/tests/support/e2e-playground.ts",
-  "apps/playground/tests/support/readiness.ts",
-  "apps/playground/tests/support/targets.ts",
-  "tests/support/console-recorder.ts",
-  "tests/support/development-diagnostics-service.ts",
-  "tests/support/development-e2e-config.ts",
-  "tests/support/e2e-files.ts",
-  "e2e.dev.config.ts",
-  "e2e.agents.config.ts",
-  "e2e.storybook.config.ts",
-  "e2e.stylex.config.ts",
+const vendoredFiles = [".claude/**", "skills-lock.json"];
+const filesOwnedByOtherTools = [".agents/**", ...vendoredFiles];
+const lintIgnoresOfOtherTools = [
+  ".agents/skills/*/*",
+  "!.agents/skills/*/checks.ts",
+  ...vendoredFiles,
 ];
+const tablesKeptCompact = ["MIGRATION.md"];
 const ruleFixtures = ["tests/fixtures/**"];
-const productSources = ["packages/*/src/**", "apps/*/src/**"];
 const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**"];
 const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const storyRecordsSetup = "apps/storybook/story-records-command.ts";
 const browserTests =
-  "packages/{carousel,dropzone,form,modals,primitives}/tests/**/*.browser.test.{ts,tsx}";
+  "packages/{carousel,data-grid,dropzone,form,modals,primitives}/tests/**/*.browser.test.{ts,tsx}";
 const fullscreenTests = "packages/primitives/tests/create-fullscreen-*.browser.test.ts";
 const configuratorTests = "apps/configurator/tests/**/*.browser.test.{ts,tsx}";
 const specRoot = join(import.meta.dirname, "packages/core");
 const specTestsInTheirRoot = "tests/**/*.browser.test.{ts,tsx}";
 const specTests = `packages/core/${specTestsInTheirRoot}`;
-const checkerRules = "tests/rules/**/*.test.ts";
-const coreProgramOpener = "packages/core/tests/built-library.ts";
-const workspaceProgramOpeners = ["tests/rules/**", "tests/support/**", "scripts/**"];
-const programOpeners = [...workspaceProgramOpeners, coreProgramOpener];
+const rulesTests = ["tests/rules/**/*.test.ts", "tests/property-runner.test.ts"];
 const storybookConfigDirectory = join(import.meta.dirname, "apps/storybook/.storybook");
 const preBundledForBrowserTests = ["axe-core", "fast-check", "vite-plus/test/browser"];
 const preBundledForSpecTests = [
@@ -64,184 +56,12 @@ const preBundledForSpecTests = [
   "fast-check",
   "vite-plus/test/browser",
 ];
-const propertyRunner = "tests/support/properties.ts";
-const programModules = [
-  "**/scripts/syntax.ts",
-  "**/scripts/syntax/program.ts",
-  "#/scripts/syntax.ts",
-  "#/scripts/syntax/program.ts",
-];
-const openProgramsInTheRules = `Open a TypeScript program only in a test under tests/rules, which the rules project runs before every browser engine, or in a module under ${programOpeners.slice(1).join(", ")}.`;
-
-const functionSpecDocuments = ["packages/core/spec/[A-Z]*.ts", "packages/core/spec/foundations.ts"];
-const lookSpecDocuments = [
-  "packages/core/spec/look/[A-Z]*.ts",
-  "packages/core/spec/look/foundations.ts",
-];
-const specNodeModules = [
-  "format",
-  "collected",
-  "gaps",
-  "gaps/*",
-  "registry",
-  "registry/*",
-  "shared",
-  "system-props",
-  "input-members",
-  "date-list-members",
-  "field-members",
-  "button-members",
-  "inline-icon-members",
-  "checkbox-*",
-  "radio-*",
-  "inline-control-members",
-  "inline-control-readings",
-  "inline-field-members",
-  "modal-*",
-  "carousel-slide",
-  "dropzone-*",
-  "fixtures",
-  "commands",
-  "look/reference",
-].map((module) => `packages/core/spec/${module}.ts`);
-const sharedLookModule = "packages/core/spec/look/button-family.ts";
-const specRunnerModuleNames = ["spec/runner.ts", "spec/computed.ts"];
-const specRunnerModules = specRunnerModuleNames.map((name) => `packages/core/${name}`);
-const specRunnerImporters = [
-  "packages/core/tests/component-spec.browser.test.ts",
-  "packages/core/tests/visual-spec.browser.test.ts",
-  "packages/core/tests/spec-runner.browser.test.ts",
-];
-
-function inEverySpelling(nameInThePackage: string): string[] {
-  const afterRoot = nameInThePackage.slice(nameInThePackage.indexOf("/") + 1);
-  const sibling = nameInThePackage.slice(nameInThePackage.lastIndexOf("/") + 1);
-  return [
-    ...new Set([
-      `**/${nameInThePackage}`,
-      `\\#/${nameInThePackage}`,
-      `./${afterRoot}`,
-      `../${afterRoot}`,
-      `./${sibling}`,
-      `../${sibling}`,
-    ]),
-  ];
-}
-
-const functionSpecDocumentImports = [
-  "vite-plus/test",
-  ...[
-    "format",
-    "fixtures",
-    "shared",
-    "gaps",
-    "system-props",
-    "inline-icon-members",
-    "inline-control-members",
-    "inline-control-readings",
-    "inline-field-members",
-    "input-members",
-    "date-list-members",
-    "field-members",
-    "button-members",
-  ].map((module) => `\\#/spec/${module}.ts`),
-  "\\#/spec/checkbox-*.ts",
-  "\\#/spec/radio-*.ts",
-  "\\#/spec/modal-*.ts",
-  "\\#/spec/popover-*.ts",
-  "\\#/spec/carousel-slide.ts",
-  "\\#/spec/dropzone-*.ts",
-];
-const lookSpecDocumentImports = [
-  ...functionSpecDocumentImports,
-  "\\#/spec/look/reference.ts",
-  "\\#/spec/look/button-family.ts",
-];
-const specBrowserModules = [
-  "@solidjs/web",
-  "axe-core",
-  "solid-js",
-  "vite-plus/test/browser",
-  ...[...specRunnerModuleNames, "spec/commands.ts"].flatMap(inEverySpelling),
-];
-const lookReference = {
-  group: inEverySpelling("spec/look/reference.ts"),
-  message:
-    "Only a look spec document under packages/core/spec/look imports the reference's literal values.",
-};
-const noBrowserModule = {
-  group: specBrowserModules,
-  message: "A spec module that Node loads imports no browser module.",
-};
-const sourceValues = {
-  regex: "^(#/|\\./|(\\.\\./)+)src/|(^|/)core/src/",
-  allowTypeImports: true,
-  message:
-    "A spec module takes only types from packages/core/src; the runner reaches the library through packages/core/dist.",
-};
-const runnerOnlyInItsTests = {
-  group: specRunnerModuleNames.flatMap(inEverySpelling),
-  message: `Only ${specRunnerImporters.join(", ")} import the spec runner and its comparison.`,
-};
-
-const openProgramsOnlyInTheirOwn = {
-  group: programModules,
-  importNames: ["openProgram"],
-  message: openProgramsInTheRules,
-};
-type RestrictedPath = {
-  name: string;
-  allowImportNames?: string[];
-  message: string;
-};
-type RestrictedPattern = {
-  group?: string[];
-  regex?: string;
-  importNames?: string[];
-  allowTypeImports?: boolean;
-  message: string;
-};
-type ImportsRestricted = {
-  paths?: RestrictedPath[];
-  patterns?: RestrictedPattern[];
-  opensPrograms?: boolean;
-};
-type ImportRestrictions = ["error", { paths: RestrictedPath[]; patterns: RestrictedPattern[] }];
-
-function specDocumentImports(imports: readonly string[], why: string): ImportRestrictions {
-  return restrictedImports({
-    paths: [
-      {
-        name: "vite-plus/test",
-        allowImportNames: ["expect", "vi"],
-        message: "A spec document takes only expect and vi from vite-plus/test.",
-      },
-    ],
-    patterns: [
-      {
-        group: ["*", ...imports.map((module) => `!${module}`)],
-        message: `${why} imports only ${imports.join(", ").replaceAll("\\", "")}.`,
-      },
-    ],
-  });
-}
-
-const restrictedPatterns: RestrictedPattern[] = [openProgramsOnlyInTheirOwn];
-
-function restrictedImports({
-  paths = [],
-  patterns = [],
-  opensPrograms = false,
-}: ImportsRestricted): ImportRestrictions {
-  return [
-    "error",
-    {
-      paths,
-      patterns: [...(opensPrograms ? [] : restrictedPatterns), ...patterns],
-    },
-  ];
-}
-
+const givenToTheTests = Object.fromEntries(
+  [seedVariable, runsVariable, unreachedComponentsVariable, playedStoriesVariable].map((name) => [
+    name,
+    process.env[name] ?? "",
+  ]),
+);
 const seedNoticeShown = `${seedVariable}_NOTICE_SHOWN`;
 const seedNoticeText = seedNotice(process.env[seedVariable]);
 if (seedNoticeText !== undefined && process.env[seedNoticeShown] === undefined) {
@@ -289,7 +109,11 @@ function withBrowserSetups<P extends { test?: object }>(project: P) {
   Object.assign(browser, { commands: Object.assign({}, own, pointerCommands) });
   const sharesItsBrowser =
     project.test === undefined || Reflect.get(project.test, "fileParallelism") !== false;
-  return withSetups(project, [pointerAway, ...(sharesItsBrowser ? [fullscreenRefused] : [])]);
+  return withSetups(project, [
+    pointerAway,
+    elementsByIdentity,
+    ...(sharesItsBrowser ? [fullscreenRefused] : []),
+  ]);
 }
 
 function withoutRefresh<P extends { test: object }>(project: P) {
@@ -301,7 +125,7 @@ function withoutRefresh<P extends { test: object }>(project: P) {
       ...project.test,
       ...timeouts,
       strictTags: false,
-      env: { [seedVariable]: process.env[seedVariable] ?? "" },
+      env: givenToTheTests,
     },
   };
 }
@@ -348,7 +172,8 @@ const projects = [
     test: {
       name: "rules",
       environment: "node",
-      include: [checkerRules],
+      maxWorkers: Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2))),
+      include: rulesTests,
     },
   },
   inGroup(sequenceGroup.browser)(
@@ -384,7 +209,7 @@ const projects = [
           configuratorTests,
           specTests,
           ...ruleFixtures,
-          checkerRules,
+          ...rulesTests,
           storySpec,
         ],
         globalSetup: ["tests/support/global-setup.ts"],
@@ -464,195 +289,17 @@ export default defineConfig({
     ],
   },
   lint: {
-    ignorePatterns: [...filesOwnedByOtherTools, ...ruleFixtures],
+    ignorePatterns: [...lintIgnoresOfOtherTools, ...ruleFixtures],
     plugins: ["typescript", "unicorn", "oxc", "import"],
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
       { name: "osechi", specifier: join(import.meta.dirname, "scripts/lint/osechi.ts") },
     ],
-    rules: {
-      "vite-plus/prefer-vite-plus-imports": "error",
-      eqeqeq: "error",
-      "no-var": "error",
-      "prefer-const": "error",
-      "no-console": "error",
-      "no-else-return": "error",
-      "func-style": ["error", "declaration", { allowArrowFunctions: true }],
-      "typescript/consistent-type-imports": "error",
-      "typescript/no-explicit-any": "error",
-      "typescript/no-non-null-assertion": "error",
-      "import/no-default-export": "error",
-      "import/no-duplicates": "error",
-      "unicorn/no-array-for-each": "error",
-      "no-restricted-imports": restrictedImports({}),
-      "osechi/no-dropped-component-ref": "error",
-      "osechi/no-fast-check-runner": "error",
-    },
-    overrides: [
-      {
-        files: productSources,
-        rules: {
-          "osechi/no-dir-pseudo-class": "error",
-          "osechi/no-effect-writes-signal": "error",
-          "osechi/no-module-scope-jsx": "error",
-          "osechi/no-module-scope-reactive": "error",
-          "osechi/no-module-scope-let": "error",
-          "osechi/no-prop-seeded-state": "error",
-          "osechi/no-browser-global-in-render": "error",
-          "osechi/no-signal-write-in-component-body": "error",
-          "osechi/no-augment-solid-js": "error",
-          "osechi/no-nondeterminism-in-render": "error",
-        },
-      },
-      {
-        files: ["packages/*/src/**"],
-        rules: {
-          "osechi/no-hover-without-mouse": "error",
-          "osechi/no-tap-highlight": "error",
-        },
-      },
-      {
-        files: waitingForTouch,
-        rules: {
-          "osechi/no-hover-without-mouse": "off",
-          "osechi/no-tap-highlight": "off",
-        },
-      },
-      {
-        files: ["apps/*/src/main.tsx"],
-        rules: { "osechi/no-browser-global-in-render": "off" },
-      },
-      {
-        files: ["packages/core/**"],
-        rules: {
-          "no-restricted-imports": restrictedImports({ patterns: [runnerOnlyInItsTests] }),
-        },
-      },
-      {
-        files: [...functionSpecDocuments],
-        rules: {
-          "no-restricted-imports": specDocumentImports(
-            functionSpecDocumentImports,
-            "A function spec compares no value with the reference's literal, which the look spec under packages/core/spec/look holds, so a function spec document",
-          ),
-        },
-      },
-      {
-        files: [...lookSpecDocuments],
-        rules: {
-          "no-restricted-imports": specDocumentImports(
-            lookSpecDocumentImports,
-            "A look spec document",
-          ),
-        },
-      },
-      {
-        files: [...specNodeModules],
-        rules: {
-          "no-restricted-imports": restrictedImports({
-            patterns: [sourceValues, runnerOnlyInItsTests, lookReference, noBrowserModule],
-          }),
-        },
-      },
-      {
-        files: [sharedLookModule],
-        rules: {
-          "no-restricted-imports": restrictedImports({
-            patterns: [sourceValues, runnerOnlyInItsTests, noBrowserModule],
-          }),
-        },
-      },
-      {
-        files: [...specRunnerModules],
-        rules: {
-          "no-restricted-imports": restrictedImports({ patterns: [sourceValues] }),
-        },
-      },
-      {
-        files: [...specRunnerImporters],
-        rules: {
-          "no-restricted-imports": restrictedImports({}),
-        },
-      },
-      {
-        files: [...workspaceProgramOpeners],
-        rules: {
-          "no-restricted-imports": restrictedImports({ opensPrograms: true }),
-        },
-      },
-      {
-        files: [coreProgramOpener],
-        rules: {
-          "no-restricted-imports": restrictedImports({
-            opensPrograms: true,
-            patterns: [runnerOnlyInItsTests],
-          }),
-        },
-      },
-      {
-        files: [propertyRunner],
-        rules: { "osechi/no-fast-check-runner": "off" },
-      },
-      {
-        files: ["packages/core/tests/**"],
-        rules: { "osechi/no-timed-wait": "error" },
-      },
-      {
-        files: [
-          "packages/core/tests/aria-attribute-values.test.tsx",
-          "packages/core/tests/streaming.test.tsx",
-        ],
-        rules: { "osechi/no-timed-wait": "off" },
-      },
-      {
-        files: ["scripts/**", "packages/*/build.mjs"],
-        rules: { "no-console": "off" },
-      },
-      {
-        files: [
-          "packages/core/src/development-warning.ts",
-          "packages/primitives/src/internal-storage.ts",
-        ],
-        rules: { "no-console": ["error", { allow: ["warn"] }] },
-      },
-      {
-        files: ["packages/primitives/src/create-logger.ts"],
-        rules: { "no-console": ["error", { allow: ["log"] }] },
-      },
-      {
-        files: [
-          "vite.config.ts",
-          "e2e.config.ts",
-          "e2e.dev.config.ts",
-          "e2e.agents.config.ts",
-          "e2e.storybook.config.ts",
-          ".source/workflows/*.ts",
-          "e2e.stylex.config.ts",
-          "apps/*/vite.config.ts",
-          "apps/*/src/App.tsx",
-          "apps/playground/src/Document.tsx",
-          "apps/playground/src/middleware.ts",
-          "apps/storybook/**/vite.config.ts",
-          "apps/storybook/**/.storybook/*.ts",
-          "apps/storybook/**/*.stories.tsx",
-          "apps/storybook/tests/support/story-reporter.ts",
-          "scripts/lint/osechi.ts",
-          "scripts/observed-tests-reporter.ts",
-        ],
-        rules: { "import/no-default-export": "off" },
-      },
-      {
-        files: e2eModules,
-        rules: {
-          "import/extensions": ["error", "always", { ignorePackages: true }],
-          "import/no-duplicates": ["error", { preferInline: true }],
-        },
-      },
-    ],
+    ...(await lintSettings()),
     options: { typeAware: true, typeCheck: true },
   },
   test: {
-    env: { [seedVariable]: process.env[seedVariable] ?? "" },
+    env: givenToTheTests,
     strictTags: false,
     ...timeouts,
     sequence: { sequencer: ShardSequencer },

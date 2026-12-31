@@ -1,0 +1,117 @@
+import { expect, test } from "vite-plus/test";
+import { paletteToken } from "#/src/color-table.ts";
+import type { OsechiTheme } from "#/src/create-theme.ts";
+import {
+  hasShadesPerScheme,
+  isVirtualColor,
+  primaryPaletteOf,
+  themePalettesOf,
+  virtualColor,
+} from "#/src/theme-palettes.ts";
+
+const ten = (colour: string) => Array.from({ length: 10 }, () => colour);
+
+const colorsOf = (colors: unknown) => ({ colors }) as unknown as OsechiTheme;
+
+const palettesOf = (colors: unknown) => [...themePalettesOf(colorsOf(colors)).keys()];
+
+const virtual = (name: string, light: string, dark: string) =>
+  virtualColor({ name, light, dark } as Parameters<typeof virtualColor>[0]);
+
+test("a virtual colour holds its name, its two palettes and ten shades that point at its own tokens", () => {
+  const made = virtual("brand", "red", "blue");
+  expect(made).toMatchObject({ name: "brand", light: "red", dark: "blue" });
+  expect([...made]).toEqual(
+    Array.from({ length: 10 }, (_, shade) => `var(${paletteToken("brand", `${shade}` as "0")})`),
+  );
+  expect(isVirtualColor(made)).toBe(true);
+});
+
+test.each([[null], ["red"], [undefined], [ten("#111")]])("%j is no virtual colour", (value) => {
+  expect(isVirtualColor(value)).toBe(false);
+});
+
+test.each([
+  ["brand", true],
+  ["Brand-2_x", true],
+  ["blue", true],
+  ["2brand", false],
+  ["my brand", false],
+  ["primary", false],
+  ["shade", false],
+  ["salmon", false],
+])("a theme can name a palette %j: %j", (name, isTaken) => {
+  expect(palettesOf({ [name]: ten("#111") })).toEqual(isTaken ? [name] : []);
+});
+
+test.each([
+  ["ten colours", ten("#111"), true],
+  ["more than ten", [...ten("#111"), "#222"], true],
+  ["nine", ten("#111").slice(1), false],
+  ["ten colours and one that cannot be written", [...ten("#111"), "a;b"], false],
+  [
+    "ten colours and one that is its own token",
+    [...ten("#111"), "var(--osechi-color-brand-3)"],
+    false,
+  ],
+  ["a token of a longer name", ten("var(--osechi-color-brand-3-x)"), true],
+  ["one colour", "#111", false],
+])("a palette of %s is taken: %j", (_, given, isTaken) => {
+  expect(palettesOf({ brand: given })).toEqual(isTaken ? ["brand"] : []);
+});
+
+test.each([
+  ["of two palettes of the library", virtual("brand", "red", "blue"), true],
+  ["of a palette of the theme", virtual("brand", "red", "own"), true],
+  ["of another name", virtual("other", "red", "blue"), false],
+  ["of itself", virtual("brand", "brand", "blue"), false],
+  ["of a palette that is not there", virtual("brand", "red", "nope"), false],
+  ["of a palette the theme gives wrongly", virtual("brand", "red", "short"), false],
+  ["of a palette whose name is refused", virtual("brand", "red", "salmon"), false],
+])("a virtual colour %s is taken: %j", (_, given, isTaken) => {
+  const colors = { own: ten("#111"), short: ["#111"], salmon: ten("#111"), brand: given };
+  expect(palettesOf(colors)).toEqual(isTaken ? ["own", "brand"] : ["own"]);
+});
+
+test("a virtual colour is read with the palette it shows in each scheme, and a list of colours with its shades", () => {
+  const colors = { brand: virtual("brand", "red", "blue"), own: ten("#111") };
+  expect(Object.fromEntries(themePalettesOf(colorsOf(colors)))).toEqual({
+    brand: { kind: "virtual", light: "red", dark: "blue" },
+    own: { kind: "shades", shades: colors.own },
+  });
+});
+
+test("a theme whose colors is no record has no palette", () => {
+  expect(palettesOf(undefined)).toEqual([]);
+  expect(palettesOf([ten("#111")])).toEqual([]);
+});
+
+test("the primary palette is a palette by name, but not the primary name itself", () => {
+  const isAny = () => true;
+  expect(primaryPaletteOf("red", isAny)).toBe("red");
+  expect(primaryPaletteOf("red", () => false)).toBeUndefined();
+  expect(primaryPaletteOf("primary", isAny)).toBeUndefined();
+  expect(primaryPaletteOf(5, isAny)).toBeUndefined();
+});
+
+test.each([
+  ["red", true],
+  ["primary", false],
+  ["brand", false],
+  ["ofTheLibrary", true],
+  ["darkBrand", false],
+  ["lightBrand", false],
+  ["bothBrand", false],
+])("the shades of %s change with the scheme: %j", (name, changes) => {
+  const theme = {
+    ...colorsOf({
+      brand: ten("#111"),
+      ofTheLibrary: virtual("ofTheLibrary", "red", "blue"),
+      darkBrand: virtual("darkBrand", "red", "brand"),
+      lightBrand: virtual("lightBrand", "brand", "red"),
+      bothBrand: virtual("bothBrand", "brand", "brand"),
+    }),
+    primaryColor: "brand",
+  } as OsechiTheme;
+  expect(hasShadesPerScheme(theme, name)).toBe(changes);
+});

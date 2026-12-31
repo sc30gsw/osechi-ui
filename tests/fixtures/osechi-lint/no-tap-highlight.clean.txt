@@ -10,7 +10,7 @@ export const styles = stylex.create({
     cursor: { default: "pointer", ":disabled": "not-allowed" },
   },
   spread: { ...press, cursor: "pointer" },
-  text: { cursor: "text" },
+  text: { cursor: "text", color: tokens["--osechi-color-text"] },
   off: { cursor: { default: "default", ":disabled": "not-allowed" } },
 });
 

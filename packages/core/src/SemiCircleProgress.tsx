@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import type { OsechiColor } from "#/src/colors.ts";
+import { createBehaviour, progress } from "#/src/headless.ts";
 import {
   createParts,
   defaultsOf,
@@ -22,7 +23,7 @@ const styles = stylex.create({
     "--scp-empty-segment-color": tokens["--osechi-color-default"],
     "--scp-filled-segment-color": primaryColors["6"],
     "--scp-rotation": "none",
-    "--scp-transition-duration": "0ms",
+    "--scp-transition-duration": "300ms",
     boxSizing: "border-box",
     position: "relative",
     width: "fit-content",
@@ -40,7 +41,7 @@ const styles = stylex.create({
       default: "stroke-dashoffset, stroke-dasharray, stroke-opacity, stroke",
       "@media (prefers-reduced-motion: reduce)": "none",
     },
-    transitionTimingFunction: tokens["--osechi-ease-smooth"],
+    transitionTimingFunction: tokens["--osechi-ease-out"],
   },
   label: {
     bottom: {
@@ -76,11 +77,11 @@ export type SemiCircleProgressProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** The filled share, from 0 to 100. A value outside that range draws as its nearest end. */
+    /** The filled share, from 0 to 100. A value outside that range is drawn and read as its nearest end. */
     value: number;
     /** Width of the drawing and diameter of the full circle, in pixels. The drawing is half as high. */
     size?: number;
-    /** Stroke width of both segments, in pixels. */
+    /** Stroke width of both segments, in pixels. Keep it under half the `size`: from there on it is cut to that half, which leaves the circle no radius, and nothing is drawn. */
     thickness?: number;
     /** Which way the half circle bulges. */
     orientation?: Orientation;
@@ -90,12 +91,14 @@ export type SemiCircleProgressProps = ElementProps<
     filledSegmentColor?: OsechiColor;
     /** A palette, a palette's shade or any CSS colour. */
     emptySegmentColor?: OsechiColor;
-    /** Milliseconds a change of the filled segment takes; at once unless given, and under `prefers-reduced-motion: reduce`. */
+    /** Milliseconds a change of the filled segment takes, 300 unless given. It shows at once at 0, and under `prefers-reduced-motion: reduce`. */
     transitionDuration?: number;
-    /** Shown inside the half circle. The root has no role, so a reader hears only this text: give the root a `role`, a name and `aria-valuenow` when it reports progress. */
+    /** Shown inside the half circle. While `withAria` is on, a screen reader reads the value and may leave this text out: when it says more than the value, give it as `aria-valuetext` too. */
     label?: JSX.Element;
     /** `bottom` is the flat edge of the half circle, at the top when `orientation` is `down`. */
     labelPosition?: "bottom" | "center";
+    /** On unless `false`: the root is a `progressbar` that reads its value, and needs an `aria-label`. */
+    withAria?: boolean;
     children?: never;
   }
 >;
@@ -106,6 +109,7 @@ const defaults = defaultsOf<SemiCircleProgressProps>(semiCircleProgressVariables
   orientation: "up",
   fillDirection: "left-to-right",
   labelPosition: "bottom",
+  withAria: true,
 });
 
 const rotations = {
@@ -113,42 +117,61 @@ const rotations = {
   down: { "left-to-right": "rotate(180deg)", "right-to-left": "rotate(180deg) rotateY(180deg)" },
 } as const satisfies Record<Orientation, Record<FillDirection, string | undefined>>;
 
+const halfCircle = 100;
+
 export function SemiCircleProgress(rawProps: SemiCircleProgressProps) {
   const props = withDefaults(defaults, rawProps);
   const label = children(() => props.label);
   const center = () => props.size / 2;
-  const radius = () => center() - props.thickness;
-  const halfCircle = () => Math.PI * radius();
-  const filled = () => (Math.min(Math.max(props.value, 0), 100) / 100) * halfCircle();
+  const thickness = () => Math.min(props.thickness, center());
+  const radius = () => center() - thickness();
+  const filled = () => Math.min(Math.max(props.value, 0), 100);
   const circle = () => ({
     cx: center(),
-    cy: center(),
+    cy: center() - thickness() / 2,
     r: radius(),
+    pathLength: 2 * halfCircle,
     fill: "none",
-    "stroke-width": props.thickness,
-    "stroke-dasharray": String(halfCircle()),
+    "stroke-width": thickness(),
+    "stroke-linecap": "round" as const,
   });
-  const { root, part } = createParts(semiCircleProgressVariables, styles, props, {
-    keep: [
-      "value",
-      "size",
-      "orientation",
-      "fillDirection",
-      "transitionDuration",
-      "label",
-      "labelPosition",
-      "children",
-    ],
-    variables: {
-      "scp-filled-segment-color": "filledSegmentColor",
-      "scp-empty-segment-color": "emptySegmentColor",
-      "scp-rotation": () => rotations[props.orientation][props.fillDirection],
-      "scp-transition-duration": ({ transitionDuration }) =>
-        transitionDuration ? `${transitionDuration}ms` : undefined,
-      "scp-thickness": "thickness",
+  const behaviour = createBehaviour(
+    progress,
+    () => ({ value: filled(), getValueLabel: (value) => `${value}%` }),
+    () => props.withAria,
+  );
+  const { root, part } = behaviour.bind(
+    createParts(semiCircleProgressVariables, styles, props, {
+      keep: [
+        "value",
+        "size",
+        "thickness",
+        "orientation",
+        "fillDirection",
+        "transitionDuration",
+        "label",
+        "labelPosition",
+        "withAria",
+        "children",
+      ],
+      variables: {
+        "scp-filled-segment-color": "filledSegmentColor",
+        "scp-empty-segment-color": "emptySegmentColor",
+        "scp-rotation": () => rotations[props.orientation][props.fillDirection],
+        "scp-transition-duration": ({ transitionDuration }) =>
+          transitionDuration === undefined ? undefined : `${transitionDuration}ms`,
+        "scp-thickness": thickness,
+      },
+      mod: () => sizeMod(props.size),
+    }),
+    {
+      root: {
+        slot: "root",
+        ours: ["aria-labelledby", "data-complete", "data-progressing", "data-slot"],
+        sdkStyle: () => ({}),
+      },
     },
-    mod: () => sizeMod(props.size),
-  });
+  );
   const emptySegment = part("emptySegment");
   const filledSegment = part("filledSegment");
   return (
@@ -166,17 +189,20 @@ export function SemiCircleProgress(rawProps: SemiCircleProgressProps) {
         width={props.size}
         height={center()}
         viewBox={`0 0 ${props.size} ${center()}`}
+        aria-hidden="true"
         {...part("svg")}
       >
         <circle
           {...circle()}
           stroke="var(--scp-empty-segment-color)"
-          stroke-dashoffset={halfCircle()}
+          stroke-dasharray={String(halfCircle)}
+          stroke-dashoffset={halfCircle}
           {...emptySegment}
         />
         <circle
           {...circle()}
           stroke="var(--scp-filled-segment-color)"
+          stroke-dasharray={`0 ${2 * halfCircle} ${filled()} 0`}
           stroke-dashoffset={filled()}
           stroke-opacity={filled() === 0 ? 0 : undefined}
           {...filledSegment}

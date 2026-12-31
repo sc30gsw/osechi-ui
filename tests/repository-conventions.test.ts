@@ -13,9 +13,10 @@ import {
 import { basename, dirname, join, matchesGlob } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
-import { engineNames } from "#/scripts/browser-engines.mjs";
+import { engineNames } from "#/scripts/browser-engines.ts";
 import { frontMatterOf, outsideSkills } from "#/scripts/package-skills.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
+import { installedVp } from "#/scripts/repository.ts";
 import {
   outsideGeneratedOrInstalled,
   repositoryRoot,
@@ -442,7 +443,7 @@ function checksWithBreakRun(run: Run): SkillChecks {
 }
 
 test("the formal-verification naming rule reads a skill's typed runs, not shell text", () => {
-  const model = { tool: "tlc", model: "formal/tabs/RovingList.tla" } as const;
+  const model = { tool: "tlc", model: "formal/tabs/RovingList.tla.ts" } as const;
   const vitest = { tool: "vitest", files: ["packages/core/tests/tabs.test.ts"] } as const;
   expect(formalNamingProblems(plain, "", checksWithRuns([model])).join("\n")).toContain(
     `name it ${formal}`,
@@ -531,6 +532,15 @@ test(
   },
 );
 
+function callsAProperty(file: string, readFile: (path: string) => string | undefined): boolean {
+  const text = readFile(file) ?? "";
+  const played = text.match(/^await import\("#\/(tests\/[^"]+\.test\.tsx?)"\);$/m)?.[1];
+  return (
+    text.includes("assertProperty(") ||
+    (played !== undefined && callsAProperty(file.replace(/tests\/[^/]+$/, played), readFile))
+  );
+}
+
 function seedProblemsOf(
   name: string,
   checks: SkillChecks,
@@ -538,7 +548,7 @@ function seedProblemsOf(
 ): string[] {
   return runsOf(checks).flatMap((run) => {
     if (run.tool !== "vitest") return [];
-    const generated = run.files.some((file) => readFile(file)?.includes("assertProperty("));
+    const generated = run.files.some((file) => callsAProperty(file, readFile));
     const seeded = run.seed !== undefined;
     return generated === seeded
       ? []
@@ -789,13 +799,15 @@ test("every feature file line that names a test file and quoted test titles poin
   expect(violations).toEqual([]);
 });
 
-test("stories-loop runs the stories and story spec projects and story-spec.test.ts names the default-value arg fix", () => {
-  expect(rootManifest().scripts?.["stories-loop"]).toBe(
-    'vp test run --project "stories*" --project "story spec" apps/storybook/src apps/storybook/tests/story-spec.test.ts',
-  );
-  expect(read("apps/storybook/tests/story-spec.test.ts")).toContain(
-    "give the default value as an arg in the story whose play checks it",
-  );
+test("vp lint reads the checks.ts of every skill, so a syntax or type error in one fails vp check", () => {
+  const checks = globSync(".agents/skills/*/checks.ts", { cwd: repositoryRoot });
+  const { stdout } = spawnSync(installedVp, ["lint", "--format=json", ...checks], {
+    cwd: repositoryRoot,
+    encoding: "utf8",
+  });
+
+  expect(checks.length).toBeGreaterThan(0);
+  expect(JSON.parse(stdout)).toMatchObject({ number_of_files: checks.length });
 });
 
 function checkedCodeProblems(name: string, text: string, checks: SkillChecks): string[] {
@@ -829,7 +841,7 @@ function checkedCodeProblems(name: string, text: string, checks: SkillChecks): s
 }
 
 const accordionChecks: SkillChecks = {
-  run: [{ tool: "tlc", model: "formal/accordion/Accordion.tla" }],
+  run: [{ tool: "tlc", model: "formal/accordion/Accordion.tla.ts" }],
   breaks: [
     {
       name: "fixture",
@@ -837,8 +849,8 @@ const accordionChecks: SkillChecks = {
       edits: [{ file: "packages/core/src/roving-step.ts", replace: "old", with: "new" }],
       steps: [
         {
-          run: { tool: "vitest", files: ["tests/formal-differential.test.ts"] },
-          expect: { fail: [{ file: "tests/formal-differential.test.ts" }] },
+          run: { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
+          expect: { fail: [{ file: "tests/formal-kernels.test.ts" }] },
         },
       ],
     },
@@ -856,7 +868,7 @@ test.each([
   [
     "leaves out the folder of the model its checks run",
     coveredTable(coveredCodeHeader, "`packages/core/src/roving-step.ts`: `stepPastDisabled`"),
-    "no covered-code entry covers formal/accordion/Accordion.tla",
+    "no covered-code entry covers formal/accordion/Accordion.tla.ts",
   ],
   [
     "leaves out the kernel a break edits",
@@ -922,6 +934,7 @@ test("every check in the repository runs through vp run verify, and every workfl
     "vp run lint:solid",
     "vp run check:private-terms",
     "vp run check:fallow",
+    "vp run check:workflows",
     "vp run build:packages",
     "OSECHI_PACKAGES_BUILT=production vp test",
     "vp run e2e:run",
@@ -940,7 +953,9 @@ test("every check in the repository runs through vp run verify, and every workfl
         verifyWithPrivateTerms,
       );
     }
-    for (const line of installs) {
+    const runsInOneEngine =
+      /vp run test:mutation/.test(workflow) && !/vp run verify/.test(workflow);
+    for (const line of runsInOneEngine ? [] : installs) {
       expect(line, `${file} installs every browser engine, as verify needs`).toContain(everyEngine);
     }
   }

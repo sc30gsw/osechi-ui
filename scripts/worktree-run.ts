@@ -2,12 +2,13 @@ import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join, posix } from "node:path";
-import { engineNames } from "#/scripts/browser-engines.mjs";
+import { engineNames } from "#/scripts/browser-engines.ts";
 import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
 import { git, gitRun } from "#/scripts/git.ts";
 import { pinnedPnpmOf } from "#/scripts/package-manager.ts";
-import { cachedBuildVariable } from "#/scripts/repository.ts";
+import { cachedBuildArguments, inTheCacheKey, removeBuildOutputs } from "#/scripts/cached-build.ts";
 import { observedTestsVariable, parseObservedTests } from "#/scripts/observed-tests-reporter.ts";
+import { playedStoriesVariable, unreachedComponentsVariable } from "#/scripts/repository.ts";
 import type { Observed, Run, RunEnd } from "#/scripts/skill-checks.ts";
 import { narrowedProjects, testFilesOf, type ProjectScope } from "#/scripts/vitest-projects.ts";
 
@@ -22,12 +23,19 @@ const observedTestsReporter = join(import.meta.dirname, "observed-tests-reporter
 export const playgroundWorkers = 2;
 const e2eOutput = join(".e2e", "skill-check");
 
+const variablesOfTheCaller: ReadonlySet<string> = new Set([
+  "OSECHI_PACKAGES_BUILT",
+  "OSECHI_PROPERTY_RUNS",
+  "OSECHI_PROPERTY_SEED",
+  unreachedComponentsVariable,
+  playedStoriesVariable,
+]);
+
 export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
   const entries = Object.entries(process.env).filter(
-    ([key]) =>
-      !key.startsWith("GIT_") && key !== "OSECHI_PACKAGES_BUILT" && key !== "OSECHI_PROPERTY_SEED",
+    ([key]) => !key.startsWith("GIT_") && !variablesOfTheCaller.has(key),
   );
-  const env: NodeJS.ProcessEnv = { ...Object.fromEntries(entries), [cachedBuildVariable]: "1" };
+  const env: NodeJS.ProcessEnv = Object.fromEntries(entries);
   if (seed !== undefined) {
     env.OSECHI_PROPERTY_SEED = String(seed);
   }
@@ -262,11 +270,12 @@ async function runE2eWithBuild(
   env: NodeJS.ProcessEnv,
   timeoutMs: number,
 ): Promise<Observed> {
+  removeBuildOutputs(worktreeDirectory);
   const build = await runCommand(
     vp,
-    ["run", "--cache", "-r", "build"],
+    cachedBuildArguments,
     worktreeDirectory,
-    { ...env, NODE_ENV: "production" },
+    inTheCacheKey(env),
     timeoutMs,
   );
   if (build.end.kind !== "exited" || build.end.code !== 0) {
@@ -365,6 +374,7 @@ export async function defaultExecute(
     for (const project of run.projects ?? []) args.push("--project", project);
     if (run.testNamePattern !== undefined) args.push("--testNamePattern", run.testNamePattern);
     if (run.passWithNoTests) args.push("--passWithNoTests");
+    if (run.stopsAtTheFirstFailure) args.push("--bail=1");
     args.push(...run.files);
     const { end, output } = await runCommand(
       vp,
@@ -403,23 +413,48 @@ export function installIfNeeded(worktreeDirectory: string): number {
   return Date.now() - started;
 }
 
-export function seedTaskCache(repoRoot: string, worktreeDirectory: string): void {
-  const shared = join(repoRoot, "node_modules", ".vite", "task-cache");
+export function seedTaskCache(sourceDirectory: string, worktreeDirectory: string): void {
+  const shared = join(sourceDirectory, "node_modules", ".vite", "task-cache");
   if (!existsSync(shared) || !existsSync(join(worktreeDirectory, "node_modules"))) return;
   const own = join(worktreeDirectory, "node_modules", ".vite", "task-cache");
   rmSync(own, { recursive: true, force: true });
   cpSync(shared, own, { recursive: true });
 }
 
-export function installBrowsersIn(worktreeDirectory: string): void {
-  const env = withTheTreesOwnBin(cleanEnvironment(), worktreeDirectory);
-  const result = spawnSync(
-    vpBinaryIn(worktreeDirectory),
-    ["exec", "playwright", "install", ...engineNames],
-    { cwd: worktreeDirectory, env, encoding: "utf8", timeout: 300_000 },
-  );
+function execIn(
+  worktreeDirectory: string,
+  { args, timeout, failure }: { args: readonly string[]; timeout: number; failure: string },
+): void {
+  const result = spawnSync(vpBinaryIn(worktreeDirectory), ["exec", ...args], {
+    cwd: worktreeDirectory,
+    env: withTheTreesOwnBin(cleanEnvironment(), worktreeDirectory),
+    encoding: "utf8",
+    timeout,
+  });
   if (result.status !== 0) {
-    throw new Error(`playwright install failed in worktree: ${result.stderr || result.stdout}`);
+    throw new Error(
+      `${failure} in worktree: ${result.error?.message ?? (result.stderr || result.stdout)}`,
+    );
+  }
+}
+
+export function installBrowsersIn(worktreeDirectory: string): void {
+  execIn(worktreeDirectory, {
+    args: ["playwright", "install", ...engineNames],
+    timeout: 300_000,
+    failure: "playwright install failed",
+  });
+}
+
+export function drawFirstFrameIn(worktreeDirectory: string): void {
+  try {
+    execIn(worktreeDirectory, {
+      args: ["node", join(import.meta.dirname, "draw-first-frame.ts")],
+      timeout: 60_000,
+      failure: "WebKit drew no frame",
+    });
+  } catch (error) {
+    console.warn(`${String(error)}\nA test that needs WebKit can fail for the same reason.`);
   }
 }
 

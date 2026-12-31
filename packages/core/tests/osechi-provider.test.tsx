@@ -18,14 +18,14 @@ import {
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import { libraryStyleMark } from "#/src/style-prop-table.ts";
-import { dist, library } from "#/tests/built-library.ts";
+import { dist, library, themeScalesModule } from "#/tests/built-library.ts";
+import { inRem } from "#/tests/in-rem.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-const { scaleOfThemeKey, themeTokens } = (await import(
-  join(dist, "create-theme.js")
-)) as typeof CreateTheme;
+const { scaleOfThemeKey } = themeScalesModule;
+const { themeTokens } = (await import(join(dist, "create-theme.js"))) as typeof CreateTheme;
 
 const generatedRuns = 300;
 const tokens = Object.keys(tokenValues());
@@ -33,6 +33,8 @@ const themeKeys = Object.keys(scaleOfThemeKey);
 const sizes = [
   ...new Set(tokens.map((token) => token.split("-").at(-1) ?? "")),
   "xxl",
+  "two words",
+  "a:b",
   "toString",
   "__proto__",
 ];
@@ -93,7 +95,10 @@ const value = fc.oneof(
 );
 const scaleTheme = fc.dictionary(
   fc.constantFrom(...themeKeys, "colors", "other"),
-  fc.dictionary(fc.constantFrom(...sizes), value, { maxKeys: 4 }),
+  fc.oneof(
+    { weight: 6, arbitrary: fc.dictionary(fc.constantFrom(...sizes), value, { maxKeys: 4 }) },
+    fc.constantFrom(undefined, null),
+  ),
   { maxKeys: 5 },
 );
 const fontTheme = fc.record(
@@ -129,6 +134,18 @@ const fontTheme = fc.record(
   },
   { requiredKeys: [] },
 );
+const weightTheme = fc.record(
+  {
+    fontWeights: fc.oneof(
+      fc.record({ regular: value, medium: value, bold: value, h1: value }, { requiredKeys: [] }),
+      value,
+    ),
+    cursorType: value,
+    disabledOpacity: fc.oneof(fc.double(), value),
+    fontSmoothing: fc.constantFrom(true, false, null, "antialiased"),
+  },
+  { requiredKeys: [] },
+);
 const radiusTheme = fc.record(
   {
     defaultRadius: fc.oneof(
@@ -150,10 +167,11 @@ const thresholdTheme = fc.record(
   { requiredKeys: [] },
 );
 const theme = fc
-  .tuple(scaleTheme, fontTheme, radiusTheme, thresholdTheme)
-  .map(([scales, fonts, radius, threshold]): Record<string, unknown> => ({
+  .tuple(scaleTheme, fontTheme, weightTheme, radiusTheme, thresholdTheme)
+  .map(([scales, fonts, weights, radius, threshold]): Record<string, unknown> => ({
     ...scales,
     ...fonts,
+    ...weights,
     ...radius,
     ...threshold,
   }));
@@ -174,6 +192,10 @@ function isThemeKey(key: string): key is keyof typeof scaleOfThemeKey {
   return Object.hasOwn(scaleOfThemeKey, key);
 }
 
+function isSizeName(size: string): boolean {
+  return /^[\w-]+$/.test(size);
+}
+
 function isWritten(declared: unknown): declared is string {
   return typeof declared === "string" && !refusedValues.includes(declared);
 }
@@ -190,7 +212,12 @@ function valueAtPath(given: Record<string, unknown>, path: string): unknown {
 
 function tokenDeclarations(given: Record<string, unknown>): string[] {
   return themeTokens.flatMap(({ path, token }) => {
-    const declared = valueAtPath(given, path);
+    const own = valueAtPath(given, path);
+    if (path === "disabledOpacity") {
+      return typeof own === "number" && Number.isFinite(own) ? [`${token}:${own}`] : [];
+    }
+    const declared =
+      path === "headings.fontFamily" && !isWritten(own) ? valueAtPath(given, "fontFamily") : own;
     return isWritten(declared) ? [`${token}:${declared}`] : [];
   });
 }
@@ -215,16 +242,24 @@ function expectedDeclarations({ theme: given }: Pick<Drawn, "theme">): string[] 
     isThemeKey(key) && typeof written === "object" && written !== null
       ? Object.entries(written).flatMap(([size, declared]) => {
           const token = `--osechi-${scaleOfThemeKey[key]}-${size}`;
-          return isWritten(declared) && tokens.includes(token) ? [`${token}:${declared}`] : [];
+          return isWritten(declared) && isSizeName(size) ? [`${token}:${declared}`] : [];
         })
       : [],
   );
   return [
     ...scales,
     ...tokenDeclarations(given),
-    ...defaultRadiusDeclarations(given.defaultRadius),
+    ...smoothingDeclarations(given.fontSmoothing),
+    ...defaultRadiusDeclarations(given),
     ...thresholdDeclarations(given.luminanceThreshold),
   ];
+}
+
+function smoothingDeclarations(given: unknown): string[] {
+  if (typeof given !== "boolean") return [];
+  return given
+    ? ["--osechi-font-smoothing-webkit:antialiased", "--osechi-font-smoothing-mac:grayscale"]
+    : ["--osechi-font-smoothing-webkit:auto", "--osechi-font-smoothing-mac:auto"];
 }
 
 function thresholdDeclarations(given: unknown): string[] {
@@ -233,15 +268,28 @@ function thresholdDeclarations(given: unknown): string[] {
     : [];
 }
 
-function defaultRadiusDeclarations(given: unknown): string[] {
+function namesARadius(name: string, radius: unknown): boolean {
+  if (tokens.includes(`--osechi-radius-${name}`)) return true;
+  if (typeof radius !== "object" || radius === null || !isSizeName(name)) return false;
+  return isWritten(Object.getOwnPropertyDescriptor(radius, name)?.value);
+}
+
+function defaultRadiusDeclarations({
+  defaultRadius: given,
+  radius,
+}: Record<string, unknown>): string[] {
   const property = "--osechi-radius-default";
+  if (typeof radius === "object" && radius !== null) {
+    if (isWritten(Object.getOwnPropertyDescriptor(radius, "default")?.value)) return [];
+  }
+  if (typeof given === "string" && namesARadius(given, radius)) {
+    return [`${property}:var(--osechi-radius-${given})`];
+  }
   const bareNumber = typeof given === "string" && given.trim() !== "" ? Number(given) : given;
   if (typeof bareNumber === "number" && Number.isFinite(bareNumber)) {
-    return [`${property}:${bareNumber / 16}rem`];
+    return [`${property}:${bareNumber === 0 ? "0rem" : inRem(bareNumber / 16)}`];
   }
-  if (!isWritten(given)) return [];
-  const token = `--osechi-radius-${given}`;
-  return [`${property}:${tokens.includes(token) ? `var(${token})` : given}`];
+  return isWritten(given) ? [`${property}:${given}`] : [];
 }
 
 function render(drawn: Drawn): string {
@@ -296,7 +344,27 @@ test("on the server, the provider writes its theme as one marked style with the 
         expect(writtenRules(styleOf(html))).toEqual(expectedRules(drawn));
       },
     ),
-    { numRuns: generatedRuns },
+    {
+      numRuns: generatedRuns,
+      examples: [
+        [
+          {
+            theme: { radius: { default: "8px" }, defaultRadius: 0 },
+            selector: ":root",
+            nonce: undefined,
+            withCssVariables: true,
+          },
+        ],
+        [
+          {
+            theme: { radius: { "1": "." }, defaultRadius: "1" },
+            selector: ":root",
+            nonce: undefined,
+            withCssVariables: true,
+          },
+        ],
+      ],
+    },
   );
 });
 
@@ -455,8 +523,22 @@ test(
   },
 );
 
+const elevenShades = [
+  "a",
+  "a",
+  "a",
+  "calc(1rem + 2px)",
+  "calc(1rem + 2px)",
+  "%",
+  "calc(1rem + 2px)",
+  "calc(1rem + 2px)",
+  "calc(1rem + 2px)",
+  "0",
+  "calc(1rem + 2px)",
+];
+
 test(
-  "a theme's colors writes the ten shades of a palette of ten or more writable colours as its tokens, and its contrast, in a scope rooted at the selector, after the primary's pointers when it replaces the palette the primary points at, and nothing for a palette with a shade isWritable refuses, fewer than ten shades, or a name that is primary, no identifier, a CSS colour keyword of no library palette or one whose class is the library's own, for generated palettes",
+  "a theme's colors writes every shade of a palette of ten or more writable colours as its tokens, and its contrast, in a scope rooted at the selector, after a pointer of the primary for each when it replaces the palette the primary points at, and nothing for a palette with a shade isWritable refuses, fewer than ten shades, or a name that is primary, no identifier, a CSS colour keyword of no library palette or one whose class is the library's own, for generated palettes",
   { tags: ["rule:osechiprovider-writes-generated", "rule:theme-colour-keys"] },
   async (context) => {
     await assertProperty(
@@ -504,27 +586,28 @@ test(
             `@scope (${selector})`,
             `:where(:scope,[${colorSchemeAttribute}])`,
           ]);
+          const numbered = given.map((_, shade) => `${shade}` as const);
           const pointers =
             name === primaryPalette
-              ? shades.map(
-                  (shade) =>
-                    `${paletteToken(primaryName, shade)}:var(${paletteToken(name, shade)})`,
+              ? [...shades, ...numbered.slice(10)].map((shade) =>
+                  [paletteToken(primaryName, shade), `var(${paletteToken(name, shade)})`].join(":"),
                 )
               : [];
           const written = scheme?.[2] ?? [];
-          expect(written.slice(0, pointers.length)).toEqual(pointers);
-          expect(written.slice(pointers.length, pointers.length + 10)).toEqual(
-            shades
-              .filter((shade) => shade !== "contrast")
-              .map((shade, index) => `${paletteToken(name, shade)}:${given[index]}`),
-          );
-          expect(written[pointers.length + 10]).toMatch(
-            new RegExp(`^${paletteToken(name, "contrast")}:.`),
-          );
-          expect(written).toHaveLength(pointers.length + 11);
+          expect(written.slice(0, -1)).toEqual([
+            ...pointers,
+            ...numbered.map((shade, index) => `${paletteToken(name, shade)}:${given[index]}`),
+          ]);
+          expect(written.at(-1)).toMatch(new RegExp(`^${paletteToken(name, "contrast")}:.`));
         },
       ),
-      { numRuns: generatedRuns },
+      {
+        numRuns: generatedRuns,
+        examples: [
+          ["brand", elevenShades, ":root"],
+          [primaryPalette, elevenShades, ":root"],
+        ],
+      },
     );
   },
 );

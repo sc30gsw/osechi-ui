@@ -30,6 +30,10 @@ function leftOf(target: Locator): Promise<number | undefined> {
   return target.boundingBox().then((box) => box?.x);
 }
 
+function roomOf(page: Page): Promise<number> {
+  return page.evaluate(() => document.documentElement.clientWidth);
+}
+
 describe("press and drag on a freshly hydrated page", () => {
   test("createLongPress opens the options for a held press, and not for a short one or one that moves with cancelOnMove", async ({
     browser,
@@ -113,8 +117,8 @@ describe("press and drag on a freshly hydrated page", () => {
     const place = section.getByTestId("press-drag-place");
     const notes = section.getByRole("region", { name: "Pinned notes", exact: true });
     const bar = notes.locator("[data-handle]");
-    const text = notes.getByText("Drag the bar above, not this text.", { exact: true });
-    const atRightEdge = (page.viewportSize()?.width ?? 0) - notesWidth;
+    const text = notes.getByText(/^Drag the bar above, not this text\./);
+    const atRightEdge = (await roomOf(page)) - notesWidth;
 
     await section.getByRole("button", { name: "Show or hide the notes", exact: true }).click();
     await expect.poll(() => leftOf(notes)).toBe(atRightEdge - 40);
@@ -123,9 +127,10 @@ describe("press and drag on a freshly hydrated page", () => {
       name,
       "Before: opened at initialPosition, 40 from the right and bottom.",
     );
+    const start = await place.textContent();
     await draggedBy(page, text, -100, 0);
     await page.mouse.up();
-    expect(await place.textContent()).toBe("where it started");
+    expect(await place.textContent()).toBe(start);
     await draggedBy(page, bar, -100, -60);
     await expect.poll(() => leftOf(notes)).toBe(atRightEdge - 140);
     await page.mouse.up();
@@ -149,5 +154,35 @@ describe("press and drag on a freshly hydrated page", () => {
     await notes.getByRole("button", { name: "Move left", exact: true }).click();
     await expect.poll(() => leftOf(notes)).toBe(16);
     await caption(browser, name, "After a press on Move left: it moves with no drag at all.");
+  });
+
+  test("createFloatingWindow moves by the arrow keys while it has the focus, and comes back inside as the browser's window shrinks", async ({
+    browser,
+    hydrated,
+  }) => {
+    const name = "createFloatingWindow";
+    await focusOn(browser, sectionId, name);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, sectionId);
+    const notes = section.getByRole("region", { name: "Pinned notes", exact: true });
+
+    await section.getByRole("button", { name: "Show or hide the notes", exact: true }).click();
+    const opened = (await roomOf(page)) - notesWidth - 40;
+    await expect.poll(() => leftOf(notes)).toBe(opened);
+    await caption(browser, name, "Before: 40 from the right edge.");
+    await notes.press("ArrowLeft");
+    await expect.poll(() => leftOf(notes)).toBe(opened - 10);
+    await caption(browser, name, "After the left arrow key: 10 to the left.");
+    await notes.press("Shift+ArrowRight");
+    await expect.poll(() => leftOf(notes)).toBe(opened + 24);
+    await caption(browser, name, "After Shift and the right arrow key: it stops 16 from the edge.");
+    await notes.getByRole("button", { name: "Move left", exact: true }).press("ArrowRight");
+    expect(await leftOf(notes)).toBe(opened + 24);
+    await caption(browser, name, "An arrow key on a button inside the notes does not move them.");
+    const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+    await page.setViewportSize({ width: width - 300, height });
+    const narrower = await roomOf(page);
+    await expect.poll(() => leftOf(notes)).toBe(narrower - notesWidth - 16);
+    await caption(browser, name, "After the browser's window shrinks: the notes are inside again.");
   });
 });

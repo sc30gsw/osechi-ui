@@ -77,8 +77,8 @@ export type ListenerOptions = boolean | AddEventListenerOptions;
 /**
  * The pattern a masked value follows. In a string, each character that `tokens` names is a slot for
  * one character it matches, `\\` makes the next character a literal, `?` makes everything after it
- * optional, and any other character is a literal. A field that shows no empty slots ends before an
- * optional literal that no character follows. In a list, a regular expression is a slot and a string
+ * optional, and any other character is a literal. A field that shows no empty slots ends before its
+ * optional part while that holds no character. In a list, a regular expression is a slot and a string
  * is literals.
  */
 export type MaskPattern = string | readonly (string | RegExp)[];
@@ -96,7 +96,8 @@ export type MaskFormat = {
   tokens?: MaskTokens;
   /**
    * What an empty slot shows, `"_"` by default. A longer string gives each position of the mask its
-   * own character, such as `"DD/MM/YYYY"`. `null` and `""` show nothing from the first empty slot on.
+   * own character, such as `"DD/MM/YYYY"`. `null` and `""` show nothing after the value, and a space
+   * for a slot that the value passed over.
    */
   slotChar?: string | null;
 };
@@ -115,14 +116,15 @@ export type MaskOptions = {
   tokens?: MaybeAccessor<MaskTokens | undefined>;
   /**
    * What an empty slot shows, `"_"` by default. A longer string gives each position of the mask its
-   * own character, such as `"DD/MM/YYYY"`. `null` and `""` show nothing from the first empty slot on.
+   * own character, such as `"DD/MM/YYYY"`. `null` and `""` show nothing after the value, and a space
+   * for a slot that the value passed over.
    */
   slotChar?: MaybeAccessor<string | null | undefined>;
   /** Shows the empty slots without focus and without a value too. Default `false`. */
   alwaysShowMask?: MaybeAccessor<boolean | undefined>;
   /**
-   * Shows the empty slots on focus. Default `true`. With `false` they show from the first change
-   * after the focus on, while the field has a value.
+   * Shows the empty slots on focus. Default `true`. With `false` they show with focus only while the
+   * field has a value.
    */
   showMaskOnFocus?: MaybeAccessor<boolean | undefined>;
   /** Clears a value that is not complete when the field loses focus. Default `false`. */
@@ -136,9 +138,12 @@ export type MaskOptions = {
   modify?: (rawValue: string) => Partial<MaskFormat> | undefined;
   /** Changes each character that comes in, once, before its slot tests it. */
   transform?: (char: string) => string;
-  /** Called with the raw value and the shown one, each time a user changes the raw value. */
+  /** Called with the raw value and the shown one, each time a user or `reset` changes the raw value. */
   onChangeRaw?: (rawValue: string, maskedValue: string) => void;
-  /** Called with the shown value and the raw one when a change fills the last required slot. */
+  /**
+   * Called with the text that shows without focus and the raw value when a change fills the last
+   * required slot.
+   */
   onComplete?: (maskedValue: string, rawValue: string) => void;
 };
 
@@ -180,6 +185,12 @@ export type HotkeyItem = readonly [
  */
 export type PacedStateRequest<T> = T | ((current: T) => T);
 
+/**
+ * The effect of `createDebouncedEffect` and `createThrottledEffect`. The function it may return is
+ * called before its next run and when the owner is disposed.
+ */
+export type PacedEffect<T> = (value: T) => void | (() => void);
+
 /** The options of `createDebouncedState` and `createDebouncedValue`. */
 export type DebounceOptions = {
   /** Take the first change at once, instead of after the wait. Default `false`. */
@@ -206,6 +217,18 @@ export type StorageReadOptions<T> = {
    * refuses it. An `undefined` it returns counts as no stored value.
    */
   deserialize?: (text: string) => T;
+};
+
+export type StorageWriteOptions<T> = {
+  key: string;
+  /** The value to store. An `undefined` removes the entry. */
+  value: T;
+  /** Turns the value into the text that is stored. Default `JSON.stringify`. */
+  serialize?: (value: T) => string;
+};
+
+export type StorageRemoveOptions = {
+  key: string;
 };
 
 export type StorageOptions<T> = {
@@ -409,29 +432,33 @@ export type SplitterOptions = {
   sizes?: Accessor<readonly SplitterPaneSize[] | undefined>;
   /** Called with the requested sizes, in the units that `sizes` of the splitter describes. */
   onSizeChange?: (sizes: readonly SplitterPaneSize[]) => void;
-  /** Called when a drag of a handle starts. */
+  /** Called when a drag of a handle first moves it. A press alone calls nothing. */
   onResizeStart?: (handleIndex: number) => void;
   /** Called when the drag ends, with the sizes it leaves. */
   onResizeEnd?: (handleIndex: number, sizes: readonly SplitterPaneSize[]) => void;
   /**
-   * Called for each pane that a resize or an `expand` collapses or expands. `collapse` tells only
-   * the pane asked for.
+   * Called for each `collapsible` pane that a drag, a key, a double click or a command collapses or
+   * expands, before `onSizeChange`. A size given by `setSizes` or `sizes` does not call it, and
+   * neither does a container too small to leave the pane any room.
    */
   onCollapseChange?: (panelIndex: number, collapsed: boolean) => void;
   /**
    * Where a growing pane takes space from. Only its neighbour gives by default. `nearest` goes on
    * to the panes behind the neighbour once it is at its `min`, and `equal` takes the same amount
-   * from each pane on that side. With either, a `collapsible` neighbour left under its
-   * `collapseThreshold` collapses first, if the `max` of the growing pane leaves room for all of
-   * it. A function returns the new sizes itself. It is read at each
-   * resize, so pass a getter, `get redistribute() { return props.redistribute; }`, to change it.
+   * from each pane on that side. In each of the three a `collapsible` neighbour asked to go under
+   * its `collapseThreshold` collapses, and with `nearest` and `equal` the panes behind it give what
+   * the handle still asks for. A function returns the new sizes itself. It is read at each resize,
+   * so pass a getter, `get redistribute() { return props.redistribute; }`, to change it.
    */
   redistribute?: SplitterRedistribute;
   /** How far an arrow key moves a handle, `1` by default, a percentage of the container. */
   step?: MaybeAccessor<SplitterPaneSize | undefined>;
   /** How far an arrow key moves it while Shift is pressed, `10` by default. */
   shiftStep?: MaybeAccessor<SplitterPaneSize | undefined>;
-  /** The text direction, `ltr` by default. With `rtl` a horizontal splitter grows leftwards. */
+  /**
+   * The text direction, by default the one the element of `ref` has on the page. With `rtl` a
+   * horizontal splitter grows leftwards.
+   */
   dir?: MaybeAccessor<"ltr" | "rtl" | undefined>;
   /** Whether a double click on a handle resets its two panes, `true` by default. */
   resetOnDoubleClick?: MaybeAccessor<boolean | undefined>;
@@ -449,6 +476,7 @@ export type SplitterHandleInput = {
 export type SplitterHandleProps = {
   ref: RefSetter<HTMLElement>;
   role: "separator";
+  /** The way the handle's own line runs: `vertical` between panes that lie side by side. */
   "aria-orientation": "horizontal" | "vertical";
   "aria-valuenow": number;
   "aria-valuemin": number;
@@ -474,10 +502,10 @@ export type SplitterReturn<E extends Element> = {
   sizes: Accessor<readonly SplitterPaneSize[]>;
   /**
    * Whether a resize is computed in pixels, because a pane, a step or a current size is in `px` or
-   * `rem`. A flexible pane is then a share of the space left, so give it `flex-grow`, not a width.
+   * `rem`. A pane sized in percent then shows its share of the space the others leave.
    */
   pixelMode: Accessor<boolean>;
-  /** Whether each pane is collapsed. */
+  /** Whether each pane is collapsed: a `collapsible` one whose size is `0`. */
   collapsed: Accessor<readonly boolean[]>;
   /** The handle that is dragged, or `-1`. */
   activeHandle: Accessor<number>;
@@ -487,18 +515,49 @@ export type SplitterReturn<E extends Element> = {
    * kept in a variable does not change.
    */
   getHandleProps: (input: SplitterHandleInput) => SplitterHandleProps;
+  /**
+   * The flex styles that give the pane at this index its size, whatever it holds. Put them on the
+   * pane inside a flex container, as in `<div style={splitter.getPaneStyle(0)} />`, with an
+   * `overflow` for what a small pane has no room for.
+   */
+  getPaneStyle: (panelIndex: number) => JSX.CSSProperties;
   /** Asks for these sizes, one for each pane. */
   setSizes: (sizes: readonly SplitterPaneSize[]) => void;
-  /** Collapses a `collapsible` pane and gives its space to the pane before it, or after the first. */
+  /**
+   * Collapses a `collapsible` pane. Its space goes to the nearest open panes, the one before it
+   * first, each up to its `max`. Nothing changes when they cannot hold all of it.
+   */
   collapse: (panelIndex: number) => void;
   /**
    * Gives a collapsed pane the size it had, or its `defaultSize`, within its `min` and `max`. The
-   * space comes from the pane that got it and then from the panes on both sides, each down to its
-   * `min`. In pixels a flexible pane first takes the room that no pane uses. Nothing changes when
-   * all of that is less than the `min` of the pane.
+   * space comes from the panes that got it and then from the nearest ones, each down to its `min`.
+   * With a size in `px` or `rem`, a pane sized in percent first takes the room that no pane uses.
+   * Nothing changes when all of that is less than the `min` of the pane.
    */
   expand: (panelIndex: number) => void;
   toggleCollapse: (panelIndex: number) => void;
   /** Gives the two panes of a handle their default ratio, within the space they have together. */
   reset: (handleIndex: number) => void;
+};
+
+/**
+ * How long to wait between two repeats, in milliseconds, or a function of how many times the hold
+ * has run its callback.
+ */
+export type HoldRepeatInterval = number | ((count: number) => number | undefined);
+
+/**
+ * A hold repeats only while both `delay` and `interval` give a number. Both are read after each
+ * run, so a change of them counts from the next wait. While one is loading, the hold does not
+ * repeat.
+ */
+export type HoldRepeatOptions = {
+  /** How long to wait after the first run before the second one, in milliseconds. */
+  delay?: MaybeAccessor<number | undefined>;
+  /** How long to wait between the runs that follow. */
+  interval?: HoldRepeatInterval;
+  /** Called before the first run. A `stop` in it prevents that run. */
+  onStart?: () => void;
+  /** Not called when the owner is disposed or a new `start` replaces the hold. */
+  onStop?: () => void;
 };

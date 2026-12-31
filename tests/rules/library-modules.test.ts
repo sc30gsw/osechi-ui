@@ -1,10 +1,15 @@
 import { existsSync, globSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { VARIABLES_MODULE } from "#/packages/core/build-pipeline.mjs";
-import { STYLEX_MODULE } from "#/packages/core/stylex-module.mjs";
+import { VARIABLES_MODULE } from "#/packages/core/build-pipeline.ts";
+import { STYLEX_MODULE } from "#/packages/core/stylex-module.ts";
+import { fontSmoothing } from "#/packages/core/src/font-smoothing.ts";
 import { stylePropKeys, stylePropTable } from "#/packages/core/src/style-prop-table.ts";
-import { themeModule, variableRows } from "#/packages/core/tests/built-library.ts";
+import {
+  themeModule,
+  themeScalesModule,
+  variableRows,
+} from "#/packages/core/tests/built-library.ts";
 import { loads } from "#/scripts/runtime-dependencies.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { joinWrappedExports } from "#/scripts/barrel-statements.ts";
@@ -36,7 +41,12 @@ import {
 } from "#/scripts/syntax.ts";
 import { layoutMembers } from "#/tests/support/primitive-rules/layout-reads.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
-import { componentLibraries, repositoryRoot, scriptFiles } from "#/tests/support/workspace.ts";
+import {
+  componentLibraries,
+  libraryPackages,
+  repositoryRoot,
+  scriptFiles,
+} from "#/tests/support/workspace.ts";
 import {
   authoringEntry,
   componentFile,
@@ -129,8 +139,8 @@ function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
 }
 
 function packageDirectoryOf(library: string, dependency: string): string {
-  const owner = libraries.find(({ name }) => name === library);
-  if (!owner) throw new Error(`${library}: no component library of this repository has this name.`);
+  const owner = libraryPackages.find(({ manifest }) => manifest.name === library);
+  if (!owner) throw new Error(`${library}: no library of this repository has this name.`);
   return realpathSync(join(owner.directory, "node_modules", dependency));
 }
 
@@ -250,11 +260,16 @@ const withoutAKeyboardPattern = {
   "packages/core/src/Divider.tsx": "a separator takes no focus",
   "packages/core/src/ProgressSection.tsx": "a progress bar takes no focus",
   "packages/core/src/ScrollArea.tsx": "the browser scrolls it, and the SDK has no pattern for it",
+  "packages/core/src/SemiCircleProgress.tsx": "a progress bar takes no focus",
   "packages/core/src/TabsIndicator.tsx": "it is a mark beside the tabs, which Tabs checks",
   "packages/core/src/Toggle.tsx":
     "a button that stays pressed is one control, and the SDK has no pattern for it",
   "packages/core/src/button-behaviour.ts":
     "a button is one control, and the SDK has no pattern for it",
+  "packages/core/src/tell-agent-of-text.ts":
+    "it tells an agent of a field that the browser draws, and adds no key",
+  "packages/core/src/tooltip-base.ts":
+    "a tooltip takes no focus, and the SDK has no pattern for it",
 };
 const headlessSeam = "packages/core/src/headless.ts";
 const headlessModules = ["#/src/headless.ts", authoringEntry];
@@ -465,7 +480,7 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
     file: "packages/core/src/after-transitions.ts",
     reason:
-      "it reads the panel's style when the behaviour reports a change settled, so the engine has started the transition it then waits for",
+      "it reads the element's style when a change has settled, so the engine has started the transitions it then waits for or cancels",
   },
   {
     file: "packages/core/src/create-floating.ts",
@@ -478,9 +493,19 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads how far a closing layer has faded as it opens again, so that it enters from there",
   },
   {
+    file: "packages/core/src/create-tree-drag.ts",
+    reason:
+      "it reads the row under the pointer at each step of a drag, to tell whether the drop goes before it, after it or inside it",
+  },
+  {
     file: "packages/core/src/create-text-fit.ts",
     reason:
       "it measures the text at each change of the field, its text, its width or the fonts, in an engine whose stylesheet cannot size a field to its text or its placeholder",
+  },
+  {
+    file: "packages/core/src/drawer-gesture-target.ts",
+    reason:
+      "it reads at each press what is under the finger, how far it is scrolled and where the Drawer is, so that the pull starts from there",
   },
   {
     file: "packages/core/src/grow-to-content.ts",
@@ -488,9 +513,24 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the content's height as a panel opens, once Solid has mounted the content that the behaviour measured without",
   },
   {
+    file: "packages/core/src/floating-indicator-place.ts",
+    reason:
+      "it reads where the target of an indicator lies in its parent as it is chosen, as it or the parent is resized, and when the children or the direction of the page change or a transition around the parent ends",
+  },
+  {
     file: "packages/core/src/measured-style.ts",
     reason:
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
+  },
+  {
+    file: "packages/core/src/tree-item.ts",
+    reason:
+      "it reads at each arrow key which way the tree runs, so that the key opens towards the text",
+  },
+  {
+    file: "packages/core/src/place-over-tab.ts",
+    reason:
+      "it reads where the tab that was selected stands as the selection leaves it, so that the mark starts to slide from there",
   },
   {
     file: "packages/core/src/radio-arrows.ts",
@@ -505,6 +545,21 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
     file: "packages/core/src/step-over-disabled.ts",
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
+  },
+  {
+    file: "packages/dates/src/internal-time-picker-dropdown.tsx",
+    reason:
+      "it reads whether the chosen number is in view as the value changes, so that a list scrolls only to a number that is out of view",
+  },
+  {
+    file: "packages/core/src/tooltip-hover.ts",
+    reason:
+      "it reads where the target and the tooltip are as the pointer leaves one of them, to keep the way between the two open",
+  },
+  {
+    file: "packages/core/src/TooltipFloating.tsx",
+    reason:
+      "it reads the size of the tooltip and of the page each time the pointer moves, to keep the tooltip in view",
   },
 ];
 
@@ -657,12 +712,12 @@ test(
   },
 );
 
-test("every public token is named --osechi-*, is used by a component or the scale of a style prop, a variable or a theme key, and is defined once", () => {
+test("every public token is named --osechi-*, is used by the library's source or the scale of a style prop, a variable or a theme key, and is defined once", () => {
   const scalesOfStyleProps = [
     ...[...Object.values(stylePropTable), ...variableRows.map(({ row }) => row)].flatMap((row) =>
       "scale" in row && row.scale !== undefined ? [row.scale] : [],
     ),
-    ...Object.values(themeModule.scaleOfThemeKey),
+    ...Object.values(themeScalesModule.scaleOfThemeKey),
   ];
   const defined = Object.keys(tokenValues());
   const usedByStyleProps = defined.filter((name) =>
@@ -671,7 +726,8 @@ test("every public token is named --osechi-*, is used by a component or the scal
   const used = [
     ...usedByStyleProps,
     ...themeModule.themeTokens.map(({ token }) => token),
-    ...components.flatMap(({ file }) =>
+    ...fontSmoothing.map(({ token }) => token),
+    ...librarySourceFiles.flatMap((file) =>
       [...readFileSync(file, "utf8").matchAll(/tokens\["([^"]+)"\]/g)].map(([, name]) => name),
     ),
   ];
@@ -682,7 +738,7 @@ test("every public token is named --osechi-*, is used by a component or the scal
   ).toEqual([]);
   expect(
     defined.filter((name) => !used.includes(name)),
-    `tokens in ${tokensFile} that no component uses and no scale of a style prop, a variable or a theme key covers`,
+    `tokens in ${tokensFile} that no file of a library uses and no scale of a style prop, a variable or a theme key covers`,
   ).toEqual([]);
   expect(
     used.filter((name) => !defined.includes(name)),
@@ -740,7 +796,9 @@ test("no array or argument list of a module of the core, or of one that imports 
   expect(violations).toEqual([]);
 });
 
-const focusRingOffsets = ["outside", "flush", "inside"].map((offset) => `focusRing.${offset}`);
+const focusRingOffsets = ["outside", "flush", "overTheLine", "inside"].map(
+  (offset) => `focusRing.${offset}`,
+);
 const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
   outlineColor: ["focusRing.color"],
   outlineOffset: focusRingOffsets,
@@ -773,41 +831,96 @@ function valuesByCondition(node: ts.Expression | undefined): Readonly<Record<str
   );
 }
 
-const focusWithNoError = ":focus-visible:not(:user-invalid, [data-error]";
-const thinLines = ['"1px"', "inlineControlLengths.border"];
+const withNoError = ":not(:user-invalid, [data-error]";
+const focusesOfAField = {
+  ":focus-visible": `:focus-visible${withNoError}`,
+  "[focusedDatetime]": `[\`\${focusedDatetime}${withNoError}`,
+  "[fieldInside]": `[\`\${fieldInside}${withNoError}`,
+} as const;
+const statesOfAField = [":user-invalid", "[data-error]", "[data-success]"];
+const errorStates = [":user-invalid", "[data-error]"];
+const thinLines = ['"0.0625rem"', "inlineControlLengths.border"];
+const offsetsOnTheBox = ["focusRing.flush", "focusRing.overTheLine"];
+
+function statesIn(condition: string): readonly string[] {
+  const [given] = condition.split(":not(");
+  return statesOfAField.filter((state) => given.includes(state));
+}
+
+function growsOnEveryFocus(width: string, focuses: readonly string[]): boolean {
+  const written = width.replace(/\s+/g, "").replace(",}", "}");
+  const focused = focuses.map((focus) => {
+    const key = focus.startsWith("[") ? focus : `"${focus}"`;
+    return `,${key}:focusRing.width`;
+  });
+  return thinLines.some((thin) => written === `{default:${thin}${focused.join("")}}`);
+}
 
 function isTheLineOfAField(outlines: ReadonlyMap<string, ts.Expression>): boolean {
-  const { default: color, ...statuses } = valuesByCondition(outlines.get("outlineColor"));
+  const { default: color, ...colors } = valuesByCondition(outlines.get("outlineColor"));
   const offset = outlines.get("outlineOffset");
-  const { default: restingOffset = offset?.getText(), ...offsets } = valuesByCondition(offset);
-  const {
-    default: resting,
-    ":focus-visible": focused,
-    ...widths
-  } = valuesByCondition(outlines.get("outlineWidth"));
+  const offsets = valuesByCondition(offset);
+  const restingOffset = offsets.default ?? offset?.getText() ?? "";
+  const { default: resting, ...widths } = valuesByCondition(outlines.get("outlineWidth"));
+  const focuses = Object.entries(focusesOfAField).filter(([focus]) => focus in widths);
+  const focusNames = focuses.map(([focus]) => focus);
+  const lines = Object.entries(colors).filter(([, value]) => value !== "focusRing.color");
+  const states = lines.flatMap(([when]) => statesIn(when));
+  const thickened = Object.entries(widths).filter(([when]) => !focusNames.includes(when));
+  const widened = thickened.flatMap(([when]) => statesIn(when));
   return (
     outlines.size === 4 &&
     outlines.get("outlineStyle")?.getText() === '"solid"' &&
-    focusRingOffsets.includes(restingOffset ?? "") &&
-    Object.values(offsets).every((value) => value === "focusRing.flush") &&
-    ['"transparent"', "focusRing.color"].includes(color) &&
-    statuses[":user-invalid"] === errorColor &&
-    statuses["[data-error]"] === errorColor &&
-    Object.entries(statuses).every(
-      ([when, value]) =>
-        statusColors.includes(value) ||
-        (value === "focusRing.color" && when.startsWith(focusWithNoError)),
+    [restingOffset, ...Object.values(offsets)].every((each) => focusRingOffsets.includes(each)) &&
+    [":user-invalid", "[data-error]"].every(
+      (state) =>
+        colors[state] === errorColor && offsetsOnTheBox.includes(offsets[state] ?? restingOffset),
     ) &&
+    lines.every(([, value]) => statusColors.includes(value)) &&
+    Object.entries(colors)
+      .filter(([, value]) => value === "focusRing.color")
+      .every(([when]) => focuses.some(([, start]) => when.startsWith(start))) &&
+    (color === "focusRing.color" ||
+      (color === '"transparent"' &&
+        focuses.every(([, start]) =>
+          Object.entries(colors).some(
+            ([when, value]) => when.startsWith(start) && value === "focusRing.color",
+          ),
+        ))) &&
     resting === '"0px"' &&
-    focused === "focusRing.width" &&
-    Object.values(widths).length > 0 &&
-    Object.values(widths).every((value) =>
-      thinLines.some(
-        (thin) =>
-          value.replace(/\s+/g, "").replace(",}", "}") ===
-          `{default:${thin},":focus-visible":focusRing.width}`,
-      ),
+    focusNames.includes(":focus-visible") &&
+    focusNames.every((focus) => widths[focus] === "focusRing.width") &&
+    states.every((state) => widened.includes(state)) &&
+    thickened.every(([, width]) => growsOnEveryFocus(width, focusNames))
+  );
+}
+
+function areWidthsOfAField(
+  written: ts.Expression | undefined,
+  focus: ":focus" | undefined,
+): boolean {
+  const { default: resting, ...given } = valuesByCondition(written);
+  const others = Object.entries(given).filter(([when]) => when !== focus);
+  const lines =
+    focus === undefined
+      ? thinLines
+      : thinLines.map((thin) => `{default:${thin},"${focus}":focusRing.width}`);
+  return (
+    resting === '"0px"' &&
+    (focus === undefined || given[focus] === "focusRing.width") &&
+    others.length > 0 &&
+    others.every(
+      ([when, value]) =>
+        errorStates.includes(when) && lines.includes(value.replace(/\s+/g, "").replace(",}", "}")),
     )
+  );
+}
+
+function isTheLineUnderAFocusSetting(outlines: ReadonlyMap<string, ts.Expression>): boolean {
+  const widths = outlines.get("outlineWidth");
+  return (
+    outlines.size === 1 &&
+    ([":focus", undefined] as const).some((focus) => areWidthsOfAField(widths, focus))
   );
 }
 
@@ -815,18 +928,34 @@ type OtherOutline = {
   readonly file: string;
   readonly property: string;
   readonly value: string;
+  readonly color?: string;
   readonly alone: boolean;
   readonly reason: string;
 };
 
 const otherwiseOutlined: readonly OtherOutline[] = [
   {
+    file: "packages/core/src/Chip.tsx",
+    property: "outlineStyle",
+    value: '"var(--chip-outline)"',
+    alone: false,
+    reason:
+      "its input lies unseen over the label, so the label takes the ring while the input has the focus of the keyboard",
+  },
+  {
+    file: "packages/core/src/PillsInputField.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the box around it draws the ring",
+  },
+  {
     file: "packages/core/src/PopoverDropdown.tsx",
     property: "outline",
-    value: '{default:null,":focus":"none"}',
+    value: '{default:null,":focus":{default:"none",[forcedColors]:edge},[forcedColors]:edge}',
     alone: true,
     reason:
-      "a dropdown is no control and no tab stop: a script moves focus to it when nothing inside takes it, and a ring around the whole surface would point at nothing a user can press",
+      "a dropdown is no control and no tab stop: a script moves focus to it when nothing inside takes it, and a ring around the whole surface would point at nothing a user can press. Forced colours drop its shadow, so a line of the text colour is its only edge there",
   },
   {
     file: "packages/core/src/ScrollArea.tsx",
@@ -841,6 +970,99 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     value: '{default:"none",":has(>:focus-visible)":"solid"}',
     alone: false,
     reason: "the root draws the ring while its viewport holds the keyboard's focus",
+  },
+  {
+    file: "packages/core/src/Slider.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason:
+      "a press moves focus to the root so that the next key reaches the thumb: it is no tab stop, and the thumb takes the ring with that key",
+  },
+  {
+    file: "packages/core/src/Switch.tsx",
+    property: "outlineStyle",
+    value: '"var(--switch-outline)"',
+    alone: false,
+    reason:
+      "its input lies unseen over the track, so the track takes the ring while the input has the focus of the keyboard",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outline",
+    value: '{default:null,":focus":"none"}',
+    alone: true,
+    reason: "the row of the node draws its ring, so that the ring leaves out the nodes in it",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[focused]:"solid"}',
+    color: '{default:focusRing.color,[selected]:primaryColors["9"]}',
+    alone: false,
+    reason:
+      "the row takes the ring while the node around it has the focus of the keyboard, in a colour that stands out from the background of a selected one",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[everyFocus]:"solid"}',
+    alone: true,
+    reason: "a theme shows the ring at every focus, which the node around the row takes",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "a theme shows no ring",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outline",
+    value: '{default:null,":focus":"none"}',
+    alone: true,
+    reason: "the row of the node draws its ring, so that the ring leaves out the nodes in it",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[focused]:"solid",[dropInside]:"solid"}',
+    color:
+      '{default:focusRing.color,[selected]:primaryColors["9"],[dropInside]:primaryColors["9"]}',
+    alone: false,
+    reason:
+      "the row takes the ring while the node around it has the focus of the keyboard, and marks the node that a drop goes into, in a colour that stands out from the background of a selected one",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[everyFocus]:"solid",[dropInside]:"solid"}',
+    alone: true,
+    reason: "a theme shows the ring at every focus, which the node around the row takes",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[dropInside]:"solid"}',
+    alone: true,
+    reason: "a theme shows no ring, but the node that a drop goes into keeps its mark",
+  },
+  {
+    file: "packages/core/src/tooltip-look.ts",
+    property: "outline",
+    value: '{default:null,[forcedColors]:"0.0625remsolidCanvasText"}',
+    alone: true,
+    reason:
+      "a tooltip takes no focus, and forced colours drop its shadow, so a line of the text colour is its only edge there",
+  },
+  {
+    file: "packages/dates/src/TimePicker.tsx",
+    property: "outline",
+    value: '"none"',
+    alone: true,
+    reason:
+      "a field of the time shows its focus by the colours of its text and background, and a ring around each two digits would cover the separators",
   },
 ];
 
@@ -858,6 +1080,7 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
       }),
     );
     if (written.size === 0 || isTheLineOfAField(written)) return [];
+    if (isTheLineUnderAFocusSetting(written)) return [];
     const outlines = new Map(
       [...written].map(([name, value]) => [
         name,
@@ -873,12 +1096,13 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
     const wrong = [...new Set([...needed, ...outlines.keys()])].filter(
       (name) =>
         name !== other?.property &&
+        !(name === "outlineColor" && other?.color === outlines.get(name)) &&
         !focusRingDeclarations[name]?.includes(outlines.get(name) ?? ""),
     );
     if (wrong.length === 0) return [];
     const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
     return [
-      `${relativePath(source.fileName)}:${line}: ${wrong.join(", ")} is not the focus ring's. Write outlineColor: focusRing.color, outlineOffset: ${focusRingOffsets.join(" or ")}, outlineStyle: { default: "none", ":focus-visible": "solid" } and outlineWidth: focusRing.width, from packages/core/src/focus-ring.stylex.ts. A field that can have an error draws its error line and its focus ring as one outline, as packages/core/src/Radio.tsx does, so it never shows two.`,
+      `${relativePath(source.fileName)}:${line}: ${wrong.join(", ")} is not the focus ring's. Write outlineColor: focusRing.color, outlineOffset: ${focusRingOffsets.join(" or ")}, outlineStyle: { default: "none", ":focus-visible": "solid" } and outlineWidth: focusRing.width, from packages/core/src/focus-ring.stylex.ts. A field that can have an error draws its error line and its focus ring as one outline, as packages/core/src/Input.tsx does, so it never shows two.`,
     ];
   });
 }
@@ -897,8 +1121,34 @@ const theFieldLine = `outlineColor: {
   }, outlineStyle: "solid", outlineWidth: {
     default: "0px",
     ":focus-visible": focusRing.width,
-    "[data-with-error-styles][data-error]": { default: "1px", ":focus-visible": focusRing.width },
+    "[data-with-error-styles]:user-invalid": { default: "0.0625rem", ":focus-visible": focusRing.width },
+    "[data-with-error-styles][data-error]": { default: "0.0625rem", ":focus-visible": focusRing.width },
   }`;
+
+const theDateFieldLine = `outlineColor: {
+    default: "transparent",
+    ":focus-visible:not(:user-invalid, [data-error])": focusRing.color,
+    [\`\${focusedDatetime}:not(:user-invalid, [data-error])\`]: focusRing.color,
+    ":user-invalid": tokens["--osechi-color-error"],
+    "[data-error]": tokens["--osechi-color-error"],
+    "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
+  }, outlineOffset: {
+    default: focusRing.overTheLine,
+    "@media (forced-colors: active)": focusRing.flush,
+  }, outlineStyle: "solid", outlineWidth: {
+    default: "0px",
+    ":focus-visible": focusRing.width,
+    [focusedDatetime]: focusRing.width,
+    ":user-invalid": { default: "0.0625rem", ":focus-visible": focusRing.width, [focusedDatetime]: focusRing.width },
+    ":is([data-error], [data-success])": { default: "0.0625rem", ":focus-visible": focusRing.width, [focusedDatetime]: focusRing.width },
+  }`;
+
+const theFrameLine = theDateFieldLine
+  .replace(
+    "[`${focusedDatetime}:not(:user-invalid, [data-error])`]: focusRing.color,",
+    "$&\n    [`${fieldInside}:not(:user-invalid, [data-error])`]: focusRing.color,",
+  )
+  .replaceAll("[focusedDatetime]: focusRing.width", "$&, [fieldInside]: focusRing.width");
 
 test.each([
   ["the line of a field", theFieldLine, 0],
@@ -909,6 +1159,19 @@ test.each([
       'default: "transparent", ":focus-visible:not(:user-invalid, [data-error])": focusRing.color',
     ),
     0,
+  ],
+  [
+    "a field's line that is clear on the focus too",
+    theFieldLine.replace("default: focusRing.color", 'default: "transparent"'),
+    1,
+  ],
+  [
+    "a field's line that is missing where the browser finds the value invalid",
+    theFieldLine.replace(
+      '"[data-with-error-styles]:user-invalid": { default: "0.0625rem", ":focus-visible": focusRing.width },',
+      "",
+    ),
+    1,
   ],
   [
     "a field's line that takes the ring's colour on every focus",
@@ -928,12 +1191,70 @@ test.each([
   ],
   [
     "a field's error line that the focus leaves thin",
-    theFieldLine.replace('"1px", ":focus-visible": focusRing.width', '"1px"'),
+    theFieldLine.replaceAll('"0.0625rem", ":focus-visible": focusRing.width', '"0.0625rem"'),
     1,
   ],
   [
     "a field's error line that stands off its box",
     theFieldLine.replaceAll("focusRing.flush", "focusRing.outside"),
+    1,
+  ],
+  ["the line of a field that a date input keeps on every focus", theDateFieldLine, 0],
+  [
+    "a field's line that is clear on the keyboard's focus alone",
+    theDateFieldLine.replace(
+      '":focus-visible:not(:user-invalid, [data-error])": focusRing.color,',
+      "",
+    ),
+    1,
+  ],
+  [
+    "a field's line that is clear on the focus of a date input alone",
+    theDateFieldLine.replace(
+      "[`${focusedDatetime}:not(:user-invalid, [data-error])`]: focusRing.color,",
+      "",
+    ),
+    1,
+  ],
+  ["the line of a field that holds smaller fields", theFrameLine, 0],
+  [
+    "a field's line that is clear on the focus of a smaller field in it",
+    theFrameLine.replace(
+      "[`${fieldInside}:not(:user-invalid, [data-error])`]: focusRing.color,",
+      "",
+    ),
+    1,
+  ],
+  [
+    "a field's one offset that stands off its box",
+    theDateFieldLine.replace("focusRing.overTheLine", "focusRing.outside"),
+    1,
+  ],
+  [
+    "a field's success line that has a colour and no width",
+    theDateFieldLine.replace(":is([data-error], [data-success])", "[data-error]"),
+    1,
+  ],
+  [
+    "the widths of a field's line for a ring at every focus",
+    `outlineWidth: { default: "0px", ":focus": focusRing.width,
+      "[data-error]": { default: "0.0625rem", ":focus": focusRing.width } }`,
+    0,
+  ],
+  [
+    "the widths of a field's line for no ring",
+    'outlineWidth: { default: "0px", "[data-error]": "0.0625rem" }',
+    0,
+  ],
+  [
+    "a ring of its own width at every focus",
+    'outlineWidth: { default: "0px", ":focus": "3px", "[data-error]": "0.0625rem" }',
+    1,
+  ],
+  ["a thin ring at every focus", 'outlineWidth: { default: "0px", ":focus": "0.0625rem" }', 1],
+  [
+    "a thin ring at the keyboard's focus",
+    'outlineWidth: { default: "0px", ":focus-visible": inlineControlLengths.border }',
     1,
   ],
   ["the whole ring", theRing, 0],
@@ -958,11 +1279,15 @@ test.each([
   expect(otherOutlinesIn(source)).toHaveLength(problems);
 });
 
+const themeRingFile = "packages/core/src/interaction-classes.ts";
+
 test(
-  "every outline of a component is the one focus ring",
+  "every outline of the library, but for the theme's changes to it, is the one focus ring",
   { tags: ["rule:focus-ring-values-once"] },
   () => {
-    const styled = components.map(({ file }) => parse(file));
+    const styled = librarySourceFiles
+      .filter((file) => relativePath(file) !== themeRingFile)
+      .map((file) => parse(file));
 
     expect(styled.some((source) => source.text.includes("focusRing.color"))).toBe(true);
     expect(styled.flatMap((source) => otherOutlinesIn(source))).toEqual([]);
@@ -1182,7 +1507,7 @@ test(
             ]),
         ...runTimeImports.map(
           (statement) =>
-            `import only ${variablesFile}, or ${authoringEntry} outside the core, at run time, so build.mjs loads this module in plain Node: ${firstLine(statement)}`,
+            `import only ${variablesFile}, or ${authoringEntry} outside the core, at run time, so build.ts loads this module in plain Node: ${firstLine(statement)}`,
         ),
       ].map((problem) => `${relativePath(file)}: ${problem}.`);
     });
@@ -1192,29 +1517,29 @@ test(
   },
 );
 
-function mjsFilesThatWrite(directory: string, specifier: string): string[] {
+function buildScriptsThatWrite(directory: string, specifier: string): string[] {
   return readdirSync(directory)
-    .filter((entry) => entry.endsWith(".mjs"))
+    .filter((entry) => entry.endsWith(".ts"))
     .filter((entry) => readFileSync(join(directory, entry), "utf8").includes(specifier))
     .sort();
 }
 
 test(
-  "the StyleX specifier the component library's build scripts hold is written once, in stylex-module.mjs",
+  "the StyleX specifier the component library's build scripts hold is written once, in stylex-module.ts",
   { tags: ["rule:stylex-module-written-once"] },
   async () => {
-    expect(mjsFilesThatWrite(join(repositoryRoot, "packages/core"), STYLEX_MODULE)).toEqual([
-      "stylex-module.mjs",
+    expect(buildScriptsThatWrite(join(repositoryRoot, "packages/core"), STYLEX_MODULE)).toEqual([
+      "stylex-module.ts",
     ]);
     await inTemporaryTree(
       {
-        "build-declarations.mjs": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
-        "build-pipeline.mjs": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
+        "build-declarations.ts": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
+        "build-pipeline.ts": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
       },
       (root) => {
-        expect(mjsFilesThatWrite(root, STYLEX_MODULE)).toEqual([
-          "build-declarations.mjs",
-          "build-pipeline.mjs",
+        expect(buildScriptsThatWrite(root, STYLEX_MODULE)).toEqual([
+          "build-declarations.ts",
+          "build-pipeline.ts",
         ]);
       },
     );

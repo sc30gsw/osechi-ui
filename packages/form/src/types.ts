@@ -1,4 +1,5 @@
 import type { JSX } from "@solidjs/web";
+import type { Accessor } from "solid-js";
 import type { formRootRule } from "#/src/constants.ts";
 
 type Leaf = string | number | boolean | bigint | symbol | null | undefined;
@@ -36,6 +37,10 @@ export type PathValue<Values, Target extends string> = Values extends unknown
       ? Values[Target]
       : ItemAt<Values, Target>
   : never;
+
+export type FormPath<Values, Value = unknown> = {
+  [Field in Path<Values>]: PathValue<Values, Field> extends Value ? Field : never;
+}[Path<Values>];
 
 type OrUnknown<Type> = [Type] extends [never] ? unknown : Type;
 
@@ -164,6 +169,8 @@ export type GetInputPropsOptions<Type extends GetInputPropsType = GetInputPropsT
   [option: string]: unknown;
 };
 
+export type GetFieldOptions<Type extends GetInputPropsType = "input"> = { type?: Type };
+
 type FocusProps = {
   onFocus?: () => void;
   /** Give it the event when a component calls it for an input inside, so one loss of focus counts once. */
@@ -286,7 +293,10 @@ export type FormMembers<Values, TransformedValues, Async extends boolean> = {
     value:
       | FormPathValue<Values, Field>
       | ((previous: FormPathValue<Values, Field>) => FormPathValue<Values, Field>),
-    options?: { forceUpdate?: boolean },
+    options?: {
+      /** `false` writes as an input does, so `onExternalWrite` of `createFormField` does not run. */
+      forceUpdate?: boolean;
+    },
   ) => void;
   initialize: (values: Values) => void;
   reset: () => void;
@@ -331,7 +341,11 @@ export type FormMembers<Values, TransformedValues, Async extends boolean> = {
     options?: GetInputPropsOptions<Type>,
   ) => InputProps<FormPathValue<Values, Field>, Type>;
   getInputNode: (path: LooseKeys<Values>) => HTMLElement | null;
-  key: (path: LooseKeys<Values>) => string;
+  focusInput: (path: LooseKeys<Values>, options?: FocusOptions) => void;
+  getField: <Field extends Path<Values>, Type extends GetInputPropsType = "input">(
+    path: Field,
+    options?: GetFieldOptions<Type>,
+  ) => CreateFieldReturn<FormPathValue<Values, Field>, NoInfer<Type>>;
   watch: <Field extends LooseKeys<Values>>(
     path: Field,
     subscriber: FormFieldSubscriber<FormPathValue<Values, Field>>,
@@ -417,7 +431,6 @@ export type FieldInputProps<Value, Type extends GetInputPropsType = "input"> = {
 export type CreateFieldReturn<Value, Type extends GetInputPropsType = "input"> = {
   readonly error: FormError | null;
   readonly isValidating: boolean;
-  readonly key: number;
   getInputProps: (options?: FieldInputPropsOptions) => FieldInputProps<Value, Type>;
   getValue: () => Value;
   setValue: (value: Value) => void;
@@ -427,4 +440,18 @@ export type CreateFieldReturn<Value, Type extends GetInputPropsType = "input"> =
   isTouched: () => boolean;
   isDirty: () => boolean;
   resetTouched: () => void;
+};
+
+export type CreateFormFieldOptions<Value> = {
+  /** Called with the value of the field after the form wrote it, or once the input is bound to another field. */
+  onExternalWrite?: (value: Value) => void;
+};
+
+export type CreateFormFieldReturn<Value> = {
+  /** Whether the `onChange` is one that a form or a field gave. */
+  bound: Accessor<boolean>;
+  /** The path of the field in the values, `""` for a field of `createField`, and `null` when it is not bound. */
+  path: Accessor<string | null>;
+  /** The value the form shows, and `undefined` when it is not bound. */
+  value: Accessor<Value | undefined>;
 };

@@ -7,6 +7,7 @@ import {
   radiusLengths,
   testColours,
   unbuilt,
+  pixelsInRem,
 } from "#/spec/fixtures.ts";
 import {
   type About,
@@ -346,6 +347,30 @@ export function groupEntriesOf<R extends Reference>({
       status: "holds",
     },
     {
+      id: `${family}.group.separator`,
+      says: `a thin line of half the height and of borderWidth's width parts two neighbours in ${a} ${family}.Group, and of half the width in a column`,
+      about: about.group,
+      fixture: group({ borderWidth: 3 }),
+      assert: ({ root, update }) => {
+        const share = (inner: string, outer: string) =>
+          Math.round((parseFloat(inner) / parseFloat(outer)) * 10) / 10;
+        const [first, second] = [...root.children] as HTMLElement[];
+        if (first === undefined || second === undefined) throw new Error("two buttons");
+        const line = () => getComputedStyle(second, "::before");
+        expect(getComputedStyle(first, "::before").content, "before the first").toBe("none");
+        expect([line().width, line().left, line().opacity], "a row").toEqual([
+          "3px",
+          "-3px",
+          "0.15",
+        ]);
+        expect(share(line().height, String(second.clientHeight)), "its height").toBe(0.5);
+        update({ orientation: "vertical" });
+        expect([line().height, line().top], "a column").toEqual(["3px", "-3px"]);
+        expect(share(line().width, String(second.clientWidth)), "its width").toBe(0.5);
+      },
+      status: "holds",
+    },
+    {
       id: `${family}.group.unstyled`,
       says: `unstyled drops the row and the joined borders of ${a} ${family}.Group and keeps its role, data-orientation and children`,
       about: about.group,
@@ -535,7 +560,7 @@ export function groupEntriesOf<R extends Reference>({
       about: about.group,
       fixture: group({ borderWidth: 2 }),
       assert: ({ root }) => {
-        expect(variableOf(root, borderVariable), borderVariable).toBe("0.125rem");
+        expect(variableOf(root, borderVariable), borderVariable).toBe(pixelsInRem(2));
       },
       status: "holds",
     },

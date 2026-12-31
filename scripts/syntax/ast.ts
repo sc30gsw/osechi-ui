@@ -22,6 +22,7 @@ export {
   isExportDeclaration,
   isExportSpecifier,
   isExpression,
+  isExpressionStatement,
   isExpressionWithTypeArguments,
   isForOfStatement,
   isFunctionDeclaration,

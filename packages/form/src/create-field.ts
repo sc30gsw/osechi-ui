@@ -1,5 +1,6 @@
 import { getOwner, onCleanup } from "solid-js";
-import { boundInput } from "#/src/internal-input.ts";
+import { createFieldWrites } from "#/src/internal-form-field.ts";
+import { boundInput, plainOf } from "#/src/internal-input.ts";
 import { createRuns } from "#/src/internal-runs.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import { isError } from "#/src/internal-status.ts";
@@ -19,11 +20,10 @@ type FieldState<Value> = {
   snapshot: Value;
   error: FormError | null;
   touched: boolean;
-  key: number;
   timing: Timing;
 };
 
-type FieldView<Value> = Pick<FieldState<Value>, "value" | "error" | "key"> & {
+type FieldView<Value> = Pick<FieldState<Value>, "value" | "error"> & {
   validating: boolean;
 };
 
@@ -35,7 +35,6 @@ function viewOf<Value>(state: FieldState<Value>): FieldView<Value> {
   return {
     value: state.value,
     error: state.error,
-    key: state.key,
     validating: validatingIn(state.timing),
   };
 }
@@ -49,13 +48,13 @@ function errorOf(result: RuleResult): FormError | null {
  * asynchronous, on change and on blur, and the props an input binds to.
  *
  * `getValue()`, `isTouched()` and `isDirty()` are exact right after a write and rerun a reader in a
- * tracking scope after the next flush; `field.error`, `field.isValidating`, `field.key` and what
+ * tracking scope after the next flush; `field.error`, `field.isValidating` and what
  * `getInputProps()` returns update at the next flush. `isDirty()` compares the value with
  * `initialValue` by identity. `validate()` always returns a promise of the error it leaves: a
  * validation that a newer one, a new value or `reset()` supersedes writes nothing, its signal
  * aborts, and its promise gives the error the newest validation leaves. When the rule and
  * `resolveValidationError` both throw at once, it rejects with the rule's error. `reset()`
- * restores the initial value, clears the error and touched state, and changes `key`. Each option
+ * restores the initial value and clears the error and touched state. Each option
  * but the `initial*` ones is read when it is used; `mode` changes nothing. Disposing the field's
  * owner aborts its validation.
  *
@@ -73,7 +72,6 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
       snapshot: options.initialValue,
       error: errorOf(options.initialError),
       touched: options.initialTouched ?? false,
-      key: 0,
       timing: idleTiming(),
     },
     viewOf,
@@ -107,7 +105,6 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
 
   const validate = (): Promise<FormError | null> => {
     if (runs.disposed()) return Promise.resolve(state().error);
-    const rule = options.validate ?? (() => null);
     let asked = 0;
     let started = false;
     const thrown: { error?: unknown } = {};
@@ -120,14 +117,18 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
               forget();
               asked = run.asked;
               const resolver = options.resolveValidationError ?? messageOf;
-              return runRule((_at, value, _path, signal) => rule(value as Value, signal), "", {
-                values: state().value,
-                resolve: (error) => {
-                  thrown.error = error;
-                  return resolver(error);
+              return runRule(
+                (_at, value, _path, signal) => options.validate?.(value as Value, signal),
+                "",
+                {
+                  values: state().value,
+                  resolve: (error) => {
+                    thrown.error = error;
+                    return resolver(error);
+                  },
+                  signal,
                 },
-                signal,
-              });
+              );
             },
             current: (result) => {
               setError(result);
@@ -145,12 +146,22 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
     return settled;
   };
 
-  const setValue = (value: Value) => {
+  const writes = createFieldWrites(
+    () => plainOf(staged.view().value),
+    () => state().value,
+  );
+
+  const change = (value: Value) => {
     if (Object.is(state().value, value)) return;
     supersede({ value });
     options.onValueChange?.(value);
-    if ((options.clearErrorOnChange ?? true) && state().error !== null) setError(null);
+    if (options.clearErrorOnChange ?? true) setError(null);
     if (options.validateOnChange === true) void validate();
+  };
+
+  const setValue = (value: Value) => {
+    change(value);
+    writes.tell();
   };
 
   const setTouched = (touched: boolean) => {
@@ -159,8 +170,9 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
 
   const reset = () => {
     const { value: previous, snapshot } = state();
-    supersede({ value: snapshot, error: null, touched: false, key: state().key + 1 });
+    supersede({ value: snapshot, error: null, touched: false });
     if (!Object.is(previous, snapshot)) options.onValueChange?.(snapshot);
+    writes.tell();
   };
 
   return {
@@ -170,16 +182,13 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
     get isValidating() {
       return staged.view().validating;
     },
-    get key() {
-      return staged.view().key;
-    },
     getInputProps: (inputOptions) =>
       boundInput(
         {
-          value: () => staged.view().value,
+          field: writes.field(""),
           error: () => staged.view().error,
           change: (value) => {
-            setValue(value as Value);
+            change(value as Value);
           },
           focus: () => {
             setTouched(true);

@@ -1,23 +1,20 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.delayedHover;
+const model = "formal/delayed-hover/DelayedHover.tla.ts";
 const kernel = "packages/core/src/delayed-hover-states.ts";
 const hook = "packages/core/src/create-delayed-hover.ts";
-const differential = "tests/formal-delayed-hover-differential.test.ts";
 const page = "packages/core/tests/delayed-hover-model.browser.test.tsx";
 const leaving = "packages/core/tests/delayed-hover-leaves.browser.test.tsx";
-const replay =
-  "the delayed hover model takes, from each state it reaches, the steps that the kernel in packages/core/src/delayed-hover-states.ts gives for an open, a close, the end of a delay, a changed delay and an owner that leaves";
 const pageReplay =
   "every step the delayed hover model takes with openDelay true and closeDelay true at the start calls what the model says, and leaves a timer only while a call waits";
 const targetLeaves =
   "a focused target whose delays leave the page with it calls nothing and reports no error, then or later";
 
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 const pageRun = {
   run: { tool: "vitest", files: [page] },
   expect: { fail: [{ file: page, test: pageReplay }] },
@@ -26,7 +23,7 @@ const pageRun = {
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page, leaving] },
   ],
   breaks: [
@@ -40,7 +37,7 @@ export default skillChecks({
           with: "  return delay === undefined",
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [modelRun("Action property aWaitStartsOnlyWithADelay is violated")],
     },
     {
       name: "a call leaves the timer of the one before it",
@@ -55,12 +52,24 @@ export default skillChecks({
       steps: [pageRun],
     },
     {
+      name: "clearTimeouts leaves the call that waits",
+      why: "A menu that an item closes must not open again when the delay ends.",
+      edits: [
+        {
+          file: hook,
+          replace: "  const clearTimeouts = () => clearTimeout(waiting.timer);",
+          with: "  const clearTimeouts = () => {};",
+        },
+      ],
+      steps: [pageRun],
+    },
+    {
       name: "a disposed owner leaves its timer",
       why: "Nothing may run once the component has left the page.",
       edits: [
         {
           file: hook,
-          replace: "    owner.live = false;\n    clearTimeout(waiting.timer);",
+          replace: "    owner.live = false;\n    clearTimeouts();",
           with: "    owner.live = false;",
         },
       ],
@@ -78,8 +87,9 @@ export default skillChecks({
       edits: [
         {
           file: hook,
-          replace: "    if (!owner.live) return;\n    const delay = untrack(delayNow);\n",
-          with: "    const delay = untrack(delayNow);\n    if (!owner.live) return;\n",
+          replace:
+            "    if (!owner.live) return;\n    clearTimeout(waiting.timer);\n    const delay = untrack(delayNow);\n",
+          with: "    clearTimeout(waiting.timer);\n    const delay = untrack(delayNow);\n    if (!owner.live) return;\n",
         },
       ],
       steps: [
@@ -95,23 +105,12 @@ export default skillChecks({
       edits: [
         {
           file: model,
-          replace: "  /\\ Call(waiting)",
-          with: "  /\\ called' = None\n  /\\ told' = told",
+          replace: "  called = waiting;\n  told = waiting;",
+          with: '  called = "none";',
         },
       ],
       steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [
-              {
-                file: model,
-                saying: "Invariant onceNothingWaitsTheLastAskedHasRun is violated",
-              },
-            ],
-          },
-        },
-        kernelRun,
+        modelRun("Invariant onceNothingWaitsTheLastAskedHasRun is violated"),
       ],
     },
   ],

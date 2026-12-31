@@ -23,9 +23,9 @@ function viewOf(view: Partial<DayView>): DayView {
   };
 }
 
-function press(from: string, key: string, view: Partial<DayView> = {}, isShift = false) {
+function press(date: string, key: string, view: Partial<DayView> = {}, isShift = false) {
   const command = dayCommandOf({ key, isShift, isRtl: false });
-  return command && moveFromDay(from, command, viewOf(view));
+  return command && moveFromDay({ date, column: 0 }, command, viewOf(view));
 }
 
 const nextMonth = { to: "next", showing: "2022-05-11" };
@@ -50,6 +50,33 @@ onEveryTemporal(() => {
     expect(["ArrowLeft", "ArrowRight", "Home", "PageUp"].map(weekCommandOf)).toEqual(
       Array.from({ length: 4 }),
     );
+  });
+
+  test("a jump goes to the same day a year or ten years away, or to the nearest enabled day of that month", () => {
+    const jump = (date: string, period: "year" | "decade", view: Partial<DayView> = {}) =>
+      moveFromDay({ date, column: 0 }, { kind: "jump", to: "next", period }, viewOf(view));
+    const onward = (showing: string) => ({ to: "next", showing });
+    expect(jump("2022-04-15", "year")).toEqual({
+      date: "2023-04-15",
+      column: 0,
+      turn: onward("2023-04-11"),
+    });
+    expect(jump("2022-04-15", "decade")?.date).toBe("2032-04-15");
+    expect(jump("2022-03-31", "year")?.date, "a day of the month before").toBe("2023-03-31");
+    expect(jump("2022-04-15", "year", { columnsToScroll: 2 })).toEqual({
+      date: "2024-04-15",
+      column: 0,
+      turn: onward("2024-04-11"),
+    });
+    const from = (first: string) => ({ isDisabled: (date: string) => date >= first });
+    expect(jump("2022-04-15", "year", from("2023-04-10"))?.date).toBe("2023-04-09");
+    expect(jump("2022-04-15", "year", { isDisabled: () => true })?.date).toBe("2023-04-15");
+    expect(jump("2022-04-15", "year", { maxDate: "2022-12-24" })).toEqual({
+      date: "2022-12-15",
+      column: 0,
+      turn: onward("2022-12-24"),
+    });
+    expect(jump("2022-04-15", "year", { maxDate: "2022-04-30" })).toBeUndefined();
   });
 
   test("an arrow goes to a day of another month that the grid shows, and turns the page beyond it", () => {
@@ -94,6 +121,7 @@ onEveryTemporal(() => {
       { canTurn: () => false },
       { maxDate: "2022-05-01" },
       { isDisabled: nothingHere("2022-05-02", "2022-07-01") },
+      { isDisabled: (date) => date > "2022-05-01" },
       { columnsToScroll: 3 },
     ];
     expect(stays.map((view) => press("2022-05-01", "ArrowRight", view))).toEqual(
@@ -112,7 +140,10 @@ onEveryTemporal(() => {
   test("up and down go from week to week, to the first grid that draws it, and turn the page", () => {
     const move = (from: string, key: string, view: Partial<DayView> = {}) => {
       const command = weekCommandOf(key);
-      return command && moveFromDay(from, command, viewOf({ controls: "weeks", ...view }));
+      return (
+        command &&
+        moveFromDay({ date: from, column: 0 }, command, viewOf({ controls: "weeks", ...view }))
+      );
     };
     expect(move("2022-04-11", "ArrowDown")).toEqual({ date: "2022-04-18", column: 0 });
     expect(move("2022-04-25", "ArrowDown")).toEqual({
@@ -172,7 +203,7 @@ onEveryTemporal(() => {
           const wanted = inOrder.find((day) => !isDisabled(day));
 
           const move = moveFromDay(
-            from,
+            { date: from, column: 0 },
             { kind: "step", days },
             viewOf({ date, ...options, isDisabled, canTurn: () => canTurn }),
           );
@@ -220,15 +251,30 @@ onEveryTemporal(() => {
     expect(press("2022-03-31", "PageDown", { date: "2022-03-01" })?.date).toBe("2022-04-30");
   });
 
-  test("a page key turns nothing for a month that is shown, and shows the month of an outside day", () => {
+  test("a page key turns nothing for a month that is shown", () => {
     expect(press("2022-04-13", "PageDown", { numberOfColumns: 2 })).toEqual({
       date: "2022-05-13",
       column: 1,
     });
+  });
+
+  test("a page key on a day outside its month counts from the page that draws the day", () => {
     expect(press("2022-05-01", "PageDown")).toEqual({
-      date: "2022-06-01",
+      date: "2022-05-01",
       column: 0,
-      turn: { to: "next", showing: "2022-06-01" },
+      turn: nextMonth,
+    });
+    expect(press("2022-05-01", "PageUp")?.date).toBe("2022-03-01");
+    expect(press("2026-02-23", "PageUp", { date: "2026-03-01" })).toEqual({
+      date: "2026-02-23",
+      column: 0,
+      turn: { to: "previous", showing: "2026-02-01" },
+    });
+    expect(press("2022-03-31", "PageDown", { date: "2022-04-11" })?.date).toBe("2022-05-31");
+    expect(press("2022-05-01", "PageDown", {}, true)?.date).toBe("2023-04-01");
+    expect(press("2022-05-01", "PageDown", { numberOfColumns: 2 })).toEqual({
+      date: "2022-05-01",
+      column: 1,
     });
   });
 
@@ -246,12 +292,13 @@ onEveryTemporal(() => {
   });
 
   test("a page key from an outside day never turns to the other side", () => {
-    const isDisabled = nothingHere("2022-04-01", "2022-04-30");
+    const isDisabled = nothingHere("2022-04-01", "2022-05-31");
     expect(press("2022-03-28", "PageDown", { isDisabled })).toEqual({
       date: "2022-03-31",
       column: 0,
     });
-    expect(press("2022-05-08", "PageUp", { isDisabled, consistentWeeks: true })).toEqual({
+    const before = nothingHere("2022-03-01", "2022-04-30");
+    expect(press("2022-05-08", "PageUp", { isDisabled: before, consistentWeeks: true })).toEqual({
       date: "2022-05-01",
       column: 0,
     });
@@ -279,7 +326,7 @@ onEveryTemporal(() => {
           const from = monthWeeks(date, { firstDayOfWeek, consistentWeeks }).flat()[day];
           const isDisabled = (each: string) => disabled[Math.abs(dayNumber(each)) % 41];
           const move = moveFromDay(
-            from,
+            { date: from, column: 0 },
             command,
             viewOf({ date, numberOfColumns, firstDayOfWeek, consistentWeeks, isDisabled }),
           );
@@ -288,10 +335,11 @@ onEveryTemporal(() => {
             command.kind === "page"
               ? command.to === "next"
               : "edge" in command && command.edge === "end";
+          const isSameDay = command.kind === "page" && move.date === from;
           const month = addPeriods(move.turn?.showing ?? date, move.column, "month");
 
           expect(isDisabled(move.date)).toBe(false);
-          expect(move.date > from).toBe(isForward);
+          expect(isSameDay || move.date > from === isForward).toBe(true);
           expect(monthWeeks(month, { firstDayOfWeek, consistentWeeks }).flat()).toContain(
             move.date,
           );
@@ -300,6 +348,9 @@ onEveryTemporal(() => {
           } else if (move.turn !== undefined) {
             expect(isSamePeriod(move.date, month, "month")).toBe(true);
             expect(move.turn.showing > date).toBe(isForward);
+            if (command.kind === "page" && command.period === "month") {
+              expect(move.turn.showing).toBe(addPeriods(date, isForward ? 1 : -1, "month"));
+            }
           }
         },
       ),

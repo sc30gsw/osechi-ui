@@ -5,6 +5,8 @@ import {
   followRows,
   type ListOperation,
   moveListKeys,
+  slotsAfter,
+  unjudgedRow,
 } from "#/src/internal-lists.ts";
 import { getPath } from "#/src/internal-paths.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
@@ -333,7 +335,7 @@ test("a reorder to the same index, or at a path no key names, changes no key", (
   expect(moveListKeys("c", reorder(1, 2), { "a.0": true }, 50)).toStrictEqual({ "a.0": true });
 });
 
-test("a path in flight follows its row, a replaced row included, and has none once the row is removed", () => {
+test("a path in flight follows its row, and has none once the row is removed or replaced", () => {
   const followed = (operation: ListOperation) =>
     ["fruits.0.name", "fruits.1", "fruits.2.name", "name"].map(followRows("fruits", operation, 3));
 
@@ -342,15 +344,17 @@ test("a path in flight follows its row, a replaced row included, and has none on
   expect(followed(reorder(2, 0))).toEqual(["fruits.1.name", "fruits.2", "fruits.0.name", "name"]);
   expect(followed(replaceAt(1, null))).toEqual([
     "fruits.0.name",
-    "fruits.1",
+    undefined,
     "fruits.2.name",
     "name",
   ]);
   expect(followed(removeAt(3))).toEqual(["fruits.0.name", "fruits.1", "fruits.2.name", "name"]);
 });
 
-test("a replace changes no key", () => {
-  expect(moveListKeys("fruits", replaceAt(4, null), errors, 50)).toStrictEqual(errors);
+test("a replace drops the keys of the item it replaces, and changes no other", () => {
+  const { "fruits.4.available": _replaced, ...others } = errors;
+
+  expect(moveListKeys("fruits", replaceAt(4, null), errors, 50)).toStrictEqual(others);
 });
 
 const suffixes = ["", "name", "inner.0.name", "1"];
@@ -500,8 +504,7 @@ test("for any index, in range or not, the keys of each item move where the same 
   await assertProperty(
     context,
     fc.property(anyListCase, ({ path, bags, operation }) => {
-      const listed = getPath(path, changeListAt(path, operation, valuesWith(path, bags)));
-      const moved = operation.kind === "replace" ? bags : listed;
+      const moved = getPath(path, changeListAt(path, operation, valuesWith(path, bags)));
 
       expect(Array.isArray(moved)).toBe(true);
       expect(moveListKeys(path, operation, keyedBy(path, bags), bags.length)).toStrictEqual(
@@ -511,15 +514,38 @@ test("for any index, in range or not, the keys of each item move where the same 
   );
 });
 
-test("each list operation in range moves the keys of each item where the operation moves the item, drops those of a removed item, and keeps every key beside the list", async (context) => {
+test("each list operation in range moves the keys of each item where the operation moves the item, drops those of a removed or replaced item, and keeps every key beside the list", async (context) => {
   await assertProperty(
     context,
     fc.property(listCase, ({ path, bags, operation }) => {
-      const moved = operation.kind === "replace" ? bags : modelled(bags, operation, []);
+      const moved = modelled(bags, operation, []);
 
       expect(moveListKeys(path, operation, keyedBy(path, bags), bags.length)).toStrictEqual(
         keyedBy(path, moved),
       );
     }),
   );
+});
+
+test("a remove and a replace at the end of a list, where no item is, give the values they were given", () => {
+  const values = { items: ["a", "b"] };
+
+  expect(changeListAt("items", removeAt(2), values)).toBe(values);
+  expect(changeListAt("items", replaceAt(2, "c"), values)).toBe(values);
+});
+
+test("slotsAfter names where each item of the changed list came from, and nothing for a new one", () => {
+  expect(slotsAfter(insertAt(1), 2)).toStrictEqual([0, undefined, 1]);
+  expect(slotsAfter(removeAt(0), 2)).toStrictEqual([1]);
+  expect(slotsAfter(reorder(0, 1), 2)).toStrictEqual([1, 0]);
+  expect(slotsAfter(replaceAt(1, "c"), 2)).toStrictEqual([0, 1]);
+  expect(slotsAfter(removeAt(2), 2)).toStrictEqual([0, 1]);
+});
+
+test("unjudgedRow gives the path of an inserted or replaced row, and none for an operation that puts in no row", () => {
+  expect(unjudgedRow("items", insertAt(), 2)).toBe("items.2");
+  expect(unjudgedRow("items", replaceAt(1, "c"), 2)).toBe("items.1");
+  expect(unjudgedRow("items", replaceAt(2, "c"), 2)).toBeUndefined();
+  expect(unjudgedRow("items", removeAt(0), 2)).toBeUndefined();
+  expect(unjudgedRow("items", removeAt(2), 2)).toBeUndefined();
 });

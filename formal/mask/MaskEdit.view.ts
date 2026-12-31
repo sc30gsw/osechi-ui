@@ -1,16 +1,14 @@
-import { numberIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
-import { charactersIn } from "#/formal/mask/characters.ts";
+import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
 const where = "the mask edit view";
-const slotsBefore = [0, 0, 1, 1, 2];
 
-export const title = "What an edit leaves in a field with the mask (9-9";
+export const title =
+  "What an edit leaves in a field whose first slot takes 1 and whose second takes 1 or 2";
 
-type Vars = { raw: TlaValue; start: TlaValue };
+type Vars = { raw: TlaValue };
 
 const steps: Readonly<Record<string, string>> = {
-  type_1: "a character is typed",
-  type_2: "a character is typed",
+  typeChar: "a character is typed",
   paste: "two characters come from the clipboard",
   backspace: "Backspace, with a key or a phone's keyboard",
   phoneBackspace: "Backspace, with a key or a phone's keyboard",
@@ -22,11 +20,14 @@ const steps: Readonly<Record<string, string>> = {
   click: "the mouse puts the caret at the value's end",
 };
 
-export function state({ raw, start }: Vars): string {
-  const count = charactersIn(raw, where);
-  if (count === 0) return "Empty";
-  const before = Math.min(slotsBefore[numberIn(start, where)], count);
-  return `${count} of 2 filled, ${before} before the caret`;
+const values: Readonly<Record<string, string>> = {
+  "": "Both slots are empty",
+  "1": "The first slot is filled",
+  "2": "Only the second slot is filled",
+};
+
+export function state({ raw }: Vars): string {
+  return values[stringIn(raw, where)] ?? "Both slots are filled";
 }
 
 export function step(action: string): string {

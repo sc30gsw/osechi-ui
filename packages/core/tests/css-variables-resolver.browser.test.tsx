@@ -178,15 +178,20 @@ test(
 );
 
 test(
-  "a resolver result that is no record, or a group that is none, writes nothing and warns",
+  "a group that is no record writes nothing, and the warning names the group or the entry left out",
   { tags: ["rule:css-variables-resolver"] },
   () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { host } = mounted({
-      cssVariablesResolver: () => ({ variables: ["--probe-list: 1px"], light: "x" }) as never,
+      cssVariablesResolver: () =>
+        ({ variables: ["--probe-list: 1px"], light: "x", dark: { "no-dashes": "1px" } }) as never,
     });
     expect(read(host, "--probe-list")).toBe("");
-    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls).toEqual([
+      [expect.stringContaining("gave variables that is no record of custom properties")],
+      [expect.stringContaining("gave light that is no record of custom properties")],
+      [expect.stringContaining('gave dark "no-dashes": "1px", which is no custom property')],
+    ]);
   },
 );
 

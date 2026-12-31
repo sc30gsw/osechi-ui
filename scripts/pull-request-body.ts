@@ -3,9 +3,11 @@ import { join } from "node:path";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { chartSyntaxProblems } from "#/scripts/mermaid-syntax.ts";
 import { holdsPrivateTerm, privateTermsVariable } from "#/scripts/private-text.ts";
-import { imagesEnd, imagesStart } from "#/scripts/pull-request-text.ts";
+import { imagesEnd, imagesStart } from "#/scripts/pull-request-cases.ts";
+import { handWrittenReviewProblems } from "#/scripts/review-record.ts";
 import { specificationAsks, writingProblems } from "#/scripts/pull-request-writing.ts";
 
+const verificationFile = "verification.md";
 const headed = (heading: string) => (text: string) => `## ${heading}\n\n${text}`;
 
 type BodyPart = {
@@ -28,7 +30,7 @@ const bodyParts: readonly BodyPart[] = [
   { file: "scope.md", needed: true, laidOut: headed("Scope") },
   { file: "tradeoffs.md", needed: false, laidOut: headed("Tradeoffs") },
   { file: "blast-radius.md", needed: false, laidOut: headed("Blast Radius") },
-  { file: "verification.md", needed: true, laidOut: headed("Verification") },
+  { file: verificationFile, needed: true, laidOut: headed("Verification") },
   {
     file: "images.md",
     needed: false,
@@ -40,7 +42,11 @@ const names = bodyParts.map(({ file }) => file).join(", ");
 
 type Composed = { readonly body: string; readonly problems: readonly string[] };
 
-export async function composeBody(title: string, folder: string): Promise<Composed> {
+export async function composeBody(
+  title: string,
+  folder: string,
+  reviews: readonly string[],
+): Promise<Composed> {
   const entries = readdirSync(folder);
   const texts = new Map(
     entries
@@ -53,7 +59,8 @@ export async function composeBody(title: string, folder: string): Promise<Compos
   const known = new Set(bodyParts.map(({ file }) => file));
   const written = bodyParts.flatMap(({ file, laidOut }) => {
     const text = texts.get(file) ?? "";
-    return text === "" ? [] : [laidOut(text)];
+    const added = file === verificationFile ? reviews : [];
+    return text === "" ? [] : [laidOut(text), added.join("\n")].filter(Boolean);
   });
   const body = `${written.join("\n\n")}\n`;
   return {
@@ -81,6 +88,12 @@ export async function composeBody(title: string, folder: string): Promise<Compos
           ? []
           : [`${file} leaves ${leftOpen} open, which would hide every later section. Close it.`];
       }),
+      ...[...texts].flatMap(([file, text]) =>
+        handWrittenReviewProblems(
+          file,
+          parseMarkdown(headed(file)(text)).sections.flatMap(({ prose }) => prose),
+        ),
+      ),
       ...(holdsPrivateTerm(`${title}\n${body}`, process.env)
         ? [`The title or the body holds a term of ${privateTermsVariable}. Take it out.`]
         : []),

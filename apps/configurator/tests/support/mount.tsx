@@ -1,6 +1,8 @@
 import { render } from "@solidjs/web";
 import axe from "axe-core";
 import { flush } from "solid-js";
+import { page } from "vite-plus/test/browser";
+import { resetLabel } from "#/src/code-view.tsx";
 import { groupsAttribute, StandaloneConfigurator } from "#/src/Configurator.tsx";
 import { inputOf } from "#/tests/support/inputs.ts";
 
@@ -90,3 +92,32 @@ export const controlRoles = new Set([
   "textbox",
   "spinbutton",
 ]);
+
+export async function overflowingRegionsBecomeTabStops(): Promise<void> {
+  const frame = () => new Promise((done) => requestAnimationFrame(done));
+  await frame();
+  await frame();
+}
+
+export function preview(host: HTMLElement): Element {
+  const found = page.elementLocator(host).getByRole("group", { name: "Preview", exact: true });
+  return found.element();
+}
+
+export const statusOf = (host: HTMLElement) =>
+  host.querySelector('section[aria-label="Code"]')?.textContent ?? "";
+
+export const resetOf = (host: HTMLElement) =>
+  [...host.querySelectorAll("button")].find((button) => button.textContent === resetLabel);
+
+export async function groupsAreOpen(host: HTMLElement): Promise<void> {
+  await overflowingRegionsBecomeTabStops();
+  for (
+    let moving = host.querySelectorAll("[data-moving]");
+    moving.length > 0;
+    moving = host.querySelectorAll("[data-moving]")
+  ) {
+    for (const panel of moving) for (const animation of panel.getAnimations()) animation.finish();
+    await overflowingRegionsBecomeTabStops();
+  }
+}

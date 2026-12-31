@@ -1,18 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, createUniqueId } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
-import { GroupItems } from "#/src/group-items.tsx";
-import {
-  type InputDivProps,
-  inputWrapperDefaults,
-  inputWrapperKeys,
-  type InputWrapperOwnProps,
-  ownWrapperProps,
-} from "#/src/input-field-props.ts";
-import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
+import { createGroupTexts, groupDefaults, GroupField, groupKeys } from "#/src/group-field.tsx";
+import { type InputDivProps, type InputWrapperOwnProps } from "#/src/input-field-props.ts";
 import type { InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import { joinedLook } from "#/src/joined-look.ts";
+import { labelledFieldLook } from "#/src/labelled-field-look.ts";
 import {
   carrierOf,
   createParts,
@@ -25,18 +18,13 @@ import {
 import { RadioGroupContext } from "#/src/radio-context.ts";
 import { createRadioGroup } from "#/src/radio-group.ts";
 import type { RadioSize, RadioValue } from "#/src/radio-types.ts";
-import { given } from "#/src/renders-something.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { textId } from "#/src/text-id.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
-const styles = stylex.create({
-  root: {
-    display: "grid",
-    lineHeight: 1.55,
-    rowGap: "0.25rem",
-  },
-});
+const own = stylex.create({ root: {} });
+
+const styles = withSharedLook(labelledFieldLook, own);
 
 export type RadioGroupProps<Value extends RadioValue = RadioValue> = ElementProps<
   "div",
@@ -66,69 +54,32 @@ export type RadioGroupProps<Value extends RadioValue = RadioValue> = ElementProp
 >;
 
 const defaults = defaultsOf<RadioGroupProps>("RadioGroup")({
-  ...inputWrapperDefaults,
-  labelElement: "div",
+  ...groupDefaults,
 });
 
 export function RadioGroup<Value extends RadioValue = string>(rawProps: RadioGroupProps<Value>) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
-  const generatedId = createUniqueId();
-  const label = children(() => props.label);
-  const description = children(() => props.description);
-  const error = children(() => props.error);
-  const success = children(() => props.success);
+  const texts = createGroupTexts(props);
   const group = createRadioGroup(props as RadioGroupProps);
   const { root } = createParts("RadioGroup", styles, props, {
-    keep: [
-      ...inputWrapperKeys,
-      "children",
-      "defaultValue",
-      "disabled",
-      "id",
-      "name",
-      "onChange",
-      "readOnly",
-      "size",
-      "value",
-      "wrapperProps",
-    ],
-    mod: () => [
-      sizeMod(props.size),
-      { success: given(success()) && !given(error()), error: given(error()) },
-    ],
+    keep: groupKeys,
+    mod: () => [sizeMod(props.size), texts.marks()],
   });
   const look = joinedLook(root, () => props.wrapperProps, theme);
   return (
     <div {...props.wrapperProps} {...root} {...look}>
       <RadioGroupContext value={group}>
-        <InputWrapperContent
-          carriers={{
-            messages: carrierOf("RadioGroup", props, theme, { passesUnstyled: true }),
-            field: () => undefined,
-          }}
-          wrapper={ownWrapperProps(props)}
-          id={textId(props.id)}
-          generatedId={generatedId}
-          label={label()}
-          description={description()}
-          error={error()}
-          success={success()}
-          withAria
-          size={props.size}
-          variant={props.variant}
-        >
-          <GroupItems
-            id={textId(props.id)}
-            role="radiogroup"
-            invalid={given(error())}
-            required={props.required}
-            readOnly={props.readOnly}
-            ref={group.itemsRef}
-          >
-            {props.children}
-          </GroupItems>
-        </InputWrapperContent>
+        <GroupField
+          group={props}
+          texts={texts}
+          messages={carrierOf("RadioGroup", props, theme, { passesUnstyled: true })}
+          role="radiogroup"
+          invalid={texts.marks().error}
+          required={props.required}
+          readOnly={props.readOnly}
+          itemsRef={group.itemsRef}
+        />
       </RadioGroupContext>
     </div>
   );

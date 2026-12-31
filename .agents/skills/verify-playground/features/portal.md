@@ -7,7 +7,7 @@
 The section has seven switches, each off or on, and the drive captions the state before and after each one.
 
 - `Own node` (on at the start): a `Portal` with `reuseTargetNode={false}` renders `portal-own-content` in a node of its own that carries its `id` and `class` and gives it to `ref`; off removes it.
-- `Shared node`: a `Portal` without a target renders `portal-shared` in the one `data-osechi-shared-portal-node` of the body.
+- `Shared node`: a `Portal` without a target renders `portal-shared` in the one `data-osechi-shared-portal-node` of the body, which takes neither the `id` nor the `class` the Portal is given.
 - `Selector target`: a `Portal` with a `target` selector renders `portal-selected` in the target box.
 - `Frame target`: a `Portal` whose `target` is the body of the frame's document renders `portal-framed` in the frame.
 - `Move the paragraph`: an `OptionalPortal` moves `portal-moving` from the source box to the target box when `withinPortal` is on and back when it is off.

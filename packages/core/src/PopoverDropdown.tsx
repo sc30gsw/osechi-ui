@@ -12,88 +12,44 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { floatingLayerLook } from "#/src/floating-layer-look.ts";
 import { isNoTab } from "#/src/headless.ts";
 import { answerEscape } from "#/src/modal-escape.ts";
 import { usePopover } from "#/src/popover-context.ts";
+import type { PlacedByPopover } from "#/src/placed-by-popover.ts";
 import { popoverDropdownVariables } from "#/src/PopoverDropdown.variables.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
-const styles = stylex.create({
+const forcedColors = "@media (forced-colors: active)";
+const edge = "0.0625rem solid CanvasText";
+
+const own = stylex.create({
   root: {
-    "--layer-start-opacity": "initial",
-    "--layer-start-transform": "initial",
     "--popover-radius": "initial",
     "--popover-shadow": "initial",
     backgroundColor: tokens["--osechi-color-overlay"],
-    borderColor: tokens["--osechi-color-border"],
-    borderRadius: `var(--popover-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-xl"]}))`,
-    borderStyle: "solid",
-    borderWidth: "1px",
+    borderRadius: `var(--popover-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]})))`,
     boxShadow: `var(--popover-shadow, ${tokens["--osechi-shadow-md"]})`,
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
-    opacity: {
-      default: "var(--layer-in-opacity, 1)",
-      "[data-starting-style]": "var(--layer-start-opacity, var(--layer-out-opacity, 1))",
-      "[data-ending-style]": "var(--layer-out-opacity, 1)",
-    },
     outline: {
       default: null,
-      ":focus": "none",
+      ":focus": { default: "none", [forcedColors]: edge },
+      [forcedColors]: edge,
     },
     overflow: "visible",
     padding: tokens["--osechi-spacing-md"],
-    transform: {
-      default: "var(--layer-in-transform, none)",
-      "[data-starting-style]": "var(--layer-start-transform, var(--layer-out-transform, none))",
-      "[data-ending-style]": "var(--layer-out-transform, none)",
-    },
-    transformOrigin: {
-      default: "var(--layer-in-transform-origin, center)",
-      "[data-starting-style]": "var(--layer-out-transform-origin, center)",
-      "[data-ending-style]": "var(--layer-out-transform-origin, center)",
-    },
-    transitionDelay: {
-      default: "var(--layer-enter-delay, 0ms)",
-      "[data-ending-style]": "var(--layer-exit-delay, 0ms)",
-    },
-    transitionDuration: {
-      default: "var(--layer-enter-duration, 0ms)",
-      "[data-ending-style]": "var(--layer-exit-duration, 0ms)",
-    },
-    transitionProperty: "var(--layer-transition-property, none)",
-    transitionTimingFunction: "var(--layer-timing-function, ease)",
   },
   arrow: {
-    backgroundColor: "inherit",
-    borderColor: tokens["--osechi-color-border"],
-    borderStyle: "solid",
-    borderWidth: "1px",
+    backgroundColor: { default: "inherit", [forcedColors]: "CanvasText" },
     boxSizing: "border-box",
     zIndex: 1,
   },
 });
 
-type PlacedByPopover = {
-  m?: never;
-  mx?: never;
-  my?: never;
-  mt?: never;
-  mb?: never;
-  ml?: never;
-  mr?: never;
-  ms?: never;
-  me?: never;
-  mis?: never;
-  mie?: never;
-  pos?: never;
-  inset?: never;
-  top?: never;
-  left?: never;
-  bottom?: never;
-  right?: never;
-};
+const styles = withSharedLook(floatingLayerLook, own);
 
 export type PopoverDropdownProps = ElementProps<"div", typeof styles, PlacedByPopover>;
 
@@ -103,6 +59,7 @@ export function PopoverDropdown(rawProps: PopoverDropdownProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const popover = usePopover("Popover.Dropdown");
   popover.nameDropdown(() => (typeof props.id === "string" ? props.id : undefined));
+  const name = popover.nameOf(() => props["aria-label"]);
   const { root, part } = popover.behaviour.bind(
     createParts(popoverDropdownVariables, styles, props, {
       keep: ["children", "id"],
@@ -119,7 +76,9 @@ export function PopoverDropdown(rawProps: PopoverDropdownProps): JSX.Element {
         return props.w === undefined ? { ...kept, width } : kept;
       },
       hiddenByStyle: popover.hiddenByStyle,
-      fallback: { "aria-labelledby": popover.nameOf(() => props["aria-label"]) },
+      fallback: {
+        "aria-labelledby": () => (popover.look.withRoles ? name() : undefined),
+      },
       carried: popover.carried({ root: "dropdown", arrow: "arrow" }),
     }),
     {
@@ -140,13 +99,10 @@ export function PopoverDropdown(rawProps: PopoverDropdownProps): JSX.Element {
       return named() ? (props.id ?? popover.dropdownId()) : props.id;
     },
     get role() {
-      return named() ? root.role : props.role;
+      return props.role ?? (named() ? root.role : undefined);
     },
     get tabindex() {
-      return named() ? root.tabindex : props.tabindex;
-    },
-    get "aria-labelledby"() {
-      return named() ? root["aria-labelledby"] : props["aria-labelledby"];
+      return props.tabindex ?? (named() ? root.tabindex : undefined);
     },
   };
   const heard = (event: KeyboardEvent) => {

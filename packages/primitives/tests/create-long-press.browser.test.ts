@@ -1,7 +1,6 @@
 import { createSignal } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf, recordIn, stringIn } from "../../../scripts/formal/tla-value.ts";
 import { mouse, placed, touch, withHeldTimers } from "#/spec/gestures.ts";
@@ -47,7 +46,7 @@ test("a press leaves the default of each event alone, so a click still follows i
   expect(events.filter(({ defaultPrevented }) => defaultPrevented)).toEqual([]);
 });
 
-const longPress = await modelGraph(formalModels.longPress);
+const longPress = await modelGraph("formal/press-drag/LongPress.tla.ts");
 const inLongPress = "the long press replay";
 const inputs = ["mouse", "touch"] as const;
 const mouseEnds = ["mouseup", "mouseleave"];
@@ -73,21 +72,24 @@ function modelledPress(start: string, passes: (milliseconds: number) => void, en
   );
   ref(element);
   flush();
-  const steps: Readonly<Record<string, (to: string) => unknown>> = {
-    start_mouse: () => mouse(element, "mousedown"),
-    start_touch: () => touch(element, "touchstart"),
-    end_mouse: () => mouse(element, mouseEnds[ending]),
-    end_touch: () => touch(element, touchEnds[ending], [], [[0, 0]]),
-    moveFar_mouse: () => mouse(element, "mousemove", [11, 0]),
-    moveFar_touch: () => touch(element, "touchmove", [[11, 0]]),
-    moveNear_mouse: () => mouse(element, "mousemove", [10, 0]),
-    moveNear_touch: () => touch(element, "touchmove", [[10, 0]]),
-    list_mouse: (to) => setEvents(listedIn(to)),
-    list_touch: (to) => setEvents(listedIn(to)),
+  const byMouse: Readonly<Record<string, () => void>> = {
+    start: () => mouse(element, "mousedown"),
+    end: () => mouse(element, mouseEnds[ending]),
+    moveFar: () => mouse(element, "mousemove", [11, 0]),
+    moveNear: () => mouse(element, "mousemove", [10, 0]),
+  };
+  const byTouch: Readonly<Record<string, () => void>> = {
+    start: () => touch(element, "touchstart"),
+    end: () => touch(element, touchEnds[ending], [], [[0, 0]]),
+    moveFar: () => touch(element, "touchmove", [[11, 0]]),
+    moveNear: () => touch(element, "touchmove", [[10, 0]]),
+  };
+  const byPage: Readonly<Record<string, (to: string) => void>> = {
+    list: (to) => setEvents(listedIn(to)),
     held: () => passes(400),
   };
-  return ({ label, to }: GraphEdge) => {
-    const step = steps[label];
+  return ({ label, action, parameters: [input], to }: GraphEdge) => {
+    const step = byPage[action] ?? (input === "mouse" ? byMouse : byTouch)[action];
     if (step === undefined) throw new Error(`the page takes no step ${label}.`);
     calls.length = 0;
     step(to);

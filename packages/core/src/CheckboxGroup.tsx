@@ -1,22 +1,18 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, createUniqueId } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { CheckboxGroupContext } from "#/src/checkbox-context.ts";
 import type { CheckboxSize, CheckboxValue } from "#/src/checkbox-types.ts";
-import { GroupItems } from "#/src/group-items.tsx";
+import { createGroupTexts, groupDefaults, GroupField, groupKeys } from "#/src/group-field.tsx";
 import { createGroupValues } from "#/src/group-values.ts";
 import {
   type HiddenInputProps,
   type InputDivProps,
-  inputWrapperDefaults,
-  inputWrapperKeys,
   type InputWrapperOwnProps,
-  ownWrapperProps,
 } from "#/src/input-field-props.ts";
-import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import { joinedLook } from "#/src/joined-look.ts";
+import { labelledFieldLook } from "#/src/labelled-field-look.ts";
 import {
   carrierOf,
   createParts,
@@ -26,18 +22,13 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { given } from "#/src/renders-something.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { textId } from "#/src/text-id.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
-const styles = stylex.create({
-  root: {
-    display: "grid",
-    lineHeight: 1.55,
-    rowGap: "0.25rem",
-  },
-});
+const own = stylex.create({ root: {} });
+
+const styles = withSharedLook(labelledFieldLook, own);
 
 export type CheckboxGroupProps<Value extends CheckboxValue = CheckboxValue> = ElementProps<
   "div",
@@ -73,9 +64,8 @@ export type CheckboxGroupProps<Value extends CheckboxValue = CheckboxValue> = El
 >;
 
 const defaults = defaultsOf<CheckboxGroupProps>("CheckboxGroup")({
-  ...inputWrapperDefaults,
+  ...groupDefaults,
   hiddenInputValuesSeparator: ",",
-  labelElement: "div",
 });
 
 export function CheckboxGroup<Value extends CheckboxValue = string>(
@@ -83,62 +73,28 @@ export function CheckboxGroup<Value extends CheckboxValue = string>(
 ) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
-  const generatedId = createUniqueId();
-  const label = children(() => props.label);
-  const description = children(() => props.description);
-  const error = children(() => props.error);
-  const success = children(() => props.success);
+  const texts = createGroupTexts(props);
   const { values, ...group } = createGroupValues(props as CheckboxGroupProps);
   const { root } = createParts("CheckboxGroup", styles, props, {
-    keep: [
-      ...inputWrapperKeys,
-      "children",
-      "defaultValue",
-      "disabled",
-      "hiddenInputProps",
-      "hiddenInputValuesSeparator",
-      "id",
-      "maxSelectedValues",
-      "name",
-      "onChange",
-      "readOnly",
-      "size",
-      "value",
-      "wrapperProps",
-    ],
-    mod: () => [
-      sizeMod(props.size),
-      { success: given(success()) && !given(error()), error: given(error()) },
-    ],
+    keep: [...groupKeys, "hiddenInputProps", "hiddenInputValuesSeparator", "maxSelectedValues"],
+    mod: () => [sizeMod(props.size), texts.marks()],
   });
   const look = joinedLook(root, () => props.wrapperProps, theme);
   return (
     <div {...props.wrapperProps} {...root} {...look}>
       <CheckboxGroupContext value={{ ...group, size: () => props.size }}>
-        <InputWrapperContent
-          carriers={{
-            messages: carrierOf("CheckboxGroup", props, theme, { passesUnstyled: true }),
-            field: () => undefined,
-          }}
-          wrapper={ownWrapperProps(props)}
-          id={textId(props.id)}
-          generatedId={generatedId}
-          label={label()}
-          description={description()}
-          error={error()}
-          success={success()}
-          withAria
-          size={props.size}
-          variant={props.variant}
+        <GroupField
+          group={props}
+          texts={texts}
+          messages={carrierOf("CheckboxGroup", props, theme, { passesUnstyled: true })}
         >
-          <GroupItems id={textId(props.id)}>{props.children}</GroupItems>
           <input
             type="hidden"
             name={props.name}
             value={values().join(props.hiddenInputValuesSeparator)}
             {...props.hiddenInputProps}
           />
-        </InputWrapperContent>
+        </GroupField>
       </CheckboxGroupContext>
     </div>
   );

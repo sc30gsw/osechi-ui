@@ -32,7 +32,9 @@ export type ModalCloseButtonProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<ModalCloseButtonProps>("ModalCloseButton")({});
+const defaults = defaultsOf<ModalCloseButtonProps>("ModalCloseButton")({
+  variant: "transparent",
+});
 
 export function ModalCloseButton(rawProps: ModalCloseButtonProps) {
   const props = withDefaults(defaults, rawProps);

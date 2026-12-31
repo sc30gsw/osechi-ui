@@ -13,6 +13,7 @@ export const modalDefaults = {
     withOverlay: "true",
     withinPortal: "true",
   },
+  ModalCloseButton: { variant: '"transparent"' },
   ModalRoot: {
     closeOnClickOutside: "true",
     closeOnEscape: "true",

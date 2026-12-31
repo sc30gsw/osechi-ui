@@ -1,11 +1,14 @@
 import { expect, test, vi } from "vite-plus/test";
-import { otherEnginesJob, storiesJobs } from "#/tests/support/verify-jobs.ts";
+import { otherEnginesJob, shardsOf, storiesJobs } from "#/tests/support/verify-jobs.ts";
 import { workflowAt } from "#/tests/support/workflows.ts";
 
 type Shell = (parts: TemplateStringsArray, ...values: unknown[]) => Promise<{ stdout: string }>;
 
 type SourceJob = {
-  steps?: readonly { name?: string; do?: (ctx: { inputs: object; sh: Shell }) => unknown }[];
+  steps?: readonly {
+    name?: string;
+    do?: (ctx: { inputs: object; matrix: object; sh: Shell }) => unknown;
+  }[];
   matrix?: Record<string, readonly unknown[]>;
   matrixInclude?: readonly Record<string, unknown>[];
 };
@@ -62,15 +65,18 @@ test(
     );
     expect(jobs.get("e2e")?.matrixInclude).toEqual(cells);
     expect(jobs.get("test")?.matrix).toEqual(shards);
+    expect(jobs.get("stories-webkit")?.matrix).toEqual(github["stories-webkit"]?.strategy?.matrix);
   },
 );
 
 test.for(storiesJobs)(
   "the $name job of TanStack Source runs its projects in its engines",
   { tags: ["rule:pull-request-push-main"] },
-  async ({ name, engines, projects }) => {
+  async ({ name, engines, projects, leastShards }) => {
     const { jobs } = await sourceWorkflow();
     const commands: string[] = [];
+    const count = shardsOf(workflowAt(".github/workflows/ci.yml"), name).length;
+    const shard = leastShards === undefined ? [] : [`--shard=1/${count}`];
     const sh: Shell = (parts, ...values) => {
       commands.push(String.raw({ raw: parts }, ...values.map((value) => [value].flat().join(" "))));
       return Promise.resolve({ stdout: "" });
@@ -79,13 +85,13 @@ test.for(storiesJobs)(
     await jobs
       .get(name)
       ?.steps?.find((step) => step.name === "Stories")
-      ?.do?.({ inputs: { base: "main" }, sh });
+      ?.do?.({ inputs: { base: "main" }, matrix: { shard: 1 }, sh });
 
     expect(commands).toContain(`vp exec playwright install --with-deps ${engines.join(" ")}`);
     expect(commands.at(-1)).toContain(`OSECHI_ENGINES=${engines.join(" ")} `);
     expect(commands.at(-1)).toMatch(
       new RegExp(
-        `vp test ${RegExp.escape(projects.map((each) => `--project ${each}`).join(" "))}$`,
+        `vp test ${RegExp.escape([...projects.map((each) => `--project ${each}`), ...shard].join(" "))}$`,
       ),
     );
   },

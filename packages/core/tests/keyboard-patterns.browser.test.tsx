@@ -4,8 +4,23 @@ import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { JSX } from "@solidjs/web";
 import { library, shown } from "#/tests/popover-pages.tsx";
+import { files } from "#/tests/tree-pages.tsx";
 
-const { Accordion, Checkbox, Modal, Popover, Radio, Tabs } = library;
+const {
+  Accordion,
+  Checkbox,
+  Chip,
+  Combobox,
+  createCombobox,
+  Menu,
+  Modal,
+  Popover,
+  Radio,
+  Slider,
+  Switch,
+  Tabs,
+  Tree,
+} = library;
 
 type Case = {
   readonly builtBy: readonly string[];
@@ -82,12 +97,65 @@ const modal = () => {
   );
 };
 
+const combobox = (targetType: "input" | "button") => () => {
+  const store = createCombobox();
+  return (
+    <Combobox store={store}>
+      <Combobox.Target targetType={targetType}>
+        {targetType === "input" ? (
+          <input aria-label="Page" />
+        ) : (
+          <button type="button" aria-label="Page">
+            Pick
+          </button>
+        )}
+      </Combobox.Target>
+      <Combobox.Dropdown>
+        <Combobox.Options aria-label="Pages">
+          <For each={names}>
+            {(name) => (
+              <Combobox.Option value={name} disabled={name === "two"}>
+                {name}
+              </Combobox.Option>
+            )}
+          </For>
+        </Combobox.Options>
+      </Combobox.Dropdown>
+    </Combobox>
+  );
+};
+
+const menu = () => (
+  <Menu transitionProps={{ duration: 0 }}>
+    <Menu.Target>
+      <button data-testid="opener" type="button">
+        Open
+      </button>
+    </Menu.Target>
+    <Menu.Dropdown>
+      <For each={names}>{(name) => <Menu.Item disabled={name === "two"}>{name}</Menu.Item>}</For>
+    </Menu.Dropdown>
+  </Menu>
+);
+
 const radios = () => (
   <Radio.Group defaultValue="one" label="Way">
     <For each={names}>
       {(name) => <Radio disabled={name === "two"} label={name} value={name} />}
     </For>
   </Radio.Group>
+);
+
+const chips = () => (
+  <Chip.Group defaultValue="one" aria-label="Way">
+    <For each={names}>
+      {(name) => (
+        <Chip disabled={name === "two"} value={name}>
+          {name}
+        </Chip>
+      )}
+    </For>
+  </Chip.Group>
 );
 
 const radioCards = () => (
@@ -116,12 +184,28 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
       builtBy: ["packages/core/src/Checkbox.tsx"],
       view: () => <Checkbox label="Agree" />,
     },
+    Chip: { builtBy: ["packages/core/src/Chip.tsx"], view: () => <Chip>Agree</Chip> },
     "Checkbox.Card": {
       builtBy: ["packages/core/src/CheckboxCard.tsx"],
       view: () => <Checkbox.Card>Agree</Checkbox.Card>,
     },
   },
-  combobox: noComponentYet,
+  combobox: {
+    "Combobox on a field": {
+      builtBy: [
+        "packages/core/src/ComboboxOptions.tsx",
+        "packages/core/src/create-combobox-target-props.ts",
+      ],
+      view: combobox("input"),
+    },
+    "Combobox on a button": {
+      builtBy: [
+        "packages/core/src/ComboboxOptions.tsx",
+        "packages/core/src/create-combobox-target-props.ts",
+      ],
+      view: combobox("button"),
+    },
+  },
   dialog: {
     Modal: { builtBy: ["packages/core/src/modal-base.ts"], view: modal, opensFirst: true },
     "Popover with trapFocus": {
@@ -132,26 +216,49 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
   },
   disclosure: { Popover: { builtBy: ["packages/core/src/popover-base.ts"], view: popover(false) } },
   listbox: noComponentYet,
-  menu: noComponentYet,
+  menu: { Menu: { builtBy: ["packages/core/src/MenuDropdown.tsx"], view: menu, opensFirst: true } },
   menubar: noComponentYet,
   "radio-group": {
     "Radio.Group": {
       builtBy: ["packages/core/src/Radio.tsx", "packages/core/src/RadioGroup.tsx"],
       view: radios,
     },
+    "Chip.Group": {
+      builtBy: ["packages/core/src/Chip.tsx", "packages/core/src/ChipGroup.tsx"],
+      view: chips,
+    },
     "Radio.Group of cards": {
       builtBy: ["packages/core/src/RadioCard.tsx", "packages/core/src/RadioGroup.tsx"],
       view: radioCards,
     },
   },
-  slider: noComponentYet,
-  switch: noComponentYet,
+  slider: {
+    Slider: {
+      builtBy: ["packages/core/src/slider-thumb.tsx"],
+      view: () => <Slider defaultValue={40} thumbLabel="Volume" />,
+    },
+    "vertical Slider": {
+      builtBy: ["packages/core/src/slider-thumb.tsx"],
+      view: () => <Slider defaultValue={40} orientation="vertical" thumbLabel="Volume" />,
+    },
+  },
+  switch: {
+    "Switch with a label": {
+      builtBy: ["packages/core/src/Switch.tsx"],
+      view: () => <Switch label="Alerts" />,
+    },
+  },
   tabs: {
     Tabs: { builtBy: ["packages/core/src/Tabs.tsx"], view: tabs("horizontal") },
     "vertical Tabs": { builtBy: ["packages/core/src/Tabs.tsx"], view: tabs("vertical") },
   },
   toolbar: noComponentYet,
-  tree: noComponentYet,
+  tree: {
+    "Tree of files": {
+      builtBy: ["packages/core/src/Tree.tsx", "packages/core/src/tree-item.ts"],
+      view: () => <Tree data={files} aria-label="Files" />,
+    },
+  },
 };
 
 const cases = Object.entries(casesOf).flatMap(([pattern, views]) =>
@@ -165,23 +272,24 @@ const cases = Object.entries(casesOf).flatMap(([pattern, views]) =>
 );
 
 const back = "{Shift>}{Tab}{/Shift}";
+const tabbedThrough = ["{Tab}", "{Tab}", "{Tab}", back, back, back];
 
-async function openedDialog(opener: HTMLElement): Promise<HTMLElement> {
+async function openedBy(opener: HTMLElement, role: string): Promise<HTMLElement> {
   await userEvent.click(opener);
-  const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
-  await expect.poll(() => dialog()?.contains(document.activeElement)).toBe(true);
-  return dialog() as HTMLElement;
+  const layer = () => document.querySelector<HTMLElement>(`[role="${role}"]`);
+  await expect.poll(() => layer()?.contains(document.activeElement)).toBe(true);
+  return layer() as HTMLElement;
 }
 
 test.for(cases)("$name keeps the $pattern pattern", async ({ pattern, view, opensFirst }) => {
   using page = shown(view);
   if (opensFirst) {
-    const dialog = await openedDialog(page.get("opener"));
-    for (const key of ["{Tab}", "{Tab}", "{Tab}", back, back, back]) {
+    const layer = await openedBy(page.get("opener"), pattern);
+    for (const key of pattern === "dialog" ? tabbedThrough : []) {
       const before = document.activeElement;
       await userEvent.keyboard(key);
       expect(document.activeElement, `${key} moves the focus`).not.toBe(before);
-      expect(dialog.contains(document.activeElement), `${key} stays in the dialog`).toBe(true);
+      expect(layer.contains(document.activeElement), `${key} stays in the dialog`).toBe(true);
     }
   }
   await expect

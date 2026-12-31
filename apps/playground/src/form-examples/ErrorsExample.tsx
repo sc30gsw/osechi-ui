@@ -1,6 +1,6 @@
 import { Button, Group, Stack, TextInput } from "@osechi/core";
 import { createForm } from "@osechi/form";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 export function ErrorsExample() {
   const form = createForm({
@@ -31,6 +31,7 @@ export function ErrorsExample() {
           >
             Explain the holder
           </Button>
+          <Button onClick={() => form.setValues({ holder: "Aya" })}>Fill in the holder</Button>
           <Button onClick={() => form.clearFieldError("card")}>Clear the card error</Button>
           <Button onClick={() => form.clearErrors()}>Clear every error</Button>
         </Group>

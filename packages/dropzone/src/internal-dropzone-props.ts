@@ -1,4 +1,4 @@
-import type { LoaderProps, OsechiColor } from "@osechi/core";
+import type { LoaderProps, OsechiColor, ProgressProps } from "@osechi/core";
 import type { VariableProp } from "@osechi/core/authoring";
 import type { JSX } from "@solidjs/web";
 import type { dropzoneVariables } from "#/src/Dropzone.variables.ts";
@@ -17,8 +17,14 @@ export type DropzoneOwnProps = {
   disabled?: boolean;
   /** Covers the content with a `LoadingOverlay`, and takes no files while it does. */
   loading?: boolean;
+  /** What a screen reader hears while `loading`, "Loading" unless given. It is not seen. Give `""` when the `children` of `loaderProps` say it. */
+  loadingLabel?: string;
   /** The props of the `Loader` that `loading` shows. */
   loaderProps?: LoaderProps;
+  /** How much of an upload is done, from 0 to 100. While it is a number, the `Dropzone` takes no files, shows `Dropzone.Uploading` in place of `Dropzone.Idle`, and draws a `Progress` along its bottom edge. */
+  progress?: number;
+  /** The props of the `Progress` that `progress` shows. Its `aria-label` is "Upload progress" and its `size` is `sm` unless given. */
+  progressProps?: Omit<ProgressProps, "value">;
   /** Called with every drop, paste and pick: first the files that passed, then those that did not. */
   onDropAny?: (files: FileWithPath[], rejections: FileRejection[]) => void;
   /** Called with the files that passed, when there is one. */
@@ -35,7 +41,7 @@ export type DropzoneOwnProps = {
   multiple?: boolean;
   /** Checks each file as well as the other rules. It returns why the file is rejected, or `null` or an empty list to pass it. */
   validator?: (file: FileWithPath) => FileError | readonly FileError[] | null;
-  /** Given the function that opens the file dialog, before the `Dropzone` is on the page. */
+  /** Given the function that opens the file dialog, in the browser only and before the `Dropzone` is on the page. */
   openRef?: (open: () => void) => void;
   /** Opens the file dialog on a click. */
   activateOnClick?: boolean;
@@ -74,7 +80,10 @@ export const dropzoneOwnKeys = [
   "rejectColor",
   "disabled",
   "loading",
+  "loadingLabel",
   "loaderProps",
+  "progress",
+  "progressProps",
   "onDropAny",
   "onDrop",
   "onReject",

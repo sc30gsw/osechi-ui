@@ -3,15 +3,19 @@ import { expectTheBoxCascade, viewportHeight, viewports } from "#/tests/support/
 import { builtRootPart, builtStableClass } from "../../../packages/core/tests/built-library";
 import { inEveryEngine, openPage } from "#/tests/support/playground.ts";
 import { themeFunctionsPrimaryColor } from "#/src/sections/theme-setups.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/BoxSection.tsx");
+const stylesApi = urlOfSections(inject("playgroundUrl"), "../src/sections/StylesApiSection.tsx");
 
 inEveryEngine((browser) => {
   describe.each([false, true])(
     "a Box in the Styles API section, with scripts on: %s",
     (scripts) => {
       test("writes variant, size, mod and attributes on its root, and renders the link renderRoot returns as its root", async () => {
-        const { page, close } = await openPage(browser(), url, { javaScriptEnabled: scripts });
+        const { page, close } = await openPage(browser(), stylesApi, {
+          javaScriptEnabled: scripts,
+        });
         try {
           const written = page.getByText("Data attributes", { exact: true });
           expect(await written.getAttribute("data-variant")).toBe("outlined");
@@ -30,7 +34,9 @@ inEveryEngine((browser) => {
       });
 
       test("puts the classes, styles, vars and style its functions give for the provider's theme on its root", async () => {
-        const { page, close } = await openPage(browser(), url, { javaScriptEnabled: scripts });
+        const { page, close } = await openPage(browser(), stylesApi, {
+          javaScriptEnabled: scripts,
+        });
         try {
           const themed = page.getByText("Theme functions", { exact: true });
           expect((await themed.getAttribute("class"))?.split(/\s+/)).toContain("outlined");

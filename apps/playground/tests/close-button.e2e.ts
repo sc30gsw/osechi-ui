@@ -5,6 +5,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
+import { sizeOf } from "#/tests/support/size-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/CloseButtonSection.tsx"));
 
@@ -49,8 +50,8 @@ describe("CloseButton in a freshly hydrated page", () => {
       exact: true,
     });
 
-    expect((await button.boundingBox())?.width).toBe(44);
-    expect((await button.locator("svg").boundingBox())?.width).toBe(22);
+    expect((await sizeOf(button)).width).toBe(44);
+    expect((await sizeOf(button.locator("svg"))).width).toBe(22);
     await caption(
       browser,
       component,
@@ -68,8 +69,8 @@ describe("CloseButton in a freshly hydrated page", () => {
       exact: true,
     });
 
-    expect((await button.boundingBox())?.width).toBe(44);
-    expect((await button.locator("svg").boundingBox())?.width).toBe(32);
+    expect((await sizeOf(button)).width).toBe(44);
+    expect((await sizeOf(button.locator("svg"))).width).toBe(32);
     await caption(
       browser,
       component,
@@ -108,12 +109,9 @@ describe("CloseButton in a freshly hydrated page", () => {
     await focusOn(browser, sectionId, "CloseIcon");
     const section = inSection(playwrightPage(hydrated), sectionId);
     const text = section.getByTestId("close-icon-text");
-    const sides = async () => {
-      const box = await text.locator("svg").boundingBox();
-      return [box?.width, box?.height].map((side = 0) => Math.round(side * 100) / 100);
-    };
 
-    expect(await sides()).toEqual([16, 16]);
+    const size = () => sizeOf(text.locator("svg"));
+    expect(await size()).toEqual({ width: 16, height: 16 });
     expect(await text.getByRole("img").count()).toBe(0);
     await caption(
       browser,
@@ -121,7 +119,7 @@ describe("CloseButton in a freshly hydrated page", () => {
       'Before (off): size="1em". The cross beside "Closed" is 16px wide.',
     );
     await section.getByRole("button", { name: "Larger close icon", exact: true }).click();
-    await expect.poll(sides).toEqual([32, 32]);
+    await expect.poll(size).toEqual({ width: 32, height: 32 });
     await caption(
       browser,
       "CloseIcon",

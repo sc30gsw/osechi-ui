@@ -1,0 +1,24 @@
+import { createMemo, createOptimistic, createSignal } from "solid-js";
+import * as solid from "solid-js";
+
+export function createBoxes(read: () => string) {
+  const memo = createMemo(() => ({ value: read() }), {
+    equals: (left, right) => left.value === right.value,
+  });
+  const [derived] = createSignal(() => ({ value: read() }), {
+    equals: (left, right) => Object.is(left.value, right.value),
+    ownedWrite: true,
+  });
+  const taken = createMemo(() => ({ value: read() }), {
+    equals: ({ value }, right) => value === right?.value,
+  });
+  const [guess] = createOptimistic(() => [read()], {
+    equals: (left, right) => left[0] === right[0],
+  });
+  const spaced = solid.createMemo(() => ({ value: read() }), {
+    equals(left, right) {
+      return left.value === right.value;
+    },
+  });
+  return [memo, derived, taken, guess, spaced];
+}

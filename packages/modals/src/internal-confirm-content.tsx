@@ -28,11 +28,11 @@ export function ConfirmContent(props: ConfirmContentProps): JSX.Element {
   return (
     <>
       <Show when={given()}>
-        <Box mb="md">
+        <Box mb="lg">
           <Rendered content={props.settings.children} />
         </Box>
       </Show>
-      <Group mt={given() ? 0 : "md"} justify="flex-end" {...props.settings.groupProps}>
+      <Group mt={given() ? 0 : "md"} gap="xs" justify="flex-end" {...props.settings.groupProps}>
         <Button variant="default" {...props.settings.cancelProps} onClick={cancel}>
           <Rendered content={props.settings.cancelProps?.children || labels()?.cancel} />
         </Button>

@@ -8,6 +8,7 @@ export const dropzoneRows = {
   DropzoneFullScreen: { coveredBy: "Dropzone" },
   DropzoneIdle: { coveredBy: "Dropzone" },
   DropzoneReject: { coveredBy: "Dropzone" },
+  DropzoneUploading: { coveredBy: "Dropzone" },
 } as const satisfies RegistryRows;
 
 type Own = typeof dropzoneRows;

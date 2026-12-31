@@ -99,6 +99,22 @@ const cases = {
       expected: null,
     },
   }),
+  createBroadcastChannel: valueCase({
+    create: (createBroadcastChannel) => createBroadcastChannel<string>("osechi-server-case"),
+    value: {
+      read: ({ supported, channel, data, error }) => [
+        supported(),
+        channel()?.name ?? null,
+        data(),
+        error(),
+      ],
+      expected: [false, null, undefined, null],
+    },
+    browserCommands: ({ post, close }) => {
+      post("called while loading");
+      close();
+    },
+  }),
   createBrowserLanguage: valueCase({
     create: (createBrowserLanguage) => createBrowserLanguage(),
     value: {
@@ -120,8 +136,8 @@ const cases = {
   createClipboard: valueCase({
     create: (createClipboard) => createClipboard({ timeout: () => 1000 }),
     value: {
-      read: ({ copied, error }) => [copied(), error()],
-      expected: [false, null],
+      read: ({ copied, error, supported }) => [copied(), error(), supported()],
+      expected: [false, null, false],
     },
     browserCommands: ({ reset }) => reset(),
   }),
@@ -165,6 +181,10 @@ const cases = {
       debounced.flush();
       debounced.cancel();
     },
+  }),
+  createDebouncedEffect: serverCase({
+    create: (createDebouncedEffect, called) =>
+      createDebouncedEffect(() => "first", called("debounced effect"), 10),
   }),
   createDebouncedState: valueCase({
     create: (createDebouncedState) => createDebouncedState("first", 10, { leading: true }),
@@ -313,6 +333,23 @@ const cases = {
     value: {
       read: ({ pinned, scrollProgress }) => [pinned(), scrollProgress()],
       expected: [true, 1],
+    },
+  }),
+  createHoldRepeat: serverCase({
+    create: (createHoldRepeat, called) =>
+      createHoldRepeat(called("trigger"), { delay: 10, interval: 10, onStart: called("start") }),
+    browserCommands: ({ start, stop }) => {
+      start();
+      stop();
+    },
+  }),
+  createHoldRepeatHandlers: serverCase({
+    create: (createHoldRepeatHandlers, called) =>
+      createHoldRepeatHandlers(called("trigger"), { delay: 10, interval: () => 10 }),
+    ref: ({ ref }) => ref,
+    browserCommands: ({ start, stop }) => {
+      start();
+      stop();
     },
   }),
   createHorizontalCollapse: serverCase({
@@ -743,6 +780,10 @@ const cases = {
   createThrottledCallback: serverCase({
     create: (createThrottledCallback, called) => createThrottledCallback(called("throttled"), 10),
     browserCommands: (throttled) => throttled(),
+  }),
+  createThrottledEffect: serverCase({
+    create: (createThrottledEffect, called) =>
+      createThrottledEffect(() => "first", called("throttled effect"), 10),
   }),
   createThrottledState: valueCase({
     create: (createThrottledState) => createThrottledState("first", 10),

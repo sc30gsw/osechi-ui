@@ -1,13 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, test } from "vite-plus/test";
+import { expect, onTestFinished, test } from "vite-plus/test";
 import { libraryLayout } from "../../../scripts/dist-specifiers.ts";
 import {
   buildDeclarations,
   withLocalSpecifiers,
   withoutStylexTypes,
-} from "#/build-declarations.mjs";
+} from "#/build-declarations.ts";
 
 const stylesDeclaration = [
   'import * as stylex from "@stylexjs/stylex";',
@@ -41,6 +41,22 @@ test(
 );
 
 test(
+  "exported styles, as a look that two components share, stay exported",
+  { tags: ["rule:library-dist-needs-no-stylex"] },
+  () => {
+    const written = withoutStylexTypes(
+      stylesDeclaration.replace("declare const styles", "export declare const buttonLook"),
+      { partTypeFrom: "./parts.js" },
+    );
+
+    expect(written).toContain(
+      'export declare const buttonLook: Readonly<Record<"root" | "inner-part", CompiledPart>>;',
+    );
+    expect(written).not.toContain("stylex");
+  },
+);
+
+test(
   "the file that declares the part type imports nothing for it",
   { tags: ["rule:library-dist-needs-no-stylex"] },
   () => {
@@ -48,6 +64,21 @@ test(
 
     expect(written).not.toContain("import type { CompiledPart }");
     expect(written).toContain('Record<"root" | "inner-part", CompiledPart>');
+  },
+);
+
+test.for([
+  'import type { CompiledPart } from "./part-sources.js";',
+  'import { type CompiledPart, createParts } from "./part-sources.js";',
+])(
+  "a file that imports the part type itself gets no second import of it: %s",
+  { tags: ["rule:library-dist-needs-no-stylex"] },
+  (own) => {
+    const written = withoutStylexTypes(`${own}\n${stylesDeclaration}`, {
+      partTypeFrom: "./parts.js",
+    });
+
+    expect(written.match(/^import .*$/gm)).toEqual([own]);
   },
 );
 
@@ -117,33 +148,82 @@ test(
   },
 );
 
+function packageWith(sources: Readonly<Record<string, string>>): string {
+  const packageRoot = mkdtempSync(join(tmpdir(), "declarations-"));
+  onTestFinished(() => rmSync(packageRoot, { recursive: true, force: true }));
+  mkdirSync(join(packageRoot, "src"));
+  writeFileSync(
+    join(packageRoot, "tsconfig.json"),
+    JSON.stringify({
+      compilerOptions: {
+        strict: true,
+        target: "ESNext",
+        module: "esnext",
+        moduleResolution: "bundler",
+        skipLibCheck: true,
+      },
+      include: ["src"],
+    }),
+  );
+  for (const [name, text] of Object.entries(sources)) {
+    writeFileSync(join(packageRoot, "src", name), text);
+  }
+  return packageRoot;
+}
+
+function declarationsBuiltIn(packageRoot: string): Record<string, string> {
+  const dist = join(packageRoot, "dist");
+  rmSync(dist, { recursive: true, force: true });
+  buildDeclarations(packageRoot);
+  return Object.fromEntries(
+    readdirSync(dist)
+      .sort()
+      .map((name) => [name, readFileSync(join(dist, name), "utf8")]),
+  );
+}
+
 test(
   "a source with a type error still gets its declaration file",
   { tags: ["rule:library-dist-needs-no-stylex"] },
   () => {
-    const packageRoot = mkdtempSync(join(tmpdir(), "declarations-"));
-    try {
-      mkdirSync(join(packageRoot, "src"));
-      writeFileSync(
-        join(packageRoot, "tsconfig.json"),
-        JSON.stringify({
-          compilerOptions: {
-            strict: true,
-            target: "ESNext",
-            module: "esnext",
-            moduleResolution: "bundler",
-            skipLibCheck: true,
-          },
-          include: ["src"],
-        }),
-      );
-      writeFileSync(join(packageRoot, "src/wrong.ts"), 'export const wrong: number = "text";\n');
+    const packageRoot = packageWith({ "wrong.ts": 'export const wrong: number = "text";\n' });
 
-      buildDeclarations(packageRoot);
+    expect(declarationsBuiltIn(packageRoot)).toHaveProperty(["wrong.d.ts"]);
+  },
+);
 
-      expect(existsSync(join(packageRoot, "dist/wrong.d.ts"))).toBe(true);
-    } finally {
-      rmSync(packageRoot, { recursive: true, force: true });
-    }
+test(
+  "a build after an edit writes the declarations that a first build of the same sources writes",
+  { tags: ["rule:library-dist-needs-no-stylex"] },
+  () => {
+    const uses = 'import { size } from "./size.js";\nexport const twice = [size, size];\n';
+    const before = { "size.ts": "export const size = 1 as number;\n", "uses.ts": uses };
+    const after = { "size.ts": 'export const size = "1" as string;\n', "uses.ts": uses };
+    const edited = packageWith({ ...before, "removed.ts": "export const removed = 1;\n" });
+    expect(Object.keys(declarationsBuiltIn(edited))).toEqual([
+      "removed.d.ts",
+      "size.d.ts",
+      "uses.d.ts",
+    ]);
+
+    rmSync(join(edited, "src/removed.ts"));
+    writeFileSync(join(edited, "src/size.ts"), after["size.ts"]);
+
+    const rebuilt = declarationsBuiltIn(edited);
+    expect(rebuilt["uses.d.ts"]).toContain("string[]");
+    expect(rebuilt).toEqual(declarationsBuiltIn(packageWith(after)));
+  },
+);
+
+test(
+  "a declaration file written by hand in the sources does not stop the build, and is not published",
+  { tags: ["rule:library-dist-needs-no-stylex"] },
+  () => {
+    const packageRoot = packageWith({
+      "assets.d.ts": 'declare module "*.txt" {\n  const text: string;\n  export default text;\n}\n',
+      "size.ts": "export const size = 1;\n",
+    });
+
+    expect(Object.keys(declarationsBuiltIn(packageRoot))).toEqual(["size.d.ts"]);
   },
 );

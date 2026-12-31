@@ -10,10 +10,16 @@ import {
 } from "solid-js";
 import { isServer, type JSX, type ValidComponent } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
+import { callEach } from "#/src/call-each.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
-import { createLayerMotion, layerTransitionWith, whenSettled } from "#/src/create-layer-motion.ts";
+import {
+  createLayerMotion,
+  createOpenSinceMount,
+  layerTransitionWith,
+  whenSettled,
+} from "#/src/create-layer-motion.ts";
 import type { ModalPartTransitionProps, ModalTransitionProps } from "#/src/modal-motion.ts";
 import { addOpenModal, escapeOpenModals } from "#/src/modal-escape.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
@@ -25,8 +31,11 @@ import {
 import type { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import type { OpenedProps } from "#/src/part-props.ts";
 import type { PortalProps } from "#/src/portal.tsx";
+import { settlesInPlace } from "#/src/layer-motion.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
+import { tellSwallowedPress } from "#/src/swallowed-press.ts";
 
 export const modalParts = ["overlay", "content", "header", "title", "close", "body"] as const;
 
@@ -53,19 +62,19 @@ export type ModalRootOwnProps = OpenedProps & {
   size?: VariableProp<typeof modalRootVariables, "modal-size", ScaleValue<"modal-size"> | "auto">;
   /** The content's corners, `--modal-radius`: a key of the `radius` scale, a number of pixels or any CSS length; unless given, the theme's default radius, or with none the `3xl` radius up to 2rem, so a theme whose `3xl` is larger does not round the dialog further. */
   radius?: VariableProp<typeof modalRootVariables, "modal-radius">;
-  /** The header's and the body's padding, `--mb-padding`: a key of the `spacing` scale (`md` unless given), a number of pixels or any CSS length. */
+  /** The header's and the body's padding, `--mb-padding`: a key of the `spacing` scale, a number of pixels or any CSS length, 1.5 times the theme's `md` spacing unless given. Half of it is between the header and the body. */
   padding?: VariableProp<typeof modalRootVariables, "mb-padding">;
-  /** The content's shadow, `--mb-shadow`: a key of the `shadow` scale or any CSS box-shadow; the `md` shadow unless given. */
+  /** The content's shadow, `--mb-shadow`: a key of the `shadow` scale or any CSS box-shadow; the `md` shadow unless given, or none with `fullScreen`. The header draws its share of the shadow's inner edge, so remove the shadow with `none` here, not with `box-shadow`. */
   shadow?: VariableProp<typeof modalRootVariables, "mb-shadow", ScaleKey<"shadow"> | (string & {})>;
   /** `--mb-z-index` on the root and `--overlay-z-index` on the overlay, 200 unless given. The content and the overlay are in the top layer, which stacks them over the page in the order they opened whatever their z-index, so it changes nothing a user sees. */
   zIndex?: VariableProp<typeof modalRootVariables, "mb-z-index", number | string>;
-  /** Puts the content in the middle of the page, `data-centered` on the root and the content; otherwise it sits `yOffset` below the top. */
+  /** Where the content sits. `true` puts it in the middle of the page, with `data-centered` on the root and the content, and `false` puts it `yOffset` below the top. Unless given, it sits at the bottom of a page narrower than 40rem, above an open on-screen keyboard, and in the middle of a wider one; giving `yOffset` alone puts it below the top. */
   centered?: boolean;
   /** The content fills the page with square corners, `data-full-screen` on the root and the content; `size`, `yOffset` and `xOffset` then do nothing. */
   fullScreen?: boolean;
-  /** The space above the content and the least below it, `--modal-y-offset`: a number of pixels or any CSS length, `5dvh` unless given. */
+  /** The space above the content and the least below it, `--modal-y-offset`: a number of pixels or any CSS length. Giving it puts the content below the top, unless `centered` is `true`. Unless given, it is `5dvh`, which places the content only with `centered={false}` and otherwise only limits its height. */
   yOffset?: VariableProp<typeof modalRootVariables, "modal-y-offset">;
-  /** The least space on each side of the content, `--modal-x-offset`: a number of pixels or any CSS length, `5vw` unless given. */
+  /** The least space on each side of the content, `--modal-x-offset`: a number of pixels or any CSS length, `5vw` unless given. It is also the space below a content at the bottom of the page. */
   xOffset?: VariableProp<typeof modalRootVariables, "modal-x-offset">;
   /** A component around what the content holds, such as a scroll area. It is given the children and a `style` whose `max-height` is the most the content can show, so it scrolls in place of the content. */
   scrollAreaComponent?: ValidComponent;
@@ -73,7 +82,7 @@ export type ModalRootOwnProps = OpenedProps & {
   withinPortal?: boolean;
   /** The props of the `Portal` that the Modal renders in while `withinPortal` is on. */
   portalProps?: Omit<PortalProps, "children">;
-  /** How the content and the overlay enter and leave, `{ duration: 200, transition: "fade-down" }` unless given: the content takes the transition, and the overlay fades with its timing. The dialog stays on the page until its exit transition has run. */
+  /** How the content and the overlay enter and leave: the content takes the transition, and the overlay fades with its timing. Unless given, the content settles from 105% of its size in 250 milliseconds, or fades in with `fullScreen`, the overlay fades in 150, and both leave in 100. The dialog stays on the page until its exit transition has run. */
   transitionProps?: ModalTransitionProps;
   /** Called once each time the Modal opens, after its enter transition has run; a Modal that mounts open runs none and calls nothing. */
   onEnterTransitionEnd?: () => void;
@@ -81,17 +90,19 @@ export type ModalRootOwnProps = OpenedProps & {
   onExitTransitionEnd?: () => void;
 };
 
-const defaultTransitionProps = {
-  duration: 200,
-  transition: "fade-down",
-} as const satisfies ModalTransitionProps;
+const exitDuration = 100;
 
-type ResolvedTransition = ModalTransitionProps & typeof defaultTransitionProps;
+const contentTransition = {
+  duration: 250,
+  exitDuration,
+  timingFunction: "cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+} as const;
 
-const resolvedTransition = (
-  root: ModalTransitionProps | undefined,
-  part?: ModalPartTransitionProps,
-): ResolvedTransition => layerTransitionWith(defaultTransitionProps, root, part);
+const overlayTransition = {
+  duration: 150,
+  exitDuration,
+  timingFunction: tokens["--osechi-ease-out"],
+} as const;
 
 const atOnce = { duration: 0, exitDuration: 0, enterDelay: 0, exitDelay: 0 } as const;
 
@@ -134,9 +145,40 @@ export const modalRootDefaults = {
   withinPortal: true,
 } as const;
 
+type SharedRootProp =
+  | keyof OpenedProps
+  | keyof typeof modalRootDefaults
+  | "stackId"
+  | "scrollAreaComponent"
+  | "onEnterTransitionEnd"
+  | "onExitTransitionEnd";
+
 type ModalBaseInput = Readonly<
-  WithDefaults<ModalRootOwnProps, typeof modalRootDefaults> & { id?: unknown }
+  WithDefaults<Pick<ModalRootOwnProps, SharedRootProp>, typeof modalRootDefaults> & {
+    transitionProps?: LayerTransitionProps;
+    id?: unknown;
+  }
 >;
+
+type LayerTransitionProps = Omit<ModalTransitionProps, "transition"> & {
+  readonly transition?: unknown;
+};
+
+type LayerTransitionDefaults = {
+  readonly transition: unknown;
+  readonly duration: number;
+  readonly exitDuration: number;
+  readonly timingFunction: string;
+};
+
+type Layout = Readonly<Record<string, string | boolean | undefined>>;
+
+type ModalLook = {
+  readonly content: () => LayerTransitionDefaults;
+  readonly overlay: Omit<LayerTransitionDefaults, "transition">;
+  readonly layoutMod: () => Layout;
+  readonly scrollAreaStyle: () => JSX.CSSProperties;
+};
 
 type PartTransition = () => ModalPartTransitionProps | undefined;
 
@@ -147,6 +189,22 @@ type Namer = {
   readonly add: (given: () => unknown) => () => string;
 };
 
+export function modalLook(props: Pick<ModalRootOwnProps, "centered" | "fullScreen">): ModalLook {
+  return {
+    content: () => ({
+      ...contentTransition,
+      transition: props.fullScreen ? "fade" : settlesInPlace,
+    }),
+    overlay: overlayTransition,
+    layoutMod: () => ({ centered: props.centered, fullScreen: props.fullScreen }),
+    scrollAreaStyle: () => ({
+      "max-height": props.fullScreen
+        ? "100dvh"
+        : "calc(100dvh - var(--modal-y-offset, 5dvh) - var(--modal-space-below, var(--modal-y-offset, 5dvh)) - var(--keyboard-inset, 0px))",
+    }),
+  };
+}
+
 export type ModalBase = {
   readonly behaviour: Behaviour<typeof dialog>;
   readonly title: Namer;
@@ -154,12 +212,13 @@ export type ModalBase = {
   readonly mountsContent: () => boolean;
   readonly hiddenByStyle: () => boolean;
   readonly returnFocus: () => boolean;
+  readonly swipedAway: () => void;
   readonly setContent: (element: HTMLElement) => void;
   readonly initialFocus: () => HTMLElement | "auto";
   readonly scrollArea: () => ValidComponent | undefined;
-  readonly scrollAreaMaxHeight: () => string;
+  readonly scrollAreaStyle: () => JSX.CSSProperties;
   readonly overlayMod: () => BoxMod;
-  readonly layoutMod: () => BoxMod;
+  readonly layoutMod: () => Layout;
   readonly contentMod: () => BoxMod;
   readonly motion: Motion;
   readonly createContentMotion: (given: PartTransition) => Motion;
@@ -168,8 +227,6 @@ export type ModalBase = {
 
 const modalOf = (trapFocus: boolean, lockScroll: boolean): boolean | "trap-focus" =>
   trapFocus ? (lockScroll ? true : "trap-focus") : false;
-
-const contentBorders = "2px";
 
 const dialogContent = "[data-slot=dialog-content]";
 
@@ -204,8 +261,11 @@ function createNamer(firstId: () => string): Namer {
   };
 }
 
-export function createModalBase(props: ModalBaseInput): ModalBase {
-  const opened = () => latest(() => props.opened) && props.opened;
+export const openedIn = (props: Pick<OpenedProps, "opened">): boolean =>
+  latest(() => props.opened) && props.opened;
+
+export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBase {
+  const opened = () => openedIn(props);
   const modal = () => modalOf(props.trapFocus, props.lockScroll);
   const stack = useContext(ModalStackContext);
   const stacked = () => (stack === null ? undefined : props.stackId);
@@ -234,14 +294,9 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       escaped: () => closeAsked("escape-key"),
     });
   });
-  const transition = () => resolvedTransition(props.transitionProps);
-  const createPartMotion = (given: PartTransition) => {
-    const motion = createLayerMotion(() => resolvedTransition(props.transitionProps, given()));
-    return () => {
-      const own = given();
-      return own === undefined ? {} : motion();
-    };
-  };
+  const openSinceMount = createOpenSinceMount(opened);
+  const contentTransitionWith = (part?: ModalPartTransitionProps) =>
+    layerTransitionWith(look.content(), props.transitionProps, part);
   const behaviour = createBehaviour(dialog, () => ({
     open: opened(),
     modal: modal(),
@@ -251,23 +306,23 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       (open) => {
         if (open) {
           props.onEnterTransitionEnd?.();
-          transition().onEntered?.();
+          props.transitionProps?.onEntered?.();
           return;
         }
         props.onExitTransitionEnd?.();
-        transition().onExited?.();
+        props.transitionProps?.onExited?.();
       },
     ),
     onOpenChange: (open, details) => {
       if (open) return;
       details.cancel();
-      if (details.reason !== "escape-key") closeAsked(details.reason);
-      else escapeOpenModals(details.event);
+      const { reason, event } = details;
+      if (reason === "escape-key") escapeOpenModals(event);
+      else callEach([() => tellSwallowedPress(event), () => closeAsked(reason)]);
     },
   }));
   const shown = () => behaviour.present("content");
   const mountsContent = createMemo(() => mountsContentOf(props.keepMounted, shown()));
-  const layoutMod = () => ({ centered: props.centered, fullScreen: props.fullScreen });
   const generatedId = createUniqueId();
   const idWith = (suffix: string) => () =>
     `${typeof props.id === "string" ? props.id : generatedId}-${suffix}`;
@@ -278,24 +333,40 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     mountsContent,
     hiddenByStyle: () => props.keepMounted && props.keepMountedMode === "display-none" && !shown(),
     returnFocus: () => props.returnFocus,
+    swipedAway: () => closeAsked("swipe"),
     setContent: (element) => {
       content = element;
     },
     initialFocus: () => initialFocusIn(content),
     scrollArea: () => props.scrollAreaComponent,
-    scrollAreaMaxHeight: () =>
-      props.fullScreen
-        ? `calc(100dvh - ${contentBorders})`
-        : `calc(100dvh - 2 * var(--modal-y-offset, 5dvh) - ${contentBorders})`,
+    scrollAreaStyle: look.scrollAreaStyle,
     overlayMod: () => ({ covered: covered() }),
-    layoutMod,
-    contentMod: () => ({ modalContent: true, hidden: covered(), ...layoutMod() }),
-    motion: createLayerMotion(transition),
-    createContentMotion: createPartMotion,
+    layoutMod: look.layoutMod,
+    contentMod: () => ({
+      modalContent: true,
+      hidden: covered(),
+      scrollArea: props.scrollAreaComponent !== undefined,
+      ...look.layoutMod(),
+    }),
+    motion: createLayerMotion(contentTransitionWith, openSinceMount),
+    createContentMotion: (given) => {
+      const motion = createLayerMotion(() => contentTransitionWith(given()), openSinceMount);
+      return () => {
+        const own = given();
+        return own === undefined ? {} : motion();
+      };
+    },
     createOverlayMotion: (given) =>
-      createPartMotion(() => {
+      createLayerMotion(() => {
         const stackId = stacked();
-        return given() ?? (stackId === undefined ? undefined : atOnce);
-      }),
+        return {
+          ...layerTransitionWith(
+            look.overlay,
+            props.transitionProps,
+            given() ?? (stackId === undefined ? undefined : atOnce),
+          ),
+          transition: "fade",
+        };
+      }, openSinceMount),
   };
 }

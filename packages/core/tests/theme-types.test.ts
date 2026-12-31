@@ -6,6 +6,7 @@ import type {
   AccordionPanelProps,
   AccordionProps,
   Alert,
+  Blockquote,
   Button,
   ButtonProps,
   CollapseProps,
@@ -16,7 +17,6 @@ import type {
   Portal,
   Tabs,
   TabsIndicatorProps,
-  TabsTab,
   TabsTabProps,
   Transition,
 } from "#/src/index.ts";
@@ -66,7 +66,14 @@ test("a theme's components map names each exported component that has extend and
   expectTypeOf<Entries>().not.toHaveProperty("ModalStack");
 });
 
-type Partless = "CopyButton" | "FocusTrap" | "OptionalPortal" | "Portal" | "Transition";
+type Partless =
+  | "CopyButton"
+  | "DownloadTrigger"
+  | "FileButton"
+  | "FocusTrap"
+  | "OptionalPortal"
+  | "Portal"
+  | "Transition";
 
 test("a theme's entry for a component with no parts takes its defaultProps, and no classes, styles or vars", () => {
   expectTypeOf<DefaultsOf<"Portal">>().toEqualTypeOf<FixedBy<typeof Portal>>();
@@ -92,19 +99,21 @@ test("a theme's defaultProps and withProps take no element, and still take a fun
   expectTypeOf<DefaultsOf<"Button">>().not.toHaveProperty("children");
   expectTypeOf<DefaultsOf<"TabsTab">>().not.toHaveProperty("leftSection");
   expectTypeOf<DefaultsOf<"TabsTab">>().not.toHaveProperty("rightSection");
-  expectTypeOf<FixedBy<typeof TabsTab>>().not.toHaveProperty("children");
-  expectTypeOf<FixedBy<typeof TabsTab>>().not.toHaveProperty("leftSection");
+  expectTypeOf<FixedBy<typeof AccordionControl>>().not.toHaveProperty("children");
+  expectTypeOf<FixedBy<typeof AccordionControl>>().not.toHaveProperty("icon");
   expectTypeOf<{ onClick: typeof onClick }>().toExtend<DefaultsOf<"Button">>();
-  expectTypeOf<{ onClick: typeof onClick }>().toExtend<FixedBy<typeof TabsTab>>();
+  expectTypeOf<{ onClick: typeof onClick }>().toExtend<FixedBy<typeof AccordionControl>>();
   expectTypeOf<DefaultsOf<"Accordion">>().toHaveProperty("chevron");
   expectTypeOf<FixedBy<typeof Accordion>>().toHaveProperty("chevron");
   expectTypeOf<DefaultsOf<"AccordionControl">>().not.toHaveProperty("chevron");
   expectTypeOf<FixedBy<typeof AccordionControl>>().not.toHaveProperty("chevron");
   expectTypeOf<DefaultsOf<"Alert">["title"]>().toEqualTypeOf<string | false | undefined>();
   expectTypeOf<FixedBy<typeof Alert>["title"]>().toEqualTypeOf<string | false | undefined>();
+  expectTypeOf<DefaultsOf<"Blockquote">["cite"]>().toEqualTypeOf<string | false | undefined>();
+  expectTypeOf<FixedBy<typeof Blockquote>["cite"]>().toEqualTypeOf<string | false | undefined>();
   expectTypeOf<DefaultsOf<"Alert">>().not.toHaveProperty("icon");
   expectTypeOf<{ title: false }>().toExtend<DefaultsOf<"Button">>();
-  expectTypeOf<{ title: false }>().toExtend<FixedBy<typeof TabsTab>>();
+  expectTypeOf<{ title: false }>().toExtend<FixedBy<typeof AccordionControl>>();
 });
 
 type ReceivedBy<Form> = Form extends (theme: never, props: infer Props) => unknown ? Props : never;
@@ -137,4 +146,17 @@ test("a part whose behaviour measures it takes a style string, as every root doe
   expectTypeOf<StyleOf<AccordionPanelProps>>().toEqualTypeOf<StyleOf<ButtonProps>>();
   expectTypeOf<StyleOf<TabsIndicatorProps>>().toEqualTypeOf<StyleOf<ButtonProps>>();
   expectTypeOf<string>().toExtend<StyleOf<CollapseProps>>();
+});
+
+type Other = NonNullable<OsechiTheme["other"]>;
+
+test("a theme's other takes any key and reads one that is not declared as unknown", () => {
+  expectTypeOf<{ heroHeight: string; links: { docs: string } }>().toExtend<Other>();
+  expectTypeOf<Other["heroHeight"]>().toEqualTypeOf<unknown>();
+});
+
+test("a theme's cursorType and fontWeights take no other name", () => {
+  expectTypeOf<{ cursorType: "grab" }>().not.toExtend<OsechiTheme>();
+  expectTypeOf<{ medium: "600" }>().toExtend<NonNullable<OsechiTheme["fontWeights"]>>();
+  expectTypeOf<NonNullable<OsechiTheme["fontWeights"]>>().not.toHaveProperty("semibold");
 });

@@ -18,6 +18,10 @@ export function nearestTo(offset: number, tops: readonly number[]): number {
   );
 }
 
+export function isAtTheEnd(fromStart: number, room: number): boolean {
+  return fromStart > 0 && room > 0 && !scrollableSides(fromStart, room).canScrollEnd;
+}
+
 export type ScrollAxis = "x" | "y";
 
 export type ScrollAlignment = "start" | "end" | "center";

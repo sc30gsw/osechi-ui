@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { git, gitRun } from "#/scripts/git.ts";
@@ -10,21 +10,26 @@ import {
   failedOnBaseIn,
 } from "#/scripts/pull-request-check/execute.ts";
 import {
+  type Earlier,
   keep,
+  keepOnlyStoryRecords,
   keepPassed,
   lastPassed,
   type PassedFiles,
+  storyRecordsOf,
 } from "#/scripts/pull-request-check/kept.ts";
 import {
   type Check,
   checksFor,
+  e2eLeftToTheDailyRun,
   filesReached,
   narrowed,
   onlyOnSource,
   repeatsOnSource,
   sharedIn,
 } from "#/scripts/pull-request-check/plan.ts";
-import { factsOf } from "#/scripts/pull-request-check/reads.ts";
+import { isPlayedByComponent } from "#/scripts/pull-request-check/components.ts";
+import { factsOf, unreachedIn } from "#/scripts/pull-request-check/reads.ts";
 import {
   type Checkout,
   dirtyProblems,
@@ -37,6 +42,7 @@ import {
   recordProblems,
   type Seen,
 } from "#/scripts/pull-request-check/record.ts";
+import { storySpec } from "#/scripts/fails-first.ts";
 import { changedSince } from "#/scripts/story-spec-affected.ts";
 import { installIfNeeded } from "#/scripts/worktree-run.ts";
 
@@ -63,19 +69,37 @@ function planFrom(cwd: string, branchedAt: string) {
   const facts = factsOf(cwd, branchedAt, changed);
   for (const { file, reached } of sharedIn(facts))
     say(`shared code: ${reached.length} of ${facts.parts.size} public modules read ${file}.`);
-  return { changed, plan: checksFor(facts) };
+  for (const file of e2eLeftToTheDailyRun(facts))
+    say(`related e2e: ${file} is reached and does not run here. The daily run on main plays it.`);
+  const checks = checksFor(facts);
+  const plays = checks.some(
+    ({ id, files }) =>
+      id === "related tests" &&
+      files.some((file) => isPlayedByComponent(readFileSync(join(cwd, file), "utf8"))),
+  );
+  const unreachedComponents = plays ? unreachedIn(cwd, branchedAt, changed) : [];
+  if (unreachedComponents.length === 0) return { changed, plan: checks };
+  say(`related tests: ${unreachedComponents.length} components are not reached.`);
+  return {
+    changed,
+    plan: checks.map((check) =>
+      check.id === "related tests" ? { ...check, unreachedComponents } : check,
+    ),
+  };
 }
 
-function stillPassed(cwd: string): PassedFiles {
-  const earlier = lastPassed(cwd);
-  if (earlier === undefined) return {};
+function stillPassed(cwd: string, earlier: Earlier, head: string): PassedFiles {
   const reached = filesReached(factsOf(cwd, earlier.head, changedSince(earlier.head, cwd)));
-  return Object.fromEntries(
+  const passed: PassedFiles = Object.fromEntries(
     Object.entries(earlier.passed).map(([id, files]) => [
       id,
       narrowed.has(id) ? files.filter((file) => !reached.has(file)) : [],
     ]),
   );
+  const judged = passed["story spec"] ?? [];
+  const stories = judged.filter((file) => file !== storySpec);
+  const recorded = keepOnlyStoryRecords(cwd, { from: earlier.head, to: head }, stories);
+  return { ...passed, "story spec": recorded.length === stories.length ? judged : recorded };
 }
 
 function reusing(execute: Execute, cwd: string): Execute {
@@ -84,7 +108,8 @@ function reusing(execute: Execute, cwd: string): Execute {
     const now = checkoutAt(cwd);
     return now.head === head && now.dirty.length === 0;
   };
-  const before = stillPassed(cwd);
+  const earlier = lastPassed(cwd);
+  const before = earlier === undefined ? {} : stillPassed(cwd, earlier, head);
   let passed = before;
   keepPassed(cwd, head, passed);
   return async (check) => {
@@ -98,7 +123,14 @@ function reusing(execute: Execute, cwd: string): Execute {
     if (narrowed.has(check.id) && isUnchanged()) {
       passed = {
         ...passed,
-        [check.id]: [...kept, ...filesPassedIn({ ...ended, check: { ...check, files } })],
+        [check.id]: [
+          ...kept,
+          ...filesPassedIn({ ...ended, check: { ...check, files } }).filter(
+            (file) =>
+              check.unreachedComponents === undefined ||
+              !isPlayedByComponent(readFileSync(join(cwd, file), "utf8")),
+          ),
+        ],
       };
       keepPassed(cwd, head, passed);
     }
@@ -111,16 +143,20 @@ async function seenOf(
   execute: Execute,
   known: KnownRed[],
   failedOnBase: FailedOnBase,
+  changed: readonly string[],
 ): Promise<Seen[]> {
   const seen: Seen[] = [];
   for (const check of plan) {
     say(`running ${check.id}${check.files.length === 0 ? "" : `, ${check.files.length} files`}`);
     const ended = await execute(check);
     seen.push(ended);
-    const failed = new Set(
-      ended.tests.filter(({ state }) => state === "failed").map(({ file }) => file),
-    );
-    if (failed.size > 0) known.push(...(await failedOnBase(check, [...failed])));
+    const failed = [
+      ...new Set(ended.tests.filter(({ state }) => state === "failed").map(({ file }) => file)),
+    ];
+    if (failed.length > 0 && !failed.some((file) => changed.includes(file))) {
+      say(`running ${failed.length} failed files again on the base`);
+      known.push(...(await failedOnBase(check, failed)));
+    }
     if (problemsOf(ended, known).length > 0) break;
   }
   return seen;
@@ -139,11 +175,7 @@ export async function checkRelated(
   const { changed, plan } = planFrom(cwd, branchedAt);
   const known: KnownRed[] = [];
   const here = plan.filter(({ id }) => id !== onlyOnSource);
-  const seen = await seenOf(here, reusing(execute, cwd), known, async (check, failed) => {
-    if (failed.some((file) => changed.includes(file))) return [];
-    say(`running ${failed.length} failed files again on the base`);
-    return failedOnBase(check, failed);
-  });
+  const seen = await seenOf(here, reusing(execute, cwd), known, failedOnBase, changed);
   const made = recordOf({
     before,
     after: checkoutAt(cwd),
@@ -186,15 +218,13 @@ export async function repeatOnSource(
     }))
     .filter(({ id, files }) => id === "static" || files.length > 0);
   const { execute, failedOnBase } = machineAgainst(base);
-  const known = record.redOnBase.filter(({ check }) => check !== onlyOnSource);
-  const seen = await seenOf(again, execute, known, (check, failed) =>
-    check.id === onlyOnSource ? failedOnBase(check, failed) : Promise.resolve([]),
-  );
+  const known: KnownRed[] = [];
+  const seen = await seenOf(again, execute, known, failedOnBase, changed);
   return seen.flatMap((each) => problemsOf(each, known));
 }
 
-function machineIn(cwd: string, { ref }: Base): Machine {
-  return { execute: executeIn(cwd, ref), failedOnBase: failedOnBaseIn(cwd, ref) };
+function machineIn(cwd: string, { ref }: Base, records?: string): Machine {
+  return { execute: executeIn(cwd, ref, records), failedOnBase: failedOnBaseIn(cwd, ref) };
 }
 
 async function run(args: string[]): Promise<Problems> {
@@ -210,7 +240,8 @@ async function run(args: string[]): Promise<Problems> {
   if (positionals.join(" ") === "related") {
     if (!isBranchName(values.base)) return [`${values.base} is no branch this can compare with.`];
     const base = baseNamed(values.base, values.remote);
-    return checkRelated(cwd, base, machineIn(cwd, base));
+    const records = storyRecordsOf(cwd, checkoutAt(cwd).head);
+    return checkRelated(cwd, base, machineIn(cwd, base, records));
   }
   if (positionals.join(" ") !== "repeated") return [usage];
   return repeatOnSource(cwd, process.env.RECORD ?? "", (base) => {

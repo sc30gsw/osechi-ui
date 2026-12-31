@@ -2,9 +2,24 @@ import { describe } from "@e2e-dev/web";
 import { expect, type Screen } from "e2e";
 import { breakpointWidths, libraryStyleMark } from "../../../packages/core/src/style-prop-table.ts";
 import type { Expected } from "../../../scripts/expected-values.ts";
-import { located, test } from "#/tests/support/e2e-playground.ts";
+import { located, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { expectTheBoxCascade } from "#/tests/support/box-cascade-e2e.ts";
 import { evaluateThroughTheNumbers } from "#/tests/support/targets.ts";
+
+const test = base.extend(
+  showsOnly(
+    "../src/sections/BoxSection.tsx",
+    "../src/sections/FlexSection.tsx",
+    "../src/sections/GroupSection.tsx",
+    "../src/sections/StackSection.tsx",
+    "../src/sections/GridSection.tsx",
+    "../src/sections/SimpleGridSection.tsx",
+    "../src/sections/ContainerSection.tsx",
+    "../src/sections/CenterSection.tsx",
+    "../src/sections/SpaceSection.tsx",
+  ),
+);
 
 const pixelsPerMediaQueryEm = 16;
 const mdBreakpointInPixels = Number.parseFloat(breakpointWidths.md) * pixelsPerMediaQueryEm;

@@ -268,3 +268,16 @@ describe("isValid", () => {
     expect(form.isValid()).toBe(false);
   });
 });
+
+test("initialize clears every error, and none with clearInputErrorOnChange set to false", () => {
+  const initialErrors = { name: "Taken", city: "Unknown" };
+  const initialValues = { name: "", city: "" };
+  const clears = mountForm({ initialValues, initialErrors });
+  const keeps = mountForm({ initialValues, initialErrors, clearInputErrorOnChange: false });
+
+  for (const form of [clears, keeps]) form.initialize({ name: "Aya", city: "" });
+  flush();
+
+  expect({ ...clears.errors }).toStrictEqual({});
+  expect({ ...keeps.errors }).toStrictEqual(initialErrors);
+});

@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { computed, fixture, tabs, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, computed, fixture, tabs, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -136,6 +136,129 @@ function pressed(key: string): boolean {
     new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
   );
 }
+
+const corners = [
+  "border-start-start-radius",
+  "border-start-end-radius",
+  "border-end-start-radius",
+  "border-end-end-radius",
+] as const;
+
+type Corner = (typeof corners)[number];
+
+type JoinedPanel = {
+  readonly id: string;
+  readonly when: string;
+  readonly given: Given;
+  readonly square: Corner | undefined;
+};
+
+const joinedPanels: readonly JoinedPanel[] = [
+  {
+    id: "first",
+    when: "the first tab is selected",
+    given: {},
+    square: "border-start-start-radius",
+  },
+  {
+    id: "middle",
+    when: "a tab between two others is selected",
+    given: { root: { defaultValue: "b" } },
+    square: undefined,
+  },
+  {
+    id: "centred",
+    when: "the first tab of a centred list is selected",
+    given: { TabsList: { justify: "center" } },
+    square: undefined,
+  },
+  {
+    id: "own-variant",
+    when: "the first tab is selected and has a look of its own",
+    given: { TabsTab: { variant: "pills" } },
+    square: undefined,
+  },
+  {
+    id: "own-list",
+    when: "the first tab is selected and the list has a look of its own",
+    given: { TabsList: { variant: "pills" } },
+    square: undefined,
+  },
+  {
+    id: "spread-first",
+    when: "the first tab of a list spread from edge to edge is selected",
+    given: { TabsList: { justify: "space-between" } },
+    square: "border-start-start-radius",
+  },
+  {
+    id: "spread-last",
+    when: "the last tab of a list spread from edge to edge is selected",
+    given: { root: { defaultValue: "c" }, TabsList: { justify: "space-between" } },
+    square: "border-start-end-radius",
+  },
+  {
+    id: "end",
+    when: "the last tab of a list at the end is selected",
+    given: { root: { defaultValue: "c" }, TabsList: { justify: "flex-end" } },
+    square: "border-start-end-radius",
+  },
+  {
+    id: "last-at-the-start",
+    when: "the last tab of a list at the start is selected",
+    given: { root: { defaultValue: "c" } },
+    square: undefined,
+  },
+  {
+    id: "grown-first",
+    when: "the first tab of a grown list is selected, whatever its justify",
+    given: { TabsList: { grow: true, justify: "center" } },
+    square: "border-start-start-radius",
+  },
+  {
+    id: "grown-last",
+    when: "the last tab of a grown list is selected",
+    given: { root: { defaultValue: "c" }, TabsList: { grow: true } },
+    square: "border-start-end-radius",
+  },
+  {
+    id: "inverted-first",
+    when: "the first tab of an inverted list is selected",
+    given: { root: { inverted: true } },
+    square: "border-end-start-radius",
+  },
+  {
+    id: "inverted-last",
+    when: "the last tab of a grown, inverted list is selected",
+    given: { root: { inverted: true, defaultValue: "c" }, TabsList: { grow: true } },
+    square: "border-end-end-radius",
+  },
+  {
+    id: "left-first",
+    when: "the first tab of a vertical list is selected",
+    given: { root: { orientation: "vertical" } },
+    square: "border-start-start-radius",
+  },
+  {
+    id: "left-last",
+    when: "the last tab of a vertical list is selected",
+    given: { root: { orientation: "vertical", defaultValue: "c" } },
+    square: "border-end-start-radius",
+  },
+  {
+    id: "right-first",
+    when: "the first tab of a vertical list on the right is selected",
+    given: { root: { orientation: "vertical", placement: "right" } },
+    square: "border-start-end-radius",
+  },
+  {
+    id: "right-last",
+    when: "the last tab of a vertical list on the right is selected",
+    given: {
+      root: { orientation: "vertical", placement: "right", defaultValue: "c" },
+    },
+    square: "border-end-end-radius",
+  },
+];
 
 type Walk = {
   readonly id: `Tabs.keys.${string}`;
@@ -513,20 +636,37 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
       decision: "Q171",
     },
-    {
-      id: "Tabs.variant.pills",
-      says: 'variant="pills" puts data-variant="pills" on the root, the list and every tab',
+    ...(["pills", "inset", "pill-compact", "contained", "enclosed"] as const).map(
+      (variant): TabsEntry => ({
+        id: `Tabs.variant.${variant}`,
+        says: `variant="${variant}" puts data-variant="${variant}" on the root, the list and every tab`,
+        about: "prop variant",
+        fixture: tabs({ root: { variant } }),
+        assert: ({ root, at, all }) => {
+          expect(dataOf([root, at(list), ...all(tab)], "data-variant"), "data-variant").toEqual([
+            variant,
+            variant,
+            variant,
+            variant,
+          ]);
+        },
+        status: "holds",
+      }),
+    ),
+    ...joinedPanels.map(({ id, when, given: props, square }): TabsEntry => ({
+      id: `Tabs.variant.enclosed.${id}`,
+      says: `the panel of an enclosed Tabs has ${square === undefined ? "four round corners" : `a square ${square} and three round corners`} when ${when}`,
       about: "prop variant",
-      fixture: tabs({ root: { variant: "pills" } }),
-      assert: ({ root, at, all }) => {
+      fixture: given({ ...props, root: { variant: "enclosed", ...props.root } }),
+      assert: ({ at }) => {
+        const style = getComputedStyle(at(panels));
         expect(
-          dataOf([at(list), ...all(tab)], "data-variant"),
-          "the list's and tabs' data-variant",
-        ).toEqual(["pills", "pills", "pills"]);
-        expect(root.getAttribute("data-variant"), "the root's data-variant").toBe("pills");
+          corners.filter((corner) => style.getPropertyValue(corner) === "0px"),
+          "the square corners",
+        ).toEqual(square === undefined ? [] : [square]);
       },
       status: "holds",
-    },
+    })),
     {
       id: "Tabs.variant.default",
       says: 'with no variant, the root, the list and every tab carry data-variant="default"',
@@ -673,7 +813,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       about: "prop radius",
       fixture: tabs({ root: { radius: 8 } }),
       assert: ({ root, update }) => {
-        expect(computed(root, "--tabs-radius"), "--tabs-radius").toBe("0.5rem");
+        expect(computed(root, "--tabs-radius"), "--tabs-radius").toBe(pixelsInRem(8));
         update({ radius: "xs" });
         expect(computed(root, "--tabs-radius"), "--tabs-radius from a key").not.toBe("0.5rem");
       },
@@ -1098,7 +1238,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       assert: async ({ all, update }) => {
         onChange.mockClear();
         all(tab)[0].click();
-        await new Promise((settled) => setTimeout(settled, 50));
+        await atRest();
         expect(shownTabs(all), "without it").toEqual({ selected: [0], shown: [0] });
         expect(onChange, "without it").not.toHaveBeenCalled();
         update({ allowTabDeactivation: true });
@@ -1295,7 +1435,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
         all(tab)[0].focus();
         for (const key of ["End", "End", "ArrowRight", "Home", "ArrowLeft"]) {
           pressed(key);
-          await new Promise((settled) => setTimeout(settled, 50));
+          await atRest();
         }
         expect(
           onChange.mock.calls.map(([value]) => value),
@@ -1474,7 +1614,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       assert: async ({ all }) => {
         onChange.mockClear();
         all(tab)[0].click();
-        await new Promise((settled) => setTimeout(settled, 50));
+        await atRest();
         expect(selectedIn(all(tab)), "selected").toEqual([1]);
         expect(onChange, "onChange").not.toHaveBeenCalled();
       },
@@ -1506,7 +1646,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
         expect(dataOf(each, "disabled"), "disabled").toEqual([null, "", null]);
         expect(dataOf(each, "data-disabled"), "data-disabled").toEqual([null, "", null]);
         each[1].click();
-        await new Promise((settled) => setTimeout(settled, 50));
+        await atRest();
         expect(selectedIn(each), "selected").toEqual([0]);
       },
       status: "holds",

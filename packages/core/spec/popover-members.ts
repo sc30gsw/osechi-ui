@@ -2,11 +2,13 @@ import { expect } from "vite-plus/test";
 import { fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { ComponentName, ContractId, Fixture, Props, Reference } from "#/spec/format.ts";
 import { opened, popover, type PopoverEntry, soon } from "#/spec/popover-reference.ts";
+import { popoverContextMenus } from "#/spec/popover-context-menu.ts";
+import { refusedChildren } from "#/spec/refused-children.ts";
 import { expectStyleProps, layoutStatuses, stylePropCases } from "#/spec/shared.ts";
-import { type MemberEntry, memberSuite, seenFrom } from "#/spec/system-props.ts";
+import { type MemberEntry, memberSuite, onMember } from "#/spec/system-props.ts";
 
 const name = "PopoverDropdown";
-const place = 3;
+const membersAsWritten: readonly ComponentName[] = ["PopoverTarget", "Box", name];
 
 const aPart = {
   props: [],
@@ -29,16 +31,6 @@ const statuses = {
 const idOf = (area: string) => `Popover.dropdown-${area}` as ContractId;
 
 const dropdown = (props: Props): Fixture => opened({ withArrow: true }, { ofDropdown: props });
-
-function onTheDropdown({ withProps, ...shown }: Fixture): Fixture {
-  if (withProps === undefined || typeof shown.children !== "object") return shown;
-  return {
-    ...shown,
-    children: shown.children.map((child) =>
-      child.component === name ? { ...child, withProps } : child,
-    ),
-  };
-}
 
 const position: MemberEntry = {
   id: idOf("style-props.position"),
@@ -162,26 +154,10 @@ const targets: readonly PopoverEntry[] = [
     says: "Popover.Target refuses text, a number, two elements and nothing, and says what it takes",
     about: "export PopoverTarget",
     fixture: fixture("Box", {}, [fixture("Box", {}, "Inside")]),
-    assert: ({ exports, inside }) => {
-      const pair = () =>
-        ["a", "b"].map((text) => Object.assign(document.createElement("b"), { text }));
-      const thrown = ["text", 7, pair(), null].map((children) => {
-        try {
-          return inside(() => {
-            const shown = Reflect.apply(Object(exports["Popover"]), undefined, [
-              {
-                get children() {
-                  return Reflect.apply(Object(exports["PopoverTarget"]), undefined, [{ children }]);
-                },
-              },
-            ]);
-            return String(readThrough(shown));
-          });
-        } catch (error) {
-          return String(error);
-        }
-      });
-      for (const message of thrown) expect(message).toContain(refusal);
+    assert: (rendered) => {
+      for (const message of refusedChildren(rendered, "Popover", "PopoverTarget")) {
+        expect(message).toContain(refusal);
+      }
     },
     status: "holds",
   },
@@ -230,12 +206,6 @@ const targets: readonly PopoverEntry[] = [
   },
 ];
 
-function readThrough(shown: unknown): unknown {
-  if (typeof shown === "function") return readThrough(shown());
-  if (Array.isArray(shown)) return shown.map(readThrough);
-  return shown;
-}
-
 const own: readonly PopoverEntry[] = [
   {
     id: "Popover.dropdown.position-attribute",
@@ -262,11 +232,7 @@ const own: readonly PopoverEntry[] = [
 ];
 
 export const popoverMembers: readonly PopoverEntry[] = [
-  ...[...system, position].map((entry): PopoverEntry => ({
-    ...entry,
-    fixture: onTheDropdown(entry.fixture),
-    assert: (rendered) => entry.assert(seenFrom(name, place, rendered)),
-  })),
+  ...[...system, position].map((entry) => onMember(name, membersAsWritten, entry)),
   thrownOutside(
     name,
     "Popover.dropdown-context.outside",
@@ -274,4 +240,10 @@ export const popoverMembers: readonly PopoverEntry[] = [
   ),
   ...own,
   ...targets,
+  ...popoverContextMenus,
+  thrownOutside(
+    "PopoverContextMenu",
+    "Popover.context-menu.context",
+    "PopoverContextMenu: outside a Popover it throws an error that names both",
+  ),
 ];

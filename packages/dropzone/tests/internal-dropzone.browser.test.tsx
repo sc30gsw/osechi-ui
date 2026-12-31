@@ -86,7 +86,19 @@ test("onDragOver runs for files alone and the drag shows a copy", () => {
   const { root } = zoneWith({ onDragOver: over });
   const event = drag(root, "dragover");
   drag(root, "dragover", textData());
-  expect(over.mock.calls).toEqual([[event]]);
+  expect(over).toHaveBeenCalledOnce();
+  expect(over.mock.calls[0]?.[0]).toBe(event);
+  const shows = vi.fn();
+  const moving = new DragEvent("dragover", { bubbles: true, cancelable: true });
+  const data = {
+    types: ["Files"],
+    items: [],
+    set dropEffect(effect: string) {
+      shows(effect);
+    },
+  };
+  root.dispatchEvent(Object.defineProperty(moving, "dataTransfer", { value: data }));
+  expect(shows.mock.calls).toEqual([["copy"]]);
   expect(event.defaultPrevented).toBe(true);
 });
 
@@ -98,6 +110,7 @@ test("a parent hears drag events, and none with dragEventsBubbling false", () =>
   const bubbling = zoneWith();
   drag(bubbling.root, "dragenter");
   drag(bubbling.root, "drop");
+  expect(heard).toEqual(["dragenter", "drop"]);
   const kept = zoneWith({ dragEventsBubbling: false });
   drag(kept.root, "dragenter");
   drag(kept.root, "drop");
@@ -121,7 +134,51 @@ test("a file dropped beside it does not open in the page, unless preventDropOnDo
   setPrevents(true);
   flush();
   unmount();
+  expect(drag(document.body, "dragover").defaultPrevented).toBe(false);
   expect(drag(document.body, "drop").defaultPrevented).toBe(false);
+});
+
+test("a drag over it is claimed only while it takes drags", async () => {
+  const events = ["dragenter", "dragover", "dragleave", "drop"] as const;
+  const claims = (root: HTMLElement) => events.map((type) => drag(root, type).defaultPrevented);
+  const onDragOver = vi.fn();
+  const taking = zoneWith({ preventDropOnDocument: false });
+  expect(claims(taking.root)).toEqual([true, true, true, true]);
+  const idle = zoneWith({ preventDropOnDocument: false, activateOnDrag: false, onDragOver });
+  expect(claims(idle.root)).toEqual([false, false, false, false]);
+  await settled();
+  expect([idle.calls, onDragOver.mock.calls]).toEqual([[], []]);
+});
+
+test("files that go down beside it end the drag it shows", async () => {
+  const { root, controller } = zoneWith();
+  drag(root, "dragenter");
+  await settled();
+  expect(controller.shown()).toBe("accept");
+  drag(document.body, "drop");
+  flush();
+  expect(controller.shown()).toBe("idle");
+});
+
+test("it works with no handler given", async () => {
+  const none = {
+    onDrop: undefined,
+    onDropAny: undefined,
+    onReject: undefined,
+    onDragEnter: undefined,
+    onDragLeave: undefined,
+    onFileDialogOpen: undefined,
+    onFileDialogCancel: undefined,
+  };
+  const errors = errorsOfThePage();
+  const { root, input, controller } = zoneWith({ ...none, accept: ["image/png"] });
+  nativeDialogs(input);
+  for (const type of ["dragenter", "dragover", "dragleave", "drop"] as const) drag(root, type);
+  drag(root, "drop", [text]);
+  controller.open();
+  input.dispatchEvent(new Event("cancel", { bubbles: true }));
+  await settled();
+  expect(errors).toEqual([]);
 });
 
 test("with activateOnDrag false a drag and a drop do nothing, and a paste still counts", async () => {
@@ -148,8 +205,8 @@ test("a click, Enter and Space open the file dialog once each, and no key presse
   const dialogs = nativeDialogs(input);
   child.click();
   expect(press(root, "Enter").defaultPrevented).toBe(true);
-  press(root, " ");
-  press(root, "a");
+  expect(press(root, " ").defaultPrevented).toBe(true);
+  expect(press(root, "a").defaultPrevented).toBe(false);
   press(child, "Enter");
   expect(dialogs.opened).toBe(3);
   expect(calls).toEqual(["open", "open", "open"]);
@@ -217,6 +274,37 @@ test("getFilesFromEvent gives the files, plain ones get a path, and its failure 
   expect([errors, calls]).toEqual([[failure], []]);
 });
 
+test("getFilesFromEvent may give dragged items, and a file keeps the path it has", async () => {
+  const onDrop = vi.fn();
+  const own = Object.assign(png("b.png"), { path: "album/b.png", relativePath: "album/b.png" });
+  const data = dataOf([png()]);
+  const { root } = zoneWith({
+    onDrop,
+    getFilesFromEvent: async () => [...Array.from(data.items), own],
+  });
+  drag(root, "drop");
+  await settled();
+  expect(onDrop.mock.calls[0]?.[0]).toMatchObject([
+    { name: "a.png", path: "./a.png" },
+    { name: "b.png", path: "album/b.png", relativePath: "album/b.png" },
+  ]);
+});
+
+test("the failure of a drag that has ended reaches nobody", async () => {
+  const { waiting, getFilesFromEvent } = filesOnRequest();
+  const { root } = zoneWith({ getFilesFromEvent });
+  const errors = errorsOfThePage();
+  drag(root, "dragenter");
+  drag(root, "dragleave");
+  waiting[0]?.fail("left");
+  await settled();
+  drag(root, "dragenter");
+  unmount();
+  waiting[1]?.fail("gone");
+  await settled();
+  expect(errors).toEqual([]);
+});
+
 test("a drag whose getFilesFromEvent fails shows nothing, and the failure reaches the page", async () => {
   const { waiting, getFilesFromEvent } = filesOnRequest();
   const { root, controller } = zoneWith({ getFilesFromEvent });
@@ -225,6 +313,21 @@ test("a drag whose getFilesFromEvent fails shows nothing, and the failure reache
   waiting[0]?.fail("unreadable");
   await settled();
   expect([errors, controller.shown()]).toEqual([["unreadable"], "idle"]);
+});
+
+test("a drag whose getFilesFromEvent fails leaves a drop still being read to arrive", async () => {
+  const onDrop = vi.fn();
+  const { waiting, getFilesFromEvent } = filesOnRequest();
+  const { root } = zoneWith({ getFilesFromEvent, onDrop });
+  const errors = errorsOfThePage();
+  drag(root, "drop");
+  drag(root, "dragenter");
+  waiting[1]?.fail("unreadable");
+  await settled();
+  waiting[0]?.arrive([png()]);
+  await settled();
+  expect(errors).toEqual(["unreadable"]);
+  expect(onDrop.mock.calls.map(([files]) => files)).toMatchObject([[{ name: "a.png" }]]);
 });
 
 test("a dropzone that leaves the page calls nothing for a drop still being read, nor for open()", async () => {
@@ -277,22 +380,71 @@ test("useFsAccessApi asks showOpenFilePicker for the accepted types, and its fil
   });
 });
 
-test("a picker the user closes cancels, and one the browser refuses gives way to the input from then on", async () => {
-  const failures = ["AbortError", "NotAllowedError"];
-  const picker = vi.fn<Picker>(async () => {
-    throw new DOMException("no", failures.shift());
-  });
-  await withPicker(picker, async () => {
-    const { input, controller, calls } = zoneWith({ useFsAccessApi: true });
-    const dialogs = nativeDialogs(input);
+test("a picker that fails for another reason cancels, and the failure reaches the page", async () => {
+  await withPicker(
+    () => Promise.reject("broken"),
+    async () => {
+      const { input, controller, calls } = zoneWith({ useFsAccessApi: true });
+      const dialogs = nativeDialogs(input);
+      const errors = errorsOfThePage();
+      controller.open();
+      await settled();
+      expect([calls, errors, dialogs.opened]).toEqual([["open", "cancel"], ["broken"], 0]);
+    },
+  );
+});
+
+test("files picked while it takes none are left", async () => {
+  const [takesFiles, setTakesFiles] = createSignal(true);
+  const errors = errorsOfThePage();
+  await withPicker(
+    async () => [{ kind: "file", getFile: async () => png() }],
+    async () => {
+      const { input, controller, calls } = zoneWith({
+        useFsAccessApi: true,
+        get takesFiles() {
+          return takesFiles();
+        },
+      });
+      nativeDialogs(input);
+      controller.open();
+      setTakesFiles(false);
+      flush();
+      await settled();
+      expect([calls, errors]).toEqual([["open"], []]);
+    },
+  );
+});
+
+test("useFsAccessApi opens the input's dialog where the browser has no picker", () => {
+  const { input, controller } = zoneWith({ useFsAccessApi: true });
+  const dialogs = nativeDialogs(input);
+  return withPicker(undefined, async () => {
     controller.open();
-    await settled();
-    expect([calls, dialogs.opened]).toEqual([["open", "cancel"], 0]);
-    controller.open();
-    await settled();
     expect(dialogs.opened).toBe(1);
-    controller.open();
-    await settled();
-    expect([dialogs.opened, picker.mock.calls.length]).toEqual([2, 2]);
   });
 });
+
+test.each(["NotAllowedError", "SecurityError"])(
+  "a picker the user closes cancels, and one the browser refuses with %s gives way to the input from then on",
+  async (refusal) => {
+    const failures = ["AbortError", refusal];
+    const picker = vi.fn<Picker>(async () => {
+      throw new DOMException("no", failures.shift());
+    });
+    await withPicker(picker, async () => {
+      const { input, controller, calls } = zoneWith({ useFsAccessApi: true });
+      const dialogs = nativeDialogs(input);
+      const errors = errorsOfThePage();
+      controller.open();
+      await settled();
+      expect([calls, errors, dialogs.opened]).toEqual([["open", "cancel"], [], 0]);
+      controller.open();
+      await settled();
+      expect(dialogs.opened).toBe(1);
+      controller.open();
+      await settled();
+      expect([dialogs.opened, picker.mock.calls.length]).toEqual([2, 2]);
+    });
+  },
+);

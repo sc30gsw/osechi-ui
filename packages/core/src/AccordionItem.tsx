@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { createEffect } from "solid-js";
 import { AccordionItemContext, useAccordion } from "#/src/accordion-context.ts";
 import { notBlank } from "#/src/headless.ts";
 import {
@@ -30,7 +31,7 @@ const styles = stylex.create({
     borderBlockEndStyle: "solid",
     borderBlockEndWidth: {
       default: 0,
-      ':is([data-variant="default"], [data-variant="contained"]):not(:last-child)': "1px",
+      ':is([data-variant="default"], [data-variant="contained"]):not(:last-child)': "0.0625rem",
     },
     borderRadius: {
       default: 0,
@@ -72,6 +73,10 @@ export function AccordionItem(rawProps: AccordionItemProps) {
   const accordion = useAccordion("Accordion.Item");
   const value = () => notBlank("Accordion.Item", props.value);
   const settled = new Set<(open: boolean) => void>();
+  createEffect(
+    () => ({ state: accordion.state(), item: value() }),
+    ({ state, item }) => state.addItem(item),
+  );
   const { root } = accordion.behaviour.bind(
     createParts("AccordionItem", styles, props, {
       keep: ["value", "children"],

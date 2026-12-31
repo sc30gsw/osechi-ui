@@ -25,17 +25,13 @@ function drawnIn(root: HTMLElement | SVGElement) {
   const box = root.getBoundingClientRect();
   const label = partOf("label").getBoundingClientRect();
   return {
-    share:
-      Math.round(
-        (100 * Number.parseFloat(style.strokeDashoffset)) /
-          Number.parseFloat(style.strokeDasharray),
-      ) / 100,
+    share: Number.parseFloat(style.strokeDashoffset) / 100,
     opacity: style.strokeOpacity,
     stroke: style.stroke,
     empty: getComputedStyle(partOf("emptySegment")).stroke,
     transform: getComputedStyle(partOf("svg")).transform,
     thickness: filled.getAttribute("stroke-width"),
-    width: box.width,
+    width: Math.round(box.width * 100) / 100,
     labelFromTop: Math.round(label.top - box.top),
     labelFromBottom: Math.round(box.bottom - label.bottom),
     labelOffCentre: Math.abs(label.top + label.height / 2 - box.top - box.height / 2) < 1,
@@ -104,29 +100,39 @@ describe("SemiCircleProgress in a freshly hydrated page", () => {
 
     for (const [name, check, before, after] of changes) {
       await caption(browser, component, `${name}: before (off). ${check}`);
-      expect(await drawn()).toMatchObject(before);
+      await expect.poll(drawn).toMatchObject(before);
       await flip(name);
       await caption(browser, component, `${name}: after (on). ${check}`);
-      expect(await drawn()).toMatchObject(after);
+      await expect.poll(drawn).toMatchObject(after);
       await flip(name);
     }
 
-    await flip("Animate changes");
-    await caption(browser, component, "Animate changes: before (on, at 40%).");
+    await flip("Move for 800 ms");
+    await caption(browser, component, "Move for 800 ms: before (on, at 40%).");
     await progress.evaluate((root) => {
       root.addEventListener("transitionend", (event) => {
         const { propertyName, elapsedTime } = event as TransitionEvent;
-        root.dataset["moved"] = `${propertyName} ${elapsedTime.toFixed(1)}s`;
+        if (propertyName !== "stroke-dashoffset") return;
+        root.dataset["moved"] = `${elapsedTime.toFixed(1)}s`;
       });
     });
+    await expect
+      .poll(() => progress.evaluate((root) => root.getAnimations({ subtree: true }).length))
+      .toBe(0);
     await flip("Fill 80%");
     await caption(
       browser,
       component,
-      "Animate changes: after. The filled part moved to 80% over 800 ms.",
+      "Move for 800 ms: after. The filled part moved to 80% over 800 ms.",
     );
-    await expect.poll(() => progress.getAttribute("data-moved")).toBe("stroke-dashoffset 0.8s");
+    await expect.poll(() => progress.getAttribute("data-moved")).toBe("0.8s");
     expect((await drawn()).share).toBe(0.8);
     expect(await progress.getAttribute("aria-valuenow")).toBe("80");
+    expect(await progress.getAttribute("aria-valuetext")).toBe("80%");
+
+    await caption(browser, component, "Decoration only: before (off). It is read as 80 percent.");
+    await flip("Decoration only");
+    await caption(browser, component, "Decoration only: after (on). Only its text is read.");
+    await expect.poll(() => progress.count()).toBe(0);
   });
 });

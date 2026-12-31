@@ -26,7 +26,7 @@ type AnyRule = Rule<unknown, unknown>;
 
 type Validation = { values: unknown; resolve: ResolveValidationError; signal: AbortSignal };
 
-export const unreadableError = "Unknown error";
+const unreadableError = "Unknown error";
 
 function isAnError(value: unknown): boolean {
   return Error.isError(value) || Error.prototype.isPrototypeOf(Object(value));
@@ -64,7 +64,7 @@ function isRule(value: unknown): value is AnyRule {
   return typeof value === "function";
 }
 
-function rootRuleOf(rules: object): AnyRule | undefined {
+function rootRuleOf(rules: unknown): AnyRule | undefined {
   const rule = childOf(rules, formRootRule);
   return isRule(rule) ? rule : undefined;
 }
@@ -73,20 +73,23 @@ function outcomesOf(
   rules: unknown,
   path: string | undefined,
   validation: Validation,
+  scope?: string,
 ): [string, Outcome][] {
   if (!isContainer(rules)) return [];
   return Object.keys(rules).flatMap((key): [string, Outcome][] => {
     const rule: unknown = Reflect.get(rules, key);
     const rulePath = joinPath(path, key);
-    if (isRule(rule)) return [[rulePath, runRule(rule, rulePath, validation)]];
+    const inScope = scope === undefined || isAtOrUnder(rulePath, scope);
+    if (isRule(rule)) return inScope ? [[rulePath, runRule(rule, rulePath, validation)]] : [];
     const value = getPath(rulePath, validation.values);
-    if (!isContainer(rule) || !isContainer(value)) return [];
     const nested = Array.isArray(value)
       ? Array.from(value, (_item, index) =>
-          outcomesOf(rule, joinPath(rulePath, String(index)), validation),
+          outcomesOf(rule, joinPath(rulePath, String(index)), validation, scope),
         ).flat()
-      : outcomesOf(rule, rulePath, validation);
-    const root = rootRuleOf(rule);
+      : isContainer(value)
+        ? outcomesOf(rule, rulePath, validation, scope)
+        : [];
+    const root = inScope ? rootRuleOf(rule) : undefined;
     return root ? [...nested, [rulePath, runRule(root, rulePath, validation)]] : nested;
   });
 }
@@ -103,11 +106,12 @@ export function validateValues<Values>(
   values: Values,
   resolve: ResolveValidationError = messageOf,
   signal: AbortSignal = new AbortController().signal,
+  scope?: string,
 ): FormValidationResult | Promise<FormValidationResult> {
   if (typeof validate === "function") {
     return thenOrNow(validate(values), resultOf);
   }
-  const entries = outcomesOf(validate, undefined, { values, resolve, signal })
+  const entries = outcomesOf(validate, undefined, { values, resolve, signal }, scope)
     .toSorted(([, left], [, right]) => Number(isThenable(left)) - Number(isThenable(right)))
     .map(([path, outcome]) => thenOrNow(outcome, (result): [string, RuleResult] => [path, result]));
   return allOrNow(entries, (settled) => resultOf(Object.fromEntries(settled)));
@@ -120,7 +124,6 @@ function ruleAt(
   at: string | undefined,
   walk: { values: unknown; items: number | undefined },
 ): AnyRule | undefined {
-  if (!isContainer(rules)) return undefined;
   const segment = segments.at(depth) ?? "";
   const next = joinPath(at, segment);
   const last = depth === segments.length - 1;
@@ -130,7 +133,7 @@ function ruleAt(
       : undefined;
   }
   const child = childOf(rules, segment);
-  if (last) return isRule(child) ? child : undefined;
+  if (last) return isRule(child) ? child : rootRuleOf(child);
   const value = getPath(next, walk.values);
   if (!isContainer(child) || !isContainer(value)) return undefined;
   return ruleAt(child, segments, depth + 1, next, {
@@ -147,7 +150,9 @@ export function ruleForPath(path: string, rules: unknown, values: unknown): AnyR
 }
 
 function fieldResultOf(path: string, result: FormValidationResult): FormFieldValidationResult {
-  const key = Object.keys(result.errors).find((errorKey) => isAtOrUnder(errorKey, path));
+  const key = [path, ...Object.keys(result.errors)].find(
+    (errorKey) => isAtOrUnder(errorKey, path) && Object.hasOwn(result.errors, errorKey),
+  );
   if (key === undefined) return { hasError: false, error: null };
   return { hasError: true, error: result.errors[key] };
 }
@@ -157,13 +162,12 @@ function fieldOutcomeOf(result: RuleResult): FormFieldValidationResult {
 }
 
 export function validateFieldValue<Values>(
-  path: unknown,
+  path: string,
   validate: FormValidateInput<Values> | undefined,
   values: Values,
   resolve: ResolveValidationError = messageOf,
   signal: AbortSignal = new AbortController().signal,
 ): FormFieldValidationResult | Promise<FormFieldValidationResult> {
-  if (typeof path !== "string") return { hasError: false, error: null };
   if (typeof validate === "function") {
     return thenOrNow(validate(values), (errors) => fieldResultOf(path, resultOf(errors)));
   }
@@ -171,7 +175,7 @@ export function validateFieldValue<Values>(
   if (rule) {
     return thenOrNow(runRule(rule, path, { values, resolve, signal }), fieldOutcomeOf);
   }
-  return thenOrNow(validateValues(validate, values, resolve, signal), (result) =>
+  return thenOrNow(validateValues(validate, values, resolve, signal, path), (result) =>
     fieldResultOf(path, result),
   );
 }

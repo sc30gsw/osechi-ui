@@ -3,15 +3,7 @@ import type { ComponentName, Fixture, FunctionEntry, Props, Rendered } from "#/s
 import { settled } from "#/spec/shared.ts";
 
 type InlineFieldEntry = FunctionEntry<{
-  readonly props: readonly [
-    "label",
-    "labelPosition",
-    "description",
-    "error",
-    "withErrorStyles",
-    "disabled",
-    "id",
-  ];
+  readonly props: readonly ["label", "labelPosition", "description", "error", "disabled", "id"];
   readonly parts: readonly [];
   readonly variables: readonly [];
   readonly exports: readonly [];
@@ -21,37 +13,22 @@ type InlineField = {
   readonly component: ComponentName;
   readonly control: (props?: Props) => Fixture;
   readonly inputOf: (root: Element) => HTMLInputElement;
-  readonly errorStyles: InlineFieldEntry;
+  readonly errorOn?: "input" | "track";
+  readonly positionOn?: "inner" | "track";
 };
+
+type ErrorStylesEntry = FunctionEntry<{
+  readonly props: readonly ["withErrorStyles"];
+  readonly parts: readonly [];
+  readonly variables: readonly [];
+  readonly exports: readonly [];
+}>;
 
 type ErrorLook = Pick<InlineField, "component" | "control" | "inputOf">;
 
 const labelIn = ({ at }: Pick<Rendered, "at">) => at({ part: "label" });
 
-export function thickBorderInError({ component, control, inputOf }: ErrorLook): InlineFieldEntry {
-  return {
-    id: `${component}.error.styles`,
-    says: "an error gives the box a border of two pixels in the error colour, ticked or not, and with withErrorStyles={false} the box keeps its own",
-    about: "prop withErrorStyles",
-    status: "holds",
-    fixture: control(),
-    assert: ({ root, update }) => {
-      const border = () =>
-        ["border-top-color", "border-top-width"].map((name) => settled(inputOf(root), name));
-      const own = border();
-      update({ error: true });
-      const wrong = border();
-      expect(wrong[0], "the colour of an error").not.toBe(own[0]);
-      expect(wrong[1], "the width with an error").toBe("2px");
-      update({ checked: true });
-      expect(border(), "ticked").toEqual(wrong);
-      update({ checked: false, withErrorStyles: false });
-      expect(border(), "withErrorStyles={false}").toEqual(own);
-    },
-  };
-}
-
-export function oneLineInError({ component, control, inputOf }: ErrorLook): InlineFieldEntry {
+export function oneLineInError({ component, control, inputOf }: ErrorLook): ErrorStylesEntry {
   return {
     id: `${component}.error.styles`,
     says: "an error draws one line of a pixel in the error colour around the box in place of its border, chosen or not, and with withErrorStyles={false} the box keeps its own border",
@@ -79,13 +56,18 @@ export function inlineFieldEntries({
   component,
   control,
   inputOf,
-  errorStyles,
+  errorOn = "input",
+  positionOn = "inner",
 }: InlineField): readonly InlineFieldEntry[] {
+  const marked = (root: Element) =>
+    (errorOn === "input" ? inputOf(root) : inputOf(root).nextElementSibling)?.hasAttribute(
+      "data-error",
+    );
   const describedBy = (root: Element) => inputOf(root).getAttribute("aria-describedby");
   return [
     {
       id: `${component}.label.text`,
-      says: "label shows in a <label> whose for is the input's id, and a press on it ticks the box",
+      says: "label shows in a <label> whose for is the input's id, and a press on it checks the input",
       about: "prop label",
       status: "holds",
       fixture: control({ label: "Agree" }),
@@ -100,13 +82,13 @@ export function inlineFieldEntries({
     },
     {
       id: `${component}.label.position`,
-      says: "labelPosition writes data-label-position on the root and on inner, right unless given, and puts the label after the box or before it",
+      says: `labelPosition writes data-label-position on the root and on ${positionOn}, right unless given, and puts the label after the control or before it`,
       about: "prop labelPosition",
       status: "holds",
       fixture: control({ label: "Agree" }),
       assert: ({ root, at, update }) => {
         const marks = () =>
-          [root, at({ part: "inner" })].map((element) =>
+          [root, at({ part: positionOn })].map((element) =>
             element.getAttribute("data-label-position"),
           );
         const labelIsAfter = () =>
@@ -170,29 +152,28 @@ export function inlineFieldEntries({
     },
     {
       id: `${component}.error.boolean`,
-      says: "error={true} marks the input with data-error and shows no message, and the input is described by none",
+      says: `error={true} marks the ${errorOn} with data-error and shows no message, and the input is described by none`,
       about: "prop error",
       status: "holds",
       fixture: control({ error: true }),
       assert: ({ root, all }) => {
-        expect(inputOf(root).hasAttribute("data-error"), "data-error").toBe(true);
+        expect(marked(root), "data-error").toBe(true);
         expect(all({ part: "error" }), "the message").toEqual([]);
         expect(describedBy(root), "described by").toBeNull();
       },
     },
     {
       id: `${component}.error.data`,
-      says: "an error writes data-error on the input, and error={false} none",
+      says: `an error writes data-error on the ${errorOn}, and error={false} none`,
       about: "prop error",
       status: "holds",
       fixture: control({ error: "Wrong" }),
       assert: ({ root, update }) => {
-        expect(inputOf(root).hasAttribute("data-error"), "an error").toBe(true);
+        expect(marked(root), "an error").toBe(true);
         update({ error: false });
-        expect(inputOf(root).hasAttribute("data-error"), "false").toBe(false);
+        expect(marked(root), "false").toBe(false);
       },
     },
-    errorStyles,
     {
       id: `${component}.error.invalid`,
       says: "an error writes aria-invalid on the input, no error none, and an aria-invalid of the caller's wins",

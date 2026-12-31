@@ -5,6 +5,7 @@ import {
   createAttachment,
   createElementAttachmentWhen,
 } from "#/src/internal-attachment.ts";
+import { containsComposed, deepActiveElement } from "#/src/internal-active.ts";
 import { lookUp } from "#/src/internal-browser-api.ts";
 import {
   disposeAll,
@@ -12,13 +13,13 @@ import {
   listenerSettings,
   watchEvents,
 } from "#/src/internal-listener.ts";
-import { isNode } from "#/src/internal-node.ts";
+import { isHtmlElement, isNode, viewOf } from "#/src/internal-node.ts";
 import { type PressStarts, startedOutside, startsAfter } from "#/src/internal-press-decisions.ts";
 import type { MaybeAccessor, RefSetter } from "#/src/types.ts";
 
-/** Runs with the `pointerup` that completed a press outside, or with a listed event outside. */
+/** Runs with the `pointerup` that completed a press outside, with a listed event outside, or with the window's `blur` when a frame outside took focus. */
 export type ClickOutsideHandler<K extends keyof DocumentEventMap = "pointerup"> = (
-  event: DocumentEventMap[K],
+  event: DocumentEventMap[K] | FocusEvent,
 ) => void;
 
 type ListeningHow = { events: readonly string[] | null; capture: boolean };
@@ -92,6 +93,26 @@ function listenToPresses(current: Listening, handler: (event: Event) => void): (
   ]);
 }
 
+function isFrame(node: Element | null): node is Element {
+  return isHtmlElement(node) && node.localName === "iframe";
+}
+
+function listenToFrames(current: Listening, handler: (event: Event) => void): () => void {
+  const page = pageOf(current);
+  const look: { at: ReturnType<typeof setTimeout> | undefined } = { at: undefined };
+  return disposeAll([
+    watchEvents(viewOf(page) ?? window, ["blur"], (event) => {
+      clearTimeout(look.at);
+      look.at = setTimeout(() => {
+        const active = deepActiveElement(page);
+        if (!isFrame(active)) return;
+        if (current.inside.every((node) => !containsComposed(node, active))) handler(event);
+      }, 0);
+    }),
+    () => clearTimeout(look.at),
+  ]);
+}
+
 /**
  * Calls `handler` when the user presses outside the element its ref is on, and returns that ref.
  * With `nodes`, inside is every node in the list instead, and the ref is not needed. A node that
@@ -110,17 +131,24 @@ function listenToPresses(current: Listening, handler: (event: Event) => void): (
  * not bubble, such as `focus`, calls the handler only with `capture`, and one whose target is the
  * document itself, such as `visibilitychange`, never does.
  *
+ * A press inside an `<iframe>` sends the page no event. The page's window loses focus to the frame
+ * instead, so with every setting of `events` the handler also runs, in the next task, with the
+ * window's `blur` when a frame outside holds focus after it. That is so for a frame that the
+ * keyboard enters too. While focus is in a frame, a press in that one or in another sends no `blur`
+ * and is not heard, and a frame in a closed shadow root is not found.
+ *
  * Each region decides on its own, by containment alone: it neither reads nor prevents an event's
  * default. So a press outside two regions calls both handlers, and a press inside one and outside
  * the other calls only the other's. A component whose child layer is portaled outside its element
  * passes the layer's node through `nodes`, with its own, so a press inside the layer does not count
  * as outside the component.
  *
- * Inside is decided on `composedPath()`, so content in an open shadow root counts as inside its
- * host. A closed shadow root hides its content from that path, so there a listener on each inside
- * node tells a press that starts inside, and the rest of the press, or a listed event, is decided
- * on the path the page sees. An event whose target has left the page, removed by the same press,
- * is never outside, and neither is any event while the document has no body.
+ * Inside is decided on an event's `composedPath()`, and for a frame on the tree around it, so
+ * content in an open shadow root counts as inside its host. A closed shadow root hides its content
+ * from that path, so there a listener on each inside node tells a press that starts inside, and the
+ * rest of the press, or a listed event, is decided on the path the page sees. An event whose target
+ * has left the page, removed by the same press, is never outside, and neither is any event while the
+ * document has no body.
  *
  * `events`, `nodes`, `enabled` (default `true`) and `capture` (default `false`) are live, and the
  * lists are compared by value. `capture` puts the listener that ends a press, or the listed events'
@@ -140,9 +168,12 @@ export function createClickOutside<K extends keyof DocumentEventMap = "pointerup
 ): RefSetter<Element> {
   const call = (event: Event) => handler(event as DocumentEventMap[K]);
   const listen: Attach<[inside: readonly Element[], how: ListeningHow]> = (inside, how) =>
-    how.events === null
-      ? listenToPresses({ ...how, inside }, call)
-      : listenToEvents({ ...how, inside }, how.events, call);
+    disposeAll([
+      how.events === null
+        ? listenToPresses({ ...how, inside }, call)
+        : listenToEvents({ ...how, inside }, how.events, call),
+      listenToFrames({ ...how, inside }, call),
+    ]);
   const how: LiveConfig<ListeningHow | undefined> = () =>
     access(enabled ?? true)
       ? { events: access(events) ?? null, capture: access(capture ?? false) }

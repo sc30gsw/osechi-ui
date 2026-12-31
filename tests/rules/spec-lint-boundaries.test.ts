@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { globSync, readFileSync, symlinkSync } from "node:fs";
 import { join, matchesGlob } from "node:path";
 import { beforeAll, expect, test } from "vite-plus/test";
+import { kernelModules } from "#/scripts/formal-verification.ts";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
@@ -90,8 +91,59 @@ const sectionModulePlants: Planted[] = [
 const boundaries: readonly Boundary[] = [
   {
     boundary: rootRule,
-    file: "apps/playground/src/probe.ts",
+    file: "apps/playground/tests/probe.ts",
     plants: openProgramPlants(true),
+  },
+  {
+    boundary: "app-source",
+    file: "apps/playground/src/probe.ts",
+    plants: [
+      ...openProgramPlants(true),
+      {
+        name: "Button",
+        from: "../../../packages/core/src/Button.tsx",
+        pins: "a library's source",
+        refused: true,
+      },
+      {
+        name: "Button",
+        from: "../../../packages/core/src",
+        pins: "a library's source folder",
+        refused: true,
+      },
+      {
+        name: "Button",
+        from: "../../../packages/core/dist/index.js",
+        pins: "a library's build",
+        refused: true,
+      },
+      { name: "Button", from: "@osechi/core", pins: "a library by its name", refused: false },
+      {
+        name: "cases",
+        from: "../../../packages/primitives/fixtures/server-cases",
+        pins: "a library's fixtures",
+        refused: false,
+      },
+    ],
+  },
+  {
+    boundary: "data-grid",
+    file: "packages/data-grid/src/probe.ts",
+    plants: [
+      ...openProgramPlants(true),
+      ...["aggregationFns", "filterFns", "sortFns", "stockFeatures"].map((name) => ({
+        name,
+        from: "@tanstack/table-core",
+        pins: "every feature or function of the table",
+        refused: true,
+      })),
+      {
+        name: "rowSelectionFeature",
+        from: "@tanstack/table-core",
+        pins: "one feature of the table",
+        refused: false,
+      },
+    ],
   },
   {
     boundary: "packages-core",
@@ -186,9 +238,9 @@ const boundaries: readonly Boundary[] = [
       ...sourcePlants,
     ],
   },
-  {
+  ...["button-family", "inline-card"].map((module) => ({
     boundary: "spec-node-shared-look",
-    file: "packages/core/spec/look/button-family.ts",
+    file: `packages/core/spec/look/${module}.ts`,
     plants: [
       ...openProgramPlants(true),
       { name: "accent", from: "#/spec/look/reference.ts", pins: theReference, refused: false },
@@ -199,7 +251,7 @@ const boundaries: readonly Boundary[] = [
       { name: "mount", from: "../runner.ts", pins: theRunner, refused: true },
       ...sourcePlants,
     ],
-  },
+  })),
   {
     boundary: "spec-runner-module",
     file: "packages/core/spec/runner.ts",
@@ -260,6 +312,16 @@ function sourceOf(plants: readonly Planted[]): string {
     .join("\n")}\n`;
 }
 
+const kernel = kernelModules[0];
+const impureReads = [
+  { read: "document.title", code: "eslint(no-undef)" },
+  { read: "setTimeout(String)", code: "eslint(no-undef)" },
+  { read: "Date.now()", code: "eslint(no-restricted-globals)" },
+  { read: "globalThis.document", code: "eslint(no-restricted-globals)" },
+  { read: "Math.random()", code: "eslint(no-restricted-properties)" },
+] as const;
+const pureReads = ["Math.max(1, 2)", "new Map<string, HTMLElement>()"];
+
 const planted = boundaries.map(({ boundary, file, plants }) => ({
   boundary,
   file,
@@ -296,13 +358,13 @@ async function reportOnProbes(): Promise<Diagnostic[]> {
     "package.json": JSON.stringify({ name: "lint-boundary-probes", type: "module" }),
     "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
     ...Object.fromEntries(planted.map(({ file, cases }) => [file, sourceOf(cases)])),
+    [kernel]: [...impureReads.map(({ read }) => read), ...pureReads]
+      .map((read, index) => `export const read${index} = () => ${read};\n`)
+      .join(""),
   };
   return inTemporaryTree(tree, (root) => {
     symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
-    return reportOn(
-      root,
-      planted.map(({ file }) => file),
-    );
+    return reportOn(root, [...planted.map(({ file }) => file), kernel]);
   });
 }
 
@@ -322,9 +384,22 @@ function helpsAt(file: string, line: number): string[] {
 
 test("the lint run read every probe, so a boundary with no diagnostic refused nothing instead of never being read", () => {
   expect([...new Set(reported.map(({ filename }) => filename))].sort()).toEqual(
-    planted.map(({ file }) => file).sort(),
+    [...planted.map(({ file }) => file), kernel].sort(),
   );
 });
+
+test(
+  "a formal kernel reads no clock, chance, page or timer in its own text, which leaves out the helpers it calls, and keeps the language's own objects",
+  { tags: ["rule:tla-model-specification"] },
+  () => {
+    expect(
+      reported
+        .filter(({ filename }) => filename === kernel)
+        .map(({ code, labels }) => ({ code, line: labels?.[0]?.span.line }))
+        .toSorted((one, other) => Number(one.line) - Number(other.line)),
+    ).toEqual(impureReads.map(({ code }, index) => ({ code, line: index + 1 })));
+  },
+);
 
 test("every override that restricts imports is reached by at least one real-path probe, and the root probe matches none", () => {
   expect(restricting.length).toBeGreaterThan(1);
@@ -375,10 +450,13 @@ const functionSuites = [
   "shared",
   "system-props",
   "input-members",
-  "date-list-members",
+  "calendar-lists",
+  "calendar-pages",
   "field-members",
   "button-members",
   "inline-icon-members",
+  "inline-group-members",
+  "inline-toggle-members",
   "inline-control-members",
   "inline-control-readings",
   "inline-field-members",
@@ -386,6 +464,7 @@ const functionSuites = [
   "checkbox-card-members",
   "checkbox-group-members",
   "checkbox-indicator-members",
+  "switch-readings",
   "radio-readings",
   "radio-card-members",
   "radio-group-members",

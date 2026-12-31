@@ -21,6 +21,7 @@ type VitestRun = {
   readonly projects?: readonly string[];
   readonly testNamePattern?: string;
   readonly passWithNoTests?: true;
+  readonly stopsAtTheFirstFailure?: true;
   readonly seed?: number;
   readonly timeoutMs?: number;
 };
@@ -167,8 +168,9 @@ function tlcRunProblems(prefix: string, run: TlcRun, tree: CheckTree): string[] 
   if (!tree.isTracked(run.model)) {
     problems.push(`${prefix}: TLC model \`${run.model}\` is not tracked.`);
   }
-  if (!run.model.endsWith(".tla")) problems.push(`${prefix}: \`${run.model}\` is not a .tla spec.`);
-  if (!isModelFile(run.model)) problems.push(`${prefix}: \`${run.model}\` is not a model file.`);
+  if (!isModelFile(run.model) || run.model.endsWith(".cfg")) {
+    problems.push(`${prefix}: \`${run.model}\` is not a .tla or .tla.ts model.`);
+  }
   return problems;
 }
 
@@ -258,6 +260,12 @@ function validateFailureEntries(
     tool !== "vitest" && expectation.othersPass
       ? [`${prefix}: othersPass is only supported for Vitest runs.`]
       : [];
+  const lawFiles = new Set(expectation.fail.map(({ file }) => file));
+  if (expectation.othersPass && runFiles !== undefined && runFiles.isSubsetOf(lawFiles)) {
+    problems.push(
+      `${prefix}: othersPass judges the run's files that no failure names, and each file has one. Drop it, so the run takes only its laws.`,
+    );
+  }
   for (const entry of expectation.fail) {
     problems.push(
       ...validateFailureEntry(prefix, entry, runFiles, tool === "vitest" || tool === "e2e"),
@@ -359,9 +367,9 @@ export function runOfItsLaws({ run, expect }: Step): Run {
   if ((run.tool !== "vitest" && run.tool !== "e2e") || !("fail" in expect)) return run;
   const narrowedAlready = run.tool === "e2e" ? run.grep : run.testNamePattern;
   const lawFiles = new Set(expect.fail.map(({ file }) => file));
-  const judgesOtherTests = expect.othersPass || run.files.some((file) => !lawFiles.has(file));
+  const runsAnotherFile = run.files.some((file) => !lawFiles.has(file));
   const laws = expect.fail.flatMap(({ test }) => (test === undefined ? [] : [RegExp.escape(test)]));
-  if (narrowedAlready !== undefined || judgesOtherTests || laws.length < expect.fail.length) {
+  if (narrowedAlready !== undefined || runsAnotherFile || laws.length < expect.fail.length) {
     return run;
   }
   const pattern = laws.join("|");
@@ -376,9 +384,40 @@ function failsAs(test: ObservedTest, failure: Failure): boolean {
   return failure.test === undefined || test.name.includes(failure.test);
 }
 
+const ranOutOfTime = new RegExp(
+  [
+    String.raw`(?:\w*Error: )?(?:Test|Hook) timed out in \d`,
+    String.raw`(?:\w*Error: )?Property interrupted after \d+ tests`,
+    "TEST_TIMEOUT: ",
+    "ACTION_FAILED: operation timed out",
+    "ACTION_FAILED: .* timed out (?:before the page answered|after its input was dispatched)",
+  ]
+    .map((opening) => `^${opening}`)
+    .join("|"),
+);
+
+const whyUncounted = {
+  threw:
+    "Production threw where no assertion judged it, so these failures do not count. Catch the error in the test and assert on it:",
+  ranOutOfTime:
+    "These tests only ran out of time, which a busy machine does too, so they do not count. Where the break itself makes the test wait for ever, name the timeout in `saying`:",
+};
+
+type Uncounted = keyof typeof whyUncounted;
+
+function uncountedBecause(
+  { threw, messages }: ObservedTest,
+  { saying }: Failure,
+): Uncounted | undefined {
+  if (threw !== undefined) return "threw";
+  const onlyRanOutOfTime =
+    messages.length > 0 && messages.every((message) => ranOutOfTime.test(message));
+  return saying === undefined && onlyRanOutOfTime ? "ranOutOfTime" : undefined;
+}
+
 function matchesFailure(test: ObservedTest, failure: Failure): boolean {
   if (!failsAs(test, failure)) return false;
-  if (test.threw !== undefined) return false;
+  if (uncountedBecause(test, failure) !== undefined) return false;
   if (
     failure.saying !== undefined &&
     !test.messages.some((message) => message.includes(failure.saying ?? ""))
@@ -422,6 +461,23 @@ function unexpectedFailureProblems(
     .map((extra) => `Unexpected failure in ${testNameOf(extra)}.`);
 }
 
+function withUncounted(text: string, failure: Failure, tests: readonly ObservedTest[]): string {
+  const failed = tests.filter((test) => failsAs(test, failure));
+  return Object.entries(whyUncounted).reduce(
+    (told, [reason, why]) =>
+      withSection(
+        told,
+        why,
+        failed
+          .filter((test) => uncountedBecause(test, failure) === reason)
+          .map((test) =>
+            test.threw === undefined ? testNameOf(test) : `${testNameOf(test)}: ${test.threw}`,
+          ),
+      ),
+    text,
+  );
+}
+
 function judgeFailureExpect(expectation: FailExpect, observed: Observed, exit: number): string[] {
   const problems: string[] =
     exit === 0 ? ["Expected the run to fail (non-zero exit), but it exited 0."] : [];
@@ -431,14 +487,10 @@ function judgeFailureExpect(expectation: FailExpect, observed: Observed, exit: n
   for (const failure of expectation.fail) {
     if (!observed.tests.some((test) => matchesFailure(test, failure))) {
       problems.push(
-        withSection(
+        withUncounted(
           `No failed test matched expected failure: ${formatFailureDetail(failure)}.`,
-          "Production threw where no assertion judged it, so these failures do not count. Catch the error in the test and assert on it:",
-          observed.tests.flatMap((test) =>
-            test.threw !== undefined && failsAs(test, failure)
-              ? [`${testNameOf(test)}: ${test.threw}`]
-              : [],
-          ),
+          failure,
+          observed.tests,
         ),
       );
     }
@@ -513,7 +565,8 @@ function neverHolds(failure: string): string[] {
 
 export function verdictOf(expectation: Expect, observed: Observed): string[] {
   const { end } = observed;
-  if (end.kind !== "exited") return neverHolds(runFailures[end.kind]);
+  if (end.kind !== "exited")
+    return neverHolds(runFailures[end.kind]).map((line) => withOutputTail(line, observed));
   const unloaded = observed.tests.filter((test) => test.collectionError);
   if (unloaded.length > 0) {
     const causes = unloaded.flatMap(({ file, messages }) =>
@@ -525,7 +578,9 @@ export function verdictOf(expectation: Expect, observed: Observed): string[] {
       ),
     );
     return neverHolds("failed in its collection").map((line) =>
-      withSection(line, "What its files threw:", causes),
+      causes.length === 0
+        ? withOutputTail(line, observed)
+        : withSection(line, "What its files threw:", causes),
     );
   }
   return "fail" in expectation

@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { dialogOverlayLook } from "#/src/dialog-overlay-look.ts";
 import { useModal } from "#/src/modal-context.ts";
 import type { ModalPartTransitionProps } from "#/src/modal-motion.ts";
 import { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
@@ -11,41 +12,25 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { isUnstyled } from "#/src/part-sources.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { tokens } from "#/src/tokens.stylex.ts";
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
-    "--overlay-color": tokens["--osechi-color-backdrop"],
-    "--overlay-opacity": "1",
-    "--overlay-z-index": "var(--mb-z-index)",
-    height: "100%",
-    margin: 0,
     opacity: {
       default: 1,
-      "[data-starting-style]": 0,
       "[data-ending-style]": 0,
-    },
-    overflow: "clip",
-    padding: 0,
-    pointerEvents: "auto",
-    transitionDelay: {
-      default: "var(--layer-enter-delay, 0ms)",
-      "[data-ending-style]": "var(--layer-exit-delay, 0ms)",
-    },
-    transitionDuration: {
-      default: "var(--layer-enter-duration, 0ms)",
-      "[data-ending-style]": "var(--layer-exit-duration, 0ms)",
+      "[data-starting-style]": "var(--layer-from-opacity, 0)",
     },
     transitionProperty: "opacity",
-    transitionTimingFunction: "var(--layer-timing-function, ease)",
     visibility: {
       default: null,
       "[data-covered]": "hidden",
     },
-    width: "100%",
   },
 });
+
+const styles = withSharedLook(dialogOverlayLook, own);
 
 export type ModalOverlayProps = ElementProps<
   "div",

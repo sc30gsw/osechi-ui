@@ -3,7 +3,7 @@ import type { Page } from "playwright";
 import {
   behaviourSdkHiddenRule,
   LIBRARY_CLASS_PREFIX,
-} from "../../../../packages/core/build-pipeline.mjs";
+} from "../../../../packages/core/build-pipeline.ts";
 import { stableClassPrefix } from "../../../../packages/core/src/stable-class.ts";
 import { baseKey, stylePropClass } from "../../../../packages/core/src/style-prop-table.ts";
 import {
@@ -26,7 +26,7 @@ type RunTimeWrites = {
   theSdkAddedTheHiddenRuleTheBuildReadsFromIt: boolean;
   styleAttributesOnTheTabsParts: string[];
   styleAttributeOnTheHtmlElement: string;
-  inertElementsButCarouselSlides: number;
+  inertElementsButSlidesAndClosedPanels: number;
   tabsPartsThatCarryAClassNeitherTheLibraryNorTheAppGave: number;
 };
 
@@ -47,7 +47,7 @@ export const writesOfTheLibraryAndTheAppAlone: RunTimeWrites = {
     displayedByTheApp.style,
   ].sort(),
   styleAttributeOnTheHtmlElement: "",
-  inertElementsButCarouselSlides: 0,
+  inertElementsButSlidesAndClosedPanels: 0,
   tabsPartsThatCarryAClassNeitherTheLibraryNorTheAppGave: 0,
 };
 
@@ -79,7 +79,9 @@ export async function runTimeWrites(page: Page): Promise<RunTimeWrites> {
           ),
         ].sort(),
         htmlStyle: document.documentElement.getAttribute("style") ?? "",
-        inert: document.querySelectorAll('[inert]:not([data-slot="carousel-item"])').length,
+        inert: document.querySelectorAll(
+          '[inert]:not([data-slot="carousel-item"], [data-testid$="collapse-panel"])',
+        ).length,
         foreign: parts.filter((part) => [...part.classList].some((name) => !ours.test(name)))
           .length,
       };
@@ -99,7 +101,7 @@ export async function runTimeWrites(page: Page): Promise<RunTimeWrites> {
     theSdkAddedTheHiddenRuleTheBuildReadsFromIt: added.includes(sdkHiddenRule),
     styleAttributesOnTheTabsParts: written.partStyles,
     styleAttributeOnTheHtmlElement: written.htmlStyle,
-    inertElementsButCarouselSlides: written.inert,
+    inertElementsButSlidesAndClosedPanels: written.inert,
     tabsPartsThatCarryAClassNeitherTheLibraryNorTheAppGave: written.foreign,
   };
 }

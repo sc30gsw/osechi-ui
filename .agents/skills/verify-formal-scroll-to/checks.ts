@@ -1,27 +1,17 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const { scroller, scrollIntoView } = formalModels;
+const scroller = "formal/scroller/Scroller.tla.ts";
+const scrollIntoView = "formal/scroll-into-view/ScrollIntoView.tla.ts";
 const scrollerKernel = "packages/primitives/src/internal-scroller-decisions.ts";
 const scrollIntoViewKernel = "packages/primitives/src/internal-scroll-into-view-decisions.ts";
-const differential = "tests/formal-scroll-to-differential.test.ts";
 const scrollerPage = "packages/primitives/tests/create-scroller.browser.test.ts";
 const scrollIntoViewPage = "packages/primitives/tests/create-scroll-into-view.browser.test.ts";
 
-const scrollerKernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: {
-    fail: [{ file: differential, test: "the scroller model takes, from each state it reaches" }],
-  },
-} as const;
-const scrollIntoViewKernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: {
-    fail: [
-      { file: differential, test: "the scroll into view model takes, from each state it reaches" },
-    ],
-  },
-} as const;
+const modelRun = (model: typeof scroller | typeof scrollIntoView, saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 const scrollerPageRun = {
   run: { tool: "vitest", files: [scrollerPage], testNamePattern: "model takes" },
   expect: { fail: [{ file: scrollerPage, test: "every step the scroller model takes" }] },
@@ -37,7 +27,7 @@ export default skillChecks({
   run: [
     { tool: "tlc", model: scroller },
     { tool: "tlc", model: scrollIntoView },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     {
       tool: "vitest",
       files: [scrollerPage, scrollIntoViewPage],
@@ -52,44 +42,56 @@ export default skillChecks({
       edits: [
         {
           file: scrollerKernel,
-          replace: "swallowing: state.swallowing || state.moved };",
+          replace: 'swallowing: state.swallowing || state.drag === "far" };',
           with: "swallowing: state.swallowing };",
         },
       ],
-      steps: [scrollerKernelRun, scrollerPageRun],
+      steps: [modelRun(scroller, "onlyTheReleaseOfAFarDragArmsTheSwallow")],
     },
     {
-      name: "a drag that leaves swallows the next click",
-      why: "A drag let go of outside is ended by no click, so the swallow would take the next key's.",
+      name: "a drag that is dropped swallows the next click",
+      why: "No release and no click end a dropped drag, so the swallow would take a click of the user's.",
       edits: [
         {
           file: scrollerKernel,
-          replace: "return { dragging: false, moved: state.moved, swallowing: state.swallowing };",
-          with: 'return dragAfter(state, "released");',
+          replace: '      return { drag: "none", swallowing: state.swallowing };',
+          with: '      return { drag: "none", swallowing: state.drag === "far" };',
         },
       ],
-      steps: [scrollerKernelRun, scrollerPageRun],
+      steps: [modelRun(scroller, "aDropLeavesTheSwallow")],
     },
     {
       name: "the swallow outlives a release that no click follows",
-      why: "The primitive must tell the kernel that no click came, or the next key's click is lost.",
+      why: "The primitive must tell the kernel that the task of the release ended, or every later click is lost.",
       edits: [
         {
           file: "packages/primitives/src/create-scroller.ts",
-          replace: 'step(held, "expired")',
-          with: "undefined",
+          replace: 'setTimeout(() => take("expired"), 0)',
+          with: "setTimeout(() => undefined, 0)",
         },
       ],
       steps: [scrollerPageRun],
     },
     {
-      name: "the swallow is not spent by the click",
-      why: "The primitive must tell the kernel of the click it swallowed, or every later click is lost.",
+      name: "a press right after a drag loses its click",
+      why: "A busy browser can run a key press before the timer of the release, so the press itself must end the swallow.",
       edits: [
         {
           file: "packages/primitives/src/create-scroller.ts",
-          replace: '          step(held, "clicked");\n',
+          replace: '    if (held.state.swallowing) take("expired");\n',
           with: "",
+        },
+      ],
+      steps: [scrollerPageRun],
+    },
+    {
+      name: "a drag ends where the element ends",
+      why: "The primitive must hear the mouse on the whole page, or a release outside never ends the drag.",
+      edits: [
+        {
+          file: "packages/primitives/src/create-scroller.ts",
+          replace: 'watchEvents(element.ownerDocument, ["mouseup"]',
+          with: 'watchEvents<HTMLElement, "mouseup">(element, ["mouseup"]',
         },
       ],
       steps: [scrollerPageRun],
@@ -104,7 +106,7 @@ export default skillChecks({
           with: '      if (phase === "stopping" && signal === "frame") return',
         },
       ],
-      steps: [scrollIntoViewKernelRun, scrollIntoViewPageRun],
+      steps: [modelRun(scrollIntoView, "aScrollAnswersTheUserAtTheNextFrame")],
     },
     {
       name: "a cancelled scroll keeps its frame",
@@ -117,44 +119,6 @@ export default skillChecks({
         },
       ],
       steps: [scrollIntoViewPageRun],
-    },
-    {
-      name: "the model starts a drag at any press",
-      why: "The model's rule that only a draggable strip is dragged must fail when a press ignores draggable.",
-      edits: [
-        {
-          file: scroller,
-          replace: "  /\\ dragging' = (draggable \\/ dragging)",
-          with: "  /\\ dragging' = TRUE",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model: scroller },
-          expect: { fail: [{ file: scroller, saying: "aDragStartsAtAPressWhileDraggable" }] },
-        },
-        scrollerKernelRun,
-      ],
-    },
-    {
-      name: "the model lets the user stop a scroll that is not cancelable",
-      why: "The model's rule on cancelable must fail when a user's scroll ignores it.",
-      edits: [
-        {
-          file: scrollIntoView,
-          replace: 'IF cancelable /\\ phase = "running"',
-          with: 'IF phase = "running"',
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model: scrollIntoView },
-          expect: {
-            fail: [{ file: scrollIntoView, saying: "aScrollThatIsNotCancelableIsNotStopped" }],
-          },
-        },
-        scrollIntoViewKernelRun,
-      ],
     },
   ],
 });

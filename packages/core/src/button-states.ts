@@ -25,12 +25,10 @@ export function nextLoadingPhase(
 ): ButtonLoadingPhase {
   if (loading) {
     if (phase === "idle" || phase === "leaving") return "entering";
-    if (phase === "entering" && transitionEnded) return "loading";
-    return phase;
+    return transitionEnded ? "loading" : phase;
   }
   if (phase === "entering" || phase === "loading") return "leaving";
-  if (phase === "leaving" && transitionEnded) return "idle";
-  return phase;
+  return transitionEnded ? "idle" : phase;
 }
 
 export function isLoaderMounted(phase: ButtonLoadingPhase): boolean {

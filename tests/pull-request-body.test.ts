@@ -3,8 +3,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { composeBody } from "#/scripts/pull-request-body.ts";
-import { imagesEnd, imagesStart } from "#/scripts/pull-request-text.ts";
+import { imagesEnd, imagesStart } from "#/scripts/pull-request-cases.ts";
 import { title } from "#/tests/pull-request-text-cases.ts";
+import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
@@ -13,7 +14,7 @@ const needed = { "specification.md": "Spec.", "scope.md": "Scope.\n", "verificat
 async function composed(parts: Readonly<Record<string, string>>) {
   let result: Awaited<ReturnType<typeof composeBody>> | undefined;
   await inTemporaryTree(parts, async (root) => {
-    result = await composeBody(title, root);
+    result = await composeBody(title, root, []);
   });
   return result;
 }
@@ -73,6 +74,16 @@ test.for([
   ["a part with a section heading", { "why.md": "## Scope\n\nText." }, "why.md holds a heading"],
   ["a part that leaves a code block open", { "why.md": "```ts\ncode" }, "leaves a code block open"],
   ["a part that leaves a comment open", { "why.md": "Text. <!-- todo" }, "leaves a comment open"],
+  [
+    "a review line written by hand, since its hash can be one the reviewer never read",
+    { "verification.md": "Ran.\n\n- Thermos: no Medium or higher at 0123abc" },
+    "verification.md holds a Thermos line. Take it out",
+  ],
+  [
+    "a review line written by hand in the images, which stand in the same section",
+    { "images.md": "- comment-sicko: clean at 0123abc" },
+    "images.md holds a comment-sicko line. Take it out",
+  ],
   ["a folder with the name of a part", { "why.md/tabs.txt": "Text." }, "why.md is no part"],
   ["a folder among the parts", { "img/tabs.txt": "Text." }, "img is no part of a body."],
 ] as const)("refuses %s", async ([, parts, said]) => {
@@ -123,6 +134,9 @@ test("write-pull-request-body.ts writes the body for an edit, and writes nothing
     Object.fromEntries(Object.entries(needed).map(([file, text]) => [`body/${file}`, text])),
     (root) => {
       const to = join(root, "body.md");
+      gitInScratchRepository(root, ["init", "--quiet", "--initial-branch=change"]);
+      gitInScratchRepository(root, ["commit", "--quiet", "--allow-empty", "--message=base"]);
+      gitInScratchRepository(root, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
       const madeUpTerm = "zorblatt";
       const write = (subject: string) =>
         spawnSync(
@@ -137,7 +151,7 @@ test("write-pull-request-body.ts writes the body for an edit, and writes nothing
             to,
           ],
           {
-            cwd: repositoryRoot,
+            cwd: root,
             encoding: "utf8",
             env: { ...process.env, OSECHI_PRIVATE_TERMS: madeUpTerm },
           },

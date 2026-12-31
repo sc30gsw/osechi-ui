@@ -16,14 +16,48 @@ type ShownValue<T> = [
 
 const presses: ReadonlySet<string> = new Set(["click", "keydown", "mousedown", "touchstart"]);
 
-export const isUserPress = () => window.event?.isTrusted === true && presses.has(window.event.type);
+const pressedForTheUser = new WeakSet<Event>();
+const landing = new WeakSet<Event>();
+
+const isPressOfTheUser = (event: Event) =>
+  (event.isTrusted && presses.has(event.type)) || pressedForTheUser.has(event);
+
+export const isUserPress = () => window.event !== undefined && isPressOfTheUser(window.event);
+
+export function clickForTheUser(element: HTMLElement): void {
+  if (!isUserPress()) {
+    element.click();
+    return;
+  }
+  const mark = (event: Event) => pressedForTheUser.add(event);
+  element.addEventListener("click", mark, { capture: true, once: true });
+  element.click();
+  element.removeEventListener("click", mark, { capture: true });
+}
 
 export function landUserPress(): void {
-  if (isUserPress()) flush();
+  const { event } = window;
+  if (event === undefined || !isPressOfTheUser(event) || landing.has(event)) return;
+  landing.add(event);
+  try {
+    flush();
+  } finally {
+    landing.delete(event);
+  }
+}
+
+export function landUserFocus(): void {
+  if (window.event?.isTrusted === true && ["focus", "focusout"].includes(window.event.type)) {
+    flush();
+  }
+}
+
+export function createHeldValue<T>(options: ShownValueOptions<T>): ShownValue<T> {
+  return createUncontrolled<T>(options);
 }
 
 export function createShownValue<T>(options: ShownValueOptions<T>): ShownValue<T> {
-  const [value, setValue, controlled] = createUncontrolled<T>({
+  const [value, setValue, controlled] = createHeldValue<T>({
     ...options,
     onChange: (next) => {
       if (!untrack(controlled)) landUserPress();

@@ -26,6 +26,11 @@ onEveryTemporal(() => {
     expect(written({})).toBe("09/13/2021");
     expect(written({ date: new Date(2021, 8, 13) })).toBe("09/13/2021");
     expect(written({ date: null })).toBe("");
+    expect(written({ date: "tomorrow" })).toBe("Invalid Date");
+  });
+
+  test("reads a fraction of a second whatever number of digits it has", () => {
+    expect(written({ date: "2021-09-13 12:30:55.5", format: "SSS" })).toBe("500");
   });
 
   test("writes the ISO week of a date in another calendar", () => {
@@ -44,6 +49,7 @@ onEveryTemporal(() => {
       "09/13/2021 – 10/08/2021",
     );
     expect(written({ type: "range", date: ["2021-09-13", null] })).toBe("09/13/2021 – ");
+    expect(written({ type: "range", date: ["2021-09-13"] })).toBe("09/13/2021 – ");
     expect(written({ type: "range", date: [null, null] })).toBe("");
   });
 

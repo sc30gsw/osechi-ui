@@ -70,4 +70,24 @@ describe("BackgroundImage in a freshly hydrated page", () => {
     await caption(browser, component, "Focus: after Shift+Tab. A ring shows around the link.");
     expect(await ring()).toBe("solid");
   });
+
+  test("a Box draws the data: picture given to its bg, semicolon and all", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "background-image", component);
+    const box = inSection(playwrightPage(hydrated), "background-image").getByTestId(
+      "background-image-box",
+    );
+    const drawn = await box.evaluate(async (root) => {
+      const style = getComputedStyle(root);
+      if (style.backgroundImage === "none") return undefined;
+      const picture = new Image();
+      picture.src = JSON.parse(style.backgroundImage.slice("url(".length, -")".length));
+      await picture.decode();
+      return { width: picture.naturalWidth, size: style.backgroundSize };
+    });
+    expect(drawn).toEqual({ width: 320, size: "cover" });
+    await caption(browser, component, "A Box shows the picture that its bg holds.");
+  });
 });

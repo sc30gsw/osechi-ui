@@ -14,7 +14,9 @@ import type {
   BrowserValue,
   StorageOptions,
   StorageReadOptions,
+  StorageRemoveOptions,
   StorageReturn,
+  StorageWriteOptions,
 } from "#/src/types.ts";
 
 type StorageArea = "localStorage" | "sessionStorage";
@@ -45,7 +47,7 @@ function unlessRefused<R>(
   } catch (error) {
     if (DEV)
       console.warn(
-        `[osechi] ${name} refused to be read or written. What a hook sets then lives only on this page.`,
+        `[osechi] ${name} refused to be read or written. What is set then lives only on this page.`,
         error,
       );
     return refused();
@@ -74,6 +76,42 @@ function storedValue<T>(
   return untrack(() =>
     options.deserialize ? options.deserialize(text) : (parsedOrAsWritten(text) as T),
   );
+}
+
+const keepText: BrowserCallback<
+  [name: StorageArea, key: string, text: string | undefined],
+  void
+> = (name, key, text) =>
+  unlessRefused(
+    name,
+    (area) => (text === undefined ? area.removeItem(key) : area.setItem(key, text)),
+    () => undefined,
+  );
+
+const tellHooks: BrowserCallback<[name: StorageArea, detail: Told<unknown>], void> = (
+  name,
+  detail,
+) => {
+  window.dispatchEvent(new CustomEvent(toldAs[name], { detail }));
+};
+
+function textOf<T>(value: T, options: Pick<StorageOptions<T>, "serialize">): string {
+  return untrack(() => (options.serialize ?? JSON.stringify)(value));
+}
+
+export function writeStorage<T>(name: StorageArea, options: StorageWriteOptions<T>): void {
+  inTheBrowser(
+    () => {
+      const { key, value } = options;
+      keepText(name, key, value === undefined ? undefined : textOf(value, options));
+      tellHooks(name, { key, value });
+    },
+    () => undefined,
+  );
+}
+
+export function removeStorage(name: StorageArea, options: StorageRemoveOptions): void {
+  writeStorage(name, { key: options.key, value: undefined });
 }
 
 export function readStorage<T>(name: StorageArea, options: StorageReadOptions<T>): T | undefined {
@@ -145,18 +183,9 @@ export function createStorage<T>(
       keep(key, held);
       return;
     }
-    const text =
-      stores === "value"
-        ? untrack(() => (options.serialize ?? JSON.stringify)(held.value as T))
-        : undefined;
-    unlessRefused(
-      name,
-      (area) => (text === undefined ? area.removeItem(key) : area.setItem(key, text)),
-      () => undefined,
-    );
+    keepText(name, key, stores === "value" ? textOf(held.value as T, options) : undefined);
     keep(key, held);
-    const detail: Told<T> = { key, value: held.value };
-    window.dispatchEvent(new CustomEvent(toldAs[name], { detail }));
+    tellHooks(name, { key, value: held.value });
   };
   const shown = createBrowserValue<Shown<T> | undefined, string>(
     (deliver, onStop, key) => {

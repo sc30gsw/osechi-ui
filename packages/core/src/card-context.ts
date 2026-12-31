@@ -1,5 +1,6 @@
-import { createContext, useContext } from "solid-js";
+import { createContext } from "solid-js";
 import type { CarriedStyling } from "#/src/carried-styling.ts";
+import { requiredContext } from "#/src/parent-context.ts";
 
 export type CardOrientation = "horizontal" | "vertical";
 
@@ -10,8 +11,4 @@ type CardContextValue = {
 
 export const CardContext = createContext<CardContextValue | null>(null);
 
-export function useCard(): CardContextValue {
-  const card = useContext(CardContext);
-  if (card === null) throw new Error("Card.Section must be rendered inside Card.");
-  return card;
-}
+export const useCard = requiredContext(CardContext, "Card");

@@ -403,11 +403,28 @@ describe("getInputProps", () => {
 
     form.getInputProps("a").onChange(event(div));
     form.getInputProps("a").onChange(event(new EventTarget()));
+    form.getInputProps("a").onChange(new Event("change"));
 
     expect(form.getValues()).toStrictEqual({ a: "kept" });
     expect(form.isTouched("a")).toBe(false);
     expect(form.getInputProps("a").error).toBe("wrong");
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  test("onChange gives a radio's own value unless radio props name one, and the text of any other control", () => {
+    const form = mountForm<{ a: unknown }>({ initialValues: { a: "" } });
+    const heard = (type: string, props: { onInput: (event: Event) => void }) => {
+      const input = Object.assign(document.createElement("input"), { type, value: "own" });
+      input.addEventListener("input", props.onInput, { once: true });
+      input.dispatchEvent(new Event("input"));
+      return form.getValues().a;
+    };
+    const named = form.getInputProps("a", { type: "radio", value: 1 });
+
+    expect(heard("radio", form.getInputProps("a"))).toBe("own");
+    expect(heard("radio", form.getInputProps("a", { type: "input", value: 1 }))).toBe("own");
+    expect(heard("radio", named)).toBe(1);
+    expect(heard("text", named)).toBe("own");
   });
 
   test("onChange with a function gives it the current value", () => {

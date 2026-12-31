@@ -9,10 +9,10 @@ import {
   motionAfter,
   reportsEnd,
 } from "#/src/collapse-states.ts";
-import { createEnv } from "#/src/env.ts";
 import { collapseVariables } from "#/src/Collapse.variables.ts";
 import { collapsible, createBehaviour, createCollapsibleController } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
+import { createPanelDuration } from "#/src/panel-duration.ts";
 import {
   createParts,
   defaultsOf,
@@ -55,12 +55,6 @@ const defaults = defaultsOf<CollapseProps>(collapseVariables)({
   keepMountedMode: "activity",
 });
 
-function milliseconds(duration: number | undefined): string | undefined {
-  return duration !== undefined && Number.isFinite(duration) && duration >= 0
-    ? `${duration}ms`
-    : undefined;
-}
-
 export function Collapse(rawProps: CollapseProps) {
   const props = withDefaults(defaults, rawProps);
   const controller = createCollapsibleController();
@@ -94,12 +88,11 @@ export function Collapse(rawProps: CollapseProps) {
   );
   const shown = () => behaviour.present("panel", () => ({ keepMounted: false }));
   const holds = (kept: boolean) => holdsContent(kept, props.expanded, shown());
-  const env = createEnv();
+  const panelDuration = createPanelDuration();
   const { root } = behaviour.bind(
     createParts(collapseVariables, styles, props, {
       variables: {
-        "collapse-transition-duration": (given) =>
-          env() === "test" ? "0ms" : milliseconds(given.transitionDuration),
+        "collapse-transition-duration": (given) => panelDuration(given.transitionDuration),
         "collapse-transition-timing-function": "transitionTimingFunction",
       },
       keep: [

@@ -35,7 +35,7 @@ const content = "Content";
 
 const schemeAttribute = "data-osechi-color-scheme";
 
-const shadeIn = { light: "2", dark: "5" } as const;
+const thinLayerOf = (colour: string) => `oklch(from ${colour} l c h / 0.28)`;
 
 const mark = (props: PropsOf<"Mark"> = {}) => fixture("Mark", props, content);
 
@@ -62,10 +62,11 @@ function backgroundsWith(rendered: Given, props: Props): Record<Scheme, string> 
 }
 
 function expectPalette(palette: string, rendered: Given, props: Props = { color: palette }): void {
-  const soft = backgroundsWith(rendered, { color: `${palette}.${shadeIn.light}` }).light;
-  const strong = backgroundsWith(rendered, { color: `${palette}.${shadeIn.dark}` }).dark;
-  expect(soft, `${palette}, the two shades`).not.toBe(strong);
-  expect(backgroundsWith(rendered, props), palette).toEqual({ light: soft, dark: strong });
+  const light = backgroundsWith(rendered, { color: `${palette}.2` }).light;
+  const solid = backgroundsWith(rendered, { color: `${palette}.6` }).dark;
+  const dark = painted(rendered.container, thinLayerOf(solid));
+  expect(dark, `${palette}, the layer and its shade`).not.toBe(solid);
+  expect(backgroundsWith(rendered, props), palette).toEqual({ light, dark });
 }
 
 export const markSpec: FunctionSpec<typeof reference> = {
@@ -80,7 +81,7 @@ export const markSpec: FunctionSpec<typeof reference> = {
     ...rootPromises<typeof reference>("Mark", (props) => unbuilt("Mark", props, content)),
     {
       id: "Mark.color.default",
-      says: "a Mark with no color is a mark element over shade 2 of yellow in the light scheme and shade 5 in the dark",
+      says: "a Mark with no color is a mark element over shade 2 of yellow in the light scheme and a thin layer of shade 6 in the dark",
       about: "prop color",
       fixture: mark(),
       assert: (rendered) => {
@@ -88,16 +89,18 @@ export const markSpec: FunctionSpec<typeof reference> = {
         expectPalette("yellow", rendered, { color: undefined });
       },
       status: "holds",
+      decision: "Q586",
     },
     {
       id: "Mark.color.palette",
-      says: "a palette as color gives its shade 2 in the light scheme and its shade 5 in the dark, for every palette and primary",
+      says: "a palette as color gives its shade 2 in the light scheme and a thin layer of its shade 6 in the dark, for every palette and primary",
       about: "prop color",
       fixture: mark(),
       assert: (rendered) => {
         for (const palette of [...paletteNames, "primary"]) expectPalette(palette, rendered);
       },
       status: "holds",
+      decision: "Q586",
     },
     {
       id: "Mark.color.shade",
@@ -150,7 +153,7 @@ export const markSpec: FunctionSpec<typeof reference> = {
       assert: ({ root, container, update }) => {
         expect(backgroundsOf({ root, container })).toEqual({
           light: painted(container, brandShades[2]),
-          dark: painted(container, brandShades[5]),
+          dark: painted(container, thinLayerOf(brandShades[6])),
         });
         update({ color: "brand.9" });
         expect(computed(root, "background-color"), "brand.9").toBe(
@@ -189,13 +192,13 @@ export const markSpec: FunctionSpec<typeof reference> = {
           fixture("Mark", { color: "teal" }, "Light"),
           fixture("Mark", { color: "teal.2" }, "Shade 2"),
         ]),
-        fixture("Mark", { color: "teal.5" }, "Shade 5"),
+        fixture("Mark", { color: "teal.6" }, "Shade 6"),
       ]),
-      assert: ({ root }) => {
-        const [dark, light, shade2, shade5] = [...root.querySelectorAll("mark")].map((each) =>
+      assert: ({ root, container }) => {
+        const [dark, light, shade2, shade6] = [...root.querySelectorAll("mark")].map((each) =>
           computed(each, "background-color"),
         );
-        expect(dark, "dark").toBe(shade5);
+        expect(dark, "dark").toBe(painted(container, thinLayerOf(shade6 ?? "")));
         expect(light, "light in dark").toBe(shade2);
         expect(light, "the two schemes").not.toBe(dark);
       },
@@ -243,6 +246,36 @@ export const markSpec: FunctionSpec<typeof reference> = {
         status: "holds",
       };
     }),
+    {
+      id: "Mark.layout.room",
+      says: "the background reaches a little past the text at its start and its end but not where a line breaks, and the text keeps its place on each line",
+      about: "every part",
+      fixture: unbuilt("Box", { w: 60 }, [
+        unbuilt("Box", {}, [mark()]),
+        unbuilt("Box", {}, [fixture("Mark", {}, "two words that wrap")]),
+      ]),
+      assert: ({ root }) => {
+        const [first, wrapped] = [...root.querySelectorAll("mark")];
+        if (first === undefined || wrapped === undefined) throw new Error("the marks are missing");
+        const text = document.createRange();
+        text.selectNodeContents(first);
+        const [box, letters] = [first.getBoundingClientRect(), text.getBoundingClientRect()];
+        expect(letters.left, "the text").toBeCloseTo(root.getBoundingClientRect().left, 1);
+        expect(letters.left - box.left, "before the text").toBeCloseTo(2.4, 1);
+        expect(box.right - letters.right, "after the text").toBeCloseTo(2.4, 1);
+        text.selectNodeContents(wrapped);
+        const lines = [...text.getClientRects()].map((line) => Math.round(line.left));
+        expect(new Set(lines), "the text of each line").toEqual(
+          new Set([Math.round(root.getBoundingClientRect().left)]),
+        );
+        expect(lines.length, "lines").toBeGreaterThan(1);
+        const [line, words] = [wrapped.getClientRects()[0], text.getClientRects()[0]];
+        if (line === undefined || words === undefined) throw new Error("the first line is missing");
+        expect(line.right, "the background where the line breaks").toBeCloseTo(words.right, 1);
+      },
+      status: "holds",
+      decision: "Q586",
+    },
     {
       id: "Mark.layout.unstyled",
       says: "unstyled leaves the browser's own look of a mark, and keeps the stable class",

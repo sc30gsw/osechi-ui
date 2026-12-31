@@ -2,7 +2,7 @@ import { defineRule } from "vite-plus/lint/plugins";
 
 const solidModules = ["solid-js", "@solidjs/web"];
 
-export const noAugmentSolidJs = defineRule({
+export const rule = defineRule({
   create(context) {
     return {
       TSModuleDeclaration(node) {

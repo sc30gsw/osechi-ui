@@ -13,6 +13,7 @@ import {
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { heldOpen } from "#/spec/combobox-reference.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { fixtures } from "#/tests/fixtures.ts";
 import { framesDrawn } from "#/tests/moments.ts";
@@ -52,14 +53,22 @@ const neededToRender = (name: string): Record<string, unknown> => {
   return Object.fromEntries(rendersWith.map((prop) => [prop, Reflect.get(props, prop)]));
 };
 
-const takesAFunction = (name: string) => name === "CopyButton" || name === "Transition";
+const takesAFunction = (name: string) =>
+  name === "CopyButton" ||
+  name === "DownloadTrigger" ||
+  name === "FileButton" ||
+  name === "Transition";
+
+const takesText = (name: string) => name === "Highlight";
+const holdsAList = (name: string) => name === "CheckboxGroup" || name === "SwitchGroup";
 
 const required = (name: string) => ({
   value: "first",
   label: "Label",
-  ...(name === "CheckboxGroup" ? { value: ["first"] } : {}),
+  ...(holdsAList(name) ? { value: ["first"] } : {}),
   ...(name === "Transition" ? { mounted: true } : {}),
   ...(takesAFunction(name) ? { children: () => null } : {}),
+  ...(takesText(name) ? { children: "" } : {}),
   ...neededToRender(name),
 });
 
@@ -73,7 +82,8 @@ const itemOf = new Map<unknown, Untyped>([
 function standsAlone(component: Untyped, props: Record<string, unknown>): boolean {
   const host = document.createElement("div");
   try {
-    render(() => createComponent(component, props), host)();
+    const child = document.createElement("span");
+    render(() => createComponent(component, { children: child, ...props }), host)();
     return true;
   } catch {
     return false;
@@ -106,7 +116,8 @@ function mount(
     createComponent(component, {
       ...props,
       get children() {
-        return takesAFunction(name) ? child : child();
+        if (takesAFunction(name)) return child;
+        return takesText(name) ? child().textContent : child();
       },
     });
   const created = () =>
@@ -156,7 +167,11 @@ const changes: [what: string, to: (name: string) => OsechiTheme][] = [
   ["a default the theme removes", (name) => entry(name, { defaultProps: {} })],
 ];
 
-test.for(themed.flatMap((name) => changes.map(([what, to]) => [name, what, to] as const)))(
+const writesOnlyText: readonly string[] = ["FileSize"];
+
+const holdsAnElement = themed.filter((name) => !writesOnlyText.includes(name));
+
+test.for(holdsAnElement.flatMap((name) => changes.map(([what, to]) => [name, what, to] as const)))(
   "%s keeps its child and every element it rendered when the provider's theme changes %s",
   ([name, , to]) => {
     const [theme, setTheme] = createSignal(firstTheme(name));
@@ -192,6 +207,7 @@ test.for(themed.flatMap((name) => changes.map(([what, to]) => [name, what, to] a
 type Followed = {
   readonly prop: string;
   readonly unset: boolean;
+  readonly themed?: (on: boolean) => unknown;
   readonly given?: Record<string, unknown>;
   readonly shows: (child: Element | null, host: Element) => boolean;
 };
@@ -206,16 +222,69 @@ type WithoutParts = {
     : never;
 }[keyof LibraryExports];
 
-const followed: { readonly [Name in WithoutParts]: Followed } = {
+const followedInItsOwnTest = "TooltipGroup";
+
+const followed: {
+  readonly [Name in Exclude<WithoutParts, typeof followedInItsOwnTest>]: Followed;
+} = {
+  Combobox: {
+    prop: "withOverlay",
+    unset: false,
+    given: { store: heldOpen },
+    shows: () => document.querySelector(`.${library.Popover.classes.overlay}`) !== null,
+  },
+  ComboboxDropdownTarget: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
+  },
+  ComboboxEventsTarget: {
+    prop: "withExpandedAttribute",
+    unset: true,
+    shows: (child) => child?.hasAttribute("aria-expanded") === true,
+  },
+  ComboboxTarget: {
+    prop: "withExpandedAttribute",
+    unset: true,
+    shows: (child) => child?.hasAttribute("aria-expanded") === true,
+  },
   CopyButton: {
     prop: "data-given",
     unset: false,
     shows: (child) => child?.hasAttribute("data-given") === true,
   },
+  DownloadTrigger: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
+  },
+  FileButton: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
+  },
+  FileSize: {
+    prop: "unitSystem",
+    unset: false,
+    themed: (on) => (on ? "binary" : "decimal"),
+    given: { value: 1024, locale: "en-US" },
+    shows: (_, host) => host.textContent === "1 KiB",
+  },
   FocusTrap: {
     prop: "active",
     unset: true,
     shows: (child) => child !== null && child.contains(document.activeElement),
+  },
+  Menu: {
+    prop: "withOverlay",
+    unset: false,
+    given: { opened: true, transitionProps: { duration: 0 } },
+    shows: () => document.querySelector(`.${library.Menu.classes.overlay}`) !== null,
+  },
+  MenuTarget: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
   },
   OptionalPortal: {
     prop: "withinPortal",
@@ -227,6 +296,11 @@ const followed: { readonly [Name in WithoutParts]: Followed } = {
     unset: false,
     given: { opened: true, transitionProps: { duration: 0 } },
     shows: () => document.querySelector(`.${library.Popover.classes.overlay}`) !== null,
+  },
+  PopoverContextMenu: {
+    prop: "disabled",
+    unset: false,
+    shows: (child) => child instanceof HTMLElement && child.style.length === 0,
   },
   PopoverTarget: {
     prop: "popupType",
@@ -246,7 +320,7 @@ const followed: { readonly [Name in WithoutParts]: Followed } = {
   },
 };
 
-test.for(themed.filter((name) => !Object.hasOwn(followed, name)))(
+test.for(themed.filter((name) => !Object.hasOwn(followed, name) && name !== followedInItsOwnTest))(
   "%s writes a default the provider's theme adds or changes after the first render, and drops one it removes",
   (name) => {
     const [theme, setTheme] = createSignal(firstTheme(name));
@@ -274,8 +348,9 @@ test.for(themed.filter((name) => !Object.hasOwn(followed, name)))(
 
 test.for(Object.entries(followed))(
   "%s follows a default the provider's theme changes or removes after the first render",
-  async ([name, { prop, unset, given, shows }]) => {
-    const defaultOf = (value: boolean) => entry(name, { defaultProps: { [prop]: value } });
+  async ([name, { prop, unset, themed: valueOf, given, shows }]) => {
+    const defaultOf = (on: boolean) =>
+      entry(name, { defaultProps: { [prop]: valueOf?.(on) ?? on } });
     const [theme, setTheme] = createSignal(defaultOf(!unset));
     const child = (payload?: { readonly "data-given"?: boolean }) => {
       const made = document.createElement("p");

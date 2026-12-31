@@ -2,7 +2,13 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type { Page } from "playwright";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
-import { radioNames, radioSectionId, type radioToggles } from "#/src/sections/radio-setups.ts";
+import {
+  type radioLooks,
+  radioNames,
+  radioSectionId,
+  radioTitles,
+  type radioToggles,
+} from "#/src/sections/radio-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
@@ -23,6 +29,12 @@ function partsOf(page: Page) {
       await section.getByRole("button", { name, exact: true }).click();
       await radio("By bus").evaluate((node) => node.scrollIntoView({ block: "center" }));
     },
+    flipLook: async (name: (typeof radioLooks)[number]) => {
+      await section.getByRole("button", { name, exact: true }).click();
+      await radio(radioNames.table).evaluate((node) => node.scrollIntoView({ block: "center" }));
+    },
+    mark: section.getByRole("img", { name: radioNames.plain, exact: true }),
+    titled: (title: string) => section.getByTitle(title, { exact: true }),
     asked: () => section.getByRole("status", { name: "Asked for", exact: true }).textContent(),
     message: (text: string) => section.getByText(text, { exact: true }),
     label: (text: string) => section.locator("label").getByText(text, { exact: true }),
@@ -145,6 +157,92 @@ describe("the radios of the playground", () => {
     await reset.click();
     await expect.poll(() => chosen(["Window", "Aisle", ...cities])).toEqual(["Window", "Kyoto"]);
     await caption(browser, component, "Reset: the first seat is back, and the city stays.");
+  });
+
+  test("a radio of its own, a mark alone and two cards the app holds take each setting of their looks", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, radioSectionId, component);
+    const page = playwrightPage(hydrated);
+    const { radio, flipLook, mark, titled, message, chosen } = partsOf(page);
+    const seat = radio(radioNames.table);
+    const upper = radio("Upper berth");
+    const styleOf = (part: typeof seat, property: string) =>
+      part.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
+    const both = [seat, mark];
+    const eachShows = async (property: string, value: string) => {
+      for (const part of both) await expect.poll(() => styleOf(part, property)).toBe(value);
+    };
+
+    expect(await titled(radioTitles.table).getByRole("radio").count()).toBe(1);
+    expect(await titled(radioTitles.cards).getByRole("radio").count()).toBe(cities.length);
+    expect(await message("For four people").isVisible()).toBe(true);
+    await caption(browser, component, "Looks: before. A seat, a mark and two berths.");
+
+    await flipLook("Lock the seat");
+    await seat.click();
+    expect(await seat.isChecked()).toBe(false);
+    await caption(browser, component, "Lock: a press on the locked seat chooses nothing.");
+    await flipLook("Lock the seat");
+    await seat.click();
+    await expect.poll(() => seat.isChecked()).toBe(true);
+    await caption(browser, component, "Lock: after it is off, a press chooses the seat.");
+
+    const icons = [titled(radioTitles.table).locator("svg"), mark.locator("svg")];
+    const drawn = () => Promise.all(icons.map((icon) => icon.innerHTML()));
+    const colours = () => Promise.all(icons.map((icon) => styleOf(icon, "color")));
+    const changedFrom = async (read: () => Promise<string[]>, before: string[]) =>
+      (await read()).map((now, index) => now !== before[index]);
+    const dots = await drawn();
+    await flipLook("Tick them");
+    await expect.poll(() => changedFrom(drawn, dots)).toEqual([true, true]);
+    const plain = await colours();
+    await flipLook("Make the ticks yellow");
+    await expect.poll(() => changedFrom(colours, plain)).toEqual([true, true]);
+    await caption(browser, component, "Icon: a yellow tick took the place of the dot.");
+
+    await flipLook("Square them");
+    await eachShows("border-top-left-radius", "0px");
+    await expect.poll(() => styleOf(upper, "border-top-left-radius")).toBe("0px");
+    const small = await Promise.all(both.map((part) => styleOf(part, "width")));
+    await flipLook("Grow them");
+    for (const [index, part] of both.entries()) {
+      await expect
+        .poll(async () => Number.parseFloat(await styleOf(part, "width")))
+        .toBeGreaterThan(Number.parseFloat(small[index]));
+    }
+    await caption(browser, component, "Shape: the corners are square and the circles are larger.");
+
+    const line = () => styleOf(seat, "outline-color");
+    const calm = await line();
+    await flipLook("Give the seat an error");
+    await expect.poll(() => message("The table is taken").isVisible()).toBe(true);
+    await expect.poll(line).not.toBe(calm);
+    await caption(browser, component, "Error: the seat has a message and a red line.");
+    await flipLook("Keep the error off its circle");
+    await expect.poll(line).toBe(calm);
+    await caption(browser, component, "Error: the message stays, and the line is gone.");
+    await flipLook("Give the seat an error");
+
+    await flipLook("Disable the seat and the mark");
+    await expect.poll(() => seat.isDisabled()).toBe(true);
+    await expect.poll(() => mark.getAttribute("data-disabled")).not.toBeNull();
+    expect(await mark.getAttribute("data-checked")).not.toBeNull();
+    await flipLook("Clear the mark");
+    await expect.poll(() => mark.getAttribute("data-checked")).toBeNull();
+    await caption(browser, component, "Disabled: the seat and the mark, which is clear now.");
+
+    await radio("Lower berth").click();
+    await expect.poll(() => chosen(["Upper berth", "Lower berth"])).toEqual(["Lower berth"]);
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(() => chosen(["Upper berth", "Lower berth"])).toEqual(["Upper berth"]);
+    await caption(browser, component, "Berths: the arrow goes to the card of the same name.");
+    const border = await styleOf(upper, "border-top-width");
+    expect(border).not.toBe("0px");
+    await flipLook("Take the lines off the berths");
+    await expect.poll(() => styleOf(upper, "border-top-width")).toBe("0px");
+    await caption(browser, component, "Berths: the cards have no line.");
   });
 
   test("a press before the page hydrates stays on radios of their own, and radios the app or a group holds show what they hold", async ({

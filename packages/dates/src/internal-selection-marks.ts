@@ -25,9 +25,7 @@ function isBetween(
 }
 
 export function dateMarks(selection: Selection, date: DateStringValue, period: Period): DateMarks {
-  const picked = [selection.selected.value]
-    .flat()
-    .map((each) => (each === null ? null : toDateString(each)));
+  const picked = [selection.selected.value].flat().map((each) => toDateString(each));
   const [start = null, end = null] = picked;
   const isIn = (each: DateStringValue | null) => each !== null && isSamePeriod(each, date, period);
   const isHoveredBeforeStart =

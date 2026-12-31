@@ -1,6 +1,6 @@
 ---
 name: verify-formal-direction
-description: Model-checks with TLC, on a hand-written TLA+ model, the direction a DirectionProvider holds and the dir of <html> as the provider mounts, the page writes dir, the provider hears of it, setDirection and toggleDirection run and detectDirection is switched, replays every step of the model's state graph against the kernel in packages/core/src/direction-states.ts that DirectionProvider calls, and against the built component in the browser project. Use when a change edits DirectionProvider, createDirection, packages/core/src/direction-states.ts, formal/direction, tests/formal-direction-differential.test.ts, tests/support/formal-direction-successors.ts, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/direction-states.ts, the direction a DirectionProvider holds and the dir of <html> as the provider mounts, the page writes dir, the provider hears of it, setDirection and toggleDirection run and detectDirection is switched, and replays every step of the model's state graph against the built component in the browser project. Use when a change edits DirectionProvider, createDirection, packages/core/src/direction-states.ts, formal/direction, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal direction
@@ -9,7 +9,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, the direction 
 
 A provider holds `initialDirection` until it mounts. With `detectDirection` it then takes the `dir` of `<html>` and follows each later change of it, while the value is `ltr` or `rtl`, and no read of the page writes it. Without `detectDirection` only `setDirection` and `toggleDirection` change what it holds. Both write the direction on `<html>`, unless `<html>` already has it. A `detectDirection` turned on after the mount reads nothing until the page changes again.
 
-`formal/direction/Direction.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `Direction.cfg`. The model restates the kernel in `packages/core/src/direction-states.ts`, through which `DirectionProvider` decides what it holds and when it writes the page. `tests/formal-direction-differential.test.ts` ties the two: from every state TLC reaches, the step the kernel gives is the one the model takes. `packages/core/tests/direction-model.browser.test.tsx` ties the model to the built component: it takes every step from every state on a real page, and compares the direction shown and the `dir` of `<html>`.
+`formal/direction/Direction.tla.ts` is the model of that behaviour. Its steps call the kernel in `packages/core/src/direction-states.ts`, through which `DirectionProvider` decides what it holds and when it writes the page, so tla-ts checks the model's rules on the code that ships. `packages/core/tests/direction-model.browser.test.tsx` ties the model to the built component: it takes every step from every state on a real page, and compares the direction shown and the `dir` of `<html>`.
 
 ## Covered code
 
@@ -17,8 +17,8 @@ A provider holds `initialDirection` until it mounts. With `detectDirection` it t
 | --- | --- |
 | `packages/core/src/direction-states.ts`: `directionRead`, `otherDirection`, `writesThePage` | The pure kernel: the direction after a read of the page, the direction a toggle gives, and whether a control writes the page. |
 | `packages/core/src/direction.tsx`: `DirectionProvider`, `createDirection` | The component that calls the kernel, which the browser replay drives. |
-| `formal/direction` | The model `Direction.tla` with its `.cfg`, its chart setup and its view. |
-| `tests/formal-direction-differential.test.ts`, `tests/support/formal-direction-successors.ts` | The kernel replay, and the number of states pinned, 62. |
+| `formal/direction` | The model `Direction.tla.ts`, its chart setup and its view. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/direction-model.browser.test.tsx`, `packages/core/tests/direction-pages.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, from each of its 16 starts. |
 
 ## Run it
@@ -26,6 +26,8 @@ A provider holds `initialDirection` until it mounts. With `detectDirection` it t
 ```sh
 node scripts/run-skill-checks.ts verify-formal-direction
 ```
+
+When the kernel or the model changes, run `node scripts/check-model-guards.ts formal/direction/Direction.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
 
 ## What holds
 
@@ -37,7 +39,7 @@ node scripts/run-skill-checks.ts verify-formal-direction
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The browser tells a `MutationObserver` of a change in a microtask, so the code that wrote `dir` ends first. The model lets any other step come between the two.
 
 ## What this does not check

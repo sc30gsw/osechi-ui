@@ -32,22 +32,19 @@ export function createControllable<T>(options: {
     if (correction && correction.of === request) return correction.to;
     return (request ?? start).value;
   };
-  const settled = createMemo<Settled<T>>(
-    () => {
-      const held = insideNow();
-      const outside = options.value();
-      const unsettled = outside === undefined ? held : outside;
-      const shown = options.settle ? options.settle(unsettled) : unsettled;
-      return { controlled: outside !== undefined, unsettled, shown };
-    },
-    {
-      equals: (last, next) =>
-        last.controlled &&
-        next.controlled &&
-        Object.is(last.unsettled, next.unsettled) &&
-        Object.is(last.shown, next.shown),
-    },
-  );
+  const settled = createMemo<Settled<T>>((last) => {
+    const held = insideNow();
+    const outside = options.value();
+    const unsettled = outside === undefined ? held : outside;
+    const shown = options.settle ? options.settle(unsettled) : unsettled;
+    const isUnchanged =
+      last !== undefined &&
+      last.controlled &&
+      outside !== undefined &&
+      Object.is(last.unsettled, unsettled) &&
+      Object.is(last.shown, shown);
+    return isUnchanged ? last : { controlled: outside !== undefined, unsettled, shown };
+  });
   if (options.settle) {
     createEffect(settled, ({ controlled, unsettled, shown }) => {
       if (Object.is(unsettled, shown)) return;

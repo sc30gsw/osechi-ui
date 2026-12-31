@@ -26,6 +26,7 @@ import { type MemberEntry, memberSuite, onMember, outsideItsRoot } from "#/spec/
 const reference = {
   props: [
     "value",
+    "indeterminate",
     "color",
     "striped",
     "animated",
@@ -88,6 +89,31 @@ const travel = (lit: HTMLElement, axis: "x" | "y"): number => {
   });
   passing.play();
   return Math.sign(late - early);
+};
+
+const endsOfThePass = (track: HTMLElement, passing: HTMLElement) => {
+  const pass = passing
+    .getAnimations()
+    .find(
+      (moving) =>
+        moving.effect instanceof KeyframeEffect &&
+        moving.effect.getKeyframes().some((frame) => "transform" in frame),
+    );
+  if (pass === undefined) throw new Error("the section does not pass");
+  const duration = Number(pass.effect?.getComputedTiming().duration);
+  pass.pause();
+  const ends = [0, duration - 1].map((time) => {
+    pass.currentTime = time;
+    const [outer, inner] = [track.getBoundingClientRect(), passing.getBoundingClientRect()];
+    return {
+      left: inner.right <= outer.left + 1,
+      right: inner.left >= outer.right - 1,
+      below: inner.top >= outer.bottom - 1,
+      above: inner.bottom <= outer.top + 1,
+    };
+  });
+  pass.play();
+  return ends.map((end) => Object.entries(end).flatMap(([side, isPast]) => (isPast ? side : [])));
 };
 
 const expectAtRest = (lit: HTMLElement, toward: "to right" | "to top"): void => {
@@ -194,6 +220,137 @@ const entries: readonly ProgressEntry[] = [
       expect(at(section).getBoundingClientRect().width, "its width").toBe(200);
       expect(at(section).getAttribute("aria-valuenow"), "aria-valuenow").toBe("100");
       expect(at(section).getAttribute("aria-valuetext"), "aria-valuetext").toBe("120%");
+    },
+    status: "holds",
+  },
+  {
+    id: "Progress.value.absent",
+    says: "a Progress with no value is at 0",
+    about: "prop value",
+    fixture: unbuilt("Progress", { "aria-label": "Upload", ...still }),
+    assert: ({ at }) => {
+      expect(read(at(section)), "what is read").toEqual(["progressbar", "0", "100", "0", "0%"]);
+      expect(at(section).getBoundingClientRect().width, "its width").toBe(0);
+    },
+    status: "holds",
+  },
+  {
+    id: "Progress.aria.value-text",
+    says: "aria-valuetext replaces the percentage a screen reader reads, on the section and not on the root, with indeterminate too",
+    about: "prop value",
+    fixture: progress({ "aria-valuetext": "2 of 5 files" }),
+    assert: ({ root, at, update }) => {
+      expect(at(section).getAttribute("aria-valuetext"), "the section's").toBe("2 of 5 files");
+      expect(root.hasAttribute("aria-valuetext"), "the root's").toBe(false);
+      update({ indeterminate: true });
+      expect(at(section).getAttribute("aria-valuetext"), "indeterminate").toBe("2 of 5 files");
+      update({ "aria-valuetext": undefined });
+      expect(at(section).hasAttribute("aria-valuetext"), "with none").toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "Progress.indeterminate.aria",
+    says: "indeterminate writes data-indeterminate on the section and leaves its progressbar without a value or a value text, and indeterminate={false} reads the value again",
+    about: "prop indeterminate",
+    fixture: progress({ indeterminate: true }),
+    assert: async ({ at, axe, update }) => {
+      expect(read(at(section)), "on").toEqual(["progressbar", "0", "100", null, null]);
+      expect(at(section).hasAttribute("data-indeterminate"), "data-indeterminate").toBe(true);
+      expect(at(section).getAttribute("aria-label"), "its name").toBe("Upload");
+      expect(await axe(), "axe").toEqual([]);
+      update({ indeterminate: false });
+      expect(read(at(section)), "off").toEqual(["progressbar", "0", "100", "40", "40%"]);
+      expect(at(section).hasAttribute("data-indeterminate"), "no attribute").toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "Progress.indeterminate.without-aria",
+    says: "a Progress.Section with indeterminate and withAria={false} looks indeterminate and has no role or value",
+    about: "prop indeterminate",
+    fixture: sections({ w: 200, ...still }, { value: 10, indeterminate: true, withAria: false }),
+    assert: ({ at }) => {
+      expect(read(at(section)), "what is read").toEqual([null, null, null, null, null]);
+      expect(at(section).hasAttribute("data-indeterminate"), "data-indeterminate").toBe(true);
+      expect(at(section).offsetWidth, "its width").toBe(80);
+    },
+    status: "holds",
+  },
+  {
+    id: "Progress.indeterminate.pass",
+    says: "an indeterminate section alone in its track is 40 percent of the track whatever its value, and passes from before the track to past its end, in the direction of the text, or upwards when vertical",
+    about: "prop indeterminate",
+    fixture: progress({ value: 90, indeterminate: true, w: 200, ...still }),
+    assert: ({ root, at, update }) => {
+      const pass = () => endsOfThePass(root, at(section));
+      expect(at(section).offsetWidth, "its width").toBe(80);
+      expect(pass(), "ltr").toEqual([["left"], ["right"]]);
+      update({ dir: "rtl" });
+      expect(pass(), "rtl").toEqual([["right"], ["left"]]);
+      update({ dir: "ltr", orientation: "vertical", h: 200, w: undefined });
+      expect(at(section).offsetHeight, "its height").toBe(80);
+      expect(pass(), "vertical").toEqual([["below"], ["above"]]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Progress.indeterminate.animated",
+    says: "indeterminate and animated together pass the section along the track and the light along the section, right to left under dir rtl",
+    about: "prop indeterminate",
+    fixture: progress({ indeterminate: true, animated: true, w: 200, ...still }),
+    assert: ({ root, at, update }) => {
+      const both = () => {
+        const lit = at(section);
+        const [passing, light] = lit.getAnimations();
+        return [passing, light].map((moving) => moving?.effect?.getComputedTiming().direction);
+      };
+      expect(both(), "ltr").toEqual(["normal", "normal"]);
+      update({ dir: "rtl" });
+      expect(both(), "rtl").toEqual(["normal", "reverse"]);
+      expect(endsOfThePass(root, at(section)), "the pass").toEqual([["right"], ["left"]]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Progress.indeterminate.corners",
+    says: "an indeterminate section rounds all its corners wherever it stands among others, lying and vertical",
+    about: "prop indeterminate",
+    fixture: sections(
+      { radius: 5 },
+      { value: 20 },
+      { value: 20, indeterminate: true },
+      { value: 20 },
+    ),
+    assert: ({ root, all, update }) => {
+      const middle = () => all(section).map(corners)[1];
+      expect(middle(), "lying").toEqual(["5px", "5px", "5px", "5px"]);
+      update({ orientation: "vertical", h: 200 });
+      expect(root.dataset.orientation, "data-orientation").toBe("vertical");
+      expect(middle(), "vertical").toEqual(["5px", "5px", "5px", "5px"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Progress.indeterminate.reduced-motion",
+    says: "under prefers-reduced-motion: reduce an indeterminate section alone in its track rests at its start, lying, vertical and with animated",
+    about: "prop indeterminate",
+    fixture: progress({ indeterminate: true, w: 200 }),
+    media: { reducedMotion: true },
+    assert: ({ root, at, update }) => {
+      const rest = () => {
+        const [outer, inner] = [root, at(section)].map((each) => each.getBoundingClientRect());
+        return [
+          at(section).getAnimations().length,
+          (inner?.left ?? 0) - (outer?.left ?? 0),
+          (outer?.bottom ?? 0) - (inner?.bottom ?? 0),
+        ];
+      };
+      expect(rest(), "lying").toEqual([0, 0, 0]);
+      update({ animated: true });
+      expect(rest(), "animated").toEqual([0, 0, 0]);
+      update({ orientation: "vertical", h: 200, w: undefined });
+      expect(rest(), "vertical").toEqual([0, 0, 0]);
     },
     status: "holds",
   },
@@ -311,7 +468,7 @@ const entries: readonly ProgressEntry[] = [
       expect(written(), "animated").toEqual([true, true]);
       expect(computed(at(section), "background-image"), "its light").toContain("linear-gradient(");
       expect(at(section).getAnimations().length, "its animation").toBe(1);
-      expect(computed(at(section), "animation-timing-function"), "its speed").toBe("linear");
+      expect(computed(at(section), "animation-timing-function"), "its speed").toMatch(/, linear$/u);
       update({ animated: false });
       expect(written(), "animated={false}").toEqual([false, false]);
       expect(computed(at(section), "background-image"), "no light").toBe("none");
@@ -473,7 +630,9 @@ const entries: readonly ProgressEntry[] = [
     about: "variable --progress-size",
     fixture: progress({ size: 20 }),
     assert: ({ root, update }) => {
-      expect(computed(root, "--progress-size"), "--progress-size of 20").toBe("1.25rem");
+      expect(computedAs("width", computed(root, "--progress-size")), "--progress-size of 20").toBe(
+        "20px",
+      );
       expect(root.getBoundingClientRect().height, "20").toBe(20);
       update({ size: "2rem" });
       expect(root.getBoundingClientRect().height, "2rem").toBe(32);

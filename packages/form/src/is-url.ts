@@ -1,8 +1,9 @@
 import { failureOf } from "#/src/internal-status.ts";
+import { isContainer } from "#/src/internal-values.ts";
 import { type FormError, type UrlOptions } from "#/src/types.ts";
 
 function isUrlOptions(value: unknown): value is UrlOptions {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  if (!isContainer(value)) return false;
   const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }

@@ -19,7 +19,6 @@ type Model = {
   initial: string;
   error: string | undefined;
   touched: boolean;
-  key: number;
   runs: boolean[];
   current: number | undefined;
   heard: string[];
@@ -130,7 +129,6 @@ const commands = [
       model.value = model.initial;
       model.error = undefined;
       model.touched = false;
-      model.key += 1;
       model.current = undefined;
     }),
   ),
@@ -141,7 +139,6 @@ const commands = [
       expect(field.isValidating, "field.isValidating after the flush").toBe(
         model.current !== undefined,
       );
-      expect(field.key, "field.key after the flush").toBe(model.key);
       expect(field.getInputProps().value, "the input's value after the flush").toBe(model.value);
     }),
   ),
@@ -182,7 +179,6 @@ test(
             initial,
             error: undefined,
             touched: false,
-            key: real.field.key,
             runs: [],
             current: undefined,
             heard: [],

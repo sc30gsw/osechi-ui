@@ -6,12 +6,6 @@ import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
 
-const reachable = {
-  "aria-hidden": "false",
-  "aria-label": "Remove Green tea",
-  tabindex: 0,
-} as const;
-
 const meta = {
   component: Pill,
   argTypes: argTypesOf(Pill),
@@ -43,15 +37,17 @@ export const Contrast: Story = {
 };
 
 export const WithRemoveButton: Story = {
-  args: { withRemoveButton: true, onRemove: fn(), removeButtonProps: reachable },
+  args: { withRemoveButton: true, onRemove: fn() },
   play: async ({ canvas, args }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Remove Green tea" }));
+    await userEvent.tab();
+    await expect(canvas.getByRole("button", { name: "Remove" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
     await expect(args.onRemove).toHaveBeenCalledTimes(1);
   },
 };
 
 export const Disabled: Story = {
-  args: { withRemoveButton: true, disabled: true, removeButtonProps: reachable },
+  args: { withRemoveButton: true, disabled: true },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("button")).toBeNull();
   },
@@ -86,7 +82,7 @@ export const RemovableList: Story = {
             <Pill
               withRemoveButton
               onRemove={() => setItems((held) => held.filter((each) => each !== item))}
-              removeButtonProps={{ ...reachable, "aria-label": `Remove ${item}` }}
+              removeButtonProps={{ "aria-label": `Remove ${item}` }}
             >
               {item}
             </Pill>

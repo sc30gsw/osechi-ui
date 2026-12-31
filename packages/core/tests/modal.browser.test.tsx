@@ -416,6 +416,33 @@ function buttonBehind(style = "") {
   };
 }
 
+test.each([
+  { padding: undefined, room: 4, between: 12 },
+  { padding: 4, room: 2, between: 2 },
+  { padding: 0, room: 0, between: 0 },
+])(
+  "with padding $padding, the header paints nothing in the $room pixels above the first field, where its focus ring is, and stays $between pixels above it",
+  async ({ padding, room, between }) => {
+    using page = mounted(true, {
+      padding,
+      get children() {
+        return createComponent(library.TextInput, { "aria-label": "Name" });
+      },
+    });
+    await atRest();
+    const header = page.host.querySelector("header") as HTMLElement;
+    const close = header.querySelector("button") as HTMLElement;
+    const field = page.host.querySelector("input") as HTMLElement;
+    const end = field.getBoundingClientRect().top;
+    expect(end - close.getBoundingClientRect().bottom, "between").toBeCloseTo(between, 1);
+    const { top } = header.getBoundingClientRect();
+    expect(end - top - header.clientTop - header.clientHeight, "unpainted").toBe(room);
+    const style = getComputedStyle(header);
+    expect(style.backgroundClip).toBe("padding-box");
+    expect(style.borderBottomColor).toBe("rgba(0, 0, 0, 0)");
+  },
+);
+
 test("a short Modal is as tall as its content, and one taller than the window stays inside it and scrolls to its end", async () => {
   {
     using page = mounted(true);
@@ -438,6 +465,130 @@ test("a short Modal is as tall as its content, and one taller than the window st
   const reached = end.getBoundingClientRect();
   expect(reached.top).toBeGreaterThanOrEqual(box.top);
   expect(reached.bottom).toBeLessThanOrEqual(box.bottom);
+});
+
+const barOf = (area: HTMLElement) =>
+  area.querySelector(":scope > [class*=scrollbar][data-orientation=vertical]") as HTMLElement;
+
+function isDrawnAt(bar: HTMLElement, y: number): boolean {
+  const { left, width } = bar.getBoundingClientRect();
+  return bar.contains(document.elementFromPoint(left + width / 2, y));
+}
+
+test("the scrollbar of a Modal's own scroll area is over its header, and one of a scroll area in its body goes under it", async () => {
+  const always = library.ScrollArea.Autosize.withProps({ type: "always" });
+  const lines = (height: number) => {
+    const block = document.createElement("div");
+    block.style.height = `${height}px`;
+    return block;
+  };
+  using page = mounted(true, {
+    scrollAreaComponent: always,
+    get children() {
+      return [
+        createComponent(library.ScrollArea, {
+          type: "always",
+          "data-testid": "inner",
+          style: { height: "200px" },
+          get children() {
+            return lines(600);
+          },
+        }),
+        lines(3000),
+      ];
+    },
+  });
+  await shown(page.host).toBe(true);
+  await atRest();
+  const dialog = content(page.host) as HTMLElement;
+  const header = dialog.querySelector("header") as HTMLElement;
+  const inner = dialog.querySelector("[data-testid=inner]") as HTMLElement;
+  const outerBar = barOf(
+    header.closest<HTMLElement>("[class*=ScrollArea][class*=root]") as HTMLElement,
+  );
+  const underTheHeader = header.getBoundingClientRect().bottom - 10;
+  await expect.poll(() => isDrawnAt(outerBar, underTheHeader)).toBe(true);
+
+  const innerBar = barOf(inner);
+  await expect
+    .poll(() => isDrawnAt(innerBar, innerBar.getBoundingClientRect().top + 20))
+    .toBe(true);
+  const viewport = header.parentElement?.closest<HTMLElement>("[class*=viewport]") as HTMLElement;
+  viewport.scrollTop = 60;
+  await atRest();
+  expect(innerBar.getBoundingClientRect().top).toBeLessThan(underTheHeader);
+  expect(isDrawnAt(innerBar, underTheHeader)).toBe(false);
+});
+
+function ScrollerOfTheApp(props: { readonly children?: JSX.Element }) {
+  return (
+    <div class="app-viewport" style={{ "max-height": "60dvh", overflow: "auto" }}>
+      {props.children}
+    </div>
+  );
+}
+
+test.each([
+  ["beside the body of a Modal", library.Box, {}],
+  [
+    "beside the body of a Modal that has the library's scroll area",
+    library.Box,
+    { scrollAreaComponent: library.ScrollArea.Autosize },
+  ],
+  [
+    "in the body of a Modal that has the app's own scroller",
+    library.Modal.Body,
+    { scrollAreaComponent: ScrollerOfTheApp },
+  ],
+])("a scroll area %s goes under the header", async (_name, Around, given) => {
+  const tall = document.createElement("div");
+  tall.style.height = "3000px";
+  using page = mountedParts(() =>
+    createComponent(library.Modal.Root, {
+      ...given,
+      opened: true,
+      onClose: () => undefined,
+      get children() {
+        return createComponent(library.Modal.Content, {
+          get children() {
+            return [
+              createComponent(library.Modal.Header, {
+                children: "Title",
+                style: { height: "80px" },
+              }),
+              createComponent(Around, {
+                get children() {
+                  return createComponent(library.ScrollArea, {
+                    type: "always",
+                    "data-testid": "inner",
+                    style: { height: "200px", "margin-inline-end": "40px" },
+                    get children() {
+                      const lines = document.createElement("div");
+                      lines.style.height = "600px";
+                      return lines;
+                    },
+                  });
+                },
+              }),
+              tall,
+            ];
+          },
+        });
+      },
+    }),
+  );
+  await shown(page.host).toBe(true);
+  await atRest();
+  const dialog = content(page.host) as HTMLElement;
+  const header = dialog.querySelector("header") as HTMLElement;
+  const bar = barOf(dialog.querySelector("[data-testid=inner]") as HTMLElement);
+  await expect.poll(() => isDrawnAt(bar, bar.getBoundingClientRect().top + 20)).toBe(true);
+  const scroller = header.closest<HTMLElement>("[class*=viewport]") ?? dialog;
+  scroller.scrollTop = 60;
+  await atRest();
+  const underTheHeader = header.getBoundingClientRect().bottom - 10;
+  expect(bar.getBoundingClientRect().top).toBeLessThan(underTheHeader);
+  expect(isDrawnAt(bar, underTheHeader)).toBe(false);
 });
 
 test.each([{ lockScroll: false }, { trapFocus: false }])(
@@ -469,7 +620,7 @@ test.each([{ lockScroll: false }, { trapFocus: false }])(
 test.each([{ lockScroll: false }, { trapFocus: false }])(
   "with %o and no overlay a press on the page behind reaches it, and closes the Modal only while closeOnClickOutside is on",
   async (given) => {
-    using behind = buttonBehind("position:fixed;left:0;bottom:0;width:6rem;height:3rem");
+    using behind = buttonBehind("position:fixed;left:0;top:0;width:6rem;height:3rem");
     {
       using page = mounted(true, { closeOnClickOutside: false, withOverlay: false, ...given });
       await shown(page.host).toBe(true);
@@ -846,3 +997,27 @@ for (const { modal, keepMounted, loadReadBeside } of openings) {
     expect(page.host.querySelector("output")?.textContent).toBe("Bea");
   });
 }
+
+test("a theme's spacing, sizes and weights reach the padding and the text of a Modal", async () => {
+  const themed = {
+    "--osechi-spacing-md": "2rem",
+    "--osechi-font-size-sm": "1.25rem",
+    "--osechi-font-size-md": "1.5rem",
+    "--osechi-font-weight-medium": "600",
+  };
+  const page = document.documentElement;
+  for (const [name, value] of Object.entries(themed)) page.style.setProperty(name, value);
+  try {
+    using modal = mounted(true);
+    await expect.poll(() => content(modal.host)?.matches(":popover-open")).toBe(true);
+    const styleOf = (part: string) =>
+      getComputedStyle(modal.host.querySelector(`.osechi-Modal-${part}`) as HTMLElement);
+    expect(styleOf("header").paddingLeft).toBe("48px");
+    expect(styleOf("body").paddingLeft).toBe("48px");
+    expect(styleOf("body").fontSize).toBe("20px");
+    expect(styleOf("title").fontSize).toBe("24px");
+    expect(styleOf("title").fontWeight).toBe("600");
+  } finally {
+    for (const name of Object.keys(themed)) page.style.removeProperty(name);
+  }
+});

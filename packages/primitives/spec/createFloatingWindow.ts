@@ -26,6 +26,20 @@ import type { FloatingWindowOptions } from "#/src/index.ts";
 
 type Point = readonly [number, number];
 
+const viewport = () => document.documentElement;
+
+function press(target: Element, key: string, held: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", {
+    key,
+    ...held,
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+  });
+  target.dispatchEvent(event);
+  return event;
+}
+
 function floating(
   { library, mount, flush }: PrimitiveBrowserEnv,
   options: FloatingWindowOptions | (() => FloatingWindowOptions) = {},
@@ -47,6 +61,7 @@ function floating(
   };
   const leave = branch(() => ref(element));
   show();
+  const placedCalls = calls.splice(0);
   const at = (): Point => {
     show();
     return [Number.parseFloat(String(style().left)), Number.parseFloat(String(style().top))];
@@ -59,7 +74,19 @@ function floating(
     mouse(document, "mouseup", to);
     show();
   };
-  return { element, calls, ref, style, setPosition, isDragging, leave, at, drag, show };
+  return {
+    element,
+    calls,
+    placedCalls,
+    ref,
+    style,
+    setPosition,
+    isDragging,
+    leave,
+    at,
+    drag,
+    show,
+  };
 }
 
 const corner = { initialPosition: { left: 20, top: 30 } };
@@ -68,7 +95,7 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
   entries: [
     {
       id: "createFloatingWindow.initial.edges",
-      says: "starts at the edges initialPosition gives, left and top before right and bottom",
+      says: "starts at the edges initialPosition gives, left and top before right and bottom, and tells the position",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -80,8 +107,8 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
           bottom: "unset",
         });
         const far = floating(env, { initialPosition: { right: 20, bottom: 30 } });
-        expect(far.at()).toEqual([window.innerWidth - 120, window.innerHeight - 80]);
-        expect([near.calls, far.calls]).toEqual([[], []]);
+        expect(far.at()).toEqual([viewport().clientWidth - 120, viewport().clientHeight - 80]);
+        expect(near.placedCalls).toEqual(["20,30"]);
       },
     },
     {
@@ -92,7 +119,7 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
       check: (env) => {
         expect(floating(env, {}, { left: "15px", top: "25px" }).at()).toEqual([15, 25]);
         const far = floating(env, {}, { right: "15px", bottom: "25px" });
-        expect(far.at()).toEqual([window.innerWidth - 115, window.innerHeight - 75]);
+        expect(far.at()).toEqual([viewport().clientWidth - 115, viewport().clientHeight - 75]);
       },
     },
     {
@@ -118,7 +145,7 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
           constrainToViewport: true,
           constrainOffset: 10,
         });
-        expect(kept.at()).toEqual([10, window.innerHeight - 60]);
+        expect(kept.at()).toEqual([10, viewport().clientHeight - 60]);
         const free = floating(env, { initialPosition });
         expect(free.at()).toEqual([-50, 10_000]);
       },
@@ -341,9 +368,9 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         setPosition({ top: 50 });
         calls.length = 0;
         await load();
-        expect([at(), calls]).toEqual([[10, 50], []]);
+        expect([at(), calls]).toEqual([[10, 50], ["10,50"]]);
         drag([25, 55], [35, 65]);
-        expect(calls).toEqual([]);
+        expect(calls).toEqual(["10,50"]);
       },
     },
     {
@@ -362,9 +389,12 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         drag([1, 1], [9, 9]);
         expect([style(), calls]).toEqual([{}, []]);
         await load();
-        expect([at(), calls]).toEqual([[5, 60], ["5,60"]]);
+        expect([at(), calls]).toEqual([
+          [5, 60],
+          ["40,60", "5,60"],
+        ]);
         drag([10, 65], [20, 65]);
-        expect([calls.slice(1), runs]).toEqual([["start", "15,60", "end"], ["run"]]);
+        expect([calls.slice(2), runs]).toEqual([["start", "15,60", "end"], ["run"]]);
       },
     },
     {
@@ -379,6 +409,7 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
           ...corner,
           onPositionChange: () => read.push(step()),
         });
+        read.length = 0;
         env.mount(() =>
           createEffect(
             () => undefined,
@@ -418,7 +449,7 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         });
         drag([25, 35], [-500, -500]);
         drag([15, 15], [9000, 9000]);
-        const [right, bottom] = [window.innerWidth - 110, window.innerHeight - 60];
+        const [right, bottom] = [viewport().clientWidth - 110, viewport().clientHeight - 60];
         expect(calls).toEqual(["start", "10,10", "end", "start", `${right},${bottom}`, "end"]);
       },
     },
@@ -435,22 +466,24 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
     },
     {
       id: "createFloatingWindow.constrain.larger-than-the-viewport",
-      says: "keeps the far edge inside when the window is larger than the viewport",
+      says: "keeps the left and top edges inside when the window is larger than the viewport",
       status: "holds",
       env: "browser",
       check: (env) => {
-        const width = window.innerWidth + 40;
-        const { at } = floating(
+        const width = viewport().clientWidth + 40;
+        const { at, setPosition } = floating(
           env,
-          { ...corner, constrainToViewport: true },
+          { ...corner, constrainToViewport: true, constrainOffset: 10 },
           { width: `${width}px` },
         );
-        expect(at()).toEqual([-40, 30]);
+        expect(at()).toEqual([10, 30]);
+        setPosition({ right: 0 });
+        expect(at()).toEqual([10, 30]);
       },
     },
     {
       id: "createFloatingWindow.constrain.size-changes",
-      says: "comes back inside when it grows past an edge, and tells no change of position",
+      says: "comes back inside when it grows past an edge, and tells its new position",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -465,8 +498,8 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
             env.flush();
             return style().left;
           }, env.engineWait)
-          .toBe(`${window.innerWidth - 160}px`);
-        expect(calls).toEqual([]);
+          .toBe(`${viewport().clientWidth - 160}px`);
+        expect(calls).toEqual([`${viewport().clientWidth - 160},${viewport().clientHeight - 50}`]);
       },
     },
     {
@@ -488,12 +521,12 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
             env.flush();
             return style().left;
           }, env.engineWait)
-          .toBe(`${window.innerWidth - 160}px`);
+          .toBe(`${viewport().clientWidth - 160}px`);
       },
     },
     {
       id: "createFloatingWindow.constrain.changes",
-      says: "comes inside from where it is when a constraint changes, tells no change of position, and keeps a drag going",
+      says: "comes inside from where it is when a constraint changes, tells its new position, and keeps a drag going",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -516,7 +549,119 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         show();
         setConstrained(false);
         expect(at()).toEqual([40, 60]);
-        expect(calls).toEqual(["start", "-80,60", "40,60", "end"]);
+        expect(calls).toEqual(["start", "-80,60", "5,60", "10,60", "40,60", "end"]);
+      },
+    },
+    {
+      id: "createFloatingWindow.constrain.viewport-resize",
+      says: "comes back inside when the viewport shrinks, and tells its new position only when it had to move",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { calls, at, setPosition } = floating(env, {
+          ...corner,
+          constrainToViewport: true,
+          constrainOffset: 10,
+        });
+        const free = floating(env, { initialPosition: { left: 200, top: 30 } });
+        setPosition({ left: 200 });
+        calls.length = 0;
+        const resizeTo = (width: number) => {
+          const restore = env.replaced(viewport(), "clientWidth", width);
+          window.dispatchEvent(new Event("resize"));
+          restore();
+        };
+        resizeTo(310);
+        expect(calls).toEqual([]);
+        resizeTo(260);
+        expect([at(), calls]).toEqual([[150, 30], ["150,30"]]);
+        expect(free.calls).toEqual([]);
+        env.unmount();
+        resizeTo(120);
+        expect(calls).toEqual(["150,30"]);
+      },
+    },
+    {
+      id: "createFloatingWindow.constrain.scrollbar",
+      says: "leaves the page's scrollbar out of the viewport, for a constraint and for right and bottom, also when it appears with no resize of the browser's window",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { calls, setPosition } = floating(env, { ...corner, constrainToViewport: true });
+        const inside = viewport().clientWidth - 15;
+        const restore = env.replaced(viewport(), "clientWidth", inside);
+        setPosition({ left: 10_000 });
+        setPosition({ right: 9 });
+        restore();
+        expect(calls).toEqual([`${inside - 100},30`, `${inside - 109},30`]);
+
+        setPosition({ right: 0 });
+        calls.length = 0;
+        const appear = env.replaced(viewport(), "clientWidth", inside);
+        const content = document.createElement("div");
+        content.style.height = "5000px";
+        document.body.append(content);
+        await expect.poll(() => calls, env.engineWait).toEqual([`${inside - 100},30`]);
+        appear();
+      },
+    },
+    {
+      id: "createFloatingWindow.keyboard.arrows",
+      says: "moves by 10 pixels at an arrow key and by 50 with Shift, tells each move, and leaves other keys, and an arrow with Alt, Ctrl or Meta, to the browser",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { element, calls } = floating(env, corner);
+        const prevented = [
+          press(element, "ArrowRight"),
+          press(element, "ArrowDown", { shiftKey: true }),
+          press(element, "ArrowLeft", { shiftKey: true }),
+          press(element, "ArrowUp"),
+          press(element, "Enter"),
+          press(element, "ArrowLeft", { altKey: true }),
+          press(element, "ArrowLeft", { ctrlKey: true }),
+          press(element, "ArrowLeft", { metaKey: true }),
+        ].map((event) => event.defaultPrevented);
+        expect(prevented).toEqual([true, true, true, true, false, false, false, false]);
+        expect(calls).toEqual(["30,30", "30,80", "-20,80", "-20,70"]);
+      },
+    },
+    {
+      id: "createFloatingWindow.keyboard.inside",
+      says: "leaves an arrow key pressed in a part of the window, also in its own open shadow root, to that part",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const element = placed({ position: "fixed" });
+        const parts = [childOf(element, "input"), inShadowOf(element)];
+        const { calls } = floating(env, corner, {}, element);
+        expect(parts.map((part) => press(part, "ArrowRight").defaultPrevented)).toEqual([
+          false,
+          false,
+        ]);
+        expect(calls).toEqual([]);
+      },
+    },
+    {
+      id: "createFloatingWindow.keyboard.options",
+      says: "keeps the arrow keys to its axis and inside the viewport, and off while enabled is false",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [enabled, setEnabled] = env.createSignal(true);
+        const { element, calls, show } = floating(env, {
+          ...corner,
+          axis: "x",
+          constrainToViewport: true,
+          enabled,
+        });
+        press(element, "ArrowLeft", { shiftKey: true });
+        press(element, "ArrowDown");
+        expect(calls).toEqual(["0,30", "0,30"]);
+        setEnabled(false);
+        show();
+        expect(press(element, "ArrowRight").defaultPrevented).toBe(false);
+        expect(calls).toEqual(["0,30", "0,30"]);
       },
     },
     {
@@ -546,7 +691,7 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
           axis: "x",
           constrainToViewport: true,
         });
-        const restore = env.replaced(window, "innerHeight", 70);
+        const restore = env.replaced(viewport(), "clientHeight", 70);
         try {
           drag([25, 35], [35, 35]);
         } finally {
@@ -697,7 +842,7 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
           setPosition(edges);
           show();
         }
-        const [right, bottom] = [window.innerWidth - 110, window.innerHeight - 60];
+        const [right, bottom] = [viewport().clientWidth - 110, viewport().clientHeight - 60];
         expect(calls).toEqual([
           "50,30",
           "50,60",
@@ -720,7 +865,7 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
           constrainOffset: 10,
         });
         setPosition({ left: -40, bottom: -40 });
-        expect(calls).toEqual([`10,${window.innerHeight - 60}`]);
+        expect(calls).toEqual([`10,${viewport().clientHeight - 60}`]);
       },
     },
     {
@@ -754,9 +899,10 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         const { ref, setPosition, isDragging } = floating(env, {
           onPositionChange: ({ x }) => {
             heard.push(x);
-            if (heard.length === 1) throw broken;
+            if (x === 60) throw broken;
           },
         });
+        heard.length = 0;
         const reported = nextReportedError();
         branch(() => ref(next));
         env.flush();
@@ -768,12 +914,63 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         expect(isDragging()).toBe(true);
         mouse(document, "mousemove", [115, 125]);
         mouse(document, "mouseup", [115, 125]);
-        expect(heard).toEqual([60, 110]);
+        expect(heard).toEqual([100, 60, 110]);
       },
     },
     {
-      id: "createFloatingWindow.set-position.first-callback-throws",
-      says: "leaves a first element alone when onPositionChange throws at a setPosition that waited for it",
+      id: "createFloatingWindow.first-place.callback-closes",
+      says: "lets go of a window that onPositionChange disposes, or takes off the page, as it is placed",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { library, mount, unmount, flush } = env;
+        const calls: string[] = [];
+        const late = placed({ position: "fixed", left: "100px", top: "120px" });
+        const disposed = mount(() =>
+          library.createFloatingWindow({
+            onPositionChange: ({ x, y }) => {
+              calls.push(`${x},${y}`);
+              unmount();
+            },
+          }),
+        );
+        flush();
+        disposed.ref(late);
+        disposed.setPosition({ left: 5 });
+        flush();
+        press(late, "ArrowRight");
+        window.dispatchEvent(new Event("resize"));
+        expect(calls).toEqual(["100,120"]);
+
+        const closing: { leave?: () => void } = {};
+        const closed = mount(() =>
+          library.createFloatingWindow({
+            constrainToViewport: true,
+            onPositionChange: ({ x, y }) => {
+              calls.push(`${x},${y}`);
+              closing.leave?.();
+              flush();
+            },
+          }),
+        );
+        flush();
+        branch(() => closed.ref(late));
+        flush();
+        const next = placed({ position: "fixed", left: "300px", top: "120px" });
+        closing.leave = branch(() => closed.ref(next));
+        flush();
+        await expect.poll(() => calls.length, env.engineWait).toBe(3);
+        closed.setPosition({ left: 5 });
+        const restore = env.replaced(viewport(), "clientWidth", 60);
+        window.dispatchEvent(new Event("resize"));
+        restore();
+        press(next, "ArrowRight");
+        expect(calls).toEqual(["100,120", "100,120", "300,120"]);
+      },
+    },
+    {
+      id: "createFloatingWindow.first-place.callback-throws",
+      says: "leaves a first element alone when onPositionChange throws as the window is placed",
       status: "holds",
       env: "browser",
       check: ({ library, mount, unmount, flush, createSignal }) => {
@@ -845,7 +1042,7 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         env.flush();
         setOpened(true);
         env.flush();
-        expect(calls).toEqual(["77,1", "77,33"]);
+        expect(calls).toEqual(["1,1", "77,1", "77,33"]);
         expect(style()).toMatchObject({ left: "77px", top: "33px" });
       },
     },

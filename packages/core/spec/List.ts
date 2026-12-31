@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, computedAs, testColours, unbuilt } from "#/spec/fixtures.ts";
 import {
   type Children,
   type Fixture,
@@ -12,7 +12,7 @@ import {
   Reread,
 } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
-import { type MemberEntry, memberSuite, rootPromises, seenFrom } from "#/spec/system-props.ts";
+import { memberSuite, onMember, rootPromises } from "#/spec/system-props.ts";
 
 const reference = {
   props: [
@@ -74,11 +74,6 @@ const iconsOf = ({ all }: Rendered) =>
     return each.hasAttribute("data-with-icon") ? (drawn?.textContent ?? "no part") : null;
   });
 
-const fixedOnTheItem = ({ withProps, ...list }: Fixture): Fixture =>
-  withProps === undefined || !Array.isArray(list.children)
-    ? list
-    : { ...list, children: list.children.map((each) => ({ ...each, withProps })) };
-
 const sharedByTheItem = memberSuite({
   component: "ListItem",
   id: (area) => `List.item.${area.replace(".", "-")}`,
@@ -91,21 +86,18 @@ const sharedByTheItem = memberSuite({
   },
   fixture: (props) => listOf({}, [itemOf({ icon: "+", ...props })]),
   statuses: { ...layoutStatuses, "static classes": "holds" },
-}).map((entry): MemberEntry => ({
-  ...entry,
-  fixture: fixedOnTheItem(entry.fixture),
-  assert: (rendered) => entry.assert(seenFrom("ListItem", 1, rendered)),
-}));
+}).map((entry) => onMember("ListItem", ["ListItem"], entry));
 
 const itemEntries: readonly FunctionEntry<typeof reference>[] = [
   ...sharedByTheItem,
   {
     ...holds,
     id: "List.item.children",
-    says: "an item is an li that holds its children in its label",
+    says: "an item is an li that holds its children in its label, a div, so a block such as another list is valid in it",
     fixture: listOf({}, [itemOf({}, "Water the seeds")]),
     assert: ({ at }) => {
       expect(at(item).localName, "element").toBe("li");
+      expect(at({ part: "itemLabel" }).localName, "the label's element").toBe("div");
       expect(at({ part: "itemLabel" }).textContent, "label").toBe("Water the seeds");
     },
   },
@@ -525,15 +517,58 @@ export const listSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "List.spacing.nested",
-      says: "a list inside another takes the outer one's spacing, and its own over it",
+      says: "a list inside another takes the outer one's spacing, above its first item as well, and its own over it",
       about: "prop spacing",
       fixture: nestedIn({ spacing: 10 }),
-      assert: ({ all, update }) => {
+      assert: (rendered) => {
+        const { all, root, update } = rendered;
+        const lists = () => marginsOf([root, innerList(rendered)]);
         expect(marginsOf(all(item)), "outer").toEqual(["0px", "0px", "10px", "10px"]);
+        expect(lists(), "the lists").toEqual(["0px", "10px"]);
         update({ spacing: 4 }, 2);
         expect(marginsOf(all(item)), "own").toEqual(["0px", "0px", "4px", "10px"]);
+        expect(lists(), "the lists, own").toEqual(["0px", "4px"]);
+        update({ spacing: undefined }, 2);
+        update({ spacing: undefined });
+        expect(lists(), "the lists, none").toEqual(["0px", "0px"]);
       },
       status: "holds",
+      decision: "Q586",
+    },
+    {
+      id: "List.spacing.in-another-item",
+      says: "a list in an item of a list that is not a List has no space above it",
+      about: "prop spacing",
+      fixture: unbuilt("Box", { component: "ul" }, [
+        unbuilt("Box", { component: "li" }, [listOf({ spacing: 10 }, [itemOf(), itemOf()])]),
+      ]),
+      assert: ({ root }) => {
+        const inner = root.querySelector("li > ul");
+        if (inner === null) throw new Error("the list is missing");
+        expect(marginsOf([inner, ...inner.children])).toEqual(["0px", "0px", "10px"]);
+      },
+      status: "holds",
+      decision: "Q586",
+    },
+    {
+      id: "List.spacing.in-a-portal",
+      says: "a list that an item renders elsewhere on the page has no space above it",
+      about: "prop spacing",
+      fixture: listOf({ spacing: 10 }, [
+        itemOf({}, [
+          unbuilt("Affix", { portalProps: { reuseTargetNode: false } }, [
+            listOf({ spacing: 4 }, [itemOf(), itemOf()]),
+          ]),
+        ]),
+      ]),
+      assert: ({ root }) => {
+        const elsewhere = [...document.querySelectorAll("ul")].filter(
+          (list) => !root.contains(list),
+        );
+        expect(marginsOf(elsewhere), "the list elsewhere").toEqual(["0px"]);
+      },
+      status: "holds",
+      decision: "Q586",
     },
     {
       id: "List.size.scale",
@@ -641,7 +676,7 @@ export const listSpec: FunctionSpec<typeof reference> = {
         expect(startOf(root), "padding").toBe("40px");
         expect(computed(root, "margin-top"), "margin").toBe("16px");
         expect(computed(root, "font-size"), "font size").toBe("16px");
-        expect(computed(root, "--list-fz"), "--list-fz").toBe("0.75rem");
+        expect(computedAs("width", computed(root, "--list-fz")), "--list-fz").toBe("12px");
         expect(markerOf(root), "marker").toBe("square");
         expect(root.hasAttribute("data-with-padding"), "data-with-padding").toBe(true);
       },

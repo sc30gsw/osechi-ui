@@ -1,8 +1,8 @@
-import { Button, type ButtonProps } from "@osechi/core";
+import { Button, type ButtonProps, createTheme, Group, OsechiProvider } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, spyOn, userEvent } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
-import { eachVariantNamed, plainVariants } from "#/variant-plays.tsx";
+import { eachVariantNamed, plainVariants, ownLookAndSizePlay } from "#/variant-plays.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -187,4 +187,46 @@ export const ContrastingText: Story = {
       "rgb(255, 255, 255)",
     );
   },
+};
+
+const ownLooks = createTheme({
+  components: {
+    Button: Button.extend({
+      vars: (_theme, { mod, size }) => ({
+        root: {
+          ...(mod === "danger" && {
+            "--button-bg": "rgb(140, 30, 30)",
+            "--button-hover": "rgb(160, 40, 40)",
+            "--button-color": "rgb(255, 240, 240)",
+          }),
+          ...(size === "xxl" && {
+            "--button-height": "4rem",
+            "--button-padding-x": "2.5rem",
+            "--button-fz": "1.5rem",
+          }),
+        },
+      }),
+    }),
+  },
+});
+
+export const OwnLookAndSizeFromTheTheme: Story = {
+  render: (args) => (
+    <OsechiProvider
+      theme={ownLooks}
+      withCssVariables={false}
+      getRootElement={() => document.getElementById("own-looks") ?? undefined}
+    >
+      <Group id="own-looks">
+        <Button {...args}>Keep</Button>
+        <Button {...args} mod="danger">
+          Delete
+        </Button>
+        <Button {...args} size="xxl">
+          Large
+        </Button>
+      </Group>
+    </OsechiProvider>
+  ),
+  play: ownLookAndSizePlay,
 };

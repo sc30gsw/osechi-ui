@@ -29,7 +29,7 @@ type MemberKind = "literal" | "suggested" | "text" | "number" | "object" | "func
 export type NoOp =
   | { readonly returns: "nothing" | NoOp }
   | { readonly resolves: "nothing" | NoOp }
-  | { readonly gives: Option | readonly [] }
+  | { readonly gives: Option | readonly [] | Readonly<Record<string, never>> }
   | { readonly members: Readonly<Record<string, NoOp>> };
 
 export type Substitute =
@@ -102,7 +102,7 @@ function oncePerType<T>(read: (program: Program, type: Type) => T) {
 }
 
 function constrained(program: Program, type: Type): Type {
-  if ((type.flags & TypeFlags.TypeParameter) === 0) return type;
+  if ((type.flags & (TypeFlags.TypeParameter | TypeFlags.Conditional)) === 0) return type;
   return program.checker.getBaseConstraintOfType(type) ?? type;
 }
 
@@ -142,8 +142,28 @@ const memberOf = oncePerType((program, type): Member[] => {
   const callables = propertiesCallable(program, part);
   return callables.some(Boolean)
     ? [{ kind: "function", allCallable: callables.every(Boolean) }]
-    : [{ kind: "object" }];
+    : [
+        holdsFunctions(program, part)
+          ? { kind: "function", allCallable: false }
+          : { kind: "object" },
+      ];
 });
+
+function holdsFunctions(program: Program, type: Type): boolean {
+  const required = program.checker
+    .getPropertiesOfType(type)
+    .filter(({ flags }) => (flags & SymbolFlags.Optional) === 0);
+  if (required.length === 0) return false;
+  return program.checker
+    .getTypeOfSymbol(required)
+    .some(
+      (held) =>
+        held !== undefined &&
+        (held.flags & TypeFlags.Object) !== 0 &&
+        !program.checker.isArrayType(held) &&
+        propertiesCallable(program, held).some(Boolean),
+    );
+}
 
 function isRegExp(type: Type): boolean {
   const symbol = type.getSymbol();
@@ -201,6 +221,12 @@ function callbackNoOp(program: Program, type: Type, depth: number): NoOp | undef
   return inner === undefined ? undefined : { returns: inner };
 }
 
+function isEmptyWhenOfNoKey({ checker }: Program, type: Type): boolean {
+  return (
+    checker.getPropertiesOfType(type).length === 0 && checker.getIndexInfosOfType(type).length > 0
+  );
+}
+
 function returnedNoOp(program: Program, type: Type, depth: number): NoOp | undefined {
   const awaited = program.checker.getAwaitedType(type);
   if (awaited !== undefined && awaited !== type) {
@@ -208,6 +234,9 @@ function returnedNoOp(program: Program, type: Type, depth: number): NoOp | undef
     return resolves === undefined ? undefined : { resolves };
   }
   if (program.checker.isArrayType(type)) return { gives: [] };
+  if ((type.flags & TypeFlags.Number) !== 0) return { gives: 0 };
+  if ((type.flags & TypeFlags.String) !== 0) return { gives: "" };
+  if (isEmptyWhenOfNoKey(program, type)) return { gives: {} };
   const gives = firstLiteralOf(type);
   return gives === undefined ? callbackNoOp(program, type, depth) : { gives };
 }

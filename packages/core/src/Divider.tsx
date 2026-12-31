@@ -21,17 +21,17 @@ import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const horizontalLine = '[data-orientation="horizontal"]:not([data-with-label])';
-const verticalLine = '[data-orientation="vertical"]:not([data-with-label])';
+const vertical = '[data-orientation="vertical"]';
 
 const styles = stylex.create({
   root: {
     "--divider-border-style": "solid",
     "--divider-color": tokens["--osechi-color-separator"],
     "--divider-size": tokens["--osechi-divider-size-xs"],
-    alignSelf: { default: null, '[data-orientation="vertical"]': "stretch" },
+    alignSelf: { default: null, [vertical]: "stretch" },
     borderInlineStartColor: "var(--divider-color)",
-    borderInlineStartStyle: { default: null, [verticalLine]: "var(--divider-border-style)" },
-    borderInlineStartWidth: { default: null, [verticalLine]: "var(--divider-size)" },
+    borderInlineStartStyle: { default: null, [vertical]: "var(--divider-border-style)" },
+    borderInlineStartWidth: { default: null, [vertical]: "var(--divider-size)" },
     borderTopColor: "var(--divider-color)",
     borderTopStyle: { default: null, [horizontalLine]: "var(--divider-border-style)" },
     borderTopWidth: { default: null, [horizontalLine]: "var(--divider-size)" },
@@ -75,7 +75,7 @@ export type DividerProps = ElementProps<
     size?: VariableProp<typeof dividerVariables, "divider-size">;
     /** How the line is drawn, solid unless given. */
     variant?: "solid" | "dashed" | "dotted";
-    /** Text or an element on the line, which names the separator for assistive technology unless `aria-label` or `aria-labelledby` is given. Made for a horizontal divider: a vertical one draws its label between horizontal lines. */
+    /** Text or an element on the line, which names the separator for assistive technology unless `aria-label` or `aria-labelledby` is given. A vertical divider shows none and takes no name from it. Safari hides what is inside a separator from assistive technology, so for a link or a button on the line give the root `role="presentation"`. */
     label?: JSX.Element;
     /** Where the label sits on the line, in the middle unless given. In a right-to-left page `left` is the right end. */
     labelPosition?: "left" | "center" | "right";
@@ -92,7 +92,7 @@ export function Divider(rawProps: DividerProps) {
   const props = withDefaults(defaults, rawProps);
   const generatedId = createUniqueId();
   const label = children(() => props.label);
-  const withLabel = () => rendersSomething(label());
+  const withLabel = () => props.orientation !== "vertical" && rendersSomething(label());
   const given = (name: string) =>
     givenUnder(props, name) ?? givenUnder(props.attributes?.root, name);
   const isSeparator = () => (given("role") ?? "separator") === "separator";

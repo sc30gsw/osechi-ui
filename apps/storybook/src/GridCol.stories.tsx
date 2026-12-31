@@ -1,4 +1,5 @@
 import { Grid } from "@osechi/core";
+import { expect } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -22,6 +23,27 @@ type Story = ComponentStory<typeof meta>;
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {};
+
+export const WithoutASpan: Story = {
+  args: { span: undefined, children: "No span: the whole row" },
+  render: (args) => (
+    <Grid columns={24}>
+      <Grid.Col {...args} bg="surface" />
+      <Grid.Col span={12} bg="surface">
+        12 of 24
+      </Grid.Col>
+      <Grid.Col span={12} bg="surface">
+        12 of 24
+      </Grid.Col>
+    </Grid>
+  ),
+  play: async ({ canvas }) => {
+    const column = canvas.getByText("No span: the whole row");
+    await expect(column.getBoundingClientRect().width).toBe(
+      column.parentElement?.getBoundingClientRect().width,
+    );
+  },
+};
 
 export const Offset: Story = {
   args: { span: 4, offset: 2 },

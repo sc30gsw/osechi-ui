@@ -1,14 +1,20 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { flush, NotReadyError, untrack } from "solid-js";
+import { flush, untrack } from "solid-js";
 import { createShownValue } from "#/src/shown-value.ts";
 import { sizeMod } from "#/src/box-mod.ts";
-import { buttonAttributes, buttonType, isNativeButton } from "#/src/button-behaviour.ts";
+import {
+  buttonAttributes,
+  buttonType,
+  isNativeButton,
+  opensNoLinkWhile,
+} from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { createBehaviour, toggle } from "#/src/headless.ts";
+import { ifLoaded } from "#/src/if-loaded.ts";
 import { isGiven } from "#/src/is-given.ts";
 import {
   createParts,
@@ -40,9 +46,9 @@ const styles = stylex.create({
       default: tokens["--osechi-color-default"],
       ":hover:not([data-disabled])": {
         default: null,
-        "@media (hover: hover)": tokens["--osechi-color-gray-7"],
+        "@media (hover: hover)": tokens["--osechi-color-default-hover"],
       },
-      ":active:not([data-disabled])": tokens["--osechi-color-gray-7"],
+      ":active:not([data-disabled])": tokens["--osechi-color-default-hover"],
       "[data-active]": "var(--toggle-active-bg)",
       "[data-active]:hover:not([data-disabled])": {
         default: null,
@@ -64,7 +70,7 @@ const styles = stylex.create({
       "[data-active]:active:not([data-disabled])": "var(--toggle-active-color)",
     },
     cursor: {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       "[data-disabled]": "not-allowed",
     },
     display: "inline-flex",
@@ -75,7 +81,7 @@ const styles = stylex.create({
       '[data-size="lg"]': tokens["--osechi-font-size-lg"],
       '[data-size="xl"]': tokens["--osechi-font-size-xl"],
     },
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     gap: tokens["--osechi-spacing-xs"],
     height: "var(--toggle-size)",
     justifyContent: "center",
@@ -175,15 +181,6 @@ function suspendUntilLoaded(read: () => unknown): void {
   untrack(read);
 }
 
-function ifLoaded<T>(read: () => T): T | undefined {
-  try {
-    return untrack(read);
-  } catch (error) {
-    if (error instanceof NotReadyError) return undefined;
-    throw error;
-  }
-}
-
 export function Toggle<T extends ValidComponent = "button">(props: ToggleProps<T>): JSX.Element;
 export function Toggle(props: ToggleProps): JSX.Element;
 export function Toggle(rawProps: ToggleProps) {
@@ -247,12 +244,16 @@ export function Toggle(rawProps: ToggleProps) {
           disabled: Boolean(props.disabled),
         },
       ],
+      isPressable: () => !props.disabled,
       color: { variants: variantsOfToggle, default: unlistedVariant } satisfies ColorOption,
     }),
     {
       root: {
         slot: "root",
-        own: { onClick },
+        own: {
+          onClick,
+          onAuxClick: opensNoLinkWhile(() => ifLoaded(() => Boolean(props.disabled)) ?? true),
+        },
         ours: [
           "aria-disabled",
           "data-disabled",

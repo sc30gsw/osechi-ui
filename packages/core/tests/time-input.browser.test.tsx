@@ -1,11 +1,13 @@
 import { type JSX, render } from "@solidjs/web";
-import { flush } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { createForm } from "../../form/src/index.ts";
 
+const { AgentFields } = await import("#/dist/agent.jsx");
+const { createAgent } = await import("#/dist/headless.js");
 const { TextInput, TimeInput } = await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -65,6 +67,35 @@ test("a page hears of the limit that replaces a typed time from an input in a sh
   input.blur();
   expect(input.value, "shown").toBe("18:00");
   expect(heard, "input events the page hears").toBe(1);
+});
+
+test("an agent fills a time by its label, held to the limit, and is told that no time came of other text", async () => {
+  const agent = await createAgent();
+  const heard: string[] = [];
+  const { input } = mounted(() => (
+    <AgentFields>
+      <TimeInput
+        label="Visit"
+        defaultValue="12:00"
+        maxTime="18:00"
+        onChange={(event) => heard.push(event.currentTarget.value)}
+      />
+    </AgentFields>
+  ));
+  const seen = () => agent.snapshot().find((entry) => entry.offPage !== true);
+  const fill = (time: string) =>
+    agent.act({ steps: [{ ref: "Visit", action: "setValue", args: [time] }] });
+  expect(seen()).toMatchObject({ component: "input", label: "Visit", value: "12:00" });
+
+  expect((await fill("09:30")).ok).toBe(true);
+  expect([input.value, seen()?.value]).toEqual(["09:30", "09:30"]);
+
+  await fill("19:30");
+  expect([input.value, seen()?.value]).toEqual(["18:00", "18:00"]);
+  expect(heard).toEqual(["09:30", "19:30", "18:00"]);
+
+  await fill("noon");
+  expect([input.value, seen()?.value]).toEqual(["", ""]);
 });
 
 function styleRulesIn(list: CSSRuleList): CSSStyleRule[] {
@@ -127,16 +158,102 @@ test.for(["hour", "minute", "second", "ampm"])(
   },
 );
 
-test("a required time that a submit found missing keeps the border of an error while it has the focus, as a text does", async () => {
-  const borderOf = async (view: () => JSX.Element) => {
+function placeholderRulesOf(input: HTMLInputElement): string[] {
+  return [...document.styleSheets]
+    .flatMap((sheet) => styleRulesIn(sheet.cssRules))
+    .filter(({ selectorText, style }) => {
+      const [on = "", part] = selectorText.split("::");
+      return part === "before" && style.content === "attr(placeholder)" && input.matches(on);
+    })
+    .map(({ parentRule }) =>
+      parentRule instanceof CSSSupportsRule ? parentRule.conditionText : "every browser",
+    );
+}
+
+test("an empty time shows its placeholder in a touch Safari, which draws nothing in its place, and in no other browser", () => {
+  const { input: empty } = mounted(() => <TimeInput label="Visit" placeholder="Choose" />);
+  const { input: held } = mounted(() => (
+    <TimeInput label="Visit" placeholder="Choose" defaultValue="10:30" />
+  ));
+  expect(placeholderRulesOf(empty), "empty").toEqual(["(-webkit-touch-callout: none)"]);
+  expect(placeholderRulesOf(held), "with a time").toEqual([]);
+});
+
+test("a required time that a submit found missing keeps the line of an error while it has the focus, as a text does", async () => {
+  const lineOf = async (view: () => JSX.Element) => {
     const { host, input } = mounted(() => <form>{view()}</form>);
     host.querySelector("form")?.requestSubmit();
     await userEvent.click(document.body);
     await userEvent.click(input);
     expect(input.matches(":user-invalid:focus"), "the submit found it missing").toBe(true);
-    return getComputedStyle(input).borderTopColor;
+    input.style.transition = "none";
+    const { outlineColor, outlineWidth } = getComputedStyle(input);
+    return [outlineColor, outlineWidth];
   };
 
-  const text = await borderOf(() => <TextInput label="Name" required />);
-  expect(await borderOf(() => <TimeInput label="Visit" required />)).toBe(text);
+  const text = await lineOf(() => <TextInput label="Name" required />);
+  expect(await lineOf(() => <TimeInput label="Visit" required />)).toEqual(text);
+});
+
+test("the app's ref is called once, with the input", () => {
+  const given: Element[] = [];
+  const { input } = mounted(() => <TimeInput ref={(element: Element) => given.push(element)} />);
+  expect(given).toEqual([input]);
+});
+
+test("data-empty follows a form's reset, to a first time and to none, also when the form keeps the event to itself", async () => {
+  const { host } = mounted(() => (
+    <form onReset={(event) => event.stopPropagation()}>
+      <TimeInput label="Visit" defaultValue="09:15" />
+      <TimeInput label="Leave" />
+    </form>
+  ));
+  const [visit, leave] = [...host.querySelectorAll("input")] as const;
+  if (visit === undefined || leave === undefined) throw new Error("no inputs");
+  const marks = () => [visit, leave].map((input) => input.hasAttribute("data-empty"));
+  await userEvent.fill(visit, "");
+  await userEvent.fill(leave, "10:30");
+  await expect.poll(marks, { message: "typed" }).toEqual([true, false]);
+  host.querySelector("form")?.reset();
+  await expect.poll(marks, { message: "reset" }).toEqual([false, true]);
+});
+
+test("an app that takes the held time as the input is left can still have one typed, and data-empty says what the input shows", async () => {
+  const [time, setTime] = createSignal("");
+  const { input } = mounted(() => (
+    <TimeInput
+      label="Visit"
+      value={time()}
+      onBlur={(event) => setTime(event.currentTarget.value)}
+    />
+  ));
+  await userEvent.fill(input, "14:45");
+  await expect.poll(() => input.hasAttribute("data-empty")).toBe(false);
+  expect(input.value, "typed").toBe("14:45");
+  input.blur();
+  flush();
+  expect(time(), "held").toBe("14:45");
+});
+
+test("data-empty stays while the app refuses each time", async () => {
+  const { input } = mounted(() => <TimeInput label="Visit" value="" onInput={() => {}} />);
+  await userEvent.fill(input, "14:45");
+  await expect.poll(() => input.value, { message: "shown" }).toBe("");
+  await expect.poll(() => input.hasAttribute("data-empty")).toBe(true);
+});
+
+test("the app hears each second typed into a time it holds with seconds", async () => {
+  const [time, setTime] = createSignal("12:30:15");
+  const { input } = mounted(() => (
+    <TimeInput
+      label="Visit"
+      value={time()}
+      onInput={(event) => setTime(event.currentTarget.value)}
+    />
+  ));
+  input.value = "12:30:00";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  flush();
+  expect(time(), "as the first digit is typed").toBe("12:30:00");
+  expect(input.step, "the browser still asks for seconds").toBe("1");
 });

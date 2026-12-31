@@ -21,6 +21,7 @@ function partsOf(hydrated: Browser) {
     handle: section.getByRole("separator", { name: "Sidebar width", exact: true }),
     sizes: () => section.getByTestId("splitter-sizes").textContent(),
     drags: () => section.getByTestId("splitter-drags").textContent(),
+    reach: () => section.getByTestId("splitter-reach").textContent(),
   };
 }
 
@@ -144,7 +145,7 @@ describe("the splitter on a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, sectionId, name);
-    const { page, section, handle, sizes } = partsOf(hydrated);
+    const { page, section, handle, sizes, reach } = partsOf(hydrated);
     const widthOf = async (part: string) =>
       Math.round((await section.getByTestId(part).boundingBox())?.width ?? 0);
 
@@ -156,14 +157,56 @@ describe("the splitter on a freshly hydrated page", () => {
     await section.getByLabel("Narrow container", { exact: true }).check();
     await expect.poll(() => widthOf("splitter-main")).toBe(200);
     expect(await widthOf("splitter-sidebar")).toBe(200);
+    await expect.poll(reach).toBe("120 to 320");
     await caption(
       browser,
       name,
-      "After the container narrows by 200px: the sidebar keeps 200px, the rest gives way.",
+      "After the container narrows by 200px: the sidebar keeps 200px, and the handle goes to 320px, where the rest is at its min.",
     );
     await pressAndMove(page, handle, -50);
     await page.mouse.up();
     await expect.poll(sizes).toBe("150px and 63");
     await caption(browser, name, "After a drag 50 px left: 150px, still in pixels.");
+    await section.getByLabel("Narrow container", { exact: true }).uncheck();
+    await handle.focus();
+    await page.keyboard.press("End");
+    await expect.poll(sizes).toBe("400px and 33");
+    await caption(browser, name, "In the wide container, End gives the sidebar its max, 400px.");
+    await section.getByLabel("Narrow container", { exact: true }).check();
+    await expect.poll(sizes).toBe("320px and 20");
+    expect(await widthOf("splitter-main")).toBe(80);
+    await caption(
+      browser,
+      name,
+      "After the container narrows: the sidebar gives way to 320px, so the rest keeps its min.",
+    );
+  });
+
+  test("on a right-to-left container the handle follows the pointer, and a press alone moves nothing", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sectionId, name);
+    const { page, section, handle, sizes, drags } = partsOf(hydrated);
+
+    await section.getByLabel("Right to left", { exact: true }).check();
+    await caption(browser, name, "Before: right to left, the sidebar has 30% on the right.");
+    await pressAndMove(page, handle, -90);
+    await page.mouse.up();
+    await expect.poll(sizes).toBe("45 and 55");
+    await expect.poll(drags).toBe("1");
+    await caption(browser, name, "After a drag 90 px left: the sidebar grows to 45%.");
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(sizes).toBe("46 and 54");
+    await caption(browser, name, "After ArrowLeft: 46%.");
+    await section
+      .getByRole("button", { name: "Collapse or expand the sidebar", exact: true })
+      .click();
+    await expect.poll(sizes).toBe("0 and 100");
+    await pressAndMove(page, handle, 0);
+    await page.mouse.up();
+    await expect.poll(sizes).toBe("0 and 100");
+    await expect.poll(drags).toBe("1");
+    await caption(browser, name, "A press alone on the handle leaves the sidebar collapsed.");
   });
 });

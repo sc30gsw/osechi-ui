@@ -28,6 +28,7 @@ import {
   sourceDigestFile,
   staleBuild,
 } from "#/scripts/source-digest.ts";
+import { insideOf } from "#/scripts/subpath.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { libraryPackages } from "#/tests/support/workspace.ts";
@@ -114,6 +115,25 @@ test("an app's plugin checks the libraries in packages/ that its manifest depend
       expect(librariesConsumedBy(join(root, "apps/shop"))).toEqual([
         realpathSync(join(root, "packages/used")),
       ]);
+    },
+  );
+});
+
+test("the digest changes with a module that the build script runs, and not with one that it reads only a type from", async () => {
+  await inTemporaryTree(
+    {
+      ...library,
+      "lib/helper.mjs": 'export { run } from "./tools/run.ts";\n',
+      "lib/tools/run.ts":
+        'import type { Shape } from "./shape.ts";\nexport const run: Shape = 1;\n',
+      "lib/tools/shape.ts": "export type Shape = number;\n",
+    },
+    (root) => {
+      const before = digestOf(recipeIn(root));
+      appendFileSync(join(root, "lib/tools/shape.ts"), "\n");
+      expect(digestOf(recipeIn(root))).toBe(before);
+      appendFileSync(join(root, "lib/tools/run.ts"), "\n");
+      expect(digestOf(recipeIn(root))).not.toBe(before);
     },
   );
 });
@@ -302,14 +322,31 @@ function copyInto(root: string, file: string): string {
   return copy;
 }
 
+type Recorded = {
+  readonly outputExtensions: Readonly<Record<string, string>>;
+  readonly buildScript: string;
+};
+
+function recordedOf(packageRoot: string): Recorded {
+  return JSON.parse(readFileSync(join(packageRoot, "dist", sourceDigestFile), "utf8"));
+}
+
+function inputsOf(packageRoot: string): string[] {
+  const { outputExtensions, buildScript } = recordedOf(packageRoot);
+  const layout = libraryLayout(packageRoot, outputExtensions);
+  return unique([
+    ...buildInputsOf(join(packageRoot, buildScript)),
+    ...linkedStylesOf(packageRoot),
+    ...compiledSourcesOf(layout).map((name) => join(layout.sourceDirectory, name)),
+    join(packageRoot, "package.json"),
+  ]);
+}
+
 function copiedLibrary(root: string, packageRoot: string): CopiedLibrary {
-  const recorded: { outputExtensions: Record<string, string>; buildScript: string } = JSON.parse(
-    readFileSync(join(packageRoot, "dist", sourceDigestFile), "utf8"),
-  );
+  const recorded = recordedOf(packageRoot);
   const layout = libraryLayout(packageRoot, recorded.outputExtensions);
   const buildScript = join(packageRoot, recorded.buildScript);
   const manifest = join(packageRoot, "package.json");
-  const sources = compiledSourcesOf(layout).map((name) => join(layout.sourceDirectory, name));
   const { dependencies = {}, devDependencies = {} } = JSON.parse(readFileSync(manifest, "utf8"));
   const installed = Object.keys({ ...dependencies, ...devDependencies })
     .map((name) => join(packageRoot, "node_modules", name, "package.json"))
@@ -317,12 +354,7 @@ function copiedLibrary(root: string, packageRoot: string): CopiedLibrary {
   copyInto(root, join(repositoryRoot, "package.json"));
   const otherManifests = consumedLibraries.map((directory) => join(directory, "package.json"));
   for (const file of [...installed, ...otherManifests]) copyInto(root, file);
-  const inputs = [
-    ...buildInputsOf(buildScript),
-    ...linkedStylesOf(packageRoot),
-    ...sources,
-    manifest,
-  ].map((file) => copyInto(root, file));
+  const inputs = inputsOf(packageRoot).map((file) => copyInto(root, file));
   const copiedRoot = join(root, relative(repositoryRoot, packageRoot));
   return {
     packageRoot: copiedRoot,
@@ -339,14 +371,43 @@ function copiedLibrary(root: string, packageRoot: string): CopiedLibrary {
 const someBytes = fc.uint8Array({ minLength: 1, maxLength: 64 });
 const aName = fc.stringMatching(/^[a-z][a-z0-9-]{0,11}$/);
 
-describe.each(
-  consumedLibraries.map((packageRoot) => [relative(repositoryRoot, packageRoot), packageRoot]),
-)("the digest of %s", (_, packageRoot) => {
-  test("of a copy of every input it reads is the digest of the library itself, and appending a byte to any one of those inputs changes it", async () => {
+const inputsTriedInOneTest = 100;
+
+const inputsReadBy = new Map(
+  consumedLibraries.map((packageRoot) => [packageRoot, new Set(inputsOf(packageRoot))]),
+);
+const everyInput = unique([...inputsReadBy.values()].flatMap((inputs) => [...inputs]));
+
+function librariesToTryIn(file: string): string[] {
+  const readers = consumedLibraries.filter((root) => inputsReadBy.get(root)?.has(file));
+  const own = readers.filter((packageRoot) => insideOf(packageRoot, file));
+  const others = readers.filter((packageRoot) => !insideOf(packageRoot, file));
+  return [...own, ...others.slice(0, 1)];
+}
+
+const triedTogether = consumedLibraries.flatMap((packageRoot) => {
+  const inputs = everyInput.filter((file) => librariesToTryIn(file).includes(packageRoot));
+  return Array.from({ length: Math.ceil(inputs.length / inputsTriedInOneTest) }, (_, at) => ({
+    packageRoot,
+    name: relative(repositoryRoot, packageRoot),
+    from: at * inputsTriedInOneTest + 1,
+    inputs: inputs.slice(at * inputsTriedInOneTest, (at + 1) * inputsTriedInOneTest),
+  }));
+});
+
+test("every input that a library reads is tried", () => {
+  expect(unique(triedTogether.flatMap(({ inputs }) => inputs)).sort()).toEqual(
+    [...everyInput].sort(),
+  );
+});
+
+test.each(triedTogether)(
+  "appending a byte to any one of the inputs tried in $name, from number $from on, changes its digest",
+  async ({ packageRoot, inputs }) => {
     await inTemporaryTree({}, (root) => {
       const library = copiedLibrary(root, packageRoot);
-      expect(digestOf(library.recipe)).toBe(library.digest);
-      const unchanged = library.inputs.filter((file) => {
+      const unchanged = inputs.filter((input) => {
+        const file = join(root, relative(repositoryRoot, input));
         const before = readFileSync(file);
         appendFileSync(file, "\n");
         const changed = digestOf(library.recipe) !== library.digest;
@@ -354,6 +415,17 @@ describe.each(
         return !changed;
       });
       expect(unchanged).toEqual([]);
+      expect(digestOf(library.recipe)).toBe(library.digest);
+    });
+  },
+);
+
+describe.each(
+  consumedLibraries.map((packageRoot) => [relative(repositoryRoot, packageRoot), packageRoot]),
+)("the digest of %s", (_, packageRoot) => {
+  test("of a copy of every input it reads is the digest of the library itself", async () => {
+    await inTemporaryTree({}, (root) => {
+      const library = copiedLibrary(root, packageRoot);
       expect(digestOf(library.recipe)).toBe(library.digest);
     });
   });

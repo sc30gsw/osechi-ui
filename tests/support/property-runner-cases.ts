@@ -5,6 +5,7 @@ import {
   propertyRunsGoing,
   type PropertyParameters,
 } from "#/tests/support/properties.ts";
+import { runsFrom, runsVariable } from "#/tests/support/property-runs.ts";
 import {
   seedFrom,
   seedNotice,
@@ -16,6 +17,7 @@ const shortTimeout = 4_000;
 const longTimeout = 12_000;
 const runTime = 100;
 const slowRuns = 100;
+const usualRuns = 100;
 const quickRuns = 10;
 const runsPastTheShortLimit = 50;
 const runsForHalfTheShortTimeout = 20;
@@ -44,6 +46,15 @@ function counterexampleIn(message: string): string | undefined {
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function withMoreRuns(runs: number, body: () => Promise<void>): Promise<void> {
+  vi.stubEnv(runsVariable, String(runs));
+  try {
+    await body();
+  } finally {
+    vi.unstubAllEnvs();
+  }
 }
 
 const leftHanging = Promise.withResolvers<void>();
@@ -77,6 +88,139 @@ export function definePropertyRunnerTests(): void {
     expect(() => seedFrom("4.2")).toThrow(`${seedVariable} is "4.2"`);
     expect([seedNotice(""), seedNotice(undefined)]).toEqual([undefined, undefined]);
     expect(seedNotice("42")).toContain("every generated property of this run draws from seed 42");
+  });
+
+  test(`${runsVariable} adds runs to a property that names no number of them, and none to one that names its own`, async (context) => {
+    const runs = { counted: 0 };
+    const counted = fc.property(fc.nat(), () => {
+      runs.counted += 1;
+    });
+    const runsOf = async (parameters?: PropertyParameters<[number]>) => {
+      runs.counted = 0;
+      await assertProperty(context, counted, parameters);
+      return runs.counted;
+    };
+    await withMoreRuns(250, async () => {
+      expect([await runsOf(), await runsOf({ numRuns: quickRuns })]).toEqual([
+        usualRuns + 250,
+        quickRuns,
+      ]);
+    });
+    expect([runsFrom(""), runsFrom(undefined), runsFrom("250")]).toEqual([
+      undefined,
+      undefined,
+      250,
+    ]);
+    for (const wrong of ["0", "-1", "2.5", "many"]) {
+      expect(() => runsFrom(wrong)).toThrow(`${runsVariable} is "${wrong}"`);
+    }
+  });
+
+  test(
+    `a slow property that ${runsVariable} gives more runs passes with the usual ${usualRuns}, and leaves none going`,
+    { timeout: longTimeout },
+    async (context) => {
+      const runs = { made: 0, going: 0 };
+      const slowish = fc.property(fc.nat(), async () => {
+        runs.going += 1;
+        await delay(runTime / 2);
+        runs.going -= 1;
+        runs.made += 1;
+      });
+      await withMoreRuns(100_000, async () => {
+        await assertProperty(context, slowish);
+      });
+      expect(runs).toEqual({ made: usualRuns, going: 0 });
+    },
+  );
+
+  test(
+    `a property whose examples take most of its time passes with ${runsVariable} set, and runs them once`,
+    { timeout: shortTimeout, retry: attemptsAfterAStall },
+    async (context) => {
+      const runs = { made: 0 };
+      const examples = Array.from({ length: 30 }, (): [number] => [-1]);
+      const slowExamples = fc.property(fc.nat(), async (value) => {
+        runs.made += 1;
+        if (value === -1) await delay(runTime);
+      });
+      await withMoreRuns(100_000, async () => {
+        await assertProperty(context, slowExamples, { examples });
+      });
+      expect(runs.made).toBe(usualRuns);
+    },
+  );
+
+  test(
+    `a slow property that fails in the runs ${runsVariable} adds still shrinks to its smallest counterexample`,
+    { timeout: longTimeout },
+    async (context) => {
+      const runs = { made: 0, failed: 0 };
+      const failsLate = fc.property(fc.nat({ max: 1_000 }), async (value) => {
+        runs.made += 1;
+        if (runs.made <= usualRuns || value <= 10) return;
+        runs.failed += 1;
+        await delay(runs.failed === 1 ? longTimeout / 2 : runTime);
+        throw new Error("The value is above 10.");
+      });
+      await withMoreRuns(100_000, async () => {
+        const message = await messageOfFailure(assertProperty(context, failsLate));
+        expect(counterexampleIn(message), message).toBe("[11]");
+      });
+    },
+  );
+
+  test(
+    `a slow property that skips every run fails with ${runsVariable} set, as it does without`,
+    { timeout: longTimeout },
+    async (context) => {
+      const skips = fc.property(fc.nat(), async () => {
+        await delay(runTime / 20);
+        fc.pre(false);
+      });
+      await withMoreRuns(100_000, async () => {
+        await expect(assertProperty(context, skips)).rejects.toThrow(
+          /too many pre-condition|after 0 tests/,
+        );
+      });
+    },
+  );
+
+  test(
+    `a run that never ends among those ${runsVariable} adds fails with its seed before the test's timeout, however long the usual ones took`,
+    { timeout: shortTimeout, retry: attemptsAfterAStall },
+    async (context) => {
+      const hang = Promise.withResolvers<void>();
+      const runs = { made: 0 };
+      const hangsLate = fc.property(fc.nat(), async () => {
+        runs.made += 1;
+        if (runs.made === 1) await delay(shortTimeout * 0.2);
+        if (runs.made > usualRuns) await hang.promise;
+      });
+      await withMoreRuns(1_000, async () => {
+        await expect(assertProperty(context, hangsLate)).rejects.toThrow(stillGoing);
+      });
+      hang.resolve();
+      await hang.promise;
+    },
+  );
+
+  test(`a failure among the runs ${runsVariable} adds to a property with examples replays from the seed and path it names`, async (context) => {
+    const runs = { made: 0 };
+    const examples: [number][] = [[0], [1], [2]];
+    const failsLate = fc.property(fc.nat({ max: 1_000_000 }), (value) => {
+      runs.made += 1;
+      return runs.made <= usualRuns || value % 50 !== 7;
+    });
+    await withMoreRuns(10_000, async () => {
+      const first = await messageOfFailure(assertProperty(context, failsLate, { examples }));
+      const [, seed, path] = replayHint.exec(first) ?? [];
+      expect(path, first).toBeDefined();
+      const again = await messageOfFailure(
+        assertProperty(context, failsLate, { examples, seed: Number(seed), path }),
+      );
+      expect(counterexampleIn(again), again).toBe(counterexampleIn(first));
+    });
   });
 
   test("a property that fails says how to replay it, and the seed and path it names give the same counterexample", async (context) => {

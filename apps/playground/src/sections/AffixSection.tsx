@@ -1,4 +1,5 @@
-import { Affix, Box, Button } from "@osechi/core";
+import { Affix, Box, Button, Transition } from "@osechi/core";
+import { createWindowScroll } from "@osechi/primitives";
 import { Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
@@ -6,8 +7,10 @@ import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 const toggles = [
   "Pin to the window",
+  "Only once scrolled",
   "Halfway down on the left",
   "Under the notice",
+  "Clear of the notch",
   "Across the card",
 ] as const;
 
@@ -26,6 +29,7 @@ const notice = {
 
 export function AffixSection() {
   const { has, flip } = createToggles<Toggle>([]);
+  const [scroll, scrollTo] = createWindowScroll();
   return (
     <section id="affix" aria-label="Affix">
       <h2>Affix</h2>
@@ -58,9 +62,16 @@ export function AffixSection() {
           position={
             has("Halfway down on the left") ? { top: "50%", left: "md" } : { bottom: 20, right: 20 }
           }
+          withSafeArea={has("Clear of the notch")}
           zIndex={has("Under the notice") ? 1 : undefined}
         >
-          <Button onClick={() => window.scrollTo({ top: 0 })}>Back to top</Button>
+          <Transition transition="slide-up" mounted={!has("Only once scrolled") || scroll().y > 0}>
+            {(style) => (
+              <Button style={style()} onClick={() => scrollTo({ y: 0 })}>
+                Back to top
+              </Button>
+            )}
+          </Transition>
         </Affix>
       </Show>
     </section>

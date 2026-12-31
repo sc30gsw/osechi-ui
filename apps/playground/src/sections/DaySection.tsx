@@ -38,6 +38,10 @@ export function DaySection() {
       />
       <Day date={dayDates.shown} highlightToday static />
       <Day date={dayDates.own} class="danger" p="md" />
+      <Day
+        date={dayDates.marked}
+        renderDay={(date) => <strong title={date}>{dayNames.marked}</strong>}
+      />
       <OsechiProvider theme={theme} withCssVariables={false}>
         <Day date={dayDates.themed} />
       </OsechiProvider>

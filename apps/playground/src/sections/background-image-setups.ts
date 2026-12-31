@@ -4,3 +4,5 @@ const house = (sky: string) =>
 export const clearSky = `data:image/svg+xml,${encodeURIComponent(house(""))}`;
 
 export const eveningSky = `data:image/svg+xml,${house('<rect width="320" height="160" fill="rgb(28, 45, 90)"/>')}`;
+
+export const skyForBg = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(house(""))}") center / cover`;

@@ -35,8 +35,13 @@ const files: Record<string, string> = {
     'const model = "models/Spec.tla";\nconst support = join(root, "tests/support/spawned.ts");',
   "apps/web/tests/e.e2e.ts":
     'readFileSync(join(root, listFile));\nconst listFile = "data/list.json";',
-  "apps/web/tests/g.e2e.ts": 'import "./support/by-literal.ts";\nimport "./support/shared.ts";',
+  "apps/web/tests/g.e2e.ts":
+    'import "./support/by-literal.ts";\nimport "./support/shared.ts";\nimport "./support/globs.ts";',
   "apps/web/tests/support/by-literal.ts": 'const runner = "tests/support/runner.ts";',
+  "apps/web/tests/support/globs.ts":
+    'globSync("tests/support/rows/*.ts", { cwd: repositoryRoot });\nimport.meta.glob("./globbed/*.ts");',
+  "apps/web/tests/support/globbed/one.ts": "export {};",
+  "tests/support/rows/one.ts": "export {};",
   "tests/support/runner.ts": 'import "../../apps/web/tests/support/shared.ts";',
   "apps/web/tests/support/shared.ts": 'const model = "shared-models/Shared.tla";',
   "shared-models/Shared.tla": "",
@@ -147,6 +152,18 @@ test.for<[what: string, changed: string[], kept: string[]]>([
   [
     "a model a test reaches by an import after it reached the importer by a path",
     ["shared-models/Shared.tla"],
+    [testFiles[5]],
+  ],
+  ["a file a test takes in by a pattern", ["tests/support/rows/one.ts"], [testFiles[5]]],
+  [
+    "a file a test takes in by a pattern of the bundler",
+    ["apps/web/tests/support/globbed/one.ts"],
+    [testFiles[5]],
+  ],
+  ["a deleted file a test took in by a pattern", ["tests/support/rows/gone.ts"], [testFiles[5]]],
+  [
+    "a deleted file a test took in by a pattern of the bundler",
+    ["apps/web/tests/support/globbed/gone.ts"],
     [testFiles[5]],
   ],
   ["a model file no test names", ["unrelated/Other.tla"], []],

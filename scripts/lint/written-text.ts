@@ -4,7 +4,7 @@ import { bindingOf } from "#/scripts/lint/solid-syntax.ts";
 type Property = Exclude<ESTree.ObjectExpression["properties"][number], ESTree.SpreadElement>;
 type Key = Pick<Property, "key" | "computed">;
 
-function written(context: Context, node: ESTree.Node): ESTree.Node {
+export function written(context: Context, node: ESTree.Node): ESTree.Node {
   if (node.type === "TSAsExpression" || node.type === "TSSatisfiesExpression") {
     return written(context, node.expression);
   }

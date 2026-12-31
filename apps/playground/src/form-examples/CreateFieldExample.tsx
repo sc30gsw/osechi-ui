@@ -2,7 +2,7 @@ import { Button, Group, Input, Loader, Stack, TextInput } from "@osechi/core";
 import { createField, hasLength, isNotEmpty, matches } from "@osechi/form";
 import { Show } from "solid-js";
 import { nameRefusal } from "#/src/form-examples/lookups.ts";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 const agreedError = "house-rules-error";
 

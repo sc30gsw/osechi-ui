@@ -3,6 +3,7 @@ import { expect, test } from "vite-plus/test";
 import {
   createField,
   createForm,
+  createFormField,
   createFormActions,
   createFormContext,
   type FormActions,
@@ -110,7 +111,6 @@ test(
             checked: agreed.checked,
             error: name.error,
             path: name["data-path"],
-            key: form.key("name"),
             valid: form.isValid(),
             touched: form.isTouched("name"),
             dirty: form.isDirty(),
@@ -133,7 +133,6 @@ test(
       checked: true,
       error: undefined,
       path: "profile-name",
-      key: "0-name",
       valid: true,
       touched: false,
       dirty: false,
@@ -188,7 +187,7 @@ test(
 );
 
 test(
-  "createField, createFormContext and createFormActions render on the server, start no timer and read no browser resource",
+  "createField, createFormField, createFormContext and createFormActions render on the server, start no timer and read no browser resource",
   { tags: ["rule:form-create-form-server-render"] },
   () => {
     const rendered = {
@@ -225,8 +224,8 @@ test(
             validating: field.isValidating,
             touched: field.isTouched(),
             dirty: field.isDirty(),
-            key: field.key,
             blur: typeof props.onBlur,
+            bound: createFormField(() => props.onChange).value(),
           };
           const form = createNamedForm({ name: "profile", initialValues: { name: "Grace" } });
           rendered.actions = Object.entries(createFormActions<{ name: string }>("profile")).map(
@@ -253,8 +252,8 @@ test(
       validating: false,
       touched: false,
       dirty: false,
-      key: 0,
       blur: "function",
+      bound: "Ada",
     });
     expect(rendered.named).toStrictEqual({ value: "Grace", path: "profile-name", node: null });
     expect(rendered.actions.toSorted()).toStrictEqual(

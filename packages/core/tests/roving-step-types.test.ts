@@ -5,8 +5,8 @@ test("RovingStep is a handled destination or an unhandled step with no destinati
   expectTypeOf<RovingStep>().toEqualTypeOf<{ handled: false } | { handled: true; to: number }>();
   const unhandled: RovingStep = { handled: false };
   const handled: RovingStep = { handled: true, to: 2 };
-  expectTypeOf(unhandled).toMatchTypeOf<RovingStep>();
-  expectTypeOf(handled).toMatchTypeOf<RovingStep>();
+  expectTypeOf(unhandled).toExtend<RovingStep>();
+  expectTypeOf(handled).toExtend<RovingStep>();
 });
 
 test("an unhandled RovingStep refuses a destination", () => {

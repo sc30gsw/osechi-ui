@@ -14,41 +14,49 @@ The work comes in this order. Each step has a status: not started, in progress o
    - Merged when: `tests/rules/subpath-imports.test.ts` exists and `vp run verify` lists it.
 4. **Storybook** (merged).
    - Merged when: `apps/storybook/tests/stories-in-verify.test.ts` exists and `vp run verify` lists it.
-5. **Buttons and basic display** (in progress): Button, UnstyledButton, CloseButton, CloseIcon, IconButton, CopyButton, FileButton, Toggle, Link, Text, Title, Highlight, List, Divider, Paper, VisuallyHidden, Loader, Badge, Avatar, Card, Image, BackgroundImage, Indicator, NumberFormatter, Code, DownloadTrigger, Persona.
+5. **Buttons and basic display** (in progress): Button, UnstyledButton, CloseButton, CloseIcon, IconButton, CopyButton, FileButton, Toggle, Link, Text, Title, Highlight, List, Divider, Paper, VisuallyHidden, Loader, Badge, Avatar, Card, Image, BackgroundImage, Indicator, NumberFormatter, FileSize, Code, DownloadTrigger, Persona.
 6. **Input basics** (in progress): Input, InputBase, TextInput, Textarea, PasswordInput, NumberInput, PinInput, Fieldset, Checkbox, CheckIcon, Radio, RadioIcon, Switch, Chip, Slider, RangeSlider, NativeSelect.
+   - Hooks: `createPinInput`.
 7. **Overlays** (in progress): Modal, Drawer, Dialog, Overlay, LoadingOverlay, Popover, Tooltip, Menu, Transition, Collapse, Accordion, Spoiler, Portal, OptionalPortal, FocusTrap, RemoveScroll.
-   - Hooks: `createCollapse`, `createDrawersStack`, `createHorizontalCollapse` and `createReducedMotion`.
+   - Hooks: `createAccordion`, `createCollapse`, `createDrawer`, `createDrawerCloseGuard`, `createDrawersStack`, `createDrawerStackContext`, `createHorizontalCollapse`, `createModal`, `createModalCloseGuard`, `createModalsStack`, `createModalStackContext` and `createReducedMotion`.
 8. **Combobox and the inputs on it** (in progress): Combobox, Select, Autocomplete, MultiSelect, Cascader, ComboboxPopover, Pill, PillsInput, TagsInput, FileInput.
-   - Hooks: `createCombobox`, `createComboboxTargetProps`, `createPillsReorder` and `createVirtualizedCombobox`.
-9. **Navigation** (not started): Breadcrumbs, Burger, NavLink, Pagination, Stepper, TableOfContents, FloatingIndicator.
+   - Hooks: `createAutocomplete`, `createCombobox`, `createComboboxTargetProps`, `createMultiSelect`, `createPillsReorder`, `createSelect`, `createTagsInput` and `createVirtualizedCombobox`.
+9. **Navigation** (in progress): Breadcrumbs, Burger, NavLink, Pagination, Stepper, TableOfContents, FloatingIndicator.
+   - Hooks: `createStepper`.
 10. **Feedback and data** (in progress): Alert, EmptyState, Progress, Skeleton, Table, ScrollArea, Scroller.
 11. **AppShell and Splitter** (not started): AppShell, Splitter.
     - Hooks: `createAppShellResize`.
-12. **More display and data** (in progress): AspectRatio, Blockquote, Kbd, Mark, Typography, ThemeIcon, ColorSwatch, DataList, Timeline, Tree, FlatTreeNode, Marquee, RollingNumber, OverflowList, RingProgress, SemiCircleProgress, Stat, QRCode, Tilt, CompareSlider.
-    - Hooks: `createTree`.
-13. **More inputs** (not started): SegmentedControl, Rating, ColorInput, ColorPicker, AlphaSlider, HueSlider, AngleSlider, JsonInput, MaskInput, PhoneInput, Mentions, TreeSelect, ColorWheel.
+12. **More display and data** (in progress): AspectRatio, Blockquote, Kbd, Mark, Typography, ThemeIcon, ColorSwatch, DataList, Timeline, Tree, FlatTreeNode, Marquee, RollingNumber, OverflowList, RingProgress, SemiCircleProgress, Stat, QRCode, Tilt, CompareSlider, Timer.
+    - Hooks: `createTimer` and `createTree`.
+13. **More inputs** (in progress): SegmentedControl, Rating, ColorInput, ColorPicker, AlphaSlider, HueSlider, AngleSlider, JsonInput, MaskInput, PhoneInput, Mentions, TreeSelect, ColorWheel, Editable, ImageCropper.
+    - Hooks: `createEditable` and `createImageCropper`.
 14. **More overlays and layers** (in progress): HoverCard, Notification, Affix, FloatingWindow, Tour, ActionBar, Menubar, Toolbar.
+    - Hooks: `createMenubar`.
 15. **Right-to-left** (merged): DirectionProvider.
     - Hooks: `createDirection`.
 16. **Hooks that need no component** (merged).
-    - Hooks: `createBrowserLanguage`, `createClipboard`, `createCountdown`, `createDebouncedCallback`, `createDebouncedState`, `createDebouncedValue`, `createDelayedHover`, `createDocumentTitle`, `createDrag`, `createEyeDropper`, `createFavicon`, `createFileDialog`, `createFloatingWindow`, `createFullscreenDocument`, `createFullscreenElement`, `createHash`, `createHovered`, `createIdle`, `createInterval`, `createLocalStorage`, `createLogger`, `createLongPress`, `createMask`, `createMatches`, `createMouse`, `createMousePosition`, `createMove`, `createNetwork`, `createOrientation`, `createOs`, `createPagination`, `createPreferredColorScheme`, `createPreferredLanguages`, `createRadialMove`, `createRovingIndex`, `createScroller`, `createScrollIntoView`, `createScrollSpy`, `createSelection`, `createSessionStorage`, `createSplitter`, `createThrottledCallback`, `createThrottledState`, `createThrottledValue`, `createTilt` and `createTimeout`.
-17. **Dates** (in progress): DatesProvider, Day, WeekdaysRow, Month, PickerControl, YearsList, MonthsList, QuartersList, CalendarHeader, DecadeLevel, YearLevel, QuarterLevel, MonthLevel, LevelsGroup, DecadeLevelGroup, YearLevelGroup, QuarterLevelGroup, MonthLevelGroup, Calendar, DatePicker, WeekPicker, MonthPicker, QuarterPicker, YearPicker, MiniCalendar, HiddenDatesInput, TimeValue, TimeGrid, TimeInput, TimePicker, PickerInputBase, DateInput, MaskedDateInput, DatePickerInput, WeekPickerInput, MonthPickerInput, QuarterPickerInput, YearPickerInput, DateTimePicker, InlineDateTimePicker.
+    - Hooks: `createBroadcastChannel`, `createBrowserLanguage`, `createClipboard`, `createCountdown`, `createDebouncedCallback`, `createDebouncedEffect`, `createDebouncedState`, `createDebouncedValue`, `createDelayedHover`, `createDocumentTitle`, `createDrag`, `createEyeDropper`, `createFavicon`, `createFileDialog`, `createFloatingWindow`, `createFormField`, `createFullscreenDocument`, `createFullscreenElement`, `createHash`, `createHoldRepeat`, `createHoldRepeatHandlers`, `createHovered`, `createIdle`, `createInterval`, `createLocalStorage`, `createLogger`, `createLongPress`, `createMask`, `createMatches`, `createMouse`, `createMousePosition`, `createMove`, `createNetwork`, `createOrientation`, `createOs`, `createPagination`, `createPreferredColorScheme`, `createPreferredLanguages`, `createRadialMove`, `createRovingIndex`, `createScroller`, `createScrollIntoView`, `createScrollSpy`, `createSelection`, `createSessionStorage`, `createSplitter`, `createThrottledCallback`, `createThrottledEffect`, `createThrottledState`, `createThrottledValue`, `createTilt` and `createTimeout`.
+17. **Dates** (in progress): DatesProvider, Day, WeekdaysRow, Month, PickerControl, CalendarHeader, Calendar, DatePicker, WeekPicker, MonthPicker, QuarterPicker, YearPicker, MiniCalendar, HiddenDatesInput, TimeValue, TimeGrid, TimeInput, TimePicker, PickerInputBase, DateInput, MaskedDateInput, DatePickerInput, WeekPickerInput, MonthPickerInput, QuarterPickerInput, YearPickerInput, DateTimePicker, InlineDateTimePicker.
+    - Hooks: `createCalendar`, `createDateInput`, `createDatePickerInput`, `createDateTimePicker`, `createInlineDateTimePicker`, `createMaskedDateInput`, `createMonthPickerInput`, `createQuarterPickerInput`, `createTimePicker`, `createWeekPickerInput` and `createYearPickerInput`.
 18. **Modals manager** (merged): ModalsProvider.
     - Hooks: `createModals`.
 19. **Carousel** (merged): Carousel.
 20. **Dropzone** (merged): Dropzone.
-21. **The remaining functions** (not started).
-22. **Agent skills and text files for agents** (not started).
-23. **Reference coverage and look match** (not started).
-24. **Final audit** (not started).
+21. **Data grid** (in progress): DataGrid.
+    - Hooks: `createDataGrid`, `createDataGridColumnFilter` and `createDataGridState`.
+22. **The remaining functions** (in progress).
+23. **Agent skills and text files for agents** (not started).
+24. **Reference coverage and look match** (not started).
+25. **Good points of other component libraries** (not started): SkipLink, Meter, Item, Listbox, NavigationMenu.
+26. **Final audit** (not started).
 
 The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behaviour component will. Storybook is where components are reviewed, and adds no component. Modal will move onto UI SDK's Dialog.
 
 Step 16 runs beside the steps above it, and its hooks do not wait for a component.
 
-Steps 17 to 20 each add a package. Part of a package can start before the steps above it are merged, as [Packages](#packages) says.
+Steps 17 to 21 each add a package. Part of a package can start before the steps above it are merged, as [Packages](#packages) says.
 
-Step 22 comes after the steps before it are merged. It first measures, by the same task with and without a skill, which mistakes a skill prevents. It then ships only the skills that the measurement justifies, under `skills/<name>/SKILL.md` in the package that each belongs to, and the generated `llms.txt` files built from the component specs and types. Each such package adds `skills` to its `files`.
+Step 23 comes after the steps before it are merged. It first measures, by the same task with and without a skill, which mistakes a skill prevents. It then ships only the skills that the measurement justifies, under `skills/<name>/SKILL.md` in the package that each belongs to, and the generated `llms.txt` files built from the component specs and types. Each such package adds `skills` to its `files`.
 
 These are the candidates. The measurement decides which of them ship, and none is promised:
 
@@ -58,13 +66,36 @@ These are the candidates. The measurement decides which of them ship, and none i
 - Combobox: Combobox, Select, Autocomplete, MultiSelect and TagsInput.
 - Testing: how to test an app built with Osechi UI.
 - Custom components: building on the UI SDK seam.
-- One skill for each of `@osechi/dates`, `@osechi/modals`, `@osechi/carousel` and `@osechi/dropzone`.
+- One skill for each of `@osechi/dates`, `@osechi/modals`, `@osechi/carousel`, `@osechi/dropzone` and `@osechi/data-grid`.
 
 There is no skill for each component. The component specs and types give those facts, as `llms.txt`.
 
-Step 23 comes after the steps before it are merged. Each component's own pull request already measures how closely its computed look matches the visual reference. Step 23 adds the summary of those measurements across every component, and one new measurement: the share of the reference's behaviours that a contract covers and that holds. Its pull request sets the threshold for each number, and lists each component below a threshold with the reason.
+Step 24 comes after the steps before it are merged. Each component's own pull request already measures how closely its computed look matches the visual reference. Step 24 adds the summary of those measurements across every component, and one new measurement: the share of the reference's behaviours that a contract covers and that holds. Its pull request sets the threshold for each number, and lists each component below a threshold with the reason.
 
-Step 24 comes last, and v1.0 is published only after it. It audits every component, hook, function and package again, including those already audited, because the code and the libraries it stands on will have moved. Step 23 gives it the numbers to start from. It asks:
+Step 25 comes after step 24 has measured how much of the reference is covered. It adds what other component libraries do better than the reference, or have and the reference lacks. The maintainer picked these from a comparison of their newest releases. They are built in this order, so that each one finds what it needs already built:
+
+- A filter for Select and the other searchable inputs that finds a word typed in another kind of kana, in another width or without its accents.
+- A checkbox that selects every checkbox of its group.
+- Closed content of Accordion, Collapse and Tabs that the browser's find in page can reach and open.
+- An alert dialog as a role of Modal, for an action that cannot be undone.
+- SkipLink, which takes a keyboard user past the navigation to the main content.
+- A limit on the end of a date range that depends on its start.
+- Overlays that leave the on-screen keyboard closed when a touch opens them, and a Drawer that keeps its field above that keyboard.
+- One Popover, Tooltip, Menu or Modal that many targets share.
+- Meter, which shows an amount, where Progress shows how far a task has come.
+- Item, a row with a picture, a title, a description and actions.
+- A NumberInput whose value changes as its label is dragged.
+- A group of Pills that the keyboard moves through, selects and removes.
+- Listbox, a list of options that is always open. It uses the filter above.
+- NavigationMenu, whose panels hold the links of a site. It moves between panels as the shared Popover above moves between targets.
+- A Drawer pulled in from the edge of the screen, after the Drawer's change for the keyboard.
+- A navbar of AppShell that folds to its icons.
+- Chat components, in a package of their own.
+- Finer behaviour for notifications, such as one that turns from loading to done. It is built with Notifications, which follow v1.0, so step 25 does not wait for it.
+
+The API of the reference comes first, so an addition keeps its prop names and scales and changes no default of a component that matches it. Each addition is built in a pull request of its own, to the standard of [How a step is built](#how-a-step-is-built). Where the reference has no such behaviour, the contracts come from the APG pattern, UI SDK and the behaviour that the comparison recorded. Step 25 is merged when each addition above, except the last, is on `main`. The last of those pull requests measures the numbers of step 24 again.
+
+Step 26 comes last, and v1.0 is published only after it. It audits every component, hook, function and package again, including those already audited, because the code and the libraries it stands on will have moved. The numbers that step 25 measured again are where it starts. It asks:
 
 - Does each part match the newest release of the reference in API and behaviour, except for the differences its pull request records, and of the visual reference in look?
 - Does each part follow current guidance for the web platform, WCAG 2.2 AA and the APG pattern in Chromium, Firefox and WebKit?
@@ -72,14 +103,14 @@ Step 24 comes last, and v1.0 is published only after it. It audits every compone
 - Does every behaviour that changes over time have a TLA+ model that a test holds the code to, and does each check fail when the code is broken on purpose?
 - Is each library used as its own source and documentation intend, with its strengths and not against them: UI SDK, Solid 2.0, StyleX, fast-check, fallow, Vite+ and every other dependency?
 
-A finding is fixed so that the mistake cannot come back: by design first, then by types, lint, a structure check, a model or a test. Prose and human review are the last resort. The audit ends when, on one commit of `main`, every name that the packages export has an audit record, every finding is fixed or accepted with its reason, no contract still waits for a missing feature, and every test, model and check passes. Step 24 adds a check that fails on an exported name that has no record.
+A finding is fixed so that the mistake cannot come back: by design first, then by types, lint, a structure check, a model or a test. Prose and human review are the last resort. The audit ends when, on one commit of `main`, every name that the packages export has an audit record, every finding is fixed or accepted with its reason, no contract still waits for a missing feature, and every test, model and check passes. Step 26 adds a check that fails on an exported name that has no record.
 
 ### How a step is built
 
 Each component that a step adds is built in a pull request of its own, and so is each hook or group of hooks that share a purpose, from the reference's source and tests and the visual reference's design. Every one meets the same standard:
 
 - Every behaviour of the reference becomes a scenario (one situation and what the user sees in it), a contract (one sentence that states the behaviour so that a test can check it), and a test of the built library that passes.
-- Behaviour that changes over time, such as which item is open or where focus goes, is a TLA+ model. The TLC model checker visits every state the model can reach, and a test replays those states against the code. A fact that holds at any moment, such as the attributes a part renders, is a spec entry: one row that a test checks in Chromium, Firefox and WebKit.
+- Behaviour that changes over time, such as which item is open or where focus goes, is a TLA+ model. The tla-ts model checker visits every state the model can reach, and a test replays those states against the code. A fact that holds at any moment, such as the attributes a part renders, is a spec entry: one row that a test checks in Chromium, Firefox and WebKit.
 - A component has every feature of the reference. When UI SDK or StyleX practice builds a feature differently from the reference, the component follows UI SDK and StyleX, and its pull request records the difference.
 - The default look is measured against the visual reference, not compared by eye.
 
@@ -87,13 +118,15 @@ The components and hooks that are already built are audited again to this standa
 
 ### Hooks
 
-Every hook of the reference ships in v1.0 as a primitive that matches it, except nine. A primitive is a `create` function that a component or an app calls for one piece of state or one browser behaviour. `@osechi/primitives`, `@osechi/core` or the package that needs it exports it. Eight of the nine work around the reference's rendering model, which Solid does not share: they run code after an update, force a render, make an id, tell the first render, pick the effect for the server or the browser, merge refs, tell whether the component is mounted, and compare an effect's inputs shallowly. The ninth fetches data, and Solid 2.0 loads data on its own, so a fetch hook has nothing to add. A hook that is not built yet goes to step 16, whether or not a component uses it. The one exception is a hook that works only with its component, such as `createCombobox`: it goes to the step of that component, because only the component can show that it works.
+Every hook of the reference ships in v1.0 as a primitive that matches it, except twelve. A primitive is a `create` function that a component or an app calls for one piece of state or one browser behaviour. `@osechi/primitives`, `@osechi/core` or the package that needs it exports it. Eight of the twelve work around the reference's rendering model, which Solid does not share: they run code after an update, force a render, make an id, tell the first render, pick the effect for the server or the browser, merge refs, tell whether the component is mounted, and compare an effect's inputs shallowly. The ninth fetches data, and Solid 2.0 loads data on its own, so a fetch hook has nothing to add. The last three subscribe a component to a value of a form, to whether it changed and to whether it was touched. In Solid, reading these from the form subscribes already. A hook that is not built yet goes to step 16, whether or not a component uses it. The one exception is a hook that works only with its component, such as `createCombobox` or `createAccordion`: it goes to the step of that component, because only the component can show that it works.
 
 `@osechi/core` already owns `createColorScheme`, which sets the provider's colour scheme, so `createPreferredColorScheme` is a working name. So are the names of four hooks that the reference exports without a page of documentation: `createComboboxTargetProps`, `createDelayedHover`, `createHovered` and `createPillsReorder`.
 
+`createVirtualRows` of `@osechi/core` is our own. The reference has no hook for it. It draws only the rows of a long `Table` that are in view.
+
 ### Functions
 
-The reference also documents plain functions, which keep no state. A function ships in the pull request that builds or audits the component or hook it serves. For example, the function that reads a stored value without a hook ships with `createLocalStorage`, and the functions that filter and move tree nodes ship with Tree. Step 21 holds the documented functions that serve no single component or hook:
+The reference also documents plain functions, which keep no state. A function ships in the pull request that builds or audits the component or hook it serves. For example, the function that reads a stored value without a hook ships with `createLocalStorage`, and the functions that filter and move tree nodes ship with Tree. Step 22 holds the documented functions that serve no single component or hook:
 
 - Theme functions, which read the current theme, merge themes and give the default theme.
 - Value functions, such as the ones that clamp a number, list a range of numbers, make a random id and convert pixels to `rem`.
@@ -113,6 +146,8 @@ These packages will ship with v1.0:
 - `@osechi/modals`, which opens a modal from a function call, such as a confirmation or a modal that the app registered. It waits for no other component.
 - `@osechi/carousel`, on UI SDK's carousel.
 - `@osechi/dropzone`, an area that takes dropped files, with a full-screen form and lists of file types. It waits for no other component.
+- `@osechi/chat`, the messages of a conversation and a list that follows the newest one. It is part of step 25.
+- `@osechi/data-grid`, a table that sorts, filters, groups and edits its rows, and can render only the rows on the screen. Its toolbar, filters, column menu, footer and cell editing wait for Menu, Select, NumberInput, SegmentedControl and Pagination. Its rows, sorting, grouping and row selection wait for no other component.
 
 The packages that add components build them on `@osechi/core/authoring`, an entry that gives a component its default props from the theme and its styles API. The first of these packages to land adds that entry, and an app can build its own components with it.
 
@@ -132,7 +167,7 @@ These will follow v1.0. A library named as a candidate is not chosen yet: the ch
 
 ## Revisits
 
-A revisit is a choice deferred on purpose. Each one says why not now and gives a condition. The weekly `Newest releases` workflow evaluates every condition against the npm registry and fails, naming the revisit, once one is met.
+A revisit is a choice deferred on purpose. Each one says why not now and gives a condition. The daily `Newest releases` workflow evaluates every condition against the npm registry and fails, naming the revisit, once one is met.
 
 ### ReactiveScript
 

@@ -8,7 +8,7 @@ import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 export type PortalProps = PortalNodeOptions & {
   /** Where the children are rendered: an element, or a selector for the first element that matches it. A selector that matches nothing renders nothing, also once an element that matches comes, until `target` changes. A string that is not a valid selector falls back to a node the portal creates and appends to the body. Unless given, or given an empty string, the children go to a node the portal creates. A portal that needs a body waits for one, and a portal given an element or a valid selector does not. Changing it to another node renders the children again there, so their state starts over. */
   target?: HTMLElement | string;
-  /** When `target` is not given, or is an empty string, every portal shares one node in the body, marked `data-osechi-shared-portal-node`; `false` gives each portal a node of its own and removes it with the portal. */
+  /** When `target` is not given, or is an empty string, every portal shares one node in the body, marked `data-osechi-shared-portal-node`, which takes no `class`, `style` or `id`; `false` gives each portal a node of its own and removes it with the portal. */
   reuseTargetNode?: boolean;
   /** Receives the node the children are rendered in, each time it is a new one. */
   ref?: (node: HTMLElement) => void;
@@ -24,15 +24,8 @@ export function Portal(rawProps: PortalProps): JSX.Element {
   const attemptMount = () => {
     setMountAttempts((attempts) => attempts + 1);
   };
-  const placement = createMemo(
-    () => {
-      const target = props.target || undefined;
-      return { target, shared: target === undefined && props.reuseTargetNode };
-    },
-    {
-      equals: (before, now) => before.target === now.target && before.shared === now.shared,
-    },
-  );
+  const target = createMemo(() => props.target || undefined);
+  const shared = createMemo(() => !props.target && props.reuseTargetNode);
 
   onSettled(attemptMount);
 
@@ -40,7 +33,7 @@ export function Portal(rawProps: PortalProps): JSX.Element {
     () =>
       mountAttempts() > 0
         ? mountFor(
-            placement(),
+            { target: target(), shared: shared() },
             untrack(() => ({ class: props.class, style: props.style, id: props.id })),
           )
         : undefined,

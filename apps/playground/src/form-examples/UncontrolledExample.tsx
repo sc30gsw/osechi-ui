@@ -1,7 +1,7 @@
 import { Button, Group, Stack, TextInput } from "@osechi/core";
 import { createForm, type FormMode } from "@osechi/form";
 import { createSignal, Show } from "solid-js";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 function ModeForm(props: { mode: FormMode }) {
   const [read, setRead] = createSignal<unknown>("nothing");

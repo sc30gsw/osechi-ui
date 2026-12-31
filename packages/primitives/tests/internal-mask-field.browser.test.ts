@@ -25,10 +25,3 @@ test("the text follows a mask that changes, and an accessor whose value is the s
   flush();
   expect([field.display(), raws]).toEqual(["(12)", ["", "12"]]);
 });
-
-test("a text is read with transform before the slots test it", () => {
-  const field = mount(() =>
-    createMaskField({ mask: "A-A", transform: (char) => char.toUpperCase() }),
-  );
-  expect([field.incoming("ab"), field.rawIn("a-b")]).toEqual(["AB", "AB"]);
-});

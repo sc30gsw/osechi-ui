@@ -11,7 +11,7 @@ const objects: ReadonlySet<string> = new Set(
   [...nondeterministicCalls].map((call) => call.split(".")[0] ?? ""),
 );
 
-export const noNondeterminismInRender = defineRule({
+export const rule = defineRule({
   create(context) {
     return {
       "Program:exit"() {

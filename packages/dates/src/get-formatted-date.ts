@@ -9,7 +9,7 @@ function defaultFormatter(input: DateFormatterInput): string {
   if (!Array.isArray(input.date)) return writtenDate(input.date, input);
   const written = input.date.map((date) => writtenDate(date, input));
   if (input.type === "multiple") return written.join(", ");
-  const [start = "", end = ""] = written;
+  const [start, end = ""] = written;
   return input.date[0] ? `${start} ${input.labelSeparator} ${end}` : "";
 }
 

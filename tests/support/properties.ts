@@ -1,9 +1,11 @@
 import * as fc from "fast-check";
 import type { TestContext } from "vite-plus/test";
+import { runsFrom, runsOfThisRun } from "#/tests/support/property-runs.ts";
 import { seedFrom, seedOfThisRun } from "#/tests/support/property-seed.ts";
 
 const shareOfTheTestTimeout = 0.9;
 const shareBeforeTheTestTimesOut = 0.97;
+const shareForMoreRuns = 0.3;
 
 export type PropertyParameters<Ts> = Pick<
   fc.Parameters<Ts>,
@@ -32,6 +34,24 @@ function timeLimit({ task }: TestContext): fc.Plugin<unknown>[] {
   const runsOutAt = limitAt(task, shareOfTheTestTimeout);
   if (runsOutAt === undefined) return [];
   return [fc.interruptAfterTimeLimit(runsOutAt - Date.now(), { failOnInterrupt: true })];
+}
+
+function drawsUntilTheShareForMoreRuns({ task }: TestContext): fc.Plugin<unknown>[] {
+  const endsAt = limitAt(task, shareForMoreRuns);
+  if (endsAt === undefined) return [];
+  return [
+    () => {
+      let drawnTooLate = Date.now() >= endsAt;
+      return {
+        decorateGenerate: (nestedGenerate) => (mrng, runId) => {
+          drawnTooLate = Date.now() >= endsAt;
+          return nestedGenerate(mrng, runId);
+        },
+        decorateRun: (nestedRun) => (value, executionContext) =>
+          drawnTooLate ? new fc.PreconditionFailure(true) : nestedRun(value, executionContext),
+      };
+    },
+  ];
 }
 
 type Attempt = { key: string; going: Set<PromiseLike<unknown>> };
@@ -201,13 +221,20 @@ export async function assertProperty<Ts>(
   { numRuns, examples, seed, path, endOnFailure, verbose }: PropertyParameters<Ts> = {},
 ): Promise<void> {
   const recorder = replayRecorder();
+  const plugins = () => [...timeLimit(context), tracksEachRun(context), recorder.plugin];
+  const moreRuns =
+    numRuns === undefined && path === undefined ? runsFrom(runsOfThisRun()) : undefined;
   try {
     await fc.assert(
       property,
-      parametersOf({ numRuns, examples, seed, path, endOnFailure, verbose }, [
-        ...timeLimit(context),
-        tracksEachRun(context),
-        recorder.plugin,
+      parametersOf({ numRuns, examples, seed, path, endOnFailure, verbose }, plugins()),
+    );
+    if (moreRuns === undefined) return;
+    await fc.assert(
+      property,
+      parametersOf({ numRuns: moreRuns, examples, seed, endOnFailure, verbose }, [
+        ...drawsUntilTheShareForMoreRuns(context),
+        ...plugins(),
       ]),
     );
   } catch (failure) {

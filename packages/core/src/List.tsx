@@ -30,6 +30,7 @@ const styles = stylex.create({
     lineHeight: "var(--list-lh)",
     listStylePosition: "outside",
     margin: 0,
+    marginTop: "calc(var(--list-spacing, 0px) * var(--list-inside-item, 0))",
     padding: 0,
     paddingInlineStart: {
       default: "var(--list-marker-gap)",
@@ -54,7 +55,7 @@ export type ListProps = ElementProps<
     icon?: string | number | boolean | null | (() => JSX.Element);
     /** Gives the items a line height of 1. */
     center?: boolean;
-    /** The space between the items: a key of the `spacing` scale, a number of pixels or any CSS length. A list inside takes it too, unless it gives its own. */
+    /** The space between the items: a key of the `spacing` scale, a number of pixels or any CSS length. A list inside takes it too, above its first item as well, unless it gives its own. */
     spacing?: VariableProp<typeof listVariables, "list-spacing">;
     /** The font size and its line height: a key of both scales, a number of pixels or a CSS length. */
     size?: VariableProp<typeof listVariables, "list-fz">;

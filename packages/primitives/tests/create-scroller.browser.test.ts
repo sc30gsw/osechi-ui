@@ -1,18 +1,10 @@
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
-import { createScroller, type ScrollerDragHandlers } from "#/src/index.ts";
+import { createScroller } from "#/src/index.ts";
 import { flush, mount, reportAfterDispose, unmount } from "#/tests/support/browser-harness.ts";
 import { box, button } from "#/tests/support/dom.ts";
 import { modelGraph, pathBetween, reachedFrom, varsOf } from "#/tests/support/model-graph.ts";
-
-const handlerOf = {
-  mousedown: "onMouseDown",
-  mousemove: "onMouseMove",
-  mouseup: "onMouseUp",
-  mouseleave: "onMouseLeave",
-} as const satisfies Record<string, keyof ScrollerDragHandlers>;
 
 function strip(draggable: () => boolean) {
   const element = box("");
@@ -21,14 +13,19 @@ function strip(draggable: () => boolean) {
   content.style.width = "2000px";
   const link = button("link", content);
   const scroller = mount(() => createScroller({ draggable }));
-  for (const [type, handler] of Object.entries(handlerOf)) {
-    element.addEventListener(type, (event) => scroller.dragHandlers[handler](event as MouseEvent));
-  }
+  element.addEventListener("mousedown", scroller.dragHandlers.onMouseDown);
   scroller.ref(element);
   flush();
-  const send = (type: string, x = 0) => {
-    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x });
-    link.dispatchEvent(event);
+  const send = (type: string, x = 0, init: MouseEventInit = {}, target: Element = link) => {
+    const buttons = type === "mousemove" ? 1 : 0;
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX: x,
+      buttons,
+      ...init,
+    });
+    target.dispatchEvent(event);
     return event;
   };
   return { element, scroller, link, send };
@@ -57,43 +54,68 @@ test("a strip disposed in the task of a drag's release leaves no timer behind", 
   expect(reportAfterDispose()).toEqual([]);
 });
 
-const graph = await modelGraph(formalModels.scroller);
+const graph = await modelGraph("formal/scroller/Scroller.tla.ts");
 const inTheModel = "the scroller replay";
 const pressedAt = 100;
 
 function modelled(draggableAtFirst: boolean) {
   const settings = { draggable: draggableAtFirst };
   const page = strip(() => settings.draggable);
+  const outside = button("outside");
   const clicks: Event[] = [];
-  page.link.addEventListener("click", (event) => clicks.push(event));
+  outside.addEventListener("click", (event) => clicks.push(event));
   const steps: Readonly<Record<string, () => string>> = {
     press: () => {
       page.send("mousedown", pressedAt);
       return "none";
     },
     moveNear: () => {
-      page.send("mousemove", pressedAt + 5);
+      page.send("mousemove", pressedAt + 5, {}, outside);
       return "none";
     },
     moveFar: () => {
-      page.send("mousemove", pressedAt + 6);
+      page.send("mousemove", pressedAt + 6, {}, outside);
+      return "none";
+    },
+    pressOther: () => {
+      page.send("mousedown", pressedAt, { button: 2 });
+      return "none";
+    },
+    pressKey: () => {
+      outside.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
       return "none";
     },
     release: () => {
-      page.send("mouseup");
+      page.send("mouseup", pressedAt, {}, outside);
+      return "none";
+    },
+    releaseOther: () => {
+      page.send("mouseup", pressedAt, { button: 2 }, outside);
+      return "none";
+    },
+    moveWithNoButton: () => {
+      page.send("mousemove", pressedAt + 6, { buttons: 0 }, outside);
+      return "none";
+    },
+    browserDrags: () => {
+      page.link.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true }));
+      return "none";
+    },
+    windowLosesFocus: () => {
+      window.dispatchEvent(new FocusEvent("blur"));
       return "none";
     },
     leave: () => {
       page.element.dispatchEvent(new MouseEvent("mouseleave"));
       return "none";
     },
-    noClickFollows: () => {
+    releaseTaskEnds: () => {
       vi.runAllTimers();
       return "none";
     },
-    clickInside: () => {
+    clickArrives: () => {
       clicks.length = 0;
-      const { defaultPrevented } = page.send("click");
+      const { defaultPrevented } = page.send("click", 0, {}, outside);
       expect(clicks.length).toBe(defaultPrevented ? 0 : 1);
       return defaultPrevented ? "swallowed" : "reaches";
     },
@@ -115,7 +137,7 @@ function modelled(draggableAtFirst: boolean) {
 for (const start of graph.initial) {
   const draggable = booleanIn(start.vars.draggable, inTheModel);
   test(
-    `every step the scroller model takes from a strip that is ${draggable ? "" : "not "}draggable at the start gives the drag and the click the model holds, and the next click is swallowed as the model says`,
+    `every step the scroller model takes from a strip that is ${draggable ? "" : "not "}draggable at the start gives the drag and the click the model holds, and a click anywhere is swallowed as the model says`,
     { tags: ["rule:restated-model-scroll-to-tied"] },
     () => {
       const steps = reachedFrom(graph, start.id).flatMap((from) =>
@@ -132,14 +154,14 @@ for (const start of graph.initial) {
         const click = take(edge);
         flush();
         const dragging = scroller.isDragging();
-        const next = graph.out.get(edge.to)?.find(({ label }) => label === "clickInside");
+        const next = graph.out.get(edge.to)?.find(({ label }) => label === "clickArrives");
         if (next === undefined) throw new Error("the model takes no click.");
         const to = varsOf(graph, edge.to);
         expect(
           [dragging, click, take(next)],
           `${edge.label} from ${keyOf(varsOf(graph, from))}`,
         ).toEqual([
-          booleanIn(to.dragging, inTheModel),
+          stringIn(to.drag, inTheModel) !== "none",
           stringIn(to.click, inTheModel),
           stringIn(varsOf(graph, next.to).click, inTheModel),
         ]);

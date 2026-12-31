@@ -259,6 +259,18 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
       return true;
     },
   },
+  createHoldRepeatHandlers: {
+    make: () => {
+      const runs: number[] = [];
+      return (tick) => ({
+        ref: primitives.createHoldRepeatHandlers<HTMLElement>(() => runs.push(tick())).ref,
+        actsOn: (element) => {
+          runs.length = 0;
+          return pressesDuring(element, byPointer, () => runs.length === 1);
+        },
+      });
+    },
+  },
   createHover: {
     make: () => () => {
       const hover = primitives.createHover<HTMLElement>();
@@ -439,14 +451,14 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
         ref: scroller.ref,
         actsOn: async (element) => {
           const press = new MouseEvent("mousedown", { clientX: 100 });
-          const move = new MouseEvent("mousemove", { clientX: 40 });
+          const move = new MouseEvent("mousemove", { clientX: 40, buttons: 1 });
           const content = box("wide", element);
           Object.assign(element.style, { width: "100px", overflow: "auto" });
           content.style.width = "2000px";
           element.scrollLeft = 0;
           scroller.dragHandlers.onMouseDown(press);
-          scroller.dragHandlers.onMouseMove(move);
-          scroller.dragHandlers.onMouseUp();
+          document.dispatchEvent(move);
+          document.dispatchEvent(new MouseEvent("mouseup"));
           const acted = element.scrollLeft > 0;
           content.remove();
           element.removeAttribute("style");

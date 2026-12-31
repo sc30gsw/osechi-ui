@@ -148,6 +148,12 @@ const layoutReadExemptions: readonly LayoutReadExemption[] = [
   },
   {
     file: "create-scroller.ts",
+    fn: "follow",
+    reason:
+      "a drag moves the content from where it is when the button goes down; the next press reads it again",
+  },
+  {
+    file: "create-scroller.ts",
     fn: "isRightToLeft",
     reason:
       "scrollStart and scrollEnd read the element's direction at the call, to turn a side into left or right, and keep no answer; measure reads it at each scroll and each report of an observer, and a change of the direction alone is followed from the next of those",

@@ -2,7 +2,7 @@ import { Button, Collapse, Group, Stack, TextInput } from "@osechi/core";
 import { createForm } from "@osechi/form";
 import { createSignal, For } from "solid-js";
 import { answered } from "#/src/form-examples/lookups.ts";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 type Booking = { guest: string; seats: string };
 

@@ -30,7 +30,7 @@ function isNextTask(timer: ESTree.Node): boolean {
   return delay === undefined || (delay.type === "Literal" && delay.value === 0);
 }
 
-export const noTimedWait = defineRule({
+export const rule = defineRule({
   create(context) {
     return {
       "Program:exit"() {

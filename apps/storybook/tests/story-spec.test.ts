@@ -9,6 +9,11 @@ import {
   type SpecComponent,
   type SpecProp,
 } from "../../../scripts/component-spec.ts";
+import {
+  everyStoryIsPlayed,
+  isPlayed,
+  isReached,
+} from "../../../tests/support/reached-components.ts";
 import { storyFileOf, storyIndex } from "#/tests/support/stories.ts";
 
 type Holder = { readonly kind: "component"; readonly name: string } | { readonly kind: "shared" };
@@ -22,7 +27,9 @@ type Received = {
 const indexTimeout = 120_000;
 const playFunctionTag = "play-fn";
 let components: SpecComponent[] = [];
+let judged: SpecComponent[] = [];
 let stories: StoryIndexEntry[] = [];
+let playedStories: StoryIndexEntry[] = [];
 let records: RecordedStory[] = [];
 let received: Received[] = [];
 let played: Received[] = [];
@@ -35,7 +42,8 @@ beforeAll(async () => {
     );
   }
   stories = await storyIndex();
-  const indexed = new Set(stories.map(({ id }) => id));
+  playedStories = stories.filter((story) => isPlayed(storyFileOf(story)));
+  const indexed = new Set(playedStories.map(({ id }) => id));
   records = recordedStories(directory).filter(({ storyId }) => indexed.has(storyId));
   received = records.flatMap(({ mounts }) =>
     mounts.flatMap(({ component, given, values }) =>
@@ -51,15 +59,16 @@ beforeAll(async () => {
   );
   const opened = openSpecProgram();
   components = opened.components;
+  judged = everyStoryIsPlayed ? components : components.filter(({ name }) => isReached(name));
   opened.program.dispose();
 }, indexTimeout);
 
-function held(keep: (prop: SpecProp) => boolean): Held[] {
+function held(keep: (prop: SpecProp) => boolean, among: readonly SpecComponent[] = judged): Held[] {
   const shared = new Set<string>();
-  return components.flatMap((component) =>
+  return among.flatMap((component) =>
     component.props.filter(keep).flatMap((prop): Held[] => {
       if (!prop.common) return [{ holder: { kind: "component", name: component.name }, prop }];
-      if (shared.has(prop.name)) return [];
+      if (shared.has(prop.name) || (among === judged && !everyStoryIsPlayed)) return [];
       shared.add(prop.name);
       return [{ holder: { kind: "shared" }, prop }];
     }),
@@ -84,7 +93,7 @@ function where({ holder }: Held): string {
 }
 
 test("every indexed story ran in the stories projects of this run and sent a record of the library components it mounted", () => {
-  const unrecorded = stories
+  const unrecorded = playedStories
     .filter(({ id }) => !records.some(({ storyId }) => storyId === id))
     .map(
       ({ id }) =>
@@ -96,7 +105,7 @@ test("every indexed story ran in the stories projects of this run and sent a rec
 });
 
 test("every indexed story ran again in Chromium, in the light scheme, with each value of a behaviour prop it gives substituted, unless an earlier story of its file played that value", () => {
-  const unsubstituted = stories
+  const unsubstituted = playedStories
     .filter(({ id }) => !records.some(({ storyId, substituted }) => storyId === id && substituted))
     .map(
       ({ id }) =>
@@ -138,11 +147,11 @@ test("every indexed story whose module gives it a play function carries the play
 });
 
 test("every prop with behaviour has another value to substitute for it, which its type gives", () => {
-  const unplayable = held(({ behaviour }) => behaviour)
+  const unplayable = held(({ behaviour }) => behaviour, components)
     .filter(({ prop }) => prop.substitute === undefined)
     .map(
       (entry) =>
-        `${named(entry)} is not playable: its type, ${entry.prop.type}, gives no other value to substitute for it. A closed union gives another of its literals, a callback or an object of callbacks a no-op of its type, which returns the first literal of a union of literals, an empty list, or a promise of these, a type that takes null gives null; give it such a type.`,
+        `${named(entry)} is not playable: its type, ${entry.prop.type}, gives no other value to substitute for it. A closed union gives another of its literals, a callback or an object of callbacks a no-op of its type, which returns the first literal of a union of literals, 0 for a number, no text for a string, an empty list or record, or a promise of these, a type that takes null gives null; give it such a type.`,
     );
 
   expect(unplayable).toEqual([]);
@@ -190,6 +199,6 @@ test("every prop with behaviour, which its type tells, played: a component in it
         `No story's play function failed when ${named(entry)}, received by a component mounted in its canvas, was substituted with another value, while it passed as written. Give it in ${where(entry)} whose play function checks what it does, so another value fails it; give the default value as an arg in the story whose play checks it.`,
     );
 
-  expect(behaviour.length).toBeGreaterThan(0);
+  expect(held(({ behaviour }) => behaviour, components).length).toBeGreaterThan(0);
   expect(unplayed, unplayed.join("\n")).toEqual([]);
 });

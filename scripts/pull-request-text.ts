@@ -1,32 +1,40 @@
 import { isFormalVerificationFile, isModelFile } from "#/scripts/formal-verification.ts";
 import { coversPath } from "#/scripts/verification-skills.ts";
 import { type Commit } from "#/scripts/git.ts";
+import type { OwnChanges } from "#/scripts/pull-request-check/own-changes.ts";
 import {
   type FencedBlock,
+  hasProse,
   type Markdown,
   markerOutsideCodeSpans,
-  outsideCodeSpans,
   parseMarkdown,
   type Section,
+  sectionNamed,
 } from "#/scripts/markdown.ts";
+import {
+  caseImageProblems,
+  caseLine,
+  imagesEnd,
+  imagesStart,
+  shownImage,
+} from "#/scripts/pull-request-cases.ts";
+import { type AddedPart, partImageProblems } from "#/scripts/pull-request-parts.ts";
 
 export type AppSkill = { skill: string; paths: readonly string[] };
-export type PullRequestChanges = {
-  files: readonly string[];
-  commits: readonly Commit[];
+export type PullRequestChanges = OwnChanges & {
   appSkills: readonly AppSkill[];
+  owesCaseImages: boolean;
+  addedParts: readonly AddedPart[];
 };
 
 export const reviewLines = {
   "comment-sicko": "- comment-sicko: clean at ",
   Thermos: "- Thermos: no Medium or higher at ",
 } as const;
+export type ReviewName = keyof typeof reviewLines;
 export const videoLine = "- Video: ";
 export const breakLine = "- Still breaks: ";
-export const caseLine = "- Case: ";
 export const noImagesLine = "- No images: ";
-export const imagesStart = "<!-- before-after -->";
-export const imagesEnd = "<!-- /before-after -->";
 const caseForm = `"${caseLine}<what a user does, step by step> → <what then happens>"`;
 const caseArrow = " → ";
 
@@ -47,10 +55,6 @@ const diagramType =
 const breakMark = /^\s*class \S+ (?:breaks|mayBreak|bugPath|repeats)\s*$/;
 const breakLegend =
   /^\s*lg\d+: (?:Breaks (.+?)(?: in some cases)?|Path to the (.+?) bug|Repeats forever, so (.+?) breaks)\s*$/;
-
-export function hasProse(line: string): boolean {
-  return /\p{L}/u.test(outsideCodeSpans(line));
-}
 
 function diagramLine(lines: readonly string[]): string {
   let at = lines.findIndex((line) => line.trim() !== "");
@@ -74,7 +78,6 @@ export function isChart({ info, lines, closed }: FencedBlock): boolean {
 }
 
 export const evidenceMarker = "<!-- evidence-video -->";
-const shownImage = /^ {0,3}!\[.*\]\(https:\/\/\S+\)\s*$/;
 
 export function imagesBlockOf({ lines, sections }: Markdown): { lines: number; images: number } {
   const trimmed = lines.map((line) => line.trim());
@@ -85,10 +88,6 @@ export function imagesBlockOf({ lines, sections }: Markdown): { lines: number; i
   const prose = new Set(sections.flatMap((section) => section.prose));
   const images = block.filter((line) => shownImage.test(line) && prose.has(line)).length;
   return { lines: block.length, images };
-}
-
-export function sectionNamed({ sections }: Markdown, name: string): Section | undefined {
-  return sections.find(({ level, heading }) => level === 2 && heading === name);
 }
 
 function verificationOf(markdown: Markdown) {
@@ -123,7 +122,7 @@ function commitNamed(subject: string, written: string, commits: readonly Commit[
   return matches.length === 0 ? { kind: "outside" } : { kind: "commit", commit: matches[0] };
 }
 
-function changedAfter(sha: string, { files, commits }: PullRequestChanges): string[] {
+function changedAfter(sha: string, { files, commits }: OwnChanges): string[] {
   const before = reachableFrom(sha, commits);
   return changedBy(
     commits.filter((commit) => !before.has(commit.sha)),
@@ -136,13 +135,45 @@ function changedBy(commits: readonly Commit[], files: readonly string[]): string
   return [...new Set(changed)];
 }
 
+export type RecordedReview = {
+  readonly review: ReviewName;
+  readonly commit: string;
+  readonly line: string;
+};
+
+function unreviewedProblems(
+  review: string,
+  written: string,
+  commit: string,
+  changes: OwnChanges,
+): string[] {
+  const after = changedAfter(commit, changes);
+  return after.length === 0
+    ? []
+    : [
+        `The ${review} line names ${written}, but the pull request's own commits after it change ${after.join(", ")}. Those commits were not reviewed, so a newer hash here would be false. Run ${review} again on them, run scripts/record-review.ts in the checkout it read, and write the body again.`,
+      ];
+}
+
+export function staleReviewProblems(
+  records: readonly RecordedReview[],
+  changes: OwnChanges,
+): string[] {
+  const own = new Set(changes.commits.map(({ sha }) => sha));
+  return records
+    .filter(({ commit }) => own.has(commit))
+    .flatMap(({ review, commit }) =>
+      unreviewedProblems(review, commit.slice(0, 9), commit, changes),
+    );
+}
+
 function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
   const prose = verificationOf(markdown)?.prose ?? [];
   return Object.entries(reviewLines).flatMap(([review, prefix]) => {
     const line = prose.find((each) => each.startsWith(prefix));
     if (line === undefined) {
       return [
-        `## Verification has no line that starts "${prefix}". Run ${review} until it passes, then write that line with the commit it reviewed.`,
+        `## Verification has no line that starts "${prefix}". Run ${review} until it passes, run scripts/record-review.ts in the checkout it read, and write the body again.`,
       ];
     }
     const rest = line.slice(prefix.length);
@@ -158,16 +189,10 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
     if (named.kind === "ambiguous") return [named.problem];
     if (named.kind === "outside") {
       return [
-        `The ${review} line names ${written}, which is not a commit of this pull request. Name the commit it reviewed.`,
+        `The ${review} line names ${written}, which is not a commit of this pull request. Once ${review} passes, run scripts/record-review.ts in the checkout it read, and write the body again.`,
       ];
     }
-    const after = changedAfter(named.commit.sha, changes);
-    if (after.length > 0) {
-      return [
-        `The ${review} line names ${written}, but the pull request's own commits after it change ${after.join(", ")}. Run ${review} again on those commits and name the last one.`,
-      ];
-    }
-    return [];
+    return unreviewedProblems(review, written, named.commit.sha, changes);
   });
 }
 
@@ -224,7 +249,7 @@ function videoEntryOf(line: string): VideoEntry {
     : {
         kind: "malformed",
         skill,
-        problem: `The video line of ${skill} links ${url}, which is not an https URL. Give one https URL of the folder or index that holds the packed .mp4 and .txt files, in the place the project's instructions name. If they name no place, write "${videoLine}${skill} not recorded: <reason>".`,
+        problem: `The video line of ${skill} links ${url}, which is not an https URL. Give one https URL of the folder or index that holds the packed .mp4, .txt and .png files, in the place the project's instructions name. If they name no place, write "${videoLine}${skill} not recorded: <reason>".`,
       };
 }
 
@@ -260,6 +285,9 @@ function owedVideosOf(changes: PullRequestChanges) {
 
 function caseProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
   const cases = (verificationOf(markdown)?.prose ?? []).filter((line) => line.startsWith(caseLine));
+  const recorded = (verificationOf(markdown)?.prose ?? []).some(
+    (line) => line.startsWith(videoLine) && videoEntryOf(line).kind === "recorded",
+  );
   const malformed = cases
     .filter((line) => !statesAResult(line.slice(caseLine.length)))
     .map((line) => `The case line "${line}" is not ${caseForm}.`);
@@ -268,7 +296,10 @@ function caseProblems(markdown: Markdown, changes: PullRequestChanges | undefine
     ? [
         `${owed.map(({ app }) => app.skill).join(" and ")} owes a video, but ## Verification has no line that starts "${caseLine}". Write one line for each case the drive checks, as ${caseForm}.`,
       ]
-    : malformed;
+    : [
+        ...malformed,
+        ...(recorded && changes?.owesCaseImages === true ? caseImageProblems(markdown) : []),
+      ];
 }
 
 function videoProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
@@ -404,6 +435,7 @@ export function evidenceProblems(body: string, changes: PullRequestChanges | und
     ...videoMarkerProblems(markdown),
     ...caseProblems(markdown, changes),
     ...imageProblems(markdown, changes),
+    ...partImageProblems(markdown, changes?.addedParts ?? [], noImagesLine),
     ...breakProblems(markdown, verificationOf(markdown)),
     ...chartProblems(markdown, changes),
   ];

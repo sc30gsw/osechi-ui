@@ -4,7 +4,10 @@ import {
   colorSchemeAttribute,
   createColorScheme,
   createTheme,
+  defaultTheme,
+  Group,
   localStorageColorSchemeManager,
+  mergeThemes,
   OptionalPortal,
   type OsechiColorScheme,
   type OsechiColorSchemeManager,
@@ -12,8 +15,13 @@ import {
   OsechiProvider,
   type OsechiProviderProps,
   type OsechiTheme,
+  px,
+  rem,
+  SimpleGrid,
+  Text,
+  useTheme,
 } from "@osechi/core";
-import { createEffect, createSignal, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, spyOn, userEvent, waitFor } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
@@ -149,6 +157,52 @@ export const ThemeColours: Story = {
   },
 };
 
+export const OwnSizeNames: Story = {
+  args: {
+    theme: createTheme({
+      spacing: { huge: "5rem" },
+      fontSizes: { huge: "3rem" },
+      lineHeights: { huge: "1.2" },
+      radius: { huge: "2rem" },
+    }),
+  },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <Box p="huge" bg="gray.1" bdrs="huge" data-testid="own sizes">
+        <Text size="huge">Huge</Text>
+      </Box>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    await expect(canvas.getByTestId("own sizes")).toHaveStyle({
+      paddingTop: `${5 * rem}px`,
+      borderTopLeftRadius: `${2 * rem}px`,
+    });
+    await expect(canvas.getByText("Huge")).toHaveStyle({ fontSize: `${3 * rem}px` });
+  },
+};
+
+export const PaletteOfTwelveShades: Story = {
+  args: { theme: createTheme({ colors: { dusk: [...dusk, "#2a1d5c", "#1a1040"] } }) },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <Group>
+        <Button color="dusk.10">Dusk 10</Button>
+        <Box bg="dusk.11" c="white" p="md">
+          Dusk 11
+        </Box>
+      </Group>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Dusk 10" })).toHaveStyle({
+      backgroundColor: "rgb(42, 29, 92)",
+    });
+    await expect(canvas.getByText("Dusk 11")).toHaveStyle({ backgroundColor: "rgb(26, 16, 64)" });
+  },
+};
+
 const themedFont = "Georgia, serif";
 const fontScope = "data-themed-font";
 const textIn = { page: "Text outside the theme", theme: "Text under the theme" };
@@ -258,6 +312,310 @@ export const PrimaryColorFallsBack: Story = {
         expect.stringContaining(`"${primaryColor}"`),
       );
     }
+  },
+};
+
+const notShades = [12, "6", { light: 4 }];
+
+function themeWithShade(primaryShade: unknown): OsechiTheme {
+  const theme = createTheme({});
+  Reflect.set(theme, "primaryShade", primaryShade);
+  return theme;
+}
+
+export const PrimaryShadeFallsBack: Story = {
+  render: () => (
+    <>
+      <For each={notShades}>
+        {(primaryShade) => (
+          <OnItsOwnElement
+            label={`Shade ${JSON.stringify(primaryShade)}`}
+            theme={themeWithShade(primaryShade)}
+            cssVariablesSelector=".unused"
+          >
+            <p>{`Shade ${JSON.stringify(primaryShade)}`}</p>
+          </OnItsOwnElement>
+        )}
+      </For>
+    </>
+  ),
+  beforeEach: PrimaryColorFallsBack.beforeEach,
+  play: async () => {
+    for (const primaryShade of notShades) {
+      await expect(globalThis.console.warn).toHaveBeenCalledWith(
+        expect.stringContaining(`theme.primaryShade=${JSON.stringify(primaryShade)}`),
+      );
+    }
+  },
+};
+
+const textScope = "data-story-theme-text";
+
+const onItsOwnText = (theme: OsechiTheme) =>
+  ({
+    args: { theme, cssVariablesSelector: `[${textScope}]` },
+    render: (args) => (
+      <>
+        <Group>
+          <Button>Button of the page</Button>
+          <Text>Text of the page</Text>
+        </Group>
+        <OnItsOwnElement {...args}>
+          <Group {...{ [textScope]: "" }}>
+            <Button>Themed button</Button>
+            <Text>Themed text</Text>
+          </Group>
+        </OnItsOwnElement>
+      </>
+    ),
+  }) satisfies Story;
+
+export const FontWeights: Story = {
+  ...onItsOwnText(createTheme({ fontWeights: { regular: "300", medium: "800" } })),
+  play: async ({ canvas }) => {
+    const weightOf = (text: string) => getComputedStyle(canvas.getByText(text)).fontWeight;
+    await expect(weightOf("Button of the page")).toBe("500");
+    await expect(weightOf("Text of the page")).toBe("400");
+    await expect(weightOf("Themed button")).toBe("800");
+    await expect(weightOf("Themed text")).toBe("300");
+  },
+};
+
+export const Scale: Story = {
+  ...onItsOwnText(createTheme({ scale: 1.5 })),
+  play: async ({ canvas }) => {
+    const sizesOf = (name: string) => {
+      const { fontSize, height, paddingLeft } = getComputedStyle(
+        canvas.getByRole("button", { name }),
+      );
+      return [fontSize, height, paddingLeft].map((size) => Number.parseFloat(size));
+    };
+    await expect(sizesOf("Themed button")).toEqual(
+      sizesOf("Button of the page").map((size) => size * 1.5),
+    );
+  },
+};
+
+declare module "@osechi/core" {
+  interface OsechiBreakpoints {
+    banquet: true;
+  }
+}
+
+const dishes = ["Black beans", "Rolled omelette", "Herring roe"];
+
+export const Breakpoints: Story = {
+  args: { theme: createTheme({ breakpoints: { banquet: "10em", md: "400em" } }) },
+  render: (args) => (
+    <>
+      <SimpleGrid cols={{ base: 1, banquet: 2, xs: 3 }} aria-label="Grid of the page" role="group">
+        <For each={dishes}>{(dish) => <Box p="md">{dish}</Box>}</For>
+      </SimpleGrid>
+      <OnItsOwnElement {...args}>
+        <SimpleGrid
+          cols={{ base: 1, banquet: 2, md: 3 }}
+          aria-label="Grid under the theme"
+          role="group"
+        >
+          <For each={dishes}>{(dish) => <Box p="md">{dish}</Box>}</For>
+        </SimpleGrid>
+        <Text visibleFrom="md">Shown from the theme's md</Text>
+      </OnItsOwnElement>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const columnsOf = (name: string) =>
+      getComputedStyle(canvas.getByRole("group", { name })).gridTemplateColumns.split(" ").length;
+    await expect(columnsOf("Grid of the page")).toBe(
+      matchMedia("(min-width: 36em)").matches ? 3 : 1,
+    );
+    await expect(columnsOf("Grid under the theme")).toBe(2);
+    await expect(canvas.getByText("Shown from the theme's md")).not.toBeVisible();
+  },
+};
+
+function PageFrame(props: { children: string }) {
+  const theme = useTheme();
+  const space = () => mergeThemes(defaultTheme, theme()).spacing.md;
+  return (
+    <Box role="group" aria-label="Frame" style={{ padding: space(), "min-height": rem(120) }}>
+      <Text>{props.children}</Text>
+      <output aria-label="Space in the frame">{px(space())}px</output>
+    </Box>
+  );
+}
+
+export const ReadInAComponent: Story = {
+  args: {
+    theme: mergeThemes(createTheme({ spacing: { md: "1rem" } }), { spacing: { md: "3rem" } }),
+  },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <PageFrame>A frame of the app's own, with the theme's medium space</PageFrame>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const { padding, minHeight } = getComputedStyle(canvas.getByRole("group", { name: "Frame" }));
+    await expect(padding).toBe("48px");
+    await expect(minHeight).toBe("120px");
+    await expect(canvas.getByRole("status", { name: "Space in the frame" })).toHaveTextContent(
+      "48px",
+    );
+  },
+};
+
+export const CursorType: Story = {
+  ...onItsOwnText(createTheme({ cursorType: "default" })),
+  play: async ({ canvas }) => {
+    const cursorOf = (name: string) =>
+      getComputedStyle(canvas.getByRole("button", { name })).cursor;
+    await expect(cursorOf("Button of the page")).toBe("pointer");
+    await expect(cursorOf("Themed button")).toBe("default");
+  },
+};
+
+export const DisabledOpacity: Story = {
+  args: {
+    theme: createTheme({ disabledOpacity: 0.25 }),
+    cssVariablesSelector: `[${textScope}]`,
+  },
+  render: (args) => (
+    <Group>
+      <Button disabled>Disabled on the page</Button>
+      <OnItsOwnElement {...args}>
+        <Group {...{ [textScope]: "" }}>
+          <Button disabled>Disabled and themed</Button>
+        </Group>
+      </OnItsOwnElement>
+    </Group>
+  ),
+  play: async ({ canvas }) => {
+    const opacityOf = (name: string) =>
+      getComputedStyle(canvas.getByRole("button", { name })).opacity;
+    await expect(opacityOf("Disabled on the page")).toBe("0.5");
+    await expect(opacityOf("Disabled and themed")).toBe("0.25");
+  },
+};
+
+export const FontSmoothing: Story = {
+  ...onItsOwnText(createTheme({ fontSmoothing: true })),
+  play: async ({ canvas }) => {
+    const smoothed = (text: string) =>
+      getComputedStyle(canvas.getByText(text))
+        .getPropertyValue("--osechi-font-smoothing-webkit")
+        .trim();
+    await expect(smoothed("Text of the page")).toBe("");
+    await expect(smoothed("Themed text")).toBe("antialiased");
+  },
+};
+
+const ringOf = (button: HTMLElement) => getComputedStyle(button).outlineStyle;
+
+export const FocusRingAlways: Story = {
+  ...onItsOwnText(createTheme({ focusRing: "always" })),
+  play: async ({ canvas }) => {
+    const button = (name: string) => canvas.getByRole("button", { name });
+    button("Button of the page").focus({ focusVisible: false });
+    await expect(ringOf(button("Button of the page"))).toBe("none");
+    button("Themed button").focus({ focusVisible: false });
+    await expect(ringOf(button("Themed button"))).toBe("solid");
+  },
+};
+
+export const FocusRingNever: Story = {
+  ...onItsOwnText(createTheme({ focusRing: "never" })),
+  play: async ({ canvas }) => {
+    const button = (name: string) => canvas.getByRole("button", { name });
+    button("Button of the page").focus({ focusVisible: true });
+    await expect(ringOf(button("Button of the page"))).toBe("solid");
+    button("Themed button").focus({ focusVisible: true });
+    await expect(ringOf(button("Themed button"))).toBe("none");
+  },
+};
+
+const ownInteraction = { focus: "story-own-focus", press: "story-own-press" };
+
+export const FocusClassName: Story = {
+  render: () => (
+    <>
+      <style>{`.${ownInteraction.focus}:focus-visible{outline:4px dashed currentColor;outline-offset:4px}`}</style>
+      <OnItsOwnElement theme={createTheme({ focusClassName: ownInteraction.focus })}>
+        <Button variant="default">Focus look of the app</Button>
+      </OnItsOwnElement>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Focus look of the app" });
+    button.focus({ focusVisible: true });
+    await expect(button).toHaveStyle({ outlineStyle: "dashed", outlineWidth: "4px" });
+  },
+};
+
+export const ActiveClassName: Story = {
+  render: () => (
+    <>
+      <style>{`.${ownInteraction.press}:active{transform:translateY(4px)}`}</style>
+      <OnItsOwnElement theme={createTheme({ activeClassName: ownInteraction.press })}>
+        <Group>
+          <Button variant="default">Press look of the app</Button>
+          <Button disabled>Disabled</Button>
+        </Group>
+      </OnItsOwnElement>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const button = (name: string) => canvas.getByRole("button", { name });
+    await expect(button("Press look of the app")).toHaveClass(ownInteraction.press);
+    await expect(button("Disabled")).not.toHaveClass(ownInteraction.press);
+  },
+};
+
+declare module "@osechi/core" {
+  interface OsechiThemeOther {
+    heroHeight: string;
+  }
+}
+
+export const OtherValuesOfTheApp: Story = {
+  args: { theme: createTheme({ other: { heroHeight: "8rem" } }) },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <Box data-testid="hero" style={(theme) => ({ "min-height": theme.other?.heroHeight })}>
+        As tall as the theme's other.heroHeight
+      </Box>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    await expect(getComputedStyle(canvas.getByTestId("hero")).minHeight).toBe(`${8 * rem}px`);
+  },
+};
+
+const namesOfTheParts = (args: OsechiProviderProps) =>
+  ({
+    args,
+    render: (given) => (
+      <OnItsOwnElement {...given}>
+        <Button variant="default">Named</Button>
+      </OnItsOwnElement>
+    ),
+  }) satisfies Story;
+
+export const ClassNamesPrefix: Story = {
+  ...namesOfTheParts({ classNamesPrefix: "app", withStaticClasses: true }),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Named" });
+    await expect(button).toHaveClass("app-Button-root");
+    await expect(button).not.toHaveClass("osechi-Button-root");
+  },
+};
+
+export const WithoutStaticClasses: Story = {
+  ...namesOfTheParts({ withStaticClasses: false }),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Named" });
+    await expect(button.outerHTML).not.toMatch(/osechi-[A-Z]/);
+    await expect(getComputedStyle(button).cursor).toBe("pointer");
   },
 };
 

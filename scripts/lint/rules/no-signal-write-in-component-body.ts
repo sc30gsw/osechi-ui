@@ -1,7 +1,7 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import { componentOf, isSetter } from "#/scripts/lint/solid-syntax.ts";
 
-export const noSignalWriteInComponentBody = defineRule({
+export const rule = defineRule({
   create(context) {
     return {
       CallExpression(node) {

@@ -1,20 +1,26 @@
 import { join } from "node:path";
-import { startVitest } from "vite-plus/test/node";
+import { type CliOptions, startVitest } from "vite-plus/test/node";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { packagesBuiltFirst } from "#/tests/support/project-setups.ts";
 import root from "#/vite.config.ts";
 
 export const slowRuleFiles = [
+  "tests/property-runner.test.ts",
+  "tests/rules/added-parts.test.ts",
   "tests/rules/component-props.test.ts",
   "tests/rules/library-conventions.test.ts",
   "tests/rules/library-declarations.test.ts",
   "tests/rules/library-modules.test.ts",
   "tests/rules/osechi-lint.test.ts",
+  "tests/rules/playground-examples.test.ts",
   "tests/rules/playground-verification-conventions.test.ts",
   "tests/rules/primitive-conventions.test.ts",
   "tests/rules/script-files.test.ts",
+  "tests/rules/spec-growth.test.ts",
   "tests/rules/workspace-rules.test.ts",
 ];
+
+export const slowRuleFileSeconds = 8;
 
 const packageBuild = packagesBuiltFirst.filter((file) => file.endsWith("build-packages.ts"));
 
@@ -42,7 +48,7 @@ function rulesProject(): RulesProject {
   };
 }
 
-export function commitRulesOptions(): NonNullable<Parameters<typeof startVitest>[2]> {
+export function commitRulesOptions(): CliOptions {
   const { include, globalSetup, setupFiles } = rulesProject();
   return {
     config: false,
@@ -62,6 +68,6 @@ export function commitRulesOptions(): NonNullable<Parameters<typeof startVitest>
 }
 
 if (import.meta.main) {
-  const vitest = await startVitest("test", [], commitRulesOptions());
+  const vitest = await startVitest([], commitRulesOptions());
   await vitest.close();
 }

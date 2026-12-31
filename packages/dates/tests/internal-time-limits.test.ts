@@ -31,6 +31,8 @@ test.each([
   ["18:01", { minTime: "10:00", maxTime: "18:00" }, "18:00"],
   ["", { minTime: "10:00" }, undefined],
   ["09:00", { minTime: "", maxTime: "" }, undefined],
+  ["10:00:00", { minTime: "10:00:00", withSeconds: true }, undefined],
+  ["18:00:00", { maxTime: "18:00:00", withSeconds: true }, undefined],
   ["18:00:30", { maxTime: "18:00" }, undefined],
   ["18:00:30", { maxTime: "18:00", withSeconds: true }, undefined],
   ["18:01:00", { maxTime: "18:00", withSeconds: true }, "18:00"],

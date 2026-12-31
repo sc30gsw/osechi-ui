@@ -83,7 +83,7 @@ export function PortalSection() {
         </Portal>
       </Show>
       <Show when={has("Shared node")}>
-        <Portal>
+        <Portal id="portal-left-out" class="portal-left-out">
           <p data-testid="portal-shared" style={badge("left")}>
             Portal in the shared node of the body
           </p>

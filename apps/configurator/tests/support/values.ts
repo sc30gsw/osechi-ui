@@ -11,6 +11,7 @@ const hexColour = fc
 const freeNumber = fc.integer({ min: -50, max: 400 });
 const freeLength = fc.constantFrom("1rem", "12px", "2.5em", "calc(1rem + 2px)");
 export const readsItsValueAsAFunction = /^(?:ref|on[A-Z].*|toString)$/;
+export const selectsAnyElement = /[&*:]/;
 export const plainKey = fc.oneof(
   fc.string({ maxLength: 8 }).filter((text) => !readsItsValueAsAFunction.test(text)),
   fc.constantFrom("root", "__proto__", "a-b"),
@@ -119,9 +120,24 @@ export function controlValue(kind: ControlKind, text = fc.string({ maxLength: 24
   return kind.kind === "fixed" ? fc.constant(undefined) : fc.option(given, { nil: undefined });
 }
 
-export function valuesOf(specs: readonly PropSpec[], text?: fc.Arbitrary<string>) {
+const fewCalendarPages = fc.option(fc.integer({ min: -1, max: 4 }), { nil: undefined });
+const costlyToDraw: Readonly<Record<string, fc.Arbitrary<Value | undefined>>> = {
+  numberOfColumns: fewCalendarPages,
+};
+
+export function valuesOf(
+  specs: readonly PropSpec[],
+  text: fc.Arbitrary<string> = fc.string({ maxLength: 24 }),
+) {
+  const textOf = (name: string) =>
+    name === "target" ? text.filter((selector) => !selectsAnyElement.test(selector)) : text;
   return fc.record(
-    Object.fromEntries(specs.map((spec) => [spec.name, controlValue(kindOf(spec), text)])),
+    Object.fromEntries(
+      specs.map((spec) => [
+        spec.name,
+        costlyToDraw[spec.name] ?? controlValue(kindOf(spec), textOf(spec.name)),
+      ]),
+    ),
     { requiredKeys: [] },
   );
 }

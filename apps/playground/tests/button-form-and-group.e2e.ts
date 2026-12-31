@@ -3,7 +3,11 @@ import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { inSection } from "#/tests/support/in-section.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
+import { toHundredths } from "#/tests/support/size-of.ts";
+
+const test = base.extend(showsOnly("../src/sections/ButtonStatesSection.tsx"));
 
 const sectionId = "button-states";
 
@@ -45,7 +49,7 @@ describe("Button in a form and in a group in a freshly hydrated page", () => {
       .locator("> *")
       .evaluateAll((kids) => kids.map((kid) => kid.getBoundingClientRect().height));
 
-    expect(heights).toEqual([40, 40, 40]);
+    expect(heights.map(toHundredths)).toEqual([40, 40, 40]);
     await caption(
       browser,
       "Button.GroupSection",

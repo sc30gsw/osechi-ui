@@ -1,9 +1,9 @@
-import { type JSX, isServer } from "@solidjs/web";
-import { children, createMemo, merge, omit, untrack } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { merge, omit } from "solid-js";
 import { isNoTab } from "#/src/headless.ts";
 import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 import { usePopover } from "#/src/popover-context.ts";
-import { attachProps, soleOf } from "#/src/sole-element.ts";
+import { SoleTarget } from "#/src/sole-target.tsx";
 
 /** @public */
 export type PopoverTargetChildProps = {
@@ -29,12 +29,6 @@ export type PopoverTargetProps = Omit<
 };
 
 const defaults = defaultsOf<PopoverTargetProps>("PopoverTarget")({ popupType: "dialog" });
-
-type TargetRender = (props: PopoverTargetChildProps) => JSX.Element;
-
-function isRender(child: PopoverTargetProps["children"]): child is TargetRender {
-  return typeof child === "function" && child.length > 0;
-}
 
 const refusal =
   "Popover.Target takes one element, a component that renders one, or a function that returns one. Text, a number, a fragment and several elements are not supported.";
@@ -73,10 +67,18 @@ function bindTarget(
   const roles = () =>
     popover.look.withRoles
       ? {
-          id: popover.targetId(),
-          "aria-haspopup": popupType(),
-          "aria-expanded": popover.opened() ? "true" : "false",
-          "aria-controls": popover.opened() ? popover.dropdownId() : undefined,
+          get id() {
+            return popover.targetId();
+          },
+          get "aria-haspopup"() {
+            return popupType();
+          },
+          get "aria-expanded"() {
+            return popover.opened() ? "true" : "false";
+          },
+          get "aria-controls"() {
+            return popover.opened() ? popover.dropdownId() : undefined;
+          },
         }
       : {};
   return merge(
@@ -91,20 +93,11 @@ export function PopoverTarget(rawProps: PopoverTargetProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const popover = usePopover("Popover.Target");
   const bound = bindTarget(popover, omit(props, "children", "popupType"), () => props.popupType);
-  const given = createMemo(() => props.children);
-  const target = children(() => {
-    const child = given();
-    return isRender(child) ? child(bound) : child;
-  });
-  const prepared = createMemo(() => {
-    const rendered = target();
-    const element = soleOf(rendered, refusal);
-    if (!isServer && !isRender(given()) && element instanceof Element) {
-      untrack(() => attachProps(element, bound));
-    }
-    return rendered;
-  });
-  return <>{prepared()}</>;
+  return (
+    <SoleTarget given={bound} refusal={refusal}>
+      {props.children}
+    </SoleTarget>
+  );
 }
 
 PopoverTarget.extend = extend<PopoverTargetProps>;

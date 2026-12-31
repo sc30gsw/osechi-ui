@@ -26,6 +26,8 @@ export const schemeTexts = {
   computed: "Computed scheme",
   shownInDark: "Shown in the dark scheme",
   shownInLight: "Shown in the light scheme",
+  hiddenInBoth: "Hidden in both schemes",
+  flexShownInDark: "The dark scheme shows this Box, which has a display in its style",
   forcedChosen: "Chosen in the forced section",
   forcedShownInDark: "Inside the forced section, shown in dark",
   forcedShownInLight: "Inside the forced section, shown in light",

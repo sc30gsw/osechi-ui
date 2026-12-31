@@ -1,7 +1,7 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import { atModuleScope } from "#/scripts/lint/solid-syntax.ts";
 
-export const noModuleScopeLet = defineRule({
+export const rule = defineRule({
   create(context) {
     return {
       VariableDeclaration(node) {

@@ -11,12 +11,17 @@ import {
   inlineControlMotion,
   inlineControlSizes,
 } from "#/src/inline-control.stylex.ts";
+import { inlineControlRings } from "#/src/inline-control-rings.ts";
 import {
+  clickUnlessReadOnly,
   createInlineField,
+  inlineFieldKeys,
+  valueInAForm,
   InlineFieldMessages,
   type InlineMessagePart,
 } from "#/src/inline-field.tsx";
 import type { InputDivProps } from "#/src/input-field-props.ts";
+import { inlineControlLook } from "#/src/inline-control-look.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {
   carrierOf,
@@ -43,6 +48,7 @@ import { RadioCard } from "#/src/RadioCard.tsx";
 import { RadioGroup } from "#/src/RadioGroup.tsx";
 import { RadioIndicator } from "#/src/RadioIndicator.tsx";
 import { rendersSomething } from "#/src/renders-something.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
@@ -59,7 +65,7 @@ const variant = {
 const labelAtTheLeft = '[data-label-position="left"]';
 const holdsADisabledInput = ":has(> * > :disabled)";
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     "--radio-bg": variantColors.background,
     "--radio-border": {
@@ -100,7 +106,7 @@ const styles = stylex.create({
   },
   body: {
     "--radio-cursor": {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       [holdsADisabledInput]: "not-allowed",
     },
     "--radio-opacity": {
@@ -189,29 +195,14 @@ const styles = stylex.create({
     },
   },
   icon: {
-    alignItems: "center",
     color: "var(--radio-icon-color)",
-    display: "flex",
     inset: "calc((var(--radio-size) - var(--radio-icon-size)) / 2)",
-    justifyContent: "center",
     opacity: "var(--radio-icon-opacity)",
-    pointerEvents: "none",
-    position: "absolute",
     transform: "var(--radio-icon-transform)",
-    transitionDuration: inlineControlMotion.iconDuration,
-    transitionProperty: {
-      default: "opacity, transform",
-      "@media (prefers-reduced-motion: reduce)": "none",
-    },
-    transitionTimingFunction: tokens["--osechi-ease-out"],
   },
   labelWrapper: {
-    display: "flex",
-    flexDirection: "column",
-    fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--radio-label-size)",
     lineHeight: "var(--radio-line-height)",
-    minWidth: 0,
     paddingInlineEnd: {
       default: "var(--radio-gap-end)",
       ":empty": 0,
@@ -220,21 +211,18 @@ const styles = stylex.create({
       default: "var(--radio-gap-start)",
       ":empty": 0,
     },
-    rowGap: "0.25rem",
   },
   label: {
-    color: tokens["--osechi-color-text"],
     cursor: "var(--radio-cursor)",
-    fontWeight: 500,
     marginInlineEnd: "calc(var(--radio-gap-end) * -1)",
     marginInlineStart: "calc(var(--radio-gap-start) * -1)",
     opacity: "var(--radio-opacity)",
-    overflowWrap: "break-word",
     paddingInlineEnd: "var(--radio-gap-end)",
     paddingInlineStart: "var(--radio-gap-start)",
-    userSelect: "none",
   },
 });
+
+const styles = withSharedLook(inlineControlLook, own);
 
 export type RadioProps = ElementProps<
   "input",
@@ -277,7 +265,6 @@ export type RadioProps = ElementProps<
 >;
 
 const isTheType = (key: PropertyKey) => key === "type";
-const valueInAForm = (value: RadioProps["value"]) => value ?? "on";
 const unlistedVariant = "filled";
 const defaults = defaultsOf<RadioProps>(radioVariables)({
   labelPosition: "right",
@@ -294,32 +281,15 @@ export function Radio(rawProps: RadioProps) {
   const groupValue = () => valueInAForm(props.value);
   const disabled = () => props.disabled === true || group?.disabled() === true;
   const held = () => group?.has(groupValue()) ?? props.checked ?? undefined;
-  const { ref, showAfterTheEvent } = createHeldChecked(held);
+  const { ref, showAfterTheEvent } = createHeldChecked(held, () => props.readOnly);
   const { root, part } = createParts(radioVariables, styles, props, {
     control: "radio",
+    ring: inlineControlRings,
     owns: isTheType,
     fallback: {
       "aria-invalid": () => (field.isInvalid() ? ("true" as const) : undefined),
     },
-    keep: [
-      "checked",
-      "children",
-      "defaultChecked",
-      "description",
-      "disabled",
-      "error",
-      "icon",
-      "label",
-      "labelPosition",
-      "readOnly",
-      "readonly",
-      "rootRef",
-      "size",
-      "type",
-      "value",
-      "withErrorStyles",
-      "wrapperProps",
-    ],
+    keep: [...inlineFieldKeys, "icon", "value", "withErrorStyles"],
     variables: {
       "radio-icon-color": "iconColor",
       "radio-label-size": size,
@@ -331,10 +301,6 @@ export function Radio(rawProps: RadioProps) {
   });
   const radio = part("radio");
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
-  const handleClick = (event: MouseEvent) => {
-    if (props.readOnly) event.preventDefault();
-    callHandler(props.onClick, event);
-  };
   const handleChange = (event: Event & { currentTarget: HTMLInputElement }) => {
     const onChange = props.onChange;
     showEveryRadioAgain(event.currentTarget);
@@ -360,7 +326,7 @@ export function Radio(rawProps: RadioProps) {
             disabled={disabled()}
             name={props.name ?? group?.name()}
             onChange={handleChange}
-            onClick={handleClick}
+            onClick={clickUnlessReadOnly(props)}
             readonly={props.readOnly}
             value={
               props.value === undefined || props.value === null ? undefined : String(props.value)

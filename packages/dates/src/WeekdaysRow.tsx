@@ -16,6 +16,7 @@ import * as stylex from "@stylexjs/stylex";
 import { For, Show } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { weekdayLabels } from "#/src/internal-labels.ts";
+import { useMonthCarrier } from "#/src/internal-carrier-contexts.tsx";
 import type { DateLabelFormat, DayOfWeek } from "#/src/types.ts";
 import { weekdaysRowVariables } from "#/src/WeekdaysRow.variables.ts";
 
@@ -43,14 +44,13 @@ const styles = stylex.create({
     color: tokens["--osechi-color-muted"],
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--wr-fz)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     lineHeight: "calc(4 / 3)",
     minWidth: 0,
     overflow: "hidden",
     paddingBlockEnd: "calc(var(--wr-spacing) / 2)",
     paddingBlockStart: 0,
     paddingInline: 0,
-    textAlign: "center",
     textOverflow: "ellipsis",
     textTransform: "capitalize",
     whiteSpace: "nowrap",
@@ -103,6 +103,7 @@ export function WeekdaysRow(rawProps: WeekdaysRowProps): JSX.Element {
     ],
     variables: { "wr-fz": length, "wr-spacing": length },
     mod: () => sizeMod(props.size),
+    carried: useMonthCarrier()?.({ root: "weekdaysRow", weekday: "weekday" }),
   });
   const weekdays = () =>
     weekdayLabels({
@@ -111,7 +112,14 @@ export function WeekdaysRow(rawProps: WeekdaysRowProps): JSX.Element {
       format: props.weekdayFormat,
     });
   const cell = (content: () => JSX.Element) => (
-    <Show when={props.cellComponent === "td"} fallback={<th {...part("weekday")}>{content()}</th>}>
+    <Show
+      when={props.cellComponent === "td"}
+      fallback={
+        <th scope="col" {...part("weekday")}>
+          {content()}
+        </th>
+      }
+    >
       <td {...part("weekday")}>{content()}</td>
     </Show>
   );

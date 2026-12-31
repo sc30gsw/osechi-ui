@@ -15,6 +15,7 @@ export {
   DropzoneIdle,
   DropzoneReject,
   type DropzoneStatusProps,
+  DropzoneUploading,
 } from "#/src/dropzone-status.tsx";
 export {
   type AcceptedFiles,

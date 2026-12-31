@@ -1,6 +1,6 @@
 import { flush, omit } from "solid-js";
 import { For, render, type JSX } from "@solidjs/web";
-import { afterEach, describe, expect, test, vi } from "vite-plus/test";
+import { afterEach, describe, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createField, createForm, type InputProps, isEmail, isNotEmpty } from "#/src/index.ts";
 import { mount, mountForm } from "#/tests/support/harness.ts";
@@ -155,6 +155,26 @@ describe("createForm bound to native controls", () => {
     expect(form.getInputNode("name")).toBeNull();
   });
 
+  test("getInputNode finds the control that takes the place of one the browser has collected", () => {
+    const collected = new WeakSet<WeakKey>();
+    class Collectable<Target extends WeakKey> extends WeakRef<Target> {
+      override deref() {
+        const target = super.deref();
+        return target === undefined || collected.has(target) ? undefined : target;
+      }
+    }
+    vi.stubGlobal("WeakRef", Collectable);
+    onTestFinished(() => void vi.unstubAllGlobals());
+    const form = mountForm({ initialValues: { name: "" } });
+    const [gone, next] = [document.createElement("input"), document.createElement("input")];
+    onTestFinished(() => next.remove());
+    document.body.append(next);
+    form.getInputProps("name").ref(gone);
+    collected.add(gone);
+    form.getInputProps("name").ref(next);
+    expect(form.getInputNode("name")).toBe(next);
+  });
+
   test("getInputNode finds a control again once it is back in the document", () => {
     const form = profileForm();
     const host = renderInto(() => <ProfileControls form={form} />);
@@ -163,6 +183,15 @@ describe("createForm bound to native controls", () => {
     expect(form.getInputNode("name")).toBeNull();
     host.prepend(name);
     expect(form.getInputNode("name")).toBe(name);
+  });
+
+  test("getInputNode gives the first in the document, also when it was bound last", () => {
+    const form = profileForm();
+    const host = renderInto(() => <input id="bound-first" {...form.getInputProps("name")} />);
+    const other = renderInto(() => <input id="bound-last" {...form.getInputProps("name")} />);
+    host.before(other);
+
+    expect(form.getInputNode("name")).toBe(elementOf(other, "input"));
   });
 
   test("getInputNode tells apart two forms with no name and the same path", () => {
@@ -593,6 +622,17 @@ describe("one input that loses the focus", () => {
         () => close(),
       ),
     ).toBe(2);
+  });
+
+  test("is not touched by its focus when the app gives it an onFocus in place of the form's", () => {
+    const form = mountForm({ initialValues: { name: "" } });
+    const host = renderInto(() => (
+      <input {...form.getInputProps("name")} onFocus={() => undefined} />
+    ));
+
+    elementOf<HTMLInputElement>(host, "input").focus();
+
+    expect(form.isTouched("name")).toBe(false);
   });
 
   test("is not validated when the app gives it an onBlur in place of the form's", () => {

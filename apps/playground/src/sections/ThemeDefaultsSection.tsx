@@ -28,6 +28,10 @@ const themeWithDefaultVariant = (variant: ButtonProps["variant"]) =>
 const firstTheme = themeWithDefaultVariant(themeDefaultsValues.variant);
 const switchedTheme = themeWithDefaultVariant(themeDefaultsValues.switchedVariant);
 
+const colouredTheme = createTheme({
+  components: { Button: { styles: { root: { color: themeDefaultsValues.themeColour } } } },
+});
+
 const LinkButton = Button.withProps({
   component: "a",
   href: themeDefaultsValues.linkHref,
@@ -67,6 +71,10 @@ export function ThemeDefaultsSection() {
         <Stack>
           <TextInput aria-label={themeDefaultsNames.keptInput} />
         </Stack>
+      </OsechiProvider>
+      <OsechiProvider theme={colouredTheme} withCssVariables={false}>
+        <Button>{themeDefaultsNames.themeColour}</Button>
+        <Button c={themeDefaultsValues.ownColour}>{themeDefaultsNames.ownColour}</Button>
       </OsechiProvider>
     </Box>
   );

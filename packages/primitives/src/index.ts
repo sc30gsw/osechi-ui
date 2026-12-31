@@ -1,9 +1,14 @@
 export { clampMovePosition, type MovePosition } from "#/src/clamp-move-position.ts";
 export { createActiveElement, type ActiveElementOptions } from "#/src/create-active-element.ts";
+export {
+  createBroadcastChannel,
+  type BroadcastChannelReturn,
+} from "#/src/create-broadcast-channel.ts";
 export { createBrowserLanguage } from "#/src/create-browser-language.ts";
 export { createClickOutside, type ClickOutsideHandler } from "#/src/create-click-outside.ts";
 export {
   createClipboard,
+  type ClipboardCopyValue,
   type ClipboardOptions,
   type ClipboardReturn,
 } from "#/src/create-clipboard.ts";
@@ -20,6 +25,10 @@ export {
   type DebouncedCallback,
   type DebouncedCallbackOptions,
 } from "#/src/create-debounced-callback.ts";
+export {
+  createDebouncedEffect,
+  type DebouncedEffectOptions,
+} from "#/src/create-debounced-effect.ts";
 export { createDebouncedState } from "#/src/create-debounced-state.ts";
 export { createDebouncedValue, type DebouncedValueHandlers } from "#/src/create-debounced-value.ts";
 export {
@@ -70,6 +79,13 @@ export {
   type HeadroomOptions,
   type HeadroomReturn,
 } from "#/src/create-headroom.ts";
+export {
+  createHoldRepeatHandlers,
+  type HoldRepeatEvent,
+  type HoldRepeatHandlersOptions,
+  type HoldRepeatHandlersReturn,
+} from "#/src/create-hold-repeat-handlers.ts";
+export { createHoldRepeat, type HoldRepeatReturn } from "#/src/create-hold-repeat.ts";
 export { createHorizontalCollapse } from "#/src/create-horizontal-collapse.ts";
 export { createHotkeys } from "#/src/create-hotkeys.ts";
 export { createHover, type HoverReturn } from "#/src/create-hover.ts";
@@ -167,6 +183,7 @@ export {
 } from "#/src/create-state-history.ts";
 export { createTextSelection } from "#/src/create-text-selection.ts";
 export { createThrottledCallback } from "#/src/create-throttled-callback.ts";
+export { createThrottledEffect } from "#/src/create-throttled-effect.ts";
 export { createThrottledState } from "#/src/create-throttled-state.ts";
 export { createThrottledValue } from "#/src/create-throttled-value.ts";
 export {
@@ -197,6 +214,8 @@ export { isMaskComplete } from "#/src/is-mask-complete.ts";
 export { normalizeRadialValue } from "#/src/normalize-radial-value.ts";
 export { readLocalStorageValue } from "#/src/read-local-storage-value.ts";
 export { readSessionStorageValue } from "#/src/read-session-storage-value.ts";
+export { removeLocalStorageValue } from "#/src/remove-local-storage-value.ts";
+export { removeSessionStorageValue } from "#/src/remove-session-storage-value.ts";
 export type {
   BrowserValue,
   CollapseOptions,
@@ -209,6 +228,8 @@ export type {
   DragState,
   FloatingWindowEdges,
   FloatingWindowPosition,
+  HoldRepeatInterval,
+  HoldRepeatOptions,
   HotkeyItem,
   HotkeyItemOptions,
   ListenerOptions,
@@ -220,6 +241,7 @@ export type {
   MaybeAccessor,
   ObserverRect,
   OperatingSystem,
+  PacedEffect,
   PacedStateRequest,
   ReadAtReset,
   ReadOnce,
@@ -235,6 +257,10 @@ export type {
   SplitterReturn,
   StorageOptions,
   StorageReadOptions,
+  StorageRemoveOptions,
   StorageReturn,
+  StorageWriteOptions,
 } from "#/src/types.ts";
 export { unformatMask } from "#/src/unformat-mask.ts";
+export { writeLocalStorageValue } from "#/src/write-local-storage-value.ts";
+export { writeSessionStorageValue } from "#/src/write-session-storage-value.ts";

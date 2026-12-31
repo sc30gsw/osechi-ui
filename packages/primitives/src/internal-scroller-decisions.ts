@@ -1,36 +1,20 @@
-export type ScrollerDrag = {
-  readonly dragging: boolean;
-  readonly moved: boolean;
-  readonly swallowing: boolean;
-};
+export type Drag = "none" | "near" | "far";
 
-export type DragSignal =
-  | "pressed"
-  | "refused"
-  | "movedFar"
-  | "released"
-  | "left"
-  | "clicked"
-  | "expired";
+export type ScrollerDrag = { readonly drag: Drag; readonly swallowing: boolean };
+
+export type DragSignal = "pressed" | "movedFar" | "released" | "dropped" | "expired";
 
 export function dragAfter(state: ScrollerDrag, signal: DragSignal): ScrollerDrag {
   switch (signal) {
     case "pressed":
-      return { dragging: true, moved: false, swallowing: false };
-    case "refused":
-      return { dragging: state.dragging, moved: state.dragging && state.moved, swallowing: false };
-    case "clicked":
-    case "expired":
-      return { dragging: state.dragging, moved: state.moved, swallowing: false };
+      return { drag: "near", swallowing: state.swallowing };
     case "movedFar":
-      return {
-        dragging: state.dragging,
-        moved: state.moved || state.dragging,
-        swallowing: state.swallowing,
-      };
-    case "left":
-      return { dragging: false, moved: state.moved, swallowing: state.swallowing };
+      return state.drag === "none" ? state : { drag: "far", swallowing: state.swallowing };
     case "released":
-      return { dragging: false, moved: false, swallowing: state.swallowing || state.moved };
+      return { drag: "none", swallowing: state.swallowing || state.drag === "far" };
+    case "dropped":
+      return { drag: "none", swallowing: state.swallowing };
+    case "expired":
+      return { drag: state.drag, swallowing: false };
   }
 }

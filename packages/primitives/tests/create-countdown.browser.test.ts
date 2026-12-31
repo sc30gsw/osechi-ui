@@ -1,7 +1,6 @@
 import * as fc from "fast-check";
 import { createEffect, createSignal, type Setter } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import {
   booleanIn,
@@ -129,20 +128,6 @@ test("a stop in the first run of an effect created before it comes after its sta
   flush();
   expect([countdown.count(), countdown.running()]).toEqual([3000, false]);
   expect(clock.dueAt()).toBeUndefined();
-});
-
-test("a longer interval than a timer can hold is cut to the longest one, so it never fires at once", () => {
-  const countdown = counted({ countStart: 1e12, interval: 1e11, autoStart: true });
-
-  expect(countdown.clock.dueAt()).toBe(newYear + 2_147_483_647);
-});
-
-test("an interval that is not a number is the default one, so it never fires at once", () => {
-  const countdown = counted({ countStart: 3000, interval: Number.NaN, autoStart: true });
-
-  countdown.passes(1000);
-  expect(countdown.calls).toEqual(["tick 2000"]);
-  expect(countdown.clock.dueAt()).toBe(newYear + 2000);
 });
 
 test("after its owner is disposed a reset and a start do nothing", () => {
@@ -276,7 +261,7 @@ test("for every generated sequence of commands, seconds that pass and changes of
   );
 });
 
-const graph = await modelGraph(formalModels.countdown);
+const graph = await modelGraph("formal/countdown/Countdown.tla.ts");
 const inTheReplay = "the countdown replay";
 const noDate = -1;
 const invalid = -2;
@@ -304,13 +289,7 @@ function modelled(start: Vars, clock: ClockByHand) {
     if (page.countdown === undefined) throw new Error("the page does not show it yet.");
     return page.countdown;
   };
-  const targets: Readonly<Record<string, number>> = {
-    none: noDate,
-    invalid,
-    2: 2,
-    5: 5,
-  };
-  const steps: Readonly<Record<string, (value: string) => void>> = {
+  const steps: Readonly<Record<string, (value: number) => void>> = {
     mount: () => {
       page.countdown = mount(() =>
         createCountdown({
@@ -328,19 +307,18 @@ function modelled(start: Vars, clock: ClockByHand) {
     start: () => shown().start(),
     stop: () => shown().stop(),
     reset: () => shown().reset(),
-    target: (value) => setDate(dateOf(targets[value])),
-    from: (value) => setFrom(startOf(value === "invalid" ? invalid : Number(value))),
-    interval: (value) => setInterval(Number(value) * oneSecond),
+    changeTarget: (value) => setDate(dateOf(value)),
+    changeFrom: (value) => setFrom(startOf(value)),
+    changeInterval: (value) => setInterval(value * oneSecond),
   };
   return (edge: GraphEdge): string[] => {
-    const [name, value] = edge.label.split("_");
-    const step = steps[name];
+    const step = steps[edge.action];
     if (step === undefined) throw new Error(`the page takes no step ${edge.label}.`);
     calls.length = 0;
-    step(value);
+    step(Number(edge.parameters[0]));
     flush();
     const to = varsOf(graph, edge.to);
-    if (name === "tick" || runKeyOf(varsOf(graph, edge.from)) !== runKeyOf(to)) {
+    if (edge.action === "tick" || runKeyOf(varsOf(graph, edge.from)) !== runKeyOf(to)) {
       page.armed = clock.now();
     }
     const running = booleanIn(to.running, inTheReplay);

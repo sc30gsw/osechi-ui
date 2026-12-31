@@ -9,7 +9,7 @@ A row of Buttons shows the white variant on red, the gradient variant with the d
 - `orange-palette` paints a filled orange Button other than a filled yellow one.
 - `auto-contrast` draws the text on yellow other than white, and white with `autoContrast={false}`.
 - `primary-shade` paints a filled Button under the theme's `primaryShade` as `color="blue.8"` paints one, and its gradient Button with the theme's `defaultGradient`.
-- `field-focus-ring` draws a 2px solid outline with no offset on a focused field.
+- `field-focus-ring` draws a 2px solid outline over the edge of a focused field.
 - `disabled-look` draws a disabled field at half opacity, and Tab passes over it.
 
 ## How to get to it (user POV)
@@ -24,7 +24,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Variants, palettes and the theme.** Read the section with scripts off and on. `apps/playground/tests/colour-variants.test.ts` drives "white paints the surface, gradient draws the default and a given gradient, orange is not yellow, autoContrast={false} makes the text white, a theme's primaryShade and defaultGradient reach the Buttons under its provider, and a disabled field is half opaque".
-- **Focus ring, hover and Tab.** Point at the white Button, click the field, type and press Tab. `apps/playground/tests/colour-variants.e2e.ts` drives "a click in the field draws its 2px focus ring with no offset, typing keeps it, the white Button changes its background under the pointer, and Tab skips the disabled field".
+- **Focus ring, hover and Tab.** Point at the white Button, click the field, type and press Tab. `apps/playground/tests/colour-variants.e2e.ts` drives "a click in the field draws its 2px focus ring over its edge, typing keeps it, the white Button changes its background under the pointer, and Tab skips the disabled field".
 
 ## Gotchas
 

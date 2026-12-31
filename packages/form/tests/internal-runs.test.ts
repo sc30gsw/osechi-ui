@@ -1,5 +1,6 @@
 import { createRoot } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
+import { followRows } from "#/src/internal-lists.ts";
 import { createRuns } from "#/src/internal-runs.ts";
 import { idleTiming, type Timing } from "#/src/internal-timing.ts";
 
@@ -51,4 +52,95 @@ test("createRuns writes nothing once its owner is disposed, and an unseen step s
   const open = createRuns(unseen.cell, () => false);
   expect(open.advance({ kind: "start" }, true)).toBe(true);
   expect(unseen.state.staged).toHaveLength(1);
+});
+
+test("a validation of a row that was removed is aborted, and no later list change brings it back", async () => {
+  const { cell } = host();
+  const runs = createRuns(cell, () => true);
+  const answer = Promise.withResolvers<string>();
+  const signals: AbortSignal[] = [];
+  const superseded = vi.fn();
+  const removed = runs.run({
+    scope: "items.0",
+    start: (signal) => {
+      signals.push(signal);
+      return answer.promise;
+    },
+    current: () => "written",
+    superseded: () => {
+      superseded();
+      return "dropped";
+    },
+  });
+
+  runs.move(followRows("items", { kind: "remove", index: 0 }, 2), undefined);
+  runs.move(followRows("items", { kind: "insert", item: null, index: 0 }, 1), "items.0");
+  answer.resolve("answer");
+
+  expect(await removed).toBe("dropped");
+  expect(superseded).toHaveBeenCalledTimes(1);
+  expect(signals.map((signal) => signal.aborted)).toStrictEqual([true]);
+});
+
+test("a form's validation follows a row through each list change, and names the rows inserted since it began", async () => {
+  const { cell } = host();
+  const runs = createRuns(cell, () => true);
+  const answer = Promise.withResolvers<string>();
+  const heard = vi.fn();
+  const settled = runs.run({
+    scope: undefined,
+    start: () => answer.promise,
+    current: (_result, follow, inserted) => {
+      heard(["items.0", "items.1"].map(follow), inserted);
+      return "written";
+    },
+    superseded: () => "dropped",
+  });
+
+  runs.move(followRows("items", { kind: "remove", index: 0 }, 2), undefined);
+  runs.move(followRows("items", { kind: "insert", item: null, index: 0 }, 1), "items.0");
+  runs.move(followRows("items", { kind: "insert", item: null, index: 0 }, 2), "items.0");
+  runs.move(followRows("items", { kind: "remove", index: 0 }, 3), undefined);
+  answer.resolve("answer");
+
+  expect(await settled).toBe("written");
+  expect(heard).toHaveBeenCalledWith([undefined, "items.1"], ["items.0"]);
+});
+
+test("a validation that answered is not aborted by the next one of its path", () => {
+  const { cell } = host();
+  const runs = createRuns(cell, () => true);
+  const signals: AbortSignal[] = [];
+  const validate = () =>
+    runs.run({
+      scope: "a",
+      start: (signal) => {
+        signals.push(signal);
+        return "now";
+      },
+      current: (result, _follow, inserted) => [result, ...inserted],
+      superseded: () => [],
+    });
+
+  expect([validate(), validate()]).toStrictEqual([["now"], ["now"]]);
+  runs.stop();
+  expect(signals.map((signal) => signal.aborted)).toStrictEqual([false, false]);
+});
+
+test("a validation whose rule disposes the owner writes nothing", () => {
+  const { cell, state } = host();
+
+  createRoot((dispose) => {
+    void createRuns(cell, () => false).run<null, null>({
+      scope: undefined,
+      start: () => {
+        dispose();
+        return Promise.resolve(null);
+      },
+      current: () => null,
+      superseded: () => null,
+    });
+  });
+
+  expect(state.written).toHaveLength(0);
 });

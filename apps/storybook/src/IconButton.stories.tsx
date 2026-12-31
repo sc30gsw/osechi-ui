@@ -1,8 +1,16 @@
-import { Button, IconButton, type IconButtonProps, Input } from "@osechi/core";
+import {
+  Button,
+  createTheme,
+  Group,
+  IconButton,
+  type IconButtonProps,
+  Input,
+  OsechiProvider,
+} from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, spyOn, userEvent } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
-import { eachVariantNamed, plainVariants } from "#/variant-plays.tsx";
+import { eachVariantNamed, plainVariants, ownLookAndSizePlay } from "#/variant-plays.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -222,4 +230,46 @@ export const WhiteText: Story = {
       white,
     );
   },
+};
+
+const ownLooks = createTheme({
+  components: {
+    IconButton: IconButton.extend({
+      vars: (_theme, { mod, size }) => ({
+        root: {
+          ...(mod === "danger" && {
+            "--ai-bg": "rgb(140, 30, 30)",
+            "--ai-hover": "rgb(160, 40, 40)",
+            "--ai-color": "rgb(255, 240, 240)",
+          }),
+          ...(size === "xxl" && {
+            "--ai-size": "4rem",
+          }),
+        },
+      }),
+    }),
+  },
+});
+
+export const OwnLookAndSizeFromTheTheme: Story = {
+  render: (args) => (
+    <OsechiProvider
+      theme={ownLooks}
+      withCssVariables={false}
+      getRootElement={() => document.getElementById("own-looks") ?? undefined}
+    >
+      <Group id="own-looks">
+        <IconButton {...args} aria-label="Keep">
+          ✕
+        </IconButton>
+        <IconButton {...args} mod="danger" aria-label="Delete">
+          ✕
+        </IconButton>
+        <IconButton {...args} size="xxl" aria-label="Large">
+          ✕
+        </IconButton>
+      </Group>
+    </OsechiProvider>
+  ),
+  play: ownLookAndSizePlay,
 };

@@ -1,4 +1,5 @@
 import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords, withCall } from "#/scripts/formal/view-words.ts";
 
 const where = "the floating window view";
 
@@ -10,6 +11,11 @@ const steps: Readonly<Record<string, string>> = {
   pressExcluded: "the mouse goes down on an excluded part",
   pressOtherButton: "another mouse button goes down",
   move: "the pointer moves",
+  arrowLeft: "the left arrow key is pressed",
+  arrowRight: "the right arrow key is pressed",
+  arrowUp: "the up arrow key is pressed",
+  arrowDown: "the down arrow key is pressed",
+  arrowDisabled: "an arrow key is pressed while enabled is false",
   release: "the pointer goes up",
   disable: "enabled turns false",
   replaceElement: "the element leaves and another takes its place",
@@ -28,8 +34,5 @@ export function state({ dragging }: Vars): string {
 }
 
 export function step(action: string, _: Vars, to: Vars): string {
-  const told = steps[action.split("_")[0]];
-  if (told === undefined) throw new Error(`${action} is no action of the floating window model.`);
-  const called = stringIn(to.called, where);
-  return called === "none" ? `${told}, and nothing runs` : `${told}, and ${called} runs`;
+  return withCall(stepWords(steps, action, where), stringIn(to.called, where));
 }

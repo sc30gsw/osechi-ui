@@ -4,7 +4,7 @@ import { type DateStringValue, type DayOfWeek } from "#/src/types.ts";
 
 const mostWeeksInAMonth = 6;
 
-type Week = readonly DateStringValue[];
+type Week = DateStringValue[];
 
 export function startOfWeek(date: DateStringValue, firstDayOfWeek: DayOfWeek = 1): DateStringValue {
   const dateTime = readDateTime(date);
@@ -21,7 +21,7 @@ export type WeekOptions = {
   readonly consistentWeeks?: boolean;
 };
 
-export function monthWeeks(month: DateStringValue, options: WeekOptions = {}): readonly Week[] {
+export function monthWeeks(month: DateStringValue, options: WeekOptions = {}): Week[] {
   const start = startOfWeek(periodStart(month, "month"), options.firstDayOfWeek);
   if (start === invalidDate) return [];
   return Array.from({ length: mostWeeksInAMonth }, (_, week) => addPeriods(start, week * 7, "day"))
@@ -31,7 +31,7 @@ export function monthWeeks(month: DateStringValue, options: WeekOptions = {}): r
     .map((first) => Array.from({ length: 7 }, (_, day) => addPeriods(first, day, "day")));
 }
 
-export function weekNumber(week: Week): number | undefined {
+export function weekNumber(week: readonly DateStringValue[]): number | undefined {
   return week.map(readDateTime).find((date) => date?.dayOfWeek === 1)?.weekOfYear;
 }
 

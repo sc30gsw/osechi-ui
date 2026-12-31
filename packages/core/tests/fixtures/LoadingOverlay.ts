@@ -11,6 +11,12 @@ export const loadingOverlayFixtures = {
     props: { visible: true },
     rendersWith: ["visible"],
     drawnBy: { loader: "Loader", overlay: "Overlay" },
+    keptStyle: {
+      "-webkit-backface-visibility": "hidden",
+      "transition-duration": "150ms",
+      "transition-property": "opacity",
+      "transition-timing-function": "var(--osechi-ease-smooth)",
+    },
     drawings: [{ visible: true }],
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

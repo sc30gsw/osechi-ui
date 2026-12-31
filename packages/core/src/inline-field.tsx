@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { children, createUniqueId, Show } from "solid-js";
+import { callHandler } from "#/src/call-handler.ts";
 import { InputDescription } from "#/src/InputDescription.tsx";
 import { InputError } from "#/src/InputError.tsx";
 import {
@@ -52,6 +53,37 @@ export function createInlineField(props: InlineFieldProps): InlineField {
   };
 }
 
+export const inlineFieldKeys = [
+  "checked",
+  "children",
+  "defaultChecked",
+  "description",
+  "disabled",
+  "error",
+  "label",
+  "labelPosition",
+  "readOnly",
+  "readonly",
+  "rootRef",
+  "size",
+  "type",
+  "wrapperProps",
+] as const;
+
+export const valueInAForm = <Value,>(value: Value) => value ?? "on";
+
+type PressedProps = {
+  readonly readOnly?: boolean;
+  readonly onClick?: unknown;
+};
+
+export function clickUnlessReadOnly(props: PressedProps) {
+  return (event: MouseEvent) => {
+    if (props.readOnly) event.preventDefault();
+    callHandler(props.onClick, event);
+  };
+}
+
 type InlineFieldMessagesProps = {
   readonly field: InlineField;
   readonly size: ScaleValue<"font-size"> | undefined;
@@ -60,14 +92,14 @@ type InlineFieldMessagesProps = {
 
 export function InlineFieldMessages(props: InlineFieldMessagesProps): JSX.Element {
   return (
-    <InputMessagesContext value={props.carrier}>
+    <InputMessagesContext value={{ carry: props.carrier, size: () => props.size }}>
       <Show when={rendersSomething(props.field.description())}>
-        <InputDescription id={inlineMessageId(props.field.id(), "description")} size={props.size}>
+        <InputDescription id={inlineMessageId(props.field.id(), "description")}>
           {props.field.description()}
         </InputDescription>
       </Show>
       <Show when={rendersSomething(props.field.error())}>
-        <InputError id={inlineMessageId(props.field.id(), "error")} size={props.size}>
+        <InputError id={inlineMessageId(props.field.id(), "error")}>
           {props.field.error()}
         </InputError>
       </Show>

@@ -32,14 +32,18 @@ export type Shade = (typeof shades)[number];
 
 export const shadeNumbers = shades.filter((shade) => shade !== "contrast");
 
+export type AnyShade = Shade | `${number}`;
+
 export const primaryName = "primary";
 export const primaryPalette = "blue" satisfies TokenPalette;
+
+export type LibraryPalette = TokenPalette | typeof primaryName;
 
 /**
  * Each key names a palette that `color` and a virtual colour take, and each key but `primary` one that `primaryColor` takes. A theme's `colors` adds a palette at run time; to type it, add its name as a key set to `true`: `declare module "@osechi/core" { interface OsechiPalettes { brand: true } }`.
  * @public
  */
-export interface OsechiPalettes extends Record<TokenPalette | typeof primaryName, true> {}
+export interface OsechiPalettes extends Record<LibraryPalette, true> {}
 
 export type Palette = Extract<keyof OsechiPalettes, string>;
 
@@ -89,7 +93,7 @@ const primaryShades = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 export type PrimaryShade = (typeof primaryShades)[number];
 
-export function isPrimaryShade(value: unknown): value is PrimaryShade {
+function isPrimaryShade(value: unknown): value is PrimaryShade {
   return primaryShades.some((shade) => shade === value);
 }
 
@@ -149,16 +153,33 @@ export type VariantRow = {
 };
 
 const neutral = {
+  "--osechic-variant-background": "--osechi-color-raised",
+  "--osechic-variant-hover": "--osechi-color-raised-hover",
+  "--osechic-variant-color": "--osechi-color-text",
+  "--osechic-variant-border": "transparent",
+  "--osechic-variant-image": "none",
+} as const;
+
+const plain = {
+  "--osechic-variant-background": "transparent",
+  "--osechic-variant-hover": "transparent",
+  "--osechic-variant-color": "--osechi-color-text",
+  "--osechic-variant-border": "transparent",
+  "--osechic-variant-image": "none",
+} as const;
+
+const outlinedSurface = {
   "--osechic-variant-background": "--osechi-color-surface",
-  "--osechic-variant-hover": "--osechi-color-body",
+  "--osechic-variant-hover": "--osechi-color-surface",
   "--osechic-variant-color": "--osechi-color-text",
   "--osechic-variant-border": "--osechi-color-border",
   "--osechic-variant-image": "none",
 } as const;
 
-const neutralAtRest = {
+const neutralFill = {
   ...neutral,
-  "--osechic-variant-hover": neutral["--osechic-variant-background"],
+  "--osechic-variant-background": "--osechi-color-default",
+  "--osechic-variant-hover": "--osechi-color-default-hover",
 } as const;
 
 const onTheSurface = {
@@ -168,7 +189,7 @@ const onTheSurface = {
 
 export const colorVariantTable = {
   default: { palette: neutral, color: neutral },
-  dot: { palette: neutralAtRest, color: neutralAtRest },
+  dot: { palette: outlinedSurface, color: outlinedSurface },
   filled: {
     palette: {
       "--osechic-variant-background": "filled",
@@ -201,6 +222,7 @@ export const colorVariantTable = {
       "--osechic-variant-image": "none",
     },
   },
+  none: { palette: plain, color: plain },
   outline: {
     palette: {
       "--osechic-variant-background": "transparent",
@@ -217,6 +239,7 @@ export const colorVariantTable = {
       "--osechic-variant-image": "none",
     },
   },
+  rail: { palette: neutralFill, color: neutralFill },
   subtle: {
     palette: {
       "--osechic-variant-background": "transparent",
@@ -308,7 +331,7 @@ export function isLibraryClass(className: string): boolean {
   return libraryClasses.includes(className);
 }
 
-export function paletteToken(palette: string, shade: Shade): ColourToken {
+export function paletteToken(palette: string, shade: AnyShade): ColourToken {
   return `--osechi-color-${palette}-${shade}`;
 }
 
@@ -327,6 +350,18 @@ export function isShade(name: unknown): name is Shade {
   return shades.some((shade) => shade === name);
 }
 
+export type ShadeCountOf = (palette: string) => number | undefined;
+
+export function shadesOfTheLibrary(palette: string): number | undefined {
+  return isPalette(palette) ? shadeNumbers.length : undefined;
+}
+
+const shadeNumber = /^(?:0|[1-9]\d*)$/;
+
+function isShadeWithin(count: number, name: string): name is AnyShade {
+  return isShade(name) || (shadeNumber.test(name) && Number(name) < count);
+}
+
 export const namedPalettes: readonly Palette[] = [...palettes, primaryName];
 
 export const solidShade = "6" satisfies Shade;
@@ -343,7 +378,7 @@ export type ParsedColor =
   | {
       readonly kind: "shade";
       readonly palette: string;
-      readonly shade: Shade;
+      readonly shade: AnyShade;
       readonly value: string;
     }
   | { readonly kind: "black or white"; readonly name: BlackOrWhite; readonly value: string }
@@ -355,15 +390,16 @@ function isBlackOrWhite(text: string): text is BlackOrWhite {
 
 export function parseColor(
   given: unknown,
-  isPaletteName: (name: string) => boolean = isPalette,
+  shadeCountOf: ShadeCountOf = shadesOfTheLibrary,
 ): ParsedColor | undefined {
   const text = typeof given === "string" ? declarable(given) : undefined;
   if (text === undefined) return undefined;
-  if (isPaletteName(text)) return { kind: "palette", palette: text };
+  if (shadeCountOf(text) !== undefined) return { kind: "palette", palette: text };
   const at = text.lastIndexOf(shadeSeparator);
   const palette = text.slice(0, at);
   const shade = text.slice(at + 1);
-  if (at > 0 && isPaletteName(palette) && isShade(shade)) {
+  const count = at > 0 ? shadeCountOf(palette) : undefined;
+  if (count !== undefined && isShadeWithin(count, shade)) {
     return { kind: "shade", palette, shade, value: `var(${paletteToken(palette, shade)})` };
   }
   if (isBlackOrWhite(text)) {

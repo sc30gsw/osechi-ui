@@ -23,24 +23,11 @@ const browserHosts = [
 
 const testShards = [1, 2, 3, 4, 5, 6];
 
+const webkitStoryShards = [1, 2, 3, 4, 5, 6];
+
 const vitePlus = action("voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76", {
   with: { version: "1.12.0", "node-version-file": "package.json", cache: true },
 });
-
-const javaRelease = {
-  url: "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.3%2B9/OpenJDK25U-jre_x64_linux_hotspot_25.0.3_9.tar.gz",
-  sha256: "487ad434d8b121ae3902d5ad9cb830cd8e1f75fefad6e2ba80f89d60e3db95d7",
-};
-
-const java = {
-  name: "Java",
-  do: async (ctx: StepContext) => {
-    await ctx.sh`curl -fsSL --retry 3 -o /tmp/jre.tar.gz ${javaRelease.url}`;
-    await ctx.sh`echo ${`${javaRelease.sha256}  /tmp/jre.tar.gz`} | sha256sum --check`;
-    await ctx.sh`mkdir -p /tmp/jre && tar -xzf /tmp/jre.tar.gz -C /tmp/jre --strip-components=1`;
-    ctx.addPath("/tmp/jre/bin");
-  },
-};
 
 const everyBrowser = {
   name: "Browsers",
@@ -69,7 +56,7 @@ const defaultBranchAndBase = {
 
 const wordsOf = (value: string | number) => String(value).split(" ").filter(Boolean);
 
-const storiesIn = (engines: string, projects: readonly string[]) => ({
+const storiesIn = (engines: string, projects: readonly string[], shards = 1) => ({
   name: "Stories",
   do: async (ctx: StepContext) => {
     const decision =
@@ -77,7 +64,7 @@ const storiesIn = (engines: string, projects: readonly string[]) => ({
     if (decision.stdout.startsWith("story spec: run=false,")) return;
     await ctx.sh`vp exec playwright install --with-deps ${wordsOf(engines)}`;
     await ctx.sh(buildPackages.run);
-    await ctx.sh`OSECHI_PACKAGES_BUILT=production OSECHI_ENGINES=${engines} DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test ${projects.flatMap((project) => ["--project", project])}`;
+    await ctx.sh`OSECHI_PACKAGES_BUILT=production OSECHI_ENGINES=${engines} DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test ${[...projects.flatMap((project) => ["--project", project]), ...(shards === 1 ? [] : [`--shard=${ctx.matrix.shard}/${shards}`])]}`;
   },
 });
 
@@ -95,6 +82,7 @@ export default defineWorkflow("ci", {
       { name: "Format, lint and types", run: "vp check --deny-warnings" },
       { name: "Solid lint", run: "vp run lint:solid" },
       { name: "Fallow", run: "vp run check:fallow" },
+      { name: "Workflows", run: "vp run check:workflows" },
     ],
   })
   .job("test", {
@@ -106,7 +94,6 @@ export default defineWorkflow("ci", {
     egress: browserHosts,
     steps: [
       vitePlus,
-      java,
       everyBrowser,
       buildPackages,
       {
@@ -122,12 +109,7 @@ export default defineWorkflow("ci", {
     timeoutMinutes: 90,
     checkout: { depth: 0 },
     egress: browserHosts,
-    steps: [
-      vitePlus,
-      java,
-      defaultBranchAndBase,
-      storiesIn("chromium", ["stories*", "story spec"]),
-    ],
+    steps: [vitePlus, defaultBranchAndBase, storiesIn("chromium", ["stories*", "story spec"])],
   })
   .job("stories-firefox", {
     image: "browser",
@@ -135,15 +117,20 @@ export default defineWorkflow("ci", {
     timeoutMinutes: 90,
     checkout: { depth: 0 },
     egress: browserHosts,
-    steps: [vitePlus, java, defaultBranchAndBase, storiesIn("firefox", ["stories*"])],
+    steps: [vitePlus, defaultBranchAndBase, storiesIn("firefox", ["stories*"])],
   })
   .job("stories-webkit", {
     image: "browser",
     size: "small",
     timeoutMinutes: 90,
     checkout: { depth: 0 },
+    matrix: { shard: webkitStoryShards },
     egress: browserHosts,
-    steps: [vitePlus, java, defaultBranchAndBase, storiesIn("webkit", ["stories*"])],
+    steps: [
+      vitePlus,
+      defaultBranchAndBase,
+      storiesIn("webkit", ["stories*"], webkitStoryShards.length),
+    ],
   })
   .job("e2e", {
     image: "browser",
@@ -174,7 +161,6 @@ export default defineWorkflow("ci", {
     egress: browserHosts,
     steps: [
       vitePlus,
-      java,
       defaultBranchAndBase,
       {
         name: "Browsers",
@@ -208,7 +194,6 @@ export default defineWorkflow("ci", {
     egress: browserHosts,
     steps: [
       vitePlus,
-      java,
       defaultBranchAndBase,
       everyBrowser,
       {

@@ -38,7 +38,7 @@ function isSecurityError(error: unknown): boolean {
   );
 }
 
-function whereAllowed<R>(run: () => R, blocked: () => R, cleanup: () => void): R {
+export function whereAllowed<R>(run: () => R, blocked: () => R, cleanup: () => void): R {
   try {
     return run();
   } catch (error) {

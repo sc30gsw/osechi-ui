@@ -1,6 +1,6 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import { Dropzone, type DropzoneFullScreenProps } from "#/dist/index.js";
 import "#/tests/support/stylesheets.ts";
 import { dataOf, drag, nativeDialogs, png } from "../../../tests/support/file-events.ts";
@@ -33,9 +33,11 @@ function shown(given: Partial<DropzoneFullScreenProps> = {}) {
 
 const covers = (root: HTMLElement) => {
   const { opacity, pointerEvents, visibility } = root.style;
-  return ![opacity, pointerEvents, visibility].some((value) =>
-    ["0", "none", "hidden"].includes(value),
-  );
+  const hides = [opacity === "0", pointerEvents === "none", visibility === "hidden"];
+  if (new Set(hides).size > 1) {
+    throw new Error(`Dropzone.FullScreen is half hidden: ${root.style.cssText}`);
+  }
+  return !hides.includes(true);
 };
 
 test("Dropzone.FullScreen covers the page while files are dragged over it, and gives the drop to onDrop", async () => {
@@ -76,12 +78,20 @@ test("Dropzone.FullScreen renders in place without a portal, takes a zIndex, and
   const { page, root, zone } = shown({
     withinPortal: false,
     zIndex: 5,
-    classes: { root: "own-root", dropzone: "own-zone", inner: "own-inner" },
+    progress: 40,
+    classes: {
+      root: "own-root",
+      dropzone: "own-zone",
+      inner: "own-inner",
+      progressWrapper: "own-wrapper",
+      progress: "own-progress",
+    },
     styles: { inner: { color: "red" } },
   });
   expect(page.contains(root)).toBe(true);
   expect(getComputedStyle(root).zIndex).toBe("5");
   expect([root.matches(".own-root"), zone.matches(".own-zone")]).toEqual([true, true]);
+  expect(zone.querySelector(".own-wrapper > .own-progress")).not.toBeNull();
   const inner = zone.querySelector<HTMLElement>(".own-inner");
   expect(inner?.style.color).toBe("red");
   expect(inner?.matches(".osechi-Dropzone-inner")).toBe(true);
@@ -126,4 +136,53 @@ test("Dropzone.FullScreen with unstyled drops the look of the overlay that loadi
   expect(root.querySelector(".osechi-LoadingOverlay-root")?.className).toBe(
     "osechi-LoadingOverlay-root",
   );
+});
+
+test("Dropzone.FullScreen keeps its own props off its root, and gives the look to the Dropzone in it", () => {
+  const { root, zone } = shown({
+    variant: "filled",
+    radius: 7,
+    portalProps: { class: "own-portal" },
+  });
+  const own = ["active", "dropzone", "portalprops", "radius", "variant", "withinportal"];
+  expect(own.filter((name) => root.hasAttribute(name))).toEqual([]);
+  expect(getComputedStyle(zone).borderTopLeftRadius).toBe("7px");
+});
+
+test("Dropzone.FullScreen sees a drag that an element of the page keeps to itself", () => {
+  const { page, root } = shown();
+  const kept = page.appendChild(document.createElement("div"));
+  for (const type of ["dragenter", "dragleave", "drop"] as const) {
+    kept.addEventListener(type, (event) => event.stopPropagation());
+  }
+  for (const end of ["dragleave", "drop"] as const) {
+    drag(kept, "dragenter");
+    flush();
+    expect(covers(root)).toBe(true);
+    drag(kept, end);
+    flush();
+    expect(covers(root)).toBe(false);
+  }
+});
+
+test("Dropzone.FullScreen listens to the page only while it is on it and active", () => {
+  onTeardown(() => vi.restoreAllMocks());
+  const added = vi.spyOn(document, "addEventListener");
+  const removed = vi.spyOn(document, "removeEventListener");
+  const dragsOf = (calls: readonly (readonly unknown[])[]) =>
+    calls.filter(([type]) => /^(drag|drop)/.test(String(type)));
+  const [active, setActive] = createSignal(false);
+  shown({
+    preventDropOnDocument: false,
+    get active() {
+      return active();
+    },
+  });
+  added.mockClear();
+  setActive(true);
+  flush();
+  expect(dragsOf(added.mock.calls)).toHaveLength(3);
+  setActive(false);
+  flush();
+  expect(dragsOf(removed.mock.calls)).toEqual(dragsOf(added.mock.calls));
 });

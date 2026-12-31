@@ -16,6 +16,7 @@ test("a wildcard with extensions counts in a drag, and only its extensions count
 
 test("an entry that is no MIME type and no extension counts for nothing, and with no other every file passes", () => {
   expect(acceptOfDrop(["png", "image/png"])).toBe("image/png");
+  expect(acceptOfDrop(["image/*.", "image/*", ".png?", ".png"])).toBe("image/*,.png");
   expect(acceptOfDrop(["png"])).toBeUndefined();
   expect(acceptOfDrop([])).toBeUndefined();
   expect(isAccepted(file("a.exe"), acceptOfDrop([]))).toBe(true);
@@ -35,6 +36,7 @@ test.each([
   [file("a.png", "image/png"), "image/png", true],
   [file("a.png", "IMAGE/PNG"), "image/png", true],
   [file("a.jpg", "image/jpeg"), "image/png", false],
+  [file("a.jpg", "image/jpeg"), "image/png, image/jpeg", true],
   [file("a.jpg", "image/jpeg"), "image/*", true],
   [file("a.txt", "text/plain"), "image/*", false],
   [file("A.PNG"), ".png", true],

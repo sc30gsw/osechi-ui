@@ -56,8 +56,8 @@ describe("Affix in a freshly hydrated page", () => {
     expect(await scrolled()).toBe(400);
     expect(await gaps()).toMatchObject({ bottom: 20, right: 20 });
     await back.click();
+    await expect.poll(scrolled).toBe(0);
     await caption(browser, component, "Back to top is pressed. The page is at its top again.");
-    expect(await scrolled()).toBe(0);
 
     await caption(
       browser,
@@ -82,6 +82,55 @@ describe("Affix in a freshly hydrated page", () => {
     );
     expect(await gaps()).toMatchObject({ belowTheMiddle: 0, left: 16 });
     expect(await takesThePress()).toBe(true);
+  });
+
+  test("a button in the corner keeps clear of a notch and of the home indicator, on the side each is on", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "affix", component);
+    const page = playwrightPage(hydrated);
+    const covered =
+      browser.name === "chromium"
+        ? { top: 10, left: 44, bottom: 34, right: 12 }
+        : { top: 0, left: 0, bottom: 0, right: 0 };
+    if (browser.name === "chromium") {
+      const session = await page.context().newCDPSession(page);
+      await session.send("Emulation.setSafeAreaInsetsOverride", { insets: covered });
+    }
+    const section = inSection(page, "affix");
+    const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
+    const pinned = inSection(page, "affix-portal").getByTestId("affix-in-window");
+    const gaps = () =>
+      pinned.evaluate((root) => {
+        const { top, left, bottom, right } = root.getBoundingClientRect();
+        const { clientWidth, clientHeight } = document.documentElement;
+        return {
+          belowTheMiddle: Math.round(top - clientHeight / 2),
+          left: Math.round(left),
+          bottom: Math.round(clientHeight - bottom),
+          right: Math.round(clientWidth - right),
+        };
+      });
+
+    await toggle("Pin to the window");
+    await caption(browser, component, "Clear of the notch: before (off). 20 pixels from the edge.");
+    expect(await gaps()).toMatchObject({ bottom: 20, right: 20 });
+    await toggle("Clear of the notch");
+    await caption(browser, component, "Clear of the notch: after (on). The covered part is added.");
+    expect(await gaps()).toMatchObject({ bottom: 20 + covered.bottom, right: 20 + covered.right });
+    await page.evaluate(() => (document.documentElement.dir = "rtl"));
+    await caption(browser, component, "Right to left: the button is at the left, past the notch.");
+    expect(await gaps()).toMatchObject({ bottom: 20 + covered.bottom, left: 20 + covered.left });
+    await toggle("Halfway down on the left");
+    await caption(browser, component, "Its left is now the right edge, where less is covered.");
+    expect(await gaps()).toMatchObject({
+      belowTheMiddle: covered.top,
+      right: 16 + covered.right,
+    });
+    await page.evaluate(() => (document.documentElement.dir = "ltr"));
+    await caption(browser, component, "Left to right again: the button is past the notch.");
+    expect(await gaps()).toMatchObject({ belowTheMiddle: covered.top, left: 16 + covered.left });
   });
 
   test("an Affix rendered in place keeps to the corner of its card, and two opposite sides stretch it", async ({
@@ -110,5 +159,35 @@ describe("Affix in a freshly hydrated page", () => {
     await section.getByRole("button", { name: "Across the card", exact: true }).click();
     await caption(browser, component, "Across the card: after (on). Ask us fills the bottom edge.");
     expect(await gaps()).toEqual({ left: 0, bottom: 0, right: 0 });
+  });
+
+  test("a button that waits for the scroll slides in once the page is scrolled and leaves at its top", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "affix", component);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, "affix");
+    const back = inSection(page, "affix-portal").getByRole("button", {
+      name: "Back to top",
+      exact: true,
+    });
+    const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
+
+    await toggle("Pin to the window");
+    await page.evaluate(() => window.scrollTo({ top: 0 }));
+    await caption(browser, component, "Only once scrolled: before (off). The button is there.");
+    expect(await back.count()).toBe(1);
+    await toggle("Only once scrolled");
+    await page.evaluate(() => window.scrollTo({ top: 0 }));
+    await expect.poll(() => back.count()).toBe(0);
+    await caption(browser, component, "Only once scrolled: after (on). No button at the top.");
+    await page.evaluate(() => window.scrollTo({ top: 300 }));
+    await expect.poll(() => back.count()).toBe(1);
+    await caption(browser, component, "The page is scrolled down. The button slides in.");
+    await back.click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect.poll(() => back.count()).toBe(0);
+    await caption(browser, component, "The button is pressed. The page is at its top without it.");
   });
 });

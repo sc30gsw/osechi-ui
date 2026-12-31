@@ -7,6 +7,7 @@ export const dayDates = {
   shown: "2026-01-15",
   own: "2026-01-16",
   themed: "2026-01-17",
+  marked: "2026-01-18",
   tried: "2026-01-19",
 } as const;
 
@@ -14,6 +15,7 @@ export const dayNames = {
   chosen: "14",
   own: "16",
   themed: "17",
+  marked: "18!",
   rightToLeft: "Range from right to left",
   settings: "One day under each setting",
   today: "Go to today",

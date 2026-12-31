@@ -3,7 +3,6 @@ import { expect, test, vi } from "vite-plus/test";
 import { FORM_INDEX, formRootRule } from "#/src/constants.ts";
 import {
   messageOf,
-  unreadableError,
   ruleForPath,
   runRule,
   shouldValidateOnChange,
@@ -105,14 +104,10 @@ test("validateFieldValue runs the rule of a field in a list item", async () => {
   ).toStrictEqual({ hasError: true, error: "error-b" });
 });
 
-test("validateFieldValue answers at once when every rule it runs does, and gives no error for a path that is not a string", () => {
+test("validateFieldValue answers at once when every rule it runs does", () => {
   expect(validateFieldValue("a", { a: () => "now" }, { a: 1 })).toStrictEqual({
     hasError: true,
     error: "now",
-  });
-  expect(validateFieldValue(1, { a: () => "now" }, { a: 1 })).toStrictEqual({
-    hasError: false,
-    error: null,
   });
 });
 
@@ -351,7 +346,7 @@ test("messageOf gives an Error's or a DOMException's message, a primitive as a s
   ).toStrictEqual({ hasErrors: true, errors: { a: "[object Object]" } });
 });
 
-test("messageOf gives the message of any Error, whatever its tag or realm-free shape, and never throws", () => {
+test("messageOf gives the message of any Error, whatever its tag or realm-free shape, and a fixed text for one it cannot read", () => {
   class Tagged extends Error {
     get [Symbol.toStringTag]() {
       return "Tagged";
@@ -375,8 +370,8 @@ test("messageOf gives the message of any Error, whatever its tag or realm-free s
   expect(messageOf(new Tagged("tagged"))).toBe("tagged");
   expect(messageOf(oldStyle)).toBe("old style");
   expect(messageOf(objectMessage)).toBe("[object Object]");
-  expect(messageOf(throwingTag)).toBe(unreadableError);
-  expect(messageOf(throwingMessage)).toBe(unreadableError);
+  expect(messageOf(throwingTag)).toBe("Unknown error");
+  expect(messageOf(throwingMessage)).toBe("Unknown error");
 });
 
 test("runRule hands the rule the value at its path, the values, the path and the signal", () => {
@@ -395,6 +390,7 @@ test("ruleForPath walks the rules beside the values by the path's segments, step
   const values = { a: [{}, {}, {}, { b: 1 }], c: 1 };
 
   expect(ruleForPath("a.3.b", rules, values)).toBe(rule);
+  expect(ruleForPath("a.0.d.e", { a: { d: { e: rule } } }, { a: [{ d: { e: 1 } }] })).toBe(rule);
   expect(ruleForPath("c", rules, values)).toBe(rule);
   expect(ruleForPath("a", rules, values)).toBeUndefined();
   expect(ruleForPath("c.d", rules, values)).toBeUndefined();
@@ -594,4 +590,85 @@ test("shouldValidateOnChange takes an index only as a whole segment, a leading o
   expect(shouldValidateOnChange("a.1b", ["a.1b"])).toBe(true);
   expect(shouldValidateOnChange("0.name", [`${FORM_INDEX}.name`])).toBe(true);
   expect(shouldValidateOnChange("a.01", [`a.${FORM_INDEX}`])).toBe(false);
+});
+
+test("messageOf gives a thrown function its tag, not its source", () => {
+  expect(messageOf(() => "secret")).toBe("[object Function]");
+});
+
+test("under a parent whose value is no object only its root rule runs", () => {
+  const rule = vi.fn(() => "ran");
+  const root = vi.fn(() => "root");
+  const rules = { a: { [formRootRule]: root, b: rule } };
+
+  for (const parent of [undefined, null, 1, "text"]) {
+    const values: unknown = { a: parent };
+    expect(validateValues(rules as FormValidateInput<unknown>, values)).toStrictEqual({
+      hasErrors: true,
+      errors: { a: "root" },
+    });
+    expect(root).toHaveBeenLastCalledWith(parent, values, "a", expect.any(AbortSignal));
+  }
+  expect(rule).not.toHaveBeenCalled();
+});
+
+test("validateFieldValue of an object or a list runs its root rule alone, and one with none runs only the rules inside it", () => {
+  const ran: string[] = [];
+  const rule = (_value: unknown, _values: unknown, path: string) => {
+    ran.push(path);
+    return `bad:${path}`;
+  };
+  const values = { rows: [{ id: 1 }, { id: 2 }], team: { lead: "a", size: 1 }, name: "" };
+  const rules = {
+    name: rule,
+    rows: { [formRootRule]: rule, id: rule },
+    team: { lead: rule, size: rule },
+  };
+  const judged = (path: string) => {
+    ran.length = 0;
+    return { result: validateFieldValue(path, rules, values), ran: [...ran] };
+  };
+
+  expect(judged("rows")).toStrictEqual({
+    result: { hasError: true, error: "bad:rows" },
+    ran: ["rows"],
+  });
+  expect(judged("rows.1")).toStrictEqual({
+    result: { hasError: true, error: "bad:rows.1.id" },
+    ran: ["rows.1.id"],
+  });
+  expect(judged("team")).toStrictEqual({
+    result: { hasError: true, error: "bad:team.lead" },
+    ran: ["team.lead", "team.size"],
+  });
+});
+
+test("validateFieldValue with a function as validate gives the error of exactly the path before one inside it", () => {
+  const validate = () => ({ "rows.0.id": "inside", rows: "exact", rowsBeside: "beside" });
+
+  expect(validateFieldValue("rows", validate, {})).toStrictEqual({
+    hasError: true,
+    error: "exact",
+  });
+  expect(validateFieldValue("rows.0", validate, {})).toStrictEqual({
+    hasError: true,
+    error: "inside",
+  });
+});
+
+test("validateFieldValue of an unsafe path runs no rule for it", () => {
+  const rules = { a: () => "ran" };
+
+  expect(validateFieldValue("__proto__.a", rules, { a: 1 })).toStrictEqual({
+    hasError: false,
+    error: null,
+  });
+});
+
+test("shouldValidateOnChange names no unsafe path, and tells an index from an empty name", () => {
+  expect(shouldValidateOnChange("__proto__.a", ["__proto__.a"])).toBe(false);
+  expect(shouldValidateOnChange("a", ["__proto__.a"])).toBe(false);
+  expect(shouldValidateOnChange("__proto__.a", ["a"])).toBe(false);
+  expect(shouldValidateOnChange("a.0", ["a."])).toBe(false);
+  expect(shouldValidateOnChange("a.", [`a.${FORM_INDEX}`])).toBe(false);
 });

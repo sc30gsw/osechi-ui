@@ -33,14 +33,16 @@ test("a change between two texts, put back into the first, gives the second, for
   );
 });
 
-test("empty slots show with focus only once an edit leaves a value, when showMaskOnFocus is off", () => {
-  const shown = (raw: string, editedSinceFocus: boolean) =>
-    viewOfField({ ...emptyField, focused: true, raw, editedSinceFocus }, rules).display;
-  expect([shown("", true), shown("1", false), shown("1", true)]).toEqual(["", "1", "1_-__"]);
+test("empty slots show with focus once there is a value, when showMaskOnFocus is off", () => {
+  const shown = (raw: string, focused: boolean) =>
+    viewOfField({ ...emptyField, focused, raw }, rules).display;
+  expect([shown("", true), shown("1", true), shown("1", false)]).toEqual(["", "1_-__", "1"]);
 });
 
 test("an edit undone and redone comes back, with its caret, and nothing is left past either end", () => {
-  const { field } = editedField(emptyField, { before: "12", after: "" }, 0, rules);
+  const typed = editedField(emptyField, { start: 0, end: 0, asks: { insert: "12" } }, 0, rules);
+  if (!typed) throw new Error("the edit changed nothing");
+  const { field } = typed;
   const undone = undoneField(field, 3, rules);
   if (!undone) throw new Error("the edit left nothing to undo");
   const redone = redoneField(undone.field, undone.caret, rules);

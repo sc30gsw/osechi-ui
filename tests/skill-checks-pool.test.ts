@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
@@ -25,7 +25,7 @@ function breakOf(name: string): Break {
 }
 
 test(
-  "one pool of worktrees runs the quick runs and breaks of every skill at once, never more at a time than jobs, and each skill gets only its own problems in the order of its checks",
+  "one pool of worktrees runs the breaks of every skill at once, never more at a time than jobs, each quick run has the machine to itself, and each skill gets only its own problems in the order of its checks",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
@@ -36,6 +36,7 @@ test(
 
       let running = 0;
       let mostRunning = 0;
+      const besideQuickRuns: number[] = [];
       const worktrees = new Set<string>();
       const skills = [
         {
@@ -63,9 +64,11 @@ test(
           running += 1;
           mostRunning = Math.max(mostRunning, running);
           worktrees.add(worktree);
-          await new Promise((resolve) => setTimeout(resolve, 50));
-          running -= 1;
           const isBreak = run.tool === "vitest" && run.projects === undefined;
+          if (!isBreak) besideQuickRuns.push(running - 1);
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          if (!isBreak) besideQuickRuns.push(running - 1);
+          running -= 1;
           return isBreak
             ? failed
             : run.tool === "vitest" && run.files[0]?.includes("b.test")
@@ -75,6 +78,7 @@ test(
       });
 
       expect(mostRunning).toBe(2);
+      expect(besideQuickRuns).toEqual([0, 0, 0, 0]);
       expect(worktrees.size).toBe(2);
       expect(results.map(({ skill }) => skill)).toEqual(["verify-first", "verify-second"]);
       const [first, second] = results;
@@ -88,7 +92,7 @@ test(
 );
 
 test(
-  "the pool starts the tasks that cost most first, so a long run does not start last",
+  "the pool starts the quick runs before the breaks, and of each the ones that cost most first",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
@@ -170,6 +174,53 @@ test(
 );
 
 test(
+  "what the quick runs built is in the task cache of every worktree before the first break starts",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const files = {
+      "src/code.ts": "export const value = 1;\n",
+      "node_modules/installed.js": "",
+      ".gitignore": ".vite\n",
+    };
+    await inTemporaryTree(files, async (directory) => {
+      const git = (args: readonly string[]) => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+      const cached = new Map<string, boolean>();
+
+      await runSkillsInWorktrees({
+        repoRoot: directory,
+        skills: [
+          {
+            skill: "verify-cache",
+            checks: skillChecks({
+              run: [{ tool: "check" }],
+              breaks: [breakOf("a"), breakOf("b")],
+            }),
+          },
+        ],
+        mode: "all",
+        jobs: 2,
+        execute: async (run, worktree) => {
+          const cache = join(worktree, "node_modules", ".vite", "task-cache");
+          if (run.tool === "check") {
+            mkdirSync(cache, { recursive: true });
+            writeFileSync(join(cache, "built"), "x");
+            return passed;
+          }
+          cached.set(worktree, existsSync(join(cache, "built")));
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          return failed;
+        },
+      });
+
+      expect([...cached.values()]).toEqual([true, true]);
+    });
+  },
+);
+
+test(
   "the default number of worktrees is half the processors, at least 1 and at most 4",
   { tags: ["rule:skill-checks-data-runner"] },
   () => {
@@ -180,7 +231,7 @@ test(
 );
 
 test(
-  "a run with no task adds no worktree, and the first task that throws stops the other workers from starting more",
+  "a run with no task adds no worktree, quick runs alone add one, and a task that throws fails its skill and starts none of its other tasks, while the other skills run whole",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
@@ -202,8 +253,23 @@ test(
       });
       expect(existsSync(added)).toBe(false);
 
+      await runSkillsInWorktrees({
+        repoRoot: directory,
+        skills: [
+          {
+            skill: "verify-runs",
+            checks: skillChecks({ run: [{ tool: "check" }, { tool: "check" }], breaks: [] }),
+          },
+        ],
+        mode: "all",
+        jobs: 2,
+        execute: () => passed,
+      });
+      expect(readFileSync(added, "utf8").trim().split("\n")).toHaveLength(1);
+
       let started = 0;
-      const crashing = runSkillsInWorktrees({
+      const ran: string[] = [];
+      const results = await runSkillsInWorktrees({
         repoRoot: directory,
         skills: [
           {
@@ -213,18 +279,34 @@ test(
               breaks: [breakOf("a"), breakOf("b"), breakOf("c"), breakOf("d")],
             }),
           },
+          {
+            skill: "verify-neighbour",
+            checks: skillChecks({ run: [{ tool: "tlc", model: "formal/n.tla" }], breaks: [] }),
+          },
+          {
+            skill: "verify-after",
+            checks: skillChecks({ run: [], breaks: [breakOf("n")] }),
+          },
         ],
         mode: "all",
         jobs: 2,
-        execute: async () => {
+        execute: async (run) => {
+          const file = run.tool === "vitest" ? (run.files[0] ?? "") : run.tool;
+          ran.push(file);
+          if (file === "tlc") return passed;
           started += 1;
           if (started === 1) throw new Error("browser install failed");
           await new Promise((resolve) => setTimeout(resolve, 50));
           return passed;
         },
       });
-      await expect(crashing).rejects.toThrow("browser install failed");
-      expect(started).toBe(2);
+      const [crash, neighbour, after] = results;
+      expect(crash?.ok).toBe(false);
+      expect(crash?.problems).toContainEqual(expect.stringContaining("browser install failed"));
+      expect(neighbour).toMatchObject({ ok: true });
+      expect(after?.problems).not.toContainEqual(expect.stringContaining("did not run to its end"));
+      expect(ran.filter((file) => /[abcd]\.test/.test(file))).toHaveLength(2);
+      expect(ran.filter((file) => file.includes("n.test"))).toHaveLength(1);
     });
   },
 );
@@ -256,12 +338,12 @@ test.for<[string, Break["steps"][number], Run]>([
     { tool: "e2e", files: ["tests/a.e2e.ts"], seed: 7, grep: RegExp.escape("opens") },
   ],
   [
-    "a run that must show every other test passing stays whole",
+    "a run that must show the tests of another file passing stays whole",
     {
-      run: { tool: "vitest", files: ["tests/a.test.ts"] },
+      run: { tool: "vitest", files: ["tests/a.test.ts", "tests/b.test.ts"] },
       expect: { fail: [{ file: "tests/a.test.ts", test: "opens" }], othersPass: true },
     },
-    { tool: "vitest", files: ["tests/a.test.ts"] },
+    { tool: "vitest", files: ["tests/a.test.ts", "tests/b.test.ts"] },
   ],
   [
     "a run with a file no law names stays whole, since the law can read what that file leaves",

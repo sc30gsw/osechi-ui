@@ -30,6 +30,7 @@ const styles = stylex.create({
     backgroundClip: { default: null, [gradient]: "text" },
     backgroundImage: { default: null, [gradient]: "var(--text-gradient)" },
     boxSizing: "border-box",
+    color: "inherit",
     direction: {
       default: null,
       [cutAtTheStart]: { default: "rtl", [onRightToLeft]: "ltr" },
@@ -40,7 +41,7 @@ const styles = stylex.create({
       default: `var(--text-fz, ${tokens["--osechi-font-size-md"]})`,
       "[data-inherit]": "inherit",
     },
-    fontWeight: { default: 400, "[data-inherit]": "inherit" },
+    fontWeight: { default: tokens["--osechi-font-weight-regular"], "[data-inherit]": "inherit" },
     lineHeight: {
       default: `var(--text-lh, ${tokens["--osechi-line-height-md"]})`,
       "[data-inherit]:not([data-inline])": "inherit",

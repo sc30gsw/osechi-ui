@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, testColours, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
 import type { Fixture, FunctionSpec, PropsOf, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -167,7 +167,7 @@ export const titleSpec: FunctionSpec<typeof reference> = {
       assert: ({ root, update }) => {
         for (const size of [60, "60"]) {
           update({ size });
-          expect(computed(root, "--title-fz"), "--title-fz").toBe("3.75rem");
+          expect(computed(root, "--title-fz"), "--title-fz").toBe(pixelsInRem(60));
           expectType(root, { size: 60, line: 80 }, JSON.stringify(size));
           expect(root.hasAttribute("data-size"), "data-size").toBe(false);
         }
@@ -353,6 +353,16 @@ export const titleSpec: FunctionSpec<typeof reference> = {
       },
       assert: ({ root }) => {
         expect(computed(innerTitle(root), "font-family"), "font-family").toBe("Georgia");
+      },
+      status: "holds",
+    },
+    {
+      id: "Title.theme.font-family-of-the-page",
+      says: "a theme's fontFamily is the font of a Title when the theme gives no headings.fontFamily",
+      about: "every part",
+      fixture: themed({ fontFamily: "Georgia" }),
+      assert: ({ root }) => {
+        expect(computed(root, "font-family"), "font-family").toBe("Georgia");
       },
       status: "holds",
     },

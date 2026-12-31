@@ -1,29 +1,21 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.dropzone;
-const fullScreenModel = formalModels.dropzoneFullScreen;
+const model = "formal/dropzone/Dropzone.tla.ts";
+const fullScreenModel = "formal/dropzone/DropzoneFullScreen.tla.ts";
 const dragTargets = "packages/dropzone/src/internal-drag-targets.ts";
-const fullScreenDifferential = "tests/formal-dropzone-full-screen-differential.test.ts";
 const fullScreenPage = "packages/dropzone/tests/internal-full-screen-model.browser.test.tsx";
 const kernel = "packages/dropzone/src/internal-dropzone-states.ts";
 const controller = "packages/dropzone/src/internal-dropzone.ts";
-const differential = "tests/formal-dropzone-differential.test.ts";
 const page = "packages/dropzone/tests/internal-dropzone-model.browser.test.tsx";
-const replay =
-  "the dropzone model takes, from each state it reaches, the steps that the kernel in packages/dropzone/src/internal-dropzone-states.ts gives for a drag, a drop, a paste, the file dialog, and a read that ends";
 const pageReplay =
   "every step the dropzone model takes shows the verdict and calls onDrop for the read the model says, on a real element";
 
-const fullScreenReplay =
-  "the full-screen dropzone model takes, from each state it reaches, the steps that the kernel in packages/dropzone/src/internal-drag-targets.ts gives for a drag that enters, leaves and ends";
-const fullScreenPageReplay =
-  "every step the full-screen dropzone model takes shows and hides it as the model says, on a real page";
 
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (refused: typeof model | typeof fullScreenModel, saying: string) =>
+  ({
+    run: { tool: "tlc", model: refused },
+    expect: { fail: [{ file: refused, saying }] },
+  }) as const;
 const pageRun = {
   run: { tool: "vitest", files: [page] },
   expect: { fail: [{ file: page, test: pageReplay }] },
@@ -35,7 +27,7 @@ export default skillChecks({
     { tool: "tlc", model: fullScreenModel },
     {
       tool: "vitest",
-      files: [differential, fullScreenDifferential, "tests/formal-kernels.test.ts"],
+      files: ["tests/formal-kernels.test.ts"],
     },
     { tool: "vitest", files: [page, fullScreenPage] },
   ],
@@ -51,14 +43,7 @@ export default skillChecks({
         },
       ],
       steps: [
-        {
-          run: { tool: "vitest", files: [fullScreenDifferential] },
-          expect: { fail: [{ file: fullScreenDifferential, test: fullScreenReplay }] },
-        },
-        {
-          run: { tool: "vitest", files: [fullScreenPage] },
-          expect: { fail: [{ file: fullScreenPage, test: fullScreenPageReplay }] },
-        },
+        modelRun(fullScreenModel, "itShowsExactlyWhileADragOfFilesItHeardIsOverThePage"),
       ],
     },
     {
@@ -71,7 +56,7 @@ export default skillChecks({
           with: "      return states.dragRead !== null\n",
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [modelRun(model, "aReadThatIsLateChangesNoVerdict")],
     },
     {
       name: "a drag under an open dialog counts",
@@ -83,7 +68,7 @@ export default skillChecks({
           with: "      return changed({ dragRead: signal.read });",
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [modelRun(model, "aDragUnderAnOpenDialogStartsNoRead")],
     },
     {
       name: "a drop that was overtaken still calls onDrop",
@@ -107,32 +92,7 @@ export default skillChecks({
           with: '  return takesDrags ? states.shown : states.shown;',
         },
       ],
-      steps: [kernelRun, pageRun],
-    },
-    {
-      name: "the model keeps the verdict when the drag leaves",
-      why: "The model's rule that a verdict shows only while a drag is over must fail when leaving clears nothing.",
-      edits: [
-        {
-          file: model,
-          replace: "  /\\ over\n  /\\ over' = FALSE\n  /\\ shown' = \"idle\"\n  /\\ dragRead' = None\n  /\\ called' = None\n  /\\ UNCHANGED <<dialog, dropRead, going, disabled>>\n  /\\ See\n\nDrop(read) ==",
-          with: "  /\\ over\n  /\\ over' = FALSE\n  /\\ shown' = shown\n  /\\ dragRead' = None\n  /\\ called' = None\n  /\\ UNCHANGED <<dialog, dropRead, going, disabled>>\n  /\\ See\n\nDrop(read) ==",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [
-              {
-                file: model,
-                saying: "Invariant aVerdictShowsOnlyWhileADragIsOver is violated",
-              },
-            ],
-          },
-        },
-        kernelRun,
-      ],
+      steps: [modelRun(model, "aDisabledDropzoneShowsNothing")],
     },
   ],
 });

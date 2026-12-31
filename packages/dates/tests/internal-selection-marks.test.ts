@@ -26,6 +26,7 @@ onEveryTemporal(() => {
     expect(drawn(["2026-04-30", "2026-05-12"])).toBe("--]....");
     for (const value of [
       ["2026-05-11", "2026-05-14"],
+      ["2026-05-14", "2026-05-11"],
       ["2026-05-11 10:30:00", "2026-05-14 09:00:00"],
     ] as const) {
       const selection: Selection = {
@@ -74,7 +75,7 @@ onEveryTemporal(() => {
     },
   );
 
-  test("each of several dates is selected, and the first one is the one to focus", () => {
+  test("each of several dates is selected and in no range, and the first one is the one to focus", () => {
     const selection: Selection = {
       selected: { type: "multiple", value: ["2026-05-14", "2026-05-11"] },
       hovered: null,
@@ -83,6 +84,11 @@ onEveryTemporal(() => {
 
     expect(week.filter((_, index) => marked[index].selected)).toEqual(["2026-05-11", "2026-05-14"]);
     expect(week.filter((_, index) => marked[index].autofocus)).toEqual(["2026-05-14"]);
+    expect(
+      marked.filter(
+        ({ inRange, firstInRange, lastInRange }) => inRange || firstInRange || lastInRange,
+      ),
+    ).toEqual([]);
   });
 
   test("a day of a week has the marks of the week and is never the one to focus", () => {

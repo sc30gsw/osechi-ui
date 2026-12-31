@@ -130,5 +130,32 @@ describe("Divider in a freshly hydrated page", () => {
     expect(upright.wide).toBe(false);
     expect(upright.start).toBe("5px");
     expect(await divider.getAttribute("aria-orientation")).toBe("vertical");
+
+    await toggle("Label");
+    await caption(
+      browser,
+      "Divider",
+      "Upright, with Label on: the upright line stays, and shows no label.",
+    );
+    expect(await divider.textContent()).toBe("");
+    expect(await named.count()).toBe(0);
+    expect((await look()).start).toBe("5px");
+  });
+
+  test("a link on the line takes the focus, and its line is no separator", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "divider", "Divider");
+    const page = playwrightPage(hydrated);
+    const line = inSection(page, "divider").getByTestId("divider-with-link");
+    const link = line.getByRole("link", { name: "Other ways to sign in", exact: true });
+
+    expect(await line.getAttribute("role")).toBe("presentation");
+    await caption(browser, "Divider", "A link on the line: before it is followed.");
+    await link.focus();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe("#divider");
+    await caption(browser, "Divider", "A link on the line: after Enter, the address names it.");
   });
 });

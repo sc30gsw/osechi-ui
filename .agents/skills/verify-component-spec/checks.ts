@@ -1,7 +1,7 @@
+import { partPatterns, specSections } from "#/scripts/component-parts.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const quickFiles = [
-  "packages/core/tests/component-spec.browser.test.ts",
   "packages/core/tests/spec-runner.browser.test.ts",
   "packages/core/tests/spec-format.test.ts",
   "packages/core/tests/spec-types.test.ts",
@@ -16,9 +16,15 @@ const lintFile = "tests/rules/spec-lint-boundaries.test.ts";
 const componentRun = { tool: "vitest", files: [componentFile] } as const;
 const runnerRun = { tool: "vitest", files: [runnerFile] } as const;
 const lintRun = { tool: "vitest", files: [lintFile] } as const;
+const mostSectionsInOneRun = 40;
+const partsBySection = partPatterns(specSections, mostSectionsInOneRun, (names) => `function specs(?: > | )${names}(?: > | )`);
 
 export default skillChecks({
-  run: [{ tool: "vitest", files: quickFiles }, { tool: "check" }],
+  run: [
+    { tool: "vitest", files: quickFiles },
+    ...partsBySection.map((testNamePattern) => ({ ...componentRun, testNamePattern })),
+    { tool: "check" },
+  ],
   breaks: [
     {
       name: "a wrong spec passes when pending",
@@ -79,7 +85,7 @@ export default skillChecks({
       why: "The lint boundary must refuse every spelling of a restricted module, not only the hash spelling.",
       edits: [
         {
-          file: "vite.config.ts",
+          file: "scripts/lint/settings/restricted-imports.ts",
           replace: "  return [\n    ...new Set([\n      `**/${nameInThePackage}`,\n      `\\\\#/${nameInThePackage}`,\n      `./${afterRoot}`,\n      `../${afterRoot}`,\n      `./${sibling}`,\n      `../${sibling}`,\n    ]),\n  ];",
           with: "  return [`\\\\#/${nameInThePackage}`];",
         },
@@ -89,19 +95,19 @@ export default skillChecks({
     {
       name: "a function spec may import the look reference",
       why: "Function specs must not compare against the visual reference's literal values.",
-      edits: [{ file: "vite.config.ts", replace: '    "button-members",\n  ].map(', with: '    "button-members",\n    "look/reference",\n  ].map(' }],
+      edits: [{ file: "scripts/lint/settings/restricted-imports.ts", replace: '    "button-members",\n  ].map(', with: '    "button-members",\n    "look/reference",\n  ].map(' }],
       steps: [{ run: lintRun, expect: { fail: [{ file: lintFile, test: "reference's literal values" }] } }],
     },
     {
       name: "spec node modules may open programs",
       why: "A spec module loaded by Node must not become a program opener and bypass the import boundary.",
-      edits: [{ file: "vite.config.ts", replace: "patterns: [sourceValues, runnerOnlyInItsTests, lookReference, noBrowserModule],", with: "opensPrograms: true, patterns: [sourceValues, runnerOnlyInItsTests, lookReference, noBrowserModule]," }],
+      edits: [{ file: "scripts/lint/settings/restricted-imports.ts", replace: "patterns: [sourceValues, runnerOnlyInItsTests, lookReference, noBrowserModule],", with: "opensPrograms: true, patterns: [sourceValues, runnerOnlyInItsTests, lookReference, noBrowserModule]," }],
       steps: [{ run: lintRun, expect: { fail: [{ file: lintFile, test: "only the program openers' overrides drop the patterns" }] } }],
     },
     {
       name: "spec node modules may import the look reference",
       why: "The reference's literal values must stay restricted to look spec documents.",
-      edits: [{ file: "vite.config.ts", replace: "patterns: [sourceValues, runnerOnlyInItsTests, lookReference, noBrowserModule],", with: "patterns: [sourceValues, runnerOnlyInItsTests, noBrowserModule]," }],
+      edits: [{ file: "scripts/lint/settings/restricted-imports.ts", replace: "patterns: [sourceValues, runnerOnlyInItsTests, lookReference, noBrowserModule],", with: "patterns: [sourceValues, runnerOnlyInItsTests, noBrowserModule]," }],
       steps: [{ run: lintRun, expect: { fail: [{ file: lintFile, test: "reference's literal values" }] } }],
     },
     {
@@ -113,7 +119,7 @@ export default skillChecks({
     {
       name: "the core program opener may import the runner",
       why: "Only the spec runner's own tests may import the runner and comparison.",
-      edits: [{ file: "vite.config.ts", replace: "          \"no-restricted-imports\": restrictedImports({\n            opensPrograms: true,\n            patterns: [runnerOnlyInItsTests],\n          }),", with: "          \"no-restricted-imports\": restrictedImports({\n            opensPrograms: true,\n          })," }],
+      edits: [{ file: "scripts/lint/settings/restricted-imports.ts", replace: "        \"no-restricted-imports\": restrictedImports({\n          opensPrograms: true,\n          patterns: [runnerOnlyInItsTests],\n        }),", with: "        \"no-restricted-imports\": restrictedImports({\n          opensPrograms: true,\n        })," }],
       steps: [{ run: lintRun, expect: { fail: [{ file: lintFile, test: "core-program-opener" }] } }],
     },
     {
@@ -126,7 +132,7 @@ export default skillChecks({
       name: "the scope discards closing diagnostics",
       why: "Diagnostics raised while a spec closes must still fail the entry.",
       edits: [{ file: "packages/core/spec/runner.ts", replace: "await runCleanups(task.name, cleanups, gate.finishDescribed);", with: "await runCleanups(task.name, cleanups, () => (gate.finishDescribed(), []));" }],
-      steps: [{ run: { tool: "vitest", files: [runnerFile, componentFile] }, expect: { fail: [{ file: runnerFile, test: "an entry that raises a Solid diagnostic it does not allow fails" }] } }],
+      steps: [{ run: { tool: "vitest", files: [runnerFile] }, expect: { fail: [{ file: runnerFile, test: "an entry that raises a Solid diagnostic it does not allow fails" }] } }],
     },
     {
       name: "a waiting entry names the wrong gap item",

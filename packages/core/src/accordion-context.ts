@@ -1,8 +1,10 @@
 import type { JSX } from "@solidjs/web";
-import { createContext, useContext } from "solid-js";
+import { createContext } from "solid-js";
+import type { AccordionState } from "#/src/create-accordion-state.ts";
 import type { accordion, Behaviour } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import type { Carrier } from "#/src/carried-styling.ts";
+import { requiredContext } from "#/src/parent-context.ts";
 
 /** @public */
 export type AccordionVariant = "default" | "contained" | "filled" | "separated";
@@ -25,6 +27,7 @@ export type AccordionCarriedPart =
 
 type AccordionContextValue = {
   behaviour: Behaviour<typeof accordion>;
+  state: () => AccordionState;
   isOpen: (value: string) => boolean;
   baseId: () => string | undefined;
   variant: () => AccordionVariant;
@@ -48,14 +51,6 @@ export const AccordionContext = createContext<AccordionContextValue | null>(null
 
 export const AccordionItemContext = createContext<AccordionItemContextValue | null>(null);
 
-export function useAccordion(part: string): AccordionContextValue {
-  const context = useContext(AccordionContext);
-  if (context === null) throw new Error(`${part} must be rendered inside Accordion.`);
-  return context;
-}
+export const useAccordion = requiredContext(AccordionContext, "Accordion");
 
-export function useAccordionItem(part: string): AccordionItemContextValue {
-  const context = useContext(AccordionItemContext);
-  if (context === null) throw new Error(`${part} must be rendered inside Accordion.Item.`);
-  return context;
-}
+export const useAccordionItem = requiredContext(AccordionItemContext, "Accordion.Item");

@@ -62,7 +62,7 @@ test(
       })),
     );
     const costOf = new Map(measured.map(({ spec, cost }) => [spec, cost]));
-    const count = shardsOf(workflowAt(".github/workflows/ci.yml")).length;
+    const count = shardsOf(workflowAt(".github/workflows/ci.yml"), "test").length;
 
     const loads = await Promise.all(
       Array.from({ length: count }, async (_, at) => {
@@ -77,6 +77,14 @@ test(
     expect(measured.length).toBeGreaterThan(50);
     expect(Math.min(...loads)).toBeGreaterThan(longest);
     expect(Math.max(...loads) - Math.min(...loads)).toBeLessThan(longest / 10);
+  },
+);
+
+test(
+  "no story file has measured seconds, so the shards of the stories hold the same number of files",
+  { tags: ["rule:pull-request-push-main"] },
+  () => {
+    expect(Object.keys(testSeconds).filter((project) => project.startsWith("stories"))).toEqual([]);
   },
 );
 
@@ -103,3 +111,32 @@ test.for([
     expect([...projects].sort()).toEqual([...others, ...(kept ? stories : [])].sort());
   },
 );
+
+test("a run that breaks a package's code runs the quickest test files first, since the first failing test ends it", async () => {
+  if (Sequencer === undefined) throw new Error("the root configuration sets no sequencer");
+  const project = "browser (chromium)";
+  const measured = Object.entries(testSeconds[project] ?? {});
+  const unmeasured = "packages/form/tests/unmeasured.browser.test.ts";
+  const given = [unmeasured, ...measured.map(([file]) => file)].map(
+    (file) =>
+      ({
+        moduleId: `${root}/${file}`,
+        project: { name: project, config: { root, sequence: { groupOrder: 1 } } },
+      }) as TestSpecification,
+  );
+  vi.stubEnv("OSECHI_MUTATED_PACKAGE", "carousel");
+  onTestFinished(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const sorted = await new Sequencer({
+    config: { root },
+    cache: { getTestSpecificationResult: () => ({ failed: false, duration: 1 }) },
+  } as unknown as Vitest).sort(given);
+
+  const [first, ...others] = sorted.map(({ moduleId }) => moduleId.slice(root.length + 1));
+  expect(first).toBe(unmeasured);
+  expect(others.map((file) => testSeconds[project]?.[file])).toEqual(
+    measured.map(([, seconds]) => seconds).toSorted((a, b) => a - b),
+  );
+});

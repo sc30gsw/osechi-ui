@@ -3,7 +3,8 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import {
   cssVariablesGap,
   cssVariablesId,
@@ -12,6 +13,8 @@ import {
   cssVariablesSection,
   cssVariablesTones,
 } from "#/src/sections/css-variables-setups.ts";
+
+const test = base.extend(showsOnly("../src/sections/CssVariablesSection.tsx"));
 
 const component = "OsechiProvider cssVariablesResolver";
 

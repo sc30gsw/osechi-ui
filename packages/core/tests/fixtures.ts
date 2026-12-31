@@ -47,23 +47,41 @@ type Fixture<Component> = {
   booleanAttribute: string;
   takesDisplay: true & TakesDisplay<PropsOf<Component>>;
   polymorphic: Polymorphic<Component>;
-  elementProps: Record<ElementValued<PropsOf<Component>>, true | "flag" | "state">;
+  elementProps: Record<
+    ElementValued<PropsOf<Component>>,
+    true | "flag" | "state" | "sole" | "removable"
+  >;
   props: PropsOf<Component>;
   rendersWith?: readonly (keyof PropsOf<Component>)[];
   drawings?: readonly PropsOf<Component>[];
+  shownWith?: { readonly [Key in keyof PropsOf<Component>]?: PropsOf<Component> };
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
+  ringDrawnBy?: ComponentName;
   within?: ComponentName;
+  besideItsTarget?: string;
+  refusesAs?: string;
   carrier?: keyof LibraryExports;
   carrierProps?: Readonly<Record<string, unknown>>;
   controlPart?: string;
   rootTakesNoId?: true;
-  namesAPart?: true;
+  namesAPart?: readonly string[];
   controlOwner?: ComponentName;
   wraps?: string;
+  paintsAColor?: true;
   containerInsideRoot?: true;
+  besideTheRoot?: readonly string[];
   partsMissingFromServerMarkup?: readonly string[];
-  drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };
+  drawnBy?: {
+    readonly [Part in OtherPartOf<PropsOf<Component>>]?:
+      | ComponentName
+      | { readonly component: ComponentName; readonly part: string };
+  };
+  rendersOnlyInTheBrowser?: true;
+  drawsLeastWith?: Readonly<Partial<PropsOf<Component>>>;
+  drawnWith?: {
+    readonly [Part in OtherPartOf<PropsOf<Component>>]?: Readonly<Partial<PropsOf<Component>>>;
+  };
   keptStyle?: Readonly<Record<string, string>>;
   behaviourWrites?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: readonly string[] };
   behaviourWritesUnstyled?: {
@@ -95,6 +113,10 @@ export const fixtures: {
 ) as Partial<Fixtures> as Fixtures;
 
 export const components = Object.entries(fixtures);
+
+export const browserOnlyComponents = components
+  .filter(([, fixture]) => "rendersOnlyInTheBrowser" in fixture)
+  .map(([name]) => name);
 
 export const polymorphicComponents = components
   .filter(([, { polymorphic }]) => polymorphic)

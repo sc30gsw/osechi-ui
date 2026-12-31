@@ -4,19 +4,22 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { tmpdir } from "node:os";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
-import { commitsBetween, gitRun, pathsIn } from "#/scripts/git.ts";
+import { gitRun } from "#/scripts/git.ts";
+import { mainRef } from "#/scripts/pull-request-check/base.ts";
+import { type OwnChanges, ownChangesBetween } from "#/scripts/pull-request-check/own-changes.ts";
 import {
   featureMapIndex,
   pathsReachingTheMap,
   verificationSkillKind,
 } from "#/scripts/verification-skills.ts";
+import { partsAddedSince } from "#/scripts/pull-request-check/added-parts.ts";
 import {
   type AppSkill,
   type PullRequestChanges,
   evidenceProblems,
 } from "#/scripts/pull-request-text.ts";
 
-const privateTermsCheck = join(import.meta.dirname, "check-private-terms.mjs");
+const privateTermsCheck = join(import.meta.dirname, "check-private-terms.ts");
 const privateTermsVariable = "OSECHI_PRIVATE_TERMS";
 const usage =
   "usage: check-pull-request-text.ts --file <title on line 1, a blank line 2, the body from line 3> --base <base branch>";
@@ -62,6 +65,16 @@ function appSkills(): AppSkill[] {
     }));
 }
 
+const caseImagesRule = "scripts/pull-request-cases.ts";
+const partImagesRule = "scripts/pull-request-parts.ts";
+
+function branchStartedWithRule(rule: string, { commits }: OwnChanges): boolean {
+  const own = new Set(commits.map(({ sha }) => sha));
+  return commits
+    .filter(({ parents }) => !parents.some((parent) => own.has(parent)))
+    .every(({ sha }) => gitRun(["cat-file", "-e", `${sha}:${rule}`]).status === 0);
+}
+
 type ChangesReading = { changes: PullRequestChanges } | { cannotRead: string };
 
 function cannotRead(why: string, remedy?: string): ChangesReading {
@@ -80,13 +93,20 @@ function changesOf({ baseBranch, head }: PullRequest): ChangesReading {
       "Fetch it, or check out the whole history with fetch-depth: 0.",
     );
   }
-  const diff = gitRun(["diff", "--name-only", "--no-renames", "-z", `${base}...${head}`]);
-  if (diff.status !== 0) return cannotRead(`git cannot compare ${remote} with ${head}`);
+  if (commitOf(mainRef) === undefined)
+    return cannotRead(`This clone has no ${mainRef}`, "Fetch it.");
+  const own = ownChangesBetween(base, head);
+  if (own === undefined) return cannotRead(`git cannot compare ${remote} with ${head}`);
+  const owesPartImages = branchStartedWithRule(partImagesRule, own);
+  if (owesPartImages && gitRun(["diff", "--quiet", head, "--", ":/packages"]).status !== 0) {
+    return cannotRead(`The files under packages are not those of ${head}`, "Commit them.");
+  }
   return {
     changes: {
-      files: pathsIn(diff.stdout),
-      commits: commitsBetween(base, head),
+      ...own,
       appSkills: appSkills(),
+      owesCaseImages: branchStartedWithRule(caseImagesRule, own),
+      addedParts: owesPartImages ? partsAddedSince([base, mainRef], head, own.files) : [],
     },
   };
 }

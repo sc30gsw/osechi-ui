@@ -1,13 +1,21 @@
 import { expect } from "vite-plus/test";
 import { computed, fixture, radiusLengths, unbuilt } from "#/spec/fixtures.ts";
-import type { FunctionEntry, FunctionSpec, Props, PropsOf, Reference } from "#/spec/format.ts";
+import {
+  type FunctionEntry,
+  type FunctionSpec,
+  type Props,
+  type PropsOf,
+  type Reference,
+} from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
+import { commanded, controllerOf } from "#/spec/pin-input-controller.ts";
 
 const reference = {
   props: [
     "ariaLabel",
     "autoFocus",
+    "controller",
     "defaultValue",
     "disabled",
     "error",
@@ -87,6 +95,9 @@ const settled = () => new Promise((resolve) => setTimeout(resolve));
 
 const each = <Value>(root: Element, value: Value) => inputsIn(root).map(() => value);
 
+const placed = (name: string, length: number) =>
+  Array.from({ length }, (_, index) => `${name} ${index + 1} of ${length}`);
+
 function send(input: HTMLInputElement, text: string, composing = false) {
   input.value = text;
   input.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: composing }));
@@ -126,6 +137,60 @@ const heightOf = (root: Element) => computed(inputsIn(root)[0], "height");
 const holds = { status: "holds" } as const;
 
 const cellEntries: readonly Entry[] = [
+  {
+    ...holds,
+    id: "PinInput.controller.given",
+    says: "with a controller the cells show and change its code and read none of the props that createPinInput takes, and without it again they go back to their own",
+    about: "prop controller",
+    fixture: pin({ defaultValue: "zz", ...hears }),
+    assert: (rendered) => {
+      const { root, update } = rendered;
+      forget();
+      const controller = controllerOf(rendered, { length: 3, defaultValue: "12" });
+      update({ controller, value: "9999", length: 6 });
+      expect(shown(root), "its cells").toEqual(["1", "2", ""]);
+      typeIn(root, 2, "3");
+      expect(controller.value(), "typed").toBe("123");
+      expect(controller.isComplete(), "isComplete").toBe(true);
+      commanded(() => controller.setFieldValue(0, ""));
+      expect(shown(root), "a command").toEqual(["", "2", "3"]);
+      expect(heard.changes, "the onChange of the props").toEqual([]);
+      update({ controller: undefined, value: undefined, length: 4 });
+      expect(shown(root), "its own").toEqual(["z", "z", "", ""]);
+      expect(controller.getInputNode(0), "no cell shows it").toBeNull();
+      expect(controller.focusedIndex(), "no focus").toBe(-1);
+    },
+  },
+  {
+    ...holds,
+    id: "PinInput.controller.focus",
+    says: "a controller knows which cell has the focus and moves it: the first or the last at the start, then beside the cell that has it or had it last, and nowhere past the ends",
+    about: "prop controller",
+    fixture: pin(),
+    assert: (rendered) => {
+      const { root, update } = rendered;
+      const controller = controllerOf(rendered, { length: 3 });
+      update({ controller });
+      commanded(() => controller.focusPrevious());
+      expect(focusedIn(root), "the last at first").toBe(2);
+      commanded(() => controller.focusNext());
+      expect(focusedIn(root), "at the end").toBe(2);
+      commanded(() => controller.focusPrevious());
+      expect(controller.focusedIndex(), "focusedIndex").toBe(1);
+      commanded(() => inputsIn(root)[1].blur());
+      expect(controller.focusedIndex(), "left").toBe(-1);
+      commanded(() => controller.focusNext());
+      expect(focusedIn(root), "after the last focused").toBe(2);
+      commanded(() => controller.focus(7));
+      expect(focusedIn(root), "no such cell").toBe(2);
+      commanded(() => controller.focus(0));
+      expect(controller.getInputNode(0), "getInputNode").toBe(document.activeElement);
+      const other = controllerOf(rendered, { length: 3 });
+      update({ controller: other });
+      commanded(() => other.focusNext());
+      expect(focusedIn(root), "a new controller goes on from the focused cell").toBe(1);
+    },
+  },
   {
     ...holds,
     id: "PinInput.cells.count",
@@ -199,15 +264,20 @@ const cellEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.cells.held-gap",
-    says: "a cell emptied between two others is closed up once the app takes the value",
+    says: "a cell emptied before a filled one is a space in the value, and stays empty once the app gives the value back",
     about: "prop value",
     fixture: pin({ value: "1234", ...hears }),
     assert: ({ root, update }) => {
       forget();
       press(root, 1, "Delete");
-      expect(heard.changes, "onChange").toEqual(["134"]);
-      update({ value: "134" });
-      expect(shown(root), "closed up").toEqual(["1", "3", "4", ""]);
+      expect(heard.changes, "onChange").toEqual(["1 34"]);
+      update({ value: "1 34" });
+      expect(shown(root), "the held value").toEqual(["1", "", "3", "4"]);
+      update({ value: " 234" });
+      expect(shown(root), "a space at the start").toEqual(["", "2", "3", "4"]);
+      forget();
+      press(root, 3, "Delete");
+      expect(heard.changes, "no space at the end").toEqual([" 23"]);
     },
   },
   {
@@ -320,7 +390,7 @@ const cellEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.cells.read-only",
-    says: "readOnly makes every cell natively readonly; Delete, Backspace and a paste change nothing, and the arrows still move the focus",
+    says: "readOnly makes every cell natively readonly; Delete, Backspace and a paste change nothing, and Backspace and the arrows still move the focus",
     about: "prop readOnly",
     fixture: pin({ defaultValue: "12", readOnly: true, ...hears }),
     assert: ({ root }) => {
@@ -331,6 +401,7 @@ const cellEntries: readonly Entry[] = [
       ).toEqual(each(root, true));
       press(root, 1, "Delete");
       press(root, 1, "Backspace");
+      expect(focusedIn(root), "Backspace").toBe(0);
       paste(root, 1, "9999");
       expect(shown(root), "the cells").toEqual(["1", "2", "", ""]);
       expect(heard.changes, "onChange").toEqual([]);
@@ -547,7 +618,7 @@ const typingEntries: readonly Entry[] = [
       await settled();
       expect(shown(root), "the cells").toEqual(["1", "", "3", "4"]);
       expect(focusedIn(root), "the focus").toBe(1);
-      expect(heard.changes, "onChange").toEqual(["134"]);
+      expect(heard.changes, "onChange").toEqual(["1 34"]);
     },
   },
   {
@@ -810,7 +881,7 @@ const valueEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.value.on-change",
-    says: "onChange is called with the characters of all the cells, joined, and with the same text for Delete in an empty cell and a paste of the same code",
+    says: "onChange is called with the characters of all the cells, joined, with a space for an empty cell before a filled one, and with the same text for Delete in an empty cell and a paste of the same code",
     about: "prop onChange",
     fixture: pin(hears),
     assert: ({ root }) => {
@@ -818,7 +889,7 @@ const valueEntries: readonly Entry[] = [
       typeIn(root, 0, "a");
       typeIn(root, 2, "c");
       typeIn(root, 1, "b");
-      expect(heard.changes, "onChange").toEqual(["a", "ac", "abc"]);
+      expect(heard.changes, "onChange").toEqual(["a", "a c", "abc"]);
       forget();
       press(root, 3, "Delete");
       paste(root, 0, "abc");
@@ -944,7 +1015,9 @@ const formEntries: readonly Entry[] = [
       const group = root.querySelector("#code");
       expect(label?.id, "the label's id").not.toBe("");
       expect(group?.getAttribute("aria-labelledby"), "the group's name").toBe(label?.id);
-      expect(inputsIn(root)[0].getAttribute("aria-label"), "the first cell").toBe("PinInput");
+      expect(inputsIn(root)[0].getAttribute("aria-label"), "the first cell").toBe(
+        "PinInput 1 of 4",
+      );
       beside(
         fixture("Input.Wrapper", { label: "Code" }, [pin({ id: "named", "aria-label": "Own" })]),
       );
@@ -1003,13 +1076,15 @@ const rootEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.name.default",
-    says: "every cell is named PinInput unless ariaLabel is given",
+    says: "each cell is named PinInput and its place, or with ariaLabel in place of PinInput",
     about: "prop ariaLabel",
     fixture: pin(),
     assert: ({ root, update }) => {
-      expect(attributeOf(root, "aria-label"), "default").toEqual(each(root, "PinInput"));
+      expect(attributeOf(root, "aria-label"), "default").toEqual(placed("PinInput", 4));
       update({ ariaLabel: "Digit" });
-      expect(attributeOf(root, "aria-label"), "given").toEqual(each(root, "Digit"));
+      expect(attributeOf(root, "aria-label"), "given").toEqual(placed("Digit", 4));
+      update({ length: 2 });
+      expect(attributeOf(root, "aria-label"), "another length").toEqual(placed("Digit", 2));
     },
   },
   {
@@ -1098,13 +1173,13 @@ const rootEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.radius.scale",
-    says: "radius rounds every cell by a step of the scale or a number of pixels, and by the md step unless it is given",
+    says: "radius rounds every cell by a step of the scale or a number of pixels, and by the xl step unless it is given",
     about: "prop radius",
     fixture: pin(),
     assert: ({ root, update }) => {
       const corners = () =>
         inputsIn(root).map((input) => computed(input, "border-top-left-radius"));
-      expect(corners(), "no radius").toEqual(each(root, radiusLengths.md));
+      expect(corners(), "no radius").toEqual(each(root, radiusLengths.xl));
       for (const [radius, length] of Object.entries(radiusLengths)) {
         update({ radius });
         expect(corners(), radius).toEqual(each(root, length));
@@ -1177,12 +1252,15 @@ const rootEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.accessibility.names",
-    says: "aria-label names the group and leaves the names of the cells",
+    says: "aria-label names the group, and its cells with their places unless ariaLabel is given",
     about: "part root",
-    fixture: pin({ "aria-label": "Code", ariaLabel: "Digit" }),
-    assert: ({ root }) => {
+    fixture: pin({ "aria-label": "Code" }),
+    assert: ({ root, update }) => {
       expect(root.getAttribute("aria-label"), "the group").toBe("Code");
-      expect(attributeOf(root, "aria-label"), "the cells").toEqual(each(root, "Digit"));
+      expect(attributeOf(root, "aria-label"), "the cells").toEqual(placed("Code", 4));
+      update({ ariaLabel: "Digit" });
+      expect(root.getAttribute("aria-label"), "the group still").toBe("Code");
+      expect(attributeOf(root, "aria-label"), "ariaLabel").toEqual(placed("Digit", 4));
     },
   },
   {

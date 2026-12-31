@@ -36,7 +36,9 @@ export const Variants: Story = {
   render: () => (
     <Stack>
       {variants.map((variant) => (
-        <Alert variant={variant}>{variant}</Alert>
+        <Alert variant={variant} title="Payment failed">
+          {variant}
+        </Alert>
       ))}
     </Stack>
   ),
@@ -113,7 +115,9 @@ const givenColour = "oklch(0.45 0.15 260)";
 export const GivenColors: Story = {
   render: () => (
     <Stack>
-      <Alert color="teal">Teal</Alert>
+      <Alert color="teal" title="Teal">
+        A light alert colours its title and its icon.
+      </Alert>
       <Alert variant="filled" color="violet.8">
         Given shade
       </Alert>
@@ -158,6 +162,47 @@ export const Radii: Story = {
   play: async ({ canvas }) => {
     const alert = canvas.getByText("xl").closest('[role="alert"]');
     await expect(alert && getComputedStyle(alert).borderTopLeftRadius).toBe("12px");
+  },
+};
+
+const sizes = ["xs", "sm", "md", "lg", "xl"] as const;
+
+export const Sizes: Story = {
+  render: () => (
+    <Stack>
+      {sizes.map((size) => (
+        <Alert size={size} title={`Payment failed (${size})`} icon="!" withCloseButton>
+          Your card was declined.
+        </Alert>
+      ))}
+    </Stack>
+  ),
+  play: async ({ canvas }) => {
+    const heights = canvas
+      .getAllByRole("alert")
+      .map((alert) => alert.getBoundingClientRect().height);
+    await expect(heights).toEqual(heights.toSorted((a, b) => a - b));
+    await expect(new Set(heights).size).toBe(sizes.length);
+  },
+};
+
+export const CloseButtonProps: Story = {
+  args: {
+    withCloseButton: true,
+    onClose: fn(),
+    closeButtonProps: {
+      "aria-label": "Forget the payment",
+      variant: "subtle",
+      size: "lg",
+      onClick: fn(),
+    },
+  },
+  play: async ({ args, canvas }) => {
+    const button = canvas.getByRole("button", { name: "Forget the payment" });
+    await expect(button.getBoundingClientRect().width).toBe(34);
+    await userEvent.click(button);
+    await expect(args.closeButtonProps?.onClick).toHaveBeenCalledOnce();
+    await expect(args.onClose).toHaveBeenCalledOnce();
   },
 };
 

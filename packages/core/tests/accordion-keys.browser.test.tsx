@@ -1,9 +1,10 @@
 import { render } from "@solidjs/web";
 import { flush } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { expect, onTestFinished, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
-const { Accordion, Tabs } = (await import("#/dist/index.js")) as typeof Library;
+const { Accordion, Radio, Tabs } = (await import("#/dist/index.js")) as typeof Library;
 
 function press(target: HTMLElement, key: string) {
   target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
@@ -159,4 +160,78 @@ test("Tabs ArrowRight skips a tab marked aria-disabled", () => {
 
   dispose();
   host.remove();
+});
+
+test("Accordion steps from a control for a key pressed on something in it", () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const dispose = render(
+    () => (
+      <Accordion>
+        {["A", "B"].map((name) => (
+          <Accordion.Item value={name}>
+            <Accordion.Control>
+              <span tabindex={-1}>{name}</span>
+            </Accordion.Control>
+            <Accordion.Panel>{name}</Accordion.Panel>
+          </Accordion.Item>
+        ))}
+      </Accordion>
+    ),
+    host,
+  );
+  flush();
+  const [first] = host.querySelectorAll<HTMLElement>("[data-accordion-control] span");
+  first.focus();
+  press(first, "ArrowDown");
+  expect(document.activeElement?.textContent).toBe("B");
+
+  dispose();
+  host.remove();
+});
+
+test("arrow keys move in an Accordion, Tabs and Radio.Cards of a modal dialog that an inert part of the page holds", async () => {
+  const host = document.createElement("div");
+  host.inert = true;
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <dialog aria-label="Settings">
+        <Accordion>
+          <Accordion.Item value="a">
+            <Accordion.Control>A</Accordion.Control>
+          </Accordion.Item>
+          <Accordion.Item value="b">
+            <Accordion.Control>B</Accordion.Control>
+          </Accordion.Item>
+        </Accordion>
+        <Tabs defaultValue="one">
+          <Tabs.List aria-label="Pages">
+            <Tabs.Tab value="one">One</Tabs.Tab>
+            <Tabs.Tab value="two">Two</Tabs.Tab>
+          </Tabs.List>
+        </Tabs>
+        <Radio.Group defaultValue="red" aria-label="Colour">
+          <Radio.Card value="red">Red</Radio.Card>
+          <Radio.Card value="blue">Blue</Radio.Card>
+        </Radio.Group>
+      </dialog>
+    ),
+    host,
+  );
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
+  flush();
+  host.querySelector("dialog")?.showModal();
+  const reached = async (selector: string, key: string) => {
+    const [first] = host.querySelectorAll<HTMLElement>(selector);
+    first?.focus();
+    expect(document.activeElement).toBe(first);
+    await userEvent.keyboard(key);
+    return document.activeElement?.textContent;
+  };
+  expect(await reached("[data-accordion-control]", "{ArrowDown}")).toBe("B");
+  expect(await reached('[role="tab"]', "{ArrowRight}")).toBe("Two");
+  expect(await reached('[role="radio"]', "{ArrowDown}")).toBe("Blue");
 });

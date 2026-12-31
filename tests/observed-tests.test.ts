@@ -89,7 +89,7 @@ test(
         ].map((entry) => ({ file: "tests/a.test.ts", ...entry })),
       );
       expect(observed.tests.find(({ name }) => name === "an assertion judges")?.messages).toEqual([
-        expect.stringContaining("expected 1 to be 2"),
+        expect.stringMatching(/expected 1 to be 2[^]*\n- 2\n\+ 1\n/),
       ]);
       expect(
         verdictOf(
@@ -123,6 +123,97 @@ test(
         ].join("\n"),
       ]);
     });
+  },
+);
+
+const slowTests = `import * as fc from "fast-check";
+import { expect, onTestFinished, test } from "vite-plus/test";
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const within = (ms: number) => ({
+  plugins: [fc.interruptAfterTimeLimit(ms, { failOnInterrupt: true })],
+});
+
+test("waits for ever", () => wait(60_000), 50);
+
+test("cleans up for ever", () => {
+  onTestFinished(() => wait(60_000), 50);
+});
+
+test("a property nothing breaks", () =>
+  fc.assert(fc.asyncProperty(fc.integer(), () => wait(20)), within(100)));
+
+test("a property broken before its time ends", () => {
+  let runs = 0;
+  return fc.assert(
+    fc.asyncProperty(fc.integer({ min: 1000 }), async () => {
+      runs += 1;
+      if (runs > 1) await wait(2_000);
+      expect(1).toBe(2);
+    }),
+    within(500),
+  );
+});
+
+test("is judged", () => expect(1).toBe(2));
+`;
+
+test(
+  "a test that only ran out of time, in its body, its cleanup or its property, never counts as a break's failure, unless the break names the timeout, and the verdict names the test",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const files = { "package.json": fixturePackage, "tests/a.test.ts": slowTests };
+    await inTemporaryTree(files, async (directory) => {
+      symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
+      const observed = await defaultExecute(
+        { tool: "vitest", files: ["tests/a.test.ts"] },
+        directory,
+        withoutTestRunnerVariables(),
+      );
+      const problemsOf = (law: string, saying?: string) =>
+        verdictOf({ fail: [{ file: "tests/a.test.ts", test: law, saying }] }, observed);
+
+      for (const law of ["waits for ever", "cleans up for ever", "a property nothing breaks"]) {
+        expect(problemsOf(law)).toEqual([
+          [
+            `No failed test matched expected failure: tests/a.test.ts test "${law}".`,
+            "These tests only ran out of time, which a busy machine does too, so they do not count. Where the break itself makes the test wait for ever, name the timeout in `saying`:",
+            `  tests/a.test.ts > ${law}`,
+          ].join("\n"),
+        ]);
+      }
+      expect(problemsOf("waits for ever", "timed out in 50ms")).toEqual([]);
+      expect(problemsOf("a property broken before its time ends")).toEqual([]);
+      expect(problemsOf("is judged")).toEqual([]);
+    });
+  },
+);
+
+test.for([
+  ["ACTION_FAILED: operation timed out in browser.goto http://127.0.0.1:1/", 1],
+  ["TEST_TIMEOUT: test timed out after 60000 ms", 1],
+  [
+    "ACTION_FAILED: click timed out before the page answered; its input may have been dispatched",
+    1,
+  ],
+  ["ACTION_FAILED: click timed out after its input was dispatched: locator.click: Timeout", 1],
+  ["ASSERTION_FAILED: expect.poll(...).toContain(...) timed out after 5000 ms", 0],
+  ["ACTION_FAILED: the button is covered by another element", 0],
+] as const)(
+  "an e2e test that fails with %j leaves %i problems, so an assertion that waited in vain still counts, on a busy machine too",
+  { tags: ["rule:skill-checks-data-runner"] },
+  ([message, problems]) => {
+    const failed: ObservedTest = {
+      file: "tests/a.e2e.ts",
+      name: "opens",
+      state: "failed",
+      messages: [message],
+      ms: 1,
+    };
+    const observed = { end: { kind: "exited", code: 1 }, output: "", tests: [failed] } as const;
+    expect(verdictOf({ fail: [{ file: failed.file, test: failed.name }] }, observed)).toHaveLength(
+      problems,
+    );
   },
 );
 
@@ -248,6 +339,12 @@ test(
     expect(messagesOf([inFirefox])).toEqual(["TypeError: x is undefined\nat@http://a.ts:1:29"]);
     const inChromium = { ...inFirefox, stack: "TypeError: x is undefined\n    at a.ts:1:29" };
     expect(messagesOf([inChromium])).toEqual([inChromium.stack]);
+    const inStorybook = {
+      ...inFirefox,
+      message: `\n\u001B[34mClick to debug the error directly in Storybook: http://a/?path=/story/b\u001B[39m\n\n${inFirefox.message}`,
+    };
+    expect(messagesOf([inStorybook])).toEqual(messagesOf([inFirefox]));
+    expect(threwOf([inStorybook])).toBe("TypeError: x is undefined");
     expect(messagesOf([{ code: 1 }])).toEqual(["{ code: 1 }"]);
   },
 );
@@ -428,5 +525,35 @@ test(
     ]);
     expect(observedTestsOfE2eReport("{truncated", "")).toEqual([]);
     expect(observedTestsOfE2eReport(report, "")[0]?.file).toBe("tests/a.e2e.ts");
+  },
+);
+
+test(
+  "a file whose tests never ran names the error that the run had outside its files",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const files = {
+      "package.json": fixturePackage,
+      "vite.config.ts": `import { defineConfig } from "vite-plus";
+export default defineConfig({ test: { pool: "forks" } });
+`,
+      "tests/c.test.ts": `process.kill(process.pid, "SIGKILL");
+await new Promise(() => {});
+`,
+    };
+    await inTemporaryTree(files, async (directory) => {
+      symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
+      const observed = await defaultExecute(
+        { tool: "vitest", files: ["tests/c.test.ts"] },
+        directory,
+        withoutTestRunnerVariables(),
+      );
+
+      expect(
+        verdictOf({ fail: [{ file: "tests/c.test.ts", test: "anything" }] }, observed),
+      ).toEqual([
+        expect.stringMatching(/What its files threw:\n {2}tests\/c\.test\.ts: [^]*SIGKILL/),
+      ]);
+    });
   },
 );

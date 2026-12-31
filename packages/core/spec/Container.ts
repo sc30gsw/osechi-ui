@@ -6,6 +6,7 @@ import {
   hidden,
   testColours,
   unbuilt,
+  pixelsInRem,
 } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
@@ -204,12 +205,12 @@ export const containerSpec: FunctionSpec<typeof reference> = {
       about: "every part",
       fixture: {
         ...fixture("Container", {}, content),
-        provider: { unbuilt: { classNamesPrefix: "spec" } },
+        provider: { props: { classNamesPrefix: "spec" } },
       },
       assert: ({ root }) => {
         expect(root.classList.contains("spec-Container-root"), "the prefixed class").toBe(true);
       },
-      status: { until: "step 14", fails: "the prefixed class: expected false to be true" },
+      status: "holds",
     },
     {
       id: "Container.mod.string-and-record",
@@ -300,7 +301,7 @@ export const containerSpec: FunctionSpec<typeof reference> = {
       fixture: fixture("Container", {}, content),
       assert: ({ root }) => {
         expect(computed(root, "max-width"), "max-width").toBe(pixels(60));
-        expect(computed(root, "--container-size"), "--container-size").toBe("60rem");
+        expect(computed(root, "--container-size"), "--container-size").toBe(pixelsInRem(960));
       },
       status: "holds",
     },
@@ -324,7 +325,7 @@ export const containerSpec: FunctionSpec<typeof reference> = {
       fixture: fixture("Container", { size: 200 }, content),
       assert: ({ root }) => {
         expect(computed(root, "max-width"), "max-width").toBe("200px");
-        expect(computed(root, "--container-size"), "--container-size").toBe("12.5rem");
+        expect(computed(root, "--container-size"), "--container-size").toBe(pixelsInRem(200));
       },
       status: "holds",
     },

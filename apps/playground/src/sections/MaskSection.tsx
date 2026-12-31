@@ -47,7 +47,8 @@ const cardFormat = {
   },
 } satisfies MaskOptions;
 
-const savedNumbers = ["09012345678", "080123"];
+const savedPhone = "09012345678";
+const savedNumbers = [savedPhone, "080123"];
 
 export function MaskSection() {
   const [lastCall, setLastCall] = createSignal("none");
@@ -59,6 +60,7 @@ export function MaskSection() {
     onComplete: (_shown, raw) => setLastCall(`onComplete ${raw}`),
   });
   const card = createMask(cardFormat);
+  const code = createMask({ mask: "aa-99", showMaskOnFocus: false });
   const date = createMask({ mask: "9999/99/99", slotChar: "YYYY/MM/DD", autoClear: clears });
 
   return (
@@ -71,6 +73,9 @@ export function MaskSection() {
           </label>{" "}
           <button type="button" onClick={phone.reset}>
             Clear phone
+          </button>{" "}
+          <button type="button" onClick={() => phone.setValue(savedPhone)}>
+            Use saved phone
           </button>
         </p>
         <p>
@@ -88,6 +93,12 @@ export function MaskSection() {
             {cardTypeOf(card.rawValue())?.brand ?? "Unknown brand"},{" "}
             {card.isComplete() ? "complete" : "not complete"}
           </output>
+        </p>
+        <p>
+          <label>
+            Locker code <input ref={code.ref} />
+          </label>{" "}
+          <output data-testid="mask-code-raw">{code.rawValue() || "empty"}</output>
         </p>
         <p>
           <label>

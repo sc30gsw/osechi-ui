@@ -19,4 +19,9 @@ export const collapseNames = {
   displayNoneRegion: "Region kept with display none",
   started: "Transitions started",
   ended: "Transitions ended",
+  nested: "One inside another",
+  outer: "Order details",
+  outerContent: "Two boxes, sent on Monday",
+  inner: "Ship to",
+  innerContent: "3-4-1 Marunouchi, Tokyo",
 };

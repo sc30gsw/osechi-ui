@@ -10,5 +10,11 @@
     "dependency": "@ui-sdk/solid",
     "seam": "packages/core/src/headless.ts",
     "reason": "Binds that behaviour to Solid 2 and gives each part of a component its props."
+  },
+  {
+    "library": "@osechi/data-grid",
+    "dependency": "@tanstack/table-core",
+    "seam": "packages/data-grid/src/internal-table-core.ts",
+    "reason": "Rows, columns and the state of each feature that the grid registers, with no view of its own, instead of writing them here."
   }
 ]

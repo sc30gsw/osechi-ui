@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { fixture, givesBackItsEntry, unbuilt } from "#/spec/fixtures.ts";
+import { fixture, framesDrawn, givesBackItsEntry, unbuilt } from "#/spec/fixtures.ts";
 import {
   type Fixture,
   type FunctionSpec,
@@ -67,7 +67,20 @@ async function hears(calls: readonly string[], expected: readonly string[]): Pro
   await vi.waitFor(() => expect(calls, "the handlers").toEqual(expected), { timeout: 5000 });
 }
 
-const passed = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+async function withTimersByHand(check: (allRun: () => Promise<void>) => Promise<void>) {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    await check(async () => {
+      await framesDrawn();
+      while (vi.getTimerCount() > 0) {
+        vi.runAllTimers();
+        await framesDrawn();
+      }
+    });
+  } finally {
+    vi.useRealTimers();
+  }
+}
 
 const hiddenTransition = (props: { keepMounted?: boolean } = {}) =>
   fixture("Transition", { mounted: false, ...props }, styledChild);
@@ -192,12 +205,15 @@ export const transitionSpec: FunctionSpec<typeof reference> = {
       says: "a Transition given mounted renders its child, shown, and calls no handler",
       about: "prop mounted",
       fixture: transition({ mounted: true }),
-      assert: async ({ root }) => {
+      assert: async ({ root, beside }) => {
         const calls = heard(opacityOf(root));
         expect(root.textContent, "the child").toBe("Content");
         expect(root.checkVisibility(), "shown").toBe(true);
         expect(root.style.opacity, "in its in styles").toBe("1");
-        await passed(length * 2);
+        await withTimersByHand(async (allRun) => {
+          beside(transition({ mounted: true }));
+          await allRun();
+        });
         expect(calls, "the handlers").toEqual([]);
       },
       status: "holds",
@@ -444,10 +460,11 @@ export const transitionSpec: FunctionSpec<typeof reference> = {
       fixture: transition(keptHidden),
       assert: async ({ root, update }) => {
         const calls = heard(opacityOf(root));
-        update({ mounted: true });
-        await hears(calls, ["onEnter at 0", "onEntered at 1"]);
-        await passed(length * 2);
-        expect(calls.length, "calls").toBe(2);
+        await withTimersByHand(async (allRun) => {
+          update({ mounted: true });
+          await allRun();
+        });
+        expect(calls, "the handlers").toEqual(["onEnter at 0", "onEntered at 1"]);
       },
       status: "holds",
     },
@@ -511,9 +528,11 @@ export const transitionSpec: FunctionSpec<typeof reference> = {
       fixture: transition({ ...keptHidden, enterDelay: 30 }),
       assert: async ({ root, update }) => {
         const calls = heard(opacityOf(root));
-        update({ mounted: true });
-        update({ mounted: false });
-        await passed(length * 4);
+        await withTimersByHand(async (allRun) => {
+          update({ mounted: true });
+          update({ mounted: false });
+          await allRun();
+        });
         expect(calls, "the handlers").toEqual([]);
         expect(root.checkVisibility(), "shown").toBe(false);
       },
@@ -543,10 +562,11 @@ export const transitionSpec: FunctionSpec<typeof reference> = {
           leave();
           return root.isConnected ? "in the document" : "removed";
         });
-        update({ mounted: true });
-        await hears(calls, ["onEnter removed"]);
-        await passed(length * 3);
-        expect(calls.length, "calls").toBe(1);
+        await withTimersByHand(async (allRun) => {
+          update({ mounted: true });
+          await allRun();
+        });
+        expect(calls, "the handlers").toEqual(["onEnter removed"]);
       },
       status: "holds",
     },

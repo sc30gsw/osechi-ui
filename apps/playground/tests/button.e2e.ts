@@ -13,9 +13,20 @@ import {
   themeModule,
 } from "../../../packages/core/tests/built-library.ts";
 import { nestedThemeNames, nestedThemes } from "#/src/sections/theme-setups.ts";
-import { located, test } from "#/tests/support/e2e-playground.ts";
+import { located, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { lookProperties } from "#/tests/support/look-properties.ts";
 import { evaluateThroughTheNumbers, styleThroughTheNumber } from "#/tests/support/targets.ts";
+
+const test = base.extend(
+  showsOnly(
+    "../src/sections/ButtonSection.tsx",
+    "../src/sections/ThemeSection.tsx",
+    "../src/sections/TextInputSection.tsx",
+    "../src/sections/TabsSection.tsx",
+    "../src/sections/StylesApiSection.tsx",
+  ),
+);
 
 type Inspection = {
   tagName: string;
@@ -135,7 +146,7 @@ describe("a Button", { tags: ["ported"] }, () => {
         await email.focus();
         await browser.keyboard.press("ArrowRight");
         await expect
-          .poll(() => styleThroughTheNumber(browser, email, "border-top-color"))
+          .poll(() => styleThroughTheNumber(browser, email, "outline-color"))
           .toBe(shade("6"));
       } finally {
         await browser.evaluate(removePrimaryOverride);

@@ -5,6 +5,7 @@ import {
   createMemo,
   createSignal,
   createUniqueId,
+  flush,
   merge,
   latest,
   onCleanup,
@@ -12,10 +13,11 @@ import {
 } from "solid-js";
 import { createShownValue } from "#/src/shown-value.ts";
 import { callEach } from "#/src/call-each.ts";
-import { createFloating, type Floating } from "#/src/create-floating.ts";
+import { createFloating, type Floating, type FloatingPoint } from "#/src/create-floating.ts";
 import {
   createLayerMotion,
   createLayerTiming,
+  createOpenSinceMount,
   enterFromWhereItIs,
   layerTransitionWith,
   whenSettled,
@@ -32,25 +34,27 @@ import {
   type FloatingOffsets,
   type FloatingPosition,
   positionIn,
+  sideOf,
 } from "#/src/floating-position.ts";
 import { type Behaviour, createBehaviour, popover } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
-import type { LayerTransitionStyles } from "#/src/layer-motion.ts";
+import { growsFromTheTarget, type LayerTransitionStyles } from "#/src/layer-motion.ts";
 import { answerEscape, escapeOpenModals, isEscapeAnswered } from "#/src/modal-escape.ts";
 import type { OverlayProps } from "#/src/Overlay.tsx";
 import { answerTo, isShown, type PopoverAsk } from "#/src/popover-states.ts";
 import type { PortalProps } from "#/src/portal.tsx";
 import type { popoverDropdownVariables } from "#/src/PopoverDropdown.variables.ts";
 import { cssValue, type ScaleKey, type VariableProp } from "#/src/style-props.ts";
+import { hearSwallowedPresses } from "#/src/swallowed-press.ts";
 import type { TransitionName } from "#/src/transitions.ts";
 
 /** @public */
 export type PopoverTransitionProps = {
-  /** A named transition, `fade` unless given, or the styles of one: the `opacity`, `transform` and `transform-origin` of its `in` and `out` sides, those of both in `common`, and the properties it transitions. */
+  /** A named transition, growing out of the target unless given, or the styles of one: the `opacity`, `transform` and `transform-origin` of its `in` and `out` sides, those of both in `common`, and the properties it transitions. */
   transition?: TransitionName | LayerTransitionStyles;
   /** The enter transition's length in milliseconds, 150 unless given. */
   duration?: number;
-  /** The exit transition's length in milliseconds; `duration` unless given. */
+  /** The exit transition's length in milliseconds; `duration` unless given, and 100 when neither is. */
   exitDuration?: number;
   /** `--osechi-ease-smooth` unless given. */
   timingFunction?: string;
@@ -69,7 +73,7 @@ export type PopoverOwnProps = {
   opened?: boolean;
   /** Whether the dropdown starts open while `opened` is not given. */
   defaultOpened?: boolean;
-  /** Called with the state a press on the target, a press outside or Escape asks for. A change the app makes to `opened` does not call it. */
+  /** Called with the state a press on the target, a right click on `Popover.ContextMenu`, a press outside or Escape asks for. A change the app makes to `opened` does not call it. */
   onChange?: (opened: boolean) => void;
   /** Called each time the dropdown opens, whoever opens it. */
   onOpen?: () => void;
@@ -77,7 +81,7 @@ export type PopoverOwnProps = {
   onClose?: () => void;
   /** Called when a press outside or Escape closes the dropdown, or asks a controlled one to close. */
   onDismiss?: () => void;
-  /** A Popover with `disabled` shows no dropdown, whatever `opened` is, and a press on its target does nothing. */
+  /** A Popover with `disabled` shows no dropdown, whatever `opened` is, a press on its target does nothing, and a right click on its `Popover.ContextMenu` shows the browser's menu. */
   disabled?: boolean;
   /** The side of the target the dropdown is on, and the end it lines up with. In a right-to-left `DirectionProvider`, `left` and `right` change places, and `start` and `end` follow the direction. */
   position?: FloatingPosition;
@@ -93,7 +97,7 @@ export type PopoverOwnProps = {
   hideDetached?: boolean;
   /** The dropdown's width: that of its content unless given, `target` for the width of the target, a number of pixels or any CSS length. */
   width?: number | "target" | (string & {});
-  /** The dropdown's corners, `--popover-radius`: a key of the `radius` scale, a number of pixels or any CSS length; the theme's default radius unless given. */
+  /** The dropdown's corners, `--popover-radius`: a key of the `radius` scale, a number of pixels or any CSS length; unless given, the theme's default radius, or with none the `3xl` radius up to 2rem. */
   radius?: VariableProp<typeof popoverDropdownVariables, "popover-radius">;
   /** The dropdown's shadow, `--popover-shadow`: a key of the `shadow` scale or any CSS box-shadow. */
   shadow?: VariableProp<
@@ -107,7 +111,7 @@ export type PopoverOwnProps = {
   withArrow?: boolean;
   /** The arrow's width and height in pixels. */
   arrowSize?: number;
-  /** The pixels between the arrow and the corner of the dropdown it is near. */
+  /** The pixels between the arrow and the corner of the dropdown it is near, 24 unless given. */
   arrowOffset?: number;
   /** The radius of the arrow's tip in pixels. */
   arrowRadius?: number;
@@ -137,7 +141,7 @@ export type PopoverOwnProps = {
   withinPortal?: boolean;
   /** The props of that `Portal`. */
   portalProps?: Omit<PortalProps, "children">;
-  /** How the dropdown enters and leaves, `{ duration: 150, transition: "fade" }` unless given. */
+  /** How the dropdown enters and leaves. Unless given, it grows out of its target from 90% of its size in 150 milliseconds and leaves in 100. */
   transitionProps?: PopoverTransitionProps;
   /** Called once the enter transition has run. A Popover that mounts open runs none. */
   onEnterTransitionEnd?: () => void;
@@ -154,7 +158,7 @@ export const popoverDefaults = {
   offset: 8,
   width: "max-content",
   arrowSize: 7,
-  arrowOffset: 5,
+  arrowOffset: 24,
   arrowRadius: 0,
   arrowPosition: "side",
   closeOnClickOutside: true,
@@ -176,7 +180,7 @@ export const popoverDefaults = {
 
 const outsideEvents = ["mousedown", "touchstart"] as const;
 
-const defaultTransition = { duration: 150, transition: "fade" } as const;
+const defaultTiming = { duration: 150, exitDuration: 100 } as const;
 
 const overlayDuration = 250;
 
@@ -196,6 +200,8 @@ export type PopoverBase = {
   readonly contentProps: SlotProps;
   readonly setDropdown: (element: HTMLElement) => void;
   readonly keyPressed: (event: KeyboardEvent) => void;
+  readonly opensAt: (point: FloatingPoint) => void;
+  readonly takesContextPresses: (area: HTMLElement) => () => void;
   readonly targetId: () => string;
   readonly dropdownId: () => string;
   readonly nameDropdown: (given: () => string | undefined) => void;
@@ -213,6 +219,9 @@ function isInAModalInside(dropdown: HTMLElement | undefined, target: EventTarget
   const modal = target.closest('[aria-modal="true"]');
   return modal !== null && dropdown !== undefined && !modal.contains(dropdown);
 }
+
+const isFocusLost = () =>
+  document.activeElement === null || document.activeElement === document.body;
 
 const closesAtOnce = (open: () => boolean) => () => latest(open) && open();
 
@@ -238,7 +247,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
   const opened = closesAtOnce(openedOnceLoaded);
   const shown = closesAtOnce(() => isShown(openedOnceLoaded(), props.disabled));
 
-  const transition = () => layerTransitionWith(defaultTransition, props.transitionProps);
+  const transition = () => layerTransitionWith(defaultTiming, props.transitionProps);
   const timing = createLayerTiming(transition);
   const movesAtOnce = (opens: boolean) =>
     timing.durationOf(opens) === 0 && timing.delayOf(opens) === undefined;
@@ -246,7 +255,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     opens
       ? [props.transitionProps?.onEntered, props.onEnterTransitionEnd]
       : [props.transitionProps?.onExited, props.onExitTransitionEnd];
-  let endedAtOnce = false;
+  let awaitsTheEndOf: boolean | undefined;
 
   let toldAfterTheRequest: (() => void)[] | undefined;
   let wasOpen: boolean | undefined;
@@ -255,11 +264,9 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     wasOpen = isOpen;
     if (!changes) return;
     const told = untrack(() => {
-      endedAtOnce = !props.disabled && movesAtOnce(isOpen);
-      return [
-        ...(endedAtOnce ? transitionEnds(isOpen) : []),
-        isOpen ? props.onOpen : props.onClose,
-      ];
+      const endsAtOnce = !props.disabled && movesAtOnce(isOpen);
+      awaitsTheEndOf = props.disabled || endsAtOnce ? undefined : isOpen;
+      return [...(endsAtOnce ? transitionEnds(isOpen) : []), isOpen ? props.onOpen : props.onClose];
     });
     const tell = () => callEach(told);
     if (toldAfterTheRequest === undefined) tell();
@@ -316,21 +323,73 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     return true;
   };
 
+  const contextAreas = new Set<EventTarget>();
+  const isContextPress = (event: Event) =>
+    event instanceof MouseEvent &&
+    event.button === 2 &&
+    event.composedPath().some((node) => contextAreas.has(node));
+
+  const pressedOutside = (press: Event) => {
+    if (isContextPress(press) || !ask("outside-press") || !untrack(() => props.returnFocus)) return;
+    setTimeout(() => {
+      if (isFocusLost() && !untrack(shown)) giveFocusBack();
+    });
+  };
+  const outsideEventsAsked = () => [...(props.clickOutsideEvents ?? outsideEvents)];
+  const inside = () => {
+    const target = floating.target();
+    const area = floating.area();
+    return target === undefined && area !== undefined
+      ? [floating.dropdown()]
+      : [target, floating.dropdown()];
+  };
+
   createClickOutside(
-    () => void ask("outside-press"),
-    () => [...(props.clickOutsideEvents ?? outsideEvents)],
-    () => [floating.target(), floating.dropdown()],
+    pressedOutside,
+    outsideEventsAsked,
+    inside,
     shown,
     () => props.clickOutsideCapture,
   );
 
-  const ended = whenSettled(shown, (open) => callEach(transitionEnds(open)));
+  createEffect(
+    () => shown() && outsideEventsAsked().includes("mousedown"),
+    (hears) => {
+      if (!hears) return;
+      return hearSwallowedPresses((press) => {
+        const path = press.composedPath();
+        const isInside = untrack(inside).some((node) => node !== undefined && path.includes(node));
+        if (isInside) return;
+        const [target, dropdown] = untrack(() => [floating.target(), floating.dropdown()] as const);
+        const holdsFocus = () => dropdown?.contains(document.activeElement) === true;
+        const heldFocus = holdsFocus();
+        callEach([() => pressedOutside(press), flush]);
+        if (heldFocus && (holdsFocus() || isFocusLost()) && !untrack(shown)) {
+          target?.focus({ preventScroll: true });
+        }
+      });
+    },
+  );
+
+  const [hasLeft, setHasLeft] = createSignal<boolean>((before) => !shown() && (before ?? true), {
+    ownedWrite: true,
+  });
+
+  const ended = whenSettled(shown, (open) => {
+    const isAwaited = awaitsTheEndOf === open;
+    awaitsTheEndOf = undefined;
+    if (isAwaited) callEach(transitionEnds(open));
+  });
 
   const behaviour = createBehaviour(popover, () => ({
     open: shown(),
     onOpenChangeComplete: (open) => {
-      if (!open) reopening.hasLeft();
-      if (!disposed && !endedAtOnce) ended(open);
+      if (disposed) return;
+      if (!open) {
+        reopening.hasLeft();
+        setHasLeft(!untrack(shown));
+      }
+      ended(open);
     },
     onOpenChange: (open, details) => {
       details.cancel();
@@ -359,7 +418,11 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
       finalFocus: "none" as const,
     });
 
-  const motion = createLayerMotion(transition, timing);
+  const motion = createLayerMotion(
+    () => ({ transition: growsFromTheTarget(sideOf(floating.position())), ...transition() }),
+    createOpenSinceMount(shown),
+    timing,
+  );
 
   return {
     behaviour,
@@ -369,7 +432,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     mountsDropdown: createMemo(() => !props.disabled && behaviour.present("content", contentProps)),
     hiddenByStyle: () =>
       floating.detached() ||
-      (props.keepMounted && props.keepMountedMode === "display-none" && !shown()),
+      (props.keepMounted && props.keepMountedMode === "display-none" && !shown() && hasLeft()),
     contentProps,
     setDropdown: (element) => {
       floating.setDropdown(element);
@@ -387,6 +450,14 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
       );
     },
     keyPressed,
+    opensAt: (point) => {
+      floating.pointAt(point);
+      ask("context-press");
+    },
+    takesContextPresses: (area) => {
+      contextAreas.add(area);
+      return () => contextAreas.delete(area);
+    },
     targetId,
     dropdownId,
     nameDropdown: (id) => {
@@ -426,9 +497,9 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
       }),
     overlayTiming: () => {
       const given = props.transitionProps;
-      const duration =
-        given === undefined ? defaultTransition.duration : (given.duration ?? overlayDuration);
-      return { duration, exitDuration: given?.exitDuration ?? duration };
+      if (given === undefined) return defaultTiming;
+      const duration = given.duration ?? overlayDuration;
+      return { duration, exitDuration: given.exitDuration ?? duration };
     },
   };
 }

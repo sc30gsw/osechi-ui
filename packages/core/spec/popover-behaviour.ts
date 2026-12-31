@@ -1,7 +1,7 @@
 import type { Rendered } from "#/spec/format.ts";
 import { expect, vi } from "vite-plus/test";
-import { fixture, unbuilt } from "#/spec/fixtures.ts";
-import { escape, focused, pause } from "#/spec/modal-actions.ts";
+import { atRest, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { escape, focused } from "#/spec/modal-actions.ts";
 import {
   dropdownOf,
   isShown,
@@ -48,11 +48,20 @@ async function opensWithFocusInside(rendered: Rendered) {
   dropdownOf(rendered).querySelector("button")?.focus();
 }
 
-async function fadesIn150ms(rendered: Rendered) {
+async function growsIn150ms(rendered: Rendered) {
   await shows(rendered);
   const style = getComputedStyle(dropdownOf(rendered));
-  expect(style.transitionProperty).toBe("opacity");
+  expect(style.transitionProperty).toBe("opacity, transform");
   expect(style.transitionDuration).toBe("0.15s");
+}
+
+function movesFrom(element: HTMLElement): unknown {
+  const move = element
+    .getAnimations()
+    .find((each) => each instanceof CSSTransition && each.transitionProperty === "transform");
+  return move?.effect instanceof KeyframeEffect
+    ? move.effect.getKeyframes()[0]?.transform
+    : undefined;
 }
 
 const states: readonly PopoverEntry[] = [
@@ -87,7 +96,7 @@ const states: readonly PopoverEntry[] = [
     fixture: popover({ opened: false, ...listeners }),
     assert: async (rendered) => {
       rendered.root.click();
-      await pause(50);
+      await atRest();
       expect(isShown(rendered), "after a press").toBe(false);
       expect(heard).toEqual([]);
       rendered.update({ opened: true });
@@ -106,7 +115,7 @@ const states: readonly PopoverEntry[] = [
       outside();
       await soon(() => expect(heard).toEqual(["change false"]));
       escape(dropdownOf(rendered));
-      await pause(50);
+      await atRest();
       expect(heard).toEqual(["change false", "change false"]);
       expect(isShown(rendered), "still open").toBe(true);
     },
@@ -130,7 +139,7 @@ const states: readonly PopoverEntry[] = [
     about: "prop onOpen",
     fixture: popover({ onOpen: listeners.onOpen, onClose: listeners.onClose }),
     assert: async (rendered) => {
-      await pause(20);
+      await atRest();
       expect(heard, "at the mount").toEqual([]);
       rendered.root.click();
       await shows(rendered);
@@ -173,7 +182,7 @@ const states: readonly PopoverEntry[] = [
     fixture: popover({ disabled: true, defaultOpened: true, ...listeners }),
     assert: async (rendered) => {
       rendered.root.click();
-      await pause(50);
+      await atRest();
       expect(rendered.all({ of: "PopoverDropdown", part: "root" }), "dropdowns").toHaveLength(0);
       expect(heard).toEqual([]);
     },
@@ -192,7 +201,7 @@ const dismissals: readonly PopoverEntry[] = [
       await shows(rendered);
       outside("mousedown", dropdownOf(rendered));
       outside("mousedown", rendered.root);
-      await pause(20);
+      await atRest();
       expect(heard, "inside").toEqual([]);
       outside();
       await shows(rendered, false);
@@ -211,7 +220,7 @@ const dismissals: readonly PopoverEntry[] = [
     assert: async (rendered) => {
       await shows(rendered);
       outside();
-      await pause(50);
+      await atRest();
       expect(isShown(rendered), "open").toBe(true);
       expect(heard).toEqual([]);
     },
@@ -225,7 +234,7 @@ const dismissals: readonly PopoverEntry[] = [
       await shows(rendered);
       outside();
       outside("touchstart");
-      await pause(50);
+      await atRest();
       expect(isShown(rendered), "after the default events").toBe(true);
       outside("contextmenu");
       await shows(rendered, false);
@@ -257,7 +266,7 @@ const dismissals: readonly PopoverEntry[] = [
       rendered.container.append(stops);
       await shows(rendered);
       outside("mousedown", stops);
-      await pause(50);
+      await atRest();
       expect(isShown(rendered), "with no capture").toBe(true);
       rendered.update({ clickOutsideCapture: true });
       outside("mousedown", stops);
@@ -271,7 +280,7 @@ const dismissals: readonly PopoverEntry[] = [
     fixture: popover({ keepMounted: true, onDismiss: listeners.onDismiss }),
     assert: async () => {
       outside();
-      await pause(50);
+      await atRest();
       expect(heard).toEqual([]);
     },
   }),
@@ -300,7 +309,7 @@ const dismissals: readonly PopoverEntry[] = [
     assert: async (rendered) => {
       await shows(rendered);
       inside(rendered);
-      await pause(50);
+      await atRest();
       expect(isShown(rendered), "open").toBe(true);
       expect(heard).toEqual([]);
     },
@@ -315,7 +324,7 @@ const dismissals: readonly PopoverEntry[] = [
       await shows(rendered);
       rendered.root.focus();
       escape();
-      await pause(50);
+      await atRest();
       expect(isShown(rendered), "open").toBe(true);
       expect(heard).toEqual([]);
     },
@@ -402,7 +411,7 @@ const dismissals: readonly PopoverEntry[] = [
     assert: async (rendered) => {
       await shows(rendered);
       inside(rendered);
-      await pause(50);
+      await atRest();
       expect(isShown(rendered), "with the default prevented").toBe(true);
       inside(rendered);
       await shows(rendered, false);
@@ -438,7 +447,7 @@ const focusing: readonly PopoverEntry[] = [
       elsewhere.focus();
       rendered.root.click();
       await shows(rendered, false);
-      await pause(50);
+      await atRest();
       expect(focused(), "focus").toBe(elsewhere);
     },
   }),
@@ -466,7 +475,7 @@ const focusing: readonly PopoverEntry[] = [
       rendered.root.focus();
       rendered.root.click();
       await shows(rendered);
-      await pause(50);
+      await atRest();
       expect(focused(), "focus").toBe(rendered.root);
       const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
       rendered.root.dispatchEvent(tab);
@@ -571,10 +580,46 @@ const ends = {
 const transitions: readonly PopoverEntry[] = [
   held({
     id: "Popover.transition.default",
-    says: "with transitionProps unset the dropdown fades in 150ms",
+    says: "with transitionProps unset the dropdown grows in 150ms",
     about: "prop transitionProps",
     fixture: opened({ transitionProps: undefined }),
-    assert: fadesIn150ms,
+    assert: growsIn150ms,
+  }),
+  held({
+    id: "Popover.transition.from-the-target",
+    says: "with no transition given the dropdown grows from 90% of its size, 4 pixels nearer its target, out of the middle of the target's side, and is given 95% to leave to",
+    about: "prop transitionProps",
+    fixture: popover({ transitionProps: { duration: 60_000 } }),
+    assert: async (rendered) => {
+      rendered.root.click();
+      await soon(() => {
+        const dropdown = dropdownOf(rendered);
+        expect(movesFrom(dropdown)).toBe("translateY(-4px) scale(0.9)");
+        const [x, y] = getComputedStyle(dropdown).transformOrigin.split(" ").map(Number.parseFloat);
+        const { offsetLeft } = dropdown;
+        const target = rendered.root.getBoundingClientRect();
+        expect(offsetLeft + (x ?? 0), "across").toBeCloseTo(target.x + target.width / 2, -0.5);
+        expect(y, "above the dropdown").toBeLessThanOrEqual(0);
+      });
+      rendered.root.click();
+      await soon(() =>
+        expect(
+          getComputedStyle(dropdownOf(rendered)).getPropertyValue("--layer-out-transform"),
+        ).toBe("scale(0.95)"),
+      );
+    },
+  }),
+  held({
+    id: "Popover.transition.rests-untransformed",
+    says: "once it is in, the dropdown has no transform, so a fixed element inside it stands where the page puts it",
+    about: "prop transitionProps",
+    fixture: opened(),
+    assert: async (rendered) => {
+      await shows(rendered);
+      await soon(() =>
+        expect(getComputedStyle(dropdownOf(rendered)).transform, "at rest").toBe("none"),
+      );
+    },
   }),
   held({
     id: "Popover.transition.given",
@@ -617,10 +662,10 @@ const transitions: readonly PopoverEntry[] = [
   }),
   held({
     id: "Popover.transition.callback-only",
-    says: "transitionProps with a callback alone keeps the fade and its 150ms",
+    says: "transitionProps with a callback alone keeps the default transition and its 150ms",
     about: "prop onExitTransitionEnd",
     fixture: opened({ transitionProps: { onExited: says("exited") } }),
-    assert: fadesIn150ms,
+    assert: growsIn150ms,
   }),
 ];
 

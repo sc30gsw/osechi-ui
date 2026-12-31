@@ -1,11 +1,11 @@
+import { contractFileOf, contractFiles } from "#/packages/core/tests/contract-share.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const componentTests = [
+const fixedCaseTests = [
   "packages/core/tests/box.test.tsx",
   "packages/core/tests/carried-consumer-wins.test.tsx",
   "packages/core/tests/color-scheme.test.tsx",
   "packages/core/tests/colors.test.tsx",
-  "packages/core/tests/component-contract.test.tsx",
   "packages/core/tests/headless.test.tsx",
   "packages/core/tests/layout.test.tsx",
   "packages/core/tests/nullish-keeps-own.test.tsx",
@@ -21,8 +21,13 @@ const componentTests = [
   "packages/core/tests/ui-sdk-strict.test.tsx",
 ];
 
+const boxCaseFiles = ["packages/core/tests/box.test.tsx", "packages/core/tests/colors.test.tsx"];
+
 export default skillChecks({
-  run: [{ tool: "vitest", files: componentTests, seed: -413326733 }],
+  run: [
+    { tool: "vitest", files: contractFiles, seed: -413326733 },
+    { tool: "vitest", files: fixedCaseTests, seed: -413326733 },
+  ],
   breaks: [
     {
       name: "Box drops its root props",
@@ -36,15 +41,18 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: componentTests, seed: -413326733 },
+          run: { tool: "vitest", files: [...boxCaseFiles, contractFileOf("Box")], seed: -413326733 },
           expect: {
             fail: [
-              { file: "packages/core/tests/component-contract.test.tsx", test: "Box starts its root with exactly the classes of its compiled root styles" },
+              { file: contractFileOf("Box"), test: "Box starts its root with exactly the classes of its compiled root styles" },
               { file: "packages/core/tests/box.test.tsx", test: "Box: a responsive value sets its base and each breakpoint it names" },
               { file: "packages/core/tests/colors.test.tsx", test: "the colour style props resolve a palette, its shade and the primary the way color does" },
             ],
-            othersPass: true,
           },
+        },
+        {
+          run: { tool: "vitest", files: fixedCaseTests.filter((file) => !boxCaseFiles.includes(file)), seed: -413326733 },
+          expect: { pass: [{ file: "packages/core/tests/headless.test.tsx", test: "bindSlot reaches the consumer's and the component's handlers with an event whose default is already prevented" }] },
         },
       ],
     },
@@ -60,19 +68,18 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["packages/core/tests/component-contract.test.tsx"], seed: -413326733 },
+          run: { tool: "vitest", files: [contractFileOf("Collapse"), contractFileOf("AccordionPanel")], seed: -413326733 },
           expect: {
             fail: [
               {
-                file: "packages/core/tests/component-contract.test.tsx",
+                file: contractFileOf("Collapse"),
                 test: "Collapse with unstyled drops every class of its compiled styles",
               },
               {
-                file: "packages/core/tests/component-contract.test.tsx",
+                file: contractFileOf("AccordionPanel"),
                 test: "AccordionPanel with unstyled drops every class of its compiled styles",
               },
             ],
-            othersPass: true,
           },
         },
       ],
@@ -84,21 +91,20 @@ export default skillChecks({
         {
           file: "packages/core/src/LoadingOverlay.tsx",
           replace:
-            '<Loader unstyled={props.unstyled} {...part("loader", () => props.loaderProps)} />',
-          with: '<div {...part("loader")}>\n          <Loader unstyled={props.unstyled} {...props.loaderProps} />\n        </div>',
+            '<Loader\n              role="presentation"\n              unstyled={props.unstyled}\n              {...part("loader", () => props.loaderProps)}\n            />',
+          with: '<div {...part("loader")}>\n              <Loader role="presentation" unstyled={props.unstyled} {...props.loaderProps} />\n            </div>',
         },
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["packages/core/tests/component-contract.test.tsx"], seed: -413326733 },
+          run: { tool: "vitest", files: [contractFileOf("LoadingOverlay")], seed: -413326733 },
           expect: {
             fail: [
               {
-                file: "packages/core/tests/component-contract.test.tsx",
+                file: contractFileOf("LoadingOverlay"),
                 test: "LoadingOverlay renders, under its fixture, the root on one element",
               },
             ],
-            othersPass: true,
           },
         },
       ],
@@ -111,7 +117,7 @@ export default skillChecks({
           file: "packages/core/src/part-sources.ts",
           replace:
             "function sourcesOf(styling: PartStyling, name: string): readonly Source[] {\n  return [...themeSourcesOf(styling, name), ...givenSourcesOf(styling, name)];\n}",
-          with: "function sourcesOf(styling: PartStyling, name: string): readonly Source[] {\n  const as = carriedAs(styling.carried(), name);\n  const themes = themeSourcesOf(styling, name);\n  const given = givenSourcesOf(styling, name);\n  return as === undefined\n    ? [...themes, ...given]\n    : [themes[0], given[0], ...themes.slice(1), ...given.slice(1)];\n}",
+          with: "function sourcesOf(styling: PartStyling, name: string): readonly Source[] {\n  const themes = themeSourcesOf(styling, name);\n  const given = givenSourcesOf(styling, name);\n  return carriersOf(styling.carried(), name).length === 0\n    ? [...themes, ...given]\n    : [themes[0], given[0], ...themes.slice(1), ...given.slice(1)];\n}",
         },
       ],
       steps: [
@@ -143,14 +149,14 @@ export default skillChecks({
         {
           file: "packages/core/src/parts.ts",
           replace:
-            "stableClass(component, name),\n                  consumerClasses(styling, name),",
-          with: "stableClass(component, name), themeClasses(styling, name), consumerClasses(styling, name),",
+            "consumerClasses(styling, name),",
+          with: "themeClasses(styling, name), consumerClasses(styling, name),",
         },
         {
           file: "packages/core/src/parts.ts",
           replace:
-            "wrappedParts().map((name) => [name, consumerStyle(styling, name)]),",
-          with: "wrappedParts().map((name) => [name, partStyle(styling, name)]),",
+            "ofEachWrappedPart((name) => consumerStyle(styling, name)),",
+          with: "ofEachWrappedPart((name) => partStyle(styling, name)),",
         },
       ],
       steps: [

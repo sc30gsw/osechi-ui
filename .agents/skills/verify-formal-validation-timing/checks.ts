@@ -1,22 +1,27 @@
 import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.validationTiming;
+const model = "formal/validation-timing/ValidationTiming.tla.ts";
 const kernel = "packages/form/src/internal-timing.ts";
-const differential = "tests/formal-differential.test.ts";
 const movesModel = formalModels.validationMoves;
 const lists = "packages/form/src/internal-lists.ts";
 const movesDifferential = "tests/formal-moves-differential.test.ts";
 const movesReplay =
   "the validation moves model takes, from each state it reaches, the steps that the kernels in packages/form/src/internal-timing.ts and internal-lists.ts give for a start, a settle, a wait, a fire and each list change";
-const replay =
-  "the validation timing model takes, from each state it reaches, the steps that the kernel in packages/form/src/internal-timing.ts gives for a start, a settle, a wait, a fire, a reset, a submit and a settled submit";
+const waitsForAnotherRun = {
+  run: { tool: "tlc", model },
+  expect: {
+    fail: [
+      { file: model, saying: "Invariant theKernelWaitsExactlyForTheCurrentRuns is violated" },
+    ],
+  },
+} as const;
 
 export default skillChecks({
   run: [
     { tool: "tlc", model },
     { tool: "tlc", model: movesModel },
-    { tool: "vitest", files: [differential, movesDifferential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: [movesDifferential, "tests/formal-kernels.test.ts"] },
   ],
   breaks: [
     {
@@ -30,33 +35,7 @@ export default skillChecks({
           with: "    return { timing: timingWith(timing, { form: 0 }), current: true };",
         },
       ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
-    },
-    {
-      name: "the model lets a superseded result write its errors",
-      why: "The model's rule that a stale result never writes must fail when a settle writes whatever the ticket.",
-      edits: [
-        {
-          file: model,
-          replace: "  /\\ shown' = IF IsCurrent(t) THEN [shown EXCEPT ![run.scope] = t] ELSE shown",
-          with: "  /\\ shown' = [shown EXCEPT ![run.scope] = t]",
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: { fail: [{ file: model, saying: "aStaleResultNeverWrites" }] },
-        },
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
+      steps: [waitsForAnotherRun],
     },
     {
       name: "a reset leaves the current form ticket in place",
@@ -68,12 +47,7 @@ export default skillChecks({
           with: "          fields: new Map(),\n",
         },
       ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [differential] },
-          expect: { fail: [{ file: differential, test: replay }] },
-        },
-      ],
+      steps: [waitsForAnotherRun],
     },
     {
       name: "a list change leaves what is in flight at its old path",
@@ -81,7 +55,7 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "      return { timing: moved(timing, event.follow), current: true };",
+          replace: "      return { timing: moved(timing, event.fields, event.waiting), current: true };",
           with: "      return { timing, current: true };",
         },
       ],
@@ -98,7 +72,7 @@ export default skillChecks({
       edits: [
         {
           file: lists,
-          replace: "  return { ...unjudged, ...followedKeys(judged, follow) };",
+          replace: "  return { ...kept, ...followedKeys(judged, follow) };",
           with: "  return followedKeys(judged, follow);",
         },
       ],

@@ -50,12 +50,24 @@ onEveryTemporal(() => {
     ["2021-09-13 12:05 AM", "YYYY-MM-DD hh:mm A", "2021-09-13 00:05:00"],
     ["2021-09-13 12:05 pm", "YYYY-MM-DD hh:mm A", "2021-09-13 12:05:00"],
     ["2021-09-13 9:05", "YYYY-MM-DD h:mm", "2021-09-13 09:05:00"],
+    ["2021-09-13 12:05", "YYYY-MM-DD h:mm", "2021-09-13 12:05:00"],
+    ["13 at 9:05", "D[ at ]H:mm", "2022-05-13 09:05:00"],
+    ["2021 09", "YYYY[  ]MM", "2021-09-01 00:00:00"],
   ])("reads %s in %s", (text, format, value) => {
     expect(read(text, format)).toBe(value);
   });
 
   test("reads the names of a locale written with an underscore", () => {
     expect(read("13 setembro 2021", "D MMMM YYYY", "pt_BR")).toBe("2021-09-13 00:00:00");
+  });
+
+  test("reads a name in capitals as its language writes them", () => {
+    expect(read("13 KASIM 2021", "D MMMM YYYY", "tr")).toBe("2021-11-13 00:00:00");
+  });
+
+  test("reads AM and PM in a language that has its own day periods", () => {
+    expect(read("2021-09-13 9:05 AM", "YYYY-MM-DD h:mm A", "ja")).toBe("2021-09-13 09:05:00");
+    expect(read("2021-09-13 9:05 PM", "YYYY-MM-DD h:mm A", "ja")).toBe("2021-09-13 21:05:00");
   });
 
   test("fills in what the format does not hold from today", () => {

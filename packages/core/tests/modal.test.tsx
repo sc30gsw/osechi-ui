@@ -46,7 +46,7 @@ test("the Close button takes closeButtonProps as the props of a CloseButton, ove
       "data-kept": "own",
       "data-own": "y",
       size: "lg",
-      variant: "transparent",
+      variant: "subtle",
     } as never,
     attributes: { close: { "data-kept": "part", "data-part": "z" } },
   });
@@ -59,7 +59,7 @@ test("the Close button takes closeButtonProps as the props of a CloseButton, ove
     "data-own": "y",
     "data-part": "z",
     "data-size": "lg",
-    "data-variant": "transparent",
+    "data-variant": "subtle",
   });
   expect(Object.keys(written)).not.toContain("");
   expect(Object.keys(written)).not.toContain("a b");

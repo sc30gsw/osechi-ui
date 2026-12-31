@@ -1,4 +1,12 @@
-import { Dropzone, type DropzoneProps } from "@osechi/dropzone";
+import { Image, SimpleGrid, Stack } from "@osechi/core";
+import {
+  Dropzone,
+  type DropzoneProps,
+  IMAGE_MIME_TYPE,
+  MS_WORD_MIME_TYPE,
+  PDF_MIME_TYPE,
+} from "@osechi/dropzone";
+import { createMemo, createSignal, For, onCleanup } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -23,6 +31,7 @@ const meta = {
       <Dropzone.Accept>Drop to add the files</Dropzone.Accept>
       <Dropzone.Reject>These files cannot be added</Dropzone.Reject>
       <Dropzone.Idle>Drag files here, or press to pick them</Dropzone.Idle>
+      <Dropzone.Uploading>Uploading the files</Dropzone.Uploading>
     </Dropzone>
   ),
 } satisfies ComponentMeta<typeof Dropzone>;
@@ -67,6 +76,55 @@ export const FilledColors: Story = {
   },
 };
 
+export const TakesDocumentsByTheirMimeTypes: Story = {
+  args: { accept: [...PDF_MIME_TYPE, ...MS_WORD_MIME_TYPE] },
+  play: async ({ args, canvasElement }) => {
+    await dropOn(rootIn(canvasElement), [photo]);
+    await expect(args.onDrop).not.toHaveBeenCalled();
+    await dropOn(rootIn(canvasElement), [pdf]);
+    await expect(args.onDrop).toHaveBeenCalledExactlyOnceWith([pdf]);
+  },
+};
+
+const drawing = new File(
+  [
+    '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#0b5fae"/></svg>',
+  ],
+  "drawing.svg",
+  { type: "image/svg+xml" },
+);
+
+function Preview(props: { file: File }) {
+  const address = createMemo(() => {
+    const made = URL.createObjectURL(props.file);
+    onCleanup(() => URL.revokeObjectURL(made));
+    return made;
+  });
+  return <Image src={address()} alt={props.file.name} h={96} radius="md" fit="contain" />;
+}
+
+export const PreviewsOfThePictures: Story = {
+  args: { accept: IMAGE_MIME_TYPE },
+  render: (args) => {
+    const [pictures, setPictures] = createSignal<readonly File[]>([]);
+    return (
+      <Stack gap="sm">
+        <Dropzone {...args} onDrop={(files) => setPictures((shown) => [...shown, ...files])}>
+          Drag pictures here, or press to pick them
+        </Dropzone>
+        <SimpleGrid cols={4}>
+          <For each={pictures()}>{(file) => <Preview file={file} />}</For>
+        </SimpleGrid>
+      </Stack>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await dropOn(rootIn(canvasElement), [drawing]);
+    const picture = await canvas.findByRole<HTMLImageElement>("img", { name: "drawing.svg" });
+    await waitFor(() => expect(picture.naturalWidth).toBe(96));
+  },
+};
+
 export const RejectsLargeFiles: Story = {
   args: { maxSize: 0 },
   play: async ({ args, canvasElement }) => {
@@ -79,14 +137,57 @@ export const RejectsLargeFiles: Story = {
 };
 
 export const Loading: Story = {
-  args: { loading: true, loaderProps: { type: "dots" } },
+  args: { loading: true },
   play: async ({ args, canvas, canvasElement }) => {
-    await expect(canvas.getByRole("status", { name: "Loading" })).toHaveAttribute(
-      "data-type",
-      "dots",
+    const loading = canvas.getByRole("status");
+    await expect(loading).toHaveTextContent("Loading");
+    await expect(loading.querySelector("[data-type]")).toHaveAttribute("data-type", "oval");
+    await dropOn(rootIn(canvasElement), [photo]);
+    await expect(args.onDrop).not.toHaveBeenCalled();
+  },
+};
+
+export const LoadingWithAnotherLoader: Story = {
+  args: { loading: true },
+  render: (args: DropzoneProps) => (
+    <Stack>
+      <Dropzone {...args} loaderProps={{ type: "bars" }}>
+        Drag photos here
+      </Dropzone>
+      <Dropzone {...args} loaderProps={{ type: "dots" }}>
+        Drag songs here
+      </Dropzone>
+      <Dropzone {...args} loadingLabel="" loaderProps={{ children: "Reading the files" }}>
+        Drag letters here
+      </Dropzone>
+    </Stack>
+  ),
+  play: async ({ canvas }) => {
+    const [bars, dots, own] = canvas.getAllByRole("status");
+    await expect(bars?.querySelector('[data-type="bars"]')).toBeInTheDocument();
+    await expect(dots?.querySelector('[data-type="dots"]')).toBeInTheDocument();
+    await expect(own).toHaveTextContent(/^Reading the files$/u);
+  },
+};
+
+export const Uploading: Story = {
+  args: { progress: 40, progressProps: { "aria-label": "Photos sent" } },
+  play: async ({ args, canvas, canvasElement }) => {
+    await expect(canvas.getByText("Uploading the files")).toBeVisible();
+    await expect(canvas.queryByText("Drag files here, or press to pick them")).toBeNull();
+    await expect(canvas.getByRole("progressbar", { name: "Photos sent" })).toHaveAttribute(
+      "aria-valuenow",
+      "40",
     );
     await dropOn(rootIn(canvasElement), [photo]);
     await expect(args.onDrop).not.toHaveBeenCalled();
+  },
+};
+
+export const LoadingLabel: Story = {
+  args: { loading: true, loadingLabel: "Reading the photos" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^Reading the photos$/u);
   },
 };
 

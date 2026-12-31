@@ -10,5 +10,5 @@ import type { MaskFormatOptions } from "#/src/types.ts";
  * ```
  */
 export function isMaskComplete(masked: string, options: MaskFormatOptions): boolean {
-  return isFilled(masked, layoutReading(options, masked).slots);
+  return isFilled(masked.split(""), layoutReading(options, masked).slots);
 }

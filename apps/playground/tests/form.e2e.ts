@@ -166,7 +166,7 @@ describe("the Form section in a freshly hydrated page", () => {
 
   test("errors start, change and clear from outside the validation", async ({ browser }) => {
     await focusOn(browser, "form", "@osechi/form");
-    const { choose, press, says, silent, reads } = driving(browser);
+    const { choose, press, says, silent, reads, holds } = driving(browser);
     await choose("Errors");
     await says("This card has expired");
     await caption(
@@ -184,7 +184,15 @@ describe("the Form section in a freshly hydrated page", () => {
     await caption(
       browser,
       "@osechi/form",
-      "Errors: after. Both fields are refused. Now every error is cleared.",
+      "Errors: after. Both fields are refused. Now setValues fills in the holder.",
+    );
+    await press("Fill in the holder");
+    await holds("Card holder", "Aya");
+    await reads("Fields with an error", '["card"]');
+    await caption(
+      browser,
+      "@osechi/form",
+      "Errors: only the holder's error is gone. Now every error is cleared.",
     );
     await press("Clear every error");
     await reads("Fields with an error", "[]");
@@ -245,9 +253,15 @@ describe("the Form section in a freshly hydrated page", () => {
     await timing.silent("Choose a day");
     await timing.field("On leaving").focus();
     await timing.says("Choose a day");
-    await timing.field("PinInput").first().focus();
+    await timing.field("PinInput 1 of 4").focus();
     await timing.reads("Code touched", "true");
     await timing.silent("Four characters");
+    await timing.field("On leaving").focus();
+    await timing.says("Four characters");
+    await timing.field("PinInput 1 of 4").pressSequentially("1234");
+    await timing.field("On leaving").focus();
+    await timing.silent("Four characters");
+    await timing.field("PinInput 2 of 4").press("Delete");
     await timing.field("On leaving").focus();
     await timing.says("Four characters");
     await caption(
@@ -324,7 +338,9 @@ describe("the Form section in a freshly hydrated page", () => {
     await caption(browser, "@osechi/form", "Validators: with valid values none is refused.");
   });
 
-  test("nested objects and lists keep each value and error on its own row", async ({ browser }) => {
+  test("nested objects and lists keep each value and error on its own row, and a list has a rule of its own", async ({
+    browser,
+  }) => {
     await focusOn(browser, "form", "@osechi/form");
     const { choose, press, type, says, reads, holds } = driving(browser);
     await choose("Nested fields");
@@ -352,6 +368,27 @@ describe("the Form section in a freshly hydrated page", () => {
       "@osechi/form",
       "Nested fields: the first row is gone and the error moved up with its row.",
     );
+    await press("Swap the first two");
+    await reads("Team errors", '["crew.0.name"]');
+    await press("Replace the first");
+    await holds("Member 1", "Sota");
+    await reads("Team errors", "[]");
+    await caption(
+      browser,
+      "@osechi/form",
+      "Nested fields: Sota took the place of the refused row, whose error is gone.",
+    );
+    await press("Remove member 1");
+    await press("Remove member 1");
+    await says("Keep at least one member");
+    await reads("Team errors", '["crew"]');
+    await caption(
+      browser,
+      "@osechi/form",
+      "Nested fields: with no member left, the rule of the list itself refuses it at once.",
+    );
+    await press("Add a member");
+    await reads("Team errors", "[]");
   });
 
   test("a form knows what was touched, changed and is being sent", async ({ browser }) => {
@@ -416,6 +453,76 @@ describe("the Form section in a freshly hydrated page", () => {
       "@osechi/form",
       "getInputProps: the radio and the mark both wrote their value.",
     );
+  });
+
+  test("a part of the page takes one field of the form, and buttons move the focus to an input", async ({
+    browser,
+  }) => {
+    await focusOn(browser, "form", "@osechi/form");
+    const { choose, press, type, field, holds, says, silent, reads } = driving(browser);
+    const isFocused = (name: string) =>
+      expect.poll(() => field(name).evaluate((node) => node === document.activeElement)).toBe(true);
+    await choose("getField");
+    await caption(
+      browser,
+      "@osechi/form",
+      "getField: before. It is no gift, so an empty card is fine when it is checked.",
+    );
+    await press("Check Card");
+    await field("It is a gift").check();
+    await silent("Write the card of a gift");
+    await press("Check Card");
+    await says("Write the card of a gift");
+    await caption(
+      browser,
+      "@osechi/form",
+      "getField: after. For a gift, the same check refuses the empty card.",
+    );
+    await type("Card", "Happy new year");
+    await silent("Write the card of a gift");
+    await reads("Card touched", "true");
+    await press("Check Mail");
+    await says("Not an address");
+    await press("Reset Card");
+    await holds("Card", "");
+    await reads("Card touched", "false");
+    await says("Not an address");
+    await press("Check Coupon");
+    await says("No coupon");
+    await caption(
+      browser,
+      "@osechi/form",
+      "getField: only the card was reset. The coupon is a field with no form, in the same part.",
+    );
+    await press("Go to the mail");
+    await isFocused("Mail");
+    await press("Go to the size");
+    await isFocused("Large");
+    await caption(
+      browser,
+      "@osechi/form",
+      "focusInput: the focus went to the mail, then past the size that is sold out to the next.",
+    );
+  });
+
+  test("an input of the app's own drops its half-typed text when the form is reset or written", async ({
+    browser,
+  }) => {
+    await focusOn(browser, "form", "@osechi/form");
+    const { choose, press, type, holds, reads } = driving(browser);
+    await choose("createFormField");
+    await type("Guests", "4 or");
+    await holds("Guests", "4 or");
+    await reads("Table", "{}");
+    await caption(browser, "@osechi/form", "createFormField: before. 4 or is no number yet.");
+    await press("Reset the table");
+    await holds("Guests", "");
+    await caption(browser, "@osechi/form", "createFormField: after. The reset emptied the field.");
+    await type("Guests", "x");
+    await press("A table for 4");
+    await holds("Guests", "4");
+    await reads("Table", '{"guests":4}');
+    await caption(browser, "@osechi/form", "createFormField: the form wrote 4 over a letter.");
   });
 
   test("both modes show, read and write a value and keep a conditional field", async ({

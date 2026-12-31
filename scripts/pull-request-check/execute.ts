@@ -1,8 +1,16 @@
+import { randomInt } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { engineNames } from "#/scripts/browser-engines.mjs";
+import { engineNames } from "#/scripts/browser-engines.ts";
+import { storySpec } from "#/scripts/fails-first.ts";
 import { git } from "#/scripts/git.ts";
+import {
+  keptStoryRecords,
+  onlyTheStories,
+  playedStoriesVariable,
+  unreachedComponentsVariable,
+} from "#/scripts/repository.ts";
 import type { Run } from "#/scripts/skill-checks.ts";
 import {
   cleanEnvironment,
@@ -16,6 +24,7 @@ import { mainRef } from "#/scripts/pull-request-check/base.ts";
 import type { Check, CheckId } from "#/scripts/pull-request-check/plan.ts";
 import { configOf } from "#/scripts/pull-request-check/reads.ts";
 import type { KnownRed, Seen } from "#/scripts/pull-request-check/record.ts";
+import { whyIn } from "#/scripts/pull-request-check/why.ts";
 
 export type Execute = (check: Check) => Promise<Seen>;
 export type FailedOnBase = (
@@ -23,6 +32,8 @@ export type FailedOnBase = (
   failed: readonly string[],
 ) => Promise<readonly KnownRed[]>;
 
+const playgroundConfig = "e2e.config.ts";
+const seedOfThisCommand = randomInt(2 ** 31);
 const minute = 60_000;
 const longest = 60 * minute;
 type Command = readonly [string, ...string[]];
@@ -33,8 +44,10 @@ const commandsAgainst = (base: string): Partial<Record<CheckId, readonly Command
     ["vp", "check", "--deny-warnings"],
     ["vp", "run", "lint:solid"],
     ["vp", "run", "check:fallow"],
+    ["vp", "run", "check:workflows"],
     ["node", "scripts/check-fixes-carry-tests.ts", base, "HEAD", mainRef],
     ["node", "scripts/check-fallow-audit.ts", base],
+    ["node", "scripts/check-stylesheet-growth.ts", base],
   ],
   "fix proofs": [
     ["node", "scripts/check-raised-timeouts.ts", base, "HEAD", mainRef],
@@ -44,13 +57,21 @@ const commandsAgainst = (base: string): Partial<Record<CheckId, readonly Command
 
 const engines: Partial<Record<CheckId, string>> = {
   "related tests": "chromium",
+  "related e2e": "chromium",
   "story spec": "chromium",
   "shared code": "webkit",
 };
 
-function runsOf({ id, files }: Check): Run[] {
+function runsOf({ id, files }: Check, storyRecords: string | undefined): Run[] {
   if (id === "story spec")
-    return [{ tool: "vitest", files: [], projects: ["stories", "story spec"], timeoutMs: longest }];
+    return [
+      {
+        tool: "vitest",
+        files: storyRecords === undefined ? [] : [...new Set([...files, storySpec])],
+        projects: ["stories", "story spec"],
+        timeoutMs: longest,
+      },
+    ];
   const e2e = Map.groupBy(
     files.filter((file) => file.endsWith(".e2e.ts")),
     configOf,
@@ -59,28 +80,49 @@ function runsOf({ id, files }: Check): Run[] {
   return [
     ...(vitest.length > 0 ? [{ tool: "vitest", files: vitest, timeoutMs: longest } as const] : []),
     ...[...e2e].map(
-      ([config, own]) => ({ tool: "e2e", config, files: own, timeoutMs: longest }) as const,
+      ([config, own]) =>
+        ({
+          tool: "e2e",
+          ...(config === playgroundConfig ? {} : { config }),
+          files: own,
+          timeoutMs: longest,
+        }) as const,
     ),
   ];
 }
 
-export function executeIn(root: string, base: string): Execute {
+function environmentOf(check: Check, root: string, storyRecords: string | undefined) {
+  return withTheTreesOwnBin(
+    {
+      ...cleanEnvironment(seedOfThisCommand),
+      CI: "1",
+      OSECHI_ENGINES: engines[check.id] ?? engineNames.join(" "),
+      ...(storyRecords === undefined || check.id !== "story spec"
+        ? {}
+        : {
+            [keptStoryRecords]: storyRecords,
+            ...(check.playedStories === undefined
+              ? {}
+              : { [playedStoriesVariable]: onlyTheStories(check.playedStories) }),
+          }),
+      ...(check.unreachedComponents === undefined
+        ? {}
+        : { [unreachedComponentsVariable]: check.unreachedComponents.join(" ") }),
+    },
+    root,
+  );
+}
+
+export function executeIn(root: string, base: string, storyRecords?: string): Execute {
   const commands = commandsAgainst(base);
   return async (check) => {
-    const env = withTheTreesOwnBin(
-      {
-        ...cleanEnvironment(),
-        CI: "1",
-        OSECHI_ENGINES: engines[check.id] ?? engineNames.join(" "),
-      },
-      root,
-    );
+    const env = environmentOf(check, root, storyRecords);
     const steps = [
       ...(commands[check.id] ?? []).map(([command, ...args]) => async () => ({
         ...(await runCommand(command, args, root, env, longest)),
         tests: [],
       })),
-      ...runsOf(check).map((run) => () => defaultExecute(run, root, env)),
+      ...runsOf(check, storyRecords).map((run) => () => defaultExecute(run, root, env)),
     ];
     const seen: Seen["tests"][number][] = [];
     let exit: number | undefined = 0;
@@ -98,10 +140,10 @@ export function executeIn(root: string, base: string): Execute {
         exit = code;
       }
       seen.push(
-        ...tests.map(({ file, name, state, besideAnError }) => ({
+        ...tests.map(({ file, name, messages, state, besideAnError }) => ({
           file,
           name,
-          state,
+          ...(state === "failed" ? { state, why: whyIn(messages, root) } : { state }),
           ...(besideAnError === true ? { besideAnError } : {}),
         })),
       );
@@ -117,8 +159,10 @@ export function failedOnBaseIn(root: string, base: string): FailedOnBase {
     try {
       installIfNeeded(tree);
       const { tests } = await executeIn(tree, base)({ ...check, files: failed });
-      return tests.flatMap(({ file, name, state }) =>
-        state === "failed" && failed.includes(file) ? [{ check: check.id, file, name }] : [],
+      return tests.flatMap((test) =>
+        test.state === "failed" && failed.includes(test.file)
+          ? [{ check: check.id, file: test.file, name: test.name, why: test.why }]
+          : [],
       );
     } finally {
       removeWorktree(root, tree);

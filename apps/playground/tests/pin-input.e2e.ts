@@ -7,14 +7,16 @@ import {
   pinInputSectionId,
   type pinInputToggles,
 } from "#/src/sections/pin-input-setups.ts";
-import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { holdTheScriptBack } from "#/tests/support/held-script.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 
+const test = base.extend(showsOnly("../src/sections/PinInputSection.tsx"));
+
 const component = "PinInput";
-const clientScript = "**/assets/**/*.js";
 
 function driveOf(page: Page) {
   const section = inSection(page, pinInputSectionId);
@@ -53,28 +55,7 @@ function driveOf(page: Page) {
   };
 }
 
-async function withTheScriptHeldBack(page: Page) {
-  const isHydrated = () =>
-    page.evaluate((mark) => document.documentElement.hasAttribute(mark), hydratedMark);
-  let release = () => {};
-  const released = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route(clientScript, async (route) => {
-    await released;
-    await route.continue();
-  });
-  await page.reload({ waitUntil: "commit" });
-  await driveOf(page).voucher.nth(3).waitFor();
-  return {
-    run: async () => {
-      expect(await isHydrated()).toBe(false);
-      release();
-      await expect.poll(isHydrated).toBe(true);
-    },
-    stop: () => page.unroute(clientScript),
-  };
-}
+const withTheScriptHeldBack = (page: Page) => holdTheScriptBack(page, driveOf(page).voucher.nth(3));
 
 describe("the pin inputs of the playground", () => {
   test("typed digits fill the cells one after another, a letter is turned away, Backspace goes back, a paste fills them all, and the app hears each change and one completed code", async ({
@@ -111,6 +92,15 @@ describe("the pin inputs of the playground", () => {
     await expect.poll(() => told("Completed")).toBe("482913");
     expect(await told("Asked for")).toBe("482913");
     await caption(browser, component, "Paste: 482 913 fills every cell, and the code is complete.");
+
+    await live.nth(1).click();
+    await caption(browser, component, "Delete: before. The second cell shows an 8.");
+    await page.keyboard.press("Delete");
+    await expect.poll(shown).toEqual(["4", "", "2", "9", "1", "3"]);
+    expect(await told("Asked for")).toBe("4 2913");
+    await caption(browser, component, "Delete: after. The cell is empty, and no digit moved.");
+    await page.keyboard.press("8");
+    await expect.poll(shown).toEqual(["4", "8", "2", "9", "1", "3"]);
 
     await press("Refuse every change");
     await caption(browser, component, "Refuse: before. The app will keep 482913.");
@@ -153,14 +143,14 @@ describe("the pin inputs of the playground", () => {
     await caption(browser, component, "Error: before (off).");
     await press("Show the error");
     await expect.poll(() => cell.getAttribute("aria-invalid")).toBe("true");
-    expect(await styleOf("border-top-width")).toBe("2px");
-    await caption(browser, component, "Error: after (on). The lines are thick and red.");
+    await expect.poll(() => styleOf("outline-width")).toBe("1px");
+    await caption(browser, component, "Error: after (on). The lines are red.");
     await press("Show the error");
 
     await caption(browser, component, "Success: before (off).");
-    const line = await styleOf("border-top-color");
+    const line = await styleOf("outline-color");
     await press("Show the success");
-    await expect.poll(() => styleOf("border-top-color")).not.toBe(line);
+    await expect.poll(() => styleOf("outline-color")).not.toBe(line);
     expect(await cell.getAttribute("aria-invalid")).toBeNull();
     await caption(browser, component, "Success: after (on). The lines are green.");
     await press("Show the success");
@@ -171,11 +161,11 @@ describe("the pin inputs of the playground", () => {
     await caption(browser, component, "Mask: after (on). Dots stand for the digits.");
     await press("Hide the characters");
 
-    await caption(browser, component, "Filled: before (off). The cells have the page's colour.");
+    await caption(browser, component, "Filled: before (off). The cells are white.");
     const surface = await styleOf("background-color");
     await press("Fill the cells");
     await expect.poll(() => styleOf("background-color")).not.toBe(surface);
-    await caption(browser, component, "Filled: after (on). The cells have a surface of their own.");
+    await caption(browser, component, "Filled: after (on). The cells are grey with no shadow.");
     await press("Fill the cells");
 
     await caption(browser, component, "Size: before (sm), 40 pixels high.");

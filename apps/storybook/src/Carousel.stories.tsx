@@ -1,6 +1,7 @@
-import { Carousel } from "@osechi/carousel";
+import { Carousel, type CarouselApi } from "@osechi/carousel";
+import { Progress, Stack } from "@osechi/core";
 import type { JSX } from "@solidjs/web";
-import { For } from "solid-js";
+import { createSignal, For } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import type { within } from "storybook/test";
 import { expect, fn, mocked, userEvent, waitFor } from "storybook/test";
@@ -76,9 +77,11 @@ export const Default: Story = {
 export const Indicators: Story = {
   play: async ({ canvas }) => {
     await shows(canvas, 1);
-    await userEvent.click(canvas.getByRole("tab", { name: "Go to slide 4" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Go to slide 4" }));
     await shows(canvas, 4);
-    await expect(canvas.getByRole("tab", { selected: true })).toHaveAccessibleName("Go to slide 4");
+    await expect(canvas.getByRole("button", { current: true })).toHaveAccessibleName(
+      "Go to slide 4",
+    );
   },
 };
 
@@ -181,6 +184,32 @@ export const MovedByTheApp: Story = {
   },
 };
 
+export const WithAProgressBar: Story = {
+  args: { initialSlide: 2, withIndicators: false },
+  render: (args) => {
+    const [progress, setProgress] = createSignal(0);
+    const follow = (api: CarouselApi) => {
+      const read = () => setProgress(Math.round(api.scrollProgress() * 100));
+      read();
+      api.on("scroll", read);
+    };
+    return (
+      <Stack gap="sm">
+        <Carousel {...args} getApi={follow}>
+          <Photos count={6} />
+        </Carousel>
+        <Progress aria-label="Photos passed" value={progress()} />
+      </Stack>
+    );
+  },
+  play: async ({ canvas }) => {
+    const bar = canvas.getByRole("progressbar", { name: "Photos passed" });
+    await waitFor(() => expect(bar).toHaveAttribute("aria-valuenow", "40"));
+    await userEvent.click(next(canvas));
+    await waitFor(() => expect(bar).toHaveAttribute("aria-valuenow", "60"));
+  },
+};
+
 export const Loop: Story = {
   args: { options: { loop: true } },
   play: async ({ canvas }) => {
@@ -242,7 +271,7 @@ export const NamedIndicators: Story = {
   args: { getIndicatorProps: (index) => ({ "aria-label": `Photo ${index + 1}` }) },
   play: async ({ canvas }) => {
     await shows(canvas, 1);
-    await userEvent.click(canvas.getByRole("tab", { name: "Photo 3" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Photo 3" }));
     await shows(canvas, 3);
   },
 };
@@ -251,7 +280,7 @@ export const WithoutIndicators: Story = {
   args: { withIndicators: false },
   play: async ({ canvas }) => {
     await shows(canvas, 1);
-    await expect(canvas.queryByRole("tablist")).toBeNull();
+    await expect(canvas.queryByRole("group", { name: "Slides" })).toBeNull();
   },
 };
 

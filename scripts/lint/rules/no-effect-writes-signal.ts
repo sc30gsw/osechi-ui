@@ -10,7 +10,7 @@ function message(setter: string, effect: string): string {
   return `${setter} writes state in the function that ${effect} runs. Derive the value, use createSignal(() => ...), or write it in a callback the effect registers.`;
 }
 
-export const noEffectWritesSignal = defineRule({
+export const rule = defineRule({
   create(context) {
     return {
       CallExpression(node) {

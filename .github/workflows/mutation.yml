@@ -1,0 +1,31 @@
+name: Mutation tests
+
+on:
+  schedule:
+    - cron: "17 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutants:
+    name: ${{ matrix.package }}
+    timeout-minutes: 120
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [carousel, data-grid, dates, dropzone, form, modals]
+    env:
+      OSECHI_MUTATED_PACKAGE: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          version: "1.12.0"
+          node-version-file: package.json
+          cache: true
+      - run: vp exec playwright install --with-deps chromium
+      - run: vp run test:mutation
+      - run: node scripts/check-surviving-mutants.ts

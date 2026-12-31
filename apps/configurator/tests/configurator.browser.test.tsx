@@ -1,65 +1,16 @@
 import { render } from "@solidjs/web";
-import axe from "axe-core";
 import { createSignal, createStore, flush } from "solid-js";
-import { afterEach, beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
-import { commands, page, userEvent } from "vite-plus/test/browser";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
 import { copiedLabel, copyFailedLabel, copyLabel, resetLabel } from "#/src/code-view.tsx";
 import { Configurator, groupsAttribute, PreviewOf, schemeLabel } from "#/src/Configurator.tsx";
-import { argSpecsOf } from "#/src/element.ts";
 import { customChoice, customSuffix, shadeSuffix } from "#/src/controls.tsx";
-import { kindOf } from "#/src/kind-of.ts";
-import { configuredComponents, inputOf } from "#/tests/support/inputs.ts";
-import {
-  controlRoles,
-  controlsOf,
-  type Mounted,
-  mountConfigurator,
-  openEveryGroup,
-} from "#/tests/support/mount.tsx";
-import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
-import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
-import {
-  openSolidDiagnosticsGate,
-  type SolidDiagnosticsGate,
-} from "../../../tests/support/solid-diagnostics.ts";
-import type {} from "../../../tests/support/collect-garbage.ts";
-import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
+import type { configuredComponents } from "#/tests/support/inputs.ts";
+import { inputOf } from "#/tests/support/inputs.ts";
+import { mountsOfEachTest } from "#/tests/support/each-test.ts";
+import { controlsOf, openEveryGroup, preview, resetOf, statusOf } from "#/tests/support/mount.tsx";
 
-const mounted: Mounted[] = [];
-let gate: SolidDiagnosticsGate | undefined;
-
-beforeAll(linkLibraryStylesheets);
-
-beforeEach(() => {
-  gate = openSolidDiagnosticsGate({ exclusive: true });
-});
-
-const testsBetweenCollections = 10;
-let testsRun = 0;
-
-afterEach(async () => {
-  for (const { dispose } of mounted.splice(0)) dispose();
-  expect(gate?.finishDescribed() ?? []).toEqual([]);
-  testsRun += 1;
-  if (testsRun % testsBetweenCollections === 0) await commands.collectGarbage();
-});
-
-async function overflowingRegionsBecomeTabStops(): Promise<void> {
-  const frame = () => new Promise((done) => requestAnimationFrame(done));
-  await frame();
-  await frame();
-}
-
-function mount(
-  name: string,
-  scheme?: "light" | "dark",
-  onChange?: (name: string, value: unknown) => void,
-  given?: Readonly<Record<string, unknown>>,
-): HTMLElement {
-  const made = mountConfigurator(name, scheme, onChange, given);
-  mounted.push(made);
-  return made.host;
-}
+const { mount, mounted } = mountsOfEachTest();
 
 function code(host: HTMLElement): string {
   return host.querySelector("pre")?.textContent ?? "";
@@ -79,123 +30,6 @@ function watchCopyLabels(host: HTMLElement, copy: HTMLElement | undefined): () =
   onTestFinished(() => observer.disconnect());
   return () => seen;
 }
-
-function preview(host: HTMLElement): Element {
-  const found = page.elementLocator(host).getByRole("group", { name: "Preview", exact: true });
-  return found.element();
-}
-
-test("the configurator is given components to check", () => {
-  expect(configuredComponents.length).toBeGreaterThan(0);
-});
-
-test.for(configuredComponents)(
-  "for %s, the configurator has one control for each prop that has one, named exactly after the prop, once every group is open, and none for a prop the controls give none",
-  (name) => {
-    const host = mount(name);
-    openEveryGroup(host);
-    const shown = preview(host);
-    const controls = controlsOf(host).filter(
-      ({ role, element }) => controlRoles.has(role) && !shown.contains(element),
-    );
-    const problems = inputOf(name).props.flatMap((spec) => {
-      const count = controls.filter((control) => control.name === spec.name).length;
-      const expected = kindOf(spec).kind === "fixed" ? 0 : 1;
-      return count === expected
-        ? []
-        : [`${name}'s ${spec.name}: ${count} controls named after it, not ${expected}`];
-    });
-
-    expect(problems).toEqual([]);
-  },
-);
-
-test.for(configuredComponents)(
-  "for %s, no two of the configurator's controls share an accessible name, and each control beside a prop's own is named after that prop",
-  (name) => {
-    const host = mount(name);
-    openEveryGroup(host);
-    const input = inputOf(name);
-    const props = new Set([...input.props, ...argSpecsOf(input)].map((spec) => spec.name));
-    const shown = preview(host);
-    const controls = controlsOf(host).filter(
-      ({ role, element }) => role !== "radio" && !shown.contains(element),
-    );
-    const names = controls.map((control) => control.name);
-    const repeated = names.filter((named, at) => names.indexOf(named) !== at);
-    const strays = controls
-      .filter(
-        ({ name: named }) =>
-          ![...props].some((prop) => named === prop || named.startsWith(`${prop} `)),
-      )
-      .map(({ name: named }) => named);
-    const problems = [
-      ...repeated.map((named) => `${name}: two controls are named ${JSON.stringify(named)}`),
-      ...strays
-        .filter((named) => ![copyLabel, copiedLabel, resetLabel, schemeLabel].includes(named))
-        .map((named) => `${name}: a control named ${JSON.stringify(named)} names no prop`),
-    ];
-
-    expect(problems).toEqual([]);
-  },
-);
-
-test.for(configuredComponents)(
-  "for %s, no layer the preview positions out of the flow reaches beyond the preview's box, so an overlay covers the preview and not the page around it",
-  (name) => {
-    const fills = inputOf(name).props.some((prop) => prop.name === "fixed");
-    const problems = (fills ? [{}, { fixed: true }] : [{}]).flatMap((given) => {
-      const shown = preview(mount(name, undefined, undefined, given));
-      const box = shown.getBoundingClientRect();
-      return [...shown.querySelectorAll("*")]
-        .filter((element) => ["absolute", "fixed"].includes(getComputedStyle(element).position))
-        .filter((element) => {
-          const rect = element.getBoundingClientRect();
-          return (
-            rect.width > 0 &&
-            rect.height > 0 &&
-            (rect.left < box.left - 1 ||
-              rect.top < box.top - 1 ||
-              rect.right > box.right + 1 ||
-              rect.bottom > box.bottom + 1)
-          );
-        })
-        .map(
-          () => `${name} ${JSON.stringify(given)}: a positioned layer reaches beyond the preview`,
-        );
-    });
-
-    expect(problems).toEqual([]);
-  },
-);
-
-const outlineOf = (element: Element, pseudo?: string) => {
-  const { content, outlineStyle, outlineWidth } = getComputedStyle(element, pseudo);
-  if (pseudo !== undefined && content === "none") return "none";
-  return `${outlineStyle} ${outlineWidth}`;
-};
-
-test.for(configuredComponents)(
-  "for %s, every part of the library that the preview makes a tab stop shows the library's focus ring when the keyboard focuses it",
-  async (name) => {
-    const shown = preview(mount(name));
-    await overflowingRegionsBecomeTabStops();
-    const problems = [...shown.querySelectorAll<HTMLElement>('[class*="osechi-"]')]
-      .filter((element) => element.tabIndex >= 0 && element.checkVisibility())
-      .flatMap((element) => {
-        element.focus({ focusVisible: true });
-        if (document.activeElement !== element) return [];
-        const around = element.parentElement ?? element;
-        return [outlineOf(element), outlineOf(around, "::after")].includes("solid 2px")
-          ? []
-          : [
-              `${name}: ${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, or the ::after of the part around it, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
-            ];
-      });
-
-    expect(problems).toEqual([]);
-  },
-);
 
 test("a scale's slider says the step it is on, not its position, moves the code to that step, and shows its free field only on its custom step", async () => {
   const host = mount("Button");
@@ -394,29 +228,6 @@ test("the preview's scheme switch sets the scheme on the preview alone, never on
   expect(document.documentElement.getAttribute("data-osechi-color-scheme")).toBe(before);
   expect(getComputedStyle(preview(host)).colorScheme).toBe("dark");
 });
-
-for (const scheme of ["light", "dark"] as const) {
-  for (const name of configuredComponents) {
-    test(`axe finds no violation of WCAG 2 A or AA in the configurator of ${name}, every group open, in the ${scheme} scheme`, async () => {
-      axe.configure({ rules: [colorContrastRule] });
-      try {
-        const host = mount(name, scheme);
-        openEveryGroup(host);
-        await overflowingRegionsBecomeTabStops();
-        const { violations } = await axe.run(host, {
-          runOnly: { type: "tag", values: wcag2AAndAATags },
-        });
-        expect(
-          violations.map(
-            ({ id, nodes }) => `${id} at ${nodes.map(({ target }) => target.join(" ")).join(", ")}`,
-          ),
-        ).toEqual([]);
-      } finally {
-        axe.reset();
-      }
-    });
-  }
-}
 
 test("emptying a text field gives the prop the empty string, never an unset that a binding would read as a reset, and typing after it reaches the code", async () => {
   const given: [string, unknown][] = [];
@@ -645,18 +456,6 @@ test(
   },
 );
 
-test.for(configuredComponents)("%s's groups come in one order", (name) => {
-  const order = ["Styles API", "Style props", "Visibility", "Element"];
-  const host = mount(name);
-  const labels = [...host.querySelectorAll(`[${groupsAttribute}] [data-accordion-control]`)].map(
-    (control) => (control.textContent ?? "").replace(/ \(\d+\)$/, ""),
-  );
-  const known = labels.filter((label) => order.includes(label));
-  const sorted = [...known].sort((one, other) => order.indexOf(one) - order.indexOf(other));
-
-  expect(known.join(), `${name}: ${labels.join(", ")}`).toBe(sorted.join());
-});
-
 test("dismissing an opened Modal turns opened off and typing its label does not reopen it", async () => {
   const host = mount("Modal");
   openEveryGroup(host);
@@ -724,17 +523,6 @@ test("PreviewOf tracks each prop independently so changing label updates the dia
   flush();
   expect(shown()).toBe(false);
   expect(dialog?.textContent).toContain("Preferences");
-});
-
-const statusOf = (host: HTMLElement) =>
-  host.querySelector('section[aria-label="Code"]')?.textContent ?? "";
-const resetOf = (host: HTMLElement) =>
-  [...host.querySelectorAll("button")].find((button) => button.textContent === resetLabel);
-
-test.for(configuredComponents)("%s starts with 0 changed and Reset disabled", (name) => {
-  const host = mount(name);
-  expect(statusOf(host), name).toContain("0 changed");
-  expect(resetOf(host)?.disabled, name).toBe(true);
 });
 
 test("editing any control or arg updates the changed count and Reset together, and returning to the default clears both", async () => {
@@ -918,6 +706,17 @@ test("a required text prop left blank keeps its first value in the preview and t
   await userEvent.fill(field, "care");
   flush();
   expect(code(host)).toContain('value="care"');
+});
+
+test("a component's required text left blank keeps its first text in the preview and the code", async () => {
+  const host = mount("Highlight");
+  const field = page.elementLocator(host).getByRole("textbox", { name: "children", exact: true });
+
+  await userEvent.clear(field);
+  flush();
+
+  expect(preview(host).textContent).toContain("Osechi is served");
+  expect(code(host)).toContain("Osechi is served");
 });
 
 test("JsonControl clears invalid JSON and aria-invalid on Reset and preserves formatted whitespace while typing valid JSON", async () => {

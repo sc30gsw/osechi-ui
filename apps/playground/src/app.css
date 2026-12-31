@@ -38,6 +38,15 @@ body {
   }
 }
 
+.theme-settings-own-focus:focus-visible {
+  outline: 4px dashed var(--playground-danger);
+  outline-offset: 4px;
+}
+
+.theme-settings-own-press:active {
+  transform: translateY(6px);
+}
+
 .region {
   padding: 1rem;
   border: 1px dashed currentColor;

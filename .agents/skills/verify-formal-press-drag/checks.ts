@@ -1,29 +1,19 @@
-import { type FormalModel, formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const { drag, floatingWindow, longPress } = formalModels;
+const longPress = "formal/press-drag/LongPress.tla.ts";
+const drag = "formal/press-drag/Drag.tla.ts";
+const floatingWindow = "formal/press-drag/FloatingWindow.tla.ts";
+const holdRepeat = "formal/press-drag/HoldRepeat.tla.ts";
 const sources = "packages/primitives/src";
-const differential = "tests/formal-press-drag-differential.test.ts";
 const pages = {
   "long press": "packages/primitives/tests/create-long-press.browser.test.ts",
   drag: "packages/primitives/tests/create-drag.browser.test.ts",
   "floating window": "packages/primitives/tests/create-floating-window.browser.test.ts",
+  "hold repeat": "packages/primitives/tests/create-hold-repeat.browser.test.ts",
 } as const;
 
 type Name = keyof typeof pages;
 
-const kernelRun = (name: Name) =>
-  ({
-    run: { tool: "vitest", files: [differential] },
-    expect: {
-      fail: [
-        {
-          file: differential,
-          test: `the ${name} model takes, from each state it reaches, the steps that its kernel gives, and not those of a broken kernel`,
-        },
-      ],
-    },
-  }) as const;
 const pageRun = (name: Name, test: string) =>
   ({
     run: { tool: "vitest", files: [pages[name]], testNamePattern: "model takes" },
@@ -31,15 +21,11 @@ const pageRun = (name: Name, test: string) =>
       fail: [{ file: pages[name], test: `every step the ${name} model takes ${test}` }],
     },
   }) as const;
-const tlcRun = (model: FormalModel, saying: string) =>
+const modelRun = (model: `formal/${string}.tla.ts`, saying: string) =>
   ({
     run: { tool: "tlc", model },
     expect: { fail: [{ file: model, saying }] },
   }) as const;
-const pressPage = pageRun(
-  "long press",
-  "calls what the model says, with presses that end by mouseup and touchend",
-);
 const dragPage = pageRun(
   "drag",
   'calls the handler as the model says, with {"axis":"lock","filterTaps":true,"threshold":2}',
@@ -48,16 +34,21 @@ const windowPage = pageRun(
   "floating window",
   'puts the window where the model says and calls what it says, with {"axis":"x","constrained":true}',
 );
+const holdPage = pageRun(
+  "hold repeat",
+  "calls what the model says, and waits only where it does",
+);
 
 export default skillChecks({
   run: [
     { tool: "tlc", model: longPress },
     { tool: "tlc", model: drag },
     { tool: "tlc", model: floatingWindow },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "tlc", model: holdRepeat },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     {
       tool: "vitest",
-      files: [pages["long press"], pages.drag, pages["floating window"]],
+      files: Object.values(pages),
       testNamePattern: "model",
     },
   ],
@@ -73,7 +64,7 @@ export default skillChecks({
           with: "  if (!events.includes(signal.input)) return unchanged;",
         },
       ],
-      steps: [kernelRun("long press"), pressPage],
+      steps: [modelRun(longPress, "theInputThatStartedAPressEndsIt")],
     },
     {
       name: "the browser's cancel of a touch does not end the press",
@@ -102,7 +93,7 @@ export default skillChecks({
           with: '  if (rules.axis !== "lock") return locked;',
         },
       ],
-      steps: [kernelRun("drag"), dragPage],
+      steps: [modelRun(drag, "aDragLocksToTheAxisItMovesAlong")],
     },
     {
       name: "cancel leaves the gesture going",
@@ -122,11 +113,11 @@ export default skillChecks({
       edits: [
         {
           file: `${sources}/internal-floating-window-decisions.ts`,
-          replace: '    y: axis === "x" ? grab.position.y : pointer.y - grab.hold.y,',
-          with: "    y: pointer.y - grab.hold.y,",
+          replace: '    y: axis === "x" ? from.y : asked.y,',
+          with: "    y: asked.y,",
         },
       ],
-      steps: [kernelRun("floating window"), windowPage],
+      steps: [modelRun(floatingWindow, "itGoesWhereItIsAskedAndStaysInItsRoom")],
     },
     {
       name: "a drag goes on after enabled turns false",
@@ -158,34 +149,81 @@ export default skillChecks({
       ],
     },
     {
-      name: "the long press model lets a press start inside another",
-      why: "The model's rule that one press goes on at a time must fail when a second finger starts one.",
+      name: "a viewport that shrinks leaves the window where it is",
+      why: "A window at the right edge would be out of reach once the browser's window gets smaller.",
       edits: [
         {
-          file: longPress,
-          replace: 'IF phase = "idle" /\\ listed[by] THEN Become("pressed", by, "onStart")',
-          with: 'IF listed[by] THEN Become("pressed", by, "onStart")',
+          file: `${sources}/create-floating-window.ts`,
+          replace: '      watchViewport(element, keepWhileOwned),\n',
+          with: "",
         },
       ],
-      steps: [
-        tlcRun(longPress, "Action property aPressNeverStartsInsideAnother is violated"),
-        kernelRun("long press"),
-      ],
+      steps: [windowPage],
     },
     {
-      name: "the drag model tells a press under the threshold",
-      why: "The model's rule that a press under the threshold moves nothing must fail when the press is told.",
+      name: "every wait of a hold is the interval",
+      why: "A short press would run twice, because the wait after the first run is what tells a press from a hold.",
       edits: [
         {
-          file: drag,
-          replace: "  /\\ called' = IF threshold = 0\n",
-          with: "  /\\ called' = IF TRUE\n",
+          file: `${sources}/internal-hold-repeat-decisions.ts`,
+          replace: 'const wait = hold.count === 0 ? "delay" : "interval";',
+          with: 'const wait = "interval";',
         },
       ],
-      steps: [
-        tlcRun(drag, "Action property aPressUnderTheThresholdMovesNothing is violated"),
-        kernelRun("drag"),
+      steps: [modelRun(holdRepeat, "theFirstWaitIsTheDelay")],
+    },
+    {
+      name: "a hold goes on waiting after its callback stopped it",
+      why: "A callback that stops the hold at a limit would run again past it.",
+      edits: [
+        {
+          file: `${sources}/internal-hold-repeat.ts`,
+          replace: "    if (state.hold !== hold) return;\n",
+          with: "",
+        },
+        {
+          file: `${sources}/internal-hold-repeat.ts`,
+          replace: "state.hold === hold ? waitsAfter(hold.count + 1) : undefined",
+          with: "waitsAfter(hold.count + 1)",
+        },
       ],
+      steps: [holdPage],
+    },
+    {
+      name: "a stop tells nothing to its hold",
+      why: "A page that shows a pressed button would show it for good after a silent stop.",
+      edits: [
+        {
+          file: `${sources}/internal-hold-repeat-decisions.ts`,
+          replace: 'calls: hold.held ? ["onStop"] : [],',
+          with: "calls: [],",
+        },
+      ],
+      steps: [modelRun(holdRepeat, "eachSignalMakesItsCallsInOrder")],
+    },
+    {
+      name: "a second finger starts a press inside another",
+      why: "One press goes on at a time, so the handler hears one start for each end.",
+      edits: [
+        {
+          file: `${sources}/internal-long-press-decisions.ts`,
+          replace: '  if (signal.type === "start") return unchanged;',
+          with: '  if (signal.type === "start") {\n    return { press: { phase: "pressed", input: signal.input }, call: "onStart" };\n  }',
+        },
+      ],
+      steps: [modelRun(longPress, "aListedInputStartsAPressOfItsOwn")],
+    },
+    {
+      name: "a press under the threshold is told",
+      why: "With a threshold, the handler hears nothing until the pointer has moved that far.",
+      edits: [
+        {
+          file: `${sources}/internal-drag-decisions.ts`,
+          replace: "  const active = furthest(thresholdOf(rules)) === 0;",
+          with: "  const active = furthest(thresholdOf(rules)) >= 0;",
+        },
+      ],
+      steps: [modelRun(drag, "aPressIsToldOnlyWithNoThreshold")],
     },
     {
       name: "the floating window model starts a drag inside another",
@@ -193,14 +231,11 @@ export default skillChecks({
       edits: [
         {
           file: floatingWindow,
-          replace: "press ==\n  IF dragging THEN Ignored",
-          with: "press ==\n  IF FALSE THEN Ignored",
+          replace: '  called = dragging ? "none" : "onDragStart";',
+          with: '  called = "onDragStart";',
         },
       ],
-      steps: [
-        tlcRun(floatingWindow, "Action property aDragStartsOnce is violated"),
-        kernelRun("floating window"),
-      ],
+      steps: [modelRun(floatingWindow, "aDragStartsOnce")],
     },
     {
       name: "the floating window model moves with no drag",
@@ -208,14 +243,11 @@ export default skillChecks({
       edits: [
         {
           file: floatingWindow,
-          replace: "Move(left, top) ==\n  IF ~dragging THEN Ignored",
-          with: "Move(left, top) ==\n  IF FALSE THEN Ignored",
+          replace: "  if (dragging) go(left, top);\n  else ignore();",
+          with: "  go(left, top);",
         },
       ],
-      steps: [
-        tlcRun(floatingWindow, "Action property aPointerMovesItOnlyInADrag is violated"),
-        kernelRun("floating window"),
-      ],
+      steps: [modelRun(floatingWindow, "aPointerMovesItOnlyInADrag")],
     },
   ],
 });

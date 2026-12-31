@@ -227,7 +227,7 @@ const gaps = [
   "- `web()` takes no `javaScriptEnabled`, and the guide does not list it, so every test that opens a page with scripts off stays in the old runner.",
   "- `page.on('console')` and `page.on('pageerror')` are \"Planned\" in the guide. An init script records `console.error`, `console.warn`, uncaught errors, unhandled rejections, resources that fail to load and refusals of the page's content security policy. A message the browser itself logs for any other reason reaches only the old runner.",
   "- `locator.evaluate()` is \"Planned\". `styleOf` numbers the page's elements, asks the runner's own `getByRole` or `getByText` for the number of the one element it finds, and reads the computed style of that element.",
-  "- e2e saves a screenshot of every failed test under `.e2e/results/<test>/attempt-<n>/screenshots`, and no option turns it off. `.e2e` is ignored by git, and no workflow uploads it.",
+  "- e2e saves a screenshot of every failed test under `.e2e/results/<test>/attempt-<n>/screenshots`, and no option turns it off. `.e2e` is ignored by git. CI uploads `.e2e/results` when an e2e job fails, so a test must keep every secret off the page.",
   "- When a test fails, e2e's capture of the failed screen asks Playwright for a screenshot. On WebKit that screenshot injects `<style>body {}</style>` with no nonce. The playground's policy names the hash of that stylesheet, so the capture does not log a refusal.",
   "- e2e sends anonymous telemetry unless `E2E_TELEMETRY_DISABLED=1` is set, which the root `e2e` script does: run it as `vp run e2e <command>`.",
   "- Generated sequences with fast-check port to e2e. `expect.poll` needs Vitest's defaults, timeout 1000 ms and a 50 ms interval, passed explicitly because e2e defaults differ.",

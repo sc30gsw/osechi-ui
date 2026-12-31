@@ -28,6 +28,8 @@ export function atTime(
   return dateTimeAt(day * millisecondsOfADay + seconds * 1000, utc);
 }
 
+const lengthOfANearYear = 4;
+
 function fromText(text: string): Temporal.PlainDateTime | null {
   const matched =
     /^([+-]\d{6}|\d{4})[-/]?(\d{1,2})?[-/]?(\d{1,2})?[T\s]*(\d{1,2})?:?(\d{1,2})?:?(\d{1,2})?[.:]?(\d+)?$/i.exec(
@@ -36,15 +38,19 @@ function fromText(text: string): Temporal.PlainDateTime | null {
   if (matched === null) return dateTimeAt(Date.parse(text), localTimeZone());
   const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] =
     matched;
+  const later =
+    year.length === lengthOfANearYear
+      ? (start: Temporal.PlainDateTime, duration: Temporal.DurationLike) => start.add(duration)
+      : moved;
   const cycles = Math.floor((Number(year) - 2000) / yearsOfACycle);
   const firstOfTheMonth = new (platformTemporal().PlainDateTime)(
     Number(year) - cycles * yearsOfACycle,
     1,
     1,
   ).add({ months: Number(month) - 1 });
-  const midnight = moved(firstOfTheMonth, { days: cycles * daysOfACycle + Number(day) - 1 });
+  const midnight = later(firstOfTheMonth, { days: cycles * daysOfACycle + Number(day) - 1 });
   if (midnight === null) return null;
-  return moved(midnight, {
+  return later(midnight, {
     hours: Number(hours),
     minutes: Number(minutes),
     seconds: Number(seconds),
@@ -60,13 +66,11 @@ export function readDateTime(value: PresentDate): Temporal.PlainDateTime | null 
 }
 
 export function dateStringOf(dateTime: Temporal.PlainDateTime): string {
-  return dateTime.toPlainDate().toString({ calendarName: "never" });
+  return dateTime.toPlainDate().toString();
 }
 
 export function dateTimeStringOf(dateTime: Temporal.PlainDateTime): string {
-  return dateTime
-    .toString({ calendarName: "never", smallestUnit: "second", roundingMode: "trunc" })
-    .replace("T", " ");
+  return dateTime.toString({ smallestUnit: "second", roundingMode: "trunc" }).replace("T", " ");
 }
 
 export function writeDate<Value extends PresentDate | null | undefined>(
@@ -80,4 +84,11 @@ export function writeDate(
   if (value === null || value === undefined || value === "") return value;
   const dateTime = readDateTime(value);
   return dateTime === null ? invalidDate : write(dateTime);
+}
+
+export function compareDates(one: PresentDate, other: PresentDate): number {
+  const first = readDateTime(one);
+  const second = readDateTime(other);
+  if (first === null || second === null) return Number.NaN;
+  return platformTemporal().PlainDateTime.compare(first, second);
 }

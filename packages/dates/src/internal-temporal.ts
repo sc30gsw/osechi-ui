@@ -26,6 +26,10 @@ export function localTimeZone(): string {
   return name === undefined || name === unknownTimeZone ? utc : name;
 }
 
+export function localNow(): Temporal.ZonedDateTime {
+  return platformTemporal().Now.zonedDateTimeISO(localTimeZone());
+}
+
 function cyclesFromTheEnd(year: number): number {
   return Math.abs(year) > farYear ? Math.sign(year) : 0;
 }

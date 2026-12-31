@@ -15,13 +15,16 @@ catalog:
   "@solidjs/signals": 2.0.6
   "@solidjs/vite-plugin": 3.0.1
   "@solidjs/web": 2.0.6
-  "@storybook/addon-a11y": 11.1.0
-  "@storybook/addon-docs": 11.1.0
-  "@storybook/addon-vitest": 11.1.0
+  "@storybook/addon-a11y": 11.1.2
+  "@storybook/addon-docs": 11.1.2
+  "@storybook/addon-vitest": 11.1.2
+  "@stryker-mutator/core": 10.3.0
+  "@stryker-mutator/vitest-runner": 10.3.0
   "@stylexjs/babel-plugin": 0.19.2
   "@stylexjs/stylex": 0.19.2
   "@stylexjs/unplugin": 0.19.2
   "@tailwindcss/cli": 4.3.5
+  "@tanstack/table-core": 9.3.8
   "@types/jsdom": 30.0.0
   "@types/node": ^26.6.12
   "@types/semver": 7.8.0
@@ -30,22 +33,24 @@ catalog:
   "@vitest/browser-playwright": 5.1.2
   axe-core: 4.14.1
   e2e: 0.26.1
-  fallow: 4.0.1
+  fallow: 4.1.0
   fast-check: 5.0.1
   jsdom: 31.3.0
   mermaid: 13.0.0
   modern-web-guidance: 1.0.5
-  playwright: 1.65.2
+  playwright: 1.66.1
+  playwright-core: 1.66.1
   postcss: 8.5.35
   postcss-selector-parser: 7.2.1
   postcss-value-parser: 4.2.0
   semver: 7.8.6
   solid-js: 2.0.6
   solid2-agent-kit: 0.31.0
-  storybook: 11.1.0
+  storybook: 11.1.2
   storybook-solidjs-vite: 11.0.3
   tailwindcss: 4.3.5
   temporal-polyfill: 1.0.9
+  tla: ^0.0.35
   typescript: 7.1.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vite-plus: 1.12.0
@@ -54,6 +59,7 @@ overrides:
   "@solidjs/compiler": "catalog:"
   "@solidjs/signals": "catalog:"
   vite@*: "catalog:"
+  "@e2e-dev/web>playwright-core": "catalog:"
   "@solidjs/start": "-"
   next: "-"
   solid-app-router: "-"
@@ -66,6 +72,8 @@ peerDependencyRules:
   allowedVersions:
     vite: "*"
 permissions:
+  "@tanstack/table-core":
+    skills: false
   "@ui-sdk/core":
     skills: false
   fallow:

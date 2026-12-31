@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { createMemo, createSignal, onSettled, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { imageVariables } from "#/src/Image.variables.ts";
 import {
   createParts,
@@ -11,6 +12,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { reloadIfFailedBeforeHydration } from "#/src/reload-if-failed-before-hydration.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 
@@ -21,6 +23,10 @@ const styles = stylex.create({
     display: "block",
     font: { default: null, ":is(:enabled, :disabled)": "inherit" },
     objectFit: "var(--image-object-fit, cover)",
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: focusRing.width,
     width: "100%",
   },
 });
@@ -44,18 +50,13 @@ export type ImageProps<T extends ValidComponent = "img"> = PolymorphicProps<
 
 const defaults = defaultsOf<ImageProps>(imageVariables)({ component: "img" });
 
-function reloadIfFailedBeforeHydration(image: unknown) {
-  if (!(image instanceof HTMLImageElement) || !image.complete || image.naturalWidth > 0) return;
-  const src = image.getAttribute("src");
-  if (src !== null) image.setAttribute("src", src);
-}
-
 export function Image<T extends ValidComponent = "img">(props: ImageProps<T>): JSX.Element;
 export function Image(props: ImageProps): JSX.Element;
 export function Image(rawProps: ImageProps) {
   const props = withDefaults(defaults, rawProps);
-  const attempt = createMemo(() => ({ src: props.src }), {
-    equals: (before, now) => before.src === now.src,
+  const attempt = createMemo<{ readonly src: string | undefined }>((before) => {
+    const src = props.src;
+    return before !== undefined && before.src === src ? before : { src };
   });
   const [failed, setFailed] = createSignal<object>();
   const showsFallback = () =>

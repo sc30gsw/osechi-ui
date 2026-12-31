@@ -1,6 +1,7 @@
-import { createMemo, createSignal, flush, Loading } from "solid-js";
+import { createMemo, createSignal, Errored, flush, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
+import type * as Library from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
 import { library, logged, shown } from "#/tests/popover-pages.tsx";
 import {
@@ -8,7 +9,7 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { Popover } = library;
+const { Button, Popover } = library;
 
 let gate: SolidDiagnosticsGate;
 
@@ -139,6 +140,35 @@ test("a handler that leaves the props of Popover.Target is not called, and one t
   window.removeEventListener("error", hear);
   expect(thrown).toEqual([]);
   expect(log.said).toEqual(["focus", "blur"]);
+});
+
+test("a component of a function that joins its own ref with the target's stays, with its focus, as the dropdown opens", async () => {
+  const [opened, setOpened] = createSignal(false);
+  const received: HTMLElement[] = [];
+  using page = shown(() => (
+    <Popover opened={opened()}>
+      <Popover.Target>
+        {(props) => (
+          <Button
+            {...props}
+            data-testid="target"
+            ref={[props.ref, (element: HTMLButtonElement) => received.push(element)]}
+          >
+            Target
+          </Button>
+        )}
+      </Popover.Target>
+      <Popover.Dropdown>Content</Popover.Dropdown>
+    </Popover>
+  ));
+  const target = page.get("target");
+  target.focus();
+  setOpened(true);
+  flush();
+  await atRest();
+  expect(target.getAttribute("aria-expanded")).toBe("true");
+  expect(document.activeElement).toBe(target);
+  expect(received).toEqual([target]);
 });
 
 test("a disabled Popover that is opened says that it is expanded", async () => {
@@ -277,3 +307,86 @@ test.for(givenAs)(
     expect([wrapper.getAttribute("role"), wrapper.getAttribute("tabindex")]).toEqual([null, null]);
   },
 );
+
+test("an element keeps its own classes and attributes under those of Popover.Target, and has them back when these go", async () => {
+  type Given = Omit<Library.PopoverTargetProps, "children">;
+  const [given, setGiven] = createSignal<Given>({
+    class: ["own-b given-a", { "given-b": true, "given-c": false }],
+    title: "Given",
+    "aria-label": "Given",
+    "aria-busy": false,
+    hidden: false,
+    inert: true,
+    tabindex: 0,
+  });
+  const [withRoles, setWithRoles] = createSignal(true);
+  using page = shown(() => (
+    <Popover id="menu" withRoles={withRoles()}>
+      <Popover.Target {...given()}>
+        <button class="own-a own-b" data-testid="target" id="own" title="Own" type="button">
+          Target
+        </button>
+      </Popover.Target>
+      <Popover.Dropdown>Content</Popover.Dropdown>
+    </Popover>
+  ));
+  await atRest();
+  const target = page.get("target");
+  const written = () => ({
+    classes: [...target.classList].toSorted(),
+    attributes: Object.fromEntries(
+      target
+        .getAttributeNames()
+        .filter((name) => !["class", "data-testid", "type"].includes(name))
+        .map((name) => [name, target.getAttribute(name)]),
+    ),
+  });
+  const roles = { "aria-expanded": "false", "aria-haspopup": "dialog", id: "menu" };
+  expect(written()).toMatchObject({
+    classes: ["given-a", "given-b", "own-a", "own-b"],
+    attributes: {
+      ...roles,
+      "aria-busy": "false",
+      "aria-label": "Given",
+      inert: "",
+      tabindex: "0",
+      title: "Given",
+    },
+  });
+  expect(target.hasAttribute("hidden")).toBe(false);
+
+  setGiven(Object({ class: "given-c", title: undefined, "aria-busy": true }));
+  flush();
+  expect(written()).toMatchObject({
+    classes: ["given-c", "own-a", "own-b"],
+    attributes: { ...roles, "aria-busy": "true", title: "Own" },
+  });
+  expect(target.hasAttribute("aria-label")).toBe(false);
+  expect(target.hasAttribute("inert")).toBe(false);
+
+  setWithRoles(false);
+  setGiven({});
+  flush();
+  expect(written()).toMatchObject({
+    classes: ["own-a", "own-b"],
+    attributes: { id: "own", title: "Own" },
+  });
+  expect(target.hasAttribute("aria-expanded")).toBe(false);
+});
+
+test("Popover.Target refuses text and several elements, and takes one element among what shows nothing", () => {
+  const textOf = (children: () => unknown) => {
+    using page = shown(() => (
+      <Errored fallback={(error) => String(error())}>
+        <Popover>
+          <Popover.Target>{children() as never}</Popover.Target>
+        </Popover>
+      </Errored>
+    ));
+    return page.host.textContent;
+  };
+  expect(textOf(() => [false, null, "", <button type="button">One</button>])).toBe("One");
+  for (const refused of ["text", new Comment("one"), [], [<i>1</i>, <i>2</i>]]) {
+    expect(textOf(() => refused)).toContain("Popover.Target takes one element");
+  }
+});

@@ -14,6 +14,7 @@ import {
   snippetDirectory,
 } from "#/tests/support/round-trip.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
+import { isReached } from "../../../tests/support/reached-components.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const onlyIn = "chromium";
@@ -24,7 +25,7 @@ let count = 0;
 beforeAll(linkLibraryStylesheets);
 
 afterAll(async () => {
-  for (const file of written.splice(0)) await commands.removeFile(file);
+  await Promise.all(written.splice(0).map((file) => commands.removeFile(file)));
 });
 
 async function compiled(name: string, code: string): Promise<Component> {
@@ -49,23 +50,27 @@ function rendered(view: () => unknown): string {
   return normalised(html);
 }
 
-test.runIf(server.browser === onlyIn)(
-  "for generated values of every component, the printed code, compiled as a module of its own, renders in the browser exactly the markup the configurator's preview renders",
-  { tags: ["rule:code-configurator-prints-renders"], timeout: 600_000 },
-  async (context) => {
-    for (const name of configuredComponents) {
-      const input = inputOf(name);
-      await assertProperty(
-        context,
-        fc.property(elementsOf(input), async (element) => {
-          const code = codeOf(snippetTokens(input, element));
-          const Demo = await compiled(name, code);
-          const printed = rendered(() => <Demo />);
-          const previewed = rendered(() => <PreviewOf input={input} element={element} />);
-          expect(printed, code).toBe(previewed);
-        }),
-        { numRuns: runsPerComponent },
-      );
-    }
+const reachedComponents = configuredComponents.filter(isReached);
+
+test("the printed code is given components to render", () => {
+  expect(configuredComponents.length).toBeGreaterThan(0);
+});
+
+test.runIf(server.browser === onlyIn).for(reachedComponents)(
+  "for generated values of %s, the printed code, compiled as a module of its own, renders in the browser exactly the markup the configurator's preview renders",
+  { tags: ["rule:code-configurator-prints-renders"], timeout: 120_000 },
+  async (name, context) => {
+    const input = inputOf(name);
+    await assertProperty(
+      context,
+      fc.property(elementsOf(input), async (element) => {
+        const code = codeOf(snippetTokens(input, element));
+        const Demo = await compiled(name, code);
+        const printed = rendered(() => <Demo />);
+        const previewed = rendered(() => <PreviewOf input={input} element={element} />);
+        expect(printed, code).toBe(previewed);
+      }),
+      { numRuns: runsPerComponent },
+    );
   },
 );

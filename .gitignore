@@ -9,8 +9,11 @@ GLOSSARY.md
 formal/**/*_TTrace_*.tla
 formal/**/*_TTrace_*.bin
 formal/**/states/
+formal/**/*Chart.tla.ts
 .e2e
 .app-servers
+/.stryker-tmp
+/reports
 
 # Snippets the configurator's round trip compiles
 apps/configurator/.round-trip

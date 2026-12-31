@@ -18,6 +18,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { compiledClass } from "#/src/part-sources.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -78,6 +79,7 @@ export function Loader(rawProps: LoaderProps) {
     loaderFor(props.loaders, props.type) ?? (isBuiltInLoader(props.type) ? props.type : "oval");
   const given = (key: string) => givenUnder(props, key) ?? givenUnder(props.attributes?.root, key);
   const isHidden = () => String(given("aria-hidden")) === "true";
+  const isPresentational = () => ["none", "presentation"].includes(String(given("role")));
   const { root } = createParts(loaderVariables, styles, props, {
     keep: ["color", "type", "loaders", "children", "variant"],
     variables: {
@@ -93,7 +95,9 @@ export function Loader(rawProps: LoaderProps) {
         return isHidden() ? undefined : "status";
       },
       get "aria-label"() {
-        return isHidden() || given("aria-labelledby") !== undefined ? undefined : "Loading";
+        return isHidden() || isPresentational() || given("aria-labelledby") !== undefined
+          ? undefined
+          : "Loading";
       },
     },
   });
@@ -102,7 +106,11 @@ export function Loader(rawProps: LoaderProps) {
       root={root}
       loader={loader()}
       content={hasChildren() ? resolved() : undefined}
-      drawing={{ unstyled: props.unstyled, size: props.size }}
+      drawing={{
+        unstyled: props.unstyled,
+        size: props.size,
+        rootClass: compiledClass(styles.root),
+      }}
     />
   );
 }

@@ -3,7 +3,7 @@ import { access } from "#/src/internal-access.ts";
 import { browserMethod } from "#/src/internal-browser-api.ts";
 import { createSettledBrowserValue, mapBrowserValue } from "#/src/internal-browser-value.ts";
 import { watchEvents } from "#/src/internal-listener.ts";
-import { nearestTo } from "#/src/internal-scroll-geometry.ts";
+import { isAtTheEnd, nearestTo } from "#/src/internal-scroll-geometry.ts";
 import type { BrowserValue, MaybeAccessor } from "#/src/types.ts";
 
 export type ScrollSpyHeading = {
@@ -11,7 +11,7 @@ export type ScrollSpyHeading = {
   depth: number;
   /** What `getValue` gave, the heading's text by default. */
   value: string;
-  /** The element's `id`, or a generated one that is not written to the element. */
+  /** The element's `id`, or a generated one that the element keeps while the owner lives and that is not written to it. */
   id: string;
   /**
    * The element now on the page: the one that was read, or, once that one is removed, the element
@@ -40,7 +40,11 @@ export type ScrollSpyOptions = {
 };
 
 export type ScrollSpyReturn = {
-  /** The index in `data` of the heading nearest to `offset`, or `-1` while there is none. */
+  /**
+   * The index in `data` of the heading nearest to `offset`, or of the last one at the end of the
+   * page. With `scrollHost`, at the end of `scrollHost`, the last one inside it. `-1` while there is
+   * none.
+   */
   active: BrowserValue<number>;
   data: BrowserValue<readonly ScrollSpyHeading[]>;
   /** Whether the headings have been read. */
@@ -65,7 +69,26 @@ function onThePage(heading: HTMLElement, selector: string, index: number): HTMLE
   return named ?? headingsMatching(selector)[index] ?? heading;
 }
 
-function activeAmong(headings: readonly ScrollSpyHeading[], offset: number): number {
+function lastScrolledTo(
+  headings: readonly ScrollSpyHeading[],
+  scrollHost: HTMLElement | undefined,
+): number {
+  if (scrollHost === undefined) {
+    const room = document.documentElement.scrollHeight - window.innerHeight;
+    return isAtTheEnd(window.scrollY, room) ? headings.length - 1 : -1;
+  }
+  return isAtTheEnd(scrollHost.scrollTop, scrollHost.scrollHeight - scrollHost.clientHeight)
+    ? headings.findLastIndex((heading) => scrollHost.contains(heading.getNode()))
+    : -1;
+}
+
+function activeAmong(
+  headings: readonly ScrollSpyHeading[],
+  offset: number,
+  scrollHost: HTMLElement | undefined,
+): number {
+  const last = lastScrolledTo(headings, scrollHost);
+  if (last !== -1) return last;
   return nearestTo(
     offset,
     headings.map((heading) => heading.getNode().getBoundingClientRect().y),
@@ -76,9 +99,11 @@ function activeAmong(headings: readonly ScrollSpyHeading[], offset: number): num
  * Follows which heading of the page the user has scrolled to, for a table of contents. It reads the
  * headings that `selector` matches in the whole document once the owner's effects run, and again
  * when `selector`, `offset` or `scrollHost` changes or `reinitialize` is called. `active` is the
- * index of the heading whose top is nearest to `offset`, the later one of two as near, read again at
- * each scroll of the window or of `scrollHost`. A change of the layout that scrolls nothing is not
- * followed, so call `reinitialize` after one.
+ * index of the heading whose top is nearest to `offset`, the later one of two as near. Once the
+ * window is scrolled to its end, it is the last heading, which may never get near `offset`. Once
+ * `scrollHost` is, it is the last heading inside it. It is read again at each scroll of the window or
+ * of `scrollHost`. A change of the layout that scrolls nothing is not followed, so call
+ * `reinitialize` after one.
  *
  * On the server, and until the headings are read, `active` is `-1`, `data` is empty and
  * `initialized` is `false`, and `reinitialize` does nothing. Once the owner is disposed nothing
@@ -102,6 +127,14 @@ function activeAmong(headings: readonly ScrollSpyHeading[], offset: number): num
  */
 export function createScrollSpy(options?: ScrollSpyOptions): ScrollSpyReturn {
   const generatedId = createUniqueId();
+  const generated = new WeakMap<HTMLElement, string>();
+  let given = 0;
+  const idOf = (element: HTMLElement): string => {
+    if (element.id) return element.id;
+    const id = generated.get(element) ?? `${generatedId}-${given++}`;
+    generated.set(element, id);
+    return id;
+  };
   const current: { read?: () => void } = {};
   const unread: Spied = { active: -1, data: [], initialized: false };
   const spied = createSettledBrowserValue(
@@ -110,13 +143,17 @@ export function createScrollSpy(options?: ScrollSpyOptions): ScrollSpyReturn {
       if (browserMethod(document, "querySelectorAll") === undefined) return () => undefined;
       const seen: { data: readonly ScrollSpyHeading[] } = { data: [] };
       const look = () =>
-        deliver({ active: activeAmong(seen.data, offset), data: seen.data, initialized: true });
+        deliver({
+          active: activeAmong(seen.data, offset, scrollHost),
+          data: seen.data,
+          initialized: true,
+        });
       const read = () => {
         seen.data = untrack(() =>
           headingsMatching(selector).map((element, index) => ({
             depth: options?.getDepth?.(element) ?? Number(element.tagName[1]),
             value: options?.getValue?.(element) ?? element.textContent,
-            id: element.id || `${generatedId}-${index}`,
+            id: idOf(element),
             getNode: () => onThePage(element, selector, index),
           })),
         );

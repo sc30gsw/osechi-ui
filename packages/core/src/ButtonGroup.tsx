@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { buttonGroupLook } from "#/src/button-look.ts";
 import { buttonGroupVariables } from "#/src/ButtonGroup.variables.ts";
 import {
   createParts,
@@ -8,19 +9,17 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     "--button-border-width": "0.0625rem",
-    display: "inline-flex",
-    flexDirection: {
-      default: "row",
-      '[data-orientation="vertical"]': "column",
-    },
   },
 });
+
+const styles = withSharedLook(buttonGroupLook, own);
 
 export type ButtonGroupProps = ElementProps<
   "div",

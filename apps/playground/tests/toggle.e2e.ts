@@ -3,7 +3,11 @@ import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { inSection } from "#/tests/support/in-section.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
+import { sizeOf } from "#/tests/support/size-of.ts";
+
+const test = base.extend(showsOnly("../src/sections/ToggleSection.tsx"));
 
 const sectionId = "toggle";
 const component = "Toggle";
@@ -92,8 +96,8 @@ describe("Toggle in a freshly hydrated page", () => {
     const section = inSection(playwrightPage(hydrated), sectionId);
     const bold = section.getByRole("button", { name: "Bold", exact: true });
     const shape = async () => {
-      const box = await bold.boundingBox();
-      return [box?.width === box?.height, box?.height];
+      const { width, height } = await sizeOf(bold);
+      return [width === height, height];
     };
 
     expect(await shape()).toEqual([true, 36]);

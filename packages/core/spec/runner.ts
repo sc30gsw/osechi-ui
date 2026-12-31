@@ -20,7 +20,7 @@ import {
   Show,
   untrack,
 } from "solid-js";
-import { describe, test } from "vite-plus/test";
+import { describe, test, vi } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
 import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as StableClass from "#/src/stable-class.ts";
@@ -36,6 +36,7 @@ import {
   copyInEffect,
   describeLook,
   directionReader,
+  downloadControl,
   type Fixture,
   type FunctionEntry,
   type FunctionSpec,
@@ -44,6 +45,7 @@ import {
   linkRoot,
   LookDiffers,
   type LookEntry,
+  type Media,
   type LookFixture,
   type LookProperty,
   lookProperties,
@@ -60,16 +62,17 @@ import {
   styledChild,
 } from "#/spec/format.ts";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { orderTiesIn } from "#/spec/order-ties.ts";
 import type { Named } from "#/spec/registry.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
-import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
+import { accessibilityRules } from "../../../tests/support/accessibility-rules.ts";
 import {
   openSolidDiagnosticsGate,
   solidDevelopmentBuildLoaded,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-axe.configure({ rules: [colorContrastRule] });
+axe.configure({ rules: accessibilityRules });
 
 type Cleanup = () => void | Promise<void>;
 
@@ -78,6 +81,8 @@ export type Scope = { readonly defer: (cleanup: Cleanup) => void };
 type Component = (props: Props) => JSX.Element;
 
 type CopyPayload = Parameters<ComponentProps<LibraryExports["CopyButton"]>["children"]>[0];
+
+type DownloadPayload = Parameters<ComponentProps<LibraryExports["DownloadTrigger"]>["children"]>[0];
 
 type ChildFunction = (given: never) => JSX.Element;
 
@@ -193,6 +198,18 @@ function renderCopyInEffect({ copy }: CopyPayload): HTMLElement {
   return document.createElement("output");
 }
 
+function renderDownloadControl({
+  download,
+  loading,
+  ...others
+}: DownloadPayload): HTMLButtonElement {
+  const control = document.createElement("button");
+  spread(control, others);
+  control.addEventListener("click", download);
+  insert(control, () => (loading() ? "Loading" : "Download"));
+  return control;
+}
+
 function renderDirectionReader(): JSX.Element {
   const { dir, setDirection, toggleDirection } = library.createDirection();
   const shown = document.createElement("output");
@@ -215,6 +232,7 @@ const childFunctions = {
   [styledChild]: renderStyledChild,
   [copyControl]: renderCopyControl,
   [copyInEffect]: renderCopyInEffect,
+  [downloadControl]: renderDownloadControl,
   [directionReader]: renderDirectionReader,
 } satisfies Record<Extract<Children, symbol>, ChildFunction>;
 
@@ -398,12 +416,17 @@ function shownIn(
 }
 
 function holdsALayer({ path, children }: Resolved): boolean {
-  return /^(Modal|Popover)/.test(path) || (Array.isArray(children) && children.some(holdsALayer));
+  return (
+    /^(Combobox|Drawer|Menu|Modal|Popover|Tooltip)/.test(path) ||
+    (Array.isArray(children) && children.some(holdsALayer))
+  );
 }
+
+const sharedPortal = "data-osechi-shared-portal-node";
 
 function sharedPortalNode(): HTMLElement {
   const node = document.createElement("div");
-  node.setAttribute("data-osechi-shared-portal-node", "true");
+  node.setAttribute(sharedPortal, "true");
   return node;
 }
 
@@ -425,7 +448,10 @@ export function mount(
   const portal = holdsALayer(resolved) ? sharedPortalNode() : undefined;
   if (portal !== undefined) host.append(portal);
   document.body.append(host);
-  scope.defer(() => host.remove());
+  scope.defer(() => {
+    host.remove();
+    for (const left of document.querySelectorAll(`[${sharedPortal}]`)) left.remove();
+  });
   const { innermost, update, unmount } = shownIn(
     scope,
     host,
@@ -433,6 +459,10 @@ export function mount(
     fixture.provider,
     kind === "look" ? { forceColorScheme: scheme } : {},
   );
+  scope.defer(() => {
+    const ties = orderTiesIn(document.body);
+    if (ties.length > 0) throw new SpecError(ties.join("\n"));
+  });
   const classOf = ({ of, part }: Address) => stableClass(componentOf(of, fixture.component), part);
   const rendered = () =>
     host.querySelector<HTMLElement>(`.${classOf({ part: "root" })}`) ??
@@ -526,11 +556,17 @@ function blurred(): void {
 }
 
 async function tabbedTo(target: HTMLElement): Promise<void> {
+  if (target.matches(":focus-visible")) return;
+  window.focus();
   blurred();
-  for (let tried = 0; tried < tabStopsTried && document.activeElement !== target; tried += 1) {
+  for (
+    let tried = 0;
+    tried < tabStopsTried && !target.contains(document.activeElement);
+    tried += 1
+  ) {
     await userEvent.tab();
   }
-  if (document.activeElement !== target) {
+  if (!target.contains(document.activeElement)) {
     throw new SpecError(
       `The keyboard did not reach the part within ${tabStopsTried} tab stops, so its focus look is unread.`,
     );
@@ -557,7 +593,7 @@ export async function enter(scope: Scope, state: State, target: HTMLElement): Pr
   await commands.pressOn(`[${targetMark}]`);
 }
 
-async function under(scope: Scope, media: LookEntry["media"]): Promise<void> {
+async function under(scope: Scope, media: Media | undefined): Promise<void> {
   if (media?.width !== undefined) {
     scope.defer(() => page.viewport(startingViewport.width, startingViewport.height));
     await page.viewport(breakpoints[media.width], startingViewport.height);
@@ -565,6 +601,10 @@ async function under(scope: Scope, media: LookEntry["media"]): Promise<void> {
   if (media?.reducedMotion === true) {
     scope.defer(() => commands.emulateReducedMotion(false));
     await commands.emulateReducedMotion(true);
+  }
+  if (media?.forcedColors === true) {
+    scope.defer(() => commands.emulateForcedColors(false));
+    await commands.emulateForcedColors(true);
   }
 }
 
@@ -646,7 +686,8 @@ export async function checkLook(scope: Scope, entry: LookEntry): Promise<void> {
   const want = expected(entry.property, entry.value);
   await held(describeLook(entry), entry.status, async () => {
     const rendered = mount(scope, entry.fixture, entry.scheme ?? "light", "look");
-    const target = entry.at === undefined ? rendered.root : rendered.at(entry.at);
+    const { at } = entry;
+    const target = at === undefined ? rendered.root : await vi.waitFor(() => rendered.at(at));
     requireAttribute(rendered.root, entry.requires);
     await enter(scope, entry.state ?? "rest", target);
     await transitionsSettled(target);

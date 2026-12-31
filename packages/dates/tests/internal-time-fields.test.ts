@@ -13,30 +13,40 @@ import { malformedTimes, wholeTimes } from "#/tests/support/times.ts";
 
 const amPmLabels = { am: "am", pm: "pm" };
 const nothing = { hours: null, minutes: null, seconds: null, amPm: null };
-const written24 = { format: "24h", amPmLabels, withSeconds: true } as const;
-const written12 = { format: "12h", amPmLabels, withSeconds: true } as const;
+const written24 = { type: "duration", format: "24h", amPmLabels, withSeconds: true } as const;
+const written12 = { type: "time", format: "12h", amPmLabels, withSeconds: true } as const;
 const pasting = {
   ...written24,
-  isDuration: false,
+  type: "time",
   min: undefined,
   max: undefined,
-  pasteSplit: undefined,
-};
+} as const;
 
 test.each([
   ["12:30:45", "24h", { hours: 12, minutes: 30, seconds: 45, amPm: null }],
   ["12:30", "24h", { hours: 12, minutes: 30, seconds: null, amPm: null }],
-  ["100:30", "24h", { hours: 100, minutes: 30, seconds: null, amPm: null }],
+  ["100:30", "24h", { hours: 23, minutes: 59, seconds: 59, amPm: null }],
+  ["30:15", "12h", { hours: 11, minutes: 59, seconds: 59, amPm: "pm" }],
   ["12:30:45", "12h", { hours: 12, minutes: 30, seconds: 45, amPm: "pm" }],
   ["12:30", "12h", { hours: 12, minutes: 30, seconds: null, amPm: "pm" }],
   ["00:05", "12h", { hours: 12, minutes: 5, seconds: null, amPm: "am" }],
   ["11:59", "12h", { hours: 11, minutes: 59, seconds: null, amPm: "am" }],
-  ["18", "12h", { hours: 6, minutes: null, seconds: null, amPm: "pm" }],
+  ["6:30 PM", "24h", { hours: 18, minutes: 30, seconds: null, amPm: null }],
+  ["12:05 am", "12h", { hours: 12, minutes: 5, seconds: null, amPm: "am" }],
+  ["13:00 pm", "12h", nothing],
+  ["10:75", "24h", nothing],
+  ["12:3o", "24h", nothing],
+  ["18", "12h", nothing],
   ["", "24h", nothing],
   ["", "12h", nothing],
   ["noon:30", "12h", nothing],
 ] as const)("reads %s on a %s clock", (time, format, fields) => {
-  expect(readTimeFields(time, { format, amPmLabels })).toEqual(fields);
+  expect(readTimeFields(time, { type: "time", format, amPmLabels })).toEqual(fields);
+});
+
+test("a duration keeps its hours past the day", () => {
+  const settings = { type: "duration", format: "24h", amPmLabels } as const;
+  expect(readTimeFields("100:30", settings).hours).toBe(100);
 });
 
 test.each([
@@ -56,7 +66,7 @@ test.each([
     { ...written24, withSeconds: false },
     "10:10",
   ],
-])("writes %o as a time of the day", (fields, written, time) => {
+] as const)("writes %o as a time of the day", (fields, written, time) => {
   expect(writeTimeFields(fields, written)).toBe(time);
 });
 
@@ -66,7 +76,9 @@ test.each([
   [{ hours: 10, minutes: 10, seconds: null, amPm: "am" }, written24],
   [{ hours: 10, minutes: 10, seconds: null, amPm: "am" }, written12],
   [{ hours: 10, minutes: 10, seconds: 10, amPm: null }, written12],
-])("writes nothing for %o, which lacks a field", (fields, written) => {
+  [{ hours: 10, minutes: 75, seconds: 10, amPm: null }, written24],
+  [{ hours: 1.5, minutes: 10, seconds: 10, amPm: null }, written24],
+] as const)("writes nothing for %o, which holds no time", (fields, written) => {
   expect(writeTimeFields(fields, written)).toBe("");
 });
 
@@ -117,30 +129,37 @@ test.each([
   ["18:30:15", {}, "18:30:15"],
   ["18:30:15", { withSeconds: false }, "18:30"],
   ["18:30:15", { format: "12h" }, "18:30:15"],
+  ["6:30:15 PM", { format: "12h" }, "18:30:15"],
+  ["6:30:15 PM", {}, "18:30:15"],
   ["25:00:00", {}, "23:59:59"],
-  ["25:00:00", { isDuration: true }, "25:00:00"],
-  ["25:00:00", { isDuration: true, max: "24:00:00" }, "24:00:00"],
+  ["25:00:00", { type: "duration" }, "25:00:00"],
+  ["25:00:00", { type: "duration", max: "24:00:00" }, "24:00:00"],
   ["08:00:00", { min: "09:00:00" }, "09:00:00"],
   ["18:00:00", { max: "17:00:00" }, "17:00:00"],
 ] as const)("pastes %s with %o as %s", (text, options, time) => {
-  expect(pastedTime(text, { ...pasting, ...options })).toBe(time);
+  expect(pastedTime(text, { ...pasting, ...options }, undefined)).toBe(time);
 });
 
 test("pastes nothing for a text that does not hold every field shown", () => {
-  expect(pastedTime("", pasting)).toBeNull();
-  expect(pastedTime("18:30", pasting)).toBeNull();
-  expect(pastedTime("9:30 AM", { ...pasting, withSeconds: false })).toBeNull();
+  expect(pastedTime("", pasting, undefined)).toBeNull();
+  expect(pastedTime("18:30", pasting, undefined)).toBeNull();
+  expect(pastedTime("-1:30:00", pasting, undefined)).toBeNull();
+  expect(pastedTime("13:30:00 PM", pasting, undefined)).toBeNull();
 });
 
 test("a pasteSplit reads the text in place of the usual reader", () => {
-  const pasteSplit = vi.fn(() => ({ hours: 6, minutes: 30, seconds: 0, amPm: "pm" }));
+  const pasteSplit = vi.fn(() => ({ hours: 6, minutes: 30, seconds: 0, amPm: "PM" }));
 
-  expect(pastedTime("half past six", { ...pasting, format: "12h", pasteSplit })).toBe("18:30:00");
+  expect(pastedTime("half past six", { ...pasting, format: "12h" }, pasteSplit)).toBe("18:30:00");
   expect(pasteSplit).toHaveBeenCalledExactlyOnceWith({
     time: "half past six",
     format: "12h",
     amPmLabels,
   });
+});
+
+test("a pasteSplit that finds no time in the text pastes nothing", () => {
+  expect(pastedTime("tomorrow", pasting, () => null)).toBeNull();
 });
 
 test("whatever is pasted gives a time inside the limits or nothing", async (context) => {
@@ -153,7 +172,7 @@ test("whatever is pasted gives a time inside the limits or nothing", async (cont
       fc.constantFrom("12h", "24h"),
       fc.boolean(),
       (text, format, withSeconds) => {
-        const time = pastedTime(text, { ...pasting, format, withSeconds });
+        const time = pastedTime(text, { ...pasting, format, withSeconds }, undefined);
         if (time === null) return;
 
         expect(secondsOfTime(time)).toBeGreaterThanOrEqual(0);

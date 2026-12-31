@@ -7,5 +7,7 @@ export const createSessionStorageSpec: PrimitiveSpec = {
     area: "sessionStorage",
     create: (library, options) => library.createSessionStorage(options),
     read: (library, options) => library.readSessionStorageValue(options),
+    write: (library, options) => library.writeSessionStorageValue(options),
+    remove: (library, options) => library.removeSessionStorageValue(options),
   }),
 };

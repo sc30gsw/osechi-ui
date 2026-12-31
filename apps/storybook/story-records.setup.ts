@@ -9,7 +9,7 @@ import {
   substitutionTookPlace,
   takeRecord,
 } from "#/story-records.ts";
-import { lastStoryRun } from "#/story-run.ts";
+import { lastStoryRun, scanOfTheNextRuns, whenTheNextStoryStarts } from "#/story-run.ts";
 
 const substitutingEngine = "chromium";
 const substitutingScheme = "light";
@@ -58,6 +58,7 @@ async function ranAgain(
 ): Promise<unknown> {
   const reports = story.reporting.reports.splice(0);
   startRecording(substitution);
+  scanOfTheNextRuns(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<unknown>((resolve) => {
     timer = setTimeout(() => resolve(outOfTime(timeout, substitution)), timeout);
@@ -70,6 +71,7 @@ async function ranAgain(
     return await Promise.race([ended, timedOut]);
   } finally {
     clearTimeout(timer);
+    scanOfTheNextRuns(true);
     story.reporting.reports.splice(0, story.reporting.reports.length, ...reports);
   }
 }
@@ -130,8 +132,14 @@ async function substituted(
   }
 }
 
-beforeEach(() => {
+let story: unknown;
+
+beforeEach((context) => {
   startRecording();
+  story = undefined;
+  whenTheNextStoryStarts(() => {
+    story = Reflect.get(context, "story");
+  });
 });
 
 afterEach(async (context) => {
@@ -145,7 +153,6 @@ afterEach(async (context) => {
   if (failed && lastStoryRun().canvas === undefined) return;
   const mounts = takeRecord(canvasOfTheStory());
   const { playOfEveryValue } = lastStoryRun();
-  const story: unknown = Reflect.get(context, "story");
   const substituting =
     server.browser === substitutingEngine &&
     inject("storyColorScheme") === substitutingScheme &&
@@ -153,7 +160,7 @@ afterEach(async (context) => {
   if (substituting) {
     if (!isRunnableStory(story)) {
       throw new Error(
-        "The story test's context carries no composed story to run again, so no value can be substituted. Read how @storybook/addon-vitest sets context.story again.",
+        "The story test's context carried no composed story while the story ran, so none can run again and no value can be substituted. Read how @storybook/addon-vitest sets context.story again.",
       );
     }
     if (!playOfEveryValue) await substituted(story, context.task.timeout, mounts);

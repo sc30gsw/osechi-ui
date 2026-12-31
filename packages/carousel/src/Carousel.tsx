@@ -3,6 +3,7 @@ import {
   carousel,
   carrierOf,
   containerKeysOf,
+  themeWidthsOf,
   type ContainerProp,
   createBehaviour,
   createParts,
@@ -23,6 +24,7 @@ import {
 } from "@osechi/core/authoring";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { LibraryStyle } from "@osechi/core/authoring/library-style";
+import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { targetSize } from "@osechi/core/authoring/target-size.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
@@ -68,25 +70,48 @@ const rightToLeft = `:where(${writingDirection.rightToLeft})`;
 const slideGap = "var(--carousel-slide-gap, 0rem)";
 const sizeStep = "var(--carousel-size-step, 0.01px)";
 const controlSize = "var(--carousel-control-size)";
+const inactive = "[data-inactive]";
+const mouse = "@media (hover: hover)";
+const forcedColors = "@media (forced-colors: active)";
+const reducedMotion = "@media (prefers-reduced-motion: reduce)";
+const fluidEase = "cubic-bezier(0.32, 0.72, 0, 1)";
+const dotSize = "0.5rem";
+const restingDot = "rgb(255 255 255 / 0.6)";
+const shownDot = "#fff";
+const shownDotSize = "1.375rem";
+const shownDotGrowth = `calc(${shownDotSize} - ${dotSize})`;
+const indicatorCount = "var(--carousel-indicator-count)";
+const dotGap = `calc(${targetSize.minimum} - ${dotSize})`;
+const reachPastDot = `calc(${dotGap} / 2)`;
+const gapThatFits = `calc((100% - ${shownDotGrowth}) / ${indicatorCount} - ${dotSize})`;
+const leastGap = `calc(40% / ${indicatorCount})`;
 
 const controlLook = {
   WebkitTapHighlightColor: "transparent",
+  WebkitUserSelect: "none",
   alignItems: "center",
   appearance: "none",
-  backgroundColor: tokens["--osechi-color-surface"],
-  borderColor: tokens["--osechi-color-border"],
+  backgroundColor: {
+    default: tokens["--osechi-color-surface"],
+    [`:hover:not(${inactive})`]: {
+      default: null,
+      [mouse]: tokens["--osechi-color-surface-tertiary"],
+    },
+    [`:active:not(${inactive})`]: tokens["--osechi-color-surface-tertiary"],
+  },
+  borderColor: "transparent",
   borderRadius: controlSize,
   borderStyle: "solid",
-  borderWidth: "1px",
-  boxShadow: tokens["--osechi-shadow-md"],
+  borderWidth: "0.0625rem",
+  boxShadow: tokens["--osechi-shadow-sm"],
   boxSizing: "border-box",
   color: tokens["--osechi-color-text"],
-  cursor: "pointer",
+  cursor: { default: tokens["--osechi-cursor-type"], [inactive]: "not-allowed" },
   display: "flex",
   justifyContent: "center",
   minHeight: controlSize,
   minWidth: controlSize,
-  opacity: { default: 0.85, ":hover": 1, ":focus-visible": 1, ":active": 1 },
+  opacity: { default: 1, [inactive]: statuses.disabledOpacity },
   outlineColor: focusRing.color,
   outlineOffset: focusRing.outside,
   outlineStyle: { default: "none", ":focus-visible": "solid" },
@@ -94,17 +119,16 @@ const controlLook = {
   padding: 0,
   pointerEvents: "auto",
   touchAction: "manipulation",
-  transitionDuration: tokens["--osechi-duration-fast"],
-  transitionProperty: {
-    default: "opacity",
-    "@media (prefers-reduced-motion: reduce)": "none",
-  },
-  transitionTimingFunction: tokens["--osechi-ease-out"],
+  transform: { default: null, [`:active:not(${inactive})`]: "scale(0.97)" },
+  transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
+  transitionProperty: { default: "transform, background-color, opacity", [reducedMotion]: "none" },
+  transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-out"]}`,
+  userSelect: "none",
 } as const;
 
 const styles = stylex.create({
   root: {
-    "--carousel-control-size": "1.625rem",
+    "--carousel-control-size": "2.25rem",
     "--carousel-controls-offset": tokens["--osechi-spacing-sm"],
     "--carousel-height": "auto",
     boxSizing: "border-box",
@@ -168,27 +192,35 @@ const styles = stylex.create({
   indicators: {
     display: "flex",
     flexDirection: { default: "row", [vertical]: "column" },
-    gap: "0.5rem",
+    gap: `min(${dotGap}, max(${leastGap}, ${gapThatFits}))`,
     insetBlockEnd: { default: tokens["--osechi-spacing-md"], [vertical]: 0 },
     insetBlockStart: { default: null, [vertical]: 0 },
     insetInlineEnd: { default: 0, [vertical]: tokens["--osechi-spacing-md"] },
     insetInlineStart: { default: 0, [vertical]: "auto" },
+    isolation: "isolate",
     justifyContent: "center",
+    paddingBlock: { default: 0, [vertical]: reachPastDot },
+    paddingInline: { default: reachPastDot, [vertical]: 0 },
     pointerEvents: "none",
     position: "absolute",
   },
   indicator: {
+    "--carousel-dot-color": {
+      default: restingDot,
+      ":hover": { default: null, [mouse]: shownDot },
+      ":focus-visible": shownDot,
+      "[data-active]": shownDot,
+    },
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
-    backgroundColor: tokens["--osechi-color-surface"],
+    backgroundColor: { default: "var(--carousel-dot-color)", [forcedColors]: "ButtonText" },
     borderRadius: "9999px",
     borderStyle: "none",
     borderWidth: 0,
     boxShadow: tokens["--osechi-shadow-sm"],
     boxSizing: "border-box",
-    cursor: "pointer",
-    height: { default: "0.3125rem", [vertical]: "1.5625rem" },
-    opacity: { default: 0.6, ":hover": 1, ":focus-visible": 1, "[data-active]": 1 },
+    cursor: tokens["--osechi-cursor-type"],
+    height: { default: dotSize, [`${vertical}[data-active]`]: shownDotSize },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
@@ -197,12 +229,15 @@ const styles = stylex.create({
     pointerEvents: "auto",
     position: "relative",
     touchAction: "manipulation",
-    width: { default: "1.5625rem", [vertical]: "0.3125rem" },
+    transitionDuration: tokens["--osechi-duration-normal"],
+    transitionProperty: { default: "width, height, background-color", [reducedMotion]: "none" },
+    transitionTimingFunction: fluidEase,
+    width: { default: dotSize, [`[data-active]:not(${vertical})`]: shownDotSize },
     "::after": {
       content: '""',
-      insetBlock: { default: `calc((${targetSize.minimum} - 0.3125rem) / -2)`, [vertical]: 0 },
-      insetInline: { default: 0, [vertical]: `calc((${targetSize.minimum} - 0.3125rem) / -2)` },
+      inset: `calc(-1 * ${reachPastDot})`,
       position: "absolute",
+      zIndex: -1,
     },
   },
 });
@@ -433,8 +468,12 @@ export function Carousel(rawProps: CarouselProps) {
   };
 
   const queryContainer = createQueryContainer(createUniqueId(), () => {
-    if (props.type !== "container") return undefined;
-    return [...new Map([...containerKeysOf(props.slideGap), ...containerKeysOf(props.slideSize)])];
+    if (props.type !== "container") return themeWidthsOf(theme());
+    const keyed = new Map([
+      ...containerKeysOf(props.slideGap, theme()),
+      ...containerKeysOf(props.slideSize, theme()),
+    ]);
+    return { query: "container", widths: [...keyed] };
   });
   const track = variablesResolver(
     carouselVariables,
@@ -559,10 +598,12 @@ export function Carousel(rawProps: CarouselProps) {
           },
         },
       }),
-      indicators: {
+      indicators: () => ({
         slot: "indicator-group",
         unheard: ["onKeyDown"],
+        ours: ["role"],
         own: {
+          role: "group",
           "aria-label": "Slides",
           ref: (element: HTMLElement) => {
             indicatorsElement = element;
@@ -571,21 +612,21 @@ export function Carousel(rawProps: CarouselProps) {
             return props.orientation;
           },
         },
-      },
+      }),
       indicator: (index: number) => ({
         slot: "indicator",
         props: () => ({ page: index + 1, id: String(index) }),
-        ours: ["tabindex"],
+        ours: ["role", "aria-selected", "tabindex"],
         own: {
           "aria-label": `Go to slide ${index + 1}`,
+          get "aria-current"() {
+            return position().index === index ? "true" : undefined;
+          },
           get "data-active"() {
             return position().index === index ? "" : undefined;
           },
           get "data-orientation"() {
             return props.orientation;
-          },
-          get tabindex() {
-            return position().index === index ? 0 : -1;
           },
           onClick: (event: Event) => {
             go({ to: index }, { reason: "item-press", event });
@@ -655,7 +696,11 @@ export function Carousel(rawProps: CarouselProps) {
         </CarouselContext>
       </div>
       <Show when={props.withIndicators}>
-        <div {...part("indicators")}>
+        <div
+          {...part("indicators", () => ({
+            style: { "--carousel-indicator-count": String(position().count) },
+          }))}
+        >
           <Repeat count={position().count}>
             {(index) => {
               const indicator = part("indicator", () => props.getIndicatorProps?.(index), index);

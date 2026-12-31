@@ -19,7 +19,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "min(calc(var(--progress-size) * 0.65), 1.125rem)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     lineHeight: 1,
     overflow: "hidden",
     paddingInline: "0.25rem",

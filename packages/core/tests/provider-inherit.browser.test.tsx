@@ -21,7 +21,8 @@ beforeAll(async () => {
 
 afterAll(() => stylesheet.remove());
 
-const themeSetTokens = /^--osechi-(?:color|spacing|radius|font|line-height|shadow|text-wrap)-/;
+const themeSetTokens =
+  /^--osechi-(?:color|spacing|radius|font|line-height|shadow|text-wrap|cursor)-/;
 
 function tokensIn(rules: CSSRuleList): string[] {
   return [...rules].flatMap((rule) => {
@@ -48,6 +49,10 @@ const outerTheme = {
   shadows: { sm: "0 0 1px red" },
   fontFamily: "serif",
   fontFamilyMonospace: "serif",
+  fontWeights: { regular: "1", medium: "1", bold: "1" },
+  fontSmoothing: true,
+  cursorType: "default",
+  disabledOpacity: 0.2,
   headings: {
     fontFamily: "serif",
     fontWeight: "1",
@@ -161,6 +166,9 @@ const lookOfAButton = [
   "color",
   "border-radius",
   "font-family",
+  "font-weight",
+  "-webkit-font-smoothing",
+  "cursor",
   "font-size",
   "padding-left",
   "letter-spacing",
@@ -261,6 +269,71 @@ test("a theme's shadow reaches an element of its own colour scheme inside the pr
   ]);
 });
 
+test("a shadow of the app's own name takes the colours of the scheme of the element that reads it", () => {
+  using live = nested({
+    outer: {
+      shadows: { sm: "0 0 1px var(--osechi-color-text)", card: "0 0 1px var(--osechi-color-text)" },
+    },
+    scheme: "light",
+  });
+  const shadows = [live.wrapper, live.island].map((element) => {
+    const read = getComputedStyle(element);
+    return ["sm", "card"].map((name) => read.getPropertyValue(`--osechi-shadow-${name}`));
+  });
+
+  expect(shadows.map(([library, own]) => own === library)).toEqual([true, true]);
+  expect(shadows[0]).not.toEqual(shadows[1]);
+});
+
+test("a scale inside a provider sizes the library's shadows, on the element it selects and on one of its own colour scheme", () => {
+  using live = nested({ inner: { scale: 2 }, scheme: "light" });
+  const shadowOf = (element: Element) =>
+    getComputedStyle(element).getPropertyValue("--osechi-shadow-xs").trim();
+  const [outside, inside, island] = [live.host, live.wrapper, live.island].map(shadowOf);
+
+  expect(outside).toContain("0.0625rem * 1");
+  expect(inside).toBe(outside?.replaceAll("rem * 1", "rem * 2"));
+  expect(island).toContain("rem * 2");
+});
+
+test("a scale inside a provider keeps the outer theme's sizes, and leaves the page's own font alone", () => {
+  using live = nested({
+    outer: { spacing: { md: "5px" }, fontFamily: "serif" },
+    inner: { scale: 2 },
+  });
+  live.host.style.setProperty("--osechi-font-family", "monospace");
+  const read = getComputedStyle(live.wrapper);
+
+  expect(read.getPropertyValue("--osechi-spacing-md")).toBe("5px");
+  expect(read.getPropertyValue("--osechi-font-family")).toBe("monospace");
+});
+
+test.each([
+  [
+    "a shadow that reads a space",
+    { shadows: { card: "0 0 var(--osechi-spacing-md) red" } },
+    "--osechi-shadow-card",
+  ],
+  [
+    "a size with a fallback",
+    { spacing: { gutter: "calc(var( --osechi-spacing-md , 1rem) * 2)" } },
+    "--osechi-spacing-gutter",
+  ],
+  [
+    "a size that reads the default radius",
+    { defaultRadius: 16, spacing: { corner: "calc(var(--osechi-radius-default) * 2)" } },
+    "--osechi-spacing-corner",
+  ],
+])("a scale inside a provider sizes %s, under a name of the app's own", (_, outer, token) => {
+  const inside = (inner: Library.OsechiTheme) => {
+    using live = nested({ outer, inner });
+    return getComputedStyle(live.wrapper).getPropertyValue(token);
+  };
+
+  expect(inside({ scale: 2 })).toBe(inside({ scale: 2, ...outer }));
+  expect(inside({ scale: 2 })).not.toBe(inside({}));
+});
+
 test(
   "inherit follows its signal both ways and keeps the children, and undefined inherits as true does",
   { tags: ["rule:provider-inherit-starts-from-defaults"] },
@@ -300,7 +373,7 @@ test(
       [spacing, text, added].map((token) => valueOf(getComputedStyle(element), token));
 
     expect(read(mounted.host)).toEqual(["9px", "red", "1px"]);
-    expect(read(mounted.wrapper)).toEqual(["1rem", "oklch(0.2103 0.0059 285.89)", "1px"]);
+    expect(read(mounted.wrapper)).toEqual(["calc(1rem * 1)", "oklch(0.2103 0.0059 285.89)", "1px"]);
     expect(read(mounted.island)).toEqual(["9px", "oklch(0.9911 0 0)", "1px"]);
   },
 );

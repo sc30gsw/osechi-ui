@@ -2,7 +2,7 @@ import { Button, Group, Stack, TextInput } from "@osechi/core";
 import { createForm, type InputProps } from "@osechi/form";
 import { For } from "solid-js";
 import { RadioSet } from "#/src/form-examples/RadioSet.tsx";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 const sizes = ["small", "large"] as const;
 const marks = [1, 2, 3] as const;

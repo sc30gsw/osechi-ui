@@ -189,6 +189,8 @@ const commands = [
         form.replaceListItem("tags", index, tag);
         const previous = model.values;
         model.values = { ...previous, tags: previous.tags.with(index, tag) };
+        model.tagErrors[index] = undefined;
+        model.tagsTouched[index] = false;
         model.tagsDirty = !sameTags(model.values.tags, model.snapshot.tags);
         tagsChanged(model, previous);
       },
@@ -202,7 +204,6 @@ const commands = [
       model.nameDirty = name !== model.snapshot.name;
       model.nameDirtyGiven = false;
       model.nameError = undefined;
-      model.tagErrors = model.tagErrors.map(() => undefined);
       nameChanged(model, previous);
     }),
   ),
@@ -251,6 +252,35 @@ const commands = [
       model.tagsDirty = undefined;
       model.nameDirtyGiven = false;
       nameChanged(model, previous);
+      tagsChanged(model, previous);
+    }),
+  ),
+  fc.boolean().map((asField) =>
+    command(asField ? "getField name reset" : "resetField name", always, (model, { form }) => {
+      if (asField) form.getField("name").reset();
+      else form.resetField("name");
+      const previous = model.values;
+      if (previous.name !== model.snapshot.name) {
+        model.values = { ...previous, name: model.snapshot.name };
+      }
+      model.nameError = undefined;
+      if (asField) model.nameTouched = false;
+      model.nameDirty = undefined;
+      model.nameDirtyGiven = false;
+      nameChanged(model, previous);
+    }),
+  ),
+  fc.constant(
+    command("resetField tags", always, (model, { form }) => {
+      form.resetField("tags");
+      const previous = model.values;
+      model.values = { ...previous, tags: model.snapshot.tags };
+      model.tagErrors = model.values.tags.map(() => undefined);
+      model.tagsTouched = Array.from(
+        { length: Math.max(model.tagsTouched.length, model.values.tags.length) },
+        (_touched, index) => model.tagsTouched[index] ?? false,
+      );
+      model.tagsDirty = undefined;
       tagsChanged(model, previous);
     }),
   ),
@@ -374,19 +404,17 @@ type TimingModel = {
 
 function observeTiming(model: TimingModel, { form, succeeded, failed }: TimingReal): void {
   expect(form.getValues(), "the values").toStrictEqual({ name: model.name });
-  expect(form.isValidating(), "the form is validating").toBe(
-    model.current.form !== undefined || model.current.name !== undefined,
-  );
-  expect(form.isValidating("name"), "name is validating").toBe(model.current.name !== undefined);
+  const nameValidates = model.waiting || model.current.name !== undefined;
+  const validates = model.current.form !== undefined || nameValidates;
+  expect(form.isValidating(), "the form is validating").toBe(validates);
+  expect(form.isValidating("name"), "name is validating").toBe(nameValidates);
   expect(succeeded, "the values handleSubmit was given").toStrictEqual(model.succeeded);
   expect(failed, "the values handleFailure was given").toStrictEqual(model.failed);
   flush();
   expect({ ...form.errors }, "form.errors after the flush").toStrictEqual(
     model.error === undefined ? {} : { name: model.error },
   );
-  expect(form.validating, "form.validating after the flush").toBe(
-    model.current.form !== undefined || model.current.name !== undefined,
-  );
+  expect(form.validating, "form.validating after the flush").toBe(validates);
   expect(form.submitting, "form.submitting after the flush").toBe(model.submits > 0);
 }
 
@@ -407,8 +435,11 @@ function started(model: TimingModel, scope: Run["scope"], submit: boolean): void
 }
 
 function changed(model: TimingModel, debounce: number): void {
-  if (debounce > 0) model.waiting = true;
-  else started(model, "name", false);
+  model.error = undefined;
+  if (debounce > 0) {
+    model.waiting = true;
+    model.current.name = undefined;
+  } else started(model, "name", false);
 }
 
 function inFlight({ runs }: TimingModel): { index: number; run: Run }[] {
@@ -448,7 +479,7 @@ const timingCommands = [
   fc.constant(
     timingCommand("debounce passes", always, (model, real) => {
       vi.advanceTimersByTime(real.debounce);
-      if (model.waiting) started(model, "name", false);
+      if (model.waiting) changed(model, 0);
     }),
   ),
   fc.constant(

@@ -7,7 +7,7 @@ import {
   solidCallIn,
 } from "#/scripts/lint/solid-syntax.ts";
 
-export const noPropSeededState = defineRule({
+export const rule = defineRule({
   create(context) {
     return {
       CallExpression(node) {

@@ -1,19 +1,16 @@
-import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = formalModels.timers;
+const model = "formal/timers/Timers.tla.ts";
 const kernel = "packages/primitives/src/internal-timer-decisions.ts";
-const differential = "tests/formal-timers-differential.test.ts";
 const page = "packages/primitives/tests/internal-timer.browser.test.ts";
-const replay =
-  "the timers model takes, from each state it reaches, the wait that timerWork in packages/primitives/src/internal-timer-decisions.ts gives for each command, each change of the delay and each activity";
 const pageReplay =
   "every step the timers model takes leaves the primitive waiting as long as the model says, with its value and its call";
 
-const kernelRun = {
-  run: { tool: "vitest", files: [differential] },
-  expect: { fail: [{ file: differential, test: replay }] },
-} as const;
+const modelRun = (saying: string) =>
+  ({
+    run: { tool: "tlc", model },
+    expect: { fail: [{ file: model, saying }] },
+  }) as const;
 const pageRun = {
   run: { tool: "vitest", files: [page] },
   expect: { fail: [{ file: page, test: pageReplay }] },
@@ -22,7 +19,7 @@ const pageRun = {
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page] },
   ],
   breaks: [
@@ -36,7 +33,7 @@ export default skillChecks({
           with: '    case "retime":\n      return "schedule";',
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [modelRun("aChangedDelayStartsWhatFollowsItAgain")],
     },
     {
       name: "a timeout that ran still counts as waiting",
@@ -63,26 +60,16 @@ export default skillChecks({
       steps: [pageRun],
     },
     {
-      name: "the model forgets that a user who acts is waited for",
-      why: "A user who is not idle must turn idle in the end, so the model's rule must fail when an act leaves nothing waiting.",
+      name: "an act of an idle user starts no wait",
+      why: "A user who acts and then stops must turn idle again.",
       edits: [
         {
-          file: model,
-          replace: "  /\\ left' = IF gone THEN 0 ELSE delay",
-          with: "  /\\ left' = 0",
+          file: kernel,
+          replace: '    case "restart":\n      return "schedule";',
+          with: '    case "restart":\n      return running ? "schedule" : "none";',
         },
       ],
-      steps: [
-        {
-          run: { tool: "tlc", model },
-          expect: {
-            fail: [
-              { file: model, saying: "Invariant aUserWhoIsActiveIsWaitedFor is violated" },
-            ],
-          },
-        },
-        kernelRun,
-      ],
+      steps: [modelRun("anActionStartsTheWaitAgain")],
     },
   ],
 });

@@ -86,6 +86,67 @@ describe("values", () => {
     expect(keeping.errors).toStrictEqual({ a: 1, b: 2 });
   });
 
+  test("setValues clears the errors of the fields it sets and of what is inside them, and keeps the others", () => {
+    const form = mountForm<Record<string, unknown>>({
+      initialValues: { address: { city: "", rooms: [] }, addressee: "", name: "" },
+      initialErrors: {
+        address: "Incomplete",
+        "address.city": "Required",
+        "address.rooms.0": "Taken",
+        addressee: "Required",
+        name: "Required",
+      },
+    });
+
+    form.setValues({});
+    flush();
+    expect(Object.keys(form.errors)).toHaveLength(5);
+
+    form.setValues((values) => ({ address: values.address }));
+    flush();
+    expect({ ...form.errors }).toStrictEqual({ addressee: "Required", name: "Required" });
+  });
+
+  test("setFieldValue clears the errors of its field and of what is inside it, and keeps the others", () => {
+    const initialErrors = {
+      address: "Incomplete",
+      "address.city": "Required",
+      "address.zip": "Required",
+      addressee: "Required",
+    };
+    const initialValues = { address: { city: "", zip: "" }, addressee: "" };
+    const inside = mountForm({ initialValues, initialErrors });
+    const whole = mountForm({ initialValues, initialErrors });
+    const keeping = mountForm({ initialValues, initialErrors, clearInputErrorOnChange: false });
+
+    inside.setFieldValue("address.city", "Lyon");
+    whole.setFieldValue("address", { city: "Lyon", zip: "69001" });
+    keeping.setFieldValue("address", { city: "Lyon", zip: "69001" });
+    flush();
+
+    expect({ ...inside.errors }).toStrictEqual({
+      address: "Incomplete",
+      "address.zip": "Required",
+      addressee: "Required",
+    });
+    expect({ ...whole.errors }).toStrictEqual({ addressee: "Required" });
+    expect({ ...keeping.errors }).toStrictEqual(initialErrors);
+  });
+
+  test("setFieldValue leaves the errors inside a field that validates on change", () => {
+    const form = mountForm({
+      initialValues: { address: { city: "" } },
+      initialErrors: { address: "Incomplete", "address.city": "Required" },
+      validateInputOnChange: ["address"],
+      validate: () => ({}),
+    });
+
+    form.setFieldValue("address", { city: "Lyon" });
+    flush();
+
+    expect({ ...form.errors }).toStrictEqual({ "address.city": "Required" });
+  });
+
   test("setValues merges a partial into the values", () => {
     const form = mountForm({ initialValues: { a: 1, b: 2 } });
 
@@ -258,21 +319,6 @@ describe("initialize", () => {
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith({ a: 2 }, { a: 1 });
   });
-
-  test("changes the key only the first time", () => {
-    const form = mountForm({ initialValues: { a: 1 } });
-    const before = form.key("a");
-
-    form.initialize({ a: 2 });
-    flush();
-    const initialized = form.key("a");
-    form.initialize({ a: 3 });
-    form.setFieldValue("a", 4);
-    flush();
-
-    expect(initialized).not.toBe(before);
-    expect(form.key("a")).toBe(initialized);
-  });
 });
 
 describe("reset", () => {
@@ -342,16 +388,6 @@ describe("reset", () => {
     flush();
 
     expect(form.values.tags).toStrictEqual(["", "a"]);
-  });
-
-  test("changes the key of every path", () => {
-    const form = mountForm({ initialValues: { a: 1 } });
-    const before = form.key("a");
-
-    form.reset();
-    flush();
-
-    expect(form.key("a")).not.toBe(before);
   });
 });
 
@@ -582,4 +618,104 @@ describe("dirty", () => {
     expect(form.isDirty("a")).toBe(false);
     expect(form.isDirty()).toBe(false);
   });
+});
+
+test("resetField leaves no dirty flag of its field, whether or not the initial values hold it", () => {
+  const form = mountForm<Record<string, string>>({ initialValues: { a: "" } });
+
+  form.setValues({ a: "b", added: "c" });
+  expect(form.getDirty()).toStrictEqual({ a: true, added: true });
+  form.resetField("a");
+  form.resetField("added");
+
+  expect(form.getDirty()).toStrictEqual({});
+});
+
+test("reset calls onValuesChange with the initial values and the values before it", () => {
+  const onValuesChange = vi.fn();
+  const form = mountForm<{ a: string }>({ initialValues: { a: "" }, onValuesChange });
+  form.setFieldValue("a", "b");
+  onValuesChange.mockClear();
+
+  form.reset();
+
+  expect(onValuesChange.mock.calls).toStrictEqual([[{ a: "" }, { a: "b" }]]);
+});
+
+test("a form named by the empty string is a form with no name", () => {
+  const form = mountForm<{ a: string }>({ name: "", initialValues: { a: "" } });
+
+  expect(form.getInputProps("a")["data-path"]).toBe("a");
+});
+
+test("onSubmit and onReset run with no event", () => {
+  const form = mountForm<{ a: string }>({
+    initialValues: { a: "" },
+    validate: { a: () => "wrong" },
+    onSubmitPreventDefault: "validation-failed",
+  });
+  const [handleSubmit, handleFailure] = [vi.fn(), vi.fn()];
+  form.setFieldValue("a", "b");
+
+  form.onSubmit(handleSubmit, handleFailure)();
+  form.onReset();
+
+  expect(handleSubmit).not.toHaveBeenCalled();
+  expect(handleFailure).toHaveBeenCalledExactlyOnceWith({ a: "wrong" }, { a: "b" }, undefined);
+  expect(form.getValues()).toStrictEqual({ a: "" });
+});
+
+test.each([
+  ["null", null],
+  ["an object with only a preventDefault", { preventDefault: () => undefined }],
+  ["an object with only an eventPhase", { eventPhase: 1 }],
+] as const)("onChange stores %s as the value", (_name, value) => {
+  const form = mountForm<{ a: unknown }>({ initialValues: { a: "" } });
+
+  form.getInputProps("a").onChange(value);
+
+  expect(form.getValues()).toStrictEqual({ a: value });
+});
+
+test("a file in a list gets no key of the form's own", () => {
+  const file = new File(["a"], "a.txt");
+  const form = mountForm<{ files: File[] }>({ initialValues: { files: [] } });
+
+  form.insertListItem("files", file);
+  flush();
+
+  expect(form.values.files[0]).toBe(file);
+  expect(Object.getOwnPropertySymbols(file)).toStrictEqual([]);
+});
+
+test("a write to the empty object the app gave as an initial value does not show in the form", () => {
+  const initialValues: { meta: Record<string, string> } = { meta: {} };
+  const form = mountForm({ initialValues });
+
+  initialValues.meta.a = "written outside";
+
+  expect(form.values).toStrictEqual({ meta: {} });
+});
+
+test("a list holds NaN, as an empty number input gives", () => {
+  const form = mountForm({ initialValues: { sizes: [1, Number.NaN] } });
+
+  form.setFieldValue("sizes.0", Number.NaN);
+  flush();
+
+  expect(form.values.sizes).toStrictEqual([Number.NaN, Number.NaN]);
+});
+
+test("a list works in a browser whose iterators have no filter", () => {
+  const prototype: object = Object.getPrototypeOf(Object.getPrototypeOf([].keys()));
+  const filter = Object.getOwnPropertyDescriptor(prototype, "filter");
+  Reflect.deleteProperty(prototype, "filter");
+  try {
+    const form = mountForm({ initialValues: { tags: ["a"] } });
+    form.insertListItem("tags", "b");
+    flush();
+    expect(form.values.tags).toStrictEqual(["a", "b"]);
+  } finally {
+    if (filter !== undefined) Object.defineProperty(prototype, "filter", filter);
+  }
 });

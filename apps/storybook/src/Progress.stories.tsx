@@ -1,9 +1,10 @@
 import { Button, Progress } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
+import { drawnUntil } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
@@ -59,7 +60,10 @@ export const ReportsAChange: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Finish the upload" }));
     await expect(filled).toHaveAttribute("aria-valuenow", "80");
     const { width } = trackOf(filled).getBoundingClientRect();
-    await waitFor(() => expect(filled.getBoundingClientRect().width / width).toBeCloseTo(0.8, 2));
+    await drawnUntil(
+      () => Math.abs(filled.getBoundingClientRect().width / width - 0.8) < 0.005,
+      "the bar does not fill 80% of its track",
+    );
   },
 };
 
@@ -97,6 +101,31 @@ export const Animated: Story = {
 export const Still: Story = {
   args: { animated: false },
   play: async ({ canvas }) => {
+    await expect(lookOf(bar(canvas)).animationName).toBe("none");
+  },
+};
+
+export const Indeterminate: Story = {
+  args: { indeterminate: true },
+  play: async ({ canvas }) => {
+    const passing = bar(canvas);
+    await expect(passing).not.toHaveAttribute("aria-valuenow");
+    await expect(passing.offsetWidth / trackOf(passing).clientWidth).toBeCloseTo(0.4, 2);
+    await expect(lookOf(passing).animationName).not.toBe("none");
+  },
+};
+
+export const IndeterminateWithAText: Story = {
+  args: { indeterminate: true, "aria-valuetext": "Counting the files" },
+  play: async ({ canvas }) => {
+    await expect(bar(canvas)).toHaveAttribute("aria-valuetext", "Counting the files");
+  },
+};
+
+export const Determinate: Story = {
+  args: { indeterminate: false },
+  play: async ({ canvas }) => {
+    await expect(bar(canvas)).toHaveAttribute("aria-valuenow", "40");
     await expect(lookOf(bar(canvas)).animationName).toBe("none");
   },
 };
@@ -144,6 +173,11 @@ export const EveryShine: Story = {
 export const EveryAnimated: Story = {
   ...everyValueOf(meta, "animated"),
   play: everyValueOf(meta, "animated").play,
+};
+
+export const EveryIndeterminate: Story = {
+  ...everyValueOf(meta, "indeterminate"),
+  play: everyValueOf(meta, "indeterminate").play,
 };
 
 const everyOrientation = everyValueOf(meta, "orientation", { args: { mih: 120 } });

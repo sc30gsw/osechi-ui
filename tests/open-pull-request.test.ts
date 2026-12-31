@@ -1,11 +1,11 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
 import { modelFilePatterns } from "#/scripts/formal-verification.ts";
-import { formalSkillPrefix, skillDocuments } from "#/scripts/verification-skills.ts";
+import { formalSkillPrefix } from "#/scripts/verification-skills.ts";
 import { failureLines } from "#/scripts/newest-releases.ts";
-import { kitSkills, outsideSkills } from "#/scripts/package-skills.ts";
+import { kitSkills } from "#/scripts/package-skills.ts";
 import { lineLimit } from "#/scripts/pull-request-writing.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
@@ -32,7 +32,7 @@ const pointers = [
   "`receiptLine` in `scripts/skill-receipt.ts`",
   "`modelFilePatterns` in `scripts/formal-verification.ts`",
   "`verificationSkillKind` in `scripts/verification-skills.ts`",
-  "`reviewLines` in `scripts/pull-request-text.ts`",
+  "`node scripts/record-review.ts`",
   "`pstack/skills/poteto-mode/playbooks/opening-a-pr.md`",
 ];
 
@@ -414,35 +414,6 @@ test(
 
     expect(commands).toContain("vp check --deny-warnings");
     expect(commands.filter((command) => command.startsWith("vp run verify"))).toEqual([]);
-  },
-);
-
-const chartScript = /\bscripts\/(?:[\w.-]+\/)*[\w.-]*chart[\w.-]*\.ts\b/g;
-
-function projectSkillDocuments(): { path: string; text: string }[] {
-  const outside = new Set(outsideSkills().map(({ name }) => name));
-  return readdirSync(join(repositoryRoot, sharedSkills), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && !outside.has(entry.name))
-    .flatMap(({ name }) => skillDocuments(join(repositoryRoot, sharedSkills, name)));
-}
-
-test(
-  "no skill but open-pull-request names a script that charts a model, so its Statechart step is the one place that says how",
-  { tags: ["rule:model-chart-drawn-pstack"] },
-  () => {
-    const documents = projectSkillDocuments();
-    const named = documents
-      .filter(({ path }) => path !== openPullRequest)
-      .flatMap(({ path, text }) =>
-        [...new Set(text.match(chartScript))].map(
-          (script) =>
-            `${path} names ${script}. Say only that pstack's statechart skill reads the result, and leave how a model is charted to the Statechart step of ${openPullRequest}.`,
-        ),
-      );
-
-    expect(documents.map(({ path }) => path)).toContain(openPullRequest);
-    expect(read(openPullRequest).match(chartScript)).not.toBeNull();
-    expect(named).toEqual([]);
   },
 );
 

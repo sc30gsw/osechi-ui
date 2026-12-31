@@ -42,6 +42,10 @@ export function outsideCodeSpans(text: string): string {
   return text.replace(codeSpan, "…");
 }
 
+export function hasProse(line: string): boolean {
+  return /\p{L}/u.test(outsideCodeSpans(line));
+}
+
 export function markerOutsideCodeSpans(text: string, marker: string): number {
   const spans = [...text.matchAll(codeSpan)].map(({ index, 0: span }) => [
     index,
@@ -191,4 +195,8 @@ export function parseMarkdown(text: string): Markdown {
   const { sections, blocks, open, inComment } = scan;
   const leftOpen = open === undefined ? (inComment ? "a comment" : undefined) : "a code block";
   return { sections, blocks, lines, leftOpen };
+}
+
+export function sectionNamed({ sections }: Markdown, name: string): Section | undefined {
+  return sections.find(({ level, heading }) => level === 2 && heading === name);
 }

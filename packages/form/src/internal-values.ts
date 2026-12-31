@@ -8,14 +8,12 @@ export function tagOf(value: unknown): string {
   return Object.prototype.toString.call(value);
 }
 
-const plainTag = "[object Object]";
-
 export function isRecord(value: unknown): value is object {
-  return isContainer(value) && tagOf(value) === plainTag && isWrappable(value);
+  return isWrappable(value) && !Array.isArray(value);
 }
 
 export function isCopyable(value: unknown): value is object {
-  return Array.isArray(value) || isRecord(value);
+  return isWrappable(value);
 }
 
 export function isClassInstance(value: object): boolean {
@@ -56,16 +54,16 @@ type Verdicts = {
 };
 
 function memberShape(value: unknown): string {
-  return isContainer(value) || typeof value === "function"
-    ? typeof value
-    : `${typeof value} ${String(value)}`;
+  return isContainer(value) ? tagOf(value) : `${typeof value} ${String(value)}`;
 }
 
 function shapeOf(value: unknown): string {
   if (!isContainer(value)) return memberShape(value);
   if (isClassInstance(value)) return tagOf(value);
-  const members = Object.keys(value).map((key) => [key, memberShape(Reflect.get(value, key))]);
-  return JSON.stringify(members.toSorted(([one = ""], [other = ""]) => (one < other ? -1 : 1)));
+  const members = Object.keys(value)
+    .toSorted()
+    .map((key) => [key, memberShape(Reflect.get(value, key))]);
+  return JSON.stringify(members);
 }
 
 function collectionsEqual(left: Collection, right: Collection, verdicts: Verdicts): boolean {
@@ -117,12 +115,7 @@ function instancesEqual(left: object, right: object, verdicts: Verdicts): boolea
 }
 
 function containersEqual(left: object, right: object, verdicts: Verdicts): boolean {
-  if (
-    tagOf(left) !== tagOf(right) ||
-    Object.getPrototypeOf(left) !== Object.getPrototypeOf(right)
-  ) {
-    return false;
-  }
+  if (Object.getPrototypeOf(left) !== Object.getPrototypeOf(right)) return false;
   if (Array.isArray(left) && Array.isArray(right) && left.length !== right.length) return false;
   return isClassInstance(left)
     ? instancesEqual(left, right, verdicts)

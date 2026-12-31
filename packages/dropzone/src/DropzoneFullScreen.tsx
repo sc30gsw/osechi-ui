@@ -60,7 +60,7 @@ export type DropzoneFullScreenProps = ElementProps<
     /** The props of that `Portal`. */
     portalProps?: Omit<PortalProps, "children">;
   },
-  "dropzone" | "inner"
+  "dropzone" | "inner" | "progressWrapper" | "progress"
 >;
 
 const defaults = defaultsOf<DropzoneFullScreenProps>(dropzoneFullScreenVariables)({
@@ -97,6 +97,8 @@ export function DropzoneFullScreen(rawProps: DropzoneFullScreenProps): JSX.Eleme
   const carried = carrierOf("DropzoneFullScreen", props, theme, { passesUnstyled: true })({
     root: "dropzone",
     inner: "inner",
+    progressWrapper: "progressWrapper",
+    progress: "progress",
   });
   return (
     <OptionalPortal {...props.portalProps} withinPortal={props.withinPortal}>
@@ -122,6 +124,8 @@ DropzoneFullScreen.classes = {
   root: stableClass("DropzoneFullScreen", "root"),
   dropzone: stableClass("DropzoneFullScreen", "dropzone"),
   inner: stableClass("DropzoneFullScreen", "inner"),
+  progressWrapper: stableClass("DropzoneFullScreen", "progressWrapper"),
+  progress: stableClass("DropzoneFullScreen", "progress"),
 };
 DropzoneFullScreen.extend = extend<DropzoneFullScreenProps>;
 DropzoneFullScreen.withProps = withProps(DropzoneFullScreen);

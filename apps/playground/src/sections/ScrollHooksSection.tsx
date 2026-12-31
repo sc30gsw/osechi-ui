@@ -1,5 +1,6 @@
 import { createScroller, createScrollIntoView, createScrollSpy } from "@osechi/primitives";
 import { createSignal, For } from "solid-js";
+import { ScrollSpyExample } from "#/src/hook-examples/ScrollSpyExample.tsx";
 import { placeOnPage } from "#/src/section-order.ts";
 
 const parts = ["Prepare", "Cook", "Serve"];
@@ -200,6 +201,9 @@ export function ScrollHooksSection() {
       <CardStrip />
       <RowList />
       <PartsList />
+      <div role="group" aria-label="createScrollSpy with scrollHost">
+        <ScrollSpyExample />
+      </div>
     </section>
   );
 }

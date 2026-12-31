@@ -3,8 +3,11 @@ import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { inSection } from "#/tests/support/in-section.ts";
-import { sizeOf } from "#/tests/support/size-of.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { sizeOf, toHundredths } from "#/tests/support/size-of.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
+
+const test = base.extend(showsOnly("../src/sections/IconButtonSection.tsx"));
 
 const sectionId = "icon-button";
 const component = "IconButton";
@@ -101,7 +104,7 @@ describe("IconButton in a freshly hydrated page", () => {
       .locator("> *")
       .evaluateAll((kids) => kids.map((kid) => kid.getBoundingClientRect().toJSON() as DOMRect));
 
-    expect(boxes.map(({ height }) => height)).toEqual([36, 36, 36]);
+    expect(boxes.map(({ height }) => toHundredths(height))).toEqual([36, 36, 36]);
     for (const [index, box] of boxes.slice(1).entries()) {
       expect((boxes[index]?.right ?? 0) - box.left).toBeCloseTo(1, 1);
     }

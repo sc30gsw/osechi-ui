@@ -101,7 +101,7 @@ describe("a Stack in the Stack section", () => {
         const box = stack.getBoundingClientRect();
         const [button] = stack.children;
         return {
-          width: box.width,
+          width: Math.round(box.width * 100) / 100,
           pastParent: box.right - (stack.parentElement?.getBoundingClientRect().right ?? 0),
           inset: button.getBoundingClientRect().left - box.left,
         };

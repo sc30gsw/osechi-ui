@@ -40,7 +40,6 @@ export function isAtOrUnder(key: string, path: string): boolean {
 }
 
 export function childOf(container: unknown, key: PropertyKey): unknown {
-  if (container === null || container === undefined) return undefined;
   const boxed: object = Object(container);
   return Object.hasOwn(boxed, key) ? Reflect.get(boxed, key) : undefined;
 }
@@ -49,21 +48,20 @@ export function getPath(path: unknown, values: unknown): unknown {
   const segments = splitPath(path);
   if (segments === undefined || !isContainer(values)) return undefined;
   return segments.reduce<unknown>(
-    (current, segment) =>
-      current === null || current === undefined ? current : childOf(current, segment),
+    (current, segment) => (current === null ? null : childOf(current, segment)),
     values,
   );
 }
 
-export function hasPath(path: unknown, values: unknown): boolean {
-  const segments = splitPath(path);
-  if (segments === undefined || !isContainer(values)) return false;
-  const parent = segments
-    .slice(0, -1)
-    .reduce<unknown>((current, segment) => childOf(current, segment), values);
-  return (
-    parent !== null && parent !== undefined && Object.hasOwn(Object(parent), segments.at(-1) ?? "")
+export function hasPath(path: string, values: object): boolean {
+  const end = splitPath(path)?.reduce<{ isOwn: boolean; value: unknown }>(
+    ({ value }, segment) => ({
+      isOwn: Object.hasOwn(Object(value), segment),
+      value: childOf(value, segment),
+    }),
+    { isOwn: false, value: values },
   );
+  return end?.isOwn === true;
 }
 
 function emptyCopyOf(target: object): object {
@@ -72,20 +70,15 @@ function emptyCopyOf(target: object): object {
 
 function copyWith(target: object, key: string, value: unknown): object {
   const copy = emptyCopyOf(target);
+  const written = { value, writable: true, enumerable: true, configurable: true };
   for (const own of Reflect.ownKeys(target)) {
-    const descriptor = Reflect.getOwnPropertyDescriptor(target, own);
-    if (own !== key && descriptor !== undefined && !Object.hasOwn(copy, own)) {
+    const descriptor = own === key ? written : Reflect.getOwnPropertyDescriptor(target, own);
+    if (descriptor !== undefined && !Object.hasOwn(copy, own)) {
       Object.defineProperty(copy, own, descriptor);
     }
   }
-  if (Array.isArray(copy) && key === lengthKey) Reflect.set(copy, key, value);
-  else
-    Object.defineProperty(copy, key, {
-      value,
-      writable: true,
-      enumerable: true,
-      configurable: true,
-    });
+  if (Array.isArray(copy)) Reflect.set(copy, key, value);
+  else Object.defineProperty(copy, key, written);
   return copy;
 }
 
@@ -104,8 +97,7 @@ function rewritten(target: object, segments: PathSegments, depth: number, value:
   if (depth === segments.length - 1) return withEntry(target, key, value);
   const child = childOf(target, key);
   if (!isCopyable(child)) return target;
-  const updated = rewritten(child, segments, depth + 1, value);
-  return updated === child ? target : withEntry(target, key, updated);
+  return withEntry(target, key, rewritten(child, segments, depth + 1, value));
 }
 
 export function setPath<Values>(path: unknown, value: unknown, values: Values): Values {

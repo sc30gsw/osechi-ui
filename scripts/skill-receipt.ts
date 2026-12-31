@@ -1,6 +1,10 @@
 export type Receipt = { readonly skill: string; readonly digest: string };
 
-type ShardReceipt = Receipt & { readonly shard: number; readonly shards: number };
+type ShardReceipt = Receipt & {
+  readonly shard: number;
+  readonly shards: number;
+  readonly needs: readonly string[];
+};
 
 const receiptLine = "- Skill checks: ";
 
@@ -8,7 +12,8 @@ const shardPrefix = (shard: number, shards: number) => `- Skill checks shard ${s
 
 const entryPattern = /^(\S+) ([0-9a-f]{12})$/;
 
-const shardPattern = /^- Skill checks shard (\d+)\/(\d+): ([a-z0-9-]+) ([0-9a-f]{12})$/;
+const shardPattern =
+  /^- Skill checks shard (\d+)\/(\d+): ([a-z0-9-]+) ([0-9a-f]{12})((?: \+ [a-z0-9-]+)*)$/;
 
 const ciTimestamp = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z /;
 
@@ -20,9 +25,11 @@ export function receiptLineOf(receipts: readonly Receipt[]): string {
 
 export function shardReceiptLineOf(
   shard: { readonly index: number; readonly count: number },
-  receipts: readonly Receipt[],
+  receipt: Receipt,
+  needs: readonly string[] = [],
 ): string {
-  return `${shardPrefix(shard.index, shard.count)}${receipts.map(entryText).join(", ")}`;
+  const needed = needs.map((skill) => ` + ${skill}`).join("");
+  return `${shardPrefix(shard.index, shard.count)}${entryText(receipt)}${needed}`;
 }
 
 function receiptLineBody(line: string): string | undefined {
@@ -46,5 +53,6 @@ export function shardReceiptOf(line: string): ShardReceipt | undefined {
         shards: Number(match[2]),
         skill: match[3] ?? "",
         digest: match[4] ?? "",
+        needs: (match[5] ?? "").split(" + ").slice(1),
       };
 }

@@ -3,6 +3,7 @@ import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
+import { createDefaultOption } from "#/src/default-option.ts";
 import { createHeldText } from "#/src/create-held-text.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import {
@@ -11,11 +12,12 @@ import {
   isLabelable,
 } from "#/src/input-control-attributes.ts";
 import {
-  type InputControlChildren,
+  type InputControlProps,
   inputFieldDefaults,
   inputFieldKeys,
   type InputFieldProps,
 } from "#/src/input-field-props.ts";
+import { fieldGround } from "#/src/field-ground.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
 import { useInputStyling, useInputWrapper } from "#/src/input-wrapper-context.ts";
@@ -39,10 +41,10 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { given, rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
+import { takeOfferedProps } from "#/src/target-field.ts";
 import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
@@ -50,24 +52,57 @@ import { wrappedRoot } from "#/src/wrapped-root.ts";
 const focusedDatetime =
   ':focus:where([type="date"], [type="datetime-local"], [type="month"], [type="time"])';
 
-const focusedValidDatetime = `${focusedDatetime}:not(:user-invalid)`;
+const fieldBox = "[data-field-box]";
+
+const fieldInside = `${fieldBox}:has(:is(input, select):focus-visible)`;
+
+const disabledField = 'input:disabled:not([type="hidden"])';
+
+const disabledInside = `${fieldBox}:has(${disabledField})`;
+
+const mouse = "@media (hover: hover)";
+const notInUse = `:hover:not(:focus, :disabled, [data-disabled], ${fieldBox}:has(:is(input, select):focus, ${disabledField}))`;
+const filled = '[data-variant="filled"]';
+const unstyled = '[data-variant="unstyled"]';
+const phoneFontSize = "@media (max-width: 39.99rem)";
+const fontSize = "var(--input-text-size, var(--input-fz))";
+
+const aboveABottomSection = "[data-with-bottom-section]:not([data-multiline])";
 
 const styles = stylex.create({
   root: {
     "--input-bottom-section-height": {
       default: "0px",
-      "[data-multiline][data-with-bottom-section]": "28px",
+      "[data-multiline][data-with-bottom-section]": "1.75rem",
     },
     "--input-fz": tokens["--osechi-font-size-sm"],
+    "--input-grey": {
+      default: "var(--osechi-field-fill, 0%)",
+      [filled]: "100%",
+      [unstyled]: "0%",
+    },
     "--input-height": tokens["--osechi-control-height-sm"],
     "--input-left-section-pointer-events": "none",
     "--input-left-section-width": "var(--input-height)",
-    "--input-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]})`,
+    "--input-placeholder-color": `color-mix(in oklab, ${tokens["--osechi-color-text"]} calc(var(--input-grey, 0%) / 4), ${tokens["--osechi-color-muted"]})`,
+    "--input-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-xl"]})`,
     "--input-right-section-pointer-events": "none",
     "--input-right-section-width": "var(--input-height)",
     "--input-resize-grip": {
       default: "0px",
-      ":has([data-resizable])": "16px",
+      ":has([data-resizable])": "1rem",
+    },
+    alignContent: {
+      default: null,
+      [aboveABottomSection]: "start",
+    },
+    display: {
+      default: null,
+      [aboveABottomSection]: "grid",
+    },
+    gridTemplateColumns: {
+      default: null,
+      [aboveABottomSection]: "minmax(0, 1fr)",
     },
     minWidth: {
       default: "var(--input-min-width, auto)",
@@ -78,57 +113,58 @@ const styles = stylex.create({
   },
   input: {
     "--input-border-width": {
-      default: "1px",
-      '[data-error]:not([data-variant="unstyled"])': "2px",
-      ':user-invalid:not([data-variant="unstyled"])': "2px",
-      '[data-variant="unstyled"]': "0px",
+      default: "0.0625rem",
+      [unstyled]: "0px",
     },
     "--input-padding-y": {
       default: "0px",
-      '[data-multiline]:not([data-variant="unstyled"])':
+      [`[data-multiline]:not(${unstyled})`]:
         "max(0px, (var(--input-height) - 1.5em) / 2 - var(--input-border-width))",
+      [`${fieldBox}[data-multiline]:not(${unstyled})`]:
+        "max(0px, (var(--input-height) - 1.6em) / 2 - var(--input-border-width))",
     },
     alignContent: {
       default: "center",
       "[data-multiline]": "normal",
     },
+    WebkitTapHighlightColor: "transparent",
     appearance: "none",
     backgroundColor: {
-      default: tokens["--osechi-color-body"],
-      '[data-variant="filled"]': tokens["--osechi-color-surface"],
-      '[data-variant="unstyled"]': "transparent",
+      default: `color-mix(in oklch, ${tokens["--osechi-color-default"]} var(--input-grey, 0%), ${tokens["--osechi-color-surface"]})`,
+      [unstyled]: "transparent",
+      [`${notInUse}:not(${unstyled})`]: {
+        default: null,
+        [mouse]: `color-mix(in oklab, ${tokens["--osechi-color-default-hover"]} var(--input-grey, 0%), ${tokens["--osechi-color-field-hover"]})`,
+      },
     },
-    borderColor: {
-      default: tokens["--osechi-color-border"],
-      '[data-variant="filled"]': "transparent",
-      '[data-variant="unstyled"]': "transparent",
-      [focusedValidDatetime]: primaryColors["6"],
-      ":focus-visible": primaryColors["6"],
-      "[data-error]": tokens["--osechi-color-error"],
-      "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
-      ":user-invalid": tokens["--osechi-color-error"],
-      '[data-variant="filled"]:user-invalid': tokens["--osechi-color-error"],
-    },
+    borderColor: "transparent",
     borderRadius: {
       default: "var(--input-radius)",
-      '[data-variant="unstyled"]': 0,
+      [unstyled]: 0,
     },
     borderStyle: {
       default: "solid",
-      '[data-variant="unstyled"]': "none",
+      [unstyled]: "none",
     },
     borderWidth: "var(--input-border-width)",
+    boxShadow: {
+      default: fieldGround.shadow,
+      [filled]: "none",
+      [unstyled]: "none",
+    },
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     cursor: {
       default: "text",
-      "[data-pointer]": "pointer",
+      [`[data-pointer]:not(:disabled, [data-disabled], ${disabledInside})`]:
+        tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
+      [disabledInside]: "not-allowed",
     },
     display: "block",
     fontFamily: tokens["--osechi-font-family"],
-    fontSize: "var(--input-text-size, var(--input-fz))",
+    fontSize: { default: fontSize, [phoneFontSize]: `max(1rem, ${fontSize})` },
     fontWeight: "var(--input-fw, revert-layer)",
     height: {
       default: "var(--input-box-height, var(--input-height))",
@@ -142,15 +178,40 @@ const styles = stylex.create({
       default: 1,
       ":disabled": statuses.disabledOpacity,
       "[data-disabled]": statuses.disabledOpacity,
+      [disabledInside]: statuses.disabledOpacity,
     },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.flush,
-    outlineStyle: {
-      default: "none",
-      [focusedDatetime]: "solid",
-      ":focus-visible": "solid",
+    outlineColor: {
+      default: "transparent",
+      ":focus-visible:not(:user-invalid, [data-error], [data-success])": focusRing.color,
+      [`${focusedDatetime}:not(:user-invalid, [data-error], [data-success])`]: focusRing.color,
+      [`${fieldInside}:not(:user-invalid, [data-error], [data-success])`]: focusRing.color,
+      ":user-invalid": tokens["--osechi-color-error"],
+      "[data-error]": tokens["--osechi-color-error"],
+      "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
     },
-    outlineWidth: focusRing.width,
+    outlineOffset: {
+      default: focusRing.overTheLine,
+      "@media (forced-colors: active)": focusRing.flush,
+    },
+    outlineStyle: "solid",
+    outlineWidth: {
+      default: "0px",
+      ":focus-visible": focusRing.width,
+      [focusedDatetime]: focusRing.width,
+      [fieldInside]: focusRing.width,
+      [`:user-invalid:not(${unstyled})`]: {
+        default: "0.0625rem",
+        ":focus-visible": focusRing.width,
+        [focusedDatetime]: focusRing.width,
+        [fieldInside]: focusRing.width,
+      },
+      [`:is([data-error], [data-success]):not(${unstyled})`]: {
+        default: "0.0625rem",
+        ":focus-visible": focusRing.width,
+        [focusedDatetime]: focusRing.width,
+        [fieldInside]: focusRing.width,
+      },
+    },
     overflow: {
       default: null,
       "[data-no-overflow]": "hidden",
@@ -159,27 +220,31 @@ const styles = stylex.create({
     paddingBlockStart: "var(--input-padding-y)",
     paddingInlineEnd: {
       default: "var(--input-padding-x, 0.75rem)",
+      [unstyled]: 0,
       "[data-with-right-section]": "var(--input-right-section-width)",
-      '[data-variant="unstyled"]': 0,
     },
     paddingInlineStart: {
       default: "var(--input-padding-x, 0.75rem)",
+      [unstyled]: 0,
       "[data-with-left-section]": "var(--input-left-section-width)",
-      '[data-variant="unstyled"]': 0,
-    },
-    pointerEvents: {
-      default: null,
-      ":disabled": "none",
     },
     resize: "var(--input-resize, none)",
     textAlign: "var(--input-text-align, start)",
+    transitionDuration: "150ms",
+    transitionProperty: {
+      default: "background-color, box-shadow, outline-color, outline-width",
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
+    transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}`,
     width: "100%",
+    "::placeholder": { color: "var(--input-placeholder-color)", opacity: 1 },
   },
   section: {
     alignItems: "center",
     bottom: 0,
     color: tokens["--osechi-color-text"],
     display: "flex",
+    gridRow: "1 / 2",
     insetInlineEnd: {
       default: null,
       '[data-position="right"]': 0,
@@ -210,7 +275,7 @@ const styles = stylex.create({
     },
     bottom: {
       default: null,
-      "[data-multiline]": 1,
+      "[data-multiline]": "0.0625rem",
     },
     boxSizing: {
       default: null,
@@ -235,11 +300,11 @@ const styles = stylex.create({
     },
     insetInlineEnd: {
       default: null,
-      "[data-multiline]": "calc(1px + var(--input-resize-grip))",
+      "[data-multiline]": "calc(0.0625rem + var(--input-resize-grip))",
     },
     insetInlineStart: {
       default: null,
-      "[data-multiline]": 1,
+      "[data-multiline]": "0.0625rem",
     },
     paddingInline: {
       default: null,
@@ -260,7 +325,7 @@ export type InputProps<T extends ValidComponent = "input"> = PolymorphicProps<
   T,
   typeof styles,
   InputFieldProps &
-    InputControlChildren<T> & {
+    InputControlProps<T> & {
       /** Marks the field as invalid. `Input` shows no message, so give it `true` or text; give an element to `Input.Wrapper` or `TextInput`, which show it. `Input` would create the element without showing it, and a development build then warns of a missed hydration key on a server-rendered page. */
       error?: JSX.Element;
       /** Marks the field as succeeded, unless it has an `error`. `Input` shows no message, so give it `true` or text; give an element to `Input.Wrapper` or `TextInput`, which show it. */
@@ -281,8 +346,11 @@ export function Input<T extends ValidComponent = "input">(props: InputProps<T>):
 export function Input(props: InputProps): JSX.Element;
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
+  const offered = takeOfferedProps(() => props);
+  const idFromItsTarget = () => textId(offered.id());
   const wrapper = useInputWrapper();
   const claim = wrapper?.claim({
+    idFromItsTarget,
     id: () => textId(props.id),
     required: () => props.required,
     withAria: () => props.withAria,
@@ -326,6 +394,7 @@ export function Input(rawProps: InputProps) {
   const takes = (attribute: ControlAttribute) => controlTakes(attribute, componentOf(props));
   const { root, part } = createParts(inputVariables, styles, props, {
     control: "input",
+    ring: "kept",
     fallback: {
       "aria-describedby": aria(() => field()?.describedBy()),
       "aria-disabled": aria(() =>
@@ -336,7 +405,7 @@ export function Input(rawProps: InputProps) {
       "aria-required": () =>
         wiring().ariaRequired && takes("required") ? ("true" as const) : undefined,
     },
-    keep: [...inputFieldKeys, "children", "dir", "error", "success"],
+    keep: [...inputFieldKeys, "children", "defaultValue", "dir", "error", "success"],
     variables: {
       "input-fz": "size",
       "input-height": "size",
@@ -347,7 +416,7 @@ export function Input(rawProps: InputProps) {
       "input-right-section-width": "rightSectionWidth",
     },
     get carried() {
-      return styling ?? (claim?.held() === true ? carried : undefined);
+      return styling ?? (claim?.holdsAField || claim?.held() === true ? carried : undefined);
     },
     mod: () => [
       sizeMod(props.size),
@@ -371,9 +440,15 @@ export function Input(rawProps: InputProps) {
       return;
     }
     callHandler(props.onClick, event);
+    offered.clicked(event);
   };
-  const heldText = createHeldText(props);
+  const heldText = createHeldText(props, offered.handlers);
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
+  const defaultOption = createDefaultOption(
+    () => componentOf(props) === "select",
+    props,
+    offered.ref,
+  );
   const Control = dynamic(() => props.renderRoot ?? props.component);
   return (
     <div {...root} {...givenDir()} {...wrapped}>
@@ -386,10 +461,12 @@ export function Input(rawProps: InputProps) {
       </Show>
       <Control
         {...part("input")}
+        {...offered.onTheField()}
         {...givenDir()}
+        {...defaultOption()}
         {...heldText()}
         onClick={handleClick}
-        id={field()?.id() ?? props.id}
+        id={field()?.id() ?? idFromItsTarget() ?? props.id}
         size={takes("size") ? props.inputSize : undefined}
         disabled={takes("disabled") ? props.disabled : undefined}
         required={takes("required") ? wiring().required : undefined}

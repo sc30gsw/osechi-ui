@@ -19,9 +19,9 @@ import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
 import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { solidPackages } from "#/scripts/newest-releases.ts";
-import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
+import { allowedRuntimeDependencies } from "#/scripts/runtime-dependencies.ts";
 import { stateOf, tabNamed } from "#/apps/playground/tests/support/tabs.ts";
-import { browserType, enginesToVerify } from "#/scripts/browser-engines.mjs";
+import { browserType, enginesToVerify } from "#/scripts/browser-engines.ts";
 import { isRelative } from "#/scripts/subpath.ts";
 import {
   descendants,
@@ -52,10 +52,11 @@ import {
 const [library] = componentLibraries;
 const libraryName = library.manifest.name ?? "";
 const fixtures = join(repositoryRoot, "tests/fixtures/tarball-consumer");
-const typeCheckedFixtures = ["form-rules.ts", "registered-modals.tsx"];
+const typeCheckedFixtures = ["form-rules.ts", "parts-columns.ts", "registered-modals.tsx"];
 const installAndBuildTimeout = 240_000;
 const packTimeout = packageManagerAnswerTimeout * libraryPackages.length;
-const fromOutsideTheRepository = allowedRuntimeDependencyNames();
+const seams = allowedRuntimeDependencies();
+const fromOutsideTheRepository = seams.map(({ dependency }) => dependency);
 const settingsAConsumerWrites = ["plugins"];
 const subpathImportPrefix = "#";
 const settingsOfAnAppInThisRepository = join(repositoryRoot, "apps/playground/tsconfig.json");
@@ -100,23 +101,20 @@ function clientModules(): string[] {
     .map((module) => (existsSync(module) ? realpathSync(module) : module));
 }
 
-function besideTheLibrary(): string {
-  return join(
-    realpathSync(join(app, "node_modules", libraryName)),
-    ...libraryName.split("/").map(() => ".."),
-  );
+function besideTheLibrary(name = libraryName): string {
+  return join(realpathSync(join(app, "node_modules", name)), ...name.split("/").map(() => ".."));
 }
 
-function installedManifest(name: string): Manifest {
+function installedManifest(name: string, dependent = libraryName): Manifest {
   return JSON.parse(
-    readFileSync(join(besideTheLibrary(), name, "package.json"), "utf8"),
+    readFileSync(join(besideTheLibrary(dependent), name, "package.json"), "utf8"),
   ) as Manifest;
 }
 
 function ofTheSdk(modules: string[]): string[] {
-  const packages = fromOutsideTheRepository.map((name) =>
-    realpathSync(join(besideTheLibrary(), name)),
-  );
+  const packages = seams
+    .filter((entry) => entry.library === libraryName)
+    .map(({ dependency }) => realpathSync(join(besideTheLibrary(), dependency)));
   return modules.filter((module) => packages.some((home) => module.startsWith(`${home}/`)));
 }
 
@@ -180,6 +178,11 @@ function exportedFiles(target: ExportTarget | undefined): string[] {
   return Object.values(target).flatMap(exportedFiles);
 }
 
+function filesOfPattern(directory: string, file: string): string[] {
+  const found = file.includes("*") ? globSync(file, { cwd: directory }) : [];
+  return found.length === 0 ? [file] : found.map((each) => each.split(sep).join("/"));
+}
+
 function filesBeside(directory: string, exported: string[]): string[] {
   const folders = new Set(exported.flatMap((file) => file.split("/").slice(0, 1)));
   return [...folders].flatMap((folder) =>
@@ -203,7 +206,11 @@ test(
   { tags: ["rule:library-exports-file-packed"] },
   () => {
     const violations = packed.flatMap(({ path, directory, manifest, files }) => {
-      const exported = [...new Set(exportedFiles(manifest.exports))];
+      const exported = [
+        ...new Set(
+          exportedFiles(manifest.exports).flatMap((file) => filesOfPattern(directory, file)),
+        ),
+      ];
       const needed = [...new Set([...exported, ...filesBeside(directory, exported)])];
       return [
         ...(exported.length === 0 ? [`${path}: package "${manifest.name}" exports no file.`] : []),
@@ -283,7 +290,7 @@ describe("installed into a consumer outside the workspace", () => {
     buildWith("TabsApp.tsx");
   }, installAndBuildTimeout);
 
-  test("a consumer that names every library by its packed tarball gets one copy of each, the one the component library resolves when it names it as a peer, and gets the SDK as a dependency of the component library, at the version the catalog pins, without listing it", () => {
+  test("a consumer that names every library by its packed tarball gets one copy of each, the one the component library resolves when it names it as a peer, and gets each package from outside the repository as a dependency of the library that names it, at the version the catalog pins, without listing it", () => {
     const consumer = JSON.parse(readFileSync(join(app, "package.json"), "utf8")) as {
       dependencies: Record<string, string>;
       devDependencies: Record<string, string>;
@@ -312,8 +319,10 @@ describe("installed into a consumer outside the workspace", () => {
         fromOutsideTheRepository.includes(name),
       ),
     ).toEqual([]);
-    for (const name of fromOutsideTheRepository) {
-      expect(installedManifest(name).version, name).toBe(catalog[name]);
+    for (const { dependency, library: dependent } of seams) {
+      expect(installedManifest(dependency, dependent).version, dependency).toBe(
+        catalog[dependency],
+      );
     }
   });
 

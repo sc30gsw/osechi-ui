@@ -391,6 +391,21 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Loader.a11y.presentational",
+      says: 'role="presentation" and role="none" take the default name away, and a role that has a name keeps it',
+      about: "every part",
+      fixture: fixture("Loader", { role: "presentation" }),
+      assert: ({ root, update }) => {
+        const heard = () => ["role", "aria-label"].map((name) => root.getAttribute(name));
+        expect(heard(), "presentation").toEqual(["presentation", null]);
+        update({ role: "none" });
+        expect(heard(), "none").toEqual(["none", null]);
+        update({ role: "img" });
+        expect(heard(), "img").toEqual(["img", "Loading"]);
+      },
+      status: "holds",
+    },
+    {
       id: "Loader.type.default",
       says: "a Loader with no type draws the oval",
       about: "prop type",
@@ -414,6 +429,25 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
         }
       },
       status: "holds",
+    },
+    {
+      id: "Loader.type.oval-tail",
+      says: "the oval is one rounded stroke whose tail fades out, with no ring behind it, and unstyled leaves the stroke whole",
+      about: "prop type",
+      fixture: fixture("Loader", {}),
+      assert: ({ root, update }) => {
+        const strokes = () => [...drawing(root).children].map((each) => each.localName);
+        expect(strokes(), "the strokes").toEqual(["path"]);
+        expect(drawing(root).firstElementChild?.getAttribute("stroke-linecap"), "ends").toBe(
+          "round",
+        );
+        expect(computed(drawing(root), "mask-image"), "the tail").toMatch(/^conic-gradient\(/u);
+        update({ unstyled: true });
+        expect(strokes(), "the strokes, unstyled").toEqual(["path"]);
+        expect(computed(drawing(root), "mask-image"), "the tail, unstyled").toBe("none");
+      },
+      status: "holds",
+      decision: "Q586",
     },
     {
       id: "Loader.type.motion",

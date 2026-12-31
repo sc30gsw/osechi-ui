@@ -2,11 +2,12 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type postcss from "postcss";
 import { expect, test } from "vite-plus/test";
-import { STYLE_PROP_LAYER, VARIABLES_MODULE } from "#/build-pipeline.mjs";
+import { STYLE_PROP_LAYER, VARIABLES_MODULE } from "#/build-pipeline.ts";
 import {
   canonicalStylePropNames,
   cssWideKeywords,
   keywordClass,
+  takesAClass,
   responsiveKeys,
   stylePropClass,
   stylePropNames,
@@ -115,7 +116,7 @@ const stylePropSelectors = new Set(
 );
 
 test(
-  "each style prop, and each variable whose row names the property it feeds, has at its base and at each breakpoint it takes one class for each CSS-wide keyword, which sets that property to the keyword in the media query of the class that reads its custom property",
+  "each style prop, and each variable whose row names the property it feeds, has at its base and at each breakpoint it takes one class for each CSS-wide keyword but initial on a property that is not inherited, which its custom property expresses, and that class sets that property to the keyword in the media query of the class that reads its custom property",
   { tags: ["rule:component-takes-style-prop"] },
   () => {
     const { inside } = stylePropLayerRules();
@@ -139,10 +140,11 @@ test(
           const selector = `${stylePropSelectorPrefix}${suffix}-${keyword}`;
           const wanted = `${selector} in ${media ?? "no media query"} declares ${property}:${keyword}`;
           const written = inside.filter((rule) => rule.selector === selector).map(shown);
-          return JSON.stringify(written) === JSON.stringify([wanted])
+          const expected = takesAClass(property, keyword) ? [wanted] : [];
+          return JSON.stringify(written) === JSON.stringify(expected)
             ? []
             : [
-                `packages/core/src/style-prop-table.ts: emit ${wanted} once, not ${written.join(", ") || "nothing"}.`,
+                `packages/core/src/style-prop-table.ts: emit ${expected.join("") || `no ${selector}`} once, not ${written.join(", ") || "nothing"}.`,
               ];
         }),
       ),
@@ -231,26 +233,26 @@ test("every rule of a shorthand style prop, at every breakpoint and for every CS
 });
 
 test(
-  "the built style-prop table imports only the layer registry, which imports nothing, and each built Component.variables.js imports only defineVariables, and joinedNeighbours where it joins its children, from the variables module, which imports nothing, so build.mjs can load them in plain Node",
+  "the built style-prop table imports only the layer registry, which imports nothing, and each built Component.variables.js imports only defineVariables, and joinedNeighbours where it joins its children, from the variables module, which imports nothing, so build.ts can load them in plain Node",
   { tags: ["rule:component-variables-sit-beside"] },
   () => {
     const variablesModules = readdirSync(dist).filter((entry) => VARIABLES_MODULE.test(entry));
 
     expect(
       runTimeImportsOf(join(dist, builtStylePropTable)),
-      "packages/core/src/style-prop-table.ts: import only the layer registry at run time. build.mjs loads this module in plain Node, before the rest of the library is bundled.",
+      "packages/core/src/style-prop-table.ts: import only the layer registry at run time. build.ts loads this module in plain Node, before the rest of the library is bundled.",
     ).toEqual([`import { childRuleLayer } from "./${builtLayers}";`]);
     for (const plain of [builtLayers, builtVariablesModule]) {
       expect(
         runTimeImportsOf(join(dist, plain)),
-        `packages/core/src/${plain.replace(/\.js$/, ".ts")}: remove each import that stays at run time. build.mjs loads this module in plain Node, before the rest of the library is bundled.`,
+        `packages/core/src/${plain.replace(/\.js$/, ".ts")}: remove each import that stays at run time. build.ts loads this module in plain Node, before the rest of the library is bundled.`,
       ).toEqual([]);
     }
     expect(variablesModules.length).toBeGreaterThan(0);
     for (const entry of variablesModules) {
       expect(
         runTimeImportsOf(join(dist, entry)),
-        `packages/core/src/${entry.replace(/\.js$/, ".ts")}: import only defineVariables and joinedNeighbours, from the variables module, at run time. build.mjs loads this module in plain Node, before the rest of the library is bundled.`,
+        `packages/core/src/${entry.replace(/\.js$/, ".ts")}: import only defineVariables and joinedNeighbours, from the variables module, at run time. build.ts loads this module in plain Node, before the rest of the library is bundled.`,
       ).toEqual([
         expect.toBeOneOf([
           `import { defineVariables } from "./${builtVariablesModule}";`,
@@ -322,6 +324,7 @@ test(
         media: `(width < ${width})`,
       },
     ]);
+    const hiding = ["--sx-hidden:none", "display:var(--sx-hidden)"];
     const violations = expected.flatMap(({ selector, media }) => {
       const index = inside.findIndex((rule) => rule.selector === selector);
       const rule = inside[index];
@@ -330,10 +333,10 @@ test(
         ...(rule.media === media
           ? []
           : [`${selector}: put it in @media ${media}, not ${rule.media}.`]),
-        ...(JSON.stringify(rule.declarations) === JSON.stringify(["display:none"])
+        ...(JSON.stringify(rule.declarations) === JSON.stringify(hiding)
           ? []
           : [
-              `${selector}: declare display:none and nothing else, not ${rule.declarations.join("; ")}.`,
+              `${selector}: declare ${hiding.join("; ")} and nothing else, not ${rule.declarations.join("; ")}.`,
             ]),
         ...(index > lastStyleProp
           ? []

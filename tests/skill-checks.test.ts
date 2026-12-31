@@ -133,6 +133,13 @@ test(
               run: { tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"] },
               expect: { fail: [{ file: "apps/playground/tests/a.e2e.ts", test: "e2e" }] },
             },
+            {
+              run: { tool: "vitest", files: ["packages/core/tests/a.test.ts"] },
+              expect: {
+                fail: [{ file: "packages/core/tests/a.test.ts", test: "a" }],
+                othersPass: true,
+              },
+            },
           ],
         },
       ],
@@ -142,8 +149,7 @@ test(
     expect(problems).toEqual([
       expect.stringContaining("vitest test name pattern is empty"),
       expect.stringContaining("`apps/playground/tests/a.e2e.ts` is not a Vitest test file"),
-      expect.stringContaining("`packages/core/src/a.ts` is not a .tla spec"),
-      expect.stringContaining("`packages/core/src/a.ts` is not a model file"),
+      expect.stringContaining("`packages/core/src/a.ts` is not a .tla or .tla.ts model"),
       expect.stringContaining("`packages/core/tests/a.test.ts` is not an *.e2e.ts file"),
       expect.stringContaining("e2e config `e2e.missing.config.ts` is not a tracked file"),
       expect.stringContaining("occurred 2 times (expected exactly 1)"),
@@ -164,6 +170,7 @@ test(
       expect.stringContaining(
         "failure in `apps/playground/tests/a.e2e.ts` names no law: give `test`",
       ),
+      expect.stringContaining("othersPass judges the run's files that no failure names"),
     ]);
   },
 );
@@ -220,7 +227,7 @@ test(
         },
       ),
     ).toEqual([
-      "The run could not start or failed in its infrastructure, which never counts as a holding result.",
+      "The run could not start or failed in its infrastructure, which never counts as a holding result.\nThe end of its output:\n  apps/playground/tests/a.e2e.ts: collection failed",
     ]);
 
     expect(
@@ -272,6 +279,18 @@ test(
       ),
     ).toEqual([
       "The run failed in its collection, which never counts as a holding result.\nWhat its files threw:\n  packages/core/tests/b.test.ts: Counterexample: [1]",
+    ]);
+    expect(
+      verdictOf(
+        { pass: [] },
+        {
+          end: { kind: "exited", code: 1 },
+          output: "An error outside every test: the browser went away",
+          tests: [{ ...collection, messages: [] }],
+        },
+      ),
+    ).toEqual([
+      "The run failed in its collection, which never counts as a holding result.\nThe end of its output:\n  An error outside every test: the browser went away",
     ]);
     expect(
       verdictOf(

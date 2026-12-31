@@ -63,6 +63,21 @@ async function linesFoundIn(rule: string, source: string): Promise<number[]> {
   });
 }
 
+async function filesRefused(rule: string, files: readonly string[]): Promise<string[]> {
+  const broken = fixture(`${rule}.broken.txt`);
+  const tree = {
+    "package.json": JSON.stringify({ name: "osechi-refused-files", type: "module" }),
+    "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
+    ...Object.fromEntries(files.map((file) => [file, broken])),
+  };
+  const found = await inTemporaryTree(tree, (root) => {
+    symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
+    return report(root, files);
+  });
+  const refused = found.filter(({ code }) => code === `osechi(${rule})`);
+  return [...new Set(refused.map(({ filename }) => filename))].toSorted();
+}
+
 const timedWait = "no-timed-wait";
 
 test("a timer with a delay is found, through a variable, a window, a helper or another name, and one with no delay, a timer of the test's own and one moved by hand are not", async () => {
@@ -72,25 +87,34 @@ test("a timer with a delay is found, through a variable, a window, a helper or a
   expect(await linesFoundIn(timedWait, fixture(`${timedWait}.clean.txt`))).toEqual([]);
 });
 
-test("a timer with a delay is refused in core's browser tests and their helpers, and not in its server tests or another package", async () => {
-  const timed = fixture(`${timedWait}.broken.txt`);
+test("a timer with a delay is refused in core's specs, browser tests and their helpers, and not in its server tests or another package", async () => {
   const files = [
     "packages/any/tests/timed.browser.test.ts",
     "packages/core/tests/streaming.test.tsx",
+    "packages/core/spec/timed-helper.ts",
     "packages/core/tests/timed-helper.ts",
     "packages/core/tests/timed.browser.test.ts",
   ];
-  const tree = {
-    "package.json": JSON.stringify({ name: "osechi-timed-wait", type: "module" }),
-    "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
-    ...Object.fromEntries(files.map((file) => [file, timed])),
-  };
-  const found = await inTemporaryTree(tree, (root) => {
-    symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
-    return report(root, files);
-  });
-  const refused = found.filter(({ code }) => code === `osechi(${timedWait})`);
-  expect([...new Set(refused.map(({ filename }) => filename))].toSorted()).toEqual(files.slice(2));
+  expect(await filesRefused(timedWait, files)).toEqual(files.slice(2));
+});
+
+const unroundedSize = "no-unrounded-size";
+
+test("a size read from an element's box and compared exactly is found, as IconButton's test had it, through a variable, a helper of the file, a list or a loop, and one that is rounded, compared within a distance, compared with null or read through another file, and a position, are not", async () => {
+  expect(await linesFoundIn(unroundedSize, fixture(`${unroundedSize}.broken.txt`))).toEqual([
+    4, 6, 7, 8, 10, 11, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 32, 33, 35, 37, 38,
+    39, 40, 41,
+  ]);
+  expect(await linesFoundIn(unroundedSize, fixture(`${unroundedSize}.clean.txt`))).toEqual([]);
+});
+
+test("a size compared exactly is refused in the playground's tests, whose page grows with each section, and not in a test that renders its component alone", async () => {
+  const files = [
+    "apps/playground/tests/sized.e2e.ts",
+    "apps/playground/tests/support/sized.ts",
+    "packages/core/tests/sized.browser.test.ts",
+  ];
+  expect(await filesRefused(unroundedSize, files)).toEqual(files.slice(0, 2));
 });
 
 test(
@@ -186,6 +210,16 @@ test(
 );
 
 test(
+  "a comparator written in place that reads a field of what it compares is found on a memo and on a signal or a guess that is derived, and a named one, an optional read, a signal with a first value and a memo that keeps its value are not",
+  { tags: ["rule:no-partial-equals"] },
+  async () => {
+    const rule = "no-partial-equals";
+    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([6, 9, 13, 16, 20]);
+    expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
+  },
+);
+
+test(
   "a browser global read in a component body, at module scope or in a static field is found, and a typeof in an expression or a type, a handler, an effect function, onSettled, a binding of that name and a lower-case function are not",
   { tags: ["rule:no-browser-global-in-render"] },
   async () => {
@@ -235,9 +269,11 @@ test("a :hover key is found unless its value applies only where a mouse hovers, 
   expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
 });
 
-test("a cursor that is a pointer in any condition is found unless the tap highlight beside it or in an object spread there is transparent, and another cursor and a property named pointer are not", async () => {
+test("a cursor that is a pointer or the cursor token in any condition is found unless the tap highlight beside it or in an object spread there is transparent, and another cursor and a property named pointer are not", async () => {
   const rule = "no-tap-highlight";
-  expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([8, 11, 13, 14, 15, 16]);
+  expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([
+    9, 12, 14, 15, 16, 17, 18, 19,
+  ]);
   expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
 });
 
@@ -277,12 +313,13 @@ test(
 );
 
 test(
-  "the repository's lint configuration runs the nine osechi rules of the product sources over packages/*/src and apps/*/src, the two touch rules over packages/*/src, and none over a test",
+  "the repository's lint configuration runs the ten osechi rules of the product sources over packages/*/src and apps/*/src, the two touch rules over packages/*/src, and none over a test",
   {
     tags: [
       "rule:no-module-scope-state",
       "rule:no-effect-writes-signal",
       "rule:no-prop-seeded-state",
+      "rule:no-partial-equals",
       "rule:no-browser-global-in-render",
       "rule:no-signal-write-in-component-body",
       "rule:no-augment-solid-js",
@@ -295,6 +332,7 @@ test(
     const writable = fixture("no-module-scope-let.broken.txt");
     const writing = fixture("no-effect-writes-signal.broken.txt");
     const seeded = fixture("no-prop-seeded-state.broken.txt");
+    const partial = fixture("no-partial-equals.broken.txt");
     const browser = fixture("no-browser-global-in-render.broken.txt");
     const body = fixture("no-signal-write-in-component-body.broken.txt");
     const augment = fixture("no-augment-solid-js.broken.txt");
@@ -312,6 +350,8 @@ test(
       "packages/any/tests/reactive.tsx": reactive,
       "packages/any/src/writing.tsx": writing,
       "apps/any/src/seeded.tsx": seeded,
+      "packages/any/src/partial.tsx": partial,
+      "packages/any/tests/partial.tsx": partial,
       "packages/any/tests/writing.tsx": writing,
       "scripts/seeded.tsx": seeded,
       "scripts/writable.ts": writable,
@@ -357,6 +397,7 @@ test(
       "packages/any/src/dir.tsx",
       "packages/any/src/hover.tsx",
       "packages/any/src/lost-ref.tsx",
+      "packages/any/src/partial.tsx",
       "packages/any/src/reactive.tsx",
       "packages/any/src/tap.tsx",
       "packages/any/src/writing.tsx",
@@ -369,12 +410,7 @@ function rewriteLintImports(source: string): string {
   return source.replaceAll('from "#/', `from "${repositoryRoot}/`);
 }
 
-function linesFoundWithCopiedRule(
-  rule: string,
-  exportName: string,
-  source: string,
-  fixtureSource: string,
-): number[] {
+function linesFoundWithCopiedRule(rule: string, source: string, fixtureSource: string): number[] {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "osechi-lint-mutate-")));
   try {
     symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
@@ -384,10 +420,10 @@ function linesFoundWithCopiedRule(
       join(root, "osechi.ts"),
       [
         'import { definePlugin } from "vite-plus/lint/plugins";',
-        `import { ${exportName} } from "./rules/${rule}.ts";`,
+        `import { rule } from "./rules/${rule}.ts";`,
         "export default definePlugin({",
         '  meta: { name: "osechi" },',
-        `  rules: { "${rule}": ${exportName} },`,
+        `  rules: { "${rule}": rule },`,
         "});",
         "",
       ].join("\n"),
@@ -430,12 +466,8 @@ test(
     const rule = "no-browser-global-in-render";
     const broken = fixture(`${rule}.broken.txt`);
     const expected = [3, 4, 7, 8, 9, 10, 14, 17, 20, 23];
-    expect(
-      linesFoundWithCopiedRule(rule, "noBrowserGlobalInRender", ruleSource(rule), broken),
-    ).toEqual(expected);
-    expect(
-      linesFoundWithCopiedRule(rule, "noBrowserGlobalInRender", silenced(ruleSource(rule)), broken),
-    ).toEqual([]);
+    expect(linesFoundWithCopiedRule(rule, ruleSource(rule), broken)).toEqual(expected);
+    expect(linesFoundWithCopiedRule(rule, silenced(ruleSource(rule)), broken)).toEqual([]);
   },
 );
 
@@ -446,23 +478,17 @@ test(
     const cases = [
       {
         rule: "no-module-scope-reactive",
-        exportName: "noModuleScopeReactive",
         expected: [4, 5, 6, 7, 8, 10, 14],
       },
       {
         rule: "no-module-scope-let",
-        exportName: "noModuleScopeLet",
         expected: [5, 10, 15],
       },
     ] as const;
-    for (const { rule, exportName, expected } of cases) {
+    for (const { rule, expected } of cases) {
       const broken = fixture(`${rule}.broken.txt`);
-      expect(linesFoundWithCopiedRule(rule, exportName, ruleSource(rule), broken)).toEqual([
-        ...expected,
-      ]);
-      expect(
-        linesFoundWithCopiedRule(rule, exportName, silenced(ruleSource(rule)), broken),
-      ).toEqual([]);
+      expect(linesFoundWithCopiedRule(rule, ruleSource(rule), broken)).toEqual([...expected]);
+      expect(linesFoundWithCopiedRule(rule, silenced(ruleSource(rule)), broken)).toEqual([]);
     }
   },
 );

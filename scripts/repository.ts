@@ -5,9 +5,28 @@ import { repositoryRoot } from "#/scripts/repository-root.ts";
 
 export { repositoryRoot };
 export const installedVp = join(repositoryRoot, "node_modules/.bin/vp");
+export const keptStoryRecords = "OSECHI_STORY_RECORDS";
+export const unreachedComponentsVariable = "OSECHI_UNREACHED_COMPONENTS";
+export const playedStoriesVariable = "OSECHI_PLAYED_STORIES";
+
+export function onlyTheStories(files: readonly string[]): string {
+  return files.length === 0 ? "none" : files.join(" ");
+}
+
+export function recordsOfStoryFile(directory: string, file: string): string {
+  return join(directory, encodeURIComponent(file));
+}
+
 export const packageManagerAnswerTimeout = 30_000;
 
-const generatedOrInstalled = new Set(["node_modules", "dist", ".git"]);
+const generatedOrInstalled = new Set([
+  "node_modules",
+  "dist",
+  ".git",
+  ".stryker-tmp",
+  ".round-trip",
+  "worktrees",
+]);
 
 export function outsideGeneratedOrInstalled(entry: string | Dirent): boolean {
   return (typeof entry === "string" ? entry : entry.name)
@@ -19,7 +38,7 @@ export function manifestPaths(root: string = repositoryRoot): string[] {
   return globSync("**/package.json", { cwd: root, exclude: outsideGeneratedOrInstalled });
 }
 
-const scriptFile = "*.{ts,tsx,mjs,cjs,js}";
+const scriptFile = "*.{ts,tsx,mjs,cjs,js,jsx}";
 
 export function scriptFilesIn(root: string = repositoryRoot): string[] {
   return globSync(`**/${scriptFile}`, { cwd: root, exclude: outsideGeneratedOrInstalled });
@@ -104,5 +123,3 @@ export function installedVersions(
     path,
   }));
 }
-
-export const cachedBuildVariable = "OSECHI_CACHED_BUILD";

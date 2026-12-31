@@ -16,7 +16,7 @@ The configurator shows a component's preview, a control for every public prop, a
 - Each control is described by its prop's type and description, shown as its label's tooltip, with no tab stop of its own; each swatch is one mark, the radio drawn as it.
 - Reset is offered while any value differs from the start, and while a custom choice is chosen but not yet typed or a JSON field does not parse even when no committed value differs, and drops them all; Copy says `Copy failed` without a clipboard, and `Copied` gives way to `Copy code` again.
 - The preview's scheme switch writes `data-osechi-color-scheme` on the preview alone.
-- axe finds no WCAG 2 A or AA violation, colour contrast included except the parts `contrastExceptions` in `tests/support/contrast-exceptions.ts` lists without `checkedByAxe`, in any component's block, every group open, in either scheme.
+- axe finds no WCAG 2 A or AA violation, colour contrast included except the parts the files of `tests/support/contrast-exceptions` list without `checkedByAxe`, in any component's block, every group open, in either scheme.
 - For generated values of every component, the printed code, compiled as a module of its own, renders the markup the preview renders, in Chromium and on the server. The type checker finds no error in the code each component starts with and none but a refused value in the generated modules. A scene's code is its own module's text, with the printed attributes where it spreads its props and each `props.<name>` written as the control's value. The generator refuses a scene that writes an attribute a control prints or reads its props other than as `props.<name>`. Editing a prop named `default…` or `initial…` remounts the preview. Editing any other prop keeps the preview's own state.
 - The package imports nothing but the library, `solid-js` and `@solidjs/web`, so a page without Storybook mounts it.
 
@@ -31,7 +31,7 @@ The copied snippet drops a prop, writes text JSX collapses, or orders a style ob
 | Covered code | What the checks assume about it |
 | --- | --- |
 | `apps/configurator/src/kind-of.ts`: `kindOf`, `inShowingOrder` | The control of a prop is a pure function of its served spec. |
-| `apps/configurator/src/element.ts`: `elementOf`, `propsOf` | The preview and the code are made from one element: the props with a control whose value is set and is not the default, in declaration order, and text children outside a scene. |
+| `apps/configurator/src/element.ts`: `elementOf`, `propsOf` | The preview and the code are made from one element: the props with a control whose value is set and is not the default, in declaration order, and text children outside a scene. A required prop left blank keeps its first value, required children included. |
 | `apps/configurator/src/print-element.ts`: `printElement`, `snippetTokens`, `sceneTokens` | The printer returns tokens whose text is the code; a scene's code is its served text around the printed attributes, each read of `props.<name>` written as the value the control gives, and `undefined` when it gives none. |
 | `apps/configurator/src/Configurator.tsx`: `Configurator`, `PreviewOf`, `StandaloneConfigurator` | The block renders `PreviewOf` and `snippetTokens` of the same element; the standalone binding keeps the values in a store. The preview remounts when a prop named `default…` or `initial…` changes and only then, and Reset is offered while a control reports an uncommitted edit. |
 | `apps/configurator/src/controls.tsx`: `ControlOf` | Each control is a native element named after its prop by a label or a legend; the radios of a group share a `name`. A custom choice not yet typed and text that does not parse are reported as pending edits. |
@@ -41,6 +41,7 @@ The copied snippet drops a prop, writes text JSX collapses, or orders a style ob
 | `scripts/syntax/program.ts`: `compileErrorsOf` and `scripts/syntax.ts` | The round-trip check type-checks the printed modules together through `compileErrorsOf`, re-exported by `scripts/syntax.ts`. |
 | `scripts/story-controls.ts`: `specsOfEachComponent`, `unprintedPropsOf`, `storyControls` | `virtual:story-controls` serves `specOf`, `sceneOf`, `exportNameOf` and `configuredComponents` from the same read as the argTypes. |
 | `scripts/component-props.ts`: `componentsIn` | Each prop carries its literals, what else it takes, whether it is shared (attributing redeclared shared props to their shared owner), its token scale and its colour facts. |
+| `scripts/component-parts.ts`: `partPatterns`, `storyNames` and `scripts/story-files.ts`: `storyFiles`, `partsOf` | They share the tests of every component out into runs by the component's name. A test that names no component with a story is in the first run, so none is left out. |
 | `apps/configurator/tests` | The checks: the printer and kinds on Node, the block in each engine, the round trip in Chromium and on the server, the scenes and the imports. `support/initials` holds one module per component, named for the export, that exports the values its configurator starts from under that name, and `support/inputs.ts` collects them by file name. |
 | `vite.config.ts` | It gives the configurator's browser tests a project in every engine with the generator's plugin, and keeps them out of the node project. |
 | `tests/support` | The property runner, the build before every run and the Solid diagnostics gate. |
@@ -52,7 +53,7 @@ The copied snippet drops a prop, writes text JSX collapses, or orders a style ob
 node scripts/run-skill-checks.ts verify-configurator --run
 ```
 
-The first run is the Node tests. The next three run the browser tests, one engine each, so a slow machine keeps each within its limit. All three engines must be installed: a run of a missing one stops.
+The first runs are the Node tests, the round trip on the server shared out by component. The runs after them are the browser tests, apart in each engine: first the files whose length does not follow the components, then the files that take every component, shared out the same way, with `partPatterns` of `scripts/component-parts.ts`. More components make more runs and not longer ones, so a slow machine keeps each within its limit. All three engines must be installed: a run of a missing one stops.
 
 ## The tool and why
 

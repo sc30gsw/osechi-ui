@@ -2,8 +2,11 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+
+const test = base.extend(showsOnly("../src/sections/ProgressSection.tsx"));
 
 const component = "Progress";
 const sectionId = "progress";
@@ -18,7 +21,7 @@ function drawnIn(filled: HTMLElement | SVGElement) {
   return {
     across: Math.round((100 * bar.width) / box.width),
     up: Math.round((100 * bar.height) / box.height),
-    thickness: Math.min(box.width, box.height),
+    thickness: Math.round(Math.min(box.width, box.height) * 100) / 100,
     fromTheLeft: bar.left - box.left < 1,
     fromTheRight: box.right - bar.right < 1,
     fromTheBottom: box.bottom - bar.bottom < 1,
@@ -94,6 +97,32 @@ describe("Progress in a freshly hydrated page", () => {
     await expect.poll(async () => (await drawn()).background).not.toBe(background);
     await flip("Green");
 
+    await caption(browser, component, "Indeterminate: before (off). The bar stands at 40%.");
+    expect(await upload.getAttribute("aria-valuenow")).toBe("40");
+    await flip("Indeterminate");
+    await caption(
+      browser,
+      component,
+      "Indeterminate: after (on). A short bar passes along the track, and a reader hears no value.",
+    );
+    expect(await upload.getAttribute("aria-valuenow")).toBeNull();
+    const placeOf = () => upload.evaluate((passing) => passing.getBoundingClientRect().left);
+    const place = await placeOf();
+    await expect.poll(placeOf).not.toBe(place);
+    await flip("Indeterminate");
+    expect(await upload.getAttribute("aria-valuenow")).toBe("40");
+
+    await caption(browser, component, "Count the files: before (off). A reader hears 40%.");
+    expect(await upload.getAttribute("aria-valuetext")).toBe("40%");
+    await flip("Count the files");
+    await caption(
+      browser,
+      component,
+      "Count the files: after (on). A reader hears 2 of 5 files. Nothing looks different.",
+    );
+    expect(await upload.getAttribute("aria-valuetext")).toBe("2 of 5 files");
+    await flip("Count the files");
+
     await flip("Slow");
     await caption(browser, component, "Fill 80%: before (off, at 40%).");
     await expect.poll(async () => (await drawn()).across).toBe(40);
@@ -123,6 +152,11 @@ describe("Progress in a freshly hydrated page", () => {
     await focusOn(browser, sectionId, component);
     const section = inSection(page, sectionId);
     const upload = section.getByRole("progressbar", { name: "Upload", exact: true });
+
+    await section.getByRole("button", { name: "Indeterminate", exact: true }).click();
+    await caption(browser, component, "Reduced motion: an indeterminate bar rests at the start.");
+    expect(await upload.evaluate(drawnIn)).toMatchObject({ moves: false, fromTheLeft: true });
+    await section.getByRole("button", { name: "Indeterminate", exact: true }).click();
 
     await section.getByRole("button", { name: "Animated", exact: true }).click();
     await caption(

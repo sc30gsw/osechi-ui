@@ -1,5 +1,12 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, givesBackItsEntry, staticOf, testColours } from "#/spec/fixtures.ts";
+import {
+  computed,
+  fixture,
+  givesBackItsEntry,
+  staticOf,
+  testColours,
+  systemColor,
+} from "#/spec/fixtures.ts";
 import type { Fixture, FunctionSpec, Props, Rendered } from "#/spec/format.ts";
 import { popoverBehaviour } from "#/spec/popover-behaviour.ts";
 import { popoverMembers } from "#/spec/popover-members.ts";
@@ -136,6 +143,25 @@ const looked: readonly PopoverEntry[] = [
     },
   }),
   holds({
+    id: "Popover.look.forced-colors",
+    says: "with forced colours, which drop the shadow and give the page's own background, a line of the system's text colour goes round the dropdown, and its arrow takes that colour",
+    about: "part dropdown",
+    fixture: opened({ withArrow: true }),
+    media: { forcedColors: true },
+    assert: (rendered) => {
+      const text = systemColor("CanvasText");
+      const edge = dropdownOf(rendered);
+      expect([computed(edge, "outline-style"), computed(edge, "outline-width")]).toEqual([
+        "solid",
+        "1px",
+      ]);
+      expect(computed(edge, "outline-color")).toBe(text);
+      expect(computed(arrowOf(rendered), "background-color"), "the arrow").toBe(text);
+      edge.focus();
+      expect(computed(edge, "outline-style"), "with the focus").toBe("solid");
+    },
+  }),
+  holds({
     id: "Popover.look.shadow",
     says: "shadow given a key or a value is the dropdown's shadow through --popover-shadow, which is not set without it",
     about: "prop shadow",
@@ -207,6 +233,17 @@ const accessible: readonly PopoverEntry[] = [
       expect(dropdown.getAttribute("role")).toBe("dialog");
       expect(dropdown.getAttribute("tabindex")).toBe("-1");
       expect(dropdown.getAttribute("aria-labelledby")).toBe(rendered.root.id);
+    },
+  }),
+  holds({
+    id: "Popover.aria.given",
+    says: "a role and a tabindex given to the dropdown take the place of its own",
+    about: "part dropdown",
+    fixture: opened({}, { ofDropdown: { role: "menu", tabindex: 0 } }),
+    assert: (rendered) => {
+      const dropdown = dropdownOf(rendered);
+      expect(dropdown.getAttribute("role")).toBe("menu");
+      expect(dropdown.getAttribute("tabindex")).toBe("0");
     },
   }),
   holds({

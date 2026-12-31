@@ -7,8 +7,12 @@ const editable = "input, textarea, [contenteditable]:not([contenteditable=false]
  * A browser sends no `mousemove` or `mouseup` during its own drag of selected text, an image or a
  * link, so a gesture that listens to mouse events would never hear its end. A `selectstart` does
  * not leave the shadow root it starts in, so each root that `press` went through is held.
+ * `onDragStart` runs at each root, where the event's `target` is the host of the root inside it.
  */
-export function holdNativeGestures(press: Event): () => void {
+export function holdNativeGestures(
+  press: Event,
+  onDragStart: (event: DragEvent) => void = (event) => event.preventDefault(),
+): () => void {
   const roots = press.composedPath().filter((node) => isDocument(node) || isShadowRoot(node));
   return disposeAll(
     roots.flatMap((root) => [
@@ -18,7 +22,7 @@ export function holdNativeGestures(press: Event): () => void {
           .some((node) => isElement(node) && node.matches(editable));
         if (!inField) event.preventDefault();
       }),
-      watchEvents(root, ["dragstart"], (event) => event.preventDefault()),
+      watchEvents(root, ["dragstart"], onDragStart),
     ]),
   );
 }

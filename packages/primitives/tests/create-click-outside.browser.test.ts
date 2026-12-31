@@ -1,11 +1,11 @@
 import { createSignal } from "solid-js";
 import { expect, expectTypeOf, test, vi } from "vite-plus/test";
-import { formalModels } from "../../../scripts/formal-models.ts";
+import { userEvent } from "vite-plus/test/browser";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
-import { booleanIn, keyOf } from "../../../scripts/formal/tla-value.ts";
+import { booleanIn, keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
 import { createClickOutside } from "#/src/index.ts";
 import { flush, mount, mountOn, record, unmount } from "#/tests/support/browser-harness.ts";
-import { box, button, pointer, press } from "#/tests/support/dom.ts";
+import { box, button, pointer, press, witnessed } from "#/tests/support/dom.ts";
 import { modelGraph, pathBetween, varsOf } from "#/tests/support/model-graph.ts";
 
 function region(label: string) {
@@ -87,7 +87,7 @@ test("a press whose target a handler on its path removed from the page is never 
 
 test("the handler's event follows the names listed, any event the document hears can be listed, and a name that is none is refused", () => {
   mount(() => {
-    createClickOutside((event) => expectTypeOf(event).toEqualTypeOf<PointerEvent>());
+    createClickOutside((event) => expectTypeOf(event).toEqualTypeOf<PointerEvent | FocusEvent>());
     createClickOutside(
       (event) => expectTypeOf(event).toEqualTypeOf<KeyboardEvent | FocusEvent>(),
       ["keydown", "focusin"],
@@ -207,6 +207,30 @@ test("with capture, an outside element that stops the press in its own handler d
   expect(calls).toEqual(["capture"]);
 });
 
+test("a real press in a frame outside runs the handler with the window's blur, and one in a frame inside does not", async () => {
+  const frame = (label: string, parent?: ParentNode) => {
+    const element = document.createElement("iframe");
+    element.title = label;
+    (parent ?? document.body).append(element);
+    return element;
+  };
+  const elsewhere = button("takes focus");
+  await userEvent.click(elsewhere);
+  await expect.poll(() => document.hasFocus()).toBe(true);
+  const { inside, calls } = region("menu");
+  const inner = frame("inside", inside);
+  const outer = frame("outside");
+  const blurs = record(window, "blur");
+
+  await userEvent.click(inner);
+  await expect.poll(() => document.activeElement).toBe(inner);
+  await press(inside);
+  elsewhere.focus();
+  await userEvent.click(outer);
+  await expect.poll(() => calls).toEqual(["menu: blur"]);
+  await witnessed(blurs, (seen) => seen.some(({ target }) => target === window), "a lost focus");
+});
+
 test("a list of events tests each listed event on its own, whatever its default, and the handler gets that event", async () => {
   const inside = box("menu");
   const outside = box("page");
@@ -214,7 +238,10 @@ test("a list of events tests each listed event on its own, whatever its default,
   mountOn(
     () =>
       createClickOutside(
-        (event) => calls.push(`${event.type} at ${event.clientX > 0 ? "a point" : "no point"}`),
+        (event) =>
+          calls.push(
+            `${event.type} at ${event instanceof MouseEvent && event.clientX > 0 ? "a point" : "no point"}`,
+          ),
         ["mousedown"],
       ),
     inside,
@@ -320,11 +347,13 @@ test("a press inside a child layer portaled outside its parent's node calls only
   expect([insideEither, [...calls].sort()]).toEqual([["layer"], ["layer", "parent"]]);
 });
 
-const clickOutside = await modelGraph(formalModels.clickOutside);
+const clickOutside = await modelGraph("formal/click-outside/ClickOutside.tla.ts");
 
-function stepFrom(state: string, label: string): GraphEdge {
-  const step = clickOutside.out.get(state)?.find((edge) => edge.label === label);
-  if (step === undefined) throw new Error(`the model takes no step ${label} from ${state}.`);
+function upOutsideFrom(state: string, name: string): GraphEdge {
+  const step = clickOutside.out
+    .get(state)
+    ?.find(({ action, parameters }) => action === "upOutside" && parameters[0] === name);
+  if (step === undefined) throw new Error(`the ${name} pointer cannot go up outside in ${state}.`);
   return step;
 }
 
@@ -337,20 +366,20 @@ function modelledPage() {
   stopper.addEventListener("pointerup", (event) => event.stopPropagation());
   const calls: string[] = [];
   mount(() =>
-    createClickOutside(({ pointerId }) => calls.push(`pointer ${pointerId}`), null, [
-      inside,
-      hidden,
-    ]),
+    createClickOutside(
+      (event) => calls.push(`pointer ${event instanceof PointerEvent ? event.pointerId : 0}`),
+      null,
+      [inside, hidden],
+    ),
   );
   const pressed = new Map<number, Element>();
-  const take = ({ label }: GraphEdge) => {
+  const take = ({ label, action, parameters: [name] }: GraphEdge) => {
     calls.length = 0;
-    const [action, name] = label.split("_");
     const id = name === "first" ? 1 : 2;
     if (action === "downInside") pointer("pointerdown", inside, id);
     else if (action === "downHidden") pointer("pointerdown", hidden, id);
     else if (action === "downOutside") {
-      const target = box(`pressed by ${name}`);
+      const target = box(`pressed by ${stringIn(name, "the click outside replay")}`);
       pressed.set(id, target);
       pointer("pointerdown", target, id);
     } else if (action === "targetLeaves") pressed.get(id)?.remove();
@@ -367,8 +396,8 @@ function modelledPage() {
 function disagreementsAfter(start: string, from: string, edge: GraphEdge): string[] {
   const take = modelledPage();
   for (const step of pathBetween(clickOutside, start, from)) take(step);
-  const first = stepFrom(edge.to, "upOutside_first");
-  const second = stepFrom(first.to, "upOutside_second");
+  const first = upOutsideFrom(edge.to, "first");
+  const second = upOutsideFrom(first.to, "second");
   const wrong = [edge, first, second].flatMap((step) => {
     const { calls, pointer: own } = take(step);
     const called = booleanIn(varsOf(clickOutside, step.to).called, "the click outside replay");

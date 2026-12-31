@@ -217,7 +217,7 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.focus.optional-slots",
-      says: "hides the empty optional slots of a complete value on blur too, and an optional literal that no character follows, and shows both again on focus",
+      says: "hides the empty optional slots of a complete value on blur too, and the literals of the optional part while it holds no character, and shows both again on focus",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -231,14 +231,14 @@ export const createMaskSpec: PrimitiveSpec = {
         await env.keyboard("9");
         expect([focused, left, seen().shown, caret()]).toEqual([
           { shown: "1234 5678 ___", raw: "12345678", complete: true },
-          { shown: "1234 5678", raw: "12345678", complete: true },
+          { shown: "1234 5678 ", raw: "12345678", complete: true },
           "1234 5678 9__",
           [11, 11],
         ]);
         expect(calls.at(-1)).toBe("change 123456789 | 1234 5678 9__");
         const hidden = masked(env, { mask: "99?-99", showMaskOnFocus: false }, { text: "12" });
         const ended = masked(env, { mask: "99?)" }, { text: "12" });
-        expect([hidden.seen().shown, ended.seen().shown]).toEqual(["12", "12)"]);
+        expect([hidden.seen().shown, ended.seen().shown]).toEqual(["12", "12"]);
         await hidden.focus();
         await env.keyboard("3{Backspace}");
         hidden.input.blur();
@@ -247,7 +247,7 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.focus.show-mask-on-focus-off",
-      says: "shows no slot on focus with showMaskOnFocus false, with a value too, and shows them from the first change after the focus on",
+      says: "shows no slot on focus with showMaskOnFocus false while the field is empty, and shows them with focus while it holds a value",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -267,14 +267,14 @@ export const createMaskSpec: PrimitiveSpec = {
           "",
           "(1__) ___-____",
           "",
-          "(12",
+          "(12_) ___-____",
           "(123) ___-____",
         ]);
       },
     },
     {
       id: "createMask.focus.auto-clear",
-      says: "clears a value that is not complete on blur with autoClear and calls onChangeRaw with two empty strings, back to the slots with alwaysShowMask, also when the focus comes back at once, and keeps a complete one",
+      says: "clears a value that is not complete on blur with autoClear and calls onChangeRaw with an empty value and the text that shows, nothing or the slots with alwaysShowMask, also when the focus comes back at once, and keeps a complete one",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -294,7 +294,7 @@ export const createMaskSpec: PrimitiveSpec = {
           await left({ autoClear: false }, "12"),
         ]).toEqual([
           ["", "", ["change  | "]],
-          ["__:__", "", ["change  | "]],
+          ["__:__", "", ["change  | __:__"]],
           ["12:34", "1234", []],
           ["12:", "12", []],
         ]);
@@ -457,8 +457,8 @@ export const createMaskSpec: PrimitiveSpec = {
       },
     },
     {
-      id: "createMask.focus.text-changed-by-a-script-mask-off",
-      says: "leaves on focus the text that a script wrote without an event when showMaskOnFocus is off, and reads it on blur, and writes its own value over it on focus when the slots show",
+      id: "createMask.focus.text-changed-by-a-script-before",
+      says: "writes its own value on focus over the text that a script wrote without an event, with showMaskOnFocus on or off",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -475,7 +475,7 @@ export const createMaskSpec: PrimitiveSpec = {
           return [held, seen().shown];
         };
         expect([await focused(false), await focused(true)]).toEqual([
-          ["3456", "34/56"],
+          ["12/__", "12/"],
           ["12/__", "12/"],
         ]);
       },
@@ -654,7 +654,7 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.type.fills",
-      says: "fills the slots as keys are pressed, writes the literals by itself, and calls onChangeRaw for each and onComplete once, when the last slot fills, or at the first character of an empty field when every slot is optional",
+      says: "fills the slots as keys are pressed, writes the literals by itself, and calls onChangeRaw for each and onComplete once, with the text that shows without focus, when the last slot fills and never when every slot is optional",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -674,9 +674,13 @@ export const createMaskSpec: PrimitiveSpec = {
         optional.input.blur();
         await optional.focus();
         await env.keyboard("4");
-        expect(optional.calls.filter((call) => call.startsWith("complete"))).toEqual([
-          "complete 1_ | 1",
-          "complete 4_ | 4",
+        expect(optional.calls.filter((call) => call.startsWith("complete"))).toEqual([]);
+        const extension = masked(env, { mask: "99? x9" });
+        await extension.focus();
+        await env.keyboard("12");
+        expect([extension.seen().shown, extension.calls.at(-1)]).toEqual([
+          "12 x_",
+          "complete 12 | 12",
         ]);
       },
     },
@@ -705,18 +709,62 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.type.refuses",
-      says: "changes nothing for a character the slot does not take or one past the last slot, and calls nothing",
+      says: "changes nothing for a character that no slot from the caret on takes, and calls nothing",
       status: "holds",
       env: "browser",
       check: async (env) => {
         const { focus, seen, calls, caret } = masked(env, { mask: "a-9" });
         await focus();
-        await env.keyboard("1");
+        await env.keyboard("-");
         expect([seen().shown, calls]).toEqual(["_-_", []]);
         await env.keyboard("bc2");
         calls.length = 0;
         await env.keyboard("3");
         expect([seen().shown, calls, caret()]).toEqual(["b-2", [], [3, 3]]);
+      },
+    },
+    {
+      id: "createMask.type.passes-over",
+      says: "puts a character that the next slot does not take into the first slot after it that does, shows the slots passed over as empty ones, or as spaces without a slotChar, and fills them when a character is typed there",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, calls, caret } = masked(env, { mask: "aa-99" });
+        await focus();
+        await env.keyboard("1");
+        const passed = [seen(), caret(), calls.at(-1)];
+        input.setSelectionRange(0, 0);
+        await env.keyboard("bc");
+        expect([passed, seen().shown, caret()]).toEqual([
+          [{ shown: "__-1_", raw: "1", complete: false }, [4, 4], "change 1 | __-1_"],
+          "bc-1_",
+          [3, 3],
+        ]);
+        const bare = masked(env, { mask: "aa-99", slotChar: null });
+        await bare.focus();
+        await env.keyboard("1");
+        expect(bare.seen().shown).toBe("  -1");
+      },
+    },
+    {
+      id: "createMask.type.moves-on",
+      says: "moves the characters behind the caret one slot on, and drops one that its next slot does not take, while an erasing moves it to the next slot that takes it",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen } = masked(env, { mask: "99a9" });
+        await focus();
+        await env.keyboard("12b3");
+        input.setSelectionRange(0, 0);
+        await env.keyboard("9");
+        const typed = seen();
+        await env.keyboard("{Control>}z{/Control}");
+        input.setSelectionRange(1, 1);
+        await env.keyboard("{Backspace}");
+        expect([typed, seen()]).toEqual([
+          { shown: "91b3", raw: "91b3", complete: true },
+          { shown: "2_b3", raw: "2b3", complete: false },
+        ]);
       },
     },
     {
@@ -798,7 +846,7 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.erase.to-the-start",
-      says: "takes every character before the caret with Ctrl or Cmd and Backspace, and only the selected ones when there is a selection",
+      says: "takes every character before the caret with Ctrl or Cmd and Backspace, puts the caret in the first slot, and takes only the selected ones when there is a selection",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -810,7 +858,7 @@ export const createMaskSpec: PrimitiveSpec = {
         const selected = seen().raw;
         input.setSelectionRange(7, 7);
         await env.keyboard("{Meta>}{Backspace}{/Meta}");
-        expect([selected, seen().raw, caret()]).toEqual(["123457", "57", [0, 0]]);
+        expect([selected, seen().raw, caret()]).toEqual(["123457", "57", [1, 1]]);
       },
     },
     {
@@ -1112,6 +1160,67 @@ export const createMaskSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createMask.paste.digit-of-a-literal",
+      says: "keeps a first character equal to one of the mask's literals in a fill-in and a paste that bring other literals, and reads the literals only all together, where another one stands beside them in the text or the text has more characters than slots",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, reset } = masked(env, { mask: "+7 (999) 999-99-99" });
+        await focus();
+        const whole = "+7 (701) 123-45-67";
+        browserWrites(input, whole, whole.length);
+        const read = [seen().shown];
+        for (const text of [
+          whole,
+          "701 123-45-67",
+          "+77011234567",
+          "7 701 123-45-67",
+          "77011234567",
+        ]) {
+          reset();
+          pasteInto(input, text);
+          read.push(seen().shown);
+        }
+        expect(read).toEqual([whole, whole, whole, whole, whole, whole]);
+        const shownFor = async (mask: string, text: string) => {
+          const field = masked(env, { mask });
+          await field.focus();
+          browserWrites(field.input, text, text.length);
+          const filled = field.seen().shown;
+          field.reset();
+          pasteInto(field.input, text);
+          return [filled, field.seen().shown];
+        };
+        const cases = [
+          ["+\\91 99999 99999", "+91 91234 56789", "+91 91234 56789"],
+          ["+\\91 99999 99999", "91234 56789", "+91 91234 56789"],
+          ["+3\\9 999 999 9999", "+39 392 123 4567", "+39 392 123 4567"],
+          ["+3\\9 999 999 9999", "392 123 4567", "+39 392 123 4567"],
+          ["99/2099", "12/25", "12/2025"],
+          ["99/2099", "12/2025", "12/2025"],
+          ["99/99/2099", "01/02/27", "01/02/2027"],
+        ] as const;
+        for (const [mask, text, shown] of cases) {
+          expect([mask, text, await shownFor(mask, text)]).toEqual([mask, text, [shown, shown]]);
+        }
+      },
+    },
+    {
+      id: "createMask.text.fill-in-of-the-same-value",
+      says: "changes nothing when a fill-in writes the value that the field holds, with or without the literal behind it",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, calls } = masked(env, { mask: "99/99" });
+        await focus();
+        await env.keyboard("12");
+        calls.length = 0;
+        browserWrites(input, "12/", 3);
+        browserWrites(input, "12", 2);
+        expect([seen().shown, calls]).toEqual(["12/__", []]);
+      },
+    },
+    {
       id: "createMask.history.undo",
       says: "undoes the last change with Ctrl or Cmd and Z and puts the caret back, one change at a time, and leaves the field and its selection as they are when none is left",
       status: "holds",
@@ -1213,23 +1322,122 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.reset.clears",
-      says: "clears the text and the history and calls onChangeRaw with two empty strings, in an empty field too, and goes back to the slots with alwaysShowMask, with the caret in the first one",
+      says: "clears the text and the history, calls onChangeRaw with an empty value and the text that shows when there was a value, and nothing in an empty field, and goes back to the slots with alwaysShowMask, with the caret in the first one",
       status: "holds",
       env: "browser",
       check: async (env) => {
         const { focus, seen, reset, calls } = masked(env, { mask: "999" });
         reset();
-        expect([seen().raw, calls]).toEqual(["", ["change  | "]]);
+        expect([seen().raw, calls]).toEqual(["", []]);
         await focus();
         await env.keyboard("1");
         reset();
-        expect(seen()).toEqual({ shown: "", raw: "", complete: false });
+        expect(calls).toEqual(["change 1 | 1__", "change  | ___"]);
+        expect(seen()).toEqual({ shown: "___", raw: "", complete: false });
         await env.keyboard("{Control>}z{/Control}");
         expect(seen().raw).toBe("");
         const always = masked(env, { mask: "(99", alwaysShowMask: true }, { text: "12" });
         await always.focus();
         always.reset();
         expect([always.seen().shown, always.caret()]).toEqual(["(__", [1, 1]]);
+      },
+    },
+    {
+      id: "createMask.set-value.writes",
+      says: "setValue puts a raw value into the mask, after transform and without what no slot takes, clears the history, puts the caret at its end and calls nothing",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { focus, seen, caret, setValue, calls } = masked(env, {
+          mask: "AA-99",
+          transform: (char) => char.toUpperCase(),
+        });
+        setValue("ab12");
+        const blurred = seen();
+        await focus();
+        await env.keyboard("{Backspace}");
+        calls.length = 0;
+        setValue("c?d3");
+        const focused = [seen(), caret()];
+        await env.keyboard("{Control>}z{/Control}");
+        expect([blurred, focused, seen().raw, calls]).toEqual([
+          { shown: "AB-12", raw: "AB12", complete: true },
+          [{ shown: "CD-3_", raw: "CD3", complete: false }, [4, 4]],
+          "CD3",
+          [],
+        ]);
+        setValue("");
+        expect(seen().shown).toBe("__-__");
+      },
+    },
+    {
+      id: "createMask.set-value.in-a-blur",
+      says: "setValue and reset in a blur listener come after the clearing of autoClear, which is told once, and setValue stays",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const left = async (
+          act: (mask: { setValue: (raw: string) => void; reset: () => void }) => void,
+        ) => {
+          const field = masked(env, { mask: "99/99", autoClear: true });
+          field.input.addEventListener("blur", () => act(field));
+          await field.focus();
+          await env.keyboard("1");
+          field.calls.length = 0;
+          field.input.blur();
+          await Promise.resolve();
+          return [field.seen().raw, field.calls];
+        };
+        expect([
+          await left((mask) => mask.setValue("34")),
+          await left((mask) => mask.setValue("1234")),
+          await left((mask) => mask.reset()),
+        ]).toEqual([
+          ["34", ["change  | "]],
+          ["1234", ["change  | "]],
+          ["", ["change  | "]],
+        ]);
+      },
+    },
+    {
+      id: "createMask.set-value.with-a-new-mask",
+      says: "setValue loses no character when the same handler gives the mask that the value needs",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [mask, setMask] = env.createSignal("999");
+        const { setValue, seen } = masked(env, { mask });
+        setMask("99-99-9");
+        setValue("12345");
+        expect(seen()).toEqual({ shown: "12-34-5", raw: "12345", complete: true });
+      },
+    },
+    {
+      id: "createMask.options.modify-reads-a-signal",
+      says: "a modify and a transform may read a signal, with text in the field when it takes the ref and in setValue",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [mask, setMask] = env.createSignal("99-99");
+        const { setValue, seen } = masked(
+          env,
+          {
+            mask: "9999",
+            modify: () => ({ mask: mask() }),
+            transform: (char) => (mask() === "" ? "" : char),
+          },
+          { text: "1234" },
+        );
+        const read = seen().shown;
+        setMask("9.999");
+        const live = seen().shown;
+        env.mount(() =>
+          createEffect(
+            () => undefined,
+            () => setValue("567"),
+          ),
+        );
+        expect([read, live, seen().shown]).toEqual(["12-34", "1.234", "5.67"]);
       },
     },
     {
@@ -1718,7 +1926,7 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.format.writes",
-      says: "formatMask writes a raw value into the mask up to the first empty slot, cuts what does not fit, and gives nothing for nothing",
+      says: "formatMask writes a raw value into the mask up to the first empty slot, cuts what does not fit, and gives nothing for nothing, or the empty slots with alwaysShowMask",
       status: "holds",
       env: "server",
       check: ({ library: { formatMask } }) => {
@@ -1729,12 +1937,13 @@ export const createMaskSpec: PrimitiveSpec = {
           formatMask("12345", { mask: "999" }),
           formatMask("12252023", { mask: "99/99/9999" }),
           formatMask("123456789", { mask: "999-99-9999" }),
-        ]).toEqual(["(123) 456-7890", "(123) ", "", "123", "12/25/2023", "123-45-6789"]);
+          formatMask("", { mask: "999-999", alwaysShowMask: true }),
+        ]).toEqual(["(123) 456-7890", "(123) ", "", "123", "12/25/2023", "123-45-6789", "___-___"]);
       },
     },
     {
       id: "createMask.format.leaves-out",
-      says: "formatMask leaves out a character its slot does not take, after transform has changed it",
+      says: "formatMask puts a character, after transform has changed it, into the next slot that takes it, shows the slots that it passed over empty, and leaves out one that no slot takes",
       status: "holds",
       env: "server",
       check: ({ library: { formatMask } }) => {
@@ -1743,7 +1952,9 @@ export const createMaskSpec: PrimitiveSpec = {
           formatMask("1a2b3", { mask: "999" }),
           formatMask("abc", { mask: "AAA", transform }),
           formatMask("123", { mask: "AAA", transform }),
-        ]).toEqual(["123", "ABC", ""]);
+          formatMask("7", { mask: "aa-99" }),
+          formatMask("7", { mask: "aa-99", slotChar: null }),
+        ]).toEqual(["123", "ABC", "", "__-7", "  -7"]);
       },
     },
     {
@@ -1775,7 +1986,7 @@ export const createMaskSpec: PrimitiveSpec = {
           formatMask("123", { mask: ["(", /[1-9]/, /\d/, /\d/, ")"] }),
           formatMask("0123", { mask }),
           unformatMask("+44 (123)", { mask }),
-        ]).toEqual(["(123)", "+44 (123)", "123"]);
+        ]).toEqual(["(123)", "+44 (_01)", "123"]);
       },
     },
     {

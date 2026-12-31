@@ -70,6 +70,22 @@ export const createPaginationSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createPagination.returns.limits",
+      says: "gives total as it reads and startValue cut to a whole number of at least 1, both live",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [total, setTotal] = env.createSignal(9.5);
+        const [startValue, setStartValue] = env.createSignal<number | undefined>(2.7);
+        const limits = pages(env, { total, startValue });
+        expect([limits.total(), limits.startValue()]).toEqual([9.5, 2]);
+        setTotal(20);
+        setStartValue(undefined);
+        env.flush();
+        expect([limits.total(), limits.startValue()]).toEqual([20, 1]);
+      },
+    },
+    {
       id: "createPagination.moves.set-page",
       says: "setPage goes to a page, and to the nearest end for a page outside, and calls onChange with where it goes",
       status: "holds",

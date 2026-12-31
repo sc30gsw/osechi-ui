@@ -36,7 +36,7 @@ describe("the Carousel section in a freshly hydrated page", () => {
     expect(await previous.getAttribute("aria-disabled")).toBe("false");
     expect(await passed.textContent()).toBe("1");
 
-    await photos.getByRole("tab", { name: "Go to slide 7", exact: true }).click();
+    await photos.getByRole("button", { name: "Go to slide 7", exact: true }).click();
     await caption(browser, component, "A press of the last indicator shows the last slide.");
     await expect.poll(() => photos.getByRole("status").textContent()).toBe("Slide 7 of 7");
     expect(await passed.textContent()).toBe("6");
@@ -142,5 +142,38 @@ describe("the Carousel section in a freshly hydrated page", () => {
     await page.mouse.move(0, 0);
     await caption(browser, component, "Another press starts them again.");
     await expect.poll(shown).not.toBe(held);
+  });
+
+  test("a press on a touch screen darkens the control while it lasts", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, carouselSectionId, component);
+    const page = playwrightPage(hydrated);
+    if (browser.name === "chromium") {
+      const session = await page.context().newCDPSession(page);
+      await session.send("Emulation.setDeviceMetricsOverride", {
+        width: 400,
+        height: 800,
+        deviceScaleFactor: 1,
+        mobile: true,
+      });
+      await session.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+      expect(await page.evaluate(() => matchMedia("(hover: none)").matches)).toBe(true);
+    }
+    const next = inSection(page, carouselSectionId)
+      .getByRole("region", { name: carouselNames.photos, exact: true })
+      .getByRole("button", { name: "Next slide", exact: true });
+    const background = () => next.evaluate((button) => getComputedStyle(button).backgroundColor);
+    await page.mouse.move(0, 0);
+    const atRest = await background();
+    await caption(browser, component, "Before: Next at rest.");
+    await next.hover();
+    await page.mouse.down();
+    await expect.poll(background).not.toBe(atRest);
+    await caption(browser, component, "During the press: Next is darker and a little smaller.");
+    await page.mouse.up();
+    await page.mouse.move(0, 0);
+    await expect.poll(background).toBe(atRest);
   });
 });

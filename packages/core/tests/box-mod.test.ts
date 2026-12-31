@@ -94,11 +94,12 @@ test("variant writes data-variant, and size writes data-size unless it reads as 
     "50%",
     "1px 2px",
     "calc(1px + 2px)",
+    "calc(1px*2)",
     "var(--size)",
   ]) {
     expect(boxAttributes({ size }, []), `size ${JSON.stringify(size)}`).toStrictEqual({});
   }
-  for (const size of ["__test-size", "compact-sm", "5xl", "."]) {
+  for (const size of ["__test-size", "compact-sm", "5xl", "x5px", "."]) {
     expect(boxAttributes({ size }, []), `size ${size}`).toStrictEqual({ "data-size": size });
   }
 });
@@ -107,12 +108,12 @@ test("a size that holds a space and is not blank reads as a number, and one spli
   for (const size of [" md", "md ", "a b"]) {
     expect(boxAttributes({ size }, []), `size ${JSON.stringify(size)}`).toStrictEqual({});
   }
-  for (const size of ["a\tb", "a\nb", "   "]) {
+  for (const size of ["a\tb", "a\nb", "5\ta", "   "]) {
     expect(boxAttributes({ size }, []), `size ${JSON.stringify(size)}`).toStrictEqual({
       "data-size": size,
     });
   }
-  expect(boxAttributes({ size: "\t5\t" }, []), "size \\t5\\t").toStrictEqual({});
+  expect(boxAttributes({ size: "\t5\t\t6px\t" }, [])).toStrictEqual({});
 });
 
 test("mod writes over variant and size", () => {

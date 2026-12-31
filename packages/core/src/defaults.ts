@@ -1,7 +1,9 @@
 import { createProjection, merge } from "solid-js";
 import { createComponent, type JSX } from "@solidjs/web";
-import { isWrapped } from "#/src/carried-styling.ts";
+import { isRecord } from "#/src/box-mod.ts";
+import { isWrapped, type WrappedTheme, wrappedThemeOf } from "#/src/carried-styling.ts";
 import type { ThemeComponent } from "#/src/create-theme.ts";
+import { joinedAttributes } from "#/src/part-attributes.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { themeEntryOf } from "#/src/theme-entry.ts";
 import type { ControlledProps } from "#/src/part-props.ts";
@@ -31,48 +33,73 @@ export type LiteralValues<D> = { readonly [K in keyof D]-?: OneLiteral<D[K]> };
 export type ControlledKey = keyof ControlledProps<unknown>;
 
 export type ElementKey =
+  | "avatar"
   | "bottomSection"
   | "children"
   | "chevron"
+  | "cite"
   | "description"
   | "error"
   | "icon"
   | "label"
   | "leftSection"
   | "legend"
+  | "nothingFoundMessage"
+  | "offLabel"
+  | "onLabel"
+  | "quaternaryText"
   | "rightSection"
+  | "secondaryText"
   | "success"
-  | "title";
+  | "tertiaryText"
+  | "thumbChildren"
+  | "thumbIcon"
+  | "title"
+  | "validationError";
 
 const unfilled = {
   value: true,
   defaultValue: true,
   onChange: true,
+  avatar: true,
   bottomSection: true,
   children: true,
+  cite: "text",
   description: true,
   error: true,
   icon: true,
   label: true,
   leftSection: true,
   legend: true,
+  nothingFoundMessage: true,
+  offLabel: true,
+  onLabel: true,
+  quaternaryText: true,
   rightSection: true,
+  secondaryText: true,
   chevron: true,
   success: true,
-  title: true,
-} satisfies Record<ControlledKey | ElementKey, true>;
+  tertiaryText: true,
+  thumbChildren: true,
+  thumbIcon: true,
+  title: "text",
+  validationError: "text",
+} as const satisfies Record<ControlledKey | ElementKey, true | "text">;
 
-const isPlainTitle = (key: string, value: unknown) =>
-  key === "title" && (typeof value === "string" || value === false);
+type TextKey = {
+  [K in keyof typeof unfilled]: (typeof unfilled)[K] extends "text" ? K : never;
+}[keyof typeof unfilled];
+
+const isPlainText = (key: string, value: unknown) =>
+  Reflect.get(unfilled, key) === "text" && (typeof value === "string" || value === false);
 
 const fillable = (key: string, value: unknown, fillChevron: boolean) =>
   key !== "__proto__" &&
-  (!Object.hasOwn(unfilled, key) || (fillChevron && key === "chevron") || isPlainTitle(key, value));
+  (!Object.hasOwn(unfilled, key) || (fillChevron && key === "chevron") || isPlainText(key, value));
 
 const fillsChevronMark = Symbol("fillsChevron");
 
-const fillsChevron = (component: object) =>
-  fillsChevronMark in component && Reflect.get(component, fillsChevronMark) === true;
+const fillsChevron = (component: object) => Reflect.get(component, fillsChevronMark) === true;
 
 export function markChevronFill(component: object) {
   Object.assign(component, { [fillsChevronMark]: true });
@@ -86,17 +113,21 @@ type TextChevron<P> = "chevron" extends keyof P
       : { readonly chevron?: P["chevron"] }
   : unknown;
 
-type PlainTitle<P> = "title" extends keyof P
-  ? { readonly title?: Extract<P["title"], string | false | undefined> }
-  : unknown;
+type PlainText<P> = {
+  readonly [K in Extract<keyof P, TextKey>]?: Extract<P[K], string | false | undefined>;
+};
 
 export type Fixed<P> = {
   readonly [K in Exclude<keyof P, ControlledKey | ElementKey>]?: P[K];
 } & TextChevron<P> &
-  PlainTitle<P>;
+  PlainText<P>;
+
+type RefusedKey<P> = "defaultValue" extends keyof P
+  ? ControlledKey
+  : Exclude<ControlledKey, "value">;
 
 type DefaultsFor<P, D> = {
-  readonly [K in keyof D]: K extends ControlledKey
+  readonly [K in keyof D]: K extends RefusedKey<P>
     ? never
     : K extends keyof P
       ? OneLiteral<D[K]> & Exclude<P[K], undefined>
@@ -156,17 +187,30 @@ function filled(props: object, keys: ReadonlySet<string>, layers: () => readonly
   );
 }
 
+function beside(own: unknown, outer: WrappedTheme["attributes"]): unknown {
+  return isRecord(own) && outer !== undefined ? joinedAttributes(own, outer) : (own ?? outer);
+}
+
 export function withDefaults<P extends object, D extends LiteralValues<D>>(
   defaults: Defaults<unknown, D>,
   props: P,
+  inherit?: () => Layer,
 ): WithDefaults<P, D> {
+  const inherited = inherit?.();
+  const complete = (merged: object) =>
+    (inherited === undefined
+      ? merged
+      : merge(
+          merged,
+          filled(props, new Set(Object.keys(inherited)), () => [inherited, merged as Layer]),
+        )) as WithDefaults<P, D>;
   const { component, family, values } = defaults as unknown as DefaultsGiven;
   const fillChevron = component === "Accordion";
   const own = merge(
     props,
-    filled(props, givenKeys(values, fillChevron), () => [values]),
+    filled(props, new Set(Object.keys(values)), () => [values]),
   );
-  if (component === undefined) return own as WithDefaults<P, D>;
+  if (component === undefined) return complete(own);
   const theme = useTheme();
   const entryOf = (name: string) => themeEntryOf(theme(), name).defaultProps;
   const familyEntryOf = (member: Family[number]) =>
@@ -179,16 +223,23 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
     entryOf(component),
     ...(isWrapped(props) ? [] : family.map(familyEntryOf)),
   ];
+  const outerAttributes = () => wrappedThemeOf(props)?.attributes;
   const themed = () => {
     const given = createProjection(() =>
       Object.fromEntries(
-        entries().flatMap((entry) => [...givenKeys(entry, fillChevron)].map((key) => [key, true])),
+        [...entries(), { attributes: outerAttributes() }].flatMap((entry) =>
+          [...givenKeys(entry, fillChevron)].map((key) => [key, true]),
+        ),
       ),
     );
     const themedKey = (key: string | symbol): key is string =>
       typeof key === "string" && key in given;
-    const read = (key: string) =>
-      [props, ...entries(), values].map((layer) => Reflect.get(layer, key)).find(isGiven);
+    const read = (key: string) => {
+      const given = [props, ...entries(), values]
+        .map((layer): unknown => Reflect.get(layer, key))
+        .find(isGiven);
+      return key === "attributes" ? beside(given, outerAttributes()) : given;
+    };
     return new Proxy(
       {},
       {
@@ -202,7 +253,7 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
       },
     );
   };
-  return merge(own, themed) as WithDefaults<P, D>;
+  return complete(merge(own, themed));
 }
 
 export type FixedComponent<P> = ((props: P) => JSX.Element) & {
@@ -210,7 +261,7 @@ export type FixedComponent<P> = ((props: P) => JSX.Element) & {
   withProps: (fixed: Fixed<P>) => FixedComponent<P>;
 };
 
-/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `title` only as text or `false`. */
+/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite`, a `title` or a `validationError` only as text or `false`. */
 export function withProps<P extends object>(
   component: (props: P) => JSX.Element,
 ): (fixed: Fixed<P>) => FixedComponent<P> {

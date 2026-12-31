@@ -7,5 +7,7 @@ export const createLocalStorageSpec: PrimitiveSpec = {
     area: "localStorage",
     create: (library, options) => library.createLocalStorage(options),
     read: (library, options) => library.readLocalStorageValue(options),
+    write: (library, options) => library.writeLocalStorageValue(options),
+    remove: (library, options) => library.removeLocalStorageValue(options),
   }),
 };

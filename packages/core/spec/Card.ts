@@ -1,5 +1,12 @@
 import { expect } from "vite-plus/test";
-import { computed, elementRoot, givesBackItsEntry, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  computed,
+  elementRoot,
+  givesBackItsEntry,
+  testColours,
+  unbuilt,
+  pixelsInRem,
+} from "#/spec/fixtures.ts";
 import {
   type Fixture,
   type FunctionEntry,
@@ -529,7 +536,7 @@ export const cardSpec: FunctionSpec<typeof reference> = {
     ...rootPromises<typeof reference>("Card", card),
     {
       id: "Card.layout.surface",
-      says: "with no props the root is a rounded column that cuts off what reaches over its corners, with the md padding, no shadow and no border",
+      says: "with no props the root is a rounded column that cuts off what reaches over its corners, with the md padding, a shadow and no border",
       about: "every part",
       fixture: card(),
       assert: ({ root }) => {
@@ -538,7 +545,7 @@ export const cardSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "overflow-x"), "overflow").toBe("hidden");
         expect(computed(root, "position"), "position").toBe("relative");
         expect(paddingOf(root), "padding").toBe("16px");
-        expect(computed(root, "box-shadow"), "shadow").toBe("none");
+        expect(computed(root, "box-shadow"), "shadow").not.toBe("none");
         expect(borderOf(root), "border").toBe("0px none");
         expect(
           Number.parseFloat(computed(root, "border-top-left-radius")),
@@ -684,7 +691,7 @@ export const cardSpec: FunctionSpec<typeof reference> = {
         expect(paddingOf(root), "padding").toBe("0px");
         expect(computed(root, "background-color"), "background").toBe("rgba(0, 0, 0, 0)");
         expect(borderOf(root), "border").toBe("0px none");
-        expect(computed(root, "--card-padding"), "--card-padding").toBe("0.75rem");
+        expect(computed(root, "--card-padding"), "--card-padding").toBe(pixelsInRem(12));
         expect(root.getAttribute("data-orientation"), "data-orientation").toBe("vertical");
         expect(root.hasAttribute("data-with-border"), "data-with-border").toBe(true);
       },

@@ -1,6 +1,6 @@
-import { BackgroundImage, Text } from "@osechi/core";
+import { BackgroundImage, Box, Text } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
-import { clearSky, eveningSky } from "#/src/sections/background-image-setups.ts";
+import { clearSky, eveningSky, skyForBg } from "#/src/sections/background-image-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
@@ -40,6 +40,11 @@ export function BackgroundImageSection() {
           Book a table
         </Text>
       </BackgroundImage>
+      <Box data-testid="background-image-box" bg={skyForBg} w={320} h={120} p="md" mb="md">
+        <Text span px="xs" bg="surface">
+          A Box with the picture in bg.
+        </Text>
+      </Box>
       <ToggleButtons names={toggles} has={has} flip={flip} />
     </section>
   );

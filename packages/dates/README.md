@@ -27,6 +27,20 @@ getFormattedDate({
 
 `@osechi/dates/functions` holds the date functions and their types, and loads neither JSX nor Solid. Use it wherever no bundler compiles JSX, such as a script or a server that plain Node runs. `@osechi/dates` exports the same functions beside the components, which ship as JSX, so plain Node cannot load it.
 
+| Function                           | Gives                                                           |
+| ---------------------------------- | --------------------------------------------------------------- |
+| `toDateString`, `toDateTimeString` | a date as `YYYY-MM-DD`, or with its time                        |
+| `getFormattedDate`                 | a date, several or a range as text                              |
+| `assignTime`                       | a date at a time of the day                                     |
+| `clampDate`                        | a date kept between an earliest and a latest one, with its time |
+| `getDefaultClampedDate`            | today, or the bound when today is outside                       |
+| `getQuarterStart`                  | the first day of the date's quarter                             |
+| `getStartOfWeek`, `getEndOfWeek`   | the first and the last day of the date's week                   |
+| `getMonthDays`                     | the weeks of a month, each with seven days                      |
+| `isSameMonth`                      | whether two dates are in one month of one year                  |
+| `getTimeRange`                     | the times from one to another at an interval                    |
+| `isTimeBefore`, `isTimeAfter`      | whether a time is earlier or later than another                 |
+
 ## Styles and peers
 
 A component needs a build with the Solid plugin and two stylesheets, in either order. The first holds the tokens that the second reads.
@@ -42,19 +56,22 @@ The peers are `@osechi/core`, at the same version as this package, `solid-js` an
 
 ## Components
 
-The package exports each component below with its props type, such as `DayProps`.
+The package exports each component below with its props type, such as `CalendarProps`.
 
+- `Calendar`, with `CalendarProps`
+- `CalendarHeader`, with `CalendarHeaderProps`
 - `Day`, with `DayProps`
-- `MonthsList`, with `MonthsListProps`
+- `MiniCalendar`, with `MiniCalendarProps`
+- `Month`, with `MonthProps`
 - `PickerControl`, with `PickerControlProps`
-- `QuartersList`, with `QuartersListProps`
+- `TimeGrid`, with `TimeGridProps`
 - `TimeInput`, with `TimeInputProps`
+- `TimePicker`, with `TimePickerProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
-- `YearsList`, with `YearsListProps`
 
 ## Settings
 
-`DatesProvider` gives every component of the package below it one locale and one first day of the week. A prop of a component wins over it.
+`DatesProvider` gives every component of the package below it one locale and one first day of the week. `Month` also takes `weekendDays` and `consistentWeeks` from it. A month always has six weeks, so that no month is taller than another. `consistentWeeks: false` leaves out the weeks with no day of the month. A prop of a component wins over the provider, but `consistentWeeks` has no prop.
 
 ```tsx
 import { DatesProvider, WeekdaysRow } from "@osechi/dates";
@@ -69,6 +86,52 @@ import { DatesProvider, WeekdaysRow } from "@osechi/dates";
 ```
 
 A component of your own reads the same settings with `useDatesContext`. Read each one from the object it returns, such as `dates.locale`: a setting taken out of the object misses later changes.
+
+## A calendar turned from outside
+
+`createCalendar` holds the date and the level of a `Calendar` outside it. Give what it returns to `controller`, and call its actions from anywhere.
+
+```tsx
+const calendar = createCalendar({ defaultDate: "2026-06-15" });
+
+<button onClick={calendar.nextYear}>Next year</button>;
+<button onClick={() => calendar.setLevel("decade")}>Years</button>;
+<Calendar controller={calendar} />;
+<p>{calendar.getDisplayedDate()}</p>;
+```
+
+`next` and `previous` turn the pages of the level shown. The actions step past `minDate` and `maxDate`.
+
+## Control from outside
+
+`createTimePicker` holds the time and the fields of a `TimePicker` outside it. Give what it returns to `controller`, and read it or call its actions from anywhere.
+
+```tsx
+const start = createTimePicker({ defaultValue: "09:00", format: () => "12h" });
+
+<button onClick={() => start.setAmPm("pm")}>Afternoon</button>;
+<button onClick={() => start.focus("minutes")}>Minutes</button>;
+<TimePicker label="Start" controller={start} />;
+<p>{start.getValue() || "No whole time yet"}</p>;
+```
+
+An option that can change is a function, such as `format`. The picker then ignores its own `value`, `defaultValue`, `onChange`, `type`, `format`, `amPmLabels`, `withSeconds`, `min`, `max` and `pasteSplit`.
+
+## Sending dates with a form
+
+`HiddenDatesInput` puts picked dates into the data of a form, under its `name`. `type` says how much is picked, and `withTime` sends the time too.
+
+```tsx
+import { HiddenDatesInput } from "@osechi/dates";
+
+<form>
+  <HiddenDatesInput type="range" value={["2026-03-14", "2026-03-20"]} name="stay" />
+</form>;
+```
+
+The form sends `2026-03-14 – 2026-03-20` as `stay`. Several dates are separated by `, `. A range that has no end yet sends `2026-03-14 –`. No date, and a range without a start, send an empty text.
+
+Give strings here when the server renders the form. A `Date` gives the day of the zone it is read in, and the browser keeps the text the server wrote until the value changes.
 
 ## Temporal
 
@@ -91,6 +154,8 @@ The separators of that form may be missing, so `20210913103055` is read too. A p
 ## Times
 
 A time is a string such as `18:30` or `18:30:15`, with no date and no time zone. Hours may pass 23, so the same string can hold a duration. A list from `getTimeRange` always has the seconds.
+
+`TimeValue`, with `TimeValueProps`, writes one time as text, on the 24-hour or the 12-hour clock, and renders no element of its own.
 
 `assignTime` needs the hours and the minutes. The other functions count a missing part as zero. A string with a part that is no number, such as `9:30 AM`, is neither before nor after any time.
 

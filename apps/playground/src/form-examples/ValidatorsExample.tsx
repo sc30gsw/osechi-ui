@@ -13,7 +13,7 @@ import {
   matchesField,
 } from "@osechi/form";
 import { For } from "solid-js";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 const fields = [
   ["isNotEmpty", "filled", "x"],

@@ -1,7 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import {
   booleanIn,
@@ -129,8 +128,8 @@ const commands = [
   fc.constant(
     command<Model, Field>("reset", (model, { mask }) => {
       mask.reset();
-      Object.assign(model, { staged: "", undo: [], redo: [] });
-      model.calls.push("change ");
+      moveTo(model, "");
+      Object.assign(model, { undo: [], redo: [] });
     }),
   ),
   fc.constant(flushed),
@@ -160,20 +159,21 @@ test("for every generated sequence of keys, pastes, undos, redos, resets and flu
   );
 });
 
-const editing = await modelGraph(formalModels.maskEdit);
+const editing = await modelGraph("formal/mask/MaskEdit.tla.ts");
 const inEditing = "the mask edit replay";
 
 function editingIn(id: string): { raw: string; caret: readonly number[] } {
   const { raw, start, end } = varsOf(editing, id);
   return {
-    raw: numbersIn(raw, inEditing).join(""),
+    raw: stringIn(raw, inEditing),
     caret: [numberIn(start, inEditing), numberIn(end, inEditing)],
   };
 }
 
-const editSteps: Readonly<Record<string, (field: Field) => void | Promise<void>>> = {
-  type_1: ({ press }) => press("1"),
-  type_2: ({ press }) => press("2"),
+const editSteps: Readonly<
+  Record<string, (field: Field, parameters: readonly TlaValue[]) => void | Promise<void>>
+> = {
+  typeChar: ({ press }, [char]) => press(stringIn(char, inEditing)),
   paste: ({ input }) => pasteInto(input, "12"),
   backspace: ({ press }) => press("Backspace"),
   deleteKey: ({ press }) => press("Delete"),
@@ -190,23 +190,23 @@ test(
   "every step the mask edit model takes, from each value, caret and selection, leaves a real field with the model's value and caret, and calls onChangeRaw where the value changes",
   { tags: ["rule:restated-model-mask-tied"] },
   async () => {
-    const field = maskedField({ mask: "(9-9", tokens: { "9": /[12]/ } });
+    const field = maskedField({ mask: ["(", /1/, "-", /[12]/] });
     const { input, mask, calls, press } = field;
     input.focus();
     await settled();
     const wrong: string[] = [];
     for (const from of editing.states.keys()) {
       const start = editingIn(from);
-      for (const { label, to } of editing.out.get(from) ?? []) {
+      for (const { label, action, parameters, to } of editing.out.get(from) ?? []) {
         mask.reset();
         press("1");
         press("Backspace");
         pasteInto(input, start.raw);
         input.setSelectionRange(start.caret[0], start.caret[1]);
         calls.length = 0;
-        const step = editSteps[label];
+        const step = editSteps[action];
         if (step === undefined) throw new Error(`the page takes no step ${label}.`);
-        await step(field);
+        await step(field, parameters);
         flush();
         const got = {
           raw: mask.rawValue(),
@@ -220,18 +220,19 @@ test(
         }
       }
     }
-    expect(editing.states.size).toBe(105);
+    expect(editing.states.size).toBe(75);
     expect(wrong).toEqual([]);
   },
 );
 
-const history = await modelGraph(formalModels.maskHistory);
+const history = await modelGraph("formal/mask/MaskHistory.tla.ts");
 const inHistory = "the mask history replay";
 
-const historySteps: Readonly<Record<string, (field: Field) => void>> = {
-  type_1: editSteps.type_1,
-  type_2: editSteps.type_2,
-  backspace: editSteps.backspace,
+const historySteps: Readonly<
+  Record<string, (field: Field, parameters: readonly TlaValue[]) => void>
+> = {
+  type: ({ press }, [char]) => press(String(numberIn(char, inHistory))),
+  backspace: ({ press }) => press("Backspace"),
   undo: ({ press }) => press("z", { metaKey: true }),
   redo: ({ press }) => press("y", { metaKey: true }),
   focus: ({ input }) => input.focus(),
@@ -262,11 +263,11 @@ function redoThenUndo({ mask, press }: Field): string[] {
 async function historyMismatch(start: string, from: string, edge: GraphEdge): Promise<string[]> {
   const clears = booleanIn(varsOf(history, start).clears, inHistory);
   const field = maskedField({ mask: "99", tokens: { "9": /[12]/ }, autoClear: clears });
-  for (const { label } of [...pathBetween(history, start, from), edge]) {
+  for (const { label, action, parameters } of [...pathBetween(history, start, from), edge]) {
     field.calls.length = 0;
-    const step = historySteps[label];
+    const step = historySteps[action];
     if (step === undefined) throw new Error(`the page takes no step ${label}.`);
-    step(field);
+    step(field, parameters);
     await Promise.resolve();
   }
   flush();

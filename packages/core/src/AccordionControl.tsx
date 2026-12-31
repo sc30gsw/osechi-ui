@@ -19,7 +19,8 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const left = '[data-chevron-position="left"]';
 const onSurface = ':is([data-variant="contained"], [data-variant="separated"])';
-const hover = ":hover:not(:disabled):not([data-active])";
+const closed = ":not(:disabled):not([data-active])";
+const mouse = "@media (hover: hover)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
 const styles = stylex.create({
@@ -29,17 +30,27 @@ const styles = stylex.create({
     width: "100%",
   },
   root: {
+    WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
     backgroundColor: {
       default: "transparent",
-      [hover]: tokens["--osechi-color-surface-secondary"],
-      [`${onSurface}${hover}`]: tokens["--osechi-color-default"],
+      [`:hover${closed}`]: {
+        default: null,
+        [mouse]: tokens["--osechi-color-surface-secondary"],
+      },
+      [`:active${closed}`]: tokens["--osechi-color-surface-secondary"],
+      [`${onSurface}:hover${closed}`]: {
+        default: null,
+        [mouse]: tokens["--osechi-color-default"],
+      },
+      [`${onSurface}:active${closed}`]: tokens["--osechi-color-default"],
     },
     borderStyle: "none",
     boxSizing: "border-box",
     color: "inherit",
     cursor: {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
     },
     display: "flex",
@@ -49,7 +60,7 @@ const styles = stylex.create({
     },
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-sm"],
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     gap: tokens["--osechi-spacing-sm"],
     lineHeight: tokens["--osechi-line-height-sm"],
     margin: 0,
@@ -73,6 +84,7 @@ const styles = stylex.create({
       [reducedMotion]: "none",
     },
     transitionTimingFunction: tokens["--osechi-ease-out"],
+    userSelect: "none",
     width: "100%",
   },
   chevron: {

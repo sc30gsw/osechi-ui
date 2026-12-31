@@ -1,8 +1,11 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+
+const test = base.extend(showsOnly("../src/sections/InputSection.tsx"));
 
 describe("Input and its wrapper in a freshly hydrated page", () => {
   test("the wrapper labels and describes its Input, swaps the error for the success as the user types, and shows the asterisk", async ({

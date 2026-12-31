@@ -1,8 +1,11 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { themeDefaultsNames, themeDefaultsValues } from "#/src/sections/theme-defaults-setups.ts";
-import { located, test } from "#/tests/support/e2e-playground.ts";
+import { located, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { evaluateThroughTheNumbers, type Target } from "#/tests/support/targets.ts";
+
+const test = base.extend(showsOnly("../src/sections/ThemeDefaultsSection.tsx"));
 
 const fromTheme: Target = { role: "button", name: themeDefaultsNames.fromTheme };
 const ownProps: Target = { role: "button", name: themeDefaultsNames.ownProps };
@@ -54,5 +57,13 @@ describe("the Theme defaults section in a freshly hydrated page", () => {
     await expect.poll(() => variantOf(fromTheme)).toBe(themeDefaultsValues.variant);
     await expect(field).toHaveValue(typed);
     expect(await browser.evaluate(focusedLabel)).toBe(themeDefaultsNames.keptInput);
+  });
+
+  test("a Button takes the colour of the theme's styles, and the c of one Button wins over it", async ({
+    styleOf,
+  }) => {
+    const colourOf = (name: string) => styleOf({ role: "button", name }, "color");
+    expect(await colourOf(themeDefaultsNames.themeColour)).toBe(themeDefaultsValues.themeColour);
+    expect(await colourOf(themeDefaultsNames.ownColour)).toBe(themeDefaultsValues.ownColour);
   });
 });

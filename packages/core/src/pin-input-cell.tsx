@@ -1,5 +1,5 @@
 import { type ComponentProps, isServer, type JSX } from "@solidjs/web";
-import { createSignal, latest, omit } from "solid-js";
+import { omit } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import type { TypedText } from "#/src/create-pin-fields.ts";
 import { Input, type InputProps } from "#/src/Input.tsx";
@@ -33,6 +33,7 @@ type CellProps = Pick<
   | "error"
   | "id"
   | "inputmode"
+  | "placeholder"
   | "radius"
   | "readonly"
   | "size"
@@ -41,12 +42,12 @@ type CellProps = Pick<
   | "variant"
 > & {
   readonly label: string;
-  readonly placeholder: string;
   readonly text: string;
   readonly styling: InputStyling;
   readonly takesTheField: boolean;
   readonly given: PinInputCellProps | undefined;
   readonly events: CellEvents;
+  readonly onFocused: (focused: boolean) => void;
   readonly onElement: (element: HTMLInputElement) => void;
 };
 
@@ -58,7 +59,6 @@ type EventOf<Name extends HandlerName> = Parameters<
 
 export function PinInputCell(props: CellProps): JSX.Element {
   const wrapper = useInputWrapper();
-  const [focused, setFocused] = createSignal(false);
   const after =
     <Name extends HandlerName>(name: Name, handle: (event: EventOf<Name>) => void) =>
     (event: EventOf<Name>) => {
@@ -75,25 +75,25 @@ export function PinInputCell(props: CellProps): JSX.Element {
             "given",
             "label",
             "onElement",
+            "onFocused",
             "styling",
             "takesTheField",
             "text",
           )}
           aria-label={props.label}
-          placeholder={latest(focused) ? "" : props.placeholder}
           {...(isServer ? { value: props.text } : {})}
           {...props.given}
           ref={(element: HTMLInputElement) => {
             props.onElement(element);
             giveRef(props.given?.ref, element);
           }}
-          onBlur={after("onBlur", () => setFocused(false))}
+          onBlur={after("onBlur", () => props.onFocused(false))}
           onCompositionEnd={after("onCompositionEnd", (event) =>
             props.events.onComposed(event.currentTarget.value),
           )}
           onFocus={after("onFocus", (event) => {
             event.currentTarget.select();
-            setFocused(true);
+            props.onFocused(true);
           })}
           onInput={after("onInput", (event) =>
             props.events.onText({

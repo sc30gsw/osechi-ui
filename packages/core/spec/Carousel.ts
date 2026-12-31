@@ -1,6 +1,6 @@
 import { expect, vi } from "vite-plus/test";
 import { carouselSlideEntries } from "#/spec/carousel-slide.ts";
-import { computed, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
 import type {
   FunctionEntry,
   FunctionSpec,
@@ -314,7 +314,7 @@ const controlEntries: CarouselEntry[] = [
   },
   {
     id: "Carousel.control-size.value",
-    says: "controlSize sets the width and height of both controls, 26px by default",
+    says: "controlSize sets the width and height of both controls, 36px by default",
     about: "prop controlSize",
     fixture: carousel(),
     assert: (rendered) => {
@@ -322,8 +322,8 @@ const controlEntries: CarouselEntry[] = [
         const { width, height } = controlsOf(rendered).next.getBoundingClientRect();
         return [width, height];
       };
-      expect(computed(rendered.root, "--carousel-control-size")).toBe("1.625rem");
-      expect(sizes()).toEqual([26, 26]);
+      expect(computed(rendered.root, "--carousel-control-size")).toBe(pixelsInRem(36));
+      expect(sizes()).toEqual([36, 36]);
       rendered.update({ controlSize: 40 });
       expect(sizes()).toEqual([40, 40]);
     },
@@ -357,7 +357,7 @@ const controlEntries: CarouselEntry[] = [
     about: "variable --carousel-controls-offset",
     fixture: carousel({ controlsOffset: 24 }),
     assert: ({ root }) => {
-      expect(computed(root, "--carousel-controls-offset")).toBe("1.5rem");
+      expect(computed(root, "--carousel-controls-offset")).toBe(pixelsInRem(24));
     },
     status: "holds",
   },
@@ -367,7 +367,7 @@ const controlEntries: CarouselEntry[] = [
     about: "variable --carousel-control-size",
     fixture: carousel({ controlSize: 40 }),
     assert: ({ root }) => {
-      expect(computed(root, "--carousel-control-size")).toBe("2.5rem");
+      expect(computed(root, "--carousel-control-size")).toBe(pixelsInRem(40));
     },
     status: "holds",
   },
@@ -389,7 +389,7 @@ const indicatorEntries: CarouselEntry[] = [
   },
   {
     id: "Carousel.indicators.press",
-    says: "pressing an indicator shows its slide, and the indicator of the slide that shows has data-active, aria-selected=true and the one tab stop",
+    says: "pressing an indicator shows its slide, and the indicator of the slide that shows has data-active and aria-current=true",
     about: "part indicator",
     fixture: carousel({ withIndicators: true }),
     media: instant,
@@ -403,8 +403,69 @@ const indicatorEntries: CarouselEntry[] = [
         false,
         true,
       ]);
-      expect(indicators().map((each) => each.ariaSelected)).toEqual(["false", "false", "true"]);
-      expect(indicators().map((each) => each.tabIndex)).toEqual([-1, -1, 0]);
+      expect(indicators().map((each) => each.getAttribute("aria-current"))).toEqual([
+        null,
+        null,
+        "true",
+      ]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.indicators.role",
+    says: "the indicators are buttons of a group named Slides, each a tab stop, and no tabs, and a vertical carousel gives the group no orientation, which axe refuses on it",
+    about: "part indicators",
+    fixture: carousel({ withIndicators: true, orientation: "vertical", height: 200 }),
+    assert: async ({ all, axe }) => {
+      const indicators = () => all({ part: "indicator" });
+      await vi.waitFor(() => expect(indicators()).toHaveLength(3));
+      const [group] = all({ part: "indicators" });
+      expect([group?.role, group?.ariaLabel]).toEqual(["group", "Slides"]);
+      for (const indicator of indicators()) {
+        expect([indicator.localName, indicator.getAttribute("role")]).toEqual(["button", null]);
+        expect(indicator.hasAttribute("aria-selected")).toBe(false);
+        expect(indicator.tabIndex).toBe(0);
+      }
+      expect(await axe()).toEqual([]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.indicators.orientation",
+    says: "on an indicator the arrow keys go the way of the slides: up and down when the slides do, and left and right when they do not",
+    about: "part indicators",
+    fixture: carousel({ withIndicators: true, orientation: "vertical", height: 200 }),
+    media: instant,
+    assert: async (rendered) => {
+      await shows(rendered, 1);
+      const press = (key: string) =>
+        rendered
+          .all({ part: "indicator" })
+          .find((indicator) => indicator.ariaCurrent === "true")
+          ?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+      press("ArrowDown");
+      await shows(rendered, 2);
+      rendered.update({ orientation: "horizontal" });
+      press("ArrowRight");
+      await shows(rendered, 3);
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.indicators.app-role",
+    says: "a role that takes arrow keys, given to the group of indicators, leaves an indicator its arrow keys",
+    about: "part indicators",
+    fixture: carousel({ withIndicators: true, attributes: { indicators: { role: "toolbar" } } }),
+    media: instant,
+    assert: async (rendered) => {
+      await shows(rendered, 1);
+      expect(rendered.all({ part: "indicators" })[0]?.role).toBe("toolbar");
+      rendered
+        .all({ part: "indicator" })[0]
+        ?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+        );
+      await shows(rendered, 2);
     },
     status: "holds",
   },
@@ -426,22 +487,68 @@ const indicatorEntries: CarouselEntry[] = [
   },
   {
     id: "Carousel.indicators.target",
-    says: "an indicator can be pressed over a height of 24px, though it is drawn lower",
+    says: "an indicator can be pressed over a square of 24px that no other indicator covers, though its dot is smaller",
     about: "part indicators",
-    fixture: carousel({ withIndicators: true }),
+    fixture: carousel({ withIndicators: true, height: 100 }),
+    media: instant,
     assert: async ({ all }) => {
       await vi.waitFor(() => expect(all({ part: "indicator" })).toHaveLength(3));
-      const [first] = all({ part: "indicator" });
-      if (first === undefined) throw new Error("It has no indicator.");
-      const { height } = first.getBoundingClientRect();
-      const { insetBlockStart, insetBlockEnd } = getComputedStyle(first, "::after");
-      expect(height).toBe(5);
-      expect(height - Number.parseFloat(insetBlockStart) - Number.parseFloat(insetBlockEnd)).toBe(
-        24,
-      );
+      const corners = [-11, 11].flatMap((x) => [-11, 11].map((y) => ({ x, y })));
+      for (const indicator of all({ part: "indicator" })) {
+        const { left, top, width, height } = indicator.getBoundingClientRect();
+        const pressed = corners.map(({ x, y }) =>
+          document.elementFromPoint(left + width / 2 + x, top + height / 2 + y),
+        );
+        expect(pressed).toEqual([indicator, indicator, indicator, indicator]);
+      }
     },
     status: "holds",
   },
+  ...([14, 22, 26, 40] as const).flatMap((count) =>
+    (["horizontal", "vertical"] as const).map((orientation): CarouselEntry => ({
+      id: `Carousel.indicators.many.${count}.${orientation}`,
+      says: `${count} indicators of a ${orientation} carousel of 320 by 100px stay in one line inside it, in sight, and each is pressed at its centre and near both ends, and none outside the carousel`,
+      about: "part indicators",
+      fixture: carousel(
+        {
+          withIndicators: true,
+          orientation,
+          height: orientation === "vertical" ? 320 : 100,
+          style: { width: orientation === "vertical" ? "100px" : "320px" },
+        },
+        count,
+      ),
+      media: instant,
+      assert: async ({ root, all }) => {
+        await vi.waitFor(() => expect(all({ part: "indicator" })).toHaveLength(count));
+        const outside = root.getBoundingClientRect();
+        const dots = all({ part: "indicator" });
+        const boxes = dots.map((dot) => dot.getBoundingClientRect());
+        const across = orientation === "vertical" ? "left" : "top";
+        expect(new Set(boxes.map((box) => box[across])).size).toBe(1);
+        for (const [index, { left, top, right, bottom, width, height }] of boxes.entries()) {
+          expect(Math.min(width, height)).toBeGreaterThanOrEqual(4);
+          expect(left).toBeGreaterThanOrEqual(outside.left);
+          expect(top).toBeGreaterThanOrEqual(outside.top);
+          expect(right).toBeLessThanOrEqual(outside.right);
+          expect(bottom).toBeLessThanOrEqual(outside.bottom);
+          const beside =
+            orientation === "vertical"
+              ? [outside.top - 2, outside.bottom + 2].map((y) => [left + width / 2, y] as const)
+              : [outside.left - 2, outside.right + 2].map((x) => [x, top + height / 2] as const);
+          for (const [x, y] of beside) {
+            expect(dots).not.toContain(document.elementFromPoint(x, y));
+          }
+          for (const share of [0.15, 0.5, 0.85]) {
+            const [x, y] = orientation === "vertical" ? [0.5, share] : [share, 0.5];
+            const pressed = document.elementFromPoint(left + width * x, top + height * y);
+            expect(pressed).toBe(dots[index]);
+          }
+        }
+      },
+      status: "holds",
+    })),
+  ),
   {
     id: "Carousel.indicators.count",
     says: "slidesToScroll in options gives one indicator to each step, and the count follows it",
@@ -568,6 +675,25 @@ const slideEntries: CarouselEntry[] = [
     status: "holds",
   },
   {
+    id: "Carousel.slide-gap.theme-breakpoints",
+    says: "slideGap by breakpoint takes the widths and the names of the theme's breakpoints",
+    about: "prop slideGap",
+    fixture: {
+      ...unbuilt(
+        "Carousel",
+        { ...still, slideSize: "50%", slideGap: { base: 10, md: 20, tablet: 30 } },
+        slidesOf(3),
+      ),
+      provider: { props: { theme: { breakpoints: { md: "500px", tablet: "35em" } } } },
+    },
+    assert: async (rendered) => {
+      await rendered.atWidth(499, () => expect(gapOf(rendered)).toBeCloseTo(10, 1));
+      await rendered.atWidth(500, () => expect(gapOf(rendered)).toBeCloseTo(20, 1));
+      await rendered.atWidth(560, () => expect(gapOf(rendered)).toBeCloseTo(30, 1));
+    },
+    status: "holds",
+  },
+  {
     id: "Carousel.type.container",
     says: 'type="container" reads slideSize and slideGap by the width of the carousel, whatever the width of the page, with its breakpoints in any order',
     about: "prop type",
@@ -678,7 +804,7 @@ const slideEntries: CarouselEntry[] = [
     about: "variable --carousel-height",
     fixture: carousel({ height: 200 }),
     assert: ({ root }) => {
-      expect(computed(root, "--carousel-height")).toBe("12.5rem");
+      expect(computed(root, "--carousel-height")).toBe(pixelsInRem(200));
     },
     status: "holds",
   },

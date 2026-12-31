@@ -38,6 +38,20 @@ export const SharedNode: Story = {
   },
 };
 
+export const SharedNodeTakesNoLook: Story = {
+  args: {
+    class: "story-portal-look",
+    id: "story-portal-look",
+    style: { border: "2px dashed currentcolor", padding: "1rem" },
+  },
+  play: async () => {
+    await waitFor(() => expect(portaled()).not.toBeNull());
+    const node = portaled()?.parentElement;
+    await expect(node).toHaveAttribute("data-osechi-shared-portal-node");
+    for (const name of ["class", "id", "style"]) await expect(node).not.toHaveAttribute(name);
+  },
+};
+
 const own = inANodeOfItsOwn(portaled);
 
 export const OwnNode: Story = { ...own, play: own.play };

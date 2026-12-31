@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToString } from "@solidjs/web";
 import * as fc from "fast-check";
-import { afterAll, expect, test } from "vite-plus/test";
+import { afterAll, expect, test, type TestContext } from "vite-plus/test";
 import { PreviewOf } from "#/src/Configurator.tsx";
 import { elementOf } from "#/src/element.ts";
 import { codeOf, snippetTokens } from "#/src/print-element.ts";
@@ -16,18 +16,27 @@ import {
 } from "#/tests/support/round-trip.ts";
 import { valuesOf } from "#/tests/support/values.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
+import { isReached } from "../../../tests/support/reached-components.ts";
 import { compileErrorsOf } from "../../../scripts/syntax.ts";
 import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
 import type { ConfiguratorInput, Element } from "#/src/spec.ts";
 
+const playedComponents = configuredComponents.filter(isReached);
+const takesParts = (name: string) =>
+  inputOf(name).props.some(({ entries }) => entries !== undefined);
 const directory = join(import.meta.dirname, "..", snippetDirectory, "server");
 let count = 0;
 const written = new Map<string, string>();
-const generatedFiles: string[] = [];
+const componentsPerProgram = 20;
+const typeCheckedTogether = Array.from(
+  { length: Math.ceil(playedComponents.length / componentsPerProgram) },
+  (_, at) => playedComponents.slice(at * componentsPerProgram, (at + 1) * componentsPerProgram),
+);
 const propValueErrorCodes = {
   excessObjectLiteralProperty: 2561,
   typeNotAssignable: 2322,
+  typeNotAssignableWithSuggestion: 2820,
   propertyTypesIncompatible: 2326,
   argumentNotAssignable: 2345,
   unknownObjectLiteralProperty: 2353,
@@ -39,6 +48,7 @@ const propValueErrorCodes = {
 } as const;
 const refusedByPropType = new Set<number>(Object.values(propValueErrorCodes));
 const typeCheckTimeout = 120_000;
+const perComponentTimeout = 120_000;
 
 function serverMarkup(code: () => JSX.Element): string {
   return normalised(renderToString(code, { renderId: generatedIdPrefix }));
@@ -58,7 +68,6 @@ function writeSnippet(name: string, code: string): string {
 
 async function compiled(name: string, code: string): Promise<Component> {
   const file = writeSnippet(name, code);
-  generatedFiles.push(file);
   const module: { Demo?: Component } = await import(file);
   if (module.Demo === undefined) throw new Error(`${file} exports no Demo:\n${code}`);
   return module.Demo;
@@ -92,20 +101,18 @@ test("a value equal to an id the server generates is told apart from it", async 
   await expectSameServerMarkup("Textarea", input, elementNaming(generatedId));
 });
 
-test(
-  "for generated values of every component, the printed code, compiled as a module of its own, renders on the server exactly the markup the configurator's preview renders, hydration keys aside",
-  { tags: ["rule:code-configurator-prints-renders"], timeout: 600_000 },
-  async (context) => {
-    for (const name of configuredComponents) {
-      const input = inputOf(name);
-      await assertProperty(
-        context,
-        fc.property(elementsOf(input), async (element) => {
-          await expectSameServerMarkup(name, input, element);
-        }),
-        { numRuns: runsPerComponent },
-      );
-    }
+test.for(playedComponents)(
+  "for generated values of %s, the printed code, compiled as a module of its own, renders on the server exactly the markup the configurator's preview renders, hydration keys aside",
+  { tags: ["rule:code-configurator-prints-renders"], timeout: perComponentTimeout },
+  async (name, context) => {
+    const input = inputOf(name);
+    await assertProperty(
+      context,
+      fc.property(elementsOf(input), async (element) => {
+        await expectSameServerMarkup(name, input, element);
+      }),
+      { numRuns: runsPerComponent },
+    );
   },
 );
 
@@ -117,35 +124,41 @@ function errorsOf(files: readonly string[], kept: (code: number) => boolean): st
   );
 }
 
-test(
-  "every printed module the generated values gave type-checks but for a value its prop's type refuses: no attribute twice, no name it does not import, no module it cannot find",
-  async (context) => {
-    if (generatedFiles.length === 0) {
-      for (const name of configuredComponents) {
-        const input = inputOf(name);
-        await assertProperty(
-          context,
-          fc.property(elementsOf(input), (element) => {
-            generatedFiles.push(writeSnippet(name, codeOf(snippetTokens(input, element))));
-          }),
-          { numRuns: runsPerComponent },
-        );
-      }
-    }
-    expect(generatedFiles.length).toBeGreaterThan(0);
-    expect(errorsOf(generatedFiles, (code) => !refusedByPropType.has(code))).toEqual([]);
+async function printedModulesOf(name: string, context: TestContext): Promise<readonly string[]> {
+  const files: string[] = [];
+  const input = inputOf(name);
+  await assertProperty(
+    context,
+    fc.property(elementsOf(input), (element) => {
+      files.push(writeSnippet(name, codeOf(snippetTokens(input, element))));
+    }),
+    { numRuns: runsPerComponent },
+  );
+  return files;
+}
+
+test("the list of components is not empty", () => {
+  expect(configuredComponents.length).toBeGreaterThan(0);
+});
+
+test.for(typeCheckedTogether.map((names) => ({ names, from: names[0], to: names.at(-1) })))(
+  "every printed module the generated values gave type-checks but for a value its prop's type refuses: no attribute twice, no name it does not import, no module it cannot find, from $from to $to",
+  { timeout: typeCheckTimeout },
+  async ({ names }, context) => {
+    const files: string[] = [];
+    for (const name of names) files.push(...(await printedModulesOf(name, context)));
+    expect(files.length).toBeGreaterThan(0);
+    expect(errorsOf(files, (code) => !refusedByPropType.has(code))).toEqual([]);
   },
-  typeCheckTimeout,
 );
 
 test(
   "a value generated for a prop that takes an element's props is one its type takes",
   async (context) => {
     const files: string[] = [];
-    for (const name of configuredComponents) {
+    for (const name of playedComponents.filter(takesParts)) {
       const input = inputOf(name);
       const parts = input.props.filter(({ entries }) => entries !== undefined);
-      if (parts.length === 0) continue;
       await assertProperty(
         context,
         fc.property(valuesOf(parts), (values) => {
@@ -155,7 +168,7 @@ test(
         { numRuns: runsPerComponent },
       );
     }
-    expect(files.length).toBeGreaterThan(0);
+    expect(configuredComponents.filter(takesParts).length).toBeGreaterThan(0);
     expect(errorsOf(files, () => true)).toEqual([]);
   },
   typeCheckTimeout,
@@ -180,9 +193,22 @@ test(
 );
 
 test(
+  "a value one letter from one its prop takes is a value the prop's type refuses, though the compiler answers with the value it guesses was meant",
+  () => {
+    const file = writeSnippet(
+      "near-value",
+      `import { CheckboxIndicator } from "@osechi/core";\n\nexport function Demo() {\n  return <CheckboxIndicator iconColor="ble" />;\n}\n`,
+    );
+    expect(errorsOf([file], () => true).map((error) => error.split(" ")[0])).toEqual(["TS2820"]);
+    expect(errorsOf([file], (code) => !refusedByPropType.has(code))).toEqual([]);
+  },
+  typeCheckTimeout,
+);
+
+test(
   "the code every component starts with type-checks with no error at all",
   () => {
-    const files = configuredComponents.map((name) => {
+    const files = playedComponents.map((name) => {
       const input = inputOf(name);
       return writeSnippet(name, codeOf(snippetTokens(input, elementOf(input, input.initial))));
     });

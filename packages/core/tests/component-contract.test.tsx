@@ -4,7 +4,7 @@ import type { JSX } from "@solidjs/web";
 import * as fc from "fast-check";
 import postcss from "postcss";
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
+import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.ts";
 import type { collapseVariables } from "#/src/Collapse.variables.ts";
 import type { MovingPanel } from "#/src/panel-motion.ts";
 import type * as Library from "#/src/index.ts";

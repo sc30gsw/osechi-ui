@@ -7,7 +7,6 @@ packages/form/src/create-form.ts: if (at !== undefined) setFieldError(at, result
 packages/form/src/create-form.ts: if (event?.type === "submit" && resumes.skips(root)) return; | event?.type === "submit" => true
 packages/form/src/create-form.ts: if (kept.length < Object.keys(errors).length) | kept.length < Object.keys(errors).length => kept.length <= Object.keys(errors).length
 packages/form/src/create-form.ts: if (kept.length < Object.keys(errors).length) | kept.length < Object.keys(errors).length => true
-packages/form/src/internal-input.ts: (nodes.get(path) ?? []).flatMap((bound) => bound.deref() ?? []); | [] => ["Stryker was here"]
 packages/form/src/internal-input.ts: return isContainer(value) && Reflect.get(value, "nodeType") === elementNode; | Reflect.get(value, "nodeType") === elementNode => true
 packages/form/src/internal-lists.ts: const [segment, ...rest] = splitPath(key.slice(path.length + 1)) ?? [""]; | "" => "Stryker was here!"
 packages/form/src/internal-lists.ts: const [segment, ...rest] = splitPath(key.slice(path.length + 1)) ?? [""]; | [""] => []
@@ -20,7 +19,7 @@ packages/form/src/internal-paths.ts: const key = segments.at(depth) ?? ""; | "" 
 packages/form/src/internal-paths.ts: if (descriptor !== undefined && !Object.hasOwn(copy, own)) { | descriptor !== undefined => true
 packages/form/src/internal-paths.ts: { isOwn: false, value: values }, | false => true
 packages/form/src/internal-runs.ts: const lifetime = { disposed: false }; | { disposed: false } => {}
-packages/form/src/internal-runs.ts: running.clear(); | running.clear(); => ;
+packages/form/src/internal-runs.ts: running.clear(); | running.clear(); => ; (1 of 2)
 packages/form/src/internal-runs.ts: running.delete(path); | running.delete(path); => ;
 packages/form/src/internal-staged.ts: cell.revision += 1; | cell.revision += 1 => cell.revision -= 1
 packages/form/src/internal-staged.ts: configurable: true, | true => false

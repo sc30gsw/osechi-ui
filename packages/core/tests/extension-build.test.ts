@@ -10,14 +10,14 @@ import {
   extensionStylex,
   LIBRARY_CASCADE_LAYER,
   extensionNameOf,
-} from "#/build-pipeline.mjs";
+} from "#/build-pipeline.ts";
 import {
   componentLayer,
   extensionLayer,
   extensionVariableLayer,
   libraryLayers,
 } from "#/src/layers.ts";
-import { buildExtension } from "#/component-library.mjs";
+import { buildExtension } from "#/component-library.ts";
 import { variableClass } from "#/src/style-prop-table.ts";
 import { defineVariables } from "#/src/variables.ts";
 import { libraryOutputs } from "#/tests/built-library.ts";
@@ -149,7 +149,7 @@ async function inTheBuiltTile(check: (built: (file: string) => string) => void):
         extends: join(coreRoot, "tsconfig.json"),
         include: ["src"],
       }),
-      "build.mjs": "",
+      "build.ts": "",
       "src/index.ts": 'export { Tile, type TileProps } from "#/src/Tile.tsx";\n',
       "src/Tile.tsx": tile,
       "src/Tile.variables.ts": tileVariables,
@@ -162,7 +162,7 @@ async function inTheBuiltTile(check: (built: (file: string) => string) => void):
         symlinkSync(join(coreRoot, "node_modules", name), join(modules, name));
       }
 
-      await buildExtension(pathToFileURL(join(packageRoot, "build.mjs")).href);
+      await buildExtension(pathToFileURL(join(packageRoot, "build.ts")).href);
 
       check((file) => readFileSync(join(packageRoot, "dist", file), "utf8"));
     },

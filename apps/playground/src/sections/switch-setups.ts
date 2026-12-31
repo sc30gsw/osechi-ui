@@ -35,6 +35,8 @@ export const switchToggles = [
 export const switchLooks = [
   "Square its corners",
   "Put a tick in the thumb",
+  "Colour it yellow",
+  "Keep its text white",
   "Enlarge the hours",
   "Lock the hours",
   "Turn the hours off",

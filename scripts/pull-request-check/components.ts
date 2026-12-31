@@ -10,7 +10,8 @@ type ComponentReads = {
   readonly besideTheCases: (test: string) => ReadonlySet<string>;
 };
 
-const asksWhatIsReached = /^import [^;]* from "[^"]*\/reached-components\.ts";/m;
+const playsAShareOfTheComponents =
+  /^import (?:[^;]* from "[^"]*\/reached-components\.ts"|\{ playTheComponentsOf \} from "[^"]*");/m;
 export const scenes = "apps/configurator/scenes";
 export const caseFiles: readonly string[] = [
   "packages/core/tests/fixtures/*.ts",
@@ -27,7 +28,7 @@ export function isCase(file: string): boolean {
 }
 
 export function isPlayedByComponent(text: string): boolean {
-  return asksWhatIsReached.test(text);
+  return playsAShareOfTheComponents.test(text);
 }
 
 export function unreachedComponents(
@@ -62,12 +63,13 @@ export function unreachedComponents(
     );
   const isExplained = (file: string) =>
     !source.test(file) || closures.some(({ reads }) => reads.has(file));
-  const shared = playedByComponent.map((test) => ({ test, files: besideTheCases(test) }));
+  const shared = playedByComponent.map(besideTheCases);
   if (
     !changed.every(isExplained) ||
     shared.some(
-      ({ test, files }) =>
-        holdsAChange(files) || namesAReached([...files].filter((file) => file !== test)),
+      (files) =>
+        holdsAChange(files) ||
+        namesAReached([...files].filter((file) => !playedByComponent.includes(file))),
     )
   )
     return [];

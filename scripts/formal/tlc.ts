@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
+  createReadStream,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -15,6 +16,7 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
+import { createInterface } from "node:readline";
 import { formalScratchRoot } from "#/scripts/formal/paths.ts";
 import { parseStateGraph, type StateGraph } from "#/scripts/formal/state-graph.ts";
 import { importClosure } from "#/scripts/import-closure.ts";
@@ -29,7 +31,7 @@ export const checkerCommand = join(
   checkerPackage.bin.tla,
 );
 
-type TlcRun = {
+export type TlcRun = {
   spec: string;
   rule: string | undefined;
   generated: number;
@@ -68,6 +70,7 @@ const neverCalled = /^tla-ts calls no .+$/m;
 const coveredAction = /^<(\w+) line [^>]+>: \d+:\d+$/gm;
 const startOfTheStates = "Init";
 const deadlocked = /^Error: Deadlock reached\./m;
+const tooltip = ',tooltip="';
 const errorLine = /^Error: .*$/m;
 
 function collect(args: string[], cwd: string, timeout: number): Promise<Collected> {
@@ -209,6 +212,16 @@ async function collectedRun(
   }
 }
 
+async function dropTooltips(graphFile: string): Promise<string> {
+  const lines: string[] = [];
+  for await (const line of createInterface({ input: createReadStream(graphFile) })) {
+    lines.push(line.split(tooltip, 1)[0]);
+  }
+  const dot = lines.join("\n");
+  writeFileSync(graphFile, dot);
+  return dot;
+}
+
 async function idleActionsOf(
   spec: string,
   { edges }: StateGraph,
@@ -245,7 +258,7 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
     }
     const graph =
       options.keepGraph && rule === undefined && existsSync(graphFile)
-        ? parseStateGraph(readFileSync(graphFile, "utf8"))
+        ? parseStateGraph(await dropTooltips(graphFile))
         : undefined;
     const idle =
       graph === undefined || options.mayIdle || !isTypeScriptModel(spec)

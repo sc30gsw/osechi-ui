@@ -44,6 +44,7 @@ export {
   type TypeCheckedProject,
   stringLiteralTypesOf,
   virtualFile,
+  withFilesAs,
   type Program,
 } from "#/scripts/syntax/program.ts";
 export {

@@ -1,6 +1,6 @@
 ---
 name: verify-formal-drawer
-description: Model-checks with TLC, on a hand-written TLA+ model, one Drawer as a finger presses it, pulls it, lets it go at rest or in a flick, and loses it to the browser, with one place to rest or two, and an app that closes it, keeps it open or moves it to another snap point, replays every step of the model's state graph against the kernel in packages/core/src/drawer-states.ts that createDrawerSwipe calls, and against the built Drawer in the browser project. Use when a change edits Drawer, Drawer.Root, Drawer.Content, Drawer.Overlay, packages/core/src/create-drawer-swipe.ts, packages/core/src/drawer-states.ts, packages/core/src/drawer-snap-points.ts, packages/core/src/drawer-gesture-target.ts, packages/core/src/drawer-base.ts, formal/drawer, tests/formal-drawer-swipe-differential.test.ts, tests/support/formal-drawer-swipe-successors.ts or packages/core/tests/drawer-model.browser.test.tsx.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/drawer-states.ts, one Drawer as a finger presses it, pulls it, lets it go at rest or in a flick, and loses it to the browser, with one place to rest or two, and an app that closes it, keeps it open or moves it to another snap point, and replays every step of the model's state graph against the built Drawer in the browser project. Use when a change edits Drawer, Drawer.Root, Drawer.Content, Drawer.Overlay, packages/core/src/create-drawer-swipe.ts, packages/core/src/drawer-states.ts, packages/core/src/drawer-snap-points.ts, packages/core/src/drawer-gesture-target.ts, packages/core/src/drawer-base.ts, formal/drawer or packages/core/tests/drawer-model.browser.test.tsx.
 ---
 
 # Verify formal drawer
@@ -9,7 +9,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, one Drawer as 
 
 A finger that moves toward the Drawer's side pulls it, and one that moves along the side does not. Let go past a quarter of its way, or in a flick, the Drawer asks to close, and otherwise it goes back to where it rests, or to the snap point nearest to it. A Drawer that the app keeps open goes back too. The app hears of a snap point only when the Drawer goes to another one. A Drawer that the app moves while it is pulled stays under the finger.
 
-`formal/drawer/DrawerSwipe.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `DrawerSwipe.cfg`. The model restates the kernel in `packages/core/src/drawer-states.ts`. `tests/formal-drawer-swipe-differential.test.ts` ties the two: from every state TLC reaches, the step the kernel gives is the one the model takes. `packages/core/tests/drawer-model.browser.test.tsx` ties the model to the built component: it takes every step from every state on a real page, and compares whether the Drawer is open and pulled, how far it is from its side, and what the app was told.
+`formal/drawer/DrawerSwipe.tla.ts` is the model of that behaviour, and tla-ts checks its rules. It calls the kernel in `packages/core/src/drawer-states.ts`, so it cannot say one thing while the code does another. `packages/core/tests/drawer-model.browser.test.tsx` ties the model to the built component: it takes every step from every state on a real page, and compares whether the Drawer is open and pulled, how far it is from its side, and what the app was told.
 
 ## Covered code
 
@@ -20,8 +20,8 @@ A finger that moves toward the Drawer's side pulls it, and one that moves along 
 | `packages/core/src/create-drawer-swipe.ts`: `createDrawerSwipe` | The code that calls the kernel, which the browser replay drives through `Drawer`. |
 | `packages/core/src/drawer-gesture-target.ts` | A press on a field, which never pulls. `packages/core/spec/drawer-behaviour.ts` holds the other presses and the content that scrolls first. |
 | `packages/core/src/drawer-base.ts`: `createDrawerBase` | Where the Drawer rests and how it is moved, at the bottom of the page alone. |
-| `formal/drawer` | The model `DrawerSwipe.tla` with its `.cfg` and its view. |
-| `tests/formal-drawer-swipe-differential.test.ts`, `tests/support/formal-drawer-swipe-successors.ts` | The kernel replay, and the number of states pinned, 87. |
+| `formal/drawer` | The model `DrawerSwipe.tla.ts`, its chart setup `DrawerSwipe.chart.ts` and its view `DrawerSwipe.view.ts`. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/drawer-model.browser.test.tsx`, `packages/core/spec/drawer-actions.ts` | The browser replay of every step of the graph, by the shortest path to each state. |
 
 ## Run it
@@ -40,7 +40,7 @@ node scripts/run-skill-checks.ts verify-formal-drawer
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The replay gives each pointer event its time by hand, so that a slow machine changes no speed.
 
 ## What this does not check

@@ -100,8 +100,45 @@ test("a colour outside sRGB is brought into it, and a channel of none counts as 
   expect(generateColors("oklch(none 0.1 20)")).toEqual(generateColors("oklch(0 0.1 20)"));
 });
 
+test("a channel out of range is brought into it, and an opacity of none is 0", () => {
+  const baseOf = (color: string) => {
+    const { baseColorIndex, colors } = generateColorsMap(color);
+    return colors[baseColorIndex];
+  };
+  expect(baseOf("rgb(300 300 300)")).toBe("oklch(1 0 0)");
+  expect(baseOf("rgb(-20 0 0)")).toBe("oklch(0 0 0)");
+  expect(baseOf("oklch(0.6 0.1 20 / none)")).toBe("oklch(0.6 0.1 20 / 0)");
+  expect(baseOf("rgb(225 29 72 / none)")).toBe("oklch(0.5858 0.222 17.58 / 0)");
+});
+
+test("an option that is no finite number leaves its default", () => {
+  const { NaN: none, POSITIVE_INFINITY: endless } = Number;
+  expect(
+    generateColors("#e11d48", {
+      baseShade: none,
+      lightest: none,
+      darkest: endless,
+      lightestChroma: endless,
+      darkestChroma: none,
+      hueShift: endless,
+    }),
+  ).toEqual(generateColors("#e11d48"));
+});
+
+test("baseColorIndex is typed as a shade, for the primaryShade of a theme", () => {
+  const { baseColorIndex } = generateColorsMap("#e11d48");
+  expectTypeOf(baseColorIndex).toEqualTypeOf<0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9>();
+});
+
 test("a text that is no colour, and a variable, are refused by name", () => {
-  for (const text of ["", "brand", "var(--brand)", "#12"]) {
+  for (const text of [
+    "",
+    "brand",
+    "var(--brand)",
+    "#12",
+    "oklch(0.6 1e400 20)",
+    "rgb(1e400 0 0)",
+  ]) {
     expect(() => generateColors(text)).toThrow(`"${text}" is no colour`);
   }
 });

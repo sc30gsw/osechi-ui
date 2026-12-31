@@ -32,6 +32,7 @@ useMode(modeHsl);
 const toOklch = useMode(modeOklch);
 const toRgb = useMode(modeRgb);
 const isInRgb = inGamut("rgb");
+const noOpacity = /\/\s*none\s*\)$/i;
 const insideRgb = 0.00001;
 
 function rounded(value: number, digits: number): number {
@@ -43,7 +44,7 @@ function filled({ l = 0, c = 0, h = 0, alpha = 1 }: Partial<Oklch>): Shade {
 }
 
 export function inRgb(shade: Shade): Shade {
-  const { l, c, h } = clampChroma({ ...shade }, "oklch", "rgb");
+  const { l, c, h } = filled(clampChroma({ ...shade }, "oklch", "rgb"));
   const placed = { ...shade, l: rounded(l, 4), h: rounded(((h % 360) + 360) % 360, 2) };
   let chroma = rounded(c, 4);
   while (chroma > 0 && !isInRgb({ ...placed, c: chroma })) chroma = rounded(chroma - 0.0001, 4);
@@ -59,11 +60,14 @@ export function sameInRgb({ shade, rgb }: Given): Shade {
   return { ...shade, l: rounded(l, 9), c: rounded(c, 9), h: rounded(h, 7) };
 }
 
-export function readColor(text: string): Given | undefined {
+export function readColor(given: string): Given | undefined {
+  const text = given.trim().replace(noOpacity, "/ 0)");
   const color = toOklch(text);
   if (color === undefined) return undefined;
+  const shade = filled(color);
+  if (![shade.l, shade.c, shade.h, shade.alpha].every(Number.isFinite)) return undefined;
   const rgb = toRgb(text);
-  return { shade: filled(color), rgb: rgb !== undefined && isInRgb(rgb) ? rgb : undefined };
+  return { shade, rgb: rgb !== undefined && isInRgb(rgb) ? rgb : undefined };
 }
 
 const formats = { rgb: formatRgb, hsl: formatHsl };

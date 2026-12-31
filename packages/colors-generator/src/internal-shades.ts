@@ -11,12 +11,14 @@ export type Tuning = {
   readonly hueShift: number;
 };
 
-export type Shades = { readonly base: number; readonly shades: readonly Given[] };
+export type ShadeNumber = (typeof shadeNumbers)[number];
+
+export type Shades = { readonly base: ShadeNumber; readonly shades: readonly Given[] };
 
 type Ends = { readonly top: number; readonly bottom: number };
 
+const shadeNumbers = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 const lastShade = 9;
-const shadeNumbers = Array.from({ length: lastShade + 1 }, (_, shade) => shade);
 const grayBelowChroma = 0.015;
 const leastStep = 0.01;
 const lightestAllowed = 0.995;
@@ -82,7 +84,7 @@ function baseOf({ l, h }: Shade, isGray: boolean, tuning: Tuning): number {
 
 export function shadesOf({ shade: given, rgb }: Given, tuning: Tuning): Shades {
   const isGray = given.c < grayBelowChroma;
-  const base = baseOf(given, isGray, tuning);
+  const base = shadeNumbers[baseOf(given, isGray, tuning)] ?? lastShade;
   const { top, bottom } = endsAround(given.l, base, tuning);
   const shadeAt = (shade: number): Given => {
     if (shade === base) return { shade: sameInRgb({ shade: given, rgb }), rgb };

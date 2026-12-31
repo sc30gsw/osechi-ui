@@ -9,7 +9,7 @@
     "library": "@osechi/colors-generator",
     "dependency": "culori",
     "seam": "packages/colors-generator/src/internal-color-space.ts",
-    "reason": "Reads every CSS colour and turns it into OKLCH and back, and finds the nearest colour a screen can show, instead of writing them here."
+    "reason": "Reads a colour name and hex, rgb(), hsl() and oklch() colours and turns them into OKLCH and back, and finds the nearest colour a screen can show, instead of writing them here."
   },
   {
     "library": "@osechi/core",

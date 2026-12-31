@@ -19,15 +19,14 @@ import {
 } from "#/src/sections/colors-generator-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
+const green = "#22c55e";
 const sixDigits = /^#[\da-f]{6}$/i;
 
 export function ColorsGeneratorSection() {
-  const [typed, setTyped] = createSignal("#22c55e");
+  const [typed, setTyped] = createSignal(green);
   const [auto, setAuto] = createSignal(false);
   const [turned, setTurned] = createSignal(false);
-  const brand = createMemo<string>((last = "#22c55e") =>
-    sixDigits.test(typed()) ? typed() : last,
-  );
+  const brand = createMemo<string>((last = green) => (sixDigits.test(typed()) ? typed() : last));
   const generated = createMemo(() =>
     generateColorFormats(brand(), { baseShade: auto() ? "auto" : 6, hueShift: turned() ? 60 : 0 }),
   );

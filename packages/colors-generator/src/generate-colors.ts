@@ -1,5 +1,5 @@
 import { type Given, readColor, written, type WrittenFormat } from "#/src/internal-color-space.ts";
-import { type Shades, shadesOf } from "#/src/internal-shades.ts";
+import { type ShadeNumber, type Shades, shadesOf, type Tuning } from "#/src/internal-shades.ts";
 
 /** What {@link generateColors} and its companions may change about the ten shades. */
 export type GenerateColorsOptions = {
@@ -10,17 +10,20 @@ export type GenerateColorsOptions = {
    */
   baseShade?: number | "auto";
   /**
-   * How light shade `0` is, from `0` to `1`.
+   * How light shade `0` is, from `0` to `1`, and at most `0.995`. A given colour that is lighter
+   * still comes before it.
    * @default 0.97
    */
   lightest?: number;
   /**
-   * How light shade `9` is, from `0` to `1`.
+   * How light shade `9` is, from `0` to `1`, and at least `0.02`. A given colour that is darker
+   * still comes before it.
    * @default 0.4
    */
   darkest?: number;
   /**
-   * How vivid shade `0` is beside the given colour: `0` is grey and `1` as vivid.
+   * How vivid shade `0` is beside the given colour: `0` is grey and `1` as vivid. The shades of a
+   * grey are all as grey as it is.
    * @default 0.1
    */
   lightestChroma?: number;
@@ -50,6 +53,15 @@ export type GeneratedColors = readonly [
   string,
 ];
 
+const defaults: Tuning = {
+  baseShade: "auto",
+  lightest: 0.97,
+  darkest: 0.4,
+  lightestChroma: 0.1,
+  darkestChroma: 0.55,
+  hueShift: 0,
+};
+
 function tenOf(shades: readonly Given[], write: (shade: Given) => string): GeneratedColors {
   const [a = "", b = "", c = "", d = "", e = "", f = "", g = "", h = "", i = "", j = ""] =
     shades.map(write);
@@ -63,21 +75,17 @@ function shadesFrom(color: string, options: GenerateColorsOptions): Shades {
       `"${color}" is no colour that can be read. Give a hex, rgb(), hsl() or oklch() colour, or a CSS colour name, and not a variable.`,
     );
   }
-  const {
-    baseShade = "auto",
-    lightest = 0.97,
-    darkest = 0.4,
-    lightestChroma = 0.1,
-    darkestChroma = 0.55,
-    hueShift = 0,
-  } = options;
+  const read = (key: Exclude<keyof Tuning, "baseShade">) => {
+    const value = options[key];
+    return value !== undefined && Number.isFinite(value) ? value : defaults[key];
+  };
   return shadesOf(given, {
-    baseShade,
-    lightest,
-    darkest,
-    lightestChroma,
-    darkestChroma,
-    hueShift,
+    baseShade: options.baseShade ?? defaults.baseShade,
+    lightest: read("lightest"),
+    darkest: read("darkest"),
+    lightestChroma: read("lightestChroma"),
+    darkestChroma: read("darkestChroma"),
+    hueShift: read("hueShift"),
   });
 }
 
@@ -107,7 +115,7 @@ export function generateColors(
 export function generateColorsMap(
   color: string,
   options: GenerateColorsOptions = {},
-): { baseColorIndex: number; colors: GeneratedColors } {
+): { baseColorIndex: ShadeNumber; colors: GeneratedColors } {
   const { base, shades } = shadesFrom(color, options);
   return { baseColorIndex: base, colors: tenOf(shades, asOklch) };
 }
@@ -122,7 +130,7 @@ export function generateColorFormats(
   color: string,
   options: GenerateColorsOptions = {},
 ): {
-  baseColorIndex: number;
+  baseColorIndex: ShadeNumber;
   colors: GeneratedColors;
   formats: Record<"oklch" | "hex" | "rgb" | "hsl", GeneratedColors>;
 } {

@@ -87,13 +87,13 @@ describe("the header and the footer of a Modal in a freshly hydrated page", () =
   }) => {
     const name = "Modal.Root";
     await focusOn(browser, "modal-looks", name);
-    const { dialog, header, footer, press, opens, scrollsTo, inView } = termsOn(hydrated);
+    const { dialog, press, opens, scrollsTo, inView } = termsOn(hydrated);
     await press("Header scrolls away");
     await press("Footer scrolls away");
     await opens();
     await caption(browser, name, "スクロール前：見出しだけが見え、ボタンは本文の終わりにある。", {
       image: "scrolling-parts",
-      parts: [header],
+      parts: [dialog],
     });
     expect(await inView()).toEqual([true, false]);
     await scrollsTo(400);
@@ -106,7 +106,7 @@ describe("the header and the footer of a Modal in a freshly hydrated page", () =
     await expect.poll(inView).toEqual([false, true]);
     await caption(browser, name, "終わりまでスクロールした後：ボタンが見える。", {
       image: "scrolling-parts",
-      parts: [footer],
+      parts: [dialog],
     });
   });
 

@@ -101,6 +101,7 @@ function TermsModal() {
         opened={opened()}
         onClose={close}
         fullScreenBelow="sm"
+        yOffset={104}
         {...propsOf(modalTermsRoots, has)}
         portalProps={inThisSection}
       >

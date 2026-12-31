@@ -1,6 +1,10 @@
 import { field } from "#/scripts/github-api.ts";
 import type { SkillCoverage } from "#/scripts/skill-coverage.ts";
-import { receiptsOfReceiptLine, type Receipt } from "#/scripts/skill-receipt.ts";
+import {
+  failuresOfFailureLine,
+  receiptsOfReceiptLine,
+  type Receipt,
+} from "#/scripts/skill-receipt.ts";
 
 export const skillChecksWorkflow = "skill-checks.yml";
 export const askForSkillChecks = "Skill-Checks: run";
@@ -17,14 +21,46 @@ export function receiptsInLog(log: string): Receipt[] {
   return log.split("\n").flatMap(receiptsOfReceiptLine);
 }
 
+export function failuresInLog(log: string): Receipt[] {
+  return log.split("\n").flatMap(failuresOfFailureLine);
+}
+
 export function stillOwed(owed: readonly Receipt[], found: readonly Receipt[]): Receipt[] {
   return owed.filter(
     ({ skill, digest }) => !found.some((each) => each.skill === skill && each.digest === digest),
   );
 }
 
-export function problemOf({ skill, digest }: Receipt, branch: string, unreadable = 0): string {
-  return `${skill} owes a skill-check receipt at ${digest}, and no run of ${skillChecksWorkflow} whose ${receiptsJob} job passed printed it, on ${branch} or started by hand. Push the last code commit with a ${askForSkillChecks} line at the end of its message, or run the workflow by hand for the skill with the branch as its ref input, as step 3 of open-pull-request says.${unreadable === 0 ? "" : ` ${unreadable} run${unreadable === 1 ? "" : "s"} could not be read, so run this job again first: a run that printed the digest may be among them.`}`;
+export type Failure = Receipt & { readonly run: number };
+
+export type Judgement = {
+  readonly left: readonly Receipt[];
+  readonly failed: readonly Failure[];
+  readonly running: readonly number[];
+  readonly unreadable: readonly string[];
+};
+
+export function failureProblemOf({ skill, digest, run }: Failure): string {
+  return `${skill} failed its skill checks at ${digest} in run ${run} of ${skillChecksWorkflow}. Read the failed shard of that run. Fix what it found, and end the fix commit's message with a ${askForSkillChecks} line. When the run failed for a cause outside this branch, run its failed jobs again.`;
+}
+
+export function notRunNoteOf(
+  { left, failed, running, unreadable }: Judgement,
+  branch: string,
+): string | undefined {
+  const notRun = left.filter(({ skill }) => !failed.some((each) => each.skill === skill));
+  if (notRun.length === 0) return undefined;
+  const names = notRun.map(({ skill, digest }) => `${skill} (receipt at ${digest})`).join(", ");
+  const next =
+    running.length > 0
+      ? `Run ${running.join(", ")} on ${branch} has not ended, and this check runs again when it does.`
+      : `To run them, end the message of the commit you push with a ${askForSkillChecks} line, as step 3 of open-pull-request says. The daily run on main checks every skill.`;
+  const count = unreadable.length;
+  const unread =
+    count === 0
+      ? ""
+      : ` ${count} run${count === 1 ? "" : "s"} could not be read, so a result may be missing here.`;
+  return `The skill checks of this code have not run, or no result of them was found, for ${names}. A result of older code does not count. ${next}${unread}`;
 }
 
 export function runIdsOf(
@@ -43,12 +79,16 @@ export function mayHoldReceipts(conclusion: unknown): boolean {
   return conclusion !== "skipped";
 }
 
-export function receiptsJobIdOf(answer: unknown): number | undefined {
+export function endedReceiptsJobOf(
+  answer: unknown,
+): { readonly id: number; readonly passed: boolean } | "running" | undefined {
   const list = field(answer, "jobs");
   if (!Array.isArray(list)) return undefined;
-  const job = list.find(
-    (each) => field(each, "name") === receiptsJob && field(each, "conclusion") === "success",
-  );
+  const job = list.find((each) => field(each, "name") === receiptsJob);
   const id = field(job, "id");
-  return typeof id === "number" ? id : undefined;
+  const conclusion = field(job, "conclusion");
+  if (typeof id === "number" && (conclusion === "success" || conclusion === "failure"))
+    return { id, passed: conclusion === "success" };
+  const hasNotEnded = (each: unknown) => typeof field(each, "conclusion") !== "string";
+  return list.some(hasNotEnded) ? "running" : undefined;
 }

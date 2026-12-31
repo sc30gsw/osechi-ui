@@ -20,27 +20,25 @@ function main(args: readonly string[]): number {
           "-f",
           "event=pull_request",
           "-f",
-          "status=failure",
-          "-f",
           "per_page=1",
         ],
       }),
     );
     if (run === undefined) {
-      console.log(`No failed ${receiptsFreshWorkflow} run of ${branch} to run again.`);
+      console.log(`No ${receiptsFreshWorkflow} run of ${branch} to run again.`);
       return 0;
     }
     try {
-      ghApiText(`repos/{owner}/{repo}/actions/runs/${run}/rerun-failed-jobs`, {
+      ghApiText(`repos/{owner}/{repo}/actions/runs/${run}/rerun`, {
         flags: ["-X", "POST"],
       });
     } catch (error) {
       console.log(
-        `The failed jobs of ${receiptsFreshWorkflow} run ${run} cannot be run again, so run them again by hand: ${error instanceof Error ? error.message : String(error)}`,
+        `${receiptsFreshWorkflow} run ${run} cannot be run again, so run it again by hand: ${error instanceof Error ? error.message : String(error)}`,
       );
       return 0;
     }
-    console.log(`Ran the failed jobs of ${receiptsFreshWorkflow} run ${run} again.`);
+    console.log(`Ran ${receiptsFreshWorkflow} run ${run} again.`);
     return 0;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

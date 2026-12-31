@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { owedAt, unprinted } from "#/scripts/branch-receipts.ts";
-import { problemOf } from "#/scripts/receipts-fresh.ts";
+import { failureProblemOf, notRunNoteOf } from "#/scripts/receipts-fresh.ts";
 import { receiptLineOf } from "#/scripts/skill-receipt.ts";
 
 const usage =
@@ -30,12 +30,19 @@ function main(): number {
       else console.log(noneOwed);
       return 0;
     }
-    const { left, unreadable } = unprinted(owed, branch);
+    const judgement = unprinted(owed, branch);
+    const { left, failed, unreadable } = judgement;
     for (const line of unreadable) console.error(line);
-    for (const receipt of left) console.error(problemOf(receipt, branch, unreadable.length));
-    if (left.length > 0) return 1;
-    if (print) console.log(receiptLineOf(owed));
-    return 0;
+    for (const failure of failed) console.error(failureProblemOf(failure));
+    const notRun = notRunNoteOf(judgement, branch);
+    if (print) {
+      if (notRun !== undefined) console.error(notRun);
+      if (left.length > 0) return 1;
+      console.log(receiptLineOf(owed));
+      return 0;
+    }
+    if (notRun !== undefined) console.log(`::notice title=Skill checks not run::${notRun}`);
+    return failed.length > 0 ? 1 : 0;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     return 2;

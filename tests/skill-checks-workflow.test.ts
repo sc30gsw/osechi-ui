@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot, rootManifest } from "#/scripts/repository.ts";
@@ -13,6 +15,7 @@ import { legsOf, machinesOf, mergedReceipts, type Leg } from "#/scripts/skill-ch
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { pinnedAction } from "#/tests/support/pinned-action.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { catalogVitePlus, workflowAt } from "#/tests/support/workflows.ts";
 import { firesEveryDay } from "#/tests/support/daily-workflow.ts";
 import { verifyChain } from "#/tests/support/verify-jobs.ts";
@@ -214,7 +217,7 @@ test(
     expect(receipts?.if).toBe("${{ !cancelled() && needs.checks.result != 'skipped' }}");
     expect(receipts?.["timeout-minutes"]).toBe(5);
     expect(receipts?.steps).toEqual([
-      checkout,
+      { ...checkout, with: { ...checkout.with, ref: "${{ needs.plan.outputs.sha }}" } },
       setUp(),
       {
         uses: pinnedAction("actions/download-artifact"),
@@ -226,9 +229,43 @@ test(
       },
       {
         shell: "bash",
-        run: 'node scripts/skill-checks-ci.ts merge receipts | tee -a "$GITHUB_STEP_SUMMARY"',
+        run: 'node scripts/skill-checks-ci.ts merge receipts "$PLANNED" | tee -a "$GITHUB_STEP_SUMMARY"',
+        env: { PLANNED: "${{ needs.plan.outputs.planned }}" },
       },
     ]);
+  },
+);
+
+test(
+  "the merge names each planned skill that did not pass whole, with the digest of its covered code, when others passed, when none did and when no machine left a file",
+  { tags: ["rule:job-daily-skill-checks"] },
+  async () => {
+    const shard = "- Skill checks shard 1/1: verify-form 0123456789ab\n";
+    await inTemporaryTree({ "some/receipt-0.txt": shard, "none/receipt-0.txt": "" }, (root) => {
+      const merge = (folder: string) =>
+        spawnSync(
+          process.execPath,
+          [
+            "scripts/skill-checks-ci.ts",
+            "merge",
+            join(root, folder),
+            "verify-form,verify-primitives",
+          ],
+          { cwd: repositoryRoot, encoding: "utf8" },
+        );
+      const some = merge("some");
+      expect(some.status).toBe(0);
+      expect(some.stdout).toMatch(
+        /^- Skill checks: verify-form 0123456789ab\n- Skill checks failed: verify-primitives [0-9a-f]{12}\n$/,
+      );
+      for (const folder of ["none", "missing"]) {
+        const none = merge(folder);
+        expect(none.status).toBe(1);
+        expect(none.stdout).toMatch(
+          /^- Skill checks failed: verify-form [0-9a-f]{12}, verify-primitives [0-9a-f]{12}\n$/,
+        );
+      }
+    });
   },
 );
 

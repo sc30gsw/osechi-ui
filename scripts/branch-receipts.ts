@@ -2,13 +2,16 @@ import { git, gitRun } from "#/scripts/git.ts";
 import { ghApiJson, ghApiLog } from "#/scripts/github-api.ts";
 import {
   askForSkillChecks,
+  endedReceiptsJobOf,
+  failuresInLog,
   mayHoldReceipts,
   owedOf,
   receiptsInLog,
-  receiptsJobIdOf,
   runIdsOf,
   skillChecksWorkflow,
   stillOwed,
+  type Failure,
+  type Judgement,
 } from "#/scripts/receipts-fresh.ts";
 import { coverageOf, withTrees } from "#/scripts/skill-coverage.ts";
 import type { Receipt } from "#/scripts/skill-receipt.ts";
@@ -16,20 +19,27 @@ import type { Receipt } from "#/scripts/skill-receipt.ts";
 const pageSize = 100;
 const pagesToRead = 3;
 
-type Reading = { receipts: Receipt[]; unreadable?: string };
+type Reading = {
+  receipts: Receipt[];
+  failures: Receipt[];
+  running?: boolean;
+  unreadable?: string;
+};
 
 function receiptsOfRun(run: number): Reading {
   try {
     const jobs = ghApiJson(`repos/{owner}/{repo}/actions/runs/${run}/jobs`, {
       flags: ["-X", "GET", "-f", "per_page=100"],
     });
-    const job = receiptsJobIdOf(jobs);
-    return {
-      receipts: job === undefined ? [] : receiptsInLog(ghApiLog(job)),
-    };
+    const job = endedReceiptsJobOf(jobs);
+    if (job === undefined || job === "running")
+      return { receipts: [], failures: [], running: job === "running" };
+    const log = ghApiLog(job.id);
+    return { receipts: job.passed ? receiptsInLog(log) : [], failures: failuresInLog(log) };
   } catch (error) {
     return {
       receipts: [],
+      failures: [],
       unreadable: `Passed over run ${run}: ${error instanceof Error ? error.message : String(error)}`,
     };
   }
@@ -62,12 +72,11 @@ export function owedAt(base: string, head: string): Receipt[] {
 const runsOfBranch = (branch: string) => `branch=${branch}`;
 const runsStartedByHand = "event=workflow_dispatch";
 
-function stillOwedAfterReading(
-  owed: readonly Receipt[],
-  filters: readonly string[],
-): { left: readonly Receipt[]; unreadable: string[] } {
+function stillOwedAfterReading(owed: readonly Receipt[], filters: readonly string[]): Judgement {
   const seen = new Set<number>();
   const unreadable: string[] = [];
+  const running: number[] = [];
+  const failures: Failure[] = [];
   let left = owed;
   for (const filter of filters) {
     for (const run of left.length === 0 ? [] : runsOf(filter)) {
@@ -76,10 +85,16 @@ function stillOwedAfterReading(
       seen.add(run);
       const read = receiptsOfRun(run);
       if (read.unreadable !== undefined) unreadable.push(read.unreadable);
+      if (read.running === true && filter !== runsStartedByHand) running.push(run);
+      failures.push(...read.failures.map((failure) => ({ ...failure, run })));
       left = stillOwed(left, read.receipts);
     }
   }
-  return { left, unreadable };
+  const failed = left.flatMap(
+    ({ skill, digest }) =>
+      failures.find((each) => each.skill === skill && each.digest === digest) ?? [],
+  );
+  return { left, failed, running, unreadable };
 }
 
 export function unprinted(owed: readonly Receipt[], branch: string) {

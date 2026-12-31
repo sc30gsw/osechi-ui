@@ -49,14 +49,14 @@ test(
 );
 
 test(
-  "the skill checks run, once a skill has its receipt, also beside a skill that failed, runs the branch's failed receipts-fresh run again in a job that holds actions: write and nothing else that writes",
+  "the skill checks run, once its receipts job has ended, passed or failed, runs the branch's receipts-fresh run again in a job that holds actions: write and nothing else that writes",
   { tags: ["rule:pull-request-receipts-fresh"] },
   () => {
     const job = workflowAt(skillChecks).jobs?.["rerun-receipts-fresh"] as SkillChecksJob;
 
     expect(job.needs).toBe("receipts");
     expect(job.if).toBe(
-      "${{ !cancelled() && needs.receipts.result == 'success' && github.event_name != 'schedule' }}",
+      "${{ !cancelled() && needs.receipts.result != 'skipped' && github.event_name != 'schedule' }}",
     );
     expect(job.permissions).toEqual({ contents: "read", actions: "write" });
     expect(job.steps?.[0]).toEqual({

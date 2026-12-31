@@ -142,12 +142,13 @@ export type NotificationProps = ElementProps<
     /** Draws a `Loader` in place of the `icon` or the line. */
     loading?: boolean;
     withBorder?: boolean;
+    /** On unless `false`. */
     withCloseButton?: boolean;
     /** Called when the user presses the close button, after the `onClick` in `closeButtonProps`. The notification stays on the page until the app removes it. */
     onClose?: () => void;
     /** Without an `aria-label` here, or with a blank one, the button is named by the `aria-label` the theme gives `CloseButton`, or `Close`. */
     closeButtonProps?: CloseButtonProps;
-    /** The `Loader` takes the notification's colour unless `color` is given here or in the theme's `defaultProps` of `Loader`. */
+    /** The `Loader` takes the notification's colour, except with `unstyled`, unless `color` is given here or in the theme's `defaultProps` of `Loader`. */
     loaderProps?: LoaderProps;
   }
 >;
@@ -170,9 +171,9 @@ export function Notification(rawProps: NotificationProps) {
   const loaderColor = (): LoaderProps["color"] => {
     const given = loaderProps()?.color;
     if (isGiven(given)) return given;
-    const isDecidedElsewhere =
-      props.unstyled || isGiven(themeEntryOf(theme(), "Loader").defaultProps["color"]);
-    return isDecidedElsewhere ? undefined : "var(--notification-color)";
+    if (props.unstyled) return undefined;
+    const fromTheme = themeEntryOf(theme(), "Loader").defaultProps["color"];
+    return isGiven(fromTheme) ? undefined : "var(--notification-color)";
   };
   const { root, part } = createParts(notificationVariables, styles, props, {
     keep: [

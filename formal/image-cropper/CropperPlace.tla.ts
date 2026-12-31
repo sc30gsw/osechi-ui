@@ -35,19 +35,15 @@ const roomAt = (at: number) => at - 1;
 const within = (value: number, lowest: number, highest: number) =>
   Math.min(highest, Math.max(lowest, value));
 
-const placeNow = (): CropPlace => ({
+const placeNow = () => ({
   at: { x: offset, y: 0 },
   mediaWidth: image === "none" ? 0 : mediaWidth,
 });
 
-const keep = (from: CropPlace, place: CropPlace, width: number) => {
+const keep = (from: ReturnType<typeof placeNow>, place: CropPlace, width: number) => {
   const shown = image === "none" ? 0 : width;
   const room = (roomAt(zoom) * width) / 2;
-  const before = {
-    from,
-    offset: { x: offset, y: 0 },
-    mediaWidth: "at" in from ? from.mediaWidth : mediaWidth,
-  };
+  const before = { from, offset: from.at, mediaWidth: from.mediaWidth };
   const next = keptPlace(before, place, {
     zoom,
     mediaWidth: shown,
@@ -173,6 +169,9 @@ export const reset = () => {
   startAgain();
   if (offset !== 0) throw new Error("aResetPutsTheImageInTheMiddle");
 };
+
+export const everyStateIsKnown = () =>
+  zoom >= least && zoom <= most && Math.abs(offset) <= roomAt(most);
 
 export const theImageCoversTheWindow = () => image === "none" || Math.abs(offset) <= roomAt(zoom);
 

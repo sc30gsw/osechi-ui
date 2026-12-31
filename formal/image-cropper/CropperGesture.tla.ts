@@ -89,8 +89,7 @@ const moved = () => {
 
 const travel = (pointer: Pointer) => {
   const gesture = gestureNow();
-  const motion = motionOf(gesture, pointer);
-  does = motion ?? "nothing";
+  does = motionOf(gesture, pointer) ?? "nothing";
   if (does !== (isHeld(pointer) ? moved() : "nothing")) {
     throw new Error("aHeldPointerMovesWhatItGrips");
   }

@@ -289,6 +289,11 @@ test("the label shows on hover and on focus, and leaves again", async () => {
   await expect.poll(label).toBeUndefined();
 });
 
+test("a tabindex of the app stays on the root", () => {
+  const { thumb } = mounted(() => <Slider tabindex={0} />);
+  expect(thumb.closest(".osechi-Slider-root")?.getAttribute("tabindex")).toBe("0");
+});
+
 test("the label and the messages of an Input.Wrapper name and describe the thumb", () => {
   const { thumb } = mounted(() => (
     <Input.Wrapper label="Volume" description="In percent">

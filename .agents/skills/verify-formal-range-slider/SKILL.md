@@ -35,7 +35,7 @@ When the kernel or the model changes, run `node scripts/check-model-guards.ts fo
 - The two keep `minRange` and `maxRange` between them, or with `restrictToMarks` a mark of their own each.
 - With `pushOnOverlap` off, one of the two values stays at each step.
 - A drag keeps its thumb until the release.
-- A press where both thumbs are moves nothing, and the drag then takes the thumb on the side it goes to.
+- A press on a thumb takes that thumb. Where both share a value it moves nothing, and the drag then takes the thumb on the side it goes to, once it is past both the value and the place of the press.
 
 ## Assumptions
 
@@ -45,4 +45,4 @@ When the kernel or the model changes, run `node scripts/check-model-guards.ts fo
 ## What this does not check
 
 - Which of `onChange` and `onChangeEnd` run. `verify-formal-slider` holds the kernel that both sliders call for that, and `packages/core/tests/range-slider.browser.test.tsx` the calls of this one.
-- A press on a thumb itself, which `packages/core/tests/range-slider.browser.test.tsx` holds.
+- A pointer between two marks and a second finger, which `packages/core/tests/range-slider.browser.test.tsx` holds.

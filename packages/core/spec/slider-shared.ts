@@ -8,7 +8,7 @@ import {
   unbuilt,
 } from "#/spec/fixtures.ts";
 import type { FunctionEntry, Props, Reference, Rendered } from "#/spec/format.ts";
-import { backgroundOf, part, thumbOf } from "#/spec/slider-acts.ts";
+import { fillOf, part, thumbOf } from "#/spec/slider-acts.ts";
 
 export const sliderReference = {
   props: [
@@ -76,17 +76,12 @@ const variableCases: readonly VariableCase[] = [
     "3px",
     ({ at }) => computed(at(part("bar")), "border-top-left-radius"),
   ],
-  [
-    "--slider-color",
-    "colour of the bar",
-    testColours.salmon,
-    ({ at }) => backgroundOf(at(part("bar"))),
-  ],
+  ["--slider-color", "colour of the bar", testColours.salmon, ({ at }) => fillOf(at(part("bar")))],
   [
     "--slider-contrast-color",
     "colour of the light part of the thumb",
     testColours.salmon,
-    (rendered) => backgroundOf(thumbOf(rendered), "::before"),
+    (rendered) => fillOf(thumbOf(rendered), "::before"),
   ],
 ];
 

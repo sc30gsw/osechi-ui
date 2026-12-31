@@ -1,16 +1,7 @@
 import { expect } from "vite-plus/test";
 import { computed, fixture, systemColor, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, PropsOf, Reference } from "#/spec/format.ts";
-import {
-  aria,
-  backgroundOf,
-  dragTo,
-  middleOf,
-  now,
-  part,
-  press,
-  thumbOf,
-} from "#/spec/slider-acts.ts";
+import { aria, fillOf, dragTo, middleOf, now, part, press, thumbOf } from "#/spec/slider-acts.ts";
 import { sliderEntries, sliderReference } from "#/spec/slider-shared.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -592,7 +583,7 @@ const thumbEntries: readonly Entry[] = [
       const thumb = thumbOf(rendered);
       expect(thumb.textContent).toBe("+");
       expect(computed(thumb, "color"), "its text").toBe(systemColor("Canvas"));
-      expect(backgroundOf(thumb, "::before"), "under it").toBe(systemColor("CanvasText"));
+      expect(fillOf(thumb, "::before"), "under it").toBe(systemColor("CanvasText"));
     },
   },
   {

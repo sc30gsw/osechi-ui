@@ -20,6 +20,7 @@ let to: Value = 2;
 type Held = SliderEnd | "undecided" | "none";
 
 let held: Held = "none";
+let origin: Value = 0;
 
 const ruler = (): SliderRuler => ({
   shown: { from: 0, to: 3 },
@@ -61,30 +62,47 @@ const ask = (end: SliderEnd, asked: number) => {
   to = next[1] as Value;
 };
 
-const nearerThumb = (at: Value): SliderEnd | "undecided" => {
-  if (from === to) return at === from ? "undecided" : at > to ? 1 : 0;
-  return Math.abs(at - to) < Math.abs(at - from) ? 1 : 0;
+const checkTaken = (end: SliderEnd | undefined, at: Value) => {
+  if (from !== to) {
+    if (!isNearest(end === 0 ? from : to, at, [from, to])) {
+      throw new Error("aPressTakesTheNearerThumb");
+    }
+    return;
+  }
+  const leaves = at !== from && Math.sign(at - from) === Math.sign(at - origin);
+  if ((end !== undefined) !== leaves) {
+    throw new Error("aSharedValueIsLeftOnlyByADragAwayFromIt");
+  }
 };
 
 const dragHeldTo = (at: Value) => {
-  const nearer = nearerThumb(at);
-  const end = held === 0 || held === 1 ? held : endNear(pair(), at);
-  if ((held === "none" || held === "undecided") && (end ?? "undecided") !== nearer) {
-    throw new Error("aPressTakesTheNearerThumb");
-  }
+  const taken = held === 0 || held === 1 ? held : undefined;
+  const end = taken ?? endNear(pair(), { at, pointed: at, origin });
+  if (taken === undefined) checkTaken(end, at);
   held = end ?? "undecided";
-  if (end !== undefined) ask(end, at);
+  if (end !== undefined) {
+    origin = 0;
+    ask(end, at);
+  }
 };
 
-const isAMark = (value: Value) => value !== 2;
+const isOffTheMarks = (value: Value) => reach === "marks" && value === 2;
 
 export const press = (at: Value) => {
-  if (held !== "none" || (reach === "marks" && !isAMark(at))) return;
+  if (held !== "none" || isOffTheMarks(at)) return;
+  origin = from;
+  dragHeldTo(at);
+};
+
+export const pressThumb = (end: SliderEnd, at: Value) => {
+  if (held !== "none" || isOffTheMarks(at)) return;
+  if (from !== to) held = end;
+  origin = at;
   dragHeldTo(at);
 };
 
 export const dragTo = (at: Value) => {
-  if (held === "none" || (reach === "marks" && !isAMark(at))) return;
+  if (held === "none" || isOffTheMarks(at)) return;
   dragHeldTo(at);
 };
 
@@ -113,6 +131,7 @@ export const key = (end: SliderEnd, move: Move) => {
 
 export const release = () => {
   held = "none";
+  origin = 0;
 };
 
 export const theValuesStayInReach = () => from >= 0 && to <= 3;

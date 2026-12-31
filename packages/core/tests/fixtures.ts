@@ -52,8 +52,7 @@ type Fixture<Component> = {
     true | "flag" | "state" | "sole" | "removable"
   >;
   props: PropsOf<Component>;
-  /** How many parts show each prop of `elementProps`, one unless given: each needs an element of its own. */
-  timesShown?: number;
+  partsShowingEachProp?: number;
   rendersWith?: readonly (keyof PropsOf<Component>)[];
   drawings?: readonly PropsOf<Component>[];
   shownWith?: { readonly [Key in keyof PropsOf<Component>]?: PropsOf<Component> };

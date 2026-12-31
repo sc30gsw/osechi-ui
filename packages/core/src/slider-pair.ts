@@ -1,8 +1,10 @@
 import {
   clampTo,
   decimalsOf,
+  isWithin,
   type SliderMove,
   type SliderRuler,
+  type Span,
   valueAfter,
 } from "#/src/slider-values.ts";
 
@@ -54,35 +56,49 @@ function pairOnStops(
     : pair;
 }
 
+type PairStep = {
+  readonly pair: SliderPair;
+  readonly end: SliderEnd;
+  readonly to: number;
+  readonly reached: Span;
+  readonly limits: PairLimits;
+};
+
+const inwardOf = (end: SliderEnd) => (end === 0 ? 1 : -1);
+
+function pairStopped({ pair, end, to, reached, limits }: PairStep): SliderPair {
+  const [own, other] = end === 0 ? pair : [pair[1], pair[0]];
+  const isInward = isShortOf(end, own, to);
+  const distance = isInward ? limits.minRange : limits.maxRange;
+  const limit = shifted(other, -inwardOf(end) * distance);
+  const isPast = (one: number, two: number) =>
+    isInward ? isShortOf(end, one, two) : isShortOf(end, two, one);
+  if (!isPast(limit, to)) return placed(end, to, other);
+  return placed(end, isPast(own, limit) && isWithin(limit, reached) ? limit : own, other);
+}
+
+function pairPushed({ pair, end, to, reached, limits }: PairStep): SliderPair {
+  const other = pair[end === 0 ? 1 : 0];
+  const inward = inwardOf(end);
+  const wall = end === 0 ? reached.to : reached.from;
+  const last = clampTo(shifted(wall, -inward * limits.minRange), reached);
+  const next = isShortOf(end, last, to) ? last : to;
+  const nearest = shifted(next, inward * limits.minRange);
+  const farthest = shifted(next, inward * limits.maxRange);
+  const span = end === 0 ? { from: nearest, to: farthest } : { from: farthest, to: nearest };
+  return placed(end, next, isWithin(other, span) ? other : clampTo(clampTo(other, span), reached));
+}
+
 export function pairAfter(
   pair: SliderPair,
   end: SliderEnd,
   to: number,
   { reached, stops }: Pick<SliderRuler, "reached" | "stops">,
-  { minRange, maxRange, pushOnOverlap }: PairLimits,
+  limits: PairLimits,
 ): SliderPair {
-  if (stops !== undefined) return pairOnStops(pair, end, to, stops, pushOnOverlap);
-  const [own, other] = end === 0 ? pair : [pair[1], pair[0]];
-  const inward = end === 0 ? 1 : -1;
-  if (!pushOnOverlap) {
-    const closest = shifted(other, -inward * minRange);
-    const furthest = shifted(other, -inward * maxRange);
-    const isCloser = isShortOf(end, own, to);
-    if (isShortOf(end, closest, to) && (isCloser || !isShortOf(end, closest, own))) {
-      return placed(end, isShortOf(end, own, closest) ? closest : own, other);
-    }
-    if (isShortOf(end, to, furthest) && (!isCloser || !isShortOf(end, own, furthest))) {
-      return placed(end, isShortOf(end, furthest, own) ? furthest : own, other);
-    }
-    return placed(end, to, other);
-  }
-  const wall = end === 0 ? reached.to : reached.from;
-  const last = clampTo(shifted(wall, -inward * minRange), reached);
-  const next = isShortOf(end, last, to) ? last : to;
-  const nearest = shifted(next, inward * minRange);
-  const farthest = shifted(next, inward * maxRange);
-  const span = end === 0 ? { from: nearest, to: farthest } : { from: farthest, to: nearest };
-  return placed(end, next, clampTo(clampTo(other, span), reached));
+  if (stops !== undefined) return pairOnStops(pair, end, to, stops, limits.pushOnOverlap);
+  const step = { pair, end, to, reached, limits };
+  return limits.pushOnOverlap ? pairPushed(step) : pairStopped(step);
 }
 
 export function endAfter(
@@ -99,7 +115,13 @@ export function endAfter(
   return clampTo(shifted(other, end === 0 ? -minRange : minRange), ruler.reached);
 }
 
-export function endNear([from, to]: SliderPair, value: number): SliderEnd | undefined {
-  if (from === to) return value === from ? undefined : value > to ? 1 : 0;
-  return Math.abs(value - to) < Math.abs(value - from) ? 1 : 0;
+type SliderPointer = { readonly at: number; readonly pointed: number; readonly origin: number };
+
+export function endNear(
+  [from, to]: SliderPair,
+  { at, pointed, origin }: SliderPointer,
+): SliderEnd | undefined {
+  if (from !== to) return Math.abs(pointed - to) < Math.abs(pointed - from) ? 1 : 0;
+  if (pointed > origin && at > to) return 1;
+  return pointed < origin && at < from ? 0 : undefined;
 }

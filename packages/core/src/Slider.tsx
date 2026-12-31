@@ -13,13 +13,11 @@ import { createShownValue } from "#/src/shown-value.ts";
 import { createSliderControl } from "#/src/slider-control.ts";
 import { sliderLook } from "#/src/slider-look.ts";
 import {
-  sliderColor,
   sliderDefaults,
-  sliderMod,
+  sliderPartsOf,
   sliderRootKeys,
   type SliderSharedProps,
   sliderSharedKeys,
-  sliderSize,
 } from "#/src/slider-props.ts";
 import { createSliderField, SliderThumb, type SliderThumbProps } from "#/src/slider-thumb.tsx";
 import { SliderTrack } from "#/src/slider-track.tsx";
@@ -87,13 +85,7 @@ export function Slider(rawProps: SliderProps) {
       "thumbProps",
       "value",
     ],
-    variables: {
-      "slider-radius": "radius",
-      "slider-size": () => sliderSize(props),
-      "slider-thumb-size": "thumbSize",
-    },
-    mod: () => sliderMod(props),
-    color: sliderColor(props),
+    ...sliderPartsOf(props),
   });
   const bounds = () => ({ from: props.min, to: props.max });
   const [held, setHeld] = createShownValue<number>({
@@ -122,7 +114,7 @@ export function Slider(rawProps: SliderProps) {
       : { from: Math.min(start, value()), to: Math.max(start, value()) };
   };
   return (
-    <div {...root} {...control.rootHandlers}>
+    <div tabindex={-1} {...root} {...control.rootHandlers}>
       <SliderTrack
         slider={props}
         inverted={props.inverted}

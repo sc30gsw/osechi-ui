@@ -27,7 +27,7 @@ type RulerOptions = {
 
 export const clampTo = (value: number, { from, to }: Span) => Math.min(Math.max(value, from), to);
 
-const isWithin = (value: number, { from, to }: Span) => value >= from && value <= to;
+export const isWithin = (value: number, { from, to }: Span) => value >= from && value <= to;
 
 export function pairWithin(
   [one, other]: readonly [number, number],
@@ -78,11 +78,16 @@ export function percentOf(value: number, { shown }: SliderRuler): number {
   return clampTo(((value - shown.from) / (shown.to - shown.from)) * 100, { from: 0, to: 100 });
 }
 
+export const pointedAt = (share: number, { shown }: SliderRuler) =>
+  shown.from + share * (shown.to - shown.from);
+
 export function valueAt(share: number, ruler: SliderRuler): number | undefined {
   const { shown, step, stops } = ruler;
-  const along = share * (shown.to - shown.from);
-  if (stops === undefined) return rounded(shown.from + Math.round(along / step) * step, ruler);
-  const wanted = clampTo(shown.from + along, ruler.reached);
+  if (stops === undefined) {
+    const along = share * (shown.to - shown.from);
+    return rounded(shown.from + Math.round(along / step) * step, ruler);
+  }
+  const wanted = clampTo(pointedAt(share, ruler), ruler.reached);
   const [nearest] = stops.toSorted(
     (one, other) => Math.abs(one - wanted) - Math.abs(other - wanted),
   );

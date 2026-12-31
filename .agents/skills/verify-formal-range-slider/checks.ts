@@ -28,25 +28,25 @@ export default skillChecks({
   ],
   breaks: [
     {
-      name: "a pushed thumb goes past the end of the track",
-      why: "The thumb that is pushed must stay in reach.",
+      name: "a thumb the user moves goes past the end of the track",
+      why: "Both thumbs must stay in reach.",
       edits: [
         {
           file: kernel,
-          replace: "return placed(end, next, clampTo(clampTo(other, span), reached));",
-          with: "return placed(end, next + 1, clampTo(other, span));",
+          replace: "return placed(end, next, isWithin(other, span) ? other : clampTo(clampTo(other, span), reached));",
+          with: "return placed(end, next + 1, other);",
         },
       ],
       steps: [modelRun("Invariant theValuesStayInReach is violated")],
     },
     {
-      name: "a press where both thumbs are takes the lower one at once",
+      name: "a drag from a value both thumbs share takes the lower one, whichever way it goes",
       why: "The upper thumb could then never leave a value both share when nothing is pushed.",
       edits: [
         {
           file: kernel,
-          replace: "return value === from ? undefined : value > to ? 1 : 0;",
-          with: "return value === from ? undefined : 0;",
+          replace: "if (pointed > origin && at > to) return 1;",
+          with: "if (pointed > origin && at > to) return 0;",
         },
       ],
       steps: [
@@ -71,8 +71,8 @@ export default skillChecks({
       edits: [
         {
           file: component,
-          replace: "thumbs.moved ??= endNear(pair(), at);",
-          with: "thumbs.moved = endNear(pair(), at);",
+          replace: "grip.end ??= endNear(",
+          with: "grip.end = endNear(",
         },
       ],
       steps: [pageRun],
@@ -83,8 +83,8 @@ export default skillChecks({
       edits: [
         {
           file: model,
-          replace: "const end = held === 0 || held === 1 ? held : endNear(pair(), at);",
-          with: "const end = endNear(pair(), at);",
+          replace: "const taken = held === 0 || held === 1 ? held : undefined;",
+          with: "const taken = undefined;",
         },
       ],
       steps: [modelRun("Action property aDragKeepsItsThumb is violated")],

@@ -235,6 +235,7 @@ export const Disabled: Story = {
   play: async ({ args, canvas }) => {
     await userEvent.tab();
     await expect(thumbsIn(canvas)[0]).not.toHaveFocus();
+    await fireEvent.keyDown(thumbsIn(canvas)[0], { key: "ArrowUp" });
     await expect(args.onChange).not.toHaveBeenCalled();
   },
 };

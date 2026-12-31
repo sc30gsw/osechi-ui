@@ -515,13 +515,14 @@ test(
 
 test.each(servedComponents)(
   "%s reads each prop of its type that takes an element once for each part that shows it in a server render of its fixture, so an element a consumer passes is created once for each",
-  (name, { elementProps, props, timesShown = 1 }) => {
+  (name, { elementProps, props, partsShowingEachProp = 1 }) => {
     const rendered = Object.keys(elementProps);
 
     expect(Object.keys(props), "the fixture gives each such prop").toEqual(
       expect.arrayContaining(rendered),
     );
-    for (const prop of rendered) expect(readsInOneRender(name, prop), prop).toBe(timesShown);
+    for (const prop of rendered)
+      expect(readsInOneRender(name, prop), prop).toBe(partsShowingEachProp);
   },
 );
 

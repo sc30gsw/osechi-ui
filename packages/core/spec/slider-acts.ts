@@ -39,5 +39,5 @@ export const middleOf = (element: Element) => {
   return left + width / 2;
 };
 
-export const backgroundOf = (element: Element, pseudo?: string) =>
+export const fillOf = (element: Element, pseudo?: string) =>
   getComputedStyle(element, pseudo).backgroundColor;

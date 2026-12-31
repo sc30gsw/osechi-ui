@@ -66,6 +66,12 @@ function modelledSlider(start: Vars) {
       mouse(track, "mousedown", numberIn(to, where));
       vi.advanceTimersToNextFrame();
     },
+    pressThumb: ([end, to]) => {
+      const thumb = thumbs[numberIn(end, where)];
+      if (thumb === undefined) throw new Error("The thumb is not rendered.");
+      mouse(thumb, "mousedown", numberIn(to, where));
+      vi.advanceTimersToNextFrame();
+    },
     dragTo: ([to]) => {
       mouse(document, "mousemove", numberIn(to, where));
       vi.advanceTimersToNextFrame();

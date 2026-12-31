@@ -22,13 +22,11 @@ import {
   type SliderPair,
 } from "#/src/slider-pair.ts";
 import {
-  sliderColor,
   sliderDefaults,
-  sliderMod,
+  sliderPartsOf,
   sliderRootKeys,
   type SliderSharedProps,
   sliderSharedKeys,
-  sliderSize,
 } from "#/src/slider-props.ts";
 import { createSliderField, SliderThumb, type SliderThumbProps } from "#/src/slider-thumb.tsx";
 import { SliderTrack } from "#/src/slider-track.tsx";
@@ -53,7 +51,7 @@ export type RangeSliderProps = ElementProps<
   "div",
   typeof styles,
   SliderSharedProps & {
-    /** The lower and the upper value, held within `min` to `max`. A change the app does not take is undone. */
+    /** The lower and the upper value, put in order and held within `min` to `max`. A change the app does not take is undone. */
     value?: readonly [from: number, to: number];
     /** The values at the start when no `value` is given, `min` and `max` unless given. */
     defaultValue?: readonly [from: number, to: number];
@@ -61,9 +59,9 @@ export type RangeSliderProps = ElementProps<
     onChange?: (value: [from: number, to: number]) => void;
     /** Called with both values when a drag ends, after its last `onChange`, and at each key that moves a thumb, also when the thumb is at its end already. */
     onChangeEnd?: (value: [from: number, to: number]) => void;
-    /** The least distance between the two values. `restrictToMarks` does not read it: the thumbs then only keep to different marks. */
+    /** The least distance a thumb the user moves keeps from the other one, with all its decimals whatever `precision` is. `restrictToMarks` does not read it: the thumbs then only keep to different marks. */
     minRange?: number;
-    /** The greatest distance between the two values, any unless given. `restrictToMarks` does not read it. */
+    /** The greatest distance a thumb the user moves keeps from the other one, any unless given. `restrictToMarks` does not read it. */
     maxRange?: number;
     /** Moves the other thumb along when one comes closer to it than `minRange`, or further from it than `maxRange`. With `false` the thumb stops there. */
     pushOnOverlap?: boolean;
@@ -111,13 +109,7 @@ export function RangeSlider(rawProps: RangeSliderProps) {
       "thumbToLabel",
       "value",
     ],
-    variables: {
-      "slider-radius": "radius",
-      "slider-size": () => sliderSize(props),
-      "slider-thumb-size": "thumbSize",
-    },
-    mod: () => sliderMod(props),
-    color: sliderColor(props),
+    ...sliderPartsOf(props),
   });
   const bounds = () => ({ from: props.min, to: props.max });
   const [held, setHeld] = createShownValue<SliderPair>({
@@ -132,24 +124,24 @@ export function RangeSlider(rawProps: RangeSliderProps) {
     maxRange: props.maxRange ?? Infinity,
     pushOnOverlap: props.pushOnOverlap,
   });
-  const thumbs: { 0?: HTMLDivElement; 1?: HTMLDivElement; moved: SliderEnd | undefined } = {
-    moved: undefined,
-  };
+  const thumbs: { 0?: HTMLDivElement; 1?: HTMLDivElement } = {};
+  const grip: { end?: SliderEnd; origin?: number } = {};
   const endHolding = (target: EventTarget | null) =>
     ([0, 1] as const).find((end) => target instanceof Node && thumbs[end]?.contains(target));
   const control = createSliderControl<SliderPair>(props, {
     onPress: (target) => {
       const [from, to] = pair();
-      thumbs.moved = from === to ? undefined : endHolding(target);
+      const pressed = endHolding(target);
+      grip.end = from === to ? undefined : pressed;
+      grip.origin = pressed === undefined ? from : undefined;
     },
-    draggedTo: (at, ruler) => {
-      thumbs.moved ??= endNear(pair(), at);
-      return thumbs.moved === undefined
-        ? pair()
-        : pairAfter(pair(), thumbs.moved, at, ruler, limits());
+    draggedTo: (at, ruler, pointed) => {
+      grip.origin ??= pointed;
+      grip.end ??= endNear(pair(), { at, pointed, origin: grip.origin });
+      return grip.end === undefined ? pair() : pairAfter(pair(), grip.end, at, ruler, limits());
     },
     movedBy: (move, ruler, event) => {
-      const end = endHolding(event.target) ?? thumbs.moved ?? 0;
+      const end = endHolding(event.target) ?? grip.end ?? 0;
       thumbs[end]?.focus();
       const at = endAfter(pair(), end, move, ruler, props.minRange);
       return at === undefined ? undefined : pairAfter(pair(), end, at, ruler, limits());
@@ -165,12 +157,14 @@ export function RangeSlider(rawProps: RangeSliderProps) {
     createMemo(() => props.thumbProps?.(1)),
   ] as const;
   const field = createSliderField(givenTo[0]);
+  const firstChildren = createMemo(() => props.thumbChildren);
   const childrenOf = (end: SliderEnd) => {
-    const given = props.thumbChildren;
-    return Array.isArray(given) ? given[end] : given;
+    const given = firstChildren();
+    if (Array.isArray(given)) return given[end];
+    return end === 0 ? given : props.thumbChildren;
   };
   return (
-    <div {...root} {...control.rootHandlers}>
+    <div tabindex={-1} {...root} {...control.rootHandlers}>
       <SliderTrack
         slider={props}
         inverted={props.inverted}

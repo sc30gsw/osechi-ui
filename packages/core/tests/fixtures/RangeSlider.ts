@@ -8,7 +8,7 @@ export const rangeSliderFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: { label: "removable", thumbChildren: true },
-    timesShown: 2,
+    partsShowingEachProp: 2,
     namesAPart: ["aria-label", "aria-labelledby", "aria-describedby"],
     behaviourWrites: {
       bar: ["--slider-bar-offset", "--slider-bar-width"],

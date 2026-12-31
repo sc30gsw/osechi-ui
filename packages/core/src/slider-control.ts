@@ -11,13 +11,14 @@ import {
   type SliderMove,
   type SliderRuler,
   moveOf,
+  pointedAt,
   rulerOf,
   valueAt,
 } from "#/src/slider-values.ts";
 
 type SliderAnswers<Value> = {
   readonly onPress?: (target: EventTarget | null) => void;
-  readonly draggedTo: (at: number, ruler: SliderRuler) => Value;
+  readonly draggedTo: (at: number, ruler: SliderRuler, pointed: number) => Value;
   readonly movedBy: (
     move: SliderMove,
     ruler: SliderRuler,
@@ -62,13 +63,16 @@ export function createSliderControl<Value extends number | SliderPair>(
   const { ref: follow, active } = createMove<HTMLDivElement>(
     ({ x, y }) => {
       const now = ruler();
-      const at = valueAt(props.orientation === "vertical" ? 1 - y : x, now);
-      if (at !== undefined) take({ name: "drag", to: answers.draggedTo(at, now) });
+      const share = props.orientation === "vertical" ? 1 - y : x;
+      const at = valueAt(share, now);
+      if (at === undefined) return;
+      const pointed = now.stops === undefined ? at : pointedAt(share, now);
+      take({ name: "drag", to: answers.draggedTo(at, now, pointed) });
     },
     {
       shouldStart: (event) => {
         if (isOff() || ("button" in event && event.button !== 0)) return false;
-        answers.onPress?.(event.target);
+        if (state.drag === "resting") answers.onPress?.(event.target);
         return true;
       },
       onScrubStart: () => {
@@ -103,7 +107,6 @@ export function createSliderControl<Value extends number | SliderPair>(
       },
     },
     rootHandlers: {
-      tabindex: -1,
       ref: [
         untrack(() => props.ref) ?? [],
         (element: HTMLDivElement) => {

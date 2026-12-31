@@ -15,7 +15,7 @@ export type SliderSharedProps = {
   children?: never;
   /** The least value the user can reach. */
   min?: number;
-  /** The greatest value the user can reach. End and the arrow keys reach it even where `step` does not land on it. A drag goes to the step nearest to the pointer, and no further than this. */
+  /** The greatest value the user can reach. The keys reach it even where `step` does not land on it. A drag goes to the step nearest to the pointer, and no further than this. */
   max?: number;
   /** The values the ends of the track stand for, `[min, max]` unless given. The user stays within both it and `min` to `max`. */
   domain?: [min: number, max: number];
@@ -29,7 +29,7 @@ export type SliderSharedProps = {
   scale?: (value: number) => number;
   /** Points drawn on the track. */
   marks?: readonly SliderMark[];
-  /** Lets the user choose only the values of `marks` that are in reach, hidden ones too: a drag goes to the nearest, a key to the one beside it, and Home and End to the first and the last. */
+  /** Lets the user choose only the values of `marks` that are in reach, hidden ones too: a drag goes to the nearest, an arrow key to the one beside it, and Home and End to the furthest one the thumb can go to. */
   restrictToMarks?: boolean;
   /** `vertical` counts from the bottom up. The slider is then `12.5rem` high unless `h` is given. */
   orientation?: "horizontal" | "vertical";
@@ -49,7 +49,7 @@ export type SliderSharedProps = {
   thumbSize?: VariableProp<typeof sliderVariables, "slider-thumb-size">;
   /** What assistive technology reads as the value, or a function that makes it from the scaled value. */
   thumbValueText?: string | ((value: number) => string);
-  /** Shown beside the thumb while it is dragged, hovered or has the focus: a function gets the scaled value. The scaled value unless given, and `null` shows none. */
+  /** Shown beside a thumb while it has the focus, and beside every thumb during a drag and while the pointer is on the track: a function gets the scaled value. The scaled value unless given, and `null` shows none. */
   label?: JSX.Element | ((value: number) => JSX.Element);
   /** Shows the label at all times. */
   labelAlwaysOn?: boolean;
@@ -110,16 +110,17 @@ export type SliderRootProps = SliderSharedProps &
   Required<Pick<SliderSharedProps, keyof typeof sliderDefaults>> &
   Pick<ComponentProps<"div">, (typeof sliderRootKeys)[number]>;
 
-export const sliderMod = ({ size, orientation, variant }: SliderRootProps) => [
-  sizeMod(size),
-  { orientation, variant },
-];
-
-export const sliderColor = (props: SliderRootProps) =>
+export const sliderPartsOf = (props: SliderRootProps) =>
   ({
-    filled: { color: "--slider-color", text: "--slider-contrast-color" },
-    orPrimary: true,
-    autoContrast: () => props.autoContrast,
+    variables: {
+      "slider-radius": "radius",
+      "slider-size": () => (isNamedSize(props.size) ? undefined : props.size),
+      "slider-thumb-size": "thumbSize",
+    },
+    mod: () => [sizeMod(props.size), { orientation: props.orientation, variant: props.variant }],
+    color: {
+      filled: { color: "--slider-color", text: "--slider-contrast-color" },
+      orPrimary: true,
+      autoContrast: () => props.autoContrast,
+    },
   }) as const;
-
-export const sliderSize = ({ size }: SliderRootProps) => (isNamedSize(size) ? undefined : size);

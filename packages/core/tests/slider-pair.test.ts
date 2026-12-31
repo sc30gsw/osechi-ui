@@ -61,8 +61,36 @@ test("Home and End go to the limit that the other thumb sets", () => {
 });
 
 test("a press takes the nearest thumb, the lower one half way, and the one on its side where both share a value", () => {
-  expect([30, 40, 41].map((value) => endNear([20, 60], value))).toEqual([0, 0, 1]);
-  expect([10, 20, 30].map((value) => endNear([20, 20], value))).toEqual([0, undefined, 1]);
+  const nearest = (pair: SliderPair, at: number) =>
+    endNear(pair, { at, pointed: at, origin: pair[0] });
+  expect([30, 40, 41].map((at) => nearest([20, 60], at))).toEqual([0, 0, 1]);
+  expect([10, 20, 30].map((at) => nearest([20, 20], at))).toEqual([0, undefined, 1]);
+});
+
+test("between marks the pointer, and not the mark it goes to, says which thumb is nearest", () => {
+  expect(endNear([0, 30], { at: 10, pointed: 19, origin: 0 })).toBe(1);
+});
+
+test.each<[number, number, 0 | 1 | undefined]>([
+  [48, 48, undefined],
+  [48, 49, undefined],
+  [48, 51, 1],
+  [48, 47, 0],
+  [52, 51, undefined],
+  [52, 49, 0],
+  [52, 53, 1],
+])(
+  "a thumb pressed at %d and dragged to %d leaves the value 50 that both share by the way it goes",
+  (origin, at, end) => {
+    expect(endNear([50, 50], { at, pointed: at, origin })).toBe(end);
+  },
+);
+
+test("a thumb outside the domain stays until it is moved or pushed, and none goes out of it", () => {
+  const narrow = rulerOf({ min: 0, max: 100, step: 1, domain: [20, 80] });
+  const near = { ...pushes, maxRange: Infinity };
+  expect(pairAfter([30, 90], 0, 31, narrow, near)).toEqual([31, 90]);
+  expect(pairAfter([10, 25], 0, 20, narrow, { ...near, pushOnOverlap: false })).toEqual([10, 25]);
 });
 
 test("a pair from outside is put in order and within the ends", () => {

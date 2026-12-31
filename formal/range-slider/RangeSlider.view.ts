@@ -6,6 +6,7 @@ type Vars = { held: TlaValue; from: TlaValue; to: TlaValue };
 
 const steps: Readonly<Record<string, string>> = {
   press: "the pointer goes down on the track",
+  pressThumb: "the pointer goes down on a thumb",
   dragTo: "the pointer moves",
   key: "the user presses a key on a thumb",
   release: "the user lets go",

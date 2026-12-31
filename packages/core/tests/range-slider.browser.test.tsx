@@ -102,6 +102,60 @@ test.each([
   },
 );
 
+test.each([
+  [0.48, 0.7, [50, 70]],
+  [0.52, 0.3, [30, 50]],
+] as const)(
+  "a thumb both share a value with, pressed beside its middle at %d, goes the way of the drag",
+  async (pressed, to, pair) => {
+    const { press, move, release, upper, now } = mounted(() => (
+      <RangeSlider defaultValue={[50, 50]} minRange={0} />
+    ));
+    await press(pressed, upper);
+    await move(to);
+    await release();
+    expect(now()).toEqual(pair);
+  },
+);
+
+test("between marks, a press takes the thumb nearest to the pointer", async () => {
+  const marks = [0, 10, 30, 100].map((value) => ({ value }));
+  const { press, release, now } = mounted(() => (
+    <RangeSlider defaultValue={[0, 30]} marks={marks} restrictToMarks />
+  ));
+  await press(0.19);
+  await release();
+  expect(now()).toEqual([0, 10]);
+});
+
+test("a second finger on the other thumb does not change the one that is dragged", async () => {
+  const { move, press, release, lower, upper, now } = mounted(() => (
+    <RangeSlider defaultValue={[20, 60]} />
+  ));
+  await press(0.2, lower);
+  await press(0.2, upper);
+  await move(0.25);
+  await release();
+  expect(now()).toEqual([25, 60]);
+});
+
+test("a tabindex of the app stays on the root", () => {
+  const { host } = mounted(() => <RangeSlider tabindex={0} />);
+  expect(host.firstElementChild?.getAttribute("tabindex")).toBe("0");
+});
+
+test("each element of an array of thumbChildren is made once and stands in its thumb", () => {
+  let made = 0;
+  const Letter = (props: { of: string }) => {
+    made += 1;
+    return <b>{props.of}</b>;
+  };
+  const { lower, upper } = mounted(() => (
+    <RangeSlider label={null} thumbChildren={[<Letter of="A" />, <Letter of="B" />]} />
+  ));
+  expect([lower.textContent, upper.textContent, made]).toEqual(["A", "B", 2]);
+});
+
 test("the values an app refuses stay, and the app is asked again", async () => {
   const { calls, ...handlers } = heardFrom();
   const { lower, now } = mounted(() => <RangeSlider value={[20, 60]} {...handlers} />);

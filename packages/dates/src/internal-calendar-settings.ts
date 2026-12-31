@@ -12,7 +12,7 @@ export type CalendarSettings = CalendarPagesSettings & {
   level?: CalendarLevel;
   /** What to show at first while `level` is not given, `month` unless given. */
   defaultLevel?: CalendarLevel;
-  /** Called with the level to show when a label, a month or a year is pressed, or Y in the days. */
+  /** Called with the level to show when a label, a month, a year or a preset of a picker is pressed, or Y in the days. */
   onLevelChange?: (level: CalendarLevel) => void;
   /** The lowest level a press reaches. A month picked at `year` then stays there. */
   minLevel?: CalendarLevel;

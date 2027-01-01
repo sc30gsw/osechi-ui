@@ -79,10 +79,13 @@ function luminanceOf(layers: readonly string[]): number {
     canvas.fillStyle = layer;
     canvas.fillRect(0, 0, 1, 1);
   }
-  const [red = 0, green = 0, blue = 0] = [...canvas.getImageData(0, 0, 1, 1).data].map((byte) => {
-    const share = byte / 255;
-    return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-  });
+  const [red = 0, green = 0, blue = 0, alpha = 0] = [...canvas.getImageData(0, 0, 1, 1).data].map(
+    (byte) => {
+      const share = byte / 255;
+      return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+    },
+  );
+  if (alpha !== 1) throw new Error("the page shows through these colours");
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 

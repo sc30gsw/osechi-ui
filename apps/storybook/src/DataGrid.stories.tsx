@@ -1,14 +1,22 @@
-import { Badge, Button, Group, Stack } from "@osechi/core";
+import { Badge, Button, Code, DirectionProvider, Group, Stack } from "@osechi/core";
 import {
+  autosizeColumns,
+  copyToClipboard,
   createDataGrid,
   createDataGridColumnHelper,
   DataGrid,
+  type DataGridColumnDef,
+  type DataGridColumnSizing,
   type DataGridOptions,
   type DataGridPagination,
   type DataGridProps,
   type DataGridRowSelection,
   type DataGridSize,
   type DataGridSorting,
+  exportToCsv,
+  exportToExcel,
+  exportToPrint,
+  formatCsv,
 } from "@osechi/data-grid";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal, createStore, For, merge } from "solid-js";
@@ -861,5 +869,223 @@ export const SelectsTheRowsOfAPage: Story = {
     await expect(every()).not.toBeChecked();
     await userEvent.click(canvas.getByRole("button", { name: "Previous" }));
     await expect(every()).toBeChecked();
+  },
+};
+
+const resizableGrid = (
+  args: DataGridProps,
+  options: Partial<DataGridOptions<Person>> = {},
+  own: DataGridProps<Person> = {},
+) => {
+  const store = createDataGrid<Person>(
+    merge({ data: people, columns, withColumnResizing: true } as DataGridOptions<Person>, options),
+  );
+  return <DataGrid<Person> {...(args as DataGridProps<Person>)} store={store} {...own} />;
+};
+
+export const ColumnResizing: Story = {
+  args: { withLastColumnResizing: false },
+  render: (args) => resizableGrid(args),
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll(".osechi-DataGrid-resizeHandle")).toHaveLength(3);
+  },
+};
+
+export const ResizeHandles: Story = {
+  render: (args) => {
+    let root: HTMLDivElement | undefined;
+    const store = createDataGrid<Person>({ data: people, columns, withColumnResizing: true });
+    return (
+      <Stack gap="sm">
+        <Group>
+          <Button
+            size="xs"
+            onClick={() => {
+              if (root) autosizeColumns(store.table, root);
+            }}
+          >
+            Auto-size columns
+          </Button>
+        </Group>
+        <DataGrid<Person>
+          {...(args as DataGridProps<Person>)}
+          ref={(element) => {
+            root = element;
+          }}
+          store={store}
+          withLastColumnResizing
+        />
+      </Stack>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvasElement.querySelectorAll(".osechi-DataGrid-resizeHandle")).toHaveLength(4);
+    await expect(canvasElement.querySelectorAll("colgroup col")).toHaveLength(5);
+    await userEvent.click(canvas.getByRole("button", { name: "Auto-size columns" }));
+    await expect(canvasElement.querySelectorAll("table")).toHaveLength(1);
+  },
+};
+
+export const ColumnResizeMode: Story = {
+  render: (args) => (
+    <Stack gap="lg">
+      {resizableGrid(args, { columnResizeMode: "onEnd" })}
+      {resizableGrid(args, { columnResizeMode: "onChange" })}
+    </Stack>
+  ),
+};
+
+const minMaxColumns: readonly DataGridColumnDef<Person>[] = column.columns([
+  column.accessor("name", { header: "Name", size: 160, minSize: 100, maxSize: 220 }),
+  column.accessor("role", { header: "Role", size: 120, minSize: 80, maxSize: 180 }),
+  column.accessor("city", { header: "City", size: 110 }),
+  column.accessor("balance", { header: "Balance", size: 110, meta: { align: "end" } }),
+]);
+
+export const ColumnSizingMinMax: Story = {
+  render: (args) => resizableGrid(args, { columns: minMaxColumns }),
+};
+
+export const ColumnSizingControlled: Story = {
+  render: (args) => {
+    const [sizing, setSizing] = createSignal<DataGridColumnSizing>({ name: 200, role: 140 });
+    return (
+      <Stack gap="sm">
+        <Group>
+          <Button size="xs" onClick={() => setSizing({ name: 260, role: 120 })}>
+            Widen name
+          </Button>
+          <Button size="xs" onClick={() => setSizing({})}>
+            Reset widths
+          </Button>
+        </Group>
+        {resizableGrid(args, {
+          get columnSizing() {
+            return sizing();
+          },
+          onColumnSizingChange: setSizing,
+        })}
+      </Stack>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const firstWidth = () =>
+      (canvasElement.querySelector("colgroup col") as HTMLElement | null)?.style.width;
+    await expect(firstWidth()).toBe("200px");
+    await userEvent.click(canvas.getByRole("button", { name: "Widen name" }));
+    await expect(firstWidth()).toBe("260px");
+    await userEvent.click(canvas.getByRole("button", { name: "Reset widths" }));
+    await expect(firstWidth()).toBe("160px");
+  },
+};
+
+const mixedResizableColumns: readonly DataGridColumnDef<Person>[] = column.columns([
+  column.accessor("name", { header: "Name", size: 160 }),
+  column.accessor("role", { header: "Role", size: 120, enableResizing: false }),
+  column.accessor("city", { header: "City", size: 110 }),
+  column.accessor("balance", { header: "Balance", size: 110, meta: { align: "end" } }),
+]);
+
+export const DisableColumnResizing: Story = {
+  render: (args) =>
+    resizableGrid(args, {
+      columns: mixedResizableColumns,
+      withRowSelection: true,
+      withRowNumbers: true,
+    }),
+  play: async ({ canvasElement }) => {
+    const handles = [...canvasElement.querySelectorAll("thead th")].map((header) =>
+      Boolean(header.querySelector(".osechi-DataGrid-resizeHandle")),
+    );
+    await expect(handles).toEqual([false, false, true, false, true, false]);
+  },
+};
+
+const groupedResizableColumns: readonly DataGridColumnDef<Person>[] = column.columns([
+  column.accessor("name", { header: "Name", size: 150 }),
+  column.group({
+    id: "details",
+    header: "Details",
+    columns: column.columns([
+      column.accessor("role", { header: "Role", size: 120 }),
+      column.accessor("city", { header: "City", size: 120 }),
+    ]),
+  }),
+  column.accessor("balance", { header: "Balance", size: 110, meta: { align: "end" } }),
+]);
+
+export const ResizeHeaderGroup: Story = {
+  render: (args) => resizableGrid(args, { columns: groupedResizableColumns }),
+  play: async ({ canvasElement }) => {
+    await expect(
+      canvasElement
+        .querySelector("th[data-header-group]")
+        ?.querySelector(".osechi-DataGrid-resizeHandle"),
+    ).not.toBeNull();
+  },
+};
+
+export const ColumnResizingRtl: Story = {
+  render: (args) => (
+    <DirectionProvider initialDirection="rtl" detectDirection={false}>
+      {resizableGrid(args)}
+    </DirectionProvider>
+  ),
+};
+
+export const ExportsRows: Story = {
+  render: (args) => {
+    const store = createDataGrid<Person>({
+      data: people,
+      columns,
+      withRowSelection: true,
+      tableOptions: { defaultColumn: { enableSorting: true } },
+    });
+    const [copied, setCopied] = createSignal("Copy");
+    const copy = () =>
+      copyToClipboard(store.table, { rows: rows() }).then(
+        () => setCopied("Copied"),
+        () => setCopied("The browser refused the copy"),
+      );
+    const [onlySelected, setOnlySelected] = createSignal(false);
+    const rows = () => (onlySelected() ? "selected" : "all");
+    return (
+      <Stack gap="sm">
+        <Group gap="xs">
+          <Button size="xs" onClick={() => exportToCsv(store.table, { rows: rows() })}>
+            CSV
+          </Button>
+          <Button size="xs" onClick={() => exportToExcel(store.table, { rows: rows() })}>
+            Excel
+          </Button>
+          <Button size="xs" onClick={() => exportToPrint(store.table, { rows: rows() })}>
+            Print
+          </Button>
+          <Button size="xs" onClick={copy}>
+            {copied()}
+          </Button>
+          <Button
+            size="xs"
+            variant="default"
+            aria-pressed={onlySelected() ? "true" : "false"}
+            onClick={() => setOnlySelected((only) => !only)}
+          >
+            Only the selected rows
+          </Button>
+        </Group>
+        <DataGrid<Person> {...(args as DataGridProps<Person>)} store={store} />
+        <Code block aria-label="The text that goes out">
+          {formatCsv(store.table, { rows: rows() })}
+        </Code>
+      </Stack>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const written = () => canvasElement.querySelector("pre")?.textContent;
+    await expect(written()?.split("\n")).toHaveLength(6);
+    await userEvent.click(canvas.getByRole("button", { name: "Balance" }));
+    await userEvent.click(canvas.getAllByRole("checkbox", { name: "Select row" })[0] as Element);
+    await userEvent.click(canvas.getByRole("button", { name: "Only the selected rows" }));
+    await expect(written()).toBe("Name,Role,City,Balance\nChidi Okafor,Engineer,Lagos,15300");
   },
 };

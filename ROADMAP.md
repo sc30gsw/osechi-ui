@@ -100,7 +100,7 @@ Step 26 comes last, and v1.0 is published only after it. It audits every compone
 - Does each part match the newest release of the reference in API and behaviour, except for the differences its pull request records, and of the visual reference in look?
 - Does each part follow current guidance for the web platform, WCAG 2.2 AA and the APG pattern in Chromium, Firefox and WebKit?
 - Is every behaviour that UI SDK offers built on it, with no second copy?
-- Does every behaviour that changes over time have a TLA+ model that a test holds the code to, and does each check fail when the code is broken on purpose?
+- Does every behaviour that changes over time have a model that a test holds the code to, and does each check fail when the code is broken on purpose?
 - Is each library used as its own source and documentation intend, with its strengths and not against them: UI SDK, Solid 2.0, StyleX, fast-check, fallow, Vite+ and every other dependency?
 
 A finding is fixed so that the mistake cannot come back: by design first, then by types, lint, a structure check, a model or a test. Prose and human review are the last resort. The audit ends when, on one commit of `main`, every name that the packages export has an audit record, every finding is fixed or accepted with its reason, no contract still waits for a missing feature, and every test, model and check passes. Step 26 adds a check that fails on an exported name that has no record.
@@ -110,7 +110,7 @@ A finding is fixed so that the mistake cannot come back: by design first, then b
 Each component that a step adds is built in a pull request of its own, and so is each hook or group of hooks that share a purpose, from the reference's source and tests and the visual reference's design. Every one meets the same standard:
 
 - Every behaviour of the reference becomes a scenario (one situation and what the user sees in it), a contract (one sentence that states the behaviour so that a test can check it), and a test of the built library that passes.
-- Behaviour that changes over time, such as which item is open or where focus goes, is a TLA+ model. The tla-ts model checker visits every state the model can reach, and a test replays those states against the code. A fact that holds at any moment, such as the attributes a part renders, is a spec entry: one row that a test checks in Chromium, Firefox and WebKit.
+- Behaviour that changes over time, such as which item is open or where focus goes, is a model in TypeScript. The tla-ts model checker visits every state the model can reach, and a test replays those states against the code. A fact that holds at any moment, such as the attributes a part renders, is a spec entry: one row that a test checks in Chromium, Firefox and WebKit.
 - A component has every feature of the reference. When UI SDK or StyleX practice builds a feature differently from the reference, the component follows UI SDK and StyleX, and its pull request records the difference.
 - The default look is measured against the visual reference, not compared by eye.
 

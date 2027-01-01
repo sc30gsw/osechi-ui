@@ -3,7 +3,7 @@ import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import type { ButtonProps, OsechiTheme, TabsProps } from "#/src/index.ts";
 import { builtNamed, library } from "#/tests/built-library.ts";
-import { labelledInputComponents } from "#/tests/fixtures.ts";
+import { labelledInputComponents, neededToRender } from "#/tests/fixtures.ts";
 import {
   classesOf,
   declarationsIn,
@@ -444,7 +444,7 @@ test.each(labelledInputComponents)(
 
     const expectStyling = (entry: string, onTheRoot: object, onTheInput: object) => {
       const html = under([themeOf(entry, { defaultProps })], () =>
-        createComponent(builtNamed(name), { label: "Name" }),
+        createComponent(builtNamed(name), { label: "Name", ...neededToRender(name) }),
       );
       expect(sorted(stylingOn(html, `osechi-${name}-root`)), `${entry}, on the root`).toEqual(
         onTheRoot,
@@ -473,7 +473,9 @@ test.each(labelledInputComponents)(
       attributes: { root: { title: from }, label: { title: from } },
     });
     const partsUnder = (theme: OsechiTheme) => {
-      const html = under([theme], () => createComponent(builtNamed(name), { label: "Name" }));
+      const html = under([theme], () =>
+        createComponent(builtNamed(name), { label: "Name", ...neededToRender(name) }),
+      );
       return ["root", "label"].map((part) => {
         const element = elementCarrying(html, `osechi-${name}-${part}`);
         return {
@@ -518,7 +520,7 @@ test.each(labelledInputComponents)(
         themeOf(name, { defaultProps: own }),
       );
       const html = under([theme], () =>
-        createComponent(builtNamed(name), { label: "L", ...given }),
+        createComponent(builtNamed(name), { label: "L", ...neededToRender(name), ...given }),
       );
       const input = elementCarrying(html, "osechi-Input-input");
       return ["dir", "title", "data-x"].map((attribute) => valuesOf(input, attribute));

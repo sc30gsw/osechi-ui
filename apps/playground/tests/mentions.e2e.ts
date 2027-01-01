@@ -11,6 +11,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
+import { settled } from "#/tests/support/settled.ts";
 import { still } from "#/tests/support/still.ts";
 
 const test = base.extend(showsOnly("../src/sections/MentionsSection.tsx"));
@@ -59,8 +60,20 @@ describe("the mentions of the playground", () => {
     hydrated,
   }) => {
     await focusOn(browser, mentionsSectionId, component, portals);
-    const { box, field, heard, list, marks, middle, names, option, page, press, typesAtTheEnd } =
-      partOf(hydrated, "live");
+    const {
+      box,
+      field,
+      heard,
+      list,
+      mark,
+      marks,
+      middle,
+      names,
+      option,
+      page,
+      press,
+      typesAtTheEnd,
+    } = partOf(hydrated, "live");
     await middle();
 
     const naming = still("names-a-person", box, list);
@@ -74,6 +87,7 @@ describe("the mentions of the playground", () => {
     await expect.poll(names).toEqual(["Ume Sato", "Matsu Ito", "Take Mori", "José Mori"]);
     await page.keyboard.type("a");
     await expect.poll(names).toEqual(["Matsu Ito"]);
+    await settled(page);
     await caption(browser, component, "@ma と打った後：名前に ma を含む人が並ぶ。", naming);
     await option("Matsu Ito").click();
     await expect.poll(() => field.inputValue()).toBe("Hey Ume Sato, Matsu Ito");
@@ -90,10 +104,14 @@ describe("the mentions of the playground", () => {
     await caption(browser, component, "# を打つ前。", still("another-sign", box));
     await page.keyboard.type(" #d");
     await expect.poll(names).toEqual(["docs", "design"]);
+    await settled(page);
     await caption(browser, component, "#d と打った後：人ではなく札の名前が並ぶ。", tagging);
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
     await expect.poll(marks).toEqual(["Ume Sato", "Matsu Ito", "#design"]);
+    const coloursOf = (at: number) =>
+      mark.nth(at).evaluate((node) => getComputedStyle(node).backgroundColor);
+    expect(await coloursOf(2)).not.toBe(await coloursOf(0));
     await caption(
       browser,
       component,
@@ -159,11 +177,13 @@ describe("the mentions of the playground", () => {
     const placing = still("where-the-list-is", box, list);
     await asks();
     await expect.poll(async () => (await placed()).fromTheLeft).toBeGreaterThan(60);
+    await settled(page);
     await caption(browser, component, "設定がオフ：一覧は @ のすぐ下に出る。", placing);
     await leaves();
     await press("Line the list up with the field");
     await asks();
     await expect.poll(async () => Math.abs((await placed()).fromTheLeft)).toBeLessThan(2);
+    await settled(page);
     await caption(
       browser,
       component,
@@ -175,15 +195,18 @@ describe("the mentions of the playground", () => {
     await press("Put the list above");
     await asks();
     await expect.poll(async () => (await placed()).isAbove).toBe(true);
+    await settled(page);
     await caption(browser, component, "上に出す設定をオン：一覧は @ の上に出た。", placing);
     await leaves();
     await press("Put the list above");
 
     const nobody = still("nobody-found", box, list);
     await asks();
+    await settled(page);
     await caption(browser, component, "@ だけを打った時：全員が並ぶ。", nobody);
     await page.keyboard.type("zz");
     await expect.poll(() => list.textContent()).toBe("Nobody of that name");
+    await settled(page);
     await caption(browser, component, "zz と続けた後：見つからないと伝える。", nobody);
     await page.keyboard.press("Backspace");
     await page.keyboard.press("Backspace");
@@ -302,6 +325,7 @@ describe("the mentions of the playground", () => {
     await typesAtTheEnd("@t");
     await expect.poll(() => list.textContent()).toBe("Asking the office…");
     await expect.poll(names).toEqual(["Take Mori"]);
+    await settled(page);
     await caption(browser, component, "@t と打った後：返事が届き、Take Mori が並んだ。", waiting);
     await page.keyboard.press("Enter");
     await expect.poll(() => field.inputValue()).toBe("Take Mori ");
@@ -324,6 +348,7 @@ describe("the mentions of the playground", () => {
     );
     await typesAtTheEnd("@u");
     await expect.poll(() => list.textContent()).toBe("The office does not answer");
+    await settled(page);
     await caption(browser, component, "@u と打った後：返事がないと伝える。", failing);
   });
 });

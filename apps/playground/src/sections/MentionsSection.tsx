@@ -82,8 +82,9 @@ export function MentionsSection() {
               data={tags}
               withTrigger
               style={{
-                "--mentions-highlight-bg": "var(--osechi-color-teal-light)",
-                "--mentions-highlight-color": "var(--osechi-color-teal-light-color)",
+                "--mentions-highlight-bg":
+                  "color-mix(in oklab, var(--osechi-color-teal-6) 15%, transparent)",
+                "--mentions-highlight-color": "var(--osechi-color-teal-9)",
               }}
             />
           </Mentions>

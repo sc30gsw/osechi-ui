@@ -260,6 +260,7 @@ const withoutAKeyboardPattern = {
   "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",
   "packages/core/src/Divider.tsx": "a separator takes no focus",
   "packages/core/src/ProgressSection.tsx": "a progress bar takes no focus",
+  "packages/core/src/RingProgress.tsx": "a progress bar takes no focus",
   "packages/core/src/ScrollArea.tsx": "the browser scrolls it, and the SDK has no pattern for it",
   "packages/core/src/SemiCircleProgress.tsx": "a progress bar takes no focus",
   "packages/core/src/TabsIndicator.tsx": "it is a mark beside the tabs, which Tabs checks",
@@ -267,6 +268,7 @@ const withoutAKeyboardPattern = {
     "a button that stays pressed is one control, and the SDK has no pattern for it",
   "packages/core/src/button-behaviour.ts":
     "a button is one control, and the SDK has no pattern for it",
+  "packages/core/src/ring-section.tsx": "a progress bar takes no focus",
   "packages/core/src/tell-agent-of-text.ts":
     "it tells an agent of a field that the browser draws, and adds no key",
   "packages/core/src/tooltip-base.ts":

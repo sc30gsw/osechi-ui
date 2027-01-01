@@ -298,13 +298,14 @@ const entries: readonly Entry[] = [
   {
     ...holds,
     id: "AppShell.resize.handles",
-    says: "resize gives a handle to each section that createAppShellResize was told of, on its inner edge",
+    says: "resize gives a handle to each section that createAppShellResize was told of, over the inner side of its border",
     about: "prop resize",
     fixture: shell(),
     assert: (rendered) => {
       const edge = withHandle(rendered).getBoundingClientRect();
-      const { right } = rendered.at(of.navbar).getBoundingClientRect();
-      expect((edge.left + edge.right) / 2, "its middle").toBeCloseTo(right, 0);
+      const navbar = rendered.at(of.navbar);
+      const inside = navbar.getBoundingClientRect().left + navbar.clientLeft + navbar.clientWidth;
+      expect((edge.left + edge.right) / 2, "its middle").toBeCloseTo(inside, 0);
     },
   },
   variableEntry(

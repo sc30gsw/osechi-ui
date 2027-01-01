@@ -42,5 +42,5 @@ node scripts/run-skill-checks.ts verify-formal-toolbar
 ## What this does not check
 
 - A toggle that is disabled or goes while it has focus: each browser takes the focus away in its own way.
-- The value of a `Toolbar.ToggleGroup`, whose rules `verify-formal-group-values` checks.
+- The value of a `Toolbar.ToggleGroup`: `verify-formal-group-values` checks the rules of `multiple`, and `packages/core/tests/toolbar.browser.test.tsx` holds those of `single`.
 - A vertical toolbar, a toolbar from right to left, a disabled link that is given focus and the browser's own Tab key, which `packages/core/tests/toolbar.browser.test.tsx` holds.

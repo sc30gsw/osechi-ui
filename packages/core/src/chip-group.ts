@@ -1,20 +1,18 @@
 import { createUniqueId } from "solid-js";
 import type { ChipValue } from "#/src/chip-types.ts";
 import { createGroupValues } from "#/src/group-values.ts";
-import { isList, listOf } from "#/src/held-list.ts";
+import { type Held, isList, listOf } from "#/src/held-list.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 
 type ChipGroupState = {
   readonly multiple?: boolean;
   readonly name?: string;
-  readonly value?: readonly ChipValue[] | ChipValue | null;
-  readonly defaultValue?: readonly ChipValue[] | ChipValue | null;
+  readonly value?: Held<ChipValue>;
+  readonly defaultValue?: Held<ChipValue>;
   readonly onChange?: (value: ChipValue[] | ChipValue) => void;
 };
 
-type Held = ChipGroupState["value"];
-
-const oneOf = (held: Held) => (isList(held) ? null : held);
+const oneOf = (held: Held<ChipValue>) => (isList(held) ? null : held);
 
 export function createChipGroup(props: ChipGroupState) {
   const generatedName = createUniqueId();

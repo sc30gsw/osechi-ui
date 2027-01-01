@@ -23,7 +23,7 @@ import {
   type ToolbarOrientation,
   type ToolbarSize,
 } from "#/src/toolbar-context.ts";
-import { createFieldsetState } from "#/src/toolbar-fieldset.ts";
+import { withholdFieldsetDisabled } from "#/src/toolbar-fieldset.ts";
 import { toolbarVariables } from "#/src/Toolbar.variables.ts";
 import { ToolbarDivider } from "#/src/ToolbarDivider.tsx";
 import { ToolbarGroup } from "#/src/ToolbarGroup.tsx";
@@ -121,7 +121,7 @@ export function Toolbar(rawProps: ToolbarProps) {
     orientation: props.orientation,
     loop: props.loop,
   }));
-  const isInDisabledFieldset = createFieldsetState(behaviour, toolbar.slots);
+  const isInDisabledFieldset = withholdFieldsetDisabled(behaviour);
   const { root } = behaviour.bind(
     createParts(toolbarVariables, styles, props, {
       variables: { "toolbar-radius": "radius", "toolbar-toggle-size": "size" },

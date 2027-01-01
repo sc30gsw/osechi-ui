@@ -29,14 +29,13 @@ export function createToggleGroupValues(props: ToggleGroupState): ToggleGroupVal
     },
   });
   const asked = createAskedValue(values, setValues);
-  const inItsType = (list: readonly string[]) =>
-    props.type === "multiple" ? list : list.slice(0, 1);
+  const isMultiple = () => props.type === "multiple";
   return {
-    has: (value) => inItsType(values()).includes(value),
+    has: (value) => (isMultiple() ? values().includes(value) : values()[0] === value),
     press: (value) => {
-      const now = inItsType(asked.now());
-      const kept = props.type === "multiple" ? now : now.filter((each) => each === value);
-      asked.ask(valuesAfter(kept, value, anyNumber));
+      const now = asked.now();
+      if (isMultiple()) asked.ask(valuesAfter(now, value, anyNumber));
+      else asked.ask(now[0] === value ? [] : [value]);
     },
   };
 }

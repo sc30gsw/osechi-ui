@@ -35,7 +35,6 @@ export type ToolbarDividerProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** A line holds nothing. */
     children?: never;
   }
 >;

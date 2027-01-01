@@ -22,7 +22,7 @@ export type ToolbarToggleProps<T extends ValidComponent = "button"> = Polymorphi
   T,
   typeof styles,
   {
-    /** Whether it is on, which `aria-pressed` tells. The app holds it: turn it over in `onClick`. Without it the toggle is a plain button. Only a button may carry `aria-pressed`, so give a root that is a link and takes `active` `role="button"`. */
+    /** Whether it is on, which `aria-pressed` tells. The app holds it: turn it over in `onClick`. Without it the toggle is a plain button. Only a button may carry `aria-pressed`, so a link with `active` needs `role="button"`. */
     active?: boolean;
     /** Takes no press, and no key of the toolbar reaches it. */
     disabled?: boolean;

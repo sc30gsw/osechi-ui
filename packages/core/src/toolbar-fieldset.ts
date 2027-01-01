@@ -1,10 +1,9 @@
 import { createSignal } from "solid-js";
-import type { Behaviour, toolbar } from "#/src/headless.ts";
+import { type Behaviour, toolbar } from "#/src/headless.ts";
 
-export function createFieldsetState(
-  behaviour: Behaviour<typeof toolbar>,
-  { root }: (typeof toolbar)["slots"],
-): () => boolean {
+const { root } = toolbar.slots;
+
+export function withholdFieldsetDisabled(behaviour: Behaviour<typeof toolbar>): () => boolean {
   const [isDisabled, setIsDisabled] = createSignal(false, { ownedWrite: true });
   behaviour.use({
     slots: {
@@ -15,9 +14,9 @@ export function createFieldsetState(
             ...part,
             store: {
               ...part.store,
-              set: ({ formDisabled, ...rest }) => {
+              set: ({ formDisabled, ...rest }, delivered) => {
                 if (formDisabled !== undefined) setIsDisabled(formDisabled);
-                part.store.set(rest);
+                part.store.set(rest, delivered);
               },
             },
           }),

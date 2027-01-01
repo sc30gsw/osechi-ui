@@ -267,6 +267,9 @@ describe("the mentions of the playground", () => {
     await caption(browser, component, "4 行までの設定をオン：低くなり、中で動かせる。", growing);
     await press("Show four rows at most");
 
+    const reading = still("only-shows", box);
+    await middle();
+    await caption(browser, component, "設定がオフ：打てる欄。", reading);
     await press("Only show the comment");
     await middle();
     await expect.poll(() => field.getAttribute("readonly")).not.toBeNull();
@@ -276,7 +279,7 @@ describe("the mentions of the playground", () => {
       browser,
       component,
       "見せるだけの設定をオン：打っても変わらず、一覧も出ない。",
-      still("only-shows", box),
+      reading,
     );
   });
 

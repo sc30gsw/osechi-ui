@@ -24,6 +24,7 @@ const {
   Checkbox,
   Editable,
   Combobox,
+  ComboboxPopover,
   createAccordion,
   createAutocomplete,
   createCombobox,
@@ -35,6 +36,7 @@ const {
   Menu,
   JsonInput,
   NativeSelect,
+  NavLink,
   createPinInput,
   PinInput,
   PillsInput,
@@ -223,13 +225,15 @@ const comboboxOf = (
 
 type HeldSelect = Held<string | null>;
 
+const pressesAnOption: Case["act"] = async (target, round) => {
+  await userEvent.click(target);
+  const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+  await userEvent.click(options[round % 2]);
+};
+
 const selectOf = (view: (held: HeldSelect) => JSX.Element): Case => ({
   view: holding<string | null>("a", view),
-  act: async (target, round) => {
-    await userEvent.click(target);
-    const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
-    await userEvent.click(options[round % 2]);
-  },
+  act: pressesAnOption,
   state: valueOf,
 });
 
@@ -495,6 +499,17 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       state: valueOf,
     },
   },
+  NavLink: {
+    "with nested links": {
+      view: holding(false, ({ given, changed }) => (
+        <NavLink data-testid="target" label="Reports" opened={given()} onChange={changed}>
+          <NavLink href="#monthly" label="Monthly" />
+        </NavLink>
+      )),
+      act: press,
+      state: attribute("aria-expanded"),
+    },
+  },
   PillsInputField: {
     alone: typed(({ given, changed }) => (
       <PillsInput.Field
@@ -618,6 +633,21 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         await userEvent.keyboard("{ArrowRight}");
       },
       state: attribute("aria-valuenow"),
+    },
+  },
+  ComboboxPopover: {
+    "its value": {
+      view: holding<string | null>("a", ({ given, changed }) => (
+        <ComboboxPopover data={["a", "b"]} defaultValue="a" value={given()} onChange={changed}>
+          <ComboboxPopover.Target>
+            <button type="button" data-testid="target">
+              Pick
+            </button>
+          </ComboboxPopover.Target>
+        </ComboboxPopover>
+      )),
+      act: pressesAnOption,
+      state: () => document.querySelector<HTMLInputElement>('input[type="hidden"]')?.value,
     },
   },
   Autocomplete: {

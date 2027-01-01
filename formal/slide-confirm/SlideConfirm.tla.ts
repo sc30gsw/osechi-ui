@@ -69,37 +69,34 @@ const take = (event: SlideEvent) => {
 
 const restsOrHasFailed = () => status === "idle" || status === "failed";
 
-type Gesture = "let go" | "let go off the button" | "press beside the handle" | "click";
+type Earlier = { asked: number; arm: Arm; counts: boolean };
 
-const finish = (gesture: Gesture, isASlide: boolean, isAtTheEnd: boolean) => {
-  const asksAlready = arm;
-  const earlier = calls();
-  const counts = restsOrHasFailed();
-  const isStillAwaited =
-    gesture === "let go off the button"
-      ? isASlide
-      : gesture === "click" && slide === "ignoresAPointerClick";
-  if (gesture === "let go" || gesture === "let go off the button") {
-    take({ kind: "up", isAtTheEnd });
-    finger = "up";
-    place = "start";
-  }
-  if (gesture === "press beside the handle") take({ kind: "downBesideTheHandle" });
-  if (gesture !== "let go off the button") {
-    take({ kind: "click", isFromAPointer: gesture !== "click" });
-  }
-  const isShort = !isASlide && gesture !== "let go off the button";
-  const confirms = counts && ((isASlide && isAtTheEnd) || (isShort && asksAlready === "ready"));
-  if (calls() !== (confirms ? earlier + 1 : earlier)) {
+const now = (): Earlier => ({ asked: calls(), arm, counts: restsOrHasFailed() });
+
+const expectAnswer = (earlier: Earlier, confirms: boolean, arms: boolean, waits: boolean) => {
+  if (calls() !== (confirms ? earlier.asked + 1 : earlier.asked)) {
     throw new Error("aSlideToTheEndOrASecondPressConfirms");
   }
-  const arms = counts && isShort && asksAlready === "off";
-  if (!confirms && arm !== (arms ? "fresh" : asksAlready)) {
+  if (!confirms && arm !== (arms ? "fresh" : earlier.arm)) {
     throw new Error("onlyAShortPressAsksForASecondOne");
   }
-  if (slide !== (isStillAwaited ? "ignoresAPointerClick" : "resting")) {
+  if (slide !== (waits ? "ignoresAPointerClick" : "resting")) {
     throw new Error("onlyAPointerClickOrANewPressEndsTheWait");
   }
+};
+
+const expectAShortPress = (earlier: Earlier, waits: boolean) =>
+  expectAnswer(
+    earlier,
+    earlier.counts && earlier.arm === "ready",
+    earlier.counts && earlier.arm === "off",
+    waits,
+  );
+
+const liftTheFinger = (isAtTheEnd: boolean) => {
+  take({ kind: "up", isAtTheEnd });
+  finger = "up";
+  place = "start";
 };
 
 export const pressTheHandle = () => {
@@ -124,12 +121,22 @@ export const slideBackToTheStart = () => {
 
 export const letGo = () => {
   if (finger !== "down" || calls() === 2) return;
-  finish("let go", slide !== "pressed", slide === "sliding" && place === "end");
+  const earlier = now();
+  const isASlide = slide !== "pressed";
+  const isAtTheEnd = slide === "sliding" && place === "end";
+  liftTheFinger(isAtTheEnd);
+  take({ kind: "click", isFromAPointer: true });
+  if (isASlide) expectAnswer(earlier, earlier.counts && isAtTheEnd, false, false);
+  else expectAShortPress(earlier, false);
 };
 
 export const letGoOffTheButton = () => {
   if (finger !== "down" || calls() === 2) return;
-  finish("let go off the button", slide !== "pressed", slide === "sliding" && place === "end");
+  const earlier = now();
+  const isASlide = slide !== "pressed";
+  const isAtTheEnd = slide === "sliding" && place === "end";
+  liftTheFinger(isAtTheEnd);
+  expectAnswer(earlier, earlier.counts && isAtTheEnd, false, isASlide);
 };
 
 export const loseTheSlide = () => {
@@ -147,12 +154,18 @@ export const theBrowserTakesTheFinger = () => {
 
 export const pressBesideTheHandle = () => {
   if (finger !== "up" || calls() === 2) return;
-  finish("press beside the handle", false, false);
+  const earlier = now();
+  take({ kind: "downBesideTheHandle" });
+  take({ kind: "click", isFromAPointer: true });
+  expectAShortPress(earlier, false);
 };
 
 export const clickWithoutAPointer = () => {
   if ((finger === "down" && slide !== "ignoresAPointerClick") || calls() === 2) return;
-  finish("click", false, false);
+  const earlier = now();
+  const waits = slide === "ignoresAPointerClick";
+  take({ kind: "click", isFromAPointer: false });
+  expectAShortPress(earlier, waits);
 };
 
 export const waitPastADoublePress = () => {

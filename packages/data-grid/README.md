@@ -96,6 +96,22 @@ const store = createDataGrid({
 - No column sorts then, since the order is the user's. A grid with `getSubRows` has no handles.
 - On a page the row moves among the rows of that page.
 
+## Files, print and copy
+
+`exportToCsv`, `exportToExcel`, `exportToPrint` and `copyToClipboard` take the table of the store. The rows go out in the order of the sorting, without the boxes and the row numbers.
+
+```tsx
+<button onClick={() => exportToCsv(store.table, { fileName: "parts", rows: "selected" })}>
+  Save the selected parts
+</button>
+```
+
+- `rows` is `all`, `selected` or `page`, and `columns` is `visible`, `all` or a list of ids.
+- `valueFormatter` writes a value as text. A value goes out as the column reads it, not as its cell shows it.
+- `meta: { disableExport: true }` keeps a column out.
+- `formatCsv` gives the text without a file.
+- A spreadsheet runs a text that starts with `=`, `+`, `-` or `@` as a formula. When other people wrote the text, put `'` before it in `valueFormatter`.
+
 ## Rows by keyboard
 
 Tab enters the rows at one of them: the row that had focus last, or the first. A key works while a row itself has focus, not a control in it.

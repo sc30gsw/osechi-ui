@@ -30,6 +30,8 @@ export type DataGridColumnMeta = {
   label?: string;
   /** The side that the header and the cells of the column stand on. Default: `start`. */
   align?: DataGridAlign;
+  /** Leaves the column out of every export. */
+  disableExport?: boolean;
 };
 
 export type DataGridAlign = "start" | "center" | "end";
@@ -255,4 +257,26 @@ export type DataGridEmptyStatePayload<Data extends RowData> = {
   /** The number of records, or `rowCount` when it is given. */
   rowCount: number;
   table: DataGridTable<Data>;
+};
+
+/**
+ * Which rows go out: `all` of them, the `selected` ones, or those of the `page` on show. They keep
+ * the order of the sorting.
+ */
+export type ExportRowScope = "all" | "selected" | "page";
+
+/**
+ * Which columns go out: the `visible` ones, `all` of them, or those with the given ids in the given
+ * order. The boxes, the row numbers and a column with `meta.disableExport` stay out.
+ */
+export type ExportColumnScope = "visible" | "all" | readonly string[];
+
+/** What every export of a data grid takes. */
+export type ExportOptions = {
+  /** The rows that go out. Default `all`. */
+  rows?: ExportRowScope | undefined;
+  /** The columns that go out. Default `visible`. */
+  columns?: ExportColumnScope | undefined;
+  /** The text of a value, in place of `String(value)`. */
+  valueFormatter?: ((value: unknown, columnId: string) => string) | undefined;
 };

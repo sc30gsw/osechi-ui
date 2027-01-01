@@ -105,6 +105,16 @@ export const Collapsed: Story = {
   },
 };
 
+const everyCollapse = everyValueOf(meta, "collapse", {
+  within: { width: "8rem" },
+  observe: {
+    name: "whether a button stands for the breadcrumbs that do not fit",
+    of: (container) => [[container.querySelector("button") === null ? "no button" : "a button"]],
+  },
+});
+
+export const EveryCollapse: Story = { ...everyCollapse, play: everyCollapse.play };
+
 const everyCollapseFrom = everyValueOf(meta, "collapseFrom", {
   args: { collapse: true },
   within: { width: "8rem" },

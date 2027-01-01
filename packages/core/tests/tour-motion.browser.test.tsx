@@ -1,4 +1,4 @@
-import { createSignal, flush } from "solid-js";
+import { createSignal, flush, onSettled, Show } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
 import { atRest, framesDrawn } from "#/tests/moments.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
@@ -101,4 +101,84 @@ test("the overlay leaves for as long as the tooltip, by exitDuration", async () 
   page.stop();
   await expect.poll(() => page.part("tooltip")?.style.transitionDuration).toContain("400ms");
   expect(page.partOf("overlay").style.transitionDuration).toBe("400ms");
+});
+
+test("a tour that ends between the two first frames of its enter calls onExited once", async () => {
+  const exited = vi.fn<() => void>();
+  using page = tourPage({ tour: { transitionProps: { duration: 50, onExited: exited } } });
+  page.start();
+  await framesDrawn(1);
+  page.stop();
+  await expect.poll(() => page.part("tooltip")).toBeNull();
+  await framesDrawn();
+  expect(exited).toHaveBeenCalledTimes(1);
+});
+
+test("a tour that its app starts in onSettled leaves by its exit, and then calls onExited once", async () => {
+  const exited = vi.fn<() => void>();
+  const ends: (() => void)[] = [];
+  const App = () => {
+    const [active, setActive] = createSignal(false);
+    onSettled(() => void setActive(true));
+    ends.push(() => setActive(false));
+    return (
+      <Tour active={active()} transitionProps={{ duration: 100, onExited: exited }}>
+        <Tour.Step title="On" />
+      </Tour>
+    );
+  };
+  using _page = shown(() => <App />);
+  const title = () => document.querySelector(".osechi-Tour-title")?.textContent;
+  await expect.poll(title).toBe("On");
+  await atRest();
+  for (const end of ends) end();
+  flush();
+  await framesDrawn(1);
+  expect(exited).not.toHaveBeenCalled();
+  expect(title()).toBe("On");
+  await expect.poll(title).toBeUndefined();
+  await framesDrawn();
+  expect(exited).toHaveBeenCalledTimes(1);
+});
+
+test("an open step that leaves with the Show around it keeps its title, its body and its place until the tooltip is gone", async () => {
+  const [user, setUser] = createSignal<{ readonly name: string } | undefined>({ name: "first" });
+  const exited = vi.fn<() => void>();
+  const made: HTMLElement[] = [];
+  using _page = shown(() => (
+    <>
+      <button id="first" type="button">
+        First
+      </button>
+      <Tour active transitionProps={{ duration: 100, onExited: exited }}>
+        <Show when={user()}>
+          {(shownUser) => (
+            <Tour.Step
+              target={`#${shownUser().name}`}
+              title={<b ref={(element) => void made.push(element)}>Hello {shownUser().name}</b>}
+            >
+              <p>Welcome, {shownUser().name}</p>
+            </Tour.Step>
+          )}
+        </Show>
+      </Tour>
+    </>
+  ));
+  const tooltip = () => document.querySelector<HTMLElement>(".osechi-Tour-tooltip");
+  const text = (part: string) => document.querySelector(`.osechi-Tour-${part}`)?.textContent;
+  await framesDrawn();
+  await atRest();
+  const { left, top } = tooltip()?.style ?? {};
+  setUser(undefined);
+  flush();
+  await framesDrawn(1);
+  expect([text("title"), text("body")]).toEqual(["Hello first", "Welcome, first"]);
+  expect([tooltip()?.style.left, tooltip()?.style.top]).toEqual([left, top]);
+  expect(made).toHaveLength(1);
+  await expect.poll(tooltip).toBeNull();
+  await framesDrawn();
+  expect(exited).toHaveBeenCalledTimes(1);
+  setUser({ name: "first" });
+  flush();
+  await expect.poll(() => text("title")).toBe("Hello first");
 });

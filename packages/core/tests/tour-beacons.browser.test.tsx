@@ -90,17 +90,81 @@ test("a step opened from its beacon starts with the focus and lets Tab leave it"
   expect(page.partOf("tooltip").contains(document.activeElement)).toBe(false);
 });
 
-test("in beacon mode the title of a step is made once, and is the one its tooltip shows", async () => {
-  const made: HTMLElement[] = [];
+test.each([
+  ["with the default duration", undefined],
+  ["with no duration", { duration: 0 }],
+])(
+  "%s the title of a beacon's step is made once, and is the one its tooltip shows",
+  async (_name, transitionProps) => {
+    const made: HTMLElement[] = [];
+    const [active, setActive] = createSignal(true);
+    using _page = shown(() => (
+      <Tour active={active()} mode="beacon" transitionProps={transitionProps}>
+        <Tour.Step target="body" title={<b ref={(element) => void made.push(element)}>Bold</b>} />
+      </Tour>
+    ));
+    const beacon = () => document.querySelector<HTMLElement>(".osechi-Tour-beacon");
+    await expect.poll(beacon).not.toBeNull();
+    beacon()?.click();
+    flush();
+    const title = () => document.querySelector(".osechi-Tour-title");
+    await expect.poll(title).not.toBeNull();
+    await framesDrawn();
+    expect(title()?.contains(made[0])).toBe(true);
+    setActive(false);
+    flush();
+    await expect.poll(title).toBeNull();
+    expect(made).toHaveLength(1);
+  },
+);
+
+test("a beacon leaves with the Show around its step", async () => {
+  const [user, setUser] = createSignal<{ readonly name: string } | undefined>({ name: "Ada" });
   using _page = shown(() => (
-    <Tour active mode="beacon" transitionProps={{ duration: 0 }}>
-      <Tour.Step target="body" title={<b ref={(element) => void made.push(element)}>Bold</b>} />
+    <Tour active mode="beacon">
+      <Show when={user()}>
+        {(shownUser) => (
+          <Tour.Step
+            target={shownUser().name === "" ? undefined : "body"}
+            title={`For ${shownUser().name}`}
+          />
+        )}
+      </Show>
+      <Tour.Step target="body" title="For all" />
     </Tour>
   ));
-  const beacon = () => document.querySelector<HTMLElement>(".osechi-Tour-beacon");
-  await expect.poll(beacon).not.toBeNull();
-  beacon()?.click();
+  const names = () =>
+    [...document.querySelectorAll(".osechi-Tour-beacon")].map(({ ariaLabel }) => ariaLabel);
+  await expect.poll(names).toEqual(["Start tour: For Ada", "Start tour: For all"]);
+  setUser(undefined);
   flush();
-  expect(made).toHaveLength(1);
-  expect(document.querySelector(".osechi-Tour-title")?.contains(made[0])).toBe(true);
+  await expect.poll(names).toEqual(["Start tour: For all"]);
+});
+
+test("the focus goes back to the beacon that was pressed when a step came before it while it was open", async () => {
+  using page = tourPage({ tour: { mode: "beacon" }, keepsActive: true });
+  page.start();
+  await expect.poll(() => page.beacons()).toHaveLength(3);
+  await userEvent.click(page.beacons()[1]);
+  await focusIsOn(() => page.part("tooltip"));
+  page.setSteps([{ target: "#target-3", title: "New" }, ...threeSteps]);
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(() => page.beacons()).toHaveLength(4);
+  await expect.poll(() => document.activeElement?.ariaLabel).toBe("Start tour: Title 2");
+});
+
+test("a target that comes back after the beacons did does not take the focus", async () => {
+  using page = tourPage({ tour: { mode: "beacon" }, keepsActive: true });
+  page.start();
+  await expect.poll(() => page.beacons()).toHaveLength(3);
+  await userEvent.click(page.beacons()[2]);
+  await focusIsOn(() => page.part("tooltip"));
+  page.setTargets(places.slice(0, 2));
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(() => page.beacons()).toHaveLength(2);
+  page.get("opener").focus();
+  page.setTargets(places);
+  await expect.poll(() => page.beacons()).toHaveLength(3);
+  await framesDrawn();
+  expect(document.activeElement).toBe(page.get("opener"));
 });

@@ -187,3 +187,35 @@ test("the arrow keys heed the target of the Tour.Tooltip that is mounted, not of
   await framesDrawn();
   expect([await movesFrom("one"), await movesFrom("two")]).toEqual([1, 0]);
 });
+
+test("with two Tour.Tooltips mounted, an arrow key pressed in the target of either moves nothing", async () => {
+  const changed = vi.fn<(step: number) => void>();
+  const [targets, setTargets] = createSignal<readonly HTMLElement[]>([]);
+  using page = shown(() => (
+    <>
+      <button data-testid="one" type="button">
+        One
+      </button>
+      <button data-testid="two" type="button">
+        Two
+      </button>
+      <button data-testid="other" type="button">
+        Other
+      </button>
+      <Tour.Root active onStepChange={changed} step={0} stepsCount={3} withOverlayInteraction>
+        <Tour.Tooltip mounted targetElement={targets()[0]} transitionProps={{ duration: 0 }} />
+        <Tour.Tooltip mounted targetElement={targets()[1]} transitionProps={{ duration: 0 }} />
+      </Tour.Root>
+    </>
+  ));
+  setTargets([page.get("one"), page.get("two")]);
+  flush();
+  await framesDrawn();
+  const moved: number[] = [];
+  for (const name of ["one", "two", "other"]) {
+    page.get(name).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    moved.push(changed.mock.calls.length);
+  }
+  expect(moved).toEqual([0, 0, 1]);
+});

@@ -1,6 +1,10 @@
+import { createSignal, flush, For } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
 import { framesDrawn } from "#/tests/moments.ts";
+import { library, shown } from "#/tests/popover-pages.tsx";
 import { places, refusesDiagnostics, tourPage } from "#/tests/tour-pages.tsx";
+
+const { Tour } = library;
 
 refusesDiagnostics();
 
@@ -124,4 +128,21 @@ test("the tooltip slides between two steps, and jumps at the start and to a targ
   page.press("Next");
   await framesDrawn();
   expect(slidingProperties(tooltip)).toEqual([]);
+});
+
+test("a step that keeps showing at another index is not scrolled to again", async () => {
+  const scrollToHandler = vi.fn<(element: HTMLElement) => void>();
+  const [given, setGiven] = createSignal({ titles: ["Open"], step: 0 });
+  using _page = shown(() => (
+    <Tour active scrollToHandler={scrollToHandler} step={given().step}>
+      <For each={given().titles}>{(title) => <Tour.Step target="body" title={title} />}</For>
+    </Tour>
+  ));
+  await framesDrawn();
+  setGiven({ titles: ["New", "Open"], step: 1 });
+  flush();
+  await framesDrawn();
+  expect(document.querySelector(".osechi-Tour-title")?.textContent).toBe("Open");
+  expect(document.querySelector(".osechi-Tour-stepCounter")?.textContent).toBe("2 of 2");
+  expect(scrollToHandler).toHaveBeenCalledTimes(1);
 });

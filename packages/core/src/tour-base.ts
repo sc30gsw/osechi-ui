@@ -60,11 +60,11 @@ export type TourSharedProps = {
   active?: boolean;
   /** Called when the user ends the tour: by Skip, by Close on the last step, by the close button, by Escape, by the arrow key past the last step, by a press on the overlay with `closeOnOverlayClick` or by `close` of `createTour`. A change the app makes to `active` does not call it. */
   onClose?: () => void;
-  /** The index of the step the tour is on, from 0. Giving it makes the step controlled. In `mode="beacon"` only the beacon that is pressed opens a step. */
+  /** The index of the step the tour is on, from 0. Giving it makes the step controlled. In `mode="beacon"` no step opens until a beacon is pressed. */
   step?: number;
   /** The step an uncontrolled tour starts at, 0 unless given. It goes back there when it ends. */
   defaultStep?: number;
-  /** Called with the step that a button, a key, a beacon or `createTour` asks for when it is not the one the tour is on, and with `defaultStep` when an uncontrolled tour that ended goes back there. */
+  /** Called with the step that a button, a key, a beacon or `createTour` asks for, unless it is the one the tour is on or is already moving to, and with `defaultStep` when an uncontrolled tour that ended goes back there. */
   onStepChange?: (step: number) => void;
   /** Called with each step that opens. */
   onStepOpen?: (step: number) => void;
@@ -160,6 +160,8 @@ type Tour = {
   readonly stepClosed?: (step: number) => void;
 };
 
+type OpenTooltip = { readonly element: HTMLElement; readonly target: HTMLElement | undefined };
+
 type Named = {
   readonly current: Accessor<string | undefined>;
   readonly add: (given: Accessor<unknown>) => Accessor<string>;
@@ -206,11 +208,8 @@ export function createTourBase(props: TourBaseInput, tour: Tour) {
   const [beacon, setBeacon] = createSignal<number | undefined>((pressed) =>
     props.active ? pressed : undefined,
   );
-  const tooltipTargets = createHeld<HTMLElement | undefined>();
+  const tooltips = createHeld<OpenTooltip>();
   const beaconTargets = createHeld<HTMLElement>();
-  const [tooltip, setTooltip] = createSignal<HTMLElement | undefined>(undefined, {
-    ownedWrite: true,
-  });
 
   const step = () => (tour.mode() === "beacon" ? beacon() : undefined) ?? heldStep();
   const openStep = createMemo(() =>
@@ -283,7 +282,9 @@ export function createTourBase(props: TourBaseInput, tour: Tour) {
 
   const move =
     (to: (step: number, count: number) => number | "close") => (event: KeyboardEvent) => {
-      if (event.target instanceof Node && tooltipTargets.last()?.contains(event.target)) return;
+      const pressed = event.target;
+      if (pressed instanceof Node && tooltips.all().some(({ target }) => target?.contains(pressed)))
+        return;
       event.preventDefault();
       const next = to(heldStep(), tour.stepsCount());
       if (next === "close") close();
@@ -301,8 +302,8 @@ export function createTourBase(props: TourBaseInput, tour: Tour) {
   });
 
   createEffect(
-    () => ({ hears: isOpen() && props.closeOnEscape, surface: tooltip() }),
-    ({ hears, surface }) => {
+    () => ({ hears: isOpen() && props.closeOnEscape, open: tooltips.all() }),
+    ({ hears, open }) => {
       if (!hears) return;
       const heard = new AbortController();
       const end = (event: KeyboardEvent) => {
@@ -310,13 +311,13 @@ export function createTourBase(props: TourBaseInput, tour: Tour) {
         answerEscape(event);
         close();
       };
-      surface?.addEventListener("keydown", end, heard);
+      for (const { element } of open) element.addEventListener("keydown", end, heard);
       window.addEventListener("keydown", end, heard);
       return () => heard.abort();
     },
   );
 
-  createFocusReturn({ opened: () => props.active, surface: tooltip });
+  createFocusReturn({ opened: () => props.active, surface: () => tooltips.last()?.element });
 
   return {
     mode: tour.mode,
@@ -331,11 +332,10 @@ export function createTourBase(props: TourBaseInput, tour: Tour) {
       setBeacon(index);
       ask(index);
     },
-    addTooltipTarget: tooltipTargets.add,
+    addTooltip: tooltips.add,
+    tooltips: tooltips.all,
     addBeaconTarget: beaconTargets.add,
-    targets: () => [...tooltipTargets.all(), ...beaconTargets.all()],
-    tooltip,
-    setTooltip,
+    beaconTargets: beaconTargets.all,
     title: createNamed(),
     body: createNamed(),
     labels: createMemo<TourLabels>(() => ({ ...defaultTourLabels, ...props.labels })),

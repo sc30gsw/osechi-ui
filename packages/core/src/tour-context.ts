@@ -10,6 +10,7 @@ export type TourStage = {
   readonly position: Accessor<TourPosition | undefined>;
   readonly timing: Accessor<TransitionTiming>;
   readonly slides: Accessor<number | undefined>;
+  readonly leftUndrawn?: () => void;
 };
 
 export const stageOfTheApp: TourStage = {

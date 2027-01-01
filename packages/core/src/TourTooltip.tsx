@@ -95,12 +95,6 @@ export function TourTooltip(rawProps: TourTooltipProps): JSX.Element {
   const [drawn, setDrawn] = createSignal<HTMLElement | undefined>(undefined, { ownedWrite: true });
   const target = () => props.targetElement ?? undefined;
 
-  const isMounted = createMemo(() => props.mounted);
-  createEffect(
-    () => ({ mounted: isMounted(), element: target() }),
-    ({ mounted, element }) => (mounted ? tour.addTooltipTarget(element) : undefined),
-  );
-
   const transition = createTransition(
     merge(
       () => layerTransitionWith(defaultTourTransition, tour.transition(), props.transitionProps),
@@ -108,17 +102,23 @@ export function TourTooltip(rawProps: TourTooltipProps): JSX.Element {
         get mounted() {
           return props.mounted;
         },
+        onLeftUndrawn: tour.stage.leftUndrawn,
       },
     ),
   );
 
   const panel = () => (transition.isMounted() ? drawn() : undefined);
+  const openPanel = createMemo(() => (props.mounted ? panel() : undefined));
+  createEffect(
+    () => ({ element: openPanel(), target: target() }),
+    ({ element, target }) => element && tour.addTooltip({ element, target }),
+  );
 
   const holdsFocus = () =>
     props.mounted && tour.mode() === "guided" && tour.withOverlay() && !tour.withInteraction();
   const trap = createFocusTrap(holdsFocus);
   createEffect(
-    createMemo(() => (props.mounted && !holdsFocus() ? panel() : undefined)),
+    createMemo(() => (holdsFocus() ? undefined : openPanel())),
     (element) => {
       if (element === undefined) return;
       const before = document.activeElement;
@@ -130,7 +130,7 @@ export function TourTooltip(rawProps: TourTooltipProps): JSX.Element {
     },
   );
   createEffect(
-    () => ({ element: props.mounted ? panel() : undefined, step: tour.step() }),
+    () => ({ element: openPanel(), step: tour.step() }),
     ({ element }) => {
       const focused = document.activeElement;
       if (focused === null || focused === document.body) element?.focus({ preventScroll: true });
@@ -186,11 +186,7 @@ export function TourTooltip(rawProps: TourTooltipProps): JSX.Element {
   });
   return (
     <Show when={transition.isMounted()}>
-      <div
-        tabindex={-1}
-        {...root}
-        ref={[props.ref, trap, persistentLayer, setDrawn, tour.setTooltip]}
-      >
+      <div tabindex={-1} {...root} ref={[props.ref, trap, persistentLayer, setDrawn]}>
         {props.children}
       </div>
     </Show>

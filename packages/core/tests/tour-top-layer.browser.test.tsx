@@ -7,7 +7,7 @@ import { framesDrawn } from "#/tests/moments.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 import { focusIsOn, refusesDiagnostics } from "#/tests/tour-pages.tsx";
 
-const { Modal, Popover, Tour } = library;
+const { Drawer, Modal, Popover, Tour } = library;
 
 refusesDiagnostics();
 
@@ -242,4 +242,126 @@ test("a beacon at a target in a Modal that stays on the page goes over it each t
   const shownBeacon = beacon();
   expect(shownBeacon !== null && isOnTop(shownBeacon)).toBe(true);
   await expect.poll(() => document.activeElement?.closest("[role=dialog]")).not.toBeNull();
+});
+
+test.each([
+  ["Modal", Modal],
+  ["Drawer", Drawer],
+])(
+  "a step without a target that holds a %s stays still while it is closed, and lies under it while it is open",
+  async (_name, Layer) => {
+    const [opened, setOpened] = createSignal(false);
+    using page = shown(() => (
+      <Tour {...still} active data-testid="tour">
+        <Tour.Step title="Welcome">
+          <Layer
+            {...still}
+            label="Settings"
+            onClose={() => setOpened(false)}
+            opened={opened()}
+            withinPortal={false}
+          >
+            <button data-testid="save" type="button">
+              Save
+            </button>
+          </Layer>
+        </Tour.Step>
+      </Tour>
+    ));
+    await framesDrawn(5);
+    let shows = 0;
+    page.get("tour").addEventListener("toggle", ({ target, currentTarget }) => {
+      if (target === currentTarget) shows += 1;
+    });
+    await framesDrawn(10);
+    expect(shows, "how often the tour is shown again").toBe(0);
+    setOpened(true);
+    flush();
+    await framesDrawn(5);
+    expect(isOnTop(page.get("save"))).toBe(true);
+    expect(shows, "how often the tour is shown again").toBe(0);
+  },
+);
+
+test("a Modal that covers the target of the open Tour.Tooltip gives it the focus, and Escape in it ends the tour alone, after another Tour.Tooltip has gone", async () => {
+  const [second, setSecond] = createSignal(false);
+  const [target, setTarget] = createSignal<HTMLElement | undefined>(undefined, {
+    ownedWrite: true,
+  });
+  const [opened, setOpened] = createSignal(false);
+  const [active, setActive] = createSignal(true);
+  using page = shown(() => (
+    <>
+      <Modal
+        {...still}
+        keepMounted
+        label="Settings"
+        onClose={() => setOpened(false)}
+        opened={opened()}
+      >
+        <button ref={setTarget} type="button">
+          Save
+        </button>
+      </Modal>
+      <Tour.Root
+        active={active()}
+        onClose={() => setActive(false)}
+        stepsCount={1}
+        withOverlayInteraction
+      >
+        <Tour.Tooltip {...still} data-testid="first" mounted targetElement={target()} />
+        <Tour.Tooltip {...still} data-testid="second" mounted={second()} />
+      </Tour.Root>
+    </>
+  ));
+  for (const isMounted of [true, false]) {
+    setSecond(isMounted);
+    flush();
+    await framesDrawn();
+  }
+  expect(page.find("second")).toBeNull();
+  setOpened(true);
+  flush();
+  await framesDrawn(5);
+  await focusIsOn(() => page.find("first"));
+  await userEvent.keyboard("{Escape}");
+  expect([active(), opened()]).toEqual([false, true]);
+});
+
+test("a Modal that covers the target of a Tour.Beacon keeps the focus while a Tour.Tooltip is open", async () => {
+  const [target, setTarget] = createSignal<HTMLElement | undefined>(undefined, {
+    ownedWrite: true,
+  });
+  const [outside, setOutside] = createSignal<HTMLElement | undefined>(undefined, {
+    ownedWrite: true,
+  });
+  const [opened, setOpened] = createSignal(false);
+  using page = shown(() => (
+    <>
+      <button ref={setOutside} type="button">
+        Outside
+      </button>
+      <Modal
+        {...still}
+        keepMounted
+        label="Settings"
+        onClose={() => setOpened(false)}
+        opened={opened()}
+      >
+        <button ref={setTarget} type="button">
+          Save
+        </button>
+      </Modal>
+      <Tour.Root active stepsCount={1} withOverlayInteraction>
+        <Tour.Tooltip {...still} data-testid="tooltip" mounted targetElement={outside()} />
+        <Tour.Beacon data-testid="beacon" target={target()} />
+      </Tour.Root>
+    </>
+  ));
+  await framesDrawn();
+  setOpened(true);
+  flush();
+  await framesDrawn(5);
+  expect(isOnTop(page.get("beacon"))).toBe(true);
+  expect(document.activeElement?.closest("[data-modal-content]")).not.toBeNull();
 });

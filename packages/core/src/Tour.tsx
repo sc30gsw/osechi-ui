@@ -26,7 +26,7 @@ import {
   type TourTransitionProps,
 } from "#/src/tour-base.ts";
 import { TourContext } from "#/src/tour-context.ts";
-import { createMeasured, restingBoxOf } from "#/src/tour-measure.ts";
+import { createMeasured, isSame, restingBoxOf } from "#/src/tour-measure.ts";
 import { tourRootLook, tourRootParts } from "#/src/tour-root-look.ts";
 import type { TourMode } from "#/src/tour-states.ts";
 import { stepsIn, TourStep, type TourStepProps } from "#/src/tour-step.tsx";
@@ -79,6 +79,11 @@ const defaults = defaultsOf<TourProps>(tourVariables)({
   maxWidth: 360,
 });
 
+type StepLook = Pick<
+  TourStepProps,
+  "target" | "position" | "withOverlay" | "spotlightPadding" | "spotlightRadius"
+>;
+
 type Display = { readonly index: number; readonly step: TourStepProps };
 
 export function Tour(rawProps: TourProps): JSX.Element {
@@ -101,21 +106,19 @@ export function Tour(rawProps: TourProps): JSX.Element {
     return before?.exits === exits() ? before : { exits: exits() };
   });
   const shownStep = createMemo(() => display().shown?.step);
+  const look = createMemo<StepLook | undefined>((before) => {
+    const step = shownStep();
+    if (step === undefined || !steps().includes(step)) return step && before;
+    const { target, position, withOverlay, spotlightPadding, spotlightRadius } = step;
+    return { target, position, withOverlay, spotlightPadding, spotlightRadius };
+  });
   const isGone = () => {
     props.transitionProps?.onExited?.();
     setExits((count) => count + 1);
   };
-  let hasEntered = untrack(base.isOpen);
-  createEffect(base.isOpen, (isOpen, wasOpen) => {
-    if (!isOpen && wasOpen === true && !hasEntered) untrack(isGone);
-  });
 
-  const target = createTargetElement(() => shownStep()?.target);
-  const setRoot = createTopLayer({
-    isShown: () => props.active || display().shown !== undefined,
-    targets: base.targets,
-    tooltip: base.tooltip,
-  });
+  const target = createTargetElement(() => look()?.target);
+  const setRoot = createTopLayer(() => props.active || display().shown !== undefined, base);
 
   const needsScroll = (element: HTMLElement | undefined) =>
     props.withScrollIntoView &&
@@ -139,12 +142,13 @@ export function Tour(rawProps: TourProps): JSX.Element {
   });
   const slides = () => (move() === landed() ? undefined : move().slides);
   createEffect(
-    createMemo<{ readonly step?: number; readonly element?: HTMLElement }>((before) => {
-      const step = base.openStep();
-      const element = step !== undefined && props.withScrollIntoView ? target() : undefined;
-      if (before !== undefined && before.step === step && before.element === element) return before;
-      return { step, element };
-    }),
+    createMemo(
+      () => {
+        const step = base.isOpen() ? shownStep() : undefined;
+        return { step, element: step && props.withScrollIntoView ? target() : undefined };
+      },
+      { equals: isSame },
+    ),
     ({ element }) => {
       if (element === undefined) return;
       untrack(() => {
@@ -190,14 +194,14 @@ export function Tour(rawProps: TourProps): JSX.Element {
           value={{
             ...base,
             step: () => display().shown?.index ?? base.step(),
-            withOverlay: () => shownStep()?.withOverlay ?? props.withOverlay,
+            withOverlay: () => look()?.withOverlay ?? props.withOverlay,
             hole: () => ({
-              padding: shownStep()?.spotlightPadding ?? props.spotlightPadding,
-              radius: shownStep()?.spotlightRadius ?? props.spotlightRadius,
+              padding: look()?.spotlightPadding ?? props.spotlightPadding,
+              radius: look()?.spotlightRadius ?? props.spotlightRadius,
             }),
             stage: {
               placedBy: "tour",
-              position: () => shownStep()?.position,
+              position: () => look()?.position,
               timing: () => {
                 const { duration, exitDuration, enterDelay, exitDelay } = layerTransitionWith(
                   defaultTourTransition,
@@ -206,6 +210,7 @@ export function Tour(rawProps: TourProps): JSX.Element {
                 return { duration, exitDuration, enterDelay, exitDelay };
               },
               slides,
+              leftUndrawn: isGone,
             },
             carried: carrierOf("Tour", props, theme, { passesUnstyled: true }),
           }}
@@ -219,14 +224,7 @@ export function Tour(rawProps: TourProps): JSX.Element {
             maxWidth={props.maxWidth}
             transitionProps={{
               ...layerTransitionWith({ transition: "pop" } as const, props.transitionProps),
-              onEnter: () => {
-                hasEntered = true;
-                props.transitionProps?.onEnter?.();
-              },
-              onExited: () => {
-                hasEntered = false;
-                isGone();
-              },
+              onExited: isGone,
             }}
           />
         </TourContext>

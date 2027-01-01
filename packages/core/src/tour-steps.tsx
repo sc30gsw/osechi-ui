@@ -1,14 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import {
-  children,
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  mapArray,
-  Show,
-  untrack,
-} from "solid-js";
+import { children, createEffect, createMemo, For, mapArray, Show } from "solid-js";
 import { rendersSomething } from "#/src/renders-something.ts";
 import type { TourTransitionProps } from "#/src/tour-base.ts";
 import { useTour } from "#/src/tour-context.ts";
@@ -21,39 +12,11 @@ import { TourNavigation } from "#/src/TourNavigation.tsx";
 import { TourTitle } from "#/src/TourTitle.tsx";
 import { TourTooltip } from "#/src/TourTooltip.tsx";
 
-type StepBeaconProps = {
-  readonly step: TourStepProps;
-  readonly title: JSX.Element;
-  readonly takesTheFocus: () => boolean;
-  readonly onPress: () => void;
-};
-
-function StepBeacon(props: StepBeaconProps): JSX.Element {
-  const tour = useTour("Tour.Beacon");
-  const [button, setButton] = createSignal<HTMLElement | undefined>(undefined, {
-    ownedWrite: true,
-  });
-  createEffect(button, (element) => {
-    if (element !== undefined && untrack(props.takesTheFocus)) {
-      element.focus({ preventScroll: true });
-    }
-  });
-  const label = () => {
-    const given = props.title;
-    const { beacon } = tour.labels();
-    return typeof given === "string" || typeof given === "number" ? `${beacon}: ${given}` : beacon;
-  };
-  return (
-    <Show when={props.step.withBeacon !== false}>
-      <TourBeacon
-        target={props.step.target}
-        aria-label={label()}
-        ref={setButton}
-        onClick={() => props.onPress()}
-      />
-    </Show>
-  );
-}
+const madeOf = (step: TourStepProps) => ({
+  step,
+  title: createMemo(children(() => step.title)),
+  body: children(() => step.children),
+});
 
 type TourStepsProps = {
   readonly active: boolean;
@@ -66,47 +29,48 @@ type TourStepsProps = {
 
 export function TourSteps(props: TourStepsProps): JSX.Element {
   const tour = useTour("Tour.Step");
-  const titled = createMemo(
-    mapArray(
-      () => props.steps,
-      (step) => ({ step, title: children(() => step.title) }),
-    ),
+  const waits = () =>
+    showsBeacons({ active: props.active, mode: tour.mode(), beacon: tour.beacon() });
+  const hasBeacon = (step: TourStepProps) => waits() && step.withBeacon !== false;
+  const made = createMemo(
+    mapArray(() => props.steps.filter((step) => step === props.shown || hasBeacon(step)), madeOf),
   );
-  const title = children(() => {
-    const listed = titled().find(({ step }) => step === props.shown);
-    return listed === undefined ? props.shown?.title : listed.title();
-  });
-  const body = children(() => props.shown?.children);
+  const shown = createMemo<ReturnType<typeof madeOf> | undefined>(
+    (before) => made().find(({ step }) => step === props.shown) ?? (props.shown && before),
+  );
+  const title = () => shown()?.title();
+  const body = () => shown()?.body();
+  const beaconLabel = (given: unknown) => {
+    const { beacon } = tour.labels();
+    return typeof given === "string" || typeof given === "number" ? `${beacon}: ${given}` : beacon;
+  };
 
-  let pressedBeacon: number | undefined;
+  const beacons = new WeakMap<TourStepProps, HTMLElement>();
+  let pressed: TourStepProps | undefined;
   createEffect(
-    () => props.active,
-    (active) => {
-      if (!active) pressedBeacon = undefined;
+    () => (props.active ? waits() : undefined),
+    (isWaiting) => {
+      if (isWaiting === false) return;
+      if (pressed !== undefined) beacons.get(pressed)?.focus({ preventScroll: true });
+      pressed = undefined;
     },
   );
 
   return (
     <>
-      <Show when={showsBeacons({ active: props.active, mode: tour.mode(), beacon: tour.beacon() })}>
-        <For each={titled()}>
-          {({ step, title }, index) => (
-            <StepBeacon
-              step={step}
-              title={title()}
-              takesTheFocus={() => {
-                if (pressedBeacon !== index()) return false;
-                pressedBeacon = undefined;
-                return true;
-              }}
-              onPress={() => {
-                pressedBeacon = index();
-                tour.openBeacon(index());
-              }}
-            />
-          )}
-        </For>
-      </Show>
+      <For each={made().filter(({ step }) => hasBeacon(step))}>
+        {({ step, title }) => (
+          <TourBeacon
+            target={step.target}
+            aria-label={beaconLabel(title())}
+            ref={(element) => void beacons.set(step, element)}
+            onClick={() => {
+              pressed = step;
+              tour.openBeacon(props.steps.indexOf(step));
+            }}
+          />
+        )}
+      </For>
       <TourTooltip
         mounted={tour.isOpen()}
         targetElement={props.target}

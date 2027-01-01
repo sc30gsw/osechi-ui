@@ -2,9 +2,9 @@ import { type Accessor, createEffect, createMemo, createSignal } from "solid-js"
 import { transitionsOf } from "#/src/after-transitions.ts";
 import type { Rect } from "#/src/floating-placement.ts";
 
-type Measured = Readonly<Record<string, number | string | undefined>>;
+type Measured = Readonly<Record<string, unknown>>;
 
-function isSame(before: Measured | undefined, now: Measured): boolean {
+export function isSame(before: Measured | undefined, now: Measured): boolean {
   return before !== undefined && Object.keys(now).every((key) => before[key] === now[key]);
 }
 

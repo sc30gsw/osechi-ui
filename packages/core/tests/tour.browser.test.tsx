@@ -201,7 +201,7 @@ test("a step that comes or goes leaves the text and the focus of a field in the 
   }
 });
 
-test("a dialog with two Tour.Title keeps a name when either one goes", () => {
+test("a dialog with two Tour.Title has the name of the later one, and of the other when either goes", () => {
   const [given, setGiven] = createSignal(["First", "Later"]);
   using _page = shown(() => (
     <Tour.Root active stepsCount={2}>
@@ -219,9 +219,9 @@ test("a dialog with two Tour.Title keeps a name when either one goes", () => {
     flush();
     return name();
   };
-  expect(["First", "Later"]).toContain(name());
+  expect(name()).toBe("Later");
   expect(nameWith(["First"])).toBe("First");
-  expect(nameWith(["First", "Later"])).toBeDefined();
+  expect(nameWith(["First", "Later"])).toBe("Later");
   expect(nameWith(["Later"])).toBe("Later");
   expect(nameWith([])).toBeUndefined();
 });

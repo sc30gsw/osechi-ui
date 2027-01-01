@@ -53,11 +53,7 @@ export function TourRoot(rawProps: TourRootProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const base = createTourBase(props, { mode: () => "guided", stepsCount: () => props.stepsCount });
-  const setRoot = createTopLayer({
-    isShown: () => props.active,
-    targets: base.targets,
-    tooltip: base.tooltip,
-  });
+  const setRoot = createTopLayer(() => props.active, base);
   const { root } = createParts(tourRootVariables, styles, props, {
     keep: ["children", "ref", "stepsCount", "transitionProps", ...tourSharedPropNames],
     ...tourRootParts,

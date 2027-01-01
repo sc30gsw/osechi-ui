@@ -1,5 +1,6 @@
-import { type Accessor, createEffect, createMemo, createSignal, untrack } from "solid-js";
+import { type Accessor, createEffect, createMemo, createSignal } from "solid-js";
 import { bindPersistentLayer } from "#/src/headless.ts";
+import type { TourBase } from "#/src/tour-base.ts";
 
 function showAgain(root: HTMLElement): void {
   const focused = document.activeElement;
@@ -13,21 +14,15 @@ function showAgain(root: HTMLElement): void {
 const isInTheTopLayer = (element: Element) =>
   element.closest(":popover-open, dialog:modal") !== null;
 
-const modal = "[data-modal-content]";
+const openModal = "[data-modal-content]:popover-open";
 
-const holdsAModal = (element: Element) =>
-  element.matches(modal) || element.querySelector(modal) !== null;
+const isAModalOpenOutside = (root: Element) =>
+  [...document.querySelectorAll(openModal)].some((element) => !root.contains(element));
 
-const isAModalOpen = () =>
-  [...document.querySelectorAll(modal)].some((element) => isInTheTopLayer(element));
-
-type TopLayer = {
-  readonly isShown: Accessor<boolean>;
-  readonly targets: Accessor<readonly (Element | undefined)[]>;
-  readonly tooltip: Accessor<HTMLElement | undefined>;
-};
-
-export function createTopLayer({ isShown, targets, tooltip }: TopLayer) {
+export function createTopLayer(
+  isShown: Accessor<boolean>,
+  { tooltips, beaconTargets }: Pick<TourBase, "tooltips" | "beaconTargets">,
+) {
   const [root, setRoot] = createSignal<HTMLElement | undefined>(undefined, { ownedWrite: true });
   const shown = createMemo(() => (isShown() ? root() : undefined));
   createEffect(shown, (element) => {
@@ -38,11 +33,12 @@ export function createTopLayer({ isShown, targets, tooltip }: TopLayer) {
     };
   });
   createEffect(
-    () => ({ element: shown(), about: targets() }),
-    ({ element, about }) => {
+    () => ({ element: shown(), dialogs: tooltips(), beacons: beaconTargets() }),
+    ({ element, dialogs, beacons }) => {
+      const about = [...dialogs.map(({ target }) => target), ...beacons];
       if (element?.isConnected !== true || about.length === 0) return;
       const isUnder = (target: Element | undefined) =>
-        target === undefined ? isAModalOpen() : isInTheTopLayer(target);
+        target === undefined ? isAModalOpenOutside(element) : isInTheTopLayer(target);
       if (about.some(isUnder)) showAgain(element);
       const heard = new AbortController();
       let focusing: ReturnType<typeof setTimeout> | undefined;
@@ -51,12 +47,15 @@ export function createTopLayer({ isShown, targets, tooltip }: TopLayer) {
         (event) => {
           const opened = event.target;
           if (event.newState !== "open" || !(opened instanceof Element)) return;
-          const isCovering = (target: Element | undefined) =>
-            target === undefined ? holdsAModal(opened) : opened.contains(target);
-          if (!about.some(isCovering)) return;
+          if (element.contains(opened)) return;
+          const isCovered = (target: Element | undefined) =>
+            target === undefined ? opened.matches(openModal) : opened.contains(target);
+          if (!about.some(isCovered)) return;
           showAgain(element);
+          const covered = dialogs.findLast(({ target }) => isCovered(target));
+          if (covered === undefined) return;
           clearTimeout(focusing);
-          focusing = setTimeout(() => untrack(tooltip)?.focus({ preventScroll: true }));
+          focusing = setTimeout(() => covered.element.focus({ preventScroll: true }));
         },
         { capture: true, signal: heard.signal },
       );

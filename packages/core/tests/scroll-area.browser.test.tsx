@@ -230,3 +230,125 @@ test("scrollFade fades an edge only once more than eight tenths of a pixel are p
   expect(await fadedAt(0.9)).toEqual(["data-fade-top", "data-fade-bottom"]);
   expect(await fadedAt(farthest - 0.75)).toEqual(["data-fade-top"]);
 });
+
+test("startScrollPosition takes either axis alone and starts the other at its edge", async () => {
+  for (const [startScrollPosition, place] of [
+    [{ x: 40 }, [40, 0]],
+    [{ y: 60 }, [0, 60]],
+    [{ x: 40, y: 60 }, [40, 60]],
+  ] as const) {
+    using page = mounted(() => (
+      <ScrollArea h={100} w={200} startScrollPosition={startScrollPosition}>
+        {content()}
+      </ScrollArea>
+    ));
+    const { scrollLeft, scrollTop } = viewportIn(page.host);
+    expect([scrollLeft, scrollTop], JSON.stringify(startScrollPosition)).toEqual(place);
+  }
+});
+
+const fadedEdges = (viewport: HTMLElement) =>
+  ["top", "bottom", "left", "right"].filter((edge) => viewport.hasAttribute(`data-fade-${edge}`));
+
+test("the fades follow the scroll in the same frame", async () => {
+  using page = mounted(() => (
+    <ScrollArea h={100} w={200} scrollFade="y">
+      {content()}
+    </ScrollArea>
+  ));
+  const viewport = viewportIn(page.host);
+  await vi.waitFor(() => expect(fadedEdges(viewport)).toEqual(["bottom"]));
+  viewport.scrollTop = 50;
+  viewport.dispatchEvent(new Event("scroll"));
+  flush();
+  expect(fadedEdges(viewport)).toEqual(["top", "bottom"]);
+});
+
+test("the fades change sides with the direction, given by dir or by the provider, before any scroll", async () => {
+  const { Reader, controls } = reader();
+  const [dir, setDir] = createSignal<"ltr" | "rtl">();
+  using page = mounted(() => (
+    <DirectionProvider>
+      <Reader />
+      <ScrollArea h={100} w={200} scrollFade="x" dir={dir()}>
+        {content()}
+      </ScrollArea>
+    </DirectionProvider>
+  ));
+  const viewport = viewportIn(page.host);
+  await vi.waitFor(() => expect(fadedEdges(viewport)).toEqual(["right"]));
+  controls().setDirection("rtl");
+  flush();
+  expect(fadedEdges(viewport), "the provider").toEqual(["left"]);
+  setDir("ltr");
+  flush();
+  expect(fadedEdges(viewport), "dir").toEqual(["right"]);
+});
+
+test.for([
+  ["ltr", "right"],
+  ["rtl", "left"],
+] as const)(
+  "in %s, the first scroll down over content as wide as the area tells that its far side, %s, is reached too",
+  async ([dir, side]) => {
+    const told: string[] = [];
+    using page = mounted(() => (
+      <ScrollArea
+        h={100}
+        w={200}
+        dir={dir}
+        onScrollPositionChange={() => told.push("scroll")}
+        onLeftReached={() => told.push("left")}
+        onRightReached={() => told.push("right")}
+      >
+        <div style={{ height: "500px" }} />
+      </ScrollArea>
+    ));
+    viewportIn(page.host).scrollTo({ behavior: "instant", top: 10 });
+    await vi.waitFor(() => expect(told).toEqual(["scroll", side]));
+  },
+);
+
+test("the corner leaves with the scrollbars of type never", () => {
+  const [type, setType] = createSignal<"always" | "never">("always");
+  using page = mounted(() => (
+    <ScrollArea h={100} w={200} type={type()}>
+      {content()}
+    </ScrollArea>
+  ));
+  const corner = page.host.querySelector(".osechi-ScrollArea-corner");
+  expect(corner?.hasAttribute("data-hidden"), "always").toBe(false);
+  setType("never");
+  flush();
+  expect(corner?.hasAttribute("data-hidden"), "never").toBe(true);
+});
+
+test("an Autosize area tells an overflow only once there is one, and needs no handler to have one", async () => {
+  const told: boolean[] = [];
+  const [height, setHeight] = createSignal(50);
+  const areas = [{ onOverflowChange: (overflows: boolean) => told.push(overflows) }, {}];
+  using page = mounted(() =>
+    areas.map((handlers) => (
+      <ScrollArea.Autosize mah={100} w={200} type="always" {...handlers}>
+        <div style={{ height: `${height()}px` }} />
+      </ScrollArea.Autosize>
+    )),
+  );
+  const isMeasured = (overflows: boolean) =>
+    vi.waitFor(() => {
+      for (const viewport of page.host.querySelectorAll("[data-scrollarea-viewport]")) {
+        expect(viewport.hasAttribute("data-overflow-y")).toBe(overflows);
+      }
+    });
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  await isMeasured(false);
+  expect(told, "content that fits").toEqual([]);
+  setHeight(300);
+  flush();
+  await isMeasured(true);
+  await vi.waitFor(() => expect(told).toEqual([true]));
+  setHeight(50);
+  flush();
+  await isMeasured(false);
+  await vi.waitFor(() => expect(told).toEqual([true, false]));
+});

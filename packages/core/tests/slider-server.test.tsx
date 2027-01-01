@@ -1,7 +1,7 @@
 import { renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
 import { Slider } from "#/dist/index.js";
-import { elementsOf, valuesOf } from "#/tests/markup.ts";
+import { classesOf, elementsOf, valuesOf } from "#/tests/markup.ts";
 
 test("the server writes the value on the thumb, the bar and the hidden input, and the label that is always on", () => {
   const markup = renderToString(() => (
@@ -55,4 +55,26 @@ test("the server writes each mark that is not hidden at its place, filled up to 
     true,
     false,
   ]);
+});
+
+test.each([
+  { says: "inverted", props: { inverted: true, defaultValue: 50 }, filled: [50, 75] },
+  {
+    says: "after a start point",
+    props: { startPointValue: 25, defaultValue: 50 },
+    filled: [25, 50],
+  },
+  {
+    says: "before a start point",
+    props: { startPointValue: 50, defaultValue: 25 },
+    filled: [25, 50],
+  },
+])("the marks at both ends of the filled part are filled: $says", ({ props, filled }) => {
+  const markup = renderToString(() => (
+    <Slider marks={[0, 25, 50, 75].map((value) => ({ value, label: `at ${value}` }))} {...props} />
+  ));
+  const isFilled = elementsOf(markup)
+    .filter((element) => classesOf(element).includes("osechi-Slider-mark"))
+    .map((mark) => valuesOf(mark, "data-filled").length === 1);
+  expect([0, 25, 50, 75].filter((_, index) => isFilled[index])).toEqual(filled);
 });

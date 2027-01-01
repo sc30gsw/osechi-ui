@@ -73,6 +73,7 @@ export const OneColourForEveryStatus: Story = {
       .map((icon) => getComputedStyle(icon).getPropertyValue("--status-icon-color"));
     await expect(fills).toHaveLength(statuses.length);
     await expect(new Set(fills).size).toBe(1);
+    await expect(fills).not.toContain("");
   },
 };
 

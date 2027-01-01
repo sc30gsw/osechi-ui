@@ -18,7 +18,7 @@ import {
 } from "@osechi/core/authoring";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { createMemo } from "solid-js";
+import { createMemo, createSignal } from "solid-js";
 import { statusIconVariables } from "#/src/StatusIcon.variables.ts";
 import type { WorkStatus } from "#/src/types.ts";
 
@@ -46,9 +46,19 @@ const colorOnTheDisc = "var(--status-icon-symbol-color, Canvas)";
 
 const styles = stylex.create({
   root: {
-    "--status-icon-color": "var(--osechic-shade-filled)",
+    "--status-icon-color": {
+      default: "var(--osechic-shade-filled)",
+      '[data-status="waiting"]': tokens["--osechi-color-muted"],
+      '[data-status="done"]': tokens["--osechi-color-green-6"],
+      '[data-status="failed"]': tokens["--osechi-color-red-6"],
+      '[data-status="cancelled"]': tokens["--osechi-color-muted"],
+    },
     "--status-icon-size": tokens["--osechi-loader-size-md"],
-    "--status-icon-symbol-color": "var(--osechic-shade-contrast)",
+    "--status-icon-symbol-color": {
+      default: "var(--osechic-shade-contrast)",
+      '[data-status="done"]': tokens["--osechi-color-green-contrast"],
+      '[data-status="failed"]': tokens["--osechi-color-red-contrast"],
+    },
     display: "inline-flex",
     flexShrink: 0,
     height: "var(--status-icon-size)",
@@ -120,7 +130,7 @@ const styles = stylex.create({
     },
     transitionDuration: {
       default: `${fade}, 0s, ${fade}`,
-      "[data-shown]": `${fade}, ${move}, ${fade}`,
+      "[data-shown]:not([data-closing])": `${fade}, ${move}, ${fade}`,
       "[data-closing]": `0s, ${move}, ${fade}`,
     },
     transitionProperty: {
@@ -170,14 +180,6 @@ const scenes = {
   failed: { disc: 1, mark: 1 },
   cancelled: { dashedRing: 1, cross: 1 },
 } as const satisfies Record<Scene, Partial<Record<Shape, number>>>;
-
-const colourOf: Readonly<Record<WorkStatus, string | undefined>> = {
-  waiting: "var(--osechi-color-muted)",
-  running: undefined,
-  done: "green",
-  failed: "red",
-  cancelled: "var(--osechi-color-muted)",
-} satisfies Record<WorkStatus, OsechiColor | undefined>;
 
 const whole = 100;
 const turningShare = 30;
@@ -234,6 +236,7 @@ export function StatusIcon(rawProps: StatusIconProps) {
   const change = createMemo<Change>((before) =>
     changeTo(isFilling() ? "filling" : props.status, before),
   );
+  const [settles, setSettles] = createSignal(() => change().settles);
   const given = (name: string) =>
     givenUnder(props, name) ?? givenUnder(props.attributes?.root, name);
   const name = () => textId(props.label) ?? textId(given("aria-label"));
@@ -250,7 +253,6 @@ export function StatusIcon(rawProps: StatusIconProps) {
       color: {
         filled: { color: "--status-icon-color", text: "--status-icon-symbol-color" },
         orPrimary: true,
-        color: () => props.color ?? colourOf[props.status],
       },
       mod: () => [{ status: props.status }, sizeMod(props.size)],
       own: {
@@ -305,8 +307,11 @@ export function StatusIcon(rawProps: StatusIconProps) {
         height="1em"
         aria-hidden="true"
         {...part("svg")}
-        data-settles={change().settles}
+        data-settles={settles()}
         data-closing={change().closes ? "" : undefined}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget) setSettles(undefined);
+        }}
       >
         <circle {...ringShape} {...ring} {...stateOf("ring")} />
         <circle

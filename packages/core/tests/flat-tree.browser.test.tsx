@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, onTestFinished, test } from "vite-plus/test";
 import { files, flatPage } from "#/tests/tree-pages.tsx";
 
 test("without flatData the keys follow the order on the page, also for rows that came later", async () => {
@@ -22,13 +22,13 @@ test("a key that moves to a row on the page asks for no scroll", async () => {
 test("a row that comes after the user went elsewhere leaves the focus there", async () => {
   const button = document.createElement("button");
   document.body.append(button);
+  onTestFinished(() => button.remove());
   using page = flatPage({ window: 2, node: { onScrollToIndex: () => undefined } });
   page.get("src").focus();
   await page.press("End");
   button.focus();
   await page.setNode({ node: { value: "readme.md", label: "readme.md" } });
   expect(document.activeElement).toBe(button);
-  button.remove();
 });
 
 test("a row that shows another node takes the focus and the tab stop that wait for it", async () => {

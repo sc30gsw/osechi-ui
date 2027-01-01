@@ -1,6 +1,6 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, expect, onTestFinished, test } from "vite-plus/test";
 import { Input } from "#/dist/index.js";
 import {
   openSolidDiagnosticsGate,
@@ -96,10 +96,12 @@ test("an Input with component select and no default starts at its first option, 
     ),
     host,
   );
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
   flush();
   expect(host.querySelector("select")?.value).toBe("null");
-  dispose();
-  host.remove();
 });
 
 test("an Input with component select shows its value and not its defaultValue when it has both", () => {
@@ -113,8 +115,10 @@ test("an Input with component select shows its value and not its defaultValue wh
     ),
     host,
   );
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
   flush();
   expect(host.querySelector("select")?.value).toBe("kobe");
-  dispose();
-  host.remove();
 });

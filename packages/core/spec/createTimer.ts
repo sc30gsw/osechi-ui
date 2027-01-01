@@ -203,16 +203,22 @@ export const createTimerSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "createTimer.options.the-same",
-      says: "an option that is written again with the same whole number leaves a running timer alone",
+      says: "an option that is written again with the same whole number leaves a running timer alone, a tick that is due included",
       about: "export createTimer",
       fixture: target,
       assert: (rendered) =>
         onAHeldClock(flush, (after) => {
           const [startMs, setStartMs] = createSignal(3000);
           const timer = timing(rendered, { startMs, autoStart: true });
-          after(1000);
+          after(999);
+          const clock = { now: Date.now };
+          Date.now = () => clock.now() + 1;
           setStartMs(3000.4);
-          expect(timer.state()).toEqual([4000, true, false]);
+          flush();
+          after(1);
+          Date.now = clock.now;
+          expect(timer.calls(), "the tick that was due").toEqual(["tick 4001"]);
+          expect(timer.state()).toEqual([4001, true, false]);
         }),
       status: "holds",
     },

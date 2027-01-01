@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { framesDrawn } from "#/tests/moments.ts";
 import { files, flatPage, treePage } from "#/tests/tree-pages.tsx";
@@ -482,8 +482,8 @@ test("the browser is told that the drag of a node moves it", async () => {
   const allowed = new Set<string>();
   const read = ({ dataTransfer }: DragEvent) => allowed.add(dataTransfer?.effectAllowed ?? "");
   document.addEventListener("dragover", read, { capture: true });
+  onTestFinished(() => document.removeEventListener("dragover", read, { capture: true }));
   await userEvent.dragAndDrop(page.labelOf("readme.md"), page.labelOf("src"));
-  document.removeEventListener("dragover", read, { capture: true });
   expect([...allowed]).toEqual(["move"]);
 });
 
@@ -537,20 +537,18 @@ test.each([
   expect(page.get("readme.md").hasAttribute("data-dragging")).toBe(false);
 });
 
-test("a move by the keyboard names a node by its aria-label, or by its row without the nodes in it", async () => {
-  const data = structuredClone(files);
-  using page = treePage({ tree: { data, onDragDrop: () => {} } });
-  await page.click("src");
-  page.get("readme.md").setAttribute("aria-label", "Read me");
-  const told = () => page.host.querySelector('[aria-live="assertive"]')?.textContent;
-  page.get("src").focus();
-  await page.press("ArrowDown", { ctrlKey: true });
-  expect(told()).toContain("Picked up src.");
-  expect(told()).toContain("src before Read me");
-});
-
 const toldIn = (page: ReturnType<typeof treePage>) =>
   page.host.querySelector('[aria-live="assertive"]')?.textContent;
+
+test("a move by the keyboard names a node by its aria-label, or by its row without the nodes in it", async () => {
+  using page = treePage({ tree: { onDragDrop: () => {} } });
+  await page.click("src");
+  page.get("readme.md").setAttribute("aria-label", "Read me");
+  page.get("src").focus();
+  await page.press("ArrowDown", { ctrlKey: true });
+  expect(toldIn(page)).toContain("Picked up src.");
+  expect(toldIn(page)).toContain("src before Read me");
+});
 
 test("each step of a move by the keyboard is told and scrolled to, and a key that leads nowhere leaves the last one told", async () => {
   const data = Array.from({ length: 30 }, (_, index) => ({

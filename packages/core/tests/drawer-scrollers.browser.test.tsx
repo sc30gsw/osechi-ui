@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, expect, onTestFinished, test } from "vite-plus/test";
 import { pullOn } from "#/spec/drawer-actions.ts";
 import { atRest } from "#/tests/moments.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
@@ -173,13 +173,13 @@ test.each(["top", "right", "bottom", "left"] as const)(
     const moved: Event[] = [];
     const keep = (event: Event) => moved.push(event);
     document.addEventListener("scroll", keep, { capture: true });
+    onTestFinished(() => document.removeEventListener("scroll", keep, { capture: true }));
     setOpened(true);
     flush();
     await expect
       .poll(() => document.activeElement?.closest("[role=dialog]") ?? null)
       .not.toBeNull();
     await atRest();
-    document.removeEventListener("scroll", keep, { capture: true });
     expect(moved).toEqual([]);
   },
 );

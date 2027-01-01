@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import { variableOf } from "#/spec/button-members.ts";
-import { fixture, unbuilt } from "#/spec/fixtures.ts";
+import { computedAs, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, FunctionSpec, Props, PropsOf, Reference, Rendered } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -205,7 +205,7 @@ export const colorSchemeToggleSpec: FunctionSpec<typeof reference> = {
       about: "variable --ai-size",
       fixture: inScheme({ defaultColorScheme: "light" }, { size: 52 }),
       assert: ({ root }) => {
-        expect(Number.parseFloat(variableOf(root, "--ai-size")) * 16).toBe(52);
+        expect(computedAs("width", variableOf(root, "--ai-size"))).toBe("52px");
       },
       status: "holds",
     },

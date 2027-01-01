@@ -10,7 +10,10 @@ import {
 function isOver(element: Element, event: MouseEvent): boolean {
   const { left, right, top, bottom } = element.getBoundingClientRect();
   return (
-    event.clientX >= left && event.clientX < right && event.clientY >= top && event.clientY < bottom
+    event.clientX >= Math.floor(left) &&
+    event.clientX < right &&
+    event.clientY >= Math.floor(top) &&
+    event.clientY < bottom
   );
 }
 
@@ -64,19 +67,17 @@ export function createCoveredPresses() {
       options,
     );
     window.addEventListener("pointercancel", () => take("release"), options);
-    window.addEventListener(
-      "click",
-      (event) => {
-        if (!press.held || !isFromAPointer(event)) return;
-        take("release");
-        const isOnTheButton = isOver(button, event);
-        if (isOnTheButton && !isOnTheCover(event)) return;
-        event.stopImmediatePropagation();
-        event.preventDefault();
-        if (isOnTheButton) button.click();
-      },
-      options,
-    );
+    const handOn = (event: MouseEvent) => {
+      if (!press.held || !isFromAPointer(event)) return;
+      take("release");
+      const isOnTheButton = isOver(button, event);
+      if (isOnTheButton && !isOnTheCover(event)) return;
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      if (isOnTheButton) button.click();
+    };
+    window.addEventListener("click", handOn, options);
+    document.documentElement.addEventListener("click", handOn, options);
   };
   return {
     cover: (button: HTMLElement, click: MouseEvent) => {

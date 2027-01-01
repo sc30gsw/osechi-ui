@@ -1,6 +1,7 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
+import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { playgroundColorSchemeKey } from "#/src/sections/color-scheme-setups.ts";
 import {
   colorSchemeToggleName,
@@ -37,6 +38,28 @@ function letTheCircleGrow(): void {
   }
 }
 
+async function middleOf(button: Locator): Promise<{ x: number; y: number }> {
+  const box = await button.boundingBox();
+  if (box === null) throw new Error("the button is not drawn.");
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+async function onATouchScreen(page: Page, run: (touched: Page) => Promise<void>): Promise<void> {
+  const context = await page
+    .context()
+    .browser()
+    ?.newContext({ hasTouch: true, viewport: { width: 390, height: 844 }, colorScheme: "light" });
+  if (context === undefined) throw new Error("the browser of this test is gone.");
+  try {
+    const touched = await context.newPage();
+    await touched.goto(page.url());
+    await touched.locator(`html[${hydratedMark}]`).waitFor({ state: "attached" });
+    await run(touched);
+  } finally {
+    await context.close();
+  }
+}
+
 function partsOf(page: Page) {
   const section = inSection(page, sectionId);
   const button = section.getByRole("button", { name: colorSchemeToggleName, exact: true });
@@ -57,9 +80,12 @@ function partsOf(page: Page) {
       await expect.poll(isStill).toBe(true);
     },
     clickWhereTheButtonIs: async () => {
-      const box = await button.boundingBox();
-      if (box === null) throw new Error("the button is not drawn.");
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      const { x, y } = await middleOf(button);
+      await page.mouse.click(x, y);
+    },
+    tapWhereTheButtonIs: async () => {
+      const { x, y } = await middleOf(button);
+      await page.touchscreen.tap(x, y);
     },
   };
 }
@@ -86,7 +112,7 @@ describe("the button that turns the dark scheme on and off", () => {
     await caption(browser, component, "広がった後：全体が暗い配色。月の印。", still);
   });
 
-  test("a click on the button while the circle grows counts, and the page ends in the scheme of the last press", async ({
+  test("a click or a tap on the button while the circle grows counts, and the page ends in the scheme of the last press", async ({
     browser,
     hydrated,
   }) => {
@@ -107,6 +133,17 @@ describe("the button that turns the dark scheme on and off", () => {
     for (let press = 0; press < 10; press += 1) await clickWhereTheButtonIs();
     await expect.poll(isStill).toBe(true);
     expect([await isDark(), await saved()]).toEqual([false, "light"]);
+
+    await onATouchScreen(playwrightPage(hydrated), async (page) => {
+      const touched = partsOf(page);
+      await touched.button.scrollIntoViewIfNeeded();
+      await touched.tapWhereTheButtonIs();
+      await touched.holdCircle(edgeAfterTheThirdSwitch);
+      expect(await touched.isDark()).toBe(true);
+      await touched.tapWhereTheButtonIs();
+      await expect.poll(touched.isDark).toBe(false);
+      await expect.poll(touched.isStill).toBe(true);
+    });
   });
 
   test("each setting of the button, off and then on", async ({ browser, hydrated }) => {

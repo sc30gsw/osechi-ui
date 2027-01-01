@@ -18,7 +18,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Press it.** `apps/playground/tests/color-scheme-toggle.e2e.ts` drives "a press spreads the dark scheme as a circle from the button, and the scheme is stored". It holds the circle half way, so that the recording shows both schemes at once.
-- **Press it again while the circle grows.** The same file drives "a click on the button while the circle grows counts, and the page ends in the scheme of the last press". It clicks where the button is, because the browser's picture of the page covers the button, and then clicks ten times more.
+- **Press it again while the circle grows.** The same file drives "a click or a tap on the button while the circle grows counts, and the page ends in the scheme of the last press". It clicks where the button is, because the browser's picture of the page covers the button, clicks ten times more, and then taps it twice in a context of its own that has a touch screen.
 - **Each switch off, then on.** The same file drives "each setting of the button, off and then on".
 
 ## Gotchas

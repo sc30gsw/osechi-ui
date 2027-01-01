@@ -52,5 +52,7 @@ When the kernel or the model changes, run `node scripts/check-model-guards.ts fo
 - A second toggle on the same page. While the circle of one grows, the picture covers the other as it covers the rest of the page, and a click on the other is lost. Its keys still count.
 - A mouse that goes down on the button before a key starts the circle, and up while it grows. That press is lost, because the component starts to listen with the circle.
 - The round corners of the button. While the circle grows, a press in a corner of its box counts too.
+- A button in a closed shadow root that is pressed again before the picture is drawn. In WebKit that press can be lost.
+- A finger. `apps/playground/tests/color-scheme-toggle.e2e.ts` taps the button twice on a touch screen, because WebKit sends no click for a tap on the page unless the page's root listens for one.
 - A view transition that the app starts itself while the circle grows.
 - How smooth the circle is. No check counts the frames.

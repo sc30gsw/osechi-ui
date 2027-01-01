@@ -15,6 +15,11 @@ export const modalLooks = {
   "Round Close button": { closeButtonProps: { radius: "xl", size: "lg" } },
 } as const satisfies Record<string, Partial<ModalProps>>;
 
+export const modalTermsRoots = {
+  "Header scrolls away": { stickyHeader: false },
+  "Footer scrolls away": { stickyFooter: false },
+} as const satisfies Record<string, Partial<ModalRootProps>>;
+
 export const modalPartsRoots = {
   "Stays on Escape": { closeOnEscape: false },
   "Stays on a press outside": { closeOnClickOutside: false },

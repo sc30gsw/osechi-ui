@@ -4,6 +4,7 @@ import {
   type ModalBodyProps,
   type ModalCloseButtonProps,
   type ModalContentProps,
+  type ModalFooterProps,
   type ModalHeaderProps,
   type ModalOverlayProps,
   type ModalRootProps,
@@ -32,6 +33,7 @@ type ModalSceneProps = {
   readonly title?: ModalTitleProps;
   readonly closeButton?: ModalCloseButtonProps;
   readonly body?: ModalBodyProps;
+  readonly footer?: ModalFooterProps;
 };
 
 export function ModalScene(props: ModalSceneProps) {
@@ -54,8 +56,11 @@ export function ModalScene(props: ModalSceneProps) {
             <Modal.CloseButton {...props.closeButton} />
           </Modal.Header>
           <Modal.Body {...props.body}>
-            <TextInput aria-label="Name" />
+            {props.body?.children ?? <TextInput aria-label="Name" />}
           </Modal.Body>
+          <Modal.Footer {...props.footer}>
+            {props.footer?.children ?? <Button size="sm">Save</Button>}
+          </Modal.Footer>
         </Modal.Content>
       </Modal.Root>
     </>

@@ -212,6 +212,17 @@ export const modalPlays = {
   },
 } satisfies Record<string, Play>;
 
+export const scrolls = (part: "header" | "footer", stays: boolean): Play =>
+  afterOpening(async (dialog) => {
+    const element = dialog.querySelector(part);
+    if (element === null) throw new Error(`the Modal drew no ${part}`);
+    dialog.scrollTop = 200;
+    await expect(dialog.scrollTop).toBe(200);
+    const page = dialog.getBoundingClientRect();
+    const { top, bottom } = element.getBoundingClientRect();
+    await expect(top >= page.top - 1 && bottom <= page.bottom + 1).toBe(stays);
+  });
+
 async function callsItsTransitionHandlersOnce(
   handlers: TransitionHandlers,
   canvas: Canvas,
@@ -231,6 +242,7 @@ export function modalLookStories() {
     Centered: { args: { centered: true }, play: modalPlays.centered },
     BelowTheTop: { args: { centered: false }, play: modalPlays.notCentered },
     FullScreen: { args: { fullScreen: true }, play: modalPlays.fullScreen },
+    FullScreenBelowAWidth: { args: { fullScreenBelow: 4000 }, play: modalPlays.fullScreen },
     NotFullScreen: { args: { fullScreen: false }, play: modalPlays.notFullScreen },
     WithItsOwnLook: {
       args: {

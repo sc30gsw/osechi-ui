@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
 import {
   createModalBase,
-  modalLook,
+  createModalLook,
   type ModalPart,
   modalRootDefaults,
   modalRootPropNames,
@@ -46,7 +46,7 @@ const defaults = defaultsOf<ModalRootProps>(modalRootVariables)(modalRootDefault
 export function ModalRoot(rawProps: ModalRootProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
-  const base = createModalBase(props, modalLook(props));
+  const base = createModalBase(props, createModalLook(props));
   const { root } = createParts(modalRootVariables, styles, props, {
     variables: {
       "modal-size": (given) => (given.size === "auto" ? "fit-content" : given.size),
@@ -87,6 +87,7 @@ ModalRoot.classes = {
   title: stableClass("ModalRoot", "title"),
   close: stableClass("ModalRoot", "close"),
   body: stableClass("ModalRoot", "body"),
+  footer: stableClass("ModalRoot", "footer"),
 };
 ModalRoot.extend = extend<ModalRootProps>;
 ModalRoot.withProps = withProps(ModalRoot);

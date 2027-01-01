@@ -61,8 +61,10 @@ export function ModalPartsSection() {
           </Modal.Header>
           <Modal.Body ref={refOf("ModalBody")}>
             <TextInput aria-label="Nickname" />
-            <Button onClick={() => setOpened(false)}>Done</Button>
           </Modal.Body>
+          <Modal.Footer ref={refOf("ModalFooter")}>
+            <Button onClick={() => setOpened(false)}>Done</Button>
+          </Modal.Footer>
         </Modal.Content>
       </Modal.Root>
     </Box>

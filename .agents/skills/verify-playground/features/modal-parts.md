@@ -1,6 +1,6 @@
 # Modal built from parts
 
-A user opens the `Profile` modal, which the app builds from `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton` and `Modal.Body`, and closes it with its `Close profile` button or Escape. The modal keeps its content mounted, so its `Nickname` field stays in the page, hidden, while it is closed. The app's own record of the modal follows every way it closes.
+A user opens the `Profile` modal, which the app builds from `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton`, `Modal.Body` and `Modal.Footer`, and closes it with its `Close profile` button or Escape. The modal keeps its content mounted, so its `Nickname` field stays in the page, hidden, while it is closed. The app's own record of the modal follows every way it closes.
 
 ## Sub-features
 

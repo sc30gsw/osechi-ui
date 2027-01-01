@@ -2,7 +2,7 @@ import type { JSX, ValidComponent } from "@solidjs/web";
 import { createMemo, untrack } from "solid-js";
 import { axisOf, type Edge, opposite } from "#/src/drawer-gesture-target.ts";
 import type { DrawerSnapPoint } from "#/src/drawer-snap-points.ts";
-import { type BelowWidth, createBelowWidth } from "#/src/create-below-width.ts";
+import { createBelowWidth } from "#/src/create-below-width.ts";
 import { createDrawerSwipe } from "#/src/create-drawer-swipe.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
 import { createDirection } from "#/src/direction.tsx";
@@ -79,12 +79,6 @@ export type DrawerRootOwnProps = SharedWithModal & {
   zIndex?: VariableProp<typeof drawerRootVariables, "mb-z-index", number | string>;
   /** The Drawer covers the page, with square corners and `data-full-screen` on the root and the content; `size`, `offset` and `radius` then do nothing. A Drawer with `snapPoints` ignores it. */
   fullScreen?: boolean;
-  /** The width of the page under which the Drawer is as with `fullScreen`: the name of a breakpoint of the theme, a number of pixels or any CSS length. The server knows no width, so it writes the Drawer of a wide page. */
-  fullScreenBelow?: BelowWidth;
-  /** On unless `false`: the header stays in view while the body scrolls. */
-  stickyHeader?: boolean;
-  /** On unless `false`: the footer stays in view while the body scrolls. */
-  stickyFooter?: boolean;
   /** On unless `false`: a finger or the mouse pulls the Drawer back to its side to close it. Where the content scrolls, it scrolls first, and the pull starts once it is at its end. A press on a field, a button, a link, a slider or an element with `data-drawer-no-swipe` never pulls. */
   withSwipe?: boolean;
   /** The part of its size that the Drawer is pulled by before letting go asks to close it, 0.25 unless given. A quick flick asks sooner. */
@@ -143,8 +137,6 @@ export const drawerRootPropNames = everyKeyOf<DrawerRootOwnProps>()([
 export const drawerRootDefaults = {
   ...modalRootDefaults,
   position: "left",
-  stickyHeader: true,
-  stickyFooter: true,
   withSwipe: true,
   swipeThreshold: 0.25,
   withHandle: false,
@@ -224,8 +216,6 @@ export function createDrawerBase(props: DrawerBaseInput) {
       };
     },
     handle: () => (props.withHandle ? props.dragHandlePosition : undefined),
-    stickyHeader: () => props.stickyHeader,
-    stickyFooter: () => props.stickyFooter,
   };
 }
 

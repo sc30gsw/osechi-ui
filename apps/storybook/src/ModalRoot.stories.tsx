@@ -1,4 +1,5 @@
-import { Modal } from "@osechi/core";
+import { Modal, type ModalRootProps } from "@osechi/core";
+import { Repeat } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -9,6 +10,7 @@ import {
   modalLookStories,
   modalPlays,
   onPage,
+  scrolls,
 } from "#/modal-plays.ts";
 import { ModalScene, ScrollArea } from "#/modal-scene.tsx";
 
@@ -153,6 +155,11 @@ export const BelowTheTop: Story = { ...look.BelowTheTop, play: look.BelowTheTop.
 
 export const FullScreen: Story = { ...look.FullScreen, play: look.FullScreen.play };
 
+export const FullScreenBelowAWidth: Story = {
+  ...look.FullScreenBelowAWidth,
+  play: look.FullScreenBelowAWidth.play,
+};
+
 export const NotFullScreen: Story = { ...look.NotFullScreen, play: look.NotFullScreen.play };
 
 export const WithItsOwnLook: Story = { ...look.WithItsOwnLook, play: look.WithItsOwnLook.play };
@@ -170,4 +177,39 @@ export const WithAScaleTransition: Story = {
 export const CallsItsTransitionHandlersOnce: Story = {
   ...look.CallsItsTransitionHandlersOnce,
   play: look.CallsItsTransitionHandlersOnce.play,
+};
+
+const withALongBody = (props: Partial<ModalRootProps>) => (
+  <ModalScene
+    root={props}
+    body={{
+      get children() {
+        return <Repeat count={40}>{(index) => <p>Line {index + 1}</p>}</Repeat>;
+      },
+    }}
+  />
+);
+
+export const KeepsItsHeaderInView: Story = {
+  args: { stickyHeader: true },
+  render: withALongBody,
+  play: scrolls("header", true),
+};
+
+export const ScrollsItsHeaderAway: Story = {
+  args: { stickyHeader: false },
+  render: withALongBody,
+  play: scrolls("header", false),
+};
+
+export const KeepsItsFooterInView: Story = {
+  args: { stickyFooter: true },
+  render: withALongBody,
+  play: scrolls("footer", true),
+};
+
+export const ScrollsItsFooterAway: Story = {
+  args: { stickyFooter: false },
+  render: withALongBody,
+  play: scrolls("footer", false),
 };

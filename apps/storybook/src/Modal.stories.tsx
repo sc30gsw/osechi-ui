@@ -2,6 +2,7 @@ import {
   Button,
   Group,
   Modal,
+  type ModalProps,
   ScrollArea,
   type ScrollAreaProps,
   Text,
@@ -14,7 +15,14 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { afterOpening, modalLookStories, modalPlays, opener, overlayOf } from "#/modal-plays.ts";
+import {
+  afterOpening,
+  modalLookStories,
+  modalPlays,
+  opener,
+  overlayOf,
+  scrolls,
+} from "#/modal-plays.ts";
 
 const meta = {
   component: Modal,
@@ -252,6 +260,11 @@ export const BelowTheTop: Story = { ...look.BelowTheTop, play: look.BelowTheTop.
 
 export const FullScreen: Story = { ...look.FullScreen, play: look.FullScreen.play };
 
+export const FullScreenBelowAWidth: Story = {
+  ...look.FullScreenBelowAWidth,
+  play: look.FullScreenBelowAWidth.play,
+};
+
 export const NotFullScreen: Story = { ...look.NotFullScreen, play: look.NotFullScreen.play };
 
 export const WithItsOwnLook: Story = { ...look.WithItsOwnLook, play: look.WithItsOwnLook.play };
@@ -318,4 +331,43 @@ export const WithAScaleTransition: Story = {
 export const CallsItsTransitionHandlersOnce: Story = {
   ...look.CallsItsTransitionHandlersOnce,
   play: look.CallsItsTransitionHandlersOnce.play,
+};
+
+const withALongBody = (props: ModalProps) => {
+  const [opened, setOpened] = createSignal(false);
+  return (
+    <>
+      <Button onClick={() => setOpened(true)}>{opener}</Button>
+      <Modal {...props} opened={opened()} onClose={() => setOpened(false)}>
+        <Repeat count={40}>{(index) => <p>Line {index + 1}</p>}</Repeat>
+        <Modal.Footer>
+          <Button size="sm">Save</Button>
+        </Modal.Footer>
+      </Modal>
+    </>
+  );
+};
+
+export const KeepsItsHeaderInView: Story = {
+  args: { stickyHeader: true },
+  render: withALongBody,
+  play: scrolls("header", true),
+};
+
+export const ScrollsItsHeaderAway: Story = {
+  args: { stickyHeader: false },
+  render: withALongBody,
+  play: scrolls("header", false),
+};
+
+export const KeepsItsFooterInView: Story = {
+  args: { stickyFooter: true },
+  render: withALongBody,
+  play: scrolls("footer", true),
+};
+
+export const ScrollsItsFooterAway: Story = {
+  args: { stickyFooter: false },
+  render: withALongBody,
+  play: scrolls("footer", false),
 };

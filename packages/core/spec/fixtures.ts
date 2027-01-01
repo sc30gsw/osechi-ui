@@ -270,6 +270,7 @@ export function compoundModal({
         unbuilt("Modal.CloseButton", close),
       ]),
       unbuilt("Modal.Body", body, "Body"),
+      fixture("Modal.Footer", {}, "Footer"),
     ]),
   ]);
 }

@@ -126,6 +126,7 @@ export { Modal, type ModalProps } from "#/src/Modal.tsx";
 export { ModalBody, type ModalBodyProps } from "#/src/ModalBody.tsx";
 export { ModalCloseButton, type ModalCloseButtonProps } from "#/src/ModalCloseButton.tsx";
 export { ModalContent, type ModalContentProps } from "#/src/ModalContent.tsx";
+export { ModalFooter, type ModalFooterProps } from "#/src/ModalFooter.tsx";
 export { ModalHeader, type ModalHeaderProps } from "#/src/ModalHeader.tsx";
 export { ModalOverlay, type ModalOverlayProps } from "#/src/ModalOverlay.tsx";
 export { ModalRoot, type ModalRootProps } from "#/src/ModalRoot.tsx";

@@ -59,6 +59,15 @@ export const modalFixtures = {
     props: { children: "Content" },
     carrier: "ModalRoot",
   },
+  ModalFooter: {
+    tag: "footer",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Content" },
+    carrier: "ModalRoot",
+  },
   ModalHeader: {
     tag: "header",
     booleanAttribute: "hidden",

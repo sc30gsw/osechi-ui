@@ -17,8 +17,12 @@ export const modalMembers = dialogMembers({
     { name: "ModalTitle", part: "title", styleProps: titleStyleProps },
     { name: "ModalCloseButton", part: "close" },
     { name: "ModalBody", part: "body" },
+    { name: "ModalFooter", part: "footer", styleProps: headerStyleProps },
   ],
-  whole: (props) => unbuilt("Modal", { label: "Dialog", opened: true, ...props }, "Body"),
+  whole: (props) =>
+    unbuilt("Modal", { label: "Dialog", opened: true, ...props }, [
+      fixture("ModalFooter", {}, "Footer"),
+    ]),
   compound: (props) =>
     unbuilt("ModalRoot", { opened: true, ...props }, [
       fixture("ModalContent", {}, [fixture("ModalBody", {}, "Body")]),
@@ -32,6 +36,7 @@ export const modalMembers = dialogMembers({
           unbuilt("ModalCloseButton", of("ModalCloseButton")),
         ]),
         unbuilt("ModalBody", of("ModalBody"), "Body"),
+        unbuilt("ModalFooter", of("ModalFooter"), "Footer"),
       ]),
     ]),
 });

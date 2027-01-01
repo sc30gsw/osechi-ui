@@ -22,6 +22,7 @@ const reads = {
   ModalBody: [["root", theApps, byTestId("Modal.Body")]],
   ModalCloseButton: [["root", theToken, byTestId("Modal.CloseButton")]],
   ModalContent: [["root", theApps, byTestId("Modal.Content")]],
+  ModalFooter: [["root", theToken, byTestId("Modal.Footer")]],
   ModalHeader: [["root", theToken, byTestId("Modal.Header")]],
   ModalOverlay: [["root", theApps, byTestId("Modal.Overlay")]],
   ModalRoot: [["root", theApps, byTestId("Modal.Root")]],
@@ -57,6 +58,7 @@ export const modalFontFamily: FontFamilySection = {
             <Modal.CloseButton data-testid="Modal.CloseButton" />
           </Modal.Header>
           <Modal.Body data-testid="Modal.Body">Body</Modal.Body>
+          <Modal.Footer data-testid="Modal.Footer">Footer</Modal.Footer>
         </Modal.Content>
       </Modal.Root>
     </>

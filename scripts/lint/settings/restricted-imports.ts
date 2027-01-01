@@ -117,6 +117,7 @@ const functionSpecDocumentImports = [
   "\\#/spec/tooltip-*.ts",
   "\\#/spec/carousel-slide.ts",
   "\\#/spec/dropzone-*.ts",
+  "\\#/spec/data-grid-*.ts",
   "\\#/spec/timer-clock.ts",
   "\\#/spec/tour-*.ts",
   "\\#/spec/tree-*.ts",

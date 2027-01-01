@@ -16,7 +16,7 @@ const inATour = {
 export const tourFixtures = {
   Tour: {
     ...aDiv,
-    elementProps: { children: "members" },
+    elementProps: { children: "membersOnly" },
     props: {
       active: true,
       withinPortal: false,

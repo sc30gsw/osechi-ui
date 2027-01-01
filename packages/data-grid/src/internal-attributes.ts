@@ -3,6 +3,7 @@ import { type Accessor, createMemo, merge, omit } from "solid-js";
 import type { Grid, GridParts } from "#/src/internal-grid.ts";
 import { createPresses, type PressProps } from "#/src/internal-presses.ts";
 import { createRowFocus } from "#/src/internal-row-focus.ts";
+import { createRowMoves } from "#/src/internal-row-moves.ts";
 import {
   createSelectionPresses,
   type SelectionPressProps,
@@ -10,7 +11,12 @@ import {
 import type { RowData } from "#/src/internal-table-core.ts";
 import type { DataGridCell, DataGridRow, DataGridRowProps } from "#/src/types.ts";
 
-const gridFeatures = [createRowFocus, createPresses, createSelectionPresses] as const;
+const gridFeatures = [
+  createRowFocus,
+  createRowMoves,
+  createPresses,
+  createSelectionPresses,
+] as const;
 
 export type GridFeatureProps<Data extends RowData> = {
   /** Gives attributes and handlers to a row. Its handlers run before the grid's own, such as `onRowClick`. */

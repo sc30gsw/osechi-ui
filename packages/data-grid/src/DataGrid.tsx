@@ -23,6 +23,7 @@ import { createDataGrid } from "#/src/create-data-grid.ts";
 import { dataGridVariables } from "#/src/DataGrid.variables.ts";
 import { DataGridClearSelection } from "#/src/DataGridClearSelection.tsx";
 import { DataGridGlobalFilter } from "#/src/DataGridGlobalFilter.tsx";
+import { DataGridFooter } from "#/src/DataGridFooter.tsx";
 import { DataGridRowCount } from "#/src/DataGridRowCount.tsx";
 import { DataGridSelectionBar } from "#/src/DataGridSelectionBar.tsx";
 import { DataGridToolbar } from "#/src/DataGridToolbar.tsx";
@@ -223,6 +224,7 @@ const styles = stylex.create({
     "--data-grid-toolbar-display": { default: "flex", [barInTheToolbarsPlace]: "none" },
     "--data-grid-toolbar-font-size": "max(0.6875rem, calc(var(--data-grid-font-size) - 0.0625rem))",
     "--data-grid-white-space": { default: "nowrap", '[data-text-overflow="wrap"]': "normal" },
+    "--osechi-input-grey-ground": "100%",
     "--data-grid-border-style": { default: "none", "[data-with-table-border]": "solid" },
     "--data-grid-font-size": {
       default: "0.8125rem",
@@ -625,6 +627,7 @@ type FixedDataGrid = {
   withProps: (fixed: FixedProps) => FixedDataGrid;
   Toolbar: typeof DataGridToolbar;
   GlobalFilter: typeof DataGridGlobalFilter;
+  Footer: typeof DataGridFooter;
   RowCount: typeof DataGridRowCount;
   SelectionBar: typeof DataGridSelectionBar;
   ClearSelection: typeof DataGridClearSelection;
@@ -967,6 +970,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
 
 DataGrid.Toolbar = DataGridToolbar;
 DataGrid.GlobalFilter = DataGridGlobalFilter;
+DataGrid.Footer = DataGridFooter;
 DataGrid.RowCount = DataGridRowCount;
 DataGrid.SelectionBar = DataGridSelectionBar;
 DataGrid.ClearSelection = DataGridClearSelection;
@@ -994,6 +998,11 @@ DataGrid.classes = {
   toolbar: stableClass("DataGrid", "toolbar"),
   globalFilter: stableClass("DataGrid", "globalFilter"),
   rowCount: stableClass("DataGrid", "rowCount"),
+  footer: stableClass("DataGrid", "footer"),
+  footerStatus: stableClass("DataGrid", "footerStatus"),
+  footerPageSize: stableClass("DataGrid", "footerPageSize"),
+  footerPagination: stableClass("DataGrid", "footerPagination"),
+  footerPages: stableClass("DataGrid", "footerPages"),
   selectionBar: stableClass("DataGrid", "selectionBar"),
   selectionBarCount: stableClass("DataGrid", "selectionBarCount"),
   selectionBarClose: stableClass("DataGrid", "selectionBarClose"),

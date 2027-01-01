@@ -22,7 +22,10 @@ export function createHeldDates(
   });
   const ofThisType = (selected: SelectedDates) => {
     if (selected.type !== props.type) return first();
-    return write ? datesOf(selected.type, selected.value, write) : selected;
+    const isWritten = [selected.value]
+      .flat()
+      .every((date) => date === null || write === undefined || write(date) === date);
+    return isWritten ? selected : datesOf(selected.type, selected.value, write);
   };
   const selected = createMemo(() => ofThisType(held.value()));
   const type = createMemo(() => props.type);

@@ -201,11 +201,13 @@ test("on a touch screen, a control whose text takes three lines keeps its height
 
 const { Notification } = library;
 
-test.for(["xs", "sm"] as const)(
-  "on a touch screen, the action of a Notification of size %s takes a press over at least 40 pixels each way",
-  async (size) => {
+test.for([{ size: "xs" }, { size: "sm" }, { unstyled: true }] as const)(
+  "on a touch screen, the action of a Notification with %o takes a press over at least 40 pixels each way, and not over the text",
+  async (given) => {
     const host = mounted(() => (
-      <Notification title="Conversation deleted" actionProps={{ children: "OK", size }} />
+      <Notification title="Conversation deleted" actionProps={{ children: "OK", ...given }}>
+        It is gone from every device.
+      </Notification>
     ));
     const { width, height } = await commands.pressAreaOnATouchScreen(
       pageOf(host.innerHTML),
@@ -214,5 +216,7 @@ test.for(["xs", "sm"] as const)(
 
     expect(width).toBeGreaterThanOrEqual(40);
     expect(height).toBeGreaterThanOrEqual(40);
+    expect(width).toBeLessThan(80);
+    expect(height).toBeLessThan(48);
   },
 );

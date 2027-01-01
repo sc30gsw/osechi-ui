@@ -122,6 +122,7 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
   },
   action: {
+    position: "relative",
     "::after": {
       content: { default: null, [finger]: '""' },
       inset: "min(0px, (100% - 2.5rem) / 2)",

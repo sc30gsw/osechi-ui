@@ -18,6 +18,7 @@ export const sliderReference = {
     "inverted",
     "labelAlwaysOn",
     "labelTransitionProps",
+    "look",
     "radius",
     "showLabelOnHover",
     "size",
@@ -225,6 +226,96 @@ export function sliderEntries(
           update({ radius });
           expect(corners(), radius).toEqual(Array(3).fill(length));
         }
+      },
+    },
+    {
+      ...holds,
+      id: `${component}.look.thin`,
+      says: "look thin draws a thin track with a round thumb over it at every size, and thumbSize is how wide the thumb is",
+      about: "prop look",
+      fixture: slider({ look: "thin" }),
+      assert: ({ at, update }) => {
+        const drawn = () => {
+          const thumb = at(part("thumb"));
+          return [
+            computed(at(part("track")), "height"),
+            computed(thumb, "height"),
+            computed(thumb, "width"),
+          ];
+        };
+        expect(drawn(), "no size").toEqual(["8px", "18px", "18px"]);
+        const sizes = {
+          xs: ["4px", "14px"],
+          sm: ["6px", "16px"],
+          md: ["8px", "18px"],
+          lg: ["10px", "22px"],
+          xl: ["12px", "26px"],
+          "2rem": ["32px", "42px"],
+        };
+        for (const [size, [track, thumb]] of Object.entries(sizes)) {
+          update({ size });
+          expect(drawn(), size).toEqual([track, thumb, thumb]);
+          const corner = getComputedStyle(at(part("thumb")), "::before").borderTopLeftRadius;
+          expect(parseFloat(corner), `${size} round`).toBeGreaterThanOrEqual(
+            parseFloat(thumb ?? "") / 2,
+          );
+        }
+        update({ size: "xs", thumbSize: 25 });
+        expect(drawn(), "thumbSize").toEqual(["4px", "25px", "25px"]);
+      },
+    },
+    {
+      ...holds,
+      id: `${component}.look.thin-variants`,
+      says: "each variant draws the same two colours with look thin, and a line goes around a thumb with a light edge",
+      about: "prop look",
+      fixture: slider({ look: "thin", color: "salmon", autoContrast: false }),
+      media: { reducedMotion: true },
+      assert: ({ at, update }) => {
+        const isLined = (shadow: string) => /^\w+\([^)]*\) 0px 0px 0px 1px/.test(shadow);
+        const drawn = () => {
+          const look = getComputedStyle(at(part("thumb")), "::before");
+          return [look.borderTopColor, look.backgroundColor, isLined(look.boxShadow)];
+        };
+        const white = "rgb(255, 255, 255)";
+        expect(drawn(), "default").toEqual([testColours.salmon, white, false]);
+        update({ variant: "filled" });
+        expect(drawn(), "filled").toEqual([white, testColours.salmon, true]);
+        update({ variant: "white" });
+        expect(drawn(), "white").toEqual(["rgba(0, 0, 0, 0)", white, true]);
+      },
+    },
+    {
+      ...holds,
+      id: `${component}.look.thin-forced-colors`,
+      says: "with forced colours the ring of a thin slider's thumb stands out from its middle, and what is in the thumb too",
+      about: "prop look",
+      fixture: slider({ look: "thin" }),
+      media: { forcedColors: true },
+      assert: ({ at }) => {
+        const thumb = at(part("thumb"));
+        const look = getComputedStyle(thumb, "::before");
+        expect([look.borderTopColor, getComputedStyle(thumb).color], "ring and text").toEqual([
+          systemColor("CanvasText"),
+          systemColor("CanvasText"),
+        ]);
+        expect(look.backgroundColor, "middle").toBe(systemColor("Canvas"));
+      },
+    },
+    {
+      ...holds,
+      id: `${component}.look.thin-marks`,
+      says: "with look thin the label of a mark starts below the thumb, or beside it in a vertical slider",
+      about: "prop look",
+      fixture: slider({ look: "thin", defaultValue: start, marks: [{ value: 20, label: "20" }] }),
+      assert: ({ at, update }) => {
+        const boxes = () =>
+          ["thumb", "markLabel"].map((name) => at(part(name)).getBoundingClientRect());
+        const [thumb, label] = boxes();
+        expect(label?.top, "below").toBeGreaterThanOrEqual(thumb?.bottom ?? Infinity);
+        update({ orientation: "vertical" });
+        const [upright, beside] = boxes();
+        expect(beside?.left, "beside").toBeGreaterThanOrEqual(upright?.right ?? Infinity);
       },
     },
     {

@@ -108,7 +108,10 @@ function step(from: DateStringValue, command: StepCommand, view: DayView): Focus
   const reached = firstEnabled(next, command.days, gridsAt(view.date, view), view.isDisabled);
   if (reached.column !== nowhere) return reached;
   const to = command.days < 0 ? "previous" : "next";
-  if (!view.canTurn(to) || isOutOfBounds(reached.date, "day", view)) return undefined;
+  const edge = view.controls === "weeks" && command.days < 0 ? 6 : 0;
+  if (!view.canTurn(to) || isOutOfBounds(addPeriods(reached.date, edge, "day"), "day", view)) {
+    return undefined;
+  }
   const showing = turnedDate(to, view, "month");
   const entered = firstEnabled(reached.date, command.days, gridsAt(showing, view), view.isDisabled);
   return entered.column === nowhere ? undefined : { ...entered, turn: { to, showing } };

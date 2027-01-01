@@ -263,6 +263,19 @@ test("a transition of an element around it that ends puts it over its target, an
   expect(page.slides()).toBe(false);
 });
 
+test("a transition beside it that ends does not show one that waits, and data-initialized tells that it has a place", () => {
+  const page = mounted({ displayAfterTransitionEnd: true }, "one");
+  page.button("two").dispatchEvent(new TransitionEvent("transitionend", { bubbles: true }));
+  flush();
+  expect(page.drawn().checkVisibility({ visibilityProperty: true })).toBe(false);
+  expect(page.drawn().hasAttribute("data-initialized")).toBe(true);
+
+  page.button("one").style.display = "none";
+  page.choose("two");
+  page.choose("one");
+  expect(page.drawn().hasAttribute("data-initialized"), "a hidden target").toBe(false);
+});
+
 test("a transition of the caller's own goes on when it jumps", async () => {
   const page = mounted(
     { style: { transition: `background-color ${endsByHand}ms`, background: "rgb(0, 0, 0)" } },
@@ -747,4 +760,38 @@ test("in a browser without ResizeObserver it still slides to its target and lies
   page.choose("three");
   await atRest();
   expect(page.offBy()).toBeLessThan(0.1);
+});
+
+test("it slides with a target whose place changes among the children of an element in its parent", async () => {
+  const [parent, setParent] = createSignal<HTMLElement>();
+  const [target, setTarget] = createSignal<HTMLElement>();
+  const host = document.body.appendChild(document.createElement("div"));
+  const dispose = render(
+    () => (
+      <div ref={setParent} style={{ position: "relative", width: "500px" }}>
+        <div data-testid="row" style={{ display: "flex" }}>
+          <button style={{ width: "60px", height: "30px" }}>one</button>
+          <button ref={setTarget} style={{ width: "60px", height: "30px" }}>
+            two
+          </button>
+        </div>
+        <FloatingIndicator
+          data-testid="indicator"
+          target={target()}
+          parent={parent()}
+          transitionDuration={0}
+        />
+      </div>
+    ),
+    host,
+  );
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
+  flush();
+  const indicator = () => host.querySelector("[data-testid=indicator]") as HTMLElement;
+  await expect.poll(() => liesOver(indicator(), target() as HTMLElement)).toBe(true);
+  host.querySelector("[data-testid=row]")?.prepend(target() as HTMLElement);
+  await expect.poll(() => liesOver(indicator(), target() as HTMLElement)).toBe(true);
 });

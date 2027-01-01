@@ -433,3 +433,23 @@ test("a panel that focuses its field as it appears closes a menu that takes focu
   setPanel(true);
   await expect.poll(isOpen).toBe(false);
 });
+
+test.each([true, false])(
+  "a press on an item of a menu that the pointer opened, with returnFocus %s, gives the focus to the target only with it, and scrolls nothing",
+  async (returnFocus) => {
+    const { page } = fruits({ trigger: "hover", returnFocus, trapFocus: false });
+    using _ = page;
+    const button = page.get("target");
+    button.style.marginBottom = "3000px";
+    await userEvent.hover(target());
+    await atRest();
+    (item("Apple").element() as HTMLElement).focus({ preventScroll: true });
+    scrollTo({ top: 500, behavior: "instant" });
+    const before = scrollY;
+    expect(before).toBeGreaterThan(0);
+    (item("Apple").element() as HTMLElement).click();
+    await atRest();
+    expect(document.activeElement === button).toBe(returnFocus);
+    expect(scrollY).toBe(before);
+  },
+);

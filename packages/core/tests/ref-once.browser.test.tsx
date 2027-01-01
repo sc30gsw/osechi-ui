@@ -50,3 +50,13 @@ test("one ref on a Timeline and on its item is called once for each, with its ow
   const owners = given.map(({ classList }) => (classList.contains("list") ? "list" : "item"));
   expect(owners.sort()).toEqual(["item", "list"]);
 });
+
+test("one ref on a Pagination.Root and on its pages is called once for each, with its own element", () => {
+  const { Pagination } = library;
+  const { given } = refCalls((ref) => (
+    <Pagination.Root ref={ref} total={3}>
+      <Pagination.Items ref={ref} />
+    </Pagination.Root>
+  ));
+  expect(given.map(({ tagName }) => tagName).sort()).toEqual(["DIV", "NAV"]);
+});

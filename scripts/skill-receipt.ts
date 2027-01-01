@@ -8,6 +8,8 @@ type ShardReceipt = Receipt & {
 
 const receiptLine = "- Skill checks: ";
 
+const failureLine = "- Skill checks failed: ";
+
 const shardPrefix = (shard: number, shards: number) => `- Skill checks shard ${shard}/${shards}: `;
 
 const entryPattern = /^(\S+) ([0-9a-f]{12})$/;
@@ -23,6 +25,10 @@ export function receiptLineOf(receipts: readonly Receipt[]): string {
   return `${receiptLine}${receipts.map(entryText).join(", ")}`;
 }
 
+export function failureLineOf(failures: readonly Receipt[]): string {
+  return `${failureLine}${failures.map(entryText).join(", ")}`;
+}
+
 export function shardReceiptLineOf(
   shard: { readonly index: number; readonly count: number },
   receipt: Receipt,
@@ -32,16 +38,24 @@ export function shardReceiptLineOf(
   return `${shardPrefix(shard.index, shard.count)}${entryText(receipt)}${needed}`;
 }
 
-function receiptLineBody(line: string): string | undefined {
+function entriesAfter(prefix: string, line: string): Receipt[] {
   const text = line.replace(/\r$/, "").replace(ciTimestamp, "");
-  return text.startsWith(receiptLine) ? text.slice(receiptLine.length) : undefined;
+  if (!text.startsWith(prefix)) return [];
+  return text
+    .slice(prefix.length)
+    .split(",")
+    .flatMap((entry) => {
+      const [, skill, digest] = entryPattern.exec(entry.trim()) ?? [];
+      return skill === undefined || digest === undefined ? [] : [{ skill, digest }];
+    });
 }
 
 export function receiptsOfReceiptLine(line: string): Receipt[] {
-  return (receiptLineBody(line) ?? "").split(",").flatMap((text) => {
-    const [, skill, digest] = entryPattern.exec(text.trim()) ?? [];
-    return skill === undefined || digest === undefined ? [] : [{ skill, digest }];
-  });
+  return entriesAfter(receiptLine, line);
+}
+
+export function failuresOfFailureLine(line: string): Receipt[] {
+  return entriesAfter(failureLine, line);
 }
 
 export function shardReceiptOf(line: string): ShardReceipt | undefined {

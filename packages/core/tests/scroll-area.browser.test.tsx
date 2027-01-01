@@ -352,3 +352,24 @@ test("an Autosize area tells an overflow only once there is one, and needs no ha
   await isMeasured(false);
   await vi.waitFor(() => expect(told).toEqual([true, false]));
 });
+
+test("the corner stays hovered with one scrollbar while the other leaves", async () => {
+  const [scrollbars, setScrollbars] = createSignal<"xy" | "y">("xy");
+  using page = mounted(() => (
+    <ScrollArea h={100} w={200} type="always" scrollbars={scrollbars()}>
+      {content()}
+    </ScrollArea>
+  ));
+  const isHovered = () =>
+    page.host.querySelector(".osechi-ScrollArea-corner")?.hasAttribute("data-hovered");
+  page.host
+    .querySelector('.osechi-ScrollArea-scrollbar[data-orientation="vertical"]')
+    ?.dispatchEvent(new MouseEvent("mouseenter"));
+  flush();
+  expect(isHovered(), "over it").toBe(true);
+  for (const next of ["y", "xy"] as const) {
+    setScrollbars(next);
+    flush();
+  }
+  expect(isHovered(), "the other left and came back").toBe(true);
+});

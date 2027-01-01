@@ -8,7 +8,7 @@ type RadioGroupContextValue = {
   readonly name: () => string;
   readonly press: (value: RadioValue) => void;
   readonly size: () => RadioSize | null | undefined;
-  readonly join: () => CardsOfAGroup & {
+  readonly join: (value: () => RadioValue | undefined) => CardsOfAGroup & {
     readonly ref: (element: HTMLButtonElement) => void;
     readonly tabindex: () => 0 | -1;
   };

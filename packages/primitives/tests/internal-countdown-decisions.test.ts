@@ -45,3 +45,8 @@ test("steps that change nothing give the countdown they took", () => {
   expect(started(run, 5, tenSeconds)).toBe(run);
   expect(changedFrom(tenSeconds)(run, 5, { ...tenSeconds, autoStart: false })).toBe(run);
 });
+
+test("before its start, a countdown toward a date shows 0, a countStart beside it or not", () => {
+  expect(idleCountdown({ ...tenSeconds, target: 100_000 }).count).toBe(0);
+  expect(idleCountdown(tenSeconds).count).toBe(10_000);
+});

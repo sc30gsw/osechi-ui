@@ -12,7 +12,7 @@ import {
 } from "solid-js";
 import { callEach } from "#/src/call-each.ts";
 import { createFloating, type Floating } from "#/src/create-floating.ts";
-import { enterFromWhereItIs, createSettled } from "#/src/create-layer-motion.ts";
+import { createSettled, enterFromWhereItIs } from "#/src/create-layer-motion.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
 import { createDirection } from "#/src/direction.tsx";
 import {

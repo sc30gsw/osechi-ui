@@ -17,8 +17,8 @@ import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import {
   createLayerMotion,
   createOpenSinceMount,
-  layerTransitionWith,
   createSettled,
+  layerTransitionWith,
 } from "#/src/create-layer-motion.ts";
 import type { ModalPartTransitionProps, ModalTransitionProps } from "#/src/modal-motion.ts";
 import { addOpenModal, escapeOpenModals } from "#/src/modal-escape.ts";

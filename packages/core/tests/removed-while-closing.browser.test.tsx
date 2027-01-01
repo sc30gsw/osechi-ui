@@ -22,6 +22,7 @@ afterEach(() => {
 });
 
 interface Item {
+  readonly disabled: boolean;
   readonly opened: boolean;
   readonly onEnd: () => void;
 }
@@ -60,7 +61,7 @@ const layers: Readonly<Record<string, (item: Accessor<Item>) => JSX.Element>> = 
     </Drawer>
   ),
   Menu: (item) => (
-    <Menu opened={item().opened} transitionProps={transitionOf(item)}>
+    <Menu disabled={item().disabled} opened={item().opened} transitionProps={transitionOf(item)}>
       <Menu.Target>
         <button type="button">Target</button>
       </Menu.Target>
@@ -81,7 +82,7 @@ const layers: Readonly<Record<string, (item: Accessor<Item>) => JSX.Element>> = 
     </Modal>
   ),
   Popover: (item) => (
-    <Popover opened={item().opened} transitionProps={transitionOf(item)}>
+    <Popover disabled={item().disabled} opened={item().opened} transitionProps={transitionOf(item)}>
       <Popover.Target>
         <button type="button">Target</button>
       </Popover.Target>
@@ -91,6 +92,7 @@ const layers: Readonly<Record<string, (item: Accessor<Item>) => JSX.Element>> = 
   Tooltip: (item) => (
     <Tooltip
       label={<span data-testid="content">Content</span>}
+      disabled={item().disabled}
       opened={item().opened}
       transitionProps={transitionOf(item)}
     >
@@ -103,7 +105,11 @@ test.for(Object.entries(layers))(
   "%s removed while it closes reads nothing of the value that the app took away, and tells no end",
   async ([, layer]) => {
     let ends = 0;
-    const at = (opened: boolean): Item => ({ opened, onEnd: () => void (ends += 1) });
+    const at = (opened: boolean): Item => ({
+      disabled: false,
+      opened,
+      onEnd: () => void (ends += 1),
+    });
     const [item, setItem] = createSignal<Item | undefined>(at(false));
     using page = shown(() => <Show when={item()}>{(held) => layer(held)}</Show>);
     setItem(at(true));

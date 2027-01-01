@@ -36,13 +36,13 @@ export function createSettled(
   shown: () => boolean,
   settled: (shown: boolean) => void,
 ): (shown: boolean) => void {
-  let isRemoved = false;
+  let disposed = false;
   onCleanup(() => {
-    isRemoved = true;
+    disposed = true;
   });
   const tell = (nowShown: boolean) =>
     untrack(() => {
-      if (!isRemoved && nowShown === shown()) settled(nowShown);
+      if (!disposed && nowShown === shown()) settled(nowShown);
     });
   return (nowShown) => (nowShown ? tell(true) : queueMicrotask(() => tell(false)));
 }

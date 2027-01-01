@@ -9,7 +9,7 @@ const armedTime = 3000;
 
 function armAt(armed: number | undefined, now: number): Arm {
   if (armed === undefined) return "off";
-  return now - armed < doublePressTime ? "fresh" : "ready";
+  return now - armed < doublePressTime ? "tooSoon" : "ready";
 }
 
 export function isDisabled(button: Element): boolean {

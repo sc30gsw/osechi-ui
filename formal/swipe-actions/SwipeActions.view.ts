@@ -14,25 +14,13 @@ type Vars = {
   heard: TlaValue;
 };
 
-const placeWords: Readonly<Record<string, string>> = {
-  here: "is there",
-  leaving: "leaves",
-  gone: "is gone",
-};
-
 export function state({ held, placeA, placeB }: Vars): string {
   const open = stringIn(held, where);
-  const rows = [
-    ["a", stringIn(placeA, where)],
-    ["b", stringIn(placeB, where)],
-  ] as const;
-  return rows
-    .map(([row, place]) =>
-      place === "here" && open === row
-        ? `Row ${row} is open`
-        : `Row ${row} ${placeWords[place] ?? place}`,
-    )
-    .join(", ");
+  const places = { a: stringIn(placeA, where), b: stringIn(placeB, where) };
+  const isOpen = (open === "a" || open === "b") && places[open] === "here";
+  const leaves = Object.values(places).includes("leaving");
+  if (isOpen) return leaves ? "One row is open, the other leaves" : "One row is open";
+  return leaves ? "A row leaves, no row is open" : "No row is open";
 }
 
 const steps: Readonly<Record<string, string>> = {
@@ -58,6 +46,6 @@ export function step(label: string, _: Vars, to: Vars): string {
   const heard = stringIn(to.heard, where);
   const ran = heard === "full pull" ? ", and the app runs the main action" : "";
   if (asked === "nothing") return `${told}${ran}`;
-  const request = asked === "none" ? "close it" : `open row ${asked}`;
+  const request = asked === "none" ? "close it" : "open a row";
   return `${told}${ran}, and the app is asked to ${request}`;
 }

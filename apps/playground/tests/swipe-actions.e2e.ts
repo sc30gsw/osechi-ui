@@ -131,7 +131,7 @@ describe("SwipeActions in a freshly hydrated page", () => {
     await caption(
       browser,
       component,
-      "行の六割を越えて引いた後：「Delete」が行を覆いました。",
+      "行の六割を越えて引いた後：「Delete」が「Mute」を覆いました。",
       still("full-pull-undone", row("Ann")),
     );
     await finger.to(-120);

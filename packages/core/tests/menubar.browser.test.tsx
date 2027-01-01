@@ -443,8 +443,12 @@ test("a controller given later takes the menus over from the Menubar's own state
     );
   });
   await shows("Edit");
+  target("Edit").focus();
+  await userEvent.keyboard("{ArrowDown}");
+  await focuses("Undo");
   setGiven(true);
   await shows();
+  await focuses("Edit");
   made[0].openMenu(2);
   await shows("View");
   expect(page.get("View list").getAttribute("role")).toBe("menu");

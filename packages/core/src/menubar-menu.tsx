@@ -26,7 +26,7 @@ export type MenubarMenuProps = Omit<
 > & {
   /** On unless `false`: Escape pressed in the menu closes it. Escape pressed on the target closes it whatever this is. */
   closeOnEscape?: boolean;
-  /** The menu does not open, and its target looks and acts disabled. An open menu closes, and shows again if nothing else was opened or closed before this is off. */
+  /** The menu does not open, and its target looks and acts disabled. An open menu closes. It shows again once this is off, unless the pointer, a key or a command has reached the `Menubar` in between. */
   disabled?: boolean;
   /** The `tabindex` of every item, `-1` unless given. Tab pressed on an item closes the menu and leaves the Menubar whatever this is. */
   menuItemTabIndex?: -1 | 0;
@@ -58,8 +58,8 @@ export function MenubarMenu(rawProps: MenubarMenuProps): JSX.Element {
   const holdsTheFocus = () => entry()?.dropdown()?.contains(document.activeElement) === true;
   const takesTheFocus = () => {
     const { active, entries, wanted } = bar();
-    const next = entry()?.isDisabled() ? active() : index();
-    return entries()[wanted()?.menu ?? next]?.target;
+    const other = wanted()?.menu ?? (entry()?.isDisabled() ? active() : undefined);
+    return (other === undefined ? entry() : entries()[other])?.target;
   };
   createEffect(
     () => !opened() && untrack(holdsTheFocus),

@@ -1,4 +1,5 @@
 import { expect } from "vite-plus/test";
+import { dataGridMembers, twoRowsSelected } from "#/spec/data-grid-members.ts";
 import { rowOrderEntries } from "#/spec/data-grid-row-order.ts";
 import {
   computed,
@@ -23,6 +24,7 @@ import { rootPromises } from "#/spec/system-props.ts";
 const reference = {
   props: [
     "borderColor",
+    "children",
     "columns",
     "data",
     "emptyState",
@@ -58,6 +60,7 @@ const reference = {
   ],
   parts: [
     "root",
+    "frame",
     "scrollContainer",
     "table",
     "thead",
@@ -76,6 +79,13 @@ const reference = {
     "dragHandle",
     "rowNumber",
     "emptyState",
+    "toolbar",
+    "globalFilter",
+    "rowCount",
+    "selectionBar",
+    "selectionBarCount",
+    "selectionBarClose",
+    "clearSelection",
   ],
   variables: [
     "--data-grid-border-color",
@@ -971,6 +981,54 @@ const layoutEntries: GridEntry[] = [
   },
 ];
 
+const barEntries: GridEntry[] = [
+  {
+    id: "DataGrid.bars.children",
+    says: "a toolbar stands over the rows, a selection bar takes its place while rows are selected, and other children stand under the rows",
+    about: "prop children",
+    fixture: fixture("DataGrid", { store: twoRowsSelected }, [
+      fixture("DataGridRowCount", {}),
+      fixture("DataGridToolbar", {}, "Tools"),
+      fixture("DataGridSelectionBar", {}, "Move"),
+    ]),
+    assert: ({ root, at }) => {
+      const bar = at({ of: "DataGridSelectionBar", part: "root" });
+      const toolbar = at({ of: "DataGridToolbar", part: "root" });
+      const count = at({ of: "DataGridRowCount", part: "root" });
+      expect([...at({ part: "frame" }).children]).toEqual([
+        bar,
+        toolbar,
+        at({ part: "scrollContainer" }),
+        count,
+      ]);
+      expect(computed(at({ part: "frame" }), "display")).toBe("contents");
+      expect(computed(toolbar, "display")).toBe("none");
+      expect(root.dataset.selectionBarVisible).toBe("");
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.bars.floating",
+    says: "beside a floating selection bar the frame of the toolbar and the rows takes the look of the card",
+    about: "part frame",
+    fixture: fixture("DataGrid", { store: twoRowsSelected }, [
+      fixture("DataGridToolbar", {}, "Tools"),
+      fixture("DataGridSelectionBar", { floating: true }, "Move"),
+    ]),
+    assert: ({ root, at }) => {
+      const frame = at({ part: "frame" });
+      const bar = at({ of: "DataGridSelectionBar", part: "root" });
+      expect([...root.children]).toEqual([frame, bar]);
+      expect(frame.contains(at({ of: "DataGridToolbar", part: "root" }))).toBe(true);
+      expect(frame.contains(at({ part: "table" }))).toBe(true);
+      expect(computed(root, "border-top-style")).toBe("none");
+      expect(computed(root, "background-color")).toBe("rgba(0, 0, 0, 0)");
+      expect(computed(frame, "border-top-style")).toBe("solid");
+    },
+    status: "holds",
+  },
+];
+
 const resizeEntries: GridEntry[] = [
   {
     id: "DataGrid.resize.last-column",
@@ -1013,7 +1071,18 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
       reference,
       fixture: untyped,
       otherPartsWith: { data: records },
-      partsElsewhere: ["resizeHandle", "resizeGuide", "dragHandle"],
+      partsElsewhere: [
+        "resizeHandle",
+        "resizeGuide",
+        "dragHandle",
+        "toolbar",
+        "globalFilter",
+        "rowCount",
+        "selectionBar",
+        "selectionBarCount",
+        "selectionBarClose",
+        "clearSelection",
+      ],
       statuses: { ...layoutStatuses, "static classes": "holds" },
     }),
     ...rootPromises<typeof reference>("DataGrid", untyped),
@@ -1027,5 +1096,7 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
     ...layoutEntries,
     ...resizeEntries,
     ...rowOrderEntries,
+    ...barEntries,
+    ...dataGridMembers,
   ],
 };

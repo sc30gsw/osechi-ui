@@ -875,6 +875,15 @@ const resizing: readonly Entry[] = [
   },
   {
     ...holds,
+    id: "FloatingWindow.resize-handle.ref",
+    says: "a ref on the handle is called once",
+    about: "export FloatingWindow.ResizeHandle",
+    fixture: fixture("Box", {}, "Stand"),
+    assert: ({ beside }) =>
+      expect(heardSince(() => beside(resizable({}, { ref: hears("ref") })))).toHaveLength(1),
+  },
+  {
+    ...holds,
     id: "FloatingWindow.resize-handle.leaves",
     says: "a window that leaves the page in the middle of a resize still tells onResizeEnd",
     about: "prop onResizeEnd",

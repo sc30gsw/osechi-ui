@@ -149,7 +149,7 @@ export function FloatingWindowResizeHandle(rawProps: FloatingWindowResizeHandleP
       {...root}
       role="separator"
       tabindex={props.tabindex ?? (isResizable() ? 0 : undefined)}
-      ref={[drag.ref, untrack(() => root.ref) ?? []]}
+      ref={drag.ref}
       onMouseDown={keepsTheFocus(() => props.onMouseDown)}
       onKeyDown={(event) => {
         callHandler(props.onKeyDown, event);

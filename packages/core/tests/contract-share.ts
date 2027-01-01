@@ -3,6 +3,7 @@ export const contractFiles = [
   "packages/core/tests/component-contract-2.test.tsx",
   "packages/core/tests/component-contract-3.test.tsx",
   "packages/core/tests/component-contract-4.test.tsx",
+  "packages/core/tests/component-contract-5.test.tsx",
 ] as const;
 
 export const contractBody = contractFiles[0];

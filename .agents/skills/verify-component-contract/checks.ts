@@ -25,7 +25,8 @@ const boxCaseFiles = ["packages/core/tests/box.test.tsx", "packages/core/tests/c
 
 export default skillChecks({
   run: [
-    { tool: "vitest", files: contractFiles, seed: -413326733 },
+    { tool: "vitest", files: contractFiles.slice(0, 3), seed: -413326733 },
+    { tool: "vitest", files: contractFiles.slice(3), seed: -413326733 },
     { tool: "vitest", files: fixedCaseTests, seed: -413326733 },
   ],
   breaks: [

@@ -8,7 +8,6 @@ export const scrollerFixtures = {
     takesDisplay: true,
     polymorphic: false,
     containerInsideRoot: true,
-    drawnBy: { chevron: "AccordionChevron" },
     elementProps: { children: true, endControlIcon: true, startControlIcon: true },
     props: {
       children: "Content",

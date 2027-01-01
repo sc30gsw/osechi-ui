@@ -24,6 +24,8 @@ import { writingDirection } from "#/src/writing-direction.stylex.ts";
 
 const end = '[data-position="end"]';
 const rightToLeft = `:where(${writingDirection.rightToLeft})`;
+const forcedColors = "@media (forced-colors: active)";
+const roomForARing = "0.25rem";
 const mouse = "@media (hover: hover)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
@@ -41,7 +43,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     display: "flex",
     maxWidth: "100%",
-    overflow: "hidden",
+    overflowX: "clip",
     position: "relative",
   },
   container: {
@@ -52,6 +54,7 @@ const styles = stylex.create({
     },
     flexBasis: 0,
     flexGrow: 1,
+    marginBlock: `calc(-1 * ${roomForARing})`,
     minWidth: 0,
     outlineColor: focusRing.color,
     outlineOffset: focusRing.inside,
@@ -59,6 +62,7 @@ const styles = stylex.create({
     outlineWidth: focusRing.width,
     overflowX: "auto",
     overflowY: "hidden",
+    paddingBlock: roomForARing,
     scrollbarWidth: "none",
     WebkitUserSelect: { default: null, "[data-draggable]": "none" },
     userSelect: { default: null, "[data-draggable]": "none" },
@@ -85,7 +89,7 @@ const styles = stylex.create({
     WebkitTapHighlightColor: "transparent",
     alignItems: "center",
     appearance: "none",
-    backgroundColor: "transparent",
+    backgroundColor: { default: "transparent", [forcedColors]: "Canvas" },
     backgroundImage:
       "linear-gradient(var(--scroller-fade), var(--scroller-background-color) 40%, transparent)",
     borderStyle: "none",
@@ -191,7 +195,6 @@ export function Scroller(rawProps: ScrollerProps) {
       "startControlProps",
       "withControls",
     ],
-    drawnByComponents: ["chevron"],
     variables: {
       "scroller-background-color": "edgeGradientColor",
       "scroller-control-size": () =>
@@ -259,7 +262,6 @@ export function Scroller(rawProps: ScrollerProps) {
           given={props.startControlProps}
           icon={props.startControlIcon}
           part={part}
-          unstyled={props.unstyled}
           onElement={(element) => {
             elements.start = element;
           }}
@@ -285,7 +287,6 @@ export function Scroller(rawProps: ScrollerProps) {
           given={props.endControlProps}
           icon={props.endControlIcon}
           part={part}
-          unstyled={props.unstyled}
           onElement={(element) => {
             elements.end = element;
           }}

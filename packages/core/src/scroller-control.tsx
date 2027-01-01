@@ -22,7 +22,6 @@ type ControlProps = {
   readonly position: "start" | "end";
   readonly scroll: () => void;
   readonly shown: boolean;
-  readonly unstyled: boolean | undefined;
 };
 
 export function ScrollerControl(props: ControlProps): JSX.Element {
@@ -33,21 +32,11 @@ export function ScrollerControl(props: ControlProps): JSX.Element {
   }));
   return (
     <button
+      {...omit(props.given ?? {}, "class", "onClick", "ref", "style")}
       {...buttonAttributes({ component: "button" }, props.given?.type)}
       aria-label={props.given?.["aria-label"] ?? props.label}
       aria-hidden={props.given?.["aria-hidden"] ?? (props.shown ? undefined : "true")}
       tabindex={props.given?.tabindex ?? (props.shown ? 0 : -1)}
-      {...omit(
-        props.given ?? {},
-        "aria-hidden",
-        "aria-label",
-        "class",
-        "onClick",
-        "ref",
-        "style",
-        "tabindex",
-        "type",
-      )}
       {...own}
       data-position={props.position}
       data-hidden={props.shown ? undefined : ""}
@@ -59,7 +48,11 @@ export function ScrollerControl(props: ControlProps): JSX.Element {
     >
       <Show
         when={rendersSomething(icon())}
-        fallback={<AccordionChevron {...props.part("chevron")} unstyled={props.unstyled} />}
+        fallback={
+          <span {...props.part("chevron")}>
+            <AccordionChevron />
+          </span>
+        }
       >
         {icon()}
       </Show>

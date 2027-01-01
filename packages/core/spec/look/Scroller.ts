@@ -9,13 +9,10 @@ export const scrollerLook: LookSpec = [
   ...schemes.map((scheme) =>
     looks(both, "color", visualReference[scheme].muted, undefined, { ...control, scheme }),
   ),
-  ...schemes.map((scheme) =>
-    looks(both, "color", visualReference[scheme].foreground, undefined, {
-      ...control,
-      scheme,
-      state: "pressed",
-    }),
-  ),
+  looks(both, "transform", "rotate(90deg) scale(0.9)", undefined, {
+    at: { part: "chevron" },
+    state: "pressed",
+  }),
   looks(both, "opacity", "1", undefined, control),
   looks(fixture("Scroller", {}, "Content"), "opacity", "0", undefined, control),
   looks(both, "transition-property", "opacity, color", undefined, control),

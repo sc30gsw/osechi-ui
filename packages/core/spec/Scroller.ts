@@ -162,11 +162,70 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: "Scroller.controls.turned-with-the-page",
+    says: "a scroller under a DirectionProvider names its controls after their new sides when the page turns",
+    about: "part control",
+    fixture: { ...unbuilt("DirectionProvider", {}, [scroller()]), pageDir: "ltr" },
+    assert: async ({ all, container: page }) => {
+      const names = () =>
+        all({ of: "Scroller", part: "control" }).map((control) =>
+          control.getAttribute("aria-label"),
+        );
+      expect(names()).toEqual(["Scroll left", "Scroll right"]);
+      page.ownerDocument.documentElement.dir = "rtl";
+      await expect.poll(names).toEqual(["Scroll right", "Scroll left"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Scroller.container.room-for-a-ring",
+    says: "the scroller is as high as its items, and leaves 4 pixels over and under them where a focus ring is not cut",
+    about: "part container",
+    fixture: scroller(),
+    assert: ({ at, root }) => {
+      const scrolled = at(container).getBoundingClientRect();
+      const own = root.getBoundingClientRect();
+      expect(own.height, "its height").toBe(32);
+      expect([own.top - scrolled.top, scrolled.bottom - own.bottom], "the room").toEqual([4, 4]);
+      expect(computed(root, "overflow-y")).toBe("visible");
+    },
+    status: "holds",
+  },
+  {
+    id: "Scroller.controls.forced-colours",
+    says: "in forced colours a control has a ground, so its chevron is not drawn over an item",
+    about: "part control",
+    media: { forcedColors: true },
+    fixture: scroller(),
+    assert: (found) => {
+      expect(computed(controlsOf(found).end, "background-color")).not.toBe("rgba(0, 0, 0, 0)");
+    },
+    status: "holds",
+  },
+  {
+    id: "Scroller.unstyled.chevron",
+    says: "an unstyled scroller keeps its chevrons 16 pixels wide",
+    about: "part chevron",
+    fixture: scroller({ unstyled: true }),
+    assert: ({ all }) => {
+      const widths = all({ part: "control" }).map(
+        (control) => control.querySelector("svg")?.getBoundingClientRect().width,
+      );
+      expect(widths).toEqual([16, 16]);
+    },
+    status: "holds",
+  },
+  {
     id: "Scroller.controls.props-without-a-value",
-    says: "a prop of a control that is given no value leaves its type, its name and its place in the tab order",
+    says: "a prop of a control that is given no value leaves its type, its name, its place in the tab order and what hides it",
     about: "prop startControlProps",
     fixture: scroller({
-      startControlProps: { "aria-label": undefined, tabindex: undefined, type: undefined },
+      startControlProps: {
+        "aria-hidden": undefined,
+        "aria-label": undefined,
+        tabindex: undefined,
+        type: undefined,
+      },
     }),
     assert: async (found) => {
       await showing(found, ["end"]);
@@ -174,6 +233,7 @@ const entries: readonly Entry[] = [
       expect(start.getAttribute("type")).toBe("button");
       expect(start.getAttribute("aria-label")).toBe("Scroll left");
       expect(start.tabIndex, "its tab stop while hidden").toBe(-1);
+      expect(start.getAttribute("aria-hidden")).toBe("true");
     },
     status: "holds",
   },
@@ -189,6 +249,7 @@ const entries: readonly Entry[] = [
       expect(end.getAttribute("aria-label")).toBe("Scroll left");
       expect(turnsOf(found), "the chevrons").toEqual([-1, 1]);
       expect(computed(start, "background-image"), "the fade").toContain("to left");
+      expect(computed(end, "background-image"), "the end's fade").not.toContain("to left");
       expect(start.getBoundingClientRect().right, "the start").toBe(
         found.root.getBoundingClientRect().right,
       );

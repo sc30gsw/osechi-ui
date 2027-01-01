@@ -59,7 +59,7 @@ export default skillChecks({
       why: "An app that imports the base and one file for each component it names must see each of them whole.",
       edits: [
         {
-          file: "packages/core/component-stylesheets.mjs",
+          file: "packages/core/component-stylesheets.ts",
           replace: "importClosure(entries.map((file) => join(directory, file)))",
           with: "entries.map((file) => join(directory, file))",
         },

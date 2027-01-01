@@ -1,6 +1,6 @@
 ---
 name: verify-formal-timer-run
-description: Model-checks with TLC, on a hand-written TLA+ model, what createTimer shows and calls as it starts, pauses, resets, restarts and ticks on time or late, and as countdown, startMs, targetMs and interval change, with and without autoStart, replays every step of the model's state graph against the kernel in packages/core/src/timer-states.ts that createTimer calls, and against the built hook in the browser project with a clock moved by hand. Use when a change edits createTimer, Timer, packages/core/src/timer-states.ts, packages/core/src/timer-span.ts, formal/timer-run, tests/formal-timer-run-differential.test.ts, tests/support/formal-timer-run-successors.ts or packages/core/tests/timer-run-model.browser.test.tsx.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/timer-states.ts, what createTimer shows and calls as it starts, pauses, resets, restarts and ticks on time or late, and as countdown, startMs, targetMs and interval change, with and without autoStart, and replays every step of the model's state graph against the built hook in the browser project with a clock moved by hand. Use when a change edits createTimer, Timer, packages/core/src/timer-states.ts, packages/core/src/timer-span.ts, formal/timer-run or packages/core/tests/timer-run-model.browser.test.tsx.
 ---
 
 # Verify formal timer run
@@ -9,7 +9,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, what createTim
 
 `createTimer` counts up or down from `startMs`. A run ends at `targetMs`, or at 0 for a countdown without one, and calls `onComplete` once. While it runs, one timer waits for the next tick, no later than the end. A tick counts all the time since the last one, however late it comes, and plans a later one. A pause keeps the exact time, and a start goes on from it. A new `startMs` or `countdown` stops the timer at the new start. A new `targetMs` or `interval` shows nothing new until the next tick.
 
-`formal/timer-run/TimerRun.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `TimerRun.cfg`. The model restates the kernel in `packages/core/src/timer-states.ts`, through which `createTimer` takes every step. `tests/formal-timer-run-differential.test.ts` ties the two: from every state TLC reaches, the state the kernel gives for each step is the one the model takes. `packages/core/tests/timer-run-model.browser.test.tsx` ties the model to the hook: it takes every step of the graph with a clock and a timer moved by hand, and compares the time, whether it runs or is paused, the callbacks and when the next tick is due.
+`formal/timer-run/TimerRun.tla.ts` is the model of that behaviour. Its steps call the kernel in `packages/core/src/timer-states.ts`, through which `createTimer` takes every step. So tla-ts checks the model's rules on the code that ships. `packages/core/tests/timer-run-model.browser.test.tsx` ties the model to the hook: it takes every step of the graph with a clock and a timer moved by hand, and compares the time, whether it runs or is paused, the callbacks and when the next tick is due.
 
 ## Covered code
 
@@ -18,8 +18,8 @@ description: Model-checks with TLC, on a hand-written TLA+ model, what createTim
 | `packages/core/src/timer-states.ts`: `idleTimer`, `reset`, `restarted`, `started`, `paused`, `ticked`, `changedFrom` | The pure kernel that takes each step from the timer, the clock and the options. |
 | `packages/core/src/timer-span.ts`: `endOf`, `leftAt`, `countedAt` | Where a run ends, and how much of it is counted and left. |
 | `packages/core/src/create-timer.ts`: `createTimer` | The hook that steps the kernel, sets the timer and calls the callbacks, which the browser replay drives. |
-| `formal/timer-run` | The model `TimerRun.tla` with its `.cfg`, its chart setup and its view. |
-| `tests/formal-timer-run-differential.test.ts`, `tests/support/formal-timer-run-successors.ts` | The kernel replay, and the number of states pinned, 12274. |
+| `formal/timer-run` | The model `TimerRun.tla.ts`, its chart setup and its view. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/timer-run-model.browser.test.tsx` | The browser replay of every step of the graph. |
 
 ## Run it
@@ -27,6 +27,8 @@ description: Model-checks with TLC, on a hand-written TLA+ model, what createTim
 ```sh
 node scripts/run-skill-checks.ts verify-formal-timer-run
 ```
+
+When a kernel or a model changes, run `node scripts/check-model-guards.ts formal/timer-run/TimerRun.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
 
 ## What holds
 
@@ -38,7 +40,7 @@ node scripts/run-skill-checks.ts verify-formal-timer-run
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The model's clock takes whole steps and only goes forward. A timer fires at any instant from the one it is due. A browser can run one a little early, and `createTimer` takes up to 4 ms as on time before the kernel sees it. The entry `createTimer.clock.early` in `packages/core/spec/createTimer.ts` checks that.
 - One option changes at a time, or none ever does, which is the setup the chart draws.
 

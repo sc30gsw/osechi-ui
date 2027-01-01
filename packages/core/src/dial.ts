@@ -3,10 +3,12 @@ import type { JSX } from "@solidjs/web";
 import { untrack } from "solid-js";
 import { angleAfter, nearestStop } from "#/src/angle-values.ts";
 import { callHandler } from "#/src/call-handler.ts";
-import { offFieldset } from "#/src/off-fieldset.stylex.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 import { afterSignal, type SliderDrag, type SliderSignal } from "#/src/slider-states.ts";
 import { moveOf } from "#/src/slider-values.ts";
+
+const inAnOffFieldset =
+  ":is(fieldset:disabled > :not(legend:first-of-type), fieldset:disabled > :not(legend:first-of-type) *)";
 
 type OwnAttributes = Pick<
   JSX.HTMLAttributes<HTMLDivElement>,
@@ -79,7 +81,7 @@ export function createDial(props: DialProps, stops?: () => readonly number[] | u
   const isOff = () =>
     props.disabled === true ||
     props.readOnly === true ||
-    elements.root?.matches(offFieldset.inside) === true;
+    elements.root?.matches(inAnOffFieldset) === true;
   const take = (signal: SliderSignal) => {
     const { drag, change, end } = afterSignal(state.drag, signal, isOff());
     state.drag = drag;

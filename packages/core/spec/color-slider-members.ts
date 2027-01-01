@@ -274,27 +274,37 @@ export function colorSliderEntries({
     {
       ...holds,
       id: `${component}.layout.press-area`,
-      says: "a press 12px over or under the middle of the track reaches the slider at every size",
+      says: "a press 11px over or under the middle of the smallest track reaches the slider, also beside another one of its size",
       about: "part root",
-      fixture: slider({ value: 0, size: "xs", style: { "margin-block": "2rem" } }),
+      fixture: slider({ value: 0, size: "xs", style: { "margin-block-start": "2rem" } }),
       assert: ({ root }) => {
-        root.scrollIntoView({ block: "center" });
-        const { left, top, width, height } = root.getBoundingClientRect();
-        for (const away of [-11, 11])
-          expect(
-            root.contains(document.elementFromPoint(left + width / 2, top + height / 2 + away)),
-            `${away}px`,
-          ).toBe(true);
+        const expectReached = (where: string) => {
+          root.scrollIntoView({ block: "center" });
+          const { left, top, width, height } = root.getBoundingClientRect();
+          for (const away of [-11, 11])
+            expect(
+              root.contains(document.elementFromPoint(left + width / 2, top + height / 2 + away)),
+              `${where}, ${away}px`,
+            ).toBe(true);
+        };
+        expectReached("alone");
+        const other = root.cloneNode(true);
+        if (!(other instanceof HTMLElement)) throw new Error("The copy is no element.");
+        other.style.marginBlockStart = "";
+        root.after(other);
+        expectReached("over another one");
+        other.remove();
       },
     },
     {
       ...holds,
       id: `${component}.direction.kept`,
-      says: "from right to left the track, the thumb, the pointer and the keys stay as they are",
+      says: "from right to left the track, the thumb, the pointer and the keys stay as they are, and ms goes to the right",
       about: "part thumb",
-      fixture: slider({ value: 0 }),
+      fixture: slider({ value: 0, ms: 40 }),
       assert: async ({ root, at, container }) => {
         container.dir = "rtl";
+        expect(computed(root, "margin-right"), "ms").toBe("40px");
         heard.length = 0;
         expect(shareOf({ root, at }), "the thumb").toBeCloseTo(0, 2);
         await pressAt(root, 0.25);

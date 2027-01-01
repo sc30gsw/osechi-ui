@@ -3,7 +3,6 @@ import { colorWheelVariables } from "#/src/ColorWheel.variables.ts";
 import { createDial, dialKeys } from "#/src/dial.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import type { HiddenInputProps } from "#/src/input-field-props.ts";
-import { offFieldset } from "#/src/off-fieldset.stylex.ts";
 import {
   createParts,
   defaultsOf,
@@ -18,6 +17,8 @@ import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
+const inAnOffFieldset =
+  ":is(fieldset:disabled > :not(legend:first-of-type), fieldset:disabled > :not(legend:first-of-type) *)";
 const inside = "calc(100% - var(--cw-thickness))";
 const hole = `radial-gradient(circle farthest-side, transparent calc(${inside} - 0.5px), #000 calc(${inside} + 0.5px))`;
 const outerLine =
@@ -34,25 +35,25 @@ const styles = stylex.create({
     cursor: {
       default: tokens["--osechi-cursor-type"],
       "[data-disabled]": "not-allowed",
-      [offFieldset.inside]: "not-allowed",
+      [inAnOffFieldset]: "not-allowed",
     },
     filter: {
       default: "none",
       "[data-disabled]": "grayscale(0.6)",
-      [offFieldset.inside]: "grayscale(0.6)",
+      [inAnOffFieldset]: "grayscale(0.6)",
     },
     height: "var(--cw-size)",
     opacity: {
       default: 1,
       "[data-disabled]": statuses.disabledOpacity,
-      [offFieldset.inside]: statuses.disabledOpacity,
+      [inAnOffFieldset]: statuses.disabledOpacity,
     },
     outlineStyle: "none",
     position: "relative",
     touchAction: {
       default: "none",
       "[data-disabled]": "auto",
-      [offFieldset.inside]: "auto",
+      [inAnOffFieldset]: "auto",
     },
     userSelect: "none",
     width: "var(--cw-size)",
@@ -90,7 +91,7 @@ const styles = stylex.create({
     top: "calc(50% - var(--cw-thumb-size) / 2)",
     transform:
       "rotate(var(--color-wheel-at)) translateY(calc((var(--cw-thickness) - var(--cw-size)) / 2))",
-    visibility: { default: "visible", [offFieldset.inside]: "hidden" },
+    visibility: { default: "visible", [inAnOffFieldset]: "hidden" },
     width: "var(--cw-thumb-size)",
   },
 });

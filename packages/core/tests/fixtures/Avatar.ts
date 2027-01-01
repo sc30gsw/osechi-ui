@@ -10,6 +10,7 @@ export const avatarFixtures = {
     elementProps: { children: true },
     props: { children: "AL" },
     partsMissingFromServerMarkup: ["image"],
+    paintsAColor: true,
   },
   AvatarGroup: {
     tag: "div",

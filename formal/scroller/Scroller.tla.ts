@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import {
   type Drag,
   dragAfter,
@@ -93,10 +94,11 @@ export const switchDraggable = () => {
 
 type Before = { draggable: boolean; drag: Drag; swallowing: boolean };
 
-/** @always */
-export const aDragStartsAtAPressWhileDraggable = (before: Before) =>
-  before.drag !== "none" || drag === "none" || (before.draggable && drag === "near");
+export const aDragStartsAtAPressWhileDraggable = TLA.always(
+  (before: Before) =>
+    before.drag !== "none" || drag === "none" || (before.draggable && drag === "near"),
+);
 
-/** @always */
-export const onlyAnArmedSwallowTakesAClick = (before: Before) =>
-  click !== "swallowed" || before.swallowing;
+export const onlyAnArmedSwallowTakesAClick = TLA.always(
+  (before: Before) => click !== "swallowed" || before.swallowing,
+);

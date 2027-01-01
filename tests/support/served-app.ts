@@ -1,6 +1,6 @@
 import type { Browser, Locator } from "playwright";
 import { afterAll, beforeAll, describe } from "vite-plus/test";
-import { browserType, enginesToVerify } from "#/scripts/browser-engines.mjs";
+import { browserType, enginesToVerify } from "#/scripts/browser-engines.ts";
 export function inEveryEngine(define: (browser: () => Browser) => void): void {
   describe.each(enginesToVerify())("in %s", (engine) => {
     let browser: Browser;

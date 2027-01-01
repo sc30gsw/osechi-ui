@@ -155,7 +155,7 @@ describe("DataGrid in a freshly hydrated page", () => {
   test("a press on a row names its record", async ({ browser, hydrated }) => {
     await focusOn(browser, dataGridComponentId, component);
     const grid = driving(hydrated);
-    await grid.cell("Leeds").click();
+    await grid.table.getByRole("cell", { name: "Leeds", exact: true }).click();
     await expect.poll(grid.pressed).toBe("Person 2");
     await caption(browser, component, "2 行目を押すと、その行のデータが onRowClick に渡る。");
   });
@@ -193,5 +193,151 @@ describe("DataGrid in a freshly hydrated page", () => {
     await expect.poll(focused).toBe(null);
     expect(await tabStops()).toEqual(["person-2"]);
     await caption(browser, component, "Escape で行から離れ、Tab で同じ行に戻る。");
+  });
+
+  test("boxes, clicks and Shift select invoices, but not one that may not be selected", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, dataGridComponentId, component);
+    const { section } = driving(hydrated);
+    const grid = section.getByRole("table").nth(2);
+    const boxes = grid.getByRole("checkbox", { name: "Select invoice", exact: true });
+    const every = grid.getByRole("checkbox", { name: "Select all invoices", exact: true });
+    const row = (number: string) => grid.getByRole("cell", { name: number, exact: true });
+    const readout = section.getByRole("status", { name: dataGridComponentNames.selected });
+    const selected = () => readout.textContent();
+    const whole = (number: string) => grid.getByRole("row").filter({ hasText: number });
+    const refused = { image: "refused-box", parts: [whole("INV-3"), readout] };
+    expect(await boxes.nth(2).isDisabled()).toBe(true);
+    await readout.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    await caption(browser, component, "押す前：INV-3 は選べない行。", refused);
+    await boxes.nth(2).click({ force: true });
+    expect(await selected()).toBe("none");
+    await caption(
+      browser,
+      component,
+      "INV-3 のチェックボックスを押した後：何も選ばれない。",
+      refused,
+    );
+    const ranged = { image: "shift-range", parts: [boxes.nth(0), boxes.nth(1), readout] };
+    await caption(browser, component, "押す前：どの行も選ばれていない。", ranged);
+    await boxes.nth(0).click();
+    await expect.poll(selected).toBe("INV-1");
+    await caption(
+      browser,
+      component,
+      "INV-1 のチェックボックスを押した後：1 行が選ばれる。",
+      ranged,
+    );
+    await boxes.nth(1).click({ modifiers: ["Shift"] });
+    await expect.poll(selected).toBe("INV-1, INV-2");
+    expect(await every.isChecked()).toBe(true);
+    await caption(
+      browser,
+      component,
+      "Shift を押しながら INV-2 を押した後：2 行が選ばれる。",
+      ranged,
+    );
+    await every.click();
+    await expect.poll(selected).toBe("none");
+    await row("INV-2").click();
+    await expect.poll(selected).toBe("INV-2");
+    const alone = { image: "row-click", parts: [whole("INV-1"), whole("INV-2"), readout] };
+    await caption(browser, component, "INV-2 の行を押した後：INV-2 が選ばれる。", alone);
+    await row("INV-1").click();
+    await expect.poll(selected).toBe("INV-1");
+    await caption(browser, component, "続けて INV-1 の行を押した後：INV-1 だけが選ばれる。", alone);
+    await row("INV-2").click({ modifiers: ["Control"] });
+    await expect.poll(selected).toBe("INV-1, INV-2");
+    await caption(browser, component, "Ctrl を押しながら INV-2 を押した後：2 行が選ばれる。");
+    await section
+      .getByRole("checkbox", { name: dataGridComponentNames.oneRow, exact: true })
+      .check();
+    await expect.poll(() => grid.getByRole("radio").count()).toBe(3);
+    await grid.getByRole("radio").nth(1).click();
+    await expect.poll(selected).toBe("INV-2");
+    await caption(
+      browser,
+      component,
+      "One row at most の後：丸いボタンになり、選べるのは 1 行だけ。",
+    );
+  });
+
+  test("people in pages: the box takes the page, numbers go on, and a sort shows the first page", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, dataGridComponentId, component);
+    const { choose, section } = driving(hydrated);
+    const grid = section.getByRole("table").last();
+    const rows = grid.locator("tbody tr");
+    const readout = section.getByRole("status", { name: dataGridComponentNames.page, exact: true });
+    const page = () => readout.textContent();
+    const button = (name: string) => section.getByRole("button", { name, exact: true });
+    const next = button(dataGridComponentNames.nextPage);
+    const names = () => rows.locator("td:nth-child(3)").allTextContents();
+    const numbers = () => rows.locator("td:nth-child(2)").allTextContents();
+    const every = grid.getByRole("checkbox", { name: "Select all rows", exact: true });
+
+    const headerBox = grid.locator("thead th").first();
+    await rows.last().evaluate((node) => node.scrollIntoView({ block: "end" }));
+    const boxed = { image: "page-select", parts: [headerBox, readout, rows.last()] };
+    await caption(browser, component, "押す前：1 ページ目に 5 行。どの行も選ばれていない。", boxed);
+    await every.click();
+    await expect.poll(page).toBe("1 of 3, 5 of 12 selected");
+    await caption(
+      browser,
+      component,
+      "見出しのチェックボックスを押した後：このページの 5 行だけが選ばれる。",
+      boxed,
+    );
+
+    const moved = { image: "page-next", parts: [next, rows.first(), readout] };
+    await caption(browser, component, "Next page を押す前：1 ページ目。行番号は 1 から。", moved);
+    await next.click();
+    await expect.poll(page).toBe("2 of 3, 5 of 12 selected");
+    expect(await numbers()).toEqual(["6", "7", "8", "9", "10"]);
+    await caption(
+      browser,
+      component,
+      "Next page を押した後：2 ページ目。行番号は 6 から続き、選択は 1 ページ目に残る。",
+      moved,
+    );
+
+    const resized = { image: "page-size", parts: [rows.first(), readout] };
+    await next.click();
+    await expect.poll(names).toEqual(["Person 11", "Person 12"]);
+    await caption(browser, component, "変更前：5 行ずつの 3 ページ目。先頭は Person 11。", resized);
+    await choose(dataGridComponentNames.pageSize, "10");
+    await expect.poll(page).toBe("2 of 2, 5 of 12 selected");
+    expect(await names()).toEqual(["Person 11", "Person 12"]);
+    await caption(
+      browser,
+      component,
+      "10 行ずつに変えた後：2 ページ目になり、Person 11 は見えたまま。",
+      resized,
+    );
+
+    const header = grid.getByRole("button", { name: "Balance", exact: true });
+    const sorted = { image: "page-sort", parts: [header, rows.first(), readout] };
+    await caption(browser, component, "並べ替える前：最後のページ。", sorted);
+    await header.click();
+    await expect.poll(page).toBe("1 of 2, 5 of 12 selected");
+    expect((await names())[0]).toBe("Person 12");
+    await caption(
+      browser,
+      component,
+      "Balance を押した後：1 ページ目に戻り、残高の大きい順に並ぶ。",
+      sorted,
+    );
+
+    const hired = { image: "page-new-row", parts: [rows.first(), readout] };
+    await next.click();
+    await expect.poll(page).toBe("2 of 2, 5 of 12 selected");
+    await caption(browser, component, "追加する前：12 人の 2 ページ目。", hired);
+    await button(dataGridComponentNames.hire).click();
+    await expect.poll(page).toBe("1 of 2, 5 of 13 selected");
+    await caption(browser, component, "1 人を追加した後：1 ページ目に戻り、13 人になる。", hired);
   });
 });

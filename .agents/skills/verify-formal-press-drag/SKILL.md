@@ -21,7 +21,7 @@ description: Model-checks with tla-ts, on models in TypeScript that call the ker
 | `packages/primitives/src/internal-hold-repeat-decisions.ts`: `holdAfter`, `notHeld` | The pure kernel that decides what a hold calls and which wait comes next. |
 | `packages/primitives/src/internal-hold-repeat.ts`: `createHeldRepeat`, `packages/primitives/src/create-hold-repeat.ts`: `createHoldRepeat`, `packages/primitives/src/create-long-press.ts`: `createLongPress`, `packages/primitives/src/create-drag.ts`: `createDrag`, `packages/primitives/src/create-floating-window.ts`: `createFloatingWindow` | The primitives that step the kernels, which the browser replays drive. |
 | `formal/press-drag` | The models `LongPress.tla.ts`, `Drag.tla.ts`, `FloatingWindow.tla.ts` and `HoldRepeat.tla.ts` with their chart setups and views. |
-| `tests/formal-typescript-models.test.ts` | The check that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/tests/create-long-press.browser.test.ts`, `packages/primitives/tests/create-drag.browser.test.ts`, `packages/primitives/tests/create-floating-window.browser.test.ts`, `packages/primitives/tests/create-hold-repeat.browser.test.ts`, `packages/primitives/spec/gestures.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replays of every step of the graphs, from each setup. |
 
 ## Run it

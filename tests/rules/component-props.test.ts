@@ -189,6 +189,9 @@ test(
       closed: { literals: expect.arrayContaining(["start", "end"]), open: false },
       bag: { literals: [], open: false },
       shape: { literals: [], open: false },
+      words: { literals: [], open: false },
+      rules: { literals: [], open: false },
+      kinds: { literals: [], open: false },
     });
     expect(Probe.filter(({ shared }) => shared).map(({ name }) => name)).toEqual(
       expect.arrayContaining([

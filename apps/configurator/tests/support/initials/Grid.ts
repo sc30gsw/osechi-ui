@@ -1,1 +1,1 @@
-export const Grid = { gap: "md" };
+export const Grid = { gap: "md", type: "container" };

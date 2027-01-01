@@ -3,6 +3,7 @@ import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
+import { calledIn, drawnIn, drawnUntil } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -54,13 +55,13 @@ export const ExitsAndEntersCallingItsHandlers: Story = {
   },
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Toggle" }));
-    await waitFor(() => expect(args.onExited).toHaveBeenCalledOnce());
+    await calledIn(args.onExited);
     await expect(args.onExit).toHaveBeenCalledOnce();
     await waitFor(() => expect(canvas.queryByText(content)).toBeNull());
     await userEvent.click(canvas.getByRole("button", { name: "Toggle" }));
-    await waitFor(() => expect(args.onEntered).toHaveBeenCalledOnce());
+    await calledIn(args.onEntered);
     await expect(args.onEnter).toHaveBeenCalledOnce();
-    await waitFor(() => expect(canvas.getByText(content)).toBeVisible());
+    await drawnIn(await canvas.findByText(content));
   },
 };
 
@@ -112,7 +113,7 @@ function leavesAs(transition: TransitionName): Story {
     play: async ({ canvas }) => {
       await userEvent.click(canvas.getByRole("button", { name: "Toggle" }));
       const shown = canvas.getByText(content);
-      await waitFor(() => expect(shown.style.opacity).toBe("0"));
+      await drawnUntil(() => shown.style.opacity === "0", "the exit has not started");
       const origin = shown.style.transformOrigin.replace(/ 0px$/, "");
       await expect(`${shown.style.transform} from ${origin}`).toBe(leaving[transition]);
     },

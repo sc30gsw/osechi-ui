@@ -145,7 +145,9 @@ for (const shown of pages) {
           );
         } else {
           const failure = await failureOf(() => styleThroughTheNumber(hydrated, found, "display"));
-          expect(failure.failed ? String(failure.error) : "").toContain("strict mode violation");
+          expect(failure.failed ? String(failure.error) : "").toMatch(
+            /a target names \d+ elements/,
+          );
         }
       }
 
@@ -162,6 +164,6 @@ base.extend(showsSections(["TabsSection"]))(
 
     expect(await tabs.count()).toBeGreaterThan(1);
     const failure = await failureOf(() => styleThroughTheNumber(hydrated, tabs, "display"));
-    expect(failure.failed ? String(failure.error) : "").toContain("strict mode violation");
+    expect(failure.failed ? String(failure.error) : "").toMatch(/a target names \d+ elements/);
   },
 );

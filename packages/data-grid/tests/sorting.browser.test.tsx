@@ -352,6 +352,7 @@ test("a control in a header that does not sort keeps the room of its focus ring"
   const { the } = gridOf({}, { columns: withControl });
   const label = the(".osechi-DataGrid-headerLabel").getBoundingClientRect();
   const control = the("th button").getBoundingClientRect();
+  expect(getComputedStyle(the(".osechi-DataGrid-headerCell")).overflowY).toBe("visible");
   expect(control.left - label.left).toBeGreaterThanOrEqual(5);
   expect(control.top - label.top).toBeGreaterThanOrEqual(5);
 });

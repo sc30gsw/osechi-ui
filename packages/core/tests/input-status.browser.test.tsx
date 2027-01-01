@@ -142,6 +142,8 @@ const named = { "aria-label": "Field" } as const;
 const fields = {
   Autocomplete: () =>
     createComponent(library.Autocomplete, { ...named, data: ["a"], error: "Wrong" }),
+  Cascader: () =>
+    createComponent(library.Cascader, { ...named, data: [{ value: "a" }], error: "Wrong" }),
   Checkbox: () => createComponent(library.Checkbox, { ...named, error: true }),
   ComboboxSearch: () =>
     createComponent(library.Combobox, {
@@ -154,6 +156,8 @@ const fields = {
   Input: () => createComponent(library.Input, { ...named, error: true }),
   InputBase: () => createComponent(library.InputBase, { ...named, error: "Wrong" }),
   MaskInput: () => createComponent(library.MaskInput, { ...named, error: "Wrong", mask: "999" }),
+  MultiSelect: () =>
+    createComponent(library.MultiSelect, { ...named, data: ["a"], error: "Wrong" }),
   NativeSelect: () => createComponent(library.NativeSelect, { ...named, data: ["a"], error: true }),
   NumberInput: () => createComponent(library.NumberInput, { ...named, error: "Wrong" }),
   PasswordInput: () => createComponent(library.PasswordInput, { ...named, error: "Wrong" }),

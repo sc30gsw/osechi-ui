@@ -69,9 +69,13 @@ export const chromiumStoryRuns = partsOf(storyFiles, mostStoryFilesInOneChromium
   ...judgingOnly(files),
 }));
 
+export const darkChromiumStoryRuns = partsOf(storyFiles, mostStoryFilesInOneChromium).map((files) =>
+  storyRunOf(files, ["stories in*(chromium)"]),
+);
+
 export const everyStoryRuns = [
   ...chromiumStoryRuns,
-  storyRunOf(storyFiles, ["stories in*(chromium)"]),
+  ...darkChromiumStoryRuns,
   ...firefoxStoryRuns,
   ...webkitStoryRuns,
 ] as const;

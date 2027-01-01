@@ -6,6 +6,7 @@ import {
   fileOf,
   isMeasuredBy,
   type MutationReport,
+  notMeasuredIn,
   survivorsIn,
 } from "#/scripts/surviving-mutants.ts";
 import { workflowAt } from "#/tests/support/workflows.ts";
@@ -142,4 +143,13 @@ test("a file in the report is measured, also when the run was asked for some of 
     files: { "src/a.ts": { source: "", mutants: [] } },
   };
   expect(isMeasuredBy(report, "src/a.ts: const a = 1; | 1 => 2")).toBe(true);
+});
+
+test("the files left out, and the changes that run only while a module loads, are named as not measured", () => {
+  const leftOut = expect.stringContaining("src/b.tsx. No test of packages/core sees these files");
+  const whileLoading = "changes of packages/core that run only while a module loads.";
+  const mutate = ["src/**/*.ts", "!src/b.tsx"];
+  expect(notMeasuredIn("core", { mutate, ignoreStatic: true })).toEqual([leftOut, whileLoading]);
+  expect(notMeasuredIn("core", { mutate, ignoreStatic: false })).toEqual([leftOut]);
+  expect(notMeasuredIn("core", { mutate: [], ignoreStatic: true })).toEqual([whileLoading]);
 });

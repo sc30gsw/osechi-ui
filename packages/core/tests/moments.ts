@@ -20,6 +20,13 @@ export async function heldPartway(element: Moving, part = 0.5): Promise<void> {
   }
 }
 
+export async function movedPartway(element: Moving, part = 0.5): Promise<void> {
+  for (const transition of await started(element)) {
+    await transition.ready;
+    transition.currentTime = part * Number(transition.effect?.getComputedTiming().endTime);
+  }
+}
+
 export async function ended(element: Moving): Promise<void> {
   for (let moving = await started(element); moving.length > 0; moving = transitionsOf(element)) {
     for (const transition of moving) transition.finish();

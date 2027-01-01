@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
-import { fieldOnASurface } from "#/src/field-ground.stylex.ts";
+import { fieldGround, fieldOnASurface } from "#/src/field-ground.stylex.ts";
 import { FieldsetLegend } from "#/src/fieldset-legend.tsx";
 import { fieldsetVariables } from "#/src/Fieldset.variables.ts";
 import {
@@ -52,7 +52,7 @@ const styles = stylex.create({
     },
     "--osechi-field-shadow": {
       default: null,
-      [onTheCard]: "none",
+      [onTheCard]: fieldGround.shadowOnGrey,
       [filled]: "initial",
     },
     backgroundColor: {

@@ -53,9 +53,11 @@ type Story = ComponentStory<typeof meta>;
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
+  args: { withPicker: true, fullWidth: false },
   play: async ({ canvas }) => {
     await expect(areaIn(canvas)).toHaveAttribute("aria-valuetext", "rgba(34, 139, 230, 1)");
     await expect(canvas.getAllByRole("slider")).toHaveLength(2);
+    await expect(areaIn(canvas).clientWidth).toBeLessThan(320);
   },
 };
 
@@ -85,7 +87,7 @@ export const Live: Story = {
 };
 
 export const Dragged: Story = {
-  args: { defaultValue: "#ff0000", onChange: fn(), onChangeEnd: fn() },
+  args: { format: "hex", defaultValue: "#ff0000", onChange: fn(), onChangeEnd: fn() },
   play: async ({ args, canvas }) => {
     await pressArea(canvas, 0.5, 0);
     await waitFor(() => expect(args.onChangeEnd).toHaveBeenCalledExactlyOnceWith("#ff8080"));
@@ -119,12 +121,12 @@ export const Formats: Story = {
   ),
   play: async ({ canvas }) => {
     const written = {
-      hex: "#1c87e6",
-      hexa: "#1c87e6ff",
-      rgb: "rgb(28, 135, 230)",
-      rgba: "rgba(28, 135, 230, 1)",
-      hsl: "hsl(208, 80%, 51%)",
-      hsla: "hsla(208, 80%, 51%, 1)",
+      hex: "#1786e6",
+      hexa: "#1786e6ff",
+      rgb: "rgb(23, 134, 230)",
+      rgba: "rgba(23, 134, 230, 1)",
+      hsl: "hsl(208, 82%, 50%)",
+      hsla: "hsla(208, 82%, 50%, 1)",
     };
     for (const [format, text] of Object.entries(written)) {
       canvas.getByRole("slider", { name: format }).focus();

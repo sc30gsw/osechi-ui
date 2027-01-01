@@ -15,7 +15,6 @@ import { ComboboxEmpty } from "#/src/ComboboxEmpty.tsx";
 import { ComboboxGroup } from "#/src/ComboboxGroup.tsx";
 import { ComboboxOption } from "#/src/ComboboxOption.tsx";
 import { ComboboxOptions } from "#/src/ComboboxOptions.tsx";
-import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import { itemsOf } from "#/src/options-filter.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
@@ -25,6 +24,11 @@ import type { ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 const styles = stylex.create({
   area: {
     marginInlineEnd: "calc(var(--combobox-padding) * -1)",
+    minHeight: 0,
+  },
+  shared: {
+    display: { default: null, '[data-floating-height="viewport"]': "flex" },
+    flexDirection: "column",
   },
   option: {
     minHeight: {
@@ -61,7 +65,9 @@ type OptionsDropdownProps<Value extends ComboboxOptionValue> = {
   readonly data: ParsedComboboxData<Value, JSX.Element>;
   readonly look: OptionLook<Value>;
   readonly isChecked?: (value: Value) => boolean;
-  readonly hidden: boolean;
+  readonly hidden?: boolean;
+  readonly multiple?: boolean;
+  readonly search?: JSX.Element;
   readonly nothingFoundMessage: JSX.Element;
   readonly labelledBy: string | undefined;
   readonly label: string | undefined;
@@ -134,6 +140,8 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
 ): JSX.Element {
   const combobox = useCombobox("OptionsDropdown");
   const message = children(() => props.nothingFoundMessage);
+  const search = children(() => props.search);
+  const hasSearch = () => rendersSomething(search());
   const isEmpty = () => itemsOf(props.data).length === 0;
   const groupIn = (entry: ParsedComboboxData<Value, JSX.Element>[number]) =>
     isGroup(entry) ? entry : undefined;
@@ -167,7 +175,11 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
   );
   const list = () => (
     <>
-      <ComboboxOptions labelledBy={props.labelledBy} aria-label={props.label}>
+      <ComboboxOptions
+        labelledBy={props.labelledBy}
+        aria-label={props.label}
+        aria-multiselectable={props.multiple ? "true" : undefined}
+      >
         {options()}
       </ComboboxOptions>
       <Show when={isEmpty() && rendersSomething(message())}>
@@ -177,9 +189,13 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
   );
   return (
     <ComboboxDropdown
-      hidden={props.hidden || (isEmpty() && !rendersSomething(message()))}
-      onMouseDown={keepsTheFocus(() => undefined)}
+      hidden={props.hidden || (isEmpty() && !hasSearch() && !rendersSomething(message()))}
+      class={hasSearch() && !props.unstyled ? compiledClass(styles.shared) : undefined}
+      onMouseDown={(event) => {
+        if (event.target !== combobox.store.searchInput()) event.preventDefault();
+      }}
     >
+      {search()}
       <Show when={props.withScrollArea} fallback={list()}>
         <ScrollArea.Autosize
           mah={

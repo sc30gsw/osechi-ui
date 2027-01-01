@@ -4,9 +4,10 @@ import {
   actionAfter,
   type ActionState,
   type ActionStatus,
-  restingAction,
   takesAPress,
 } from "#/src/internal-action-states.ts";
+
+const restingAction = { run: 0, status: "idle" } as const satisfies ActionState;
 
 type ActionGiven = {
   /** Runs the action. When it returns a promise, the action is pending until that settles. */

@@ -28,7 +28,7 @@ import * as stylex from "@stylexjs/stylex";
 import { children, createEffect, createSignal, createUniqueId, onCleanup, untrack } from "solid-js";
 import { createAction } from "#/src/internal-action.ts";
 import type { ActionStatus } from "#/src/internal-action-states.ts";
-import { armAt, armedTime, shortPressOn } from "#/src/internal-hold-confirm-states.ts";
+import { type Arm, shortPressOn } from "#/src/internal-hold-confirm-states.ts";
 
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const forcedColors = "@media (forced-colors: active)";
@@ -159,6 +159,15 @@ const defaults = defaultsOf<HoldConfirmProps>("HoldConfirm")({
 });
 
 const loaderColor: LoaderProps["color"] = "currentColor";
+
+const doublePressTime = 500;
+
+const armedTime = 3000;
+
+function armAt(armed: number | undefined, now: number): Arm {
+  if (armed === undefined) return "off";
+  return now - armed < doublePressTime ? "fresh" : "ready";
+}
 
 type Message = "label" | "hint" | Exclude<ActionStatus, "idle">;
 

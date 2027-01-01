@@ -10,8 +10,6 @@ export type ActionEvent =
   | { readonly kind: "expire" }
   | { readonly kind: "drop" };
 
-export const restingAction = { run: 0, status: "idle" } as const satisfies ActionState;
-
 export function takesAPress(status: ActionStatus): boolean {
   return status === "idle" || status === "failed";
 }

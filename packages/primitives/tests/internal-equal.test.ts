@@ -61,3 +61,9 @@ test(
     expect(sameValue(Number.NaN, Number.NaN)).toBe(true);
   },
 );
+
+test("sameValue compares two objects without a prototype key by key", () => {
+  const bare = (value: number) => Object.assign(Object.create(null), { value });
+
+  expect([sameValue(bare(1), bare(1)), sameValue(bare(1), bare(2))]).toEqual([true, false]);
+});

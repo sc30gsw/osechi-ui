@@ -91,3 +91,29 @@ test("an unstyled Input.ClearButton in an Input's section still takes the pointe
   expect(getComputedStyle(button).pointerEvents, "its pointer events").toBe("all");
   expect(hit === button || button.contains(hit), "the button is hit").toBe(true);
 });
+
+test("the block of withBlockChildren stays while its content changes, and the focus in it too", () => {
+  const [added, setAdded] = createSignal(0);
+  using page = mounted(() => (
+    <library.Input.Wrapper label="Guests" withBlockChildren>
+      <button type="button">Add</button>
+      {added() > 0 ? `${added()} added` : null}
+    </library.Input.Wrapper>
+  ));
+  const button = page.host.querySelector("button");
+  const block = button?.parentElement;
+  button?.focus();
+  setAdded(1);
+  flush();
+  expect(block?.textContent).toBe("Add1 added");
+  expect(button?.parentElement, "the block").toBe(block);
+  expect(document.activeElement, "the focus").toBe(button);
+});
+
+test("the bottom section of a multiline field that is no Textarea takes a press", () => {
+  using page = mounted(() => (
+    <library.InputBase component="textarea" multiline aria-label="Notes" bottomSection="Send" />
+  ));
+  const section = page.host.querySelector(".osechi-InputBase-bottomSection");
+  expect(section && getComputedStyle(section).pointerEvents).toBe("auto");
+});

@@ -235,12 +235,9 @@ export function Scroller(rawProps: ScrollerProps) {
   return (
     <div
       {...root}
-      ref={[
-        untrack(() => root.ref) ?? [],
-        (element: HTMLDivElement) => {
-          elements.root = element;
-        },
-      ]}
+      ref={(element: HTMLDivElement) => {
+        elements.root = element;
+      }}
     >
       <Show when={props.withControls}>
         <ScrollerControl

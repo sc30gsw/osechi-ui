@@ -83,3 +83,12 @@ test("each of two refs on a Tilt and on the OverflowList in it is called once fo
   expect(new Set(second)).toEqual(new Set(given));
   expect(second).toHaveLength(2);
 });
+
+test("one ref on a Scroller and on its two controls is called once for each, with its own element", () => {
+  const { given } = refCalls((ref) => (
+    <library.Scroller ref={ref} startControlProps={{ ref }} endControlProps={{ ref }}>
+      Dishes
+    </library.Scroller>
+  ));
+  expect(given.map(({ tagName }) => tagName).sort()).toEqual(["BUTTON", "BUTTON", "DIV"]);
+});

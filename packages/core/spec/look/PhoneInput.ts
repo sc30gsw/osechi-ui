@@ -29,6 +29,20 @@ export const phoneInputLook: LookSpec = [
       scheme,
     }),
     looks(
+      phoneInput(),
+      "background-color",
+      mix(visualReference[scheme].foreground, 6, "transparent"),
+      undefined,
+      { ...button, scheme },
+    ),
+    looks(
+      phoneInput(),
+      "background-color",
+      mix(visualReference[scheme].foreground, 12, "transparent"),
+      undefined,
+      { ...button, scheme, state: "hover" },
+    ),
+    looks(
       opened,
       "color",
       mix(visualReference[scheme].foreground, 25, visualReference[scheme].muted),
@@ -44,7 +58,6 @@ export const phoneInputLook: LookSpec = [
   looks(phoneInput({ withChevron: true }), "padding-inline-start", "58px", undefined, input),
   looks(phoneInput({ disabled: true }), "opacity", statuses.disabledOpacity, undefined, input),
   looks(phoneInput({ error: "Wrong" }), "outline-width", "1px", undefined, input),
-  looks(phoneInput(), "background-color", "transparent", undefined, button),
   looks(phoneInput(), "cursor", "pointer", undefined, button),
   looks(phoneInput({ disabled: true }), "opacity", statuses.disabledOpacity, undefined, button),
   looks(phoneInput(), "font-weight", "500", undefined, code),

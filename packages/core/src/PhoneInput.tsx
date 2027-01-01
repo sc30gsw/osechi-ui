@@ -34,6 +34,8 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const finger = "@media (pointer: coarse)";
 const innerRadius = "calc(var(--input-radius) - var(--input-border-width, 0.0625rem))";
+const restingFill = `color-mix(in oklab, ${tokens["--osechi-color-text"]} 6%, transparent)`;
+const pressedFill = `color-mix(in oklab, ${tokens["--osechi-color-text"]} 12%, transparent)`;
 
 const styles = stylex.create({
   root: {
@@ -52,12 +54,12 @@ const styles = stylex.create({
     alignItems: "center",
     appearance: "none",
     backgroundColor: {
-      default: "transparent",
+      default: restingFill,
       ":hover:not(:disabled)": {
         default: null,
-        "@media (hover: hover)": tokens["--osechi-color-default-hover"],
+        "@media (hover: hover)": pressedFill,
       },
-      ":active:not(:disabled)": tokens["--osechi-color-default-hover"],
+      ":active:not(:disabled)": pressedFill,
     },
     borderEndEndRadius: 0,
     borderEndStartRadius: innerRadius,

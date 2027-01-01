@@ -18,7 +18,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Each setting off, then on.** `apps/playground/tests/badge.e2e.ts` drives "each setting changes the badge that shows a review state, and turning it off brings the badge back": it hides the rest of the page, captions the state before and after each switch, and reads the height, colours, dot, gradient, radius, sections and width of the badge.
+- **Each setting off, then on.** `apps/playground/tests/badge.e2e.ts` drives "each setting changes the badge that shows a review state, and turning it off brings the badge back": it puts the dot in place of the left section, hides the rest of the page, captions the state before and after each switch, and reads the height, colours, dot, gradient, radius, sections and width of the badge.
 
 ## Gotchas
 

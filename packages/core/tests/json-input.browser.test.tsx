@@ -13,13 +13,15 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
+const placeForTab = () => <button type="button">Next</button>;
+
 function mounted(view: () => JSX.Element) {
   const host = document.body.appendChild(document.createElement("div"));
   const dispose = render(
     () => (
       <>
         {view()}
-        <button type="button">Next</button>
+        {placeForTab()}
       </>
     ),
     host,

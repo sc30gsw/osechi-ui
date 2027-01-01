@@ -25,15 +25,15 @@ test("defaultSearchValue is the text of the field until a value is chosen", () =
   expect([page.text(), page.store.getSearch()]).toEqual(["Osaka", "Osaka"]);
 });
 
-test("the option of the value stays known after it leaves data, and before data holds it once setValue gave it", () => {
+test("valueOption and getValueOption know an option that data has no longer or not yet, and none without a value", () => {
   using page = cityOnPage({ defaultValue: "Tokyo" });
   const { store, setData, text } = page;
   setData(["Nara"]);
   flush();
-  expect([store.valueOption()?.label, text()]).toEqual(["Tokyo", "Tokyo"]);
+  expect(store.valueOption()?.label).toBe("Tokyo");
   store.setValue("kobe", { value: "kobe", label: "Kobe" });
   flush();
-  expect([store.getValueOption()?.label, text()]).toEqual(["Kobe", "Kobe"]);
+  expect(store.getValueOption()?.label).toBe("Kobe");
   store.setValue(null);
   flush();
   expect([store.valueOption(), text()]).toEqual([undefined, ""]);

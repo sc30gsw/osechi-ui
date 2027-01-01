@@ -1,5 +1,5 @@
 import { createSignal, flush, For } from "solid-js";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
@@ -49,12 +49,10 @@ function fruitOnPage({ options, props, option, height }: Given = {}) {
     flush();
     return [store.selectedOptionIndex(), store.selectedOptionId(), marked()];
   };
-  return { ...page, store, now, [Symbol.dispose]: () => page[Symbol.dispose]() };
+  return { ...page, store, now };
 }
 
-const laterTasks = async () => {
-  for (let task = 0; task < 3; task += 1) await new Promise((resolve) => setTimeout(resolve));
-};
+const nextTask = () => new Promise((resolve) => setTimeout(resolve));
 
 test("the store opens, closes and toggles once for each call that changes something, and tells what asked", () => {
   const heard: unknown[] = [];
@@ -154,7 +152,7 @@ test("a selected option is scrolled into view, and updateSelectedOptionIndex doe
   list.scrollTop = 0;
   store.updateSelectedOptionIndex(3);
   store.updateSelectedOptionIndex("selected");
-  await laterTasks();
+  await nextTask();
   expect(list.scrollTop).toBe(0);
 
   store.updateSelectedOptionIndex(3, { scrollIntoView: true });
@@ -178,36 +176,38 @@ test("updateSelectedOptionIndex takes a number at once, and the index of the opt
   store.updateSelectedOptionIndex(3);
   expect(store.getSelectedOptionIndex()).toBe(3);
 
+  store.updateSelectedOptionIndex(0);
   store.updateSelectedOptionIndex();
   setSelected("Date");
   flush();
-  await laterTasks();
+  await nextTask();
   expect([store.getSelectedOptionIndex(), store.getSelectedOptionId()]).toEqual([3, "Date"]);
 
   store.updateSelectedOptionIndex("selected");
   store.updateSelectedOptionIndex("active");
-  await laterTasks();
+  await nextTask();
   expect(store.getSelectedOptionIndex()).toBe(2);
 
   store.updateSelectedOptionIndex("active");
   store.updateSelectedOptionIndex("selected", { skipIfPending: true });
-  await laterTasks();
+  await nextTask();
   expect(store.getSelectedOptionIndex()).toBe(2);
 });
 
 test("focusSearchInput and focusTarget give the focus once the page has updated, and nothing once the owner is gone", async () => {
-  const focused = vi.fn();
+  const outside = document.body.appendChild(document.createElement("input"));
+  onTestFinished(() => outside.remove());
   {
     using page = fruitOnPage({ options: { defaultOpened: true } });
     page.store.focusSearchInput();
     await expect.poll(() => document.activeElement).toBe(page.get("search"));
     page.store.focusTarget();
     await expect.poll(() => document.activeElement).toBe(page.get("target"));
-    page.get("search").addEventListener("focus", focused);
+    page.store.searchRef(outside);
     page.store.focusSearchInput();
   }
-  await laterTasks();
-  expect(focused).not.toHaveBeenCalled();
+  await nextTask();
+  expect(document.activeElement).not.toBe(outside);
 });
 
 test.each([
@@ -234,7 +234,7 @@ test("Escape in the dropdown closes it by the keyboard, and a press outside by w
     await expect.poll(() => page.get("dropdown").matches(":popover-open")).toBe(true);
     by();
     await expect.poll(() => page.store.isDropdownOpened()).toBe(false);
-    await laterTasks();
+    await nextTask();
   };
   await closes(() =>
     page
@@ -314,12 +314,12 @@ test("once its options are gone, the store selects nothing and names nothing", a
   const selected = () => [store.getSelectedOptionIndex(), store.getSelectedOptionId()];
   store.selectOption(1);
   store.updateSelectedOptionIndex("active");
-  await laterTasks();
+  await nextTask();
   expect(store.getSelectedOptionId(), "it is still listed").toBe("Banana");
   setNames(["Apple"]);
   flush();
   store.updateSelectedOptionIndex("active");
-  await laterTasks();
+  await nextTask();
   expect(selected()).toEqual([-1, null]);
   store.selectOption(0);
   setNames([]);
@@ -343,7 +343,7 @@ test("without a field to search in, focusSearchInput leaves the focus where it i
   using page = shown(() => <Page />);
   page.get("target").focus();
   store.focusSearchInput();
-  await laterTasks();
+  await nextTask();
   expect(document.activeElement).toBe(page.get("target"));
 });
 

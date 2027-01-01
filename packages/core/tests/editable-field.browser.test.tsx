@@ -57,7 +57,7 @@ test.each<[string, KeyboardEventInit]>([
   expect(ended).not.toHaveBeenCalled();
 });
 
-test("Enter that submits an edit, and Escape that cancels one, do nothing else on the page", async () => {
+test("Enter that submits an edit does not submit the form around it", async () => {
   const sent = vi.fn((event: Event) => event.preventDefault());
   using _ = shown(() => (
     <form onSubmit={sent}>

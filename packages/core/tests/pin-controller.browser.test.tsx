@@ -19,7 +19,7 @@ function codeOnPage(options?: Library.PinInputOptions) {
     );
   };
   const page = shown(() => <Page />);
-  return { ...page, code, setOnPage, [Symbol.dispose]: () => page[Symbol.dispose]() };
+  return { ...page, code, setOnPage };
 }
 
 test("a controller tells the length, the cells and whether the code is complete, and gives the input of each cell", () => {

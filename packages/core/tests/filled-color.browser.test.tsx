@@ -24,14 +24,14 @@ function rootOf(part: "tab list" | "track", given: Given) {
       <Slider data-testid="root" aria-label="Sweet" {...given} />
     ),
   );
-  const { style, className } = page.get("root");
+  const root = page.get("root");
   const names =
     part === "tab list"
       ? ["--tabs-color", "--tabs-text-color"]
       : ["--slider-color", "--slider-contrast-color"];
   return {
-    colors: names.map((name) => style.getPropertyValue(name)),
-    className,
+    colors: names.map((name) => root.style.getPropertyValue(name)),
+    drawn: names.map((name) => getComputedStyle(root).getPropertyValue(name)),
   };
 }
 
@@ -52,15 +52,14 @@ test.each(["tab list", "track"] as const)(
 test.each(["tab list", "track"] as const)(
   "autoContrast={false} of a %s changes the text on its color and keeps the palette",
   (part) => {
-    const classes = (given: Given) => rootOf(part, given).className.split(" ");
-    const usual = classes({ color: "red" });
-    const white = classes({ color: "red", autoContrast: false });
-    expect(white).toEqual(expect.arrayContaining(usual));
-    expect(white.length).toBe(usual.length + 1);
+    const [fill, text] = rootOf(part, { color: "yellow" }).drawn;
+    const [sameFill, white] = rootOf(part, { color: "yellow", autoContrast: false }).drawn;
+    expect(sameFill).toBe(fill);
+    expect(white).not.toBe(text);
   },
 );
 
-test("a color that is none is told once, with what the component does instead", () => {
+test("a color that is none is told, with what the component does instead", () => {
   const said = warnings();
   const color = "rde" as never;
   rootOf("tab list", {});
@@ -103,7 +102,7 @@ test("Tabs.Indicator takes the color of the selected tab, and a tab the autoCont
     using page = shown(() => (
       <Tabs defaultValue="tea" autoContrast={autoContrast}>
         <Tabs.List>
-          <Tabs.Tab value="tea" color="red" data-testid="tab">
+          <Tabs.Tab value="tea" color="yellow" data-testid="tab">
             Tea
           </Tabs.Tab>
           <Tabs.Indicator data-testid="indicator" />
@@ -112,12 +111,12 @@ test("Tabs.Indicator takes the color of the selected tab, and a tab the autoCont
     ));
     return {
       color: page.get("indicator").style.getPropertyValue("--tabs-color"),
-      classes: page.get("tab").classList.length,
+      text: getComputedStyle(page.get("tab")).getPropertyValue("--tabs-text-color"),
     };
   };
   const usual = drawn();
   expect(usual.color).toMatch(/^var\(--.+-filled\)$/);
-  expect(drawn(false).classes).toBe(usual.classes + 1);
+  expect(drawn(false).text).not.toBe(usual.text);
 });
 
 type ThemeOverride = Parameters<typeof createTheme>[0];

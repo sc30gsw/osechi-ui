@@ -237,14 +237,15 @@ test("the page stays still under a pulled Drawer whichever way the finger goes, 
   expect(touchMoves(10, 0)).toBe(false);
 });
 
-test("a Drawer with snap points rests at the largest one, or at defaultActiveSnapPoint, and remembers where a pull leaves it", () => {
-  const snapPoints = [0.25, 0.75];
-  const width = () => innerWidth - (dialog()?.getBoundingClientRect().left ?? 0);
-  {
-    drawerOnPage({ size: "100%", snapPoints });
-    expect(width() / innerWidth).toBeCloseTo(0.75);
-    dialog()?.remove();
-  }
+const snapPoints = [0.25, 0.75];
+const width = () => innerWidth - (dialog()?.getBoundingClientRect().left ?? 0);
+
+test("a Drawer with snap points rests at the largest one", () => {
+  drawerOnPage({ size: "100%", snapPoints });
+  expect(width() / innerWidth).toBeCloseTo(0.75);
+});
+
+test("a Drawer with snap points rests at defaultActiveSnapPoint, and remembers where a pull leaves it", () => {
   const onSnapPointChange = vi.fn((point: Library.DrawerSnapPoint) => [
     point,
     width() / innerWidth,
@@ -350,11 +351,12 @@ test.each<[Library.DrawerProps["fullScreenBelow"], fills: boolean]>([
   expect(dialog()?.getBoundingClientRect().width).toBe(fills ? innerWidth : size);
 });
 
-test("fullScreenBelow with the name of a breakpoint takes the width that the theme gives it", () => {
-  for (const [xs, fills] of [
-    ["20em", false],
-    ["40em", true],
-  ] as const) {
+test.each([
+  ["20em", false],
+  ["40em", true],
+] as const)(
+  "fullScreenBelow with the name of a breakpoint takes its width from the theme: %s fills the window: %s",
+  (xs, fills) => {
     using _ = shown(() => (
       <library.OsechiProvider theme={{ breakpoints: { xs } }}>
         <Drawer
@@ -368,7 +370,6 @@ test("fullScreenBelow with the name of a breakpoint takes the width that the the
         />
       </library.OsechiProvider>
     ));
-    expect(dialog()?.getBoundingClientRect().width, xs).toBe(fills ? innerWidth : size);
-    dialog()?.remove();
-  }
-});
+    expect(dialog()?.getBoundingClientRect().width).toBe(fills ? innerWidth : size);
+  },
+);

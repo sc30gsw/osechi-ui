@@ -64,19 +64,24 @@ function buttonOnPage(
     sources,
     press,
     chosen: () => names[store.getSelectedOptionIndex()],
-    [Symbol.dispose]: () => page[Symbol.dispose](),
   };
 }
 
-test("letters on a button open the dropdown and select the option whose text starts with them", async () => {
-  using page = buttonOnPage(["Apple", "Banana", "Blueberry", "Cherry"]);
-  expect(page.press("b")).toBe(true);
-  expect(page.sources).toEqual(["open by keyboard"]);
-  await expect.poll(page.chosen).toBe("Banana");
-  page.press("L");
-  expect(page.chosen()).toBe("Blueberry");
-  page.press("x");
-  expect(page.chosen(), "no option starts so").toBe("Blueberry");
+test("letters on a button open the dropdown and select the option whose text starts with them", () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    using page = buttonOnPage(["Apple", "Banana", "Blueberry", "Cherry"]);
+    expect(page.press("b")).toBe(true);
+    expect(page.sources).toEqual(["open by keyboard"]);
+    vi.advanceTimersByTime(0);
+    expect(page.chosen()).toBe("Banana");
+    page.press("L");
+    expect(page.chosen()).toBe("Blueberry");
+    page.press("x");
+    expect(page.chosen(), "no option starts so").toBe("Blueberry");
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("one letter again and again goes through the options that start with it, past a disabled one, and round", async () => {

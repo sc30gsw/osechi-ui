@@ -5,8 +5,8 @@ import { expect, test } from "vite-plus/test";
 import { parse } from "yaml";
 import { besideModel, type ChartSetup, modelOfChart } from "#/scripts/formal/chart.ts";
 import { reachedIn, reachedOf } from "#/scripts/formal/reached.ts";
-import { checkedGraph, typeScriptModelSuffix } from "#/scripts/formal/tlc.ts";
-import { edgesFrom, type GraphEdge, type StateGraph } from "#/scripts/formal/state-graph.ts";
+import { checkedGraph } from "#/scripts/formal/tlc.ts";
+import { edgesFrom, type StateGraph } from "#/scripts/formal/state-graph.ts";
 import { tlaText, type TlaValue, type Vars, varsMatch } from "#/scripts/formal/tla-value.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 import * as controlled from "#/formal/tabs/ControlledTabs.view.ts";
@@ -83,22 +83,18 @@ const chartModels = globSync("formal/**/*.chart.ts", { cwd: repositoryRoot }).ma
   modelOfChart(file),
 );
 
-function asThePluginGives(value: TlaValue): unknown {
+function asTheChartToolGives(value: TlaValue): unknown {
   if (value === null || value === undefined) return tlaText(value);
-  if (Array.isArray(value)) return value.map(asThePluginGives);
+  if (Array.isArray(value)) return value.map(asTheChartToolGives);
   if (typeof value === "object") {
     return Object.fromEntries(
-      Object.entries(value).map(([name, field]) => [name, asThePluginGives(field)]),
+      Object.entries(value).map(([name, field]) => [name, asTheChartToolGives(field)]),
     );
   }
   return value;
 }
 
-function nameForTheView(model: string, { action, label }: GraphEdge): string {
-  return model.endsWith(typeScriptModelSuffix) ? action : label;
-}
-
-function chartStepsOf(model: string, graph: StateGraph, setup: ChartSetup): ChartStep[] {
+function chartStepsOf(graph: StateGraph, setup: ChartSetup): ChartStep[] {
   const out = edgesFrom(graph);
   const reached = new Set(
     [...graph.states.values()]
@@ -111,7 +107,7 @@ function chartStepsOf(model: string, graph: StateGraph, setup: ChartSetup): Char
   for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
     for (const edge of out.get(id) ?? []) {
       const { from, to } = edge;
-      steps.push({ label: nameForTheView(model, edge), from: varsOf(from), to: varsOf(to) });
+      steps.push({ label: edge.action, from: varsOf(from), to: varsOf(to) });
       if (!reached.has(to)) {
         reached.add(to);
         pending.push(to);
@@ -127,7 +123,7 @@ function repeatsTheName(said: string, name: string): boolean {
 
 function wordsOfSteps(view: View, steps: readonly ChartStep[]): string[] {
   return steps.flatMap(({ label, from, to }) => {
-    const said = view.step(label, asThePluginGives(from), asThePluginGives(to));
+    const said = view.step(label, asTheChartToolGives(from), asTheChartToolGives(to));
     if (said === null) return [];
     return said.trim() === "" || repeatsTheName(said, label)
       ? [`${label}: the view says "${said}", which is no sentence of its own`]
@@ -139,7 +135,7 @@ async function chartStepsOfModel(model: string): Promise<ChartStep[]> {
   const loaded: { setup: ChartSetup } = await import(
     pathToFileURL(join(repositoryRoot, besideModel(model, ".chart.ts"))).href
   );
-  return chartStepsOf(model, await checkedGraph(model), loaded.setup);
+  return chartStepsOf(await checkedGraph(model), loaded.setup);
 }
 
 const typeScriptModels = trackedFiles().filter((file) => /^formal\/.+\.tla\.ts$/.test(file));
@@ -175,7 +171,7 @@ test.each(chartModels)(
     expect(
       steps.filter(
         ({ label, from, to }) =>
-          view.step(label, asThePluginGives(from), asThePluginGives(to)) !== null,
+          view.step(label, asTheChartToolGives(from), asTheChartToolGives(to)) !== null,
       ),
       "a view that hides every step leaves a chart with no arrow to read",
     ).not.toHaveLength(0);
@@ -185,7 +181,7 @@ test.each(chartModels)(
 );
 
 test.each(chartModels)(
-  "the view of %s gives no state of its chart as the parent of another, which the statechart plugin refuses",
+  "the view of %s gives no state of its chart as the parent of another, which the tool that draws the chart refuses",
   async (model) => {
     const view: { state: (vars: unknown) => unknown } = await import(
       pathToFileURL(join(repositoryRoot, besideModel(model, ".view.ts"))).href
@@ -193,7 +189,7 @@ test.each(chartModels)(
     const steps = await chartStepsOfModel(model);
     const paths = steps
       .flatMap(({ from, to }) => [from, to])
-      .map((vars) => view.state(asThePluginGives(vars)))
+      .map((vars) => view.state(asTheChartToolGives(vars)))
       .filter((state): state is string[] => Array.isArray(state));
     const states = new Set(paths.map((path) => JSON.stringify(path)));
     const parents = paths.flatMap((path) =>
@@ -208,7 +204,7 @@ test.each(chartModels)(
 const statechartColors = ["blue", "orange", "purple", "yellow", "teal", "tan", "pink"];
 
 test.each(chartModels)(
-  "the view of %s colours each group it has with a colour the statechart plugin draws",
+  "the view of %s colours each group it has with a colour the tool that draws the chart draws",
   { tags: ["rule:model-chart-drawn-pstack"] },
   async (model) => {
     const view: { colors?: Readonly<Record<string, string>> } = await import(
@@ -222,8 +218,8 @@ test.each(chartModels)(
   },
 );
 
-test.each(chartModels.filter((model) => model.endsWith(typeScriptModelSuffix)))(
-  "the view of %s gives each state as words or a path of words, because the tool that draws a model in TypeScript takes no regions",
+test.each(chartModels)(
+  "the view of %s gives each state as words or a path of words, because the tool that draws a model takes no regions",
   async (model) => {
     const view: { state: (vars: unknown) => unknown } = await import(
       pathToFileURL(join(repositoryRoot, besideModel(model, ".view.ts"))).href
@@ -231,7 +227,7 @@ test.each(chartModels.filter((model) => model.endsWith(typeScriptModelSuffix)))(
     const steps = await chartStepsOfModel(model);
     const words = steps
       .flatMap(({ from, to }) => [from, to])
-      .flatMap((vars) => [view.state(asThePluginGives(vars))].flat());
+      .flatMap((vars) => [view.state(asTheChartToolGives(vars))].flat());
 
     expect(words.filter((word) => typeof word !== "string")).toEqual([]);
   },

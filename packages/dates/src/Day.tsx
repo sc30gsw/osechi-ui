@@ -28,7 +28,7 @@ import type { DateStringValue } from "#/src/types.ts";
 
 const cap = `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`;
 
-const inRangeOnly = "[data-in-range]:not([data-selected])";
+const inRangeOnly = "[data-in-range]:not([data-selected], [data-in-week])";
 const highlighted = "[data-highlight-today][data-today]:not([data-selected]):not([data-in-range])";
 const plain = ":not([data-selected]):not([data-in-range]):not([data-highlight-today][data-today])";
 const coloured =
@@ -62,13 +62,17 @@ const styles = stylex.create({
       "[data-selected]": {
         default: primaryColors["6"],
         ":hover:not(:disabled, [data-static])": primaryColors["7"],
+        "[data-week-hovered]": {
+          default: null,
+          "@media (hover: hover)": primaryColors["7"],
+        },
       },
       [`${plain}:hover:not(:disabled, [data-static], [data-disabled])`]:
         tokens["--osechi-color-default"],
     },
-    borderEndEndRadius: { default: cap, [endSquare]: 0 },
+    borderEndEndRadius: { default: cap, [endSquare]: "var(--day-end-end-corner, 0)" },
     borderEndStartRadius: { default: cap, [startSquare]: 0 },
-    borderStartEndRadius: { default: cap, [endSquare]: 0 },
+    borderStartEndRadius: { default: cap, [endSquare]: "var(--day-start-end-corner, 0)" },
     borderStartStartRadius: { default: cap, [startSquare]: 0 },
     borderStyle: "none",
     borderWidth: 0,

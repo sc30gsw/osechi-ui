@@ -1107,20 +1107,30 @@ test("a read-only control keeps what its ref sets on a page drawn in the browser
   expect(chosenIn(host)).toEqual(["air"]);
 });
 
-test("the dot of a chosen radio grows while the radio is pressed, and that of a disabled one does not", async () => {
+test("the dot of a chosen radio grows only while the radio is pressed, and not when it is disabled or motion is reduced", async () => {
   const host = mounted(() => (
     <>
       <Radio id="way" defaultChecked />
       <Radio id="day" defaultChecked disabled />
     </>
   ));
-  const scales: string[] = [];
-  for (const radio of radiosIn(host)) {
-    onTestFinished(() => commands.releasePress());
-    await commands.pressOn(`#${radio.id}`);
+  const dotOf = async (radio: HTMLInputElement) => {
     await atRest();
-    scales.push(getComputedStyle(radio.nextElementSibling as Element).transform);
+    return getComputedStyle(radio.nextElementSibling as Element).transform;
+  };
+  const pressed = async (radio: HTMLInputElement) => {
+    await commands.pressOn(`#${radio.id}`);
+    const shown = await dotOf(radio);
     await commands.releasePress();
-  }
-  expect(scales).toEqual(["matrix(1.3333, 0, 0, 1.3333, 0, 0)", "none"]);
+    return [shown, await dotOf(radio)];
+  };
+  onTestFinished(async () => {
+    await commands.releasePress();
+    await commands.emulateReducedMotion(false);
+  });
+  const [enabled, disabled] = radiosIn(host);
+  expect(await pressed(enabled)).toEqual(["matrix(1.3333, 0, 0, 1.3333, 0, 0)", "none"]);
+  expect(await pressed(disabled)).toEqual(["none", "none"]);
+  await commands.emulateReducedMotion(true);
+  expect(await pressed(enabled)).toEqual(["none", "none"]);
 });

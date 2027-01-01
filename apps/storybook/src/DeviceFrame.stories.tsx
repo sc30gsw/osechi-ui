@@ -105,3 +105,25 @@ const everyDevice = everyValueOf(meta, "device", {
   },
 });
 export const EveryDevice: Story = { ...everyDevice, play: everyDevice.play };
+
+const everyCamera = everyValueOf(meta, "camera", {
+  observe: {
+    name: "the size of its camera",
+    of: (container) => {
+      const camera = container.querySelector(".osechi-DeviceFrame-camera");
+      return [camera === null ? [] : sizeOf(camera).map(String)];
+    },
+  },
+});
+export const EveryCamera: Story = { ...everyCamera, play: everyCamera.play };
+
+const everyColorScheme = everyValueOf(meta, "colorScheme", {
+  observe: {
+    name: "the scheme of its frame",
+    of: (container) => {
+      const frame = frameIn(container);
+      return [frame === null ? [] : [getComputedStyle(frame).colorScheme]];
+    },
+  },
+});
+export const EveryColorScheme: Story = { ...everyColorScheme, play: everyColorScheme.play };

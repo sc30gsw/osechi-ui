@@ -184,6 +184,7 @@ export { Toggle, type ToggleProps } from "#/src/Toggle.tsx";
 export { Tooltip, type TooltipProps } from "#/src/Tooltip.tsx";
 export { TooltipFloating, type TooltipFloatingProps } from "#/src/TooltipFloating.tsx";
 export { Tree, type TreeProps } from "#/src/Tree.tsx";
+export { Typography, type TypographyProps } from "#/src/Typography.tsx";
 export { UnstyledButton, type UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
 export { VisuallyHidden, type VisuallyHiddenProps } from "#/src/VisuallyHidden.tsx";
 export {
@@ -246,6 +247,15 @@ export {
   type ComboboxHiddenInputProps,
 } from "#/src/combobox-hidden-input.tsx";
 export { type ComboboxOptionValue } from "#/src/combobox-option-value.ts";
+export {
+  ComboboxPopover,
+  type ComboboxPopoverProps,
+  type ComboboxPopoverValue,
+} from "#/src/combobox-popover.tsx";
+export {
+  ComboboxPopoverTarget,
+  type ComboboxPopoverTargetProps,
+} from "#/src/combobox-popover-target.tsx";
 export { type ComboboxSize } from "#/src/combobox-sizes.ts";
 export {
   type ComboboxDropdownEventSource,

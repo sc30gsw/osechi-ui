@@ -27,6 +27,7 @@ import {
   MonthCarrierContext,
   useLevelCarrier,
 } from "#/src/internal-carrier-contexts.tsx";
+import { useDayPicker } from "#/src/internal-day-picker.tsx";
 import { useLevelFocus } from "#/src/internal-level-focus.tsx";
 import { isSamePeriod } from "#/src/internal-periods.ts";
 import { createTabStop } from "#/src/internal-tab-stop.ts";
@@ -103,6 +104,7 @@ export function Month(rawProps: MonthProps): JSX.Element {
   const dates = useDatesContext();
   const level = useLevelCarrier();
   const focus = useLevelFocus();
+  const picker = useDayPicker();
   const { root, part } = createParts(monthVariables, styles, props, {
     keep: ["month", "size", "fullWidth", "children", ...monthSettings],
     own: {
@@ -214,6 +216,14 @@ export function Month(rawProps: MonthProps): JSX.Element {
                         aria-label={labelOf(date())}
                         {...days().get(date())}
                         tabindex={tabIndexOf(date())}
+                        onClick={(event) => {
+                          callHandler(days().get(date())?.onClick, event);
+                          picker?.pick(date());
+                        }}
+                        onMouseEnter={(event) => {
+                          callHandler(days().get(date())?.onMouseEnter, event);
+                          if (!days().get(date())?.disabled) picker?.hover(date());
+                        }}
                         onKeyDown={(event) => {
                           callHandler(days().get(date())?.onKeyDown, event);
                           if (!props.static) focus?.press(event, date());

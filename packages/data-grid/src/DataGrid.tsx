@@ -26,8 +26,10 @@ import { headerAttributes, headerKey } from "#/src/internal-header.ts";
 import { HeaderFiller, HeaderCell, type SortIcons } from "#/src/internal-header-cell.tsx";
 import { GridColumns } from "#/src/internal-grid-columns.tsx";
 import { GridScroller } from "#/src/internal-grid-scroller.tsx";
+import { isFiltered } from "#/src/internal-filtering.ts";
 import { createKeptFocus } from "#/src/internal-kept-focus.ts";
 import { MadeOnce } from "#/src/internal-made-once.tsx";
+import { createRowOrder } from "#/src/internal-row-order.ts";
 import { ResizeHandle } from "#/src/internal-resize-handle.tsx";
 import type { RowData } from "#/src/internal-table-core.ts";
 import { UtilityCell, UtilityHeader, type UtilityLook } from "#/src/internal-utility-cell.tsx";
@@ -78,6 +80,7 @@ const utilityCell = {
 const utilityWidth = {
   default: null,
   '[data-utility="select"]': "var(--data-grid-select-width)",
+  '[data-utility="reorder"]': "var(--data-grid-select-width)",
   [utilityCell.rowNumber]: "var(--data-grid-row-number-width)",
 } as const;
 
@@ -245,6 +248,18 @@ const styles = stylex.create({
     "--data-grid-line-width": {
       default: "var(--data-grid-row-border-width)",
       ":first-child": "0px",
+    },
+    position: { default: null, "[data-moving]": "relative" },
+    boxShadow: { default: null, "[data-moving]": tokens["--osechi-shadow-lg"] },
+    translate: {
+      default: null,
+      "[data-dragging]":
+        "0 clamp(var(--drag-min, 0px), var(--drag-y, 0px) + var(--drag-scrolled, 0px), var(--drag-max, 0px))",
+    },
+    zIndex: { default: null, "[data-moving]": 1 },
+    backgroundImage: {
+      default: null,
+      "[data-moving]": `linear-gradient(${tokens["--osechi-color-surface-secondary"]}, ${tokens["--osechi-color-surface-secondary"]})`,
     },
     backgroundColor: {
       default: null,
@@ -439,7 +454,11 @@ const styles = stylex.create({
     borderBlockStartWidth: "var(--data-grid-line-width)",
     overflowWrap: "break-word",
     paddingBlock: "var(--data-grid-cell-padding-y)",
-    position: { default: null, '[data-utility="select"]': "relative" },
+    position: {
+      default: null,
+      '[data-utility="select"]': "relative",
+      '[data-utility="reorder"]': "relative",
+    },
     textOverflow: "var(--data-grid-text-overflow)",
     whiteSpace: "var(--data-grid-white-space)",
   },
@@ -453,6 +472,33 @@ const styles = stylex.create({
       insetInlineStart: "calc(-1 * var(--data-grid-selection-hit-area))",
       position: "absolute",
     },
+  },
+  dragHandle: {
+    WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
+    alignItems: "center",
+    appearance: "none",
+    backgroundColor: "transparent",
+    borderRadius: ringRadius,
+    borderWidth: 0,
+    color: {
+      default: tokens["--osechi-color-muted"],
+      ":active": tokens["--osechi-color-text"],
+      ":hover": { default: null, [canHover]: tokens["--osechi-color-text"] },
+    },
+    cursor: { default: "grab", ":active": "grabbing" },
+    display: "flex",
+    font: "inherit",
+    inset: 0,
+    justifyContent: "center",
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.inside,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: focusRing.width,
+    padding: 0,
+    position: "absolute",
+    touchAction: "none",
+    userSelect: "none",
   },
   rowNumber: {
     fontVariantNumeric: "tabular-nums",
@@ -583,13 +629,14 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
   );
   const resizesLast = () =>
     isFixed() ? withLastColumnResizeBuffer() : Boolean(props.withLastColumnResizing);
-  const rows = () => table().getRowModel().rows;
+  let scroller: HTMLDivElement | undefined;
+  let region: HTMLTableElement | undefined;
+  const order = createRowOrder<Data>({ store, region: () => region, labels: () => props.labels });
+  const { rows } = order;
   const numberBefore = () => {
     const { pageIndex, pageSize } = store().pagination;
     return store().withPagination && Number.isFinite(pageSize) ? pageIndex * pageSize : 0;
   };
-  let scroller: HTMLDivElement | undefined;
-  let region: HTMLTableElement | undefined;
   createKeptFocus(() => region, rows);
   const resize = createColumnResize({ store, scroller: () => scroller });
   const fit = (header: DataGridHeader<Data>) => {
@@ -598,7 +645,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       columnIds: resizableLeaves(header).map((column) => column.id),
     });
   };
-  const attributes = createGridAttributes<Data>({ props: own, rows });
+  const attributes = createGridAttributes<Data>({ props: own, order, rows });
   const hasRows = createMemo(() => rows().length > 0);
   const emptyState = children(() => {
     if (hasRows()) return undefined;
@@ -606,6 +653,8 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
     if (typeof given !== "function") return given;
     return given({
       rowCount: table().options.rowCount ?? table().getCoreRowModel().rows.length,
+      filteredRowCount: table().getFilteredRowModel().rows.length,
+      isFiltered: isFiltered(table()),
       table: table(),
     });
   });
@@ -810,6 +859,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                                     <UtilityCell
                                       {...utilityLook}
                                       name={ofCell.utility}
+                                      order={order}
                                       row={row()}
                                       number={numberBefore() + index() + 1}
                                     />
@@ -854,6 +904,7 @@ DataGrid.classes = {
   selectAllCheckbox: stableClass("DataGrid", "selectAllCheckbox"),
   selectionCheckbox: stableClass("DataGrid", "selectionCheckbox"),
   selectionControl: stableClass("DataGrid", "selectionControl"),
+  dragHandle: stableClass("DataGrid", "dragHandle"),
   rowNumber: stableClass("DataGrid", "rowNumber"),
   emptyState: stableClass("DataGrid", "emptyState"),
 };

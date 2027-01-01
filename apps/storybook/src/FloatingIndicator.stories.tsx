@@ -5,6 +5,7 @@ import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
+import { calledIn, drawnIn } from "#/popover-plays.ts";
 
 const ranges = ["Day", "Week", "Month", "Whole year"] as const;
 type Range = (typeof ranges)[number];
@@ -119,7 +120,7 @@ export const SlidesToTheChosenOneCallingItsHandlersOnce: Story = {
     );
     for (const slide of indicator.getAnimations()) slide.finish();
     await liesOver(canvas, "Whole year");
-    await waitFor(() => expect(args.onTransitionEnd).toHaveBeenCalledOnce());
+    await calledIn(args.onTransitionEnd);
   },
 };
 
@@ -206,7 +207,7 @@ export const DisplayAfterTransitionEnd: Story = {
     await waitFor(() => expect(around.getAnimations()).not.toHaveLength(0));
     await expect(canvas.getByTestId("indicator")).not.toBeVisible();
     for (const growth of around.getAnimations()) growth.finish();
-    await waitFor(() => expect(canvas.getByTestId("indicator")).toBeVisible());
+    await drawnIn(await canvas.findByTestId("indicator"));
     await liesOver(canvas, "Day");
   },
 };

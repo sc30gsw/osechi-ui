@@ -29,6 +29,8 @@ type RatingSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const forcedColors = "@media (forced-colors: active)";
+const finger = "@media (pointer: coarse)";
+const takesAPress = ":has(> input)";
 const isPressed = ":has(> :enabled:active)";
 const isInADisabledFieldset = ":has(:disabled)";
 
@@ -54,6 +56,7 @@ const styles = stylex.create({
   },
   symbolGroup: {
     "--rating-outline": { default: "none", ":has(> :focus-visible)": "solid" },
+    "--rating-opacity": { default: 1, [isPressed]: 0.7 },
     "--rating-scale": {
       default: 1,
       "[data-active]": {
@@ -67,8 +70,14 @@ const styles = stylex.create({
     borderRadius: tokens["--osechi-radius-sm"],
     display: "grid",
     justifyItems: "center",
-    minHeight: targetSize.minimum,
-    minWidth: targetSize.minimum,
+    minHeight: {
+      default: targetSize.minimum,
+      [takesAPress]: { default: null, [finger]: "2.75rem" },
+    },
+    minWidth: {
+      default: targetSize.minimum,
+      [takesAPress]: { default: null, [finger]: "2.25rem" },
+    },
     position: "relative",
     "::after": {
       borderRadius: "inherit",
@@ -98,9 +107,10 @@ const styles = stylex.create({
   label: {
     display: "block",
     gridArea: "1 / 1",
+    opacity: "var(--rating-opacity)",
     transform: "scale(var(--rating-scale))",
     transitionDuration: tokens["--osechi-duration-fast"],
-    transitionProperty: { default: "transform", [reducedMotion]: "none" },
+    transitionProperty: { default: "opacity, transform", [reducedMotion]: "none" },
     transitionTimingFunction: tokens["--osechi-ease-out"],
   },
   symbolBody: {
@@ -112,13 +122,13 @@ const styles = stylex.create({
   starSymbol: {
     display: "block",
     fill: {
-      default: tokens["--osechi-color-border"],
+      default: "transparent",
       "[data-filled]": "var(--rating-color)",
       [forcedColors]: { default: "Canvas", "[data-filled]": "CanvasText" },
     },
     height: "var(--rating-size)",
     stroke: {
-      default: tokens["--osechi-color-border"],
+      default: tokens["--osechi-color-muted"],
       "[data-filled]": { default: "var(--rating-color)", [forcedColors]: "CanvasText" },
       [forcedColors]: "CanvasText",
     },

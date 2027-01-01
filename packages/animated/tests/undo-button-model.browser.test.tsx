@@ -16,7 +16,7 @@ function modelledButton(vars: Vars, passes: (ms: number) => void) {
   const [disabled, setDisabled] = createSignal(false);
   const undo = undoButton({
     once: booleanIn(vars.once, where),
-    undoDuration: booleanIn(vars.hasAnEnd, where) ? duration : null,
+    undoDuration: booleanIn(vars.hasAnEnd, where) ? duration : Infinity,
     get disabled() {
       return disabled();
     },

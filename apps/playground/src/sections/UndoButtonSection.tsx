@@ -56,7 +56,7 @@ export function UndoButtonSection() {
       <div role="group" aria-label={undoButtonNames.post}>
         <UndoButton
           variant="default"
-          undoDuration={null}
+          undoDuration={Infinity}
           undoLabel="Show it again"
           onAct={() => setIsPostShown(false)}
           onUndo={() => setIsPostShown(true)}

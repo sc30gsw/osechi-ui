@@ -27,5 +27,5 @@ The package exports each component below with its props type, such as `DeviceFra
 
 ## Notes
 
-- `UndoButton` gives a time limit, so it needs a way around it (WCAG 2.2.1). Give `undoDuration={null}`, which waits for the press with no end, or keep another way to take the action back.
+- `UndoButton` gives a time limit, so it needs a way around it (WCAG 2.2.1). Give `undoDuration={Infinity}`, which waits for the press with no end, or keep another way to take the action back.
 - Every `onAct` is followed by exactly one `onUndo` or `onSettle`. To put off the work itself until it can no longer be taken back, do it in `onSettle`. Closing the tab does not call `onSettle`.

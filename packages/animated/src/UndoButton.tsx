@@ -14,7 +14,7 @@ import {
 } from "@osechi/core/authoring";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { children, Show } from "solid-js";
+import { children, createEffect, Show } from "solid-js";
 import { createUndo } from "#/src/internal-undo.ts";
 import type { UndoPhase } from "#/src/internal-undo-decisions.ts";
 import { undoButtonVariables } from "#/src/UndoButton.variables.ts";
@@ -95,7 +95,7 @@ export type UndoButtonProps<T extends ValidComponent = "button"> = PolymorphicPr
   T,
   typeof styles,
   {
-    /** Called at the press that acts. Exactly one of `onUndo` and `onSettle` follows each call. */
+    /** Called at the press that acts. Exactly one of `onUndo` and `onSettle` follows each call, unless the tab closes first. */
     onAct: () => void;
     /** Called at a press within the time, which takes the action back. */
     onUndo: () => void;
@@ -103,8 +103,8 @@ export type UndoButtonProps<T extends ValidComponent = "button"> = PolymorphicPr
     onSettle?: () => void;
     /** What the button says while a press takes the action back. */
     undoLabel: Exclude<JSX.Element, null | undefined | boolean>;
-    /** The milliseconds in which a press takes the action back, 6000 unless given. They stop while the page is hidden, and while the pointer or the keyboard focus is back on the button after it had left. A change counts from the next press that acts. With `null` the button waits for the press with no end. A time limit needs a way around it (WCAG 2.2.1), so give `null`, or keep another way to take the action back. */
-    undoDuration?: number | null;
+    /** The milliseconds in which a press takes the action back, 6000 unless given. They stop while the page is hidden, and while the pointer or the keyboard focus comes to the button after the press. A change counts from the next press that acts. With `Infinity` the button waits for the press with no end, and with 0 it settles at once. A time limit needs a way around it (WCAG 2.2.1), so give `Infinity`, or keep another way to take the action back. */
+    undoDuration?: number;
     /** What the button says for two seconds after the time is up, and for good with `once`. The `children` unless given. */
     settledLabel?: JSX.Element;
     /** Keeps the button as it is once the time is up: it stays disabled, and keeps the focus. */
@@ -143,7 +143,7 @@ export function UndoButton(props: UndoButtonProps): JSX.Element;
 export function UndoButton(rawProps: UndoButtonProps) {
   const props = withDefaults(defaults, rawProps);
   const undo = createUndo({
-    duration: () => (rawProps.undoDuration === null ? null : props.undoDuration),
+    duration: () => props.undoDuration,
     once: () => Boolean(props.once),
     disabled: () => Boolean(props.disabled),
     call: (name) => props[name]?.(),
@@ -162,9 +162,8 @@ export function UndoButton(rawProps: UndoButtonProps) {
     ],
     variables: {
       "undo-duration": () => {
-        const duration = undo.duration();
-        const isCounting = undo.phase() === "undoable" && duration !== null;
-        return isCounting ? `${duration}ms` : undefined;
+        const isCounting = undo.phase() === "undoable" && undo.hasAnEnd();
+        return isCounting ? `${undo.duration()}ms` : undefined;
       },
     },
     mod: () => ({ phase: undo.phase(), disabled: undo.isSpent() }),
@@ -174,19 +173,25 @@ export function UndoButton(rawProps: UndoButtonProps) {
   const settledLabel = children(() => props.settledLabel);
   const labelShown = (): UndoPhase =>
     undo.phase() === "settled" && !rendersSomething(settledLabel()) ? "idle" : undo.phase();
-  const isOff = (label: UndoPhase) => labelShown() !== label;
-  const Label = (given: { of: UndoPhase; children: JSX.Element }) => (
-    <span
-      {...part("text")}
-      data-label={given.of}
-      aria-hidden={isOff(given.of) ? "true" : undefined}
-      hidden={isOff(given.of) && props.unstyled}
-    >
-      {given.children}
-    </span>
-  );
+  const Label = (given: { of: UndoPhase; children: JSX.Element }) => {
+    const isOff = () => labelShown() !== given.of;
+    return (
+      <span
+        {...part("text")}
+        data-label={given.of}
+        aria-hidden={isOff() ? "true" : undefined}
+        hidden={isOff() && props.unstyled}
+      >
+        {given.children}
+      </span>
+    );
+  };
   const track = part("track");
   const arc = part("arc");
+  const held: { arc?: SVGElement } = {};
+  createEffect(undo.isRunning, () => {
+    for (const ring of held.arc?.getAnimations() ?? []) ring.currentTime = undo.timeGone();
+  });
   return (
     <Button
       {...root}
@@ -230,6 +235,9 @@ export function UndoButton(rawProps: UndoButtonProps) {
                 <circle
                   {...circle}
                   {...arc}
+                  ref={(element: SVGElement) => {
+                    held.arc = element;
+                  }}
                   stroke-dasharray="1"
                   data-counting={flag(undo.phase() === "undoable")}
                   data-running={flag(undo.isRunning())}

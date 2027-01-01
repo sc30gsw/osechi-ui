@@ -94,7 +94,7 @@ const undoes = recorded();
 const settles = recorded({ undoDuration: 50 });
 const leaves = recorded();
 const twice = recorded();
-const waits = recorded({ undoDuration: null });
+const waits = recorded({ undoDuration: Infinity });
 const spent = recorded({ once: true, settledLabel: "Archived", undoDuration: 50 });
 const off = recorded({ disabled: true });
 const busy = recorded({ loading: true });
@@ -244,8 +244,8 @@ export const undoButtonSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      id: "UndoButton.undo-duration.null",
-      says: "with undoDuration={null} the button waits for the press with no end and shows no ring",
+      id: "UndoButton.undo-duration.infinity",
+      says: "with undoDuration={Infinity} the button waits for the press with no end and shows no ring",
       about: "prop undoDuration",
       fixture: waits.fixture,
       assert: async ({ root, all }) => {

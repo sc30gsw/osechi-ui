@@ -1,9 +1,10 @@
 import { onTestFinished, vi } from "vite-plus/test";
+import { OsechiProvider } from "@osechi/core";
 import { flush } from "solid-js";
 import type { UndoButtonProps } from "#/src/UndoButton.tsx";
 import { drawn } from "#/tests/support/drawn.ts";
 
-const { UndoButton } = await import("#/dist/UndoButton.jsx");
+export const { UndoButton } = await import("#/dist/UndoButton.jsx");
 
 export function clockByHand(): (ms: number) => void {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
@@ -16,18 +17,23 @@ export function clockByHand(): (ms: number) => void {
   };
 }
 
-export function undoButton(given: Partial<UndoButtonProps> = {}) {
+export function undoButton(
+  given: Partial<UndoButtonProps> = {},
+  themed: Partial<UndoButtonProps> = {},
+) {
   const calls: string[] = [];
   const { host, the, dispose } = drawn(() => (
-    <UndoButton
-      onAct={() => calls.push("act")}
-      onUndo={() => calls.push("undo")}
-      onSettle={() => calls.push("settle")}
-      undoLabel="Undo"
-      {...given}
-    >
-      {given.children ?? "Archive"}
-    </UndoButton>
+    <OsechiProvider theme={{ components: { UndoButton: { defaultProps: themed } } }}>
+      <UndoButton
+        onAct={() => calls.push("act")}
+        onUndo={() => calls.push("undo")}
+        onSettle={() => calls.push("settle")}
+        undoLabel="Undo"
+        {...given}
+      >
+        {given.children ?? "Archive"}
+      </UndoButton>
+    </OsechiProvider>
   ));
   const button = the("button");
   const send = (event: Event) => {
@@ -60,6 +66,8 @@ export function undoButton(given: Partial<UndoButtonProps> = {}) {
         .map((label) => label.firstChild?.textContent)
         .join(" and "),
     seconds: () => button.querySelector(".osechi-UndoButton-seconds")?.textContent,
+    ringShows: () =>
+      button.querySelector(".osechi-UndoButton-arc")?.getAnimations()[0]?.currentTime,
     isCounting: () => button.querySelector("[data-running]") !== null,
   };
 }
@@ -69,4 +77,16 @@ export function pageVisibility(state: DocumentVisibilityState): void {
   onTestFinished(() => spy.mockRestore());
   document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
   flush();
+}
+
+export async function itsLook(): Promise<void> {
+  const stylesheet = document.createElement("link");
+  stylesheet.rel = "stylesheet";
+  stylesheet.href = new URL("../../dist/styles.css", import.meta.url).href;
+  onTestFinished(() => stylesheet.remove());
+  await new Promise((loaded, failed) => {
+    stylesheet.addEventListener("load", loaded);
+    stylesheet.addEventListener("error", failed);
+    document.head.append(stylesheet);
+  });
 }

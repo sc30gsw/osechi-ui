@@ -40,6 +40,7 @@ export function rested(state: UndoState, once: boolean): UndoState {
 }
 
 export function holding(state: UndoState, hold: UndoHold, isOn: boolean): UndoState {
+  if (state.holds[hold] === isOn) return state;
   if (hold !== "hiddenPage" && state.phase !== "undoable") return state;
   const next = (name: UndoHold) => (name === hold ? isOn : state.holds[name]);
   return {

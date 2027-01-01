@@ -1,5 +1,13 @@
 import { createCountdown, createTimeout, createWindowEvent } from "@osechi/primitives";
-import { type Accessor, createEffect, createSignal, flush, onCleanup, untrack } from "solid-js";
+import {
+  type Accessor,
+  createEffect,
+  createSignal,
+  flush,
+  onFlush,
+  onSettled,
+  untrack,
+} from "solid-js";
 import {
   holding,
   isSpent,
@@ -20,7 +28,7 @@ const settledFor = 2000;
 const pressesApart = 300;
 
 type UndoOptions = {
-  readonly duration: Accessor<number | null>;
+  readonly duration: Accessor<number>;
   readonly once: Accessor<boolean>;
   readonly disabled: Accessor<boolean>;
   readonly call: (call: UndoCall) => void;
@@ -31,29 +39,25 @@ export type Undo = {
   readonly isSpent: Accessor<boolean>;
   readonly isRunning: Accessor<boolean>;
   readonly secondsLeft: Accessor<number>;
-  /** The time of the run that shows, or of the next one. `null` has no end. */
-  readonly duration: Accessor<number | null>;
+  readonly duration: Accessor<number>;
+  readonly timeGone: Accessor<number>;
   readonly hasAnEnd: Accessor<boolean>;
-  /** Returns what it called, if it did anything. */
   readonly press: () => UndoCall | undefined;
   readonly hold: (hold: UndoHold, isOn: boolean) => void;
 };
 
 export function createUndo(options: UndoOptions): Undo {
   const [state, setState] = createSignal<UndoState>(startOfUndo);
-  const [given, setGiven] = createSignal<{ readonly duration: number | null } | undefined>(
-    undefined,
-  );
+  const [given, setGiven] = createSignal<number | undefined>(undefined);
   const held: { state: UndoState; changedAt: number } = {
     state: startOfUndo,
     changedAt: -Infinity,
   };
-  const duration = () => {
-    const run = given();
-    return run === undefined ? options.duration() : run.duration;
-  };
+  const duration = () => given() ?? options.duration();
+  const hasAnEnd = () => duration() !== Infinity;
+  const hasTime = () => duration() > 0;
   const countdown = createCountdown({
-    countStart: () => duration() ?? 0,
+    countStart: () => (hasAnEnd() ? duration() : 0),
     onComplete: () => take(settled(held.state)),
   });
   const label = createTimeout(() => show(rested(held.state, untrack(options.once))), settledFor);
@@ -62,19 +66,16 @@ export function createUndo(options: UndoOptions): Undo {
     held.state = next;
     setState(next);
   };
-  const hasAnEnd = () => {
-    const time = duration();
-    return time !== null;
-  };
   const keepTime = () => {
-    if (!untrack(hasAnEnd)) return;
+    if (!untrack(hasAnEnd) || !untrack(hasTime)) return;
     if (timeRuns(held.state)) {
       countdown.start();
       return;
     }
     countdown.stop();
-    flush();
-    if (held.state.phase === "undoable" && countdown.count() === 0) take(settled(held.state));
+    onFlush(() => {
+      if (held.state.phase === "undoable" && countdown.count() === 0) take(settled(held.state));
+    });
   };
   const take = ({ state: next, call }: UndoStep) => {
     if (call === undefined) return;
@@ -82,20 +83,21 @@ export function createUndo(options: UndoOptions): Undo {
     held.changedAt = performance.now();
     label.clear();
     if (call === "onAct") {
-      setGiven({ duration: untrack(options.duration) });
+      setGiven(untrack(options.duration));
       flush();
       countdown.reset();
     }
     if (call === "onSettle") label.start();
-    try {
-      options.call(call);
-    } finally {
-      keepTime();
-    }
+    keepTime();
+    if (call !== "onAct") setGiven(undefined);
+    flush();
+    options.call(call);
+    if (call === "onAct" && !untrack(hasTime)) take(settled(held.state));
   };
   const hold = (name: UndoHold, isOn: boolean) => {
-    if (held.state.holds[name] === isOn) return;
-    show(holding(held.state, name, isOn));
+    const next = holding(held.state, name, isOn);
+    if (next === held.state) return;
+    show(next);
     keepTime();
   };
 
@@ -105,9 +107,9 @@ export function createUndo(options: UndoOptions): Undo {
   createEffect(options.disabled, (disabled) => {
     if (!disabled) return;
     show(letGo(held.state));
-    if (untrack(hasAnEnd) && timeRuns(held.state)) countdown.start();
+    keepTime();
   });
-  onCleanup(() => {
+  onSettled(() => () => {
     const { state: last, call } = settled(held.state);
     held.state = last;
     if (call !== undefined) options.call(call);
@@ -119,6 +121,7 @@ export function createUndo(options: UndoOptions): Undo {
     isRunning: () => timeRuns(state()),
     secondsLeft: () => Math.ceil(countdown.count() / 1000),
     duration,
+    timeGone: () => untrack(() => duration() - countdown.count()),
     hasAnEnd,
     press: () => {
       const hidden = document.visibilityState === "hidden";

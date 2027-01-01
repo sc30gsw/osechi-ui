@@ -54,7 +54,7 @@ export const TheTimeRunsOut: Story = {
 };
 
 export const WithNoTimeLimit: Story = {
-  args: { undoDuration: null, children: "Hide this post", undoLabel: "Show it again" },
+  args: { undoDuration: Infinity, children: "Hide this post", undoLabel: "Show it again" },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Hide this post" }));
     await expect(canvas.getByRole("button", { name: "Show it again" })).toBeVisible();

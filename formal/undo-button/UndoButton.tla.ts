@@ -44,7 +44,12 @@ export const press = () => {
     if (state !== before) throw new Error("aPressTooSoonOrSpentChangesNothing");
   } else if (before.phase === "undoable") {
     if (state.phase !== "idle") throw new Error("anUndoGivesTheButtonBack");
-  } else if (!timeRuns(state)) throw new Error("thePressThatActsStartsTheTime");
+  } else {
+    if (!timeRuns(state)) throw new Error("thePressThatActsStartsTheTime");
+    if (state.holds.pointer !== false || state.holds.focus !== false) {
+      throw new Error("thePressThatActsForgetsThePointerAndTheFocus");
+    }
+  }
 };
 
 export const aMomentPasses = () => {

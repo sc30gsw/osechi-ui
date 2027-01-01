@@ -7,7 +7,7 @@ description: Model-checks with tla-ts, on a model in TypeScript that calls the k
 
 ## The promise
 
-Every `onAct` is followed by exactly one `onUndo` or `onSettle`, whatever happens to the button. The time runs from the press that acts. It stands still while the page is hidden, and while the pointer or the focus is back on the button after it had left. A press that comes just after another changes nothing, so a double click does not take its own action back.
+Every `onAct` is followed by exactly one `onUndo` or `onSettle`, whatever happens to the button. The time runs from the press that acts. It stands still while the page is hidden, and while the pointer or the focus comes to the button after the press. A press that comes just after another changes nothing, so a double click does not take its own action back.
 
 When this breaks, an app that puts off the real work loses it or does it twice, or a user sees the undo go away while they reach for it.
 

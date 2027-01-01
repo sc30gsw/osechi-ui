@@ -34,8 +34,6 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const finger = "@media (pointer: coarse)";
 const innerRadius = "calc(var(--input-radius) - var(--input-border-width, 0.0625rem))";
-const restingFill = `color-mix(in oklab, ${tokens["--osechi-color-text"]} 6%, transparent)`;
-const pressedFill = `color-mix(in oklab, ${tokens["--osechi-color-text"]} 12%, transparent)`;
 
 const styles = stylex.create({
   root: {
@@ -54,12 +52,12 @@ const styles = stylex.create({
     alignItems: "center",
     appearance: "none",
     backgroundColor: {
-      default: restingFill,
+      default: `color-mix(in oklch, ${tokens["--osechi-color-text"]} calc(var(--input-grey, 0%) / 12), ${tokens["--osechi-color-default"]})`,
       ":hover:not(:disabled)": {
         default: null,
-        "@media (hover: hover)": pressedFill,
+        "@media (hover: hover)": `color-mix(in oklch, ${tokens["--osechi-color-text"]} calc(var(--input-grey, 0%) / 12), ${tokens["--osechi-color-default-hover"]})`,
       },
-      ":active:not(:disabled)": pressedFill,
+      ":active:not(:disabled)": `color-mix(in oklch, ${tokens["--osechi-color-text"]} calc(var(--input-grey, 0%) / 12), ${tokens["--osechi-color-default-hover"]})`,
     },
     borderEndEndRadius: 0,
     borderEndStartRadius: innerRadius,
@@ -124,9 +122,9 @@ const styles = stylex.create({
   },
   optionDialCode: {
     direction: "ltr",
-    color: `color-mix(in oklab, ${tokens["--osechi-color-text"]} 25%, ${tokens["--osechi-color-muted"]})`,
     fontSize: tokens["--osechi-font-size-xs"],
     fontVariantNumeric: "tabular-nums",
+    opacity: 0.7,
     unicodeBidi: "isolate",
   },
   divider: {

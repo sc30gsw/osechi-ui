@@ -1,5 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+packages/animated/src/index.ts merge=union
 packages/carousel/src/index.ts merge=union
 packages/core/src/index.ts merge=union
 packages/data-grid/src/index.ts merge=union

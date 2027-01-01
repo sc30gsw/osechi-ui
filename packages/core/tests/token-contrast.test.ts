@@ -118,14 +118,18 @@ const oneShadow = new RegExp(`^(?:inset )?(?:${shadowLength} ){2,4}${oklchText}$
 const commaOutsideBrackets = /,\s*(?![^(]*\))/;
 
 const fillPerScheme =
-  /^var\(--osechic-in-dark, var\((?<light>--[\w-]+)\)\) var\(--osechic-in-light, color-mix\(in oklab, var\((?<dark>--[\w-]+)\) (?<share>\d+)%, transparent\)\)$/;
+  /^var\(--osechic-in-dark, var\((?<light>--[\w-]+)\)\) var\(--osechic-in-light, oklch\(from var\((?<dark>--[\w-]+)\) (?<lightness>[\d.]+) min\(c, (?<chroma>[\d.]+)\) h\)\)$/;
 const betweenTheEnds = "the fill between the ends of a range";
 
 function fillBetweenTheEnds(): string {
   const written = tokenValues(relative(repositoryRoot, rangeColorsFile))["between"] ?? "";
-  const { light = "", dark = "", share } = fillPerScheme.exec(written)?.groups ?? {};
-  const [inLight, inDark] = [schemeValues(tokens[light])?.light, schemeValues(tokens[dark])?.dark];
-  return `light-dark(${inLight}, ${inDark?.replace(")", ` / ${Number(share) / 100})`)})`;
+  const { light = "", dark = "", lightness, chroma } = fillPerScheme.exec(written)?.groups ?? {};
+  const inLight = schemeValues(tokens[light])?.light;
+  const inDark = parsedOklch(schemeValues(tokens[dark])?.dark ?? "");
+  if (inLight === undefined || inDark === undefined) {
+    throw new Error(`rangeColors.between is "${written}", which this test cannot measure.`);
+  }
+  return `light-dark(${inLight}, oklch(${lightness} ${Math.min(inDark.chroma, Number(chroma))} ${inDark.hue}))`;
 }
 
 const namedColours: Readonly<Record<string, string>> = {
@@ -437,7 +441,9 @@ function tokenReferencedBy(
   if (ts.isTemplateExpression(value) && value.head.text === givenLinkColourElse) {
     return tokenReferencedBy(value.templateSpans[0]?.expression, property);
   }
-  if (constantValue(value, rangeColorsFile) !== undefined) return betweenTheEnds;
+  if (keyOf(value) === "between" && constantValue(value, rangeColorsFile) !== undefined) {
+    return betweenTheEnds;
+  }
   const read = [primaryColorsFile, focusRingFile, tabsColorsFile]
     .map((file) => constantReadBy(value, file))
     .find((name) => name !== undefined);

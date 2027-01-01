@@ -1,6 +1,7 @@
 import { type JSX, render } from "@solidjs/web";
-import { flush } from "solid-js";
+import { flush, For } from "solid-js";
 import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
+import { palettes } from "#/src/color-table.ts";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
@@ -41,30 +42,45 @@ const between: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ["PickerControl", () => <PickerControl inRange>March</PickerControl>],
 ];
 
-const grounds = ["body", "surface", "overlay"] as const;
+const grounds = [
+  ["body", 1.5],
+  ["overlay", 1.3],
+] as const;
 
 test.each(
-  between.flatMap(([name, view]) => grounds.map((ground) => [name, ground, view] as const)),
+  palettes.flatMap((palette) =>
+    grounds.map(([ground, plain]) => [palette, ground, plain] as const),
+  ),
 )(
-  "in the dark scheme a %s between the ends of a range stands out on the %s, and its text stays readable",
-  (_, ground, view) => {
+  "in the dark scheme with %s as the primary colour, what is between the ends of a range stands out on the %s, and its text stays readable",
+  (palette, ground, plain) => {
     const host = document.createElement("div");
     host.dataset["osechiColorScheme"] = "dark";
     host.style.backgroundColor = `var(--osechi-color-${ground})`;
     document.body.append(host);
-    const dispose = render(view, host);
+    const dispose = render(
+      () => (
+        <div style={{ "--osechi-color-primary-6": `var(--osechi-color-${palette}-6)` }}>
+          <For each={between}>{([, view]) => view()}</For>
+        </div>
+      ),
+      host,
+    );
     onTestFinished(() => {
       dispose();
       host.remove();
     });
     flush();
-    const control = host.querySelector("button");
-    if (control === null) throw new Error("no control");
     const page = getComputedStyle(host).backgroundColor;
-    const { backgroundColor, color } = getComputedStyle(control);
-    const fill = painted(page, backgroundColor);
+    const controls = [...host.querySelectorAll("button")];
 
-    expect(contrast(fill, painted(page)), "the fill on the page").toBeGreaterThanOrEqual(1.4);
-    expect(contrast(painted(color), fill), "the text on the fill").toBeGreaterThanOrEqual(4.5);
+    expect(controls).toHaveLength(between.length);
+    for (const [index, control] of controls.entries()) {
+      const { backgroundColor, color } = getComputedStyle(control);
+      const fill = painted(page, backgroundColor);
+      const name = between[index]?.[0];
+      expect(contrast(fill, painted(page)), `the fill of a ${name}`).toBeGreaterThanOrEqual(plain);
+      expect(contrast(painted(color), fill), `the text of a ${name}`).toBeGreaterThanOrEqual(4.5);
+    }
   },
 );

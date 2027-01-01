@@ -141,9 +141,12 @@ export const dayReference = {
 } as const;
 
 export const betweenTheEnds = {
-  light: { share: visualReference.light.soft, weekend: "oklch(0.444 0.177 26.9)" },
-  dark: { share: 30, weekend: "oklch(0.808 0.1091 19.57)" },
-} as const satisfies Record<Scheme, { share: number; weekend: string }>;
+  light: {
+    fill: `color-mix(in oklab, ${accent} ${visualReference.light.soft}%, transparent)`,
+    weekend: "oklch(0.444 0.177 26.9)",
+  },
+  dark: { fill: "oklch(0.32 0.08 253.83)", weekend: "oklch(0.808 0.1091 19.57)" },
+} as const satisfies Record<Scheme, { fill: string; weekend: string }>;
 
 export const pickerControlReference = {
   height: "2.25rem",

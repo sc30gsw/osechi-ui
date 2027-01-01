@@ -92,13 +92,9 @@ export const dayLook: LookSpec = [
         state: "hover",
       }),
       looks(today({ selected: true }), "background-color", accent, undefined, { scheme }),
-      looks(
-        day({ inRange: true }),
-        "background-color",
-        mix(accent, betweenTheEnds[scheme].share, "transparent"),
-        undefined,
-        { scheme },
-      ),
+      looks(day({ inRange: true }), "background-color", betweenTheEnds[scheme].fill, undefined, {
+        scheme,
+      }),
       looks(
         day({ inRange: true, weekend: true }),
         "color",

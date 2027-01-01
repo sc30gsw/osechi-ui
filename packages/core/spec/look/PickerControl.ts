@@ -47,7 +47,7 @@ export const pickerControlLook: LookSpec = [
   ),
   ...schemes.flatMap((scheme) => {
     const { accent, accentForeground, foreground, neutral } = visualReference[scheme];
-    const rangeBackground = mix(accent, betweenTheEnds[scheme].share, "transparent");
+    const rangeBackground = betweenTheEnds[scheme].fill;
     return [
       looks(control(), "background-color", "transparent", undefined, { scheme }),
       looks(control(), "color", foreground, undefined, { scheme }),

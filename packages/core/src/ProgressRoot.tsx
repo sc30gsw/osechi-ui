@@ -27,7 +27,7 @@ const vertical =
 const styles = stylex.create({
   root: {
     "--progress-size": tokens["--osechi-progress-size-md"],
-    backgroundColor: tokens["--osechi-color-default"],
+    backgroundColor: `var(--osechi-color-track, ${tokens["--osechi-color-default"]})`,
     borderRadius: progressShape.radius,
     boxSizing: "border-box",
     display: "flex",

@@ -19,8 +19,9 @@ export function withSortingDecided<Data extends RowData>(
 
 export function createSortingOptions<Data extends RowData>(
   options: DataGridOptions<Data>,
+  isOrderedByHand: () => boolean,
 ): Partial<TableOptions<DataGridFeatures, Data>> {
-  const isOn = () => options.withSorting ?? true;
+  const isOn = () => !isOrderedByHand() && (options.withSorting ?? true);
   const plainSorting = createMemo(() => options.sorting?.map(({ id, desc }) => ({ id, desc })));
   return {
     get enableSorting() {

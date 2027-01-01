@@ -24,7 +24,7 @@ The work comes in this order. Each step has a status: not started, in progress o
 9. **Navigation** (in progress): Breadcrumbs, Burger, NavLink, Pagination, Stepper, TableOfContents, FloatingIndicator.
    - Hooks: `createStepper`.
 10. **Feedback and data** (in progress): Alert, EmptyState, Progress, Skeleton, Table, ScrollArea, Scroller.
-11. **AppShell and Splitter** (not started): AppShell, Splitter.
+11. **AppShell and Splitter** (in progress): AppShell, Splitter.
     - Hooks: `createAppShellResize`.
 12. **More display and data** (in progress): AspectRatio, Blockquote, Kbd, Mark, Typography, ThemeIcon, ColorSwatch, DataList, Timeline, Tree, FlatTreeNode, Marquee, RollingNumber, OverflowList, RingProgress, SemiCircleProgress, Stat, QRCode, Tilt, CompareSlider, Timer.
     - Hooks: `createTimer` and `createTree`.
@@ -129,6 +129,7 @@ Every hook of the reference ships in v1.0 as a primitive that matches it, except
 The reference also documents plain functions, which keep no state. A function ships in the pull request that builds or audits the component or hook it serves. For example, the function that reads a stored value without a hook ships with `createLocalStorage`, and the functions that filter and move tree nodes ship with Tree. Step 22 holds the documented functions that serve no single component or hook:
 
 - Theme functions, which read the current theme, merge themes and give the default theme.
+- Colour generation: `generateColors`, `generateColorsMap` and `generateColorFormats` of `@osechi/colors-generator`.
 - Value functions, such as the ones that clamp a number, list a range of numbers, make a random id and convert pixels to `rem`.
 
 A function that serves only the reference's rendering model, such as one that merges refs or recognises an element, has no counterpart.
@@ -147,6 +148,7 @@ These packages will ship with v1.0:
 - `@osechi/carousel`, on UI SDK's carousel.
 - `@osechi/dropzone`, an area that takes dropped files, with a full-screen form and lists of file types. It waits for no other component.
 - `@osechi/chat`, the messages of a conversation and a list that follows the newest one. It is part of step 25.
+- `@osechi/colors-generator`, which makes the ten shades of a theme colour out of one colour. It is part of step 22 and waits for no component.
 - `@osechi/data-grid`, a table that sorts, filters, groups and edits its rows, and can render only the rows on the screen. Its toolbar, filters, column menu, footer and cell editing wait for Menu, Select, NumberInput, SegmentedControl and Pagination. Its rows, sorting, grouping and row selection wait for no other component.
 
 The packages that add components build them on `@osechi/core/authoring`, an entry that gives a component its default props from the theme and its styles API. The first of these packages to land adds that entry, and an app can build its own components with it.

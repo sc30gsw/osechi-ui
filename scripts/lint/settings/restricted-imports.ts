@@ -120,6 +120,7 @@ const functionSpecDocumentImports = [
   "\\#/spec/slider-gestures.ts",
   "\\#/spec/thumb-contrast.ts",
   "\\#/spec/dropzone-*.ts",
+  "\\#/spec/data-grid-*.ts",
   "\\#/spec/timer-clock.ts",
   "\\#/spec/tree-*.ts",
 ];

@@ -9,6 +9,10 @@ type AngleRuler = {
 
 const fullTurn = 360;
 
+export function usableStep(step: number): number {
+  return step || 1;
+}
+
 export function lastStep(step: number): number {
   return normalizeRadialValue((Math.ceil(fullTurn / step) - 1) * step, step);
 }

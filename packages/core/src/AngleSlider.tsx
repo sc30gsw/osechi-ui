@@ -2,7 +2,14 @@ import * as stylex from "@stylexjs/stylex";
 import { createRadialMove } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { children, For, Show, untrack } from "solid-js";
-import { angleAfter, lastStep, nearestStop, stopsOf, withinATurn } from "#/src/angle-values.ts";
+import {
+  angleAfter,
+  lastStep,
+  nearestStop,
+  stopsOf,
+  usableStep,
+  withinATurn,
+} from "#/src/angle-values.ts";
 import { angleSliderVariables } from "#/src/AngleSlider.variables.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -228,7 +235,7 @@ export function AngleSlider(rawProps: AngleSliderProps) {
     finalValue: 0,
     onChange: (next) => props.onChange?.(next),
   });
-  const step = () => props.step || 1;
+  const step = () => usableStep(props.step);
   const stops = () => (props.restrictToMarks ? stopsOf(props.marks ?? []) : undefined);
 
   const elements: { root?: HTMLDivElement; thumb?: HTMLDivElement } = {};

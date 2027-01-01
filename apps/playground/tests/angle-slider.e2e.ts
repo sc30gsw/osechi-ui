@@ -144,4 +144,32 @@ describe("AngleSlider on a freshly hydrated page", () => {
       of("disabled", disabled),
     );
   });
+
+  test("the step and the large step move the value, and the form sends it", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, angleSliderSectionId, component);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, angleSliderSectionId);
+    const thumb = section.getByRole("slider", { name: angleSliderNames.sail, exact: true });
+    const sent = section.getByRole("status", { name: angleSliderNames.sent, exact: true });
+    const value = () => thumb.getAttribute("aria-valuenow");
+    const of = { image: "form", parts: [thumb.locator(".."), sent] };
+
+    await thumb.focus();
+    await caption(browser, component, "押す前：90°。", of);
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(value).toBe("95");
+    await page.keyboard.press("PageUp");
+    await expect.poll(value).toBe("140");
+    await section.getByRole("button", { name: "Send the sail", exact: true }).click();
+    await expect.poll(() => sent.textContent()).toBe("140");
+    await caption(
+      browser,
+      component,
+      "→ で 5°、Page Up で 45° 進めて送った後：フォームは 140 を送る。",
+      of,
+    );
+  });
 });

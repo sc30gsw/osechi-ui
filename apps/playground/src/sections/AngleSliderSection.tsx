@@ -7,6 +7,7 @@ import {
   angleSliderSectionId,
   compass,
   firstWind,
+  sail,
 } from "#/src/sections/angle-slider-setups.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
@@ -21,6 +22,8 @@ const toggles = [
 export function AngleSliderSection() {
   const { has, flip } = createToggles<(typeof toggles)[number]>([]);
   const [told, setTold] = createSignal("");
+  const [angle, setAngle] = createSignal<number>(sail.first);
+  const [sent, setSent] = createSignal("");
   const [dragging, setDragging] = createSignal(false);
   return (
     <section id={angleSliderSectionId} aria-label="AngleSlider">
@@ -45,6 +48,25 @@ export function AngleSliderSection() {
       </div>
       <output aria-label={angleSliderNames.told}>{dragging() ? "Dragging" : told()}</output>
       <ToggleButtons names={toggles} has={has} flip={flip} />
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          const value = new FormData(event.currentTarget).get(sail.field);
+          setSent(typeof value === "string" ? value : "");
+        }}
+      >
+        <AngleSlider
+          aria-label={angleSliderNames.sail}
+          name={sail.field}
+          hiddenInputProps={{ id: "sail-input" }}
+          step={sail.step}
+          largeStep={sail.largeStep}
+          value={angle()}
+          onChange={(degrees) => setAngle(degrees)}
+        />
+        <button type="submit">Send the sail</button>
+        <output aria-label={angleSliderNames.sent}>{sent()}</output>
+      </form>
     </section>
   );
 }

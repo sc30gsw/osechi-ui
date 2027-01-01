@@ -20,7 +20,7 @@ export type CalendarSettings = CalendarPagesSettings & {
   maxLevel?: CalendarLevel;
   /** A day of the first page shown. Giving it makes the page controlled: a turn then only calls `onDateChange`. */
   date?: DateValue;
-  /** A day of the page shown at first while `date` is not given: without it today, or the nearest of `minDate` and `maxDate`. */
+  /** A day of the page shown at first while `date` is not given: without it today, or the nearest of `minDate` and `maxDate`. In an input, the date of the value comes first. */
   defaultDate?: DateValue;
   /** Called with a day of the page to show, as `YYYY-MM-DD`. */
   onDateChange?: (date: DateStringValue) => void;

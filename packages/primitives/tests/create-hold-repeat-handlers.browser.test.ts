@@ -2,7 +2,7 @@ import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createHoldRepeatHandlers, type HoldRepeatHandlersOptions } from "#/src/index.ts";
 import { flush, mount } from "#/tests/support/browser-harness.ts";
-import { button, engineWait } from "#/tests/support/dom.ts";
+import { button, engineWait, pointer } from "#/tests/support/dom.ts";
 
 function counting(id: string, options: HoldRepeatHandlersOptions) {
   const element = button(id);
@@ -36,6 +36,16 @@ test("a real mouse button held on the element repeats until it goes up, once wit
     await userEvent.pointer([{ target: element, keys: "[/MouseLeft]" }]);
     await expect.poll(() => counted.stops, engineWait).toBe(1);
   }
+});
+
+test("a press holds back the browser's default, and one on a disabled element leaves it", () => {
+  const { element, counted } = counting("more", {});
+  expect(pointer("pointerdown", element).defaultPrevented).toBe(true);
+  pointer("pointerup", element);
+  const { runs } = counted;
+  element.disabled = true;
+  expect(pointer("pointerdown", element).defaultPrevented).toBe(false);
+  expect(counted.runs).toBe(runs);
 });
 
 test("a real key held on the focused element repeats until it goes up, and Tab still leaves the element", async () => {

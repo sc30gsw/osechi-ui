@@ -127,3 +127,22 @@ for (const [ending, mouseEnd] of mouseEnds.entries()) {
     },
   );
 }
+
+test("without options a press starts, moves, ends and is held with no error", () => {
+  withHeldTimers(replaced, (passes) => {
+    const calls: string[] = [];
+    const element = placed();
+    const ref = mount(() => createLongPress(() => calls.push("press")));
+    ref(element);
+    flush();
+
+    mouse(element, "mousedown");
+    mouse(element, "mousemove", [90, 90]);
+    passes(400);
+    mouse(element, "mouseup");
+    mouse(element, "mousedown");
+    mouse(element, "mouseup");
+    passes(400);
+    expect(calls).toEqual(["press"]);
+  });
+});

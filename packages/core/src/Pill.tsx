@@ -41,7 +41,7 @@ const styles = stylex.create({
     "--pill-height": "1.375rem",
     alignItems: "center",
     backgroundColor: {
-      default: `color-mix(in oklch, ${tokens["--osechi-color-text"]} calc(var(--input-grey, 0%) / 12), ${tokens["--osechi-color-default"]})`,
+      default: `color-mix(in oklch, ${tokens["--osechi-color-text"]} calc(var(--input-grey, 0%) / 12), var(--osechi-color-surface-muted, ${tokens["--osechi-color-default"]}))`,
       [contrast]: tokens["--osechi-color-surface"],
       [removeHovered]: {
         default: null,

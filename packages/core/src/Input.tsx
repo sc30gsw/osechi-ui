@@ -81,7 +81,7 @@ const styles = stylex.create({
       default: "0px",
       "[data-multiline][data-with-bottom-section]": "1.75rem",
     },
-    "--input-edge": `var(--osechi-input-edge) 0 0 0 0.0625rem ${onASurface.edge}`,
+    "--input-edge": `var(--osechi-input-edge) 0 0 0 0.0625rem var(--osechi-color-surface-input-edge, ${onASurface.edge})`,
     "--input-fz": tokens["--osechi-font-size-sm"],
     "--input-grey": {
       default: "var(--osechi-input-fill, 0%)",
@@ -137,12 +137,12 @@ const styles = stylex.create({
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
     backgroundColor: {
-      default: `color-mix(in oklch, ${onASurface.rest} calc(var(--input-grey, 0%) * 2), ${tokens["--osechi-color-surface"]})`,
+      default: `var(--osechi-color-surface-input, ${`color-mix(in oklch, ${onASurface.rest} calc(var(--input-grey, 0%) * 2), ${tokens["--osechi-color-surface"]})` as const})`,
       [filled]: tokens["--osechi-color-default"],
       [unstyled]: "transparent",
       [`${notInUse}:not(${unstyled}, ${filled})`]: {
         default: null,
-        [mouse]: `color-mix(in oklab, ${onASurface.hovered} calc(var(--input-grey, 0%) * 2), ${tokens["--osechi-color-field-hover"]})`,
+        [mouse]: `var(--osechi-color-surface-input, ${`color-mix(in oklab, ${onASurface.hovered} calc(var(--input-grey, 0%) * 2), ${tokens["--osechi-color-field-hover"]})` as const})`,
       },
       [`${filled}${notInUse}`]: {
         default: null,
@@ -199,7 +199,7 @@ const styles = stylex.create({
       [`${fieldInside}:not(:user-invalid, [data-error], [data-success])`]: focusRing.color,
       ":user-invalid": tokens["--osechi-color-error"],
       "[data-error]": tokens["--osechi-color-error"],
-      "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
+      "[data-success]:not(:user-invalid)": `var(--osechi-color-success, ${tokens["--osechi-color-teal-8"]})`,
     },
     outlineOffset: {
       default: focusRing.overTheLine,

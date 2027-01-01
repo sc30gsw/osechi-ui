@@ -453,7 +453,7 @@ function tokenReferencedBy(
     .find((name) => name !== undefined);
   if (read !== undefined) return read;
   const written = colourWrittenIn(value);
-  if (written !== undefined) return tokenReferencedBy(written, property);
+  if (written !== undefined) return tokenReferencedBy(withoutItsType(written), property);
   const key = ts.isElementAccessExpression(value) ? keyOf(value) : undefined;
   return key !== undefined && key in tokens ? key : undefined;
 }
@@ -873,7 +873,8 @@ function pairingsIn(
 }
 
 const onlyElement = /^:where\(([^:]*)\)$/;
-const onlyColorToken = /^var\((--osechi-color-[\w-]+)\)$/;
+const onlyColorToken =
+  /^var\((?:--osechi-color-surface-[\w-]+, ?var\()?(--osechi-color-[\w-]+)\)?\)$/;
 
 function typographyPairings(): Pairing[] {
   const rules = typographyStyles.map(([selector, declarations]) => ({

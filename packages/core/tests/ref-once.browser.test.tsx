@@ -61,6 +61,25 @@ test("one ref on a Pagination.Root and on its pages is called once for each, wit
   expect(given.map(({ tagName }) => tagName).sort()).toEqual(["DIV", "NAV"]);
 });
 
+test("one ref on an AppShell and on the sections a user can resize is called once for each, with its own element", () => {
+  const { AppShell, createAppShellResize } = library;
+  const { given } = refCalls((ref) => {
+    const resize = createAppShellResize({ navbar: { min: 100 }, header: { min: 40 } });
+    return (
+      <AppShell
+        ref={ref}
+        header={{ height: 60 }}
+        navbar={{ width: 200, breakpoint: "sm" }}
+        resize={resize}
+      >
+        <AppShell.Header ref={ref} />
+        <AppShell.Navbar ref={ref} />
+      </AppShell>
+    );
+  });
+  expect(given.map(({ tagName }) => tagName).sort()).toEqual(["DIV", "HEADER", "NAV"]);
+});
+
 test("each of two refs on a Tilt and on the OverflowList in it is called once for each element", () => {
   const { OverflowList, Tilt } = library;
   const second: Element[] = [];

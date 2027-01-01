@@ -244,3 +244,6 @@ export function fieldOnASurface(scheme: keyof typeof visualReference) {
         lineOnGrey,
       };
 }
+
+export const edgedThumbShadow = (scheme: (typeof schemes)[number]) =>
+  `0 0 0 1px rgb(0 0 0 / 0.6), ${visualReference[scheme].overlayShadow}`;

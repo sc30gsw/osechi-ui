@@ -30,7 +30,7 @@ import {
 import { rendersSomething } from "#/src/renders-something.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
+import { shrinks, statuses } from "#/src/statuses.stylex.ts";
 import { cssValue, type Spacing, type VariableProp } from "#/src/style-props.ts";
 import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -142,8 +142,10 @@ const styles = stylex.create({
     position: "relative",
     transform: {
       default: null,
-      [`:active${enabled}`]: "scale(0.98)",
+      [`:active${enabled}`]: shrinks.to98,
     },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {
       default: "transform, background-color",

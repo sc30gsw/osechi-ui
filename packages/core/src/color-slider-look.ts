@@ -83,7 +83,7 @@ const sliderOverlay = {
 const thumb = {
   "--color-slider-border": "min(0.1875rem, var(--cp-thumb-size) * 0.1875)",
   backgroundClip: { default: null, [thin]: "padding-box" },
-  backgroundColor: { default: null, [thin]: "white" },
+  backgroundColor: { default: "transparent", [thin]: "white" },
   backgroundImage: { default: null, [thin]: "var(--color-slider-thumb-image, none)" },
   backgroundPosition: checkerboard.position,
   backgroundSize: "auto, 0.5rem 0.5rem",
@@ -117,8 +117,8 @@ const thumb = {
 export const nestedSliderLook = stylex.create({
   root: { "--cp-thumb-size": thumbSizes },
   slider: bar,
-  sliderOverlay,
-  thumb,
+  sliderOverlay: { ...sliderOverlay },
+  thumb: { ...thumb },
 });
 
 export const colorSliderLook = stylex.create({
@@ -126,6 +126,6 @@ export const colorSliderLook = stylex.create({
     ...bar,
     "--cp-thumb-size": thumbSizes,
   },
-  sliderOverlay,
-  thumb,
+  sliderOverlay: { ...sliderOverlay },
+  thumb: { ...thumb },
 });

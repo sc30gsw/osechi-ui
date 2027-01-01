@@ -10,7 +10,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { AlphaSlider, Day, HueSlider, NavLink } = library;
+const { AlphaSlider, Day, HueSlider, NavLink, Rating } = library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -71,10 +71,7 @@ test.for(["xs", "sm", "md", "lg", "xl"] as const)(
         Nested links
       </NavLink>
     ));
-    const { height } = await commands.pressAreaOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
-      "button",
-    );
+    const { height } = await commands.pressAreaOnATouchScreen(pageOf(host.innerHTML), "button");
 
     expect(height).toBeGreaterThanOrEqual(44);
   },
@@ -88,13 +85,30 @@ test("on a touch screen, two thin colour sliders on one another each take a pres
     </>
   ));
   for (const slider of ["[data-hue]", "[data-alpha]"]) {
-    const { height } = await commands.pressAreaOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
-      slider,
-    );
+    const { height } = await commands.pressAreaOnATouchScreen(pageOf(host.innerHTML), slider);
 
     expect(height, slider).toBeGreaterThanOrEqual(44);
   }
+});
+
+test("on a touch screen, each star takes a press over 44 pixels of height and 36 of width, ten of them share a narrower page, and stars that only show keep their size", async () => {
+  const shown = (props: Parameters<typeof Rating>[0]) =>
+    pageOf(mounted(() => <Rating aria-label="Tea" count={10} {...props} />).innerHTML);
+  const stars = await commands.targetsOnATouchScreen(shown({}), `input:not([value="0"])`);
+  const narrow = await commands.targetsOnATouchScreen(
+    `<div style="width: 328px">${shown({})}</div>`,
+    `input:not([value="0"])`,
+  );
+  const read = await commands.targetsOnATouchScreen(
+    shown({ readOnly: true, value: 4 }),
+    ".osechi-Rating-symbolGroup",
+  );
+
+  expect(stars.map(({ width, height }) => [width, height])).toEqual(Array(10).fill([36, 44]));
+  expect(stars.every(({ isReached }) => isReached)).toBe(true);
+  expect(narrow.reduce((sum, { width }) => sum + width, 0)).toBeCloseTo(328, 0);
+  expect(narrow.every(({ isReached }) => isReached)).toBe(true);
+  expect(read.map(({ width, height }) => [width, height])).toEqual(Array(10).fill([24, 24]));
 });
 
 test.for(casesOf("tap"))(
@@ -188,7 +202,7 @@ test.for(["xs", "sm", "md", "lg", "xl"] as const)(
   async (size) => {
     const host = mounted(() => <TableOfContents size={size} scrollSpyOptions={thisPage} />);
     const { atRest } = await commands.looksOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+      pageOf(host.innerHTML),
       "button",
       "button",
     );
@@ -204,7 +218,7 @@ test("on a touch screen, a control whose text takes three lines keeps its height
       <TableOfContents w={120} mah={mah} style={{ overflow: "auto" }} scrollSpyOptions={lines} />
     ));
     const { atRest } = await commands.looksOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+      pageOf(host.innerHTML),
       "button",
       "button",
     );

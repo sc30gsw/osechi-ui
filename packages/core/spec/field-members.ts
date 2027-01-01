@@ -12,12 +12,13 @@ import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-p
 
 type Field =
   | "Autocomplete"
-  | "TextInput"
   | "InputBase"
   | "JsonInput"
+  | "MaskInput"
   | "Mentions"
   | "NativeSelect"
   | "Select"
+  | "TextInput"
   | "Textarea"
   | "TimeInput";
 

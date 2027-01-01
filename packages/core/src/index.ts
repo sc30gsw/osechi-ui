@@ -115,6 +115,7 @@ export { ListItem, type ListItemProps } from "#/src/ListItem.tsx";
 export { Loader, type LoaderProps } from "#/src/Loader.tsx";
 export { LoadingOverlay, type LoadingOverlayProps } from "#/src/LoadingOverlay.tsx";
 export { Mark, type MarkProps } from "#/src/Mark.tsx";
+export { MaskInput, type MaskInputProps } from "#/src/MaskInput.tsx";
 export { Mentions, type MentionsProps } from "#/src/Mentions.tsx";
 export { MenuDivider, type MenuDividerProps } from "#/src/MenuDivider.tsx";
 export { MenuDropdown, type MenuDropdownProps } from "#/src/MenuDropdown.tsx";
@@ -422,6 +423,11 @@ export {
   type LoaderType,
 } from "#/src/loader-types.ts";
 export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
+export {
+  type MaskInputFormat,
+  type MaskInputPattern,
+  type MaskInputTokens,
+} from "#/src/mask-types.ts";
 export {
   Mention,
   type MentionDataFn,

@@ -62,6 +62,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Loader`, with `LoaderProps`
 - `LoadingOverlay`, with `LoadingOverlayProps`
 - `Mark`, with `MarkProps`
+- `MaskInput`, with `MaskInputProps`
 - `Mentions`, with `MentionsProps`, carries `Mentions.Mention`
 - `MenuDivider`, with `MenuDividerProps`
 - `MenuDropdown`, with `MenuDropdownProps`

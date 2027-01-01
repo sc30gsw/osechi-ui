@@ -70,7 +70,7 @@ const styles = stylex.create({
     zIndex: { default: null, [interactive]: 2 },
   },
   highlight: {
-    backgroundColor: `var(--mentions-highlight-bg, color-mix(in oklab, ${primaryColors["6"]} 15%, transparent))`,
+    backgroundColor: `var(--mentions-highlight-bg, ${primaryColors["1"]})`,
     borderRadius: tokens["--osechi-radius-sm"],
     boxDecorationBreak: "clone",
     color: `var(--mentions-highlight-color, ${primaryColors["9"]})`,
@@ -100,9 +100,9 @@ const styles = stylex.create({
     width: "100%",
     zIndex: 1,
     "::placeholder": {
-      color: "var(--input-placeholder-color)",
+      color: `var(--input-placeholder-color, ${tokens["--osechi-color-muted"]})`,
       opacity: 1,
-      WebkitTextFillColor: "var(--input-placeholder-color)",
+      WebkitTextFillColor: `var(--input-placeholder-color, ${tokens["--osechi-color-muted"]})`,
     },
   },
   inlineSuggestion: {
@@ -114,7 +114,7 @@ const styles = stylex.create({
     visibility: "hidden",
   },
   inlineSuggestionText: {
-    color: "var(--input-placeholder-color)",
+    color: `var(--input-placeholder-color, ${tokens["--osechi-color-muted"]})`,
   },
   dropdown: {},
   options: {},

@@ -79,12 +79,12 @@ test("a list that takes on a breakpoint already reached gives its value at once,
 test("a resize asks the browser for no new media query, because WebKit answers each one it was ever asked for until it collects them", async () => {
   await resized(400);
   using matches = followed({ base: "base", xs: "xs", sm: "sm", md: "md", lg: "lg", xl: "xl" });
-  await resized(1500);
+  await resized(600);
   await resized(400);
   using asked = vi.spyOn(window, "matchMedia");
   await resized(1500);
   await resized(800);
-  expect(matches.seen).toEqual(["base", "xl", "base", "xl", "sm"]);
+  expect(matches.seen).toEqual(["base", "xs", "base", "xl", "sm"]);
   expect(asked).not.toHaveBeenCalled();
 });
 

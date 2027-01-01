@@ -56,7 +56,7 @@ const detectorOf =
 
 export function createPhoneNumber(props: PhoneNumberProps) {
   let input: HTMLInputElement | undefined;
-  let pastesOverAll = false;
+  let selected: "nothing" | "a part" | "all" = "nothing";
   let beforeTheEdits: Phone | undefined;
   let told: string | undefined;
   const gone = new AbortController();
@@ -162,10 +162,10 @@ export function createPhoneNumber(props: PhoneNumberProps) {
     offered,
     country: () => phone().country,
     text: () => shownText(phone(), props.international),
-    hearPaste: (event: ClipboardEvent & { readonly currentTarget: HTMLInputElement }) => {
-      const { selectionStart, selectionEnd, value } = event.currentTarget;
-      pastesOverAll =
-        !event.defaultPrevented && selectionStart === 0 && selectionEnd === value.length;
+    hearTheSelection: ({ selectionStart, selectionEnd, value }: HTMLInputElement) => {
+      const isAll = selectionStart === 0 && selectionEnd === value.length;
+      if (isAll) selected = "all";
+      else selected = selectionStart === selectionEnd ? "nothing" : "a part";
     },
     edit: (field: HTMLInputElement, event?: InputEvent | CompositionEvent) => {
       const kind = event !== undefined && "inputType" in event ? event.inputType : "";
@@ -175,8 +175,10 @@ export function createPhoneNumber(props: PhoneNumberProps) {
         {
           text: field.value,
           caret: field.selectionStart ?? field.value.length,
-          erases: erasures[kind],
-          replacesAll: isPaste ? pastesOverAll : kind === "" && event?.type !== "compositionend",
+          erases: selected === "a part" ? undefined : erasures[kind],
+          replacesAll: isPaste
+            ? selected === "all"
+            : kind === "" && event?.type !== "compositionend",
         },
         untrack(() => ({
           ...rules(),
@@ -184,7 +186,7 @@ export function createPhoneNumber(props: PhoneNumberProps) {
           withCountryAutoDetect: props.withCountryAutoDetect,
         })),
       );
-      pastesOverAll = false;
+      selected = "nothing";
       settle(next.phone, next.caret);
     },
     pick: (code: string) => {

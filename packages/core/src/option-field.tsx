@@ -29,6 +29,7 @@ import type { InputBaseProps } from "#/src/InputBase.tsx";
 import { madeInInput } from "#/src/input-context.ts";
 import type { InputBaseOwnProps } from "#/src/input-field-props.ts";
 import { type OptionLook, OptionsDropdown } from "#/src/options-dropdown.tsx";
+import { selectAsItOpens, startFromTheActiveOption } from "#/src/options-scroll-area.tsx";
 import { compiledClass } from "#/src/part-sources.ts";
 import { given, rendersSomething } from "#/src/renders-something.ts";
 import type { ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
@@ -197,14 +198,9 @@ type OptionField = {
 
 export function createOptionField(setup: OptionFieldSetup): OptionField {
   const { of, store } = setup;
-  createEffect(store.dropdownOpened, (opened) => {
-    if (!opened) {
-      const resetting = setTimeout(() => store.resetSelectedOption());
-      return () => clearTimeout(resetting);
-    }
+  selectAsItOpens(store, () => {
     if (!untrack(() => of.selectFirstOptionOnDropdownOpen)) {
-      if (untrack(setup.isSearching)) return undefined;
-      store.updateSelectedOptionIndex("active", { scrollIntoView: true, skipIfPending: true });
+      if (!untrack(setup.isSearching)) startFromTheActiveOption(store);
       return undefined;
     }
     const selecting = setTimeout(() => {

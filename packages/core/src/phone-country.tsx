@@ -13,13 +13,18 @@ import { ComboboxOptions } from "#/src/ComboboxOptions.tsx";
 import { ComboboxSearch } from "#/src/ComboboxSearch.tsx";
 import { createComboboxTargetProps } from "#/src/create-combobox-target-props.ts";
 import { ownStyle } from "#/src/option-field.tsx";
+import {
+  OptionsScrollArea,
+  roomForAFinger,
+  selectAsItOpens,
+  startFromTheActiveOption,
+} from "#/src/options-scroll-area.tsx";
 import { compiledClass } from "#/src/part-sources.ts";
 import { type PhoneInputCountryData, searchedCountries } from "#/src/phone-countries.ts";
 import { usePopover } from "#/src/popover-context.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import type { Style } from "#/src/styles-api.ts";
 import { SoleTarget } from "#/src/sole-target.tsx";
-import { ScrollArea } from "#/src/ScrollArea.tsx";
 
 type Country = PhoneInputCountryData;
 
@@ -43,15 +48,6 @@ const styles = stylex.create({
   globe: {
     height: "1.25em",
     width: "1.25em",
-  },
-  area: {
-    marginInlineEnd: "calc(var(--combobox-padding) * -1)",
-  },
-  option: {
-    minHeight: {
-      default: null,
-      "@media (pointer: coarse)": "2.5rem",
-    },
   },
 });
 
@@ -108,7 +104,11 @@ export function PhoneCountryButton(props: CountryButtonProps) {
         when={code()}
         fallback={
           <span {...props.part("countryButtonFlag")}>
-            {props.renderFlag?.(props.country) ?? <Globe unstyled={props.unstyled} />}
+            {props.renderFlag ? (
+              props.renderFlag(props.country)
+            ) : (
+              <Globe unstyled={props.unstyled} />
+            )}
           </span>
         }
       >
@@ -193,8 +193,7 @@ export function WithCountries(props: WithCountriesProps) {
 }
 
 function CountryDropdown(props: CountriesProps) {
-  const combobox = useCombobox("PhoneInput");
-  const { store } = combobox;
+  const { store } = useCombobox("PhoneInput");
   const message = children(() => props.of.nothingFoundMessage);
   const [search, setSearch] = createSignal<string>((before = "") =>
     store.dropdownOpened() ? before : "",
@@ -203,13 +202,9 @@ function CountryDropdown(props: CountriesProps) {
     preferred: searchedCountries(props.offered.preferred, search(), props.of.getCountryLabel),
     others: searchedCountries(props.offered.others, search(), props.of.getCountryLabel),
   }));
-  createEffect(store.dropdownOpened, (opened) => {
-    if (opened) {
-      store.updateSelectedOptionIndex("active", { scrollIntoView: true, skipIfPending: true });
-      return undefined;
-    }
-    const resetting = setTimeout(() => store.resetSelectedOption());
-    return () => clearTimeout(resetting);
+  selectAsItOpens(store, () => {
+    startFromTheActiveOption(store);
+    return undefined;
   });
   createEffect(
     search,
@@ -224,9 +219,11 @@ function CountryDropdown(props: CountriesProps) {
         <ComboboxOption
           value={country().iso2}
           active={country().iso2 === props.country?.iso2}
-          class={props.of.unstyled ? undefined : compiledClass(styles.option)}
+          class={roomForAFinger(props.of.unstyled)}
         >
-          {props.of.renderCountryOption?.(country()) ?? (
+          {props.of.renderCountryOption ? (
+            props.of.renderCountryOption(country())
+          ) : (
             <span {...props.part("countryOption")}>
               {props.of.renderFlag?.(country())}
               <span {...props.part("optionName")}>{country().name}</span>
@@ -238,7 +235,12 @@ function CountryDropdown(props: CountriesProps) {
     </For>
   );
   return (
-    <ComboboxDropdown hidden={props.readOnly}>
+    <ComboboxDropdown
+      hidden={props.readOnly}
+      onMouseDown={(event) => {
+        if (event.target !== untrack(store.searchInput)) event.preventDefault();
+      }}
+    >
       <Show when={props.of.searchable}>
         <ComboboxSearch
           aria-label={props.of.searchPlaceholder}
@@ -247,16 +249,9 @@ function CountryDropdown(props: CountriesProps) {
           onInput={(event) => setSearch(event.currentTarget.value)}
         />
       </Show>
-      <ScrollArea.Autosize
-        mah={
-          combobox.floatingHeight() === "viewport"
-            ? "var(--combobox-floating-options-max-height)"
-            : props.of.maxDropdownHeight
-        }
-        type="scroll"
-        scrollbarSize="var(--combobox-padding)"
-        offsetScrollbars="y"
-        class={props.of.unstyled ? undefined : compiledClass(styles.area)}
+      <OptionsScrollArea
+        maxDropdownHeight={props.of.maxDropdownHeight}
+        unstyled={props.of.unstyled}
       >
         <ComboboxOptions aria-label={props.of.selectCountryLabel}>
           {options(() => found().preferred)}
@@ -270,7 +265,7 @@ function CountryDropdown(props: CountriesProps) {
             <ComboboxEmpty>{message()}</ComboboxEmpty>
           </Show>
         </Show>
-      </ScrollArea.Autosize>
+      </OptionsScrollArea>
     </ComboboxDropdown>
   );
 }

@@ -121,9 +121,11 @@ const styles = stylex.create({
     minWidth: 0,
   },
   optionDialCode: {
+    direction: "ltr",
     color: `color-mix(in oklab, ${tokens["--osechi-color-text"]} 25%, ${tokens["--osechi-color-muted"]})`,
     fontSize: tokens["--osechi-font-size-xs"],
     fontVariantNumeric: "tabular-nums",
+    unicodeBidi: "isolate",
   },
   divider: {
     borderBlockStartColor: tokens["--osechi-color-separator"],
@@ -336,9 +338,9 @@ export function PhoneInput(rawProps: PhoneInputProps) {
           callHandler(props.onCompositionEnd, event);
           phone.edit(event.currentTarget, event);
         }}
-        onPaste={(event) => {
-          callHandler(props.onPaste, event);
-          phone.hearPaste(event);
+        onBeforeInput={(event) => {
+          callHandler(props.onBeforeInput, event);
+          phone.hearTheSelection(event.currentTarget);
         }}
         onClick={(event) => {
           store.closeDropdown("mouse");

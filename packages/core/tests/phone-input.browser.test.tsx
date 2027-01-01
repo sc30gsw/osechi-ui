@@ -69,6 +69,50 @@ test("Backspace and Delete erase the digit past a mark, and the caret stays besi
   expect([input.value, input.selectionStart]).toEqual(["+1 (202) 551-234", 7]);
 });
 
+test("erasing selected marks alone erases no digit", async () => {
+  const { input } = mounted(() => <PhoneInput label="Phone" defaultValue="+12025551234" />);
+  input.focus();
+  for (const [from, to] of [
+    [7, 9],
+    [7, 8],
+  ] as const) {
+    for (const key of ["{Backspace}", "{Delete}"]) {
+      input.setSelectionRange(from, to);
+      await userEvent.keyboard(key);
+      expect([input.value, input.selectionStart], `${key} ${from}-${to}`).toEqual([
+        "+1 (202) 555-1234",
+        7,
+      ]);
+    }
+  }
+});
+
+test("a press beside the countries leaves the focus in the search field", async () => {
+  const { button } = mounted(() => (
+    <PhoneInput
+      label="Phone"
+      onlyCountries={["us", "jp"]}
+      preferredCountries={["us"]}
+      nothingFoundMessage="None"
+      comboboxProps={still}
+    />
+  ));
+  await userEvent.click(button);
+  await vi.waitFor(() => expect(document.activeElement).toHaveAttribute("placeholder"));
+  const search = document.activeElement as HTMLInputElement;
+  await userEvent.keyboard("zz");
+  await userEvent.click(
+    await vi.waitFor(() => {
+      const message = document.querySelector<HTMLElement>('[class*="ComboboxEmpty-root"]');
+      if (message === null) throw new Error("There is no message.");
+      return message;
+    }),
+  );
+  expect(document.activeElement).toBe(search);
+  await userEvent.dblClick(search);
+  expect([search.selectionStart, search.selectionEnd]).toEqual([0, 2]);
+});
+
 test("a press on another country keeps the digits, gives the field the focus and puts the caret after the dial code", async () => {
   const onChange = vi.fn();
   const onCountryChange = vi.fn();

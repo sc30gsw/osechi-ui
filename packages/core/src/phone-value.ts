@@ -32,11 +32,9 @@ export type PhoneInputChangeDetails = {
 
 export function valueOf({ number, extension, country }: Phone, national: boolean): string {
   if (!national) return writeNumber({ number, extension });
-  const dialCode = country === null ? "+" : `+${country.dialCode}`;
-  if (number.startsWith(dialCode)) {
-    return writeNumber({ number: number.slice(dialCode.length), extension });
-  }
-  return number.startsWith("+") ? "" : writeNumber({ number, extension });
+  const dialCode = country === null ? "" : `+${country.dialCode}`;
+  const inItsCountry = number.startsWith(dialCode) ? number.slice(dialCode.length) : number;
+  return inItsCountry.startsWith("+") ? "" : writeNumber({ number: inItsCountry, extension });
 }
 
 export const detailsOf = (phone: Phone, withExtension: boolean): PhoneInputChangeDetails => ({

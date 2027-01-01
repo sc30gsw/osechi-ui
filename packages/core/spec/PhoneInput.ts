@@ -340,6 +340,28 @@ const listEntries: readonly Entry[] = [
     },
   }),
   holds({
+    id: id("list.render-nothing"),
+    says: "a null that renderCountryOption gives leaves the option empty",
+    about: "prop renderCountryOption",
+    fixture: opened({ renderCountryOption: () => null }),
+    assert: (field) => {
+      expect(optionsIn(field)).toEqual(["", "", ""]);
+    },
+  }),
+  holds({
+    id: id("list.dial-code-direction"),
+    says: "the dial code of an option reads from left to right on a right to left page",
+    about: "part optionDialCode",
+    fixture: { ...opened({ onlyCountries: ["us"] }), pageDir: "rtl" },
+    assert: ({ at }) => {
+      const dialCode = at({ part: "optionDialCode" });
+      expect([computed(dialCode, "direction"), computed(dialCode, "unicode-bidi")]).toEqual([
+        "ltr",
+        "isolate",
+      ]);
+    },
+  }),
+  holds({
     id: id("list.height"),
     says: "maxDropdownHeight limits the height of the countries",
     about: "prop maxDropdownHeight",
@@ -505,6 +527,39 @@ const buttonEntries: readonly Entry[] = [
     },
   }),
   holds({
+    id: id("button.no-flag"),
+    says: "a null that renderFlag gives leaves the button without a flag and without the globe",
+    about: "prop renderFlag",
+    fixture: phone({ renderFlag: () => null }),
+    assert: (field) => {
+      expect(field.at({ part: "countryButtonFlag" }).childElementCount).toBe(0);
+      field.update({ defaultCountry: undefined, renderFlag: undefined });
+      expect(field.at({ part: "countryButtonFlag" }).childElementCount, "the globe").toBe(1);
+    },
+  }),
+  ...[
+    { area: "button.right-to-left", given: {}, pageDir: "rtl" },
+    { area: "button.right-to-left-field", given: { dir: "rtl" }, pageDir: undefined },
+  ].map(({ area, given, pageDir }) =>
+    holds({
+      id: id(area as `${string}.${string}`),
+      says: `with dir="rtl" on the ${pageDir === undefined ? "field" : "page"} the button is at the right, the number starts beside it and reads from left to right`,
+      about: "part countryButton",
+      fixture: { ...phone({ value: "+12025551234", ...given }), ...(pageDir ? { pageDir } : {}) },
+      assert: (field) => {
+        const input = inputOf(field);
+        const width = `${field.at({ part: "section" }).offsetWidth}px`;
+        const edges = [input, buttonOf(field)].map((each) => each.getBoundingClientRect().right);
+        expect(Math.abs((edges[0] ?? 0) - (edges[1] ?? 0)), "the button").toBeLessThan(3);
+        expect(
+          ["padding-right", "padding-left", "direction", "text-align"].map((name) =>
+            computed(input, name),
+          ),
+        ).toEqual([width, "12px", "ltr", "end"]);
+      },
+    }),
+  ),
+  holds({
     id: id("button.chevron"),
     says: "withChevron shows a chevron in the button",
     about: "prop withChevron",
@@ -561,9 +616,10 @@ const buttonEntries: readonly Entry[] = [
     about: "prop autocomplete",
     fixture: phone(),
     assert: (field) => {
-      expect([inputOf(field).type, inputOf(field).autocomplete]).toEqual(["tel", "off"]);
+      const filledWith = () => inputOf(field).getAttribute("autocomplete");
+      expect([inputOf(field).type, filledWith()]).toEqual(["tel", "off"]);
       field.update({ autocomplete: "tel" });
-      expect(inputOf(field).autocomplete).toBe("tel");
+      expect(filledWith()).toBe("tel");
     },
   }),
 ];

@@ -90,6 +90,28 @@ test("erasing the space after the dial code erases its digit, and then only + st
   expect(edit(phone, "|", rules, { erases: "back" }).field).toBe("|");
 });
 
+test("a prefix dropped by an erasure leaves the caret past the dial code", () => {
+  const rules = rulesOf();
+  const british = start("gb", rules, "+442071234567");
+  const text = "+44 |071 234567";
+  expect(edit(british, text, rules, { erases: "back" }).field).toBe("+44| 7123 4567");
+  const once = edit(british, text, rules, { erases: "ahead" });
+  expect(once.field).toBe("+44| 7123 4567");
+  const twice = edit(once.phone, "+44|7123 4567", rules, { erases: "ahead" });
+  expect([twice.field, ...valueAndCountry(twice.phone, rules)]).toEqual([
+    "+44| 1234 567",
+    "+441234567",
+    "gb",
+  ]);
+});
+
+test("digits typed before the dial code go on after it", () => {
+  const rules = rulesOf();
+  const first = edit(start("us", rules), "2|+1 ", rules);
+  expect(first.field).toBe("+1 |");
+  expect(valueOf(typed(first.phone, "025551234", rules), false)).toBe("+1025551234");
+});
+
 test("a letter changes nothing", () => {
   const rules = rulesOf();
   const phone = start("us", rules, "+1202");
@@ -160,6 +182,20 @@ test("a national value leaves out the dial code, and has none of it while only t
     undefined,
   ]);
 });
+
+test.each(["+447911123456", "+99", "+"])(
+  "a national value of %s, whose country is not in the list, is empty",
+  (text) => {
+    const countries = [countryOf("us"), countryOf("ca")];
+    const rules = rulesOf({ national: true, countries });
+    const phone = pasted(undefined, text, rules);
+    expect([shownText(phone, true), ...valueAndCountry(phone, rules)]).toEqual([
+      text,
+      "",
+      undefined,
+    ]);
+  },
+);
 
 test("a value of the app chooses its country, unless its dial code fits the chosen one and nothing tells them apart", () => {
   const rules = rulesOf();

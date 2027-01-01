@@ -47,6 +47,7 @@ import { statuses } from "#/src/statuses.stylex.ts";
 import { takeOfferedProps } from "#/src/target-field.ts";
 import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { writingDirection } from "#/src/writing-direction.stylex.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
 
 const focusedDatetime =
@@ -64,6 +65,8 @@ const mouse = "@media (hover: hover)";
 const notInUse = `:hover:not(:focus, :disabled, [data-disabled], ${fieldBox}:has(:is(input, select):focus, ${disabledField}))`;
 const filled = '[data-variant="filled"]';
 const unstyled = '[data-variant="unstyled"]';
+const telephone = '[type="tel"]';
+const telephoneFromTheRight = `${telephone}:is(${writingDirection.rightToLeft})`;
 const phoneFontSize = "@media (max-width: 39.99rem)";
 const fontSize = "var(--input-text-size, var(--input-fz))";
 
@@ -162,6 +165,7 @@ const styles = stylex.create({
       "[data-disabled]": "not-allowed",
       [disabledInside]: "not-allowed",
     },
+    direction: { default: null, [telephone]: "ltr" },
     display: "block",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: { default: fontSize, [phoneFontSize]: `max(1rem, ${fontSize})` },
@@ -222,14 +226,27 @@ const styles = stylex.create({
       default: "var(--input-padding-x, 0.75rem)",
       [unstyled]: 0,
       "[data-with-right-section]": "var(--input-right-section-width)",
+      [telephoneFromTheRight]: {
+        default: "var(--input-padding-x, 0.75rem)",
+        [unstyled]: 0,
+        "[data-with-left-section]": "var(--input-left-section-width)",
+      },
     },
     paddingInlineStart: {
       default: "var(--input-padding-x, 0.75rem)",
       [unstyled]: 0,
       "[data-with-left-section]": "var(--input-left-section-width)",
+      [telephoneFromTheRight]: {
+        default: "var(--input-padding-x, 0.75rem)",
+        [unstyled]: 0,
+        "[data-with-right-section]": "var(--input-right-section-width)",
+      },
     },
     resize: "var(--input-resize, none)",
-    textAlign: "var(--input-text-align, start)",
+    textAlign: {
+      default: "var(--input-text-align, start)",
+      [telephoneFromTheRight]: "var(--input-text-align, end)",
+    },
     transitionDuration: "150ms",
     transitionProperty: {
       default: "background-color, box-shadow, outline-color, outline-width",

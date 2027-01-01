@@ -8,7 +8,6 @@ import {
   isGroup,
   type ParsedComboboxData,
 } from "#/src/combobox-data.ts";
-import { useCombobox } from "#/src/combobox-context.ts";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
 import { ComboboxDropdown } from "#/src/ComboboxDropdown.tsx";
 import { ComboboxEmpty } from "#/src/ComboboxEmpty.tsx";
@@ -19,19 +18,10 @@ import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import { itemsOf } from "#/src/options-filter.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
-import { ScrollArea } from "#/src/ScrollArea.tsx";
+import { OptionsScrollArea, roomForAFinger } from "#/src/options-scroll-area.tsx";
 import type { ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 
 const styles = stylex.create({
-  area: {
-    marginInlineEnd: "calc(var(--combobox-padding) * -1)",
-  },
-  option: {
-    minHeight: {
-      default: null,
-      "@media (pointer: coarse)": "2.5rem",
-    },
-  },
   label: {
     flexBasis: 0,
     flexGrow: 1,
@@ -115,7 +105,7 @@ function DropdownOption<Value extends ComboboxOptionValue>(props: {
       disabled={props.item.disabled}
       active={active()}
       mod={{ checked: checked() }}
-      class={props.of.unstyled ? undefined : compiledClass(styles.option)}
+      class={roomForAFinger(props.of.unstyled)}
     >
       {props.of.look.renderOption?.({ option: props.item, checked: checked() }) ?? (
         <OptionContent
@@ -132,7 +122,6 @@ function DropdownOption<Value extends ComboboxOptionValue>(props: {
 export function OptionsDropdown<Value extends ComboboxOptionValue>(
   props: OptionsDropdownProps<Value>,
 ): JSX.Element {
-  const combobox = useCombobox("OptionsDropdown");
   const message = children(() => props.nothingFoundMessage);
   const isEmpty = () => itemsOf(props.data).length === 0;
   const groupIn = (entry: ParsedComboboxData<Value, JSX.Element>[number]) =>
@@ -181,20 +170,13 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
       onMouseDown={keepsTheFocus(() => undefined)}
     >
       <Show when={props.withScrollArea} fallback={list()}>
-        <ScrollArea.Autosize
-          mah={
-            combobox.floatingHeight() === "viewport"
-              ? "var(--combobox-floating-options-max-height)"
-              : props.maxDropdownHeight
-          }
-          type="scroll"
-          scrollbarSize="var(--combobox-padding)"
-          offsetScrollbars="y"
-          class={props.unstyled ? undefined : compiledClass(styles.area)}
-          {...props.scrollAreaProps}
+        <OptionsScrollArea
+          maxDropdownHeight={props.maxDropdownHeight}
+          unstyled={props.unstyled}
+          scrollAreaProps={props.scrollAreaProps}
         >
           {list()}
-        </ScrollArea.Autosize>
+        </OptionsScrollArea>
       </Show>
     </ComboboxDropdown>
   );

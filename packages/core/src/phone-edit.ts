@@ -101,6 +101,7 @@ type Typed = PhoneNumber & {
   readonly replaces: boolean;
   readonly replacesAll: boolean;
   readonly startsAgain: boolean;
+  readonly losesItsStart: boolean;
   readonly typedDialCode: boolean;
 };
 
@@ -124,6 +125,7 @@ function readTyped(from: Phone, made: PhoneEdit, rules: PhoneRules): Typed {
     replaces,
     replacesAll: made.replacesAll,
     startsAgain,
+    losesItsStart: start > 0,
     typedDialCode: startsAgain ? hasPlus : from.typedDialCode,
   };
 }
@@ -173,7 +175,8 @@ function writtenIn(country: Country, from: Phone, typed: Typed, rules: PhoneRule
 }
 
 function caretIn(phone: Phone, typed: Typed, whole: string, { international }: PhoneRules): number {
-  const { caret, digits, extension, text } = typed;
+  const { caret, digits, extension, hasPlus, text } = typed;
+  const dialCode = international ? (phone.country?.dialCode ?? "") : "";
   const mark = text.search(/x/i);
   if (extension !== undefined && caret > mark) {
     const passed = digitsIn(text.slice(mark, caret)).length;
@@ -181,11 +184,19 @@ function caretIn(phone: Phone, typed: Typed, whole: string, { international }: P
   }
   const alone = shownNumber(phone, international);
   const shown = extension === undefined ? alone : alone.trimEnd();
-  if (caret >= typed.number.length) return shown.length;
+  const isOnlyDialCode = phone.number === `+${dialCode}`;
+  if (caret >= typed.number.length || (typed.losesItsStart && isOnlyDialCode)) return shown.length;
   const passed = digitsIn(text.slice(0, caret)).length;
   if (passed === 0) return Math.min(caret, afterDigit(shown, 0));
   const inTheField = international ? whole : withoutDialCode(whole, phone.country);
-  return afterDigit(shown, passed + digitsIn(inTheField).length - digits.length);
+  const isPastTheDialCode = !hasPlus || (passed >= dialCode.length && digits.startsWith(dialCode));
+  return afterDigit(
+    shown,
+    Math.max(
+      passed + digitsIn(inTheField).length - digits.length,
+      isPastTheDialCode ? dialCode.length : 0,
+    ),
+  );
 }
 
 export function editedPhone(from: Phone, made: PhoneEdit, rules: PhoneRules): EditedPhone {

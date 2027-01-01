@@ -178,30 +178,24 @@ test("two presses in one task each count from the one before, whoever holds the 
     </>
   );
   const told: unknown[] = [];
+  const tellOne: Library.ToolbarToggleGroupSingleProps["onChange"] = (value) => {
+    told.push(value);
+    setOne(value);
+  };
+  const tellSeveral: Library.ToolbarToggleGroupMultipleProps["onChange"] = (value) => {
+    told.push(value);
+    setSeveral(value);
+  };
   const single = mounted(() => (
     <Toolbar aria-label="One">
-      <Toolbar.ToggleGroup
-        type="single"
-        value={one()}
-        onChange={(value) => {
-          told.push(value);
-          setOne(value);
-        }}
-      >
+      <Toolbar.ToggleGroup type="single" value={one()} onChange={tellOne}>
         {items()}
       </Toolbar.ToggleGroup>
     </Toolbar>
   ));
   const multiple = mounted(() => (
     <Toolbar aria-label="Several">
-      <Toolbar.ToggleGroup
-        type="multiple"
-        value={several()}
-        onChange={(value) => {
-          told.push(value);
-          setSeveral(value);
-        }}
-      >
+      <Toolbar.ToggleGroup type="multiple" value={several()} onChange={tellSeveral}>
         {items()}
       </Toolbar.ToggleGroup>
     </Toolbar>
@@ -229,6 +223,82 @@ test("a value the app does not take leaves every item as it was", () => {
   named("Right").click();
   flush();
   expect([pressed(named("Left")), pressed(named("Right"))]).toEqual(["true", "false"]);
+});
+
+test("an uncontrolled group keeps what is on when its type changes, and the next press adds to it", () => {
+  const [type, setType] = createSignal<"single" | "multiple">("single");
+  const told: unknown[] = [];
+  const { named } = mounted(() => (
+    <Toolbar aria-label="Letters">
+      <Toolbar.ToggleGroup type={type()} onChange={(value: unknown) => told.push(value)}>
+        <Toolbar.ToggleItem value="a">A</Toolbar.ToggleItem>
+        <Toolbar.ToggleItem value="b">B</Toolbar.ToggleItem>
+      </Toolbar.ToggleGroup>
+    </Toolbar>
+  ));
+  const on = () => ["A", "B"].filter((name) => pressed(named(name)) === "true");
+  const press = (name: string) => {
+    named(name).click();
+    flush();
+  };
+  press("A");
+  setType("multiple");
+  flush();
+  expect(on()).toEqual(["A"]);
+  press("B");
+  expect(on()).toEqual(["A", "B"]);
+  setType("single");
+  flush();
+  expect(on()).toEqual(["A"]);
+  press("B");
+  expect(on()).toEqual(["B"]);
+  press("B");
+  expect(told).toEqual(["a", ["a", "b"], "b", null]);
+});
+
+test("in a disabled fieldset the buttons are marked disabled and take no press, and a link works and has the tab stop", async () => {
+  const [disabled, setDisabled] = createSignal(true);
+  const told: string[] = [];
+  const { named, stops } = mounted(() => (
+    <fieldset disabled={disabled()}>
+      <Toolbar aria-label="Letters">
+        <Toolbar.Toggle onClick={() => told.push("A")}>A</Toolbar.Toggle>
+        <Toolbar.Toggle component="a" href="#toolbar" onClick={() => told.push("Help")}>
+          Help
+        </Toolbar.Toggle>
+        <Toolbar.ToggleGroup type="single" onChange={() => told.push("C")}>
+          <Toolbar.ToggleItem value="c">C</Toolbar.ToggleItem>
+        </Toolbar.ToggleGroup>
+      </Toolbar>
+    </fieldset>
+  ));
+  const marked = () =>
+    ["A", "Help", "C"].filter((name) =>
+      ["aria-disabled", "data-disabled"].every((mark) => named(name).hasAttribute(mark)),
+    );
+  const clicked = (name: string) => {
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+    named(name).dispatchEvent(event);
+    return event;
+  };
+  await new Promise((done) => setTimeout(done));
+  expect(clicked("Help").defaultPrevented).toBe(false);
+  expect(told.splice(0)).toEqual(["Help"]);
+  await expect.poll(marked).toEqual(["A", "C"]);
+  await expect.poll(stops).toEqual(["Help"]);
+  clicked("A");
+  clicked("C");
+  expect(told).toEqual([]);
+  named("Help").focus();
+  await reaches("ArrowRight", "Help");
+  await userEvent.keyboard("{Enter}");
+  await expect.poll(() => told.splice(0)).toEqual(["Help"]);
+
+  setDisabled(false);
+  await expect.poll(marked).toEqual([]);
+  await reaches("ArrowRight", "C");
+  clicked("C");
+  expect(told).toEqual(["C"]);
 });
 
 test("an item outside a group throws an error that names both", () => {

@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web";
 import { createUniqueId, useContext } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import {
@@ -38,10 +39,12 @@ const ownKeys: ReadonlySet<PropertyKey> = new Set([
 export function createToolbarToggle(
   toolbar: ToolbarContextValue,
   props: ToggleRootProps,
-  { drawnAs, active, disabled, press }: ToggleRules,
+  { drawnAs, active, disabled: isGivenDisabled, press }: ToggleRules,
 ) {
   const joins = useContext(ToolbarJoins);
   const key = createUniqueId();
+  const disabled = () =>
+    isGivenDisabled() || (isNativeButton(drawnAs) && toolbar.isInDisabledFieldset());
   const refuses = () => ifLoaded(disabled) ?? true;
   const onClick = (event: MouseEvent) => {
     if (refuses()) {
@@ -54,7 +57,7 @@ export function createToolbarToggle(
       event,
     );
   };
-  const keepTheTabStop = (element: Element) => {
+  const stopFocusWhileDisabled = (element: Element) => {
     element.addEventListener(
       "focus",
       (event) => {
@@ -83,10 +86,10 @@ export function createToolbarToggle(
     root: {
       slot: "button",
       props: () => ({ id: key, disabled: disabled(), focusableWhenDisabled: false }),
-      own: { onClick, onAuxClick: opensNoLinkWhile(refuses), ref: keepTheTabStop },
+      own: { onClick, onAuxClick: opensNoLinkWhile(refuses), ref: stopFocusWhileDisabled },
       ours: ["aria-disabled", "data-disabled", "data-orientation", "data-slot", "disabled", "type"],
     },
-    attributes: (stop: unknown) => {
+    attributes: (stop: JSX.HTMLAttributes<HTMLElement>["tabindex"]) => {
       const pressed = active();
       return {
         ...buttonAttributes(drawnAs, buttonType(drawnAs), {
@@ -94,7 +97,7 @@ export function createToolbarToggle(
           ariaDisabled: disabled(),
         }),
         "aria-pressed": pressed === undefined ? undefined : pressed ? "true" : "false",
-        tabindex: disabled() ? -1 : (stop as number | undefined),
+        tabindex: disabled() ? -1 : stop,
       } as const;
     },
   } as const;

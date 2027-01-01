@@ -16,6 +16,7 @@ export type ToolbarContextValue = {
   readonly behaviour: Behaviour<typeof toolbar>;
   readonly orientation: () => ToolbarOrientation;
   readonly size: () => ToolbarSize;
+  readonly isInDisabledFieldset: () => boolean;
   readonly carried: Carrier<ToolbarCarriedPart>;
 };
 

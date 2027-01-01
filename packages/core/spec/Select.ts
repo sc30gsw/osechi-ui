@@ -13,6 +13,7 @@ import { entriesOverInputBase, fieldEntries } from "#/spec/field-members.ts";
 import { computed } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Reference, Rendered } from "#/spec/format.ts";
 import {
+  blurEntry,
   cities,
   clearOf,
   fieldOf,
@@ -470,6 +471,7 @@ export const selectSpec: FunctionSpec<typeof reference> = {
     ...sectionEntries,
     ...partEntries,
     ...optionFieldEntries("Select", (area) => `Select.${area}`),
+    blurEntry("Select", (area) => `Select.${area}`),
     ...entriesOverInputBase("Select", (area) => `Select.${area}`, {
       size: "sm",
       rightSectionPointerEvents: "none",

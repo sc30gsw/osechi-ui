@@ -46,12 +46,12 @@ const styles = stylex.create({
     WebkitTapHighlightColor: "transparent",
     WebkitUserSelect: "none",
     backgroundColor: {
-      default: tokens["--osechi-color-surface"],
+      default: `var(--osechi-color-surface-input, ${tokens["--osechi-color-surface"]})`,
       [`${canPress}:hover:not(:active)`]: {
         default: null,
-        "@media (hover: hover)": tokens["--osechi-color-surface-secondary"],
+        "@media (hover: hover)": `var(--osechi-color-surface-input-hover, ${tokens["--osechi-color-surface-secondary"]})`,
       },
-      [`${canPress}:active`]: tokens["--osechi-color-surface-tertiary"],
+      [`${canPress}:active`]: `var(--osechi-color-surface-input-active, ${tokens["--osechi-color-surface-tertiary"]})`,
       [dragged]: variantColors.background,
     },
     borderColor: {

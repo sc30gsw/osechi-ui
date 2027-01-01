@@ -23,6 +23,8 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Canvas to panel and back.** Flip `fullWidth` in the canvas, then type into the panel's `children`. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a control changed in the configurator's canvas changes the Controls panel, and a control changed in the panel changes the configurator's preview, code and field, one state".
+- **Canvas text and code.** Empty the canvas's `children` and type again. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a text emptied and typed again in the configurator's canvas reaches its code and the Controls panel".
+- **Default and Reset.** Move `gap` of `grid--configurator` to its default, then reset. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a slider moved in the configurator's canvas to the default leaves the code without the prop, and Reset puts the story's value back".
 - **Docs entries.** `apps/storybook/tests/storybook-interface.test.ts` drives "every component the library exports has a docs page, and no other page of the story index has one".
 - **Docs page.** Flip `fullWidth` on `button--docs`. `apps/storybook/tests/storybook-interface.e2e.ts` drives "on a component's docs page, which shows its configurator and no other story, a control changed in the configurator changes its preview and its code".
 - **Docs page axe.** `apps/storybook/tests/storybook-interface.e2e.ts` drives "axe finds no violation of WCAG 2 A or AA on a component's docs page in the %s scheme" for `light` and `dark`.

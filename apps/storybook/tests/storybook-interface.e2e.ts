@@ -20,6 +20,7 @@ const playFunctionTag = "play-fn";
 const storyWithATextArg = "button--default";
 const textArg = "children";
 const typedArg = "Saved again";
+const typedInThePanel = "Undo";
 const namingArg = "value";
 const componentsThatDrawNoValue = ["ComboboxOption", "CopyButton", "MenuRadioItem"];
 const typedNamingArg = "elsewhere";
@@ -405,21 +406,37 @@ for (const mode of interfaceModes) {
 
         const control = browser.locator(`#control-${textArg}`);
         await control.fill("");
-        await control.pressSequentially(typedArg);
+        await control.pressSequentially(typedInThePanel);
 
         await expect
           .poll(() => canvas.getByRole("group", "Preview", { exact: true }).textContent(), {
             timeout: panelTimeout,
           })
-          .toBe(typedArg);
+          .toBe(typedInThePanel);
         await expect
           .poll(() => code.textContent(), { timeout: panelTimeout })
-          .toContain(`>${typedArg}</Button>`);
+          .toContain(`>${typedInThePanel}</Button>`);
         await expect
           .poll(() => canvas.getByRole("textbox", textArg, { exact: true }).inputValue(), {
             timeout: panelTimeout,
           })
-          .toBe(typedArg);
+          .toBe(typedInThePanel);
+      },
+    );
+
+    test(
+      "a text emptied and typed again in the configurator's canvas reaches its code and the Controls panel",
+      { tags: ["rule:component-story-index-shared"], timeout: 90_000 },
+      async ({ app, browser, screen }) => {
+        await openInterface(app, browser, {
+          path: storybookPath(`/story/${configuratorStory}`),
+          waitUntil: "networkidle",
+          withoutIdleCallbacks: mode.withoutIdleCallbacks,
+        });
+        await screen.getByRole("tab", /controls/i).click();
+        const canvas = browser.frameLocator(previewFrame);
+        const code = canvas.locator('section[aria-label="Code"] pre');
+        await canvas.getByRole("switch", switchedArg, { exact: true }).click();
 
         const field = canvas.getByRole("textbox", textArg, { exact: true });
         await field.click();
@@ -437,10 +454,19 @@ for (const mode of interfaceModes) {
         await expect
           .poll(() => code.textContent(), { timeout: panelTimeout })
           .toContain(`>${typedAfterEmptying}</Button>`);
+      },
+    );
 
-        await browser.goto(`${app.baseUrl}${storybookPath("/story/grid--configurator")}`, {
+    test(
+      "a slider moved in the configurator's canvas to the default leaves the code without the prop, and Reset puts the story's value back",
+      { tags: ["rule:component-story-index-shared"], timeout: 90_000 },
+      async ({ app, browser }) => {
+        await openInterface(app, browser, {
+          path: storybookPath("/story/grid--configurator"),
           waitUntil: "networkidle",
+          withoutIdleCallbacks: mode.withoutIdleCallbacks,
         });
+        const canvas = browser.frameLocator(previewFrame);
         const gridCode = canvas.locator('section[aria-label="Code"] pre');
         const gap = canvas.getByRole("slider", "gap", { exact: true });
         await gap.waitFor({ timeout: panelTimeout });

@@ -132,6 +132,46 @@ test("leaving the field chooses the option the keys have selected, when autoSele
   expect(page.field().value).toBe("Banana");
 });
 
+test("the option that leaving the field chose can be taken back by a press on it", async () => {
+  const onChange = vi.fn();
+  const page = optionFieldPage(() => <Select autoSelectOnBlur data={fruit} onChange={onChange} />);
+  await userEvent.click(page.field());
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+  page.field().blur();
+  await atRest();
+  const chosen = page.field().value;
+  expect(fruit).toContain(chosen);
+  await userEvent.click(page.field());
+  await userEvent.click(page.option(chosen));
+  expect(page.field().value).toBe("");
+  expect(onChange).toHaveBeenLastCalledWith(null, null);
+});
+
+test("a Select that is open with a text from the start selects no option until the text changes", async () => {
+  const page = optionFieldPage(() => (
+    <Select
+      searchable
+      defaultDropdownOpened
+      defaultSearchValue="an"
+      selectFirstOptionOnChange
+      data={fruit}
+    />
+  ));
+  await atRest();
+  expect(page.labels()).toEqual(["Banana"]);
+  expect(page.selected()).toBeUndefined();
+  page.field().focus();
+  await write(page.field(), "a");
+  expect(page.selected()).toBe("Apple");
+});
+
+test("the app hears a press on the field", async () => {
+  const onClick = vi.fn();
+  const page = optionFieldPage(() => <Select data={fruit} onClick={onClick} />);
+  await userEvent.click(page.field());
+  expect(onClick).toHaveBeenCalledTimes(1);
+});
+
 test("an option selected before a close is not announced when the dropdown opens again", async () => {
   const page = optionFieldPage(() => <Select data={fruit} />);
   await userEvent.click(page.field());

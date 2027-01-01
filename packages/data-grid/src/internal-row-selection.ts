@@ -11,7 +11,9 @@ export function createHeldRowSelection<Data extends RowData>(
 function anchorOf<Data extends RowData>(row: DataGridRow<Data>): string | null {
   const shown = row.table.getRowsInDisplayOrder();
   const last = shown.find(({ id }) => id === row.table._lastSelectedRowId);
-  return (last ?? shown.findLast((each) => each.getIsSelected()))?.id ?? null;
+  const shownIds = new Set(shown.map(({ id }) => id));
+  const isShown = ({ id }: DataGridRow<Data>) => shownIds.has(id);
+  return (last ?? row.table.getSelectedRowModel().rows.findLast(isShown))?.id ?? null;
 }
 
 function withItsChildren<Data extends RowData>(row: DataGridRow<Data>): DataGridRow<Data>[] {

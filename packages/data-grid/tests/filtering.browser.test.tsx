@@ -316,6 +316,7 @@ test("a filter function of the app can call those of the grid with the filter it
         accessorKey: "age",
         filterFn: (row, id, value: number) => !numberFilterFn(row, id, { operator: "gt", value }),
       },
+      { accessorKey: "team" },
     ],
   });
   expect(filteredBy(grid, "name", "a")).toBe("ac");

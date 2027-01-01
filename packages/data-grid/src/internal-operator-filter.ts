@@ -9,6 +9,10 @@ export type PassesRow = (row: Given[0], columnId: string, addMeta: AddMeta) => b
 
 const everyRowPasses: PassesRow = () => true;
 
+function resolvedValue(filterFn: FilterOperator["filterFn"], value: unknown): unknown {
+  return filterFn.resolveFilterValue?.(value) ?? value;
+}
+
 function isTest(given: unknown): given is PassesRow {
   return typeof given === "function";
 }
@@ -23,6 +27,6 @@ export function rowsThatPass(operators: readonly FilterOperator[], given: unknow
   const operator = operators.findLast(({ value }) => value === given.operator);
   if (!operator || (!operator.valueless && isBlank(given.value))) return everyRowPasses;
   const { filterFn } = operator;
-  const value = filterFn.resolveFilterValue?.(given.value) ?? given.value;
+  const value = resolvedValue(filterFn, given.value);
   return (row, columnId, addMeta) => filterFn(row, columnId, value, addMeta);
 }

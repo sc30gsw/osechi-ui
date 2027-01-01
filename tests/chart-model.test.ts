@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { globSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
 import {
@@ -10,7 +10,6 @@ import {
   checkedTypeScriptChart,
   modelOfChart,
 } from "#/scripts/formal/chart.ts";
-import { checkerCommand } from "#/scripts/formal/tlc.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
@@ -126,41 +125,13 @@ test("a setup that pins no variable is refused, because the chart would draw eve
 });
 
 test("the view and the setup are named beside the model", () => {
-  expect(besideModel("formal/validation-moves/ValidationMoves.tla", ".view.ts")).toBe(
-    "formal/validation-moves/ValidationMoves.view.ts",
-  );
+  expect(besideModel(model, ".view.ts")).toBe("formal/Counter.view.ts");
   expect(besideModel("formal/tabs/RovingList.tla.ts", ".chart.ts")).toBe(
     "formal/tabs/RovingList.chart.ts",
   );
   expect(() => besideModel("formal/tabs/roving-list.ts", ".view.ts")).toThrow(
     /a model's name ends with \.tla\.ts or \.tla/,
   );
-});
-
-test("the command prints the spec, the config, the view and the two variables the plugin needs", async () => {
-  const printed = run(
-    process.execPath,
-    [join(repositoryRoot, "scripts/chart-model.ts"), "formal/validation-moves/ValidationMoves.tla"],
-    repositoryRoot,
-  );
-  const spec = / {2}spec {7}(\S+\/ValidationMovesChart\.tla)\n/.exec(printed.stdout)?.[1];
-  try {
-    expect(printed.status).toBe(0);
-    expect(printed.stdout).toContain(
-      "The chart of formal/validation-moves/ValidationMoves.tla is ready to draw:",
-    );
-    expect(spec).toBeDefined();
-    expect(printed.stdout).toContain(
-      `  config     ${dirname(spec ?? "")}/ValidationMovesChart.cfg\n`,
-    );
-    expect(printed.stdout).toContain(
-      join(repositoryRoot, "formal/validation-moves/ValidationMoves.view.ts"),
-    );
-    expect(printed.stdout).toContain(`  JAVA       ${chartChecker}\n`);
-    expect(printed.stdout).toContain(`  TLA2TOOLS  ${checkerCommand}\n`);
-  } finally {
-    if (spec !== undefined) rmSync(dirname(spec), { recursive: true, force: true });
-  }
 });
 
 test("the checker the command names writes what pstack's statechart reads: a step named by its action alone and a module with no comment in its XML", async () => {

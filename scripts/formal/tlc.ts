@@ -164,7 +164,9 @@ function typeScriptRunOf(spec: string, options: RunOptions): CheckerRun {
 
 export function treeWith(root: string, file: string, source: string): string {
   const tree = mkdtempSync(join(tmpdir(), "tla-tree-"));
-  for (const entry of readdirSync(root)) symlinkSync(join(root, entry), join(tree, entry));
+  for (const entry of readdirSync(root)) {
+    if (entry !== file) symlinkSync(join(root, entry), join(tree, entry));
+  }
   writeFileSync(join(tree, file), source);
   return tree;
 }

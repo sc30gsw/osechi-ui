@@ -223,6 +223,9 @@ test("a TypeScript model with a rule that leads to another state gives its whole
   });
   await inTemporaryTree({ ...treeOf(""), [model]: waitsFairly }, async (root) => {
     await expect(checkedGraph(model, { root })).rejects.toThrow("isRed broke");
+    await expect(checkedGraph(model, { root, from: [{ light: "red" }] })).rejects.toThrow(
+      "isRed broke",
+    );
   });
 });
 

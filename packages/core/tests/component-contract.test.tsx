@@ -235,10 +235,12 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
-function keptStyleOfTheComponentOn(element: Element): [string, string][] {
+function keptStyleOfTheComponentOn(name: string, element: Element): [string, string][] {
+  const ofTheTag = fixtureOf(name)?.keptStylesOutsideParts?.[element.tag];
+  if (ofTheTag !== undefined) return Object.entries(ofTheTag);
   const classes = classesOf(element);
-  const drawn = Object.keys(compiled).find((name) =>
-    classes.includes(builtStableClass(name, builtRootPart)),
+  const drawn = Object.keys(compiled).find((each) =>
+    classes.includes(builtStableClass(each, builtRootPart)),
   );
   return drawn === undefined ? [] : keptStyleOf(drawn);
 }
@@ -679,7 +681,7 @@ test.for(servedHalves)(
             const [part] = partsOn(name, element);
             const wanted = [
               ...(part === undefined
-                ? keptStyleOfTheComponentOn(element)
+                ? keptStyleOfTheComponentOn(name, element)
                 : keptStyleOf(name, part)),
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
@@ -1724,10 +1726,16 @@ const wideAroundAFocusedField = classesOfRule(
 );
 
 const passesTheFocusOn = classesOfRule(
-  /\.([\w-]+):has\((?:> :focus-visible\)\{--(?:chip|rating)|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
+  /\.([\w-]+):has\((?:> :focus-visible\)\{--(?:chip|rating|sc)|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
+);
+const givesItsFocusToItsThumb = classesOfRule(
+  /\.([\w-]+):focus-visible\{--color-slider-outline:solid\}/g,
+);
+const takesTheFocusOfItsRoot = classesOfRule(
+  /\.([\w-]+)::?after\{outline-style:var\(--color-slider-outline\)\}/g,
 );
 const takesTheFocus = classesOfRule(
-  /\.([\w-]+)(?:::after)?\{outline-style:var\(--(?:chip|rating|switch)-outline\)\}/g,
+  /\.([\w-]+)(?:::after)?\{outline-style:var\(--(?:chip|rating|sc|switch)-outline\)\}/g,
 );
 
 const rowRingOnFocus = classesOfRule(
@@ -1749,9 +1757,13 @@ const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
     elements.some((element) => carries(element, rule)),
   );
 
+const isDisplayNone = ([property, value]: readonly [string, string]) =>
+  property === "display" && value === "none";
+
 function tabReaches(element: Element): boolean {
   const has = (name: string) => valuesOf(element, name).length > 0;
   const [tabIndex] = valuesOf(element, "tabindex");
+  if (declarationsIn(valuesOf(element, "style")[0]).some(isDisplayNone)) return false;
   if (has("disabled") || valuesOf(element, "type").includes("hidden") || tabIndex === "-1") {
     return false;
   }
@@ -1774,6 +1786,7 @@ test.each(playedComponents)(
     const ringed =
       drawsTheRingOfItsInput(elements) ||
       (ringDrawnBy !== undefined && elementsOf(render(ringDrawnBy)).some(drawsTheRingAroundIt));
+    const thumbIsRinged = elements.some((element) => carries(element, takesTheFocusOfItsRoot));
     const withoutARing = elements
       .filter(
         (element, at) =>
@@ -1781,6 +1794,7 @@ test.each(playedComponents)(
           !drawsTheRing(element, elements[at + 1]) &&
           !(ringed && element.tag === "input"),
       )
+      .filter((element) => !(carries(element, givesItsFocusToItsThumb) && thumbIsRinged))
       .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 
     expect(

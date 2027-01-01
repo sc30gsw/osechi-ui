@@ -293,6 +293,19 @@ test("a theme's defaultProps and withProps give Blockquote a source of text, and
   expect(under([], () => createComponent(Quote, {}))).toContain('cite="/source"');
 });
 
+test("a theme's defaultProps and withProps give FileInput a placeholder of text, and no placeholder that is an element", () => {
+  const { FileInput } = library;
+  const shown = (placeholder: unknown) => [
+    under([themeOf("FileInput", { defaultProps: { placeholder } })], () =>
+      createComponent(FileInput, {}),
+    ),
+    under([], () => createComponent(FileInput.withProps(Object({ placeholder })), {})),
+  ];
+
+  for (const html of shown("Theme text")) expect(html).toContain("Theme text");
+  for (const html of shown(["Theme text"])) expect(html).not.toContain("Theme text");
+});
+
 test("a theme's defaultProps and withProps give JsonInput the text of its error, and no error that is an element", () => {
   const { JsonInput } = library;
   const shown = (validationError: unknown) => [

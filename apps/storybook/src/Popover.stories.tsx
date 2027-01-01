@@ -12,7 +12,7 @@ import { createDisclosure } from "@osechi/primitives";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { drawnIn, drawnUntil, isVisible } from "#/popover-plays.ts";
+import { calledIn, drawnIn, drawnUntil, isVisible } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const opener = "Edit profile";
@@ -104,10 +104,10 @@ export const OpensAndClosesByItsTarget: Story = {
   },
   play: async ({ args }) => {
     await pressesTheTarget();
-    await waitFor(() => expect(args.onEnterTransitionEnd).toHaveBeenCalledOnce());
+    await calledIn(args.onEnterTransitionEnd);
     await userEvent.click(target());
     await isClosed();
-    await waitFor(() => expect(args.onExitTransitionEnd).toHaveBeenCalledOnce());
+    await calledIn(args.onExitTransitionEnd);
     await expect(args.onChange).toHaveBeenCalledTimes(2);
     await expect(args.onOpen).toHaveBeenCalledOnce();
     await expect(args.onClose).toHaveBeenCalledOnce();

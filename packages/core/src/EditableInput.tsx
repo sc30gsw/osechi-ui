@@ -1,4 +1,4 @@
-import { Show, untrack } from "solid-js";
+import { Show } from "solid-js";
 import * as stylex from "@stylexjs/stylex";
 import { editableFieldLook } from "#/src/editable-field-look.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
@@ -57,11 +57,7 @@ export function EditableInput(rawProps: EditableInputProps) {
   const given = createEditableField(editable, props, { multiline: false });
   return (
     <Show when={controller().editing()}>
-      <input
-        {...root}
-        {...given()}
-        ref={[untrack(() => root.ref) ?? [], editable.focus.setField]}
-      />
+      <input {...root} {...given()} ref={editable.focus.setField} />
     </Show>
   );
 }

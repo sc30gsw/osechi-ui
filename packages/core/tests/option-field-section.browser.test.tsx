@@ -5,7 +5,8 @@ import { atRest } from "#/tests/moments.ts";
 import { found, optionFieldPage } from "#/tests/option-field-page.tsx";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { Autocomplete, Input, Select } = (await import("#/dist/index.js")) as typeof Library;
+const { Autocomplete, FileInput, Input, Select } =
+  (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -25,6 +26,13 @@ test(
   "a clear button given as the right section of Autocomplete takes the size of the field",
   givesItsSizeToTheClearButton(Autocomplete),
 );
+
+test("a clear button given as the right section of FileInput takes the size of the field", () => {
+  const page = optionFieldPage(() => <FileInput size="xl" rightSection={<Input.ClearButton />} />);
+  expect(
+    found(page.host.querySelector(".osechi-InputClearButton-root")).getAttribute("data-size"),
+  ).toBe("xl");
+});
 
 test("a clearable Autocomplete is given a wider section only beside a section of its own", () => {
   const widthWith = (rightSection?: string) =>

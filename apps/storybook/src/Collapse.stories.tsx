@@ -4,6 +4,7 @@ import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
+import { calledIn, drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -44,13 +45,13 @@ export const CollapsesAndExpandsCallingItsHandlersOnce: Story = {
   args: { transitionDuration: 50, onTransitionStart: fn(), onTransitionEnd: fn() },
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: toggle }));
-    await waitFor(() => expect(args.onTransitionEnd).toHaveBeenCalledOnce());
+    await calledIn(args.onTransitionEnd);
     await expect(args.onTransitionStart).toHaveBeenCalledOnce();
     await waitFor(() => expect(canvas.getByText(content)).not.toBeVisible());
     await userEvent.click(canvas.getByRole("button", { name: toggle }));
-    await waitFor(() => expect(args.onTransitionEnd).toHaveBeenCalledTimes(2));
+    await calledIn(args.onTransitionEnd, 2);
     await expect(args.onTransitionStart).toHaveBeenCalledTimes(2);
-    await waitFor(() => expect(canvas.getByText(content)).toBeVisible());
+    await drawnIn(await canvas.findByText(content));
   },
 };
 
@@ -95,7 +96,7 @@ export const RemovedOnceCollapsed: Story = {
     await userEvent.click(canvas.getByRole("button", { name: toggle }));
     await waitFor(() => expect(canvas.queryByText(content)).toBeNull());
     await userEvent.click(canvas.getByRole("button", { name: toggle }));
-    await waitFor(() => expect(canvas.getByText(content)).toBeVisible());
+    await drawnIn(await canvas.findByText(content));
   },
 };
 
@@ -177,12 +178,12 @@ export const OneInsideAnother: Story = {
     const outer = canvas.getByTestId("outer");
     const press = (name: string) => userEvent.click(canvas.getByRole("button", { name }));
     await press("Order details");
-    await waitFor(() => expect(canvas.getByText("Two boxes, sent on Monday")).toBeVisible());
+    await drawnIn(await canvas.findByText("Two boxes, sent on Monday"));
     await expect(address).not.toBeVisible();
     await waitFor(() => expect(outer).not.toHaveAttribute("data-moving"));
     const before = outer.offsetHeight;
     await press("Ship to");
-    await waitFor(() => expect(address).toBeVisible());
+    await drawnIn(address);
     await waitFor(() => expect(outer.offsetHeight).toBeGreaterThan(before));
     await press("Order details");
     await waitFor(() => expect(address).not.toBeVisible());

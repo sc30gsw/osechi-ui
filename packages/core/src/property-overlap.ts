@@ -43,7 +43,7 @@ const otherNames: Readonly<Record<string, string>> = {
 type Placed = { readonly box: string; readonly sides: readonly string[] };
 
 function placed(property: string): Placed | undefined {
-  const [, box, side] = /^(margin|padding|inset)(-.+)?$/.exec(property) ?? [];
+  const [, box, side] = /^(margin|padding|inset)(-.+)?/.exec(property) ?? [];
   const sides = ownValueOf(sidesNamed, side ?? "");
   return box === undefined || sides === undefined ? undefined : { box, sides: sides.split(" ") };
 }
@@ -65,10 +65,9 @@ export function overlaps(property: string, other: string): boolean {
   if (covers(property, other) || covers(other, property)) return true;
   const [one, two] = [placed(nameOf(property)), placed(nameOf(other))];
   if (!one || !two || one.box !== two.box) return false;
-  const either = (sides: RegExp, others: RegExp) =>
-    one.sides.some((side) => sides.test(side)) && two.sides.some((side) => others.test(side));
+  const [[side], [otherSide]] = [one.sides, two.sides];
   return (
-    either(sidePlacedByName, sidePlacedByDirection) ||
-    either(sidePlacedByDirection, sidePlacedByName)
+    (sidePlacedByName.test(side) && sidePlacedByDirection.test(otherSide)) ||
+    (sidePlacedByDirection.test(side) && sidePlacedByName.test(otherSide))
   );
 }

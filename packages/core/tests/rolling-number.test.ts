@@ -41,6 +41,11 @@ describe("rollingSlots", () => {
     );
   });
 
+  it("keeps the sign of a negative number whose digits before and after the point are the same", () => {
+    const text = (to: number) => shownText(rollingSlots({ from: 0, to }, plain));
+    expect([-1.1, -12.12].map(text)).toEqual(["-1.1", "-12.12"]);
+  });
+
   it("writes a number that JavaScript writes with an exponent in full", () => {
     const text = (to: number) => shownText(rollingSlots({ from: 0, to }, plain));
     expect([-1.5e-7, 2.5e21].map(text)).toEqual(["-0.00000015", "2500000000000000000000"]);

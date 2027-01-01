@@ -33,6 +33,11 @@ const styles = stylex.create({
   },
 });
 
+type FloatingIndicatorContext = {
+  /** Whether the user asked for less motion. The indicator then jumps. */
+  readonly shouldReduceMotion: boolean;
+};
+
 export type FloatingIndicatorProps = ElementProps<
   "div",
   typeof styles,
@@ -50,7 +55,9 @@ export type FloatingIndicatorProps = ElementProps<
     /** Called once the slide has ended. A slide that another one interrupts, or whose target goes away, reports no end. */
     onTransitionEnd?: () => void;
     children?: JSX.Element;
-  }
+  },
+  never,
+  FloatingIndicatorContext
 >;
 
 const defaults = defaultsOf<FloatingIndicatorProps>(floatingIndicatorVariables)({});
@@ -66,6 +73,7 @@ export function FloatingIndicator(rawProps: FloatingIndicatorProps) {
       untrack(() => (call === "start" ? props.onTransitionStart : props.onTransitionEnd))?.(),
   });
   const { root } = createParts(floatingIndicatorVariables, styles, props, {
+    context: () => ({ shouldReduceMotion: indicator.reducedMotion() }),
     variables: {
       "transition-duration": ({ transitionDuration }) => {
         if (env() === "test") return "0ms";

@@ -537,6 +537,18 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.failed-label.width",
+    says: "without failedLabel the cross that comes beside a long label does not change the width of the button",
+    about: "prop failedLabel",
+    fixture: button({ label: "Slide to pay for the whole order" }),
+    assert: ({ root, update }) => {
+      const width = root.offsetWidth;
+      update({ status: "failed" });
+      expect(root.offsetWidth).toBe(width);
+    },
+    status: "holds",
+  },
+  {
     id: "SlideConfirm.failed-label.once",
     says: "a failure is read out once: when the hint of a later short press goes, failedLabel shows again and is not read again",
     about: "prop failedLabel",

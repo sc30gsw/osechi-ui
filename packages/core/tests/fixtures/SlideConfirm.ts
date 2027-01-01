@@ -8,6 +8,8 @@ export const slideConfirmFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: {
+      label: true,
+      hint: true,
       icon: true,
       pendingLabel: true,
       doneLabel: true,

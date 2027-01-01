@@ -64,7 +64,11 @@ export function SlideConfirmSection() {
       <p>Times unlocked: {unlocked()}.</p>
       <h3>A status that the app holds</h3>
       <SlideConfirm
-        label={slideConfirmTexts.held}
+        label={
+          <span>
+            Slide to <em>{slideConfirmTexts.held}</em>
+          </span>
+        }
         hint="Press again to publish"
         pendingLabel="Publishing"
         doneLabel="Published"

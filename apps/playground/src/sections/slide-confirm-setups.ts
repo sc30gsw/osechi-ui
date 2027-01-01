@@ -9,7 +9,7 @@ export const slideConfirmTexts = {
   done: "Paid",
   failed: "Not paid",
   quiet: "Slide to unlock",
-  held: "Slide to publish",
+  held: "publish",
 } as const;
 
 export const slideConfirmSetups = {

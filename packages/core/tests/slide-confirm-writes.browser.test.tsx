@@ -150,3 +150,47 @@ test.for(Object.keys(loading) as (keyof typeof loading)[])(
     await pass(0);
   },
 );
+
+test.for(["label", "failedLabel"] as const)(
+  "one element as label and one as hint each show in every status that needs them, with %s after a failure",
+  async (after) => {
+    const [status, setStatus] = createSignal<"idle" | "done" | "failed">("idle");
+    const words = document.createElement("b");
+    words.textContent = "Slide to pay the whole amount of the invoice";
+    const help = document.createElement("i");
+    help.textContent = hint;
+    const failedLabel = after === "label" ? undefined : "Not paid";
+    using page = shown(() => (
+      <SlideConfirm
+        label={words}
+        hint={help}
+        failedLabel={failedLabel}
+        status={status()}
+        onConfirm={() => undefined}
+      />
+    ));
+    const button = page.host.querySelector("button") ?? expect.fail("no button");
+    const read = () => button.querySelector("[data-shown]") ?? expect.fail("nothing shown");
+    const showsTheWords = () => {
+      expect(read().contains(words)).toBe(true);
+    };
+    showsTheWords();
+    button.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(read().contains(help)).toBe(true);
+    await vi.advanceTimersByTimeAsync(3000);
+    showsTheWords();
+    for (const next of ["failed", "idle", "failed", "done", "idle"] as const) {
+      setStatus(next);
+      await vi.advanceTimersByTimeAsync(0);
+      if (next === "idle") showsTheWords();
+      if (next !== "failed") continue;
+      if (failedLabel === undefined) showsTheWords();
+      else expect(read().textContent).toBe(failedLabel);
+      button.click();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(read().contains(help), "the hint after a failure").toBe(true);
+      await vi.advanceTimersByTimeAsync(3000);
+    }
+  },
+);

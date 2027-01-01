@@ -62,6 +62,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Loader`, with `LoaderProps`
 - `LoadingOverlay`, with `LoadingOverlayProps`
 - `Mark`, with `MarkProps`
+- `MaskInput`, with `MaskInputProps`
 - `MenuDivider`, with `MenuDividerProps`
 - `MenuDropdown`, with `MenuDropdownProps`
 - `MenuItem`, with `MenuItemProps`
@@ -70,6 +71,7 @@ The package exports each component below with its props type, such as `Accordion
 - `NativeSelect`, with `NativeSelectProps`
 - `NavLink`, with `NavLinkProps`
 - `NumberFormatter`, with `NumberFormatterProps`
+- `NumberInput`, with `NumberInputProps`
 - `Overlay`, with `OverlayProps`
 - `Paper`, with `PaperProps`
 - `PasswordInput`, with `PasswordInputProps`

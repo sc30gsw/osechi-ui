@@ -3,6 +3,7 @@ import { createMemo, createSignal, Errored, flush, For, Loading, Show } from "so
 import { afterEach, beforeAll, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { errorsOfThePage } from "#/tests/errors-of-the-page.ts";
 import { createForm } from "../../form/src/index.ts";
 
 const { Card, DirectionProvider, Portal, Radio } =
@@ -71,13 +72,6 @@ const pressKey = async (key: string) => {
   await userEvent.keyboard(key);
   await inTheNextTask();
 };
-
-function errorsOfThePage() {
-  const errors = vi.fn((event: ErrorEvent) => event.preventDefault());
-  window.addEventListener("error", errors);
-  onTestFinished(() => window.removeEventListener("error", errors));
-  return errors;
-}
 
 const threeRadios = () => (
   <>

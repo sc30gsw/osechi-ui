@@ -2,6 +2,7 @@ import { type JSX, render } from "@solidjs/web";
 import { createMemo, flush, Loading } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import { errorsOfThePage } from "#/tests/errors-of-the-page.ts";
 
 const { DownloadTrigger } = (await import("#/dist/index.js")) as typeof Library;
 
@@ -23,20 +24,6 @@ function mount(view: () => JSX.Element) {
       host.remove();
     },
   };
-}
-
-function errorsOnThePage() {
-  const errors: unknown[] = [];
-  const controller = new AbortController();
-  window.addEventListener(
-    "error",
-    (event) => {
-      event.preventDefault();
-      errors.push(event.error);
-    },
-    { signal: controller.signal },
-  );
-  return { errors, [Symbol.dispose]: () => controller.abort() };
 }
 
 const control = ({ download, loading }: Library.DownloadTriggerPayload) => (
@@ -117,7 +104,7 @@ test("the control is given none of the props that DownloadTrigger reads", () => 
 test("a press while the name of the file is still loading saves nothing and raises nothing", async () => {
   const answer = Promise.withResolvers<string>();
   using click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
-  using page = errorsOnThePage();
+  const errors = errorsOfThePage();
   using mounted = mount(() => {
     const name = createMemo(() => answer.promise);
     return (
@@ -133,7 +120,7 @@ test("a press while the name of the file is still loading saves nothing and rais
   flush();
   mounted.control().click();
   expect(click).toHaveBeenCalledTimes(1);
-  expect(page.errors).toEqual([]);
+  expect(errors).not.toHaveBeenCalled();
 });
 
 test("the file is saved with no click that the page hears but the user's own, and keeps its name to the browser unless one is given", () => {

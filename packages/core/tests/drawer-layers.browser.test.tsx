@@ -127,23 +127,7 @@ test.each([
   },
 );
 
-test("a Drawer on the page inside a full-screen one has its own size", async () => {
-  const drawer = { opened: true, onClose: () => undefined };
-  shown(() => (
-    <Drawer.Root {...drawer} fullScreen>
-      <Drawer.Content aria-label="Outer">
-        <Drawer.Root {...drawer} size={200} withinPortal={false}>
-          <Drawer.Content aria-label="Inner">Inner</Drawer.Content>
-        </Drawer.Root>
-      </Drawer.Content>
-    </Drawer.Root>
-  ));
-  await atRest();
-  expect(box("[aria-label=Inner]").width).toBe(200);
-  expect(box("[aria-label=Outer]").width).toBe(innerWidth);
-});
-
-test("a Drawer on the page inside a full-screen one rests at its own edge", async () => {
+test("a Drawer on the page inside a full-screen one has its own size and edge", async () => {
   const drawer = { opened: true, onClose: () => undefined };
   shown(() => (
     <Drawer.Root {...drawer} fullScreen>
@@ -155,7 +139,9 @@ test("a Drawer on the page inside a full-screen one rests at its own edge", asyn
     </Drawer.Root>
   ));
   await atRest();
+  expect(box("[aria-label=Inner]").width).toBe(200);
   expect(box("[aria-label=Inner]").left).toBe(innerWidth - 200);
+  expect(box("[aria-label=Outer]").width).toBe(innerWidth);
 });
 
 test("a Drawer that opens focuses the element it marks data-autofocus itself, not one a closed Drawer inside it marks", async () => {

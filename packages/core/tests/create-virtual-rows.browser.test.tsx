@@ -338,21 +338,22 @@ test("showRow shows a row whole at the end of a view whose sticky header stands 
   const { host, view, settled, virtual } = mountedTable();
   await settled();
   virtual().showRow("2001", "end");
-  const overhang = () => {
-    const row = host.querySelector('[data-key="2001"]')?.getBoundingClientRect().bottom ?? 0;
-    return Math.round(row - view().getBoundingClientRect().bottom);
+  const distance = () => {
+    const row = host.querySelector('[data-key="2001"]')?.getBoundingClientRect().bottom;
+    return Math.abs((row ?? Number.NaN) - view().getBoundingClientRect().bottom);
   };
-  await expect.poll(overhang).toBeLessThanOrEqual(1);
+  await expect.poll(distance).toBeLessThanOrEqual(1);
   await nextFrames();
-  expect(overhang()).toBeLessThanOrEqual(1);
+  expect(distance()).toBeLessThanOrEqual(1);
 });
 
-test("a sort right after showRow leaves the view where it is, though the new rows are taller than the estimate", async () => {
+test("a sort right after showRow does not make the view jump away, though the new rows are taller than the estimate", async () => {
   const [keys, setKeys] = createSignal<readonly string[]>(numbers);
   const { scroller, virtual } = plainList(keys, () => 90);
   await nextFrames();
   virtual.showRow("2000", "start");
   const { scrollTop } = scroller;
+  expect(scrollTop).toBeGreaterThan(1000);
   setKeys(numbers.toReversed());
   flush();
   await nextFrames();

@@ -32,7 +32,7 @@ function settled() {
   return new Promise<void>((resolve) => setTimeout(resolve)).then(() => flush());
 }
 
-function pageOf(view: () => unknown, store: () => Library.TreeStore) {
+export function pageOf(view: () => unknown, store: () => Library.TreeStore) {
   const page = shown(view);
   const find = (value: string) =>
     page.host.querySelector<HTMLElement>(`[role="treeitem"][data-value="${value}"]`);

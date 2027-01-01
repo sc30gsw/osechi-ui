@@ -23,11 +23,15 @@ test.each([
   },
 );
 
-function pullOn(target: Element, boundary: Element, edge: "top" | "right" | "bottom") {
-  const pulls: boolean[] = [];
-  boundary.addEventListener("pointerdown", (press) => {
-    pulls.push(canPullFrom(boundary, press, edge));
-  });
+function pullsFrom(target: Element, boundary: Element, edge: "top" | "right" | "bottom") {
+  let pulls: boolean | undefined;
+  boundary.addEventListener(
+    "pointerdown",
+    (press) => {
+      pulls = canPullFrom(boundary, press, edge);
+    },
+    { once: true },
+  );
   target.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
   return pulls;
 }
@@ -50,15 +54,24 @@ test.each([
     const part = boundary.appendChild(document.createElement("div"));
     part.style.cssText = `width: 100px; height: 100px; ${style}`;
     part.appendChild(document.createElement("div")).style.cssText = "width: 300px; height: 300px";
-    expect(pullOn(part, boundary, edge)).toEqual([pulls]);
+    expect(pullsFrom(part, boundary, edge)).toBe(pulls);
   },
 );
+
+test("a part scrolled to the end of content that is taller by less than a pixel pulls a Drawer at the bottom", () => {
+  const boundary = placed("");
+  const part = boundary.appendChild(document.createElement("div"));
+  part.style.cssText = "overflow: auto; zoom: 3; width: 100px; height: 100px";
+  part.appendChild(document.createElement("div")).style.height = "100.4px";
+  part.scrollTo(0, 1000);
+  expect(pullsFrom(part, boundary, "bottom")).toBe(true);
+});
 
 test("a press inside a shadow root of the content pulls the Drawer, and one on a field there does not", () => {
   const boundary = placed("");
   const inside = boundary.appendChild(document.createElement("div")).attachShadow({ mode: "open" });
   const text = inside.appendChild(document.createElement("p"));
   const field = inside.appendChild(document.createElement("input"));
-  expect(pullOn(text, boundary, "bottom")).toEqual([true]);
-  expect(pullOn(field, boundary, "bottom")).toEqual([false]);
+  expect(pullsFrom(text, boundary, "bottom")).toBe(true);
+  expect(pullsFrom(field, boundary, "bottom")).toBe(false);
 });

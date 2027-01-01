@@ -102,7 +102,7 @@ const styles = stylex.create({
     transitionTimingFunction: tokens["--osechi-ease-smooth"],
     userSelect: "none",
     width: {
-      default: "calc(var(--dpc-size) * 7 / 3 + 0.09375rem)",
+      default: "var(--dpc-width, calc(var(--dpc-size) * 7 / 3 + 0.09375rem))",
       "[data-full-width]": "100%",
     },
   },

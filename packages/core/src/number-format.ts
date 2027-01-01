@@ -13,7 +13,7 @@ export type NumberLayout = {
 
 export type DecimalLayout = Pick<NumberLayout, "decimalScale" | "fixedDecimalScale">;
 
-type Decimal = {
+export type Decimal = {
   readonly negative: boolean;
   readonly integer: string;
   readonly fraction: string | undefined;
@@ -37,7 +37,7 @@ function movedPoint(integer: string, fraction: string, places: number): Omit<Dec
   };
 }
 
-function parsedDecimal(text: string): Decimal | undefined {
+export function parsedDecimal(text: string): Decimal | undefined {
   const [matched, sign, integer, fraction, exponent] = decimalText.exec(text) ?? [];
   if (matched === undefined) return undefined;
   const negative = sign === "-";
@@ -59,7 +59,7 @@ function rounded(decimal: Decimal, scale: number): Decimal {
   return { ...decimal, integer: digits.slice(0, point), fraction: digits.slice(point) };
 }
 
-function readFrom(
+export function readFrom(
   text: string,
   { decimalSeparator, prefix, suffix }: NumberLayout,
 ): Decimal | undefined {
@@ -85,7 +85,7 @@ function read(value: number | string, layout: NumberLayout): Decimal | undefined
   return parsedDecimal(text) ?? readFrom(text, layout);
 }
 
-function scaled(
+export function withinScale(
   decimal: Decimal,
   { decimalScale = Infinity, fixedDecimalScale }: DecimalLayout,
 ): Decimal {
@@ -119,14 +119,17 @@ export function decimalOf(value: number, layout: DecimalLayout): Decimal {
   const [digits, exponent = 0] = String(Math.abs(value)).split("e");
   const [integer, fraction = ""] = digits.split(".");
   const negative = String(value).startsWith("-");
-  return scaled({ negative, ...movedPoint(integer, fraction, Number(exponent)) }, layout);
+  return withinScale({ negative, ...movedPoint(integer, fraction, Number(exponent)) }, layout);
+}
+
+export function writtenDecimal(decimal: Decimal, layout: NumberLayout): string {
+  const { allowNegative, decimalSeparator, prefix, suffix } = layout;
+  const { negative, integer, fraction } = decimal;
+  const sign = negative && allowNegative && !prefix.startsWith("-") ? "-" : "";
+  return `${sign}${prefix}${grouped(integer, layout)}${fraction === undefined ? "" : decimalSeparator + fraction}${suffix}`;
 }
 
 export function formatNumber(value: number | string | undefined, layout: NumberLayout): string {
-  const { allowNegative, decimalSeparator, prefix, suffix } = layout;
   const decimal = value === undefined ? undefined : read(value, layout);
-  if (decimal === undefined) return "";
-  const { negative, integer, fraction } = scaled(decimal, layout);
-  const sign = negative && allowNegative && !prefix.startsWith("-") ? "-" : "";
-  return `${sign}${prefix}${grouped(integer, layout)}${fraction === undefined ? "" : decimalSeparator + fraction}${suffix}`;
+  return decimal === undefined ? "" : writtenDecimal(withinScale(decimal, layout), layout);
 }

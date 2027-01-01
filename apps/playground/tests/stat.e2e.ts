@@ -91,6 +91,7 @@ describe("numbers of a shop", () => {
     await expect
       .poll(() => countdown.evaluate((value) => getComputedStyle(value).fontSize))
       .toBe("44px");
+    await rolled();
     await caption(browser, component, "押した後：文字とアイコンが大きくなった。", large);
   });
 });

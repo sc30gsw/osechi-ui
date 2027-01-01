@@ -208,6 +208,25 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: "Stat.value.narrow",
+    says: "a unit with no room beside its number goes under it, inside the Stat, and stays beside it where there is room",
+    about: "prop suffix",
+    fixture: stat({ prefix: "$", suffix: "USD", value: 1340.5, w: 150 }),
+    assert: ({ at, root, update }) => {
+      const sides = () => ({
+        number: at({ of: "NumberFormatter", part: "root" }).getBoundingClientRect(),
+        unit: at({ of: "Stat.Value", part: "suffix" }).getBoundingClientRect(),
+      });
+      const narrow = sides();
+      expect(narrow.unit.right, "inside").toBeLessThanOrEqual(root.getBoundingClientRect().right);
+      expect(narrow.unit.top, "under").toBeGreaterThanOrEqual(narrow.number.bottom - 1);
+      update({ w: 400 });
+      const wide = sides();
+      expect(wide.unit.left, "beside").toBeGreaterThan(wide.number.right);
+    },
+    status: "holds",
+  },
+  {
     id: "Stat.diff.percentage",
     says: "the change is a signed percentage, rounded to one decimal at most, and one that rounds to zero points nowhere",
     about: "prop diff",

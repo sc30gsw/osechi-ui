@@ -25,3 +25,7 @@ declare module "#/dist/breadcrumbs-rows.js" {
 declare module "#/dist/radio-arrows.js" {
   export * from "#/src/radio-arrows.ts";
 }
+
+declare module "#/dist/authoring.js" {
+  export * from "#/src/authoring.ts";
+}

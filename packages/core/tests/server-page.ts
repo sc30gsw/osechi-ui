@@ -13,7 +13,7 @@ export async function serverPage<Props extends object>(component: string, props:
   host.innerHTML = html;
   const url = URL.createObjectURL(new Blob([client], { type: "text/javascript" }));
   onTestFinished(() => URL.revokeObjectURL(url));
-  const { start }: ClientModule = await import(/* @vite-ignore */ url);
+  const { start }: ClientModule = await import(url);
   return {
     host,
     hydrate: (handlers: Partial<Props> = {}) =>

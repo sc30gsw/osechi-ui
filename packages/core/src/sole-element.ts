@@ -11,15 +11,14 @@ const panels = new WeakSet<object>();
 
 export function Panel(props: { readonly children: JSX.Element }): JSX.Element {
   const rendered = untrack(() => props.children);
-  if (typeof rendered === "object" && rendered !== null) panels.add(rendered);
+  panels.add(Object(rendered));
   return rendered;
 }
 
 const isPortalMarker = (rendered: unknown) =>
   !isServer && rendered instanceof Text && rendered.data === "";
 
-const isPanel = (rendered: unknown) =>
-  typeof rendered === "object" && rendered !== null && panels.has(rendered);
+const isPanel = (rendered: unknown) => panels.has(rendered as object);
 
 export const isContent = (rendered: unknown) =>
   rendersSomething(rendered) && !isPortalMarker(rendered) && !isPanel(rendered);

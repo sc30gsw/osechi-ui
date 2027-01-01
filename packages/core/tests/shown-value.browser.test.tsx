@@ -6,43 +6,59 @@ import {
   flush,
   For,
   Loading,
-  onFlush,
+  onSettled,
   Show,
 } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { merged, tablesIn } from "#/spec/collected.ts";
 import { pullOn } from "#/spec/drawer-actions.ts";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
+import {
+  attribute,
+  type Case,
+  type Cases,
+  type CasesInTheirOwnFiles,
+  type Held,
+  holding,
+  press,
+} from "#/tests/shown-value-case.ts";
 
+const { createShownValue } = await import("#/dist/authoring.js");
 const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
   Autocomplete,
   Checkbox,
   Editable,
+  Cascader,
   Combobox,
   ComboboxPopover,
   createAccordion,
   createAutocomplete,
   createCombobox,
+  createImageCropper,
   createSelect,
   createVirtualizedCombobox,
   Drawer,
+  ImageCropper,
   Input,
   InputBase,
+  MaskInput,
   Menu,
   JsonInput,
   NativeSelect,
-  NavLink,
   createPinInput,
   PinInput,
+  Pagination,
   PillsInput,
   Popover,
   Chip,
   Radio,
+  Rating,
   Select,
   Slider,
   Switch,
@@ -68,39 +84,14 @@ type NotPressed =
   | "ColorSchemeScript"
   | "ComboboxHiddenInput"
   | "OsechiProvider"
+  | "SplitterPane"
   | "createTheme"
   | "mergeThemes";
 type HeldByEditable = "EditableInput" | "EditableTextarea" | "createEditable";
-type ValueHolder = Exclude<ExportWithADefault, NotPressed | HeldByEditable> | "TimeGrid";
+type ValueHolder =
+  | Exclude<ExportWithADefault, NotPressed | HeldByEditable | keyof CasesInTheirOwnFiles>
+  | "TimeGrid";
 
-type Held<Value> = {
-  readonly given: () => Value | undefined;
-  readonly changed: (to: Value) => void;
-};
-
-type Case = {
-  readonly view: (controlled: boolean, ask: () => void) => JSX.Element;
-  readonly act: (target: HTMLElement, round: number) => Promise<void>;
-  readonly state: (target: HTMLElement) => unknown;
-  readonly last?: unknown;
-};
-
-function holding<Value>(first: Value, view: (held: Held<Value>) => JSX.Element): Case["view"] {
-  return (controlled, ask) => {
-    const [value, setValue] = createSignal<{ readonly now: Value }>({ now: first });
-    return view({
-      given: () => (controlled ? value().now : undefined),
-      changed: (now) => {
-        setValue({ now });
-        if (controlled) onFlush(ask);
-        else ask();
-      },
-    });
-  };
-}
-
-const press = (target: HTMLElement) => userEvent.click(target);
-const attribute = (name: string) => (target: HTMLElement) => target.getAttribute(name);
 const shownPopover = () => document.querySelector(":popover-open") !== null;
 const valueOf = (target: HTMLElement) => (target as HTMLInputElement).value;
 
@@ -260,6 +251,15 @@ const arrowThenEscape: Case["act"] = async (target, round) => {
   await userEvent.keyboard(round % 2 === 1 ? "{ArrowDown}" : "{Escape}");
 };
 
+const pageShown: Pick<Case, "act" | "state" | "last"> = {
+  act: (target, round) => press(target.querySelectorAll("button")[round % 2]),
+  state: (target) => ({
+    active: target.querySelector("[data-active]")?.textContent,
+    said: target.querySelector('[aria-current="page"]')?.textContent,
+  }),
+  last: { active: "1", said: "1" },
+};
+
 const chosenOf = (selector: string): Pick<Case, "act" | "state"> => ({
   act: (target, round) =>
     userEvent.click(target.querySelectorAll<HTMLElement>('[role="radio"], input')[round % 2]),
@@ -274,6 +274,12 @@ const item = () => (
   </Accordion.Item>
 );
 
+const cropperOf = (view: Case["view"]): Case => ({
+  view,
+  act: (target) => press(target.querySelector("button") as HTMLElement),
+  state: (target) => getComputedStyle(target.querySelector("img") as HTMLElement).transform,
+});
+
 const pinInputOf = (view: Case["view"]): Case => ({
   view,
   act: (target, round) => userEvent.fill(target.querySelectorAll("input")[round - 1], `${round}`),
@@ -286,7 +292,7 @@ const pinInputOf = (view: Case["view"]): Case => ({
   },
 });
 
-const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
+const cases: Readonly<Record<ValueHolder, Cases>> = {
   Accordion: {
     "one item": accordionOf(
       holding<string | null>(null, ({ given, changed }) => (
@@ -452,6 +458,26 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
     "pressed on its target": comboboxOf(virtualized, press),
     "opened and closed by the keys": comboboxOf(virtualized, arrowThenEscape),
   },
+  createImageCropper: {
+    "of a cropper": cropperOf(
+      holding(0, ({ given, changed }) => {
+        const controller = createImageCropper({ rotation: given, onRotationChange: changed });
+        return <ImageCropper controller={controller} data-testid="target" withControls />;
+      }),
+    ),
+  },
+  ImageCropper: {
+    "the rotation": cropperOf(
+      holding(0, ({ given, changed }) => (
+        <ImageCropper
+          data-testid="target"
+          onRotationChange={changed}
+          rotation={given()}
+          withControls
+        />
+      )),
+    ),
+  },
   Input: {
     alone: typed(({ given, changed }) => (
       <Input
@@ -471,6 +497,21 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         onInput={(event) => changed(event.currentTarget.value)}
       />
     )),
+  },
+  MaskInput: {
+    alone: {
+      view: holding("", ({ given, changed }) => (
+        <MaskInput
+          aria-label="MaskInput"
+          data-testid="target"
+          mask="99"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) => userEvent.fill(target, `${round}`),
+      state: valueOf,
+    },
   },
   Menu: {
     "pressed on its target": menuOf(press),
@@ -495,17 +536,6 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       state: valueOf,
     },
   },
-  NavLink: {
-    "with nested links": {
-      view: holding(false, ({ given, changed }) => (
-        <NavLink data-testid="target" label="Reports" opened={given()} onChange={changed}>
-          <NavLink href="#monthly" label="Monthly" />
-        </NavLink>
-      )),
-      act: press,
-      state: attribute("aria-expanded"),
-    },
-  },
   PillsInputField: {
     alone: typed(({ given, changed }) => (
       <PillsInput.Field
@@ -515,6 +545,30 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         onInput={(event) => changed(event.currentTarget.value)}
       />
     )),
+  },
+  Pagination: {
+    "pressed on its pages": {
+      view: holding(1, ({ given, changed }) => (
+        <Pagination
+          data-testid="target"
+          total={3}
+          withControls={false}
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      ...pageShown,
+    },
+  },
+  PaginationRoot: {
+    "pressed on its pages": {
+      view: holding(1, ({ given, changed }) => (
+        <Pagination.Root data-testid="target" total={3} value={given()} onChange={changed}>
+          <Pagination.Items />
+        </Pagination.Root>
+      )),
+      ...pageShown,
+    },
   },
   PinInput: {
     alone: pinInputOf(
@@ -614,6 +668,19 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       },
     },
   },
+  Rating: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <Rating aria-label="Rating" data-testid="target" value={given()} onChange={changed} />
+      )),
+      act: async (target, round) => {
+        const radio = target.querySelector<HTMLElement>(`input[value="${round}"]`);
+        if (radio === null) throw new Error(`No radio stands for ${round}.`);
+        await userEvent.click(radio);
+      },
+      state: (target) => target.querySelector<HTMLInputElement>("input:checked")?.value,
+    },
+  },
   ComboboxPopover: {
     "its value": {
       view: holding<string | null>("a", ({ given, changed }) => (
@@ -627,6 +694,23 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       act: pressesAnOption,
       state: () => document.querySelector<HTMLInputElement>('input[type="hidden"]')?.value,
+    },
+  },
+  Cascader: {
+    "its value": {
+      view: holding<readonly string[] | null>(["a"], ({ given, changed }) => (
+        <Cascader
+          aria-label="Cascader"
+          closeOnSelect
+          data={[{ value: "a" }, { value: "b" }]}
+          data-testid="target"
+          defaultValue={["a"]}
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: pressesAnOption,
+      state: valueOf,
     },
   },
   Autocomplete: {
@@ -829,7 +913,18 @@ const frames = async (count: number) => {
   for (let frame = 0; frame < count; frame += 1) await new Promise(requestAnimationFrame);
 };
 
-const everyCase = Object.entries(cases).flatMap(([name, ways]) =>
+const inTheirOwnFiles = tablesIn<Readonly<Record<string, Cases>>>(
+  "packages/core/tests/shown-value",
+  "ShownValue",
+  import.meta.glob<Readonly<Record<string, Readonly<Record<string, Cases>>>>>(
+    "./shown-value/*.tsx",
+    { eager: true },
+  ),
+);
+
+const everyCase = Object.entries(
+  merged<Cases>([["packages/core/tests/shown-value.browser.test.tsx", cases], ...inTheirOwnFiles]),
+).flatMap(([name, ways]) =>
   Object.entries(ways).flatMap(([way, held]) =>
     [false, true].map((controlled) => ({
       label: `${name}, ${way}, ${controlled ? "held by an app that starts the load with onFlush" : "uncontrolled"}`,
@@ -1072,4 +1167,86 @@ test("an agent that opens an item inside a click of the user outlives an onChang
   await userEvent.click(page.get("target"));
   await expect.poll(() => page.get("target").getAttribute("aria-expanded")).toBe("false");
   expect(heard).toEqual(["a", null]);
+});
+
+test("one press that turns a Toggle on and opens a Popover shows both at once while the load that the second started goes on", async () => {
+  const load = Promise.withResolvers<string>();
+  const [asked, setAsked] = createSignal(false);
+  const Page = () => {
+    const data = createMemo(() => (asked() ? load.promise : "before"));
+    return (
+      <>
+        <Popover transitionProps={{ duration: 0 }} onChange={() => setAsked(true)}>
+          <Popover.Target>
+            {(given) => (
+              <Toggle {...given} data-testid="target">
+                Toggle
+              </Toggle>
+            )}
+          </Popover.Target>
+          <Popover.Dropdown>Dropdown</Popover.Dropdown>
+        </Popover>
+        <Loading fallback="...">
+          <output data-testid="data">{data()}</output>
+        </Loading>
+      </>
+    );
+  };
+  using page = shown(() => <Page />);
+  await userEvent.click(page.get("target"));
+  await frames(3);
+  const says = ["aria-pressed", "aria-expanded"].map((name) =>
+    page.get("target").getAttribute(name),
+  );
+  expect(says).toEqual(["true", "true"]);
+  load.resolve("after");
+  await expect.poll(() => page.get("data").textContent).toBe("after");
+});
+
+test("what an app writes as it hears a key and as it hears the value it holds lands in one go", async () => {
+  const [keys, setKeys] = createSignal(0);
+  const [value, setValue] = createSignal(10);
+  const seen: (readonly number[])[] = [];
+  using page = shown(() => {
+    createEffect(
+      () => [keys(), value()] as const,
+      (now) => void seen.push(now),
+    );
+    return (
+      <Slider
+        thumbProps={{ "data-testid": "target" }}
+        value={value()}
+        onChange={(next) => setValue(next)}
+        onKeyDown={() => setKeys((count) => count + 1)}
+      />
+    );
+  });
+  page.get("target").focus();
+  await userEvent.keyboard("{ArrowRight}");
+  await frames(2);
+  expect(seen).toEqual([
+    [0, 10],
+    [1, 11],
+  ]);
+});
+
+test("what a press brings to the page can change another value once it settles", async () => {
+  const [second, setSecond] = createShownValue({ finalValue: false });
+  const Brought = () => {
+    onSettled(() => setSecond(true));
+    return "brought";
+  };
+  using page = shown(() => {
+    const [first, setFirst] = createShownValue({ finalValue: false });
+    return (
+      <button data-testid="target" type="button" onClick={() => setFirst(true)}>
+        <Show when={first()}>
+          <Brought />
+        </Show>
+        <Show when={second()}> and settled</Show>
+      </button>
+    );
+  });
+  await userEvent.click(page.get("target"));
+  await expect.poll(() => page.get("target").textContent).toBe("brought and settled");
 });

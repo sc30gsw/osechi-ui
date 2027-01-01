@@ -121,8 +121,10 @@ export function controlValue(kind: ControlKind, text = fc.string({ maxLength: 24
 }
 
 const fewCalendarPages = fc.option(fc.integer({ min: -1, max: 4 }), { nil: undefined });
+const fewPartsOfAStar = fc.option(fc.integer({ min: -1, max: 4 }), { nil: undefined });
 const costlyToDraw: Readonly<Record<string, fc.Arbitrary<Value | undefined>>> = {
   numberOfColumns: fewCalendarPages,
+  fractions: fewPartsOfAStar,
 };
 
 export function valuesOf(

@@ -13,7 +13,7 @@ import {
   placesOf,
   widthsUsed,
 } from "#/src/app-shell-places.ts";
-import type { AppShellSectionName } from "#/src/app-shell-resize-states.ts";
+import type { AppShellSectionName } from "#/src/app-shell-sections.ts";
 import { appShellShape } from "#/src/app-shell-shape.stylex.ts";
 import { AppShellAside } from "#/src/AppShellAside.tsx";
 import { AppShellFooter } from "#/src/AppShellFooter.tsx";

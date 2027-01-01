@@ -2,8 +2,6 @@ import { type Accessor, createMemo, createSignal, untrack } from "solid-js";
 import { access, type MaybeAccessor } from "#/src/access.ts";
 import {
   afterSignal,
-  type AppShellSectionName,
-  appShellSections,
   type AppShellResizeSizes,
   type HeldSize,
   type ResizeLimits,
@@ -12,6 +10,7 @@ import {
   type ResizeStep,
   sizeHeld,
 } from "#/src/app-shell-resize-states.ts";
+import { type AppShellSectionName, appShellSections } from "#/src/app-shell-sections.ts";
 
 /** @public */
 export type AppShellResizeSection = {

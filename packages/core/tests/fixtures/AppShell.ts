@@ -10,6 +10,7 @@ export const appShellFixtures = {
     elementProps: { children: true },
     props: { children: "Content" },
     standalone: true,
+    partsMissingFromServerMarkup: ["resizeHandle"],
   },
   AppShellAside: {
     tag: "aside",

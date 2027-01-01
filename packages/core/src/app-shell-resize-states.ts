@@ -1,6 +1,4 @@
-export const appShellSections = ["navbar", "aside", "header", "footer"] as const;
-
-export type AppShellSectionName = (typeof appShellSections)[number];
+import type { AppShellSectionName } from "#/src/app-shell-sections.ts";
 
 /** @public */
 export type AppShellResizeSizes = { readonly [Section in AppShellSectionName]?: number };

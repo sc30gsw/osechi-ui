@@ -7,7 +7,7 @@ import {
 import type { JSX } from "@solidjs/web";
 import { createUniqueId, onCleanup, Show, untrack } from "solid-js";
 import type { AppShellContextValue } from "#/src/app-shell-context.ts";
-import type { AppShellSectionName } from "#/src/app-shell-resize-states.ts";
+import type { AppShellSectionName } from "#/src/app-shell-sections.ts";
 import type { ResizeBoard } from "#/src/create-app-shell-resize.ts";
 import { scaleToken } from "#/src/scale.ts";
 import { pixelsPerRem } from "#/src/style-prop-table.ts";

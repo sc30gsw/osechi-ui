@@ -9,7 +9,7 @@ import {
   type Arm,
   type ShortPress,
   shortPressOn,
-} from "#/packages/animated/src/internal-hold-confirm-states.ts";
+} from "#/packages/animated/src/internal-arm-states.ts";
 
 type Press = "none" | "holding" | "held";
 type Promised = "unasked" | "pending" | "settled";

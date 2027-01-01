@@ -1,0 +1,405 @@
+import {
+  Button,
+  type ButtonProps,
+  CheckIcon,
+  CloseIcon,
+  Loader,
+  type LoaderProps,
+} from "@osechi/core";
+import {
+  createParts,
+  createSideDrag,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  prepareAnnouncements,
+  stableClass,
+  stableClassesLike,
+  withDefaults,
+  withProps,
+} from "@osechi/core/authoring";
+import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
+import { tokens } from "@osechi/core/authoring/tokens.stylex";
+import { variantColors } from "@osechi/core/authoring/variant-colors.stylex";
+import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
+import type { JSX } from "@solidjs/web";
+import * as stylex from "@stylexjs/stylex";
+import { createEffect, createSignal, createUniqueId, Match, Switch, untrack } from "solid-js";
+import { createAction } from "#/src/internal-action.ts";
+import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
+import { createActionWords, type Message } from "#/src/internal-action-words.ts";
+import { createArm } from "#/src/internal-arm.ts";
+import {
+  progressOf,
+  type Slide,
+  slideAfter,
+  type SlideEvent,
+} from "#/src/internal-slide-states.ts";
+
+const reducedMotion = "@media (prefers-reduced-motion: reduce)";
+const forcedColors = "@media (forced-colors: active)";
+const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
+
+const gap = "0.25rem";
+const handleSize = `calc(var(--button-height) - 2 * ${gap})`;
+const progress = "--slide-confirm-progress";
+
+const styles = stylex.create({
+  root: {
+    maxWidth: "100%",
+    paddingInline: "calc(var(--button-height) + 0.25rem)",
+    pointerEvents: {
+      default: null,
+      '[data-status="pending"]': "none",
+      '[data-status="done"]': "none",
+    },
+    transform: "none",
+  },
+  track: {
+    display: "contents",
+  },
+  rail: {
+    insetBlock: gap,
+    insetInlineEnd: `calc(${handleSize} + ${gap})`,
+    insetInlineStart: gap,
+    pointerEvents: "none",
+    position: "absolute",
+    transform: {
+      default: `translateX(calc(var(${progress}) * 100%))`,
+      [onRightToLeft]: `translateX(calc(var(${progress}) * -100%))`,
+    },
+    transitionDuration: tokens["--osechi-duration-normal"],
+    transitionProperty: {
+      default: "transform",
+      "[data-sliding]": "none",
+      [reducedMotion]: "none",
+    },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
+  },
+  handle: {
+    alignItems: "center",
+    backgroundColor: { default: variantColors.color, [forcedColors]: "ButtonText" },
+    borderRadius: `calc(var(--button-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})) - ${gap})`,
+    color: { default: variantColors.background, [forcedColors]: "ButtonFace" },
+    cursor: { default: "grab", "[data-sliding]": "grabbing" },
+    display: "flex",
+    forcedColorAdjust: { default: null, [forcedColors]: "none" },
+    height: "100%",
+    justifyContent: "center",
+    pointerEvents: "auto",
+    touchAction: "pan-y",
+    width: handleSize,
+    "::after": {
+      content: '""',
+      height: "max(100%, 2.75rem)",
+      insetBlockStart: "50%",
+      insetInlineStart: `calc(-1 * ${gap})`,
+      position: "absolute",
+      transform: "translateY(-50%)",
+      width: "2.75rem",
+    },
+  },
+  messages: {
+    alignItems: "center",
+    display: "inline-grid",
+    height: "100%",
+    justifyItems: "center",
+    minWidth: "11rem",
+  },
+  message: {
+    alignItems: "center",
+    display: "inline-flex",
+    gap: tokens["--osechi-spacing-xs"],
+    gridArea: "1 / 1",
+    opacity: {
+      default: 0,
+      "[data-shown]": 1,
+      "[data-shown][data-fades]": `calc(1 - 1.25 * var(${progress}))`,
+    },
+    transitionDuration: tokens["--osechi-duration-normal"],
+    transitionProperty: {
+      default: "opacity, visibility",
+      "[data-sliding]": "none",
+      [reducedMotion]: "none",
+    },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
+    visibility: { default: "hidden", "[data-named]": "visible", "[data-shown]": "visible" },
+  },
+  icon: {
+    display: "inline-flex",
+    flexShrink: 0,
+  },
+});
+
+export type SlideConfirmProps = ElementProps<
+  "button",
+  typeof styles,
+  {
+    /** Runs once each time the handle is let go at the end of the track, or the button is pressed a second time after a short press. When it returns a promise, the button is `pending` until that settles. */
+    onConfirm: () => unknown;
+    /** The words on the track, such as "Slide to pay". They are the name of the button too. */
+    label: string;
+    /** Says that a second press confirms, such as "Press again to pay". It describes the button to assistive technology, and takes the place of `label` for 3 seconds after a short press. */
+    hint: string;
+    /** How far along the track counts as the end, from 0 to 1. */
+    confirmThreshold?: number;
+    /** What the handle shows while it waits. An arrow when left out. */
+    icon?: JSX.Element;
+    /** Shown while the action runs, and read out. Without it the track is empty, the handle shows a loader, and nothing is read out. */
+    pendingLabel?: JSX.Element;
+    /** Shown once the action is done, and read out. Without it the track is empty, the handle shows a tick, and nothing is read out. */
+    doneLabel?: JSX.Element;
+    /** Shown behind a cross once the action has failed, until the next try, and read out. Without it the cross stands before `label`, and nothing is read out. */
+    failedLabel?: JSX.Element;
+    /** Where the action is, for an app that holds it. The button then shows what it is given, and the promise of `onConfirm` moves nothing. */
+    status?: ActionStatus;
+    /** How long `done` stays before the button can be used again, in milliseconds. `false` keeps it for ever. */
+    resetAfter?: number | false;
+    /** Called with what `onConfirm` threw, or what its promise was refused with. Without it the page reports the error. */
+    onError?: (error: unknown) => void;
+    /** Not taken: a click alone does not confirm. Use `onConfirm`. */
+    onClick?: never;
+    /** Not taken: the words are `label`. */
+    children?: never;
+    autoContrast?: ButtonProps["autoContrast"];
+    color?: ButtonProps["color"];
+    disabled?: ButtonProps["disabled"];
+    fullWidth?: ButtonProps["fullWidth"];
+    radius?: ButtonProps["radius"];
+    size?: ButtonProps["size"];
+  },
+  Exclude<keyof typeof Button.classes, "root">
+>;
+
+const defaults = defaultsOf<SlideConfirmProps>("SlideConfirm")({
+  confirmThreshold: 0.95,
+  resetAfter: 2000,
+  size: "md",
+});
+
+const loaderColor: LoaderProps["color"] = "currentColor";
+
+function SlideArrow(): JSX.Element {
+  return (
+    <svg viewBox="0 0 16 16" width="1.125em" height="1.125em" fill="none" aria-hidden="true">
+      <path
+        d="M3 8h10M9 4l4 4-4 4"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
+  const props = withDefaults(defaults, rawProps);
+  const { root, part } = createParts("SlideConfirm", styles, props, {
+    keep: [
+      "onConfirm",
+      "label",
+      "hint",
+      "confirmThreshold",
+      "icon",
+      "pendingLabel",
+      "doneLabel",
+      "failedLabel",
+      "status",
+      "resetAfter",
+      "onError",
+      "onClick",
+      "children",
+      "autoContrast",
+      "color",
+      "disabled",
+      "fullWidth",
+      "radius",
+    ],
+    mod: () => ({ status: action.status() }),
+    wraps: Object.keys(Button.classes),
+  });
+  const action = createAction({
+    run: () => props.onConfirm(),
+    status: () => props.status,
+    resetAfter: () => props.resetAfter,
+    onError: () => props.onError,
+  });
+  const arm = createArm({ takesAPress: action.takesAPress, confirm: action.start });
+
+  const elements: { button?: HTMLElement; rail?: HTMLElement; handle?: HTMLElement } = {};
+  const [pulled, setPulled] = createSignal<number | undefined>(undefined);
+  const isSliding = () => {
+    const at = pulled();
+    return at !== undefined;
+  };
+  const restingPlace = () => (takesAPress(action.status()) ? 0 : 1);
+
+  let slide: Slide = "resting";
+  const take = (event: SlideEvent) => {
+    const step = slideAfter(slide, event);
+    slide = step.slide;
+    if (slide !== "sliding") setPulled(undefined);
+    if (step.asks === "confirm") arm.confirm();
+    if (step.asks === "press") arm.press();
+  };
+  const canSlide = () =>
+    action.takesAPress() && elements.button?.matches(":disabled, [data-disabled]") === false;
+  const progressAt = (right: number) => {
+    const { rail } = elements;
+    if (rail === undefined) return 0;
+    const isMirrored = getComputedStyle(rail).direction === "rtl";
+    return progressOf(isMirrored ? -right : right, rail.offsetWidth);
+  };
+  const handle = createSideDrag(({ isFirst, isLast, isCanceled, right }) => {
+    if (isFirst && canSlide()) {
+      if (elements.button !== undefined) prepareAnnouncements(elements.button.ownerDocument);
+      take({ kind: "down" });
+    }
+    if (isCanceled || !canSlide()) return take({ kind: "lost" });
+    take({ kind: "move", distance: Math.abs(right) });
+    const at = progressAt(right);
+    if (slide === "sliding") setPulled(at);
+    if (isLast) take({ kind: "up", isAtTheEnd: at >= props.confirmThreshold });
+  });
+  createEffect(isSliding, (isOn) => {
+    const page = elements.button?.ownerDocument;
+    if (!isOn || page === undefined) return undefined;
+    const lose = () => take({ kind: "lost" });
+    const loseOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") lose();
+    };
+    page.addEventListener("pointerdown", lose, true);
+    page.addEventListener("keydown", loseOnEscape, true);
+    return () => {
+      page.removeEventListener("pointerdown", lose, true);
+      page.removeEventListener("keydown", loseOnEscape, true);
+    };
+  });
+
+  const { shown, given, hasWords, keep } = createActionWords({
+    status: action.status,
+    isArmed: arm.isArmed,
+    pendingLabel: () => props.pendingLabel,
+    doneLabel: () => props.doneLabel,
+    failedLabel: () => props.failedLabel,
+  });
+  const keepsItsName = () => shown() !== "failed" && !hasWords(shown());
+  const isNamed = (message: Message) => message === "label" && keepsItsName();
+
+  const hintId = createUniqueId();
+  const description = () =>
+    [props["aria-describedby"], shown() === "hint" ? undefined : hintId].filter(Boolean).join(" ");
+  const slidingMark = () => (isSliding() ? "" : undefined);
+
+  const drawn = (message: Message, content: () => JSX.Element) => (
+    <span
+      {...part("message")}
+      ref={(element) => keep(message, element)}
+      id={message === "hint" ? hintId : undefined}
+      data-message={message}
+      data-shown={shown() === message ? "" : undefined}
+      data-named={isNamed(message) ? "" : undefined}
+      data-fades={message === "pending" || message === "done" ? undefined : ""}
+      data-sliding={slidingMark()}
+      hidden={props.unstyled === true && shown() !== message && !isNamed(message)}
+    >
+      {content()}
+    </span>
+  );
+
+  return (
+    <Button
+      {...root}
+      autoContrast={props.autoContrast}
+      color={props.color}
+      disabled={props.disabled}
+      fullWidth={props.fullWidth}
+      radius={props.radius}
+      size={props.size}
+      ref={untrack(() =>
+        [
+          props.ref ?? [],
+          (element: HTMLElement) => {
+            elements.button = element;
+          },
+        ].flat(),
+      )}
+      aria-busy={action.status() === "pending" ? "true" : props["aria-busy"]}
+      aria-disabled={action.takesAPress() ? props["aria-disabled"] : "true"}
+      aria-describedby={description()}
+      onPointerDown={(event: PointerEvent) => {
+        const isOnTheHandle =
+          event.target instanceof Node && elements.handle?.contains(event.target) === true;
+        if (!isOnTheHandle) take({ kind: "downBesideTheHandle" });
+      }}
+      onClick={(event: MouseEvent) => {
+        event.preventDefault();
+        take({ kind: "click" });
+      }}
+    >
+      <span
+        {...part("track", () => ({ style: { [progress]: String(pulled() ?? restingPlace()) } }))}
+      >
+        <span {...part("messages")}>
+          {drawn("label", () => props.label)}
+          {drawn("hint", () => props.hint)}
+          {drawn("pending", given.pending)}
+          {drawn("done", given.done)}
+          {drawn("failed", () => (
+            <>
+              <span {...part("icon")} aria-hidden="true">
+                <CloseIcon size="1em" />
+              </span>
+              {hasWords("failed") ? given.failed() : props.label}
+            </>
+          ))}
+        </span>
+        <span
+          {...part("rail")}
+          ref={(element) => {
+            elements.rail = element;
+          }}
+          data-sliding={slidingMark()}
+          aria-hidden="true"
+        >
+          <span
+            {...part("handle")}
+            ref={(element) => {
+              elements.handle = element;
+              handle.ref(element);
+            }}
+            data-sliding={slidingMark()}
+          >
+            <Switch fallback={props.icon ?? <SlideArrow />}>
+              <Match when={action.status() === "pending"}>
+                <Loader aria-hidden="true" color={loaderColor} size="1.25em" />
+              </Match>
+              <Match when={action.status() === "done"}>
+                <CheckIcon size="0.875em" />
+              </Match>
+            </Switch>
+          </span>
+        </span>
+      </span>
+    </Button>
+  );
+}
+
+SlideConfirm.classes = {
+  ...stableClassesLike("SlideConfirm", Button.classes),
+  track: stableClass("SlideConfirm", "track"),
+  rail: stableClass("SlideConfirm", "rail"),
+  handle: stableClass("SlideConfirm", "handle"),
+  messages: stableClass("SlideConfirm", "messages"),
+  message: stableClass("SlideConfirm", "message"),
+  icon: stableClass("SlideConfirm", "icon"),
+};
+SlideConfirm.extend = extend<SlideConfirmProps>;
+SlideConfirm.withProps = withProps(SlideConfirm);
+
+declare module "@osechi/core" {
+  interface OsechiThemedComponents {
+    SlideConfirm: SlideConfirmProps;
+  }
+}

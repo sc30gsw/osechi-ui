@@ -1,0 +1,518 @@
+import { expect, vi } from "vite-plus/test";
+import { atRest, fixture, unbuilt } from "#/spec/fixtures.ts";
+import type {
+  FunctionEntry,
+  FunctionSpec,
+  Props,
+  PropsOf,
+  Reference,
+  Rendered,
+} from "#/spec/format.ts";
+import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import { rootPromises } from "#/spec/system-props.ts";
+
+const reference = {
+  props: [
+    "onConfirm",
+    "label",
+    "hint",
+    "confirmThreshold",
+    "icon",
+    "pendingLabel",
+    "doneLabel",
+    "failedLabel",
+    "status",
+    "resetAfter",
+    "onError",
+    "onClick",
+    "children",
+    "autoContrast",
+    "color",
+    "disabled",
+    "fullWidth",
+    "radius",
+    "size",
+  ],
+  parts: [
+    "root",
+    "inner",
+    "label",
+    "loader",
+    "section",
+    "track",
+    "rail",
+    "handle",
+    "messages",
+    "message",
+    "icon",
+  ],
+  variables: [],
+  exports: [],
+  polymorphic: false,
+} as const satisfies Reference;
+
+type SlideConfirmEntry = FunctionEntry<typeof reference>;
+type Given = PropsOf<"SlideConfirm">;
+
+const {
+  renderRoot: _renderRoot,
+  vars: _vars,
+  "static varsResolver": _varsResolver,
+  ...sharedStatuses
+} = layoutStatuses;
+
+const label = "Slide to pay";
+const hint = "Press again to pay";
+const needed = { label, hint, onConfirm: () => undefined } as const;
+
+const button = (props: Partial<Given> = {}) => fixture("SlideConfirm", { ...needed, ...props });
+
+const unbuiltButton = (props: Props) => unbuilt("SlideConfirm", { ...needed, ...props });
+
+type Hands = {
+  readonly pass: (ms: number) => Promise<unknown>;
+  readonly pointer: (type: string, x?: number, init?: PointerEventInit) => void;
+  readonly press: () => Promise<unknown>;
+  /** Presses the handle, slides it that share of its way and lets go. */
+  readonly slide: (share: number) => Promise<unknown>;
+  /** How much of its way the handle has come. */
+  readonly progress: () => number;
+  readonly way: number;
+};
+
+const partOf = (root: HTMLElement, name: string) => {
+  const part = root.querySelector<HTMLElement>(`.osechi-SlideConfirm-${name}`);
+  if (part === null) throw new Error(`the SlideConfirm renders no ${name}`);
+  return part;
+};
+
+async function withHands(root: HTMLElement, use: (hands: Hands) => Promise<void>): Promise<void> {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+  const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+  const handle = partOf(root, "handle");
+  const way = partOf(root, "rail").offsetWidth;
+  const pointer = (type: string, clientX = 0, init: PointerEventInit = {}) => {
+    handle.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        buttons: type === "pointerup" ? 0 : 1,
+        cancelable: true,
+        clientX,
+        isPrimary: true,
+        pointerId: 1,
+        pointerType: "touch",
+        ...init,
+      }),
+    );
+  };
+  try {
+    await use({
+      pass,
+      pointer,
+      way,
+      press: () => {
+        root.click();
+        return pass(0);
+      },
+      slide: (share) => {
+        pointer("pointerdown");
+        pointer("pointermove", way * share);
+        pointer("pointerup", way * share);
+        root.click();
+        return pass(0);
+      },
+      progress: () =>
+        Number(partOf(root, "track").style.getPropertyValue("--slide-confirm-progress")),
+    });
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+const shownText = (root: HTMLElement) => root.querySelector("[data-shown]")?.textContent;
+const statusOf = (root: HTMLElement) => root.dataset.status;
+
+const spoken = () =>
+  [...document.querySelectorAll("[aria-live]")].map(({ textContent }) => textContent).join("");
+
+const handed = (
+  rendered: Rendered,
+  props: Partial<Given>,
+  use: (hands: Hands) => Promise<void>,
+) => {
+  rendered.update(props);
+  return withHands(rendered.root, use);
+};
+
+const slideEntries: SlideConfirmEntry[] = [
+  {
+    says: "a handle that is let go at the end calls onConfirm once, and not before it is let go; one that is let go at 94% goes back and calls nothing",
+    about: "prop confirmThreshold",
+    fixture: button(),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      await handed(rendered, { onConfirm }, async ({ pass, pointer, progress, slide, way }) => {
+        await slide(0.94);
+        expect([onConfirm.mock.calls.length, progress()], "94%").toEqual([0, 0]);
+        expect(shownText(rendered.root), "a slide is no short press").toBe(label);
+        pointer("pointerdown");
+        pointer("pointermove", way);
+        await pass(0);
+        expect([onConfirm.mock.calls.length, progress()], "still held").toEqual([0, 1]);
+        pointer("pointerup", way);
+        await pass(0);
+        expect(onConfirm, "let go").toHaveBeenCalledOnce();
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "confirmThreshold sets how far counts as the end, and the handle then goes all the way",
+    about: "prop confirmThreshold",
+    fixture: button({ confirmThreshold: 0.6 }),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      await handed(rendered, { onConfirm }, async ({ progress, slide }) => {
+        await slide(0.59);
+        expect(onConfirm, "59%").not.toHaveBeenCalled();
+        await slide(0.61);
+        expect([onConfirm.mock.calls.length, progress()], "61%").toEqual([1, 1]);
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "the handle follows the pointer and stays in the track",
+    about: "part handle",
+    fixture: button(),
+    assert: ({ root }) =>
+      withHands(root, async ({ pass, pointer, progress, way }) => {
+        pointer("pointerdown");
+        for (const [x, at] of [
+          [way / 2, 0.5],
+          [way * 3, 1],
+          [-way, 0],
+        ] as const) {
+          pointer("pointermove", x);
+          await pass(0);
+          expect(progress(), `${x}px`).toBeCloseTo(at, 2);
+        }
+        pointer("pointercancel");
+      }),
+    status: "holds",
+  },
+  {
+    says: "Escape, a second finger and a press that turns into a scroll each send the handle back, and letting go at the end then calls nothing",
+    about: "prop onConfirm",
+    fixture: button(),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      await handed(rendered, { onConfirm }, async ({ pass, pointer, progress, way }) => {
+        const ends = {
+          Escape: () =>
+            rendered.root.dispatchEvent(
+              new KeyboardEvent("keydown", { bubbles: true, key: "Escape" }),
+            ),
+          "a second finger": () =>
+            document.body.dispatchEvent(
+              new PointerEvent("pointerdown", { bubbles: true, pointerId: 2 }),
+            ),
+          "a scroll": () => pointer("pointercancel"),
+        };
+        for (const [name, end] of Object.entries(ends)) {
+          pointer("pointerdown");
+          pointer("pointermove", way);
+          await pass(0);
+          expect(progress(), `before ${name}`).toBe(1);
+          end();
+          await pass(0);
+          expect(progress(), `after ${name}`).toBe(0);
+          pointer("pointerup", way);
+          rendered.root.click();
+          await pass(0);
+          expect(shownText(rendered.root), name).toBe(label);
+        }
+        expect(onConfirm).not.toHaveBeenCalled();
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "from right to left the handle starts at the right and slides to the left",
+    about: "part handle",
+    fixture: { ...button(), pageDir: "rtl" },
+    assert: async (rendered) => {
+      const { root } = rendered;
+      const middle = (element: Element) => {
+        const { left, width } = element.getBoundingClientRect();
+        return left + width / 2;
+      };
+      expect(middle(partOf(root, "handle"))).toBeGreaterThan(middle(root));
+      const onConfirm = vi.fn<() => void>();
+      await handed(rendered, { onConfirm }, async ({ slide }) => {
+        await slide(1);
+        expect(onConfirm, "to the right").not.toHaveBeenCalled();
+        await slide(-1);
+        expect(onConfirm, "to the left").toHaveBeenCalledOnce();
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "a short press shows the hint and reads it out, and a second one between 500 ms and 3000 ms later confirms",
+    about: "prop hint",
+    fixture: button({ resetAfter: false }),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      const { root } = rendered;
+      await handed(rendered, { onConfirm }, async ({ pass, press, progress, slide }) => {
+        await slide(0);
+        expect(shownText(root), "a press on the handle").toBe(hint);
+        await pass(200);
+        expect(spoken(), "read out").toContain(hint);
+        await press();
+        expect(onConfirm, "a double press").not.toHaveBeenCalled();
+        await pass(2800);
+        expect(shownText(root), "3000 ms").toBe(label);
+        await press();
+        await pass(500);
+        await press();
+        expect([onConfirm.mock.calls.length, progress()], "a second press").toEqual([1, 1]);
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "it is a button named by its label and described by the hint, and never a submit button",
+    about: "prop label",
+    fixture: button(),
+    assert: ({ root }) => {
+      expect([root.tagName, root.getAttribute("type"), root.getAttribute("role")]).toEqual([
+        "BUTTON",
+        "button",
+        null,
+      ]);
+      expect(root.innerText.trim()).toBe(label);
+      const described = document.getElementById(root.getAttribute("aria-describedby") ?? "");
+      expect(described?.textContent).toBe(hint);
+    },
+    status: "holds",
+  },
+  {
+    says: "a disabled button takes no slide and no short press",
+    about: "prop disabled",
+    fixture: button({ disabled: true }),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      await handed(rendered, { onConfirm }, async ({ press, slide }) => {
+        await slide(1);
+        await press();
+        expect(onConfirm).not.toHaveBeenCalled();
+        expect(shownText(rendered.root)).toBe(label);
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "the handle can be grabbed on 44 by 44 pixels, and a finger that moves up or down on it scrolls the page",
+    about: "part handle",
+    fixture: button({ size: "xs" }),
+    assert: ({ root }) => {
+      const handle = partOf(root, "handle");
+      expect(getComputedStyle(handle).touchAction).toBe("pan-y");
+      const { height, width } = getComputedStyle(handle, "::after");
+      expect([Number.parseFloat(height), Number.parseFloat(width)]).toEqual([44, 44]);
+    },
+    status: "holds",
+  },
+];
+
+const labelled = {
+  pendingLabel: "Paying",
+  doneLabel: "Paid",
+  failedLabel: "Not paid",
+} as const;
+
+const statusEntries: SlideConfirmEntry[] = [
+  {
+    says: "while the promise of onConfirm is on its way the button is pending, busy and disabled, and takes no slide; once it lands it is done for 2000 ms, then the handle goes back",
+    about: "prop resetAfter",
+    fixture: button(labelled),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      const call = Promise.withResolvers<void>();
+      const onConfirm = vi.fn<() => Promise<void>>(() => call.promise);
+      await handed(rendered, { onConfirm }, async ({ pass, press, progress, slide }) => {
+        await slide(1);
+        expect([statusOf(root), progress()]).toEqual(["pending", 1]);
+        expect([root.ariaBusy, root.ariaDisabled], "busy and disabled").toEqual(["true", "true"]);
+        expect(root.matches(":disabled"), "keeps the focus").toBe(false);
+        await slide(1);
+        await press();
+        expect(onConfirm, "pressed while pending").toHaveBeenCalledOnce();
+        await pass(200);
+        expect([shownText(root), spoken()]).toEqual(["Paying", "Paying"]);
+        call.resolve();
+        await pass(200);
+        expect([shownText(root), spoken()]).toEqual(["Paid", "Paid"]);
+        await pass(1799);
+        expect([statusOf(root), progress()], "1999 ms").toEqual(["done", 1]);
+        await pass(1);
+        expect([statusOf(root), progress(), root.ariaDisabled], "2000 ms").toEqual([
+          "idle",
+          0,
+          null,
+        ]);
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "resetAfter false keeps the button done",
+    about: "prop resetAfter",
+    fixture: button({ resetAfter: false }),
+    assert: ({ root }) =>
+      withHands(root, async ({ pass, slide }) => {
+        await slide(1);
+        await pass(60_000);
+        expect(statusOf(root)).toBe("done");
+      }),
+    status: "holds",
+  },
+  {
+    says: "an error that onConfirm throws, or that its promise is refused with, reaches onError; the handle goes back, and failedLabel stays until the next try",
+    about: "prop onError",
+    fixture: button(labelled),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      const thrown = new Error("thrown");
+      const refused = new Error("refused");
+      const onError = vi.fn<(error: unknown) => void>();
+      const onConfirm = vi
+        .fn<() => unknown>()
+        .mockImplementationOnce(() => {
+          throw thrown;
+        })
+        .mockImplementationOnce(() => Promise.reject(refused));
+      await handed(rendered, { onConfirm, onError }, async ({ pass, progress, slide }) => {
+        await slide(1);
+        expect(onError).toHaveBeenLastCalledWith(thrown);
+        await pass(60_000);
+        expect([statusOf(root), shownText(root), progress()]).toEqual(["failed", "Not paid", 0]);
+        await slide(1);
+        expect(onError).toHaveBeenLastCalledWith(refused);
+        await slide(1);
+        expect(statusOf(root), "the third try").toBe("done");
+        expect(onError).toHaveBeenCalledTimes(2);
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "without words for a status an icon stands for it, nothing is read out, and the button keeps its name",
+    about: "prop doneLabel",
+    fixture: button(),
+    assert: ({ root, update, all }) =>
+      withHands(root, async ({ pass }) => {
+        for (const status of ["pending", "done", "failed"] as const) {
+          update({ status });
+          expect(shownText(root), status).toBe(status === "failed" ? label : "");
+          const place = status === "failed" ? "[data-shown]" : ".osechi-SlideConfirm-handle";
+          expect(root.querySelector(`${place} [aria-hidden]`), status).not.toBeNull();
+          const named = all({ part: "message" }).filter(
+            (message) => getComputedStyle(message).visibility === "visible",
+          );
+          expect(named.map(({ textContent }) => textContent).join(""), status).toContain(label);
+          await pass(200);
+          expect(spoken(), status).toBe("");
+        }
+      }),
+    status: "holds",
+  },
+  {
+    says: "where the app holds status, the button shows it, and the promise of onConfirm moves nothing",
+    about: "prop status",
+    fixture: button({ status: "idle", ...labelled }),
+    assert: async (rendered) => {
+      const { root, update } = rendered;
+      const onConfirm = vi.fn<() => void>();
+      await handed(rendered, { onConfirm }, async ({ pass, pointer, progress, slide, way }) => {
+        await slide(1);
+        expect([statusOf(root), onConfirm.mock.calls.length, progress()]).toEqual(["idle", 1, 0]);
+        pointer("pointerdown");
+        pointer("pointermove", way);
+        update({ status: "done" });
+        pointer("pointerup", way);
+        await pass(60_000);
+        expect([statusOf(root), shownText(root)]).toEqual(["done", "Paid"]);
+        expect(onConfirm, "let go once it was done").toHaveBeenCalledOnce();
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "icon takes the place of the arrow until the action runs",
+    about: "prop icon",
+    fixture: button({ icon: "★" }),
+    assert: ({ root, update }) => {
+      expect(partOf(root, "handle").textContent).toBe("★");
+      update({ status: "pending" });
+      expect(partOf(root, "handle").textContent).toBe("");
+    },
+    status: "holds",
+  },
+  {
+    says: "no status breaks an accessibility rule",
+    about: "prop status",
+    fixture: button(labelled),
+    assert: async ({ axe, update }) => {
+      for (const status of ["idle", "pending", "done", "failed"] as const) {
+        update({ status });
+        await atRest();
+        expect(await axe(), status).toEqual([]);
+      }
+    },
+    status: "holds",
+  },
+  {
+    says: "under reduced motion nothing moves by itself",
+    about: "part rail",
+    fixture: button(),
+    media: { reducedMotion: true },
+    assert: ({ root, all }) => {
+      const moving = [partOf(root, "rail"), ...all({ part: "message" })];
+      expect(
+        new Set(moving.map((element) => getComputedStyle(element).transitionProperty)),
+      ).toEqual(new Set(["none"]));
+    },
+    status: "holds",
+  },
+  {
+    says: "under forced colours the handle keeps a colour of the system that stands out from the track",
+    about: "part handle",
+    fixture: button(),
+    media: { forcedColors: true },
+    assert: ({ root }) => {
+      const handle = getComputedStyle(partOf(root, "handle"));
+      expect(handle.backgroundColor).not.toBe(getComputedStyle(root).backgroundColor);
+      expect(handle.backgroundColor).not.toBe(handle.color);
+    },
+    status: "holds",
+  },
+];
+
+export const slideConfirmSpec: FunctionSpec<typeof reference> = {
+  reference,
+  entries: [
+    ...sharedSuite({
+      component: "SlideConfirm",
+      reference,
+      fixture: unbuiltButton,
+      partsElsewhere: ["loader", "section"],
+      statuses: { ...sharedStatuses, "static classes": "holds" },
+    }),
+    ...rootPromises<typeof reference>("SlideConfirm", unbuiltButton),
+    ...slideEntries,
+    ...statusEntries,
+  ],
+};

@@ -1,0 +1,164 @@
+import { TLA } from "tla";
+import {
+  actionAfter,
+  type ActionEvent,
+  type ActionStatus,
+  takesAPress,
+} from "#/packages/animated/src/internal-action-states.ts";
+import {
+  type Arm,
+  type ShortPress,
+  shortPressOn,
+} from "#/packages/animated/src/internal-arm-states.ts";
+import {
+  pressSlop,
+  type Slide,
+  slideAfter,
+  type SlideEvent,
+} from "#/packages/animated/src/internal-slide-states.ts";
+
+type Finger = "up" | "down";
+type Place = "start" | "before the end" | "end";
+type Promised = "unasked" | "pending" | "settled";
+type Call = 1 | 2;
+
+let status: ActionStatus = "idle";
+let run = 0;
+let arm: Arm = "off";
+let slide: Slide = "resting";
+let finger: Finger = "up";
+let place: Place = "start";
+let promises: Promised[] = ["unasked", "unasked"];
+let runOf: number[] = [0, 0];
+
+const calls = () => promises.filter((each) => each !== "unasked").length;
+
+const takeAction = (event: ActionEvent): ActionStatus => {
+  const next = actionAfter({ run, status }, event);
+  run = next.run;
+  status = next.status;
+  return status;
+};
+
+const confirm = () => {
+  arm = "off";
+  if (!takesAPress(status)) return;
+  const call = calls();
+  if (takeAction({ kind: "start" }) !== "pending") throw new Error("aConfirmedActionRuns");
+  promises = promises.with(call, "pending");
+  runOf = runOf.with(call, run);
+};
+
+const pressShortly = () => {
+  const answer: ShortPress = shortPressOn(arm, takesAPress(status));
+  if (answer === "confirms") confirm();
+  else if (answer === "arms") arm = "fresh";
+};
+
+const take = (event: SlideEvent) => {
+  const step = slideAfter(slide, event);
+  slide = step.slide;
+  if (step.asks === "confirm") {
+    if (place !== "end") throw new Error("onlyAHandleAtTheEndConfirms");
+    confirm();
+  }
+  if (step.asks === "press") pressShortly();
+};
+
+export const pressTheHandle = () => {
+  if (finger !== "up" || !takesAPress(status)) return;
+  finger = "down";
+  take({ kind: "down" });
+};
+
+const moveTo = (next: Place, distance: number) => {
+  if (finger !== "down" || slide === "slid" || place === next) return;
+  place = next;
+  take({ kind: "move", distance });
+};
+
+export const slideOnTheWay = () => moveTo("before the end", pressSlop);
+export const slideToTheEnd = () => moveTo("end", pressSlop);
+export const slideBackToTheStart = () => {
+  if (slide === "sliding") moveTo("start", 0);
+};
+
+export const letGo = () => {
+  if (finger !== "down" || calls() === 2) return;
+  finger = "up";
+  take({ kind: "up", isAtTheEnd: place === "end" });
+  place = "start";
+  take({ kind: "click" });
+};
+
+export const loseTheSlide = () => {
+  if (slide !== "sliding") return;
+  take({ kind: "lost" });
+  place = "start";
+};
+
+export const theBrowserTakesTheFinger = () => {
+  if (finger !== "down") return;
+  finger = "up";
+  take({ kind: "lost" });
+  place = "start";
+};
+
+export const clickWithoutAPointer = () => {
+  if (finger !== "up" || calls() === 2) return;
+  take({ kind: "downBesideTheHandle" });
+  take({ kind: "click" });
+};
+
+export const waitPastADoublePress = () => {
+  if (arm !== "fresh") return;
+  arm = "ready";
+};
+
+export const waitUntilTheSecondPressIsLate = () => {
+  if (arm !== "ready") return;
+  arm = "off";
+};
+
+const settle = (call: Call, kind: "landed" | "refused", result: ActionStatus) => {
+  if (promises[call - 1] !== "pending") return;
+  const counts = runOf[call - 1] === run && status === "pending";
+  const before = status;
+  takeAction({ kind, run: runOf[call - 1] });
+  promises = promises.with(call - 1, "settled");
+  if (status !== (counts ? result : before)) throw new Error("onlyTheLatestRunChangesTheStatus");
+};
+
+export const land = (call: Call) => settle(call, "landed", "done");
+
+export const refuse = (call: Call) => settle(call, "refused", "failed");
+
+export const waitUntilDoneEnds = () => {
+  if (status !== "done") return;
+  if (takeAction({ kind: "expire" }) !== "idle") throw new Error("doneEndsInIdle");
+};
+
+export const aHandleThatSlidesIsHeld = () =>
+  (slide !== "sliding" && slide !== "pressed") || finger === "down";
+
+export const aHandleOffItsStartIsSliding = () => place === "start" || slide === "sliding";
+
+export const noActionRunsWhileTheHandleSlides = () => slide !== "sliding" || takesAPress(status);
+
+type Before = { slide: Slide; place: Place; arm: Arm; promises: Promised[] };
+
+const asked = (list: readonly Promised[]) => list.filter((each) => each !== "unasked").length;
+
+export const eachRunNeedsASlideToTheEndOrASecondPress = TLA.always(
+  (before: Before) =>
+    asked(promises) === asked(before.promises) ||
+    (asked(promises) === asked(before.promises) + 1 &&
+      ((before.slide === "sliding" && before.place === "end") || before.arm === "ready")),
+);
+
+export const aSlideThatIsLetGoEarlyAsksForNothing = TLA.always(
+  (before: Before) =>
+    before.slide !== "sliding" ||
+    before.place === "end" ||
+    (asked(promises) === asked(before.promises) && (arm === before.arm || arm !== "fresh")),
+);

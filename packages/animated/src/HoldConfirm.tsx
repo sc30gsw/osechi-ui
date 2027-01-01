@@ -7,14 +7,12 @@ import {
   type LoaderProps,
 } from "@osechi/core";
 import {
-  announce,
   bindHold,
   createParts,
   defaultsOf,
   type ElementProps,
   extend,
   prepareAnnouncements,
-  rendersSomething,
   stableClass,
   stableClassesLike,
   withDefaults,
@@ -25,10 +23,11 @@ import { variantColors } from "@osechi/core/authoring/variant-colors.stylex";
 import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
-import { children, createEffect, createSignal, createUniqueId, onCleanup, untrack } from "solid-js";
+import { createEffect, createSignal, createUniqueId, untrack } from "solid-js";
 import { createAction } from "#/src/internal-action.ts";
 import type { ActionStatus } from "#/src/internal-action-states.ts";
-import { armAt, armedTime, shortPressOn } from "#/src/internal-hold-confirm-states.ts";
+import { createActionWords, type Message } from "#/src/internal-action-words.ts";
+import { createArm } from "#/src/internal-arm.ts";
 
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const forcedColors = "@media (forced-colors: active)";
@@ -160,8 +159,6 @@ const defaults = defaultsOf<HoldConfirmProps>("HoldConfirm")({
 
 const loaderColor: LoaderProps["color"] = "currentColor";
 
-type Message = "label" | "hint" | Exclude<ActionStatus, "idle">;
-
 export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts("HoldConfirm", styles, props, {
@@ -198,25 +195,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
     onError: () => props.onError,
   });
 
-  const [armed, setArmed] = createSignal<number | undefined>(undefined);
-  let disarming: ReturnType<typeof setTimeout> | undefined;
-  const arm = (at: number | undefined) => {
-    clearTimeout(disarming);
-    setArmed(at);
-    if (at !== undefined) disarming = setTimeout(() => setArmed(undefined), armedTime);
-  };
-  onCleanup(() => clearTimeout(disarming));
-  const confirm = () => {
-    arm(undefined);
-    action.start();
-  };
-  const pressShortly = (event: MouseEvent) => {
-    event.preventDefault();
-    const now = performance.now();
-    const press = shortPressOn(armAt(armed(), now), action.takesAPress());
-    if (press === "confirms") confirm();
-    else if (press === "arms") arm(now);
-  };
+  const arm = createArm({ takesAPress: action.takesAPress, confirm: action.start });
 
   const [button, setButton] = createSignal<HTMLElement | undefined>(undefined);
   const isDisabled = (element: HTMLElement) => element.matches(":disabled, [data-disabled]");
@@ -228,34 +207,19 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
         delay,
         disabled: () => isDisabled(element) || !action.takesAPress(),
         onPress: () => prepareAnnouncements(element.ownerDocument),
-        onHold: confirm,
+        onHold: arm.confirm,
       });
     },
   );
 
-  const given = {
-    pending: children(() => props.pendingLabel),
-    done: children(() => props.doneLabel),
-    failed: children(() => props.failedLabel),
-  };
-  const shown = (): Message => {
-    const status = action.status();
-    const pressedAt = armed();
-    if (pressedAt !== undefined && (status === "idle" || status === "failed")) return "hint";
-    return status === "idle" ? "label" : status;
-  };
-  const hasWords = (message: Message) =>
-    message === "label" || message === "hint" || rendersSomething(given[message]());
-
-  const isNamed = (message: Message) => message === "label" && !hasWords(shown());
-
-  const messages: Partial<Record<Message, HTMLElement>> = {};
-  createEffect(shown, (message, before) => {
-    if (before === undefined || message === "label") return;
-    const element = messages[message];
-    if (element === undefined) return;
-    announce(element.textContent ?? "", { doc: element.ownerDocument });
+  const { shown, given, hasWords, keep } = createActionWords({
+    status: action.status,
+    isArmed: arm.isArmed,
+    pendingLabel: () => props.pendingLabel,
+    doneLabel: () => props.doneLabel,
+    failedLabel: () => props.failedLabel,
   });
+  const isNamed = (message: Message) => message === "label" && !hasWords(shown());
 
   const hintId = createUniqueId();
   const description = () =>
@@ -264,9 +228,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
   const drawn = (message: Message, content: () => JSX.Element) => (
     <span
       {...part("message")}
-      ref={(element) => {
-        messages[message] = element;
-      }}
+      ref={(element) => keep(message, element)}
       id={message === "hint" ? hintId : undefined}
       data-message={message}
       data-shown={shown() === message ? "" : undefined}
@@ -304,7 +266,10 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
       aria-busy={action.status() === "pending" ? "true" : props["aria-busy"]}
       aria-disabled={action.takesAPress() ? props["aria-disabled"] : "true"}
       aria-describedby={description()}
-      onClick={pressShortly}
+      onClick={(event: MouseEvent) => {
+        event.preventDefault();
+        arm.press();
+      }}
     >
       <span {...part("messages")}>
         {drawn("label", () => props.children)}

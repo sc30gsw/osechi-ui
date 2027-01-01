@@ -237,6 +237,14 @@ test.each([
   expect(page.partOf("tooltip").contains(document.activeElement)).toBe(false);
 });
 
+test("a focus that moves as the tooltip opens is left where it is", async () => {
+  using page = tourPage({ tour: { withOverlayInteraction: true } });
+  page.start();
+  page.target(1).focus();
+  await framesDrawn();
+  expect(document.activeElement).toBe(page.target(1));
+});
+
 test("a step that takes the focused button away gives the focus to the tooltip", async () => {
   using page = tourPage();
   page.start();

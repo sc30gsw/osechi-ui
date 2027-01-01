@@ -117,8 +117,10 @@ export function TourTooltip(rawProps: TourTooltipProps): JSX.Element {
     createMemo(() => (props.mounted && !holdsFocus() ? panel() : undefined)),
     (element) => {
       if (element === undefined) return;
+      const before = document.activeElement;
       const soon = setTimeout(() => {
-        if (!element.contains(document.activeElement)) element.focus({ preventScroll: true });
+        const hasMoved = document.activeElement !== before;
+        if (!hasMoved && !element.contains(before)) element.focus({ preventScroll: true });
       });
       return () => clearTimeout(soon);
     },

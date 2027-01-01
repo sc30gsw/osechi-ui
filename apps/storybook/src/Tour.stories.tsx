@@ -235,7 +235,9 @@ export const BringsItsTargetIntoView: Story = {
 
 export const LeavesThePageWhereItIs: Story = {
   args: { defaultStep: 2, withScrollIntoView: false },
-  beforeEach: () => window.scrollTo(0, 0),
+  beforeEach: () => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  },
   play: async ({ canvas }) => {
     await started(canvas);
     await new Promise((resolve) => setTimeout(resolve, 400));

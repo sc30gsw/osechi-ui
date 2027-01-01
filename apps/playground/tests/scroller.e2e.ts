@@ -58,7 +58,12 @@ describe("a row of teas wider than its card", () => {
     await caption(browser, component, "キーで移る前：先頭は隠れている。", back);
     await start.focus();
     await page.keyboard.press("Tab");
+    const stopsAtTheRow = await container.evaluate((read) => read.matches(":focus"));
+    if (stopsAtTheRow) await page.keyboard.press("Tab");
     await expect.poll(placed).toBeLessThan(10);
+    expect(
+      await container.evaluate((read) => read.querySelector("button")?.matches(":focus")),
+    ).toBe(true);
     await stands();
     await caption(browser, component, "Tab の後：先頭が見える所まで戻った。", back);
 

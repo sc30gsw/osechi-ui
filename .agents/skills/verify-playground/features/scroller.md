@@ -25,3 +25,4 @@ Preconditions:
 
 - The setting buttons add up: a setting stays on until its button is pressed again.
 - `verify-formal-scroll-to` holds what a drag and the click after it do. This drive proves them on the hydrated page.
+- In Firefox the scrolled row is a tab stop of its own, before its first button. The drive presses Tab once more there.

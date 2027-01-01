@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import type { JSX } from "@solidjs/web";
 import { sizeMod } from "#/src/box-mod.ts";
 import { alphaSliderVariables } from "#/src/AlphaSlider.variables.ts";
 import { checkerboard } from "#/src/checkerboard.stylex.ts";
@@ -47,10 +48,22 @@ const checkers = {
   "--color-slider-tile": checkerboard.size,
 };
 const fade = gradientBetweenCaps(["transparent", `var(${shownColor})`]);
+const trackOf = (color: string | undefined): JSX.CSSProperties => ({
+  [shownColor]: color,
+  "--color-slider-image": color === undefined ? undefined : fade,
+});
+const thumbOver = (color: string | undefined, alpha: number): JSX.CSSProperties => {
+  const tint = `color-mix(in srgb, ${color} ${alpha * 100}%, transparent)`;
+  return {
+    "--color-slider-thumb-image":
+      color === undefined ? undefined : `linear-gradient(${tint}, ${tint}), ${checkerboard.image}`,
+  };
+};
 const hundredths = (value: number) => Math.round(value * 100) / 100;
 
 const defaults = defaultsOf<AlphaSliderProps>(alphaSliderVariables)({
   focusable: true,
+  look: "thick",
   size: "md",
 });
 
@@ -59,17 +72,11 @@ export function AlphaSlider(rawProps: AlphaSliderProps) {
   const { root, part } = createParts(alphaSliderVariables, styles, props, {
     keep: [...colorSliderKeys, "color"],
     variables: { "cp-thumb-size": () => (isNamedSize(props.size) ? undefined : props.size) },
-    mod: () => [sizeMod(props.size), { alpha: true }],
+    mod: () => [sizeMod(props.size), { alpha: true, look: props.look }],
     ring: colorSliderRings,
   });
-  const overlays = () => {
-    const color = isWritableValue(props.color) ? props.color : undefined;
-    return [
-      checkers,
-      { [shownColor]: color, "--color-slider-image": color === undefined ? undefined : fade },
-      innerLine,
-    ];
-  };
+  const color = () => (isWritableValue(props.color) ? props.color : undefined);
+  const overlays = () => [checkers, trackOf(color()), innerLine];
   const slider = createColorSlider({
     props,
     max: 1,
@@ -78,7 +85,13 @@ export function AlphaSlider(rawProps: AlphaSliderProps) {
   });
   return (
     <div {...root} {...slider.attributes} ref={slider.ref} onKeyDown={slider.onKeyDown}>
-      <ColorSliderTrack slider={slider} part={part} overlays={overlays()} />
+      <ColorSliderTrack
+        slider={slider}
+        part={part}
+        overlays={overlays()}
+        look={props.look}
+        thumbStyle={(alpha) => (props.look === "thin" ? thumbOver(color(), alpha) : {})}
+      />
     </div>
   );
 }

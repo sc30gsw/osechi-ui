@@ -7,6 +7,7 @@ A `HueSlider` and an `AlphaSlider` let a user choose the hue and the opacity of 
 - `color-sliders-drag`: a drag changes the colour while it lasts, and tells the app once at the release.
 - `color-sliders-keys`: the arrow keys, Home and End move the thumb.
 - `color-sliders-settings`: a larger thumb, a value that the app does not take, and sliders out of the tab order.
+- `color-sliders-thin`: the thin look keeps both values, and a drag moves the thumb that stands out of its track.
 
 ## How to get to it (user POV)
 
@@ -21,6 +22,7 @@ Preconditions:
 - **Drag.** Press a slider, move and release, and read the swatch. `apps/playground/tests/color-sliders.e2e.ts` drives "a drag on each slider changes the colour, and tells the app once at the release".
 - **Keys.** The same file drives "the keys move the thumb by a twentieth and to either end".
 - **Settings.** The same file drives "the settings make it larger, leave the value to the app, and take it out of the tab order".
+- **Thin.** The same file drives "the thin look keeps both values, and a drag moves the thumb".
 
 ## Gotchas
 

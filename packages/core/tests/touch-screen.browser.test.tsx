@@ -10,7 +10,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Day, NavLink } = library;
+const { AlphaSlider, Day, HueSlider, NavLink } = library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -79,6 +79,23 @@ test.for(["xs", "sm", "md", "lg", "xl"] as const)(
     expect(height).toBeGreaterThanOrEqual(44);
   },
 );
+
+test("on a touch screen, two thin colour sliders on one another each take a press over at least 44 pixels of height", async () => {
+  const host = mounted(() => (
+    <>
+      <HueSlider aria-label="Hue" value={120} look="thin" size="xs" />
+      <AlphaSlider aria-label="Opacity" value={0.5} color="red" look="thin" size="xs" />
+    </>
+  ));
+  for (const slider of ["[data-hue]", "[data-alpha]"]) {
+    const { height } = await commands.pressAreaOnATouchScreen(
+      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+      slider,
+    );
+
+    expect(height, slider).toBeGreaterThanOrEqual(44);
+  }
+});
 
 test.for(casesOf("tap"))(
   "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",

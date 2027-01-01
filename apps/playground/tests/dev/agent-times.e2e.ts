@@ -37,22 +37,22 @@ describe("an agent on the development playground", () => {
 
     const filled = { image: "agent-fills-time", parts: [picker, held] };
     await caption(browser, component, "エージェントに頼む前：12:00。", filled);
-    expect(await asks(page, label, "14:30")).toEqual({ ok: true, value: "14:30" });
-    expect([await hours.inputValue(), await minutes.inputValue()]).toEqual(["14", "30"]);
-    expect(await held.textContent()).toBe("14:30");
+    expect(await asks(page, label, "15:30")).toEqual({ ok: true, value: "15:30" });
+    expect([await hours.inputValue(), await minutes.inputValue()]).toEqual(["15", "30"]);
+    expect(await held.textContent()).toBe("15:30");
     await settled(page);
-    await caption(browser, component, "14:30 を頼んだ後：欄に入り、アプリに届いた。", filled);
+    await caption(browser, component, "15:30 を頼んだ後：欄に入り、アプリに届いた。", filled);
 
     await section.getByRole("button", { name: "Hold it to 10:00 to 18:00", exact: true }).click();
     await section.evaluate((element) => element.scrollIntoView());
     const limited = { image: "agent-time-past-limit", parts: [picker, held] };
-    await caption(browser, component, "18:00 までの制限で、19:00 を頼む前：14:30。", limited);
-    expect(await asks(page, label, "19:00")).toEqual({ ok: false, value: "14:30" });
-    expect(await held.textContent()).toBe("14:30");
+    await caption(browser, component, "18:00 までの制限で、19:00 を頼む前：15:30。", limited);
+    expect(await asks(page, label, "19:00")).toEqual({ ok: false, value: "15:30" });
+    expect(await held.textContent()).toBe("15:30");
     await caption(browser, component, "19:00 を頼んだ後：変わらず、失敗と伝わる。", limited);
 
     const cleared = { image: "agent-clears-time", parts: [picker, held] };
-    await caption(browser, component, "消すよう頼む前：14:30。", cleared);
+    await caption(browser, component, "消すよう頼む前：15:30。", cleared);
     expect(await asksToClear(page, label)).toEqual({ ok: true, value: "" });
     expect(await held.textContent()).toBe("nothing");
     await settled(page);

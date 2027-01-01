@@ -2,6 +2,7 @@ import { EmptyState, type EmptyStateTitleProps } from "@osechi/core";
 import { expect } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { everyValueOf } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
@@ -35,3 +36,14 @@ export const Heading: Story = {
     await expect(canvas.getByRole("heading", { level: 2 })).toHaveTextContent("No orders");
   },
 };
+
+const everyOrder = everyValueOf(meta, "order", {
+  observe: {
+    name: "the element",
+    of: (container) => [
+      [container.querySelector(`.${EmptyState.Title.classes.root}`)?.tagName ?? "none"],
+    ],
+  },
+});
+
+export const EveryOrder: Story = { ...everyOrder, play: everyOrder.play };

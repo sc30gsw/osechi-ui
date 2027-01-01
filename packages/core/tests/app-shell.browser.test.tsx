@@ -254,6 +254,40 @@ test.for([
   },
 );
 
+test.for([
+  ["default", "navbar", "footer"],
+  ["default", "aside", "footer"],
+  ["alt", "navbar", "navbar"],
+] as const)(
+  "in a shell that scrolls with layout %s, where the %s meets the footer the user sees the %s",
+  ([layout, side, seen]) => {
+    const host = shown(() => (
+      <div style={{ height: "400px", width: "300px" }}>
+        <AppShell
+          mode="static"
+          layout={layout}
+          navbar={{ width: 80, breakpoint: 100 }}
+          aside={{ width: 80, breakpoint: 100 }}
+          footer={{ height: 50 }}
+        >
+          <AppShell.Navbar data-part="navbar" />
+          <AppShell.Main h={2000}>Main</AppShell.Main>
+          <AppShell.Aside data-part="aside" />
+          <AppShell.Footer data-part="footer" />
+        </AppShell>
+      </div>
+    ));
+    const shell = host.querySelector(".osechi-AppShell-root");
+    if (shell === null) throw new Error("no shell");
+    const { left, right, bottom } = shell.getBoundingClientRect();
+    const middleOfTheSide = side === "navbar" ? left + 40 : right - 40;
+    expect(document.elementFromPoint(middleOfTheSide, bottom - 25)).toHaveAttribute(
+      "data-part",
+      seen,
+    );
+  },
+);
+
 test("with forced colours the line of a handle under the pointer is drawn in the system's colour", async () => {
   await commands.emulateForcedColors(true);
   try {

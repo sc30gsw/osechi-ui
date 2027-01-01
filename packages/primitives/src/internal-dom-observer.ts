@@ -42,10 +42,10 @@ export function observe<N extends ObserverName>(
   target: Watched,
   init: Kinds[N]["init"] | undefined,
   onEntries: ObserverReport<N>,
-  given?: BrowserWindow,
+  view?: BrowserWindow,
 ): () => void {
   const targets = nodesIn(target);
-  const Observer = lookUp(given ?? viewOf(targets[0]), name) as ObserverClass<N> | undefined;
+  const Observer = lookUp(view ?? viewOf(targets[0]), name) as ObserverClass<N> | undefined;
   if (!Observer) return () => undefined;
   const constructedWith = name === "IntersectionObserver";
   const observer = new Observer(onEntries, constructedWith ? init : undefined);

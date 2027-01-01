@@ -34,7 +34,7 @@ export function createStatusSize(isOpened: Accessor<boolean>) {
     ownedWrite: true,
   });
   const cards = createMountedParts();
-  const waitsForTheCard = () => isOpened() && cards.isAny();
+  const waitsForTheCard = () => isOpened() && cards.isAnyMounted();
   const closed = createLastBox(() => true);
   const card = createLastBox(waitsForTheCard);
   const [place, setPlace] = createSignal<PlaceOnScreen | undefined>(undefined);

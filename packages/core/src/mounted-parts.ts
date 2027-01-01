@@ -2,14 +2,14 @@ import { isServer } from "@solidjs/web";
 import { type Accessor, createSignal, onCleanup } from "solid-js";
 
 type MountedParts = {
-  readonly isAny: Accessor<boolean>;
+  readonly isAnyMounted: Accessor<boolean>;
   readonly join: () => void;
 };
 
 export function createMountedParts(): MountedParts {
   const [count, setCount] = createSignal(0, { ownedWrite: true });
   return {
-    isAny: () => count() > 0,
+    isAnyMounted: () => count() > 0,
     join: () => {
       if (isServer) return;
       setCount((now) => now + 1);

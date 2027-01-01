@@ -627,7 +627,7 @@ test("a card in a zoomed part of the page stays inside the left side of the scre
   await vi.waitFor(() => expect(leftOf(surface)).toBeCloseTo(8, 0));
 });
 
-test("a card that is open at first never shows the short content through it", async () => {
+test("a card that is open at first hides the short content once it is measured, and the content fades back in when the card closes", async () => {
   const { summary, surface, target } = mounted({ defaultOpened: true, transitionDuration: 1000 });
   await isMeasured(surface);
   for (let turn = 0; turn < 4; turn += 1) {

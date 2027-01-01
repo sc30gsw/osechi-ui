@@ -55,7 +55,7 @@ const card = (canvas: Canvas) => canvas.findByRole("region", { name: /Call 2:14/
 const closed = (canvas: Canvas) =>
   waitFor(() => expect(target(canvas)).toHaveAttribute("aria-expanded", "false"));
 
-const edge = 14;
+const widestGapAtAnEdge = 14;
 const gapAbove = async (canvas: Canvas) => (await card(canvas)).getBoundingClientRect().top;
 const gapBelow = async (canvas: Canvas) =>
   document.documentElement.clientHeight - (await card(canvas)).getBoundingClientRect().bottom;
@@ -74,8 +74,8 @@ export const Opened: Story = {
   args: { defaultOpened: true, position: "static" },
   play: async ({ canvas }) => {
     await expect(await card(canvas)).toBeVisible();
-    await expect(await gapAbove(canvas)).toBeGreaterThan(edge);
-    await expect(await gapBelow(canvas)).toBeGreaterThan(edge);
+    await expect(await gapAbove(canvas)).toBeGreaterThan(widestGapAtAnEdge);
+    await expect(await gapBelow(canvas)).toBeGreaterThan(widestGapAtAnEdge);
   },
 };
 
@@ -126,14 +126,14 @@ export const KeptOpenByEscape: Story = {
 export const AtTheTopOfTheScreen: Story = {
   args: { position: "top", defaultOpened: true },
   play: async ({ canvas }) => {
-    await waitFor(async () => expect(await gapAbove(canvas)).toBeLessThan(edge));
+    await waitFor(async () => expect(await gapAbove(canvas)).toBeLessThan(widestGapAtAnEdge));
   },
 };
 
 export const AtTheBottomOfTheScreen: Story = {
   args: { position: "bottom", defaultOpened: true },
   play: async ({ canvas }) => {
-    await waitFor(async () => expect(await gapBelow(canvas)).toBeLessThan(edge));
+    await waitFor(async () => expect(await gapBelow(canvas)).toBeLessThan(widestGapAtAnEdge));
   },
 };
 
@@ -143,21 +143,21 @@ export const ExtraLarge: Story = { args: { size: "xl" } };
 
 export const SquareCorners: Story = { args: { radius: "sm", defaultOpened: true } };
 
-const middleGrey = "#767676";
+const greyReadableUnderBlackAndWhite = "#767676";
 const white = "rgb(255, 255, 255)";
 const textColor = (canvas: Canvas) => getComputedStyle(target(canvas)).color;
 
 export const Coloured: Story = { args: { color: "green" } };
 
-export const ColouredWithReadableText: Story = {
-  args: { color: middleGrey, autoContrast: true },
+export const ColouredWithBlackText: Story = {
+  args: { color: greyReadableUnderBlackAndWhite, autoContrast: true },
   play: async ({ canvas }) => {
     await expect(textColor(canvas)).not.toBe(white);
   },
 };
 
 export const ColouredWithWhiteText: Story = {
-  args: { color: middleGrey, autoContrast: false },
+  args: { color: greyReadableUnderBlackAndWhite, autoContrast: false },
   play: async ({ canvas }) => {
     await expect(textColor(canvas)).toBe(white);
   },

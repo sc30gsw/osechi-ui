@@ -1,1 +1,1 @@
-export const SwipeActionsRow = { value: "ann" };
+export const SwipeActionsRow = { value: "Ann" };

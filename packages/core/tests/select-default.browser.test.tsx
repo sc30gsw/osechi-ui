@@ -101,3 +101,20 @@ test("an Input with component select and no default starts at its first option, 
   dispose();
   host.remove();
 });
+
+test("an Input with component select shows its value and not its defaultValue when it has both", () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const dispose = render(
+    () => (
+      <Input component="select" aria-label="City" value="kobe" defaultValue="nara">
+        <option value="nara">Nara</option>
+        <option value="kobe">Kobe</option>
+      </Input>
+    ),
+    host,
+  );
+  flush();
+  expect(host.querySelector("select")?.value).toBe("kobe");
+  dispose();
+  host.remove();
+});

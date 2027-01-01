@@ -629,3 +629,12 @@ test("a move by the keyboard goes on when the focus comes back from a node insid
   await page.settled();
   expect(page.labelOf("src").hasAttribute("data-dragging")).toBe(true);
 });
+
+test("scrollTo a node that the data does not hold yet opens the nodes above it once it comes", async () => {
+  using page = treePage();
+  page.store.scrollTo("guide");
+  await page.settled();
+  const guide = { value: "guide", label: "guide.md" };
+  await page.setProps({ data: [...files, { value: "docs", label: "docs", children: [guide] }] });
+  expect(page.store.expandedState()["docs"]).toBe(true);
+});

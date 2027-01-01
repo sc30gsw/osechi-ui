@@ -85,3 +85,23 @@ test("a row draws a line for each level above it that goes on, at the column of 
     index: ["continuing 2"],
   });
 });
+
+test("a row that goes with the tab stop leaves it to the first row", async () => {
+  using page = flatPage({ store: { initialExpandedState: { src: true } } });
+  page.get("src/components").focus();
+  await page.settled();
+  expect(page.tabStops()).toEqual(["src/components"]);
+  page.store.collapse("src");
+  await page.settled();
+  expect(page.tabStops()).toEqual(["src"]);
+});
+
+test("rows that each stand in an element of their own are one tree with one tab stop", async () => {
+  using page = flatPage({ withFlatData: false, row: (row) => <div role="none">{row}</div> });
+  await page.settled();
+  expect(page.tabStops()).toEqual(["src"]);
+  page.get("src").focus();
+  await page.press("End");
+  expect(page.focused()).toBe("readme.md");
+  expect(page.tabStops()).toEqual(["readme.md"]);
+});

@@ -17,6 +17,7 @@ type Field =
   | "JsonInput"
   | "MaskInput"
   | "Mentions"
+  | "MultiSelect"
   | "NativeSelect"
   | "Select"
   | "TextInput"
@@ -56,6 +57,7 @@ const ariaOfItsOwn: Partial<Record<Field, readonly string[]>> = {
   Autocomplete: ["aria-haspopup", "aria-expanded", "aria-autocomplete"],
   Cascader: ["aria-haspopup", "aria-expanded"],
   Mentions: ["aria-haspopup", "aria-autocomplete"],
+  MultiSelect: ["aria-haspopup", "aria-expanded"],
   Select: ["aria-haspopup", "aria-expanded"],
 };
 
@@ -63,6 +65,7 @@ const partsInTheBox: Partial<
   Record<Field | "TimePicker", readonly [control: string, ...others: string[]]>
 > = {
   Mentions: ["field", "highlighter"],
+  MultiSelect: ["inputField", "pillsList"],
 };
 
 const controlIn = (component: Field | "TimePicker") => ({
@@ -70,6 +73,9 @@ const controlIn = (component: Field | "TimePicker") => ({
 });
 
 const isTheControl = (component: Field) => partsInTheBox[component] === undefined;
+
+const baseOf = (component: Field) =>
+  partsInTheBox[component]?.includes("pillsList") === true ? "PillsInput" : "InputBase";
 
 function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
   const field = (props: Props) => unbuilt(component, { "aria-label": "Mail", ...props });
@@ -246,7 +252,7 @@ function overInputBase(component: Exclude<Field, "InputBase">, id: IdOf): FieldE
     about: "shared attributes",
     fixture: unbuilt(component, { label: "Mail", leftSection: "L", class: "given" }),
     assert: ({ root, at }) => {
-      const names = ["osechi-InputBase-root", `osechi-${component}-root`, "given"];
+      const names = [`osechi-${baseOf(component)}-root`, `osechi-${component}-root`, "given"];
       expect(
         [...root.classList].filter((name) => names.includes(name)),
         "the root's classes",

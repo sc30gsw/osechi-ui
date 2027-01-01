@@ -51,6 +51,7 @@ export type ElementKey =
   | "leftSection"
   | "legend"
   | "loadingMessage"
+  | "maxDisplayedValuesContent"
   | "nothingFoundMessage"
   | "offLabel"
   | "onLabel"
@@ -63,6 +64,7 @@ export type ElementKey =
   | "tertiaryText"
   | "thumbChildren"
   | "thumbIcon"
+  | "placeholder"
   | "title"
   | "validationError";
 
@@ -87,6 +89,7 @@ const unfilled = {
   leftSection: true,
   legend: true,
   loadingMessage: "text",
+  maxDisplayedValuesContent: true,
   nothingFoundMessage: true,
   offLabel: true,
   onLabel: true,
@@ -100,6 +103,7 @@ const unfilled = {
   tertiaryText: true,
   thumbChildren: true,
   thumbIcon: true,
+  placeholder: "text",
   title: "text",
   validationError: "text",
 } as const satisfies Record<ControlledKey | ElementKey, true | "text">;
@@ -280,7 +284,7 @@ export type FixedComponent<P> = ((props: P) => JSX.Element) & {
   withProps: (fixed: Fixed<P>) => FixedComponent<P>;
 };
 
-/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite`, an `errorMessage`, a `loadingMessage`, a `title` or a `validationError` only as text or `false`. */
+/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite`, an `errorMessage`, a `loadingMessage`, a `placeholder`, a `title` or a `validationError` only as text or `false`. */
 export function withProps<P extends object>(
   component: (props: P) => JSX.Element,
 ): (fixed: Fixed<P>) => FixedComponent<P> {

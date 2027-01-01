@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, Show, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
+import { booleanAttribute } from "#/src/css-syntax.ts";
 import {
   type CompareOrientation,
   positionAfter,
@@ -29,6 +30,7 @@ const vertical = '[data-orientation="vertical"]';
 const off = "[data-disabled]";
 const hiddenHandle = "[data-hidden]";
 const customHandle = "[data-custom]";
+const roundHandle = `:not(${customHandle}, ${hiddenHandle})`;
 const forcedColors = "@media (forced-colors: active)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const duration = {
@@ -43,7 +45,7 @@ const styles = stylex.create({
     "--compare-handle-size": "2.25rem",
     WebkitTapHighlightColor: "transparent",
     boxSizing: "border-box",
-    cursor: { default: "ew-resize", [vertical]: "ns-resize", [off]: "default" },
+    cursor: { default: "ew-resize", [vertical]: "ns-resize" },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
     outlineStyle: {
@@ -107,27 +109,23 @@ const styles = stylex.create({
   handle: {
     alignItems: "center",
     backgroundColor: {
-      default: "var(--compare-divider-color)",
-      [customHandle]: "transparent",
-      [hiddenHandle]: "transparent",
-      [forcedColors]: "Canvas",
+      default: "transparent",
+      [roundHandle]: { default: "var(--compare-divider-color)", [forcedColors]: "Canvas" },
     },
     borderColor: "CanvasText",
     borderRadius: "9999px",
     borderStyle: "solid",
     borderWidth: { default: 0, [forcedColors]: "0.0625rem" },
     boxShadow: {
-      default: "0 0.0625rem 0.1875rem rgb(0 0 0 / 0.4)",
-      [customHandle]: "none",
-      [hiddenHandle]: "none",
+      default: "none",
+      [roundHandle]: "0 0.0625rem 0.1875rem rgb(0 0 0 / 0.4)",
     },
     boxSizing: "border-box",
     color: {
-      default: "var(--osechi-color-black, #000)",
-      [customHandle]: "inherit",
-      [forcedColors]: "CanvasText",
+      default: "inherit",
+      [roundHandle]: { default: "var(--osechi-color-black, #000)", [forcedColors]: "CanvasText" },
     },
-    cursor: { default: "grab", "[data-dragging]": "grabbing", [off]: "default" },
+    cursor: { default: "grab", "[data-dragging]": "grabbing" },
     display: "flex",
     flexShrink: 0,
     height: { default: "var(--compare-handle-size)", [customHandle]: "auto" },
@@ -141,7 +139,7 @@ const styles = stylex.create({
     outlineOffset: focusRing.inside,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
     outlineWidth: focusRing.width,
-    pointerEvents: { default: "auto", [hiddenHandle]: "none" },
+    pointerEvents: { default: "auto", [off]: "none", [hiddenHandle]: "none" },
     transform: {
       default: "none",
       "[data-dragging]": { default: "scale(0.9)", [reducedMotion]: "none" },
@@ -157,29 +155,29 @@ export type CompareSliderProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** The layer on the left of the divider, or above it when vertical. Both layers fill the slider, so give it a height and the layers the same size. */
+    /** The layer on the left of the divider, or above it when vertical. Both layers fill the slider, so give it a height, and make the content of both the same size. */
     before?: JSX.Element;
     /** The layer on the right of the divider, or under it when vertical. */
     after?: JSX.Element;
     /** The way the divider moves, `horizontal` unless given. */
     orientation?: CompareOrientation;
-    /** Where the divider stands, from 0 to 100, held by the app. */
+    /** Where the divider stands, from 0 to 100, held by the app. A value outside that range is held at its nearest end. */
     position?: number;
     /** Where the divider starts, 50 unless given. */
     defaultPosition?: number;
-    /** Called with where the divider goes, from 0 to 100, at each move of a drag, a hover or a key. */
+    /** Called with where the divider goes, from 0 to 100, at a press and at each move of a drag, a hover or a key. */
     onPositionChange?: (position: number) => void;
     /** Takes the place of the round handle. */
     handle?: JSX.Element;
-    /** Draws the handle. `true` unless given. Without it the divider still takes the pointer and the keys, and the slider shows the focus. */
+    /** Draws the handle. `true` unless given. Without it a press on the slider and the keys still move the divider, and the slider shows the focus. */
     withHandle?: boolean;
-    /** The divider follows the mouse without a press, but over a control in a layer. */
+    /** The divider follows the mouse without a press, except over a control in a layer. */
     changePositionOnHover?: boolean;
-    /** How far an arrow key moves the divider, 5 unless given. */
+    /** How far an arrow key moves the divider, in percent of the slider, 5 unless given. */
     keyboardStep?: number;
-    /** Slides the divider to where a key or the app puts it, for 150 milliseconds or the number given. A drag and `changePositionOnHover` move it at once. */
+    /** Slides the divider to where a key or the app puts it, for 150 milliseconds or the number given. It moves at once in a drag, with `changePositionOnHover`, and for a user who asks for reduced motion. */
     transition?: boolean | number;
-    /** Keeps the divider where it is, out of the tab order, and the layers out of reach. */
+    /** Keeps the user from moving the divider, takes it out of the tab order and puts the layers out of reach. */
     disabled?: boolean;
     children?: never;
   }
@@ -196,6 +194,9 @@ const defaultTransition = 150;
 
 const controlInALayer =
   'a[href], button, input, select, textarea, label, summary, audio[controls], video[controls], [tabindex], [role="button"], [role="link"], [contenteditable]:not([contenteditable="false"])';
+
+const isInert = (layer: unknown) =>
+  booleanAttribute(givenUnder(layer, "inert") as boolean | "" | undefined);
 
 const flag = (given: boolean | undefined) => (given ? "" : undefined);
 
@@ -226,7 +227,7 @@ export function CompareSlider(rawProps: CompareSliderProps) {
     },
     {
       shouldStart: (event) => answers(event) && !("button" in event && event.button !== 0),
-      onScrubStart: () => elements.handle?.focus({ preventScroll: true }),
+      onScrubStart: () => elements.handle?.focus({ preventScroll: true, focusVisible: false }),
     },
   );
   const followHover = (event: MouseEvent & { currentTarget: HTMLDivElement }) => {
@@ -311,18 +312,10 @@ export function CompareSlider(rawProps: CompareSliderProps) {
         }
       }}
     >
-      <div
-        {...after}
-        {...flags}
-        inert={props.disabled || position() >= 100 || givenUnder(after, "inert") === true}
-      >
+      <div {...after} {...flags} inert={props.disabled || position() >= 100 || isInert(after)}>
         {props.after}
       </div>
-      <div
-        {...before}
-        {...flags}
-        inert={props.disabled || position() <= 0 || givenUnder(before, "inert") === true}
-      >
+      <div {...before} {...flags} inert={props.disabled || position() <= 0 || isInert(before)}>
         {props.before}
       </div>
       <div {...part("divider")} {...flags}>
@@ -346,18 +339,17 @@ export function CompareSlider(rawProps: CompareSliderProps) {
           aria-valuemax={100}
           aria-valuenow={position()}
           aria-orientation={props.orientation}
-          aria-disabled={props.disabled ? "true" : undefined}
+          aria-disabled={
+            props.disabled
+              ? "true"
+              : (givenUnder(grip, "aria-disabled") as "true" | "false" | undefined)
+          }
           data-custom={flag(isCustom())}
           data-dragging={flag(active())}
           data-hidden={flag(!props.withHandle)}
         >
           <Show when={isCustom()} fallback={<Grip isVertical={isVertical()} />}>
-            <div
-              style={{ display: "contents" }}
-              inert={props.disabled === true || !props.withHandle}
-            >
-              {custom()}
-            </div>
+            <div inert={props.disabled === true || !props.withHandle}>{custom()}</div>
           </Show>
         </div>
       </div>

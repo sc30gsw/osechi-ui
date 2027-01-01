@@ -20,4 +20,8 @@ export const compareSliderLook: LookSpec = [
     ...handle,
     media: { reducedMotion: true },
   }),
+  looks(compare({ transition: true }), "transition-duration", "0s", undefined, {
+    ...divider,
+    media: { reducedMotion: true },
+  }),
 ];

@@ -8,7 +8,9 @@ export const compareSliderFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: { after: true, before: true, handle: true },
-    props: { "aria-label": "Compare", after: "After", before: "Before" },
+    keptStyle: { "--compare-position": "50%", "--compare-transition-duration": "0ms" },
+    namesAPart: ["aria-label", "aria-labelledby", "aria-describedby", "aria-valuetext"],
+    props: { after: "After", before: "Before", handle: "Grip" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

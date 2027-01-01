@@ -82,6 +82,16 @@ export const Controlled: Story = {
 
 export const ChangePositionOnHover: Story = {
   args: { changePositionOnHover: true },
+  play: async ({ canvas, canvasElement }) => {
+    const root = canvasElement.querySelector(`.${CompareSlider.classes.root}`);
+    if (root === null) throw new Error("the slider has no root");
+    const { left, top, width } = root.getBoundingClientRect();
+    await userEvent.pointer({
+      target: root,
+      coords: { clientX: left + width / 4, clientY: top + 10 },
+    });
+    await expect(canvas.getByRole("slider")).toHaveAttribute("aria-valuenow", "25");
+  },
 };
 
 export const CustomHandle: Story = {

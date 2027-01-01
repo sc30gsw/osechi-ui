@@ -174,16 +174,6 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
-    id: "CompareSlider.default-position.start",
-    says: "the divider starts in the middle, or at defaultPosition",
-    about: "prop defaultPosition",
-    fixture: compare(),
-    assert: (found) => {
-      expect(now(found)).toBe(50);
-    },
-    status: "holds",
-  },
-  {
     id: "CompareSlider.default-position.given",
     says: "defaultPosition is where the divider starts",
     about: "prop defaultPosition",
@@ -204,6 +194,33 @@ const entries: readonly Entry[] = [
       expect(heard).toEqual([20, 100]);
       expect(now(found)).toBe(100);
       expect(document.activeElement).toBe(handleOf(found));
+    },
+    status: "holds",
+  },
+  {
+    id: "CompareSlider.on-position-change.no-ring",
+    says: "a press gives the handle the focus without the ring of the keyboard, also after an element that showed it",
+    about: "part handle",
+    fixture: compare({ before: () => button("Details") }),
+    assert: async (found) => {
+      const control = found.at(part("before")).querySelector("button");
+      if (control === null) throw new Error("the layer has no control");
+      control.focus({ focusVisible: true });
+      expect(control.matches(":focus-visible"), "the ring before").toBe(true);
+      await dragFrom(found.root, found.root, [150, 90], [160, 90]);
+      expect(document.activeElement).toBe(handleOf(found));
+      expect(handleOf(found).matches(":focus-visible"), "the ring").toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "CompareSlider.layers.inert",
+    says: "inert given to a layer through attributes keeps it out of reach, also as the empty text HTML writes",
+    about: "part after",
+    fixture: compare({ attributes: { before: { inert: "" }, after: { inert: true } } }),
+    assert: (found) => {
+      expect(found.at(part("before")).inert, "empty text").toBe(true);
+      expect(found.at(part("after")).inert, "true").toBe(true);
     },
     status: "holds",
   },
@@ -285,17 +302,18 @@ const entries: readonly Entry[] = [
   },
   {
     id: "CompareSlider.handle.given-attributes",
-    says: "attributes given to the handle name it, and an onKeyDown of the slider can keep a key from it",
+    says: "attributes given to the handle name it and tell it disabled, and an onKeyDown of the slider can keep a key from it",
     about: "part handle",
     fixture: compare({
       "aria-label": undefined,
-      attributes: { handle: { "aria-label": "Named by the part" } },
+      attributes: { handle: { "aria-label": "Named by the part", "aria-disabled": "true" } },
       onKeyDown: (event: KeyboardEvent) => {
         if (event.key === "ArrowLeft") event.preventDefault();
       },
     }),
     assert: async (found) => {
       expect(handleOf(found).getAttribute("aria-label")).toBe("Named by the part");
+      expect(handleOf(found).getAttribute("aria-disabled")).toBe("true");
       await press(handleOf(found), "ArrowLeft");
       expect(now(found), "kept").toBe(50);
       await press(handleOf(found), "ArrowRight");
@@ -331,7 +349,7 @@ const entries: readonly Entry[] = [
       const handle = handleOf(found);
       expect(computed(handle, "opacity")).toBe("0");
       expect(handle.tabIndex).toBe(0);
-      handle.focus();
+      handle.focus({ focusVisible: true });
       expect(handle.matches(":focus-visible"), "focus from the keyboard").toBe(true);
       expect(computed(found.root, "outline-style")).toBe("solid");
       await press(handle, "ArrowRight");
@@ -379,8 +397,10 @@ const entries: readonly Entry[] = [
       mouse(found.root, "mousedown", found.root, [40, 50]);
       await nextFrame();
       expect(read(), "in a drag").toEqual(all("0s"));
+      expect(handleOf(found).hasAttribute("data-dragging"), "dragged").toBe(true);
       mouse(document, "mouseup", found.root, [40, 50]);
       await expect.poll(read, { message: "after it" }).toEqual(all("0.3s"));
+      expect(handleOf(found).hasAttribute("data-dragging"), "let go").toBe(false);
     },
     status: "holds",
   },

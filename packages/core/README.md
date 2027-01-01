@@ -75,6 +75,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Notification`, with `NotificationProps`
 - `NumberFormatter`, with `NumberFormatterProps`
 - `Overlay`, with `OverlayProps`
+- `Pagination`, with `PaginationProps`, carries `Pagination.Root`, `Pagination.Control`, `Pagination.Dots`, `Pagination.First`, `Pagination.Last`, `Pagination.Next`, `Pagination.Previous`, `Pagination.Items`, `Pagination.Label`
 - `Paper`, with `PaperProps`
 - `Persona`, with `PersonaProps`, carries `Persona.Avatar`, `Persona.Presence`, `Persona.Text`
 - `Pill`, with `PillProps`, carries `Pill.Group`
@@ -93,6 +94,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Skeleton`, with `SkeletonProps`
 - `Slider`, with `SliderProps`
 - `Space`, with `SpaceProps`
+- `Splitter`, with `SplitterProps`, carries `Splitter.Pane`
 - `Stack`, with `StackProps`
 - `Switch`, with `SwitchProps`, carries `Switch.Group`
 - `Table`, with `TableProps`, carries `Table.Thead`, `Table.Tbody`, `Table.Tfoot`, `Table.Tr`, `Table.Th`, `Table.Td`, `Table.Caption`, `Table.ScrollContainer`, `Table.DataRenderer`
@@ -102,6 +104,7 @@ The package exports each component below with its props type, such as `Accordion
 - `TextInput`, with `TextInputProps`
 - `Textarea`, with `TextareaProps`
 - `ThemeIcon`, with `ThemeIconProps`
+- `Timeline`, with `TimelineProps`, carries `Timeline.Item`
 - `Timer`, with `TimerProps`, carries `Timer.Segment`, `Timer.Separator`, `Timer.Control`, `Timer.parse`
 - `Title`, with `TitleProps`
 - `Toggle`, with `ToggleProps`

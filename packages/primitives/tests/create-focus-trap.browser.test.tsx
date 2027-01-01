@@ -118,6 +118,47 @@ test("the first focus does not scroll an element already in view, and scrolls on
   window.scrollTo(0, 0);
 });
 
+const outsideTheView: readonly [string, { left: number; top: number }][] = [
+  ["above", { left: 1100, top: 500 }],
+  ["below", { left: 1100, top: 2500 }],
+  ["to the left", { left: 500, top: 1100 }],
+  ["to the right", { left: 2500, top: 1100 }],
+];
+
+for (const [side, { left, top }] of outsideTheView) {
+  test(`the first focus brings an element ${side} of the viewport to its nearest edge`, async () => {
+    const page = html(`<div style="position: absolute; inset: 0; width: 4000px; height: 4000px">
+      <div id="dialog"><button id="target" style="position: absolute; width: 40px; height: 20px">T</button></div>
+    </div>`);
+    const target = document.getElementById("target") as HTMLElement;
+    Object.assign(target.style, { left: `${left}px`, top: `${top}px` });
+    window.scrollTo(1000, 1000);
+
+    await trapped(page.querySelector("#dialog") as HTMLElement);
+    const { clientWidth, clientHeight } = document.documentElement;
+    const seen = [Math.round(window.scrollX), Math.round(window.scrollY)];
+    window.scrollTo(0, 0);
+    expect(focusedId()).toBe("target");
+    expect(seen).toEqual([
+      left === 500 ? 500 : left === 2500 ? 2540 - clientWidth : 1000,
+      top === 500 ? 500 : top === 2500 ? 2520 - clientHeight : 1000,
+    ]);
+  });
+}
+
+test("the first focus scrolls no box of its own that hides the element inside the viewport, nor to a container with no stop", async () => {
+  const scroller = html(
+    `<div style="height: 40px; overflow: auto"><div style="height: 200px"></div><button id="hidden">Hidden</button></div>`,
+  );
+  await trapped(scroller);
+  expect([focusedId(), scroller.scrollTop]).toEqual(["hidden", 0]);
+  unmount();
+  html(`<div style="height: 3000px"></div>`);
+
+  await trapped(html(`<div id="container" tabindex="-1">Text</div>`));
+  expect([focusedId(), window.scrollY]).toEqual(["container", 0]);
+});
+
 test("Tab and Shift+Tab inside are the trap's: it prevents them, moves focus to the next stop and wraps at both ends", async () => {
   button("before");
   const region = html(
@@ -500,6 +541,74 @@ test("a Tab press that is no focus move, while an input method composes or with 
   }
   expect(seen).toEqual(noFocusMoves.map(([name]) => [name, false, "a", "outside"]));
 });
+
+test("a Tab that a date input keeps is the browser's: the trap does not prevent it, and focus the browser leaves there stays", async () => {
+  const region = html(
+    `<div><button id="a">A</button><input id="date" type="date" aria-label="Date"></div>`,
+  );
+  await trapped(region);
+  const date = document.getElementById("date") as HTMLElement;
+  date.focus();
+
+  const { defaultPrevented } = pressing(date, {});
+  await nextTask();
+  expect([defaultPrevented, focusedId()]).toEqual([false, "date"]);
+});
+
+test("a widget that prevents Tab, stops it and moves focus to an element inside keeps focus there", async () => {
+  const region = html(
+    `<div><button id="a">A</button><button id="b">B</button><button id="c">C</button></div>`,
+  );
+  await trapped(region);
+  region.addEventListener("keydown", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    document.getElementById("c")?.focus();
+  });
+
+  pressing(document.getElementById("a") as HTMLElement, {});
+  await nextTask();
+  expect(focusedId()).toBe("c");
+});
+
+const afterTabFromADate: readonly [string, (turnOff: () => void) => void, string][] = [
+  ["the trap turns off", (turnOff) => turnOff(), "outside"],
+  [
+    "a second Tab moves focus on",
+    () => {
+      document.getElementById("b")?.focus();
+      pressing(document.getElementById("b") as HTMLElement, {});
+    },
+    "c",
+  ],
+  [
+    "another key is pressed",
+    () => pressing(document.getElementById("outside") as HTMLElement, { key: "x" }),
+    "a",
+  ],
+];
+
+for (const [what, happens, focused] of afterTabFromADate) {
+  test(`where ${what} before the trap has looked where Tab from a date input went, focus ends on ${focused}`, async () => {
+    const outside = button("outside");
+    const region = html(
+      `<div><input id="date" type="date" aria-label="Date"><button id="a">A</button><button id="b">B</button><button id="c">C</button></div>`,
+    );
+    const [active, setActive] = createSignal(true);
+    await trapped(region, active);
+    const date = document.getElementById("date") as HTMLElement;
+    date.focus();
+
+    pressing(date, {});
+    outside.focus();
+    happens(() => {
+      setActive(false);
+      flush();
+    });
+    await nextTask();
+    expect(focusedId()).toBe(focused);
+  });
+}
 
 test("radio groups of one name in two shadow roots are two stops", async () => {
   const region = html(
@@ -905,3 +1014,39 @@ for (const backwards of [false, true]) {
     },
   );
 }
+
+const atAnEdge: readonly [string, () => { left: number; top: number }][] = [
+  ["top", () => ({ left: 1100, top: 1000 })],
+  ["left", () => ({ left: 1000, top: 1100 })],
+  ["bottom", () => ({ left: 1100, top: 1000 + window.innerHeight - 20 })],
+  ["right", () => ({ left: 1000 + window.innerWidth - 40, top: 1100 })],
+];
+
+for (const [edge, place] of atAnEdge) {
+  test(`the first focus does not scroll an element at the ${edge} edge of the viewport, whatever its scroll margin`, async () => {
+    const page = html(`<div style="position: absolute; inset: 0; width: 4000px; height: 4000px">
+      <div id="dialog"><button id="target" style="position: absolute; width: 40px; height: 20px; scroll-margin: 50px">T</button></div>
+    </div>`);
+    const { left, top } = place();
+    const target = document.getElementById("target") as HTMLElement;
+    Object.assign(target.style, { left: `${left}px`, top: `${top}px` });
+    window.scrollTo(1000, 1000);
+
+    await trapped(page.querySelector("#dialog") as HTMLElement);
+    const seen = [window.scrollX, window.scrollY];
+    window.scrollTo(0, 0);
+    expect(focusedId()).toBe("target");
+    expect(seen).toEqual([1000, 1000]);
+  });
+}
+
+test("focus that a handler inside moves out of the trap on Tab, without stopping the key, stays outside", async () => {
+  const outside = button("outside");
+  const region = html(`<div><button id="a">A</button><button id="b">B</button></div>`);
+  await trapped(region);
+  region.addEventListener("keydown", () => outside.focus());
+
+  pressing(document.getElementById("a") as HTMLElement, {});
+  await nextTask();
+  expect(focusedId()).toBe("outside");
+});

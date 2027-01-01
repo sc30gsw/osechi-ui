@@ -17,6 +17,7 @@ import {
   variantAttribute,
 } from "#/src/color-table.ts";
 import { stableClass, stableClassPrefix } from "#/src/stable-class.ts";
+import { typographyStyles } from "#/src/typography-look.ts";
 import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import { colorContrastRule, partContrasts } from "../../../tests/support/contrast-exceptions.ts";
 import {
@@ -25,6 +26,7 @@ import {
   type ContrastKind,
   inPalette,
   inScheme,
+  rootOf,
   variantPart,
 } from "../../../tests/support/contrast-parts.ts";
 import { ruleReadFromDisk } from "../../../tests/support/contrast-rule-on-disk.ts";
@@ -826,6 +828,36 @@ function pairingsIn(
   });
 }
 
+const onlyElement = /^:where\(([^:]*)\)$/;
+const onlyColorToken = /^var\((--osechi-color-[\w-]+)\)$/;
+
+function typographyPairings(): Pairing[] {
+  const rules = typographyStyles.map(([selector, declarations]) => ({
+    element: onlyElement.exec(selector)?.[1] ?? selector,
+    declarations,
+  }));
+  return rules.flatMap(({ element, declarations }) => {
+    const around = rules.find((rule) => element.startsWith(`${rule.element} `));
+    const color = declarations.color ?? around?.declarations.color;
+    if (color === undefined || color === "inherit") return [];
+    const background = declarations["background-color"] ?? `var(${pageBackground})`;
+    return [
+      {
+        where: `packages/core/src/typography-look.ts ${element}`,
+        part: `${rootOf("Typography")} ${element}`,
+        variants: [],
+        foreground: { property: "color", token: onlyColorToken.exec(color)?.[1], written: color },
+        background: {
+          property: "background-color",
+          token: onlyColorToken.exec(background)?.[1],
+          written: background,
+        },
+        minimum: { ratio: textMinimum, criterion: "WCAG 1.4.3" },
+      },
+    ];
+  });
+}
+
 const componentFiles = componentPackages.flatMap(({ directory }) =>
   readdirSync(join(directory, "src"))
     .filter((entry) => entry.endsWith(".tsx"))
@@ -833,7 +865,10 @@ const componentFiles = componentPackages.flatMap(({ directory }) =>
     .map((entry) => join(directory, "src", entry)),
 );
 
-const pairings = componentFiles.flatMap((file) => pairingsIn(relative(repositoryRoot, file)));
+const pairings = [
+  ...componentFiles.flatMap((file) => pairingsIn(relative(repositoryRoot, file))),
+  ...typographyPairings(),
+];
 
 test("every colour token is written in OKLCH, once for the light scheme and once for the dark", () => {
   const violations = colourTokens
@@ -968,7 +1003,7 @@ function measured({ where, part, foreground, background, minimum }: Pairing): st
 const violations = pairings.flatMap(measured);
 
 test(
-  "in every stylex.create block and condition, in the light and the dark scheme, text and borders meet their contrast against the background, but for a pair an exceptions file lists",
+  "in every stylex.create block and condition and in the rules of Typography, in the light and the dark scheme, text and borders meet their contrast against the background, but for a pair an exceptions file lists",
   { tags: ["rule:colour-token-written-light-dark"] },
   () => {
     expect(pairings.length).toBeGreaterThan(0);
@@ -1102,7 +1137,12 @@ test("the end-to-end tests, which read the exceptions files from the disk, give 
 });
 
 test("an exceptions file excuses only what its own component or a part of it draws, and only the file of the palettes excuses a whole variant", () => {
-  const componentIn = new RegExp(`\\.${stableClassPrefix}([A-Z]\\w*)-`, "g");
+  const componentIn = new RegExp(
+    `\\.${stableClassPrefix}(?:([A-Z]\\w*)|internal-([a-z]+(?:-[a-z]+)*))-`,
+    "g",
+  );
+  const inPascalCase = (module: string) =>
+    module.replace(/(?:^|-)([a-z])/g, (_, first: string) => first.toUpperCase());
   const strangers = partContrasts.flatMap(([file, part]) => {
     const { exceptions = [], drawnOverAPart = [] } = part;
     const classes = [
@@ -1117,12 +1157,16 @@ test("an exceptions file excuses only what its own component or a part of it dra
       ...drawnOverAPart.map(({ component, name }) => `.${stableClass(component, name)}`),
     ];
     return drawings.flatMap((drawnIn) => {
-      const drawnBy = new Set([...drawnIn.matchAll(componentIn)].map(([, component]) => component));
+      const drawnBy = new Set(
+        [...drawnIn.matchAll(componentIn)].map(
+          ([, component, internalModule]) => component ?? inPascalCase(internalModule ?? ""),
+        ),
+      );
       const owner = basename(file, ".ts");
       const isItsOwn =
         owner === "Palettes"
           ? drawnBy.size === 0
-          : drawnBy.size > 0 && [...drawnBy].every((component) => component?.startsWith(owner));
+          : drawnBy.size > 0 && [...drawnBy].every((component) => component.startsWith(owner));
       return isItsOwn ? [] : [`${file}: ${drawnIn}`];
     });
   });

@@ -162,7 +162,7 @@ export const testSeconds: Readonly<Record<string, Readonly<Record<string, number
     "tests/app-server.test.ts": 8,
     "tests/bot-review-replies.test.ts": 6,
     "tests/chart-model.test.ts": 109,
-    "tests/chart-views.test.ts": 221,
+    "tests/chart-views.test.ts": 680,
     "tests/ci-verify-jobs.test.ts": 5,
     "tests/commit-message-hook.test.ts": 23,
     "tests/concurrent-runs.test.ts": 7,

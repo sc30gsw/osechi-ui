@@ -199,3 +199,17 @@ test("for every generated sequence of requests, data changes, option changes and
     ),
   );
 });
+
+test("with resetSelectionOnDataChange, data that is read again and is the same array keeps the selection", () => {
+  const [reads, setReads] = createSignal(0);
+  const { selection, handlers } = selectionOf({
+    data: () => (reads(), abc),
+    resetSelectionOnDataChange: true,
+  });
+
+  handlers.select("b");
+  flush();
+  setReads(1);
+  flush();
+  expect(selection()).toEqual(["b"]);
+});

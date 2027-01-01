@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { untrack } from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
 import {
   carrierOf,
@@ -123,7 +122,7 @@ export function Timeline(rawProps: TimelineProps) {
     }),
   };
   return (
-    <div {...root} ref={[untrack(() => props.ref) ?? [], places.listRef]}>
+    <div {...root} ref={places.listRef}>
       <TimelineContext value={context}>{props.children}</TimelineContext>
     </div>
   );

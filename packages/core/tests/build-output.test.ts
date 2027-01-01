@@ -17,6 +17,7 @@ import {
 } from "#/build-pipeline.ts";
 import {
   colorLayer,
+  typographyLayer,
   breakpointLayer,
   colorSchemeLayer,
   componentLayer,
@@ -106,7 +107,7 @@ test("every declaration marked important sits in the SDK's layer and none in the
 });
 
 test(
-  "no selector of the stylesheet names an element type in its subject, and one that requires no class belongs to a rule that declares only custom properties and color-scheme, so the library sets nothing else on a page's own <html> and <body>",
+  "no selector of the stylesheet names an element type in its subject outside the class of Typography, and one that requires no class belongs to a rule that declares only custom properties and color-scheme, so the library sets nothing else on a page's own <html> and <body>",
   { tags: ["rule:library-styles-page-own"] },
   () => {
     expect(rulesThatStyleThePage(postcss.parse(stylesheet))).toEqual([]);
@@ -267,6 +268,7 @@ test(
   () => {
     expect(libraryLayers).toEqual([
       colorLayer,
+      typographyLayer,
       componentLayer,
       extensionLayer,
       STYLE_PROP_LAYER,

@@ -58,6 +58,23 @@ test("scrolls are ignored from a resize until it settles, one just before that i
   expect(seen()).toEqual([{ from: 600, to: 620 }]);
 });
 
+test("a second resize before the first settles starts the wait again", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const scroll = stubbedScroll(0);
+  const seen = moves();
+
+  scroll.resize();
+  vi.advanceTimersByTime(resizeSettleMs - 1);
+  scroll.resize();
+  vi.advanceTimersByTime(resizeSettleMs - 1);
+  scroll.toAtOnce(600);
+  vi.advanceTimersByTime(1);
+  scroll.toAtOnce(620);
+  vi.useRealTimers();
+  await applied();
+  expect(seen()).toEqual([{ from: 600, to: 620 }]);
+});
+
 test("a scroll the drive sends just after the engine resized the page reaches the fold, because the drive waits out the resize's settle", async () => {
   const scroll = stubbedScroll(0);
   const seen = moves();

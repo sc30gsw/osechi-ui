@@ -2,6 +2,20 @@ import axe from "axe-core";
 import { afterEach, expect, test } from "vite-plus/test";
 import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
 
+test.each(["label", "description", "section"])(
+  "faint text in the %s of a NavLink is a contrast violation, unless the link is the active one, whose colours a table excuses",
+  async (part) => {
+    const link = (state: string) =>
+      `<a class="osechi-NavLink-root osechic-primary" data-variant="light" ${state} href="#"><span class="osechi-NavLink-${part}" style="color: #bbb">Faint</span></a>`;
+    document.body.innerHTML = `<main style="background: #fff">${link("")}${link("data-active")}${link('aria-current="page"')}</main>`;
+    axe.configure({ rules: [colorContrastRule] });
+
+    const { violations } = await axe.run(document.body, { runOnly: [colorContrastRule.id] });
+
+    expect(violations.flatMap(({ nodes }) => nodes)).toHaveLength(1);
+  },
+);
+
 afterEach(() => {
   axe.reset();
   document.body.replaceChildren();

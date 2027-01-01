@@ -7,6 +7,7 @@ const pseudoClassAxeCannotRead = /:(?!not\(|is\()/;
 export function colorContrastRuleOf(parts: readonly PartContrast[]) {
   const labels = parts.flatMap((part) => part.labels ?? []);
   const labelsWhenFilled = parts.flatMap((part) => part.labelsWhenFilled ?? []);
+  const labelsUnder = parts.flatMap((part) => part.labelsUnder ?? []);
   const inactiveText = parts.flatMap((part) => part.inactiveText ?? []);
   const textClassesIn = (selector: string) =>
     selector.includes(`[${variantAttribute}="filled"]`) ? [...labels, ...labelsWhenFilled] : labels;
@@ -21,6 +22,9 @@ export function colorContrastRuleOf(parts: readonly PartContrast[]) {
     selector,
     `${selector} > bdi`,
     ...textClassesIn(selector).map((label) => `${selector} .${label}`),
+    ...labelsUnder.flatMap(({ condition, labels }) =>
+      labels.map((label) => `${selector}${condition} .${label}`),
+    ),
   ]);
   return {
     id: "color-contrast",

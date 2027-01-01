@@ -60,7 +60,7 @@ describe("the parts of Popover in a freshly hydrated page", () => {
     hydrated,
   }) => {
     const name = "Popover.ScrollArea";
-    await focusOn(browser, "popover", name, ["[data-osechi-shared-portal-node]"]);
+    await focusOn(browser, "popover", name, ["[data-osechi-shared-portal-node]"], "bottom");
     const page = playwrightPage(hydrated);
     const card = inSection(page, "popover").getByTestId("popover-cities");
     const dropdown = card.getByTestId("popover-cities-dropdown");

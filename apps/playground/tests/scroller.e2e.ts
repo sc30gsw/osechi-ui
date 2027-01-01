@@ -18,10 +18,10 @@ describe("a row of teas wider than its card", () => {
     const page = playwrightPage(hydrated);
     const section = inSection(page, "scroller");
     const button = (name: string) => section.getByRole("button", { name, exact: true });
-    const root = section.locator('[class*="Scroller-root"]');
-    const container = section.locator('[class*="Scroller-container"]');
-    const start = section.locator('[class*="Scroller-control"][data-position="start"]');
-    const end = section.locator('[class*="Scroller-control"][data-position="end"]');
+    const root = section.locator('[class*="Scroller-root"]').first();
+    const container = root.locator('[class*="Scroller-container"]');
+    const start = root.locator('[class*="Scroller-control"][data-position="start"]');
+    const end = root.locator('[class*="Scroller-control"][data-position="end"]');
     const placed = () => container.evaluate((read) => Math.round(read.scrollLeft));
     const isShown = async (control: typeof start) =>
       (await control.getAttribute("data-hidden")) === null;

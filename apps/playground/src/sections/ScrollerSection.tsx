@@ -19,6 +19,8 @@ const teas = [
   "Wakoucha",
 ];
 
+const harvests = Array.from({ length: 9 }, (_, index) => `Harvest of ${2018 + index}`);
+
 const setups = {
   "Both controls": { showStartControl: true, showEndControl: true },
   "Wide controls": { controlSize: "xl" },
@@ -52,6 +54,20 @@ export function ScrollerSection() {
             </Scroller>
             <Text>Chosen: {chosen()}</Text>
           </Stack>
+        </Card>
+        <Card maw={420}>
+          <Scroller
+            edgeGradientColor="var(--osechi-color-surface)"
+            scrollAmount={120}
+            startControlIcon="«"
+            endControlIcon="»"
+            startControlProps={{ "aria-label": "Earlier harvests" }}
+            endControlProps={{ "aria-label": "Later harvests" }}
+          >
+            <Group gap="xs" wrap="nowrap">
+              <For each={harvests}>{(harvest) => <Button variant="default">{harvest}</Button>}</For>
+            </Group>
+          </Scroller>
         </Card>
         <ToggleButtons names={namesOf(setups)} has={has} flip={flip} />
       </Stack>

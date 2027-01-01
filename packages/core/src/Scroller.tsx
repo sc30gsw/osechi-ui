@@ -14,7 +14,8 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { stepIntoTheClear } from "#/src/scroller-clear-area.ts";
+import { readsRightToLeft } from "#/src/scroller-clear-area.ts";
+import { ScrollerContainer } from "#/src/scroller-container.tsx";
 import { ScrollerControl, type ScrollerControlProps } from "#/src/scroller-control.tsx";
 import { scrollerVariables } from "#/src/Scroller.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -87,6 +88,7 @@ const styles = stylex.create({
       [`${end}${rightToLeft}`]: "to right",
     },
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
     appearance: "none",
     backgroundColor: { default: "transparent", [forcedColors]: "Canvas" },
@@ -108,7 +110,7 @@ const styles = stylex.create({
     insetInlineStart: { default: 0, [end]: "auto" },
     justifyContent: { default: "flex-start", [end]: "flex-end" },
     margin: 0,
-    opacity: { default: 1, "[data-hidden]": 0 },
+    opacity: { default: 1, "[data-position][data-hidden]": 0 },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.inside,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
@@ -120,6 +122,7 @@ const styles = stylex.create({
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: { default: "opacity, color", [reducedMotion]: "none" },
     transitionTimingFunction: tokens["--osechi-ease-out"],
+    userSelect: "none",
     width: "var(--scroller-control-size)",
     zIndex: 1,
   },
@@ -176,8 +179,6 @@ const defaults = defaultsOf<ScrollerProps>(scrollerVariables)({
   withControls: true,
 });
 
-const flag = (given: boolean | undefined) => (given ? "" : undefined);
-
 export function Scroller(rawProps: ScrollerProps) {
   const props = withDefaults(defaults, rawProps);
   const { dir } = createDirection();
@@ -211,7 +212,7 @@ export function Scroller(rawProps: ScrollerProps) {
   const [isRightToLeft, setRightToLeft] = createSignal(untrack(dir) === "rtl");
   const measureDirection = () => {
     if (elements.root === undefined) return;
-    setRightToLeft(getComputedStyle(elements.root).direction === "rtl");
+    setRightToLeft(readsRightToLeft(elements.root));
   };
   createEffect(() => props.dir ?? dir(), measureDirection);
   const showsStart = () => props.showStartControl === true || scroller.canScrollStart();
@@ -230,18 +231,6 @@ export function Scroller(rawProps: ScrollerProps) {
       else elements[hidden]?.blur();
     },
   );
-
-  const uncover = (event: FocusEvent & { currentTarget: HTMLDivElement }) => {
-    const { currentTarget: container, target } = event;
-    if (target === container || !(target instanceof Element)) return;
-    if (!target.matches(":focus-visible")) return;
-    const step = stepIntoTheClear(
-      target.getBoundingClientRect(),
-      container.getBoundingClientRect(),
-      elements.start?.offsetWidth ?? 0,
-    );
-    if (step !== 0) container.scrollBy({ left: step });
-  };
 
   return (
     <div
@@ -267,17 +256,14 @@ export function Scroller(rawProps: ScrollerProps) {
           }}
         />
       </Show>
-      <div
-        role="presentation"
-        {...part("container")}
-        data-draggable={flag(props.draggable)}
-        data-dragging={flag(scroller.isDragging())}
-        ref={scroller.ref}
-        onFocusIn={uncover}
-        {...scroller.dragHandlers}
+      <ScrollerContainer
+        control={() => elements.start}
+        draggable={props.draggable}
+        part={part}
+        scroller={scroller}
       >
-        <div {...part("content")}>{props.children}</div>
-      </div>
+        {props.children}
+      </ScrollerContainer>
       <Show when={props.withControls}>
         <ScrollerControl
           position="end"

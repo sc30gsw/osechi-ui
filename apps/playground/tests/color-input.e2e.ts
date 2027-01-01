@@ -21,7 +21,7 @@ const partsOf = (page: ReturnType<typeof playwrightPage>) => {
   const section = inSection(page, colorInputSectionId);
   const output = section.getByRole("status", { name: colorInputNames.told, exact: true });
   const dropdown = (of: keyof typeof colorInputPortals) => inSection(page, colorInputPortals[of]);
-  const slider = (name: string) => dropdown("ink").getByRole("slider", { name, exact: true });
+  const slider = (name: string) => dropdown("picker").getByRole("slider", { name, exact: true });
   const field = (name: string) => section.getByRole("textbox", { name, exact: true });
   return {
     area: slider(colorInputNames.area),
@@ -80,7 +80,7 @@ describe("the colour field on a freshly hydrated page", () => {
       image: "opens",
       parts: [ink, area],
     });
-    const green = swatch("ink", "#2b8a3e");
+    const green = swatch("picker", "#2b8a3e");
     await caption(browser, component, "見本を押す前：青。", {
       image: "picked",
       parts: [ink, green, output],
@@ -104,7 +104,7 @@ describe("the colour field on a freshly hydrated page", () => {
     await focusOn(browser, colorInputSectionId, component, portals);
     const { field, swatch } = partsOf(playwrightPage(hydrated));
     const shadow = field(colorInputNames.shadow);
-    const red = swatch("shadow", "#c92a2a");
+    const red = swatch("swatches", "#c92a2a");
 
     await shadow.click();
     await expect.poll(() => red.isVisible()).toBe(true);

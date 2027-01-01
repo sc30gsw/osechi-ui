@@ -6,6 +6,7 @@ export const colorInputDefaults = {
     disallowInput: "false",
     fixOnBlur: "true",
     format: '"hex"',
+    leftSectionPointerEvents: '"none"',
     readOnly: "false",
     size: '"sm"',
     swatchesPerRow: "10",

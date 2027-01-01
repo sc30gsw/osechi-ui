@@ -44,7 +44,7 @@ export function ColorInputSection() {
           saturationLabel={colorInputNames.area}
           hueLabel={colorInputNames.hue}
           alphaLabel={colorInputNames.opacity}
-          popoverProps={inThePortal(colorInputPortals.ink)}
+          popoverProps={inThePortal(colorInputPortals.picker)}
           value={ink()}
           onChange={(color) => {
             if (!has(colorInputNames.held)) setInk(color);
@@ -72,7 +72,7 @@ export function ColorInputSection() {
           closeOnColorSwatchClick
           swatches={inkSwatches}
           swatchesPerRow={3}
-          popoverProps={inThePortal(colorInputPortals.shadow)}
+          popoverProps={inThePortal(colorInputPortals.swatches)}
         />
       </Stack>
     </section>

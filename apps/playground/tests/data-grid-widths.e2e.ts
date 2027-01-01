@@ -137,18 +137,18 @@ describe("The widths of the columns of DataGrid in a freshly hydrated page", () 
     const atRest = await barOf("Note");
     expect(atRest.opacity).toBe("1");
     expect(await middleOf("Note")).toBeCloseTo((await endOf("Note")) ?? 0, 0);
-    await caption(browser, component, "触れる前：動かせる列の境目に棒が見える。", bars);
+    await caption(browser, component, "触れる前：動かせる列の境目に線が見える。", bars);
     await grid.handle("Note").hover();
     await expect.poll(async () => (await barOf("Note")).color).not.toBe(atRest.color);
     await expect
       .poll(async () => (await barOf("Note")).color)
       .toBe(await colourOf("--osechi-color-text"));
-    await caption(browser, component, "マウスを乗せた後：棒が濃くなる。", bars);
+    await caption(browser, component, "マウスを乗せた後：線が濃くなる。", bars);
     await grid.drag("Note", 40);
     await expect
       .poll(async () => (await barOf("Note")).color)
       .toBe(await colourOf("--osechi-color-primary-6"));
-    await caption(browser, component, "動かす間：棒が強調の色になる。", bars);
+    await caption(browser, component, "動かす間：線が強調の色になる。", bars);
     await grid.release();
 
     await page.mouse.move(0, 0);
@@ -156,7 +156,7 @@ describe("The widths of the columns of DataGrid in a freshly hydrated page", () 
     await expect.poll(grid.handles).toBe(1);
     await grid.press(dataGridWidthsNames.forget);
     const schemes = { image: "column-bar-dark", parts: [grid.handle("Note")] };
-    await caption(browser, component, "明るい配色：棒が見える。", schemes);
+    await caption(browser, component, "明るい配色：線が見える。", schemes);
     await page.evaluate(() => {
       document.documentElement.dataset["osechiColorScheme"] = "dark";
     });
@@ -164,7 +164,7 @@ describe("The widths of the columns of DataGrid in a freshly hydrated page", () 
     await expect
       .poll(async () => (await barOf("Note")).color)
       .toBe(await colourOf("--osechi-color-muted"));
-    await caption(browser, component, "暗い配色にした後：棒は暗い地の上でも見える。", schemes);
+    await caption(browser, component, "暗い配色にした後：線は暗い地の上でも見える。", schemes);
   });
 
   test("the area to drag leaves the next label free, and is wider on a phone", async ({

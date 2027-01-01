@@ -415,6 +415,7 @@ const styles = stylex.create({
       },
       content: '""',
       height: "min(1.5rem, 50%)",
+      marginInlineStart: "0.0625rem",
       transitionDuration: tokens["--osechi-duration-fast"],
       transitionProperty: { default: "background-color", [reducedMotion]: "none" },
       width: "0.0625rem",

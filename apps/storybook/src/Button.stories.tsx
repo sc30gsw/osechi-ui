@@ -189,6 +189,15 @@ export const ContrastingText: Story = {
   },
 };
 
+export const WhiteTextWithoutAutoContrast: Story = {
+  args: { color: "#767676", autoContrast: false },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "Save" })).color).toBe(
+      "rgb(255, 255, 255)",
+    );
+  },
+};
+
 const ownLooks = createTheme({
   components: {
     Button: Button.extend({

@@ -43,6 +43,7 @@ const {
   NavLink,
   createPinInput,
   PinInput,
+  Pagination,
   PillsInput,
   Popover,
   Chip,
@@ -264,6 +265,15 @@ const pulledToItsNextSnapPoint: Pick<Case, "act" | "state"> = {
 const arrowThenEscape: Case["act"] = async (target, round) => {
   target.focus();
   await userEvent.keyboard(round % 2 === 1 ? "{ArrowDown}" : "{Escape}");
+};
+
+const pageShown: Pick<Case, "act" | "state" | "last"> = {
+  act: (target, round) => press(target.querySelectorAll("button")[round % 2]),
+  state: (target) => ({
+    active: target.querySelector("[data-active]")?.textContent,
+    said: target.querySelector('[aria-current="page"]')?.textContent,
+  }),
+  last: { active: "1", said: "1" },
 };
 
 const chosenOf = (selector: string): Pick<Case, "act" | "state"> => ({
@@ -562,6 +572,30 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         onInput={(event) => changed(event.currentTarget.value)}
       />
     )),
+  },
+  Pagination: {
+    "pressed on its pages": {
+      view: holding(1, ({ given, changed }) => (
+        <Pagination
+          data-testid="target"
+          total={3}
+          withControls={false}
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      ...pageShown,
+    },
+  },
+  PaginationRoot: {
+    "pressed on its pages": {
+      view: holding(1, ({ given, changed }) => (
+        <Pagination.Root data-testid="target" total={3} value={given()} onChange={changed}>
+          <Pagination.Items />
+        </Pagination.Root>
+      )),
+      ...pageShown,
+    },
   },
   PinInput: {
     alone: pinInputOf(

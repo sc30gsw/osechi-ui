@@ -401,13 +401,17 @@ export function libraryStylesheet(
   );
 }
 
+const layerOrderOfNoStyles = "@layer ;";
+
 export function extensionStylesheet(
   name: string,
   rules: readonly Rule[],
   variables: readonly Variables[],
 ): string {
   const { css, tokens } = tokensPerScheme(
-    stylexPlugin.processStylexRules([...rules], { useLayers: true }),
+    stylexPlugin
+      .processStylexRules([...rules], { useLayers: true })
+      .replace(layerOrderOfNoStyles, ""),
     defaultColorScheme,
   );
   const [token] = tokens.light;

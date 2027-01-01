@@ -28,5 +28,5 @@ The package exports each component below with its props type, such as `DeviceFra
 
 - `DeviceFrame`, with `DeviceFrameProps`
 - `HoldConfirm`, with `HoldConfirmProps`
-- `SlideConfirm`, with `SlideConfirmProps`
 - `SendButton`, with `SendButtonProps`
+- `SlideConfirm`, with `SlideConfirmProps`

@@ -172,14 +172,13 @@ type Sends =
       onSend?: never;
       onError?: never;
       resetAfter?: never;
-      /** Where the sending of the form is, which the app knows. */
       status: ActionStatus;
     }
   | {
       type?: "button";
       /** Runs on a press. The button is `pending` until its promise settles, for 300 ms at least. A text field that has the focus keeps it, so its `change` has not fired yet: read what its `input` gave. */
       onSend: () => unknown;
-      /** Where the sending is, for an app that holds it. The promise of `onSend` and `resetAfter` then change nothing. */
+      /** Where the sending is, for an app that holds it, and always with `submit`. The promise of `onSend` and `resetAfter` then change nothing. */
       status?: ActionStatus;
       /** How long `done` stays before the button can be used again, in milliseconds. `Infinity` keeps it for ever. Read when the sending ends. */
       resetAfter?: number;
@@ -187,37 +186,37 @@ type Sends =
       onError?: (error: unknown) => void;
     };
 
-export type SendButtonProps = Sends &
-  Omit<
-    ElementProps<
-      "button",
-      typeof styles,
-      {
-        /** Draws what stands before the label, and once more what flies off while the button sends. Without it a paper plane does. */
-        icon?: () => JSX.Element;
-        /** Names the button while it sends, and is read out. Shown only where the user asks for less motion, and with `unstyled`. */
-        pendingLabel: string;
-        /** Shown beside a tick once it is sent, and read out. */
-        doneLabel: JSX.Element;
-        /** Shown beside a cross once it has failed, and read out. */
-        failedLabel: JSX.Element;
-        /** Not taken. Use `onSend`. */
-        onClick?: never;
-        autoContrast?: ButtonProps["autoContrast"];
-        children?: ButtonProps["children"];
-        color?: ButtonProps["color"];
-        disabled?: ButtonProps["disabled"];
-        fullWidth?: ButtonProps["fullWidth"];
-        gradient?: ButtonProps["gradient"];
-        loaderProps?: ButtonProps["loaderProps"];
-        radius?: ButtonProps["radius"];
-        size?: ButtonProps["size"];
-        variant?: ButtonProps["variant"];
-      },
-      Exclude<keyof typeof buttonClassesWithoutLoader, "root" | "section">
-    >,
-    "type" | "bd" | "bg"
-  >;
+export type SendButtonProps = ElementProps<
+  "button",
+  typeof styles,
+  Sends & {
+    /** Draws what stands before the label, and once more what flies off while the button sends. Without it a paper plane does. */
+    icon?: () => JSX.Element;
+    /** Names the button while it sends, and is read out. Shown only where the user asks for less motion, and with `unstyled`. */
+    pendingLabel: string;
+    /** Shown beside a tick once it is sent, and read out. */
+    doneLabel: JSX.Element;
+    /** Shown beside a cross once it has failed, and read out. */
+    failedLabel: JSX.Element;
+    /** Not taken. Use `onSend`. */
+    onClick?: never;
+    /** Not taken. The shape that narrows cannot follow it. Use `variant` and `color`. */
+    bd?: never;
+    /** Not taken. The shape that narrows cannot follow it. Use `variant` and `color`. */
+    bg?: never;
+    autoContrast?: ButtonProps["autoContrast"];
+    children?: ButtonProps["children"];
+    color?: ButtonProps["color"];
+    disabled?: ButtonProps["disabled"];
+    fullWidth?: ButtonProps["fullWidth"];
+    gradient?: ButtonProps["gradient"];
+    loaderProps?: ButtonProps["loaderProps"];
+    radius?: ButtonProps["radius"];
+    size?: ButtonProps["size"];
+    variant?: ButtonProps["variant"];
+  },
+  Exclude<keyof typeof buttonClassesWithoutLoader, "root" | "section">
+>;
 
 const defaults = defaultsOf<SendButtonProps>("SendButton")({ resetAfter: 2000 });
 

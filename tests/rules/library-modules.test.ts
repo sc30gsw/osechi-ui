@@ -1059,6 +1059,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     reason: "a theme shows no ring",
   },
   {
+    file: "packages/animated/src/SendButton.tsx",
+    property: "outlineStyle",
+    value: '{default:null,[isAway]:"none"}',
+    alone: true,
+    reason:
+      "the shape that narrows draws the ring while the button sends and until it can send again, so the ring stays on what is seen",
+  },
+  {
     file: "packages/core/src/Tree.tsx",
     property: "outline",
     value: '{default:null,":focus":"none"}',

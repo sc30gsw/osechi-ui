@@ -1,27 +1,15 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { ModalProps, TourProps } from "#/src/index.ts";
 import { framesDrawn } from "#/tests/moments.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
-import {
-  openSolidDiagnosticsGate,
-  type SolidDiagnosticsGate,
-} from "../../../tests/support/solid-diagnostics.ts";
+import { focusIsOn, refusesDiagnostics } from "#/tests/tour-pages.tsx";
 
 const { Modal, Popover, Tour } = library;
 
-let gate: SolidDiagnosticsGate;
-
-beforeEach(() => {
-  gate = openSolidDiagnosticsGate({ exclusive: true });
-});
-
-afterEach(() => {
-  for (const node of document.querySelectorAll("[data-osechi-shared-portal-node]")) node.remove();
-  expect(gate.finishDescribed()).toEqual([]);
-});
+refusesDiagnostics();
 
 const still = { transitionProps: { duration: 0 } } as const;
 
@@ -34,9 +22,6 @@ const buttonOf = (name: string) =>
   [...document.querySelectorAll<HTMLElement>(".osechi-Tour-navigationButton")].find(
     (button) => button.textContent === name,
   );
-
-const focusIsOn = (element: () => Element | null | undefined) =>
-  expect.poll(() => document.activeElement === element()).toBe(true);
 
 function overAModal({
   modal = {},

@@ -1,9 +1,36 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, flush, For } from "solid-js";
+import { afterEach, beforeEach, expect } from "vite-plus/test";
 import type { TourProps, TourStepProps } from "#/src/index.ts";
 import { library, type Log, shown } from "#/tests/popover-pages.tsx";
+import {
+  openSolidDiagnosticsGate,
+  type SolidDiagnosticsGate,
+} from "../../../tests/support/solid-diagnostics.ts";
 
 const { DirectionProvider, Tour } = library;
+
+export function refusesDiagnostics(): void {
+  let gate: SolidDiagnosticsGate;
+  beforeEach(() => {
+    gate = openSolidDiagnosticsGate({ exclusive: true });
+  });
+  afterEach(() => {
+    for (const node of document.querySelectorAll("[data-osechi-shared-portal-node]")) node.remove();
+    window.scrollTo(0, 0);
+    expect(gate.finishDescribed()).toEqual([]);
+  });
+}
+
+export const focusIsOn = (element: () => Element | null | undefined) =>
+  expect.poll(() => document.activeElement === element()).toBe(true);
+
+export const boxOf = (element: Element) => element.getBoundingClientRect();
+
+export const middleOf = (element: Element): [number, number] => {
+  const { left, top, width, height } = boxOf(element);
+  return [left + width / 2, top + height / 2];
+};
 
 export type At = {
   readonly left: number;

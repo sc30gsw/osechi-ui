@@ -38,10 +38,10 @@ A break of the browser replay names the last steps it took on the page.
 
 - tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The tooltip comes and goes at once: `transitionProps` has a duration of 0.
-- The replay uses Escape for `dismiss`. Skip, the close button and a press on the overlay call the same `close`, which `packages/core/tests/tour.browser.test.tsx` checks.
+- The replay uses Escape for `dismiss`. Skip, the close button and a press on the overlay call the same `close`, which `tour.browser.test.tsx` and `tour-focus.browser.test.tsx` in `packages/core/tests` check.
 
 ## What this does not check
 
-- Where the tooltip, the hole and the beacons lie, the focus, the scroll to a target and the top layer, which `packages/core/tests/tour.browser.test.tsx` and `packages/core/tests/tour-top-layer.browser.test.tsx` check.
+- Where the tooltip, the hole and the beacons lie, the focus, the scroll to a target and the top layer, which `tour-place`, `tour-beacons`, `tour-focus`, `tour-scroll` and `tour-top-layer.browser.test.tsx` in `packages/core/tests` check.
 - `Tour.Root` in the replay. It shares `createTourBase`, and the `Tour` entries of `verify-component-spec` check it.
-- The keys in a page written right to left, which `packages/core/tests/tour.browser.test.tsx` checks.
+- The keys in a page written right to left, which `packages/core/tests/tour-focus.browser.test.tsx` checks.

@@ -25,7 +25,7 @@ const own = stylex.create({
   root: {
     "--app-shell-footer-z-index": {
       default: "var(--app-shell-z-index)",
-      [inPage]: appShellShape.overWhatScrolls,
+      [inPage]: appShellShape.barsInPage,
     },
     borderBlockStartWidth: { default: 0, [withLine]: appShellShape.border },
     bottom: 0,
@@ -46,7 +46,7 @@ export type AppShellFooterProps = ElementProps<
   {
     /** Draws a line of one pixel on the edge that faces the content. The `withBorder` of the `AppShell` unless given. */
     withBorder?: boolean;
-    /** The `z-index` of the section. The `zIndex` of the `AppShell` unless given. */
+    /** The `z-index` of the section. Unless given, the `zIndex` of the `AppShell`, and at least 1 with `mode="static"`. */
     zIndex?: VariableProp<
       typeof appShellFooterVariables,
       "app-shell-footer-z-index",

@@ -287,6 +287,16 @@ test.for([
   ["the footer over the aside", "footer", { aside: beside }],
   ["the navbar down to the bottom in the alt layout", "navbar", { navbar: beside, layout: "alt" }],
   ["an open navbar that covers the content", "navbar", { navbar: overTheContent }],
+  [
+    "an open navbar that covers the content with zIndex 0",
+    "navbar",
+    { navbar: overTheContent, zIndex: 0 },
+  ],
+  [
+    "the navbar down to the bottom in the alt layout with zIndex 0",
+    "navbar",
+    { navbar: beside, layout: "alt", zIndex: 0 },
+  ],
 ] as const)("at the bottom of a shell that scrolls the user sees %s", ([, seen, props]) => {
   expect(partAt("bottom", props)).toBe(seen);
 });

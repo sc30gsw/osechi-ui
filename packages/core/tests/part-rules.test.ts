@@ -15,7 +15,7 @@ const { headingLevels, headingOf, isHeading } = (await import(
   join(dist, "headings.js")
 )) as typeof Headings;
 const { isNamedSize } = (await import(join(dist, "named-size.js"))) as typeof NamedSize;
-const { ariaName, givenAttributes, givenUnder } = (await import(
+const { ariaName, givenAttributes, givenToAComponent, givenUnder } = (await import(
   join(dist, "part-attributes.js")
 )) as typeof PartAttributes;
 const { given, rendersSomething } = (await import(
@@ -87,6 +87,7 @@ test("the attributes given to a part leave out handlers, refs, properties, refus
   const attributes = Object({
     root: {
       "ARIA-Busy": true,
+      "aria-level": 2,
       "data-aria-x": true,
       hidden: false,
       title: "Given",
@@ -107,6 +108,7 @@ test("the attributes given to a part leave out handlers, refs, properties, refus
 
   expect(givenAttributes({ attributes }, "root", (key) => key === "role")).toEqual({
     "aria-busy": "true",
+    "aria-level": 2,
     "data-aria-x": true,
     hidden: false,
     title: "Given",
@@ -125,6 +127,14 @@ test("the value given under an attribute's name is the last one written in any c
   expect(givenUnder({ "aria-busy": false }, "aria-busy")).toBe("false");
   expect(givenUnder({ title: "a" }, "aria-busy")).toBeUndefined();
   expect(givenUnder(undefined, "aria-busy")).toBeUndefined();
+});
+
+test("the attributes of a part that is a component are its props, but for the ones it reads itself, which it writes as attributes of its root", () => {
+  expect(givenToAComponent({ title: "a" })).toEqual({ title: "a" });
+  expect(givenToAComponent({ title: "a", size: 2 })).toEqual({
+    title: "a",
+    wrappedTheme: { rootAttributes: { size: 2 } },
+  });
 });
 
 const themeOf = (name: string, entry: object) => ({ components: { [name]: entry } });

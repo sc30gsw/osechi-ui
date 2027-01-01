@@ -30,15 +30,21 @@ function configuratorInputOf(meta: ConfiguredMeta): ConfiguratorInput {
 
 type ConfiguratorStory = {
   readonly render: (args: Record<string, unknown>, context: { readonly id: string }) => JSX.Element;
-  readonly parameters: BlankArgsParameters & { readonly docs: { readonly canvas: object } };
+  readonly parameters: BlankArgsParameters & {
+    readonly docs: { readonly canvas: object; readonly story: object };
+  };
 };
 
 const canvasWithoutItsSource = { sourceState: "none", withToolbar: false } as const;
+const drawnInThePage = { inline: true } as const;
 
 export function configuratorOf(meta: ConfiguredMeta): ConfiguratorStory {
   const input = configuratorInputOf(meta);
   return {
-    parameters: { ...takesBlankArgs, docs: { canvas: canvasWithoutItsSource } },
+    parameters: {
+      ...takesBlankArgs,
+      docs: { canvas: canvasWithoutItsSource, story: drawnInThePage },
+    },
     render: (args, context) => (
       <Configurator
         input={input}

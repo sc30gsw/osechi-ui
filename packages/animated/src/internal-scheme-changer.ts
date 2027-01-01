@@ -1,32 +1,16 @@
 import { growTheNewPageFrom, middleOf } from "#/src/internal-circle.ts";
-import { handOnPressesOver } from "#/src/internal-covered-presses.ts";
-import {
-  handsPressOn,
-  noSchemeChange,
-  type SchemeChange,
-  schemeChangeAfter,
-  type SchemeChangeEvent,
-} from "#/src/internal-scheme-change.ts";
+import { createCoveredPresses } from "#/src/internal-covered-presses.ts";
 
 export function createSchemeChanger(toggle: () => void) {
-  let change: SchemeChange = noSchemeChange;
+  const presses = createCoveredPresses();
   let newest: ViewTransition | undefined;
-  let stopListening: (() => void) | undefined;
-  const take = (event: SchemeChangeEvent) => (change = schemeChangeAfter(change, event));
   return (button: HTMLElement, duration: number): void => {
     const middle = middleOf(button);
-    stopListening ??= handOnPressesOver(button, (place) => handsPressOn(change, place));
-    take("press");
-    const transition = document.startViewTransition(() => {
-      take("capture");
-      toggle();
-    });
+    presses.cover(button);
+    const transition = document.startViewTransition(toggle);
     newest = transition;
     const end = () => {
-      if (transition !== newest) return;
-      take("end");
-      stopListening?.();
-      stopListening = undefined;
+      if (transition === newest) presses.uncover();
     };
     transition.ready.then(
       () => growTheNewPageFrom(middle, duration),

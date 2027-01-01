@@ -1,39 +1,85 @@
-import type { PressPlace } from "#/src/internal-scheme-change.ts";
+import {
+  type CoveredPress,
+  coveredPressAfter,
+  type CoveredPressEvent,
+  hearsPresses,
+  noCoveredPress,
+} from "#/src/internal-covered-press.ts";
 
-const pressEvents = [
-  "pointerdown",
-  "touchstart",
-  "mousedown",
-  "pointerup",
-  "mouseup",
-  "click",
-] as const;
-
-function isOver(element: Element, event: MouseEvent | TouchEvent): boolean {
+function isOver(element: Element, event: MouseEvent): boolean {
   const { left, right, top, bottom } = element.getBoundingClientRect();
-  const isInside = ({ clientX, clientY }: MouseEvent | Touch) =>
-    clientX >= left && clientX <= right && clientY >= top && clientY <= bottom;
-  return "touches" in event ? Array.from(event.touches).some(isInside) : isInside(event);
+  return (
+    event.clientX >= left && event.clientX < right && event.clientY >= top && event.clientY < bottom
+  );
 }
 
-export function handOnPressesOver(
-  button: HTMLElement,
-  takes: (place: PressPlace) => boolean,
-): () => void {
-  const handOn = (event: MouseEvent | TouchEvent) => {
-    const place = event.target === document.documentElement ? "cover" : "button";
-    if (!takes(place) || !isOver(button, event)) return;
-    event.stopImmediatePropagation();
-    if (event.type === "mousedown") event.preventDefault();
-    if (event.type === "click") button.click();
+const isOnTheCover = (event: Event) => event.target === document.documentElement;
+const isFromAPointer = (click: MouseEvent) => click.detail > 0;
+
+function isOnTop(button: HTMLElement): boolean {
+  const { left, top, width, height } = button.getBoundingClientRect();
+  const root = button.getRootNode();
+  const hit =
+    "elementFromPoint" in root && typeof root.elementFromPoint === "function"
+      ? root.elementFromPoint(left + width / 2, top + height / 2)
+      : null;
+  return button.contains(hit);
+}
+
+export function createCoveredPresses() {
+  let press: CoveredPress = noCoveredPress;
+  let listening: AbortController | undefined;
+  const take = (event: CoveredPressEvent) => {
+    press = coveredPressAfter(press, event);
+    if (hearsPresses(press)) return;
+    listening?.abort();
+    listening = undefined;
   };
-  const listening = new AbortController();
-  for (const type of pressEvents) {
-    window.addEventListener(type, handOn, {
-      capture: true,
-      passive: type === "touchstart",
-      signal: listening.signal,
-    });
-  }
-  return () => listening.abort();
+  const listenFor = (button: HTMLElement) => {
+    listening = new AbortController();
+    const options = { capture: true, signal: listening.signal };
+    const keepFromThePage = (event: Event) => {
+      if (press.held && isOnTheCover(event)) event.stopImmediatePropagation();
+    };
+    window.addEventListener(
+      "pointerdown",
+      (event) => {
+        const isOnTheButton = isOnTheCover(event) || event.composedPath().includes(button);
+        take(isOnTheButton && isOver(button, event) ? "down" : "down elsewhere");
+        if (press.held) button.setPointerCapture(event.pointerId);
+        keepFromThePage(event);
+      },
+      options,
+    );
+    window.addEventListener("touchstart", keepFromThePage, { ...options, passive: true });
+    window.addEventListener(
+      "mousedown",
+      (event) => {
+        if (press.held && isOnTheCover(event)) event.preventDefault();
+        keepFromThePage(event);
+      },
+      options,
+    );
+    window.addEventListener("pointercancel", () => take("release"), options);
+    window.addEventListener(
+      "click",
+      (event) => {
+        if (!press.held || !isFromAPointer(event)) return;
+        take("release");
+        const isOnTheButton = isOver(button, event);
+        if (isOnTheButton && !isOnTheCover(event)) return;
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        if (isOnTheButton) button.click();
+      },
+      options,
+    );
+  };
+  return {
+    cover: (button: HTMLElement) => {
+      if (!hearsPresses(press) && isOnTop(button)) listenFor(button);
+      take("cover");
+    },
+    uncover: () => take("uncover"),
+  };
 }

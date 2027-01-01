@@ -1,7 +1,7 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const model = "formal/color-scheme-toggle/ColorSchemeToggle.tla.ts";
-const kernel = "packages/animated/src/internal-scheme-change.ts";
+const kernel = "packages/animated/src/internal-covered-press.ts";
 const changer = "packages/animated/src/internal-scheme-changer.ts";
 const circle = "packages/animated/src/internal-circle.ts";
 const covered = "packages/animated/src/internal-covered-presses.ts";
@@ -14,6 +14,13 @@ const pressAgain =
 const beside = "a click beside the button while the circle grows changes nothing";
 const spreads =
   "a press spreads the new scheme from the middle of the button for as long as transitionDuration says";
+const heldOn = "a press that is held until the circle has ended counts";
+const draggedOn =
+  "a drag that starts beside the button and ends on it while the circle grows changes nothing";
+const letGoBeside =
+  "a press that is let go beside the button while the circle grows changes nothing";
+const coveredByAnother =
+  "a click while the circle grows on something that lies over the button changes nothing";
 const inAPopover =
   "a popover that holds the button stays open when the button is clicked or tapped while the circle grows";
 
@@ -41,35 +48,47 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "growing: change.waiting === 1 };",
-          with: "growing: false };",
+          replace: "return press.covered || press.held;",
+          with: "return false;",
         },
       ],
-      steps: [modelRun("aCircleGrowsOnlyOnItsCover"), pageRun(page, pressAgain)],
+      steps: [modelRun("theLastPressWins"), pageRun(page, pressAgain)],
     },
     {
-      name: "a press on the button itself is handed on too",
-      why: "It would count twice and leave the scheme as it was.",
+      name: "a press that is held when the circle ends is lost",
+      why: "The pointer went down on the picture, and the browser gives the press to the button only while the component holds the pointer.",
       edits: [
         {
           file: kernel,
-          replace: 'return place === "cover" && (',
-          with: "return (",
+          replace: "return press.covered || press.held;",
+          with: "return press.covered;",
         },
       ],
-      steps: [modelRun("aPressOnTheButtonCountsOnce")],
+      steps: [pageRun(page, heldOn)],
     },
     {
-      name: "a circle that ended is taken to grow on",
-      why: "A later click on the page over the button would count as a press.",
+      name: "a circle that ended is taken to cover the page",
+      why: "The component would go on listening to the whole page.",
       edits: [
         {
           file: kernel,
-          replace: "  return { waiting: change.waiting, growing: false };",
-          with: "  return change;",
+          replace: 'if (event === "uncover") return { covered: false, held: press.held };',
+          with: 'if (event === "uncover") return press;',
         },
       ],
-      steps: [modelRun("aCircleThatEndedIsOver")],
+      steps: [modelRun("theCoverIsKnown")],
+    },
+    {
+      name: "a pointer that goes down beside the button is held",
+      why: "A drag that ends on the button is no press of it.",
+      edits: [
+        {
+          file: kernel,
+          replace: 'held: event === "down" }',
+          with: 'held: event !== "release" }',
+        },
+      ],
+      steps: [modelRun("onlyAPressOverTheButtonIsHeld"), pageRun(page, draggedOn)],
     },
     {
       name: "a circle that a newer one replaced ends the newer one",
@@ -77,8 +96,8 @@ export default skillChecks({
       edits: [
         {
           file: changer,
-          replace: "      if (transition !== newest) return;\n",
-          with: "",
+          replace: "if (transition === newest) presses.uncover();",
+          with: "presses.uncover();",
         },
       ],
       steps: [pageRun(replay, everyStep)],
@@ -89,11 +108,35 @@ export default skillChecks({
       edits: [
         {
           file: covered,
-          replace: " || !isOver(button, event)",
-          with: "",
+          replace: "isOnTheButton && isOver(button, event) ? ",
+          with: "isOnTheButton ? ",
         },
       ],
       steps: [pageRun(page, beside)],
+    },
+    {
+      name: "a press that is let go beside the button counts",
+      why: "At rest a button does not take such a press either.",
+      edits: [
+        {
+          file: covered,
+          replace: "const isOnTheButton = isOver(button, event);",
+          with: "const isOnTheButton = true;",
+        },
+      ],
+      steps: [pageRun(page, letGoBeside)],
+    },
+    {
+      name: "a press on something that lies over the button counts",
+      why: "The button was not what the user saw and pressed.",
+      edits: [
+        {
+          file: covered,
+          replace: "if (!hearsPresses(press) && isOnTop(button))",
+          with: "if (!hearsPresses(press))",
+        },
+      ],
+      steps: [pageRun(page, coveredByAnother)],
     },
     {
       name: "the page hears the press that is handed on",
@@ -101,8 +144,8 @@ export default skillChecks({
       edits: [
         {
           file: covered,
-          replace: "    event.stopImmediatePropagation();\n",
-          with: "",
+          replace: "if (press.held && isOnTheCover(event)) event.stopImmediatePropagation();",
+          with: "void event;",
         },
       ],
       steps: [pageRun(page, inAPopover)],

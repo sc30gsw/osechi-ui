@@ -1,27 +1,27 @@
 ---
 name: verify-formal-color-scheme-toggle
-description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/animated/src/internal-scheme-change.ts, which colour scheme a ColorSchemeToggle ends in as it is pressed by key and by pointer before the browser has drawn the new page, while the circle grows over the page and after it, with the animation on or off, and replays every step of the model's state graph against the built component in the browser project. Use when a change edits ColorSchemeToggle, packages/animated/src/internal-scheme-change.ts, packages/animated/src/internal-scheme-changer.ts, packages/animated/src/internal-circle.ts, packages/animated/src/internal-covered-presses.ts, formal/color-scheme-toggle or packages/animated/tests.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/animated/src/internal-covered-press.ts, which colour scheme a ColorSchemeToggle ends in as it is pressed by key and by a pointer that goes down and up over the button or beside it, before the browser has drawn the new page, while the circle grows over the page and after it, with the animation on or off, and replays every step of the model's state graph against the built component in the browser project. Use when a change edits ColorSchemeToggle, packages/animated/src/internal-covered-press.ts, packages/animated/src/internal-scheme-changer.ts, packages/animated/src/internal-circle.ts, packages/animated/src/internal-covered-presses.ts, formal/color-scheme-toggle or packages/animated/tests.
 ---
 
 # Verify formal color scheme toggle
 
 ## The promise
 
-Every press counts once. However fast the presses come, the page ends in the scheme that their number means. While the circle grows, the browser's picture of the page lies over the button and takes the pointer, and a press on the picture over the button counts as a press on the button. Once the circle has ended, the component hears nothing outside the button.
+Every press counts once. However fast the presses come, the page ends in the scheme that their number means. While the circle grows, the browser's picture of the page lies over the button and takes the pointer, and a press on the picture over the button counts as a press on the button. A press that is held until the circle has ended counts too. A press that starts or ends beside the button counts no more than it does at rest. Once the circle has ended and the pointer is up, the component hears nothing outside the button.
 
-`formal/color-scheme-toggle/ColorSchemeToggle.tla.ts` is the model of that behaviour. Its steps call the kernel in `packages/animated/src/internal-scheme-change.ts`, through which the component decides whether it hands a press on, so tla-ts checks the model's rules on the code that ships. `packages/animated/tests/color-scheme-toggle-model.browser.test.tsx` ties the model to the component: it takes every step from every state in a page whose view transitions the test moves by hand, and compares the scheme, `aria-pressed` and the cover.
+`formal/color-scheme-toggle/ColorSchemeToggle.tla.ts` is the model of that behaviour. Its steps call the kernel in `packages/animated/src/internal-covered-press.ts`, through which the component decides whether it hands a press on, so tla-ts checks the model's rules on the code that ships. `packages/animated/tests/color-scheme-toggle-model.browser.test.tsx` ties the model to the component: it takes every step from every state in a page whose view transitions the test moves by hand, and compares the scheme, `aria-pressed` and the cover.
 
 ## Covered code
 
 | Covered code | What this skill checks |
 | --- | --- |
-| `packages/animated/src/internal-scheme-change.ts`: `schemeChangeAfter`, `handsPressOn` | The pure kernel that counts the changes the browser has not drawn yet, and decides whether a press is handed on. |
-| `packages/animated/src/internal-scheme-changer.ts`: `createSchemeChanger` | That each press changes the scheme once, in the order of the presses, and that the listeners go with the last circle. |
+| `packages/animated/src/internal-covered-press.ts`: `coveredPressAfter`, `hearsPresses` | The pure kernel that holds whether the picture may cover the button and whether a press on it is held, and decides when the component listens to the page. |
+| `packages/animated/src/internal-scheme-changer.ts`: `createSchemeChanger` | That each press changes the scheme once, in the order of the presses, and that only the last circle uncovers the page. |
 | `packages/animated/src/internal-circle.ts` | That the circle starts at the middle of the button, reaches the farthest corner and takes `transitionDuration`. |
-| `packages/animated/src/internal-covered-presses.ts` | That a press on the picture over the button reaches the button and no other listener of the page. |
+| `packages/animated/src/internal-covered-presses.ts` | That a press on the picture over the button reaches the button and no other listener of the page, also when it is held until the circle has ended. |
 | `packages/animated/src/ColorSchemeToggle.tsx` | When the scheme changes at once. |
 | `formal/color-scheme-toggle` | The model `ColorSchemeToggle.tla.ts`, its chart setup and its view. |
-| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts and the states its `.chart.ts` gives, 19 states. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts and the states its `.chart.ts` gives, 79 states. |
 | `packages/animated/tests/color-scheme-toggle-model.browser.test.tsx` | The replay of the whole graph. |
 | `packages/animated/tests/color-scheme-toggle.browser.test.tsx` | The same presses with the view transitions of each engine. |
 
@@ -36,8 +36,7 @@ When the kernel or the model changes, run `node scripts/check-model-guards.ts fo
 ## What holds
 
 - Once no change waits for the browser, the page shows the scheme that the number of presses means.
-- A press on the cover over the button is handed on, and a press on the button itself is not, so neither counts twice.
-- A circle grows only while its picture covers the page.
+- The component knows when a picture may cover the page, and only a press that went down over the button is held.
 - At rest no press outside the button is heard.
 - Every press is shown in the end, as long as the browser goes on drawing.
 
@@ -49,6 +48,6 @@ When the kernel or the model changes, run `node scripts/check-model-guards.ts fo
 
 ## What this does not check
 
-- Two buttons that are pressed in turn while one circle grows. The newer circle replaces the older one, and each press still changes the scheme.
+- A second toggle on the same page. While the circle of one grows, the picture covers the other as it covers the rest of the page, and a click on the other is lost. Its keys still count.
 - A view transition that the app starts itself while the circle grows.
 - How smooth the circle is. No check counts the frames.

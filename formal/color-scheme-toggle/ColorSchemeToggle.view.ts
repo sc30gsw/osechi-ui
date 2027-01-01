@@ -1,27 +1,24 @@
 import type { TlaValue } from "#/scripts/formal/tla-value.ts";
 
-export const title = "The colour scheme as its toggle is pressed while a change still runs";
+export const title = "A press of the colour scheme toggle while its circle covers the page";
 
-type ToggleVars = {
-  waiting: TlaValue;
-  growing: TlaValue;
-  dark: TlaValue;
-  wantsDark: TlaValue;
-  covered: TlaValue;
-};
+type ToggleVars = { waiting: TlaValue; pictured: TlaValue; down: TlaValue };
 
-export function state({ waiting, dark, covered }: ToggleVars): string {
-  const scheme = dark === true ? "Dark" : "Light";
-  if (waiting === 1) return `${scheme}, one change waits`;
-  if (waiting !== 0) return `${scheme}, more changes wait`;
-  return covered === true ? `${scheme}, its circle grows` : `${scheme}, at rest`;
+function pageOf({ waiting, pictured }: ToggleVars): string {
+  if (waiting !== 0) return "A change waits for the browser";
+  return pictured === true ? "The circle covers the page" : "At rest";
 }
 
-export function step(action: string, before: ToggleVars, after: ToggleVars): string {
-  if (action === "key" || action === "pointer") {
-    return before.waiting === after.waiting ? "a press without the circle" : "a press";
-  }
+export function state(vars: ToggleVars): string {
+  if (vars.down === "up") return pageOf(vars);
+  return `${pageOf(vars)}, pointer down ${vars.down === "elsewhere" ? "elsewhere" : "over the button"}`;
+}
+
+export function step(action: string): string {
+  if (action === "key") return "a key presses the button";
+  if (action === "pointerDown") return "the pointer goes down";
+  if (action === "pointerUp") return "the pointer goes up";
   if (action === "capture") return "the browser has its picture of the page";
-  if (action === "end") return "the circle has covered the page";
+  if (action === "end") return "the circle ends";
   throw new Error(`${action} is no action of the colour scheme toggle model.`);
 }

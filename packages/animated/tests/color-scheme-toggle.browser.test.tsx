@@ -1,6 +1,6 @@
 import { Popover } from "@osechi/core";
 import { expect, test, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { commands, userEvent } from "vite-plus/test/browser";
 import { builtStylesheetLoaded } from "../../carousel/tests/support/built-stylesheet.ts";
 import { buttonName, mounted } from "#/tests/support/toggle.tsx";
 
@@ -79,6 +79,62 @@ test("a click beside the button while the circle grows changes nothing", async (
   expect(scheme()).toBe("dark");
 });
 
+test("a press that is held until the circle has ended counts", async () => {
+  const { button, scheme, saved } = mounted(() => (
+    <ColorSchemeToggle aria-label={buttonName} transitionDuration={aWhile} />
+  ));
+  const at = inTheMiddleOf(button);
+  await userEvent.click(button);
+  await circleGrows();
+  await commands.holdPointerAt(at);
+  await pageIsStill();
+  await commands.releasePointerAt(at);
+  await expect.poll(scheme).toBe("light");
+  expect(saved).toEqual(["dark", "light"]);
+});
+
+test("a drag that starts beside the button and ends on it while the circle grows changes nothing", async () => {
+  const { button, scheme } = mounted(() => (
+    <ColorSchemeToggle aria-label={buttonName} transitionDuration={aWhile} />
+  ));
+  const { x, y } = inTheMiddleOf(button);
+  await userEvent.click(button);
+  await circleGrows();
+  await commands.holdPointerAt({ x: x + 200, y: y + 200 });
+  await commands.releasePointerAt({ x, y });
+  await pageIsStill();
+  expect(scheme()).toBe("dark");
+});
+
+test("a press that is let go beside the button while the circle grows changes nothing", async () => {
+  const { button, scheme } = mounted(() => (
+    <ColorSchemeToggle aria-label={buttonName} transitionDuration={aWhile} />
+  ));
+  const { x, y } = inTheMiddleOf(button);
+  await userEvent.click(button);
+  await circleGrows();
+  await commands.holdPointerAt({ x, y });
+  await commands.releasePointerAt({ x: x + 200, y: y + 200 });
+  await pageIsStill();
+  expect(scheme()).toBe("dark");
+});
+
+test("a click while the circle grows on something that lies over the button changes nothing", async () => {
+  const { button, scheme } = mounted(() => (
+    <>
+      <ColorSchemeToggle aria-label={buttonName} transitionDuration={aWhile} />
+      <div style={{ position: "fixed", inset: 0 }} />
+    </>
+  ));
+  const at = inTheMiddleOf(button);
+  button.click();
+  await circleGrows();
+  await commands.holdPointerAt(at);
+  await commands.releasePointerAt(at);
+  await pageIsStill();
+  expect(scheme()).toBe("dark");
+});
+
 test("ten fast presses end in the scheme that ten presses mean, and eleven in the other", async () => {
   const { button, scheme, saved } = mounted(() => (
     <ColorSchemeToggle aria-label={buttonName} transitionDuration={aWhile} />
@@ -110,12 +166,12 @@ test("a popover that holds the button stays open when the button is clicked or t
   await userEvent.click(button);
   await circleGrows();
   await isShown();
-  const { x, y } = inTheMiddleOf(button);
+  const at = inTheMiddleOf(button);
+  await commands.holdPointerAt(at);
   const touch = new Event("touchstart", { bubbles: true, cancelable: true });
-  Object.assign(touch, { touches: [{ clientX: x, clientY: y }] });
   document.documentElement.dispatchEvent(touch);
   expect(touch.defaultPrevented, "a prevented touch makes no click").toBe(false);
-  await clickTheCoverOver(button);
+  await commands.releasePointerAt(at);
   await expect.poll(scheme).toBe("light");
   await pageIsStill();
   await isShown();

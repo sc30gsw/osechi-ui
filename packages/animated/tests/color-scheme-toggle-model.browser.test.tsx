@@ -49,13 +49,19 @@ function browserMovedByHand() {
   };
 }
 
-function clickAtTheMiddleOf(button: HTMLElement, target: Element) {
+function pointAtTheMiddleOf(
+  button: HTMLElement,
+  type: "pointerdown" | "click",
+  target: Element,
+  over: boolean,
+) {
   const { left, top, width, height } = button.getBoundingClientRect();
   target.dispatchEvent(
-    new MouseEvent("click", {
+    new PointerEvent(type, {
       bubbles: true,
       cancelable: true,
-      clientX: left + width / 2,
+      detail: Number(type === "click"),
+      clientX: left + width / 2 + (over ? 0 : 300),
       clientY: top + height / 2,
     }),
   );
@@ -65,20 +71,36 @@ function modelledToggle() {
   const browser = browserMovedByHand();
   const [animated, setAnimated] = createSignal(true);
   const toggle = mounted(() => <ColorSchemeToggle aria-label={buttonName} animated={animated()} />);
+  let downOn: Element = document.body;
+  let isCaptured = false;
+  vi.spyOn(toggle.button, "setPointerCapture").mockImplementation(() => {
+    downOn = toggle.button;
+    isCaptured = true;
+  });
+  const shownAt = (over: boolean) => {
+    if (browser.isCovered()) return document.documentElement;
+    return over ? toggle.button : document.body;
+  };
   const pressed = (how: string, press: () => void) => {
     setAnimated(how === "true");
     flush();
     press();
   };
-  const steps: Readonly<Record<string, (how: string) => void>> = {
+  const steps: Readonly<Record<string, (...parameters: string[]) => void>> = {
     key: (how) => pressed(how, () => toggle.button.click()),
-    pointer: (how) =>
-      pressed(how, () =>
-        clickAtTheMiddleOf(
-          toggle.button,
-          browser.isCovered() ? document.documentElement : toggle.button,
-        ),
-      ),
+    pointerDown: (over) => {
+      const isOver = over === "true";
+      downOn = shownAt(isOver);
+      isCaptured = false;
+      pointAtTheMiddleOf(toggle.button, "pointerdown", downOn, isOver);
+    },
+    pointerUp: (over, how) =>
+      pressed(how, () => {
+        const isOver = over === "true";
+        const isWhereItWent = isCaptured || downOn === shownAt(isOver);
+        const target = isWhereItWent ? downOn : document.documentElement;
+        pointAtTheMiddleOf(toggle.button, "click", target, isOver);
+      }),
     capture: browser.capture,
     end: browser.end,
   };
@@ -86,7 +108,7 @@ function modelledToggle() {
     act: async ({ action, label, parameters }: GraphEdge) => {
       const step = steps[action];
       if (step === undefined) throw new Error(`the page takes no step ${label}.`);
-      step(parameters.map(String).join());
+      step(...parameters.map(String));
       for (let round = 0; round < 6; round += 1) await Promise.resolve();
       flush();
     },
@@ -109,9 +131,9 @@ test(
       queue.push(async () => {
         const toggle = modelledToggle();
         for (const step of steps) await toggle.act(step);
-        const { dark, covered } = varsOf(graph, edge.to);
+        const { dark, pictured } = varsOf(graph, edge.to);
         const shown = JSON.stringify(toggle.shown());
-        if (shown !== JSON.stringify({ dark, pressed: dark, covered })) {
+        if (shown !== JSON.stringify({ dark, pressed: dark, covered: pictured })) {
           wrong.push(`${steps.map(({ label }) => label).join(" ")}: ${shown}`);
         }
         toggle.leave();

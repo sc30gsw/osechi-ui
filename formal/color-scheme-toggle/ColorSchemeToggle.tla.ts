@@ -1,71 +1,83 @@
 import { TLA } from "tla";
 import {
-  handsPressOn,
-  noSchemeChange,
-  schemeChangeAfter,
-  type SchemeChangeEvent,
-} from "#/packages/animated/src/internal-scheme-change.ts";
+  coveredPressAfter,
+  type CoveredPressEvent,
+  hearsPresses,
+  noCoveredPress,
+} from "#/packages/animated/src/internal-covered-press.ts";
 
 const mostPresses = 4;
 
 let presses = 0;
 let waiting = 0;
-let growing = false;
+let pictured = false;
 let dark = false;
 let wantsDark = false;
-let covered = false;
+let down: "up" | "over the button" | "elsewhere" = "up";
+let covered: boolean = noCoveredPress.covered;
+let held: boolean = noCoveredPress.held;
 
-const take = (event: SchemeChangeEvent) => {
-  const next = schemeChangeAfter({ waiting, growing }, event);
-  waiting = next.waiting;
-  growing = next.growing;
+const take = (event: CoveredPressEvent) => {
+  const next = coveredPressAfter({ covered, held }, event);
+  covered = next.covered;
+  held = next.held;
 };
+const isHeard = () => hearsPresses({ covered, held });
 
-const pressCounts = (animated: boolean) => {
-  presses += 1;
-  wantsDark = !wantsDark;
+const change = (animated: boolean) => {
   if (!animated) {
     dark = !dark;
     return;
   }
-  covered = false;
-  take("press");
+  take("cover");
+  pictured = false;
+  waiting += 1;
 };
 
 export const key = (animated: boolean) => {
   if (presses === mostPresses) return;
-  pressCounts(animated);
+  if (down !== "up" && !isHeard()) return;
+  presses += 1;
+  wantsDark = !wantsDark;
+  change(animated);
 };
 
-export const pointer = (animated: boolean) => {
-  if (presses === mostPresses) return;
-  const handedOn = handsPressOn({ waiting, growing }, covered ? "cover" : "button");
-  if (covered && !handedOn) throw new Error("aPressOnTheCoverReachesTheButton");
-  if (!covered && handedOn) throw new Error("aPressOnTheButtonCountsOnce");
-  pressCounts(animated);
+export const pointerDown = (over: boolean) => {
+  if (presses === mostPresses || down !== "up") return;
+  presses += 1;
+  down = over ? "over the button" : "elsewhere";
+  if (isHeard()) take(over ? "down" : "down elsewhere");
+};
+
+export const pointerUp = (over: boolean, animated: boolean) => {
+  if (down === "up") return;
+  const isAPress = down === "over the button" && over;
+  const counts = isHeard() ? held && over : isAPress && !pictured;
+  if (isHeard()) take("release");
+  if (isAPress) wantsDark = !wantsDark;
+  down = "up";
+  if (counts) change(animated);
 };
 
 export const capture = () => {
   if (waiting === 0) return;
+  waiting -= 1;
   dark = !dark;
-  take("capture");
-  covered = waiting === 0;
+  pictured = waiting === 0;
 };
 TLA.fair(capture);
 
 export const end = () => {
-  if (!covered) return;
-  covered = false;
-  take("end");
-  if (growing) throw new Error("aCircleThatEndedIsOver");
+  if (!pictured) return;
+  pictured = false;
+  take("uncover");
 };
 TLA.fair(end);
 
 export const theLastPressWins = () => waiting > 0 || dark === wantsDark;
-export const aCircleGrowsOnlyOnItsCover = () => growing === covered;
-export const atRestNothingIsHeard = () =>
-  waiting > 0 || covered || !handsPressOn({ waiting, growing }, "cover");
-export const itStartsAtRest = () => noSchemeChange.waiting === 0 && !noSchemeChange.growing;
+export const theCoverIsKnown = () => covered === (waiting > 0 || pictured);
+export const onlyAPressOverTheButtonIsHeld = () => held === false || down === "over the button";
+export const atRestNothingIsHeard = () => waiting > 0 || pictured || down !== "up" || !isHeard();
 
 const isSettled = () => waiting === 0 && dark === wantsDark;
 export const theLastPressIsShown = TLA.leadsTo(() => !isSettled(), isSettled);

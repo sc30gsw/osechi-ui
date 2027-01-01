@@ -45,7 +45,8 @@ const files: Record<string, string> = {
   "tests/support/runner.ts": 'import "../../apps/web/tests/support/shared.ts";',
   "apps/web/tests/support/shared.ts": 'const model = "shared-models/Shared.tla.ts";',
   "shared-models/Shared.tla.ts": "",
-  "models/Spec.tla.ts": "",
+  "models/Spec.tla.ts": 'import "../scripts/model-kernel.ts";',
+  "scripts/model-kernel.ts": "export {};",
   "unrelated/Other.tla.ts": "",
   "tests/support/spawned.ts": "export {};",
   "data/list.json": "{}",
@@ -143,6 +144,7 @@ test.for<[what: string, changed: string[], kept: string[]]>([
   ],
   ["a support file one test imports", ["apps/web/tests/support/other.ts"], [testFiles[2]]],
   ["a model file a test names by its path", ["models/Spec.tla.ts"], [testFiles[3]]],
+  ["a file that such a model imports", ["scripts/model-kernel.ts"], [testFiles[3]]],
   ["a script a test spawns by its path", ["tests/support/spawned.ts"], [testFiles[3]]],
   ["a data file a test reads by its path", ["data/list.json"], [testFiles[4]]],
   [

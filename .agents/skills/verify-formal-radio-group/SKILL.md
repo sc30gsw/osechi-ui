@@ -39,7 +39,7 @@ node scripts/run-skill-checks.ts verify-formal-radio-group
 
 When a kernel or a model changes, run `node scripts/check-model-guards.ts formal/radio-group/RadioGroup.tla.ts` and `node scripts/check-model-guards.ts formal/radio-group/RadioCards.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
 
-A break that tla-ts reports is a rule of the model: read its path with the statechart of the `tla` skill. A break of the browser replay names the steps to take on the page: take them by hand before you call the model wrong.
+A break that tla-ts reports is a rule of the model: read its path with the statechart of the `tla` skill, or in the checker's output when `TLA.leadsTo` states the rule. A break of the browser replay names the steps to take on the page: take them by hand before you call the model wrong.
 
 ## Assumptions
 

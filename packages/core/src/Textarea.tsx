@@ -13,6 +13,8 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClassesLike } from "#/src/stable-class.ts";
+import type { VariableProp } from "#/src/style-props.ts";
+import { textareaVariables } from "#/src/Textarea.variables.ts";
 import { TextareaControl } from "#/src/textarea-control.tsx";
 
 const styles = stylex.create({
@@ -33,16 +35,29 @@ export type TextareaProps = ElementProps<
     maxRows?: number;
     /** The directions in which the user can drag the textarea to another size. `none` unless given. */
     resize?: JSX.CSSProperties["resize"];
+    /** The `pointer-events` of the `bottomSection`. With `none` a press there goes to the textarea. Give `all` for a section with a button or a link. */
+    bottomSectionPointerEvents?: VariableProp<
+      typeof textareaVariables,
+      "textarea-bottom-section-pointer-events",
+      JSX.CSSProperties["pointer-events"]
+    >;
   },
   InputWrapperPart | InputFieldPart
 >;
 
-const defaults = defaultsOf<TextareaProps>("Textarea", inputFamily)({ autosize: false });
+const defaults = defaultsOf<TextareaProps>(
+  textareaVariables,
+  inputFamily,
+)({
+  autosize: false,
+  bottomSectionPointerEvents: "none",
+});
 
 export function Textarea(rawProps: TextareaProps) {
   const props = withDefaults(defaults, rawProps);
   const env = createEnv();
-  const { root } = createParts("Textarea", styles, props, {
+  const { root } = createParts(textareaVariables, styles, props, {
+    variables: { "textarea-bottom-section-pointer-events": "bottomSectionPointerEvents" },
     keep: ["autosize", "minRows", "maxRows", "resize", "children"],
     wraps: Object.keys(InputBase.classes),
   });

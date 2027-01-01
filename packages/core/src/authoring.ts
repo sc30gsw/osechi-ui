@@ -21,6 +21,7 @@ export {
   withProps,
 } from "#/src/parts.ts";
 export { pickProps } from "#/src/pick-props.ts";
+export { createSideDrag, type SideDragStep } from "#/src/create-side-drag.ts";
 export { createFocusLeave } from "#/src/focus-leave.ts";
 export type { ThemeComponent } from "#/src/create-theme.ts";
 export { requiredContext } from "#/src/parent-context.ts";

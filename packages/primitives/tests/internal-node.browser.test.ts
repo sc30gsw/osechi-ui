@@ -43,6 +43,23 @@ test("each check tells nodes apart by what they are, for a node of a frame's pag
   ]);
 });
 
+test("each check refuses what only looks like the node or the event", () => {
+  const link = document.createElement("a");
+  const button = document.createElement("button");
+  button.type = "submit";
+
+  expect([isNode("text"), isNode(1), isNode(undefined)]).toEqual([false, false, false]);
+  expect([isShadowRoot(link), isShadowRoot(document.createDocumentFragment())]).toEqual([
+    false,
+    false,
+  ]);
+  expect(isInputOfType(button, "submit")).toBe(false);
+  expect([isEvent({ eventPhase: 0 }), isEvent({ preventDefault: () => undefined })]).toEqual([
+    false,
+    false,
+  ]);
+});
+
 test("viewOf gives the window of a node's page, and of a page itself", () => {
   const page = framed();
 

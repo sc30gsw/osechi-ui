@@ -101,6 +101,7 @@ export function PillsInputField(rawProps: PillsInputFieldProps) {
       noWrap: group?.wraps() === false,
     }),
     fallback: {
+      "aria-busy": () => (pillsInput?.isLoading() ? "true" : undefined),
       "aria-describedby": () => field()?.describedBy(),
       "aria-invalid": () => (pillsInput?.isInvalid() ? "true" : undefined),
       "aria-labelledby": () => field()?.labelledBy(),

@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, onSettled, runWithOwner } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createClickOutside, createFocusReturn, createFocusWithin } from "#/src/index.ts";
 import { expectNoAxeViolations } from "#/tests/support/accessibility.ts";
@@ -35,6 +35,18 @@ test("closing returns focus at once to the element that had it when the surface 
   inside.remove();
   close();
   expect(focusedId()).toBe("trigger");
+});
+
+test("closing returns focus when nothing on the page has it", () => {
+  const { trigger, opened, open, close } = surface();
+  mount(() => createFocusReturn({ opened }));
+
+  open();
+  Object.defineProperty(document, "activeElement", { value: null, configurable: true });
+  onTestFinished(() => void Reflect.deleteProperty(document, "activeElement"));
+  close();
+  Reflect.deleteProperty(document, "activeElement");
+  expect(focusedId()).toBe(trigger.id);
 });
 
 test("returnFocus returned from onSettled returns focus as its component leaves, and a region around the target sees it arrive", () => {

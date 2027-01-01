@@ -74,6 +74,7 @@ export {
 } from "#/src/EditableSubmitTrigger.tsx";
 export { EditableTextarea, type EditableTextareaProps } from "#/src/EditableTextarea.tsx";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
+export { FileInput, type FileInputProps } from "#/src/FileInput.tsx";
 export { FlatTreeNode, type FlatTreeNodeProps } from "#/src/FlatTreeNode.tsx";
 export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { FloatingIndicator, type FloatingIndicatorProps } from "#/src/FloatingIndicator.tsx";
@@ -129,10 +130,12 @@ export { ModalHeader, type ModalHeaderProps } from "#/src/ModalHeader.tsx";
 export { ModalOverlay, type ModalOverlayProps } from "#/src/ModalOverlay.tsx";
 export { ModalRoot, type ModalRootProps } from "#/src/ModalRoot.tsx";
 export { ModalTitle, type ModalTitleProps } from "#/src/ModalTitle.tsx";
+export { MultiSelect, type MultiSelectProps } from "#/src/MultiSelect.tsx";
 export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { NavLink, type NavLinkProps } from "#/src/NavLink.tsx";
 export { Notification, type NotificationProps } from "#/src/Notification.tsx";
 export { NumberFormatter, type NumberFormatterProps } from "#/src/NumberFormatter.tsx";
+export { OverflowList, type OverflowListProps } from "#/src/OverflowList.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Pagination, type PaginationProps } from "#/src/Pagination.tsx";
 export { PaginationControl, type PaginationControlProps } from "#/src/PaginationControl.tsx";
@@ -168,6 +171,7 @@ export { RingProgress, type RingProgressProps } from "#/src/RingProgress.tsx";
 export { RollingNumber, type RollingNumberProps } from "#/src/RollingNumber.tsx";
 export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
 export { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
+export { SegmentedControl, type SegmentedControlProps } from "#/src/SegmentedControl.tsx";
 export { Select, type SelectProps } from "#/src/Select.tsx";
 export { SemiCircleProgress, type SemiCircleProgressProps } from "#/src/SemiCircleProgress.tsx";
 export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
@@ -201,6 +205,8 @@ export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
 export { ThemeIcon, type ThemeIconProps } from "#/src/ThemeIcon.tsx";
+export { Tilt, type TiltProps } from "#/src/Tilt.tsx";
+export { TiltLayer, type TiltLayerProps } from "#/src/TiltLayer.tsx";
 export { Timeline, type TimelineProps } from "#/src/Timeline.tsx";
 export { TimelineItem, type TimelineItemProps } from "#/src/TimelineItem.tsx";
 export { Timer, type TimerProps } from "#/src/Timer.tsx";
@@ -342,6 +348,12 @@ export {
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
 export {
+  createMultiSelect,
+  type MultiSelectStore,
+  type MultiSelectStoreOptions,
+} from "#/src/create-multi-select.ts";
+export { type PillReorderProps } from "#/src/create-pills-reorder.ts";
+export {
   createPinInput,
   type PinInputController,
   type PinInputOptions,
@@ -393,6 +405,7 @@ export {
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
 export { type ClearSectionMode } from "#/src/field-right-section.tsx";
 export { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
+export { type FileInputValueProps } from "#/src/file-input-types.ts";
 export { FileSize, type FileSizeProps } from "#/src/file-size.tsx";
 export { findClosestNumber } from "#/src/find-closest-number.ts";
 export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";
@@ -459,6 +472,7 @@ export {
 export { type PersonaSize } from "#/src/persona-size.ts";
 export { type PersonaTextLevel } from "#/src/persona-text-level.ts";
 export { type PillSize } from "#/src/pill-sizes.ts";
+export { type RenderedPill } from "#/src/pills-control.tsx";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";
 export { type PopoverTransitionProps } from "#/src/popover-base.ts";
 export {
@@ -512,6 +526,7 @@ export {
   type OsechiVirtualColor,
   virtualColor,
 } from "#/src/theme-palettes.ts";
+export { type OsechiSurfaces, type OsechiThemeSurfaces } from "#/src/theme-surfaces.ts";
 export {
   formatTimerValue,
   getTimerValue,

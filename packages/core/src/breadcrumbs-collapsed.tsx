@@ -49,11 +49,12 @@ function HiddenLink(props: { readonly entry: CrumbLink }): JSX.Element {
 
 function isHiddenContent(line: HTMLElement, { target }: MutationRecord): boolean {
   const element = target instanceof Element ? target : target.parentElement;
-  const breadcrumb = element?.closest<HTMLElement>("[data-breadcrumb]");
+  const item = element?.closest<HTMLElement>("[data-breadcrumbs-item]");
   return (
+    element !== item &&
     element?.closest("[data-breadcrumbs-line]") === line &&
-    line.contains(breadcrumb ?? null) &&
-    breadcrumb?.getClientRects().length === 0
+    item?.parentElement === line &&
+    item.style.display === "none"
   );
 }
 

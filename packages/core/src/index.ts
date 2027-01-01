@@ -5,6 +5,14 @@ export { AccordionItem, type AccordionItemProps } from "#/src/AccordionItem.tsx"
 export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.tsx";
 export { Affix, type AffixProps } from "#/src/Affix.tsx";
 export { Alert, type AlertProps } from "#/src/Alert.tsx";
+export { AlphaSlider, type AlphaSliderProps } from "#/src/AlphaSlider.tsx";
+export { AppShell, type AppShellProps } from "#/src/AppShell.tsx";
+export { AppShellAside, type AppShellAsideProps } from "#/src/AppShellAside.tsx";
+export { AppShellFooter, type AppShellFooterProps } from "#/src/AppShellFooter.tsx";
+export { AppShellHeader, type AppShellHeaderProps } from "#/src/AppShellHeader.tsx";
+export { AppShellMain, type AppShellMainProps } from "#/src/AppShellMain.tsx";
+export { AppShellNavbar, type AppShellNavbarProps } from "#/src/AppShellNavbar.tsx";
+export { AppShellSection, type AppShellSectionProps } from "#/src/AppShellSection.tsx";
 export { AspectRatio, type AspectRatioProps } from "#/src/AspectRatio.tsx";
 export { Autocomplete, type AutocompleteProps } from "#/src/Autocomplete.tsx";
 export { Avatar, type AvatarProps } from "#/src/Avatar.tsx";
@@ -82,6 +90,7 @@ export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
 export { Group, type GroupProps } from "#/src/Group.tsx";
 export { Highlight, type HighlightProps } from "#/src/Highlight.tsx";
+export { HueSlider, type HueSliderProps } from "#/src/HueSlider.tsx";
 export { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
 export { IconButtonGroup, type IconButtonGroupProps } from "#/src/IconButtonGroup.tsx";
 export {
@@ -226,6 +235,7 @@ export {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
+export { type AppShellResizeSizes } from "#/src/app-shell-resize-states.ts";
 export { camelToKebabCase } from "#/src/camel-to-kebab-case.ts";
 export { type CascaderFormatValueInput, type CascaderOption } from "#/src/cascader-data.ts";
 export { type CascaderSafeAreaPolygonOptions } from "#/src/cascader-hover.ts";
@@ -318,6 +328,13 @@ export {
   type AccordionValue,
   createAccordion,
 } from "#/src/create-accordion.ts";
+export {
+  type AppShellResizeController,
+  type AppShellResizeOptions,
+  type AppShellResizeSection,
+  type AppShellResizeSectionController,
+  createAppShellResize,
+} from "#/src/create-app-shell-resize.ts";
 export {
   type AutocompleteStore,
   type AutocompleteStoreOptions,

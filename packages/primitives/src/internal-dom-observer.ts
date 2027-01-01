@@ -1,6 +1,6 @@
 import { lookUp } from "#/src/internal-browser-api.ts";
 import { disposeAll } from "#/src/internal-listener.ts";
-import { isNode, isShadowRoot, viewOf } from "#/src/internal-node.ts";
+import { type BrowserWindow, isNode, isShadowRoot, viewOf } from "#/src/internal-node.ts";
 
 export const observerNames = Object.freeze([
   "IntersectionObserver",
@@ -42,9 +42,10 @@ export function observe<N extends ObserverName>(
   target: Watched,
   init: Kinds[N]["init"] | undefined,
   onEntries: ObserverReport<N>,
+  view?: BrowserWindow,
 ): () => void {
   const targets = nodesIn(target);
-  const Observer = lookUp(viewOf(targets[0]), name) as ObserverClass<N> | undefined;
+  const Observer = lookUp(view ?? viewOf(targets[0]), name) as ObserverClass<N> | undefined;
   if (!Observer) return () => undefined;
   const constructedWith = name === "IntersectionObserver";
   const observer = new Observer(onEntries, constructedWith ? init : undefined);

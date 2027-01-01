@@ -1,11 +1,20 @@
 import { createMemo } from "solid-js";
 import type { RowData } from "#/src/internal-table-core.ts";
-import type { DataGridOptions, DataGridRow, DataGridRowSelection } from "#/src/types.ts";
+import type {
+  DataGridOptions,
+  DataGridRow,
+  DataGridRowSelection,
+  DataGridTable,
+} from "#/src/types.ts";
 
 export function createHeldRowSelection<Data extends RowData>(
   options: DataGridOptions<Data>,
 ): () => { readonly rowSelection: DataGridRowSelection } | undefined {
   return createMemo(() => options.rowSelection && { rowSelection: { ...options.rowSelection } });
+}
+
+export function selectedCountOf<Data extends RowData>(table: DataGridTable<Data>): number {
+  return Object.keys(table.atoms.rowSelection.get()).length;
 }
 
 function anchorOf<Data extends RowData>(row: DataGridRow<Data>): string | null {

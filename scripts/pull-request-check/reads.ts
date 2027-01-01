@@ -631,10 +631,11 @@ function readByEveryTestIn(root: string, base: string, changed: readonly string[
 
 function onlyGainsUnusedKeys(root: string, base: string, changed: readonly string[]): boolean {
   const gained = linesGained(root, base, elementKeys);
-  if (gained === undefined) return false;
-  const keys = new Set(gained.map((line) => keyLine.exec(line)?.slice(1).find(Boolean)));
+  if (gained === undefined || gained.length === 0) return false;
+  const named = gained.flatMap((line) => keyLine.exec(line)?.slice(1).filter(Boolean) ?? []);
+  const keys = new Set(named);
   return (
-    !keys.has(undefined) &&
+    named.length === gained.length &&
     gained.length === 2 * keys.size &&
     gitRun(
       [
@@ -642,7 +643,7 @@ function onlyGainsUnusedKeys(root: string, base: string, changed: readonly strin
         "--quiet",
         "--word-regexp",
         "--fixed-strings",
-        ...[...keys].flatMap((key) => ["-e", String(key)]),
+        ...[...keys].flatMap((key) => ["-e", key]),
         "--",
         "*.ts",
         "*.tsx",

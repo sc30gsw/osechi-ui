@@ -19,6 +19,9 @@ const list = join(repositoryRoot, `scripts/surviving-mutants/${name}.txt`);
 
 const report = JSON.parse(readFileSync(reportFile, "utf8")) as MutationReport;
 const listed = existsSync(list) ? readFileSync(list, "utf8").split("\n").filter(Boolean) : [];
+if (report.config.mutate.some((pattern) => /:\d+(:\d+)?-/.test(pattern))) {
+  throw new Error("The report holds only some lines of a file. Measure whole files.");
+}
 const isOfAnotherPart = (survivor: string) =>
   !isMeasuredBy(report, survivor) && existsSync(join(repositoryRoot, fileOf(survivor)));
 const found = survivorsIn(report);

@@ -39,6 +39,8 @@ const modelsOfTheUnmutatedCode = join(checkout, "formal");
 rmSync("formal", { recursive: true });
 symlinkSync(modelsOfTheUnmutatedCode, "formal");
 
+symlinkSync(join(checkout, ".agents"), ".agents");
+
 const withDeclarations = "packages/core/build-declarations.whole.ts";
 renameSync("packages/core/build-declarations.ts", withDeclarations);
 writeFileSync(

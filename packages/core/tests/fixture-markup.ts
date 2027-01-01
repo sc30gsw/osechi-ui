@@ -86,15 +86,18 @@ function withoutItsTarget(name: string, html: string): string {
 }
 
 function expectPropsOffTheElements(name: string, html: string, props: ConsumerProps): void {
+  const writesItself: readonly PropertyKey[] = isComponentName(name)
+    ? (fixtures[name].ownAttributes ?? [])
+    : [];
   const byThePart = givenToAPart(props);
   expect(
     attributesNamed(
       html,
       Object.keys(fixturePropsOf(name)).filter(
-        (prop) => prop !== childrenProp && !byThePart.has(prop),
+        (prop) => prop !== childrenProp && !byThePart.has(prop) && !writesItself.includes(prop),
       ),
     ),
-    `${name} keeps every prop its fixture gives, but children, off its elements`,
+    `${name} keeps every prop its fixture gives, but children and one it names as an attribute of its own, off its elements`,
   ).toEqual([]);
   expect(
     attributesNamed(html, handledOffEveryElement),

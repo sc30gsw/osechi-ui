@@ -28,5 +28,11 @@
     "dependency": "@tanstack/table-core",
     "seam": "packages/data-grid/src/internal-table-core.ts",
     "reason": "Rows, columns and the state of each feature that the grid registers, with no view of its own, instead of writing them here."
+  },
+  {
+    "library": "@osechi/data-grid",
+    "dependency": "@tanstack/match-sorter-utils",
+    "seam": "packages/data-grid/src/internal-match.ts",
+    "reason": "Ranks how close a text is to a search with letters left out, made for the table engine, instead of writing it here."
   }
 ]

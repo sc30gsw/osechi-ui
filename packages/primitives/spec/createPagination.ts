@@ -60,12 +60,13 @@ export const createPaginationSpec: PrimitiveSpec = {
     },
     {
       id: "createPagination.total.whole-number",
-      says: "cuts total to a whole number, and one below startValue counts as startValue",
+      says: "cuts total to a whole number, and one that is NaN or below startValue counts as startValue",
       status: "holds",
       env: "browser",
       check: (env) => {
         expect(pages(env, { total: 45.21 }).range().at(-1)).toBe(45);
         expect(pages(env, { total: -5 }).range()).toEqual([1]);
+        expect(pages(env, { total: Number.NaN }).range()).toEqual([1]);
         expect(pages(env, { total: 3, startValue: 5 }).range()).toEqual([5]);
       },
     },

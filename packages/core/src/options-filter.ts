@@ -26,7 +26,7 @@ export type OptionsLookup<Value extends ComboboxOptionValue> = ReadonlyMap<
   ComboboxItem<Value>
 >;
 
-const plainText = (text: string) => text.trim().toLowerCase();
+export const plainText = (text: string) => text.trim().toLowerCase();
 
 export function itemsOf<Value extends ComboboxOptionValue, Group>(
   data: ParsedComboboxData<Value, Group>,

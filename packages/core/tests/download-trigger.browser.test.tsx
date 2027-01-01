@@ -197,10 +197,12 @@ test("a text becomes a file of its type and a Blob is saved as it is, from an ad
     mounted.control().click();
   }
   const [[text], [blob]] = made.mock.calls as [Blob][];
-  expect([await text.text(), text.type]).toEqual(["box,price", "text/csv"]);
+  expect(text.type).toBe("text/csv");
   expect(blob).toBe(picture);
   expect(document.querySelectorAll("a[download]").length).toBe(0);
+  vi.advanceTimersByTime(999);
   expect(givenUp).not.toHaveBeenCalled();
-  vi.advanceTimersByTime(1000);
+  vi.advanceTimersByTime(1);
   expect(givenUp.mock.calls).toEqual(made.mock.results.map(({ value }) => [value]));
+  expect(await text.text()).toBe("box,price");
 });

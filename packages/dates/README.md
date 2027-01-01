@@ -201,7 +201,7 @@ The pickers of dates and their inputs, from `DatePicker` to `YearPickerInput`, t
 </AgentFields>
 ```
 
-The agent is told that a request failed for a date that a person could not pick: one outside `minDate` and `maxDate`, one that `excludeDate` or `getDayProps` turns off, and any date while the picker is disabled or read-only. It empties one date or a range only with `clearable` or `allowDeselect`.
+The agent is told that a request failed for a date that a person could not pick: one outside `minDate` and `maxDate`, one that `excludeDate` or `getDayProps` turns off, and any date while the picker is disabled or read-only. It empties one date only with `clearable` or `allowDeselect`, and a range with `allowSingleDateInRange` only with `clearable`.
 
 ## Temporal
 

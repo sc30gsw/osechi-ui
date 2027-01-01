@@ -1,5 +1,5 @@
 import { type createComponent, render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createMemo, createSignal, flush, Loading } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
@@ -214,4 +214,130 @@ test("an agent cannot change a picker that is off, or a date that the app keeps"
   for (const label of ["Visit", "Arrival"]) {
     expect(await probe.fill(label, "2026-04-13"), label).toBe(true);
   }
+});
+
+test.each(["by the picker", "by the app"] as const)(
+  "an agent is told that a date went in while the load it starts goes on, held %s",
+  async (holder) => {
+    let load = Promise.withResolvers<void>();
+    const endsWith = async (day: string) => {
+      const output = () => probe.host.querySelector("output")?.textContent;
+      expect(output()).not.toBe(day);
+      load.resolve();
+      await expect.poll(output).toBe(day);
+      load = Promise.withResolvers<void>();
+    };
+    const probe = await mount(() => {
+      const [day, setDay] = createSignal<string | null>(null);
+      const visits = createMemo(async () => {
+        const asked = day();
+        if (asked !== null) await load.promise;
+        return asked ?? "none";
+      });
+      const held = () => (holder === "by the app" ? day() : undefined);
+      return (
+        <>
+          <DatePicker
+            role="group"
+            aria-label="Visit"
+            value={held()}
+            onChange={(next) => setDay(next)}
+          />
+          <DatePickerInput label="Arrival" value={held()} onChange={(next) => setDay(next)} />
+          <Loading fallback="loading">
+            <output>{visits()}</output>
+          </Loading>
+        </>
+      );
+    });
+    expect(await probe.fill("Visit", "2026-04-12")).toBe(true);
+    await endsWith("2026-04-12");
+    expect(await probe.fill("Arrival", "2026-04-13")).toBe(true);
+    await endsWith("2026-04-13");
+  },
+);
+
+test("an agent fills an input and a calendar that the app turns on later", async () => {
+  const [isOff, setIsOff] = createSignal(true);
+  const probe = await mount(() => (
+    <>
+      <DatePickerInput label="Arrival" disabled={isOff()} />
+      <fieldset disabled={isOff()}>
+        <DatePicker role="group" aria-label="Visit" />
+      </fieldset>
+    </>
+  ));
+  setIsOff(false);
+  flush();
+  await inTheNextTask();
+  for (const label of ["Arrival", "Visit"]) {
+    expect(await probe.fill(label, "2026-04-13"), label).toBe(true);
+  }
+});
+
+test("an agent adds to several dates beside one that is off now, and cannot take that one back", async () => {
+  const probe = await mount(() => (
+    <>
+      <DatePicker
+        role="group"
+        aria-label="Shifts"
+        type="multiple"
+        defaultValue={["2026-04-01"]}
+        minDate="2026-04-10"
+      />
+      <DatePickerInput
+        label="Days"
+        type="multiple"
+        defaultValue={["2026-04-01"]}
+        minDate="2026-04-10"
+        clearable
+      />
+    </>
+  ));
+  const both = ["2026-04-01", "2026-04-20"];
+  for (const label of ["Shifts", "Days"]) {
+    expect(await probe.fill(label, both), label).toBe(true);
+    expect(await probe.fill(label, ["2026-04-20"]), label).toBe(false);
+  }
+  expect(await probe.clear("Shifts")).toBe(false);
+  expect(probe.pickers().map(({ value }) => value)).toEqual([both, both]);
+  expect(await probe.clear("Days")).toBe(true);
+});
+
+test("an agent asks for the date that is held already, off or not, and empties a range", async () => {
+  const probe = await mount(() => (
+    <>
+      <DatePicker role="group" aria-label="Visit" value="2026-04-01" minDate="2026-04-10" />
+      <DatePicker
+        role="group"
+        aria-label="Stay"
+        type="range"
+        defaultValue={["2026-04-12", "2026-04-20"]}
+      />
+    </>
+  ));
+  expect(await probe.fill("Visit", "2026-04-01")).toBe(true);
+  expect(await probe.clear("Stay")).toBe(true);
+  expect(probe.pickers().map(({ value }) => value)).toEqual(["2026-04-01", []]);
+});
+
+test("an agent cannot fill an input whose calendar cannot open", async () => {
+  const probe = await mount(() => (
+    <DatePickerInput label="Visit" popoverProps={{ disabled: true }} />
+  ));
+  expect(await probe.fill("Visit", "2026-04-12")).toBe(false);
+});
+
+test("an agent adds a month beside one that is off now and held by a day inside it", async () => {
+  const probe = await mount(() => (
+    <MonthPicker
+      role="group"
+      aria-label="Bills"
+      type="multiple"
+      defaultValue={["2026-04-15"]}
+      minDate="2026-05-01"
+    />
+  ));
+  expect(await probe.fill("Bills", ["2026-04-15", "2026-06"])).toBe(true);
+  expect(probe.value()).toEqual(["2026-04-15", "2026-06-01"]);
 });

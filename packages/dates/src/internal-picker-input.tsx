@@ -180,20 +180,18 @@ export function PickerInputRoot(props: PickerInputRootProps): JSX.Element {
     },
   };
   createRenderEffect(controller, (current) => current.registerPickerInput(registered));
-  const tellAgent = agentOfDates(
-    "date-picker",
-    {
-      settings: props.settings,
-      period: untrack(() => props.period),
-      firstDayOfWeek: () => context.getFirstDayOfWeek(props.settings.firstDayOfWeek),
-      held: held.selected,
-      canEmpty: () =>
-        Boolean(props.root.clearable || props.settings.allowDeselect) ||
-        props.settings.type === "multiple",
-      ask: value.ask,
-    },
-    () => isOff() || input?.matches(":disabled") === true,
-  );
+  const tellAgent = agentOfDates("date-picker", {
+    settings: props.settings,
+    period: untrack(() => props.period),
+    firstDayOfWeek: () => context.getFirstDayOfWeek(props.settings.firstDayOfWeek),
+    held: held.selected,
+    hasClearButton: () => Boolean(props.root.clearable),
+    isOff: () =>
+      isOff() ||
+      Boolean(props.settings.dropdownType !== "modal" && props.settings.popoverProps?.disabled),
+    isOffOnThePage: () => input?.matches(":disabled") === true,
+    ask: value.ask,
+  });
   const formattedValue = () =>
     getFormattedDate({
       type: props.settings.type,

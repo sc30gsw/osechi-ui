@@ -144,22 +144,18 @@ export function PickerRoot(props: PickerRootProps): JSX.Element {
     return { selected: only !== null && isSamePeriod(date, only, listed) };
   };
   let rootElement: HTMLElement | undefined;
-  const tellAgent = agentOfDates(
-    "calendar",
-    {
-      settings: props.settings,
-      period,
-      firstDayOfWeek,
-      held: selection.selected,
-      canEmpty: () => Boolean(props.settings.allowDeselect) || props.settings.type === "multiple",
-      ask: ({ value }) => {
-        if ([value].flat().some((date) => date !== null)) {
-          selection.choose(value, controller(), lowestLevel);
-        } else selection.empty();
-      },
+  const tellAgent = agentOfDates("calendar", {
+    settings: props.settings,
+    period,
+    firstDayOfWeek,
+    held: selection.selected,
+    isOffOnThePage: () => Boolean(rootElement?.closest("fieldset:disabled")),
+    ask: ({ value }) => {
+      if ([value].flat().some((date) => date !== null)) {
+        selection.choose(value, controller(), lowestLevel);
+      } else selection.empty();
     },
-    () => Boolean(props.settings.static) || Boolean(rootElement?.closest("fieldset:disabled")),
-  );
+  });
   const root = tellAgent
     ? merge(props.root, {
         ref: [

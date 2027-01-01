@@ -1,4 +1,4 @@
-import { createEffect } from "solid-js";
+import { createEffect, latest, untrack } from "solid-js";
 import type { DatesFieldHooks } from "#/src/agent-fields.ts";
 import { createBehaviour, createChange, definePrimitive } from "#/src/headless.ts";
 
@@ -13,7 +13,7 @@ const textsIn = (asked: unknown): readonly string[] => {
   return texts.map((text) => text.trim()).filter(Boolean);
 };
 
-const datesOf = ({ component, reads }: DatesFieldHooks) =>
+const datesOf = ({ component, reads, value }: DatesFieldHooks) =>
   definePrimitive({
     name: component,
     options: {
@@ -28,16 +28,18 @@ const datesOf = ({ component, reads }: DatesFieldHooks) =>
     sync: ({ disabled }) => ({ disabled }),
     api: (context) => {
       const change = createChange(context);
+      const tell = (dates: Shown) => {
+        change("value", dates, { reason: "reset" });
+      };
       const enter = (dates: readonly string[]) => {
         if (!context.options().enter(dates)) throw new Error("The value did not go in.");
+        tell(untrack(() => latest(value)));
         return true;
       };
       return {
         setValue: (asked: unknown) => enter(textsIn(asked)),
         clear: () => enter([]),
-        tell: (value: Shown) => {
-          change("value", value, { reason: "reset" });
-        },
+        tell,
       };
     },
     slots: (slot) => ({ root: slot({}) }),

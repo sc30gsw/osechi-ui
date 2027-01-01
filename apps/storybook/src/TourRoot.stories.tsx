@@ -28,8 +28,9 @@ export const Active: Story = {
 
 export const NotActive: Story = {
   args: { active: false },
-  play: async () => {
+  play: async ({ canvas }) => {
     await expect(partOf("root")).toBeNull();
+    await started(canvas);
   },
 };
 

@@ -11,10 +11,11 @@ import {
   type TourTooltipProps,
 } from "@osechi/core";
 import { createSignal } from "solid-js";
-import { opener } from "#/tour-plays.ts";
+import { inTheMiddle, opener } from "#/tour-plays.ts";
 
 type TourSceneProps = {
   readonly keepsItsRoot?: boolean;
+  readonly isInTheMiddle?: boolean;
   readonly root?: Partial<TourRootProps>;
   readonly overlay?: TourOverlayProps;
   readonly tooltip?: TourTooltipProps;
@@ -29,7 +30,13 @@ export function TourScene(props: TourSceneProps) {
   const [save, setSave] = createSignal<HTMLElement | undefined>(undefined, { ownedWrite: true });
   const [hole, setHole] = createSignal<TourTargetRect>();
   return (
-    <div style={{ display: "flex", gap: "1rem", padding: "2rem" }}>
+    <div
+      style={
+        props.isInTheMiddle === true
+          ? inTheMiddle
+          : { display: "flex", gap: "1rem", padding: "2rem" }
+      }
+    >
       <Button
         onClick={() => {
           const box = save()?.getBoundingClientRect();

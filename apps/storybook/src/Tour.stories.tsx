@@ -224,8 +224,13 @@ const isInTheWindow = (element: HTMLElement) => {
   return top >= 0 && bottom <= window.innerHeight;
 };
 
+const startsAtTheTop = () => {
+  window.scrollTo({ top: 0, behavior: "instant" });
+};
+
 export const BringsItsTargetIntoView: Story = {
   args: { defaultStep: 2, withScrollIntoView: true },
+  beforeEach: startsAtTheTop,
   play: async ({ canvas }) => {
     await started(canvas);
     const target = canvas.getByRole("button", { name: far });
@@ -235,9 +240,7 @@ export const BringsItsTargetIntoView: Story = {
 
 export const LeavesThePageWhereItIs: Story = {
   args: { defaultStep: 2, withScrollIntoView: false },
-  beforeEach: () => {
-    window.scrollTo({ top: 0, behavior: "instant" });
-  },
+  beforeEach: startsAtTheTop,
   play: async ({ canvas }) => {
     await started(canvas);
     await new Promise((resolve) => setTimeout(resolve, 400));

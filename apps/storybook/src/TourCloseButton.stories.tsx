@@ -25,6 +25,8 @@ export const EndsTheTour: Story = {
     await started(canvas);
     await userEvent.click(drawnPart("closeButton"));
     await isOver();
+    await started(canvas);
+    await expect(drawnPart("closeButton")).toBeEnabled();
   },
 };
 

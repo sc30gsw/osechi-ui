@@ -159,3 +159,34 @@ test("a Popover that holds the target lies under the tour, and stays open with c
   await userEvent.click(next);
   expect(page.get("dropdown").matches(":popover-open")).toBe(true);
 });
+
+test("a Tour.Root that ends starts again on top of the page, and over a Modal", async () => {
+  const [active, setActive] = createSignal(false);
+  const [target, setTarget] = createSignal<HTMLElement | undefined>(undefined, {
+    ownedWrite: true,
+  });
+  using page = shown(() => (
+    <>
+      <Modal {...still} label="Settings" onClose={() => undefined} opened>
+        <button ref={setTarget} type="button">
+          Save
+        </button>
+      </Modal>
+      <Tour.Root active={active()} data-testid="tour" stepsCount={1}>
+        <Tour.Tooltip {...still} mounted targetElement={target()}>
+          <Tour.Title>Save</Tour.Title>
+        </Tour.Tooltip>
+      </Tour.Root>
+    </>
+  ));
+  await framesDrawn();
+  for (const isActive of [true, false, true, false, true]) {
+    setActive(isActive);
+    flush();
+    await framesDrawn();
+  }
+  expect(page.get("tour").matches(":popover-open")).toBe(true);
+  const tooltip = document.querySelector<HTMLElement>(".osechi-TourRoot-tooltip");
+  if (tooltip === null) throw new Error("the tour has no tooltip.");
+  expect(isOnTop(tooltip)).toBe(true);
+});

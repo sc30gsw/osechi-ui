@@ -1,3 +1,4 @@
+import type { TourPosition } from "@osechi/core";
 import { expect, type Mock, userEvent, waitFor, within } from "storybook/test";
 import { drawnIn } from "#/popover-plays.ts";
 
@@ -69,6 +70,56 @@ const calls = (spy: unknown) => (spy as Mock).mock.calls;
 
 const styleOf = (part: string) => getComputedStyle(drawnPart(part));
 
+const away = 12;
+
+const middleOf = (from: number, to: number) => (from + to) / 2;
+
+function alignedAs(
+  align: string | undefined,
+  [from, to]: readonly [number, number],
+  [targetFrom, targetTo]: readonly [number, number],
+): number {
+  if (align === "start") return from - targetFrom;
+  if (align === "end") return to - targetTo;
+  return middleOf(from, to) - middleOf(targetFrom, targetTo);
+}
+
+function missBy(position: TourPosition, tooltip: DOMRect, about: DOMRect): readonly number[] {
+  const [side, align] = position.split("-");
+  const across = alignedAs(align, [tooltip.left, tooltip.right], [about.left, about.right]);
+  const down = alignedAs(align, [tooltip.top, tooltip.bottom], [about.top, about.bottom]);
+  if (side === "top") return [about.top - tooltip.bottom - away, across];
+  if (side === "bottom") return [tooltip.top - about.bottom - away, across];
+  if (side === "left") return [about.left - tooltip.right - away, down];
+  if (side === "right") return [tooltip.left - about.right - away, down];
+  return [across, down];
+}
+
+export const isPlacedAt =
+  (position: TourPosition) =>
+  async ({ canvas }: Context) => {
+    const tooltip = await started(canvas);
+    await waitFor(() => {
+      const missed = missBy(
+        position,
+        tooltip.getBoundingClientRect(),
+        target(canvas).getBoundingClientRect(),
+      );
+      return expect(missed.map(Math.abs).filter((miss) => miss > 1)).toEqual([]);
+    }, settling);
+  };
+
+export const inTheMiddle = {
+  display: "flex",
+  "flex-direction": "column",
+  "align-items": "center",
+  "justify-content": "center",
+  gap: "1rem",
+  height: "100vh",
+} as const;
+
+export const narrow = 130;
+
 export const tourPlays = {
   tellsEachStep: async ({ args, canvas }: Context<Told>) => {
     await started(canvas);
@@ -85,6 +136,7 @@ export const tourPlays = {
     await expect(calls(args.onStepOpen)).toEqual([[0], [1], [0], [1], [2]]);
     await expect(calls(args.onStepClose)).toEqual([[0], [1], [0], [1], [2]]);
     await expect(args.onClose).toHaveBeenCalledTimes(1);
+    await started(canvas);
   },
   movedByTheArrowKeys: async ({ canvas }: Context) => {
     await started(canvas);
@@ -103,6 +155,7 @@ export const tourPlays = {
     await started(canvas);
     await userEvent.keyboard("{Escape}");
     await isOver();
+    await started(canvas);
   },
   notEndedByEscape: async ({ canvas }: Context) => {
     await started(canvas);
@@ -113,6 +166,7 @@ export const tourPlays = {
     await started(canvas);
     await userEvent.click(drawnPart("overlay"));
     await isOver();
+    await started(canvas);
   },
   notEndedByAPressOnTheOverlay: async ({ canvas }: Context) => {
     await started(canvas);
@@ -142,6 +196,7 @@ export const tourPlays = {
     const tooltip = await started(canvas);
     await userEvent.click(within(tooltip).getByRole("button", { name: "Close" }));
     await isOver();
+    await started(canvas);
   },
   hasNoCloseButton: async ({ canvas }: Context) => {
     const tooltip = await started(canvas);

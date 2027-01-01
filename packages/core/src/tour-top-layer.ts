@@ -23,7 +23,7 @@ export function createTopLayer({ isShown, target, tooltip }: TopLayer) {
   const [root, setRoot] = createSignal<HTMLElement | undefined>(undefined, { ownedWrite: true });
   const shown = createMemo(() => (isShown() ? root() : undefined));
   createEffect(shown, (element) => {
-    if (element === undefined) return;
+    if (element?.isConnected !== true) return;
     element.showPopover();
     return () => {
       if (element.isConnected) element.hidePopover();
@@ -33,7 +33,7 @@ export function createTopLayer({ isShown, target, tooltip }: TopLayer) {
   createEffect(
     () => ({ element: shown(), about: about() }),
     ({ element, about }) => {
-      if (element === undefined || about === undefined) return;
+      if (element?.isConnected !== true || about === undefined) return;
       if (isInTheTopLayer(about)) showAgain(element);
       const heard = new AbortController();
       let focusing: ReturnType<typeof setTimeout> | undefined;

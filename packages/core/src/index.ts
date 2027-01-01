@@ -245,6 +245,15 @@ export {
   type ComboboxHiddenInputProps,
 } from "#/src/combobox-hidden-input.tsx";
 export { type ComboboxOptionValue } from "#/src/combobox-option-value.ts";
+export {
+  ComboboxPopover,
+  type ComboboxPopoverProps,
+  type ComboboxPopoverValue,
+} from "#/src/combobox-popover.tsx";
+export {
+  ComboboxPopoverTarget,
+  type ComboboxPopoverTargetProps,
+} from "#/src/combobox-popover-target.tsx";
 export { type ComboboxSize } from "#/src/combobox-sizes.ts";
 export {
   type ComboboxDropdownEventSource,

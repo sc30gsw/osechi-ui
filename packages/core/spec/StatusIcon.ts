@@ -212,6 +212,12 @@ export const statusIconSpec: FunctionSpec<typeof reference> = {
           }
           await atRest();
         }
+        for (const status of ["running", "done"]) {
+          update({ status });
+          await atRest();
+        }
+        update({ status: "running" });
+        expect(firstDash(root, "turningArc"), "the arc of a retry").toBe(30);
       },
       status: "holds",
     },
@@ -293,6 +299,7 @@ export const statusIconSpec: FunctionSpec<typeof reference> = {
           [75, 75],
           [-10, 0],
           [150, 100],
+          [Number.NaN, 0],
         ] as const) {
           await becomes(rendered, { value });
           expect(firstDash(root, "filledArc"), `value ${value}`).toBe(share);
@@ -309,6 +316,8 @@ export const statusIconSpec: FunctionSpec<typeof reference> = {
         expect(read(root), "40").toEqual(["progressbar", "Upload", null, "40", "40%"]);
         update({ value: 150 });
         expect(read(root), "150").toEqual(["progressbar", "Upload", null, "100", "100%"]);
+        update({ value: 100 / 3 });
+        expect(read(root)[4], "a third").toBe("33%");
         for (const status of ["waiting", "done", "failed", "cancelled"]) {
           update({ status });
           expect(read(root), status).toEqual(["img", "Upload", null, null, null]);
@@ -320,7 +329,7 @@ export const statusIconSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "StatusIcon.label.name",
-      says: "label names the icon as an image, as an aria-label or an aria-labelledby does, and without a name the icon is hidden from assistive technology",
+      says: "label names the icon as an image, as an aria-label or an aria-labelledby does, as a prop or in attributes, and without a name the icon is hidden from assistive technology",
       about: "prop label",
       fixture: icon({ label: "Upload done", status: "done" }),
       assert: ({ root, update }) => {
@@ -334,6 +343,14 @@ export const statusIconSpec: FunctionSpec<typeof reference> = {
         expect(read(root).slice(0, 3), "aria-label").toEqual(["img", "Given", null]);
         update({ "aria-label": undefined, "aria-labelledby": "title" });
         expect(read(root).slice(0, 3), "aria-labelledby").toEqual(["img", null, null]);
+        update({ "aria-labelledby": undefined, attributes: { root: { "aria-label": "Given" } } });
+        expect(read(root).slice(0, 3), "aria-label in attributes").toEqual(["img", "Given", null]);
+        update({ attributes: { root: { "aria-labelledby": "title" } } });
+        expect(read(root).slice(0, 3), "aria-labelledby in attributes").toEqual([
+          "img",
+          null,
+          null,
+        ]);
       },
       status: "holds",
     },

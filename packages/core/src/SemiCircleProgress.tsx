@@ -13,6 +13,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
+import { progressRoot } from "#/src/progress-root.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { semiCircleProgressVariables } from "#/src/SemiCircleProgress.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -165,11 +166,7 @@ export function SemiCircleProgress(rawProps: SemiCircleProgressProps) {
       mod: () => sizeMod(props.size),
     }),
     {
-      root: {
-        slot: "root",
-        ours: ["aria-labelledby", "data-complete", "data-progressing", "data-slot"],
-        sdkStyle: () => ({}),
-      },
+      root: progressRoot,
     },
   );
   const emptySegment = part("emptySegment");

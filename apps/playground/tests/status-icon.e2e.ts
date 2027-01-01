@@ -184,6 +184,7 @@ describe("StatusIcon in a freshly hydrated page", () => {
       browser,
       component,
       "「Text tells it」を押す前：画面の読み上げソフトは、印の名前を読みます。",
+      still("name"),
     );
     expect(await drawn()).toMatchObject({ role: "img", name: "Upload done", hidden: null });
     await button("Text tells it").click();
@@ -191,7 +192,8 @@ describe("StatusIcon in a freshly hydrated page", () => {
     await caption(
       browser,
       component,
-      "「Text tells it」を押した後：印は読まれず、隣の文だけが読まれます。",
+      "「Text tells it」を押した後：見た目は同じですが、印は読まれず、隣の文だけが読まれます。",
+      still("name", "Text tells it"),
     );
   });
 });

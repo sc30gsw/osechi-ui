@@ -5,7 +5,11 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
+  givenUnder,
+  percentOf,
   progress,
+  progressRoot,
+  textId,
   sizeMod,
   stableClass,
   type VariableProp,
@@ -75,7 +79,7 @@ const styles = stylex.create({
     },
     transitionDuration: {
       default: `${fade}, 0s, ${fade}`,
-      "[data-shown]": `${fade}, ${move}, ${fade}`,
+      "[data-shown]:not([data-turns])": `${fade}, ${move}, ${fade}`,
       "[data-closing]:not([data-shown])": `0s, ${move}, ${fade}`,
     },
     transitionProperty: {
@@ -180,10 +184,6 @@ const symbolShape = {
   "stroke-linejoin": "round",
 } as const;
 
-function shareOf(value: number | undefined): number {
-  return value === undefined ? 0 : Math.min(Math.max(value, 0), whole);
-}
-
 type Change = { readonly scene: Scene; readonly closes: boolean };
 
 function changeTo(scene: Scene, before: Change | undefined): Change {
@@ -194,16 +194,18 @@ function changeTo(scene: Scene, before: Change | undefined): Change {
 
 export function StatusIcon(rawProps: StatusIconProps) {
   const props = withDefaults(defaults, rawProps);
-  const filled = () => shareOf(props.value);
+  const filled = () => percentOf(props.value ?? 0);
   const isFilling = () => props.status === "running" && props.value !== undefined;
   const change = createMemo<Change>((before) =>
     changeTo(isFilling() ? "filling" : props.status, before),
   );
-  const isNamed = () =>
-    [props.label, props["aria-label"], props["aria-labelledby"]].some((name) => Boolean(name));
+  const given = (name: string) =>
+    givenUnder(props, name) ?? givenUnder(props.attributes?.root, name);
+  const name = () => textId(props.label) ?? textId(given("aria-label"));
+  const isNamed = () => Boolean(name()) || Boolean(given("aria-labelledby"));
   const behaviour = createBehaviour(
     progress,
-    () => ({ value: filled(), getValueLabel: (value) => `${value}%` }),
+    () => ({ value: filled(), getValueLabel: () => `${Math.round(filled())}%` }),
     () => isFilling() && isNamed(),
   );
   const { root, part } = behaviour.bind(
@@ -220,7 +222,7 @@ export function StatusIcon(rawProps: StatusIconProps) {
           return isNamed() ? "img" : undefined;
         },
         get "aria-label"() {
-          return props.label;
+          return name();
         },
         get "aria-hidden"() {
           return isNamed() ? undefined : "true";
@@ -228,11 +230,7 @@ export function StatusIcon(rawProps: StatusIconProps) {
       },
     }),
     {
-      root: {
-        slot: "root",
-        ours: ["aria-labelledby", "data-complete", "data-progressing", "data-slot"],
-        sdkStyle: () => ({}),
-      },
+      root: progressRoot,
     },
   );
   const stateOf = (name: Shape) => ({

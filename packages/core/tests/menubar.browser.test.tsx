@@ -248,10 +248,12 @@ test("a menu that is disabled while it is open no longer counts as open, and no 
   const [menus] = made;
   flush();
   menus.openMenu(1);
-  await shows("Edit");
+  menus.focusMenuItem(1);
+  await focuses("Undo");
   setIsOff(true);
   flush();
   await shows();
+  await focuses("File");
   expect(menus.getOpenIndex()).toBe(null);
   expect(menus.isMenuOpen(1)).toBe(false);
   await userEvent.hover(target("View"));

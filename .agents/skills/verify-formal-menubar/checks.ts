@@ -98,8 +98,8 @@ export default skillChecks({
       "a menu that the app closes keeps the focus in its hidden items",
       "The app closes a menu without a key, and the focus still goes to the target.",
       "packages/core/src/menubar-menu.tsx",
-      "if (isStillThere)",
-      "if (!isStillThere)",
+      "if (heldTheFocus && isStillThere)",
+      "if (heldTheFocus && !isStillThere)",
       onThePage("click", true),
     ),
     modelBreak(

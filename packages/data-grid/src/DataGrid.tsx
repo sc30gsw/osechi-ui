@@ -418,7 +418,7 @@ const styles = stylex.create({
       height: "min(1.5rem, 50%)",
       transitionDuration: tokens["--osechi-duration-fast"],
       transitionProperty: { default: "background-color", [reducedMotion]: "none" },
-      width: "0.25rem",
+      width: "0.125rem",
     },
   },
   resizeGuide: {

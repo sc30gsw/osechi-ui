@@ -24,6 +24,10 @@ let count = 0;
 
 beforeAll(linkLibraryStylesheets);
 
+beforeAll(function nameThePageThatAGeneratedSelectorCanMatch() {
+  document.documentElement.setAttribute("aria-label", "Round trip");
+});
+
 afterAll(async () => {
   await Promise.all(written.splice(0).map((file) => commands.removeFile(file)));
 });

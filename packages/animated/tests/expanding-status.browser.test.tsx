@@ -640,3 +640,21 @@ test("a card that is open at first hides the short content once it is measured, 
   await vi.waitFor(() => expect(Number(getComputedStyle(summary).opacity)).toBeGreaterThan(0));
   expect(Number(getComputedStyle(summary).opacity)).toBeLessThan(1);
 });
+
+test("the ref an app gives to ExpandingStatus, its Target or its Details is called once, with its root", () => {
+  const given: Element[] = [];
+  const ref = (element: Element) => given.push(element);
+  drawn(() => (
+    <ExpandingStatus ref={ref}>
+      <ExpandingStatus.Target ref={ref}>Call 0:12</ExpandingStatus.Target>
+      <ExpandingStatus.Details ref={ref}>Calling the front desk</ExpandingStatus.Details>
+    </ExpandingStatus>
+  ));
+  const partOf = (element: Element) =>
+    [...element.classList].find((name) => name.startsWith("osechi-")) ?? "";
+  expect(given.map(partOf).toSorted((one, other) => one.localeCompare(other))).toEqual([
+    "osechi-ExpandingStatus-root",
+    "osechi-ExpandingStatusDetails-root",
+    "osechi-ExpandingStatusTarget-root",
+  ]);
+});

@@ -35,7 +35,7 @@ const styles = {
   submitButton: dropdownStyles.submitButton,
 };
 
-type InputPart = Exclude<keyof typeof InputBase.classes, "root" | "input">;
+type InputPart = Exclude<keyof typeof InputBase.classes, "root">;
 
 export type PickerInputBaseProps = ElementProps<
   "button",

@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createRoot, createSignal, flush, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { ModalProps } from "#/src/Modal.tsx";
@@ -338,4 +338,116 @@ test("each input opens the periods that it picks, and shows the picked one in it
     await shown.closed();
   }
   expect(texts()).toEqual(["Mar 16, 2026 – Mar 22, 2026", "April 2026", "Q3 2026", "2028"]);
+});
+
+test.for(["the input", "the app"])(
+  "the app hears of the pick before the calendar closes, when %s holds the value",
+  async (holder) => {
+    const told: string[] = [];
+    const [value, setValue] = createSignal<string | null>(null);
+    using page = mounted(() => (
+      <DatePickerInput
+        aria-label="Visit"
+        defaultDate="2026-04-01"
+        popoverProps={{
+          transitionProps: { duration: 0 },
+          onChange: (opened) => told.push(opened ? "open" : "close"),
+          onClose: () => told.push("closed popover"),
+        }}
+        value={holder === "the app" ? value() : undefined}
+        onChange={(date) => {
+          told.push(String(date));
+          setValue(date);
+        }}
+        onDropdownClose={() => told.push("closed")}
+      />
+    ));
+    await page.open();
+    await page.pick("10 April 2026");
+    await page.closed();
+    expect(told.slice(0, 2)).toEqual(["open", "2026-04-10"]);
+    expect(told.slice(2).sort()).toEqual(["close", "closed", "closed popover"]);
+  },
+);
+
+test.for(["the input", "the app"])(
+  "a pick that takes the input off the page still closes the calendar, when %s holds it",
+  async (holder) => {
+    const told: boolean[] = [];
+    const tell = (opened: boolean) => told.push(opened);
+    const controller = createRoot(() =>
+      createDatePickerInput({ defaultDate: "2026-04-01", onDropdownOpenedChange: tell }),
+    );
+    const [row, setRow] = createSignal<{ readonly held: typeof controller } | null>({
+      held: controller,
+    });
+    using page = mounted(() => (
+      <Show when={row()}>
+        {(shown) => (
+          <DatePickerInput
+            aria-label="Visit"
+            controller={holder === "the app" ? shown().held : undefined}
+            defaultDate="2026-04-01"
+            popoverProps={{ transitionProps: { duration: 0 }, onChange: tell }}
+            onChange={() => setRow(null)}
+          />
+        )}
+      </Show>
+    ));
+    await page.open();
+    await page.pick("10 April 2026");
+    await expect.poll(() => page.host.textContent).toBe("");
+    expect(told).toEqual([true, false]);
+  },
+);
+
+test.for(["the input", "the app"])(
+  "a preset whose page takes the input off the page is still told, when %s holds the page",
+  async (holder) => {
+    const told: unknown[] = [];
+    const remove = () => setRow(null);
+    const controller = createRoot(() =>
+      createDatePickerInput({ defaultDate: "2026-04-01", onDateChange: remove }),
+    );
+    const [row, setRow] = createSignal<{ readonly held: typeof controller } | null>({
+      held: controller,
+    });
+    using page = mounted(() => (
+      <Show when={row()}>
+        {(shown) => (
+          <DatePickerInput
+            aria-label="Visit"
+            controller={holder === "the app" ? shown().held : undefined}
+            defaultDate="2026-04-01"
+            popoverProps={{ transitionProps: { duration: 0 } }}
+            presets={[{ label: "In June", value: "2026-06-10" }]}
+            onChange={(date) => told.push(date)}
+            onDateChange={remove}
+          />
+        )}
+      </Show>
+    ));
+    await page.open();
+    await page.pick("In June");
+    await expect.poll(() => page.host.textContent).toBe("");
+    expect(told).toEqual(["2026-06-10"]);
+  },
+);
+
+test("a pick that swaps the controller closes the calendar of the one that was open", async () => {
+  const held = () => createRoot(() => createDatePickerInput({ defaultDate: "2026-04-01" }));
+  const [first, second] = [held(), held()];
+  const [controller, setController] = createSignal<{ readonly now: typeof first }>({ now: first });
+  using page = mounted(() => (
+    <DatePickerInput
+      aria-label="Visit"
+      controller={controller().now}
+      popoverProps={{ transitionProps: { duration: 0 } }}
+      onChange={() => setController({ now: second })}
+    />
+  ));
+  await page.open();
+  await page.pick("10 April 2026");
+  await page.closed();
+  expect(first.isDropdownOpened()).toBe(false);
 });

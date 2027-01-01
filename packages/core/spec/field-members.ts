@@ -15,11 +15,14 @@ import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-p
 
 type Field =
   | "Autocomplete"
-  | "TextInput"
+  | "Cascader"
   | "InputBase"
   | "JsonInput"
+  | "MaskInput"
+  | "MultiSelect"
   | "NativeSelect"
   | "Select"
+  | "TextInput"
   | "Textarea"
   | "DateInput"
   | "TimeInput"
@@ -58,8 +61,22 @@ const ariaNames = ["aria-labelledby", "aria-describedby", "aria-invalid"] as con
 
 const ariaOfItsOwn: Partial<Record<Field, readonly string[]>> = {
   Autocomplete: [...popupNames, "aria-autocomplete"],
+  Cascader: popupNames,
+  MultiSelect: popupNames,
   Select: popupNames,
 };
+
+const partsInTheBox: Partial<
+  Record<Field | "TimePicker", readonly [control: string, ...others: string[]]>
+> = {
+  MultiSelect: ["inputField", "pillsList"],
+};
+
+const controlIn = (component: Field | "TimePicker") => ({
+  part: partsInTheBox[component]?.[0] ?? "input",
+});
+
+const isTheControl = (component: Field) => partsInTheBox[component] === undefined;
 
 function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
   const field = (props: Props) => unbuilt(component, { "aria-label": "Mail", ...props });
@@ -75,7 +92,7 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
           "Helps",
           "Wrong",
         ]);
-        expect(at({ part: "input" }).getAttribute("aria-describedby"), "aria-describedby").toBe(
+        expect(at(controlIn(component)).getAttribute("aria-describedby"), "aria-describedby").toBe(
           `${error.id} ${description.id}`,
         );
       },
@@ -91,11 +108,11 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
         expect(root.querySelector("label"), "the label").toBe(at({ part: "label" }));
         expect(at({ part: "label" }).getAttribute("for"), "for").toBe("mail");
         expect(at({ part: "label" }).id, "the label's id").toBe("mail-label");
-        expect(at({ part: "input" }).id, "id").toBe("mail");
+        expect(at(controlIn(component)).id, "id").toBe("mail");
         update({ labelElement: "div" });
         expect(root.querySelector("label"), "no label element").toBeNull();
         expect(at({ part: "label" }).hasAttribute("for"), "no for").toBe(false);
-        expect(labelIdBesideFor(at({ part: "input" })), "aria-labelledby").toBe("mail-label");
+        expect(labelIdBesideFor(at(controlIn(component))), "aria-labelledby").toBe("mail-label");
       },
       status: "holds",
     },
@@ -109,8 +126,8 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
       assert: ({ at, all, update }) => {
         const marks = () => [
           all({ part: "required" }).map((asterisk) => asterisk.textContent),
-          at({ part: "input" }).hasAttribute("required"),
-          at({ part: "input" }).getAttribute("aria-required"),
+          at(controlIn(component)).hasAttribute("required"),
+          at(controlIn(component)).getAttribute("aria-required"),
         ];
         const native = !isPickerInput(component);
         expect(marks(), "required").toEqual([["*"], native, null]);
@@ -144,7 +161,7 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
       about: "prop success",
       fixture: field({ success: "Saved", label: "Mail" }),
       assert: ({ root, at, all, update }) => {
-        const describedBy = () => at({ part: "input" }).getAttribute("aria-describedby");
+        const describedBy = () => at(controlIn(component)).getAttribute("aria-describedby");
         expect(root.lastElementChild, "after the input").toBe(at({ part: "success" }));
         expect(describedBy(), "described by the success").toBe(at({ part: "success" }).id);
         update({ inputWrapperOrder: ["error", "label", "input"] });
@@ -162,7 +179,7 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
       fixture: field({ error: true }),
       assert: ({ root, at, all }) => {
         expect(all({ part: "error" }), "no message").toEqual([]);
-        expect(at({ part: "input" }).getAttribute("aria-invalid"), "aria-invalid").toBe("true");
+        expect(at(controlIn(component)).getAttribute("aria-invalid"), "aria-invalid").toBe("true");
         expect(root.hasAttribute("data-error"), "data-error").toBe(true);
       },
       status: "holds",
@@ -176,7 +193,7 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
         const marks = (element: HTMLElement) =>
           ["data-foo", "data-x", "data-size"].map((name) => element.getAttribute(name));
         expect(marks(root), "on the root").toEqual(["", "1", "sm"]);
-        expect(marks(at({ part: "input" })), "on the input").toEqual([null, null, null]);
+        expect(marks(at(controlIn(component))), "on the input").toEqual([null, null, null]);
       },
       status: "holds",
     },
@@ -192,7 +209,7 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
         ];
         expect(root.localName, "the root").toBe("div");
         expect(marks(root), "on the root").toEqual([true, null, null, null]);
-        expect(marks(at({ part: "input" })), "on the input").toEqual([
+        expect(marks(at(controlIn(component))), "on the input").toEqual([
           false,
           "mail",
           "email",
@@ -213,7 +230,7 @@ function wrapperEntries(component: Field, id: IdOf): readonly FieldEntry[] {
         "aria-invalid": "true",
       }),
       assert: ({ at, update }) => {
-        const read = () => ariaNames.map((name) => at({ part: "input" }).getAttribute(name));
+        const read = () => ariaNames.map((name) => at(controlIn(component)).getAttribute(name));
         expect(read(), "given").toEqual(["heading", "hint", "true"]);
         update({ withAria: false, error: "Wrong" });
         expect(read(), "without withAria").toEqual(["heading", "hint", "true"]);
@@ -240,7 +257,8 @@ function overInputBase(component: Exclude<Field, "InputBase">, id: IdOf): FieldE
     about: "shared attributes",
     fixture: unbuilt(component, { label: "Mail", leftSection: "L", class: "given" }),
     assert: ({ root, at }) => {
-      const names = [`osechi-${wrappedIn(component)}-root`, `osechi-${component}-root`, "given"];
+      const box = isTheControl(component) ? wrappedIn(component) : "PillsInput";
+      const names = [`osechi-${box}-root`, `osechi-${component}-root`, "given"];
       expect(
         [...root.classList].filter((name) => names.includes(name)),
         "the root's classes",
@@ -275,7 +293,13 @@ export function fieldEntries(
     component,
     id,
     control,
-    reference: { props: [], parts: fieldParts, variables: [], exports: [], polymorphic: false },
+    reference: {
+      props: [],
+      parts: [...fieldParts, ...(partsInTheBox[component] ?? [])],
+      variables: [],
+      exports: [],
+      polymorphic: false,
+    },
     fixture: (props) =>
       unbuilt(component, {
         label: "Name",
@@ -299,7 +323,7 @@ export function fieldEntries(
       says: "an id in wrapperProps names the input, as an id on Input.Wrapper does, and the root has none",
       fixture: unbuilt(component, { label: "Name", id: "own", wrapperProps: { id: "wrapped" } }),
       assert: ({ root, at }) => {
-        expect(at({ part: "input" }).id, "the input").toBe("wrapped");
+        expect(at(controlIn(component)).id, "the input").toBe("wrapped");
         expect(at({ part: "label" }).getAttribute("for"), "for").toBe("wrapped");
         expect(root.hasAttribute("id"), "the root").toBe(false);
       },
@@ -333,7 +357,7 @@ export function fieldEntries(
         rightSection: "R",
         rightSectionWidth: 40,
         rightSectionPointerEvents: "auto",
-        inputSize: "12",
+        ...(isTheControl(component) ? { inputSize: "12" } : {}),
         radius: 3,
         pointer: true,
       }),
@@ -351,9 +375,11 @@ export function fieldEntries(
           ["L", 50, "all"],
           ["R", 40, "auto"],
         ]);
-        expect(input.getAttribute("size"), "inputSize").toBe(
-          isPickerInput(component) ? null : "12",
-        );
+        if (isTheControl(component)) {
+          expect(input.getAttribute("size"), "inputSize").toBe(
+            isPickerInput(component) ? null : "12",
+          );
+        }
         expect(computed(input, "border-top-left-radius"), "radius").toBe("3px");
         expect(computed(input, "cursor"), "pointer").toBe(
           component === "Autocomplete" ? "text" : "pointer",
@@ -362,11 +388,12 @@ export function fieldEntries(
         const [loader] = all({ of: "Loader", part: "root" });
         expect(loader?.parentElement, "the loader").toBe(all({ part: "section" })[0]);
         expect(loader?.getAttribute("data-given"), "loaderProps").toBe("given");
-        expect(input.getAttribute("aria-busy"), "busy while loading").toBe("true");
+        const isBusy = () => at(controlIn(component)).getAttribute("aria-busy");
+        expect(isBusy(), "busy while loading").toBe("true");
         update({ loading: false });
-        expect(input.hasAttribute("aria-busy"), "busy after loading").toBe(false);
+        expect(isBusy(), "busy after loading").toBeNull();
         update({ disabled: true });
-        expect(input.hasAttribute("disabled"), "disabled").toBe(true);
+        expect(at(controlIn(component)).hasAttribute("disabled"), "disabled").toBe(true);
         update({ error: "Wrong" });
         expect(
           [root, input].map((each) => each.hasAttribute("data-error")),
@@ -424,7 +451,7 @@ export function fieldEntries(
         withAria: false,
       }),
       assert: ({ at }) => {
-        const input = at({ part: "input" });
+        const input = at(controlIn(component));
         expect(
           input.getAttributeNames().filter((name) => name.startsWith("aria-")),
           "aria attributes",
@@ -495,8 +522,8 @@ export function fieldEntries(
       }),
       assert: ({ at }) => {
         focusEvents.length = 0;
-        at({ part: "input" }).focus();
-        at({ part: "input" }).blur();
+        at(controlIn(component)).focus();
+        at(controlIn(component)).blur();
         expect(focusEvents, "calls").toEqual(["focus", "blur"]);
       },
     },
@@ -549,21 +576,16 @@ export function fieldEntries(
       },
     },
   ];
-  return [...suite, ...entries.map((entry) => named(component, entry))];
+  const taken = entries.filter(
+    (entry) => isTheControl(component) || entry.id !== id("with-aria.off"),
+  );
+  return [...suite, ...taken.map((entry) => named(component, entry))];
 }
 
 type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?: string };
 
 export function entriesOverInputBase(
-  component:
-    | "Autocomplete"
-    | "TextInput"
-    | "NativeSelect"
-    | "Select"
-    | "DateInput"
-    | "TimeInput"
-    | "TimePicker"
-    | PickerInputName,
+  component: Exclude<Field, "InputBase" | "JsonInput" | "Textarea"> | "TimePicker",
   id: IdOf,
   own: OwnDefaults = {},
 ): readonly MemberEntry<"shared attributes" | "prop success" | "variable --input-height">[] {
@@ -595,7 +617,7 @@ export function entriesOverInputBase(
       assert: ({ at, all, update }) => {
         expect(all({ part: "success" }), "no success beside an error").toEqual([]);
         update({ error: undefined });
-        expect(at({ part: "input" }).getAttribute("aria-describedby"), "with no error").toBe(
+        expect(at(controlIn(component)).getAttribute("aria-describedby"), "with no error").toBe(
           "mail-success mail-description",
         );
         expect(at({ part: "success" }).textContent, "the success message").toBe("Fine");
@@ -608,15 +630,17 @@ export function entriesOverInputBase(
       about: "shared attributes",
       fixture: unbuilt(component, {
         id: "box",
-        attributes: { input: { "aria-describedby": "hint", "aria-labelledby": "heading" } },
+        attributes: {
+          [controlIn(component).part]: { "aria-describedby": "hint", "aria-labelledby": "heading" },
+        },
         "aria-invalid": true,
       }),
       assert: ({ at, update }) => {
-        const read = () => ariaNames.map((name) => at({ part: "input" }).getAttribute(name));
+        const read = () => ariaNames.map((name) => at(controlIn(component)).getAttribute(name));
         expect(read(), "given").toEqual(["heading", "hint", "true"]);
         update({ "aria-invalid": undefined, description: "Help", error: "Wrong" });
         expect(read(), "aria-invalid left out").toEqual(["heading", "hint", "true"]);
-        update({ attributes: { input: {} } });
+        update({ attributes: { [controlIn(component).part]: {} } });
         expect(read(), "all left out").toEqual([null, "box-error box-description", "true"]);
       },
       status: "holds",

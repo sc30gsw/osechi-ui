@@ -5,6 +5,7 @@ import { createSignal } from "solid-js";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { fieldStoriesOf, inputStories, pointerEventsOf } from "#/input-plays.ts";
+import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const name = "When";
@@ -84,7 +85,7 @@ export const OpenWithoutPresets: Story = {
     children: "The content",
   },
   play: async ({ canvas }) => {
-    await waitFor(() => expect(canvas.getByRole("dialog")).toBeVisible());
+    await drawnIn(await canvas.findByRole("dialog"));
     await expect(contentWithPresets()).toBeNull();
   },
 };

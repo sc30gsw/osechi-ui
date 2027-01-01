@@ -340,9 +340,12 @@ export const isPickerInput = (component: string): component is PickerInputName =
 export function fieldPartProps(
   component:
     | "Autocomplete"
+    | "Cascader"
     | "Input"
     | "InputBase"
     | "JsonInput"
+    | "MaskInput"
+    | "MultiSelect"
     | "NativeSelect"
     | "Select"
     | "TextInput"

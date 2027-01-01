@@ -112,6 +112,11 @@ import {
 import { isReached } from "../../../tests/support/reached-components.ts";
 
 const generatedRuns = 300;
+const drawsOfAHalf = generatedRuns / 2;
+const halves = [
+  { half: "first", draws: { numRuns: drawsOfAHalf, path: "0" } },
+  { half: "second", draws: { numRuns: drawsOfAHalf, path: `${drawsOfAHalf}` } },
+];
 const isOfThisFile = (name: string) => contractFileOf(name) === playedFile();
 const isPlayedHere = (name: string) => isReached(name) && isOfThisFile(name);
 const playedComponents = components.filter(([name]) => isPlayedHere(name));
@@ -131,6 +136,7 @@ const everyMotionClass = new Set(
 );
 const servedComponents = playedComponents.filter(([name]) => !browserOnlyComponents.includes(name));
 const servedNames = playedBuiltComponents.filter((name) => !browserOnlyComponents.includes(name));
+const servedHalves = servedNames.flatMap((name) => halves.map((each) => ({ name, ...each })));
 const compiled: Record<string, Record<string, string[]>> = Object.fromEntries(
   builtComponents.map((name) => [name, compiledClassesOf(name)]),
 );
@@ -229,10 +235,12 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
-function keptStyleOfTheComponentOn(element: Element): [string, string][] {
+function keptStyleOfTheComponentOn(name: string, element: Element): [string, string][] {
+  const ofTheTag = fixtureOf(name)?.keptStylesOutsideParts?.[element.tag];
+  if (ofTheTag !== undefined) return Object.entries(ofTheTag);
   const classes = classesOf(element);
-  const drawn = Object.keys(compiled).find((name) =>
-    classes.includes(builtStableClass(name, builtRootPart)),
+  const drawn = Object.keys(compiled).find((each) =>
+    classes.includes(builtStableClass(each, builtRootPart)),
   );
   return drawn === undefined ? [] : keptStyleOf(drawn);
 }
@@ -243,12 +251,17 @@ function behaviourWrites(name: string, element: Element, unstyled: boolean): rea
   const alsoWritten: Readonly<Record<string, readonly string[]>> =
     (unstyled ? fixture?.behaviourWritesUnstyled : undefined) ?? {};
   const wrapped = wrappedBy(name);
+  const drawers = Object.keys(fixture?.drawnBy ?? {}).flatMap(
+    (part) => drawerOf(name, part)?.component ?? [],
+  );
   return [
     ...partsOn(name, element).flatMap((part) => [
       ...(written[part] ?? []),
       ...(alsoWritten[part] ?? []),
     ]),
-    ...(wrapped === undefined ? [] : behaviourWrites(wrapped, element, unstyled)),
+    ...[...(wrapped === undefined ? [] : [wrapped]), ...drawers].flatMap((component) =>
+      behaviourWrites(component, element, unstyled),
+    ),
   ];
 }
 
@@ -316,7 +329,11 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
   const classes = classesOf(element).filter(
     (found) =>
       (drawer === undefined ||
-        !(writesItsVariable(drawer.component, found) || stylePropClasses.has(found))) &&
+        !(
+          writesItsVariable(drawer.component, found) ||
+          stylePropClasses.has(found) ||
+          paintsItsColour(drawer.component, found)
+        )) &&
       (wrapped === undefined ||
         !(
           writesItsVariable(wrapped, found) ||
@@ -524,16 +541,14 @@ test.each(servedComponents)(
     expect(Object.keys(props), "the fixture gives each such prop").toEqual(
       expect.arrayContaining(rendered),
     );
-    for (const prop of rendered) {
-      expect(readsInOneRender(name, prop), prop).toBe(1);
-    }
+    for (const prop of rendered) expect(readsInOneRender(name, prop), prop).toBe(1);
   },
 );
 
 const valuesThePlatformRendersNothingFor = [null, undefined, false, true, "", []];
 
 function expectNothingFrom(
-  kind: true | "flag" | "state" | "removable",
+  kind: true | "flag" | "state" | "removable" | "membersOnly",
   prop: string,
   renderedWith: (value: unknown) => string,
 ): void {
@@ -552,7 +567,7 @@ function expectNothingFrom(
 }
 
 test.each(servedComponents)(
-  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
+  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, or nothing for a prop that takes only its members, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
   { tags: ["rule:exported-component-reads-prop"] },
   (name, { elementProps, hiddenBy, props, refusesAs }) => {
     const rendered = Object.keys(elementProps);
@@ -580,6 +595,8 @@ test.each(servedComponents)(
         const set = render(name, { ...shown, [prop]: true });
         expect(zero, `${prop}={0} as true`).toBe(set);
         expect(render(name, { ...shown, [prop]: "Text" }), `${prop}="Text" as true`).toBe(set);
+      } else if (kind === "membersOnly") {
+        expect(zero, `${prop}={0} is no member`).toBe(without);
       } else {
         expect(zero, `${prop}={0}`).toContain(">0<");
       }
@@ -623,24 +640,24 @@ function expectClassesOnTheirParts(name: string, html: string, tokens: PartClass
   }
 }
 
-test.for(servedNames)(
-  "%s puts a class that classes names for a part on exactly that part's element, after the library's classes and the stable class, and the class prop after classes.root",
-  async (name, context) => {
+test.for(servedHalves)(
+  "$name puts a class that classes names for a part on exactly that part's element, after the library's classes and the stable class, and the class prop after classes.root, in the $half half of the draws",
+  async ({ name, draws }, context) => {
     const parts = partsOf(name);
     await assertProperty(
       context,
       fc.property(partClassTokens(parts), (tokens) => {
         expectClassesOnTheirParts(name, render(name, classesPropsFrom(parts, tokens)), tokens);
       }),
-      { numRuns: generatedRuns },
+      draws,
     );
   },
 );
 
-test.for(servedNames)(
-  "%s puts the declarations styles names for a part in exactly that part's style, beside the custom property of each of its own variables, leaves out an undefined or null one, and puts the consumer's style after styles.root, where an undefined or null one replaces nothing",
+test.for(servedHalves)(
+  "$name puts the declarations styles names for a part in exactly that part's style, beside the custom property of each of its own variables, leaves out an undefined or null one, and puts the consumer's style after styles.root, where an undefined or null one replaces nothing, in the $half half of the draws",
   { tags: ["rule:exported-component-puts-consumer"] },
-  async (name, context) => {
+  async ({ name, draws }, context) => {
     await assertProperty(
       context,
       fc.property(
@@ -664,7 +681,7 @@ test.for(servedNames)(
             const [part] = partsOn(name, element);
             const wanted = [
               ...(part === undefined
-                ? keptStyleOfTheComponentOn(element)
+                ? keptStyleOfTheComponentOn(name, element)
                 : keptStyleOf(name, part)),
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
@@ -692,7 +709,7 @@ test.for(servedNames)(
           }
         },
       ),
-      { numRuns: generatedRuns },
+      draws,
     );
   },
 );
@@ -716,9 +733,9 @@ function compiledClassesFor(name: string, element: Element, every: string[]): st
   return ofAMember ? [] : every;
 }
 
-test.for(servedNames)(
-  "%s with unstyled drops every class of its compiled styles from every part, a member it carries, but a Grid's column, keeping its own, and keeps every stable part class, every consumer class and, on the root of a component whose fixture says so, exactly the classes of its panel's motion",
-  async (name, context) => {
+test.for(servedHalves)(
+  "$name with unstyled drops every class of its compiled styles from every part, a member it carries, but a Grid's column, keeping its own, and keeps every stable part class, every consumer class and, on the root of a component whose fixture says so, exactly the classes of its panel's motion, in the $half half of the draws",
+  async ({ name, draws }, context) => {
     const parts = partsOf(name);
     const everyCompiledClass = Object.values(compiled[name]).flat();
     const marked = elementsOf(render(name)).flatMap((element) => partsOn(name, element));
@@ -747,7 +764,7 @@ test.for(servedNames)(
         ).toEqual(motionClassesOf(name, builtRootPart));
         expectClassesOnTheirParts(name, html, tokens);
       }),
-      { numRuns: generatedRuns },
+      draws,
     );
   },
 );
@@ -1709,10 +1726,10 @@ const wideAroundAFocusedField = classesOfRule(
 );
 
 const passesTheFocusOn = classesOfRule(
-  /\.([\w-]+):has\((?:> :focus-visible\)\{--chip|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
+  /\.([\w-]+):has\((?:> :focus-visible\)\{--(?:chip|rating|sc)|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
 );
 const takesTheFocus = classesOfRule(
-  /\.([\w-]+)\{outline-style:var\(--(?:chip|switch)-outline\)\}/g,
+  /\.([\w-]+)(?:::after)?\{outline-style:var\(--(?:chip|rating|sc|switch)-outline\)\}/g,
 );
 
 const rowRingOnFocus = classesOfRule(
@@ -1734,9 +1751,13 @@ const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
     elements.some((element) => carries(element, rule)),
   );
 
+const isDisplayNone = ([property, value]: readonly [string, string]) =>
+  property === "display" && value === "none";
+
 function tabReaches(element: Element): boolean {
   const has = (name: string) => valuesOf(element, name).length > 0;
   const [tabIndex] = valuesOf(element, "tabindex");
+  if (declarationsIn(valuesOf(element, "style")[0]).some(isDisplayNone)) return false;
   if (has("disabled") || valuesOf(element, "type").includes("hidden") || tabIndex === "-1") {
     return false;
   }

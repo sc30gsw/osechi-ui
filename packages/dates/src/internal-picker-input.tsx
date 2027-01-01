@@ -1,7 +1,7 @@
 import type { JSX, ValidComponent } from "@solidjs/web";
 import { dynamic } from "@solidjs/web";
-import { pickProps, stableClassesLike } from "@osechi/core/authoring";
-import { createRenderEffect, merge, omit, untrack } from "solid-js";
+import { pickProps, stableClassesLike, inOnePress } from "@osechi/core/authoring";
+import { createMemo, createRenderEffect, merge, omit, untrack } from "solid-js";
 import {
   createPickerInput,
   type OpeningRules,
@@ -130,6 +130,7 @@ type OwnControllerProps = OpeningRules & {
 };
 
 export function createOwnController(props: OwnControllerProps): PickerInputController {
+  const onDropdownOpenedChange = createMemo(() => props.settings.popoverProps?.onChange);
   return createPickerInput(
     {
       date: () => props.settings.date,
@@ -157,7 +158,7 @@ export function createOwnController(props: OwnControllerProps): PickerInputContr
         return props.settings.popoverProps?.defaultOpened;
       },
       get onDropdownOpenedChange() {
-        return props.settings.popoverProps?.onChange;
+        return onDropdownOpenedChange();
       },
     },
     props,
@@ -167,7 +168,7 @@ export function createOwnController(props: OwnControllerProps): PickerInputContr
 export function PickerInputRoot(props: PickerInputRootProps): JSX.Element {
   const context = useDatesContext();
   const own = untrack(() => createOwnController(props));
-  const controller = () => props.settings.controller ?? own;
+  const controller = createMemo(() => props.settings.controller ?? own);
   const held = createHeldDates(props.settings);
   const isOff = () => Boolean(props.settings.disabled || props.settings.readOnly);
   const value = createPickerInputValue({
@@ -227,7 +228,7 @@ export function PickerInputRoot(props: PickerInputRootProps): JSX.Element {
       value={held.selected().value}
       formattedValue={formattedValue()}
       dropdownOpened={controller().isDropdownOpened()}
-      onDropdownChange={(opened) => controller().setDropdownOpened(opened)}
+      onDropdownChange={(opened) => inOnePress(() => controller().setDropdownOpened(opened))}
       onClear={value.clear}
       shouldClear={value.canClear()}
       onDropdownSubmit={value.isDrafting() ? value.submit : undefined}

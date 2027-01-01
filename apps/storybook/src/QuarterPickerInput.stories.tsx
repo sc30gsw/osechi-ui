@@ -5,6 +5,7 @@ import { expect, screen, userEvent, waitFor } from "storybook/test";
 import { yearPagesStoriesOf } from "#/calendar-stories.tsx";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { fieldStoriesOf, inputStories, pointerEventsOf } from "#/input-plays.ts";
+import { drawnIn } from "#/popover-plays.ts";
 import { pickerInputStories } from "#/picker-input-plays.ts";
 import { openedAs, openedPicker, playOf } from "#/opened-picker.ts";
 import * as picked from "#/src/QuarterPicker.stories.tsx";
@@ -96,7 +97,7 @@ export const OpenedByTheApp: Story = {
   },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Open it" }));
-    await waitFor(() => expect(screen.getByRole("dialog")).toBeVisible());
+    await drawnIn(await screen.findByRole("dialog"));
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   },

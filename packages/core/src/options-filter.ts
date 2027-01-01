@@ -8,7 +8,7 @@ import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
 
 /** @public */
 export type OptionsFilterInput<Value extends ComboboxOptionValue = string, Group = string> = {
-  /** Every option and group of the data, each with a label. */
+  /** The options and groups to filter, each with a label. Those the field leaves out, such as the chosen ones, are not among them. */
   readonly options: readonly ComboboxParsedItem<Value, Group>[];
   /** The text to look for, empty while all options are shown. */
   readonly search: string;
@@ -26,7 +26,7 @@ export type OptionsLookup<Value extends ComboboxOptionValue> = ReadonlyMap<
   ComboboxItem<Value>
 >;
 
-const plainText = (text: string) => text.trim().toLowerCase();
+export const plainText = (text: string) => text.trim().toLowerCase();
 
 export function itemsOf<Value extends ComboboxOptionValue, Group>(
   data: ParsedComboboxData<Value, Group>,
@@ -53,6 +53,18 @@ export function filteredByLabel<Value extends ComboboxOptionValue, Group>({
     const items = kept(entry.items);
     return items.length === 0 ? [] : [{ group: entry.group, items }];
   });
+}
+
+export function withoutPicked<Value extends ComboboxOptionValue, Group>(
+  options: ParsedComboboxData<Value, Group>,
+  picked: readonly Value[],
+): ParsedComboboxData<Value, Group> {
+  const chosen = new Set(picked);
+  const left = (items: readonly ComboboxItem<Value>[]) =>
+    items.filter(({ value }) => !chosen.has(value));
+  return options.flatMap((entry): readonly ComboboxParsedItem<Value, Group>[] =>
+    isGroup(entry) ? [{ group: entry.group, items: left(entry.items) }] : left([entry]),
+  );
 }
 
 export function assertDistinctValues<Value extends ComboboxOptionValue, Group>(

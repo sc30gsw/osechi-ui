@@ -1,3 +1,4 @@
+import { inOnePress } from "@osechi/core/authoring";
 import type { CalendarController } from "#/src/create-calendar.ts";
 import { createSignal, untrack } from "solid-js";
 import type { Period } from "#/src/internal-periods.ts";
@@ -47,7 +48,8 @@ export function createPickerSelection(
       }),
     );
     setSelection(step.selection);
-    if (step.requested) held.ask(step.requested);
+    const { requested } = step;
+    if (requested) inOnePress(() => held.ask(requested));
   };
   return {
     pick: (date: DateStringValue) => {
@@ -71,10 +73,12 @@ export function createPickerSelection(
       );
       const [firstDate = null] = [dates.value].flat();
       if (dates.type === "multiple" && firstDate === null) return;
-      if (firstDate !== null) calendar.setDate(firstDate);
-      calendar.setLevel(level);
-      if (writes.takesPreset) writes.takesPreset(firstDate && ([value].flat()[0] ?? null));
-      else take({ kind: "preset", selected: datesOf(dates.type, dates.value, writes.value) });
+      inOnePress(() => {
+        if (firstDate !== null) calendar.setDate(firstDate);
+        calendar.setLevel(level);
+        if (writes.takesPreset) writes.takesPreset(firstDate && ([value].flat()[0] ?? null));
+        else take({ kind: "preset", selected: datesOf(dates.type, dates.value, writes.value) });
+      });
     },
     marksOf: (date: DateStringValue) => {
       const { autofocus, ...marks } = dateMarks(selection(), date, period);

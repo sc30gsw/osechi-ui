@@ -1,7 +1,9 @@
 import { omit } from "solid-js";
 
 type PerPart = Readonly<Record<string, unknown>>;
-type Styling = { readonly classes?: PerPart; readonly styles?: PerPart };
+type Resolved = (...drawnWith: readonly unknown[]) => PerPart | undefined;
+type Given = PerPart | Resolved;
+type Styling = { readonly classes?: Given; readonly styles?: Given };
 
 type GivenRoot = Styling & { readonly wrappedTheme?: Styling };
 
@@ -13,9 +15,13 @@ const renamed = (name: string, given: PerPart = {}) => ({
 });
 
 export function presetsRootAs(name: string, root: object): object {
+  const renamedIn =
+    (given: Given | undefined): Resolved =>
+    (...drawnWith) =>
+      renamed(name, typeof given === "function" ? given(...drawnWith) : given);
   const styling = ({ classes, styles }: Styling = {}) => ({
-    classes: renamed(name, classes),
-    styles: renamed(name, styles),
+    classes: renamedIn(classes),
+    styles: renamedIn(styles),
   });
   return { ...styling(stylingIn(root)), wrappedTheme: styling(stylingIn(root).wrappedTheme) };
 }

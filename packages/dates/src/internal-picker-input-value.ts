@@ -1,3 +1,4 @@
+import { inOnePress } from "@osechi/core/authoring";
 import { createEffect, createMemo, createSignal, onFlush, untrack } from "solid-js";
 import type { PickerInputController } from "#/src/internal-picker-input-controller.ts";
 import type { createHeldDates } from "#/src/internal-held-dates.ts";
@@ -30,16 +31,20 @@ export function createPickerInputValue(options: PickerInputValueOptions) {
   const ask = (dates: SelectedDates) =>
     options.held.ask(options.sortDates() ? inDateOrder(dates) : dates);
   const take = (event: PickerInputEvent) =>
-    untrack(() => {
-      const state: PickerInputState = { value: options.held.latest(), draft: draft() };
-      const step = pickerInputAfter(state, event, {
-        isDrafting: options.isDrafting(),
-        closeOnChange: options.closeOnChange(),
-      });
-      if (step.draft !== undefined) setDraft(step.draft);
-      if (step.asked !== undefined) ask(step.asked);
-      if (step.opened !== undefined) options.controller().setDropdownOpened(step.opened);
-    });
+    inOnePress(
+      () => {
+        const controller = options.controller();
+        const state: PickerInputState = { value: options.held.latest(), draft: draft() };
+        const step = pickerInputAfter(state, event, {
+          isDrafting: options.isDrafting(),
+          closeOnChange: options.closeOnChange(),
+        });
+        if (step.draft !== undefined) setDraft(step.draft);
+        if (step.asked !== undefined) ask(step.asked);
+        if (step.opened !== undefined) controller.setDropdownOpened(step.opened);
+      },
+      { landsAfterEachStep: () => !options.held.controlled() },
+    );
   const emptyAnUnfinishedRange = () => {
     const emptied = untrack(() => askedAtClose(options.held.latest()));
     if (emptied !== undefined) options.held.ask(emptied);

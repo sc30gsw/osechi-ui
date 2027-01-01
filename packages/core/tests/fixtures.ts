@@ -49,12 +49,11 @@ type Fixture<Component> = {
   polymorphic: Polymorphic<Component>;
   elementProps: Record<
     ElementValued<PropsOf<Component>>,
-    true | "flag" | "state" | "sole" | "removable"
+    true | "flag" | "state" | "sole" | "removable" | "membersOnly"
   >;
   props: PropsOf<Component>;
   rendersWith?: readonly (keyof PropsOf<Component>)[];
   drawings?: readonly PropsOf<Component>[];
-  ownAttributes?: readonly (keyof PropsOf<Component>)[];
   shownWith?: { readonly [Key in keyof PropsOf<Component>]?: PropsOf<Component> };
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
@@ -64,6 +63,7 @@ type Fixture<Component> = {
   refusesAs?: string;
   carrier?: keyof LibraryExports;
   carrierProps?: Readonly<Record<string, unknown>>;
+  ownAttributes?: readonly (keyof PropsOf<Component>)[];
   controlPart?: string;
   rootTakesNoId?: true;
   namesAPart?: readonly string[];
@@ -84,6 +84,7 @@ type Fixture<Component> = {
     readonly [Part in OtherPartOf<PropsOf<Component>>]?: Readonly<Partial<PropsOf<Component>>>;
   };
   keptStyle?: Readonly<Record<string, string>>;
+  keptStylesOutsideParts?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   behaviourWrites?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: readonly string[] };
   behaviourWritesUnstyled?: {
     readonly [Part in OtherPartOf<PropsOf<Component>> | "root"]?: readonly string[];
@@ -149,3 +150,10 @@ export const labelledInputComponents = componentsWhere(
   ({ controlPart, elementProps }) =>
     controlPart === "input" && "leftSection" in elementProps && "label" in elementProps,
 );
+
+export const neededToRender = (name: string): Record<string, unknown> => {
+  if (!Object.hasOwn(fixtures, name)) return {};
+  const { props, rendersWith = [] }: { props: object; rendersWith?: readonly PropertyKey[] } =
+    fixtures[name as keyof typeof fixtures];
+  return Object.fromEntries(rendersWith.map((prop) => [prop, Reflect.get(props, prop)]));
+};

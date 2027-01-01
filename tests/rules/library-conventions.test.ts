@@ -213,6 +213,7 @@ const placements = [
   "OptionalPortal",
   "Panel",
   "PlacedInPersona",
+  "PlacedInSplitter",
   "Show",
   "WithOptions",
 ];
@@ -269,6 +270,13 @@ function inItsPlacement(returned: ts.Node): ts.Node {
   return only === undefined || others.length > 0 ? returned : inItsPlacement(only);
 }
 
+function isInACallbackOfFor(returned: ts.Node): boolean {
+  const drawing = returned.parent.parent;
+  if (!ts.isArrowFunction(drawing) || !ts.isJsxExpression(drawing.parent)) return false;
+  const owner = tagOf(drawing.parent.parent);
+  return owner?.tagName.getText() === "For";
+}
+
 function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
   return descendants(fn).flatMap((node): JsxTag[] => {
     if (!ts.isReturnStatement(node) || !node.expression) return [];
@@ -276,7 +284,8 @@ function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
     const placed = inItsPlacement(returned);
     if (ts.isJsxFragment(placed)) return rootOfFragment(placed);
     const tag = tagOf(placed);
-    return tag ? [tag] : [];
+    const isAnotherPart = isInACallbackOfFor(node) && tag !== undefined && !takesTheRoot(tag);
+    return tag && !isAnotherPart ? [tag] : [];
   });
 }
 
@@ -296,18 +305,19 @@ const rootComponents: ReadonlyMap<string, string> = new Map([
   ["Code", "CodeRoot"],
   ["DatePicker", "PickerRoot"],
   ["DatePickerInput", "PickerInputRoot"],
+  ["MonthPickerInput", "PickerInputRoot"],
+  ["QuarterPickerInput", "PickerInputRoot"],
+  ["WeekPickerInput", "PickerInputRoot"],
+  ["YearPickerInput", "PickerInputRoot"],
   ["List", "ListRoot"],
   ["TableScrollContainer", "TableScroller"],
   ["Loader", "LoaderRoot"],
+  ["MultiSelect", "PillsControl"],
   ["MonthPicker", "PickerRoot"],
-  ["MonthPickerInput", "PickerInputRoot"],
   ["QuarterPicker", "PickerRoot"],
-  ["QuarterPickerInput", "PickerInputRoot"],
   ["WeekPicker", "PickerRoot"],
-  ["WeekPickerInput", "PickerInputRoot"],
   ["Title", "TitleRoot"],
   ["YearPicker", "PickerRoot"],
-  ["YearPickerInput", "PickerInputRoot"],
 ]);
 
 function takesTheRoot(tag: JsxTag): boolean {

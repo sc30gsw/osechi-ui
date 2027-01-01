@@ -1,5 +1,6 @@
 import type { RowData } from "#/src/internal-table-core.ts";
 import { createEffect, createMemo, merge, untrack } from "solid-js";
+import { createFilteringOptions, facetedValuesOf, withFilter } from "#/src/internal-filtering.ts";
 import { createColumnSizing } from "#/src/internal-column-sizing.ts";
 import { createPlainRecords } from "#/src/internal-records.ts";
 import { createPages, followPages, rowCountsOf } from "#/src/internal-pagination.ts";
@@ -58,8 +59,14 @@ export function createDataGrid<Data extends RowData>(
       (options.rowSelection !== undefined || options.onRowSelectionChange !== undefined),
   );
   const withRowNumbers = createMemo(() => options.withRowNumbers ?? false);
+  const withRowReorder = createMemo(
+    () =>
+      options.tableOptions?.getSubRows === undefined &&
+      (options.withRowReorder ?? options.onRowOrderChange !== undefined),
+  );
   const utilities = createMemo(() =>
     utilityColumns<Data>({
+      reorder: withRowReorder(),
       select: withRowSelection(),
       rowNumber: withRowNumbers(),
     }),
@@ -69,7 +76,8 @@ export function createDataGrid<Data extends RowData>(
     ...withSortingDecided(written(), defaultColumn()?.enableSorting ?? false),
   ]);
   const columnSizing = createColumnSizing(options);
-  const sorting = createSortingOptions(options);
+  const sorting = createSortingOptions(options, withRowReorder);
+  const filtering = createFilteringOptions(options, written);
   const pages = createPages(options);
   const rowSelection = createHeldRowSelection(options);
   const state = createMemo(() =>
@@ -77,6 +85,7 @@ export function createDataGrid<Data extends RowData>(
       options.tableOptions?.state ?? {},
       columnSizing.options.state,
       sorting.state,
+      filtering.state,
       pages.options.state,
       rowSelection(),
     ),
@@ -101,12 +110,31 @@ export function createDataGrid<Data extends RowData>(
     },
   };
   const table = createLiveTable<Data>(
-    merge(columnSizing.options, sorting, pages.options, given),
+    merge(columnSizing.options, sorting, filtering, pages.options, given),
     options,
     () => options.tableOptions,
     pages.initial,
   );
-  followPages(table, options, pages.isPaged);
+  const rowIds = () => table.getCoreRowModel().rows.map(({ id }) => id);
+  let reordered: ReadonlySet<string> | undefined;
+  const holdsReordered = () => {
+    if (reordered === undefined) return false;
+    const ids = new Set(rowIds());
+    const isSame = ids.size === reordered.size && [...reordered].every((id) => ids.has(id));
+    if (!isSame) reordered = undefined;
+    return isSame;
+  };
+  const onRowOrderChange = createMemo(() => {
+    const given = options.onRowOrderChange;
+    return (
+      given &&
+      ((records: Data[]) => {
+        reordered = new Set(untrack(rowIds));
+        given(records);
+      })
+    );
+  });
+  followPages(table, options, { isPaged: pages.isPaged, holdsReordered });
   createEffect(
     data,
     () => {
@@ -114,8 +142,32 @@ export function createDataGrid<Data extends RowData>(
     },
     { defer: true },
   );
+  const facetsOf = <Facets>(facets: () => Facets) => (options.withFaceting ? facets() : undefined);
   return {
     table,
+    get columnFilters() {
+      return table.atoms.columnFilters.get();
+    },
+    get globalFilter() {
+      return table.atoms.globalFilter.get();
+    },
+    get withFiltering() {
+      return Boolean(table.options.enableColumnFilters);
+    },
+    get withGlobalFilter() {
+      return Boolean(table.options.enableGlobalFilter);
+    },
+    get withFaceting() {
+      return Boolean(options.withFaceting);
+    },
+    getColumnFilterValue: (columnId) => table.getColumn(columnId)?.getFilterValue(),
+    getFacetedMinMaxValues: (columnId) =>
+      facetsOf(() => table.getColumn(columnId)?.getFacetedMinMaxValues()),
+    getFacetedUniqueValues: (columnId) => facetsOf(() => facetedValuesOf(table, columnId)) ?? [],
+    setColumnFilter: (columnId, value) => {
+      if (table.getColumn(columnId)?.getCanFilter() === false) return;
+      table.setColumnFilters((filters) => withFilter(filters, columnId, value));
+    },
     get size() {
       return size();
     },
@@ -124,6 +176,12 @@ export function createDataGrid<Data extends RowData>(
     },
     get columnSizing() {
       return table.atoms.columnSizing.get();
+    },
+    get withRowReorder() {
+      return withRowReorder();
+    },
+    get onRowOrderChange() {
+      return onRowOrderChange();
     },
     get withPagination() {
       return pages.isPaged();

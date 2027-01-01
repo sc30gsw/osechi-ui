@@ -7,6 +7,7 @@ import { configuratorOf } from "#/configurator-story.tsx";
 import { headerNames } from "#/header-names.ts";
 import { fieldStoriesOf, inputStories, pointerEventsOf } from "#/input-plays.ts";
 import { openedAs, openedInput, playOf } from "#/opened-picker.ts";
+import { drawnIn } from "#/popover-plays.ts";
 import * as picked from "#/src/DatePicker.stories.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
@@ -41,7 +42,7 @@ const pressed = async (canvas: Canvas, day: string) => {
   await userEvent.click(await screen.findByRole("button", { name: day }));
 };
 
-const opened = () => waitFor(() => expect(screen.getByRole("grid")).toBeVisible());
+const opened = async () => drawnIn(await screen.findByRole("grid"));
 
 const closed = () => waitFor(() => expect(screen.queryByRole("grid")).toBeNull());
 

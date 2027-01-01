@@ -2,6 +2,7 @@ import { isRecord } from "#/src/box-mod.ts";
 import {
   isLibraryClass,
   isPalette,
+  monochromePalette,
   type Palette,
   paletteClass,
   paletteToken,
@@ -167,6 +168,21 @@ function givenPalettesOf(theme: OsechiTheme): (name: string) => ThemePalette | u
     (name) => isPalette(name) || palettes.has(name),
   );
   return (name) => palettes.get(name === primaryName ? (primary ?? name) : name);
+}
+
+export function isMonochromeIn(
+  scheme: "light" | "dark",
+  name: string,
+  theme: OsechiTheme,
+): boolean {
+  const palettes = themePalettesOf(theme);
+  const named = name === primaryName ? theme.primaryColor : name;
+  const palette = typeof named === "string" ? palettes.get(named) : undefined;
+  const drawn = palette?.kind === "virtual" ? palette[scheme] : named;
+  if (drawn === primaryName && name !== primaryName && theme.primaryColor !== name) {
+    return isMonochromeIn(scheme, primaryName, theme);
+  }
+  return drawn === monochromePalette && !palettes.has(monochromePalette);
 }
 
 export function shadeCountsOf(theme: OsechiTheme): ShadeCountOf {

@@ -25,7 +25,7 @@ type SliderMarksProps = {
 export function SliderMarks(props: SliderMarksProps): JSX.Element {
   const filled = (mark: SliderMark) => (props.isFilled(mark.value) ? "" : undefined);
   return (
-    <For each={(props.marks ?? []).filter(({ hidden }) => !hidden)} keyed={false}>
+    <For each={props.marks?.filter(({ hidden }) => !hidden)} keyed={false}>
       {(mark) => {
         const label = children(() => mark().label);
         const wrapper = props.part("markWrapper", () => ({

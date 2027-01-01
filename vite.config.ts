@@ -24,6 +24,7 @@ import { runsVariable } from "#/tests/support/property-runs.ts";
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
 import { specCommands } from "#/packages/core/spec/commands.ts";
+import { serverPageCommands } from "#/packages/core/tests/server-page-command.ts";
 import { pointerCommands } from "#/tests/support/pointer-command.ts";
 import { formalCommands } from "#/tests/support/state-graph-command.ts";
 import { memoryCommands } from "#/tests/support/collect-garbage.ts";
@@ -226,7 +227,7 @@ const projects = [
         include: specTestsInTheirRoot,
         preBundled: preBundledForSpecTests,
         leftToTheLinkedBuild: allowedRuntimeDependencyNames(),
-        commands: { ...specCommands, ...formalCommands },
+        commands: { ...specCommands, ...formalCommands, ...serverPageCommands },
       }),
     ),
     {

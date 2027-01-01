@@ -7,6 +7,7 @@ import {
   fileOf,
   isMeasuredBy,
   type MutationReport,
+  notMeasuredIn,
   survivorsIn,
 } from "#/scripts/surviving-mutants.ts";
 import mutationTests from "#/stryker.config.ts";
@@ -19,6 +20,9 @@ const list = join(repositoryRoot, `scripts/surviving-mutants/${name}.txt`);
 
 const report = JSON.parse(readFileSync(reportFile, "utf8")) as MutationReport;
 const listed = existsSync(list) ? readFileSync(list, "utf8").split("\n").filter(Boolean) : [];
+if (report.config.mutate.some((pattern) => /:\d+(:\d+)?-/.test(pattern))) {
+  throw new Error("The report holds only some lines of a file. Measure whole files.");
+}
 const isOfAnotherPart = (survivor: string) =>
   !isMeasuredBy(report, survivor) && existsSync(join(repositoryRoot, fileOf(survivor)));
 const found = survivorsIn(report);
@@ -35,11 +39,7 @@ const writeTheList = `run "OSECHI_MUTATED_PACKAGE=${name}${part ? ` OSECHI_MUTAT
 console.log(
   `${name}: ${found.length} changes survive the tests, ${known.length} are listed for the files measured.`,
 );
-for (const files of mutationTests.mutate.filter((pattern) => pattern.startsWith("!"))) {
-  console.log(
-    `Not measured: ${files.slice(1)}. No test of packages/${name} sees these files, and this job does not run the tests of other packages yet.`,
-  );
-}
+for (const left of notMeasuredIn(name, mutationTests)) console.log(`Not measured: ${left}`);
 if (gone.length > 0) {
   console.log(
     `\nThe report no longer holds these by their listed names, because a test catches them now or the code changed. To write the list again, ${writeTheList}:\n${gone.join("\n")}`,

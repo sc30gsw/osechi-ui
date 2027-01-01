@@ -74,3 +74,16 @@ test("the indicator of a partly checked card shows as the card does", () => {
   const indicator = partElementOf(html, "osechi-CheckboxIndicator-root");
   expect(valuesOf(indicator, "data-checked")).toEqual([true]);
 });
+
+test("the checked prop of a Checkbox marks its root also in a group that does not hold its value", () => {
+  const marksOf = (checked: boolean) =>
+    elementsOf(
+      renderToString(() => (
+        <CheckboxGroup value={[]}>
+          <Checkbox checked={checked} label="Tea" value="tea" />
+        </CheckboxGroup>
+      )),
+    ).flatMap((element) => valuesOf(element, "data-checked"));
+  expect(marksOf(false)).toEqual([]);
+  expect(marksOf(true)).not.toEqual([]);
+});

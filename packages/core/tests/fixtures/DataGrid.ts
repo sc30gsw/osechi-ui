@@ -66,6 +66,7 @@ export const dataGridFixtures = {
     elementProps: { children: true },
     props: { children: undefined },
     drawnBy: { footerPages: "Pagination" },
+    outOfAnAgentsReach: "a list that opens",
   },
   DataGridRowCount: { ...aMember, tag: "span", elementProps: {}, props: {} },
   DataGridSelectionBar: {

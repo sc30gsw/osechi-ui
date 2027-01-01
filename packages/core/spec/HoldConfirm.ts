@@ -188,7 +188,7 @@ const pressEntries: HoldConfirmEntry[] = [
   })),
   {
     id: "HoldConfirm.onConfirm.ended-hold",
-    says: "Escape, the loss of focus and a pointer that moves 11px each end a hold, with no call and no hint",
+    says: "Escape, the loss of focus and a pointer that leaves the button each end a hold, with no call and no hint",
     about: "prop onConfirm",
     fixture: button(),
     assert: async (rendered) => {
@@ -198,7 +198,7 @@ const pressEntries: HoldConfirmEntry[] = [
         const ends = {
           Escape: () => key("keydown", "Escape"),
           "the loss of focus": () => root.dispatchEvent(new FocusEvent("blur")),
-          "a move": () => pointer("pointermove", { clientX: 11 }),
+          "a move off it": () => pointer("pointermove", { clientX: -1, clientY: -1 }),
         };
         for (const [name, end] of Object.entries(ends)) {
           pointer("pointerdown");
@@ -210,6 +210,52 @@ const pressEntries: HoldConfirmEntry[] = [
           expect(shownText(root), name).toBe(label);
         }
         expect(onConfirm).not.toHaveBeenCalled();
+      });
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.onConfirm.drift",
+    says: "a pointer that drifts across the button while it holds still confirms, and one that leaves, comes back and lets go shows no hint",
+    about: "prop onConfirm",
+    fixture: button(),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      const { root } = rendered;
+      const { left, right, top } = root.getBoundingClientRect();
+      const start = { clientX: left + 2, clientY: top + 2 };
+      await handed(rendered, { onConfirm }, async ({ pass, pointer }) => {
+        pointer("pointerdown", start);
+        pointer("pointermove", { clientX: right + 1, clientY: start.clientY });
+        pointer("pointermove", start);
+        pointer("pointerup", start);
+        root.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, ...start }),
+        );
+        await pass(1000);
+        expect([shownText(root), onConfirm.mock.calls.length]).toEqual([label, 0]);
+
+        pointer("pointerdown", start);
+        pointer("pointermove", { clientX: right - 2, clientY: start.clientY });
+        await pass(1000);
+        expect(onConfirm).toHaveBeenCalledTimes(1);
+      });
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.onConfirm.shortest-pending",
+    says: "an action that is over at once still shows pending for 300 ms",
+    about: "prop onConfirm",
+    fixture: button(),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      await handed(rendered, {}, async ({ hold, pass }) => {
+        await hold(1000);
+        await pass(299);
+        expect(statusOf(root)).toBe("pending");
+        await pass(1);
+        expect(statusOf(root)).toBe("done");
       });
     },
     status: "holds",
@@ -253,6 +299,7 @@ const pressEntries: HoldConfirmEntry[] = [
         await press();
         await pass(600);
         await press();
+        await pass(300);
         expect(shownText(root), "refused").toBe("Not deleted");
         await pass(600);
         await press();
@@ -484,7 +531,9 @@ const statusEntries: HoldConfirmEntry[] = [
         expect([statusOf(root), shownText(root)]).toEqual(["failed", "Not deleted"]);
         await hold(1000);
         expect(onError).toHaveBeenLastCalledWith(refused);
+        await pass(300);
         await hold(1000);
+        await pass(300);
         expect(statusOf(root), "the third try").toBe("done");
         expect(onError).toHaveBeenCalledTimes(2);
       });

@@ -80,7 +80,7 @@ test.for([
   ["a second press", "before it waits"],
   ["a second press", "just before it ends"],
 ] as const)(
-  "after %s, an action that loads something else again %s shows pending and then done at once, while that still loads",
+  "after %s, an action that loads something else again %s shows pending and then done, while that still loads",
   async ([confirmation, when]) => {
     const server = Promise.withResolvers<void>();
     const { page, loaded } = pageThatLoadsAgain(async (reload) => {
@@ -94,7 +94,7 @@ test.for([
     await confirmations[confirmation](button);
     expect(messageOf(button)).toBe("pending");
     server.resolve();
-    await pass(0);
+    await pass(300);
     expect(page.get("list").textContent, "still loads").toBe("the first list");
     expect(messageOf(button)).toBe("done");
     loaded();

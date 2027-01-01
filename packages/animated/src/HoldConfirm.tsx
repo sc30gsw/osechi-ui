@@ -1,7 +1,6 @@
 import { Button, type ButtonProps, CheckIcon, Loader, type LoaderProps } from "@osechi/core";
 import {
   announce,
-  bindHold,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -30,25 +29,32 @@ import {
 import { CrossIcon } from "#/src/internal-cross-icon.tsx";
 import { createAction } from "#/src/internal-action.ts";
 import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
+import { bindHoldWithinTheElement, type Hold } from "#/src/internal-hold.ts";
 import { type Arm, shortPressOn } from "#/src/internal-hold-confirm-states.ts";
 
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const forcedColors = "@media (forced-colors: active)";
 const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
 
-const isFilled = ':is([data-variant="filled"], [data-variant="gradient"])';
+const isFilled = '[data-variant="filled"]';
+const isGradient = '[data-variant="gradient"]';
 const isFull = ':is([data-holding], [data-status="pending"], [data-status="done"])';
 
-const isTintedAndFull = `:not(${isFilled})${isFull}`;
+const isTintedAndFull = `:not(${isFilled}, ${isGradient})${isFull}`;
 
-const shadeOppositeToTheText = "oklch(from currentColor calc((0.6 - l) * 1000) 0 0 / 0.25)";
+const shadeOppositeToTheText = "oklch(from currentColor calc((0.6 - l) * 1000) 0 0 / 0.6)";
 
-const textOverTheFill = `color-mix(in srgb, ${variantColors.color} 70%, ${tokens["--osechi-color-text"]})`;
+const inTheTextsHue = (lightness: number) =>
+  `oklch(from ${variantColors.color} ${lightness} min(c, 0.17) h)`;
+const fillUnderTheText = `var(--osechic-in-dark, ${inTheTextsHue(0.65)}) var(--osechic-in-light, ${inTheTextsHue(0.5)})`;
+
+const onlyOnBlackAndWhite = "clamp(0, max(l - 0.8, 0.4 - l) * 1000, 1)";
+const greyOnBlackAndWhite = `oklch(from ${variantColors.background} calc(0.42 + clamp(0, (l - 0.6) * 1000, 1) * 0.23) min(c, 0.17) h / ${onlyOnBlackAndWhite})`;
 
 const styles = stylex.create({
   root: {
-    "--button-color": { default: null, [isTintedAndFull]: textOverTheFill },
-    "--button-hover-color": { default: null, [isTintedAndFull]: textOverTheFill },
+    "--button-color": { default: null, [isTintedAndFull]: tokens["--osechi-color-text"] },
+    "--button-hover-color": { default: null, [isTintedAndFull]: tokens["--osechi-color-text"] },
     isolation: "isolate",
     pointerEvents: {
       default: null,
@@ -58,9 +64,17 @@ const styles = stylex.create({
     transform: { default: null, "[data-holding]": "scale(0.97)" },
     "::before": {
       backgroundColor: {
-        default: "color-mix(in srgb, currentColor 12%, transparent)",
+        default: fillUnderTheText,
         [isFilled]: shadeOppositeToTheText,
+        [isGradient]: shadeOppositeToTheText,
         [forcedColors]: "Highlight",
+      },
+      backgroundImage: {
+        default: null,
+        [isFilled]: {
+          default: `linear-gradient(${greyOnBlackAndWhite}, ${greyOnBlackAndWhite})`,
+          [forcedColors]: "none",
+        },
       },
       borderRadius: "inherit",
       clipPath: {
@@ -229,10 +243,11 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
     arm(undefined);
     action.start();
   };
+  let hold: Hold | undefined;
   const isDisabled = (element: Element) => element.matches(":disabled, [data-disabled]");
   const pressShortly = (event: MouseEvent & { readonly currentTarget: Element }) => {
     event.preventDefault();
-    if (isDisabled(event.currentTarget)) return;
+    if (isDisabled(event.currentTarget) || hold?.isTheClickOfAPressThatLeft(event)) return;
     const now = performance.now();
     const press = shortPressOn(armAt(armedSince, now), action.canStart());
     if (press === "confirms") confirm();
@@ -248,14 +263,15 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
         if (event.repeat && event.key === "Enter") event.preventDefault();
       };
       element.addEventListener("keydown", ignoreHeldEnter);
-      const release = bindHold(element, {
+      const bound = bindHoldWithinTheElement(element, {
         delay,
         disabled: () => isDisabled(element) || !action.canStart(),
         onPress: () => prepareAnnouncements(element.ownerDocument),
         onHold: confirm,
       });
+      hold = bound;
       return () => {
-        release();
+        bound.release();
         element.removeEventListener("keydown", ignoreHeldEnter);
       };
     },

@@ -1,0 +1,163 @@
+import type { JSX } from "@solidjs/web";
+import type { OsechiColor } from "@osechi/core";
+import {
+  callHandler,
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  rendersSomething,
+  stableClass,
+  withDefaults,
+  withProps,
+} from "@osechi/core/authoring";
+import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
+import { tokens } from "@osechi/core/authoring/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+import { children, Show } from "solid-js";
+import { useSwipeActions, useSwipeSide } from "#/src/internal-swipe-context.ts";
+
+declare module "@osechi/core" {
+  interface OsechiThemedComponents {
+    SwipeActionsAction: SwipeActionsActionProps;
+  }
+}
+
+const reducedMotion = "@media (prefers-reduced-motion: reduce)";
+const forcedColors = "@media (forced-colors: active)";
+const atTheStart = '[data-side="start"]';
+const atTheEnd = '[data-side="end"]';
+const main = `:is(${atTheStart}:first-child, ${atTheEnd}:last-child)`;
+const nearest = `:is(${atTheStart}:last-child, ${atTheEnd}:first-child)`;
+const armed = "var(--swipe-actions-armed, 0)";
+const pastTheRow = "100vw";
+
+const styles = stylex.create({
+  root: {
+    "--swipe-action-color": "var(--osechic-shade-filled)",
+    "--swipe-action-text": "var(--osechic-shade-contrast)",
+    WebkitTapHighlightColor: "transparent",
+    alignItems: "center",
+    appearance: "none",
+    backgroundColor: "var(--swipe-action-color)",
+    borderStyle: "none",
+    borderWidth: 0,
+    boxSizing: "border-box",
+    color: "var(--swipe-action-text)",
+    cursor: tokens["--osechi-cursor-type"],
+    display: "flex",
+    flexShrink: 0,
+    fontFamily: tokens["--osechi-font-family"],
+    fontSize: tokens["--osechi-font-size-sm"],
+    fontWeight: tokens["--osechi-font-weight-medium"],
+    justifyContent: "center",
+    lineHeight: tokens["--osechi-line-height-sm"],
+    minHeight: "2.75rem",
+    minWidth: "4.5rem",
+    outlineColor: "var(--swipe-action-text)",
+    outlineOffset: focusRing.inside,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: focusRing.width,
+    paddingBlock: 0,
+    paddingInline: tokens["--osechi-spacing-md"],
+    position: "relative",
+    touchAction: "manipulation",
+    userSelect: "none",
+    zIndex: { default: 0, [main]: 1 },
+    "::before": {
+      backgroundColor: { default: "var(--swipe-action-color)", [forcedColors]: "ButtonFace" },
+      content: { default: null, [nearest]: '""' },
+      insetBlock: 0,
+      insetInlineEnd: { default: null, [atTheEnd]: "100%" },
+      insetInlineStart: { default: null, [atTheStart]: "100%" },
+      position: "absolute",
+      width: pastTheRow,
+    },
+    "::after": {
+      backgroundColor: { default: "var(--swipe-action-color)", [forcedColors]: "ButtonFace" },
+      content: { default: null, [main]: '""' },
+      insetBlock: 0,
+      insetInlineEnd: { default: null, [atTheEnd]: 0 },
+      insetInlineStart: { default: null, [atTheStart]: 0 },
+      position: "absolute",
+      transitionDuration: tokens["--osechi-duration-normal"],
+      transitionProperty: { default: "width", [reducedMotion]: "none" },
+      transitionTimingFunction: tokens["--osechi-ease-out"],
+      width: `calc(${armed} * ${pastTheRow})`,
+      zIndex: -1,
+    },
+  },
+  label: {
+    alignItems: "center",
+    display: "flex",
+    flexDirection: "column",
+    gap: "0.125rem",
+    opacity: { default: 1, ":active": 0.6 },
+    transform: `scale(calc(1 + 0.15 * ${armed}))`,
+    transitionDuration: tokens["--osechi-duration-fast"],
+    transitionProperty: { default: "opacity, transform", [reducedMotion]: "none" },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
+    whiteSpace: "nowrap",
+  },
+});
+
+export type SwipeActionsActionProps = ElementProps<
+  "button",
+  typeof styles,
+  {
+    /** The name of the action. It is the text on the button, unless `children` are given. */
+    label: string;
+    /** What the button shows in place of `label`, such as an icon. A screen reader still reads `label`. */
+    children?: JSX.Element;
+    /** A palette, a palette's shade or any CSS colour. The primary palette unless given. */
+    color?: OsechiColor;
+    type?: never;
+  }
+>;
+
+const defaults = defaultsOf<SwipeActionsActionProps>("SwipeActionsAction")({});
+
+export function SwipeActionsAction(rawProps: SwipeActionsActionProps) {
+  const props = withDefaults(defaults, rawProps);
+  const list = useSwipeActions("SwipeActions.Action");
+  const { side } = useSwipeSide("SwipeActions.Action");
+  const shown = children(() => props.children);
+  const isDrawn = () => rendersSomething(shown());
+  const { root, part } = createParts("SwipeActionsAction", styles, props, {
+    keep: ["children", "label", "color", "type"],
+    color: {
+      filled: { color: "--swipe-action-color", text: "--swipe-action-text" },
+      orPrimary: true,
+    },
+    mod: () => ({ side: side() }),
+    own: {
+      get "aria-label"() {
+        return isDrawn() ? props.label : undefined;
+      },
+    },
+    carried: list.carried({ root: "action" }),
+  });
+  return (
+    <button
+      {...root}
+      type="button"
+      onClick={(event) => {
+        callHandler(props.onClick, event);
+        if (!event.defaultPrevented) list.close();
+      }}
+    >
+      <span {...part("label")}>
+        <Show when={isDrawn()} fallback={props.label}>
+          {shown()}
+        </Show>
+      </span>
+    </button>
+  );
+}
+
+SwipeActionsAction.classes = {
+  root: stableClass("SwipeActionsAction", "root"),
+  label: stableClass("SwipeActionsAction", "label"),
+};
+SwipeActionsAction.extend = extend<SwipeActionsActionProps>;
+SwipeActionsAction.withProps = withProps(SwipeActionsAction);

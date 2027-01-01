@@ -1,3 +1,4 @@
+export { afterTransitions } from "#/src/after-transitions.ts";
 export { modAttributes, sizeMod } from "#/src/box-mod.ts";
 export { callHandler } from "#/src/call-handler.ts";
 export { agentField } from "#/src/agent-fields.ts";
@@ -40,6 +41,8 @@ export {
   variablesResolver,
   withBase,
 } from "#/src/style-props.ts";
+export { focusAfter, type OpenRow, type SwipeSide } from "#/src/swipe-row-states.ts";
+export { swipeRows } from "#/src/swipe-rows.ts";
 export { useTheme } from "#/src/theme-context.ts";
 export { defineVariables, type Variables } from "#/src/variables.ts";
 export { textId } from "#/src/text-id.ts";

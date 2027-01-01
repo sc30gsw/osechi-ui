@@ -952,6 +952,14 @@ type OtherOutline = {
 
 const otherwiseOutlined: readonly OtherOutline[] = [
   {
+    file: "packages/animated/src/SwipeActionsAction.tsx",
+    property: "outlineColor",
+    value: '"var(--swipe-action-text)"',
+    alone: false,
+    reason:
+      "the button is filled with its colour up to its edge, so the ring lies on that fill and takes the colour of the text, which stands out from any fill",
+  },
+  {
     file: "packages/core/src/Chip.tsx",
     property: "outlineStyle",
     value: '"var(--chip-outline)"',

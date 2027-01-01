@@ -55,6 +55,7 @@ export { input, textarea } from "@ui-sdk/core/input";
 export {
   createChange,
   createRovingFocus,
+  createSwipeActions,
   createTypeahead,
   createVirtualizer,
   definePrimitive,

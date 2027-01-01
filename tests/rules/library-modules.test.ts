@@ -587,6 +587,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the size of the tooltip and of the page each time the pointer moves, to keep the tooltip in view",
   },
   {
+    file: "packages/core/src/reorder-items.ts",
+    reason:
+      "it reads where the items of a list are before and after each step of a move, to slide them, and as the page scrolls during a drag, to keep the item under the pointer",
+  },
+  {
     file: "packages/data-grid/src/autosize-columns.ts",
     reason:
       "it reads how wide the content of the columns is when the app or a double press asks to fit them",

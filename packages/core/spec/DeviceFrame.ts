@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, unbuilt } from "#/spec/fixtures.ts";
+import { computed, unbuilt, unbuiltButton } from "#/spec/fixtures.ts";
 import type { AnyNode, FunctionSpec, Props, Reference, Rendered } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -330,6 +330,22 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
         expect(frameSize(rendered), "the frame").toEqual([320, 200]);
         screen.scrollTop = 100;
         expect(screen.scrollTop, "scrolled").toBe(100);
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.focus.ring",
+      says: "a screen that has the keyboard's focus rings the frame, where no content covers it, and a control in the screen does not",
+      about: "part frame",
+      fixture: framed({ attributes: { screen: { tabindex: 0 } } }, unbuiltButton({})),
+      assert: ({ at }) => {
+        const ring = (part: "frame" | "screen") => computed(at({ part }), "outline-style");
+        expect(ring("frame"), "before").toBe("none");
+        at({ part: "screen" }).focus({ focusVisible: true });
+        expect([ring("frame"), ring("screen")], "on the screen").toEqual(["solid", "none"]);
+        expect(computed(at({ part: "frame" }), "outline-offset"), "outside the frame").toBe("2px");
+        at({ of: "Button", part: "root" }).focus({ focusVisible: true });
+        expect(ring("frame"), "on a control in it").toBe("none");
       },
       status: "holds",
     },

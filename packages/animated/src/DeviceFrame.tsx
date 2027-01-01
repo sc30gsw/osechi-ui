@@ -8,6 +8,7 @@ import {
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
+import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Show } from "solid-js";
@@ -47,6 +48,10 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     minHeight: 0,
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: { default: "none", ":has(> :focus-visible)": "solid" },
+    outlineWidth: focusRing.width,
     overflow: "hidden",
     padding: "calc(var(--df-bezel) * var(--df-unit))",
     position: "relative",
@@ -84,7 +89,7 @@ const styles = stylex.create({
     flexBasis: 0,
     flexGrow: 1,
     minHeight: 0,
-    outlineOffset: "-0.125rem",
+    outlineStyle: "none",
     overflow: "auto",
   },
   camera: {
@@ -136,7 +141,7 @@ export type DeviceFrameProps = ElementProps<
     camera?: "none" | "dot" | "pill";
     /** The scheme of the frame and of what is in it, over the one of the page. */
     colorScheme?: "light" | "dark";
-    /** An `img` or a `video` that is a direct child covers the screen. Anything else scrolls in it. Not every browser scrolls it with the keyboard unless it takes focus: give `attributes={{ screen: { tabindex: 0 } }}` when nothing in it does. */
+    /** An `img` or a `video` that is a direct child covers the screen. Anything else scrolls in it, a child with `position: fixed` too: for a bar that stays, use `position: sticky`. Not every browser scrolls it with the keyboard unless it takes focus: give `attributes={{ screen: { tabindex: 0 } }}` when nothing in it does. */
     children?: JSX.Element;
   }
 >;

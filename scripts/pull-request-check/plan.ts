@@ -7,8 +7,8 @@ export type CheckId =
   | "rules"
   | "structure"
   | "models"
-  | "node tests"
   | "changed stories"
+  | "node tests"
   | "changed tests"
   | "changed e2e"
   | "related tests"
@@ -201,8 +201,8 @@ export function checksFor(facts: Facts): readonly Check[] {
     { id: "rules", files: tests.filter((file) => rulesTest.test(file)) },
     { id: "structure", files: tests.filter((file) => structureTest.test(file)) },
     { id: "models", files: facts.modelsReached },
-    { id: "node tests", files: related.filter(isNodeTest) },
     changedStoriesOf(facts, stories),
+    { id: "node tests", files: related.filter(isNodeTest) },
     {
       id: "changed tests",
       files: tests.filter((file) => isChanged(file) && !readsEveryFile(file) && file !== storySpec),

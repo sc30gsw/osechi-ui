@@ -999,7 +999,7 @@ describe("the check of a pull request", () => {
   );
 
   test(
-    "the checks that end soonest and fail most often run first: a red model, node test or story of the branch stops it before any browser test",
+    "the checks that end soonest and fail most often run first: a red model, story of the branch or node test stops it before any browser test",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       const model = "formal/card/Card.tla.ts";
@@ -1018,8 +1018,8 @@ describe("the check of a pull request", () => {
       const order: CheckId[] = [
         ...early,
         "models",
-        "node tests",
         "changed stories",
+        "node tests",
         "changed tests",
         "related tests",
         "story spec",
@@ -1027,8 +1027,8 @@ describe("the check of a pull request", () => {
       expect(whole.ran).toEqual(order);
       for (const [red, stops] of [
         [model, "models"],
-        ["tests/names.test.ts", "node tests"],
         [cardStory, "changed stories"],
+        ["tests/names.test.ts", "node tests"],
       ] as const) {
         commit({
           "README.md": red,

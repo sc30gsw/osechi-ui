@@ -374,7 +374,7 @@ export const KeepsItsSideWhileOpen: Story = {
     await aWhile();
     movesTheTargetTo("calc(100vh - 3rem)");
     await aWhile();
-    await expect(found).toHaveAttribute("data-position", "bottom");
+    await expect(found).toHaveAttribute("data-position", "bottom-start");
     await expect(args.onPositionChange).not.toHaveBeenCalled();
   },
 };
@@ -385,8 +385,8 @@ export const ChangesItsSideWhileOpen: Story = {
   play: async ({ args }) => {
     const found = await shownDropdown();
     movesTheTargetTo("calc(100vh - 3rem)");
-    await drawnUntil(() => found.dataset["position"] === "top", "the dropdown is not above");
-    await expect(args.onPositionChange).toHaveBeenCalledWith("top");
+    await drawnUntil(() => found.dataset["position"] === "top-start", "the dropdown is not above");
+    await expect(args.onPositionChange).toHaveBeenCalledWith("top-start");
   },
 };
 

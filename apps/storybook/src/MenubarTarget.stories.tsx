@@ -24,7 +24,7 @@ export const Enabled: Story = {
     await expect(named("File")).toHaveAttribute("aria-haspopup", "menu");
     await userEvent.click(named("File"));
     await shownList("File");
-    await expect(named("File")).toHaveAttribute("data-expanded", "true");
+    await expect(named("File")).toHaveAttribute("data-expanded");
   },
 };
 

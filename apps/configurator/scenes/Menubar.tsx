@@ -2,7 +2,7 @@ import { Menu, Menubar, type MenubarProps } from "@osechi/core";
 
 export function Demo(props: MenubarProps) {
   return (
-    <Menubar aria-label="Document" {...props}>
+    <Menubar {...props}>
       <Menubar.Menu>
         <Menubar.Target>File</Menubar.Target>
         <Menubar.Dropdown>

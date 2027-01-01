@@ -91,6 +91,12 @@ export type MenubarTargetProps = ElementProps<
 
 const defaults = defaultsOf<MenubarTargetProps>("MenubarTarget")({});
 
+const unnamed = {
+  "aria-haspopup": undefined,
+  "aria-expanded": undefined,
+  "aria-controls": undefined,
+} as const;
+
 export function MenubarTarget(rawProps: MenubarTargetProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const menubar = useMenubar("Menubar.Target");
@@ -127,7 +133,6 @@ export function MenubarTarget(rawProps: MenubarTargetProps): JSX.Element {
     }),
     { root: targetSlot(popover) },
   );
-  const isNamed = () => popover.look.withRoles;
   const naming = targetNaming(popover, () => "menu");
   const goTo = (found: HTMLElement) => {
     const bar = menubar.bar();
@@ -159,8 +164,8 @@ export function MenubarTarget(rawProps: MenubarTargetProps): JSX.Element {
     <button
       {...root}
       {...buttonAttributes({ component: "button" }, props.type)}
-      {...(isNamed() ? naming : {})}
-      id={props.id ?? (isNamed() ? naming.id : undefined)}
+      {...(popover.look.withRoles ? naming : unnamed)}
+      id={props.id ?? (popover.look.withRoles ? naming.id : undefined)}
       disabled={props.disabled}
       role="menuitem"
       tabindex={isTabStop() ? 0 : -1}

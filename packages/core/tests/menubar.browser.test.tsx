@@ -359,6 +359,46 @@ test("createMenubar opens, closes and focuses the menus from outside, and tells 
   expect(told).toEqual([2, 0, 2, 0, null, 0, null]);
 });
 
+test("focusMenuItem waits for a menu that is hidden while its target is scrolled away, and leaves the focus alone once the user has moved it", async () => {
+  const made: MenubarController[] = [];
+  using _ = shown(() => {
+    const controller = createMenubar();
+    made.push(controller);
+    return (
+      <>
+        <input aria-label="elsewhere" style={{ position: "fixed" }} />
+        <div style={{ "padding-block": "300vh" }}>
+          <Menubar controller={controller}>
+            <Names />
+          </Menubar>
+        </div>
+      </>
+    );
+  });
+  const [menus] = made;
+  const isHidden = () => document.querySelector("[role=menu]")?.checkVisibility() === false;
+  const openAt = (menu: number) => {
+    menus.openMenu(menu);
+    menus.focusMenuItem(menu, "last");
+  };
+  flush();
+  openAt(2);
+  await expect.poll(isHidden).toBe(true);
+  target("View").scrollIntoView({ block: "center", behavior: "instant" });
+  await focuses("Zoom out");
+  menus.closeMenu();
+  await shows();
+  window.scrollTo({ top: 0, behavior: "instant" });
+  openAt(0);
+  await expect.poll(isHidden).toBe(true);
+  const elsewhere = document.querySelector("input");
+  elsewhere?.focus();
+  target("File").scrollIntoView({ block: "center", behavior: "instant" });
+  await expect.poll(isHidden).toBe(false);
+  await shows("File");
+  expect(document.activeElement).toBe(elsewhere);
+});
+
 test("Escape on the target of an open menu closes the menu and not the modal around it", async () => {
   const closed: string[] = [];
   using _ = shown(() => (

@@ -5,6 +5,7 @@ import {
   Menubar,
   type MenubarProps,
 } from "@osechi/core";
+import { Errored } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, screen, userEvent } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -22,6 +23,7 @@ import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 const meta = {
   component: Menubar,
   argTypes: argTypesOf(Menubar),
+  args: { "aria-label": "Document" },
   render: (args: MenubarProps) => <MenubarScene bar={args} />,
 } satisfies ComponentMeta<typeof Menubar>;
 
@@ -113,7 +115,9 @@ export const DrivenFromOutside: Story = {
     return (
       <>
         <Button onClick={() => controller.openMenu(2)}>Show the view menu</Button>
-        <MenubarScene bar={{ ...args, controller }} />
+        <Errored fallback="The controller is not one of createMenubar.">
+          <MenubarScene bar={{ ...args, controller }} />
+        </Errored>
       </>
     );
   },

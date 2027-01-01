@@ -41,19 +41,29 @@ export function MenubarDropdown(rawProps: MenubarDropdownProps): JSX.Element {
       if (focus === undefined || focus.on === "target" || dropdown === undefined) return;
       if (bar.isMet(focus)) return;
       const { on } = focus;
-      const isFocused = () => {
+      let last = document.activeElement;
+      const focusItem = () => {
         const item = endItemOf(dropdown, on);
         item?.focus();
-        if (item === undefined || document.activeElement !== item) return false;
+        if (item === undefined || document.activeElement !== item) return;
+        last = item;
         bar.meet(focus);
-        return true;
       };
-      if (isFocused()) return;
-      const items = new MutationObserver(() => {
-        if (isFocused()) items.disconnect();
-      });
+      const stop = () => {
+        items.disconnect();
+        size.disconnect();
+      };
+      const shownAgain = () => {
+        const { activeElement } = document;
+        if (activeElement !== last && activeElement !== document.body) return stop();
+        if (!bar.isMet(focus) || activeElement !== last) focusItem();
+      };
+      const items = new MutationObserver(shownAgain);
+      const size = new ResizeObserver(shownAgain);
+      focusItem();
       items.observe(dropdown, { childList: true, subtree: true });
-      return () => items.disconnect();
+      size.observe(dropdown);
+      return stop;
     },
   );
   const keyPressed = (event: KeyboardEvent) => {

@@ -105,6 +105,7 @@ const styles = stylex.create({
     transitionDuration: tokens["--osechi-duration-normal"],
     transitionProperty: {
       default: "opacity, transform, visibility",
+      "[data-shown]": { default: "opacity, transform", [reducedMotion]: "none" },
       [reducedMotion]: "none",
     },
     transitionTimingFunction: tokens["--osechi-ease-out"],

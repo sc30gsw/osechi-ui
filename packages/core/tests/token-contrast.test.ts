@@ -17,6 +17,7 @@ import {
   variantAttribute,
 } from "#/src/color-table.ts";
 import { stableClass, stableClassPrefix } from "#/src/stable-class.ts";
+import { typographyStyles } from "#/src/typography-look.ts";
 import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import { colorContrastRule, partContrasts } from "../../../tests/support/contrast-exceptions.ts";
 import {
@@ -25,6 +26,7 @@ import {
   type ContrastKind,
   inPalette,
   inScheme,
+  rootOf,
   variantPart,
 } from "../../../tests/support/contrast-parts.ts";
 import { ruleReadFromDisk } from "../../../tests/support/contrast-rule-on-disk.ts";
@@ -93,6 +95,7 @@ const variantBorderFile = join(repositoryRoot, sourceDirectory, "variant-border.
 const primaryColorsFile = join(repositoryRoot, sourceDirectory, "primary-colors.stylex.ts");
 const focusRingFile = join(repositoryRoot, sourceDirectory, "focus-ring.stylex.ts");
 const tabsColorsFile = join(repositoryRoot, sourceDirectory, "tabs-colors.stylex.ts");
+const rangeColorsFile = join(repositoryRoot, "packages/dates/src/internal-range.stylex.ts");
 
 const remLength = /^\d+(?:\.\d+)?rem$/;
 const schemes = ["light", "dark"] as const;
@@ -116,7 +119,23 @@ const shadowLength = String.raw`(?:0|-?${cssNumber}rem)`;
 const oneShadow = new RegExp(`^(?:inset )?(?:${shadowLength} ){2,4}${oklchText}$`);
 const commaOutsideBrackets = /,\s*(?![^(]*\))/;
 
+const fillPerScheme =
+  /^var\(--osechic-in-dark, var\((?<light>--[\w-]+)\)\) var\(--osechic-in-light, oklch\(from var\((?<dark>--[\w-]+)\) (?<lightness>[\d.]+) min\(c, (?<chroma>[\d.]+)\) h\)\)$/;
+const betweenTheEnds = "the fill between the ends of a range";
+
+function fillBetweenTheEnds(): string {
+  const written = tokenValues(relative(repositoryRoot, rangeColorsFile))["between"] ?? "";
+  const { light = "", dark = "", lightness, chroma } = fillPerScheme.exec(written)?.groups ?? {};
+  const inLight = schemeValues(tokens[light])?.light;
+  const inDark = parsedOklch(schemeValues(tokens[dark])?.dark ?? "");
+  if (inLight === undefined || inDark === undefined) {
+    throw new Error(`rangeColors.between is "${written}", which this test cannot measure.`);
+  }
+  return `light-dark(${inLight}, oklch(${lightness} ${Math.min(inDark.chroma, Number(chroma))} ${inDark.hue}))`;
+}
+
 const namedColours: Readonly<Record<string, string>> = {
+  [betweenTheEnds]: fillBetweenTheEnds(),
   black: "light-dark(oklch(0 0 0), oklch(0 0 0))",
   white: "light-dark(oklch(1 0 0), oklch(1 0 0))",
 };
@@ -423,6 +442,9 @@ function tokenReferencedBy(
   if (ts.isStringLiteral(value)) return tokenForAWord(value.text, property);
   if (ts.isTemplateExpression(value) && value.head.text === givenLinkColourElse) {
     return tokenReferencedBy(value.templateSpans[0]?.expression, property);
+  }
+  if (keyOf(value) === "between" && constantValue(value, rangeColorsFile) !== undefined) {
+    return betweenTheEnds;
   }
   const read = [primaryColorsFile, focusRingFile, tabsColorsFile]
     .map((file) => constantReadBy(value, file))
@@ -826,6 +848,36 @@ function pairingsIn(
   });
 }
 
+const onlyElement = /^:where\(([^:]*)\)$/;
+const onlyColorToken = /^var\((--osechi-color-[\w-]+)\)$/;
+
+function typographyPairings(): Pairing[] {
+  const rules = typographyStyles.map(([selector, declarations]) => ({
+    element: onlyElement.exec(selector)?.[1] ?? selector,
+    declarations,
+  }));
+  return rules.flatMap(({ element, declarations }) => {
+    const around = rules.find((rule) => element.startsWith(`${rule.element} `));
+    const color = declarations.color ?? around?.declarations.color;
+    if (color === undefined || color === "inherit") return [];
+    const background = declarations["background-color"] ?? `var(${pageBackground})`;
+    return [
+      {
+        where: `packages/core/src/typography-look.ts ${element}`,
+        part: `${rootOf("Typography")} ${element}`,
+        variants: [],
+        foreground: { property: "color", token: onlyColorToken.exec(color)?.[1], written: color },
+        background: {
+          property: "background-color",
+          token: onlyColorToken.exec(background)?.[1],
+          written: background,
+        },
+        minimum: { ratio: textMinimum, criterion: "WCAG 1.4.3" },
+      },
+    ];
+  });
+}
+
 const componentFiles = componentPackages.flatMap(({ directory }) =>
   readdirSync(join(directory, "src"))
     .filter((entry) => entry.endsWith(".tsx"))
@@ -833,7 +885,10 @@ const componentFiles = componentPackages.flatMap(({ directory }) =>
     .map((entry) => join(directory, "src", entry)),
 );
 
-const pairings = componentFiles.flatMap((file) => pairingsIn(relative(repositoryRoot, file)));
+const pairings = [
+  ...componentFiles.flatMap((file) => pairingsIn(relative(repositoryRoot, file))),
+  ...typographyPairings(),
+];
 
 test("every colour token is written in OKLCH, once for the light scheme and once for the dark", () => {
   const violations = colourTokens
@@ -968,7 +1023,7 @@ function measured({ where, part, foreground, background, minimum }: Pairing): st
 const violations = pairings.flatMap(measured);
 
 test(
-  "in every stylex.create block and condition, in the light and the dark scheme, text and borders meet their contrast against the background, but for a pair an exceptions file lists",
+  "in every stylex.create block and condition and in the rules of Typography, in the light and the dark scheme, text and borders meet their contrast against the background, but for a pair an exceptions file lists",
   { tags: ["rule:colour-token-written-light-dark"] },
   () => {
     expect(pairings.length).toBeGreaterThan(0);

@@ -10,15 +10,22 @@ permissions:
 
 jobs:
   mutants:
-    name: ${{ matrix.package }}
+    name: ${{ matrix.package }} ${{ matrix.part }}
     timeout-minutes: 120
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         package: [carousel, data-grid, dates, dropzone, form, modals]
+        part: ["1/1"]
+        include:
+          - { package: primitives, part: "1/4" }
+          - { package: primitives, part: "2/4" }
+          - { package: primitives, part: "3/4" }
+          - { package: primitives, part: "4/4" }
     env:
       OSECHI_MUTATED_PACKAGE: ${{ matrix.package }}
+      OSECHI_MUTATED_PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0

@@ -1,7 +1,18 @@
-import { existsSync } from "node:fs";
+import { existsSync, globSync } from "node:fs";
 
 const name = process.env.OSECHI_MUTATED_PACKAGE ?? "form";
 const mutated = `packages/${name}`;
+const everySource = `${mutated}/src/**/*.{ts,tsx}`;
+const mutatedPart = process.env.OSECHI_MUTATED_PART || "1/1";
+const [part, parts] = mutatedPart.split("/").map(Number);
+const inThisPart = globSync(everySource)
+  .toSorted()
+  .filter((_file, index) => index % parts === part - 1);
+if (inThisPart.length === 0) {
+  throw new Error(
+    `Part "${mutatedPart}" of ${mutated} has no file. Give OSECHI_MUTATED_PART a part and the number of parts, such as 2/4.`,
+  );
+}
 const testsReadTheBuild = existsSync(`${mutated}/tests/built-dist.d.ts`);
 const unseenByTheirOwnTests: Readonly<Record<string, readonly string[]>> = {
   dates: ["packages/dates/src/**/*.tsx", "packages/dates/src/**/*.variables.ts"],
@@ -15,7 +26,7 @@ export default {
   plugins: ["@stryker-mutator/vitest-runner", "./scripts/stylex-ignorer.ts"],
   ignorers: ["stylex"],
   mutate: [
-    `${mutated}/src/**/*.{ts,tsx}`,
+    ...(parts === 1 ? [everySource] : inThisPart),
     ...(unseenByTheirOwnTests[name] ?? []).map((files) => `!${files}`),
   ],
   ignorePatterns: [

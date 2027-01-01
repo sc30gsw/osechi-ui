@@ -1,13 +1,11 @@
 import {
-  getPath,
   isAtOrUnder,
   isIndexSegment,
   isListIndex,
   isNestedUnder,
   joinPath,
-  setPath,
   splitPath,
-} from "#/src/internal-paths.ts";
+} from "#/src/internal-path-text.ts";
 import { type ReorderPayload } from "#/src/types.ts";
 
 export type ListOperation<Item = unknown> =
@@ -21,7 +19,7 @@ type ResolvedListOperation<Item = unknown> =
   | { kind: "insert"; item: Item; index: number };
 
 function listIndexOf(segment: string): number | undefined {
-  return isIndexSegment(segment) ? Number(segment) : undefined;
+  return isIndexSegment(segment) ? Number.parseInt(segment, 10) : undefined;
 }
 
 function spliceIndex(index: number, length: number): number {
@@ -29,7 +27,10 @@ function spliceIndex(index: number, length: number): number {
   return start < 0 ? Math.max(length + start, 0) : Math.min(start, length);
 }
 
-function inRange(operation: ListOperation, length: number): ResolvedListOperation | undefined {
+function inRange<Item>(
+  operation: ListOperation<Item>,
+  length: number,
+): ResolvedListOperation<Item> | undefined {
   switch (operation.kind) {
     case "insert":
       return {
@@ -47,56 +48,54 @@ function inRange(operation: ListOperation, length: number): ResolvedListOperatio
   }
 }
 
-function reordered<Item>(list: readonly Item[], from: number, to: number): Item[] {
-  const copy = list.slice();
-  if (from < to) copy.copyWithin(from, from + 1, to + 1);
-  else copy.copyWithin(to + 1, to, from);
-  if (Object.hasOwn(list, from)) copy[to] = list[from];
-  else Reflect.deleteProperty(copy, to);
-  return copy;
+function spliced<Item>(
+  list: readonly Item[],
+  start: number,
+  removed: number,
+  added: readonly Item[],
+): readonly Item[] {
+  return list.slice(0, start).concat(added, list.slice(start + removed));
 }
 
 function changed<Item>(
   list: readonly Item[],
   operation: ResolvedListOperation<Item>,
 ): readonly Item[] {
-  const copy = list.slice();
   switch (operation.kind) {
     case "insert":
-      copy.splice(operation.index, 0, operation.item);
-      return copy;
+      return spliced(list, operation.index, 0, [operation.item]);
     case "remove":
-      copy.splice(operation.index, 1);
-      return copy;
+      return spliced(list, operation.index, 1, []);
     case "reorder":
-      return reordered(list, operation.from, operation.to);
+      return spliced(
+        spliced(list, operation.from, 1, []),
+        operation.to,
+        0,
+        list.slice(operation.from, operation.from + 1),
+      );
     case "replace":
-      copy[operation.index] = operation.item;
-      return copy;
+      return spliced(list, operation.index, 1, [operation.item]);
   }
 }
 
-export function slotsAfter(operation: ListOperation, length: number): (number | undefined)[] {
-  const slots = Array.from({ length }, (_slot, index) => index);
-  const resolved = inRange(operation, length);
-  if (resolved === undefined || resolved.kind === "replace") return slots;
-  return [
-    ...changed<number | undefined>(
-      slots,
-      resolved.kind === "insert" ? { ...resolved, item: undefined } : resolved,
-    ),
-  ];
+export function listAfter<Item>(
+  list: readonly Item[],
+  operation: ListOperation<Item>,
+): readonly Item[] {
+  const resolved = inRange(operation, list.length);
+  return resolved === undefined ? list : changed(list, resolved);
 }
 
-export function changeListAt<Values>(
-  path: string,
+export function slotsAfter(
   operation: ListOperation,
-  values: Values,
-): Values {
-  const list = getPath(path, values);
-  if (!Array.isArray(list)) return values;
-  const resolved = inRange(operation, list.length);
-  return resolved === undefined ? values : setPath(path, changed(list, resolved), values);
+  slots: readonly number[],
+): readonly (number | undefined)[] {
+  const resolved = inRange(operation, slots.length);
+  if (resolved === undefined || resolved.kind === "replace") return slots;
+  return changed<number | undefined>(
+    slots,
+    resolved.kind === "insert" ? { ...resolved, item: undefined } : resolved,
+  );
 }
 
 function reorderedIndex(index: number, move: ReorderPayload): number {
@@ -128,18 +127,16 @@ function movedKey(key: string, path: string, operation: ResolvedListOperation): 
   return moved === undefined ? undefined : rest.reduce(joinPath, joinPath(path, String(moved)));
 }
 
-export type Follow = (key: string) => string | undefined;
+export type Places = ReadonlyMap<string, string>;
 
-function followedKeys<Value>(
-  record: Readonly<Record<string, Value>>,
-  follow: Follow,
-): Record<string, Value> {
-  return Object.fromEntries(
-    Object.entries(record).flatMap(([key, value]) => {
-      const moved = follow(key);
-      return moved === undefined ? [] : [[moved, value]];
-    }),
-  );
+export function keyAfter(
+  key: string,
+  path: string,
+  operation: ListOperation,
+  length: number,
+): string | undefined {
+  const resolved = inRange(operation, length);
+  return resolved === undefined ? key : movedKey(key, path, resolved);
 }
 
 export function moveListKeys<Value>(
@@ -148,12 +145,12 @@ export function moveListKeys<Value>(
   record: Readonly<Record<string, Value>>,
   length: number,
 ): Record<string, Value> {
-  return followedKeys(record, followRows(path, operation, length));
-}
-
-export function followRows(path: string, operation: ListOperation, length: number): Follow {
-  const resolved = inRange(operation, length);
-  return (key) => (resolved === undefined ? key : movedKey(key, path, resolved));
+  return Object.fromEntries(
+    Object.entries(record).flatMap(([key, value]) => {
+      const moved = keyAfter(key, path, operation, length);
+      return moved === undefined ? [] : [[moved, value]];
+    }),
+  );
 }
 
 export function unjudgedRow(
@@ -170,11 +167,14 @@ export function unjudgedRow(
 export function landedErrors<Value>(
   shown: Readonly<Record<string, Value>>,
   judged: Readonly<Record<string, Value>>,
-  follow: Follow,
+  places: Places,
   unjudgedRows: readonly string[],
 ): Record<string, Value> {
-  const kept = followedKeys(shown, (key) =>
-    unjudgedRows.some((row) => isAtOrUnder(key, row)) ? key : undefined,
+  const kept = Object.entries(shown).filter(([key]) =>
+    unjudgedRows.some((row) => isAtOrUnder(key, row)),
   );
-  return { ...kept, ...followedKeys(judged, follow) };
+  const landed = [...places.entries()].flatMap(([key, at]): [string, Value][] =>
+    Object.hasOwn(judged, key) ? [[at, judged[key]]] : [],
+  );
+  return Object.fromEntries([...kept, ...landed]);
 }

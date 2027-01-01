@@ -191,7 +191,7 @@ const styles = stylex.create({
       default: "0.75rem",
       [touch]: "calc(2 * var(--data-grid-cell-padding-x))",
     },
-    "--data-grid-tick-size": { default: "1rem", "[data-with-column-borders]": 0 },
+    "--data-grid-tick-size": { default: "1rem", "[data-with-column-borders]": "0px" },
     "--data-grid-utility-border-width": {
       default: "var(--data-grid-column-border-width)",
       '[data-with-column-borders="data"]': "0px",

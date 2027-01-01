@@ -645,3 +645,15 @@ test.each([false, true])(
     release(100);
   },
 );
+
+test.each([
+  { withColumnBorders: false },
+  { withColumnBorders: true },
+  { withColumnBorders: "data" },
+  { size: "xs" },
+] as const)("the line to drag is drawn with %o", (props) => {
+  const { the } = renderGrid({}, props);
+  const line = getComputedStyle(the(handleSelector), "::before");
+  expect(Number.parseFloat(line.width)).toBe(1);
+  expect(Number.parseFloat(line.height)).toBeGreaterThan(12);
+});

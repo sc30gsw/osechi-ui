@@ -194,7 +194,7 @@ function changeTo(scene: Scene, before: Change | undefined): Change {
 
 export function StatusIcon(rawProps: StatusIconProps) {
   const props = withDefaults(defaults, rawProps);
-  const filled = () => percentOf(props.value ?? 0);
+  const filled = () => percentOf(Number(props.value));
   const isFilling = () => props.status === "running" && props.value !== undefined;
   const change = createMemo<Change>((before) =>
     changeTo(isFilling() ? "filling" : props.status, before),

@@ -15,23 +15,33 @@ const legend = { at: { part: "legend" } } as const;
 const groundsOfAField = (scheme: (typeof schemes)[number]): LookSpec => {
   const { surface: none } = visualReference[scheme];
   const { background: raised, line } = fieldOnASurface(scheme);
+  const edge = (around: Parameters<typeof looks>[0]) =>
+    looks(around, "box-shadow", line, undefined, { ...input, scheme });
   const ground = (around: Parameters<typeof looks>[0], value: string) =>
     looks(around, "background-color", value, undefined, { ...input, scheme });
   return [
     ground(aroundAField({}), raised),
-    looks(aroundAField({}), "box-shadow", line, undefined, { ...input, scheme }),
+    edge(aroundAField({})),
     ground(aroundAField({ variant: "filled" }), none),
     ground(aroundAField({ variant: "unstyled" }), none),
     ground(fixture("Fieldset", {}, [aroundAField({ variant: "filled" })]), raised),
+    edge(fixture("Fieldset", {}, [aroundAField({ variant: "filled" })])),
     ground(fixture("Fieldset", {}, [aroundAField({ variant: "unstyled" })]), raised),
-    looks(
-      fixture("Fieldset", {}, [
-        unbuilt("Box", { "data-osechi-color-scheme": scheme }, [fixture("Input")]),
-      ]),
-      "background-color",
-      raised,
-      undefined,
-      { ...input, scheme: scheme === "light" ? "dark" : "light" },
+    ...(
+      [
+        ["background-color", raised],
+        ["box-shadow", line],
+      ] as const
+    ).map(([property, value]) =>
+      looks(
+        fixture("Fieldset", {}, [
+          unbuilt("Box", { "data-osechi-color-scheme": scheme }, [fixture("Input")]),
+        ]),
+        property,
+        value,
+        undefined,
+        { ...input, scheme: scheme === "light" ? "dark" : "light" },
+      ),
     ),
   ];
 };

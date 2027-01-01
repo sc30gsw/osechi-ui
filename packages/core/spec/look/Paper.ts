@@ -15,6 +15,12 @@ const greyFieldset = fixture("Paper", {}, [
   fixture("Fieldset", { legend: "Address", variant: "filled" }, [fixture("Input")]),
 ]);
 
+const filledAccordion = fixture("Paper", {}, [
+  fixture("Accordion", { variant: "filled", defaultValue: "a" }, [
+    fixture("AccordionItem", { value: "a" }, [fixture("AccordionPanel", {}, [fixture("Input")])]),
+  ]),
+]);
+
 const surfaceHover = {
   light: mix(visualReference.light.surface, 92, visualReference.light.foreground, 8),
   dark: mix(visualReference.dark.surface, 92, visualReference.dark.foreground, 8),
@@ -34,10 +40,9 @@ export const paperLook: LookSpec = [
         scheme,
       }),
     ),
-    looks(aroundAField, "box-shadow", fieldOnASurface(scheme).line, undefined, {
-      ...input,
-      scheme,
-    }),
+    ...[aroundAField, greyFieldset, filledAccordion].map((around) =>
+      looks(around, "box-shadow", fieldOnASurface(scheme).line, undefined, { ...input, scheme }),
+    ),
     looks(greyFieldset, "background-color", fieldOnASurface(scheme).background, undefined, {
       ...input,
       scheme,

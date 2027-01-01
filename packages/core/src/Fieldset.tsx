@@ -124,7 +124,7 @@ export type FieldsetProps = ElementProps<
     legendPlacement?: FieldsetLegendPlacement;
     /** Sets `--fieldset-radius` on the root; a number is pixels. Unless given, the theme's `defaultRadius`, and the `3xl` radius when the theme has none, inside another Fieldset too. The `unstyled` variant has square corners. */
     radius?: VariableProp<typeof fieldsetVariables, "fieldset-radius">;
-    /** `default` is a card on the surface colour, in which each `Input` of the variant `default` takes the grey of `filled`. `filled` is a grey area with no shadow. `unstyled` has no padding or background. */
+    /** `default` is a card on the surface colour, in which each `Input` of the variant `default` takes a thin line, and a raised fill in the dark scheme. `filled` is a grey area with no shadow. `unstyled` has no padding or background. */
     variant?: FieldsetVariant;
     children?: JSX.Element;
   }

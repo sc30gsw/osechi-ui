@@ -57,7 +57,11 @@ const fieldStandsOut = (field: Element) => {
   const { backgroundColor, boxShadow } = getComputedStyle(field);
   const grounds = groundsOf(field);
   const line = /^(.+\)) 0px 0px 0px 1px inset$/.exec(boxShadow)?.[1];
-  return line !== undefined && standsOutFrom(grounds, [backgroundColor, line]) >= 12;
+  return (
+    line !== undefined &&
+    standsOutFrom(grounds, [backgroundColor, line]) >= 12 &&
+    standsOutFrom([...grounds, backgroundColor], [line]) >= 12
+  );
 };
 
 const box = () => <Checkbox.Indicator data-seen="" />;
@@ -168,6 +172,19 @@ const scenes: Readonly<Record<string, () => JSX.Element>> = {
         },
       ]}
     />
+  ),
+  "an input in a Table of the light scheme": () => (
+    <div data-osechi-color-scheme="light">
+      <Table>
+        <Table.Tbody>
+          <Table.Tr>
+            <Table.Td>
+              <Input aria-label="Name" data-seen="" />
+            </Table.Td>
+          </Table.Tr>
+        </Table.Tbody>
+      </Table>
+    </div>
   ),
   "an input in an open item of a filled Accordion": () => (
     <Accordion variant="filled" defaultValue="a">

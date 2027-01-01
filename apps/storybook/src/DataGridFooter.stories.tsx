@@ -8,7 +8,6 @@ import { DataGridScene } from "#/data-grid-scene.tsx";
 const meta = {
   component: DataGrid.Footer,
   argTypes: argTypesOf(DataGrid.Footer),
-  args: { pageSizeOptions: [1, 2, 10] },
   render: (args) => (
     <DataGridScene pageSize={1} selected={["solo"]}>
       <DataGrid.Footer {...args} />
@@ -25,7 +24,12 @@ export const Configurator: Story = configuratorOf(meta);
 const bodyRows = (canvasElement: HTMLElement) => canvasElement.querySelectorAll("tbody tr").length;
 
 export const MovesThroughThePages: Story = {
-  args: { pagination: "pages", statusFormat: "compact", withPageSize: true },
+  args: {
+    pageSizeOptions: [1, 2, 10],
+    pagination: "pages",
+    statusFormat: "compact",
+    withPageSize: true,
+  },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole("status")).toHaveTextContent(/^1–1 of 3$/);
     await userEvent.click(canvas.getByRole("button", { name: "3" }));
@@ -88,6 +92,7 @@ export const KeepsTheOnlyPage: Story = {
 
 export const PassesPropsToTheSelectAndThePages: Story = {
   args: {
+    pageSizeOptions: [1, 2, 10],
     paginationProps: { onChange: fn(), withEdges: true },
     selectProps: { onChange: fn(), placeholder: "Rows" },
   },

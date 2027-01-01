@@ -272,6 +272,14 @@ export const WhiteThumbs: Story = {
   },
 };
 
+export const Thick: Story = {
+  args: { look: "thick" },
+  play: async ({ canvas }) => {
+    const { width, height } = thumbsIn(canvas)[0].getBoundingClientRect();
+    await expect(width).toBeGreaterThan(height);
+  },
+};
+
 export const Thin: Story = {
   args: { look: "thin", marks: quarters },
   play: async ({ canvas }) => {

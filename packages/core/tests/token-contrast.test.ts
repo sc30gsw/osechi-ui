@@ -720,7 +720,9 @@ function variantsUnder(
 }
 
 const onThePageAtItsEdge = ({ foreground, background }: Pairing): boolean =>
-  foreground.property.startsWith("border") && foreground.token === background.token;
+  foreground.property.startsWith("border") &&
+  foreground.token === background.token &&
+  foreground.system === background.system;
 
 function isTheBrowsersBorder(property: string, values: Conditional, condition: string): boolean {
   const byDefault = values.get("default");
@@ -1148,6 +1150,8 @@ test("the contrast check leaves out two different colours of the system in force
       `borderColor: { default: ${text}, "@media ${media}": "${border}" }, backgroundColor: { default: ${body}, "@media ${media}": "${background}" }`,
     );
   expect(forced("CanvasText", "Canvas")).toEqual([]);
+  expect(forced("Canvas", "CanvasText")).toEqual([]);
+  expect(forced("CanvasText", "red")).not.toEqual([]);
   expect(forced("Canvas", "Canvas")).not.toEqual([]);
   expect(forced("CanvasText", "Canvas", "(hover: hover)")).not.toEqual([]);
 });

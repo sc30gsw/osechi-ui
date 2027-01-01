@@ -285,6 +285,14 @@ export const EveryColor: Story = {
   ),
 };
 
+export const Thick: Story = {
+  args: { look: "thick" },
+  play: async ({ canvas }) => {
+    const { width, height } = thumbIn(canvas).getBoundingClientRect();
+    await expect(width).toBeGreaterThan(height);
+  },
+};
+
 export const Thin: Story = {
   args: {
     look: "thin",

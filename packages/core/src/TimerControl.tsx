@@ -54,10 +54,11 @@ export function TimerControl(rawProps: TimerControlProps) {
     mod: () => ({ action: props.action }),
     carried: timer.carried({ root: "control" }),
   });
+  const pressed = pressedByAgent(root);
   return (
     <button
       {...root}
-      {...pressedByAgent(root)}
+      {...pressed}
       {...buttonAttributes({ component: "button" }, undefined)}
       onClick={(event) => {
         timer.controller()[props.action]();

@@ -6,8 +6,19 @@ import { atRest } from "#/tests/moments.ts";
 
 const { AgentFields } = await import("#/dist/agent.jsx");
 const { createAgent } = await import("#/dist/headless.js");
-const { Burger, Button, Link, NavLink, Pagination, Rating, Stepper, StepperStep, UnstyledButton } =
-  (await import("#/dist/index.js")) as typeof Library;
+const {
+  Burger,
+  Button,
+  Link,
+  NavLink,
+  Pagination,
+  Rating,
+  Stepper,
+  StepperStep,
+  Timer,
+  TimerControl,
+  UnstyledButton,
+} = (await import("#/dist/index.js")) as typeof Library;
 
 const open: (() => void)[] = [];
 
@@ -75,6 +86,35 @@ test.for([
   expect(pressed).toBe(1);
   expect(given, "the app is given the element once").toBe(1);
 });
+
+type Drawn = { readonly ref: () => void; readonly title: string };
+
+test.for([
+  ["an UnstyledButton", (given: Drawn) => <UnstyledButton {...given}>Go</UnstyledButton>],
+  ["a Link", (given: Drawn) => <Link {...given}>Go</Link>],
+  [
+    "a Timer.Control",
+    (given: Drawn) => (
+      <Timer>
+        <TimerControl action="start" {...given}>
+          Go
+        </TimerControl>
+      </Timer>
+    ),
+  ],
+] as const)(
+  "%s gives the app its element once, however often an attribute changes",
+  async ([, Part]) => {
+    const given: string[] = [];
+    const [title, setTitle] = createSignal("one");
+    const { host } = await mount(() => <Part ref={() => given.push("element")} title={title()} />);
+    setTitle("two");
+    flush();
+
+    expect(host.querySelector('[title="two"]')).not.toBeNull();
+    expect(given).toEqual(["element"]);
+  },
+);
 
 test("an agent presses no button that is disabled", async () => {
   let pressed = 0;

@@ -83,10 +83,11 @@ export function Link(rawProps: LinkProps) {
     mod: () => ({ underline: props.underline }),
     wraps: Object.keys(Text.classes),
   });
+  const pressed = pressedByAgent(root);
   return (
     <Text
       {...root}
-      {...pressedByAgent(root)}
+      {...pressed}
       component={props.component}
       renderRoot={props.renderRoot}
       size={props.size}

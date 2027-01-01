@@ -1,4 +1,4 @@
-import { clampMovePosition, createMove, type MovePosition } from "@osechi/primitives";
+import { createMove, type MovePosition } from "@osechi/primitives";
 import { type Accessor, createMemo, createSignal, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { createDirection } from "#/src/direction.tsx";
@@ -53,11 +53,10 @@ export function createSliderControl<Value extends number | SliderPair>(
   const [hovered, setHovered] = createSignal(false);
   const state: {
     root?: HTMLDivElement;
-    track?: HTMLDivElement;
-    pressed: { target: EventTarget | null; pointed?: number };
+    pressed: EventTarget | null;
     drag: SliderDrag<Value>;
   } = {
-    pressed: { target: null },
+    pressed: null,
     drag: "resting",
   };
   const isOff = () =>
@@ -75,18 +74,7 @@ export function createSliderControl<Value extends number | SliderPair>(
     if (at === undefined) return undefined;
     return { at, now, pointed: now.stops === undefined ? at : pointedAt(share, now) };
   };
-  const pointedBy = (event: MouseEvent | TouchEvent) => {
-    const point = "changedTouches" in event ? event.changedTouches[0] : event;
-    if (state.track === undefined || point === undefined) return undefined;
-    const { left, top, width, height } = state.track.getBoundingClientRect();
-    if (width === 0 || height === 0) return undefined;
-    const { x, y } = clampMovePosition({
-      x: (point.clientX - left) / width,
-      y: (point.clientY - top) / height,
-    });
-    return placeAt({ x: dir() === "rtl" ? 1 - x : x, y })?.pointed;
-  };
-  const { ref: followTrack, active } = createMove<HTMLDivElement>(
+  const { ref: follow, active } = createMove<HTMLDivElement>(
     (position) => {
       const place = placeAt(position);
       if (place === undefined) return;
@@ -96,12 +84,13 @@ export function createSliderControl<Value extends number | SliderPair>(
     {
       shouldStart: (event) => {
         if (isOff() || ("button" in event && event.button !== 0)) return false;
-        state.pressed = { target: event.target, pointed: pointedBy(event) };
+        state.pressed = event.target;
         return true;
       },
-      onScrubStart: () => {
+      onScrubStart: (position) => {
+        const place = position && placeAt(position);
         state.root?.focus({ preventScroll: true });
-        answers.onPress?.(state.pressed.target, state.pressed.pointed);
+        answers.onPress?.(state.pressed, place?.pointed);
         take({ name: "press" });
       },
       onScrubEnd: () => take({ name: "release" }),
@@ -121,10 +110,7 @@ export function createSliderControl<Value extends number | SliderPair>(
     active,
     hovered,
     setHovered,
-    follow: (element) => {
-      state.track = element;
-      followTrack(element);
-    },
+    follow,
     handleKey,
     flags: {
       get "data-disabled"() {

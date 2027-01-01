@@ -37,9 +37,10 @@ const isUnseen = "[data-unseen]";
 const isTheFlier = ':is([data-flight="on-its-way"], [data-flight="landed"])';
 const isAway = '[data-status]:not([data-status="idle"])';
 
-const wholeWidth = "calc(100% + 0.125rem)";
+const edge = "var(--joined-edge, 0.0625rem)";
+const wholeWidth = `calc(100% + 2 * ${edge})`;
 const narrowWidth = "var(--joined-width, var(--button-height))";
-const thinBorder = `0.0625rem solid ${variantColors.border}`;
+const thinBorder = `${edge} solid ${variantColors.border}`;
 const arcOut = "translate(calc(1.1em * var(--flight-direction)), -0.5em)";
 const arcIn = "translate(calc(-1.1em * var(--flight-direction)), 0.35em)";
 const climbing = "rotate(calc(-18deg * var(--flight-direction)))";
@@ -81,7 +82,7 @@ const styles = stylex.create({
       boxShadow: "var(--lone-shadow, var(--joined-shadow, none))",
       boxSizing: "border-box",
       content: '""',
-      insetBlock: "-0.0625rem",
+      insetBlock: `calc(-1 * ${edge})`,
       left: "50%",
       outlineColor: focusRing.color,
       outlineOffset: focusRing.outside,

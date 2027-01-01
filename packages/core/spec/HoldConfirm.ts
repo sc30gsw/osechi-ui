@@ -592,12 +592,23 @@ const fillEntries: HoldConfirmEntry[] = [
     ]),
     assert: ({ root, update }) => {
       const held = root.querySelectorAll("button")[1];
-      for (const orientation of ["horizontal", "vertical"] as const) {
-        update({ orientation });
+      for (const given of [
+        { orientation: "horizontal", borderWidth: 1 },
+        { orientation: "vertical", borderWidth: 1 },
+        { orientation: "horizontal", borderWidth: 4 },
+        { orientation: "vertical", borderWidth: 0 },
+      ] as const) {
+        update(given);
         const { width, height, opacity } = fillOf(held);
-        expect(Number.parseFloat(width), orientation).toBeGreaterThanOrEqual(held.clientWidth);
-        expect(Number.parseFloat(height), orientation).toBeGreaterThanOrEqual(held.clientHeight);
-        expect(opacity, orientation).toBe("1");
+        const message = JSON.stringify(given);
+        expect(Math.abs(Number.parseFloat(width) - held.offsetWidth), message).toBeLessThanOrEqual(
+          1,
+        );
+        expect(
+          Math.abs(Number.parseFloat(height) - held.offsetHeight),
+          message,
+        ).toBeLessThanOrEqual(1);
+        expect(opacity, message).toBe("1");
       }
     },
     status: "holds",

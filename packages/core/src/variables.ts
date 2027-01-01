@@ -16,6 +16,7 @@ const separator = {
   opacity: "0.15",
 };
 
+const joinedFill = `${joinedParts}[data-fills]`;
 const separated = `${joinedParts}:not(:first-child, [data-fills])::before`;
 
 const joinedRaised = `${joinedParts}[data-variant="default"]:not(:only-child)`;
@@ -23,15 +24,19 @@ const joinedRaised = `${joinedParts}[data-variant="default"]:not(:only-child)`;
 export const joinedNeighbours: readonly ChildRule[] = [
   {
     path: [joinedParts],
-    set: () => ({
-      position: "relative",
-      transform: "none",
-      "--joined-width": "calc(100% + 0.125rem)",
-    }),
+    set: () => ({ position: "relative", transform: "none" }),
+  },
+  {
+    path: [joinedFill],
+    set: (own) => ({ "--joined-edge": own }),
+  },
+  {
+    path: [`${joinedFill}:not(:only-child)`],
+    set: (own) => ({ "--joined-width": `calc(100% + 2 * ${own})`, "--lone-shadow": "none" }),
   },
   {
     path: [joinedRaised],
-    set: () => ({ "box-shadow": "none", "--lone-shadow": "none" }),
+    set: () => ({ "box-shadow": "none" }),
   },
   {
     path: [`${joinedRaised}::after`],

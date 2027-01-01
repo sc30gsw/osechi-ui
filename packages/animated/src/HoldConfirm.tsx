@@ -62,7 +62,7 @@ const styles = stylex.create({
       },
       content: '""',
       forcedColorAdjust: { default: null, [forcedColors]: "none" },
-      inset: { default: "-0.0625rem", [forcedColors]: "auto 0 0" },
+      inset: { default: "calc(-1 * var(--joined-edge, 0.0625rem))", [forcedColors]: "auto 0 0" },
       height: { default: null, [forcedColors]: "0.25rem" },
       pointerEvents: "none",
       position: "absolute",

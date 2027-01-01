@@ -443,13 +443,25 @@ const lookEntries: SendButtonEntry[] = [
     ]),
     assert: async ({ root, update }) => {
       const sender = root.querySelectorAll("button")[1];
-      for (const orientation of ["horizontal", "vertical"] as const) {
-        update({ orientation });
+      for (const given of [
+        { orientation: "horizontal", borderWidth: 1 },
+        { orientation: "vertical", borderWidth: 1 },
+        { orientation: "horizontal", borderWidth: 4 },
+        { orientation: "vertical", borderWidth: 0 },
+      ] as const) {
+        update(given);
         await atRest();
         const { width, height, opacity } = getComputedStyle(sender, "::before");
-        expect(Number.parseFloat(width), orientation).toBeGreaterThanOrEqual(sender.clientWidth);
-        expect(Number.parseFloat(height), orientation).toBeGreaterThanOrEqual(sender.clientHeight);
-        expect(opacity, orientation).toBe("1");
+        const message = JSON.stringify(given);
+        expect(
+          Math.abs(Number.parseFloat(width) - sender.offsetWidth),
+          message,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(Number.parseFloat(height) - sender.offsetHeight),
+          message,
+        ).toBeLessThanOrEqual(1);
+        expect(opacity, message).toBe("1");
       }
     },
     status: "holds",

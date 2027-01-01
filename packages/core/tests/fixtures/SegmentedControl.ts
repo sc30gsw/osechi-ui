@@ -10,6 +10,7 @@ export const segmentedControlFixtures = {
     elementProps: {},
     behaviourWrites: { indicator: ["height", "transform", "width"] },
     props: { data: ["Day", "Week"] },
+    rendersWith: ["data"],
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

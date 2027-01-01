@@ -27,6 +27,8 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 type SegmentedControlSize = "xs" | "sm" | "md" | "lg" | "xl";
 
+const inARow = ':is([data-orientation="horizontal"] > *)';
+const finger = "@media (pointer: coarse)";
 const vertical = '[data-orientation="vertical"]';
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const forcedColors = "@media (forced-colors: active)";
@@ -142,8 +144,8 @@ const styles = stylex.create({
     },
   },
   input: {
-    height: "100%",
-    insetBlockStart: 0,
+    height: { default: "100%", [inARow]: { default: null, [finger]: "calc(100% + 0.5rem)" } },
+    insetBlockStart: { default: 0, [inARow]: { default: null, [finger]: "-0.25rem" } },
     insetInlineStart: 0,
     margin: 0,
     opacity: 0,

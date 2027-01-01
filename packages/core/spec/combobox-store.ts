@@ -647,11 +647,12 @@ export const comboboxVirtualStore: readonly ComboboxEntry[] = [
     says: "the selected id of a virtualized store is the one getOptionId gives for the app's index, and null for one out of range",
     assert: (rendered) => {
       const { store, held } = virtual(rendered);
-      const seen = [2, -1, 4].map((index) => {
+      const seen = [0, 2, -1, 4].map((index) => {
         held.index = index;
         return [store.selectedOptionId(), store.getSelectedOptionId()];
       });
       expect(seen).toEqual([
+        ["option-0", "option-0"],
         ["option-2", "option-2"],
         [null, null],
         [null, null],
@@ -686,6 +687,12 @@ export const comboboxVirtualStore: readonly ComboboxEntry[] = [
         return heardFrom(() => store.clickSelectedOption());
       });
       expect(submits).toEqual([[undefined, "submit 1"], [undefined], [undefined], [undefined]]);
+      const first = virtual(rendered);
+      first.held.index = 0;
+      expect(first.heardFrom(() => first.store.clickSelectedOption())).toEqual([
+        undefined,
+        "submit 0",
+      ]);
     },
   }),
   virtually({
@@ -696,11 +703,20 @@ export const comboboxVirtualStore: readonly ComboboxEntry[] = [
         setSelectedOptionIndex: () => {},
       });
       held.index = 1;
+      await Promise.resolve();
       store.selectOption(3);
       expect(store.getSelectedOptionIndex()).toBe(3);
       expect(heardFrom(() => store.clickSelectedOption())).toEqual([undefined, "submit 3"]);
       expect(store.selectNextOption()).toBe("option-0");
       await soon(() => expect(store.getSelectedOptionIndex()).toBe(1));
+      const beforeTheEndOfTheSecondTurn = new Promise<number>((read) => {
+        setTimeout(() => {
+          setTimeout(() => read(store.getSelectedOptionIndex()));
+          store.selectOption(2);
+        });
+      });
+      store.selectOption(3);
+      expect(await beforeTheEndOfTheSecondTurn).toBe(2);
     },
   }),
   virtually({

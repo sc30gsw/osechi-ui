@@ -571,18 +571,24 @@ function reachedByBuild(
 }
 
 const contrastExceptions = "tests/support/contrast-exceptions";
+const elementKeys = "packages/core/src/defaults.ts";
+const keyLine = /^\s+(?:\| "(\w+)"|(\w+): (?:true|"text"),)$/;
 const gainsOnly = new Set(["package.json", "pnpm-lock.yaml"]);
 
-function losesLines(root: string, base: string, file: string): boolean {
+function linesGained(root: string, base: string, file: string): string[] | undefined {
   const before = gitRun(["show", `${base}:${file}`], { cwd: root });
   const path = join(root, file);
-  if (before.status !== 0 || !existsSync(path)) return true;
-  const now = readFileSync(path, "utf8").split("\n");
-  let at = -1;
-  return !before.stdout.split("\n").every((line) => {
-    at = now.indexOf(line, at + 1);
-    return at !== -1;
-  });
+  if (before.status !== 0 || !existsSync(path)) return undefined;
+  const kept = before.stdout.split("\n");
+  let at = 0;
+  const gained = readFileSync(path, "utf8")
+    .split("\n")
+    .filter((line) => {
+      if (at === kept.length || line !== kept[at]) return true;
+      at += 1;
+      return false;
+    });
+  return at === kept.length ? gained : undefined;
 }
 
 function statementsIn(text: string): string[] {
@@ -614,8 +620,44 @@ function changesAStatement(root: string, base: string, file: string): boolean {
 
 function readByEveryTestIn(root: string, base: string, changed: readonly string[]): string[] {
   return [...everyRunReads, testSettings, ...setupsAt(root)].filter(
-    (file) => !(gainsOnly.has(file) && changed.includes(file) && !losesLines(root, base, file)),
+    (file) =>
+      !(
+        gainsOnly.has(file) &&
+        changed.includes(file) &&
+        linesGained(root, base, file) !== undefined
+      ),
   );
+}
+
+function onlyGainsUnusedKeys(root: string, base: string, changed: readonly string[]): boolean {
+  const gained = linesGained(root, base, elementKeys);
+  if (gained === undefined || gained.length === 0) return false;
+  const named = gained.flatMap((line) => keyLine.exec(line)?.slice(1).filter(Boolean) ?? []);
+  const keys = new Set(named);
+  return (
+    named.length === gained.length &&
+    gained.length === 2 * keys.size &&
+    gitRun(
+      [
+        "grep",
+        "--quiet",
+        "--word-regexp",
+        "--fixed-strings",
+        ...[...keys].flatMap((key) => ["-e", key]),
+        "--",
+        "*.ts",
+        "*.tsx",
+        ...changed.map((file) => `:(exclude,literal)${file}`),
+      ],
+      { cwd: root },
+    ).status === 1
+  );
+}
+
+function reachingIn(root: string, base: string, changed: readonly string[]): readonly string[] {
+  return changed.includes(elementKeys) && onlyGainsUnusedKeys(root, base, changed)
+    ? changed.filter((file) => file !== elementKeys)
+    : changed;
 }
 
 function ofNewPartsIn(root: string, base: string, changed: readonly string[]) {
@@ -650,8 +692,9 @@ function testsAt(root: string): string[] {
 export function unreachedIn(
   root: string,
   base: string,
-  changed: readonly string[],
+  edited: readonly string[],
 ): readonly string[] {
+  const changed = reachingIn(root, base, edited);
   const readByAll = readByEveryTestIn(root, base, changed);
   const isReadByAll = (file: string) =>
     readByAll.includes(file) ||
@@ -680,7 +723,8 @@ export function unreachedIn(
   );
 }
 
-export function factsOf(root: string, base: string, changed: readonly string[]): Facts {
+export function factsOf(root: string, base: string, edited: readonly string[]): Facts {
+  const changed = reachingIn(root, base, edited);
   const graph = importGraphOf(root, base, changed);
   const graphWithTypes = importGraphOf(root, base, changed, "and of types");
   const files = testsAt(root);

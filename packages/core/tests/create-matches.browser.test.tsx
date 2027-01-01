@@ -76,6 +76,35 @@ test("a list that takes on a breakpoint already reached gives its value at once,
   expect(matches.seen).toEqual(["sm", "own", "other"]);
 });
 
+test("a breakpoint that the theme does not name counts as not listed", async () => {
+  await resized(400);
+  using matches = followed({
+    base: "base",
+    huge: "huge",
+    md: "md",
+  } as Library.MatchesValues<string>);
+  await resized(1500);
+  expect(matches.seen).toEqual(["base", "md"]);
+});
+
+test("a list that the app writes as the viewport shrinks below every breakpoint gives its base at once", async () => {
+  await resized(1500);
+  const [values, setValues] = createSignal<Library.MatchesValues<string>>({
+    base: "base",
+    md: "md",
+  });
+  using matches = followed(values);
+  const seenInResize: unknown[] = [];
+  const rewritten = () => {
+    setValues({ base: "new base", sm: "sm", md: "md" });
+    flush();
+    seenInResize.push([...matches.seen]);
+  };
+  window.addEventListener("resize", rewritten, { once: true });
+  await resized(400);
+  expect(seenInResize).toEqual([["md", "new base"]]);
+});
+
 test("a resize asks the browser for no new media query, because WebKit answers each one it was ever asked for until it collects them", async () => {
   await resized(400);
   using matches = followed({ base: "base", xs: "xs", sm: "sm", md: "md", lg: "lg", xl: "xl" });
@@ -112,40 +141,45 @@ const valuesOf = fc.record(
   { requiredKeys: [] },
 );
 
+const listsAtOnce = 6;
+
+const followedLists = fc.tuple(...Array.from({ length: listsAtOnce }, () => valuesOf));
+
+const expected = (at: number, given: Library.MatchesValues<number>) =>
+  Object.entries(pixelsOf)
+    .filter(([key, pixels]) => at >= pixels && key in given)
+    .toSorted(
+      ([left, before], [right, after]) =>
+        before - after || Object.keys(given).indexOf(left) - Object.keys(given).indexOf(right),
+    )
+    .reduce<number | undefined>((held, [key]) => Reflect.get(given, key) ?? held, given.base);
+
 test("for generated widths and values the value is the one a reader of the list finds", async (context) => {
   await assertProperty(
     context,
     fc.property(
       fc.constantFrom(...widths),
-      valuesOf,
-      fc.array(fc.record({ width: fc.constantFrom(...widths), values: valuesOf }), {
+      followedLists,
+      fc.array(fc.record({ width: fc.constantFrom(...widths), lists: followedLists }), {
         minLength: 1,
         maxLength: 4,
       }),
       async (width, first, steps) => {
         await resized(width);
-        const [values, setValues] = createSignal<Library.MatchesValues<number>>(first);
-        using matches = followed(values);
-        const expected = (at: number, given: Library.MatchesValues<number>) =>
-          Object.entries(pixelsOf)
-            .filter(([key, pixels]) => at >= pixels && key in given)
-            .toSorted(
-              ([left, before], [right, after]) =>
-                before - after ||
-                Object.keys(given).indexOf(left) - Object.keys(given).indexOf(right),
-            )
-            .reduce<number | undefined>(
-              (held, [key]) => Reflect.get(given, key) ?? held,
-              given.base,
-            );
-        expect(matches.seen.at(-1)).toBe(expected(width, first));
+        using all = new DisposableStack();
+        const lists = first.map((given) => {
+          const [values, setValues] = createSignal<Library.MatchesValues<number>>(given);
+          return { setValues, matches: all.use(followed(values)) };
+        });
+        const found = () => lists.map(({ matches }) => matches.seen.at(-1));
+        expect(found()).toEqual(first.map((given) => expected(width, given)));
         for (const step of steps) {
-          setValues(step.values);
+          for (const [at, { setValues }] of lists.entries()) setValues(step.lists[at] ?? {});
           await resized(step.width);
-          expect(matches.seen.at(-1)).toBe(expected(step.width, step.values));
+          expect(found()).toEqual(step.lists.map((given) => expected(step.width, given)));
         }
       },
     ),
-    { numRuns: 60 },
+    { numRuns: 15 },
   );
 });

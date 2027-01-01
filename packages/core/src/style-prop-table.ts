@@ -345,9 +345,7 @@ function variableReaderGroups(variables: readonly Variables[]): Reader[][] {
 }
 
 function stylePropReaderGroups(): Reader[][] {
-  const depths = [...new Set(canonicalStylePropNames.map(shorthandDepth))].sort(
-    (shallower, deeper) => shallower - deeper,
-  );
+  const depths = [...new Set(canonicalStylePropNames.map(shorthandDepth))];
   return depths.map((depth) =>
     canonicalStylePropNames
       .filter((name) => shorthandDepth(name) === depth)
@@ -442,7 +440,7 @@ export function breakpointRules(variables: readonly Variables[], set: Breakpoint
   const groups = [...variableReaderGroups(variables), ...stylePropReaderGroups()].map((group) =>
     group.filter(({ responsive }) => responsive),
   );
-  return [...readerRules(groups, set), ...visibilityRules(set)].join("\n");
+  return [...readerRules(groups, set), ...visibilityRules(set)].join("");
 }
 
 export function stylePropRules(variables: readonly Variables[]): string {

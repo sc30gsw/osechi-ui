@@ -17,6 +17,7 @@ import {
   variantAttribute,
 } from "#/src/color-table.ts";
 import { stableClass, stableClassPrefix } from "#/src/stable-class.ts";
+import { componentDrawnIn } from "../../../tests/support/drawing-modules.ts";
 import { typographyStyles } from "#/src/typography-look.ts";
 import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import { colorContrastRule, partContrasts } from "../../../tests/support/contrast-exceptions.ts";
@@ -453,7 +454,7 @@ function tokenReferencedBy(
     .find((name) => name !== undefined);
   if (read !== undefined) return read;
   const written = colourWrittenIn(value);
-  if (written !== undefined) return tokenReferencedBy(written, property);
+  if (written !== undefined) return tokenReferencedBy(withoutItsType(written), property);
   const key = ts.isElementAccessExpression(value) ? keyOf(value) : undefined;
   return key !== undefined && key in tokens ? key : undefined;
 }
@@ -496,8 +497,28 @@ const shadeReads: ReadonlyMap<string, Shade> = new Map(
   ),
 );
 
+const lookSetByTheRootOf = Object.entries({ "stepper-look.stylex.ts": "Stepper" }).map(
+  ([look, component]) => ({
+    look: join(repositoryRoot, sourceDirectory, look),
+    root: stylexBlocks(parse(join(repositoryRoot, sourceDirectory, `${component}.tsx`))).find(
+      ({ name }) => name === "root",
+    ),
+  }),
+);
+
+function shadeThroughALook(value: ts.Expression): Shade | undefined {
+  for (const { look, root } of lookSetByTheRootOf) {
+    const inherited = constantReadBy(value, look);
+    if (inherited === undefined) continue;
+    const given = root?.properties.get(inherited)?.get("default");
+    return given === undefined ? shadeReads.get(`var(${inherited})`) : shadeReferencedBy(given);
+  }
+  return undefined;
+}
+
 function shadeReferencedBy(value: ts.Expression | undefined): Shade | undefined {
-  return value && ts.isStringLiteral(value) ? shadeReads.get(value.text) : undefined;
+  if (value === undefined) return undefined;
+  return ts.isStringLiteral(value) ? shadeReads.get(value.text) : shadeThroughALook(value);
 }
 
 function isInherit(value: ts.Expression | undefined): boolean {
@@ -796,7 +817,7 @@ function pairingsIn(
   file: string,
   source: ts.SourceFile = parse(join(repositoryRoot, file)),
 ): Pairing[] {
-  const component = basename(file, ".tsx");
+  const component = componentDrawnIn(basename(file, ".tsx"));
   const blocks = stylexBlocks(source);
   const taken = variantsTakenIn(source);
   const ownRoot = blocks.find(({ name }) => name === "root");
@@ -891,7 +912,8 @@ function pairingsIn(
 }
 
 const onlyElement = /^:where\(([^:]*)\)$/;
-const onlyColorToken = /^var\((--osechi-color-[\w-]+)\)$/;
+const onlyColorToken =
+  /^var\((?:--osechi-color-surface-[\w-]+, ?var\()?(--osechi-color-[\w-]+)\)?\)$/;
 
 function typographyPairings(): Pairing[] {
   const rules = typographyStyles.map(([selector, declarations]) => ({

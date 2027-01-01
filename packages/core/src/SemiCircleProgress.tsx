@@ -20,7 +20,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    "--scp-empty-segment-color": tokens["--osechi-color-default"],
+    "--scp-empty-segment-color": `var(--osechi-color-track, ${tokens["--osechi-color-default"]})`,
     "--scp-filled-segment-color": primaryColors["6"],
     "--scp-rotation": "none",
     "--scp-transition-duration": "300ms",

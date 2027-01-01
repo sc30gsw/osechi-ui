@@ -376,3 +376,20 @@ for (const start of focusWithin.initial) {
     },
   );
 }
+
+test("without onBlur, focus leaving to an element outside is still followed", () => {
+  const { element, first } = region();
+  const outside = button("outside");
+  const { ref, focused } = mount(() =>
+    createFocusWithin<HTMLElement>({ onFocus: () => undefined }),
+  );
+  ref(element);
+  flush();
+  const follows = (target: HTMLElement) => {
+    target.focus();
+    flush();
+    return focused();
+  };
+
+  expect([follows(first), follows(outside)]).toEqual([true, false]);
+});

@@ -50,7 +50,7 @@ catalog:
   storybook-solidjs-vite: 11.0.3
   tailwindcss: 4.3.5
   temporal-polyfill: 1.0.9
-  tla: ^0.0.35
+  tla: ^0.0.37
   typescript: 7.1.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vite-plus: 1.12.0

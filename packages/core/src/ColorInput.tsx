@@ -104,7 +104,7 @@ export type ColorInputProps = ElementProps<
       format?: ColorPickerProps["format"];
       /** `false` leaves only the swatches, and no dropdown without them. */
       withPicker?: boolean;
-      /** Called with the colour in `format` at each typed text that is a colour, when a drag in the dropdown ends, at a press of a swatch, and at a pick from the screen. */
+      /** Called with the colour in `format` at each typed text that is a colour, when a drag in the dropdown ends, at a press of a swatch, whose text comes as it is when `parseColor` cannot read it, and at a pick from the screen. */
       onChangeEnd?: (value: string) => void;
       /** Called with the new text: what the user types, also while it is no colour yet, the colour they pick, and what a change of `format` or `fixOnBlur` writes. */
       onChange?: (value: string) => void;
@@ -238,7 +238,9 @@ export function ColorInput(rawProps: ColorInputProps): JSX.Element {
   const [asked, setAsked] = createShownValue<boolean>({
     value: () => props.popoverProps?.opened,
     finalValue: false,
-    onChange: (next) => props.popoverProps?.onChange?.(next),
+    onChange: (next) => {
+      if (!next || canOpen()) props.popoverProps?.onChange?.(next);
+    },
   });
   const lastReadable = createMemo<string>((last = "") => (isColorOrEmpty(text()) ? text() : last));
   const { supported, open: pickFromTheScreen } = createEyeDropper();
@@ -246,8 +248,14 @@ export function ColorInput(rawProps: ColorInputProps): JSX.Element {
   const inFormat = (color: string) => convertHsvaTo(props.format, parseColor(color));
   const canChange = () => !props.disabled && !props.readOnly;
   const canOpen = () => canChange() && (props.withPicker || (props.swatches?.length ?? 0) > 0);
+  let askedInThisTick = false;
   const ask = (next: boolean) => {
-    if (next !== asked()) setAsked(next);
+    if (next === asked() && !askedInThisTick) return;
+    askedInThisTick = true;
+    queueMicrotask(() => {
+      askedInThisTick = false;
+    });
+    setAsked(next);
   };
   const closesAt = (event: KeyboardEvent) =>
     event.key === "Escape" &&

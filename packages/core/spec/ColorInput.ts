@@ -228,6 +228,10 @@ const dropdownEntries: readonly Entry[] = [
       await shows(rendered);
       fieldOf(rendered).blur();
       await shows(rendered, false);
+      fieldOf(rendered).focus();
+      fieldOf(rendered).blur();
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(dropdownIn(rendered), "the focus only passed through").toBeUndefined();
     },
   }),
   holds({
@@ -371,6 +375,11 @@ const dropdownEntries: readonly Entry[] = [
       await soon(() => expect(asked, "leaving").toEqual([true, false, false]));
       hold(false);
       await shows(rendered, false);
+      asked.length = 0;
+      rendered.update({ readOnly: true });
+      fieldOf(rendered).focus();
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(asked, "a field that opens nothing").toEqual([]);
     },
   }),
   ...([false, true] as const).map((readOnly) =>

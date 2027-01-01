@@ -8,7 +8,7 @@ import { pullRow, showsItsActions } from "#/swipe-actions-plays.ts";
 const meta = {
   component: SwipeActions.Row,
   argTypes: argTypesOf(SwipeActions.Row),
-  args: { value: "ann" },
+  args: { value: "Ann" },
   render: (args) => (
     <SwipeActions
       aria-label="Inbox"
@@ -16,7 +16,7 @@ const meta = {
       w={360}
     >
       <SwipeActions.Row {...args}>
-        <SwipeActions.Content p="md">A message from Ann</SwipeActions.Content>
+        <SwipeActions.Content p="md">{`A message from ${args.value}`}</SwipeActions.Content>
         <SwipeActions.Actions side="end">
           <SwipeActions.Action label="Delete" color="red" />
         </SwipeActions.Actions>

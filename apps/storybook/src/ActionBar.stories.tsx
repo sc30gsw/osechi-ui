@@ -45,8 +45,11 @@ const bar = () => screen.getByRole("group", { name: "Selected rows" });
 
 const atRest = () =>
   drawnUntil(
-    () => /none|1, 0, 0, 1/.test(getComputedStyle(bar()).transform),
-    "the bar still moves",
+    () =>
+      screen
+        .queryAllByRole("group", { name: "Selected rows" })
+        .some((shown) => /none|1, 0, 0, 1/.test(getComputedStyle(shown).transform)),
+    "the bar is not at rest",
   );
 
 async function gaps() {

@@ -53,7 +53,7 @@ export default skillChecks({
       edits: [
         {
           file: component,
-          replace: "    state.letGo();\n    stopLater();\n",
+          replace: "    state.letGo();\n    stopAndTellAfterTheUpdate();\n",
           with: "",
         },
       ],
@@ -62,7 +62,7 @@ export default skillChecks({
     {
       name: "the handle does not end its resize as it leaves the page",
       why: "An app that hides the handle during a resize must still hear of its end.",
-      edits: [{ file: component, replace: "  onCleanup(stopLater);\n", with: "" }],
+      edits: [{ file: component, replace: "  onCleanup(stopAndTellAfterTheUpdate);\n", with: "" }],
       steps: [pageRun],
     },
   ],

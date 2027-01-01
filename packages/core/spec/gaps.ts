@@ -32,7 +32,6 @@ type GapKey = `${Section} ${number}` | `step ${number}`;
 type BehaviourGap = {
   readonly says: string;
   readonly specifiedBy:
-    | "a TLA+ model, not yet written"
     | "verify-formal-accordion"
     | "verify-formal-button-states"
     | "verify-formal-direction"

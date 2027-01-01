@@ -1,5 +1,5 @@
-import { existsSync, globSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, extname, join, matchesGlob, resolve } from "node:path";
+import { existsSync, globSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, matchesGlob, resolve } from "node:path";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 
 const moduleSpecifier = /(?:\bimport\s*\(\s*|\bfrom\s*|\bimport\s+)(["'])([^"']+)\1/g;
@@ -8,9 +8,6 @@ const folderFromTheRoot =
   /\bglobSync\(\s*(["'])([^"'$*]+\/\*\.\w+)\1\s*,\s*\{\s*cwd:\s*repositoryRoot\b/g;
 const builtOutput = "/dist/";
 const fileLiteral = /(["'`])([^"'`\s${}\\]+\.[A-Za-z][A-Za-z0-9]*)\1/g;
-
-const modelExtension = ".tla";
-const modelFiles = new Set([modelExtension, ".cfg"]);
 
 interface Options {
   readonly onMissing?: (file: string) => void;
@@ -49,13 +46,7 @@ function filesNamedBy(file: string, source: string, root: string): string[] {
   const named: string[] = [];
   for (const [, , literal] of source.matchAll(fileLiteral)) {
     const target = [join(root, literal), resolve(dirname(file), literal)].find(isFile);
-    if (target === undefined) continue;
-    named.push(target);
-    if (extname(target) === modelExtension) {
-      for (const sibling of readdirSync(dirname(target))) {
-        if (modelFiles.has(extname(sibling))) named.push(join(dirname(target), sibling));
-      }
-    }
+    if (target !== undefined) named.push(target);
   }
   return named;
 }
@@ -70,7 +61,21 @@ function modulesNamedBy(file: string, source: string): string[] {
   );
 }
 
-export function importClosure(entries: readonly string[], options: Options = {}): string[] {
+type Reads = {
+  readonly modules: readonly string[];
+  readonly globbed: readonly string[];
+  readonly named: readonly string[];
+};
+
+export function onceFor<Value>(give: (file: string) => Value): (file: string) => Value {
+  const given = new Map<string, Value>();
+  return (file) => {
+    if (!given.has(file)) given.set(file, give(file));
+    return given.get(file) as Value;
+  };
+}
+
+export function closuresWith(options: Options = {}): (entries: readonly string[]) => string[] {
   const {
     onMissing = () => {},
     literalsFrom,
@@ -78,30 +83,44 @@ export function importClosure(entries: readonly string[], options: Options = {})
     changed = [],
     leavesOut = () => false,
   } = options;
-  const globbedBy = (file: string, source: string): string[] =>
-    patternsIn(file, source, literalsFrom)
-      .flatMap((pattern) => filesMatching(pattern, changed))
-      .filter((target) => !leavesOut(target));
-  const seen = new Map<string, boolean>();
-  const visit = (file: string, byLiteral: boolean): void => {
-    const known = seen.get(file);
-    if (known === false || (known === true && byLiteral)) return;
-    if (!existsSync(file)) {
-      onMissing(file);
-      return;
-    }
-    seen.set(file, byLiteral);
-    if (!statSync(file).isFile()) return;
+  const readsOf = onceFor((file): Reads | undefined => {
+    if (!existsSync(file)) return undefined;
+    if (!statSync(file).isFile()) return { modules: [], globbed: [], named: [] };
     const text = readFileSync(file, "utf8");
     const source = atRunTime ? withoutTypeImports(text) : text;
-    for (const target of modulesNamedBy(file, source)) visit(target, byLiteral);
-    for (const target of globbedBy(file, source)) {
-      if (existsSync(target)) visit(target, byLiteral);
-      else seen.set(target, byLiteral);
-    }
-    if (literalsFrom === undefined || byLiteral) return;
-    for (const target of filesNamedBy(file, source, literalsFrom)) visit(target, true);
+    return {
+      modules: modulesNamedBy(file, source),
+      globbed: patternsIn(file, source, literalsFrom)
+        .flatMap((pattern) => filesMatching(pattern, changed))
+        .filter((target) => !leavesOut(target)),
+      named: literalsFrom === undefined ? [] : filesNamedBy(file, source, literalsFrom),
+    };
+  });
+
+  return (entries) => {
+    const seen = new Map<string, boolean>();
+    const visit = (file: string, byLiteral: boolean): void => {
+      const known = seen.get(file);
+      if (known === false || (known === true && byLiteral)) return;
+      const reads = readsOf(file);
+      if (reads === undefined) {
+        onMissing(file);
+        return;
+      }
+      seen.set(file, byLiteral);
+      for (const target of reads.modules) visit(target, byLiteral);
+      for (const target of reads.globbed) {
+        if (readsOf(target) === undefined) seen.set(target, byLiteral);
+        else visit(target, byLiteral);
+      }
+      if (byLiteral) return;
+      for (const target of reads.named) visit(target, true);
+    };
+    for (const entry of entries) visit(entry, false);
+    return [...seen.keys()].sort();
   };
-  for (const entry of entries) visit(entry, false);
-  return [...seen.keys()].sort();
+}
+
+export function importClosure(entries: readonly string[], options: Options = {}): string[] {
+  return closuresWith(options)(entries);
 }

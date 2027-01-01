@@ -1135,6 +1135,7 @@ export const RowsInAnOrderOfTheUser: Story = {
     handle?.focus();
     await userEvent.keyboard("[Space][ArrowDown][Space]");
     await expect(namesIn(canvasElement).slice(0, 2)).toEqual([second, first]);
+    await waitFor(() => expect(canvasElement.getAnimations({ subtree: true })).toHaveLength(0));
   },
 };
 

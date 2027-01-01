@@ -274,7 +274,8 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
 
   const messages: Partial<Record<Message, HTMLElement>> = {};
   createEffect(shown, (message, before) => {
-    if (before === undefined || message === "label") return;
+    const isNews = message !== "label" && !(message === "failed" && before === "hint");
+    if (before === undefined || !isNews) return;
     const element = messages[message];
     if (element === undefined) return;
     announce(element.textContent ?? "", { doc: element.ownerDocument });

@@ -93,7 +93,7 @@ export function DateListBody(props: DateListBodyProps): JSX.Element {
                     }}
                     onMouseEnter={(event) => {
                       callHandler(controls().get(date())?.onMouseEnter, event);
-                      calendar?.point(event, date());
+                      if (!controls().get(date())?.disabled) calendar?.point(event, date());
                     }}
                     onKeyDown={(event) => {
                       callHandler(controls().get(date())?.onKeyDown, event);

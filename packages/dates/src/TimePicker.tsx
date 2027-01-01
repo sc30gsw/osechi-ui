@@ -407,6 +407,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
   const isFixed = () => Boolean(props.disabled || props.readOnly);
   const showsNoDropdown = () =>
     props.popoverProps?.disabled ?? (isFixed() || !props.withDropdown || isDuration());
+  const showsDropdown = () => !showsNoDropdown() && (props.popoverProps?.opened ?? isOpen());
   const lastHour = () => (isTwelveHours() ? 12 : 23);
   const ranges = (): TimeRanges => ({
     hours: {
@@ -549,7 +550,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
             onKeyDown={(event) => {
               callHandler(props.onKeyDown, event);
               const closes = event.key === "Escape" && props.popoverProps?.closeOnEscape !== false;
-              if (!closes || !isOpen() || showsNoDropdown()) return;
+              if (!closes || !showsDropdown()) return;
               answerEscape(event);
               close();
             }}

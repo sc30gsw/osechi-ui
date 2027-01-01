@@ -69,6 +69,10 @@ test.each(cases)(
 
 test.each([
   { name: "no dropdown", props: {} },
+  {
+    name: "a dropdown the app holds closed",
+    props: { withDropdown: true, popoverProps: { opened: false } },
+  },
   { name: "a duration", props: { type: "duration", withDropdown: true } },
   {
     name: "closeOnEscape off",
@@ -79,4 +83,15 @@ test.each([
   await pressTheField();
   await userEvent.keyboard("{Escape}");
   await expect.poll(() => page.onClose.mock.calls.length).toBe(1);
+});
+
+test("an Escape asks the app to close the lists of a TimePicker that it holds open, and not the Modal", async () => {
+  const onChange = vi.fn<(opened: boolean) => void>();
+  using page = inAModal(() => (
+    <TimePicker label="Start" withDropdown popoverProps={{ opened: true, onChange }} />
+  ));
+  await pressTheField();
+  await userEvent.keyboard("{Escape}{Escape}");
+  await expect.poll(() => onChange.mock.calls).toEqual([[false], [false]]);
+  expect(page.onClose).not.toHaveBeenCalled();
 });

@@ -31,7 +31,7 @@ export { createReorderItems, type ReorderMessage } from "#/src/reorder-items.ts"
 export { createRovingItems } from "#/src/roving-items.ts";
 export { pixelsInRem } from "#/src/scale.ts";
 export { saveFile } from "#/src/save-file.ts";
-export { createHeldValue, createShownValue } from "#/src/shown-value.ts";
+export { createHeldValue, createShownValue, landUserPress } from "#/src/shown-value.ts";
 export { withSharedLook } from "#/src/shared-look.ts";
 export { stableClass, stableClassesLike } from "#/src/stable-class.ts";
 export {

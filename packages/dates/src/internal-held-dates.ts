@@ -46,5 +46,6 @@ export function createHeldDates(
     selected,
     latest: () => ofThisType(held.latest()),
     ask: held.ask,
+    controlled: held.controlled,
   };
 }

@@ -1,3 +1,4 @@
+import { asPress } from "#/src/internal-staged-value.ts";
 import type { JSX, ValidComponent } from "@solidjs/web";
 import { dynamic } from "@solidjs/web";
 import { pickProps, stableClassesLike } from "@osechi/core/authoring";
@@ -209,7 +210,7 @@ export function PickerInputRoot(props: PickerInputRootProps): JSX.Element {
       value={held.selected().value}
       formattedValue={formattedValue()}
       dropdownOpened={controller().isDropdownOpened()}
-      onDropdownChange={(opened) => controller().setDropdownOpened(opened)}
+      onDropdownChange={(opened) => asPress(controller().setDropdownOpened)(opened)}
       onClear={value.clear}
       shouldClear={value.canClear()}
       onDropdownSubmit={value.isDrafting() ? value.submit : undefined}

@@ -1,7 +1,7 @@
 import { type Accessor, createSignal, untrack } from "solid-js";
 import { clampLevel } from "#/src/internal-calendar-levels.ts";
 import { type Turn, turnedDate } from "#/src/internal-pages.ts";
-import { createStagedValue } from "#/src/internal-staged-value.ts";
+import { asPress, createStagedValue, withPress } from "#/src/internal-staged-value.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { CalendarLevel, DateStringValue, DateValue } from "#/src/types.ts";
 
@@ -124,8 +124,12 @@ export function createCalendar(options: CreateCalendarOptions = {}): CalendarCon
     getDisplayedDate: () => date.value() || (calendar()?.fallbackDate ?? null),
     getDisplayedLevel: () => clamped(level.value()),
     isDateReadOnly: () => date.controlled() && options.onDateChange === undefined,
-    setDate: (next) => date.ask(toDateString(next)),
-    setLevel: (next) => level.ask(untrack(() => clamped(next))),
+    setDate: withPress((next, isPress) => {
+      asPress(date.ask, isPress)(toDateString(next));
+    }),
+    setLevel: withPress((next, isPress) => {
+      asPress(level.ask, isPress)(untrack(() => clamped(next)));
+    }),
     next: () => turn("next"),
     previous: () => turn("previous"),
     nextMonth: () => step("next", "month"),

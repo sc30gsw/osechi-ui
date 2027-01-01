@@ -1,4 +1,5 @@
 import { expect, vi } from "vite-plus/test";
+import { handedOnEntriesOf } from "#/spec/button-members.ts";
 import { fixture, unbuilt } from "#/spec/fixtures.ts";
 import type {
   FunctionEntry,
@@ -135,6 +136,7 @@ const handed = (
 
 const pressEntries: HoldConfirmEntry[] = [
   {
+    id: "HoldConfirm.holdDuration.pointer",
     says: "a pointer that holds the button for 1000 ms calls onConfirm once, and one that lets go 1 ms before calls nothing",
     about: "prop holdDuration",
     fixture: button(),
@@ -153,6 +155,7 @@ const pressEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.holdDuration.length",
     says: "holdDuration sets how long the button is held",
     about: "prop holdDuration",
     fixture: button({ holdDuration: 300 }),
@@ -168,6 +171,7 @@ const pressEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   ...[" ", "Enter"].map((name): HoldConfirmEntry => ({
+    id: `HoldConfirm.onConfirm.held-${name === " " ? "space" : "enter"}`,
     says: `holding ${name === " " ? "Space" : name} for 1000 ms calls onConfirm, and the page does not scroll under it`,
     about: "prop onConfirm",
     fixture: button(),
@@ -183,6 +187,7 @@ const pressEntries: HoldConfirmEntry[] = [
     status: "holds",
   })),
   {
+    id: "HoldConfirm.onConfirm.ended-hold",
     says: "Escape, the loss of focus and a pointer that moves 11px each end a hold, with no call and no hint",
     about: "prop onConfirm",
     fixture: button(),
@@ -210,6 +215,7 @@ const pressEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.hint.short-press",
     says: "a short press shows the hint and reads it out, and a second one between 500 ms and 3000 ms later confirms",
     about: "prop hint",
     fixture: button({ resetAfter: Infinity }),
@@ -236,6 +242,7 @@ const pressEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.onConfirm.second-press-once",
     says: "once a second press has confirmed, the button waits for no other one: a refused action shows failedLabel, and the next short press shows the hint",
     about: "prop hint",
     fixture: button({ failedLabel: "Not deleted" }),
@@ -256,6 +263,7 @@ const pressEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.failedLabel.read-once",
     says: "a failure is read out once: when the hint of a later short press goes, failedLabel shows again and is not read again",
     about: "prop failedLabel",
     fixture: button({ failedLabel: "Not deleted" }),
@@ -280,6 +288,7 @@ const pressEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.failedLabel.given-by-the-app",
     says: "a failure that the app gives while the hint shows is read out",
     about: "prop failedLabel",
     fixture: button({ failedLabel: "Not deleted", status: "idle" }),
@@ -297,6 +306,7 @@ const pressEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.hint.description",
     says: "the button is described by the hint beside the app's own description, but not while the hint is its name",
     about: "prop hint",
     fixture: button(),
@@ -315,6 +325,7 @@ const pressEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.disabled.no-press",
     says: "a disabled button takes no hold and no short press",
     about: "prop disabled",
     fixture: button({ disabled: true }),
@@ -330,6 +341,7 @@ const pressEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.disabled.data-disabled",
     says: "a button with data-disabled takes no hold and no second press",
     about: "prop disabled",
     fixture: unbuiltButton({ "data-disabled": true }),
@@ -347,6 +359,7 @@ const pressEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.root.never-submits",
     says: "the button is never a submit button, so a short press in a form sends nothing",
     about: "prop hint",
     fixture: button(),
@@ -365,6 +378,7 @@ const labelled = {
 
 const statusEntries: HoldConfirmEntry[] = [
   {
+    id: "HoldConfirm.onConfirm.pending-then-done",
     says: "while the promise of onConfirm is on its way the button is pending, busy and disabled, and takes no press; once it lands it is done for 2000 ms, then rests",
     about: "prop resetAfter",
     fixture: button(labelled),
@@ -395,6 +409,7 @@ const statusEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.resetAfter.infinity",
     says: "resetAfter Infinity keeps the button done",
     about: "prop resetAfter",
     fixture: button({ resetAfter: Infinity }),
@@ -407,6 +422,7 @@ const statusEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.doneLabel.read-once",
     says: "each given label takes the place of the label and is read out once",
     about: "prop pendingLabel",
     fixture: button(labelled),
@@ -425,6 +441,7 @@ const statusEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.doneLabel.icon-without",
     says: "without a label for a status an icon takes its place, and the button keeps its name",
     about: "prop doneLabel",
     fixture: button(),
@@ -445,6 +462,7 @@ const statusEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.onError.called",
     says: "an error that onConfirm throws, or that its promise is refused with, reaches onError, and the button shows failedLabel until the next try",
     about: "prop onError",
     fixture: button(labelled),
@@ -474,6 +492,7 @@ const statusEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.onError.without",
     says: "without onError the page reports the error",
     about: "prop onError",
     fixture: button(),
@@ -497,6 +516,7 @@ const statusEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.status.held-by-the-app",
     says: "where the app holds status, the button shows it, and the promise of onConfirm moves nothing",
     about: "prop status",
     fixture: button({ status: "idle", ...labelled }),
@@ -516,6 +536,7 @@ const statusEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.onError.after-leaving",
     says: "a button that leaves the page while its action runs is told nothing more, and the error still reaches onError",
     about: "prop onConfirm",
     fixture: fixture("Box", {}),
@@ -536,6 +557,7 @@ const statusEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.messages.width",
     says: "the button is as wide in every status as at rest",
     about: "part messages",
     fixture: button(labelled),
@@ -550,6 +572,7 @@ const statusEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.status.accessible",
     says: "no status breaks an accessibility rule",
     about: "prop status",
     fixture: button(labelled),
@@ -567,6 +590,17 @@ const fillOf = (root: HTMLElement) => getComputedStyle(root, "::before");
 
 const fillEntries: HoldConfirmEntry[] = [
   {
+    id: "HoldConfirm.children.label",
+    says: "children is the label at rest, and the name",
+    about: "prop children",
+    fixture: button(),
+    assert: ({ root }) => {
+      expect(root.innerText.trim()).toBe(label);
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.root.fill-over-the-hold",
     says: "while the button is held its fill goes from the start to the end at one speed, for as long as the hold takes",
     about: "part root",
     fixture: button({ holdDuration: 700 }),
@@ -584,6 +618,7 @@ const fillEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.root.fill-in-a-group",
     says: "second in a Button.Group of either orientation the fill still covers the whole button",
     about: "part root",
     fixture: fixture("Button.Group", { "aria-label": "Actions" }, [
@@ -614,6 +649,7 @@ const fillEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.holdDuration.beside-a-style",
     says: "the fill keeps its time beside a style the app gives as text, also after the button has changed",
     about: "prop holdDuration",
     fixture: unbuiltButton({ style: "margin-top: 1rem", holdDuration: 700 }),
@@ -628,6 +664,7 @@ const fillEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.loaderProps.unstyled",
     says: "unstyled takes the library's look off the loader too",
     about: "prop loaderProps",
     fixture: button({ unstyled: true, status: "pending" }),
@@ -638,6 +675,7 @@ const fillEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.root.fill-right-to-left",
     says: "from right to left the fill starts at the right",
     about: "part root",
     fixture: { ...button(), pageDir: "rtl" },
@@ -647,6 +685,7 @@ const fillEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.root.fill-reduced-motion",
     says: "under reduced motion the fill still shows how long is left, and nothing else moves",
     about: "part root",
     fixture: button(),
@@ -663,6 +702,7 @@ const fillEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.root.fill-forced-colours",
     says: "under forced colours the fill is a bar at the bottom in a colour of the system",
     about: "part root",
     fixture: button({ status: "done" }),
@@ -689,5 +729,10 @@ export const holdConfirmSpec: FunctionSpec<typeof reference> = {
     ...pressEntries,
     ...statusEntries,
     ...fillEntries,
+    ...handedOnEntriesOf<typeof reference>({
+      component: "HoldConfirm",
+      member: (props) =>
+        unbuilt("HoldConfirm", { hint, onConfirm: () => undefined, ...props }, label),
+    }),
   ],
 };

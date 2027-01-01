@@ -25,6 +25,7 @@ import {
   type Held,
   holding,
   press,
+  valueOf,
 } from "#/tests/shown-value-case.ts";
 
 const { createShownValue } = await import("#/dist/authoring.js");
@@ -33,14 +34,17 @@ const {
   Accordion,
   Autocomplete,
   Checkbox,
+  createStepper,
   Editable,
   Cascader,
+  FileInput,
   Combobox,
   ComboboxPopover,
   createAccordion,
   createAutocomplete,
   createCombobox,
   createImageCropper,
+  createMultiSelect,
   createSelect,
   createVirtualizedCombobox,
   Drawer,
@@ -58,9 +62,13 @@ const {
   Popover,
   Chip,
   Radio,
+  RangeSlider,
   Rating,
+  SegmentedControl,
   Select,
+  MultiSelect,
   Slider,
+  Stepper,
   Switch,
   Tabs,
   Textarea,
@@ -92,8 +100,10 @@ type ValueHolder =
   | Exclude<ExportWithADefault, NotPressed | HeldByEditable | keyof CasesInTheirOwnFiles>
   | "TimeGrid";
 
+const upToHundred = (from: number | undefined): [number, number] | undefined =>
+  from === undefined ? undefined : [from, 100];
+
 const shownPopover = () => document.querySelector(":popover-open") !== null;
-const valueOf = (target: HTMLElement) => (target as HTMLInputElement).value;
 
 const typed = (view: (held: Held<string>) => JSX.Element): Case => ({
   view: holding<string>("", view),
@@ -212,6 +222,8 @@ const comboboxOf = (
 
 type HeldSelect = Held<string | null>;
 
+const hiddenValue = () => document.querySelector<HTMLInputElement>('input[type="hidden"]')?.value;
+
 const pressesAnOption: Case["act"] = async (target, round) => {
   await userEvent.click(target);
   const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
@@ -222,6 +234,12 @@ const selectOf = (view: (held: HeldSelect) => JSX.Element): Case => ({
   view: holding<string | null>("a", view),
   act: pressesAnOption,
   state: valueOf,
+});
+
+const multiSelectOf = (view: (held: Held<readonly string[]>) => JSX.Element): Case => ({
+  view: holding<readonly string[]>([], view),
+  act: pressesAnOption,
+  state: hiddenValue,
 });
 
 const virtualized = (held: HeldDropdown) =>
@@ -266,6 +284,22 @@ const chosenOf = (selector: string): Pick<Case, "act" | "state"> => ({
   state: (target) =>
     [...target.querySelectorAll('[role="radio"], input')].map((each) => each.matches(selector)),
 });
+
+const stepShown: Pick<Case, "act" | "state" | "last"> = {
+  act: (target, round) => press(target.querySelectorAll("button")[round % 2]),
+  state: (target) => ({
+    said: target.querySelector('[aria-current="step"]')?.textContent,
+    content: target.lastElementChild?.textContent,
+  }),
+  last: { said: "1A", content: "Content A" },
+};
+
+const twoSteps = () => (
+  <>
+    <Stepper.Step label="A">Content A</Stepper.Step>
+    <Stepper.Step label="B">Content B</Stepper.Step>
+  </>
+);
 
 const item = () => (
   <Accordion.Item value="a">
@@ -498,6 +532,27 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
       />
     )),
   },
+  FileInput: {
+    alone: {
+      view: holding<File | null>(null, ({ given, changed }) => (
+        <FileInput
+          aria-label="FileInput"
+          data-testid="target"
+          placeholder="None"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        userEvent.upload(
+          target
+            .closest(".osechi-FileInput-root")
+            ?.querySelector('input[type="file"]') as HTMLInputElement,
+          new File(["a"], `${round}.png`),
+        ),
+      state: ({ textContent }) => textContent,
+    },
+  },
   MaskInput: {
     alone: {
       view: holding("", ({ given, changed }) => (
@@ -668,6 +723,46 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
       },
     },
   },
+  RangeSlider: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <RangeSlider
+          thumbLabel="Slider"
+          thumbProps={(index) => (index === 0 ? { "data-testid": "target" } : {})}
+          value={upToHundred(given())}
+          onChange={([from]) => changed(from)}
+        />
+      )),
+      act: async (target) => {
+        target.focus();
+        await userEvent.keyboard("{ArrowRight}");
+      },
+      state: attribute("aria-valuenow"),
+    },
+  },
+  Stepper: {
+    "pressed on its steps": {
+      view: holding(0, ({ given, changed }) => (
+        <Stepper data-testid="target" active={given()} onActiveChange={changed}>
+          {twoSteps()}
+        </Stepper>
+      )),
+      ...stepShown,
+    },
+  },
+  createStepper: {
+    "pressed on the steps of its Stepper": {
+      view: holding(0, ({ given, changed }) => {
+        const controller = createStepper({ active: given, onActiveChange: changed });
+        return (
+          <Stepper data-testid="target" controller={controller}>
+            {twoSteps()}
+          </Stepper>
+        );
+      }),
+      ...stepShown,
+    },
+  },
   Rating: {
     alone: {
       view: holding(0, ({ given, changed }) => (
@@ -679,6 +774,22 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
         await userEvent.click(radio);
       },
       state: (target) => target.querySelector<HTMLInputElement>("input:checked")?.value,
+    },
+  },
+  SegmentedControl: {
+    alone: {
+      view: holding("a", ({ given, changed }) => (
+        <SegmentedControl
+          aria-label="SegmentedControl"
+          data={["a", "b"]}
+          data-testid="target"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        userEvent.click(target.querySelectorAll<HTMLElement>("label")[round % 2]),
+      state: chosenOf("input:checked").state,
     },
   },
   ComboboxPopover: {
@@ -693,7 +804,7 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
         </ComboboxPopover>
       )),
       act: pressesAnOption,
-      state: () => document.querySelector<HTMLInputElement>('input[type="hidden"]')?.value,
+      state: hiddenValue,
     },
   },
   Cascader: {
@@ -729,6 +840,42 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
       const store = createAutocomplete({ value: given, onChange: changed });
       return (
         <Autocomplete aria-label="Autocomplete" data={["a"]} data-testid="target" store={store} />
+      );
+    }),
+  },
+  MultiSelect: {
+    "its values": multiSelectOf(({ given, changed }) => (
+      <MultiSelect
+        aria-label="MultiSelect"
+        data={["a", "b"]}
+        data-testid="target"
+        searchable
+        value={given()}
+        onChange={changed}
+      />
+    )),
+    "its text": typed(({ given, changed }) => (
+      <MultiSelect
+        aria-label="MultiSelect"
+        data={["a"]}
+        data-testid="target"
+        searchable
+        searchValue={given()}
+        onSearchChange={changed}
+      />
+    )),
+  },
+  createMultiSelect: {
+    "its values": multiSelectOf(({ given, changed }) => {
+      const store = createMultiSelect({ value: given, onChange: changed });
+      return (
+        <MultiSelect
+          aria-label="MultiSelect"
+          data={["a", "b"]}
+          data-testid="target"
+          searchable
+          store={store}
+        />
       );
     }),
   },

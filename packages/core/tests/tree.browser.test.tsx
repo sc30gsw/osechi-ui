@@ -315,6 +315,32 @@ test("a node dropped by the keyboard keeps the focus when the app moves it later
   expect(page.focused()).toBe("package.json");
 });
 
+const [src, packageJson, readme] = files as [
+  Library.TreeNodeData,
+  Library.TreeNodeData,
+  Library.TreeNodeData,
+];
+const { children = [] } = src;
+const index = { value: "src/index.ts", label: "index.ts" };
+
+test.each<[string, string, Library.TreeNodeData[]]>([
+  ["among its siblings", "readme.md", [readme, src, packageJson]],
+  ["past its siblings", "package.json", [readme, packageJson, src]],
+  ["into an open node", "package.json", [{ ...src, children: [...children, packageJson] }, readme]],
+  [
+    "out of its parent",
+    "src/index.ts",
+    [{ ...src, children: children.slice(0, 1) }, index, packageJson, readme],
+  ],
+])("a node that the app moves %s keeps the focus and the tab stop", async (_, value, data) => {
+  using page = treePage();
+  await page.click("src");
+  page.get(value).focus();
+  await page.setProps({ data });
+  expect(page.focused()).toBe(value);
+  expect(page.tabStops()).toEqual([value]);
+});
+
 test("a node whose drop the app ignores takes no focus when the data changes later", async () => {
   using page = treePage({ tree: { onDragDrop: () => {} } });
   page.get("package.json").focus();

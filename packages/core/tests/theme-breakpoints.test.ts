@@ -1,8 +1,11 @@
 import { join } from "node:path";
+import postcss from "postcss";
 import { expect, test } from "vite-plus/test";
 import { responsiveCoreVariables } from "#/src/core-variables.ts";
 import type * as StylePropTable from "#/src/style-prop-table.ts";
 import { builtResolveVariables, builtVariables } from "#/tests/built-library.ts";
+import { stylesheet } from "#/tests/built-stylesheet.ts";
+import type * as BreakpointStyleSheet from "#/src/breakpoint-style-sheet.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import type * as ThemeBreakpoints from "#/src/theme-breakpoints.ts";
 
@@ -10,6 +13,9 @@ const dist = join(import.meta.dirname, "../dist");
 const { breakpointsOf } = (await import(
   join(dist, "theme-breakpoints.js")
 )) as typeof ThemeBreakpoints;
+const { breakpointStyleSheet } = (await import(
+  join(dist, "breakpoint-style-sheet.js")
+)) as typeof BreakpointStyleSheet;
 const { breakpointRules, libraryBreakpoints, stylePropRules } = (await import(
   join(dist, "style-prop-table.js")
 )) as typeof StylePropTable;
@@ -71,4 +77,23 @@ test("two themes with the same breakpoints share their classes, and one with ano
 
   expect(first).toBe(same);
   expect(first).not.toBe(other);
+});
+
+function hidingByScheme(css: string) {
+  const found: string[] = [];
+  postcss.parse(css).walkDecls("display", ({ parent, value }) => {
+    if (parent instanceof postcss.Rule && /(light|dark)-hidden/.test(parent.selector)) {
+      found.push(`${parent.selector} ${value}`);
+    }
+  });
+  return found;
+}
+
+test("a theme with its own breakpoints hides by colour scheme as the library's stylesheet does", () => {
+  const shipped = hidingByScheme(stylesheet);
+
+  expect(shipped.length).toBeGreaterThan(0);
+  expect(
+    hidingByScheme(breakpointStyleSheet(breakpointsOf({ breakpoints: { md: "500px" } }))),
+  ).toEqual(shipped);
 });

@@ -9,6 +9,7 @@ export const timerFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: undefined, startMs: 90_000 },
+    keptOff: { autoStart: true, countdown: true, interval: 100 },
     standalone: true,
   },
   TimerControl: {
@@ -28,6 +29,7 @@ export const timerFixtures = {
     elementProps: {},
     props: { type: "minutes" },
     carrier: "Timer",
+    keptOff: { pad: 3 },
   },
   TimerSeparator: {
     tag: "span",

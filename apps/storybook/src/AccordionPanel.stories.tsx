@@ -1,6 +1,7 @@
 import { Accordion } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { calledIn, drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { closedPanelDisplay } from "#/story-plays.ts";
@@ -76,10 +77,10 @@ export const OpensAndClosesCallingItsHandlersOnce: Story = {
   play: async ({ args, canvas }) => {
     await userEvent.click(returnsControl(canvas));
     await expect(args.onTransitionStart).toHaveBeenCalledOnce();
-    await waitFor(() => expect(args.onTransitionEnd).toHaveBeenCalledOnce(), settling);
-    await waitFor(() => expect(canvas.getByText("Returns panel")).toBeVisible(), settling);
+    await calledIn(args.onTransitionEnd);
+    await drawnIn(await canvas.findByText("Returns panel"));
     await userEvent.click(returnsControl(canvas));
     await expect(args.onTransitionStart).toHaveBeenCalledTimes(2);
-    await waitFor(() => expect(args.onTransitionEnd).toHaveBeenCalledTimes(2), settling);
+    await calledIn(args.onTransitionEnd, 2);
   },
 };

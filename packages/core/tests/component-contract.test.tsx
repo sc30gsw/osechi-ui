@@ -237,12 +237,14 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
-function keptStylesOfTheComponentsOn(element: Element): [string, string][] {
+function keptStylesOfTheComponentsOn(name: string, element: Element): [string, string][] {
+  const ofTheTag = fixtureOf(name)?.keptStylesOutsideParts?.[element.tag];
+  if (ofTheTag !== undefined) return Object.entries(ofTheTag);
   const classes = classesOf(element);
-  return Object.entries(compiled).flatMap(([name, parts]) =>
+  return Object.entries(compiled).flatMap(([each, parts]) =>
     Object.keys(parts)
-      .filter((part) => classes.includes(builtStableClass(name, part)))
-      .flatMap((part) => keptStyleOf(name, part)),
+      .filter((part) => classes.includes(builtStableClass(each, part)))
+      .flatMap((part) => keptStyleOf(each, part)),
   );
 }
 
@@ -702,7 +704,7 @@ test.for(servedHalves)(
             const [part] = partsOn(name, element);
             const wanted = [
               ...(part === undefined
-                ? keptStylesOfTheComponentsOn(element)
+                ? keptStylesOfTheComponentsOn(name, element)
                 : keptStyleOf(name, part)),
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
@@ -1747,10 +1749,10 @@ const wideAroundAFocusedField = classesOfRule(
 );
 
 const passesTheFocusOn = classesOfRule(
-  /\.([\w-]+):has\((?:> :focus-visible\)\{--(?:chip|rating)|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
+  /\.([\w-]+):has\((?:> :focus-visible\)\{--(?:chip|rating|sc)|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
 );
 const takesTheFocus = classesOfRule(
-  /\.([\w-]+)(?:::after)?\{outline-style:var\(--(?:chip|rating|switch)-outline\)\}/g,
+  /\.([\w-]+)(?:::after)?\{outline-style:var\(--(?:chip|rating|sc|switch)-outline\)\}/g,
 );
 
 const rowRingOnFocus = classesOfRule(
@@ -1772,9 +1774,13 @@ const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
     elements.some((element) => carries(element, rule)),
   );
 
+const isDisplayNone = ([property, value]: readonly [string, string]) =>
+  property === "display" && value === "none";
+
 function tabReaches(element: Element): boolean {
   const has = (name: string) => valuesOf(element, name).length > 0;
   const [tabIndex] = valuesOf(element, "tabindex");
+  if (declarationsIn(valuesOf(element, "style")[0]).some(isDisplayNone)) return false;
   if (has("disabled") || valuesOf(element, "type").includes("hidden") || tabIndex === "-1") {
     return false;
   }

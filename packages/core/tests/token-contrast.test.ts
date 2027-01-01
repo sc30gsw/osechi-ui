@@ -84,10 +84,11 @@ const graphicMinimum: Minimum = { ratio: 3, criterion: "WCAG 1.4.11" };
 const drawnOverAPart = partContrasts.flatMap(([, part]) => part.drawnOverAPart ?? []);
 
 const drawsAnIconAlone = (component: string, name: string, condition: string) =>
-  component === "CloseButton" &&
   name === "root" &&
-  condition.startsWith('[data-variant="subtle"]') &&
-  !condition.includes(":has(> :nth-child(2))");
+  ((component === "CloseButton" &&
+    condition.startsWith('[data-variant="subtle"]') &&
+    !condition.includes(":has(> :nth-child(2))")) ||
+    (component === "PaginationDots" && condition === ":has(> [data-dots])"));
 
 const repositoryRoot = join(import.meta.dirname, "../../..");
 const sourceDirectory = dirname(tokensFile);
@@ -96,6 +97,7 @@ const variantBorderFile = join(repositoryRoot, sourceDirectory, "variant-border.
 const primaryColorsFile = join(repositoryRoot, sourceDirectory, "primary-colors.stylex.ts");
 const focusRingFile = join(repositoryRoot, sourceDirectory, "focus-ring.stylex.ts");
 const tabsColorsFile = join(repositoryRoot, sourceDirectory, "tabs-colors.stylex.ts");
+const paginationLookFile = join(repositoryRoot, sourceDirectory, "pagination-look.stylex.ts");
 const rangeColorsFile = join(repositoryRoot, "packages/dates/src/internal-range.stylex.ts");
 
 const remLength = /^\d+(?:\.\d+)?rem$/;
@@ -447,7 +449,7 @@ function tokenReferencedBy(
   if (keyOf(value) === "between" && constantValue(value, rangeColorsFile) !== undefined) {
     return betweenTheEnds;
   }
-  const read = [primaryColorsFile, focusRingFile, tabsColorsFile]
+  const read = [primaryColorsFile, focusRingFile, tabsColorsFile, paginationLookFile]
     .map((file) => constantReadBy(value, file))
     .find((name) => name !== undefined);
   if (read !== undefined) return read;
@@ -520,7 +522,12 @@ function shadeReferencedBy(value: ts.Expression | undefined): Shade | undefined 
 }
 
 function isInherit(value: ts.Expression | undefined): boolean {
-  return value !== undefined && ts.isStringLiteral(value) && value.text === "inherit";
+  return (
+    value !== undefined &&
+    ts.isStringLiteral(value) &&
+    value.text !== "currentColor" &&
+    takesTheTextColour.test(value.text)
+  );
 }
 
 function side(
@@ -1150,6 +1157,18 @@ test("each graphic the contrast check compares with the part under it names that
 
   expect(unknown).toEqual([]);
 });
+
+test.for(["inherit", "var(--set-by-an-app, inherit)"])(
+  "the contrast check reads a colour of %s as the one the part inherits",
+  (inherited) => {
+    const root = `color: ${text}`;
+
+    expect(violationsOf(root, `color: "${inherited}", backgroundColor: ${body}`)).toEqual([]);
+    expect(violationsOf(root, `color: "${inherited}", backgroundColor: ${text}`)).not.toEqual([]);
+    expect(violationsOf(`color: "${inherited}", backgroundColor: ${body}`)).toEqual([]);
+    expect(violationsOf(`color: "${inherited}", backgroundColor: ${text}`)).not.toEqual([]);
+  },
+);
 
 test("the contrast check leaves out a border colour null by default, which is the browser's", () => {
   expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);

@@ -2,6 +2,7 @@ import { Box, Button, Popover, Stack } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fireEvent, screen, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { drawnIn, drawnUntil } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const area = "Right-click here, or hold a finger";
@@ -39,17 +40,21 @@ const menu = () => screen.queryByRole("dialog", { name: "Actions" });
 
 const settling = { timeout: 3000 };
 
+async function shownMenu(): Promise<HTMLElement> {
+  const found = await screen.findByRole("dialog", { name: "Actions" }, settling);
+  await drawnIn(found);
+  return found;
+}
+
 async function opensAt(element: HTMLElement, across: number, down: number): Promise<void> {
   const box = element.getBoundingClientRect();
   const [clientX, clientY] = [box.left + across, box.top + down];
   await fireEvent.contextMenu(element, { button: 2, clientX, clientY });
-  await waitFor(async () => {
-    const found = menu();
-    await expect(found).toBeVisible();
-    await expect(Math.round(Number(found?.getBoundingClientRect().top))).toBe(
-      Math.round(clientY + 8),
-    );
-  }, settling);
+  const found = await shownMenu();
+  await drawnUntil(
+    () => Math.round(found.getBoundingClientRect().top) === Math.round(clientY + 8),
+    "the menu is still not at the pointer",
+  );
 }
 
 export const AtThePointer: Story = {
@@ -81,9 +86,9 @@ export const HeldByAFinger: Story = {
   play: async ({ canvas }) => {
     const element = canvas.getByText(area);
     await touch(element, "touchstart");
-    await waitFor(() => expect(menu()).toBeVisible(), settling);
+    await shownMenu();
     await touch(element, "touchend");
-    await waitFor(() => expect(menu()).toBeVisible(), settling);
+    await shownMenu();
   },
 };
 

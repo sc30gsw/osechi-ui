@@ -70,11 +70,13 @@ The package exports each component below with its props type, such as `Accordion
 - `MenuItem`, with `MenuItemProps`
 - `MenuLabel`, with `MenuLabelProps`
 - `Modal`, with `ModalProps`, carries `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton`, `Modal.Body`, `Modal.Stack`
+- `MultiSelect`, with `MultiSelectProps`
 - `NativeSelect`, with `NativeSelectProps`
 - `NavLink`, with `NavLinkProps`
 - `Notification`, with `NotificationProps`
 - `NumberFormatter`, with `NumberFormatterProps`
 - `NumberInput`, with `NumberInputProps`
+- `OverflowList`, with `OverflowListProps`
 - `Overlay`, with `OverlayProps`
 - `Pagination`, with `PaginationProps`, carries `Pagination.Root`, `Pagination.Control`, `Pagination.Dots`, `Pagination.First`, `Pagination.Last`, `Pagination.Next`, `Pagination.Previous`, `Pagination.Items`, `Pagination.Label`
 - `Paper`, with `PaperProps`
@@ -89,6 +91,7 @@ The package exports each component below with its props type, such as `Accordion
 - `RingProgress`, with `RingProgressProps`
 - `RollingNumber`, with `RollingNumberProps`
 - `ScrollArea`, with `ScrollAreaProps`, carries `ScrollArea.Autosize`
+- `SegmentedControl`, with `SegmentedControlProps`
 - `Select`, with `SelectProps`
 - `SemiCircleProgress`, with `SemiCircleProgressProps`
 - `SimpleGrid`, with `SimpleGridProps`
@@ -105,6 +108,7 @@ The package exports each component below with its props type, such as `Accordion
 - `TextInput`, with `TextInputProps`
 - `Textarea`, with `TextareaProps`
 - `ThemeIcon`, with `ThemeIconProps`
+- `Tilt`, with `TiltProps`, carries `Tilt.Layer`
 - `Timeline`, with `TimelineProps`, carries `Timeline.Item`
 - `Timer`, with `TimerProps`, carries `Timer.Segment`, `Timer.Separator`, `Timer.Control`, `Timer.parse`
 - `Title`, with `TitleProps`

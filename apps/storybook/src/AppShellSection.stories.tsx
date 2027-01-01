@@ -64,3 +64,21 @@ export const RenderedAsAList: Story = {
     await expect(canvas.getByRole("list")).toBeVisible();
   },
 };
+
+export const RenderedByRenderRoot: Story = {
+  render: () => (
+    <AppShell navbar={{ width: 140, breakpoint: beside }} transitionDuration={0}>
+      <AppShell.Navbar aria-label="Pages">
+        <AppShell.Section
+          p="md"
+          renderRoot={(root) => <section aria-label="Your account" {...root} />}
+        >
+          Sign out
+        </AppShell.Section>
+      </AppShell.Navbar>
+    </AppShell>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("region", { name: "Your account" })).toBeVisible();
+  },
+};

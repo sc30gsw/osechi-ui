@@ -87,6 +87,19 @@ const refusedFields = {
   Textarea: () => <library.Textarea {...refused} />,
   TimeInput: () => <library.TimeInput {...refused} />,
   TimePicker: () => <library.TimePicker {...refused} />,
+  NumberInput: () => <library.NumberInput {...refused} />,
+  DatePickerInput: () => <library.DatePickerInput {...refused} />,
+  MonthPickerInput: () => <library.MonthPickerInput {...refused} />,
+  YearPickerInput: () => <library.YearPickerInput {...refused} />,
+  QuarterPickerInput: () => <library.QuarterPickerInput {...refused} />,
+  WeekPickerInput: () => <library.WeekPickerInput {...refused} />,
+  PickerInputBase: () => (
+    <library.PickerInputBase
+      {...refused}
+      dropdownOpened={false}
+      onDropdownChange={() => undefined}
+    />
+  ),
 } satisfies {
   readonly [
     Name in keyof LibraryExports as Name extends ShowsAnError ? Name : never

@@ -205,7 +205,7 @@ test.for([{ size: "xs" }, { size: "sm" }, { unstyled: true }] as const)(
   "on a touch screen, the action of a Notification with %o takes a press over at least 40 pixels each way, and not over the text",
   async (given) => {
     const host = mounted(() => (
-      <Notification title="Conversation deleted" actionProps={{ children: "OK", ...given }}>
+      <Notification title="Conversation deleted" actionProps={{ children: "Undo", ...given }}>
         It is gone from every device.
       </Notification>
     ));

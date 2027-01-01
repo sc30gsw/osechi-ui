@@ -77,6 +77,12 @@ export const toggleLook = stylex.create({
     },
     position: "relative",
     textDecorationLine: "none",
+    transform: {
+      default: null,
+      ":active:not([data-disabled], [data-joined])": "scale(0.97)",
+      '[data-size="xs"]:active:not([data-disabled], [data-joined])': "scale(0.98)",
+      '[data-size="md"]:active:not([data-disabled], [data-joined])': "scale(0.96)",
+    },
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {
       default: "transform, background-color, box-shadow",

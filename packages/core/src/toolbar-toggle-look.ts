@@ -44,10 +44,6 @@ const own = stylex.create({
       default: `max(${targetSize.minimum}, var(--toggle-size))`,
       [finger]: "max(2.5rem, var(--toggle-size))",
     },
-    transform: {
-      default: null,
-      ":active:not([data-disabled], [data-joined])": "scale(0.97)",
-    },
     zIndex: { default: null, ":focus-visible": 1 },
     "::before": {
       backgroundColor: "currentColor",

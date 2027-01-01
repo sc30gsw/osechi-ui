@@ -42,12 +42,6 @@ const own = stylex.create({
     borderRadius: `var(--toggle-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
     minHeight: `max(${targetSize.minimum}, var(--toggle-size))`,
     minWidth: `max(${targetSize.minimum}, var(--toggle-size))`,
-    transform: {
-      default: null,
-      ":active:not([data-disabled])": "scale(0.97)",
-      '[data-size="xs"]:active:not([data-disabled])': "scale(0.98)",
-      '[data-size="md"]:active:not([data-disabled])': "scale(0.96)",
-    },
   },
 });
 

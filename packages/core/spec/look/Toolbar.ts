@@ -1,4 +1,4 @@
-import { looks, unbuilt } from "#/spec/fixtures.ts";
+import { looks, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { Children, LookSpec, Props } from "#/spec/format.ts";
 import {
   mix,
@@ -17,6 +17,8 @@ const joined = unbuilt("Toolbar", { "aria-label": "Text" }, [
   unbuilt("Toolbar.Group", { "aria-label": "Style" }, [toggle()]),
 ]);
 const divided = toolbar({}, [toggle(), unbuilt("Toolbar.Divider", {}), toggle()]);
+
+const { salmon } = testColours;
 
 const at = { of: "Toolbar.Toggle", part: "root" } as const;
 const divider = { of: "Toolbar.Divider", part: "root" } as const;
@@ -78,6 +80,15 @@ export const toolbarLook: LookSpec = [
     at,
   }),
   looks(toolbar(), "transform", statuses.pressedScale, undefined, { at, state: "pressed" }),
+  looks(toolbar({ size: "xs" }), "transform", "scale(0.98)", undefined, { at, state: "pressed" }),
+  looks(toolbar({ size: "md" }), "transform", "scale(0.96)", undefined, { at, state: "pressed" }),
+  looks(
+    active({ styles: { root: { "--toolbar-toggle-active-hover": salmon } } }),
+    "background-color",
+    salmon,
+    undefined,
+    { at, state: "hover" },
+  ),
   looks(joined, "transform", "none", undefined, { at, state: "pressed" }),
   looks(toolbar(), "transition-property", "none", undefined, {
     at,

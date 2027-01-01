@@ -1135,6 +1135,7 @@ export const RowsInAnOrderOfTheUser: Story = {
     handle?.focus();
     await userEvent.keyboard("[Space][ArrowDown][Space]");
     await expect(namesIn(canvasElement).slice(0, 2)).toEqual([second, first]);
+    await waitFor(() => expect(canvasElement.getAnimations({ subtree: true })).toHaveLength(0));
   },
 };
 
@@ -1192,5 +1193,41 @@ export const ExportsRows: Story = {
     await userEvent.click(canvas.getAllByRole("checkbox", { name: "Select row" })[0] as Element);
     await userEvent.click(canvas.getByRole("button", { name: "Only the selected rows" }));
     await expect(written()).toBe("Name,Role,City,Balance\nChidi Okafor,Engineer,Lagos,15300");
+  },
+};
+
+export const HoldsAToolbar: Story = {
+  render: (args) => {
+    const store = createDataGrid<Person>({
+      data: people,
+      columns,
+      withGlobalFilter: true,
+      withRowSelection: true,
+    });
+    return (
+      <DataGrid<Person> {...(args as DataGridProps<Person>)} store={store}>
+        <DataGrid.Toolbar>
+          <DataGrid.GlobalFilter placeholder="Find a person" />
+          <DataGrid.RowCount />
+        </DataGrid.Toolbar>
+        <DataGrid.SelectionBar>
+          <Button size="xs" variant="light">
+            Invite
+          </Button>
+        </DataGrid.SelectionBar>
+      </DataGrid>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const rows = () => canvasElement.querySelectorAll("tbody tr").length;
+    const search = canvas.getByRole("textbox", { name: "Find a person" });
+    await userEvent.type(search, "leeds");
+    await expect(rows()).toBeLessThan(5);
+    await userEvent.clear(search);
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Select all rows" }));
+    await expect(canvas.getByText("5 selected")).toBeVisible();
+    await expect(search).not.toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Clear selection" }));
+    await expect(search).toBeVisible();
   },
 };

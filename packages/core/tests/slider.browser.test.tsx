@@ -326,6 +326,7 @@ test("a press on a slider that is cut off by the area around it does not scroll 
       <div style={{ height: "300px" }} />
     </div>
   ));
+  await nextFrame();
   await press(0.5);
   await release();
   expect([now(), one('[data-testid="area"]').scrollTop]).toEqual(["50", 0]);

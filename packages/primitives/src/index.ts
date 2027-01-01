@@ -1,5 +1,5 @@
-export { clamp } from "#/src/clamp.ts";
 export { clampMovePosition, type MovePosition } from "#/src/clamp-move-position.ts";
+export { clamp } from "#/src/clamp.ts";
 export { createActiveElement, type ActiveElementOptions } from "#/src/create-active-element.ts";
 export {
   createBroadcastChannel,

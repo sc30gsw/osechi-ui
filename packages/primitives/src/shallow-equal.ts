@@ -1,6 +1,8 @@
 const isSame = (one: unknown, other: unknown) =>
   one === other || (Number.isNaN(one) && Number.isNaN(other));
 
+const isObject = (value: unknown): value is object => Object(value) === value;
+
 /**
  * Whether two values are the same, or two objects or lists have the same keys with the same values,
  * one level deep. `NaN` is the same as `NaN`. Give it as the `equals` of a signal that holds a
@@ -14,7 +16,7 @@ const isSame = (one: unknown, other: unknown) =>
  */
 export function shallowEqual(one: unknown, other: unknown): boolean {
   if (isSame(one, other)) return true;
-  if (!(one instanceof Object) || !(other instanceof Object)) return false;
+  if (!isObject(one) || !isObject(other)) return false;
   const entries = Object.entries(one);
   return (
     entries.length === Object.keys(other).length &&

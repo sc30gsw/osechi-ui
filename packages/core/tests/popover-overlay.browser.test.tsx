@@ -122,3 +122,20 @@ test("a Popover that leaves the page as its overlay comes raises no error", asyn
   await atRest();
   expect(errors).toEqual([]);
 });
+
+test("the class that a Popover gives its overlay part is on the overlay, and unstyled takes the look from the overlay too", async () => {
+  const given = {
+    defaultOpened: true,
+    withOverlay: true,
+    classes: { overlay: "given" },
+    overlayProps: { "data-testid": "overlay", children: "Names" },
+  };
+  const lookOf = (unstyled: boolean) => {
+    using page = basic({ ...given, unstyled });
+    const overlay = page.get("overlay");
+    expect(overlay.textContent).toBe("Names");
+    return [overlay.classList.contains("given"), getComputedStyle(overlay).position];
+  };
+  expect(lookOf(false)).toEqual([true, "fixed"]);
+  expect(lookOf(true)).toEqual([true, "static"]);
+});

@@ -7,6 +7,7 @@ import {
   For,
   Loading,
   onFlush,
+  onSettled,
   Show,
 } from "solid-js";
 import { expect, test } from "vite-plus/test";
@@ -17,6 +18,7 @@ import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
+const { createShownValue } = await import("#/dist/authoring.js");
 const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
@@ -1116,4 +1118,86 @@ test("an agent that opens an item inside a click of the user outlives an onChang
   await userEvent.click(page.get("target"));
   await expect.poll(() => page.get("target").getAttribute("aria-expanded")).toBe("false");
   expect(heard).toEqual(["a", null]);
+});
+
+test("one press that turns a Toggle on and opens a Popover shows both at once while the load that the second started goes on", async () => {
+  const load = Promise.withResolvers<string>();
+  const [asked, setAsked] = createSignal(false);
+  const Page = () => {
+    const data = createMemo(() => (asked() ? load.promise : "before"));
+    return (
+      <>
+        <Popover transitionProps={{ duration: 0 }} onChange={() => setAsked(true)}>
+          <Popover.Target>
+            {(given) => (
+              <Toggle {...given} data-testid="target">
+                Toggle
+              </Toggle>
+            )}
+          </Popover.Target>
+          <Popover.Dropdown>Dropdown</Popover.Dropdown>
+        </Popover>
+        <Loading fallback="...">
+          <output data-testid="data">{data()}</output>
+        </Loading>
+      </>
+    );
+  };
+  using page = shown(() => <Page />);
+  await userEvent.click(page.get("target"));
+  await frames(3);
+  const says = ["aria-pressed", "aria-expanded"].map((name) =>
+    page.get("target").getAttribute(name),
+  );
+  expect(says).toEqual(["true", "true"]);
+  load.resolve("after");
+  await expect.poll(() => page.get("data").textContent).toBe("after");
+});
+
+test("what an app writes as it hears a key and as it hears the value it holds lands in one go", async () => {
+  const [keys, setKeys] = createSignal(0);
+  const [value, setValue] = createSignal(10);
+  const seen: (readonly number[])[] = [];
+  using page = shown(() => {
+    createEffect(
+      () => [keys(), value()] as const,
+      (now) => void seen.push(now),
+    );
+    return (
+      <Slider
+        thumbProps={{ "data-testid": "target" }}
+        value={value()}
+        onChange={(next) => setValue(next)}
+        onKeyDown={() => setKeys((count) => count + 1)}
+      />
+    );
+  });
+  page.get("target").focus();
+  await userEvent.keyboard("{ArrowRight}");
+  await frames(2);
+  expect(seen).toEqual([
+    [0, 10],
+    [1, 11],
+  ]);
+});
+
+test("what a press brings to the page can change another value once it settles", async () => {
+  const [second, setSecond] = createShownValue({ finalValue: false });
+  const Brought = () => {
+    onSettled(() => setSecond(true));
+    return "brought";
+  };
+  using page = shown(() => {
+    const [first, setFirst] = createShownValue({ finalValue: false });
+    return (
+      <button data-testid="target" type="button" onClick={() => setFirst(true)}>
+        <Show when={first()}>
+          <Brought />
+        </Show>
+        <Show when={second()}> and settled</Show>
+      </button>
+    );
+  });
+  await userEvent.click(page.get("target"));
+  await expect.poll(() => page.get("target").textContent).toBe("brought and settled");
 });

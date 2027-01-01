@@ -9,7 +9,6 @@ export function saveFile(
   const link = document.createElement("a");
   link.href = url;
   link.download = name ?? (blob instanceof File ? blob.name : "");
-  link.rel = "noopener";
   link.addEventListener("click", (event) => event.stopPropagation());
   document.body.append(link);
   link.click();

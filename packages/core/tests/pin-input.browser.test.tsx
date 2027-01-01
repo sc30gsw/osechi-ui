@@ -947,3 +947,54 @@ test("an app's own data-cell on an Input, or on what its section holds, leaves t
   const look = { width: "300px", fontWeight: "400", textAlign: "start" };
   expect(looks).toEqual([look, look]);
 });
+
+test("a cell hears each handler the app gives it, and has no attribute for what only the library reads", async () => {
+  const heard: string[] = [];
+  const hear = ({ type }: Event) => void heard.push(type);
+  const { cells } = mounted(() => (
+    <PinInput
+      getInputProps={() => ({
+        onBlur: hear,
+        onFocus: hear,
+        onInput: hear,
+        onKeyDown: hear,
+        onPaste: hear,
+      })}
+      length={1}
+    />
+  ));
+  const [cell] = cells();
+  await click(cell);
+  await keyboard("1");
+  cell.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true }));
+  cell.blur();
+  expect(heard).toEqual(["focus", "keydown", "input", "paste", "blur"]);
+  expect(cell.getAttributeNames().toSorted()).toEqual([
+    "aria-label",
+    "autocomplete",
+    "class",
+    "data-variant",
+    "id",
+    "inputmode",
+    "placeholder",
+    "type",
+    "value",
+  ]);
+});
+
+test("a handler the app gives a cell keeps the code from a key and a paste by preventing their default", async () => {
+  const keep = (event: Event) => event.preventDefault();
+  const { cells, shown } = mounted(() => (
+    <PinInput defaultValue="12" getInputProps={() => ({ onKeyDown: keep, onPaste: keep })} />
+  ));
+  const [, second] = cells();
+  await click(second);
+  await keyboard("{Backspace}");
+  const clipboardData = new DataTransfer();
+  clipboardData.setData("text/plain", "89");
+  second.dispatchEvent(
+    new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }),
+  );
+  await settled();
+  expect(shown()).toBe("12__");
+});

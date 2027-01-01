@@ -100,6 +100,36 @@ describe("the date pickers section in a freshly hydrated page", () => {
     await caption(browser, component, "The second press ended the range on 22 March.");
   });
 
+  test("in the dark scheme the days between the ends of a range keep their fill under the pointer and after a press", async ({
+    browser,
+    hydrated,
+  }) => {
+    await hydrated.evaluate(() => {
+      document.documentElement.setAttribute("data-osechi-color-scheme", "dark");
+    });
+    await focusOn(browser, datePickersSectionId, component);
+    const { button, press, inRange, selected } = pickerOf(browser, "stay");
+    const fillOf = (day: string) =>
+      button(day).evaluate((element) => getComputedStyle(element).backgroundColor);
+    const between = "oklch(0.32 0.08 253.83)";
+    await press("15 March 2026");
+    await button("18 March 2026").hover();
+    await inRange("16 March 2026", "17 March 2026", "18 March 2026");
+    await expect.poll(() => fillOf("17 March 2026")).toBe(between);
+    await expect.poll(() => fillOf("18 March 2026")).toBe(between);
+    await caption(browser, component, "Dark: the range up to the pointer is a plain blue band.");
+    await press("22 March 2026");
+    await selected("15 March 2026", "22 March 2026");
+    await button("17 March 2026").hover();
+    await expect.poll(() => fillOf("17 March 2026")).toBe(between);
+    await expect.poll(() => fillOf("21 March 2026")).toBe(between);
+    await caption(
+      browser,
+      component,
+      "Dark: the picked range, with the pointer on one of its days.",
+    );
+  });
+
   test("a second press on the start of a range takes it back, and is a range of one day once the app allows it", async ({
     browser,
     hydrated: _hydrated,

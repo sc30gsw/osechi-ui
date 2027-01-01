@@ -145,6 +145,25 @@ export const popoverScrollArea: readonly PopoverEntry[] = [
     },
   }),
   holds({
+    id: "Popover.scroll-area.bar-at-the-start-in-right-to-left",
+    says: "verticalScrollbarPosition right puts the scrollbar of Popover.ScrollArea at the right edge of a dropdown that reads from right to left and has other padding at each side",
+    fixture: {
+      ...holding(area({ verticalScrollbarPosition: "right" }), {
+        dropdown: { style: { "padding-left": "12px", "padding-right": "28px" } },
+      }),
+      pageDir: "rtl",
+    },
+    assert: async (rendered) => {
+      await shows(rendered);
+      await soon(() =>
+        expect(insetsOf(rendered)).toMatchObject({
+          content: { left: near(12), right: near(28) },
+          scrollbar: { right: near(0) },
+        }),
+      );
+    },
+  }),
+  holds({
     id: "Popover.scroll-area.padding-changes",
     says: "the scrollbar of Popover.ScrollArea stays at the edge of a dropdown whose padding changes while it is open",
     fixture: holding(area(), { dropdown: { p: 24 } }),

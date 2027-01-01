@@ -16,7 +16,7 @@ import {
   type ScrollAreaPart,
   scrollAreaParts,
 } from "#/src/scroll-area-props.ts";
-import { gutterOf } from "#/src/popover-scroll-area-gutter.ts";
+import { type Gutter, gutterOf } from "#/src/popover-scroll-area-gutter.ts";
 import { ScrollArea } from "#/src/ScrollArea.tsx";
 import { stableClass } from "#/src/stable-class.ts";
 
@@ -61,13 +61,14 @@ const defaults = defaultsOf<PopoverScrollAreaProps>("PopoverScrollArea")({
   type: "scroll",
 });
 
+const sameGutter = (one: Gutter | undefined, other: Gutter | undefined) =>
+  one?.holder === other?.holder &&
+  one?.width === other?.width &&
+  one?.barAtStart === other?.barAtStart;
+
 export function PopoverScrollArea(rawProps: PopoverScrollAreaProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const direction = createDirection().dir;
-  const barSide = () =>
-    props.verticalScrollbarPosition === (direction() === "rtl" ? "right" : "left")
-      ? "start"
-      : "end";
   let area: HTMLDivElement | undefined;
   const [placed, setPlaced] = createSignal<HTMLDivElement>();
   onSettled(() => {
@@ -78,11 +79,12 @@ export function PopoverScrollArea(rawProps: PopoverScrollAreaProps): JSX.Element
   const gutter = createMemo(
     () => {
       const element = placed();
+      direction();
       inside();
       outside();
-      return element && gutterOf(element, barSide());
+      return element && gutterOf(element, props.verticalScrollbarPosition);
     },
-    { equals: (one, other) => one?.holder === other?.holder && one?.width === other?.width },
+    { equals: sameGutter },
   );
   createEffect(
     () => gutter()?.holder,
@@ -94,7 +96,10 @@ export function PopoverScrollArea(rawProps: PopoverScrollAreaProps): JSX.Element
   );
   const { root } = createParts("PopoverScrollArea", styles, props, {
     keep: ["children", "offsetScrollbars"],
-    mod: () => ({ offsetContent: props.offsetScrollbars, barAtStart: barSide() === "start" }),
+    mod: () => ({
+      offsetContent: props.offsetScrollbars,
+      barAtStart: gutter()?.barAtStart === true,
+    }),
     keptStyle: () => {
       const measured = gutter();
       return measured === undefined

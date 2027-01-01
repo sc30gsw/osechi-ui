@@ -1,13 +1,12 @@
 import { FORM_INDEX, formRootRule } from "#/src/constants.ts";
 import {
-  childOf,
-  getPath,
   isAtOrUnder,
   isIndexSegment,
   joinPath,
   type PathSegments,
   splitPath,
-} from "#/src/internal-paths.ts";
+} from "#/src/internal-path-text.ts";
+import { childOf, getPath } from "#/src/internal-paths.ts";
 import { allOrNow, isThenable, thenOrNow } from "#/src/internal-outcome.ts";
 import { isContainer, tagOf } from "#/src/internal-values.ts";
 import { filterErrors, isError } from "#/src/internal-status.ts";

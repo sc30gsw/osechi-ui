@@ -1,11 +1,16 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { passedOn } from "#/scripts/branch-receipts.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
-import { affectedSkills, askedTextOf } from "#/scripts/run-skill-checks.ts";
+import { affectedSkills, askedTextOf, coveredDigestForSkill } from "#/scripts/run-skill-checks.ts";
 import { plansOf, shardLoads, shardSecondsTarget } from "#/scripts/skill-check-costs.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
-import { receiptLineOf, shardReceiptOf } from "#/scripts/skill-receipt.ts";
+import {
+  failureLineOf,
+  receiptLineOf,
+  shardReceiptOf,
+  type Receipt,
+} from "#/scripts/skill-receipt.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 
 export type Leg = { skill: string; shard: number; shards: number; seconds: number };
@@ -118,6 +123,23 @@ export function mergedReceipts(texts: readonly string[]): { line: string; leftOu
   };
 }
 
+function shardLinesIn(directory: string): string[] {
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory)
+    .sort()
+    .flatMap((file) => readFileSync(join(directory, file), "utf8").split("\n").filter(Boolean));
+}
+
+function failuresOf(planned: readonly string[], texts: readonly string[]): Receipt[] {
+  const receipts = texts.flatMap((text) => shardReceiptOf(text) ?? []);
+  return planned
+    .filter((skill) => {
+      const [first, ...others] = receipts.filter((each) => each.skill === skill);
+      return first === undefined || others.length + 1 < first.shards;
+    })
+    .map((skill) => ({ skill, digest: coveredDigestForSkill(repositoryRoot, skill).digest }));
+}
+
 async function main(argv: readonly string[]): Promise<void> {
   const besideTests = argv.includes("--beside-tests");
   const [command, value = "", base = "", branch = ""] = argv.filter(
@@ -132,16 +154,16 @@ async function main(argv: readonly string[]): Promise<void> {
     return;
   }
   if (command === "merge" && value !== "") {
-    const texts = readdirSync(value)
-      .sort()
-      .flatMap((file) => readFileSync(join(value, file), "utf8").split("\n").filter(Boolean));
+    const texts = shardLinesIn(value);
+    const failures = failuresOf(requestedSkills(base), texts);
+    if (failures.length > 0) console.log(failureLineOf(failures));
     const { line, leftOut } = mergedReceipts(texts);
     for (const skill of leftOut) console.error(`No receipt for ${skill}.`);
     console.log(line);
     return;
   }
   console.error(
-    "Usage: node scripts/skill-checks-ci.ts plan <skills> [<base ref> [<branch>]] [--beside-tests] | node scripts/skill-checks-ci.ts merge <receipt directory>",
+    "Usage: node scripts/skill-checks-ci.ts plan <skills> [<base ref> [<branch>]] [--beside-tests] | node scripts/skill-checks-ci.ts merge <receipt directory> [<planned skills>]",
   );
   process.exitCode = 1;
 }

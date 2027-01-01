@@ -115,6 +115,30 @@ test("Tab reaches the group once, the arrow keys, Home and End move focus and th
   expect(focusedId()).toBe("c");
 });
 
+test("a key that moves focus holds back the page's scroll, and one with nowhere to go leaves it", () => {
+  toolbar({ names: () => letters(2) }, { loop: false });
+  const defaultOf = (id: string) => {
+    const event = new KeyboardEvent("keydown", {
+      key: "ArrowRight",
+      bubbles: true,
+      cancelable: true,
+    });
+    item(id).dispatchEvent(event);
+    return event.defaultPrevented ? "held back" : "left";
+  };
+  expect([defaultOf("a"), defaultOf("b")]).toEqual(["held back", "left"]);
+});
+
+test("a key to an item that is not on the page moves the tab stop to it and leaves focus", () => {
+  const roving = mount(() => createRovingIndex({ total: 3 }));
+  const only = button("only");
+  const props = roving.getItemProps({ index: 0 });
+  props.ref(only);
+  only.addEventListener("keydown", props.onKeyDown);
+  expect(heard("only", "ArrowRight")).toBe("only");
+  expect(roving.focusedIndex()).toBe(1);
+});
+
 test("the first tab stop is initialIndex, read once, or the first item that is not disabled", () => {
   const [initial, setInitial] = createSignal(2);
   const given = toolbar({ names: () => letters(3) }, { initialIndex: initial });

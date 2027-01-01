@@ -30,6 +30,7 @@ import {
   rootOf,
   variantPart,
 } from "../../../tests/support/contrast-parts.ts";
+import { colorContrastRuleOf } from "../../../tests/support/contrast-rule.ts";
 import { ruleReadFromDisk } from "../../../tests/support/contrast-rule-on-disk.ts";
 import {
   contrastOn,
@@ -474,7 +475,7 @@ function colourWrittenIn(value: ts.Expression): ts.Expression | undefined {
   if (!value.head.text.startsWith("color-mix(")) return undefined;
   const [share, rest] = value.templateSpans;
   return share !== undefined &&
-    /^ (?:var\(--[\w-]+, 0%\)|calc\(var\(--[\w-]+, 0%\) \/ \d+\)), $/.test(share.literal.text) &&
+    /^ (?:var\(--[\w-]+, 0%\)|calc\(var\(--[\w-]+, 0%\) [*/] \d+\)), $/.test(share.literal.text) &&
     rest?.literal.text === ")"
     ? rest?.expression
     : undefined;
@@ -1236,6 +1237,22 @@ test("a part's own background under a condition wins over the root's under anoth
 
 test("the end-to-end tests, which read the exceptions files from the disk, give axe the rule that every other test gives it", () => {
   expect(ruleReadFromDisk).toEqual(colorContrastRule);
+});
+
+test("axe compares an element with the exceptions of a class only when the element has that class", () => {
+  const exceptions = (
+    ["[data-dark] .a[data-x]", ".b > .a:not(.c .d)", "cite", ".b.c"] as const
+  ).map((drawnIn) => ({
+    foreground: "red",
+    background: "white",
+    scheme: "light" as const,
+    kind: "text" as const,
+    drawnIn,
+  }));
+
+  expect(colorContrastRuleOf([{ exceptions, labels: ["l", "m"] }]).selector).toBe(
+    "*:not(:is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)), :is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)) :is(.l, .m))",
+  );
 });
 
 test("an exceptions file excuses only what its own component or a part of it draws, and only the file of the palettes excuses a whole variant", () => {

@@ -9,7 +9,7 @@ export const colorWheelFixtures = {
     polymorphic: false,
     elementProps: {},
     namesAPart: ["aria-label", "aria-labelledby", "aria-describedby"],
-    behaviourWrites: { thumb: ["--color-wheel-at", "--color-wheel-tone"] },
+    behaviourWrites: { thumb: ["--color-wheel-at", "--color-wheel-hue"] },
     props: {},
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

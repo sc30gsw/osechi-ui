@@ -777,6 +777,21 @@ function withVariablesOf(whole: string, own: Block | undefined): Block {
   };
 }
 
+const boxColour = /^(?:backgroundColor|border\w*Color)$/;
+
+function ofThePartItCopies(
+  blocks: readonly Block[],
+  name: string,
+  property: string,
+  values: Conditional,
+): Conditional {
+  const only = values.size === 1 ? values.get("default") : undefined;
+  const copies = only !== undefined && ts.isStringLiteral(only) && only.text === "inherit";
+  if (!copies || !boxColour.test(property) || !name.includes("::")) return values;
+  const part = blocks.find((block) => block.name === name.slice(0, name.indexOf("::")));
+  return part?.properties.get(property) ?? values;
+}
+
 function pairingsIn(
   file: string,
   source: ts.SourceFile = parse(join(repositoryRoot, file)),
@@ -791,7 +806,10 @@ function pairingsIn(
     const variant = variantFixedOn(source, name);
     const properties = new Map(
       [...written].map(([property, given]) => {
-        const values = underItsFixedVariant(given, variant);
+        const values = underItsFixedVariant(
+          ofThePartItCopies(blocks, name, property, given),
+          variant,
+        );
         return [
           property,
           name === "root" || !written.has("backgroundColor")
@@ -1189,6 +1207,15 @@ test.each(["inherit", "transparent"])(
     ]);
   },
 );
+
+test("a pseudo-element that inherits the border and the background of its part is measured with the part's", () => {
+  const copy = `"::before": { borderColor: "inherit", backgroundColor: "inherit" }`;
+  const ofThePart = (border: string) =>
+    violationsOf("", `borderColor: ${border}, backgroundColor: ${body}, ${copy}`);
+
+  expect(ofThePart(text)).toEqual([]);
+  expect(ofThePart(body)).toContainEqual(expect.stringContaining("styles.part::before (default)"));
+});
 
 test("a part's own background under a condition wins over the root's under another", () => {
   const root = `backgroundColor: { default: ${body}, "[data-x]": ${body} }`;

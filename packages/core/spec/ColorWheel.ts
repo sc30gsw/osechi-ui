@@ -291,6 +291,12 @@ const valueEntries: readonly Entry[] = [
         [drawn.content, drawn.visibility, drawn.backgroundColor],
         "the thumb is still drawn",
       ).toEqual(['""', "visible", "rgb(255, 0, 0)"]);
+      thumbOf(rendered).style.backgroundColor = "rgb(1, 2, 3)";
+      thumbOf(rendered).style.borderColor = "rgb(4, 5, 6)";
+      expect(
+        [drawn.backgroundColor, drawn.borderTopColor],
+        "the thumb still takes the colours an app gives it",
+      ).toEqual(["rgb(1, 2, 3)", "rgb(4, 5, 6)"]);
       fieldset.before(root);
       fieldset.remove();
       expect(container.contains(root)).toBe(true);

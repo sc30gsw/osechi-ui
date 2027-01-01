@@ -99,11 +99,8 @@ const styles = stylex.create({
     visibility: { default: "visible", [inAnOffFieldset]: "hidden" },
     width: "var(--cw-thumb-size)",
     "::before": {
-      backgroundColor: {
-        default: `var(--color-wheel-hue, ${tokens["--osechi-color-body"]})`,
-        "[data-hidden]": "transparent",
-      },
-      borderColor: { default: "white", "[data-hidden]": "transparent" },
+      backgroundColor: "inherit",
+      borderColor: "inherit",
       borderRadius: "inherit",
       borderStyle: "inherit",
       borderWidth: "inherit",

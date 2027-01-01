@@ -814,15 +814,73 @@ const propEntries: readonly SlideConfirmEntry[] = [
     about: "prop status",
     fixture: button({ status: "pending" }),
     assert: async ({ root, update }) => {
-      const cover = () => getComputedStyle(partOf(root, "track"), "::before");
+      const cover = () => getComputedStyle(root, "::before");
       expect(cover().visibility).toBe("hidden");
       update({ status: "done" });
       await atRest();
       expect(cover().visibility).toBe("visible");
-      expect(cover().clipPath).toMatch(/^inset\(0(px|%)? round/);
+      const reach = Number.parseFloat(/^inset\(([^ )]+)/.exec(cover().clipPath)?.[1] ?? "0");
+      expect(-reach).toBeGreaterThanOrEqual(
+        Number.parseFloat(getComputedStyle(root).borderTopLeftRadius),
+      );
       expect(cover().backgroundColor).toBe(
         getComputedStyle(partOf(root, "handle")).backgroundColor,
       );
+    },
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.slide.rebound",
+    says: "a handle that goes back rebounds from the edge of the track and never passes it",
+    about: "part rail",
+    fixture: button(),
+    assert: ({ root }) => {
+      const timing = getComputedStyle(partOf(root, "rail")).transitionTimingFunction;
+      const places = [...timing.matchAll(/[(,] *(-?[\d.]+)/g)].map(([, place]) => Number(place));
+      const landed = places.indexOf(1);
+      expect(Math.max(...places)).toBe(1);
+      expect(Math.min(...places.slice(landed))).toBeLessThan(1);
+      expect(places.at(-1)).toBe(1);
+    },
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.status.failed-shakes-again",
+    says: "the handle shakes each time an action that refuses at once is asked again",
+    about: "prop status",
+    fixture: button({ onConfirm: () => Promise.reject(new Error("no")), onError: () => undefined }),
+    assert: ({ root }) =>
+      withHands(root, async ({ slide }) => {
+        const shakes = new Set<Animation>();
+        for (const _ of ["first", "second", "third"]) {
+          await slide(1);
+          expect(statusOf(root)).toBe("failed");
+          for (const shaking of partOf(root, "handle").getAnimations()) shakes.add(shaking);
+        }
+        expect(shakes.size).toBe(3);
+      }),
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.status.done-in-a-group",
+    says: "second in a Button.Group of either orientation the colour of done follows the corners the group gives the button",
+    about: "prop status",
+    fixture: fixture("Button.Group", { "aria-label": "Actions" }, [
+      fixture("Button", {}, "Keep"),
+      button({ status: "done" }),
+      fixture("Button", {}, "More"),
+    ]),
+    assert: ({ root, update }) => {
+      const held = root.querySelectorAll("button")[1];
+      for (const orientation of ["horizontal", "vertical"] as const) {
+        update({ orientation });
+        const cover = getComputedStyle(held, "::before");
+        expect(cover.visibility, orientation).toBe("visible");
+        expect(cover.borderRadius, orientation).toBe(getComputedStyle(held).borderRadius);
+        expect(Number.parseFloat(cover.width), orientation).toBeGreaterThanOrEqual(
+          held.clientWidth,
+        );
+      }
     },
     status: "holds",
   },

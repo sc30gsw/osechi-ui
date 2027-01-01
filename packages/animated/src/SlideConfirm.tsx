@@ -53,15 +53,18 @@ const progress = "--slide-confirm-progress";
 
 const rebound =
   "linear(0, 0.03, 0.11, 0.25, 0.44, 0.69, 1, 0.97, 0.95, 0.945, 0.95, 0.97, 1, 0.99, 0.985, 0.99, 1)";
+const there = "calc(6 * var(--slide-confirm-onward))";
+const back = "calc(-3 * var(--slide-confirm-onward))";
 const shake = stylex.keyframes({
   "0%, 100%": { translate: "0" },
-  "20%, 60%": { translate: "6px" },
-  "40%, 80%": { translate: "-3px" },
+  "20%, 60%": { translate: there },
+  "40%, 80%": { translate: back },
 });
-const shakeMirrored = stylex.keyframes({
-  "0%, 100%": { translate: "0" },
-  "20%, 60%": { translate: "-6px" },
-  "40%, 80%": { translate: "3px" },
+const shakeAgain = stylex.keyframes({
+  from: { translate: "0" },
+  "20%, 60%": { translate: there },
+  "40%, 80%": { translate: back },
+  to: { translate: "0" },
 });
 
 const styles = stylex.create({
@@ -105,20 +108,17 @@ const styles = stylex.create({
       '[data-status="done"]': "none",
     },
     transform: "none",
-  },
-  track: {
-    display: "contents",
     "::before": {
       backgroundColor: tokens["--osechi-color-green-6"],
-      borderRadius: trackRadius,
+      borderRadius: "inherit",
       clipPath: {
         default: `inset(${gap} ${gap} ${gap} calc(100% - ${handleSize} - ${gap}) round ${handleRadius})`,
         [onRightToLeft]: `inset(${gap} calc(100% - ${handleSize} - ${gap}) ${gap} ${gap} round ${handleRadius})`,
-        '[data-status="done"]': `inset(0 round ${trackRadius})`,
+        '[data-status="done"]': `inset(calc(-1 * ${trackRadius}) round ${trackRadius})`,
       },
       content: '""',
       display: { default: null, [forcedColors]: "none" },
-      inset: "-0.0625rem",
+      inset: "calc(-1 * var(--button-border-width, 0.0625rem))",
       pointerEvents: "none",
       position: "absolute",
       transitionDuration: tokens["--osechi-duration-normal"],
@@ -130,6 +130,9 @@ const styles = stylex.create({
       visibility: { default: "hidden", '[data-status="done"]': "visible" },
       zIndex: -1,
     },
+  },
+  track: {
+    display: "contents",
   },
   rail: {
     insetBlock: gap,
@@ -158,16 +161,14 @@ const styles = stylex.create({
     },
   },
   handle: {
+    "--slide-confirm-onward": { default: "1px", [onRightToLeft]: "-1px" },
     alignItems: "center",
     animationDelay: "250ms",
     animationDuration: "400ms",
     animationName: {
       default: null,
-      "[data-shakes]": {
-        default: shake,
-        [onRightToLeft]: shakeMirrored,
-        [reducedMotion]: "none",
-      },
+      '[data-shakes="odd"]': { default: shake, [reducedMotion]: "none" },
+      '[data-shakes="even"]': { default: shakeAgain, [reducedMotion]: "none" },
     },
     backgroundColor: { default: "var(--slide-confirm-handle)", [forcedColors]: "ButtonText" },
     borderRadius: handleRadius,
@@ -249,7 +250,7 @@ export type SlideConfirmProps = ElementProps<
     icon?: JSX.Element;
     /** Shown while the action runs, and read out. Without it only the loader in the handle shows. */
     pendingLabel?: JSX.Element;
-    /** Shown once the action is done, and read out. Without it only the tick in the handle shows. */
+    /** Shown once the action is done, and read out. Without it the green track and the tick stand alone. */
     doneLabel?: JSX.Element;
     /** Shown beside a cross once the action has failed, and read out. Without it the cross stands beside `label`. */
     failedLabel?: JSX.Element;
@@ -279,10 +280,13 @@ const defaults = defaultsOf<SlideConfirmProps>("SlideConfirm")({
   size: "md",
 });
 
-type Change = { readonly status: ActionStatus; readonly isTheFirst: boolean };
+type Outcome = { readonly status: ActionStatus; readonly failures: number };
 
-const changeTo = (status: ActionStatus, before: Change | undefined): Change =>
-  before?.status === status ? before : { status, isTheFirst: before === undefined };
+function outcomeAfter(before: Outcome | undefined, status: ActionStatus): Outcome {
+  if (before === undefined) return { status, failures: 0 };
+  if (before.status === status) return before;
+  return { status, failures: before.failures + (status === "failed" ? 1 : 0) };
+}
 
 const loaderColor: LoaderProps["color"] = "currentColor";
 
@@ -323,7 +327,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
       "fullWidth",
       "radius",
     ],
-    mod: () => ({ status: action.status() }),
+    mod: () => ({ status: action.status(), fills: true }),
     wraps: Object.keys(classesOfTheButton),
   });
   const action = createAction({
@@ -410,7 +414,12 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
   const hintId = createUniqueId();
   const description = () =>
     [props["aria-describedby"], shown() === "hint" ? undefined : hintId].filter(Boolean).join(" ");
-  const change = createMemo<Change>((before) => changeTo(action.status(), before));
+  const outcome = createMemo<Outcome>((before) => outcomeAfter(before, action.status()));
+  const shakes = () => {
+    const { status, failures } = outcome();
+    if (status !== "failed" || failures === 0) return undefined;
+    return failures % 2 === 1 ? "odd" : "even";
+  };
   const slidingMark = () => (isSliding() ? "" : undefined);
 
   const drawn = (message: Message, content: () => JSX.Element) => (
@@ -468,7 +477,6 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
         {...part("track", () => ({
           style: { [progress]: pulled()?.toString() },
         }))}
-        data-status={action.status()}
       >
         <span {...part("messages")}>
           {drawn("label", () => props.label)}
@@ -501,7 +509,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
             }}
             data-slides={slides() ? "" : undefined}
             data-sliding={slidingMark()}
-            data-shakes={change().status === "failed" && !change().isTheFirst ? "" : undefined}
+            data-shakes={shakes()}
           >
             <Switch fallback={<SlideArrow />}>
               <Match when={action.status() === "pending"}>

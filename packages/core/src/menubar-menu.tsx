@@ -54,7 +54,7 @@ export function MenubarMenu(rawProps: MenubarMenuProps): JSX.Element {
       .entries()
       .findIndex((each) => each === entry()),
   );
-  const opened = createMemo(() => index() !== -1 && !props.disabled && bar().open() === index());
+  const opened = createMemo(() => index() !== -1 && bar().open() === index());
   const holdsTheFocus = () => entry()?.dropdown()?.contains(document.activeElement) === true;
   const takesTheFocus = () => {
     if (!holdsTheFocus()) return undefined;

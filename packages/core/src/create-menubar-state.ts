@@ -20,6 +20,7 @@ export type MenubarEntry = {
   readonly target: HTMLElement;
   readonly dropdown: () => HTMLElement | undefined;
   readonly isDisabled: () => boolean;
+  readonly isShut: () => boolean;
   readonly id: () => string | undefined;
 };
 
@@ -47,14 +48,17 @@ function inPageOrder(entries: readonly MenubarEntry[]): readonly MenubarEntry[] 
 
 export function createMenubarState(options: MenubarStateOptions): MenubarBar {
   const loop = () => options.loop ?? true;
-  const [open, setOpen] = createShownValue<number | null>({
+  const [given, setGiven] = createShownValue<number | null>({
     value: () => options.openIndex,
     defaultValue: () => options.defaultOpenIndex,
     finalValue: null,
     onChange: (index) => options.onOpenChange?.(index),
   });
-  const asked = createAskedValue(open, setOpen);
+  const asked = createAskedValue(given, setGiven);
   const [entries, setEntries] = createSignal<readonly MenubarEntry[]>([]);
+  const isShut = (menu: number | null) => menu !== null && entries()[menu]?.isShut() === true;
+  const unlessShut = (menu: number | null) => (isShut(menu) ? null : menu);
+  const open = () => unlessShut(given());
   const disabled = () => entries().map(({ isDisabled }) => isDisabled());
   const [active, setActive] = createSignal<number>((before = 0) => {
     asked.answered();
@@ -88,7 +92,7 @@ export function createMenubarState(options: MenubarStateOptions): MenubarBar {
     },
     sort: () => setEntries(inPageOrder),
     now: () => {
-      const opened = asked.now();
+      const opened = untrack(() => unlessShut(asked.now()));
       const source = opened === hoveredNow() ? "hover" : "click";
       return {
         open: opened,
@@ -99,6 +103,7 @@ export function createMenubarState(options: MenubarStateOptions): MenubarBar {
     disabledNow: () => untrack(disabled),
     layout: (rightToLeft) => untrack(() => ({ disabled: disabled(), loop: loop(), rightToLeft })),
     follow: (answer) => {
+      if (untrack(() => isShut(answer.open))) return;
       const { focus } = answer;
       if (focus?.on === "target") untrack(entries)[focus.menu]?.target.focus();
       askActive(untrack(() => menubarStop(disabled(), answer)));

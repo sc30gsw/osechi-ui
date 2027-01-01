@@ -113,6 +113,7 @@ export function MenubarTarget(rawProps: MenubarTargetProps): JSX.Element {
         target,
         dropdown: popover.floating.dropdown,
         isDisabled,
+        isShut: menu.disabled,
         id: () => (typeof props.id === "string" ? props.id : undefined),
       };
       menu.setEntry(entry);
@@ -155,12 +156,7 @@ export function MenubarTarget(rawProps: MenubarTargetProps): JSX.Element {
       .entries()
       .filter((entry) => !entry.isDisabled())
       .map(({ target }) => target);
-    const find = () => menubar.letters.find(event, enabledTargets, textWithin);
-    const findAfresh = () => {
-      menubar.letters.forget();
-      return find();
-    };
-    const found = find() ?? findAfresh();
+    const found = menubar.letters.find(event, enabledTargets, textWithin);
     if (found === undefined) return;
     event.preventDefault();
     goTo(found);
@@ -171,7 +167,7 @@ export function MenubarTarget(rawProps: MenubarTargetProps): JSX.Element {
       {...buttonAttributes({ component: "button" }, props.type)}
       {...(popover.look.withRoles ? naming : unnamed)}
       id={props.id ?? (popover.look.withRoles ? naming.id : undefined)}
-      disabled={props.disabled}
+      disabled={props.disabled || menu.disabled()}
       role="menuitem"
       tabindex={isTabStop() ? 0 : -1}
       onClick={(event) => {
@@ -207,7 +203,7 @@ export function MenubarTarget(rawProps: MenubarTargetProps): JSX.Element {
         const bar = menubar.bar();
         const now = bar.now();
         const index = untrack(menu.index);
-        if (now.active !== index) bar.follow({ ...now, active: index });
+        if (now.active !== index && !untrack(isDisabled)) bar.follow({ ...now, active: index });
       }}
       onKeyDown={(event) => {
         callHandler(props.onKeyDown, event);

@@ -75,8 +75,8 @@ export default skillChecks({
     kernelBreak(
       "Tab reaches a disabled menu",
       "The one target that Tab reaches can take the focus.",
-      "if (disabled[active] === false) return active;",
-      "return active;",
+      "if (open !== null && disabled[open] === false) return open;",
+      "if (open !== null) return open;",
       "theTabStopIsEnabled",
     ),
     kernelBreak(
@@ -98,8 +98,8 @@ export default skillChecks({
       "a menu that the app closes keeps the focus in its hidden items",
       "The app closes a menu without a key, and the focus still goes to the target.",
       "packages/core/src/menubar-menu.tsx",
-      "if (leavesTheFocus && isStillThere)",
-      "if (leavesTheFocus && !isStillThere)",
+      "if (isStillThere)",
+      "if (!isStillThere)",
       onThePage("click", true),
     ),
     modelBreak(

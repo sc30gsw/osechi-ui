@@ -225,6 +225,81 @@ test("a Menubar.Menu with disabled does not open, and the arrow keys pass over i
   await focuses("View");
 });
 
+test("a menu that is disabled while it is open no longer counts as open, and no command opens it", async () => {
+  const made: MenubarController[] = [];
+  const told: (number | null)[] = [];
+  const [isOff, setIsOff] = createSignal(false);
+  using _ = shown(() => {
+    const controller = createMenubar({ onOpenChange: (index) => void told.push(index) });
+    made.push(controller);
+    return (
+      <Menubar controller={controller}>
+        <Names names={["File"]} />
+        <Menubar.Menu disabled={isOff()}>
+          <Menubar.Target>Edit</Menubar.Target>
+          <Menubar.Dropdown data-testid="Edit list">
+            <Menu.Item>Undo</Menu.Item>
+          </Menubar.Dropdown>
+        </Menubar.Menu>
+        <Names names={["View"]} />
+      </Menubar>
+    );
+  });
+  const [menus] = made;
+  flush();
+  menus.openMenu(1);
+  await shows("Edit");
+  setIsOff(true);
+  flush();
+  await shows();
+  expect(menus.getOpenIndex()).toBe(null);
+  expect(menus.isMenuOpen(1)).toBe(false);
+  await userEvent.hover(target("View"));
+  await atRest();
+  expect(openLists()).toEqual([]);
+  await userEvent.click(target("View"));
+  await shows("View");
+  told.length = 0;
+  menus.openMenu(1);
+  flush();
+  await atRest();
+  expect(openLists()).toEqual(["View"]);
+  expect(told).toEqual([]);
+});
+
+test("Shift in the middle of a name keeps the letters typed before it", async () => {
+  using _ = shown(() => (
+    <Menubar>
+      <Names names={["McAdams", "McBride", "Build"]} />
+    </Menubar>
+  ));
+  target("McAdams").focus();
+  await userEvent.keyboard("mc{Shift>}B{/Shift}");
+  await focuses("McBride");
+});
+
+test("with trapFocus Tab on an item closes the menu and leaves the Menubar", async () => {
+  using _ = shown(() => (
+    <>
+      <Menubar>
+        <Menubar.Menu trapFocus>
+          <Menubar.Target>File</Menubar.Target>
+          <Menubar.Dropdown data-testid="File list">
+            <Menu.Item>New</Menu.Item>
+          </Menubar.Dropdown>
+        </Menubar.Menu>
+      </Menubar>
+      <input aria-label="after" />
+    </>
+  ));
+  target("File").focus();
+  await userEvent.keyboard("{ArrowDown}");
+  await focuses("New");
+  await userEvent.keyboard("{Tab}");
+  await shows();
+  expect(document.activeElement).toBe(document.querySelector("input"));
+});
+
 test("one tap on another target opens its menu while the open one stays at a press outside", async () => {
   using _ = shown(() => (
     <Menubar defaultOpenIndex={0}>
@@ -503,7 +578,8 @@ test("an item that focusMenuItem focused does not take the focus back when the l
   menus.focusMenuItem(0);
   await focuses("New");
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-  setNames(["New", "Open"]);
+  await atRest();
+  setNames(["Close", "Open"]);
   flush();
   await expect.poll(() => document.querySelectorAll("[role=menu] [role=menuitem]").length).toBe(2);
   await atRest();

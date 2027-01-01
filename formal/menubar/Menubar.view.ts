@@ -11,13 +11,11 @@ const places: Readonly<Record<string, string>> = {
   item: "the focus is on an item of the open menu",
 };
 
-const nameOf = (menu: TlaValue) => `menu ${Number(menu) + 1}`;
-
 type Vars = { open: TlaValue; place: TlaValue };
 
 export function state({ open, place }: Vars): string[] {
   return [
-    open === -1 ? "Every menu is closed" : `The ${nameOf(open)} is open`,
+    open === -1 ? "Every menu is closed" : "A menu is open",
     wordsFor(places, stringIn(place, where), where),
   ];
 }

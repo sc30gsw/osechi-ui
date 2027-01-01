@@ -129,7 +129,7 @@ export function Menubar(rawProps: MenubarProps): JSX.Element {
           closesSoon: () => {
             if (untrack(() => props.trigger) === "hover") hover.closeDropdown();
           },
-          letters: createLetterSearch(),
+          letters: createLetterSearch({ startsAgain: true }),
           carried: carrierOf("Menubar", props, theme, { passesUnstyled: true }),
         }}
       >

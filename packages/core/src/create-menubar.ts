@@ -54,7 +54,7 @@ export type MenubarController = {
   readonly getMenuCount: () => number;
   /** The places of the menus that are not disabled. */
   readonly getEnabledIndexes: () => number[];
-  /** What the next press on the target of the open menu does: with `"hover"` it keeps the menu open, and with `"click"` it closes it. A menu counts as `"hover"` once the pointer opens it under `trigger="hover"`. `null` while none is open. */
+  /** What the next press on the target of the open menu does: with `"hover"` it keeps the menu open, and with `"click"` it closes it. It is `"hover"` after the pointer comes to the target under `trigger="hover"`, or after `openMenu` or `toggleMenu` is given `"hover"`. `null` while none is open. */
   readonly getOpenSource: () => MenubarOpenSource | null;
 };
 

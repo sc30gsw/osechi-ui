@@ -14,7 +14,7 @@ type ServerModule = Pick<ServerPage, "boot"> & { readonly html: (props: object) 
 
 declare module "vite-plus/test/browser" {
   interface BrowserCommands {
-    serverPageOf: (component: string, props: object) => Promise<ServerPage>;
+    serverPageOf: (component: string, props: object, forAgents?: boolean) => Promise<ServerPage>;
   }
 }
 
@@ -25,31 +25,39 @@ const resolvedEntryId = `\0${entryId}.js`;
 const entries = {
   server: `import { createComponent, generateHydrationScript, renderToString } from "@solidjs/web";
 export const boot = generateHydrationScript();
-export const html = (props) => renderToString(() => createComponent(Component, props));`,
+export const html = (props) => renderToString(() => drawn(props));`,
   client: `import { createComponent, hydrate } from "@solidjs/web";
-export const start = (props, host) => hydrate(() => createComponent(Component, props), host);`,
+export const start = (props, host) => hydrate(() => drawn(props), host);`,
 } as const;
 
 const builtFile = (component: string) => join(packageRoot, "dist", `${component}.jsx`);
 
-function entryPlugin(component: string, side: keyof typeof entries): Plugin {
+type Drawn = { readonly component: string; readonly forAgents: boolean };
+
+const drawnBy = ({ component, forAgents }: Drawn) =>
+  [
+    `import { ${component} as Component } from ${JSON.stringify(builtFile(component))};`,
+    forAgents
+      ? `import { AgentFields } from ${JSON.stringify(builtFile("agent"))};
+const drawn = (props) => createComponent(AgentFields, { get children() { return createComponent(Component, props); } });`
+      : "const drawn = (props) => createComponent(Component, props);",
+  ].join("\n");
+
+function entryPlugin(of: Drawn, side: keyof typeof entries): Plugin {
   return {
     name: "server-page-entry",
     resolveId: (id) => (id === entryId ? resolvedEntryId : undefined),
-    load: (id) =>
-      id === resolvedEntryId
-        ? `import { ${component} as Component } from ${JSON.stringify(builtFile(component))};\n${entries[side]}`
-        : undefined,
+    load: (id) => (id === resolvedEntryId ? `${drawnBy(of)}\n${entries[side]}` : undefined),
   };
 }
 
-async function bundled(component: string, side: keyof typeof entries): Promise<string> {
+async function bundled(of: Drawn, side: keyof typeof entries): Promise<string> {
   const isServer = side === "server";
   const outputs = await build({
     root: packageRoot,
     configFile: false,
     logLevel: "warn",
-    plugins: [entryPlugin(component, side), solid({ ssr: true })],
+    plugins: [entryPlugin(of, side), solid({ ssr: true })],
     ...(isServer && { ssr: { noExternal: true } }),
     build: {
       write: false,
@@ -63,15 +71,13 @@ async function bundled(component: string, side: keyof typeof entries): Promise<s
     },
   });
   const [chunk] = [outputs].flat().flatMap((each) => ("output" in each ? each.output : []));
-  if (chunk?.type !== "chunk") throw new Error(`the ${side} build of ${component} gave no script.`);
+  if (chunk?.type !== "chunk")
+    throw new Error(`the ${side} build of ${of.component} gave no script.`);
   return chunk.code;
 }
 
-async function builtPage(component: string) {
-  const [server, client] = await Promise.all([
-    bundled(component, "server"),
-    bundled(component, "client"),
-  ]);
+async function builtPage(of: Drawn) {
+  const [server, client] = await Promise.all([bundled(of, "server"), bundled(of, "client")]);
   const encoded = Buffer.from(server).toString("base64");
   const { boot, html }: ServerModule = await import(`data:text/javascript;base64,${encoded}`);
   return { boot, html, client };
@@ -81,21 +87,21 @@ type BuiltPage = { readonly builtAt: number; readonly page: ReturnType<typeof bu
 
 const pages = new Map<string, BuiltPage>();
 
-async function pageOfTheBuild(component: string) {
+async function pageOfTheBuild(of: Drawn) {
+  const { component, forAgents } = of;
+  const key = forAgents ? `${component} for agents` : component;
   const { mtimeMs: builtAt } = await stat(builtFile(component));
-  const known = pages.get(component);
+  const known = pages.get(key);
   if (known?.builtAt === builtAt) return known.page;
-  const page = builtPage(component);
-  pages.set(component, { builtAt, page });
+  const page = builtPage(of);
+  pages.set(key, { builtAt, page });
   return page;
 }
 
-const serverPageOf: BrowserCommand<[component: string, props: object]> = async (
-  _context,
-  component,
-  props,
-): Promise<ServerPage> => {
-  const { boot, client, html } = await pageOfTheBuild(component);
+const serverPageOf: BrowserCommand<
+  [component: string, props: object, forAgents?: boolean]
+> = async (_context, component, props, forAgents = false): Promise<ServerPage> => {
+  const { boot, client, html } = await pageOfTheBuild({ component, forAgents });
   return { html: html(props), boot, client };
 };
 

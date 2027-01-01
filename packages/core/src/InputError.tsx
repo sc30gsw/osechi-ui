@@ -16,7 +16,6 @@ import {
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
-import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
@@ -48,7 +47,7 @@ export function InputError(props: InputErrorProps): JSX.Element;
 export function InputError(rawProps: InputErrorProps) {
   const props = withDefaults(defaults, rawProps, wrapperSize);
   const messages = useInputMessages();
-  const tellAgent = agentRef("error", { id: () => textId(props.id) });
+  const tellAgent = agentRef("error", messages?.field);
   const { root } = createParts(inputErrorVariables, styles, props, {
     keep: ["children", "size"],
     own: { "aria-live": "polite", "aria-atomic": "true" },
@@ -58,7 +57,7 @@ export function InputError(rawProps: InputErrorProps) {
   });
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
-    <Root {...root} ref={[tellAgent ?? [], untrack(() => props.ref) ?? []]}>
+    <Root {...root} {...(tellAgent && { ref: [tellAgent, untrack(() => props.ref) ?? []] })}>
       {props.children}
     </Root>
   );

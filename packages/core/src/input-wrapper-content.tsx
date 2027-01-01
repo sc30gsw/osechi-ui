@@ -112,7 +112,16 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
         labelIdOf: (nextInputId) => (labelShown() ? labelId(nextInputId) : undefined),
       }}
     >
-      <InputMessagesContext value={{ carry: props.carriers.messages, size: () => props.size }}>
+      <InputMessagesContext
+        value={{
+          carry: props.carriers.messages,
+          size: () => props.size,
+          field: {
+            controlId: () => inputId(),
+            labelId: () => (labelShown() ? ids.label() : undefined),
+          },
+        }}
+      >
         <InputOffsetsContext value={offsets}>
           <InputWrapperLayout
             content={props}

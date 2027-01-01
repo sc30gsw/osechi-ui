@@ -1,8 +1,9 @@
 import { render } from "@solidjs/web";
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, flush, Loading } from "solid-js";
+import { createMemo, createSignal, flush, Loading, Show } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import { serverPage } from "#/tests/server-page.ts";
 
 const { AgentFields } = await import("#/dist/agent.jsx");
 const { createAgent } = await import("#/dist/headless.js");
@@ -32,6 +33,7 @@ async function mount(view: () => JSX.Element) {
   const refusals = () =>
     agent.snapshot().filter((entry) => entry.component === "field" && entry.offPage !== true);
   return {
+    agent,
     host,
     refusals,
     snapshot: () => agent.snapshot(),
@@ -39,6 +41,8 @@ async function mount(view: () => JSX.Element) {
       agent.act({ steps: [{ ref, action: "setValue", args: [value] }] }),
   };
 }
+
+const settled = () => new Promise((resolve) => setTimeout(resolve));
 
 const told = (values: Readonly<Record<string, unknown>>) => Object.values(values);
 
@@ -67,11 +71,11 @@ const refusedFields: readonly (readonly [string, () => JSX.Element])[] = [
 ];
 
 for (const [name, view] of refusedFields) {
-  test(`an agent reads the error of a ${name} under the label of its field`, async () => {
+  test(`an agent reads the error of a ${name} with the label of its field`, async () => {
     const probe = await mount(view);
     await expect
       .poll(probe.refusals)
-      .toMatchObject([{ label: "Field", errors: ["Not accepted"], actions: [] }]);
+      .toMatchObject([{ value: "Field: Not accepted", errors: ["Not accepted"], actions: [] }]);
   });
 }
 
@@ -90,12 +94,12 @@ test("each answer to an agent holds the error its value left, until a value is a
   expect(probe.refusals()).toEqual([]);
 
   const first = await probe.fill("Name", "x");
-  expect(first.appeared).toMatchObject([{ label: "Name", errors: ['"x" is too short'] }]);
-  expect(told(first.values)).toContain('"x" is too short');
+  expect(first.appeared).toMatchObject([{ errors: ['"x" is too short'] }]);
+  expect(told(first.values)).toContain('Name: "x" is too short');
 
   const second = await probe.fill("Name", "y");
-  expect(told(second.values)).toContain('"y" is too short');
-  expect(told(second.values)).not.toContain('"x" is too short');
+  expect(told(second.values)).toContain('Name: "y" is too short');
+  expect(JSON.stringify(second)).not.toContain('\\"x\\" is too short');
   expect(probe.refusals()).toMatchObject([{ errors: ['"y" is too short'] }]);
 
   const accepted = await probe.fill("Name", "long");
@@ -106,50 +110,144 @@ test("each answer to an agent holds the error its value left, until a value is a
 test("an agent is told an error again when the next value is refused for the same reason", async () => {
   const probe = await mount(() => <TextInput label="Name" error="Too short" />);
   await probe.fill("Name", "x");
-  expect(told((await probe.fill("Name", "y")).values)).toContain("Too short");
+  expect(told((await probe.fill("Name", "y")).values)).toContain("Name: Too short");
 });
 
-test("an agent learns that a secret field is refused, and never reads why", async () => {
-  const probe = await mount(() => (
-    <>
-      <TextInput label="Password" type="password" error="hunter2 is known" />
-      <Input.Wrapper label="Code" error="1234 is wrong">
-        <PinInput aria-label="Code" />
+test("an agent finds a refused field by its label as it finds any other", async () => {
+  const probe = await mount(() => <TextInput label="Name" error="Too short" />);
+  const answer = await probe.agent.act({
+    steps: [
+      { ref: "Name", action: "setValue", args: ["x"] },
+      { ref: "Name", action: "expect", args: ["x"] },
+    ],
+  });
+  expect(answer.error).toBeUndefined();
+});
+
+const secretFields: readonly (readonly [string, () => JSX.Element])[] = [
+  ["a password", () => <TextInput label="Secret" type="password" error="hunter2 is known" />],
+  [
+    "a password with its own description",
+    () => (
+      <TextInput label="Secret" type="password" aria-describedby="hint" error="hunter2 is known" />
+    ),
+  ],
+  [
+    "a password without ARIA",
+    () => <TextInput label="Secret" type="password" withAria={false} error="hunter2 is known" />,
+  ],
+  [
+    "a PinInput",
+    () => (
+      <Input.Wrapper label="Secret" error="hunter2 is known">
+        <PinInput />
       </Input.Wrapper>
-    </>
+    ),
+  ],
+  [
+    "a field marked as secret",
+    () => (
+      <Input.Wrapper label="Secret" error="hunter2 is known">
+        <div data-agent-secret="">
+          <Input />
+        </div>
+      </Input.Wrapper>
+    ),
+  ],
+];
+
+for (const [name, view] of secretFields) {
+  test(`an agent learns that ${name} is refused, and never reads why`, async () => {
+    const probe = await mount(view);
+    await expect.poll(probe.refusals).toHaveLength(1);
+    expect(probe.refusals()).toMatchObject([
+      { value: "Secret: [redacted]", errors: ["[redacted]"] },
+    ]);
+    const said = JSON.stringify([probe.snapshot(), await probe.fill("Secret", "other")]);
+    expect(said).not.toContain("hunter2");
+  });
+}
+
+test("an error that stays while its field becomes a password is no longer read", async () => {
+  const [type, setType] = createSignal("text");
+  const [drawn, setDrawn] = createSignal(false);
+  const probe = await mount(() => (
+    <Input.Wrapper label="Secret" error="hunter2 is known">
+      <Show when={drawn()}>
+        <Input type={type()} />
+      </Show>
+    </Input.Wrapper>
+  ));
+  await expect.poll(probe.refusals).toHaveLength(1);
+  setDrawn(true);
+  setType("password");
+  flush();
+  await expect.poll(probe.refusals).toMatchObject([{ value: "Secret: [redacted]" }]);
+});
+
+test("a password in a shadow root keeps its error to itself", async () => {
+  const agent = await createAgent();
+  const outer = document.body.appendChild(document.createElement("div"));
+  const host = outer.attachShadow({ mode: "open" }).appendChild(document.createElement("div"));
+  const dispose = render(
+    () => (
+      <AgentFields>
+        <TextInput label="Secret" type="password" error="hunter2 is known" />
+      </AgentFields>
+    ),
+    host,
+  );
+  open.push(() => {
+    dispose();
+    outer.remove();
+  });
+  await expect
+    .poll(() => agent.snapshot())
+    .toContainEqual(expect.objectContaining({ value: "Secret: [redacted]" }));
+  expect(JSON.stringify(agent.snapshot())).not.toContain("hunter2");
+});
+
+test("an agent reads the words of an error as a person sees them", async () => {
+  const block = { display: "block" } as const;
+  const probe = await mount(() => (
+    <TextInput
+      label="Name"
+      error={
+        <>
+          <span style={block}>Too short</span>
+          <span style={block}>
+            No <b>dig</b>it
+          </span>
+          <span hidden>trace 77</span>
+          <span aria-hidden="true">X</span>
+          <span data-agent-hidden="">rule 7</span>
+          <span data-agent-secret="">key 7</span>
+        </>
+      }
+    />
   ));
   await expect
-    .poll(() => probe.refusals().map(({ errors }) => errors))
-    .toEqual([["[redacted]"], ["[redacted]"]]);
-  const said = JSON.stringify([probe.snapshot(), await probe.fill("Password", "other")]);
-  expect(said).not.toMatch(/hunter2|1234/);
+    .poll(probe.refusals)
+    .toMatchObject([{ value: "Name: Too short No digit", errors: ["Too short No digit"] }]);
+  expect(JSON.stringify(probe.snapshot())).not.toMatch(/77|rule|key/);
 });
 
-test("an agent reads no part of an error that the app keeps from agents", async () => {
+test("an agent reads no error of a part that the app hides from agents", async () => {
   const probe = await mount(() => (
     <>
       <div data-agent-hidden="">
         <TextInput label="Hidden" error="Hidden reason" />
       </div>
-      <TextInput
-        label="Partly"
-        error={
-          <>
-            Refused <span data-agent-hidden="">by rule 7</span>
-          </>
-        }
-      />
+      <TextInput label="Seen" error="Required" />
     </>
   ));
-  await expect.poll(() => probe.refusals().map(({ label }) => label)).toEqual(["Partly"]);
-  const said = JSON.stringify([probe.snapshot(), await probe.fill("Partly", "x")]);
-  expect(said).not.toMatch(/Hidden reason|rule 7/);
+  await expect.poll(probe.refusals).toMatchObject([{ value: "Seen: Required" }]);
+  expect(JSON.stringify(probe.snapshot())).not.toContain("Hidden");
 });
 
-test("an Input.Error that no field points at is told without a label", async () => {
+test("an Input.Error that no field points at is told without the label of a field", async () => {
   const probe = await mount(() => <Input.Error>Nothing was saved</Input.Error>);
-  await expect.poll(probe.refusals).toMatchObject([{ errors: ["Nothing was saved"] }]);
-  expect(probe.refusals()[0]?.label).toBeUndefined();
+  await expect.poll(probe.refusals).toMatchObject([{ value: "Nothing was saved" }]);
 });
 
 test("the error of a field that waits for data is told once the field is shown", async () => {
@@ -167,7 +265,7 @@ test("the error of a field that waits for data is told once the field is shown",
   ));
   expect(probe.refusals()).toEqual([]);
   arrive("Later");
-  await expect.poll(probe.refusals).toMatchObject([{ label: "Later", errors: ["Required"] }]);
+  await expect.poll(probe.refusals).toMatchObject([{ value: "Later: Required" }]);
 });
 
 test("an error keeps its label when the field is drawn again in another order", async () => {
@@ -179,10 +277,10 @@ test("an error keeps its label when the field is drawn again in another order", 
   const probe = await mount(() => (
     <TextInput label="Name" error="Required" inputWrapperOrder={order()} />
   ));
-  await expect.poll(probe.refusals).toMatchObject([{ label: "Name" }]);
+  await expect.poll(probe.refusals).toMatchObject([{ value: "Name: Required" }]);
   setOrder(["error", "input", "label"]);
   flush();
-  await expect.poll(probe.refusals).toMatchObject([{ label: "Name", errors: ["Required"] }]);
+  await expect.poll(probe.refusals).toMatchObject([{ value: "Name: Required" }]);
 });
 
 test("AgentFields changes nothing in the markup of a refused field", async () => {
@@ -193,4 +291,15 @@ test("AgentFields changes nothing in the markup of a refused field", async () =>
   const probe = await mount(view);
   await expect.poll(probe.refusals).toHaveLength(1);
   expect(probe.host.innerHTML).toBe(markup);
+});
+
+test("the error that the server drew stays on the page as it hydrates", async () => {
+  const props = { label: "Name", error: "Required" };
+  const { host, hydrate } = await serverPage("TextInput", props, { forAgents: true });
+  const drawn = host.querySelector("p");
+  expect(drawn?.textContent).toBe("Required");
+  hydrate();
+  await settled();
+  await settled();
+  expect(host.querySelector("p")).toBe(drawn);
 });

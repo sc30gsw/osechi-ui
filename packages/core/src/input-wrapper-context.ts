@@ -1,4 +1,5 @@
 import { createContext, useContext } from "solid-js";
+import type { ErrorHooks } from "#/src/agent-fields.ts";
 import type { InputContext } from "#/src/input-offsets.ts";
 import type { InputWiring } from "#/src/input-states.ts";
 import type { CarriedStyling } from "#/src/carried-styling.ts";
@@ -42,6 +43,7 @@ type InputWrapperContextValue = Pick<InputCarriers, "field"> & {
 type InputMessagesContextValue = {
   readonly carry: InputCarriers["messages"];
   readonly size: () => ScaleValue<"font-size"> | null | undefined;
+  readonly field: ErrorHooks;
 };
 
 export const InputMessagesContext = createContext<InputMessagesContextValue | null>(null);

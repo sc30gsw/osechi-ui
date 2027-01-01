@@ -42,7 +42,10 @@ export type TimesFieldHooks = {
   readonly times: () => readonly string[];
 };
 
-export type ErrorHooks = { readonly id: () => string | undefined };
+export type ErrorHooks = {
+  readonly controlId: () => string;
+  readonly labelId?: () => string | undefined;
+};
 
 export type AgentOption = {
   readonly element: HTMLElement;
@@ -55,7 +58,7 @@ type AgentRefs = {
   radios: [hooks: RadiosFieldHooks, element: HTMLElement];
   entry: [hooks: EntryFieldHooks, element: HTMLElement];
   times: [hooks: TimesFieldHooks, element: HTMLElement];
-  error: [hooks: ErrorHooks, element: HTMLElement];
+  error: [hooks: ErrorHooks | undefined, element: HTMLElement];
 };
 
 type HooksOf<Field extends unknown[]> = Field extends [unknown, ...infer Hooks] ? Hooks : never;

@@ -30,6 +30,7 @@
   "devDependencies": {
     "@osechi/core": "workspace:*",
     "@solidjs/web": "catalog:",
+    "@stylexjs/stylex": "catalog:",
     "solid-js": "catalog:"
   },
   "peerDependencies": {

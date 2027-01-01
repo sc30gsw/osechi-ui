@@ -53,7 +53,7 @@ export default skillChecks({
       name: "a second request asks again while a guard waits",
       why: "Two presses of Escape must not open the question twice.",
       edits: [
-        { file: guards, replace: "      if (asked !== undefined) return;\n", with: "" },
+        { file: guards, replace: "      if (!open || asked !== undefined) return;\n", with: "      if (!open) return;\n" },
       ],
       steps: [pageRun],
     },
@@ -63,8 +63,32 @@ export default skillChecks({
       edits: [
         {
           file: guards,
-          replace: "    forget: () => {\n      asked = undefined;\n    },",
-          with: "    forget: () => {},",
+          replace: "        open = false;\n        asked = undefined;\n",
+          with: "        open = false;\n",
+        },
+      ],
+      steps: [pageRun],
+    },
+    {
+      name: "a guard that leaves the page keeps its question",
+      why: "A guard whose component is gone can never answer, so the layer could not be closed any more.",
+      edits: [
+        {
+          file: guards,
+          replace: "        if (asked?.guard === guard) asked = undefined;\n",
+          with: "",
+        },
+      ],
+      steps: [pageRun],
+    },
+    {
+      name: "a closed layer asks its guards",
+      why: "A second press while the layer leaves must not run onClose again.",
+      edits: [
+        {
+          file: guards,
+          replace: "if (!open || asked !== undefined) return;",
+          with: "if (asked !== undefined) return;",
         },
       ],
       steps: [pageRun],

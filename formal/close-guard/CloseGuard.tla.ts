@@ -42,14 +42,22 @@ export const guardRefuses = () => {
 const answersLate = (allows: boolean) => {
   if (forgotten === "none") return;
   const before = turn;
-  told = afterAnswer(false, allows, forgotten === "first" ? 1 : 0) === "closes";
+  const after = afterAnswer(false, allows, forgotten === "first" ? 1 : 0);
+  told = after === "closes";
   forgotten = "none";
-  if (told || turn !== before) throw new Error("aLateAnswerDoesNothing");
+  if (after !== "nothing" || turn !== before) throw new Error("aLateAnswerDoesNothing");
 };
 
 export const forgottenGuardAllows = () => answersLate(true);
 
 export const forgottenGuardRefuses = () => answersLate(false);
+
+export const askedGuardLeaves = () => {
+  if (turn === "none" || forgotten !== "none") return;
+  told = false;
+  forgotten = turn;
+  turn = "none";
+};
 
 export const appCloses = () => {
   if (!opened || forgotten !== "none") return;

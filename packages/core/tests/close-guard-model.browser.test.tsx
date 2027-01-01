@@ -1,5 +1,5 @@
 import { createComponent, render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createSignal, flush, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { portalHost } from "#/tests/portal-host.ts";
@@ -25,10 +25,22 @@ function guardedLayer(create: keyof typeof layerOf) {
   const host = portalHost();
   const guardNamed = (guard: string) => () =>
     new Promise<boolean>((answer) => questions.push({ guard, answer }));
+  const [round, setRound] = createSignal(1);
   const Guards = () => {
-    const requestClose = library[create](guardNamed("first"));
+    library[create](guardNamed("first"));
     library[create](guardNamed("second"));
-    return createComponent(library.Button, { onClick: () => requestClose(), children: "Done" });
+    return "Guards";
+  };
+  const Body = () => {
+    const requestClose = library[create]();
+    return (
+      <>
+        <library.Button onClick={() => requestClose()}>Done</library.Button>
+        <Show when={round()} keyed>
+          <Guards />
+        </Show>
+      </>
+    );
   };
   const dispose = render(
     () =>
@@ -43,7 +55,7 @@ function guardedLayer(create: keyof typeof layerOf) {
         keepMounted: true,
         transitionProps: { duration: 0 },
         get children() {
-          return createComponent(Guards, {});
+          return createComponent(Body, {});
         },
       }),
     host,
@@ -68,7 +80,14 @@ function guardedLayer(create: keyof typeof layerOf) {
     guardRefuses: () => answer(questions.at(-1), false),
     forgottenGuardAllows: () => answer(questions[0], true),
     forgottenGuardRefuses: () => answer(questions[0], false),
-    appCloses: () => isOpen(false),
+    askedGuardLeaves: () => {
+      setRound((last) => last + 1);
+      flush();
+    },
+    appCloses: () => {
+      isOpen(false);
+      done.click();
+    },
     appOpens: () => isOpen(true),
   };
   return {

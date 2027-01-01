@@ -83,7 +83,14 @@ function NoteInDrawer(props: NoteProps) {
         <Show when={refused()}>Save the note first, then close it.</Show>
       </p>
       <Group>
-        <Button onClick={() => props.onSave(text())}>Save the note</Button>
+        <Button
+          onClick={() => {
+            props.onSave(text());
+            setRefused(false);
+          }}
+        >
+          Save the note
+        </Button>
         <Button variant="default" onClick={requestClose}>
           Done with the note
         </Button>

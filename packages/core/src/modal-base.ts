@@ -11,7 +11,7 @@ import {
 import { isServer, type JSX, type ValidComponent } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
 import { callEach } from "#/src/call-each.ts";
-import type { CloseGuardContextValue } from "#/src/close-guard-context.ts";
+import type { GuardedLayer } from "#/src/close-guard-in.ts";
 import { createCloseGuards } from "#/src/close-guards.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
@@ -215,7 +215,7 @@ export type ModalBase = {
   readonly hiddenByStyle: () => boolean;
   readonly returnFocus: () => boolean;
   readonly swipedAway: () => void;
-  readonly closeGuard: CloseGuardContextValue;
+  readonly closeGuard: GuardedLayer;
   readonly setContent: (element: HTMLElement) => void;
   readonly initialFocus: () => HTMLElement | "auto";
   readonly scrollArea: () => ValidComponent | undefined;
@@ -294,13 +294,14 @@ export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBa
   const holdsFocus = () => content?.matches(":focus-within") === true;
   createEffect(opened, (isOpened) => {
     if (!isOpened) return;
-    const leave = addOpenModal({
+    const layerLeaves = guards.layerOpened();
+    const leavesEscape = addOpenModal({
       takesEscape: () => untrack(() => !covered() && (modal() !== false || holdsFocus())),
       escaped: () => closeAsked("escape-key"),
     });
     return () => {
-      leave();
-      guards.forget();
+      leavesEscape();
+      layerLeaves();
     };
   });
   const openSinceMount = createOpenSinceMount(opened);

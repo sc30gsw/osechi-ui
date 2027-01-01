@@ -20,7 +20,9 @@ function driving(browser: Browser) {
   const grid = all.getByRole("table");
   const paid = section.getByRole("status", { name: dataGridToolbarNames.paid, exact: true });
   return {
+    count: all.getByText(/rows$/),
     grid,
+    none: section.getByRole("button", { name: dataGridToolbarNames.none, exact: true }),
     paid: () => paid.textContent(),
     placement: section.getByRole("combobox", { name: dataGridToolbarNames.placement, exact: true }),
     search: all.getByRole("textbox", { name: dataGridToolbarNames.search, exact: true }),
@@ -37,8 +39,8 @@ describe("The toolbar of DataGrid in a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, dataGridToolbarId, component);
-    const { boxes, clear, grid, paid, pay, rows, search } = driving(hydrated);
-    const searched = { image: "toolbar-search", parts: [search, grid] };
+    const { boxes, clear, count, grid, paid, pay, rows, search } = driving(hydrated);
+    const searched = { image: "toolbar-search", parts: [search, count, grid] };
     await caption(browser, component, "検索の前：5 人。", searched);
     await search.fill("person 1");
     await expect.poll(() => rows.count()).toBe(1);
@@ -69,12 +71,22 @@ describe("The toolbar of DataGrid in a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, dataGridToolbarId, component);
-    const { boxes, clear, pay, placement, search } = driving(hydrated);
-    await placement.selectOption({ label: dataGridToolbarNames.under });
+    const { boxes, clear, none, pay, placement, search } = driving(hydrated);
     await boxes.first().click();
+    await expect.poll(() => search.isVisible()).toBe(false);
+    const cleared = "toolbar-clear";
+    await caption(browser, component, "× のあるバー。", { image: cleared, parts: [clear] });
+    await caption(browser, component, "× を消し、言葉のボタンを置いたバー。", {
+      image: cleared,
+      parts: [none],
+    });
+    const floats = { image: "toolbar-floats", parts: [boxes.first(), pay] };
+    await caption(browser, component, "浮かせる前：バーはツールバーの場所にある。", floats);
+    await placement.selectOption({ label: dataGridToolbarNames.under });
     await expect.poll(() => pay.isVisible()).toBe(true);
     await expect.poll(() => search.isVisible()).toBe(true);
     const floating = { image: "toolbar-floating", parts: [search, pay] };
+    await caption(browser, component, "浮かせた後：バーは表の下に出る。", floats);
     await caption(browser, component, "表の下に浮くバー：検索は残る。", floating);
 
     await placement.selectOption({ label: dataGridToolbarNames.window });

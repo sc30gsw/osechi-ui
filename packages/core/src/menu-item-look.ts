@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
+import { shrinks, statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
@@ -83,7 +83,9 @@ export const menuItemLook = stylex.create({
     textAlign: "start",
     textDecoration: "none",
     touchAction: "manipulation",
-    transform: { default: null, [`${enabled}:active`]: "scale(0.98)" },
+    transform: { default: null, [`${enabled}:active`]: shrinks.to98 },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: "250ms",
     transitionProperty: { default: "transform", [stillness]: "none" },
     transitionTimingFunction: tokens["--osechi-ease-out"],
@@ -93,6 +95,7 @@ export const menuItemLook = stylex.create({
   label: { flexGrow: 1, minWidth: 0 },
   indicator: {
     alignItems: "center",
+    backgroundColor: "transparent",
     color: "var(--menu-item-indicator-color)",
     display: "flex",
     flexShrink: 0,

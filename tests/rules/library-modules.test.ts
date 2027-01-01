@@ -571,6 +571,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads where the tab that was selected stands as the selection leaves it, so that the mark starts to slide from there",
   },
   {
+    file: "packages/core/src/press-origin.ts",
+    reason:
+      "it reads where the part is as a pointer presses it, so that the part shrinks towards the pointer and stays under it",
+  },
+  {
     file: "packages/core/src/radio-arrows.ts",
     reason:
       "it reads the direction of the card at each arrow key, which decides the card beside it, and whether a card shows, which a group of cards also asks each time a card or its size changes",
@@ -868,7 +873,10 @@ const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
 };
 
 const errorColor = 'tokens["--osechi-color-error"]';
-const statusColors = [errorColor, 'tokens["--osechi-color-teal-8"]'];
+const statusColors = [
+  errorColor,
+  '`var(--osechi-color-success, ${tokens["--osechi-color-teal-8"]})`',
+];
 
 function valuesByCondition(node: ts.Expression | undefined): Readonly<Record<string, string>> {
   if (node === undefined || !ts.isObjectLiteralExpression(node)) return {};
@@ -1013,6 +1021,20 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     alone: false,
     reason:
       "its input lies unseen over the label, so the label takes the ring while the input has the focus of the keyboard",
+  },
+  {
+    file: "packages/core/src/color-slider-look.ts",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the root has the focus and its thumb draws the ring, where the value is",
+  },
+  {
+    file: "packages/core/src/color-slider-look.ts",
+    property: "outlineStyle",
+    value: '"var(--color-slider-outline)"',
+    alone: false,
+    reason: "the thumb takes the ring while the root has the focus of the keyboard",
   },
   {
     file: "packages/core/src/PillsInputField.tsx",
@@ -1219,7 +1241,7 @@ const theDateFieldLine = `outlineColor: {
     [\`\${focusedDatetime}:not(:user-invalid, [data-error])\`]: focusRing.color,
     ":user-invalid": tokens["--osechi-color-error"],
     "[data-error]": tokens["--osechi-color-error"],
-    "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
+    "[data-success]:not(:user-invalid)": \`var(--osechi-color-success, \${tokens["--osechi-color-teal-8"]})\`,
   }, outlineOffset: {
     default: focusRing.overTheLine,
     "@media (forced-colors: active)": focusRing.flush,

@@ -566,16 +566,20 @@ function objectBehind(expression: ts.Expression): ts.ObjectLiteralExpression | u
     : undefined;
 }
 
-const propertiesOf = (object: ts.ObjectLiteralExpression): ts.ObjectLiteralElementLike[] =>
-  object.properties.flatMap((property) => {
+function propertiesOf(object: ts.ObjectLiteralExpression): ts.ObjectLiteralElementLike[] {
+  const written = object.properties.flatMap((property) => {
     const spread = ts.isSpreadAssignment(property) ? objectBehind(property.expression) : undefined;
     return spread === undefined ? [property] : propertiesOf(spread);
   });
+  const nameOf = (property: ts.ObjectLiteralElementLike) =>
+    staticPropertyName(property) ?? property;
+  return [...new Map(written.map((property) => [nameOf(property), property])).values()];
+}
 
 function optionOf(argument: ts.Expression | undefined, name: string): ts.Expression | undefined {
   const object = argument && objectBehind(argument);
   const option =
-    object && propertiesOf(object).findLast((property) => staticPropertyName(property) === name);
+    object && propertiesOf(object).find((property) => staticPropertyName(property) === name);
   return option && ts.isPropertyAssignment(option) ? option.initializer : undefined;
 }
 

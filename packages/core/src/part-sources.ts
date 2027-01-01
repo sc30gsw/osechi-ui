@@ -9,7 +9,7 @@ import type { OsechiTheme } from "#/src/create-theme.ts";
 import { type ThemeEntry, themeEntryOf } from "#/src/theme-entry.ts";
 import { type Interaction, withInteractionClasses } from "#/src/interaction-classes.ts";
 import { type StaticClasses, staticClassesOf } from "#/src/static-classes.ts";
-import { classesOf, inOrder, partsOf, stylesOf, varsOf } from "#/src/styles-api.ts";
+import { classOf, inOrder, partsOf, type ReadContext, stylesOf, varsOf } from "#/src/styles-api.ts";
 
 export type CompiledPart = Readonly<Record<string, unknown>>;
 
@@ -20,6 +20,7 @@ export type PartStyling = {
   readonly compiled: Readonly<Record<string, CompiledPart>>;
   readonly props: Given & { readonly unstyled?: boolean };
   readonly theme: () => OsechiTheme;
+  readonly context: ReadContext;
   readonly carried: () => CarriedStyling | undefined;
   readonly staticClasses: () => StaticClasses;
   readonly ring: Interaction["ring"];
@@ -52,27 +53,19 @@ function givenSource(given: Given, part: string, theme: () => OsechiTheme): Sour
   return { styling: () => given, props: given, part, theme };
 }
 
-function givenClass({ styling, props, part, theme }: Source): JSX.ClassValue {
-  return classesOf(styling().classes, theme(), props)[part];
+function givenClass({ styling, props, part, theme }: Source, context: ReadContext): JSX.ClassValue {
+  return classOf(partsOf(styling().classes, theme(), props, context)[part]);
 }
 
-function stylesOfParts(
-  given: Given,
-  props: object,
-  theme: OsechiTheme,
-): Readonly<Record<string, JSX.CSSProperties>> {
-  const styles = partsOf(given.styles, theme, props);
-  const vars = varsOf(given.vars, theme, props);
-  return Object.fromEntries(
-    [...new Set([...Object.keys(styles), ...Object.keys(vars)])].map((part) => [
-      part,
-      { ...stylesOf(styles[part]), ...vars[part] },
-    ]),
-  );
-}
-
-function givenStyle({ styling, props, part, theme }: Source): JSX.CSSProperties {
-  return stylesOfParts(styling(), props, theme())[part] ?? {};
+function givenStyle(
+  { styling, props, part, theme }: Source,
+  context: ReadContext,
+): JSX.CSSProperties {
+  const { styles, vars } = styling();
+  return {
+    ...stylesOf(partsOf(styles, theme(), props, context)[part]),
+    ...varsOf(vars, theme(), props, context)[part],
+  };
 }
 
 function wrappedThemeSources(
@@ -114,27 +107,38 @@ export function givenPartStyles(
   given: Given,
   theme: OsechiTheme,
 ): Readonly<Record<string, JSX.CSSProperties>> {
-  return stylesOfParts(given, given, theme);
+  const styles = partsOf(given.styles, theme, given);
+  const vars = varsOf(given.vars, theme, given);
+  return Object.fromEntries(
+    [...new Set([...Object.keys(styles), ...Object.keys(vars)])].map((part) => [
+      part,
+      { ...stylesOf(styles[part]), ...vars[part] },
+    ]),
+  );
 }
 
 function sourceClasses(styling: PartStyling, name: string): JSX.ClassValue {
-  return sourcesOf(styling, name).map(givenClass);
+  return sourcesOf(styling, name).map((source) => givenClass(source, styling.context));
 }
 
 export function themeClasses(styling: PartStyling, name: string): JSX.ClassValue {
-  return themeSourcesOf(styling, name).map(givenClass);
+  return themeSourcesOf(styling, name).map((source) => givenClass(source, styling.context));
 }
 
 export function consumerClasses(styling: PartStyling, name: string): JSX.ClassValue {
-  return givenSourcesOf(styling, name).map(givenClass);
+  return givenSourcesOf(styling, name).map((source) => givenClass(source, styling.context));
 }
 
 export function themeStyle(styling: PartStyling, name: string): JSX.CSSProperties {
-  return inOrder(themeSourcesOf(styling, name).map(givenStyle));
+  return inOrder(
+    themeSourcesOf(styling, name).map((source) => givenStyle(source, styling.context)),
+  );
 }
 
 export function consumerStyle(styling: PartStyling, name: string): JSX.CSSProperties {
-  return inOrder(givenSourcesOf(styling, name).map(givenStyle));
+  return inOrder(
+    givenSourcesOf(styling, name).map((source) => givenStyle(source, styling.context)),
+  );
 }
 
 export function isUnstyled(
@@ -180,5 +184,5 @@ export function partClass(
 }
 
 export function partStyle(styling: PartStyling, name: string): JSX.CSSProperties {
-  return inOrder(sourcesOf(styling, name).map(givenStyle));
+  return inOrder(sourcesOf(styling, name).map((source) => givenStyle(source, styling.context)));
 }

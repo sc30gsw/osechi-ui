@@ -61,7 +61,7 @@ When a kernel or a model changes, run `node scripts/check-model-guards.ts formal
 
 ## Reading a failure
 
-- **tla-ts reports a broken rule.** Read it with the tla skill, as the Statechart step of `open-pull-request` runs it on `formal/modal/Modal.tla.ts`. It gives the shortest path to the broken rule in the view's words. Replay that path in the playground's Modal section, one step per action. If every step happens there, it is a bug in the code: report it with the path. If a step cannot happen, the model is wrong.
+- **tla-ts reports a broken rule.** Read it with the tla skill, as the Statechart step of `open-pull-request` runs it on `formal/modal/Modal.tla.ts`. For an invariant, a rule over one state, it gives the shortest path in the view's words. The chart reports no other rule: read its path in the checker's output. Replay the path in the playground's Modal section, one step per action. If every step happens there, it is a bug in the code: report it with the path. If a step cannot happen, the model is wrong.
 - **A step of the page replay fails.** Its name gives the state, the act and the state the model expects, such as `with the Modal open, ..., press Escape: with the Modal open, ...`. A wrong count of closings means an exit transition that did not end, or ended twice.
 
 ## When the change is intended

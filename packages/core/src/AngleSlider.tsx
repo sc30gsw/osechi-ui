@@ -83,7 +83,6 @@ const styles = stylex.create({
       content: '""',
       height: "calc(var(--angle-slider-needle) / 3)",
       left: "calc(50% - 0.0625rem)",
-      opacity: { default: 0.5, [forcedColors]: 1 },
       position: "absolute",
       top: "0.125rem",
       width: "0.125rem",

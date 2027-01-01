@@ -5,6 +5,7 @@ export const sliderNames = {
   told: "What the app was told",
   taste: "Taste",
   strength: "Strength",
+  pot: "Water in the pot",
   tin: "Tin size",
   order: "Order the tin",
   ordered: "What was ordered",

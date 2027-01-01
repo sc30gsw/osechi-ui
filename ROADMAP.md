@@ -24,7 +24,7 @@ The work comes in this order. Each step has a status: not started, in progress o
 9. **Navigation** (in progress): Breadcrumbs, Burger, NavLink, Pagination, Stepper, TableOfContents, FloatingIndicator.
    - Hooks: `createStepper`.
 10. **Feedback and data** (in progress): Alert, EmptyState, Progress, Skeleton, Table, ScrollArea, Scroller.
-11. **AppShell and Splitter** (not started): AppShell, Splitter.
+11. **AppShell and Splitter** (in progress): AppShell, Splitter.
     - Hooks: `createAppShellResize`.
 12. **More display and data** (in progress): AspectRatio, Blockquote, Kbd, Mark, Typography, ThemeIcon, ColorSwatch, DataList, Timeline, Tree, FlatTreeNode, Marquee, RollingNumber, OverflowList, RingProgress, SemiCircleProgress, Stat, QRCode, Tilt, CompareSlider, Timer.
     - Hooks: `createTimer` and `createTree`.
@@ -47,7 +47,7 @@ The work comes in this order. Each step has a status: not started, in progress o
 22. **The remaining functions** (in progress).
 23. **Agent skills and text files for agents** (not started).
 24. **Reference coverage and look match** (not started).
-25. **Good points of other component libraries** (not started): SkipLink, Meter, Item, Listbox, NavigationMenu.
+25. **Good points of other component libraries** (in progress): SkipLink, Meter, Item, Listbox, NavigationMenu, ColorSchemeToggle, StatusIcon, HoldConfirm, UndoButton, SendButton, ExpandingStatus, DeviceFrame, SlideConfirm, SwipeActions, Glass.
 26. **Final audit** (not started).
 
 The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behaviour component will. Storybook is where components are reviewed, and adds no component. Modal will move onto UI SDK's Dialog.
@@ -91,7 +91,20 @@ Step 25 comes after step 24 has measured how much of the reference is covered. I
 - A Drawer pulled in from the edge of the screen, after the Drawer's change for the keyboard.
 - A navbar of AppShell that folds to its icons.
 - Chat components, in a package of their own.
+- Ten components that move as part of what they do, in `@osechi/animated`:
+  - ColorSchemeToggle, a button from which the new colour scheme spreads over the page. The animation can be turned off.
+  - StatusIcon, a mark that turns from waiting to running to done, failed or cancelled.
+  - HoldConfirm, a button that acts only after it is held, for an action that is hard to take back.
+  - UndoButton, which acts at a press and offers to take it back for some seconds.
+  - SendButton, which shows that it sends, that it sent or that it failed.
+  - ExpandingStatus, a short status that grows in place into its details.
+  - DeviceFrame, the outline of a phone, a tablet or a browser window around an image, a video or a page.
+  - SlideConfirm, a handle that is slid to the end of its track to confirm.
+  - SwipeActions, rows that are pulled aside to show their actions.
+  - Glass, a surface that blurs and bends what is behind it.
 - Finer behaviour for notifications, such as one that turns from loading to done. It is built with Notifications, which follow v1.0, so step 25 does not wait for it.
+
+The components of `@osechi/animated` do not wait for step 24, because the reference has none of them. They are built beside the earlier steps. Each one works without a pointer and without motion too.
 
 The API of the reference comes first, so an addition keeps its prop names and scales and changes no default of a component that matches it. Each addition is built in a pull request of its own, to the standard of [How a step is built](#how-a-step-is-built). Where the reference has no such behaviour, the contracts come from the APG pattern, UI SDK and the behaviour that the comparison recorded. Step 25 is merged when each addition above, except the last, is on `main`. The last of those pull requests measures the numbers of step 24 again.
 
@@ -100,7 +113,7 @@ Step 26 comes last, and v1.0 is published only after it. It audits every compone
 - Does each part match the newest release of the reference in API and behaviour, except for the differences its pull request records, and of the visual reference in look?
 - Does each part follow current guidance for the web platform, WCAG 2.2 AA and the APG pattern in Chromium, Firefox and WebKit?
 - Is every behaviour that UI SDK offers built on it, with no second copy?
-- Does every behaviour that changes over time have a TLA+ model that a test holds the code to, and does each check fail when the code is broken on purpose?
+- Does every behaviour that changes over time have a model that a test holds the code to, and does each check fail when the code is broken on purpose?
 - Is each library used as its own source and documentation intend, with its strengths and not against them: UI SDK, Solid 2.0, StyleX, fast-check, fallow, Vite+ and every other dependency?
 
 A finding is fixed so that the mistake cannot come back: by design first, then by types, lint, a structure check, a model or a test. Prose and human review are the last resort. The audit ends when, on one commit of `main`, every name that the packages export has an audit record, every finding is fixed or accepted with its reason, no contract still waits for a missing feature, and every test, model and check passes. Step 26 adds a check that fails on an exported name that has no record.
@@ -110,7 +123,7 @@ A finding is fixed so that the mistake cannot come back: by design first, then b
 Each component that a step adds is built in a pull request of its own, and so is each hook or group of hooks that share a purpose, from the reference's source and tests and the visual reference's design. Every one meets the same standard:
 
 - Every behaviour of the reference becomes a scenario (one situation and what the user sees in it), a contract (one sentence that states the behaviour so that a test can check it), and a test of the built library that passes.
-- Behaviour that changes over time, such as which item is open or where focus goes, is a TLA+ model. The tla-ts model checker visits every state the model can reach, and a test replays those states against the code. A fact that holds at any moment, such as the attributes a part renders, is a spec entry: one row that a test checks in Chromium, Firefox and WebKit.
+- Behaviour that changes over time, such as which item is open or where focus goes, is a model in TypeScript. The tla-ts model checker visits every state the model can reach, and a test replays those states against the code. A fact that holds at any moment, such as the attributes a part renders, is a spec entry: one row that a test checks in Chromium, Firefox and WebKit.
 - A component has every feature of the reference. When UI SDK or StyleX practice builds a feature differently from the reference, the component follows UI SDK and StyleX, and its pull request records the difference.
 - The default look is measured against the visual reference, not compared by eye.
 
@@ -129,6 +142,7 @@ Every hook of the reference ships in v1.0 as a primitive that matches it, except
 The reference also documents plain functions, which keep no state. A function ships in the pull request that builds or audits the component or hook it serves. For example, the function that reads a stored value without a hook ships with `createLocalStorage`, and the functions that filter and move tree nodes ship with Tree. Step 22 holds the documented functions that serve no single component or hook:
 
 - Theme functions, which read the current theme, merge themes and give the default theme.
+- Colour generation: `generateColors`, `generateColorsMap` and `generateColorFormats` of `@osechi/colors-generator`.
 - Value functions, such as the ones that clamp a number, list a range of numbers, make a random id and convert pixels to `rem`.
 
 A function that serves only the reference's rendering model, such as one that merges refs or recognises an element, has no counterpart.
@@ -147,6 +161,8 @@ These packages will ship with v1.0:
 - `@osechi/carousel`, on UI SDK's carousel.
 - `@osechi/dropzone`, an area that takes dropped files, with a full-screen form and lists of file types. It waits for no other component.
 - `@osechi/chat`, the messages of a conversation and a list that follows the newest one. It is part of step 25.
+- `@osechi/animated`, components that move as part of what they do, such as a button that is held to confirm. It is part of step 25. It installs no motion library.
+- `@osechi/colors-generator`, which makes the ten shades of a theme colour out of one colour. It is part of step 22 and waits for no component.
 - `@osechi/data-grid`, a table that sorts, filters, groups and edits its rows, and can render only the rows on the screen. Its toolbar, filters, column menu, footer and cell editing wait for Menu, Select, NumberInput, SegmentedControl and Pagination. Its rows, sorting, grouping and row selection wait for no other component.
 
 The packages that add components build them on `@osechi/core/authoring`, an entry that gives a component its default props from the theme and its styles API. The first of these packages to land adds that entry, and an app can build its own components with it.

@@ -17,7 +17,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    "--code-bg": tokens["--osechi-color-default"],
+    "--code-bg": `var(--osechi-color-surface-muted, ${tokens["--osechi-color-default"]})`,
     "--code-color": tokens["--osechi-color-text"],
     backgroundColor: "var(--code-bg)",
     borderRadius: {

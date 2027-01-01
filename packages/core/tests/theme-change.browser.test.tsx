@@ -15,7 +15,7 @@ import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { heldOpen } from "#/spec/combobox-reference.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
-import { fixtures } from "#/tests/fixtures.ts";
+import { fixtures, neededToRender } from "#/tests/fixtures.ts";
 import { framesDrawn } from "#/tests/moments.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
@@ -46,13 +46,6 @@ function carrierPropsOf(name: string): Readonly<Record<string, unknown>> {
   return fixtures[name as keyof typeof fixtures].carrierProps ?? {};
 }
 
-const neededToRender = (name: string): Record<string, unknown> => {
-  if (!Object.hasOwn(fixtures, name)) return {};
-  const { props, rendersWith = [] }: { props: object; rendersWith?: readonly PropertyKey[] } =
-    fixtures[name as keyof typeof fixtures];
-  return Object.fromEntries(rendersWith.map((prop) => [prop, Reflect.get(props, prop)]));
-};
-
 const takesAFunction = (name: string) =>
   name === "CopyButton" ||
   name === "DownloadTrigger" ||
@@ -60,7 +53,8 @@ const takesAFunction = (name: string) =>
   name === "Transition";
 
 const takesText = (name: string) => name === "Highlight";
-const holdsAList = (name: string) => name === "CheckboxGroup" || name === "SwitchGroup";
+const holdsAList = (name: string) =>
+  name === "CheckboxGroup" || name === "MultiSelect" || name === "SwitchGroup";
 
 const required = (name: string) => ({
   value: "first",

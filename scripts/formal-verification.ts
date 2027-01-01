@@ -5,7 +5,7 @@ import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { formalSkillPrefix } from "#/scripts/skill-prefixes.ts";
 import { fileNamedBy, posix } from "#/scripts/subpath.ts";
 
-export const modelFilePatterns = ["**/*.tla", "**/*.tla.ts", "**/*.cfg"] as const;
+export const modelFilePatterns = ["**/*.tla.ts"] as const;
 const formalSkillFiles = `.agents/skills/${formalSkillPrefix}*/**`;
 
 export function isModelFile(path: string): boolean {

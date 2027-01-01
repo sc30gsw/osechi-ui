@@ -1,4 +1,4 @@
-import { merge, Show, untrack } from "solid-js";
+import { merge, Show } from "solid-js";
 import * as stylex from "@stylexjs/stylex";
 import { editableFieldLook } from "#/src/editable-field-look.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
@@ -96,7 +96,7 @@ export function EditableTextarea(rawProps: EditableTextareaProps) {
         {...root}
         {...given()}
         {...size}
-        ref={[untrack(() => root.ref) ?? [], editable.focus.setField, fit]}
+        ref={[editable.focus.setField, fit]}
         data-no-overflow={field.autosize && field.maxRows === undefined ? "" : undefined}
       />
     </Show>

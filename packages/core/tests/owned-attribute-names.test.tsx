@@ -81,3 +81,14 @@ test.each(givenInAnyCase)(
     expect(written(root, key)).toEqual(value === undefined ? [] : [[key, value]]);
   },
 );
+
+test("a component a loading Button draws its root with is given aria-disabled once, and not under the consumer's own case", () => {
+  const given: string[][] = [];
+  const Root = (props: object) => {
+    given.push(Object.keys(props).filter((key) => key.toLowerCase() === "aria-disabled"));
+    return null;
+  };
+  render("Button", { component: Root, loading: true, "ARIA-DISABLED": "false" });
+
+  expect(given).toEqual([["aria-disabled"]]);
+});

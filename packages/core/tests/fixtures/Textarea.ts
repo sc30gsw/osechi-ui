@@ -29,6 +29,7 @@ export const textareaFixtures = {
     hiddenBy: { success: "error" },
     controlPart: "input",
     wraps: "InputBase",
+    keptOff: { autosize: true, minRows: 2, maxRows: 4 },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

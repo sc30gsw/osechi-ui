@@ -141,6 +141,7 @@ For example:
 
 - It can operate the components that a person can operate
 - When it fills in a field, the same code runs as when a person does. You do not write separate code for AI
+- When a form refuses a value, the AI gets the reason too, and can correct what it entered
 
 ## Fifth tier: the one left empty
 

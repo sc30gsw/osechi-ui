@@ -235,10 +235,12 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
-function keptStyleOfTheComponentOn(element: Element): [string, string][] {
+function keptStyleOfTheComponentOn(name: string, element: Element): [string, string][] {
+  const ofTheTag = fixtureOf(name)?.keptStylesOutsideParts?.[element.tag];
+  if (ofTheTag !== undefined) return Object.entries(ofTheTag);
   const classes = classesOf(element);
-  const drawn = Object.keys(compiled).find((name) =>
-    classes.includes(builtStableClass(name, builtRootPart)),
+  const drawn = Object.keys(compiled).find((each) =>
+    classes.includes(builtStableClass(each, builtRootPart)),
   );
   return drawn === undefined ? [] : keptStyleOf(drawn);
 }
@@ -542,7 +544,7 @@ test.each(servedComponents)(
 const valuesThePlatformRendersNothingFor = [null, undefined, false, true, "", []];
 
 function expectNothingFrom(
-  kind: true | "flag" | "state" | "removable",
+  kind: true | "flag" | "state" | "removable" | "membersOnly",
   prop: string,
   renderedWith: (value: unknown) => string,
 ): void {
@@ -561,7 +563,7 @@ function expectNothingFrom(
 }
 
 test.each(servedComponents)(
-  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
+  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, or nothing for a prop that takes only its members, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
   { tags: ["rule:exported-component-reads-prop"] },
   (name, { elementProps, hiddenBy, props, refusesAs }) => {
     const rendered = Object.keys(elementProps);
@@ -589,6 +591,8 @@ test.each(servedComponents)(
         const set = render(name, { ...shown, [prop]: true });
         expect(zero, `${prop}={0} as true`).toBe(set);
         expect(render(name, { ...shown, [prop]: "Text" }), `${prop}="Text" as true`).toBe(set);
+      } else if (kind === "membersOnly") {
+        expect(zero, `${prop}={0} is no member`).toBe(without);
       } else {
         expect(zero, `${prop}={0}`).toContain(">0<");
       }
@@ -673,7 +677,7 @@ test.for(servedHalves)(
             const [part] = partsOn(name, element);
             const wanted = [
               ...(part === undefined
-                ? keptStyleOfTheComponentOn(element)
+                ? keptStyleOfTheComponentOn(name, element)
                 : keptStyleOf(name, part)),
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
@@ -1718,10 +1722,10 @@ const wideAroundAFocusedField = classesOfRule(
 );
 
 const passesTheFocusOn = classesOfRule(
-  /\.([\w-]+):has\((?:> :focus-visible\)\{--chip|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
+  /\.([\w-]+):has\((?:> :focus-visible\)\{--(?:chip|rating|sc)|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
 );
 const takesTheFocus = classesOfRule(
-  /\.([\w-]+)\{outline-style:var\(--(?:chip|switch)-outline\)\}/g,
+  /\.([\w-]+)(?:::after)?\{outline-style:var\(--(?:chip|rating|sc|switch)-outline\)\}/g,
 );
 
 const rowRingOnFocus = classesOfRule(
@@ -1743,9 +1747,13 @@ const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
     elements.some((element) => carries(element, rule)),
   );
 
+const isDisplayNone = ([property, value]: readonly [string, string]) =>
+  property === "display" && value === "none";
+
 function tabReaches(element: Element): boolean {
   const has = (name: string) => valuesOf(element, name).length > 0;
   const [tabIndex] = valuesOf(element, "tabindex");
+  if (declarationsIn(valuesOf(element, "style")[0]).some(isDisplayNone)) return false;
   if (has("disabled") || valuesOf(element, "type").includes("hidden") || tabIndex === "-1") {
     return false;
   }

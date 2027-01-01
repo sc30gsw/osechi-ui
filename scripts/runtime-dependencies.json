@@ -1,5 +1,17 @@
 [
   {
+    "library": "@osechi/colors-generator",
+    "dependency": "@types/culori",
+    "seam": "packages/colors-generator/src/internal-color-space.ts",
+    "reason": "The types of culori, which ships none, so that a consumer's compiler can read the sources of this package."
+  },
+  {
+    "library": "@osechi/colors-generator",
+    "dependency": "culori",
+    "seam": "packages/colors-generator/src/internal-color-space.ts",
+    "reason": "Reads a colour name and hex, rgb(), hsl() and oklch() colours and turns them into OKLCH and back, and finds the nearest colour a screen can show, instead of writing them here."
+  },
+  {
     "library": "@osechi/core",
     "dependency": "@ui-sdk/core",
     "seam": "packages/core/src/headless.ts",
@@ -16,5 +28,11 @@
     "dependency": "@tanstack/table-core",
     "seam": "packages/data-grid/src/internal-table-core.ts",
     "reason": "Rows, columns and the state of each feature that the grid registers, with no view of its own, instead of writing them here."
+  },
+  {
+    "library": "@osechi/data-grid",
+    "dependency": "@tanstack/match-sorter-utils",
+    "seam": "packages/data-grid/src/internal-match.ts",
+    "reason": "Ranks how close a text is to a search with letters left out, made for the table engine, instead of writing it here."
   }
 ]

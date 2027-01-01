@@ -1,9 +1,10 @@
 import { NavLink, type NavLinkProps } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, fn, waitFor } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
+import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
@@ -60,7 +61,7 @@ export const WithNestedLinks: Story = {
     await userEvent.click(parent);
     await expect(parent).toHaveAttribute("aria-expanded", "true");
     await expect(args.onChange).toHaveBeenLastCalledWith(true);
-    await waitFor(() => expect(canvas.getByRole("link", { name: "Monthly" })).toBeVisible());
+    await drawnIn(await canvas.findByRole("link", { name: "Monthly" }));
     await userEvent.keyboard(" ");
     await expect(parent).toHaveAttribute("aria-expanded", "false");
   },
@@ -100,7 +101,7 @@ export const RemovedWhenClosed: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.queryByText("Monthly")).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Reports" }));
-    await waitFor(() => expect(canvas.getByRole("link", { name: "Monthly" })).toBeVisible());
+    await drawnIn(await canvas.findByRole("link", { name: "Monthly" }));
   },
 };
 

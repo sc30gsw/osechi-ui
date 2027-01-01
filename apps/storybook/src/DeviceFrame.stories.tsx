@@ -57,6 +57,15 @@ export const APhoneInUse: Story = {
   },
 };
 
+export const Android: Story = {
+  args: { device: "android", w: 360 },
+  render: APhoneInUse.render,
+  play: async ({ canvas, canvasElement }) => {
+    await expect(sizeOf(frameIn(canvasElement))).toEqual([354, 747]);
+    await expect(canvas.getByRole("button", { name: "Torch" })).toBeVisible();
+  },
+};
+
 export const Landscape: Story = {
   args: { orientation: "landscape", camera: "pill", w: 480 },
   play: async ({ canvasElement }) => {
@@ -114,8 +123,12 @@ export const DarkOnALightPage: Story = {
 
 const everyDevice = everyValueOf(meta, "device", {
   observe: {
-    name: "the shape of its frame",
-    of: (container) => [sizeOf(frameIn(container)).map(String)],
+    name: "the shape and the corners of its frame",
+    of: (container) => {
+      const frame = frameIn(container);
+      if (frame === null) return [[]];
+      return [[...sizeOf(frame).map(String), getComputedStyle(frame).borderTopLeftRadius]];
+    },
   },
 });
 export const EveryDevice: Story = { ...everyDevice, play: everyDevice.play };

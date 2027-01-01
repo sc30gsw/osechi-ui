@@ -115,8 +115,7 @@ export const pullAllTheWay = (row: Row) => {
   put(row, "leaving");
   if (wasShown) ask("none");
   if (!isLeaving(rows(), row)) throw new Error("aFullPullTakesTheRowAway");
-  if (awayOf(rows(), row)?.side !== away.side)
-    throw new Error("aRowLeavesTowardTheSideItWasPulledFrom");
+  if (awayOf(rows(), row)?.side !== away.side) throw new Error("aRowThatLeavesKeepsItsSide");
 };
 
 export const gapCloses = (row: Row, isKept: boolean) => {

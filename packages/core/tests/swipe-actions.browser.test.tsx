@@ -191,3 +191,29 @@ test("a list that leaves the page asks for nothing", async () => {
   await new Promise((resolve) => setTimeout(resolve));
   expect(asked).toEqual([]);
 });
+
+test("the ref of every part is called once, with the element of that part", () => {
+  const called: string[] = [];
+  const calledAs = (part: string) => (element: HTMLElement) => {
+    called.push(`${part} ${element.tagName}`);
+  };
+  using _ = shown(() => (
+    <SwipeActions rowDescription="Arrows show the actions" ref={calledAs("list")}>
+      <SwipeActions.Row value="ann" ref={calledAs("row")}>
+        <SwipeActions.Content ref={calledAs("content")}>Ann</SwipeActions.Content>
+        <SwipeActions.Actions side="end" ref={calledAs("actions")}>
+          <SwipeActions.Action label="Read" ref={calledAs("action")} />
+        </SwipeActions.Actions>
+      </SwipeActions.Row>
+    </SwipeActions>
+  ));
+  flush();
+
+  expect(called.toSorted()).toEqual([
+    "action BUTTON",
+    "actions DIV",
+    "content DIV",
+    "list UL",
+    "row LI",
+  ]);
+});

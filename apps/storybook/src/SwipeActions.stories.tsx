@@ -75,7 +75,9 @@ export const HeldOpenByTheApp: Story = {
     await showsItsActions(canvas.getByRole("button", { name: "Delete" }), true);
     await userEvent.click(canvas.getByText("A message from Ann"));
     await expect(args.onOpenedChange).toHaveBeenCalledWith(null);
-    await showsItsActions(canvas.getByRole("button", { name: "Delete" }), true);
+    await expect(
+      canvas.getByRole("button", { name: "Delete" }).closest("[data-shown]"),
+    ).toBeVisible();
   },
 };
 

@@ -180,7 +180,7 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
     own: { role: "list", tabindex: -1 },
   });
   return (
-    <ul {...root} ref={[untrack(() => props.ref) ?? [], (element) => (list = element)]}>
+    <ul {...root} ref={(element) => (list = element)}>
       <SwipeActionsContext
         value={{
           behaviour,

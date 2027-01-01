@@ -18,7 +18,7 @@ import {
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
+import { shrinks, statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
@@ -91,7 +91,9 @@ const styles = stylex.create({
     textAlign: "start",
     textDecoration: "none",
     touchAction: "manipulation",
-    transform: { default: null, [`${enabled}:active`]: "scale(0.98)" },
+    transform: { default: null, [`${enabled}:active`]: shrinks.to98 },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: "250ms",
     transitionProperty: { default: "transform", [stillness]: "none" },
     transitionTimingFunction: tokens["--osechi-ease-out"],

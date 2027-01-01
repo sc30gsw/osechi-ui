@@ -1,43 +1,85 @@
-import { createComponent, render } from "@solidjs/web";
-import { type Component, flush } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
-import type { LibraryExports } from "../../../scripts/library-exports.ts";
-import { components } from "#/tests/fixtures.ts";
-import { builtLibraries } from "../../../tests/support/built-libraries.ts";
+import { fixtures } from "#/tests/fixtures.ts";
+import {
+  builtComponent,
+  fixtureNames,
+  fixtureView,
+  inThePage,
+  library,
+} from "#/tests/fixture-view.ts";
 
-const library = await builtLibraries<LibraryExports>();
-
-type Drawn = Component<Record<string, unknown>> & {
-  readonly classes: { readonly input: string };
-};
-
-const built = (component: string): Drawn => Reflect.get(library, component);
-
-const controls = components.filter(([, { controlPart }]) => controlPart === "input");
-
-test.each(controls)(
-  "%s calls its ref once, with its form control",
-  (name, { props, carrier, carrierProps }) => {
-    const given: Element[] = [];
-    const host = document.createElement("div");
-    document.body.append(host);
-    const control = () =>
-      createComponent(built(name), { ...props, ref: (element: Element) => given.push(element) });
-    const dispose = render(
-      () =>
-        carrier === undefined
-          ? control()
-          : createComponent(built(carrier), {
-              ...carrierProps,
-              get children() {
-                return control();
-              },
-            }),
-      host,
-    );
-    flush();
-    expect(given).toEqual([host.querySelector(`.${built(name).classes.input}`)]);
-    dispose();
-    host.remove();
-  },
+const controls = fixtureNames.filter(
+  (name) => (fixtures[name] as { controlPart?: string }).controlPart === "input",
 );
+
+function refCalls(view: (ref: (element: Element) => void) => JSX.Element) {
+  const given: Element[] = [];
+  const host = inThePage(() => view((element) => given.push(element)));
+  return { given, host };
+}
+
+test.each(fixtureNames)("%s calls its ref once", (name) => {
+  const { given } = refCalls((ref) => fixtureView(name, { ref }));
+  expect(given).toHaveLength(1);
+});
+
+test.each(controls)("%s calls its ref with its form control", (name) => {
+  const { given, host } = refCalls((ref) => fixtureView(name, { ref }));
+  const { input } = Reflect.get(builtComponent(name), "classes");
+  expect(given).toEqual([host.querySelector(`.${input}`)]);
+});
+
+test("the ref in an Avatar's imageProps is called once, with the picture", () => {
+  const { given } = refCalls((ref) => <library.Avatar src="photo.png" imageProps={{ ref }} />);
+  expect(given.map(({ tagName }) => tagName)).toEqual(["IMG"]);
+});
+
+test("the ref in a Slider's thumbProps is called once, with the thumb", () => {
+  const { given } = refCalls((ref) => <library.Slider thumbProps={{ ref }} aria-label="Volume" />);
+  expect(given.map(({ role }) => role)).toEqual(["slider"]);
+});
+
+test("one ref on a Timeline and on its item is called once for each, with its own element", () => {
+  const { Timeline } = library;
+  const { given } = refCalls((ref) => (
+    <Timeline ref={ref} class="list">
+      <Timeline.Item ref={ref} class="item" />
+    </Timeline>
+  ));
+  const owners = given.map(({ classList }) => (classList.contains("list") ? "list" : "item"));
+  expect(owners.sort()).toEqual(["item", "list"]);
+});
+
+test("one ref on a Pagination.Root and on its pages is called once for each, with its own element", () => {
+  const { Pagination } = library;
+  const { given } = refCalls((ref) => (
+    <Pagination.Root ref={ref} total={3}>
+      <Pagination.Items ref={ref} />
+    </Pagination.Root>
+  ));
+  expect(given.map(({ tagName }) => tagName).sort()).toEqual(["DIV", "NAV"]);
+});
+
+test("each of two refs on a Tilt and on the OverflowList in it is called once for each element", () => {
+  const { OverflowList, Tilt } = library;
+  const second: Element[] = [];
+  const { given } = refCalls((ref) => {
+    const both = [ref, (element: Element) => second.push(element)];
+    return (
+      <Tilt ref={both} class="card">
+        <OverflowList
+          ref={both}
+          class="list"
+          data={["One"]}
+          renderItem={(item) => item}
+          renderOverflow={() => null}
+        />
+      </Tilt>
+    );
+  });
+  const owners = given.map(({ classList }) => (classList.contains("card") ? "card" : "list"));
+  expect(owners.sort()).toEqual(["card", "list"]);
+  expect(new Set(second)).toEqual(new Set(given));
+  expect(second).toHaveLength(2);
+});

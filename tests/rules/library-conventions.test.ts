@@ -270,9 +270,10 @@ function inItsPlacement(returned: ts.Node): ts.Node {
   return only === undefined || others.length > 0 ? returned : inItsPlacement(only);
 }
 
-function isInACallbackOfFor(returned: ts.Node): boolean {
+function isInACallbackOfJsx(returned: ts.Node): boolean {
   const drawing = returned.parent.parent;
   if (!ts.isArrowFunction(drawing) || !ts.isJsxExpression(drawing.parent)) return false;
+  if (ts.isJsxAttribute(drawing.parent.parent)) return true;
   const owner = tagOf(drawing.parent.parent);
   return owner?.tagName.getText() === "For";
 }
@@ -284,7 +285,7 @@ function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
     const placed = inItsPlacement(returned);
     if (ts.isJsxFragment(placed)) return rootOfFragment(placed);
     const tag = tagOf(placed);
-    const isAnotherPart = isInACallbackOfFor(node) && tag !== undefined && !takesTheRoot(tag);
+    const isAnotherPart = isInACallbackOfJsx(node) && tag !== undefined && !takesTheRoot(tag);
     return tag && !isAnotherPart ? [tag] : [];
   });
 }

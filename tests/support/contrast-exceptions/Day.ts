@@ -25,6 +25,13 @@ export const dayContrast: PartContrast = {
     ),
     ...excused(
       "text",
+      paletteToken("primary", contrastShade),
+      paletteToken("primary", "7"),
+      bothSchemes,
+      componentPart("Day", rootPart, "[data-selected][data-week-hovered]"),
+    ),
+    ...excused(
+      "text",
       paletteToken("primary", "9"),
       paletteToken("primary", "2"),
       ["light"],

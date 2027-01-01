@@ -129,8 +129,17 @@ test("a survivor names its file, also when the line of code has a colon", () => 
   expect(fileOf(survivor)).toBe("src/a.ts");
 });
 
-test("a file that a run was asked for is measured, also when nothing in it can change", () => {
+test("a file that a run was asked for is measured, also when nothing in it can change, and one left out is not", () => {
   const report = { config: { mutate: ["src/**/*.{ts,tsx}", "!src/b.tsx"] }, files: {} };
   expect(isMeasuredBy(report, "src/a.ts: const a = 1; | 1 => 2")).toBe(true);
+  expect(isMeasuredBy(report, "src/b.tsx: const a = 1; | 1 => 2")).toBe(false);
   expect(isMeasuredBy(report, "other/a.ts: const a = 1; | 1 => 2")).toBe(false);
+});
+
+test("a file in the report is measured, also when the run was asked for some of its lines", () => {
+  const report = {
+    config: { mutate: ["src/a.ts:1-9"] },
+    files: { "src/a.ts": { source: "", mutants: [] } },
+  };
+  expect(isMeasuredBy(report, "src/a.ts: const a = 1; | 1 => 2")).toBe(true);
 });

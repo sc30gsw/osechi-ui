@@ -63,8 +63,13 @@ export function fileOf(survivor: string): string {
   return survivor.slice(0, survivor.indexOf(": "));
 }
 
-export function isMeasuredBy({ config }: MutationReport, survivor: string): boolean {
-  return config.mutate.some((pattern) => matchesGlob(fileOf(survivor), pattern));
+export function isMeasuredBy({ config, files }: MutationReport, survivor: string): boolean {
+  const file = fileOf(survivor);
+  if (file in files) return true;
+  return (
+    config.mutate.some((pattern) => matchesGlob(file, pattern)) &&
+    !config.mutate.some((pattern) => pattern.startsWith("!") && matchesGlob(file, pattern.slice(1)))
+  );
 }
 
 const placeAmongAlike = / \(\d+ of (\d+)\)$/;

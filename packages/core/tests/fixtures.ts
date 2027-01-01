@@ -88,6 +88,7 @@ type Fixture<Component> = {
     readonly [Part in OtherPartOf<PropsOf<Component>> | "root"]?: readonly string[];
   };
   keptPartStyles?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  followedBy?: OtherPartOf<PropsOf<Component>>;
 };
 
 type MotionOf<Name> = Name extends MovingPanel

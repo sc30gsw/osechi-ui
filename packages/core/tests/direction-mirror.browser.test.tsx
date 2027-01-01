@@ -89,7 +89,7 @@ function givenTo(name: ComponentName): Record<string, unknown> {
 }
 
 function created(name: ComponentName): JSX.Element {
-  const { standalone, within, carrier: given, carrierProps } = fixtures[name];
+  const { standalone, carrier: given, carrierProps } = fixtures[name];
   const placed = (
     member: keyof LibraryExports | undefined,
     inside: () => JSX.Element,
@@ -106,10 +106,14 @@ function created(name: ComponentName): JSX.Element {
             return besideItsTarget(targets[member], inside);
           },
         });
+  const placedWithin = (member: ComponentName, inside: () => JSX.Element): JSX.Element => {
+    const { within } = fixtures[member];
+    return within === undefined ? inside() : placedWithin(within, () => placed(within, inside));
+  };
   const carrier = standalone ? undefined : (given ?? carrierOf(name));
   return placed(
     carrier,
-    () => placed(within, () => createComponent(built(name), givenTo(name))),
+    () => placedWithin(name, () => createComponent(built(name), givenTo(name))),
     carrierProps,
   );
 }

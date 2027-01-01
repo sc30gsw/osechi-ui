@@ -8,6 +8,7 @@ import {
   renderBuiltTwice,
   renderBuiltUnder,
   renderBuiltWithin,
+  type Within,
 } from "#/tests/built-library.ts";
 import { type ComponentName, fixtures } from "#/tests/fixtures.ts";
 import { elementsOf } from "#/tests/markup.ts";
@@ -37,17 +38,29 @@ function fixturePropsOf(name: string): ConsumerProps {
   return fixtures[name].props;
 }
 
+function withinOf(name: string): Within | undefined {
+  const within = isComponentName(name) ? fixtures[name].within : undefined;
+  if (within === undefined) return undefined;
+  const outer = withinOf(within);
+  return {
+    name: within,
+    props: fixturePropsOf(within),
+    ...(outer === undefined ? {} : { within: outer }),
+  };
+}
+
 function aroundOf(name: string): Around | undefined {
   if (isComponentName(name) && fixtures[name].standalone) return undefined;
   const carrier =
     (isComponentName(name) ? fixtures[name].carrier : undefined) ??
     carriedComponents[name]?.carrier;
   if (carrier === undefined) return undefined;
-  const { within, carrierProps } = isComponentName(name) ? fixtures[name] : {};
+  const { carrierProps } = isComponentName(name) ? fixtures[name] : {};
+  const within = withinOf(name);
   return {
     carrier,
     props: carrierProps ?? fixturePropsOf(carrier),
-    ...(within === undefined ? {} : { within: { name: within, props: fixturePropsOf(within) } }),
+    ...(within === undefined ? {} : { within }),
   };
 }
 

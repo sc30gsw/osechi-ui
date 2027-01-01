@@ -194,25 +194,30 @@ export const carriedComponents: Record<string, Carried> = Object.fromEntries(
   ),
 );
 
+export type Within = { name: string; props: ConsumerProps; within?: Within };
+
 export type Around = {
   carrier: string;
   props: ConsumerProps;
-  within?: { name: string; props: ConsumerProps };
+  within?: Within;
 };
+
+function createdWithin(within: Within | undefined, name: string, props: ConsumerProps) {
+  if (within === undefined) return createComponent(builtNamed(name), props);
+  return createdWithin(within.within, within.name, {
+    ...within.props,
+    get children() {
+      return createComponent(builtNamed(name), props);
+    },
+  });
+}
 
 function created(name: string, props: ConsumerProps, around: Around | undefined) {
   if (around === undefined) return createComponent(builtNamed(name), props);
-  const { within } = around;
   return createComponent(builtNamed(around.carrier), {
     ...around.props,
     get children() {
-      if (within === undefined) return createComponent(builtNamed(name), props);
-      return createComponent(builtNamed(within.name), {
-        ...within.props,
-        get children() {
-          return createComponent(builtNamed(name), props);
-        },
-      });
+      return createdWithin(around.within, name, props);
     },
   });
 }

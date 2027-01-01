@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import type { FloatingWindowSize } from "#/src/floating-window-size.ts";
+import { isGiven } from "#/src/is-given.ts";
 
 /** @public */
 export type FloatingWindowPosition = {
@@ -26,11 +27,15 @@ export function inPixels(length: number | undefined): string | undefined {
 }
 
 export function styleOfEdges(edges: FloatingWindowEdges | undefined): JSX.CSSProperties {
+  const { top, left, right, bottom } = edges ?? {};
+  const winning = {
+    ...(isGiven(left) ? { left } : { right }),
+    ...(isGiven(top) ? { top } : { bottom }),
+  };
   return Object.fromEntries(
-    Object.entries(edges ?? {}).flatMap(([edge, distance]) => {
-      const length = inPixels(distance);
-      return length === undefined ? [] : [[edge, length]];
-    }),
+    Object.entries(winning).flatMap(([edge, distance]) =>
+      isGiven(distance) ? [[edge, inPixels(distance)]] : [],
+    ),
   );
 }
 

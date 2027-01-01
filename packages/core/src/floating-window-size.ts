@@ -38,13 +38,11 @@ export function limitsOf(
   dimensions: FloatingWindowDimensions | undefined,
   side: FloatingWindowSide,
 ): Limits {
-  return side === "width"
-    ? { initial: dimensions?.initialWidth, min: dimensions?.minWidth, max: dimensions?.maxWidth }
-    : {
-        initial: dimensions?.initialHeight,
-        min: dimensions?.minHeight,
-        max: dimensions?.maxHeight,
-      };
+  const [initial, min, max] =
+    side === "width"
+      ? [dimensions?.initialWidth, dimensions?.minWidth, dimensions?.maxWidth]
+      : [dimensions?.initialHeight, dimensions?.minHeight, dimensions?.maxHeight];
+  return { initial: initial ?? undefined, min: min ?? undefined, max: max ?? undefined };
 }
 
 export function withinLimits(size: number, { min = -Infinity, max = Infinity }: Limits): number {

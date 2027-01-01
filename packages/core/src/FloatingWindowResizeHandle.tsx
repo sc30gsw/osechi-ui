@@ -10,6 +10,7 @@ import {
 } from "#/src/floating-window-resize-states.ts";
 import { initialSize, limitsOf, resizableSides, sizeByKey } from "#/src/floating-window-size.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
+import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import {
   createParts,
   defaultsOf,
@@ -43,7 +44,6 @@ const styles = stylex.create({
     outlineWidth: focusRing.width,
     position: "absolute",
     right: 0,
-    touchAction: "none",
     userSelect: "none",
     width: { default: "1.5rem", "@media (pointer: coarse)": "2.75rem" },
     "::after": {
@@ -98,7 +98,7 @@ export function FloatingWindowResizeHandle(rawProps: FloatingWindowResizeHandleP
     if (step.asked) floatingWindow.resizeTo(step.asked);
     return step;
   };
-  const stopLater = () => {
+  const stopAndTellAfterTheUpdate = () => {
     if (take({ name: "stop" }).ends) queueMicrotask(() => untrack(floatingWindow.tellResizeEnd));
   };
   const drag = createDrag<HTMLDivElement>(
@@ -113,9 +113,9 @@ export function FloatingWindowResizeHandle(rawProps: FloatingWindowResizeHandleP
   createEffect(isResizable, (resizable) => {
     if (resizable) return;
     state.letGo();
-    stopLater();
+    stopAndTellAfterTheUpdate();
   });
-  onCleanup(stopLater);
+  onCleanup(stopAndTellAfterTheUpdate);
   const measuredSide = () => sides()[0];
   const limits = () => {
     const side = measuredSide();
@@ -135,6 +135,7 @@ export function FloatingWindowResizeHandle(rawProps: FloatingWindowResizeHandleP
       resizes: sides().length === 2 ? "both" : measuredSide(),
       resizing: drag.active(),
     }),
+    keptStyle: () => ({ "touch-action": "none" }),
     fallback: {
       "aria-label": () => "Resize window",
       "aria-orientation": () => (measuredSide() === "width" ? "vertical" : undefined),
@@ -149,10 +150,7 @@ export function FloatingWindowResizeHandle(rawProps: FloatingWindowResizeHandleP
       role="separator"
       tabindex={props.tabindex ?? (isResizable() ? 0 : undefined)}
       ref={[drag.ref, untrack(() => root.ref) ?? []]}
-      onMouseDown={(event) => {
-        event.preventDefault();
-        callHandler(props.onMouseDown, event);
-      }}
+      onMouseDown={keepsTheFocus(() => props.onMouseDown)}
       onKeyDown={(event) => {
         callHandler(props.onKeyDown, event);
         if (event.defaultPrevented) return;

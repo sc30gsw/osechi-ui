@@ -65,6 +65,7 @@ const styles = stylex.create({
     maxWidth: "var(--floating-window-max-width)",
     minHeight: "var(--floating-window-min-height)",
     minWidth: "var(--floating-window-min-width)",
+    paddingTop: { default: null, [draggable]: "1rem" },
     position: "fixed",
     width: "var(--floating-window-width)",
     zIndex: "var(--floating-window-z-index)",
@@ -96,7 +97,7 @@ export type FloatingWindowProps<T extends ValidComponent = "div"> = PolymorphicP
     constrainToViewport?: boolean;
     /** How far the window stays from the edges of the viewport, in pixels, with `constrainToViewport`. 0 unless given. */
     constrainOffset?: number;
-    /** A CSS selector of the parts inside the window that drag it. The whole window unless given, which then shows a small bar at its top. Give these parts a look that says they can be dragged. */
+    /** A CSS selector of the parts inside the window that drag it. The whole window unless given, which then shows a small bar at its top, above its content unless `p` or `pt` is given. Give these parts a look that says they can be dragged. */
     dragHandleSelector?: string;
     /** A CSS selector of the parts that do not drag it, such as `"button"`. A resize handle never does. */
     excludeDragHandleSelector?: string;
@@ -106,11 +107,11 @@ export type FloatingWindowProps<T extends ValidComponent = "div"> = PolymorphicP
     initialPosition?: FloatingWindowEdges;
     /** Called with the position when the window is first placed, on each move of a drag, at each arrow key and `setPosition`, and when the window has to move to stay inside the viewport. */
     onPositionChange?: (position: FloatingWindowPosition) => void;
-    /** Called when a drag starts. */
+    /** Called when a drag starts. An arrow key calls `onPositionChange` alone. */
     onDragStart?: () => void;
-    /** Called when a drag ends. */
+    /** Called when a drag ends, also when the window leaves the page. An arrow key does not call it. */
     onDragEnd?: () => void;
-    /** Given the function that moves the window, once, in the browser. An edge that a call leaves out keeps its place. */
+    /** Given the function that moves the window, once, in the browser. An edge that a call leaves out keeps its place. A call before the window is on the page for the first time waits until it is. */
     setPositionRef?: (setPosition: (position: FloatingWindowEdges) => void) => void;
     /** Renders the window in a `Portal`, `true` unless given. The server writes nothing of it, and the browser adds it once the page runs. `false` renders it where it is written, also on the server. */
     withinPortal?: boolean;
@@ -128,7 +129,7 @@ export type FloatingWindowProps<T extends ValidComponent = "div"> = PolymorphicP
     onSizeChange?: (size: FloatingWindowSize) => void;
     /** Called when a press on a resize handle starts a resize, and not for a key. */
     onResizeStart?: () => void;
-    /** Called when that resize ends, also when the handle leaves the page. Not for a key. */
+    /** Called when that resize ends, also when the handle leaves the page. */
     onResizeEnd?: () => void;
     /** A key of the `shadow` scale or any CSS `box-shadow`. The shadow of the other floating layers unless given. */
     shadow?: VariableProp<
@@ -206,10 +207,11 @@ export function FloatingWindow(rawProps: FloatingWindowProps) {
     },
     mod: () => ({
       floatingWindow: true,
-      draggable: props.enabled && props.dragHandleSelector === undefined,
+      draggable: props.enabled && !props.dragHandleSelector,
       dragging: place.isDragging(),
     }),
     fallback: { role: () => (componentOf(props) === "div" ? "group" : undefined) },
+    keptStyle: () => ({ "box-sizing": "border-box" }),
     winningStyle: () => {
       const { width, height } = resized();
       const placed = place.style();

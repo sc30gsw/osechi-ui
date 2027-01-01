@@ -223,17 +223,13 @@ const placement: readonly Entry[] = [
   {
     ...holds,
     id: "FloatingWindow.root.surface",
-    says: "the root is a surface with the shadow of a floating layer, and shadow, radius and withBorder change it",
+    says: "the root is a surface with the shadow of a floating layer and no border",
     about: "part root",
     fixture: floating(),
-    assert: ({ root, update }) => {
+    assert: ({ root }) => {
       expect(computed(root, "position"), "position").toBe("fixed");
       expect(computed(root, "box-shadow"), "shadow at rest").not.toBe("none");
       expect(computed(root, "border-top-style"), "border at rest").toBe("none");
-      update({ shadow: "none", radius: 3, withBorder: true });
-      expect(computed(root, "box-shadow"), "shadow").toBe("none");
-      expect(computed(root, "border-top-left-radius"), "radius").toBe("3px");
-      expect(computed(root, "border-top-style"), "border").toBe("solid");
     },
   },
   ...(["shadow", "radius", "withBorder"] as const).map((prop): Entry => ({
@@ -286,7 +282,7 @@ const placement: readonly Entry[] = [
     about: "prop onPositionChange",
     fixture: floating({ onPositionChange: hears("moved") }),
     assert: ({ root }) => {
-      expect(heard.splice(0), "at the start").toContainEqual(["moved", { x: 40, y: 40 }]);
+      expect(heard.splice(0), "at the start").toEqual([["moved", { x: 40, y: 40 }]]);
       expect(
         heardSince(() => dragBy(root, 30, 20)),
         "a drag",
@@ -312,6 +308,21 @@ const placement: readonly Entry[] = [
       const [setPosition] = heard.splice(0);
       Reflect.apply(Object(setPosition), undefined, [{ top: 90 }]);
       expect(await placeOf(root)).toEqual([40, 90]);
+    },
+  },
+  {
+    ...holds,
+    id: "FloatingWindow.position.set-early",
+    says: "calls of setPosition before the portal has mounted the window place it, the last one of an axis over the others, and an edge that none gives stays as initialPosition puts it",
+    about: "prop setPositionRef",
+    fixture: fixture("Box", {}, "Stand"),
+    assert: async ({ beside, classOf }) => {
+      const setPositionRef = (setPosition: unknown) => {
+        for (const left of [90, 100]) Reflect.apply(Object(setPosition), undefined, [{ left }]);
+      };
+      beside(floating({ withinPortal: true, setPositionRef }));
+      const root = document.querySelector(`.${classOf({ of: "FloatingWindow", part: "root" })}`);
+      expect(await placeOf(root as Element)).toEqual([100, 40]);
     },
   },
   {
@@ -457,6 +468,30 @@ const placement: readonly Entry[] = [
       expect(barOf(), "it stays").toBe("none");
       update({ enabled: true, dragHandleSelector: "#field" });
       expect(barOf(), "a handle of its own").toBe("none");
+      update({ dragHandleSelector: "" });
+      expect(barOf(), "an empty selector").toBe('""');
+    },
+  },
+  {
+    ...holds,
+    id: "FloatingWindow.drag.bar-room",
+    says: "the content of a window that shows the bar starts below it, p sets that room instead, and a window without the bar has none",
+    about: "part root",
+    fixture: floating({}, [unbuilt("Box", { id: "body" }, "Body")]),
+    assert: ({ root, update }) => {
+      const roomAtTheTop = () =>
+        (root.querySelector("#body") as Element).getBoundingClientRect().top -
+        root.getBoundingClientRect().top;
+      const bar = getComputedStyle(root, "::before");
+      const barEnd = Number.parseFloat(bar.top) + Number.parseFloat(bar.height);
+      expect(barEnd, "the bar").toBeGreaterThan(0);
+      expect(roomAtTheTop(), "below the bar").toBeGreaterThanOrEqual(barEnd);
+      update({ p: 3 });
+      expect(roomAtTheTop(), "p").toBe(3);
+      update({ p: undefined, dragHandleSelector: "#body" });
+      expect(roomAtTheTop(), "a handle of its own").toBe(0);
+      update({ dragHandleSelector: undefined, enabled: false });
+      expect(roomAtTheTop(), "it stays").toBe(0);
     },
   },
   {
@@ -588,6 +623,33 @@ const resizing: readonly Entry[] = [
   },
   {
     ...holds,
+    id: "FloatingWindow.dimensions.height-limits",
+    says: "minHeight makes a window taller than its content, and maxHeight makes it lower",
+    about: "prop dimensions",
+    fixture: floating({ dimensions: { minHeight: 200 }, p: 0 }, [
+      fixture("Box", { h: 90 }, "Content"),
+    ]),
+    assert: ({ root, update }) => {
+      expect(sizeOf(root)[1], "the least height").toBe(200);
+      update({ dimensions: { maxHeight: 40 } });
+      expect(sizeOf(root)[1], "the greatest height").toBe(40);
+    },
+  },
+  {
+    ...holds,
+    id: "FloatingWindow.dimensions.null",
+    says: "a limit of null is no limit, and dimensions of nulls alone leave the handle nothing to resize",
+    about: "prop dimensions",
+    fixture: resizable({ dimensions: { initialWidth: 200, minWidth: null, maxWidth: null } }),
+    assert: (rendered) => {
+      pressKey(gripOf(rendered), "ArrowRight");
+      expect(sizeOf(rendered.root)[0], "resized").toBe(210);
+      rendered.update({ dimensions: { minWidth: null, maxHeight: null } });
+      expect(gripOf(rendered).hasAttribute("tabindex"), "tab stop").toBe(false);
+    },
+  },
+  {
+    ...holds,
     id: "FloatingWindow.resize-handle.drag",
     says: "a drag of the handle resizes the window with the pointer inside its limits, leaves it where it is and tells onSizeChange each size",
     about: "export FloatingWindow.ResizeHandle",
@@ -632,6 +694,31 @@ const resizing: readonly Entry[] = [
         "Enter",
       ).toEqual([]);
       expect(pressKey(gripOf(rendered), "ArrowLeft", { altKey: true }), "with Alt").toBe(false);
+    },
+  },
+  {
+    ...holds,
+    id: "FloatingWindow.resize-handle.unstyled-touch",
+    says: "a finger on an unstyled handle resizes and does not scroll the page",
+    about: "export FloatingWindow.ResizeHandle",
+    fixture: resizable({}, { unstyled: true }),
+    assert: (rendered) => expect(computed(gripOf(rendered), "touch-action")).toBe("none"),
+  },
+  {
+    ...holds,
+    id: "FloatingWindow.resize-handle.unstyled-window",
+    says: "an unstyled window with padding resizes by the size it shows, inside its limits",
+    about: "export FloatingWindow.ResizeHandle",
+    fixture: resizable({ unstyled: true, w: 200, p: 20 }),
+    assert: (rendered) => {
+      const keyed = (key: string) => {
+        const [before = 0] = sizeOf(rendered.root);
+        pressKey(gripOf(rendered), key);
+        const [after = 0] = sizeOf(rendered.root);
+        return { after, by: after - before };
+      };
+      expect(keyed("ArrowRight").by, "a key").toBe(10);
+      expect(keyed("End").after, "the greatest width").toBe(300);
     },
   },
   {

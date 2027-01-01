@@ -10,6 +10,7 @@ export const floatingWindowFixtures = {
     elementProps: { children: true },
     props: { withinPortal: false, children: "Content" },
     wraps: "Paper",
+    keptStyle: { "box-sizing": "border-box" },
   },
   FloatingWindowResizeHandle: {
     tag: "div",
@@ -20,6 +21,7 @@ export const floatingWindowFixtures = {
     props: { children: "Grip" },
     carrier: "FloatingWindow",
     carrierProps: { withinPortal: false },
+    keptStyle: { "touch-action": "none" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

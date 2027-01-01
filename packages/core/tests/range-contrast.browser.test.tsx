@@ -36,10 +36,10 @@ function contrast(one: Pixel, other: Pixel): number {
 }
 
 const between: readonly (readonly [name: string, view: () => JSX.Element])[] = [
-  ["Day", () => <Day date="2026-03-11" inRange />],
-  ["Day of the weekend", () => <Day date="2026-03-14" inRange weekend />],
-  ["Day outside the month", () => <Day date="2026-04-01" inRange outside />],
-  ["PickerControl", () => <PickerControl inRange>March</PickerControl>],
+  ["day", () => <Day date="2026-03-11" inRange />],
+  ["weekend day", () => <Day date="2026-03-14" inRange weekend />],
+  ["day outside the month", () => <Day date="2026-04-01" inRange outside />],
+  ["month", () => <PickerControl inRange>March</PickerControl>],
 ];
 
 const grounds = [

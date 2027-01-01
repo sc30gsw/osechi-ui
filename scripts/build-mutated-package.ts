@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
-import { withConstantCallbacks } from "#/scripts/wrapped-callbacks.ts";
+import { withQuestionsThatNeverChange } from "#/scripts/constant-questions.ts";
 
 const checkout = resolve("../..");
 if (basename(resolve("..")) !== ".stryker-tmp") {
@@ -39,6 +39,8 @@ const modelsOfTheUnmutatedCode = join(checkout, "formal");
 rmSync("formal", { recursive: true });
 symlinkSync(modelsOfTheUnmutatedCode, "formal");
 
+symlinkSync(join(checkout, ".agents"), ".agents");
+
 const withDeclarations = "packages/core/build-declarations.whole.ts";
 renameSync("packages/core/build-declarations.ts", withDeclarations);
 writeFileSync(
@@ -46,7 +48,7 @@ writeFileSync(
   'export * from "./build-declarations.whole.ts";\nexport function buildDeclarations() {}\n',
 );
 for (const file of globSync(`${mutated}/src/**/*.tsx`)) {
-  writeFileSync(file, withConstantCallbacks(readFileSync(file, "utf8")));
+  writeFileSync(file, withQuestionsThatNeverChange(readFileSync(file, "utf8")));
 }
 execFileSync(process.execPath, [`${mutated}/build.ts`], {
   env: { ...process.env, NODE_ENV: "production" },

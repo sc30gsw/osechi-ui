@@ -146,6 +146,13 @@ test("a press on the chip that is on turns it off when its onClick says so", asy
   await expect.poll(() => shownIn(host)).toEqual(["Tea"]);
 });
 
+test("a chip looks chosen by the flush of the press that chose it", () => {
+  const host = mounted(() => <Chip>Tokyo</Chip>);
+  host.querySelector("input")?.click();
+  flush();
+  expect(host.querySelector("label")?.dataset.checked).toBe("");
+});
+
 test("a space between the text of a chip and an element in it is kept", () => {
   const host = mounted(() => (
     <Chip>

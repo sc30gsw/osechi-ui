@@ -258,15 +258,11 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
     shown,
     interactive: () => props.interactive,
     holdsOnThePanel: () => props.interactive,
+    leavesThePanelToTheFocus: true,
     heedsTouch: () => props.events?.touch ?? false,
     closesSoon: () => opener.now().waits === "close",
     entered: (touch) => ask("pointer-enters", touch),
-    moved: (touch, event) => {
-      const hears = untrack(
-        () => !controlled() && !isOff() && tooltipEvents(props.events ?? {}).opensOnHover,
-      );
-      if (hears && group?.isFirstToHear(event) !== false) ask("pointer-moves", touch);
-    },
+    moved: opener.moved,
     left: (touch) => ask("pointer-leaves", touch),
   });
   createTooltipFocus({

@@ -1,16 +1,6 @@
+import { tabStopsIn } from "@osechi/primitives";
 import { createEffect, untrack } from "solid-js";
 import type { Floating } from "#/src/create-floating.ts";
-
-const takesNoTab = ":disabled, a:not([href], [tabindex])";
-
-const tabStopsIn = (card: HTMLElement) =>
-  [...card.querySelectorAll<HTMLElement>("*")].filter(
-    (element) =>
-      element.tabIndex >= 0 &&
-      !element.matches(takesNoTab) &&
-      element.closest("[inert]") === null &&
-      element.checkVisibility({ visibilityProperty: true }),
-  );
 
 const isTab = (event: KeyboardEvent) =>
   event.key === "Tab" && !event.defaultPrevented && !event.ctrlKey && !event.metaKey;
@@ -34,6 +24,7 @@ export function createHoverCardKeys({ floating, shown, trapsFocus }: HoverCardKe
   const goBackTo = (target: HTMLElement) => {
     const before = cameFrom?.isConnected && target.contains(cameFrom) ? cameFrom : target;
     before.focus({ preventScroll: true });
+    return before.contains(document.activeElement);
   };
 
   const pressedOnTheTarget = (event: KeyboardEvent) => {
@@ -50,13 +41,15 @@ export function createHoverCardKeys({ floating, shown, trapsFocus }: HoverCardKe
     const [target, card] = untrack(() => [floating.target(), floating.dropdown()] as const);
     if (!isTab(event) || target === undefined || card === undefined) return;
     if (untrack(trapsFocus)) return;
-    const stops = tabStopsIn(card);
-    const focused = document.activeElement;
+    const [focused] = event.composedPath();
+    const [last] = tabStopsIn(card, {
+      from: focused instanceof Element ? focused : undefined,
+      backwards: !event.shiftKey,
+    });
     if (event.shiftKey) {
-      if (focused !== card && focused !== stops[0]) return;
-      event.preventDefault();
-      goBackTo(target);
-    } else if (focused === stops.at(-1)) {
+      if (focused !== card && focused !== last) return;
+      if (goBackTo(target)) event.preventDefault();
+    } else if (focused === last) {
       goBackTo(target);
       passOverInThisPress(card);
     }

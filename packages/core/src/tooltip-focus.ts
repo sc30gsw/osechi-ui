@@ -4,7 +4,7 @@ import type { Floating } from "#/src/create-floating.ts";
 type FocusInput = {
   readonly floating: Floating;
   readonly arrived: () => void;
-  readonly left: () => void;
+  readonly left: (goesTo: EventTarget | null) => void;
 };
 
 export function createTooltipFocus({ floating, arrived, left }: FocusInput): void {
@@ -34,7 +34,7 @@ export function createTooltipFocus({ floating, arrived, left }: FocusInput): voi
       pageLostFocus = true;
       return;
     }
-    if (!pressMovesFocus && !isOurs(relatedTarget)) left();
+    if (!pressMovesFocus && !isOurs(relatedTarget)) left(relatedTarget);
   };
 
   createEffect(floating.target, (target) => {

@@ -8,6 +8,7 @@ type HoverInput = {
   readonly shown: () => boolean;
   readonly interactive: () => boolean;
   readonly holdsOnThePanel: () => boolean;
+  readonly leavesThePanelToTheFocus: boolean;
   readonly heedsTouch: () => boolean;
   readonly closesSoon: () => boolean;
   readonly entered: (touch: boolean) => void;
@@ -20,6 +21,7 @@ export function createTooltipHover({
   shown,
   interactive,
   holdsOnThePanel,
+  leavesThePanelToTheFocus,
   heedsTouch,
   closesSoon,
   entered,
@@ -112,13 +114,14 @@ export function createTooltipHover({
       entered(touches);
       followFrom(event);
     };
-    const hasTheFocus = () =>
+    const isTheFocusOnes = () =>
+      leavesThePanelToTheFocus &&
       [untrack(floating.target), panel].some((part) => part?.contains(document.activeElement));
     panel.addEventListener("pointerenter", noticePointer, { signal });
     panel.addEventListener(
       "mouseenter",
       (event) => {
-        if (closesSoon() || (untrack(shown) && !isIgnored() && !hasTheFocus())) holdFrom(event);
+        if (closesSoon() || (untrack(shown) && !isIgnored() && !isTheFocusOnes())) holdFrom(event);
       },
       { signal },
     );

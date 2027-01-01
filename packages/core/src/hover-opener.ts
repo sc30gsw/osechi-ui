@@ -20,6 +20,8 @@ type HoverOpenerInput = {
 type HoverOpener = {
   readonly now: () => TooltipState;
   readonly ask: (what: TooltipAsk, touch?: boolean) => void;
+  readonly moved: (touch: boolean, event: MouseEvent) => void;
+  readonly staysClosed: () => void;
   readonly rest: () => void;
 };
 
@@ -75,6 +77,12 @@ export function createHoverOpener({
     untrack(() => land(next, touch, what === "delay-ends"));
   };
 
+  const moved = (touch: boolean, event: MouseEvent) => {
+    const { controlled, disabled, opensOnHover } = untrack(settings);
+    const hears = opensOnHover && !controlled && !disabled;
+    if (hears && group?.isFirstToHear(event) !== false) ask("pointer-moves", touch);
+  };
+
   onCleanup(() => {
     disposed = true;
     clearTimeout(waiting);
@@ -84,5 +92,11 @@ export function createHoverOpener({
     if (now.opened) group?.opened(member, false);
   });
 
-  return { now: () => now, ask, rest: () => land(restingTooltip) };
+  return {
+    now: () => now,
+    ask,
+    moved,
+    staysClosed: () => land({ ...now, dismissed: true }),
+    rest: () => land(restingTooltip),
+  };
 }

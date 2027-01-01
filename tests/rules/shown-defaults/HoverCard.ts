@@ -3,6 +3,7 @@ import type * as Library from "#/packages/core/src/index.ts";
 export const hoverCardDefaults = {
   HoverCard: {
     closeDelay: "150",
+    closeOnClickOutside: "true",
     closeOnEscape: "true",
     initiallyOpened: "false",
     interactive: "false",

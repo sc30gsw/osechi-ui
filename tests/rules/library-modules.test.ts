@@ -592,11 +592,6 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads whether the chosen number is in view as the value changes, so that a list scrolls only to a number that is out of view",
   },
   {
-    file: "packages/core/src/hover-card-keys.ts",
-    reason:
-      "it reads which controls of the card are visible at each press of Tab, to find the one that Tab goes to",
-  },
-  {
     file: "packages/core/src/hover-card.tsx",
     reason:
       "it reads whether the target has a box as the browser tells that its place in view changed, to close the card of a target that is hidden",

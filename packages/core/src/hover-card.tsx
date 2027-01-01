@@ -1,14 +1,15 @@
+import { createClickOutside, createFocusReturn } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, omit, Show, untrack } from "solid-js";
 import { carrierOf } from "#/src/carried-styling.ts";
-import { hearEscape } from "#/src/hear-escape.ts";
 import { HoverCardContext, type HoverCardPart } from "#/src/hover-card-context.ts";
+import { createHoverCardEscape } from "#/src/hover-card-escape.ts";
+import { createHoverCardFocus } from "#/src/hover-card-focus.ts";
 import { createHoverCardKeys } from "#/src/hover-card-keys.ts";
 import { HoverCardGroup, useHoverCardGroup } from "#/src/hover-card-group.tsx";
 import { HoverCardTarget } from "#/src/hover-card-target.tsx";
 import { HoverCardDropdown } from "#/src/HoverCardDropdown.tsx";
 import { createHoverOpener } from "#/src/hover-opener.ts";
-import { answerEscape, isEscapeAnswered } from "#/src/modal-escape.ts";
 import { createOptionsOnceLoaded } from "#/src/options-once-loaded.ts";
 import type { StylesApiProps } from "#/src/part-props.ts";
 import { givenPartStyles } from "#/src/part-sources.ts";
@@ -36,9 +37,11 @@ export type HoverCardEvents = {
 
 type HoverCardOwnProps = Omit<
   PopoverOwnProps,
+  | "clickOutsideCapture"
   | "clickOutsideEvents"
   | "closeOnEscape"
   | "defaultOpened"
+  | "disabled"
   | "onChange"
   | "opened"
   | "returnFocus"
@@ -58,6 +61,10 @@ type HoverCardOwnProps = Omit<
   role?: "dialog" | "tooltip";
   /** On unless `false`: the target and the card have the ARIA attributes of `role`. */
   withRoles?: boolean;
+  /** Keeps the card closed. One that was open stays closed once `disabled` is off again. */
+  disabled?: boolean;
+  /** Hears a press outside in the capture phase, so an element that stops the propagation of its `pointerdown` does not hide it. */
+  clickOutsideCapture?: boolean;
   /** On unless `false`: Escape closes the card, wherever the focus is. Pressed inside the card, it gives focus back to where it was. */
   closeOnEscape?: boolean;
   /** Gives focus back to where it was each time the card closes. It does nothing while `focus` of `events` is on, as focus on the target would open the card again. */
@@ -76,6 +83,7 @@ export type HoverCardProps = HoverCardOwnProps &
 
 const hoverCardDefaults = {
   closeDelay: 150,
+  closeOnClickOutside: true,
   closeOnEscape: true,
   initiallyOpened: false,
   interactive: false,
@@ -130,66 +138,83 @@ function closeWithoutItsTarget(
   );
 }
 
+function closeOnAPressOutside({
+  card,
+  popover: { floating, shown, look },
+  ask,
+}: {
+  readonly card: LoadedHoverCardProps;
+  readonly popover: ReturnType<typeof usePopover>;
+  readonly ask: Opener["ask"];
+}): void {
+  const giveFocusBack = createFocusReturn({ opened: shown, shouldReturnFocus: false });
+  const giveLostFocusBack = () => {
+    if (document.activeElement === document.body && !untrack(shown)) giveFocusBack();
+  };
+  createClickOutside(
+    () => {
+      ask("outside-press");
+      if (untrack(() => look.returnFocus)) setTimeout(giveLostFocusBack);
+      untrack(() => card.onDismiss)?.();
+    },
+    outsideEvents,
+    () => [floating.target(), floating.dropdown()],
+    () => shown() && card.closeOnClickOutside,
+    () => look.clickOutsideCapture,
+  );
+}
+
 function Provided(props: {
   readonly card: LoadedHoverCardProps;
   readonly opener: Opener;
 }): JSX.Element {
   const theme = useTheme();
-  const group = useHoverCardGroup();
   const { opener, card } = untrack(() => props);
   const { ask, now } = opener;
-  const { floating, shown, dropdownId } = usePopover("HoverCard");
+  const popover = usePopover("HoverCard");
+  const { floating, shown, dropdownId, look } = popover;
   const describes = () => card.withRoles && card.role === "tooltip";
-  const holdsTheKeyboard = () => {
-    const focused = document.activeElement;
-    return (
-      focused?.matches(":focus-visible") === true &&
-      untrack(
-        () =>
-          eventsOf(card).opensOnFocus &&
-          [floating.target(), floating.dropdown()].some((part) => part?.contains(focused)),
-      )
-    );
-  };
+  const focus = createHoverCardFocus(floating);
+  const isHeldByTheFocus = () =>
+    now().opened && focus.isTheUsers() && untrack(() => eventsOf(card).opensOnFocus);
+  const isUnderThePointer = () => untrack(floating.dropdown)?.matches(":hover") === true;
 
   createTooltipHover({
     floating,
     shown,
     interactive: () => card.interactive,
     holdsOnThePanel: () => true,
+    leavesThePanelToTheFocus: false,
     heedsTouch: () => card.events?.touch ?? false,
     closesSoon: () => now().waits === "close",
     entered: (touch) => ask("pointer-enters", touch),
-    moved: (touch, event) => {
-      const hears = untrack(() => eventsOf(card).opensOnHover);
-      if (hears && group?.isFirstToHear(event) !== false) ask("pointer-moves", touch);
-    },
+    moved: opener.moved,
     left: (touch) => {
-      if (!now().opened || !holdsTheKeyboard()) ask("pointer-leaves", touch);
+      if (!isHeldByTheFocus()) ask("pointer-leaves", touch);
     },
   });
-  createHoverCardKeys({ floating, shown, trapsFocus: () => card.trapFocus ?? false });
+  createHoverCardKeys({ floating, shown, trapsFocus: () => look.trapFocus });
   createTooltipFocus({
     floating,
     arrived: () => ask("focus-arrives"),
-    left: () => ask("focus-leaves"),
-  });
-  createEffect(
-    () => shown() && card.closeOnEscape,
-    (listens) => {
-      if (!listens) return;
-      return hearEscape(
-        (event) => {
-          const isInside = untrack(floating.dropdown)?.contains(document.activeElement);
-          if (isInside === true || !now().opened || isEscapeAnswered(event)) return;
-          answerEscape(event);
-          ask("escape");
-          untrack(() => card.onDismiss)?.();
-        },
-        { beforeThePage: true },
-      );
+    left: (goesTo) => {
+      if (goesTo !== null || !isUnderThePointer()) ask("focus-leaves");
     },
-  );
+  });
+  createHoverCardEscape({
+    listens: () => shown() && card.closeOnEscape,
+    card: floating.dropdown,
+    escaped: () => {
+      ask("escape");
+      untrack(() => card.onDismiss)?.();
+    },
+  });
+  closeOnAPressOutside({ card, popover, ask });
+  createEffect(shown, (isShown) => {
+    if (isShown || !now().dismissed) return;
+    const [target, dropdown] = untrack(() => [floating.target(), floating.dropdown()] as const);
+    if (dropdown?.contains(document.activeElement)) target?.focus({ preventScroll: true });
+  });
   closeWithoutItsTarget(shown, floating.target, () => ask("target-goes"));
   describeWhile(() => shown() && describes(), floating.target, dropdownId);
 
@@ -207,8 +232,12 @@ function Provided(props: {
 
 function LoadedHoverCard(props: LoadedHoverCardProps): JSX.Element {
   const theme = useTheme();
+  const isDisabled = () => props.disabled === true;
   const [opened, setOpened] = createSignal(
-    untrack(() => props.initiallyOpened),
+    (before: boolean | undefined) => {
+      const mayStay = !isDisabled();
+      return before === undefined ? untrack(() => props.initiallyOpened) : mayStay && before;
+    },
     { ownedWrite: true },
   );
   const opener = createHoverOpener({
@@ -218,13 +247,20 @@ function LoadedHoverCard(props: LoadedHoverCardProps): JSX.Element {
     closeDelay: () => props.closeDelay,
     settings: () => ({
       controlled: false,
-      disabled: false,
+      disabled: isDisabled(),
       ...eventsOf(props),
       closeOnEscape: true,
       closeOnClickOutside: true,
     }),
     turns: setOpened,
   });
+  createEffect(
+    isDisabled,
+    (rests) => {
+      if (rests) opener.rest();
+    },
+    { defer: true },
+  );
   return (
     <Popover
       {...omit(props, ...ownKeys)}
@@ -234,10 +270,15 @@ function LoadedHoverCard(props: LoadedHoverCardProps): JSX.Element {
       }}
       styles={{ overlay: givenPartStyles(props, theme()).overlay }}
       clickOutsideEvents={outsideEvents}
-      opened={opened()}
+      closeOnClickOutside={false}
+      opened={opened() && !isDisabled()}
       returnFocus={props.returnFocus && !eventsOf(props).opensOnFocus}
       withRoles={props.withRoles && props.role === "dialog"}
-      onChange={(next) => opener.ask(next ? "agent-open" : "escape")}
+      onChange={(next) => opener.ask(next ? "agent-open" : "agent-close")}
+      onDismiss={() => {
+        opener.staysClosed();
+        props.onDismiss?.();
+      }}
     >
       <Provided card={props} opener={opener} />
     </Popover>

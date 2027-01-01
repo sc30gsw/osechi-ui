@@ -1,8 +1,9 @@
+import type { JSX } from "@solidjs/web";
 import { createSignal, flush, Show } from "solid-js";
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { server, userEvent } from "vite-plus/test/browser";
 import type { HoverCardProps, OsechiTheme } from "#/src/index.ts";
-import { atRest } from "#/tests/moments.ts";
+import { atRest, endsByHand, framesDrawn } from "#/tests/moments.ts";
 import {
   library,
   pointerRestsAway,
@@ -15,7 +16,8 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { HoverCard, Link, Modal, OsechiProvider } = library;
+const { HoverCard, Link, Modal, OsechiProvider, Popover } = library;
+const { createAgent } = await import("#/dist/headless.js");
 
 let gate: SolidDiagnosticsGate;
 
@@ -41,7 +43,9 @@ function passes(milliseconds: number) {
 
 const atOnce = { transitionProps: { duration: 0 } } as const;
 
-function cardPage(given: HoverCardProps = {}) {
+const personsName = { width: "100px", height: "40px" } as const;
+
+function cardPage(given: HoverCardProps = {}, content?: () => JSX.Element) {
   const [props, setProps] = createSignal(given);
   const [hasTarget, setHasTarget] = createSignal(true);
   const said: string[] = [];
@@ -61,12 +65,7 @@ function cardPage(given: HoverCardProps = {}) {
           {...props()}
         >
           <HoverCard.Target>
-            <button
-              data-testid="target"
-              style={{ width: "100px", height: "40px" }}
-              hidden={!hasTarget()}
-              type="button"
-            >
+            <button data-testid="target" style={personsName} hidden={!hasTarget()} type="button">
               Hana Sato
             </button>
           </HoverCard.Target>
@@ -78,6 +77,7 @@ function cardPage(given: HoverCardProps = {}) {
             <button data-testid="follow" type="button" onClick={says("follow")}>
               Follow
             </button>
+            {content?.()}
           </HoverCard.Dropdown>
         </HoverCard>
       </div>
@@ -618,4 +618,300 @@ test("a target that the app takes away closes the card, and the one that replace
   await card.closes();
   page.get("target").focus({ focusVisible: true });
   await card.opens();
+});
+
+const pressOutside = (page: Page) =>
+  void page.get("after").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+
+async function agentCloses() {
+  const agent = await createAgent();
+  const entry = agent.snapshot().find(({ component }) => component === "popover");
+  if (entry === undefined) throw new Error("the agent's snapshot has no card.");
+  await Promise.race([agent.act({ steps: [{ ref: entry.ref, action: "close" }] }), framesDrawn()]);
+}
+
+test.for([
+  ["a press outside", pressOutside],
+  ["an agent", agentCloses],
+] as const)("a card that %s closed opens again as the focus comes", async ([, closesIt]) => {
+  using page = cardPage({ initiallyOpened: true });
+  await page.opens();
+  await closesIt(page);
+  await page.closes();
+  await tabToTheTarget(page);
+  await page.opens();
+});
+
+test("a press outside that an element keeps to itself closes the card only with clickOutsideCapture", async () => {
+  using page = cardPage({ initiallyOpened: true });
+  page.get("after").addEventListener("pointerdown", (event) => event.stopPropagation());
+  await page.opens();
+  pressOutside(page);
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+  page.setProps({ clickOutsideCapture: true });
+  pressOutside(page);
+  await page.closes();
+});
+
+const noteField = () => <input data-testid="note" data-autofocus aria-label="Note" />;
+
+test("a card whose trapFocus took the focus into a text field closes as the mouse leaves, unless the user types in it", async () => {
+  using page = cardPage({ trapFocus: true }, noteField);
+  await pointerRestsOn(page.get("target"));
+  await expect.poll(() => document.activeElement === page.find("note")).toBe(true);
+  await pointerRestsAway();
+  await page.closes();
+  await pointerRestsOn(page.get("target"));
+  await page.opens();
+  await expect.poll(() => document.activeElement === page.find("note")).toBe(true);
+  await userEvent.keyboard("a");
+  await pointerRestsAway();
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+});
+
+test("a target of a disabled card leaves the open card of its group as it is and says nothing of its own", async () => {
+  const said: string[] = [];
+  using page = shown(() => (
+    <HoverCard.Group closeDelay={endsByHand}>
+      {(["hana", "ren"] as const).map((name, at) => (
+        <HoverCard {...atOnce} disabled={name === "ren"} onOpen={() => void said.push(name)}>
+          <HoverCard.Target>
+            <button
+              data-testid={name}
+              style={{ position: "absolute", left: `${60 + 160 * at}px`, top: "120px" }}
+              type="button"
+            >
+              {name}
+            </button>
+          </HoverCard.Target>
+          <HoverCard.Dropdown data-testid={`${name}-card`}>{name}</HoverCard.Dropdown>
+        </HoverCard>
+      ))}
+    </HoverCard.Group>
+  ));
+  const hana = stateOf(page.find, "hana-card");
+  await pointerRestsOn(page.get("hana"));
+  await hana.opens();
+  await pointerRestsOn(page.get("ren"));
+  await atRest();
+  expect(hana.isOpen()).toBe(true);
+  expect(said).toEqual(["hana"]);
+  expect(page.get("ren").getAttribute("aria-expanded")).toBe("false");
+  expect(page.get("ren").hasAttribute("aria-controls")).toBe(false);
+});
+
+test("a card that is disabled while it is open closes, and stays closed once it is enabled", async () => {
+  using page = cardPage();
+  await pointerRestsOn(page.get("target"));
+  await page.opens();
+  page.setProps({ disabled: true });
+  await page.closes();
+  expect(page.said).toEqual(["open", "close"]);
+  expect(page.get("target").getAttribute("aria-expanded")).toBe("false");
+  await pointerRestsAway();
+  page.setProps({ disabled: false });
+  await atRest();
+  expect(page.isOpen()).toBe(false);
+  await pointerRestsOn(page.get("target"));
+  await page.opens();
+});
+
+test("a card that starts open and disabled says it is closed, and shows once it is enabled", async () => {
+  using page = cardPage({ initiallyOpened: true, disabled: true });
+  await atRest();
+  expect(page.isOpen()).toBe(false);
+  expect(page.get("target").getAttribute("aria-expanded")).toBe("false");
+  page.setProps({ disabled: false });
+  await page.opens();
+});
+
+test("Shift+Tab goes back out of the card of a target that takes no focus", async () => {
+  using page = shown(() => (
+    <>
+      <button data-testid="before" type="button">
+        Before
+      </button>
+      <HoverCard {...atOnce} initiallyOpened>
+        <HoverCard.Target>
+          <span data-testid="target" role="img" aria-label="Hana Sato">
+            H
+          </span>
+        </HoverCard.Target>
+        <HoverCard.Dropdown data-testid="card">
+          <button data-testid="follow" type="button">
+            Follow
+          </button>
+        </HoverCard.Dropdown>
+      </HoverCard>
+    </>
+  ));
+  await stateOf(page.find, "card").opens();
+  page.get("follow").focus({ focusVisible: true });
+  await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+  expect(document.activeElement).toBe(page.get("before"));
+});
+
+test("Escape closes the card in a card first, with the focus in neither", async () => {
+  using page = cardPage({ initiallyOpened: true }, () => (
+    <HoverCard {...atOnce} closeDelay={0}>
+      <HoverCard.Target>
+        <span data-testid="team" role="img" aria-label="Team">
+          T
+        </span>
+      </HoverCard.Target>
+      <HoverCard.Dropdown data-testid="team-card">Calendar</HoverCard.Dropdown>
+    </HoverCard>
+  ));
+  const team = stateOf(page.find, "team-card");
+  await page.opens();
+  await pointerRestsOn(page.get("team"));
+  await team.opens();
+  await userEvent.keyboard("{Escape}");
+  await team.closes();
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+  await userEvent.keyboard("{Escape}");
+  await page.closes();
+});
+
+function joinButton() {
+  const [joins, setJoins] = createSignal(0);
+  return {
+    replaceIt: () => {
+      setJoins((before) => before + 1);
+      flush();
+    },
+    view: () => (
+      <Show when={`Join ${joins()}`} keyed>
+        {(name) => (
+          <button data-testid="join" type="button" onClick={() => setJoins((before) => before + 1)}>
+            {name}
+          </button>
+        )}
+      </Show>
+    ),
+  };
+}
+
+test("a pressed button that the app replaces leaves the card open under the mouse, and it closes as the mouse leaves", async () => {
+  using page = cardPage({}, joinButton().view);
+  await pointerRestsOn(page.get("target"));
+  await page.opens();
+  await atRest();
+  await userEvent.click(page.get("join"));
+  await expect.poll(() => page.get("join").textContent).toBe("Join 1");
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+  await pointerRestsAway();
+  await page.closes();
+});
+
+test("a focused button that the app replaces leaves a card from the keyboard open under the mouse, and it closes as the mouse leaves", async () => {
+  const join = joinButton();
+  using page = cardPage({}, join.view);
+  await tabToTheTarget(page);
+  await page.opens();
+  await atRest();
+  await pointerRestsOn(page.get("card"));
+  page.get("join").focus({ focusVisible: true });
+  join.replaceIt();
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+  await pointerRestsAway();
+  await page.closes();
+});
+
+test.for([0, 50])(
+  "Escape after a press in a card from the mouse gives the focus to the target, which stays closed, with an exit of %i ms",
+  async (exitDuration) => {
+    using page = cardPage({ transitionProps: { duration: 0, exitDuration } });
+    await pointerRestsOn(page.get("target"));
+    await page.opens();
+    await atRest();
+    await userEvent.click(page.get("follow"));
+    page.get("follow").focus();
+    await userEvent.keyboard("{Escape}");
+    await page.closes();
+    await expect.poll(() => page.find("card")).toBeNull();
+    expect(document.activeElement).toBe(page.get("target"));
+    expect(page.isOpen()).toBe(false);
+  },
+);
+
+const sizes = (checked: string) => () => (
+  <fieldset>
+    {["small", "medium", "large"].map((size) => (
+      <label>
+        <input data-testid={size} type="radio" name="size" checked={size === checked} />
+        {size}
+      </label>
+    ))}
+  </fieldset>
+);
+
+test("Tab stops at the checked radio of a group at the end of the card, then goes on after the target", async () => {
+  using page = cardPage({}, sizes("medium"));
+  await tabToTheTarget(page);
+  await page.opens();
+  for (const at of ["profile", "follow", "medium", "after"]) {
+    await pressTab();
+    expect(document.activeElement).toBe(page.get(at));
+  }
+  await page.closes();
+});
+
+test("trapFocus from the theme's Popover keeps Tab in the card", async () => {
+  const theme: OsechiTheme = {
+    components: { Popover: Popover.extend({ defaultProps: { trapFocus: true } }) },
+  };
+  using page = shown(() => (
+    <OsechiProvider theme={theme}>
+      <HoverCard {...atOnce}>
+        <HoverCard.Target>
+          <button data-testid="target" type="button">
+            Hana Sato
+          </button>
+        </HoverCard.Target>
+        <HoverCard.Dropdown data-testid="card">
+          <button data-testid="follow" type="button">
+            Follow
+          </button>
+          <button data-testid="write" type="button">
+            Write
+          </button>
+        </HoverCard.Dropdown>
+      </HoverCard>
+      <button data-testid="after" type="button">
+        After
+      </button>
+    </OsechiProvider>
+  ));
+  page.get("target").focus({ focusVisible: true });
+  await expect.poll(() => document.activeElement === page.find("follow")).toBe(true);
+  for (const at of ["write", "follow"]) {
+    await userEvent.keyboard("{Tab}");
+    expect(document.activeElement).toBe(page.get(at));
+  }
+});
+
+test("a card that is on its way out takes no press, which goes to the page under it, and stays closed", async () => {
+  using page = cardPage({ transitionProps: { duration: 0, exitDuration: endsByHand } });
+  await pointerRestsOn(page.get("target"));
+  await page.opens();
+  await atRest();
+  const { left, top } = boxOf(page.get("card"));
+  await userEvent.keyboard("{Escape}");
+  await page.closes();
+  const pressed: (EventTarget | null)[] = [];
+  const hears = ({ target }: Event) => void pressed.push(target);
+  document.addEventListener("mousedown", hears, { once: true });
+  onTestFinished(() => document.removeEventListener("mousedown", hears));
+  await userEvent.click(document.documentElement, { position: { x: left + 20, y: top + 20 } });
+  expect(page.find("card")?.hasAttribute("data-ending-style")).toBe(true);
+  expect(pressed).toHaveLength(1);
+  expect(pressed.some((at) => at instanceof Node && page.get("card").contains(at))).toBe(false);
+  await framesDrawn();
+  expect(page.isOpen()).toBe(false);
 });

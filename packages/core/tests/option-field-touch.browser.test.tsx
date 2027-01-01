@@ -6,7 +6,7 @@ import type * as Library from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { Autocomplete, Select } = (await import("#/dist/index.js")) as typeof Library;
+const { Autocomplete, FileInput, Select } = (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -55,4 +55,9 @@ test.each(pressables)(
 test.each(pressables)(
   "on a touch screen a finger has 40px or more for %s of Select",
   givesAFingerRoom(() => <Select {...opened} defaultValue="Osaka" data={cities} />),
+);
+
+test.each([pressables[1]])(
+  "on a touch screen a finger has 40px or more for %s of FileInput",
+  givesAFingerRoom(() => <FileInput clearable defaultValue={new File(["a"], "tea.png")} />),
 );

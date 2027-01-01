@@ -483,6 +483,23 @@ test("dismissing an opened Modal turns opened off and typing its label does not 
   expect(code(host)).toContain('label="Account"');
 });
 
+test("Skip in an active Tour turns active off", async () => {
+  const host = mount("Tour");
+  openEveryGroup(host);
+  const active = page.elementLocator(host).getByRole("switch", { name: "active", exact: true });
+  const tooltip = () => document.querySelector(".osechi-Tour-tooltip");
+
+  await userEvent.click(active);
+  flush();
+  await expect.poll(() => tooltip()?.checkVisibility()).toBe(true);
+
+  await userEvent.click(page.getByRole("button", { name: "Skip", exact: true }));
+  flush();
+  await expect.poll(tooltip).toBeNull();
+  expect((active.element() as HTMLInputElement).checked).toBe(false);
+  expect(code(host)).not.toContain("<Tour active");
+});
+
 test("PreviewOf tracks each prop independently so changing label updates the dialog in place and does not show a hidden one again", async () => {
   const input = inputOf("Modal");
   const [label, setLabel] = createSignal("Settings");

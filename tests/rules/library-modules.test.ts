@@ -557,6 +557,20 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads where the target and the tooltip are as the pointer leaves one of them, to keep the way between the two open",
   },
   {
+    file: "packages/core/src/tour-measure.ts",
+    reason:
+      "it reads where the target, the tooltip and a beacon are in each frame a step shows, so that the tour stays with a target that moves for any reason, such as a scroll, a zoom or an animation around it",
+  },
+  {
+    file: "packages/core/src/tour-placement.ts",
+    reason: "it reads the size of the page in each frame that places a tooltip or a beacon",
+  },
+  {
+    file: "packages/core/src/tour-target.ts",
+    reason:
+      "it reads as a step opens whether its target is all in view of the window and of each box that scrolls around it, so that a target in view is not scrolled",
+  },
+  {
     file: "packages/core/src/TooltipFloating.tsx",
     reason:
       "it reads the size of the tooltip and of the page each time the pointer moves, to keep the tooltip in view",
@@ -1055,6 +1069,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     alone: true,
     reason:
       "a tooltip takes no focus, and forced colours drop its shadow, so a line of the text colour is its only edge there",
+  },
+  {
+    file: "packages/core/src/TourTooltip.tsx",
+    property: "outline",
+    value: '{default:null,":focus":{default:"none",[forcedColors]:edge},[forcedColors]:edge}',
+    alone: true,
+    reason:
+      "the tooltip is no control and no tab stop: the tour moves focus to it as a step opens, and a ring around the whole surface would point at nothing a user can press. Forced colours drop its shadow, so a line of the text colour is its only edge there",
   },
   {
     file: "packages/dates/src/TimePicker.tsx",

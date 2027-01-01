@@ -315,7 +315,11 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
   const classes = classesOf(element).filter(
     (found) =>
       (drawer === undefined ||
-        !(writesItsVariable(drawer.component, found) || stylePropClasses.has(found))) &&
+        !(
+          writesItsVariable(drawer.component, found) ||
+          stylePropClasses.has(found) ||
+          paintsItsColour(drawer.component, found)
+        )) &&
       (wrapped === undefined ||
         !(
           writesItsVariable(wrapped, found) ||
@@ -547,7 +551,7 @@ function expectNothingFrom(
 }
 
 test.each(servedComponents)(
-  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
+  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element, and renders nothing for a 0 or a text given to a prop that takes members",
   { tags: ["rule:exported-component-reads-prop"] },
   (name, { elementProps, hiddenBy, props, refusesAs }) => {
     const rendered = Object.keys(elementProps);
@@ -559,6 +563,15 @@ test.each(servedComponents)(
             () => render(name, { [prop]: other }),
             `${prop}={${JSON.stringify(other)}}`,
           ).toThrow(`${refusesAs} takes one element`);
+        }
+        continue;
+      }
+      if (kind === "members") {
+        const without = render(name, { [prop]: undefined });
+        for (const other of [0, "plain words", ...valuesThePlatformRendersNothingFor]) {
+          expect(render(name, { [prop]: other }), `${prop}={${JSON.stringify(other)}}`).toBe(
+            without,
+          );
         }
         continue;
       }

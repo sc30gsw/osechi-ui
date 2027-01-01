@@ -181,6 +181,15 @@ export { Title, type TitleProps } from "#/src/Title.tsx";
 export { Toggle, type ToggleProps } from "#/src/Toggle.tsx";
 export { Tooltip, type TooltipProps } from "#/src/Tooltip.tsx";
 export { TooltipFloating, type TooltipFloatingProps } from "#/src/TooltipFloating.tsx";
+export { Tour, type TourProps } from "#/src/Tour.tsx";
+export { TourBeacon, type TourBeaconProps } from "#/src/TourBeacon.tsx";
+export { TourBody, type TourBodyProps } from "#/src/TourBody.tsx";
+export { TourCloseButton, type TourCloseButtonProps } from "#/src/TourCloseButton.tsx";
+export { TourNavigation, type TourNavigationProps } from "#/src/TourNavigation.tsx";
+export { TourOverlay, type TourOverlayProps } from "#/src/TourOverlay.tsx";
+export { TourRoot, type TourRootProps } from "#/src/TourRoot.tsx";
+export { TourTitle, type TourTitleProps } from "#/src/TourTitle.tsx";
+export { TourTooltip, type TourTooltipProps } from "#/src/TourTooltip.tsx";
 export { Tree, type TreeProps } from "#/src/Tree.tsx";
 export { UnstyledButton, type UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
 export { VisuallyHidden, type VisuallyHiddenProps } from "#/src/VisuallyHidden.tsx";
@@ -305,6 +314,7 @@ export {
   type OsechiThemeOther,
 } from "#/src/create-theme.ts";
 export { createTimer, type TimerController, type TimerOptions } from "#/src/create-timer.ts";
+export { createTour, type TourControls } from "#/src/create-tour.ts";
 export { createTree } from "#/src/create-tree.ts";
 export {
   createVirtualRows,
@@ -445,6 +455,13 @@ export { type TooltipEvents, type TooltipMiddlewares } from "#/src/tooltip-base.
 export { TooltipGroup, type TooltipGroupProps } from "#/src/tooltip-group.tsx";
 export { type TooltipTransitionProps } from "#/src/tooltip-motion.ts";
 export { type TooltipTarget } from "#/src/tooltip-target.ts";
+export { type TourTransitionProps } from "#/src/tour-base.ts";
+export { type TourTargetRect } from "#/src/tour-hole.ts";
+export { type TourLabels } from "#/src/tour-labels.ts";
+export { type TourPosition } from "#/src/tour-placement.ts";
+export { type TourMode } from "#/src/tour-states.ts";
+export { TourStep, type TourStepProps } from "#/src/tour-step.ts";
+export { type TourTarget } from "#/src/tour-target.ts";
 export { Transition, type TransitionProps } from "#/src/transition.tsx";
 export { type TransitionName, type TransitionStyles } from "#/src/transitions.ts";
 export {

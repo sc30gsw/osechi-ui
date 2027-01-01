@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, Errored, flush, For, onCleanup, Show, untrack } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { commands, userEvent } from "vite-plus/test/browser";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
 const { Stepper } = library;
@@ -350,6 +350,18 @@ test("Tab goes from step to step past the ones that take no press, Enter and Spa
   expect(document.activeElement).toBe(first);
   await userEvent.keyboard(" ");
   await expect.poll(() => active(page)).toBe("1a");
+});
+
+test("a press held near the edge of a wide step selects it", async () => {
+  using page = shown(() => (
+    <Stepper>
+      <Stepper.Step label="a" />
+      <Stepper.Step label="b" miw={300} data-wide="" />
+    </Stepper>
+  ));
+  await commands.holdNearTheEdge("[data-wide]");
+  await commands.releasePress();
+  await expect.poll(() => active(page)).toBe("2b");
 });
 
 function* mediaRulesIn(rules: CSSRuleList): Generator<CSSMediaRule> {

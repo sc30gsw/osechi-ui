@@ -1356,6 +1356,40 @@ describe("the check of a pull request", () => {
     },
   );
 
+  test.for([
+    {
+      what: "gains a key that only files of the branch name",
+      key: "logo",
+      gone: false,
+      all: false,
+    },
+    { what: "gains a key that another file names", key: "icon", gone: false, all: true },
+    { what: "loses a key", key: "logo", gone: true, all: true },
+  ])(
+    "a list of element keys that $what makes every reader of the library run: $all",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async ({ key, gone, all }) => {
+      const keys = "packages/core/src/defaults.ts";
+      const reader = "tests/reads-the-keys.test.ts";
+      const added = "tests/reads-the-new-part.test.ts";
+      commitOnBase("main", "origin", {
+        [keys]: 'export type Key =\n  | "label";\nexport const unfilled = {\n  label: true,\n};\n',
+        [reader]: `import "../${keys}";`,
+        "packages/core/src/Shown.ts": "export const shown = { icon: 1 };",
+      });
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({
+        [keys]: `export type Key =\n  | "${key}"${gone ? "" : '\n  | "label"'};\nexport const unfilled = {\n  label: true,\n  ${key}: true,\n};\n`,
+        "packages/core/src/Added.ts": `import "#/src/defaults.ts";\nexport const added = { ${key}: 1 };`,
+        [added]: 'import "../packages/core/src/Added.ts";',
+      });
+      const { files, execute } = running();
+      expect(await related("main", execute)).toEqual([]);
+      expect(files["changed tests"]).toEqual([added]);
+      expect((files["related tests"] ?? []).includes(reader)).toBe(all);
+    },
+  );
+
   test(
     "the scene and the contrast exceptions of a new part play no story of another part, and those of an old part, added or edited, play every story",
     { tags: ["rule:pull-request-record-repeated"] },

@@ -12,7 +12,7 @@ import {
 } from "#/scripts/section-reach.ts";
 import { sharedPropTypes } from "#/scripts/component-props.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { gitRun } from "#/scripts/git.ts";
+import { git, gitRun } from "#/scripts/git.ts";
 import { fileNamedBy, posix } from "#/scripts/subpath.ts";
 import { descendants, importsOf as importsIn, parseText, ts } from "#/scripts/syntax.ts";
 import {
@@ -571,6 +571,8 @@ function reachedByBuild(
 }
 
 const contrastExceptions = "tests/support/contrast-exceptions";
+const elementKeys = "packages/core/src/defaults.ts";
+const keyLine = /^\+\s+(?:\| "(\w+)";?|(\w+): (?:true|"text"),)$/;
 const gainsOnly = new Set(["package.json", "pnpm-lock.yaml"]);
 
 function losesLines(root: string, base: string, file: string): boolean {
@@ -618,6 +620,37 @@ function readByEveryTestIn(root: string, base: string, changed: readonly string[
   );
 }
 
+function onlyGainsUnusedKeys(root: string, base: string, changed: readonly string[]): boolean {
+  if (losesLines(root, base, elementKeys)) return false;
+  const diff = git(["diff", "--unified=0", base, "--", elementKeys], { cwd: root });
+  const added = diff.split("\n").filter((line) => /^\+(?!\+\+ )/.test(line));
+  const keys = added.map((line) => keyLine.exec(line)?.slice(1).find(Boolean));
+  return keys.every(
+    (key) =>
+      key !== undefined &&
+      gitRun(
+        [
+          "grep",
+          "--quiet",
+          "--word-regexp",
+          "--fixed-strings",
+          key,
+          "--",
+          "*.ts",
+          "*.tsx",
+          ...changed.map((file) => `:!${file}`),
+        ],
+        { cwd: root },
+      ).status === 1,
+  );
+}
+
+function reachingIn(root: string, base: string, changed: readonly string[]): readonly string[] {
+  return changed.includes(elementKeys) && onlyGainsUnusedKeys(root, base, changed)
+    ? changed.filter((file) => file !== elementKeys)
+    : changed;
+}
+
 function ofNewPartsIn(root: string, base: string, changed: readonly string[]) {
   const isAdded = (file: string) =>
     existsSync(join(root, file)) &&
@@ -650,8 +683,9 @@ function testsAt(root: string): string[] {
 export function unreachedIn(
   root: string,
   base: string,
-  changed: readonly string[],
+  edited: readonly string[],
 ): readonly string[] {
+  const changed = reachingIn(root, base, edited);
   const readByAll = readByEveryTestIn(root, base, changed);
   const isReadByAll = (file: string) =>
     readByAll.includes(file) ||
@@ -680,7 +714,8 @@ export function unreachedIn(
   );
 }
 
-export function factsOf(root: string, base: string, changed: readonly string[]): Facts {
+export function factsOf(root: string, base: string, edited: readonly string[]): Facts {
+  const changed = reachingIn(root, base, edited);
   const graph = importGraphOf(root, base, changed);
   const graphWithTypes = importGraphOf(root, base, changed, "and of types");
   const files = testsAt(root);

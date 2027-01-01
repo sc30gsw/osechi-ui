@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
-import { fullColor, hueChannel, hueOverlays } from "#/src/color-channels.ts";
+import { hueChannel, hueOverlays, hueThumb } from "#/src/color-channels.ts";
 import { colorSliderLook } from "#/src/color-slider-look.ts";
 import {
   colorSliderKeys,
@@ -35,20 +35,30 @@ export type HueSliderProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<HueSliderProps>(hueSliderVariables)({ focusable: true, size: "md" });
+const defaults = defaultsOf<HueSliderProps>(hueSliderVariables)({
+  focusable: true,
+  look: "thick",
+  size: "md",
+});
 
 export function HueSlider(rawProps: HueSliderProps) {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts(hueSliderVariables, styles, props, {
     keep: colorSliderKeys,
     variables: { "cp-thumb-size": () => (isNamedSize(props.size) ? undefined : props.size) },
-    mod: () => [sizeMod(props.size), { hue: true }],
+    mod: () => [sizeMod(props.size), { hue: true, look: props.look }],
     ring: colorSliderRings,
   });
   const slider = createColorSlider({ props, ...hueChannel });
   return (
     <div {...root} {...slider.attributes} ref={slider.ref} onKeyDown={slider.onKeyDown}>
-      <ColorSliderTrack slider={slider} part={part} overlays={hueOverlays} thumbColor={fullColor} />
+      <ColorSliderTrack
+        slider={slider}
+        part={part}
+        overlays={hueOverlays}
+        look={props.look}
+        thumbStyle={hueThumb}
+      />
     </div>
   );
 }

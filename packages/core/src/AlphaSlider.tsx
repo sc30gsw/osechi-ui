@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
 import { alphaSliderVariables } from "#/src/AlphaSlider.variables.ts";
-import { alphaChannel, alphaOverlays } from "#/src/color-channels.ts";
+import { alphaChannel, alphaOverlays, alphaThumb } from "#/src/color-channels.ts";
 import { colorSliderLook } from "#/src/color-slider-look.ts";
 import {
   colorSliderKeys,
@@ -39,6 +39,7 @@ export type AlphaSliderProps = ElementProps<
 
 const defaults = defaultsOf<AlphaSliderProps>(alphaSliderVariables)({
   focusable: true,
+  look: "thick",
   size: "md",
 });
 
@@ -47,13 +48,19 @@ export function AlphaSlider(rawProps: AlphaSliderProps) {
   const { root, part } = createParts(alphaSliderVariables, styles, props, {
     keep: [...colorSliderKeys, "color"],
     variables: { "cp-thumb-size": () => (isNamedSize(props.size) ? undefined : props.size) },
-    mod: () => [sizeMod(props.size), { alpha: true }],
+    mod: () => [sizeMod(props.size), { alpha: true, look: props.look }],
     ring: colorSliderRings,
   });
   const slider = createColorSlider({ props, ...alphaChannel });
   return (
     <div {...root} {...slider.attributes} ref={slider.ref} onKeyDown={slider.onKeyDown}>
-      <ColorSliderTrack slider={slider} part={part} overlays={alphaOverlays(props.color)} />
+      <ColorSliderTrack
+        slider={slider}
+        part={part}
+        overlays={alphaOverlays(props.color)}
+        look={props.look}
+        thumbStyle={(alpha) => (props.look === "thin" ? alphaThumb(props.color, alpha) : {})}
+      />
     </div>
   );
 }

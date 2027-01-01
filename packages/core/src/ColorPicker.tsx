@@ -12,6 +12,7 @@ import {
   fullColor,
   hueChannel,
   hueOverlays,
+  hueThumb,
 } from "#/src/color-channels.ts";
 import { nestedSliderLook } from "#/src/color-slider-look.ts";
 import { colorSliderRings, ColorSliderTrack, createColorSlider } from "#/src/color-slider.tsx";
@@ -290,7 +291,7 @@ export function ColorPicker(rawProps: ColorPickerProps): JSX.Element {
                 slider={hue}
                 part={part}
                 overlays={hueOverlays}
-                thumbColor={fullColor}
+                thumbStyle={hueThumb}
               />
             </div>
             <Show when={hasAlpha()}>

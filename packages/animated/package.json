@@ -29,11 +29,14 @@
   },
   "devDependencies": {
     "@osechi/core": "workspace:*",
+    "@osechi/primitives": "workspace:*",
     "@solidjs/web": "catalog:",
+    "@stylexjs/stylex": "catalog:",
     "solid-js": "catalog:"
   },
   "peerDependencies": {
     "@osechi/core": "workspace:*",
+    "@osechi/primitives": "workspace:*",
     "@solidjs/web": "^2.0.6",
     "solid-js": "^2.0.6"
   }

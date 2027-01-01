@@ -426,6 +426,9 @@ importers:
 
   apps/configurator:
     dependencies:
+      '@osechi/animated':
+        specifier: workspace:*
+        version: link:../../packages/animated
       '@osechi/carousel':
         specifier: workspace:*
         version: link:../../packages/carousel
@@ -454,6 +457,9 @@ importers:
 
   apps/playground:
     dependencies:
+      '@osechi/animated':
+        specifier: workspace:*
+        version: link:../../packages/animated
       '@osechi/carousel':
         specifier: workspace:*
         version: link:../../packages/carousel
@@ -509,6 +515,9 @@ importers:
 
   apps/storybook:
     dependencies:
+      '@osechi/animated':
+        specifier: workspace:*
+        version: link:../../packages/animated
       '@osechi/carousel':
         specifier: workspace:*
         version: link:../../packages/carousel
@@ -610,9 +619,15 @@ importers:
       '@osechi/core':
         specifier: workspace:*
         version: link:../core
+      '@osechi/primitives':
+        specifier: workspace:*
+        version: link:../primitives
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.6(solid-js@2.0.6)
+      '@stylexjs/stylex':
+        specifier: 'catalog:'
+        version: 0.19.2
       solid-js:
         specifier: 'catalog:'
         version: 2.0.6

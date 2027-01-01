@@ -1,0 +1,86 @@
+import { createSignal, flush } from "solid-js";
+import { expect, test } from "vite-plus/test";
+import { booleanIn, recordIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
+import {
+  modelGraph,
+  takeEveryStepFromAStart,
+  varsOf,
+} from "../../primitives/tests/support/model-graph.ts";
+import { clockByHand, pageVisibility, undoButton } from "#/tests/support/undo-button.tsx";
+
+const graph = await modelGraph("formal/undo-button/UndoButton.tla.ts");
+const where = "the undo replay";
+const duration = 1_000_000;
+
+function modelledButton(vars: Vars, passes: (ms: number) => void) {
+  const [disabled, setDisabled] = createSignal(false);
+  const undo = undoButton({
+    once: booleanIn(vars.once, where),
+    undoDuration: booleanIn(vars.hasAnEnd, where) ? duration : null,
+    get disabled() {
+      return disabled();
+    },
+  });
+  const steps: Readonly<Record<string, () => void>> = {
+    press: undo.press,
+    aMomentPasses: () => passes(300),
+    timeIsUp: () => {
+      if (undo.phase() === "undoable") passes(duration);
+    },
+    labelRests: () => passes(2000),
+    pointerComes: undo.pointerComes,
+    pointerLeaves: undo.pointerLeaves,
+    focusComes: undo.focusComes,
+    focusLeaves: undo.focusLeaves,
+    pageHides: () => pageVisibility("hidden"),
+    pageShows: () => pageVisibility("visible"),
+    appDisables: () => {
+      setDisabled(true);
+      flush();
+      setDisabled(false);
+      flush();
+    },
+    leavesThePage: undo.dispose,
+  };
+  return { ...undo, steps };
+}
+
+function answersIn(calls: readonly string[]): boolean {
+  return calls.every((call, at) => (call === "act") === (at % 2 === 0));
+}
+
+test.each(
+  graph.initial.map(
+    (start) =>
+      [booleanIn(start.vars.once, where), booleanIn(start.vars.hasAnEnd, where), start] as const,
+  ),
+)(
+  "with once %s and an end %s a button takes every step of the undo model: what it shows, whether its time runs and the calls it makes are the model's",
+  async (_once, _hasAnEnd, first) => {
+    const passes = clockByHand();
+    const taken = await takeEveryStepFromAStart(
+      { ...graph, initial: [first] },
+      async ({ start, steps, edge }) => {
+        const button = modelledButton(start.vars, passes);
+        for (const { label } of steps) button.steps[label]?.();
+        const { state, isOnThePage } = varsOf(graph, edge.to);
+        const { phase, holds } = recordIn(state, where);
+        const walked = steps.map(({ label }) => label).join(", ");
+        const calls = [...button.calls];
+        const shown = [button.phase(), button.isCounting()];
+        if (booleanIn(isOnThePage, where)) button.dispose();
+        pageVisibility("visible");
+        expect(answersIn(calls), walked).toBe(true);
+        expect(calls.length % 2, walked).toBe(phase === "undoable" ? 1 : 0);
+        if (!booleanIn(isOnThePage, where)) return;
+        expect(shown, walked).toEqual([
+          stringIn(phase, where),
+          booleanIn(start.vars.hasAnEnd, where) &&
+            phase === "undoable" &&
+            !Object.values(recordIn(holds, where)).includes(true),
+        ]);
+      },
+    );
+    expect(taken).toBeGreaterThan(300);
+  },
+);

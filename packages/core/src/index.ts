@@ -130,6 +130,7 @@ export { ModalHeader, type ModalHeaderProps } from "#/src/ModalHeader.tsx";
 export { ModalOverlay, type ModalOverlayProps } from "#/src/ModalOverlay.tsx";
 export { ModalRoot, type ModalRootProps } from "#/src/ModalRoot.tsx";
 export { ModalTitle, type ModalTitleProps } from "#/src/ModalTitle.tsx";
+export { MultiSelect, type MultiSelectProps } from "#/src/MultiSelect.tsx";
 export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { NavLink, type NavLinkProps } from "#/src/NavLink.tsx";
 export { Notification, type NotificationProps } from "#/src/Notification.tsx";
@@ -345,6 +346,12 @@ export {
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
 export {
+  createMultiSelect,
+  type MultiSelectStore,
+  type MultiSelectStoreOptions,
+} from "#/src/create-multi-select.ts";
+export { type PillReorderProps } from "#/src/create-pills-reorder.ts";
+export {
   createPinInput,
   type PinInputController,
   type PinInputOptions,
@@ -463,6 +470,7 @@ export {
 export { type PersonaSize } from "#/src/persona-size.ts";
 export { type PersonaTextLevel } from "#/src/persona-text-level.ts";
 export { type PillSize } from "#/src/pill-sizes.ts";
+export { type RenderedPill } from "#/src/pills-control.tsx";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";
 export { type PopoverTransitionProps } from "#/src/popover-base.ts";
 export {

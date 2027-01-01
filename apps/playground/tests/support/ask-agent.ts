@@ -16,7 +16,16 @@ export function asksToClear(page: Page, label: string) {
   return acts(page, label, "clear", []);
 }
 
-function acts(page: Page, label: string, asked: "setValue" | "clear", given: readonly unknown[]) {
+export function asksToCheck(page: Page, label: string, checked: boolean) {
+  return acts(page, label, "setChecked", [checked]);
+}
+
+function acts(
+  page: Page,
+  label: string,
+  asked: "setValue" | "setChecked" | "clear",
+  given: readonly unknown[],
+) {
   return page.evaluate(
     async ([module, name, action, args]) => {
       const { createAgent }: { createAgent: typeof CreateAgent } = await import(module);
@@ -25,7 +34,7 @@ function acts(page: Page, label: string, asked: "setValue" | "clear", given: rea
         steps: [{ ref: name, action, args: [...args] }],
       });
       const seen = agent.snapshot().find((entry) => entry.label === name);
-      return { ok, value: seen?.value };
+      return { ok, value: seen?.value, checked: seen?.checked };
     },
     [headless, label, asked, given] as const,
   );

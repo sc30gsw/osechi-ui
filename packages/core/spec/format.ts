@@ -210,6 +210,7 @@ export const lookProperties = {
   color: "colour",
   "column-gap": "text",
   cursor: "text",
+  fill: "colour",
   "flex-grow": "text",
   "font-size": "text",
   "font-weight": "text",

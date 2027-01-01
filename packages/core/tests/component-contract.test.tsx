@@ -558,6 +558,13 @@ function expectNothingFrom(
   }
 }
 
+function expectOnlyMembersFrom(prop: string, renderedWith: (value: unknown) => string): void {
+  const without = renderedWith(undefined);
+  for (const other of [0, "plain words", ...valuesThePlatformRendersNothingFor]) {
+    expect(renderedWith(other), `${prop}={${JSON.stringify(other)}}`).toBe(without);
+  }
+}
+
 test.each(servedComponents)(
   "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element, and renders nothing for a 0 or a text given to a prop that takes members",
   { tags: ["rule:exported-component-reads-prop"] },
@@ -575,12 +582,7 @@ test.each(servedComponents)(
         continue;
       }
       if (kind === "members") {
-        const without = render(name, { [prop]: undefined });
-        for (const other of [0, "plain words", ...valuesThePlatformRendersNothingFor]) {
-          expect(render(name, { [prop]: other }), `${prop}={${JSON.stringify(other)}}`).toBe(
-            without,
-          );
-        }
+        expectOnlyMembersFrom(prop, (value) => render(name, { [prop]: value }));
         continue;
       }
       const hiding = hides.get(prop);

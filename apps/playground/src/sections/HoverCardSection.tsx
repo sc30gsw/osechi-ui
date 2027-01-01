@@ -17,10 +17,10 @@ const toggles = [
 type Toggle = (typeof toggles)[number];
 
 function PersonCard() {
-  const { has, flip } = createToggles<Toggle>(["Opens on a tap"]);
-  const [follows, setFollows] = createSignal(false);
   const [calls, setCalls] = createSignal<readonly string[]>([]);
   const said = (call: string) => () => setCalls((before) => [...before, call]);
+  const [follows, setFollows] = createSignal(false);
+  const { has, flip } = createToggles<Toggle>(["Opens on a tap"]);
   return (
     <div data-testid="hover-card-person" style={{ padding: "1rem 1rem 11rem" }}>
       <HoverCard

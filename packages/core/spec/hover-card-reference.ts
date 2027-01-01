@@ -89,8 +89,7 @@ export const openCard = (props: Props = {}, around?: Around): Node<"HoverCard"> 
 
 type Shown = Pick<Rendered, "all" | "at">;
 
-export const cardsOf = ({ all }: Pick<Rendered, "all">) =>
-  all({ of: "HoverCardDropdown", part: "root" });
+const cardsOf = ({ all }: Pick<Rendered, "all">) => all({ of: "HoverCardDropdown", part: "root" });
 
 export const cardOf = ({ at }: Pick<Rendered, "at">) =>
   at({ of: "HoverCardDropdown", part: "root" });

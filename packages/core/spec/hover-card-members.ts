@@ -1,5 +1,5 @@
 import type { ComponentName, ContractId, Fixture, Props, Reference } from "#/spec/format.ts";
-import { openCard } from "#/spec/hover-card-reference.ts";
+import { hoverCardReference, openCard } from "#/spec/hover-card-reference.ts";
 import { expectStyleProps, layoutStatuses, stylePropCases } from "#/spec/shared.ts";
 import { type MemberEntry, memberSuite, onMember, outsideItsRoot } from "#/spec/system-props.ts";
 
@@ -7,22 +7,20 @@ const name = "HoverCardDropdown";
 const membersAsWritten: readonly ComponentName[] = ["HoverCardTarget", "Box", name];
 
 const aPart = {
+  ...hoverCardReference,
   props: [],
   parts: ["root", "arrow"],
-  variables: [],
   exports: [],
-  polymorphic: false,
-  stateFromTheSdk: true,
 } as const satisfies Reference;
 
-const statuses = {
-  ...layoutStatuses,
-  "static classes": "holds",
-  "mod over the component's data attributes": undefined,
-  renderRoot: undefined,
+const heldByHoverCard = {
   vars: undefined,
   "static varsResolver": undefined,
+  renderRoot: undefined,
+  "mod over the component's data attributes": undefined,
 } as const;
+
+const statuses = { ...layoutStatuses, ...heldByHoverCard, "static classes": "holds" } as const;
 
 const idOf = (area: string) => `HoverCard.dropdown-${area}` as ContractId;
 

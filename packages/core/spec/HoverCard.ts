@@ -19,15 +19,15 @@ const { salmon, olive } = testColours;
 const { parts } = reference;
 const members = ["Target", "Dropdown", "Group"] as const;
 
-const holds = (entry: Omit<HoverCardEntry, "status">): HoverCardEntry => ({
-  ...entry,
-  status: "holds",
-});
-
 const eachPart = (value: (part: string) => unknown) =>
   Object.fromEntries(parts.map((part) => [part, value(part)]));
 
 const whole = (props: Props = {}) => openCard({ withArrow: true, withOverlay: true, ...props });
+
+const holds = (entry: Omit<HoverCardEntry, "status">): HoverCardEntry => ({
+  ...entry,
+  status: "holds",
+});
 
 const said = (element: HTMLElement) =>
   element
@@ -108,12 +108,17 @@ const styled: readonly HoverCardEntry[] = [
     }),
     assert: async ({ all, at }) => {
       await soon(() => expect(all({ part: "overlay" })).toHaveLength(1));
-      for (const part of parts) {
+      const heldBy = (part: (typeof parts)[number]) => {
         const element = at({ part });
-        expect(element.classList, part).toContain(`own-${part}`);
-        expect(computed(element, "outline-color"), part).toBe(salmon);
-        expect(element.dataset.own, part).toBe(part);
-      }
+        return {
+          class: [...element.classList].find((name) => name.startsWith("own-")),
+          outline: computed(element, "outline-color"),
+          attribute: element.dataset.own,
+        };
+      };
+      expect(parts.map(heldBy)).toEqual(
+        parts.map((part) => ({ class: `own-${part}`, outline: salmon, attribute: part })),
+      );
     },
   }),
   holds({

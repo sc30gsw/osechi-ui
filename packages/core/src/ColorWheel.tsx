@@ -72,7 +72,7 @@ const styles = stylex.create({
   thumb: {
     "--color-wheel-border": "min(0.1875rem, var(--cw-thumb-size) * 0.1875)",
     backgroundColor: {
-      default: "hsl(var(--color-wheel-at) var(--color-wheel-tone))",
+      default: `var(--color-wheel-hue, ${tokens["--osechi-color-body"]})`,
       "[data-hidden]": "transparent",
     },
     borderColor: { default: "white", "[data-hidden]": "transparent" },
@@ -99,8 +99,11 @@ const styles = stylex.create({
     visibility: { default: "visible", [inAnOffFieldset]: "hidden" },
     width: "var(--cw-thumb-size)",
     "::before": {
-      backgroundColor: "inherit",
-      borderColor: "inherit",
+      backgroundColor: {
+        default: `var(--color-wheel-hue, ${tokens["--osechi-color-body"]})`,
+        "[data-hidden]": "transparent",
+      },
+      borderColor: { default: "white", "[data-hidden]": "transparent" },
       borderRadius: "inherit",
       borderStyle: "inherit",
       borderWidth: "inherit",
@@ -180,7 +183,10 @@ export function ColorWheel(rawProps: ColorWheelProps) {
   });
   const dial = createDial(props);
   const thumb = part("thumb", () => ({
-    style: { "--color-wheel-at": `${dial.value()}deg`, "--color-wheel-tone": tone() },
+    style: {
+      "--color-wheel-at": `${dial.value()}deg`,
+      "--color-wheel-hue": `hsl(${dial.value()} ${tone()})`,
+    },
   }));
   const ofTheDial = dial.attributesOver(thumb);
   return (

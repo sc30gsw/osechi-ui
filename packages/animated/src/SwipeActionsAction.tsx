@@ -101,7 +101,7 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
   },
   section: { alignItems: "center", display: "flex", flexShrink: 0 },
-  label: {},
+  label: { alignItems: "center", display: "flex" },
 });
 
 export type SwipeActionsActionProps = ElementProps<

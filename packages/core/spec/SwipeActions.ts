@@ -76,7 +76,7 @@ const listOf = (props: Props, given: Given = {}): Fixture =>
     unbuilt("SwipeActionsRow", { value: "Ann", ...given.SwipeActionsRow }, [
       unbuilt("SwipeActionsContent", given.SwipeActionsContent ?? {}, "Ann"),
       unbuilt("SwipeActionsActions", { side: "end", ...given.SwipeActionsActions }, [
-        unbuilt("SwipeActionsAction", given.SwipeActionsAction ?? {}, "Delete"),
+        unbuilt("SwipeActionsAction", { leftSection: "×", ...given.SwipeActionsAction }, "Delete"),
       ]),
     ]),
   ]);
@@ -524,6 +524,7 @@ const entries: readonly Entry[] = [
       expect(mute?.ariaLabel).toBeNull();
       expect(remove?.textContent).toBe("×");
       expect(remove?.ariaLabel).toBe("Delete");
+      expect(rendered.all({ of: "SwipeActionsAction", part: "section" })).toHaveLength(1);
     },
   }),
   entry({
@@ -567,6 +568,24 @@ const entries: readonly Entry[] = [
       ).getBoundingClientRect();
       expect(wide).toBeGreaterThanOrEqual(44);
       expect(height).toBeGreaterThanOrEqual(44);
+    },
+  }),
+  entry({
+    id: "SwipeActions.action.icon-centre",
+    says: "an icon that stands alone as the children lies in the middle of the action",
+    about: "part action",
+    fixture: inbox(),
+    assert: (rendered) => {
+      const label = rendered.all({ of: "SwipeActionsAction", part: "label" })[0];
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      icon.setAttribute("height", "20");
+      label?.replaceChildren(icon);
+      const middle = (element: Element) => {
+        const { top, height } = element.getBoundingClientRect();
+        return top + height / 2;
+      };
+      const action = nth(rendered, "SwipeActionsAction", 0);
+      expect(Math.abs(middle(icon) - middle(action))).toBeLessThan(0.5);
     },
   }),
   entry({
@@ -635,11 +654,7 @@ const memberSuites = members.flatMap((name): MemberEntry[] => [
     component: name,
     id: (area) => `SwipeActions.${nameOf[name].toLowerCase()}-${area}` as ContractId,
     reference: referenceOf[name],
-    fixture: (props) =>
-      listOf(
-        {},
-        { [name]: name === "SwipeActionsAction" ? { leftSection: "×", ...props } : props },
-      ),
+    fixture: (props) => listOf({}, { [name]: props }),
     statuses: name === "SwipeActionsAction" ? memberStatuses : sdkStatuses,
   }).map((each) => onMember(name, members, each)),
   outsideItsRoot(

@@ -292,6 +292,13 @@ test.for([
 });
 
 test.for([
+  ["footer", "bottom"],
+  ["header", "top"],
+] as const)("the %s stays over the navbar of a shell that scrolls with zIndex 0", ([bar, edge]) => {
+  expect(partAt(edge, { navbar: beside, zIndex: 0 })).toBe(bar);
+});
+
+test.for([
   ["navbar", { navbar: beside }],
   ["aside", { aside: beside }],
 ] as const)("the %s scrolls under the header of a shell that scrolls", ([, props]) => {
@@ -391,6 +398,34 @@ test.for(["Header", "Footer"] as const)(
   },
 );
 
+test.for(["Navbar", "Aside"] as const)(
+  "in a shell that scrolls with layout alt, focusing a control in sight in the %s leaves the content where it is",
+  async (side) => {
+    const Side = AppShell[side];
+    const host = shown(() => (
+      <div style={{ height: "300px" }}>
+        <AppShell
+          mode="static"
+          layout="alt"
+          header={{ height: 50 }}
+          footer={{ height: 94 }}
+          {...{ [side.toLowerCase()]: beside }}
+        >
+          <AppShell.Header>Mail</AppShell.Header>
+          <Side>
+            <button style={{ "margin-top": "250px", height: "30px" }}>Open</button>
+          </Side>
+          <AppShell.Main h={2000}>Main</AppShell.Main>
+          <AppShell.Footer>Saved</AppShell.Footer>
+        </AppShell>
+      </div>
+    ));
+    host.querySelector("button")?.focus();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(host.querySelector(".osechi-AppShell-root")?.scrollTop).toBe(0);
+  },
+);
+
 test("with forced colours the line of a handle under the pointer is drawn in the system's colour", async () => {
   await commands.emulateForcedColors(true);
   try {
@@ -466,4 +501,42 @@ test("a handle tells the size of its section as soon as the page draws it, and d
   flush();
 
   expect(told()).toEqual(["200", "56"]);
+});
+
+type Side = NonNullable<Library.AppShellProps["navbar"]>;
+
+test("a side takes a breakpoint that the theme adds, and then a width of its own", () => {
+  const added: Readonly<Record<string, string>> = { tablet: "1px" };
+  const [breakpoint, setBreakpoint] = createSignal<unknown>("tablet");
+  const host = shown(() => (
+    <OsechiProvider theme={{ breakpoints: added }}>
+      <AppShell navbar={{ width: 200, breakpoint: breakpoint() as Side["breakpoint"] }}>
+        <AppShell.Navbar>Files</AppShell.Navbar>
+        <AppShell.Main>Text</AppShell.Main>
+      </AppShell>
+    </OsechiProvider>
+  ));
+  const widthAt = (next: unknown) => {
+    setBreakpoint(next);
+    flush();
+    return boxOf(host, "nav").width;
+  };
+  expect(widthAt("tablet"), "the name the theme adds").toBe(200);
+  expect(widthAt(4000), "a width above the window").toBe(window.innerWidth);
+  expect(widthAt(2), "a width below the window").toBe(200);
+  expect(widthAt("tablet"), "the name again").toBe(200);
+});
+
+test("a handle tells the new size when the app gives its section another width", async () => {
+  const resize = createAppShellResize({ navbar: {} });
+  const [width, setWidth] = createSignal(200);
+  const host = shown(() => (
+    <AppShell navbar={{ width: width(), breakpoint: 1 }} resize={resize} transitionDuration={0}>
+      <AppShell.Navbar>Files</AppShell.Navbar>
+      <AppShell.Main>Text</AppShell.Main>
+    </AppShell>
+  ));
+  setWidth(260);
+  flush();
+  await expect.poll(() => handleIn(host).getAttribute("aria-valuenow")).toBe("260");
 });

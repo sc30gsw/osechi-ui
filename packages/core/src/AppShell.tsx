@@ -57,6 +57,7 @@ const beyondTheHandle = `min(0px, calc((${handleSize} - ${targetSize.minimum}) /
 const inPage = '[data-mode="static"]';
 const alt = '[data-layout="alt"]';
 const focusInABar = ":has(> :is(header, footer):focus-within)";
+const focusInASide = ":has(> :is(nav, aside):focus-within)";
 
 const styles = stylex.create({
   root: {
@@ -125,11 +126,19 @@ const styles = stylex.create({
     position: { default: null, [inPage]: "relative" },
     scrollPaddingBlockEnd: {
       default: null,
-      [inPage]: { default: "var(--app-shell-footer-space)", [focusInABar]: 0 },
+      [inPage]: {
+        default: "var(--app-shell-footer-space)",
+        [focusInABar]: 0,
+        [alt]: { default: "var(--app-shell-footer-space)", [focusInABar]: 0, [focusInASide]: 0 },
+      },
     },
     scrollPaddingBlockStart: {
       default: null,
-      [inPage]: { default: "var(--app-shell-header-offset)", [focusInABar]: 0 },
+      [inPage]: {
+        default: "var(--app-shell-header-offset)",
+        [focusInABar]: 0,
+        [alt]: { default: "var(--app-shell-header-offset)", [focusInABar]: 0, [focusInASide]: 0 },
+      },
     },
   },
   resizeHandle: {
@@ -237,7 +246,7 @@ export type AppShellProps = ElementProps<
     /** Milliseconds for a section to come and go, 200 unless given. Under `prefers-reduced-motion: reduce` it does so at once. */
     transitionDuration?: number;
     transitionTimingFunction?: JSX.CSSProperties["transition-timing-function"];
-    /** The `z-index` of the header and the footer, 100 unless given. The navbar and the aside are one above it, or one below it beside the content with `mode="static"` and `layout="default"`, where they scroll under the header and the footer. Give at least 1 there. */
+    /** The `z-index` of the header and the footer, 100 unless given. The navbar and the aside are one above it, or one below it beside the content with `mode="static"` and `layout="default"`, where they scroll under the header and the footer. */
     zIndex?: VariableProp<typeof appShellVariables, "app-shell-z-index", number | string>;
     /** Leaves out every section but `AppShell.Main`, and the room for them, at once. */
     disabled?: boolean;

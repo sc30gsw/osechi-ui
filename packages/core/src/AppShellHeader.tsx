@@ -23,7 +23,10 @@ const withLine = "[data-with-border]";
 
 const own = stylex.create({
   root: {
-    "--app-shell-header-z-index": "var(--app-shell-z-index)",
+    "--app-shell-header-z-index": {
+      default: "var(--app-shell-z-index)",
+      [inPage]: appShellShape.overWhatScrolls,
+    },
     borderBlockEndWidth: { default: 0, [withLine]: appShellShape.border },
     top: 0,
     gridRow: { default: null, [inPage]: "1" },

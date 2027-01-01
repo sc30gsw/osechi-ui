@@ -485,6 +485,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the element's style when a change has settled, so the engine has started the transitions it then waits for or cancels",
   },
   {
+    file: "packages/core/src/cascader-hover.ts",
+    reason:
+      "it reads where the next column stands each time the pointer moves on its way to it, to keep that way open",
+  },
+  {
     file: "packages/core/src/create-cropper-gesture.ts",
     reason:
       "it reads where the viewport is at each pinch and tap, so that the place under the fingers is the one on the page then",
@@ -533,6 +538,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/overflow-list-sizes.ts",
     reason:
       "it reads the width of the list and of each item when a resize or a change of the items asks how many fit",
+  },
+  {
+    file: "packages/core/src/scroll-sideways.ts",
+    reason:
+      "it reads where a column stands once it is shown, to bring it into view in a list too narrow for it",
   },
   {
     file: "packages/core/src/tree-item.ts",

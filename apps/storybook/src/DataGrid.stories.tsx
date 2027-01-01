@@ -879,6 +879,7 @@ const resizableGrid = (
 };
 
 export const ColumnResizing: Story = {
+  args: { withLastColumnResizing: false },
   render: (args) => resizableGrid(args),
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelectorAll(".osechi-DataGrid-resizeHandle")).toHaveLength(3);

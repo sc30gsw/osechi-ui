@@ -57,6 +57,7 @@ import {
   styleOf,
   withConsumerStyle,
 } from "#/src/styles-api.ts";
+import { shrinksTowardsThePointer, shrinksWhilePressed } from "#/src/press-origin.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import type { ContainerQueries, Used } from "#/src/query-container.ts";
@@ -450,6 +451,12 @@ export function createParts(
   const control = options?.control;
   const forwards = options?.forwards;
   const fallback = Object.entries(options?.fallback ?? {});
+  const heldWherePressed = (name: string, given: Part): Part =>
+    shrinksWhilePressed(compiled[name])
+      ? merge(given, {
+          onPointerDown: shrinksTowardsThePointer(() => Reflect.get(given, "onPointerDown")),
+        })
+      : given;
   const fallenBackOn = (name: string, given: Part): Part => {
     if (name !== (control ?? rootPart)) return given;
     const holder = withFallback(given, fallback, () =>
@@ -542,7 +549,7 @@ export function createParts(
       attributes,
       givenToPart === undefined ? own : joinedLook(own, givenToPart, theme),
     );
-    return fallenBackOn(name, given);
+    return heldWherePressed(name, fallenBackOn(name, given));
   };
   const controlPart = control === undefined ? undefined : partOf(control);
   const insidePart = () =>
@@ -562,5 +569,5 @@ export function createParts(
       ? controlPart
       : partOf(name, given, isPressable);
   };
-  return { root: fallenBackOn(rootPart, root), part };
+  return { root: heldWherePressed(rootPart, fallenBackOn(rootPart, root)), part };
 }

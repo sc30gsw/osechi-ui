@@ -26,6 +26,7 @@ import { buttonClassesWithoutLoader } from "#/src/internal-button-classes.ts";
 
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const canHover = "@media (hover: hover)";
+const freeColors = "@media (forced-colors: none)";
 const forcedColors = "@media (forced-colors: active)";
 const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
 
@@ -63,6 +64,7 @@ const styles = stylex.create({
     "--send-direction": { default: "1", [onRightToLeft]: "-1" },
     backgroundColor: { default: null, [isAway]: "transparent" },
     backgroundImage: { default: null, [isAway]: "none" },
+    borderColor: { default: null, [isAway]: { [freeColors]: "transparent" } },
     boxShadow: { default: null, [isAway]: "none" },
     cursor: { default: null, [isPending]: "default", [isDone]: "default" },
     isolation: "isolate",

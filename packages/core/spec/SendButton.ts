@@ -537,6 +537,16 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.status.given-border",
+    says: "a border that an app gives Button's variable leaves no outline around the narrowed shape",
+    about: "prop status",
+    fixture: unbuiltButton({ style: { "--button-bd": "2px solid red" }, status: "pending" }),
+    assert: ({ root }) => {
+      expect(getComputedStyle(root).borderTopColor).toBe("rgba(0, 0, 0, 0)");
+    },
+    status: "holds",
+  },
+  {
     id: "SendButton.status.forced-colours",
     says: "under forced colours the border of the wide button takes the colour of the page, and the shape keeps its own",
     about: "prop status",

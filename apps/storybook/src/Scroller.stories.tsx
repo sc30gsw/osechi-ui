@@ -56,6 +56,13 @@ export const Default: Story = {
   },
 };
 
+export const Draggable: Story = {
+  args: { draggable: true },
+  play: async ({ canvasElement }) => {
+    await expect(containerIn(canvasElement)).toHaveAttribute("data-draggable");
+  },
+};
+
 export const NotDraggable: Story = {
   args: { draggable: false },
   play: async ({ canvasElement }) => {
@@ -100,6 +107,39 @@ export const BothControls: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Scroll left" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Scroll right" })).toBeVisible();
+  },
+};
+
+export const ControlsOnlyWhereContentWaits: Story = {
+  args: { withControls: true, showStartControl: false, showEndControl: false },
+  play: async ({ canvas }) => {
+    await drawnIn(await canvas.findByRole("button", { name: "Scroll right" }));
+    await expect(canvas.queryByRole("button", { name: "Scroll left" })).toBeNull();
+  },
+};
+
+export const ControlProps: Story = {
+  args: {
+    showStartControl: true,
+    showEndControl: true,
+    startControlProps: { "aria-label": "Earlier teas" },
+    endControlProps: { "aria-label": "Later teas" },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Earlier teas" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Later teas" })).toBeVisible();
+  },
+};
+
+export const EdgeGradientColor: Story = {
+  args: { bg: "blue.1", edgeGradientColor: "blue.1" },
+  play: async ({ canvas, canvasElement }) => {
+    const root = canvasElement.querySelector(`.${Scroller.classes.root}`);
+    if (root === null) throw new Error("the scroller has no root");
+    const later = await canvas.findByRole("button", { name: "Scroll right" });
+    await expect(getComputedStyle(later).backgroundImage).toContain(
+      getComputedStyle(root).backgroundColor,
+    );
   },
 };
 

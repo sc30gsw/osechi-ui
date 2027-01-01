@@ -112,11 +112,7 @@ export function CollapsedPath(props: {
   };
   const rest = () => (
     <Show when={shown() < total()}>
-      <div
-        ref={overflowRef}
-        data-breadcrumbs-rest=""
-        style={{ display: "flex", flex: "none", "margin-block": "-2px" }}
-      >
+      <div ref={overflowRef} data-breadcrumbs-rest="" style={{ display: "contents" }}>
         <Menu
           position={fromStart() ? "bottom-start" : "bottom-end"}
           unstyled={props.settings.unstyled}
@@ -126,6 +122,7 @@ export function CollapsedPath(props: {
             <IconButton
               variant="default"
               size={24}
+              my={-2}
               unstyled={props.settings.unstyled}
               aria-label="Show collapsed breadcrumbs"
               {...props.settings.overflowButtonProps}

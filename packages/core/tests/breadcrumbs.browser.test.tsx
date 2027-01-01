@@ -334,6 +334,25 @@ test("a hidden breadcrumb whose text gets shorter comes back to the path", async
   await expect.poll(() => inThePath(host)).toEqual(["A", "B"]);
 });
 
+test("the breadcrumbs that fit stay in the path while a menu inside it is open", async () => {
+  const host = mounted(() => (
+    <div style={{ width: "120px" }}>
+      <Breadcrumbs collapse menuProps={{ withinPortal: false }}>
+        <a href="#a">A folder with a long name</a>
+        <a href="#b">B</a>
+        <span>C</span>
+      </Breadcrumbs>
+    </div>
+  ));
+  await expect.poll(() => openerOf(host)).not.toBeNull();
+  openerOf(host)?.click();
+  const menu = () => host.querySelector('[role="menu"]');
+  await expect.poll(() => menu() && getComputedStyle(menu() as Element).opacity).toBe("1");
+  await nextFrames();
+  expect(inThePath(host)).toEqual(["B", "C"]);
+  expect(menu()?.textContent).toBe("A folder with a long name");
+});
+
 test("a press on an item of the menu reaches the handlers around the path once", async () => {
   const calls: string[] = [];
   const host = mounted(() => (

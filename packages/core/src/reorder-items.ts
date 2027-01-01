@@ -184,11 +184,12 @@ export function createReorderItems({ keys, onMove, label, message }: ReorderItem
       glide([...elements.values()], () => {
         const { round } = untrack(held);
         const before = untrack(draft);
-        const isFocused = before && elements.get(before.key)?.matches(":focus-within");
+        const isHeld =
+          before?.pointer === false && elements.get(before.key)?.matches(":focus-within");
         commit();
         flush();
         const after = untrack(draft);
-        const member = after?.pointer === false ? after.key : isFocused ? before.key : undefined;
+        const member = after?.pointer === false ? after.key : isHeld ? before.key : undefined;
         return {
           isSameItems: untrack(held).round === round,
           kept: member === undefined ? undefined : elements.get(member),

@@ -368,3 +368,31 @@ test("a late answer leaves the page alone when the focus has gone", () => {
   flush();
   expect(document.activeElement).toBe(document.body);
 });
+
+test("a step of a drag with a focused handle does not scroll the grid", async () => {
+  const many = Array.from({ length: 30 }, (_, index) => ({
+    id: `s${index}`,
+    title: `Song ${index}`,
+  }));
+  const { all, the } = drawn(() => {
+    const store = createDataGrid<Song>({
+      data: many,
+      columns: [{ accessorKey: "title", header: "Title" }],
+      getRowId: (song) => song.id,
+      onRowOrderChange: () => undefined,
+    });
+    return <DataGrid store={store} height={200} withScrollArea={false} />;
+  }, 400);
+  const handle = the("tbody button");
+  const scroller = the("table").parentElement ?? expect.fail("no scroller");
+  const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
+  const from = middleOf(the("tbody tr"));
+  await point(handle, "pointerdown", from);
+  handle.focus();
+  for (const moved of [20, 50, 80]) await point(handle, "pointermove", from + moved);
+  expect(all("tbody tr").indexOf(the('[data-row-id="s0"]'))).toBeGreaterThan(0);
+  expect(scrolled).not.toHaveBeenCalled();
+  expect(scroller.scrollTop).toBe(0);
+  await point(handle, "pointerup", from + 80);
+  scrolled.mockRestore();
+});

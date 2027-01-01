@@ -17,7 +17,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { createInterface } from "node:readline";
-import { formalScratchRoot } from "#/scripts/formal/paths.ts";
+import { formalScratchRoot, treeAsWritten } from "#/scripts/formal/paths.ts";
 import { parseStateGraph, type StateGraph } from "#/scripts/formal/state-graph.ts";
 import { importClosure } from "#/scripts/import-closure.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
@@ -319,7 +319,7 @@ function tlaDumpFileOf(folder: string, module: string): string {
 
 export async function checkedGraph(
   spec: string,
-  { root = repositoryRoot }: { root?: string } = {},
+  { root = treeAsWritten(repositoryRoot) }: { root?: string } = {},
 ): Promise<StateGraph> {
   const dumpFile = isTypeScriptModel(spec)
     ? typeScriptDumpFileOf(root, spec)

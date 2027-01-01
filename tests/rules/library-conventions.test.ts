@@ -307,6 +307,8 @@ const rootComponents: ReadonlyMap<string, string> = new Map([
   ["TableScrollContainer", "TableScroller"],
   ["Loader", "LoaderRoot"],
   ["MonthPicker", "PickerRoot"],
+  ["QuarterPicker", "PickerRoot"],
+  ["WeekPicker", "PickerRoot"],
   ["Title", "TitleRoot"],
   ["YearPicker", "PickerRoot"],
 ]);

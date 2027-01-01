@@ -16,6 +16,7 @@ import {
   type PrimaryShade,
   shadeNumbers,
   shadePairOf,
+  solidShade,
   type TextColour,
   textColours,
 } from "#/src/color-table.ts";
@@ -26,6 +27,7 @@ import type { OsechiGradient } from "#/src/colors.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isWritableValue } from "#/src/css-syntax.ts";
 import {
+  isMonochromeIn,
   isPaletteOf,
   shadeCountsOf,
   type OsechiColorsTuple,
@@ -307,7 +309,7 @@ export type OsechiThemeColor = {
 type ThemeColorInput = {
   color: unknown;
   theme: OsechiTheme;
-  /** The scheme whose `primaryShade` a palette given without a shade takes: light unless given. */
+  /** The scheme whose `primaryShade` a palette given without a shade takes: light unless given. The library's `monochrome` takes shade 6 in both. */
   colorScheme?: OsechiColorScheme;
 };
 
@@ -360,7 +362,11 @@ function shadeAt(
   theme: OsechiTheme,
   colorScheme: OsechiColorScheme,
 ): AnyShade {
-  return color.shade ?? `${getPrimaryShade(theme, colorScheme)}`;
+  if (color.shade !== undefined) return color.shade;
+  const scheme = colorScheme === "dark" ? "dark" : "light";
+  return isMonochromeIn(scheme, color.palette, theme)
+    ? solidShade
+    : `${getPrimaryShade(theme, colorScheme)}`;
 }
 
 function paletteValueOf(color: PaletteColor, shade: AnyShade): string {
@@ -452,7 +458,7 @@ function textOn(value: string, theme: OsechiTheme): string {
 }
 
 /**
- * The text on a colour, read as `parseThemeColor` reads it. With `autoContrast` off, given or the theme's, it is the white token. Otherwise a palette given without a shade takes its own `contrast` token in every scheme, the token a filled component of that palette reads, which the provider writes at the theme's `primaryShade`; a hex, `rgb()` or `hsl()` colour, a theme palette's shade among them, takes the black token when its luminance is above the theme's `luminanceThreshold` and the white token when it is not; and any other colour, an `oklch()` one and one held in a token included, takes the CSS that picks black or white for it in the browser.
+ * The text on a colour, read as `parseThemeColor` reads it. With `autoContrast` off, given or the theme's, it is the white token. Otherwise a palette given without a shade takes its own `contrast` token in every scheme, the token a filled component of that palette reads, which the provider writes at the theme's `primaryShade`, or at shade 6 for the library's `monochrome`; a hex, `rgb()` or `hsl()` colour, a theme palette's shade among them, takes the black token when its luminance is above the theme's `luminanceThreshold` and the white token when it is not; and any other colour, an `oklch()` one and one held in a token included, takes the CSS that picks black or white for it in the browser.
  * @public
  */
 export function getContrastColor({
@@ -494,7 +500,7 @@ export function getVirtualColorContrast(
 }
 
 /**
- * The CSS value of a colour as a filled component given it as `color` paints it: a palette given without a shade at the theme's `primaryShade` in each scheme, a palette's shade, `white` and `black` as their tokens, a CSS colour as given, and the theme's primary colour for none or for text that names no colour. `dimmed` and `bright`, which the style props take and `color` does not, give the theme's palette of that name. When it has none, `dimmed` gives the muted token, and `bright` the black token in the light scheme and the white one in the dark.
+ * The CSS value of a colour as a filled component given it as `color` paints it: a palette given without a shade at the theme's `primaryShade` in each scheme, or the library's `monochrome` at shade 6, a palette's shade, `white` and `black` as their tokens, a CSS colour as given, and the theme's primary colour for none or for text that names no colour. `dimmed` and `bright`, which the style props take and `color` does not, give the theme's palette of that name. When it has none, `dimmed` gives the muted token, and `bright` the black token in the light scheme and the white one in the dark.
  * @public
  */
 export function getThemeColor(color: string | null | undefined, theme: OsechiTheme): string {

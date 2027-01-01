@@ -366,3 +366,42 @@ test("once the owner is disposed, the read that two moves in one task left for t
   third.focus();
   expect(reportAfterDispose()).toEqual([]);
 });
+
+const readBeforeTheNextTask: readonly [string, (focused: HTMLElement) => void][] = [
+  ["a blur to nothing", (focused) => focused.blur()],
+  [
+    "focus that the window's own blur finds changed",
+    (focused) => {
+      silencingFocusout(() => focused.blur());
+      window.dispatchEvent(new Event("blur"));
+    },
+  ],
+];
+
+for (const [what, leaves] of readBeforeTheNextTask) {
+  test(`${what} is read before the next task`, async () => {
+    const first = button("first");
+    const active = mount(() => createActiveElement());
+    first.focus();
+    await expect.poll(active, engineWait).toBe(first);
+    await nextTask();
+
+    const taskQueuedBefore = nextTask();
+    leaves(first);
+    await taskQueuedBefore;
+    flush();
+    expect(active()).toBe(document.body);
+  });
+}
+
+test("a focused element that is removed as another is added is not kept, in an engine that sends no focusout for the removal", async () => {
+  const first = button("first");
+  const active = mount(() => createActiveElement());
+  first.focus();
+  await expect.poll(active, engineWait).toBe(first);
+  await nextTask();
+
+  silencingFocusout(() => first.remove());
+  button("second");
+  await expect.poll(active, engineWait).toBe(document.body);
+});

@@ -312,6 +312,10 @@ const styles = stylex.create({
       default: null,
       "[data-multiline]": "0.75rem",
     },
+    pointerEvents: {
+      default: null,
+      "[data-multiline]": "var(--textarea-bottom-section-pointer-events, auto)",
+    },
     position: {
       default: null,
       "[data-multiline]": "absolute",
@@ -398,6 +402,7 @@ export function Input(rawProps: InputProps) {
     control: "input",
     ring: "kept",
     fallback: {
+      "aria-busy": aria(() => (props.loading ? ("true" as const) : undefined)),
       "aria-describedby": aria(() => field()?.describedBy()),
       "aria-disabled": aria(() =>
         props.disabled && !takes("disabled") ? ("true" as const) : undefined,

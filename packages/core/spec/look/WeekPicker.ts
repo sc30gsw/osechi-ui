@@ -1,7 +1,13 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookSpec } from "#/spec/format.ts";
 import { pickerPresetsLook } from "#/spec/look/picker-presets.ts";
-import { dayReference, mix, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
+import {
+  betweenTheEnds,
+  dayReference,
+  schemes,
+  statuses,
+  visualReference,
+} from "#/spec/look/reference.ts";
 
 const firstWeek = { part: "weekNumber" } as const;
 const firstButton = { part: "weekControl" } as const;
@@ -30,13 +36,13 @@ export const weekPickerLook: LookSpec = [
     },
   ),
   ...schemes.flatMap((scheme) => {
-    const { accent, accentForeground, foreground, soft } = visualReference[scheme];
+    const { accent, accentForeground, foreground } = visualReference[scheme];
     const focused = { at: firstButton, scheme, state: "focus-visible" } as const;
     return [
       looks(plain, "background-color", "transparent", undefined, { at: firstWeek, scheme }),
       looks(selected, "background-color", accent, undefined, { at: firstWeek, scheme }),
       looks(selected, "color", accentForeground, undefined, { at: firstButton, scheme }),
-      looks(between, "background-color", mix(accent, soft, "transparent"), undefined, {
+      looks(between, "background-color", betweenTheEnds[scheme].fill, undefined, {
         at: firstWeek,
         scheme,
       }),

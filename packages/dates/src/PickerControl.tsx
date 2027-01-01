@@ -18,6 +18,7 @@ import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { pickerControlVariables } from "#/src/PickerControl.variables.ts";
+import { rangeColors } from "#/src/internal-range.stylex.ts";
 import { rangeMarks } from "#/src/internal-range-marks.ts";
 
 const cap = `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`;
@@ -49,7 +50,7 @@ const styles = stylex.create({
     appearance: "none",
     backgroundColor: {
       default: "transparent",
-      "[data-in-range]:not([data-selected])": primaryColors["1"],
+      "[data-in-range]:not([data-selected])": rangeColors.between,
       "[data-selected]": { default: primaryColors["6"], ":hover": primaryColors["7"] },
       ":hover:not([data-selected]):not([data-in-range]):not(:disabled, [data-disabled])":
         tokens["--osechi-color-default"],

@@ -68,9 +68,11 @@ function main(args: readonly string[]): number {
       owners,
       required,
       runs: parseCheckRuns(
-        ghApiPages(`repos/{owner}/{repo}/commits/${pull.headSha}/check-runs?per_page=100`),
+        ghApiPages(
+          `repos/{owner}/{repo}/commits/${pull.headSha}/check-runs?filter=all&per_page=100`,
+        ),
       ),
-      recorded: required.length === 0 && hasRecord(pull),
+      recorded: required.length === 0 && pull.state === "open" && hasRecord(pull),
       copy: sourceCopyOf(pull),
     });
     const text = describeStatus(status);

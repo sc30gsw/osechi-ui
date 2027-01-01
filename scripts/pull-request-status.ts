@@ -127,19 +127,22 @@ function hasPassed({ conclusion }: CheckRun): boolean {
   return conclusion !== null && passingConclusions.has(conclusion);
 }
 
-function readingWithoutRule(head: string, runs: readonly CheckRun[], recorded: boolean): Reading {
-  const latest = runs.filter(
+function newestOf(runs: readonly CheckRun[]): CheckRun[] {
+  return runs.filter(
     (run) => run === latestRun(runs, { context: run.name, integrationId: run.appId }),
   );
-  const ended = latest.filter(({ status }) => status === "completed");
-  const unfinished = latest.filter(({ status }) => status !== "completed");
+}
+
+function finished({ name, conclusion }: CheckRun, head: string): string {
+  const hint = name === "newest-releases" ? ` ${newestReleasesHint}` : "";
+  return `check \`${name}\` finished ${conclusion ?? "without a conclusion"} on ${head}.${hint}`;
+}
+
+function readingWithoutRule(head: string, runs: readonly CheckRun[], recorded: boolean): Reading {
+  const ended = newestOf(runs.filter(({ status }) => status === "completed"));
+  const unfinished = newestOf(runs).filter(({ status }) => status !== "completed");
   return {
-    blockers: ended
-      .filter((run) => !hasPassed(run))
-      .map(
-        ({ name, conclusion }) =>
-          `Check \`${name}\` finished ${conclusion ?? "without a conclusion"} on ${head}.`,
-      ),
+    blockers: ended.filter((run) => !hasPassed(run)).map((run) => `The ${finished(run, head)}`),
     pending: recorded
       ? []
       : [
@@ -172,10 +175,7 @@ function checkReading(
     } else if (hasPassed(run)) {
       reading.notes.push(`Required check \`${check.context}\` passed on ${head}.`);
     } else {
-      const hint = check.context === "newest-releases" ? ` ${newestReleasesHint}` : "";
-      reading.blockers.push(
-        `Required check \`${check.context}\` finished ${run.conclusion ?? "without a conclusion"} on ${head}.${hint}`,
-      );
+      reading.blockers.push(`Required ${finished(run, head)}`);
     }
   }
   return reading;
@@ -225,11 +225,14 @@ export function statusOf(input: {
   };
   const readings = [
     own,
-    pull.state === "open" ? mergeabilityReading(pull) : { blockers: [], pending: [], notes: [] },
-    required.length === 0
-      ? readingWithoutRule(head, runs, recorded)
-      : checkReading(head, required, runs),
-    ...(pull.state === "open" ? [sourceReading(head, copy)] : []),
+    ...(required.length === 0 ? [] : [checkReading(head, required, runs)]),
+    ...(pull.state === "open"
+      ? [
+          mergeabilityReading(pull),
+          ...(required.length === 0 ? [readingWithoutRule(head, runs, recorded)] : []),
+          sourceReading(head, copy),
+        ]
+      : []),
   ];
   const blockers = readings.flatMap((reading) => reading.blockers);
   const pending = readings.flatMap((reading) => reading.pending);

@@ -14,6 +14,8 @@ import {
   statusOf,
 } from "#/scripts/pull-request-status.ts";
 import { git } from "#/scripts/git.ts";
+import { keep } from "#/scripts/pull-request-check/kept.ts";
+import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
 import { parseRequiredChecks, type RequiredCheck } from "#/scripts/github-api.ts";
 import { callsOf } from "#/tests/support/shims.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -200,6 +202,11 @@ describe("statusOf", () => {
     },
     { case: "a check that still runs", runs: running, verdict: "can merge" },
     { case: "a red check", runs: runsWithVerifyFailed, verdict: "blocked" },
+    {
+      case: "a red check whose second run has not ended",
+      runs: [...runsWithVerifyFailed, ...rerun.map((run) => ({ ...run, status: "queued" }))],
+      verdict: "blocked",
+    },
   ])(
     "without a rule that requires a check, $case gives: $verdict",
     { tags: ["rule:pull-request-status-names-blockers"] },
@@ -409,7 +416,11 @@ if (answer === undefined) {
 process.stdout.write(JSON.stringify(answer));
 `;
 
-type SourceStandIn = { head: string | undefined; record?: object };
+type SourceStandIn = {
+  head: string | undefined;
+  record?: PullRequestRecord;
+  kept?: PullRequestRecord;
+};
 
 const srcStandIn = ({ head, record }: SourceStandIn) => `#!${process.execPath}
 const asked = process.argv.slice(2).join(" ");
@@ -437,6 +448,7 @@ async function checked(
     chmodSync(src, 0o755);
     git(["init", "--quiet"], { cwd: root });
     git(["remote", "add", "source", "https://source.example/@owner/repo.git"], { cwd: root });
+    if (source.kept !== undefined) keep(root, source.kept);
     const env = { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` };
     return {
       ...spawnSync(process.execPath, [check, ...args], { cwd: root, encoding: "utf8", env }),
@@ -459,7 +471,7 @@ const api = {
   pull: "repos/{owner}/{repo}/pulls/233",
   repository: "repos/{owner}/{repo}",
   rules: "repos/{owner}/{repo}/rules/branches/main",
-  runs: "--paginate --slurp repos/{owner}/{repo}/commits/b6838e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/check-runs?per_page=100",
+  runs: "--paginate --slurp repos/{owner}/{repo}/commits/b6838e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/check-runs?filter=all&per_page=100",
 };
 
 function answersFor(runs: unknown): Record<string, unknown> {
@@ -523,6 +535,7 @@ describe("the pull request status check", () => {
 
   test.each([
     { case: "the record of the run on TanStack Source", source: { record }, exit: 0 },
+    { case: "the record of this checkout", source: { kept: record }, exit: 0 },
     {
       case: "a record against another base",
       source: { record: { ...record, base: "x" } },

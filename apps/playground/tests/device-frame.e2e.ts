@@ -44,7 +44,7 @@ describe("an image in a DeviceFrame", () => {
       expected: readonly [width: number, height: number],
     ) => {
       const button = section.getByRole("button", { name, exact: true });
-      const shown = { image, parts: [button, picture] };
+      const shown = { image, parts: [button, section.locator(".osechi-DeviceFrame-root")] };
       await caption(browser, component, before, shown);
       await button.click();
       expect(await facts()).toMatchObject({ frame: expected, covers: true });

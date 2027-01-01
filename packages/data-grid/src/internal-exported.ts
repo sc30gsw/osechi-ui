@@ -1,7 +1,8 @@
-import type { RowData } from "#/src/internal-table-core.ts";
+import { createSortedRowModel, type RowData, type Table } from "#/src/internal-table-core.ts";
 import { utilityOf } from "#/src/internal-utility-columns.ts";
 import type {
   DataGridColumn,
+  DataGridFeatures,
   DataGridRow,
   DataGridTable,
   ExportColumnScope,
@@ -32,12 +33,21 @@ function columnsOf<Data extends RowData>(
   return scope.flatMap((id) => table.getColumn(id) ?? []);
 }
 
+function sortedUnfiltered<Data extends RowData>(table: DataGridTable<Data>): DataGridRow<Data>[] {
+  if (table.options.manualSorting) return table.getCoreRowModel().flatRows;
+  const unfiltered: Table<DataGridFeatures, Data> = Object.create(table, {
+    getPreSortedRowModel: { value: table.getCoreRowModel },
+  });
+  return createSortedRowModel<DataGridFeatures, Data>()(unfiltered)().flatRows;
+}
+
 function rowsOf<Data extends RowData>(
   table: DataGridTable<Data>,
   scope: ExportRowScope,
 ): DataGridRow<Data>[] {
   if (scope === "page") return table.getRowModel().rows;
-  const sorted = table.getSortedRowModel().flatRows;
+  if (scope === "filtered") return table.getSortedRowModel().flatRows;
+  const sorted = sortedUnfiltered(table);
   return scope === "selected" ? sorted.filter((row) => row.getIsSelected()) : sorted;
 }
 

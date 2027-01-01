@@ -101,8 +101,13 @@ function oncePerType<T>(read: (program: Program, type: Type) => T) {
   };
 }
 
+function isGeneric(type: Type): boolean {
+  if ((type.flags & (TypeFlags.TypeParameter | TypeFlags.Conditional)) !== 0) return true;
+  return type.isIntersectionType() && (type.getTypes() ?? []).some(isGeneric);
+}
+
 function constrained(program: Program, type: Type): Type {
-  if ((type.flags & (TypeFlags.TypeParameter | TypeFlags.Conditional)) === 0) return type;
+  if (!isGeneric(type)) return type;
   return program.checker.getBaseConstraintOfType(type) ?? type;
 }
 
@@ -221,10 +226,12 @@ function callbackNoOp(program: Program, type: Type, depth: number): NoOp | undef
   return inner === undefined ? undefined : { returns: inner };
 }
 
-function isEmptyWhenOfNoKey({ checker }: Program, type: Type): boolean {
-  return (
-    checker.getPropertiesOfType(type).length === 0 && checker.getIndexInfosOfType(type).length > 0
-  );
+function mayBeEmpty({ checker }: Program, type: Type): boolean {
+  const properties = checker.getPropertiesOfType(type);
+  return properties.length === 0
+    ? checker.getIndexInfosOfType(type).length > 0
+    : (type.flags & (TypeFlags.Object | TypeFlags.Intersection)) !== 0 &&
+        properties.every(({ flags }) => (flags & SymbolFlags.Optional) !== 0);
 }
 
 function returnedNoOp(program: Program, type: Type, depth: number): NoOp | undefined {
@@ -236,7 +243,7 @@ function returnedNoOp(program: Program, type: Type, depth: number): NoOp | undef
   if (program.checker.isArrayType(type)) return { gives: [] };
   if ((type.flags & TypeFlags.Number) !== 0) return { gives: 0 };
   if ((type.flags & TypeFlags.String) !== 0) return { gives: "" };
-  if (isEmptyWhenOfNoKey(program, type)) return { gives: {} };
+  if (mayBeEmpty(program, type)) return { gives: {} };
   const gives = firstLiteralOf(type);
   return gives === undefined ? callbackNoOp(program, type, depth) : { gives };
 }

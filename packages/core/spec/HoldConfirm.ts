@@ -1,0 +1,559 @@
+import { expect, vi } from "vite-plus/test";
+import { fixture, unbuilt } from "#/spec/fixtures.ts";
+import type {
+  FunctionEntry,
+  FunctionSpec,
+  Props,
+  PropsOf,
+  Reference,
+  Rendered,
+} from "#/spec/format.ts";
+import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import { rootPromises } from "#/spec/system-props.ts";
+
+const reference = {
+  props: [
+    "onConfirm",
+    "holdDuration",
+    "hint",
+    "pendingLabel",
+    "doneLabel",
+    "failedLabel",
+    "status",
+    "resetAfter",
+    "onError",
+    "onClick",
+    "autoContrast",
+    "children",
+    "color",
+    "disabled",
+    "fullWidth",
+    "gradient",
+    "justify",
+    "leftSection",
+    "loaderProps",
+    "radius",
+    "rightSection",
+    "size",
+    "variant",
+  ],
+  parts: ["root", "inner", "label", "loader", "section", "messages", "message", "icon"],
+  variables: [],
+  exports: [],
+  polymorphic: false,
+} as const satisfies Reference;
+
+type HoldConfirmEntry = FunctionEntry<typeof reference>;
+type Given = PropsOf<"HoldConfirm">;
+
+const {
+  renderRoot: _renderRoot,
+  vars: _vars,
+  "static varsResolver": _varsResolver,
+  ...sharedStatuses
+} = layoutStatuses;
+
+const label = "Delete";
+const hint = "Hold to delete";
+
+const button = (props: Partial<Given> = {}) =>
+  fixture("HoldConfirm", { hint, onConfirm: () => undefined, ...props }, label);
+
+const unbuiltButton = (props: Props) =>
+  unbuilt("HoldConfirm", { hint, onConfirm: () => undefined, leftSection: "$", ...props }, label);
+
+type Hands = {
+  readonly pass: (ms: number) => Promise<unknown>;
+  readonly pointer: (type: string, init?: PointerEventInit) => void;
+  readonly key: (type: "keydown" | "keyup", key: string) => KeyboardEvent;
+  readonly press: () => Promise<unknown>;
+  readonly hold: (ms: number) => Promise<unknown>;
+};
+
+async function withHands(root: HTMLElement, use: (hands: Hands) => Promise<void>): Promise<void> {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+  const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+  const pointer = (type: string, init: PointerEventInit = {}) => {
+    root.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        buttons: type === "pointerup" ? 0 : 1,
+        cancelable: true,
+        isPrimary: true,
+        pointerId: 1,
+        pointerType: "mouse",
+        ...init,
+      }),
+    );
+  };
+  const key = (type: "keydown" | "keyup", name: string) => {
+    const event = new KeyboardEvent(type, { bubbles: true, cancelable: true, key: name });
+    root.dispatchEvent(event);
+    return event;
+  };
+  try {
+    await use({
+      pass,
+      pointer,
+      key,
+      press: () => {
+        root.click();
+        return pass(0);
+      },
+      hold: async (ms) => {
+        pointer("pointerdown");
+        await pass(ms);
+        pointer("pointerup");
+        return pass(0);
+      },
+    });
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+const shownText = (root: HTMLElement) => root.querySelector("[data-shown]")?.textContent;
+const statusOf = (root: HTMLElement) => root.dataset.status;
+
+const spoken = () =>
+  [...document.querySelectorAll("[aria-live]")].map(({ textContent }) => textContent).join("");
+
+const descriptionOf = (root: HTMLElement) =>
+  (root.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent)
+    .join(" ");
+
+const handed = (
+  rendered: Rendered,
+  props: Partial<Given>,
+  use: (hands: Hands) => Promise<void>,
+) => {
+  rendered.update(props);
+  return withHands(rendered.root, use);
+};
+
+const pressEntries: HoldConfirmEntry[] = [
+  {
+    says: "a pointer that holds the button for 1000 ms calls onConfirm once, and one that lets go 1 ms before calls nothing",
+    about: "prop holdDuration",
+    fixture: button(),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      await handed(rendered, { onConfirm }, async ({ hold, pass, pointer }) => {
+        await hold(999);
+        expect(onConfirm, "999 ms").not.toHaveBeenCalled();
+        pointer("pointerdown");
+        await pass(1000);
+        expect(onConfirm, "1000 ms, before the release").toHaveBeenCalledOnce();
+        await pass(5000);
+        expect(onConfirm, "held on").toHaveBeenCalledOnce();
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "holdDuration sets how long the button is held",
+    about: "prop holdDuration",
+    fixture: button({ holdDuration: 300 }),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      await handed(rendered, { onConfirm }, async ({ hold }) => {
+        await hold(299);
+        expect(onConfirm, "299 ms").not.toHaveBeenCalled();
+        await hold(300);
+        expect(onConfirm, "300 ms").toHaveBeenCalledOnce();
+      });
+    },
+    status: "holds",
+  },
+  ...[" ", "Enter"].map((name): HoldConfirmEntry => ({
+    says: `holding ${name === " " ? "Space" : name} for 1000 ms calls onConfirm, and the page does not scroll under it`,
+    about: "prop onConfirm",
+    fixture: button(),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      await handed(rendered, { onConfirm }, async ({ key, pass }) => {
+        expect(key("keydown", name).defaultPrevented, "prevents the default").toBe(true);
+        await pass(1000);
+        key("keyup", name);
+        expect(onConfirm).toHaveBeenCalledOnce();
+      });
+    },
+    status: "holds",
+  })),
+  {
+    says: "Escape, the loss of focus and a pointer that moves 11px each end a hold, with no call and no hint",
+    about: "prop onConfirm",
+    fixture: button(),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      const { root } = rendered;
+      await handed(rendered, { onConfirm }, async ({ key, pass, pointer }) => {
+        const ends = {
+          Escape: () => key("keydown", "Escape"),
+          "the loss of focus": () => root.dispatchEvent(new FocusEvent("blur")),
+          "a move": () => pointer("pointermove", { clientX: 11 }),
+        };
+        for (const [name, end] of Object.entries(ends)) {
+          pointer("pointerdown");
+          await pass(500);
+          expect(root.hasAttribute("data-holding"), `before ${name}`).toBe(true);
+          end();
+          expect(root.hasAttribute("data-holding"), `after ${name}`).toBe(false);
+          await pass(1000);
+          expect(shownText(root), name).toBe(label);
+        }
+        expect(onConfirm).not.toHaveBeenCalled();
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "a short press shows the hint and reads it out, and a second one between 500 ms and 3000 ms later confirms",
+    about: "prop hint",
+    fixture: button({ resetAfter: false }),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      const { root } = rendered;
+      await handed(rendered, { onConfirm }, async ({ pass, press }) => {
+        await press();
+        expect(shownText(root), "after a short press").toBe(hint);
+        await pass(200);
+        expect(spoken(), "read out").toContain(hint);
+        await press();
+        expect(onConfirm, "a double press").not.toHaveBeenCalled();
+        await pass(2799);
+        expect(shownText(root), "2999 ms").toBe(hint);
+        await pass(1);
+        expect(shownText(root), "3000 ms").toBe(label);
+        await press();
+        await pass(500);
+        await press();
+        expect(onConfirm, "a second press").toHaveBeenCalledOnce();
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "the button is described by the hint beside the app's own description, but not while the hint is its name",
+    about: "prop hint",
+    fixture: button(),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      expect(descriptionOf(root), "at rest").toBe(hint);
+      rendered.update({ "aria-describedby": "of-the-app" });
+      expect(root.getAttribute("aria-describedby")?.split(" "), "with the app's own").toHaveLength(
+        2,
+      );
+      await withHands(root, async ({ press }) => {
+        await press();
+        expect(root.getAttribute("aria-describedby"), "while the hint shows").toBe("of-the-app");
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "a disabled button takes no hold and no short press",
+    about: "prop disabled",
+    fixture: button({ disabled: true }),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      await handed(rendered, { onConfirm }, async ({ hold, press }) => {
+        await hold(1000);
+        await press();
+        expect(onConfirm).not.toHaveBeenCalled();
+        expect(shownText(rendered.root)).toBe(label);
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "the button is never a submit button, so a short press in a form sends nothing",
+    about: "prop hint",
+    fixture: button(),
+    assert: ({ root }) => {
+      expect(root.getAttribute("type")).toBe("button");
+    },
+    status: "holds",
+  },
+];
+
+const labelled = {
+  pendingLabel: "Deleting",
+  doneLabel: "Deleted",
+  failedLabel: "Not deleted",
+} as const;
+
+const statusEntries: HoldConfirmEntry[] = [
+  {
+    says: "while the promise of onConfirm is on its way the button is pending, busy and disabled, and takes no press; once it lands it is done for 2000 ms, then rests",
+    about: "prop resetAfter",
+    fixture: button(labelled),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      const call = Promise.withResolvers<void>();
+      const onConfirm = vi.fn<() => Promise<void>>(() => call.promise);
+      await handed(rendered, { onConfirm }, async ({ hold, pass, press }) => {
+        await hold(1000);
+        expect(statusOf(root)).toBe("pending");
+        expect([root.ariaBusy, root.ariaDisabled], "busy and disabled").toEqual(["true", "true"]);
+        expect(root.matches(":disabled"), "keeps the focus").toBe(false);
+        await hold(1000);
+        await press();
+        expect(onConfirm, "pressed while pending").toHaveBeenCalledOnce();
+        call.resolve();
+        await pass(0);
+        expect([statusOf(root), root.ariaBusy, root.ariaDisabled]).toEqual(["done", null, "true"]);
+        await pass(1999);
+        expect(statusOf(root), "1999 ms").toBe("done");
+        await pass(1);
+        expect([statusOf(root), root.ariaDisabled], "2000 ms").toEqual(["idle", null]);
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "resetAfter false keeps the button done",
+    about: "prop resetAfter",
+    fixture: button({ resetAfter: false }),
+    assert: ({ root }) =>
+      withHands(root, async ({ hold, pass }) => {
+        await hold(1000);
+        await pass(60_000);
+        expect(statusOf(root)).toBe("done");
+      }),
+    status: "holds",
+  },
+  {
+    says: "each given label takes the place of the label and is read out once",
+    about: "prop pendingLabel",
+    fixture: button(labelled),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      const call = Promise.withResolvers<void>();
+      await handed(rendered, { onConfirm: () => call.promise }, async ({ hold, pass }) => {
+        await hold(1000);
+        await pass(200);
+        expect([shownText(root), spoken()]).toEqual(["Deleting", "Deleting"]);
+        call.resolve();
+        await pass(200);
+        expect([shownText(root), spoken()]).toEqual(["Deleted", "Deleted"]);
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "without a label for a status an icon takes its place, and the button keeps its name",
+    about: "prop doneLabel",
+    fixture: button(),
+    assert: ({ root, update, all }) => {
+      for (const status of ["pending", "done", "failed"] as const) {
+        update({ status });
+        expect(shownText(root), status).toBe("");
+        expect(
+          root.querySelector("[data-shown] svg, [data-shown] [aria-hidden] > *"),
+          status,
+        ).not.toBeNull();
+        const named = all({ part: "message" }).filter(
+          (message) => getComputedStyle(message).visibility === "visible",
+        );
+        expect(named.map(({ textContent }) => textContent).join(""), status).toContain(label);
+      }
+    },
+    status: "holds",
+  },
+  {
+    says: "an error that onConfirm throws, or that its promise is refused with, reaches onError, and the button shows failedLabel until the next try",
+    about: "prop onError",
+    fixture: button(labelled),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      const thrown = new Error("thrown");
+      const refused = new Error("refused");
+      const onError = vi.fn<(error: unknown) => void>();
+      const onConfirm = vi
+        .fn<() => unknown>()
+        .mockImplementationOnce(() => {
+          throw thrown;
+        })
+        .mockImplementationOnce(() => Promise.reject(refused));
+      await handed(rendered, { onConfirm, onError }, async ({ hold, pass }) => {
+        await hold(1000);
+        expect(onError).toHaveBeenLastCalledWith(thrown);
+        await pass(60_000);
+        expect([statusOf(root), shownText(root)]).toEqual(["failed", "Not deleted"]);
+        await hold(1000);
+        expect(onError).toHaveBeenLastCalledWith(refused);
+        await hold(1000);
+        expect(statusOf(root), "the third try").toBe("done");
+        expect(onError).toHaveBeenCalledTimes(2);
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "without onError the page reports the error",
+    about: "prop onError",
+    fixture: button(),
+    assert: async (rendered) => {
+      const raised: unknown[] = [];
+      const hear = (event: ErrorEvent) => {
+        event.preventDefault();
+        raised.push(event.error);
+      };
+      const refused = new Error("refused");
+      window.addEventListener("error", hear);
+      try {
+        await handed(rendered, { onConfirm: () => Promise.reject(refused) }, async ({ hold }) => {
+          await hold(1000);
+        });
+      } finally {
+        window.removeEventListener("error", hear);
+      }
+      expect(raised).toEqual([refused]);
+    },
+    status: "holds",
+  },
+  {
+    says: "where the app holds status, the button shows it, and the promise of onConfirm moves nothing",
+    about: "prop status",
+    fixture: button({ status: "idle", ...labelled }),
+    assert: async (rendered) => {
+      const { root, update } = rendered;
+      const onConfirm = vi.fn<() => void>();
+      await handed(rendered, { onConfirm }, async ({ hold, pass }) => {
+        await hold(1000);
+        expect([statusOf(root), onConfirm.mock.calls.length]).toEqual(["idle", 1]);
+        update({ status: "done" });
+        await pass(60_000);
+        expect([statusOf(root), shownText(root)]).toEqual(["done", "Deleted"]);
+        await hold(1000);
+        expect(onConfirm, "held while done").toHaveBeenCalledOnce();
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "a button that leaves the page while its action runs is told nothing more, and the error still reaches onError",
+    about: "prop onConfirm",
+    fixture: fixture("Box", {}),
+    assert: async ({ beside, container }) => {
+      const call = Promise.withResolvers<void>();
+      const onError = vi.fn<(error: unknown) => void>();
+      const shown = beside(button({ onConfirm: () => call.promise, onError }));
+      const root = container.querySelector<HTMLElement>(".osechi-HoldConfirm-root");
+      if (root === null) throw new Error("the fixture renders no HoldConfirm");
+      await withHands(root, async ({ hold, pass }) => {
+        await hold(1000);
+        shown.unmount();
+        call.reject(new Error("refused"));
+        await pass(0);
+        expect(onError).toHaveBeenCalledOnce();
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "the button is as wide in every status as at rest",
+    about: "part messages",
+    fixture: button(labelled),
+    assert: ({ root, update }) => {
+      const widthOf = () => root.getBoundingClientRect().width;
+      const width = widthOf();
+      for (const status of ["pending", "done", "failed"] as const) {
+        update({ status });
+        expect(widthOf(), status).toBe(width);
+      }
+    },
+    status: "holds",
+  },
+  {
+    says: "no status breaks an accessibility rule",
+    about: "prop status",
+    fixture: button(labelled),
+    assert: async ({ axe, update }) => {
+      for (const status of ["idle", "pending", "done", "failed"] as const) {
+        update({ status });
+        expect(await axe(), status).toEqual([]);
+      }
+    },
+    status: "holds",
+  },
+];
+
+const fillOf = (root: HTMLElement) => getComputedStyle(root, "::before");
+
+const fillEntries: HoldConfirmEntry[] = [
+  {
+    says: "while the button is held its fill goes from the start to the end at one speed, for as long as the hold takes",
+    about: "part root",
+    fixture: button({ holdDuration: 700 }),
+    assert: ({ root }) => {
+      expect(fillOf(root).clipPath, "at rest").toBe("inset(0px 100% 0px 0px)");
+      root.toggleAttribute("data-holding", true);
+      const { transitionDuration, transitionProperty, transitionTimingFunction } = fillOf(root);
+      expect([transitionDuration, transitionProperty, transitionTimingFunction]).toEqual([
+        "0.7s",
+        "clip-path",
+        "linear",
+      ]);
+      root.toggleAttribute("data-holding", false);
+    },
+    status: "holds",
+  },
+  {
+    says: "from right to left the fill starts at the right",
+    about: "part root",
+    fixture: { ...button(), pageDir: "rtl" },
+    assert: ({ root }) => {
+      expect(fillOf(root).clipPath).toBe("inset(0px 0px 0px 100%)");
+    },
+    status: "holds",
+  },
+  {
+    says: "under reduced motion the fill still shows how long is left, and nothing else moves",
+    about: "part root",
+    fixture: button(),
+    media: { reducedMotion: true },
+    assert: ({ root, all }) => {
+      expect(fillOf(root).transitionProperty, "at rest").toBe("none");
+      root.toggleAttribute("data-holding", true);
+      expect(fillOf(root).transitionProperty, "held").toBe("clip-path");
+      root.toggleAttribute("data-holding", false);
+      expect(
+        new Set(all({ part: "message" }).map((each) => getComputedStyle(each).transitionProperty)),
+      ).toEqual(new Set(["none"]));
+    },
+    status: "holds",
+  },
+  {
+    says: "under forced colours the fill is a bar at the bottom in a colour of the system",
+    about: "part root",
+    fixture: button({ status: "done" }),
+    media: { forcedColors: true },
+    assert: ({ root }) => {
+      const { height, backgroundColor } = fillOf(root);
+      expect(height).toBe("4px");
+      expect(backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    },
+    status: "holds",
+  },
+];
+
+export const holdConfirmSpec: FunctionSpec<typeof reference> = {
+  reference,
+  entries: [
+    ...sharedSuite({
+      component: "HoldConfirm",
+      reference,
+      fixture: unbuiltButton,
+      partsElsewhere: ["loader"],
+      statuses: { ...sharedStatuses, "static classes": "holds" },
+    }),
+    ...rootPromises<typeof reference>("HoldConfirm", unbuiltButton),
+    ...pressEntries,
+    ...statusEntries,
+    ...fillEntries,
+  ],
+};

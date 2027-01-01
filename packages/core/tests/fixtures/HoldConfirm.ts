@@ -1,0 +1,33 @@
+import type { LibraryExports } from "../../../../scripts/library-exports.ts";
+import type { FixtureOf } from "#/tests/fixtures.ts";
+
+export const holdConfirmFixtures = {
+  HoldConfirm: {
+    tag: "button",
+    booleanAttribute: "disabled",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: {
+      children: true,
+      leftSection: true,
+      rightSection: true,
+      pendingLabel: true,
+      doneLabel: true,
+      failedLabel: true,
+    },
+    props: {
+      children: "Label",
+      hint: "Hold to confirm",
+      leftSection: "L",
+      rightSection: "R",
+      onConfirm: () => undefined,
+    },
+    wraps: "Button",
+  },
+} satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };
+
+type Own = typeof holdConfirmFixtures;
+
+declare module "#/tests/fixtures.ts" {
+  interface Fixtures extends Own {}
+}

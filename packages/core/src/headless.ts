@@ -53,6 +53,8 @@ export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsib
 export { dialog } from "@ui-sdk/core/dialog";
 export { input, textarea } from "@ui-sdk/core/input";
 export {
+  announce,
+  bindHold,
   createChange,
   createRovingFocus,
   createTypeahead,
@@ -60,6 +62,7 @@ export {
   definePrimitive,
   isRTL,
   isTypeaheadKey,
+  prepareAnnouncements,
   selects,
 } from "@ui-sdk/core";
 export { usePrimitive };

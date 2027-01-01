@@ -1,17 +1,15 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, latest, untrack } from "solid-js";
+import { createMemo, latest, untrack } from "solid-js";
 import { parsedComboboxData, type ComboboxData } from "#/src/combobox-data.ts";
 import { ComboboxHiddenInput } from "#/src/combobox-hidden-input.tsx";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
 import { closeApartFromTheChoice } from "#/src/combobox-store.ts";
 import { createSelect, type SelectStore, type SelectStoreOptions } from "#/src/create-select.ts";
 import type { OsechiColor } from "#/src/colors.ts";
-import { editOf } from "#/src/field-edit.ts";
 import { InputBase } from "#/src/InputBase.tsx";
 import { type HiddenInputProps, inputFamily } from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
-import { ifLoaded } from "#/src/if-loaded.ts";
 import {
   createOptionField,
   dropdownClasses,
@@ -21,12 +19,7 @@ import {
   WithOptions,
 } from "#/src/option-field.tsx";
 import type { RenderedOption } from "#/src/options-dropdown.tsx";
-import {
-  filteredByLabel,
-  lookupOf,
-  optionLabelled,
-  type OptionsFilter,
-} from "#/src/options-filter.ts";
+import { filteredByLabel, lookupOf, type OptionsFilter } from "#/src/options-filter.ts";
 import {
   createParts,
   defaultsOf,
@@ -35,7 +28,8 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { answerToEdit, valueOnceSubmitted } from "#/src/select-states.ts";
+import { createSearchedChoice } from "#/src/searched-choice.ts";
+import { valueOnceSubmitted } from "#/src/select-states.ts";
 import { stableClassesLike } from "#/src/stable-class.ts";
 
 const styles = stylex.create({
@@ -140,23 +134,16 @@ export function Select<Value extends ComboboxOptionValue = string>(rawProps: Sel
     const options = parsedComboboxData(props.data);
     return { options, lookup: lookupOf(options) };
   });
-  const lookupNow = () => ifLoaded(() => data().lookup);
-  let isRegistered = false;
-  createMemo(() => {
-    const { lookup } = data();
-    if (isRegistered) return;
-    isRegistered = true;
-    store.registerOptions(lookup);
-  });
-  createEffect(data, ({ lookup }) => {
-    store.registerOptions(lookup);
+  const { isEdited, empty, hearEdit } = createSearchedChoice({
+    store,
+    lookup: () => data().lookup,
+    of: props,
   });
 
-  const isFiltered = () => props.searchable && store.valueOption()?.label !== store.search();
   const shown = createMemo(() =>
     (props.filter ?? filteredByLabel)({
       options: data().options,
-      search: isFiltered() ? store.search() : "",
+      search: isEdited() ? store.search() : "",
       limit: props.limit ?? Infinity,
     }),
   );
@@ -165,44 +152,21 @@ export function Select<Value extends ComboboxOptionValue = string>(rawProps: Sel
     const held = store.getValue();
     if (isLeaving && value === held) return;
     props.onOptionSubmit?.(value);
-    const next = valueOnceSubmitted(held, value, props.allowDeselect && !isFiltered());
+    const next = valueOnceSubmitted(held, value, props.allowDeselect && !isEdited());
     if (next !== held) store.setValue(next);
     store.resetSearch();
     closeApartFromTheChoice(store);
   };
-  const hearEdit = (event: InputEvent & { readonly currentTarget: HTMLInputElement }) => {
-    const { value: text } = event.currentTarget;
-    const named = optionLabelled(lookupNow() ?? new Map<Value, never>(), text);
-    const answer = answerToEdit(editOf(event, event.currentTarget), {
-      searchable: props.searchable,
-      readOnly: props.readOnly,
-      named: named !== undefined,
-    });
-    if (answer === "choose" && named !== undefined) {
-      if (named.value !== store.getValue()) store.setValue(named.value, named);
-      store.resetSearch();
-      store.closeDropdown();
-    }
-    if (answer !== "search") return false;
-    store.resetSelectedOption();
-    store.setSearch(text);
-    store.openDropdown("keyboard");
-    return true;
-  };
-
   const field = createOptionField({
     of: props,
     store,
     text: () => store.search(),
     takesText: () => props.searchable,
-    isSearching: isFiltered,
+    isSearching: isEdited,
     withChevron: true,
     hasValue: () => isChosen(store.value()),
     onEdited: hearEdit,
-    onEmptied: () => {
-      store.setValue(null);
-      store.resetSearch();
-    },
+    onEmptied: empty,
     onLeft: store.resetSearch,
   });
 

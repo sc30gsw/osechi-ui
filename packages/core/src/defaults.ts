@@ -52,6 +52,7 @@ export type ElementKey =
   | "quaternaryText"
   | "rightSection"
   | "secondaryText"
+  | "separator"
   | "success"
   | "tertiaryText"
   | "thumbChildren"
@@ -82,6 +83,7 @@ const unfilled = {
   rightSection: true,
   secondaryText: true,
   chevron: true,
+  separator: "text",
   success: true,
   tertiaryText: true,
   thumbChildren: true,

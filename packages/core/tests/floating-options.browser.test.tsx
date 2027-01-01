@@ -196,7 +196,7 @@ test("a dropdown in right-to-left text with no room to the left starts at the le
   await expect.poll(() => page.get("dropdown").getBoundingClientRect().left).toBeCloseTo(left, 0);
 });
 
-test("a menu opened by a right click near the edge of the window stays inside it, also with inline", async () => {
+test("a menu opened by a right click near the edge of the window stays inside it with inline", async () => {
   using page = shown(() => (
     <Popover transitionProps={{ duration: 0 }} middlewares={{ inline: true }}>
       <Popover.ContextMenu>

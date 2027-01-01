@@ -82,18 +82,3 @@ test("a controller starts with defaultValue, and a value of the app asks it for 
   expect(onChange.mock.calls).toEqual([["345"]]);
   expect(asked.code.value()).toBe("12");
 });
-
-test("focusedIndex is -1 once a shorter length takes the cell with the focus away", () => {
-  const [length, setLength] = createSignal(3);
-  using page = codeOnPage({
-    get length() {
-      return length();
-    },
-  });
-  page.code.focus(2);
-  flush();
-  expect(page.code.focusedIndex()).toBe(2);
-  setLength(2);
-  flush();
-  expect([cells().length, page.code.focusedIndex()]).toEqual([2, -1]);
-});

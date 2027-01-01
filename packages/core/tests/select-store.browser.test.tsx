@@ -58,7 +58,7 @@ test("setSearch tells a new text once, and resetSearch brings the label of the v
   expect(text()).toBe("Tokyo");
 });
 
-test("a new label of the value takes the place of a typed text, also while the dropdown is open", () => {
+test("a new label of the value takes the place of a typed text while the dropdown is open", () => {
   const named = (label: string) => [{ value: "13", label }];
   using page = cityOnPage({ defaultValue: "13" }, named("Tokyo"));
   const { store, setData, text } = page;

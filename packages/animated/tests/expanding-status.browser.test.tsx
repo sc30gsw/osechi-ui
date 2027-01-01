@@ -5,7 +5,7 @@ import { server, userEvent } from "vite-plus/test/browser";
 import type { ExpandingStatusProps } from "#/src/ExpandingStatus.tsx";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
 import { drawn } from "#/tests/support/drawn.ts";
-import { inDrawnFrames, putAt } from "#/tests/support/in-drawn-frames.ts";
+import { inDrawnFrames, putTransitionAt } from "#/tests/support/in-drawn-frames.ts";
 
 const { ExpandingStatus } = await import("#/dist/ExpandingStatus.jsx");
 
@@ -103,13 +103,13 @@ test("the size moves through the values between, and a press on the way turns it
   const closed = widthOf(surface);
   target.click();
   flush();
-  await putAt(surface, "width", 200);
+  await putTransitionAt(surface, "width", 200);
   expect(widthOf(surface)).toBeGreaterThan(closed + 20);
   expect(widthOf(surface)).toBeLessThan(widthOf(details));
   const before = widthOf(surface);
   target.click();
   flush();
-  await putAt(surface, "width", 0);
+  await putTransitionAt(surface, "width", 0);
   expect(Math.abs(widthOf(surface) - before)).toBeLessThan(40);
   await inDrawnFrames(() => expect(widthOf(surface)).toBeLessThan(before));
   expect(isOpen(target)).toBe(false);
@@ -393,7 +393,7 @@ test("an open card lies above the statuses that come after it, until it is small
   expect(isCovered()).toBe(true);
   named(first, "target").click();
   flush();
-  await putAt(surface, "height", 20);
+  await putTransitionAt(surface, "height", 20);
   expect(isCovered()).toBe(true);
   await inDrawnFrames(() => expect(isCovered()).toBe(false));
 });
@@ -642,7 +642,7 @@ test("a card that is open at first hides the short content once it is measured, 
   }
   target.click();
   flush();
-  await putAt(summary, "opacity", 300);
+  await putTransitionAt(summary, "opacity", 300);
   expect(Number(getComputedStyle(summary).opacity)).toBeGreaterThan(0);
   expect(Number(getComputedStyle(summary).opacity)).toBeLessThan(1);
 });

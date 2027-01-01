@@ -1,4 +1,5 @@
 import { expect } from "vite-plus/test";
+import { rowOrderEntries } from "#/spec/data-grid-row-order.ts";
 import {
   computed,
   fixture,
@@ -72,6 +73,7 @@ const reference = {
     "selectAllCheckbox",
     "selectionCheckbox",
     "selectionControl",
+    "dragHandle",
     "rowNumber",
     "emptyState",
   ],
@@ -1011,7 +1013,7 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
       reference,
       fixture: untyped,
       otherPartsWith: { data: records },
-      partsElsewhere: ["resizeHandle", "resizeGuide"],
+      partsElsewhere: ["resizeHandle", "resizeGuide", "dragHandle"],
       statuses: { ...layoutStatuses, "static classes": "holds" },
     }),
     ...rootPromises<typeof reference>("DataGrid", untyped),
@@ -1024,5 +1026,6 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
     ...selectionEntries,
     ...layoutEntries,
     ...resizeEntries,
+    ...rowOrderEntries,
   ],
 };

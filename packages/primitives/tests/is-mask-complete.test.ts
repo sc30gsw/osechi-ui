@@ -14,3 +14,12 @@ test("isMaskComplete waits for every slot but the optional ones", () => {
     false,
   ]);
 });
+
+test("isMaskComplete does not count an empty slot whose token takes an empty text too", () => {
+  const options = { mask: "9-9", tokens: { 9: /.*/ } };
+  expect(["", "a-", "a-b"].map((text) => isMaskComplete(text, options))).toEqual([
+    false,
+    false,
+    true,
+  ]);
+});

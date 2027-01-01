@@ -470,6 +470,11 @@ test.for([
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
+    file: "packages/animated/src/internal-expanding-status-place.ts",
+    reason:
+      "it reads where the closed status stands on the screen as it opens and as it, its card or the screen is resized, so that the card stays inside the screen",
+  },
+  {
     file: "packages/carousel/src/internal-carousel-jump.ts",
     reason:
       "it reads where the next slide rests as autoplay shows it, so that the slides are there before the behaviour would scroll to it",
@@ -1064,6 +1069,22 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     value: '{default:"none",[dropInside]:"solid"}',
     alone: true,
     reason: "a theme shows no ring, but the node that a drop goes into keeps its mark",
+  },
+  {
+    file: "packages/animated/src/ExpandingStatus.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[focused]:"solid",[forcedColors]:"solid"}',
+    color: '{default:focusRing.color,[forcedColors]:{default:"CanvasText",[focused]:"Highlight"}}',
+    alone: false,
+    reason:
+      "the surface grows around its target and takes the ring for it, and forced colours drop its shadow, so a line of the text colour is its edge there",
+  },
+  {
+    file: "packages/animated/src/ExpandingStatusTarget.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the surface around it, which clips what is in it as it moves, draws the ring",
   },
   {
     file: "packages/core/src/tooltip-look.ts",

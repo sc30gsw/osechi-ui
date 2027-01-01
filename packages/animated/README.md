@@ -16,10 +16,29 @@ function Preview() {
 }
 ```
 
+`ExpandingStatus` is a small status, such as a call, a timer or an upload, that grows in place into a card when it is pressed:
+
+```tsx
+import { ExpandingStatus } from "@osechi/animated";
+
+function CurrentCall() {
+  return (
+    <ExpandingStatus position="top">
+      <ExpandingStatus.Target>Call 0:12</ExpandingStatus.Target>
+      <ExpandingStatus.Details>
+        <p>Front desk</p>
+        <button type="button">Hang up</button>
+      </ExpandingStatus.Details>
+    </ExpandingStatus>
+  );
+}
+```
+
 The page links both stylesheets, in either order.
 
 ## Components
 
-The package exports each component below with its props type, such as `DeviceFrameProps`.
+The package exports each component below with its props type, such as `DeviceFrameProps`. Each member a component carries, such as `ExpandingStatus.Target`, is exported under its own name too, such as `ExpandingStatusTarget`.
 
 - `DeviceFrame`, with `DeviceFrameProps`
+- `ExpandingStatus`, with `ExpandingStatusProps`, carries `ExpandingStatus.Target`, `ExpandingStatus.Details`

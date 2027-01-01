@@ -1,10 +1,19 @@
+export { createAskedValue } from "#/src/asked-value.ts";
 export { modAttributes, sizeMod } from "#/src/box-mod.ts";
 export { callHandler } from "#/src/call-handler.ts";
 export { agentField } from "#/src/agent-fields.ts";
 export type { CarriedStyling, Carrier } from "#/src/carried-styling.ts";
 export { createConsumerValue } from "#/src/consumer-value.ts";
-export { type Behaviour, bindSlot, carousel, createBehaviour } from "#/src/headless.ts";
+export {
+  type Behaviour,
+  bindSlot,
+  carousel,
+  collapsible,
+  createBehaviour,
+} from "#/src/headless.ts";
 export { type InputBaseOwnProps, inputFamily } from "#/src/input-field-props.ts";
+export { answerEscape, isEscapeAnswered } from "#/src/modal-escape.ts";
+export { createBorderBox, createPressOutside, createScreenWidth } from "#/src/live-layout.ts";
 export { isNamedSize } from "#/src/named-size.ts";
 export { besideTheTheme } from "#/src/part-attributes.ts";
 export {

@@ -17,7 +17,7 @@ import {
   type Reference,
   type Rendered,
 } from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import { givenTo, layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { type MemberEntry, memberSuite, rootPromises, seenFrom } from "#/spec/system-props.ts";
 
 const reference = {
@@ -296,15 +296,7 @@ const sectionEntries: readonly FunctionEntry[] = [
       ],
     ),
     assert: ({ all }) => {
-      const read = all(section).map((each) => [
-        each.classList.contains("from-the-card"),
-        each.classList.contains("own"),
-        computed(each, "color"),
-        computed(each, "outline-color"),
-        computed(each, "--spec-given"),
-        each.getAttribute("data-given"),
-        each.title,
-      ]);
+      const read = all(section).map((each) => givenTo(each, "from-the-card"));
       expect(read, "what each section carries").toEqual([
         [true, false, olive, olive, "3px", "card", "Hint"],
         [true, true, salmon, olive, "3px", "own", "Hint"],

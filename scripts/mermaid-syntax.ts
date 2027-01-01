@@ -4,7 +4,7 @@ import { type Markdown } from "#/scripts/markdown.ts";
 const reasonLines = 4;
 const stateChart = /^\s*stateDiagram/m;
 const regionAdvice =
-  "Redraw the chart with pstack statechart instead of editing its text. The `--` that splits parallel regions stands on a line of its own inside the `state … {` block that holds them, never between two blocks.";
+  "Redraw the chart with the statechart of the tla skill instead of editing its text. The `--` that splits parallel regions stands on a line of its own inside the `state … {` block that holds them, never between two blocks.";
 
 async function loadParser() {
   const { window } = new JSDOM("");

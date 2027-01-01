@@ -41,7 +41,7 @@ import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { growsFromTheTarget, type LayerTransitionStyles } from "#/src/layer-motion.ts";
 import { answerEscape, escapeOpenModals, isEscapeAnswered } from "#/src/modal-escape.ts";
 import type { OverlayProps } from "#/src/Overlay.tsx";
-import { answerTo, ignored, isShown, type PopoverAsk } from "#/src/popover-states.ts";
+import { answerTo, isShown, type PopoverAsk } from "#/src/popover-states.ts";
 import type { PortalProps } from "#/src/portal.tsx";
 import type { popoverDropdownVariables } from "#/src/PopoverDropdown.variables.ts";
 import { cssValue, type ScaleKey, type VariableProp } from "#/src/style-props.ts";
@@ -297,16 +297,14 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
   const trap = createFocusTrap(() => shown() && props.trapFocus);
 
   const ask = (what: PopoverAsk): boolean => {
-    const { asksFor, dismisses, returnsFocus } = disposed
-      ? ignored
-      : untrack(() =>
-          answerTo(what, latest(openedOnceLoaded), {
-            controlled: controlled(),
-            disabled: props.disabled,
-            closeOnEscape: props.closeOnEscape,
-            closeOnClickOutside: props.closeOnClickOutside,
-          }),
-        );
+    const { asksFor, dismisses, returnsFocus } = untrack(() =>
+      answerTo(what, latest(openedOnceLoaded), {
+        controlled: controlled(),
+        disabled: disposed || props.disabled,
+        closeOnEscape: props.closeOnEscape,
+        closeOnClickOutside: props.closeOnClickOutside,
+      }),
+    );
     if (asksFor === undefined) return false;
     const outer = toldAfterTheRequest;
     const later = outer ?? [];

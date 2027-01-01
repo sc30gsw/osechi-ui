@@ -34,5 +34,6 @@ Preconditions:
 
 - Without `date` and `defaultDate` the first page is that of today, so a test gives one.
 - The year keys work only while the focus is in the calendar.
+- With no year selected, the years open with the focus on the current year when it is among them and enabled, so a test that reads it opens its page on a fixed day with `openedOn` from `apps/playground/tests/support/e2e-playground.ts`.
 - `verify-formal-calendar` holds the level, the date and the focus after every step of the model.
 - `verify-component-spec` and `verify-visual-spec` hold the props, attributes and look.

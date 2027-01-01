@@ -1,4 +1,4 @@
-import { children, createUniqueId, Show, untrack } from "solid-js";
+import { children, createUniqueId, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import { callHandler } from "#/src/call-handler.ts";
@@ -129,7 +129,7 @@ export function EditablePreview(rawProps: EditablePreviewProps) {
     <Show when={!controller().editing()}>
       <div
         {...root}
-        ref={[untrack(() => root.ref) ?? [], focus.setPreview]}
+        ref={focus.setPreview}
         id={labelledBy() ? id() : props.id}
         role={isButton() ? "button" : undefined}
         aria-disabled={isButton() && controller().disabled() ? "true" : undefined}

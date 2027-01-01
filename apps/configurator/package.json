@@ -11,6 +11,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@osechi/animated": "workspace:*",
     "@osechi/carousel": "workspace:*",
     "@osechi/core": "workspace:*",
     "@osechi/data-grid": "workspace:*",

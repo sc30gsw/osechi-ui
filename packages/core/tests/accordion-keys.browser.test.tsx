@@ -235,3 +235,37 @@ test("arrow keys move in an Accordion, Tabs and Radio.Cards of a modal dialog th
   expect(await reached('[role="tab"]', "{ArrowRight}")).toBe("Two");
   expect(await reached('[role="radio"]', "{ArrowDown}")).toBe("Blue");
 });
+
+test("an arrow key with a modifier moves nothing between the controls of an Accordion", () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const dispose = render(
+    () => (
+      <Accordion>
+        {["A", "B"].map((name) => (
+          <Accordion.Item value={name}>
+            <Accordion.Control>{name}</Accordion.Control>
+            <Accordion.Panel>{name}</Accordion.Panel>
+          </Accordion.Item>
+        ))}
+      </Accordion>
+    ),
+    host,
+  );
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
+  flush();
+  const [first] = host.querySelectorAll<HTMLElement>("[data-accordion-control]");
+  first.focus();
+  for (const held of ["altKey", "ctrlKey", "metaKey", "shiftKey"]) {
+    const event = new KeyboardEvent("keydown", {
+      key: "ArrowDown",
+      [held]: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    first.dispatchEvent(event);
+    expect([document.activeElement, event.defaultPrevented], held).toEqual([first, false]);
+  }
+});

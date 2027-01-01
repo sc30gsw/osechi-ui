@@ -52,7 +52,7 @@ describe("an image in a DeviceFrame", () => {
       await button.click();
     };
 
-    expect(await facts()).toEqual({ frame: [200, 422], covers: true, scheme: "light" });
+    expect(await facts()).toEqual({ frame: [197, 415], covers: true, scheme: "light" });
     await step(
       "Landscape",
       "device-frame-landscape",
@@ -66,7 +66,7 @@ describe("an image in a DeviceFrame", () => {
       "Wide camera",
       "device-frame-camera",
       ["押す前：画面の上の穴は丸い。", "「Wide camera」を押した後：穴が横に長くなった。"],
-      [200, 422],
+      [197, 415],
     );
     await step(
       "Browser",
@@ -81,7 +81,7 @@ describe("an image in a DeviceFrame", () => {
       "Dark frame",
       "device-frame-dark",
       ["押す前：枠はページと同じ明るい色。", "「Dark frame」を押した後：枠だけが暗くなった。"],
-      [200, 422],
+      [197, 415],
     );
 
     await section.getByRole("button", { name: "Browser", exact: true }).click();

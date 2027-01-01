@@ -118,9 +118,11 @@ export function memberMarkupOf(html: string, carrierPrefix: string, memberPrefix
     const unwrapped = withoutLeadingRules(rest);
     const [outer] = elementsOf(unwrapped);
     const classes = outer === undefined ? [] : classesOf(outer);
+    const isItemOfAList =
+      outer !== undefined && classes.length === 0 && valuesOf(outer, "role").includes("listitem");
     const carriers =
       !classes.some((found) => found.startsWith(memberPrefix)) &&
-      classes.some((found) => found.startsWith(carrierPrefix));
+      (isItemOfAList || classes.some((found) => found.startsWith(carrierPrefix)));
     if (!carriers || topLevelTags(unwrapped).length !== 1) return rest;
     rest = unwrapped.slice(unwrapped.indexOf(">") + 1, unwrapped.lastIndexOf("</"));
     const holders = topLevelMarkup(rest).filter((each) =>

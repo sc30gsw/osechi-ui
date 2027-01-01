@@ -97,7 +97,7 @@ export type FloatingWindowProps<T extends ValidComponent = "div"> = PolymorphicP
     constrainToViewport?: boolean;
     /** How far the window stays from the edges of the viewport, in pixels, with `constrainToViewport`. 0 unless given. */
     constrainOffset?: number;
-    /** A CSS selector of the parts inside the window that drag it. The whole window unless given, which then shows a small bar at its top, above its content unless `p` or `pt` is given. Give these parts a look that says they can be dragged. */
+    /** A CSS selector of the parts inside the window that drag it. The whole window unless given, which then shows a small bar at its top. The content starts below the bar unless `p` or `pt` is given. Give these parts a look that says they can be dragged. */
     dragHandleSelector?: string;
     /** A CSS selector of the parts that do not drag it, such as `"button"`. A resize handle never does. */
     excludeDragHandleSelector?: string;
@@ -107,7 +107,7 @@ export type FloatingWindowProps<T extends ValidComponent = "div"> = PolymorphicP
     initialPosition?: FloatingWindowEdges;
     /** Called with the position when the window is first placed, on each move of a drag, at each arrow key and `setPosition`, and when the window has to move to stay inside the viewport. */
     onPositionChange?: (position: FloatingWindowPosition) => void;
-    /** Called when a drag starts. An arrow key calls `onPositionChange` alone. */
+    /** Called when a drag starts, and not for an arrow key. */
     onDragStart?: () => void;
     /** Called when a drag ends, also when the window leaves the page. An arrow key does not call it. */
     onDragEnd?: () => void;
@@ -129,7 +129,7 @@ export type FloatingWindowProps<T extends ValidComponent = "div"> = PolymorphicP
     onSizeChange?: (size: FloatingWindowSize) => void;
     /** Called when a press on a resize handle starts a resize, and not for a key. */
     onResizeStart?: () => void;
-    /** Called when that resize ends, also when the handle leaves the page. */
+    /** Called when a resize by a press ends, also when the handle leaves the page. Not for a key. */
     onResizeEnd?: () => void;
     /** A key of the `shadow` scale or any CSS `box-shadow`. The shadow of the other floating layers unless given. */
     shadow?: VariableProp<

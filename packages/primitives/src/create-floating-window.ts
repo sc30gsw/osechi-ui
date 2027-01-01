@@ -363,6 +363,10 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
       },
     ]);
   };
+  const waitsForAPlace = () => {
+    const { given, window, wasPlaced } = placement;
+    return !wasPlaced || (given?.isConnected && given !== window?.element);
+  };
   const tellAndMoveAsAsked = () => {
     placement.window?.tellPlace();
     for (const asked of placement.asked.splice(0)) whileOwned(() => placement.window?.move(asked));
@@ -403,10 +407,8 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
     style: mapBrowserValue(placed, styleOf),
     setPosition: (edges) =>
       whileOwned(() => {
-        const { given, window, wasPlaced } = placement;
-        const waits = !wasPlaced || (given?.isConnected && given !== window?.element);
-        if (waits) placement.asked.push(edges);
-        else window?.move(edges);
+        if (waitsForAPlace()) placement.asked.push(edges);
+        else placement.window?.move(edges);
       }),
     isDragging: branded(() => placed().dragging),
   };

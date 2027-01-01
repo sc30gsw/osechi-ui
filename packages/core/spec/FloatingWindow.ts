@@ -791,9 +791,10 @@ const resizing: readonly Entry[] = [
     assert: async (rendered) => {
       const { root } = rendered;
       const handled = gripOf(rendered);
-      expect(handled.getBoundingClientRect().right, "side").toBe(
-        root.getBoundingClientRect().right,
-      );
+      const { right, bottom } = root.getBoundingClientRect();
+      const corner = handled.getBoundingClientRect();
+      expect([corner.right, corner.bottom], "corner").toEqual([right, bottom]);
+      expect(sizeOf(handled), "size").toEqual([24, 24]);
       point(handled, "pointerdown", [230, 180]);
       point(document, "pointermove", [250, 180]);
       point(document, "pointerup", [250, 180]);

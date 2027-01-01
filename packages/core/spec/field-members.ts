@@ -12,6 +12,7 @@ import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-p
 
 type Field =
   | "Autocomplete"
+  | "Cascader"
   | "InputBase"
   | "JsonInput"
   | "MaskInput"
@@ -52,6 +53,7 @@ const ariaNames = ["aria-labelledby", "aria-describedby", "aria-invalid"] as con
 
 const ariaOfItsOwn: Partial<Record<Field, readonly string[]>> = {
   Autocomplete: ["aria-haspopup", "aria-expanded", "aria-autocomplete"],
+  Cascader: ["aria-haspopup", "aria-expanded"],
   Select: ["aria-haspopup", "aria-expanded"],
 };
 
@@ -545,6 +547,7 @@ type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?
 export function entriesOverInputBase(
   component:
     | "Autocomplete"
+    | "Cascader"
     | "MaskInput"
     | "NativeSelect"
     | "Select"

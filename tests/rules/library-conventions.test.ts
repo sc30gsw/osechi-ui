@@ -214,6 +214,7 @@ const placements = [
   "Panel",
   "PlacedInEmptyState",
   "PlacedInPersona",
+  "PlacedInSplitter",
   "Show",
   "WithOptions",
 ];

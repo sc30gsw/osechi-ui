@@ -21,6 +21,7 @@ export { ButtonGroup, type ButtonGroupProps } from "#/src/ButtonGroup.tsx";
 export { ButtonGroupSection, type ButtonGroupSectionProps } from "#/src/ButtonGroupSection.tsx";
 export { Card, type CardProps } from "#/src/Card.tsx";
 export { CardSection, type CardSectionProps } from "#/src/CardSection.tsx";
+export { Cascader, type CascaderProps } from "#/src/Cascader.tsx";
 export { Center, type CenterProps } from "#/src/Center.tsx";
 export { Checkbox, type CheckboxProps } from "#/src/Checkbox.tsx";
 export { CheckboxCard, type CheckboxCardProps } from "#/src/CheckboxCard.tsx";
@@ -160,6 +161,7 @@ export { Radio, type RadioProps } from "#/src/Radio.tsx";
 export { RadioCard, type RadioCardProps } from "#/src/RadioCard.tsx";
 export { RadioGroup, type RadioGroupProps } from "#/src/RadioGroup.tsx";
 export { RadioIndicator, type RadioIndicatorProps } from "#/src/RadioIndicator.tsx";
+export { Rating, type RatingProps } from "#/src/Rating.tsx";
 export { RingProgress, type RingProgressProps } from "#/src/RingProgress.tsx";
 export { RollingNumber, type RollingNumberProps } from "#/src/RollingNumber.tsx";
 export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
@@ -170,6 +172,8 @@ export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Skeleton, type SkeletonProps } from "#/src/Skeleton.tsx";
 export { Slider, type SliderProps } from "#/src/Slider.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
+export { Splitter, type SplitterProps } from "#/src/Splitter.tsx";
+export { SplitterPane, type SplitterPaneProps } from "#/src/SplitterPane.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
 export { Switch, type SwitchProps } from "#/src/Switch.tsx";
 export { SwitchGroup, type SwitchGroupProps } from "#/src/SwitchGroup.tsx";
@@ -195,6 +199,8 @@ export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
 export { ThemeIcon, type ThemeIconProps } from "#/src/ThemeIcon.tsx";
+export { Timeline, type TimelineProps } from "#/src/Timeline.tsx";
+export { TimelineItem, type TimelineItemProps } from "#/src/TimelineItem.tsx";
 export { Timer, type TimerProps } from "#/src/Timer.tsx";
 export { TimerControl, type TimerControlProps } from "#/src/TimerControl.tsx";
 export { TimerSegment, type TimerSegmentProps } from "#/src/TimerSegment.tsx";
@@ -213,6 +219,8 @@ export {
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
 export { camelToKebabCase } from "#/src/camel-to-kebab-case.ts";
+export { type CascaderFormatValueInput, type CascaderOption } from "#/src/cascader-data.ts";
+export { type CascaderSafeAreaPolygonOptions } from "#/src/cascader-hover.ts";
 export { CheckIcon, type CheckIconProps } from "#/src/check-icon.tsx";
 export {
   type CheckboxIconComponent,
@@ -472,6 +480,14 @@ export {
 export { type RingProgressSection } from "#/src/ring-section.tsx";
 export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
 export { type SliderMark } from "#/src/slider-marks.tsx";
+export {
+  type SplitterApi,
+  type SplitterHandleIcon,
+  type SplitterHandleProps,
+  type SplitterPaneSize,
+  type SplitterRedistribute,
+  type SplitterRedistributeInput,
+} from "#/src/splitter-types.ts";
 export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";
 export { type SwitchSize, type SwitchValue, type SwitchVariant } from "#/src/switch-types.ts";
 export {

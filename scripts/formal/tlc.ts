@@ -18,6 +18,7 @@ import { basename, dirname, join, relative } from "node:path";
 import { createInterface } from "node:readline";
 import { formalScratchRoot } from "#/scripts/formal/paths.ts";
 import { parseStateGraph, type StateGraph } from "#/scripts/formal/state-graph.ts";
+import type { Vars } from "#/scripts/formal/tla-value.ts";
 import { importClosure } from "#/scripts/import-closure.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 
@@ -39,6 +40,7 @@ export type TlcRun = {
 type RunOptions = {
   keepGraph?: boolean;
   mayIdle?: boolean;
+  startsNarrowed?: boolean;
   root?: string;
   timeoutMs?: number;
 };
@@ -104,7 +106,9 @@ function checkerRunOf(spec: string, { root = repositoryRoot }: RunOptions): Chec
 
 export function treeWith(root: string, file: string, source: string): string {
   const tree = mkdtempSync(join(tmpdir(), "tla-tree-"));
-  for (const entry of readdirSync(root)) symlinkSync(join(root, entry), join(tree, entry));
+  for (const entry of readdirSync(root)) {
+    if (entry !== file) symlinkSync(join(root, entry), join(tree, entry));
+  }
   writeFileSync(join(tree, file), source);
   return tree;
 }
@@ -200,7 +204,9 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
         ? parseStateGraph(await dropTooltips(graphFile))
         : undefined;
     const idle =
-      graph === undefined || options.mayIdle ? [] : await idleActionsOf(spec, graph, run, scratch);
+      graph === undefined || options.mayIdle || options.startsNarrowed
+        ? []
+        : await idleActionsOf(spec, graph, run, scratch);
     if (idle.length > 0) {
       throw new Error(
         `${spec} never takes ${idle.join(" or ")}, so no rule checks it. Give it a state in which it takes a step, or delete it.`,
@@ -244,20 +250,56 @@ function dumpFileOf(root: string, spec: string): string {
   return join(formalScratchRoot, "graphs", `${key}.dot`);
 }
 
-export async function checkedGraph(
+function onlyFrom(starts: readonly Vars[]): string {
+  const isAt = (start: Vars) =>
+    Object.entries(start)
+      .map(
+        ([name, value]) => `JSON.stringify(${name}) === ${JSON.stringify(JSON.stringify(value))}`,
+      )
+      .join(" && ");
+  return `if (!(${starts.map(isAt).join(" || ")})) process.exit();\n`;
+}
+
+async function graphFrom(spec: string, root: string, starts: readonly Vars[]): Promise<StateGraph> {
+  const file = basename(spec);
+  const tree = treeWith(
+    root,
+    file,
+    `${readFileSync(join(root, spec), "utf8")}\n${onlyFrom(starts)}`,
+  );
+  try {
+    return await keptGraph(file, { root: tree, startsNarrowed: true });
+  } finally {
+    rmSync(tree, { recursive: true, force: true });
+  }
+}
+
+export function checkedGraph(
   spec: string,
-  { root = repositoryRoot }: { root?: string } = {},
+  { root = repositoryRoot, from }: { root?: string; from?: readonly Vars[] } = {},
 ): Promise<StateGraph> {
+  return from === undefined ? keptGraph(spec, { root }) : graphFrom(spec, root, from);
+}
+
+async function keptGraph(
+  spec: string,
+  options: { root: string; startsNarrowed?: boolean },
+): Promise<StateGraph> {
+  const { root } = options;
   const dumpFile = dumpFileOf(root, spec);
   if (existsSync(dumpFile)) return parseStateGraph(readFileSync(dumpFile, "utf8"));
-  const run = await runTlc(spec, { keepGraph: true, root });
+  const run = await runTlc(spec, { ...options, keepGraph: true });
   if (run.rule !== undefined) {
     throw new Error(
       `tla-ts did not pass ${spec}, so it has no state graph to replay: ${run.rule} broke.`,
     );
   }
   if (run.graph === undefined || run.graph.states.size === 0) {
-    throw new Error(`tla-ts passed ${spec} but dumped no state graph to replay.`);
+    throw new Error(
+      options.startsNarrowed
+        ? `${spec} has no start that matches one of the starts asked for.`
+        : `tla-ts passed ${spec} but dumped no state graph to replay.`,
+    );
   }
   return run.graph;
 }

@@ -48,6 +48,8 @@ const mouse = "@media (hover: hover)";
 const touch = "@media (pointer: coarse)";
 const primary = "var(--osechi-color-primary-6)";
 const handleSize = "var(--app-shell-resize-handle-size)";
+const lineWidth = "0.125rem";
+const besideTheLine = `calc((${handleSize} - ${lineWidth}) / 2)`;
 const barWidth = "0.25rem";
 const barLength = "1.5rem";
 const overTheEdge = `calc(${handleSize} / -2)`;
@@ -70,7 +72,11 @@ const styles = stylex.create({
     "--app-shell-aside-visibility": "inherit",
     "--app-shell-aside-width": "auto",
     "--app-shell-bar-position": { default: "absolute", [inPage]: "sticky" },
-    "--app-shell-bar-top": { default: "0", [inPage]: `calc(50% - ${barLength} / 2)` },
+    "--app-shell-bar-top": {
+      default: "0",
+      [inPage]: `calc(50% - ${barLength} / 2 + (var(--app-shell-header-offset) - var(--app-shell-footer-space)) / 2)`,
+      [alt]: { default: "0", [inPage]: `calc(50% - ${barLength} / 2)` },
+    },
     "--app-shell-footer-height": "auto",
     "--app-shell-footer-offset": "0rem",
     "--app-shell-footer-space": {
@@ -116,22 +122,7 @@ const styles = stylex.create({
     position: { default: null, [inPage]: "relative" },
   },
   resizeHandle: {
-    "--app-shell-line-color": {
-      default: "transparent",
-      ":hover": {
-        default: null,
-        [mouse]: { default: primary, [appShellShape.forcedColors]: "Highlight" },
-      },
-      ":is([data-active], :focus-visible)": {
-        default: primary,
-        [appShellShape.forcedColors]: "Highlight",
-      },
-    },
     WebkitTapHighlightColor: "transparent",
-    backgroundImage: "linear-gradient(var(--app-shell-line-color), var(--app-shell-line-color))",
-    backgroundPosition: "center",
-    backgroundRepeat: "no-repeat",
-    backgroundSize: { default: "0.125rem 100%", [horizontal]: "100% 0.125rem" },
     cursor: { default: "col-resize", [horizontal]: "row-resize" },
     display: {
       default: "block",
@@ -152,10 +143,35 @@ const styles = stylex.create({
     width: { default: handleSize, [horizontal]: "auto" },
     zIndex: 1,
     "::before": {
+      backgroundClip: "content-box",
+      backgroundColor: {
+        default: "transparent",
+        ":hover": {
+          default: null,
+          [mouse]: { default: primary, [appShellShape.forcedColors]: "Highlight" },
+        },
+        ":is([data-active], :focus-visible)": {
+          default: primary,
+          [appShellShape.forcedColors]: "Highlight",
+        },
+      },
       content: '""',
       insetBlock: { default: 0, [touch]: { default: 0, [horizontal]: beyondTheHandle } },
       insetInline: { default: 0, [touch]: { default: beyondTheHandle, [horizontal]: 0 } },
+      paddingBlock: {
+        default: 0,
+        [horizontal]: besideTheLine,
+        [touch]: { default: 0, [horizontal]: `calc(${besideTheLine} - ${beyondTheHandle})` },
+      },
+      paddingInline: {
+        default: besideTheLine,
+        [horizontal]: 0,
+        [touch]: { default: `calc(${besideTheLine} - ${beyondTheHandle})`, [horizontal]: 0 },
+      },
       position: "absolute",
+      transitionDuration: tokens["--osechi-duration-fast"],
+      transitionProperty: { default: "background-color", [appShellShape.reducedMotion]: "none" },
+      transitionTimingFunction: tokens["--osechi-ease-out"],
     },
     "::after": {
       backgroundColor: {

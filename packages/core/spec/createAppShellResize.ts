@@ -363,7 +363,7 @@ const entries: readonly FunctionEntry<typeof reference>[] = [
   {
     ...holds,
     id: "createAppShellResize.handles.seen",
-    says: "a handle shows a bar before anything hovers over it, across for a bar of the page and upright for a side, in the middle of what is seen of its section",
+    says: "a handle shows a bar before anything hovers over it, across for a bar of the page and upright for a side",
     fixture: shell,
     assert: async (rendered) => {
       const { handleOf } = await resizing(rendered, { navbar: {}, header: {} });
@@ -378,10 +378,6 @@ const entries: readonly FunctionEntry<typeof reference>[] = [
       rendered.root.append(muted);
       expect(bar("navbar").backgroundColor, "its colour").toBe(getComputedStyle(muted).color);
       muted.remove();
-      const place = () => getComputedStyle(handleOf("navbar"), "::after").position;
-      expect(place(), "in the middle of a side as high as the page").toBe("absolute");
-      rendered.update({ mode: "static" });
-      expect(place(), "in the middle of what is seen of a side that scrolls").toBe("sticky");
     },
   },
   {

@@ -1,6 +1,8 @@
 import { render } from "@solidjs/web";
 import { createSignal, Errored, flush, Show } from "solid-js";
 import { afterAll, afterEach, beforeAll, expect, test } from "vite-plus/test";
+import { commands, userEvent } from "vite-plus/test/browser";
+import { systemColor } from "#/spec/fixtures.ts";
 import type * as Library from "#/src/index.ts";
 
 const { AppShell, createAppShellResize } = (await import("#/dist/index.js")) as typeof Library;
@@ -218,4 +220,57 @@ test("an AppShell refuses a copy of the controller, which holds no sizes", () =>
     </Errored>
   ));
   expect(host.textContent).toContain("Give AppShell the controller that createAppShellResize");
+});
+
+const inAScroller = (layout: "default" | "alt") => {
+  const resize = createAppShellResize({ navbar: {} });
+  const host = shown(() => (
+    <div style={{ height: "600px" }}>
+      <AppShell
+        mode="static"
+        layout={layout}
+        header={{ height: 200 }}
+        navbar={{ width: 200, breakpoint: 100 }}
+        resize={resize}
+      >
+        <AppShell.Header>Header</AppShell.Header>
+        <AppShell.Navbar>Navbar</AppShell.Navbar>
+        <AppShell.Main h={2000}>Main</AppShell.Main>
+      </AppShell>
+    </div>
+  ));
+  return getComputedStyle(handleIn(host), "::after");
+};
+
+test.for([
+  ["default", "388px"],
+  ["alt", "288px"],
+] as const)(
+  "in a shell that scrolls with layout %s, the bar of the navbar sticks to the middle of what is seen of it",
+  ([layout, top]) => {
+    const bar = inAScroller(layout);
+    expect([bar.position, bar.top]).toEqual(["sticky", top]);
+  },
+);
+
+test("with forced colours the line of a handle under the pointer is drawn in the system's colour", async () => {
+  await commands.emulateForcedColors(true);
+  try {
+    const host = shown(() => {
+      const resize = createAppShellResize({ navbar: {} });
+      return (
+        <AppShell navbar={{ width: 200, breakpoint: 100 }} resize={resize}>
+          <AppShell.Navbar>Navbar</AppShell.Navbar>
+          <AppShell.Main>Main</AppShell.Main>
+        </AppShell>
+      );
+    });
+    const handle = handleIn(host);
+    await userEvent.hover(handle);
+    await expect
+      .poll(() => getComputedStyle(handle, "::before").backgroundColor)
+      .toBe(systemColor("Highlight"));
+  } finally {
+    await commands.emulateForcedColors(false);
+  }
 });

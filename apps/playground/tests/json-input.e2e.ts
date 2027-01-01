@@ -52,6 +52,9 @@ describe("the JSON inputs of the playground", () => {
     await body.blur();
     await expect.poll(() => body.inputValue()).toBe('{\n    "id": 1\n}');
     await caption(browser, component, "After the field is left: one step is four spaces.");
+    await section.getByRole("button", { name: jsonNames.clear, exact: true }).click();
+    await expect.poll(() => body.inputValue()).toBe("");
+    await caption(browser, component, "After the button below the text is pressed: it is empty.");
 
     const tags = named(jsonNames.own);
     await tags.fill("ume,matsu,take");

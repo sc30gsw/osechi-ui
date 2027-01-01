@@ -30,7 +30,7 @@ const noPause = 0;
 
 type Seen = { level: string; date: number; focus: string };
 
-const graph = await checkedGraph(model);
+const graph = await checkedGraph(model, { from: [setup] });
 
 const calendarOf = (page: Page) =>
   inSection(page, calendarSectionId).getByRole("group", { name: calendarNames.modelled });

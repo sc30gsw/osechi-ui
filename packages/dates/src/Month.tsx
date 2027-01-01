@@ -14,6 +14,10 @@ import {
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
+import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
+import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
+import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
+import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createMemo, For, Show } from "solid-js";
@@ -27,16 +31,22 @@ import {
   MonthCarrierContext,
   useLevelCarrier,
 } from "#/src/internal-carrier-contexts.tsx";
+import { useDayPicker } from "#/src/internal-day-picker.tsx";
 import { useLevelFocus } from "#/src/internal-level-focus.tsx";
 import { isSamePeriod } from "#/src/internal-periods.ts";
 import { createTabStop } from "#/src/internal-tab-stop.ts";
 import { createToday } from "#/src/internal-today.ts";
+import { createWeekRows } from "#/src/internal-week-rows.ts";
 import { isWeekend, monthWeeks, weekNumber } from "#/src/internal-weeks.ts";
 import { type MonthSettings, monthSettings } from "#/src/internal-shared-settings.ts";
 import { monthVariables } from "#/src/Month.variables.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { DateStringValue } from "#/src/types.ts";
+import { WeekControl } from "#/src/internal-week-control.tsx";
+import { rangeColors } from "#/src/internal-range.stylex.ts";
 import { WeekdaysRow } from "#/src/WeekdaysRow.tsx";
+
+const cap = `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`;
 
 const styles = stylex.create({
   root: {
@@ -53,9 +63,40 @@ const styles = stylex.create({
     width: { default: null, "[data-full-width]": "100%" },
   },
   monthCell: {
+    "--day-end-end-corner": {
+      default: null,
+      "[data-week-cell]:last-child": "var(--week-end-corner)",
+    },
+    "--day-start-end-corner": {
+      default: null,
+      "[data-week-cell]:last-child": "var(--week-start-corner)",
+    },
+    backgroundColor: {
+      default: "transparent",
+      "[data-week-hovered]:not([data-week])": {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-default"],
+      },
+      '[data-week="in-range"]': rangeColors.between,
+      '[data-week="selected"]': {
+        default: primaryColors["6"],
+        "[data-week-hovered]": { default: null, "@media (hover: hover)": primaryColors["7"] },
+      },
+    },
+    borderEndEndRadius: {
+      default: null,
+      "[data-week-cell]:last-child": "var(--week-end-corner)",
+    },
+    borderStartEndRadius: {
+      default: null,
+      "[data-week-cell]:last-child": "var(--week-start-corner)",
+    },
     padding: { default: 0, "[data-with-spacing]": "0.03125rem" },
   },
-  monthRow: {},
+  monthRow: {
+    "--week-end-corner": { default: cap, "[data-joins-next]": "0px" },
+    "--week-start-corner": { default: cap, "[data-joins-previous]": "0px" },
+  },
   monthTbody: {
     "::before": {
       content: { default: null, ":not(:first-child)": '""' },
@@ -64,8 +105,52 @@ const styles = stylex.create({
     },
   },
   monthThead: {},
+  weekControl: {
+    WebkitTapHighlightColor: "transparent",
+    alignItems: "center",
+    appearance: "none",
+    backgroundColor: "transparent",
+    borderRadius: cap,
+    borderStyle: "none",
+    borderWidth: 0,
+    color: "inherit",
+    cursor: { default: "pointer", ":disabled": "not-allowed" },
+    display: "flex",
+    fontFamily: "inherit",
+    fontSize: "inherit",
+    fontWeight: "inherit",
+    height: "var(--wn-size)",
+    justifyContent: "center",
+    opacity: { default: null, ":disabled": statuses.disabledOpacity },
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: focusRing.width,
+    padding: 0,
+    touchAction: "manipulation",
+    width: "100%",
+  },
   weekNumber: {
-    color: tokens["--osechi-color-muted"],
+    backgroundColor: {
+      default: "transparent",
+      "[data-week-hovered]:not([data-week])": {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-default"],
+      },
+      '[data-week="in-range"]': rangeColors.between,
+      '[data-week="selected"]': {
+        default: primaryColors["6"],
+        "[data-week-hovered]": { default: null, "@media (hover: hover)": primaryColors["7"] },
+      },
+    },
+    borderEndStartRadius: { default: null, "[data-week-cell]": "var(--week-end-corner)" },
+    borderStartStartRadius: { default: null, "[data-week-cell]": "var(--week-start-corner)" },
+    color: {
+      default: tokens["--osechi-color-muted"],
+      "[data-week-hovered]:not([data-week])": tokens["--osechi-color-text"],
+      '[data-week="in-range"]': tokens["--osechi-color-text"],
+      '[data-week="selected"]': primaryColors.contrast,
+    },
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "calc(var(--wn-size) / 2.8)",
     fontWeight: tokens["--osechi-font-weight-regular"],
@@ -103,6 +188,7 @@ export function Month(rawProps: MonthProps): JSX.Element {
   const dates = useDatesContext();
   const level = useLevelCarrier();
   const focus = useLevelFocus();
+  const picker = useDayPicker();
   const { root, part } = createParts(monthVariables, styles, props, {
     keep: ["month", "size", "fullWidth", "children", ...monthSettings],
     own: {
@@ -119,6 +205,7 @@ export function Month(rawProps: MonthProps): JSX.Element {
       monthRow: "monthRow",
       monthCell: "monthCell",
       weekNumber: "weekNumber",
+      weekControl: "weekControl",
     }),
   });
   const weeks = createMemo(() =>
@@ -152,12 +239,25 @@ export function Month(rawProps: MonthProps): JSX.Element {
         ]),
       ),
   );
+  const today = createToday(() => props.month);
   const tabStop = createTabStop({
     dates: () => [...days()].flatMap(([date, { hidden }]) => (hidden ? [] : [date])),
     controls: days,
-    today: createToday(() => props.month),
+    today,
     period: () => "day",
   });
+  const isOff = (date: DateStringValue) => limited().get(date) === true;
+  const weekRows = picker?.weeks && createWeekRows(picker.weeks, { weeks, days, isOff, today });
+  const weekRow = (row: number) => weekRows?.rows().at(row);
+  const weekCell = (row: number, date?: DateStringValue) => {
+    const look = weekRow(row);
+    if (look === undefined || (date && days().get(date)?.hidden)) return {};
+    return {
+      "data-week-cell": "",
+      "data-week": look.mark,
+      "data-week-hovered": look.isHovered ? "" : undefined,
+    };
+  };
   const labelOf = (date: DateStringValue) =>
     props.getDayAriaLabel?.(date) ||
     dateLabel(date, {
@@ -166,7 +266,7 @@ export function Month(rawProps: MonthProps): JSX.Element {
     });
   const tabIndexOf = (date: DateStringValue) => {
     if (props.static) return undefined;
-    return date === tabStop() ? 0 : -1;
+    return !picker?.weeks && date === tabStop() ? 0 : -1;
   };
   const weekdaysSize = () =>
     !props.size || isNamedSize(props.size) ? props.size : "calc(var(--wn-size) / 3)";
@@ -191,16 +291,36 @@ export function Month(rawProps: MonthProps): JSX.Element {
         </Show>
         <tbody {...part("monthTbody")} ref={(body) => focus?.draw({ body, rows: weeks })}>
           <For each={weeks()} keyed={false}>
-            {(week) => (
-              <tr {...part("monthRow")}>
+            {(week, row) => (
+              <tr
+                {...part("monthRow")}
+                data-joins-previous={weekRow(row)?.joinsPrevious ? "" : undefined}
+                data-joins-next={weekRow(row)?.joinsNext ? "" : undefined}
+              >
                 <Show when={props.withWeekNumbers}>
-                  <td {...part("weekNumber")}>{weekNumber(week())}</td>
+                  <td {...part("weekNumber")} {...weekCell(row)}>
+                    <Show when={weekRow(row)} fallback={weekNumber(week())}>
+                      {(line) => (
+                        <WeekControl
+                          part={part}
+                          given={line().given}
+                          tabindex={weekRows?.tabStop() === line().start ? 0 : -1}
+                          onPick={() => picker?.weeks?.pick(line().start)}
+                          onPoint={() => picker?.weeks?.hover(line().start)}
+                          onKeyDown={(event) => focus?.press(event, line().start, "weeks")}
+                        >
+                          {weekNumber(week())}
+                        </WeekControl>
+                      )}
+                    </Show>
+                  </td>
                 </Show>
                 <For each={week()} keyed={false}>
                   {(date) => (
                     <td
                       {...part("monthCell")}
                       data-with-spacing={props.withCellSpacing ? "" : undefined}
+                      {...weekCell(row, date())}
                     >
                       <Day
                         date={date()}
@@ -213,7 +333,16 @@ export function Month(rawProps: MonthProps): JSX.Element {
                         fullWidth={props.fullWidth}
                         aria-label={labelOf(date())}
                         {...days().get(date())}
+                        data-in-week={picker?.weeks ? "" : undefined}
                         tabindex={tabIndexOf(date())}
+                        onClick={(event) => {
+                          callHandler(days().get(date())?.onClick, event);
+                          picker?.pick(date());
+                        }}
+                        onMouseEnter={(event) => {
+                          callHandler(days().get(date())?.onMouseEnter, event);
+                          if (!days().get(date())?.disabled) picker?.hover(date());
+                        }}
                         onKeyDown={(event) => {
                           callHandler(days().get(date())?.onKeyDown, event);
                           if (!props.static) focus?.press(event, date());
@@ -240,6 +369,7 @@ Month.classes = {
   monthRow: stableClass("Month", "monthRow"),
   monthCell: stableClass("Month", "monthCell"),
   weekNumber: stableClass("Month", "weekNumber"),
+  weekControl: stableClass("Month", "weekControl"),
   day: stableClass("Month", "day"),
 };
 Month.extend = extend<MonthProps>;

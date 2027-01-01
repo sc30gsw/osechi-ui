@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
+import { agentRef } from "#/src/agent-fields.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ColorOption, ColorProps, OsechiColor } from "#/src/colors.ts";
@@ -282,6 +283,7 @@ export function Radio(rawProps: RadioProps) {
   const disabled = () => props.disabled === true || group?.disabled() === true;
   const held = () => group?.has(groupValue()) ?? props.checked ?? undefined;
   const { ref, showAfterTheEvent } = createHeldChecked(held, () => props.readOnly);
+  const tellAgent = group ? undefined : agentRef("check", { component: "radio", held });
   const { root, part } = createParts(radioVariables, styles, props, {
     control: "radio",
     ring: inlineControlRings,
@@ -316,6 +318,7 @@ export function Radio(rawProps: RadioProps) {
             {...radio}
             ref={(element) => {
               ref(element);
+              tellAgent?.(element);
               showsItsStateAgain.set(element, showAfterTheEvent);
             }}
             id={field.id()}

@@ -211,6 +211,7 @@ export const ConsumerStyling: Story = {
         classes and styles
       </Box>
       <Box unstyled>unstyled</Box>
+      <Box unstyled={false}>styled</Box>
     </Stack>
   ),
 };

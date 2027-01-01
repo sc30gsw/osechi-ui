@@ -67,6 +67,7 @@ describe("The footer of DataGrid in a freshly hydrated page", () => {
     await option("25 / page").click();
     await expect.poll(() => rows.count()).toBe(25);
     await expect.poll(() => status.textContent()).toBe("1–25 of 43");
+    await status.scrollIntoViewIfNeeded();
     await caption(browser, component, "25 を選んだ後：1 ページに 25 人。", resized);
 
     const onePage = "footer-all-rows";
@@ -78,6 +79,7 @@ describe("The footer of DataGrid in a freshly hydrated page", () => {
     await option("50 / page").click();
     await expect.poll(() => status.textContent()).toBe("43 rows");
     await expect.poll(() => pages.count()).toBe(0);
+    await status.scrollIntoViewIfNeeded();
     await caption(browser, component, "50 を選んだ後：1 ページに収まり、番号が消える。", {
       image: onePage,
       parts: [status],

@@ -1,4 +1,5 @@
 import type { MentionSpan, Range } from "#/src/mention-text.ts";
+import { withoutAccents } from "#/src/without-accents.ts";
 
 /** @public */
 export type MentionSelectionState = "inside" | "boundary" | "partial" | "full";
@@ -41,9 +42,6 @@ export function reasonOf(
   const told = inputType === undefined ? undefined : reasonOfInput[inputType];
   return told ?? (removesAMention ? "mention-remove" : "input");
 }
-
-const withoutAccents = (text: string): string =>
-  text.normalize("NFD").replaceAll(/[\u0300-\u036F]/g, "");
 
 export const matchable = (text: string, ignoresAccents: boolean): string =>
   (ignoresAccents ? withoutAccents(text) : text).toLowerCase();

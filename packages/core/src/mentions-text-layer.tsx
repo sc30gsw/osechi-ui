@@ -10,7 +10,7 @@ export type MentionsRenderMentionInput = {
   readonly id: string;
   readonly display: string;
   readonly trigger: string;
-  /** Where the selection is: `inside` the mention, at its `boundary`, over it in `full` or in part, or `null` when it does not touch it. */
+  /** What the selection does to the mention. A caret is `inside` it or at its `boundary`, a selection holds it in `full` or in part (`partial`), and it is `null` when neither touches it. */
   readonly selectionState: MentionSelectionState | null;
 };
 
@@ -106,7 +106,11 @@ function MentionInText(props: {
 }
 
 export function MentionsTextLayer(props: TextLayerProps): JSX.Element {
-  const anchorAt = () => Math.min(props.anchorAt, props.text.plain.length);
+  const anchorAt = () => {
+    const at = Math.min(props.anchorAt, props.text.plain.length);
+    const around = props.text.spans.find(({ inPlain }) => inPlain.start < at && at < inPlain.end);
+    return around?.inPlain.start ?? at;
+  };
   const pieces = (list: () => readonly Piece[]) => (
     <For each={list()} keyed={(piece) => piece.key}>
       {(piece) => (

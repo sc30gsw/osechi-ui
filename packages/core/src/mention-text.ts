@@ -17,7 +17,7 @@ export type MentionSerializer = {
 export type MentionSourceConfig = {
   /** What the user types to be given suggestions: a text, or a `RegExp` that matches one. `@` unless given. */
   trigger?: string | RegExp;
-  /** How a mention is stored in the value: a template with `__display__` and `__id__`, or a serializer. The trigger, then `[__display__](__id__)`, unless given. */
+  /** How a mention is stored in the value: a template with `__display__` and `__id__`, or a serializer. Unless given, the trigger and then `[__display__](__id__)`, or `DEFAULT_MENTION_MARKUP` for a `RegExp`. */
   markup?: string | MentionSerializer;
   /** The text shown for a stored mention. Its `display` unless given. */
   displayTransform?: (id: string, display: string) => string;
@@ -193,7 +193,9 @@ export function changeIn(
   const isKept = before.endsWith(kept);
   const end = before.length - (isKept ? kept.length : 0);
   const lastOfAfter = isKept ? caretAfter : after.length;
-  const most = Math.min(end, lastOfAfter, isKept ? selectedBefore.start : Infinity);
+  const replacesASelection =
+    isKept && selectedBefore.start < selectedBefore.end && selectedBefore.end === end;
+  const most = Math.min(end, lastOfAfter, replacesASelection ? selectedBefore.start : Infinity);
   const start = sameStart(before, after, most);
   if (isKept) return { range: { start, end }, inserted: after.slice(start, lastOfAfter) };
   let same = 0;

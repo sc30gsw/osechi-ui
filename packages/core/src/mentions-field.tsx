@@ -12,27 +12,17 @@ import {
 } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ComboboxStore } from "#/src/combobox-store.ts";
-import type { MentionsValue } from "#/src/create-mentions-value.ts";
-import { selectionOf } from "#/src/create-mentions-value.ts";
+import { createMentionsEditing } from "#/src/create-mentions-editing.ts";
+import { type MentionsValue, selectionOf } from "#/src/create-mentions-value.ts";
 import { FieldBox } from "#/src/field-box.ts";
 import { giveRef } from "#/src/give-ref.ts";
 import { InputBase, type InputBaseProps } from "#/src/InputBase.tsx";
 import { inputFieldKeys, inputWrapperKeys } from "#/src/input-field-props.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import type { MentionProps } from "#/src/mention.ts";
-import {
-  changeIn,
-  type MentionConfig,
-  type MentionQuery,
-  onceReplaced,
-  readMentions,
-} from "#/src/mention-text.ts";
-import { oncePasted, withWholeMentions, writeMentions } from "#/src/mentions-clipboard.ts";
+import type { MentionConfig, MentionQuery } from "#/src/mention-text.ts";
 import type { MentionsProps } from "#/src/Mentions.tsx";
-import { answerInTheList, answerToGhost, reasonOf } from "#/src/mention-answers.ts";
-import { withPlainNewlines } from "#/src/mention-lines.ts";
 import { MentionsTextLayer } from "#/src/mentions-text-layer.tsx";
-import { answerEscape } from "#/src/modal-escape.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import { handledKeys } from "#/src/part-props.ts";
 import type { GivenToPart } from "#/src/parts.ts";
@@ -91,11 +81,6 @@ const boxKeys: ReadonlySet<PropertyKey> = new Set([
   "dir",
 ]);
 
-const lateKeyOfAnInputMethod = 229;
-
-const belongsToAnInputMethod = (event: KeyboardEvent) =>
-  event.isComposing || Reflect.get(event, "keyCode") === lateKeyOfAnInputMethod;
-
 export function MentionsField(props: MentionsFieldProps): JSX.Element {
   const { of, root, part, content, store } = untrack(() => ({ ...props }));
   const popover = usePopover("Mentions");
@@ -134,123 +119,29 @@ export function MentionsField(props: MentionsFieldProps): JSX.Element {
     if (content.select(selectionOf(field))) props.setSuggests(true);
   };
   onSettled(() => {
-    const field = control;
-    if (field === undefined) return undefined;
-    const page = field.ownerDocument;
+    const page = control?.ownerDocument;
+    if (page === undefined) return undefined;
     const listening = new AbortController();
     page.addEventListener(
       "selectionchange",
       () => {
-        if (field.matches(":focus")) untrack(() => follow(field));
+        const field = control;
+        if (field?.matches(":focus") === true) untrack(() => follow(field));
       },
       { signal: listening.signal },
     );
     return () => listening.abort();
   });
 
-  const singleLine = () => untrack(() => of.singleLine);
-  const configs = () => untrack(() => props.configs);
-  const canInteract = () => untrack(() => props.canInteract);
-
-  const onInput = (event: On<InputEvent>) => {
-    const field = event.currentTarget;
-    const text = content.textNow();
-    const typed = withPlainNewlines(field.value, singleLine());
-    const { range, inserted } = changeIn(
-      text.plain,
-      typed,
-      content.selectedNow(),
-      field.selectionStart ?? typed.length,
-    );
-    const next = onceReplaced(text, range, inserted, configs());
-    const removes = readMentions(next.value, configs()).spans.length < text.spans.length;
-    content.change(next, { type: reasonOf(event.inputType, removes), nativeEvent: event });
-    props.setSuggests(true);
-  };
-
-  const step = (event: KeyboardEvent): boolean => {
-    const key = event.key.toLowerCase();
-    if (!(event.metaKey || event.ctrlKey) || event.altKey || (key !== "z" && key !== "y")) {
-      return false;
-    }
-    const way = key === "y" || event.shiftKey ? "redo" : "undo";
-    const next = content.stepBack(way);
-    if (next !== undefined) {
-      event.preventDefault();
-      content.change(next, { type: way });
-      props.setSuggests(true);
-    }
-    return true;
-  };
-
-  const answer = (event: KeyboardEvent) => {
-    const ghost = untrack(() => props.ghost);
-    if (ghost !== undefined) {
-      const isAtTheEnd = content.selectedNow().start === content.textNow().plain.length;
-      const ghostAnswer = answerToGhost(event.key, event.shiftKey, isAtTheEnd);
-      if (ghostAnswer === undefined) return;
-      event.preventDefault();
-      if (ghostAnswer === "submit") {
-        props.onSubmitted(ghost.id);
-        return;
-      }
-      answerEscape(event);
-      props.setSuggests(false);
-      return;
-    }
-    if (!store.isDropdownOpened()) return;
-    const selectedId = store.getSelectedOptionId();
-    const listAnswer = answerInTheList(event.key, event.shiftKey, selectedId !== null);
-    if (listAnswer === undefined) return;
-    event.preventDefault();
-    if (listAnswer === "next") store.selectNextOption();
-    else if (listAnswer === "previous") store.selectPreviousOption();
-    else if (listAnswer === "submit") store.clickSelectedOption();
-    else {
-      answerEscape(event);
-      store.closeDropdown("keyboard");
-    }
-  };
-
-  const onKeyDown = (event: On<KeyboardEvent>) => {
-    callHandler(of.onKeyDown, event);
-    content.select(selectionOf(event.currentTarget));
-    if (event.defaultPrevented || !canInteract() || belongsToAnInputMethod(event)) return;
-    if (!step(event)) answer(event);
-  };
-
-  const onCopy = (event: On<ClipboardEvent>) => {
-    callHandler(of.onCopy, event);
-    const selected = selectionOf(event.currentTarget);
-    if (event.defaultPrevented || selected.start === selected.end) return;
-    event.preventDefault();
-    writeMentions(event, content.textNow(), selected);
-  };
-
-  const onCut = (event: On<ClipboardEvent>) => {
-    callHandler(of.onCut, event);
-    const selected = selectionOf(event.currentTarget);
-    if (event.defaultPrevented || !canInteract() || selected.start === selected.end) return;
-    event.preventDefault();
-    const text = content.textNow();
-    const cut = withWholeMentions(text, selected);
-    writeMentions(event, text, cut);
-    content.change(onceReplaced(text, cut, "", configs()), { type: "cut", nativeEvent: event });
-  };
-
-  const onPaste = (event: On<ClipboardEvent>) => {
-    callHandler(of.onPaste, event);
-    if (event.defaultPrevented || !canInteract()) return;
-    const field = event.currentTarget;
-    const next = oncePasted(event.clipboardData, content.textNow(), selectionOf(field), configs(), {
-      singleLine: singleLine(),
-      maxLength: field.maxLength,
-    });
-    if (next === undefined) return;
-    event.preventDefault();
-    content.change(next, { type: "paste", nativeEvent: event });
-    props.setSuggests(true);
-  };
+  const editing = createMentionsEditing(content, store, {
+    of,
+    singleLine: () => of.singleLine,
+    configs: () => props.configs,
+    canInteract: () => props.canInteract,
+    ghost: () => props.ghost,
+    setSuggests: props.setSuggests,
+    onSubmitted: props.onSubmitted,
+  });
 
   const pressMention = (caret: number) => {
     if (control === undefined) return;
@@ -306,25 +197,22 @@ export function MentionsField(props: MentionsFieldProps): JSX.Element {
       get spellcheck() {
         return of.spellcheck ?? false;
       },
+      get defaultValue() {
+        return content.text().plain;
+      },
       get value() {
         return content.text().plain;
       },
       ref: (element: Control) => {
         control = element;
+        content.setComposing(false);
         props.controlRef(element);
         giveRef(
           untrack(() => own["ref"]),
           element,
         );
       },
-      onInput: (event: On<InputEvent>) => {
-        callHandler(of.onInput, event);
-        onInput(event);
-      },
-      onKeyDown,
-      onCopy,
-      onCut,
-      onPaste,
+      ...editing,
       onCompositionStart: (event: On<CompositionEvent>) => {
         content.setComposing(true);
         callHandler(of.onCompositionStart, event);

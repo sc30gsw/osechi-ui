@@ -140,7 +140,7 @@ export type MentionsProps = ElementProps<
     defaultValue?: string;
     /** Called with each new value, the text it shows, its mentions and what made the change. */
     onChange?: (change: MentionsChangePayload) => void;
-    /** Called when the caret or the selection is another, with the mentions it touches. */
+    /** Called when the caret or the selection moves, and when the value changes under it, with the mentions it touches. */
     onSelectionChange?: (selection: Range, mentions: MentionOccurrence[]) => void;
     /** Shows an `<input>` of one line in place of a `<textarea>`. */
     singleLine?: boolean;
@@ -152,11 +152,11 @@ export type MentionsProps = ElementProps<
     anchorMode?: "caret" | "left";
     /** The side of the text the dropdown is on. `auto` is below, or above where there is no room. */
     suggestionsPlacement?: "auto" | "above" | "below";
-    /** `inline` shows the first suggestion as pale text after the caret in place of a dropdown. Tab, Enter or the right arrow at the end of the text takes it. */
+    /** `inline` shows, in place of a dropdown, the rest of the first suggestion that starts with what the user typed, as pale text after a caret at the end of a line. Tab or Enter takes it, and so does the right arrow at the end of the text. */
     suggestionsDisplay?: "overlay" | "inline";
     /** Finds the items of a source whose `data` is a list. `false` shows all of them. Without it, those whose text has what the user typed, whatever its case. */
     filter?: false | MentionsFilter;
-    /** Shown while no item matches. Without it, there is no dropdown then. */
+    /** Shown while no item matches. Without it and the `renderEmpty` of the source, there is no dropdown then. */
     nothingFoundMessage?: JSX.Element;
     /** Shown while a `data` function has not answered. */
     loadingMessage?: JSX.Element;
@@ -299,6 +299,7 @@ export function Mentions(rawProps: MentionsProps) {
   const isOpen = () => {
     const now = suggestions();
     if (now === undefined || props.suggestionsDisplay !== "overlay") return false;
+    if (props.comboboxProps?.disabled === true) return false;
     if (now.state !== "found" || now.items.length > 0) return true;
     return sourceOfQuery()?.renderEmpty !== undefined || rendersSomething(nothingFound());
   };

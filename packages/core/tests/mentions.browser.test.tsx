@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { createSignal } from "solid-js";
+import { createMemo, createSignal, Loading } from "solid-js";
 import { afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -184,4 +184,192 @@ test("cut and paste keep a mention a mention", async () => {
   at.field().setSelectionRange(5, 5);
   await userEvent.paste();
   await vi.waitFor(() => expect(value()).toBe(" and @[Walter White](walter)"));
+});
+
+function typed(
+  field: HTMLTextAreaElement | HTMLInputElement,
+  start: number,
+  end: number,
+  text: string,
+) {
+  field.setRangeText(text, start, end, "end");
+  field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText" }));
+}
+
+const settled = () => new Promise((resolve) => setTimeout(resolve));
+
+test("an app that changes what is typed keeps the caret after it", async () => {
+  const [value, setValue] = createSignal("");
+  const at = page(() => (
+    <Mentions
+      aria-label="Comment"
+      value={value()}
+      onChange={(change) => setValue(change.value.toUpperCase())}
+    />
+  ));
+  at.field().focus();
+  await userEvent.keyboard("abc");
+  await vi.waitFor(() => expect(at.field().value).toBe("ABC"));
+  expect(at.field().selectionStart).toBe(3);
+});
+
+test("a disabled dropdown takes no key from the field", async () => {
+  const onKeyDown = vi.fn<(event: KeyboardEvent) => void>();
+  const at = page(() => (
+    <Mentions aria-label="Comment" comboboxProps={{ disabled: true }}>
+      <Mentions.Mention data={people} />
+    </Mentions>
+  ));
+  at.host.addEventListener("keydown", onKeyDown);
+  at.field().focus();
+  await userEvent.keyboard("@{ArrowDown}");
+  expect(onKeyDown.mock.lastCall?.[0]).toMatchObject({ key: "ArrowDown", defaultPrevented: false });
+  expect(at.field().hasAttribute("aria-controls")).toBe(false);
+});
+
+test("the list takes the height of the page where the dropdown is told to", async () => {
+  const at = page(() => (
+    <Mentions
+      aria-label="Comment"
+      comboboxProps={{ floatingHeight: "viewport" }}
+      maxDropdownHeight={60}
+    >
+      <Mentions.Mention
+        data={Array.from({ length: 20 }, (_, index) => ({ id: `name ${index}` }))}
+      />
+    </Mentions>
+  ));
+  at.field().focus();
+  await userEvent.keyboard("@");
+  await vi.waitFor(() => expect(options()).toHaveLength(20));
+  const list = document.querySelector('[role="listbox"]')?.closest(".osechi-ScrollArea-root");
+  await vi.waitFor(() => expect(list?.clientHeight).toBeGreaterThan(60));
+});
+
+test("a mention stays coloured while the text before it is edited", async () => {
+  const at = page(() => (
+    <Mentions aria-label="Comment" defaultValue="abcdef @wal">
+      <Mentions.Mention data={people} />
+    </Mentions>
+  ));
+  at.field().focus();
+  at.field().setSelectionRange(11, 11);
+  await userEvent.keyboard("t");
+  await vi.waitFor(() => expect(options()).toEqual(["Walter White"]));
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(at.marks()).toEqual(["Walter White"]));
+  typed(at.field(), 0, 3, "");
+  await vi.waitFor(() => expect(at.field().value).toBe("def Walter White"));
+  expect(at.marks()).toEqual(["Walter White"]);
+});
+
+test("a letter put in before the page tells of the caret leaves the mentions alone", async () => {
+  const onChange = vi.fn<(change: Library.MentionsChangePayload) => void>();
+  const at = page(() => (
+    <Mentions aria-label="Comment" defaultValue="@[Jo](j) is" onChange={onChange}>
+      <Mentions.Mention />
+    </Mentions>
+  ));
+  typed(at.field(), 5, 5, "!");
+  await settled();
+  expect(onChange.mock.lastCall?.[0].value).toBe("@[Jo](j) is!");
+});
+
+test("a reset of the form leaves the text that the component holds", async () => {
+  const at = page(() => (
+    <form>
+      <Mentions aria-label="Comment" defaultValue="Hi @[Jo](j)">
+        <Mentions.Mention />
+      </Mentions>
+    </form>
+  ));
+  at.field().focus();
+  at.field().setSelectionRange(5, 5);
+  await userEvent.keyboard("!");
+  await vi.waitFor(() => expect(at.field().value).toBe("Hi Jo!"));
+  at.host.querySelector("form")?.reset();
+  await settled();
+  expect(at.field().value).toBe("Hi Jo!");
+});
+
+test("a field that becomes one line goes on as the field", async () => {
+  const onSelectionChange = vi.fn<(selection: { start: number; end: number }) => void>();
+  const onChange = vi.fn<(change: Library.MentionsChangePayload) => void>();
+  const [isOneLine, setIsOneLine] = createSignal(false);
+  const at = page(() => (
+    <Mentions
+      aria-label="Comment"
+      singleLine={isOneLine()}
+      defaultValue={"one\ntwo"}
+      onChange={onChange}
+      onSelectionChange={onSelectionChange}
+    />
+  ));
+  setIsOneLine(true);
+  await vi.waitFor(() => expect(at.field().tagName).toBe("INPUT"));
+  expect(at.field().value).toBe("one two");
+  expect(at.shown()).toBe("one two");
+  at.field().focus();
+  at.field().setSelectionRange(2, 2);
+  await vi.waitFor(() =>
+    expect(onSelectionChange.mock.lastCall?.[0]).toEqual({ start: 2, end: 2 }),
+  );
+  await userEvent.keyboard("x");
+  await vi.waitFor(() => expect(onChange.mock.lastCall?.[0].value).toBe("onxe two"));
+  expect(at.field().selectionStart).toBe(3);
+});
+
+test("names that are still loading leave the typed text shown", async () => {
+  let give: (items: typeof people) => void = () => {};
+  const loading = new Promise<typeof people>((resolve) => {
+    give = resolve;
+  });
+  const told = vi.spyOn(console, "warn");
+  const at = page(() => {
+    const data = createMemo(() => loading);
+    return (
+      <Loading fallback="waiting">
+        <Mentions aria-label="Comment">
+          <Mentions.Mention data={data()} />
+        </Mentions>
+      </Loading>
+    );
+  });
+  at.field().focus();
+  await userEvent.keyboard("@wal");
+  await vi.waitFor(() => expect(at.shown()).toBe("@wal"));
+  expect(document.body.textContent).toContain("Loading…");
+  give(people);
+  await vi.waitFor(() => expect(options()).toEqual(["Walter White"]));
+  expect(told.mock.calls).toEqual([]);
+});
+
+test("a text that is being composed is left alone until it is done", async () => {
+  const at = page(() => <Mentions aria-label="Comment" value="ab" />);
+  const field = at.field();
+  field.focus();
+  field.setSelectionRange(2, 2);
+  await atRest();
+  field.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+  typed(field, 2, 2, "か");
+  await settled();
+  expect(field.value).toBe("abか");
+  field.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+  await vi.waitFor(() => expect(field.value).toBe("ab"));
+  expect(field.selectionStart).toBe(2);
+});
+
+test("a caret that moves as a composition ends stays there", async () => {
+  const at = page(() => <Mentions aria-label="Comment" defaultValue="ab" />);
+  const field = at.field();
+  field.focus();
+  field.setSelectionRange(2, 2);
+  field.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+  typed(field, 2, 2, "か");
+  await settled();
+  field.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+  field.setSelectionRange(1, 1);
+  await settled();
+  await settled();
+  expect(field.selectionStart).toBe(1);
 });

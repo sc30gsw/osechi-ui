@@ -9,11 +9,11 @@ description: Model-checks with tla-ts, on two models in TypeScript that call the
 
 A mention is one piece of the text. An edit that touches a part of it takes it away whole and leaves the rest of the text alone. The caret then stands after what the edit put. An edit that the app refuses changes neither the text nor the caret.
 
-The list is open only while the caret follows a trigger that starts a word, and what stands between them finds a name. Escape, a choice and leaving the field shut it until the user types or moves the caret.
+The list is open only while the caret follows a trigger that starts a word, and what stands between them finds a name, or a message stands in its place. Escape, a choice and leaving the field shut it until the user types, moves the caret or clicks the field.
 
 Undo shows the text from before the last edit, and redo shows it again. A run of letters is one step. An edit after an undo drops the texts that were ahead.
 
-`formal/mentions/MentionsTyping.tla.ts` and `formal/mentions/MentionsHistory.tla.ts` are the models of that behaviour. Their steps call the kernels in `packages/core/src/mention-text.ts` and `packages/core/src/mentions-states.ts`, which `Mentions` calls too, so tla-ts checks the rules on the code that ships. `packages/core/tests/mentions-model.browser.test.tsx` ties both to the built `Mentions`: it takes every step from every state in the browser, and compares the text, the caret, the value and whether the list is open.
+`formal/mentions/MentionsTyping.tla.ts` and `formal/mentions/MentionsHistory.tla.ts` are the models of that behaviour. Their steps call the kernels in `packages/core/src/mention-text.ts` and `packages/core/src/mentions-states.ts`, which `Mentions` calls too, so tla-ts checks the rules on the code that ships. `packages/core/tests/mentions-model.browser.test.tsx` ties both to the built `Mentions`: it takes every step from every state in the browser. For the typing it compares the text, the caret, the value and whether the list is open, and for the history the text.
 
 ## Covered code
 
@@ -44,4 +44,6 @@ When a kernel or a model changes, run `node scripts/check-model-guards.ts` with 
 ## What this does not check
 
 - A selection of more than a caret, a paste, a cut, an input method, several triggers, a trigger of several letters and a function that gives the names later. `packages/core/tests/mentions.browser.test.tsx` and the component spec hold them.
+- The caret after an undo and a redo.
+- The messages that stand in the list while names load, when none matches and when the function fails. The story and the playground's tests show them.
 - Which option of the list is marked, which `verify-formal-combobox` checks.

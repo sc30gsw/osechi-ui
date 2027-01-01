@@ -44,9 +44,9 @@ export type MentionProps = MentionSourceConfig & {
   renderEmpty?: (query: string) => JSX.Element;
   /** Shown once `data` has failed, in place of `errorMessage`. */
   renderError?: (query: string, error: unknown) => JSX.Element;
-  /** Called once an item is inserted, with where the text it took the place of started and ended. */
+  /** Called once the user chooses an item, with where the trigger and what was typed after it started and ended. It is called too when the app refuses the change. */
   onAdd?: (added: { id: string; display: string; startPos: number; endPos: number }) => void;
-  /** Puts a space after an item that is inserted. */
+  /** Puts a space after an item that is inserted, unless one is there already. */
   appendSpaceOnAdd?: boolean;
   /** Waits this many milliseconds after the last letter before it calls a `data` function. */
   debounceMs?: number;

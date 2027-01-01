@@ -9,8 +9,8 @@ import { ComboboxOptions } from "#/src/ComboboxOptions.tsx";
 import { displayOf, type MentionSuggestions } from "#/src/create-mention-suggestions.ts";
 import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import type { MentionItem, MentionProps, MentionRenderSuggestionInput } from "#/src/mention.ts";
+import { OptionsScrollArea } from "#/src/options-scroll-area.tsx";
 import { compiledClass } from "#/src/part-sources.ts";
-import { ScrollArea } from "#/src/ScrollArea.tsx";
 
 const styles = stylex.create({
   area: {
@@ -84,13 +84,7 @@ export function MentionsList(props: MentionsListProps): JSX.Element {
 
   return (
     <ComboboxDropdown onMouseDown={keepsTheFocus(() => undefined)}>
-      <ScrollArea.Autosize
-        mah={props.maxDropdownHeight}
-        type="scroll"
-        scrollbarSize="var(--combobox-padding)"
-        offsetScrollbars="y"
-        class={looksLike("area")}
-      >
+      <OptionsScrollArea maxDropdownHeight={props.maxDropdownHeight} class={looksLike("area")}>
         <ComboboxOptions aria-label={props.label}>
           <For each={items()} keyed={(item) => item.id}>
             {option}
@@ -113,7 +107,7 @@ export function MentionsList(props: MentionsListProps): JSX.Element {
             </ComboboxEmpty>
           </Match>
         </Switch>
-      </ScrollArea.Autosize>
+      </OptionsScrollArea>
     </ComboboxDropdown>
   );
 }

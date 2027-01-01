@@ -182,6 +182,7 @@ describe("Breadcrumbs in a freshly hydrated page", () => {
     await expect
       .poll(() => menu.getByRole("menuitem").allTextContents())
       .toEqual(["Design system", "Projects", "Workspace"]);
+    await expect.poll(() => menu.evaluate((root) => getComputedStyle(root).opacity)).toBe("1");
     await caption(
       browser,
       component,

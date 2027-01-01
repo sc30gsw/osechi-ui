@@ -298,7 +298,7 @@ test("a preset is written with its date, and the box around the presets has its 
   expect(shown.input().value).toBe("July 1, 2026");
 });
 
-test("with withTime, a preset gives its own time, and one with no time starts the day", async () => {
+test("with withTime, a preset gives its own time, one with no time starts the day, and one that is no date empties the input", async () => {
   const told: unknown[] = [];
   using shown = mounted(() => (
     <DateInput
@@ -309,18 +309,19 @@ test("with withTime, a preset gives its own time, and one with no time starts th
       presets={[
         { value: "2027-02-03 14:15:45", label: "Appointment" },
         { value: "2026-07-01", label: "Summer" },
+        { value: "soon", label: "No date" },
       ]}
       onChange={(value) => told.push(value)}
     />
   ));
-  for (const name of ["Appointment", "Summer"]) {
+  for (const name of ["Appointment", "Summer", "No date"]) {
     await userEvent.click(shown.input());
     await expect.poll(shown.dropdown).not.toBeNull();
     await userEvent.click(shown.button(name));
     await expect.poll(shown.dropdown).toBeNull();
   }
-  expect(told).toEqual(["2027-02-03 14:15:45", "2026-07-01 00:00:00"]);
-  expect(shown.input().value).toBe("2026-07-01 00:00");
+  expect(told).toEqual(["2027-02-03 14:15:45", "2026-07-01 00:00:00", null]);
+  expect(shown.input().value).toBe("");
 });
 
 test("the presets are one tab stop, where the days and the arrows are none", async () => {

@@ -73,7 +73,7 @@ export function createPickerSelection(
       if (dates.type === "multiple" && firstDate === null) return;
       if (firstDate !== null) calendar.setDate(firstDate);
       calendar.setLevel(level);
-      if (writes.takesPreset) writes.takesPreset([value].flat()[0] ?? null);
+      if (writes.takesPreset) writes.takesPreset(firstDate && ([value].flat()[0] ?? null));
       else take({ kind: "preset", selected: datesOf(dates.type, dates.value, writes.value) });
     },
     marksOf: (date: DateStringValue) => {

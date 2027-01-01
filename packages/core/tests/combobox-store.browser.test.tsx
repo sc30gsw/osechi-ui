@@ -277,6 +277,31 @@ test('floatingHeight="viewport" tells the dropdown its room, and the size middle
 });
 
 test.each([
+  [undefined, 10],
+  [{ size: { padding: 30 } }, 30],
+])(
+  'floatingHeight="viewport" keeps the dropdown under a target near the bottom, with middlewares %j %i pixels from the edge',
+  async (middlewares, toTheEdge) => {
+    using page = fruitOnPage({
+      options: { defaultOpened: true },
+      props: { floatingHeight: "viewport", middlewares },
+    });
+    Object.assign(page.host.style, { position: "fixed", bottom: "80px" });
+    const dropdown = page.get("dropdown");
+    await expect
+      .poll(() => {
+        const { top } = dropdown.getBoundingClientRect();
+        const room = dropdown.style.getPropertyValue("--combobox-floating-max-height");
+        return {
+          isUnder: top >= page.get("target").getBoundingClientRect().bottom,
+          toTheEdge: Math.round(innerHeight - top - Number.parseFloat(room)),
+        };
+      })
+      .toEqual({ isUnder: true, toTheEdge });
+  },
+);
+
+test.each([
   [undefined, "6px 10px"],
   ["xl", "14px 20px"],
   ["3px", "3px"],

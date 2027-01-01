@@ -291,8 +291,11 @@ test.for([
   expect(partAt("bottom", props)).toBe(seen);
 });
 
-test("the navbar scrolls under the header of a shell that scrolls", () => {
-  expect(partAt("top", { navbar: beside })).toBe("header");
+test.for([
+  ["navbar", { navbar: beside }],
+  ["aside", { aside: beside }],
+] as const)("the %s scrolls under the header of a shell that scrolls", ([, props]) => {
+  expect(partAt("top", props)).toBe("header");
 });
 
 test("with forced colours the line of a handle under the pointer is drawn in the system's colour", async () => {

@@ -228,7 +228,7 @@ export type AppShellProps = ElementProps<
     /** Milliseconds for a section to come and go, 200 unless given. Under `prefers-reduced-motion: reduce` it does so at once. */
     transitionDuration?: number;
     transitionTimingFunction?: JSX.CSSProperties["transition-timing-function"];
-    /** The `z-index` of the header and the footer, 100 unless given. The navbar and the aside are one above it, or one below it beside the content with `mode="static"` and `layout="default"`, where they scroll under the header and the footer. */
+    /** The `z-index` of the header and the footer, 100 unless given. The navbar and the aside are one above it, or one below it beside the content with `mode="static"` and `layout="default"`, where they scroll under the header and the footer. Give at least 1 there. */
     zIndex?: VariableProp<typeof appShellVariables, "app-shell-z-index", number | string>;
     /** Leaves out every section but `AppShell.Main`, and the room for them, at once. */
     disabled?: boolean;

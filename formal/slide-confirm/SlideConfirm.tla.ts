@@ -78,7 +78,7 @@ const finish = (gesture: Gesture, isASlide: boolean, isAtTheEnd: boolean) => {
   const isStillAwaited =
     gesture === "let go off the button"
       ? isASlide
-      : gesture === "click" && slide === "awaitsItsClick";
+      : gesture === "click" && slide === "ignoresAPointerClick";
   if (gesture === "let go" || gesture === "let go off the button") {
     take({ kind: "up", isAtTheEnd });
     finger = "up";
@@ -97,8 +97,8 @@ const finish = (gesture: Gesture, isASlide: boolean, isAtTheEnd: boolean) => {
   if (!confirms && arm !== (arms ? "fresh" : asksAlready)) {
     throw new Error("onlyAShortPressAsksForASecondOne");
   }
-  if (slide !== (isStillAwaited ? "awaitsItsClick" : "resting")) {
-    throw new Error("aHandleThatIsLetGoRests");
+  if (slide !== (isStillAwaited ? "ignoresAPointerClick" : "resting")) {
+    throw new Error("onlyAPointerClickOrANewPressEndsTheWait");
   }
 };
 
@@ -110,7 +110,7 @@ export const pressTheHandle = () => {
 };
 
 const moveTo = (next: Place, distance: number) => {
-  if (finger !== "down" || slide === "awaitsItsClick" || place === next) return;
+  if (finger !== "down" || slide === "ignoresAPointerClick" || place === next) return;
   place = next;
   take({ kind: "move", distance });
   if (slide !== "sliding") throw new Error("aHandleThatIsMovedSlides");
@@ -151,7 +151,7 @@ export const pressBesideTheHandle = () => {
 };
 
 export const clickWithoutAPointer = () => {
-  if ((finger === "down" && slide !== "awaitsItsClick") || calls() === 2) return;
+  if ((finger === "down" && slide !== "ignoresAPointerClick") || calls() === 2) return;
   finish("click", false, false);
 };
 

@@ -52,14 +52,14 @@ export default skillChecks({
     slideBreak(
       "the press after a slide that sent no click is lost",
       "A touch slide sends no click, so the Enter that follows it is a press of its own.",
-      'slide === "awaitsItsClick" && isFromAPointer',
-      'slide === "awaitsItsClick"',
+      'slide === "ignoresAPointerClick" && isFromAPointer',
+      'slide === "ignoresAPointerClick"',
       "onlyAShortPressAsksForASecondOne",
     ),
     slideBreak(
       "a slide that is taken away goes on",
       "When the browser scrolls instead, the handle must go back.",
-      'isHeld(slide) ? "awaitsItsClick" : slide',
+      'isHeld(slide) ? "ignoresAPointerClick" : slide',
       "slide",
       "aHandleThatSlidesIsHeld",
     ),
@@ -76,10 +76,22 @@ export default skillChecks({
       "",
     ),
     componentBreak(
+      "every click counts as one that a pointer made",
+      "Enter after a touch slide is a press of its own.",
+      "isFromAPointer: event.detail > 0",
+      "isFromAPointer: true",
+    ),
+    componentBreak(
+      "a press beside the handle does not end the wait for the click of a slide",
+      "A finger that comes down again means the click that follows.",
+      'if (!isOnTheHandle) take({ kind: "downBesideTheHandle" });',
+      "void isOnTheHandle;",
+    ),
+    componentBreak(
       "Escape leaves the handle where it is",
       "A person who changes their mind in the middle of a slide can press Escape.",
-      'if (event.key === "Escape") lose();',
-      "void event;",
+      'if (key === "Escape") take({ kind: "lost" });',
+      "void key;",
     ),
   ],
 });

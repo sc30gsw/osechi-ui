@@ -1,4 +1,4 @@
-import { createMemo, createSignal, Loading } from "solid-js";
+import { type Accessor, createMemo, createSignal, Loading, Show } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
@@ -82,10 +82,71 @@ test.for(ways)(
     expect({
       status: button.dataset.status,
       text: button.querySelector("[data-shown]")?.textContent,
-      place: partOf("track").style.getPropertyValue("--slide-confirm-progress"),
+      place: partOf("track").style.getPropertyValue("--slide-confirm-progress") || "0",
     }).toEqual({ status: "failed", text: label, place: "0" });
     loads[1].resolve("the second list");
     await pass(0);
     expect(page.get("list").textContent).toBe("the second list");
+  },
+);
+
+type Loaded = { readonly items: Accessor<number>; readonly onConfirm: () => void };
+const own = { "data-testid": "button", label, hint } as const;
+
+const loading = {
+  disabled: ({ items, onConfirm }: Loaded) => (
+    <SlideConfirm {...own} onConfirm={onConfirm} disabled={items() === 0} />
+  ),
+  "data-disabled": ({ items, onConfirm }: Loaded) => (
+    <SlideConfirm {...own} onConfirm={onConfirm} data-disabled={items() === 0} />
+  ),
+  status: ({ items, onConfirm }: Loaded) => (
+    <SlideConfirm {...own} onConfirm={onConfirm} status={items() === 0 ? "done" : "idle"} />
+  ),
+};
+
+test.for(Object.keys(loading) as (keyof typeof loading)[])(
+  "while what gives its %s loads again, the handle still follows the finger and Escape still gives the slide up",
+  async (given) => {
+    const onConfirm = vi.fn();
+    const loads = [Promise.withResolvers<number>(), Promise.withResolvers<number>()];
+    const [version, setVersion] = createSignal(0);
+    const Pay = () => {
+      const items = createMemo(() => loads[version()].promise);
+      return <Show when={items()}>{loading[given]({ items, onConfirm })}</Show>;
+    };
+    using page = shown(() => (
+      <Loading fallback="Loading">
+        <Pay />
+      </Loading>
+    ));
+    const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+    loads[0].resolve(3);
+    await pass(0);
+    const button = page.get("button");
+    const handle = button.querySelector<HTMLElement>(".osechi-SlideConfirm-handle");
+    const track = button.querySelector<HTMLElement>(".osechi-SlideConfirm-track");
+    const rail = button.querySelector<HTMLElement>(".osechi-SlideConfirm-rail");
+    if (handle === null || track === null || rail === null) throw new Error("a part is missing.");
+    const end = rail.offsetWidth;
+    const pointer = (type: string, clientX = 0) =>
+      handle.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, clientX, isPrimary: true, pointerId: 1 }),
+      );
+    setVersion(1);
+    await pass(0);
+    pointer("pointerdown");
+    pointer("pointermove", end / 2);
+    await pass(0);
+    expect(Number(track.style.getPropertyValue("--slide-confirm-progress"))).toBeCloseTo(0.5, 1);
+    expect("sliding" in handle.dataset).toBe(true);
+    document.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Escape" }));
+    pointer("pointermove", end);
+    pointer("pointerup", end);
+    await pass(0);
+    expect(track.style.getPropertyValue("--slide-confirm-progress")).toBe("");
+    expect(onConfirm).not.toHaveBeenCalled();
+    loads[1].resolve(4);
+    await pass(0);
   },
 );

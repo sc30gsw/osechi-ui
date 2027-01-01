@@ -45,7 +45,7 @@ const placeOf = (button: Locator) =>
   button
     .locator(".osechi-SlideConfirm-track")
     .evaluate((track) =>
-      Number((track as HTMLElement).style.getPropertyValue("--slide-confirm-progress")),
+      Number(getComputedStyle(track).getPropertyValue("--slide-confirm-progress")),
     );
 
 async function slideTo(page: Page, button: Locator, part: number) {

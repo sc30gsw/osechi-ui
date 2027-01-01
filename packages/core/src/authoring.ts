@@ -1,4 +1,5 @@
 export { modAttributes, sizeMod } from "#/src/box-mod.ts";
+export { disabledMark } from "#/src/button-behaviour.ts";
 export { callHandler } from "#/src/call-handler.ts";
 export { agentField } from "#/src/agent-fields.ts";
 export type { CarriedStyling, Carrier } from "#/src/carried-styling.ts";

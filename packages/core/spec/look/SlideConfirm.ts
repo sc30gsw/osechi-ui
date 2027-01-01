@@ -25,6 +25,8 @@ export const slideConfirmLook: LookSpec = [
   looks(button({ status: "failed" }), "pointer-events", "auto"),
   looks(button(), "cursor", "grab", undefined, handle),
   looks(button(), "pointer-events", "auto", undefined, handle),
+  looks(button({ "data-disabled": false }), "pointer-events", "auto", undefined, handle),
+  looks(button({ "data-disabled": true }), "pointer-events", "none", undefined, handle),
   ...[button({ disabled: true }), button({ status: "pending" }), button({ status: "done" })].map(
     (still) => looks(still, "pointer-events", "none", undefined, handle),
   ),

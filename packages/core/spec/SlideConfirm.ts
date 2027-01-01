@@ -111,7 +111,9 @@ async function withHands(root: HTMLElement, use: (hands: Hands) => Promise<void>
         return pass(0);
       },
       progress: () =>
-        Number(partOf(root, "track").style.getPropertyValue("--slide-confirm-progress")),
+        Number(
+          getComputedStyle(partOf(root, "track")).getPropertyValue("--slide-confirm-progress"),
+        ),
     });
   } finally {
     vi.useRealTimers();

@@ -16,7 +16,6 @@ export function isDisabled(button: Element): boolean {
   return button.matches(":disabled, [data-disabled]");
 }
 
-/** Keeps a held Enter from clicking again and again, which would be a second press. */
 export function ignoreHeldEnter(event: KeyboardEvent): void {
   if (event.repeat && event.key === "Enter") event.preventDefault();
 }

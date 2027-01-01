@@ -11,6 +11,7 @@ import {
   createParts,
   createSideDrag,
   defaultsOf,
+  disabledMark,
   type ElementProps,
   extend,
   prepareAnnouncements,
@@ -30,6 +31,7 @@ import {
   createSignal,
   createUniqueId,
   Match,
+  onCleanup,
   onFlush,
   Switch,
   untrack,
@@ -52,6 +54,11 @@ const progress = "--slide-confirm-progress";
 
 const styles = stylex.create({
   root: {
+    "--slide-confirm-progress": {
+      default: "0",
+      '[data-status="pending"]': "1",
+      '[data-status="done"]': "1",
+    },
     maxWidth: "100%",
     paddingInline: "calc(var(--button-height) + 0.25rem)",
     pointerEvents: {
@@ -147,7 +154,7 @@ export type SlideConfirmProps = ElementProps<
     onConfirm: () => unknown;
     /** The words on the track, such as "Slide to pay". They name the button while no other text takes their place. */
     label: string;
-    /** Tells how to confirm without a slide, such as "Press again to pay". It describes the button to assistive technology, and takes the place of `label` for 3 seconds after a short press. */
+    /** Tells how to confirm without a slide, such as "Press again to pay". It describes the button to assistive technology, and takes the place of `label` for 3 seconds after a short press. Keep it short: the longest text sets the width of the button. */
     hint: string;
     /** How far along the track counts as the end, from 0 to 1. */
     confirmThreshold?: number;
@@ -241,22 +248,41 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
     const at = pulled();
     return at !== undefined;
   };
-  const slides = () =>
-    takesAPress(action.status()) && props.disabled !== true && props["data-disabled"] === undefined;
-  const restingPlace = () => (takesAPress(action.status()) ? 0 : 1);
+  const slides = () => takesAPress(action.status()) && disabledMark(props) === undefined;
 
-  const held: { slide: Slide; pulled: number | undefined } = {
-    slide: "resting",
-    pulled: undefined,
-  };
+  const held: {
+    slide: Slide;
+    pulled: number | undefined;
+    endsOutside: AbortController | undefined;
+  } = { slide: "resting", pulled: undefined, endsOutside: undefined };
   const pullTo = (progress: number | undefined) => {
     held.pulled = progress;
     onFlush(() => setPulled(held.pulled));
   };
+  const listenForAnEndOutside = () => {
+    const page = elements.button?.ownerDocument;
+    if (held.endsOutside !== undefined || page === undefined) return;
+    held.endsOutside = new AbortController();
+    const untilItEnds = { capture: true, signal: held.endsOutside.signal };
+    page.addEventListener("pointerdown", () => take({ kind: "lost" }), untilItEnds);
+    page.addEventListener(
+      "keydown",
+      ({ key }) => {
+        if (key === "Escape") take({ kind: "lost" });
+      },
+      untilItEnds,
+    );
+  };
+  onCleanup(() => held.endsOutside?.abort());
   const take = (event: SlideEvent) => {
     const step = slideAfter(held.slide, event);
     held.slide = step.slide;
-    if (held.slide !== "sliding") pullTo(undefined);
+    if (held.slide === "sliding") listenForAnEndOutside();
+    else {
+      held.endsOutside?.abort();
+      held.endsOutside = undefined;
+      pullTo(undefined);
+    }
     if (step.asks === "confirm") arm.confirm();
     if (step.asks === "press" && elements.button !== undefined) arm.pressShortly(elements.button);
   };
@@ -274,25 +300,8 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
     if (held.slide === "sliding") pullTo(at);
     if (isLast) take({ kind: "up", isAtTheEnd: at >= props.confirmThreshold });
   });
-  createEffect(
-    () => isSliding() && !slides(),
-    (isStopped) => {
-      if (isStopped) take({ kind: "lost" });
-    },
-  );
-  createEffect(isSliding, (isOn) => {
-    const page = elements.button?.ownerDocument;
-    if (!isOn || page === undefined) return undefined;
-    const lose = () => take({ kind: "lost" });
-    const loseOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") lose();
-    };
-    page.addEventListener("pointerdown", lose, true);
-    page.addEventListener("keydown", loseOnEscape, true);
-    return () => {
-      page.removeEventListener("pointerdown", lose, true);
-      page.removeEventListener("keydown", loseOnEscape, true);
-    };
+  createEffect(slides, (isStillTaken) => {
+    if (!isStillTaken) take({ kind: "lost" });
   });
 
   const { shown, given, hasWords, keep } = createActionWords({
@@ -362,7 +371,9 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
       }}
     >
       <span
-        {...part("track", () => ({ style: { [progress]: String(pulled() ?? restingPlace()) } }))}
+        {...part("track", () => ({
+          style: { [progress]: pulled()?.toString() },
+        }))}
       >
         <span {...part("messages")}>
           {drawn("label", () => props.label)}

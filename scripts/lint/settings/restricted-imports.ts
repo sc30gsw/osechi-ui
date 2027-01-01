@@ -119,6 +119,7 @@ const functionSpecDocumentImports = [
   "\\#/spec/carousel-slide.ts",
   "\\#/spec/dropzone-*.ts",
   "\\#/spec/slider-*.ts",
+  "\\#/spec/data-grid-*.ts",
   "\\#/spec/timer-clock.ts",
   "\\#/spec/tree-*.ts",
 ];

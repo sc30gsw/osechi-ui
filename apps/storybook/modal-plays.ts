@@ -1,5 +1,6 @@
 import { drawnUntil } from "../../packages/core/drawn-until.ts";
 import { expect, fn, type Mock, userEvent, waitFor, within } from "storybook/test";
+import { calledIn } from "#/popover-plays.ts";
 
 type Canvas = ReturnType<typeof within>;
 
@@ -227,10 +228,10 @@ async function callsItsTransitionHandlersOnce(
   canvas: Canvas,
 ): Promise<void> {
   const dialog = await dialogAfterOpening(canvas);
-  await waitFor(() => expect(handlers.onEnterTransitionEnd).toHaveBeenCalledOnce());
+  await calledIn(handlers.onEnterTransitionEnd);
   await expect(handlers.onExitTransitionEnd).not.toHaveBeenCalled();
   await userEvent.click(closeButtonOf(dialog));
-  await waitFor(() => expect(handlers.onExitTransitionEnd).toHaveBeenCalledOnce());
+  await calledIn(handlers.onExitTransitionEnd);
   await expect(dialog).not.toBeVisible();
   await expect(handlers.onEnterTransitionEnd).toHaveBeenCalledOnce();
 }

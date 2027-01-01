@@ -206,6 +206,9 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
   },
   screen: {
+    "--osechi-input-edge": "initial",
+    "--osechi-input-fill": "initial",
+    "--osechi-input-grey-ground": "initial",
     backgroundColor: tokens["--osechi-color-body"],
     borderRadius: {
       default: "calc(var(--df-screen-corner) * var(--df-unit))",

@@ -5,6 +5,10 @@ function endOfBraces(code: string, start: number): number {
   let depth = 1;
   let at = start;
   while (depth > 0) {
+    if (at >= code.length) {
+      const [asked] = code.slice(start).split(" ? ", 1);
+      throw new Error(`The braces of ref={${asked} do not close before the code ends.`);
+    }
     if (code[at] === "{") depth += 1;
     if (code[at] === "}") depth -= 1;
     at += 1;

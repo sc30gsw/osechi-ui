@@ -1,3 +1,4 @@
+import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import solid from "@solidjs/vite-plugin";
 import { build, type Plugin } from "vite-plus";
@@ -29,14 +30,15 @@ export const html = (props) => renderToString(() => createComponent(Component, p
 export const start = (props, host) => hydrate(() => createComponent(Component, props), host);`,
 } as const;
 
+const builtFile = (component: string) => join(packageRoot, "dist", `${component}.jsx`);
+
 function entryPlugin(component: string, side: keyof typeof entries): Plugin {
-  const built = join(packageRoot, "dist", `${component}.jsx`);
   return {
     name: "server-page-entry",
     resolveId: (id) => (id === entryId ? resolvedEntryId : undefined),
     load: (id) =>
       id === resolvedEntryId
-        ? `import { ${component} as Component } from ${JSON.stringify(built)};\n${entries[side]}`
+        ? `import { ${component} as Component } from ${JSON.stringify(builtFile(component))};\n${entries[side]}`
         : undefined,
   };
 }
@@ -75,16 +77,25 @@ async function builtPage(component: string) {
   return { boot, html, client };
 }
 
-const pages = new Map<string, ReturnType<typeof builtPage>>();
+type BuiltPage = { readonly builtAt: number; readonly page: ReturnType<typeof builtPage> };
+
+const pages = new Map<string, BuiltPage>();
+
+async function pageOfTheBuild(component: string) {
+  const { mtimeMs: builtAt } = await stat(builtFile(component));
+  const known = pages.get(component);
+  if (known?.builtAt === builtAt) return known.page;
+  const page = builtPage(component);
+  pages.set(component, { builtAt, page });
+  return page;
+}
 
 const serverPageOf: BrowserCommand<[component: string, props: object]> = async (
   _context,
   component,
   props,
 ): Promise<ServerPage> => {
-  const page = pages.get(component) ?? builtPage(component);
-  pages.set(component, page);
-  const { boot, client, html } = await page;
+  const { boot, client, html } = await pageOfTheBuild(component);
   return { html: html(props), boot, client };
 };
 

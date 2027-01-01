@@ -76,3 +76,8 @@ test("each question still reaches StrykerJS each time the code runs, and gets it
   active = "1";
   expect(run()).toBe("changed");
 });
+
+test("a list of refs whose braces do not close raises an error that names its question", () => {
+  const cut = `<p ref={stryMutAct_9("1") ? [] : (stryCov_9("1"), [(element) => { keep(element);`;
+  expect(() => withQuestionsThatNeverChange(cut)).toThrow('ref={stryMutAct_9("1") do not close');
+});

@@ -452,6 +452,7 @@ const functionSuites = [
   "input-members",
   "calendar-lists",
   "calendar-pages",
+  "picker-members",
   "field-members",
   "button-members",
   "inline-icon-members",

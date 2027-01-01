@@ -8,8 +8,11 @@ export type ChoiceFieldHooks = {
   readonly onTold: (tellWhatIsShown: () => void) => void;
 };
 
-export type CodeFieldHooks = {
-  readonly code: () => string;
+export type EntryComponent = "pin-input" | "time-picker";
+
+export type EntryFieldHooks = {
+  readonly component: EntryComponent;
+  readonly value: () => string;
   readonly isOff: () => boolean;
   readonly enter: (text: string) => boolean;
 };
@@ -33,10 +36,22 @@ export type RadiosFieldHooks = {
   readonly valueOfCard: (card: HTMLElement) => RadioValue | undefined;
 };
 
+export type TimesFieldHooks = {
+  readonly chosen: () => string | null;
+  readonly times: () => readonly string[];
+};
+
+export type AgentOption = {
+  readonly element: HTMLElement;
+  readonly value: RadioValue;
+  readonly disabled: boolean;
+};
+
 type AgentRefs = {
   check: [hooks: CheckFieldHooks, element: HTMLElement];
   radios: [hooks: RadiosFieldHooks, element: HTMLElement];
-  code: [hooks: CodeFieldHooks, element: HTMLDivElement];
+  entry: [hooks: EntryFieldHooks, element: HTMLElement];
+  times: [hooks: TimesFieldHooks, element: HTMLElement];
 };
 
 type HooksOf<Field extends unknown[]> = Field extends [unknown, ...infer Hooks] ? Hooks : never;

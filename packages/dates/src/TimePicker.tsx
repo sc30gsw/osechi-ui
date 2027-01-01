@@ -9,6 +9,7 @@ import {
   type ScrollAreaProps,
 } from "@osechi/core";
 import {
+  agentRef,
   callHandler,
   createParts,
   defaultsOf,
@@ -41,6 +42,7 @@ import {
 } from "solid-js";
 import { createTimePicker, type TimePickerController } from "#/src/create-time-picker.ts";
 import { ClearSection, type ClearSectionMode } from "#/src/internal-clear-section.tsx";
+import { timeWithin } from "#/src/internal-time-picker.ts";
 import { DayPeriodInput } from "#/src/internal-day-period-input.tsx";
 import { clampTime, digitsOfHours } from "#/src/internal-time.ts";
 import { SpinInput } from "#/src/internal-spin-input.tsx";
@@ -446,6 +448,18 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
     focus(field);
   };
   const paste = (text: string) => change((shown) => shown.paste(text));
+  const tellAgent = agentRef("entry", {
+    component: "time-picker",
+    value: () => time().getValue(),
+    isOff: isFixed,
+    enter: (text) =>
+      untrack(() => {
+        const asked = timeWithin(text, settings());
+        if (isFixed() || elements.hours?.matches(":disabled") || asked === null) return false;
+        if (time().getValue() !== asked) change((shown) => shown.setValue(asked));
+        return time().getValue() === asked;
+      }),
+  });
   const choosePreset = (preset: string) => {
     change((shown) => shown.setValue(clampTime(preset, settings())));
     if (props.closeDropdownOnPresetSelect) close();
@@ -516,7 +530,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
                 rightSection={props.rightSection}
               />
             }
-            ref={untrack(() => [target.ref, props.ref])}
+            ref={untrack(() => [target.ref, tellAgent, props.ref])}
             onClick={(event) => {
               callHandler(props.onClick, event);
               focus("hours");

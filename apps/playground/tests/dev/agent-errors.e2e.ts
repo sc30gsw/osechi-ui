@@ -31,7 +31,7 @@ describe("an agent on the development playground", () => {
     });
     const first = await answerTo(page, teamName.label, "ab");
     expect(first.errors).toEqual([teamName.reason("ab")]);
-    expect(first.told).toContain(teamName.reason("ab"));
+    expect(first.told).toContain(`${teamName.label}: ${teamName.reason("ab")}`);
     await caption(
       browser,
       component,
@@ -46,7 +46,7 @@ describe("an agent on the development playground", () => {
     });
     const second = await answerTo(page, teamName.label, "cd");
     expect(second.errors).toEqual([teamName.reason("cd")]);
-    expect(second.told).toContain(teamName.reason("cd"));
+    expect(second.told).toContain(`${teamName.label}: ${teamName.reason("cd")}`);
     await caption(browser, component, "「cd」を頼んだ後：新しい理由が、また返事に入る。", {
       ...again,
       parts: [field, reason("cd")],

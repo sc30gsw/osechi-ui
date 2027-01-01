@@ -30,7 +30,7 @@ export function answerTo(page: Page, label: string, value: string) {
       });
       const errors = agent
         .snapshot()
-        .filter((entry) => entry.label === ref && entry.offPage !== true)
+        .filter((entry) => entry.component === "field" && entry.offPage !== true)
         .flatMap((entry) => entry.errors ?? []);
       return { ok, told: Object.values(values), errors };
     },

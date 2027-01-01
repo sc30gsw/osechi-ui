@@ -235,6 +235,22 @@ test("a slider that is switched off during a drag shows that it takes none, also
   await release();
 });
 
+test("the thumb of a slider in a disabled fieldset shows that it takes no drag, also during one", async () => {
+  const [disabled, setDisabled] = createSignal(false);
+  const { press, release, thumb } = mounted(() => (
+    <fieldset disabled={disabled()}>
+      <Slider />
+    </fieldset>
+  ));
+  await press(0.5);
+  expect(getComputedStyle(thumb).cursor).toBe("grabbing");
+  setDisabled(true);
+  flush();
+  expect(getComputedStyle(thumb).cursor).toBe("not-allowed");
+  await release();
+  expect(getComputedStyle(thumb).cursor).toBe("not-allowed");
+});
+
 test("a handler that stops the key's way up leaves it to the slider, and one that prevents it does not", async () => {
   const { calls, ...handlers } = heardFrom();
   const { keys } = mounted(() => (
@@ -271,6 +287,11 @@ test("the label shows on hover and on focus, and leaves again", async () => {
   thumb.blur();
   flush();
   await expect.poll(label).toBeUndefined();
+});
+
+test("a tabindex of the app stays on the root", () => {
+  const { thumb } = mounted(() => <Slider tabindex={0} />);
+  expect(thumb.closest(".osechi-Slider-root")?.getAttribute("tabindex")).toBe("0");
 });
 
 test("the label and the messages of an Input.Wrapper name and describe the thumb", () => {

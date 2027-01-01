@@ -1,11 +1,17 @@
 import { type Carrier, requiredContext } from "@osechi/core/authoring";
 import { createContext } from "solid-js";
+import type { GridPages } from "#/src/internal-footer.ts";
 import type { RowData } from "#/src/internal-table-core.ts";
 import type { WrittenLabel } from "#/src/internal-labels.ts";
 import type { DataGridStore } from "#/src/types.ts";
 
 export type DataGridSubPart =
   | "clearSelection"
+  | "footer"
+  | "footerPageSize"
+  | "footerPages"
+  | "footerPagination"
+  | "footerStatus"
   | "globalFilter"
   | "rowCount"
   | "selectionBar"
@@ -15,9 +21,12 @@ export type DataGridSubPart =
 
 export type GridControls = Pick<DataGridStore<RowData>, "getRowCounts" | "globalFilter"> & {
   readonly clearSelection: () => void;
+  readonly pages: GridPages;
   readonly search: (text: string) => void;
   readonly searches: boolean;
   readonly selectedCount: number;
+  readonly setPage: (pageIndex: number) => void;
+  readonly setPageSize: (pageSize: number) => void;
 };
 
 type DataGridContextValue = GridControls & {

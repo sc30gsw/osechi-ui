@@ -30,8 +30,11 @@ const styles = stylex.create({
       "[data-action-bar]": `var(--paper-shadow, ${tokens["--osechi-shadow-md"]})`,
     },
     display: { default: null, "[data-action-bar]": "flex" },
+    flexWrap: "wrap",
     gap: tokens["--osechi-spacing-sm"],
+    justifyContent: "center",
     marginInline: "auto",
+    maxWidth: `calc(100vw - 2 * ${tokens["--osechi-spacing-sm"]})`,
     paddingBlock: tokens["--osechi-spacing-xs"],
     paddingInline: tokens["--osechi-spacing-sm"],
     width: "fit-content",
@@ -62,7 +65,7 @@ export type ActionBarProps = ElementProps<
     withinPortal?: boolean;
     /** The props of that `Portal`. */
     portalProps?: AffixProps["portalProps"];
-    /** The other props of the `Affix` that places the bar. It lets presses beside the bar through to the page. */
+    /** The other props of the `Affix` that places the bar. It lets presses beside the bar through to the page, and its `withSafeArea` is on unless given, so the bar stays clear of the home indicator of a phone. */
     affixProps?: Omit<AffixProps, SetByTheActionBar>;
     /** How the bar enters and leaves, with `pop` over 200 milliseconds unless given. An object without a `transition` fades, and one without a `duration` takes 250 milliseconds. */
     transitionProps?: Partial<Omit<TransitionProps, "children" | "keepMounted" | "mounted">>;
@@ -78,7 +81,7 @@ export type ActionBarProps = ElementProps<
     announcement?: JSX.Element;
     /** Keeps the closed bar in the document with `display: none`, so what it holds keeps its state. */
     keepMounted?: boolean;
-    /** The actions. Give the bar an `aria-label` that says what they act on. */
+    /** The actions, which go on in another row where the window is too narrow for one. Give the bar an `aria-label` that says what they act on. */
     children: JSX.Element;
   },
   ActionBarPart

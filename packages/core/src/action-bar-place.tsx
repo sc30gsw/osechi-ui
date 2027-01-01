@@ -20,6 +20,7 @@ export function ActionBarPlace(props: {
       position={props.bar.position ?? bottomEdge}
       style={[{ "pointer-events": "none" }, props.bar.affixProps?.style]}
       unstyled={props.bar.unstyled}
+      withSafeArea={props.bar.affixProps?.withSafeArea !== false}
       withinPortal={props.bar.withinPortal}
       zIndex={props.bar.zIndex}
     >

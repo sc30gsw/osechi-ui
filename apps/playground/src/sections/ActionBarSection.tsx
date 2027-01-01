@@ -85,7 +85,7 @@ export function ActionBarSection() {
           radius="md"
           shadow="xs"
           zIndex={1}
-          affixProps={{ withSafeArea: true }}
+          affixProps={{ withSafeArea: false }}
         >
           2 drafts
           <ActionBar.Divider ref={refOf("ActionBarDivider")} />

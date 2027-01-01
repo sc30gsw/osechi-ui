@@ -239,6 +239,37 @@ const whereItIs: readonly ActionBarEntry[] = [
     },
   }),
   holds({
+    id: "ActionBar.safe-area.default",
+    says: "the bar stays clear of the safe area of a phone unless affixProps turns that off",
+    about: "prop affixProps",
+    fixture: actionBar(),
+    assert: ({ at, update }) => {
+      expect(at(affix).hasAttribute("data-with-safe-area"), "not given").toBe(true);
+      update({ affixProps: { withSafeArea: false } });
+      expect(at(affix).hasAttribute("data-with-safe-area"), "off").toBe(false);
+    },
+  }),
+  holds({
+    id: "ActionBar.width.narrow",
+    says: "in a window too narrow for one row, every action of the bar is inside the window, and the bar does not touch its sides",
+    about: "prop children",
+    fixture: unbuilt(
+      "ActionBar",
+      { opened: true, withinPortal: false, ...atOnce },
+      ["Archive", "Move", "Share", "Copy", "Delete"].map((name) =>
+        unbuilt("Box", { component: "button", type: "button", w: 90, h: 36 }, name),
+      ),
+    ),
+    assert: ({ root, atWidth }) =>
+      atWidth(320, () => {
+        for (const element of [root, ...root.children]) {
+          const { left, right } = element.getBoundingClientRect();
+          expect(left, `left of ${element.textContent}`).toBeGreaterThanOrEqual(12);
+          expect(right, `right of ${element.textContent}`).toBeLessThanOrEqual(308);
+        }
+      }),
+  }),
+  holds({
     id: "ActionBar.presses.beside",
     says: "a press beside the bar reaches the page under it, and a press on the bar the bar, with unstyled too",
     about: "part root",

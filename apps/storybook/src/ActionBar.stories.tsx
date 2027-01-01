@@ -174,12 +174,34 @@ export const SlidesUp: Story = {
   },
 };
 
-export const AboveTheHomeIndicator: Story = {
-  args: { affixProps: { withSafeArea: true }, zIndex: 10 },
+export const OverTheHomeIndicator: Story = {
+  args: { affixProps: { withSafeArea: false }, zIndex: 10 },
   play: async () => {
     const around = bar().parentElement as HTMLElement;
-    await expect(around).toHaveAttribute("data-with-safe-area");
+    await expect(around).not.toHaveAttribute("data-with-safe-area");
     await expect(getComputedStyle(around).zIndex).toBe("10");
+  },
+};
+
+export const ManyActionsInANarrowWindow: Story = {
+  render: (args) => (
+    <div style={{ contain: "paint", height: "14rem", width: "20rem", border: "1px solid" }}>
+      <ActionBar {...args}>
+        <span>3 selected</span>
+        <ActionBar.Divider />
+        <Button>Archive</Button>
+        <Button>Move to a folder</Button>
+        <Button>Delete</Button>
+        <ActionBar.CloseButton aria-label="Clear selection" />
+      </ActionBar>
+    </div>
+  ),
+  play: async () => {
+    await atRest();
+    const box = (bar().closest("div[style*=contain]") as HTMLElement).getBoundingClientRect();
+    for (const button of screen.getAllByRole("button")) {
+      await expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
+    }
   },
 };
 

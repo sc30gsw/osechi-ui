@@ -187,6 +187,8 @@ export { StatDiff, type StatDiffProps } from "#/src/StatDiff.tsx";
 export { StatIcon, type StatIconProps } from "#/src/StatIcon.tsx";
 export { StatLabel, type StatLabelProps } from "#/src/StatLabel.tsx";
 export { StatValue, type StatValueProps } from "#/src/StatValue.tsx";
+export { Stepper, type StepperProps } from "#/src/Stepper.tsx";
+export { StepperStep, type StepperStepProps } from "#/src/StepperStep.tsx";
 export { Switch, type SwitchProps } from "#/src/Switch.tsx";
 export { SwitchGroup, type SwitchGroupProps } from "#/src/SwitchGroup.tsx";
 export { Table, type TableProps } from "#/src/Table.tsx";
@@ -366,6 +368,11 @@ export {
 } from "#/src/create-pin-input.ts";
 export { createSelect, type SelectStore, type SelectStoreOptions } from "#/src/create-select.ts";
 export {
+  createStepper,
+  type StepperController,
+  type StepperControllerOptions,
+} from "#/src/create-stepper.ts";
+export {
   createTheme,
   type OsechiTheme,
   type OsechiThemedComponents,
@@ -511,6 +518,8 @@ export {
   type SplitterRedistribute,
   type SplitterRedistributeInput,
 } from "#/src/splitter-types.ts";
+export { StepperCompleted, type StepperCompletedProps } from "#/src/stepper-completed.tsx";
+export { type StepperFragment } from "#/src/stepper-context.ts";
 export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";
 export { type SwitchSize, type SwitchValue, type SwitchVariant } from "#/src/switch-types.ts";
 export {

@@ -1732,7 +1732,8 @@ function readsAPropOf(program: Program, analysedComponents: readonly LibraryComp
         declaration.name.text === mergedTypeName &&
         fileOf(declaration) === sharedDefaults,
     );
-  const isOfTheElement = (owner: CheckedType, name: string) => {
+  const isRoleOfTheElement = (owner: CheckedType, name: string) => {
+    if (name !== "role") return false;
     const given = owner?.getAliasTypeArguments()[0];
     const declared = given && declarationsOfSymbol(program.checker.getPropertyOfType(given, name));
     return (
@@ -1752,7 +1753,7 @@ function readsAPropOf(program: Program, analysedComponents: readonly LibraryComp
     return (
       read !== undefined &&
       isMerged(owner) &&
-      read.names.some((name) => propNames.has(name) && !isOfTheElement(owner, name))
+      read.names.some((name) => propNames.has(name) && !isRoleOfTheElement(owner, name))
     );
   };
 }
@@ -1776,9 +1777,10 @@ test.for([
   ["the props that a component declares", "WithDefaults<BadgeProps, {}>", "size", 1],
   ["a type of its own that names a prop", "WithDefaults<{ size?: string }, {}>", "size", 1],
   ["any props that name one", "WithDefaults<P, {}>", "size", 1],
-  ["the attributes of an element", "WithDefaults<JSX.HTMLAttributes<HTMLElement>, {}>", "role", 0],
+  ["the role of an element", "WithDefaults<JSX.HTMLAttributes<HTMLElement>, {}>", "role", 0],
+  ["the id of an element", "WithDefaults<JSX.HTMLAttributes<HTMLElement>, {}>", "id", 1],
 ] as const)(
-  "a helper that takes %s has the literals it falls back to found, but for an attribute of the element",
+  "a helper that takes %s has the literals it falls back to found, but for the role of an element",
   ([, type, name, found]) => {
     const file = virtualFile(
       `import type { JSX } from "@solidjs/web";

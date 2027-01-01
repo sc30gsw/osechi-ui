@@ -124,7 +124,11 @@ async function axeViolationsInTheFrame(
     throw new Error("The docs page has no preview frame.");
   }
   const { axe } = frame.contentWindow as unknown as AxeOnThePage;
-  axe.configure({ rules: [colorContrast] });
+  const leftOut = "data-left-out-of-contrast";
+  for (const element of frame.contentDocument.querySelectorAll("*")) {
+    element.toggleAttribute(leftOut, !element.matches(colorContrast.selector));
+  }
+  axe.configure({ rules: [{ id: colorContrast.id, selector: `*:not([${leftOut}])` }] });
   const results = await axe.run(frame.contentDocument, {
     runOnly: { type: "tag", values: tags },
   });

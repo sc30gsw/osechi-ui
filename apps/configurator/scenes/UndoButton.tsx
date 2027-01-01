@@ -10,7 +10,9 @@ export function Demo(props: UndoButtonProps) {
         onAct={() => setPlace("about to be archived")}
         onUndo={() => setPlace("in the inbox")}
         onSettle={() => setPlace("in the archive")}
-      />
+      >
+        Archive
+      </UndoButton>
       <p>The letter is {place()}.</p>
     </>
   );

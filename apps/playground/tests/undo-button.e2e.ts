@@ -39,7 +39,7 @@ describe("the UndoButton section in a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, undoButtonSectionId, component);
-    const { button, told } = shown(playwrightPage(hydrated), "letter");
+    const { group, button, told } = shown(playwrightPage(hydrated), "letter");
     const still = { image: "act-and-undo", parts: [button, told] };
 
     await caption(browser, component, "押す前：ボタンは Archive。手紙は受信箱にある。", still);
@@ -54,7 +54,9 @@ describe("the UndoButton section in a freshly hydrated page", () => {
       "押した後：すぐに動いた。ボタンは Undo になり、残りの秒数が出た。",
       still,
     );
-    await expect.poll(() => button.getByText("Undo", { exact: true }).isVisible()).toBe(true);
+    await expect
+      .poll(() => group.getByRole("button", { name: "Undo", exact: true }).isVisible())
+      .toBe(true);
     expect((await sizeOf(button)).width, "the button keeps its width").toBe(width);
 
     await expect

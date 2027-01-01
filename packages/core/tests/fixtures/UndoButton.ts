@@ -20,8 +20,10 @@ export const undoButtonFixtures = {
       loading: true,
       onAct: () => {},
       onUndo: () => {},
+      settledLabel: "Archived",
       undoLabel: "Undo",
     },
+    drawings: [{ loading: true, onAct: () => {}, onUndo: () => {}, undoLabel: "Undo" }],
     wraps: "Button",
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };

@@ -227,18 +227,19 @@ export const undoButtonSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "UndoButton.undo-duration.variable",
-      says: "undoDuration is 6000 milliseconds unless given, and the ring empties in --undo-duration",
+      says: "undoDuration is 6000 milliseconds unless given, and --undo-duration holds it while the ring empties",
       about: "variable --undo-duration",
       fixture: undoButton(),
       assert: async ({ root, at, update }) => {
         const length = () => computed(root, "--undo-duration");
-        expect(length(), "unset").toBe("6000ms");
         expect(at({ part: "seconds" }).textContent, "unset").toBe("6");
         update({ undoDuration: 3000 });
-        expect(length(), "given").toBe("3000ms");
-        expect(computed(at({ part: "arc" }), "animation-duration")).toBe("3s");
+        expect(at({ part: "seconds" }).textContent, "given").toBe("3");
+        expect(length(), "before a press").toBe("");
         await pressed(root);
-        expect(at({ part: "arc" }).hasAttribute("data-running"), "after a press").toBe(true);
+        expect(length(), "after a press").toBe("3000ms");
+        expect(computed(at({ part: "arc" }), "animation-duration")).toBe("3s");
+        expect(at({ part: "arc" }).hasAttribute("data-running"), "the ring").toBe(true);
       },
       status: "holds",
     },

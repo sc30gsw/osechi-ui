@@ -45,10 +45,13 @@ const styles = stylex.create({
       "[aria-hidden]": "translateY(60%)",
       '[aria-hidden][data-label="idle"]': "translateY(-60%)",
     },
-    transitionDuration: tokens["--osechi-duration-normal"],
+    transitionDuration: {
+      default: tokens["--osechi-duration-normal"],
+      [reducedMotion]: "0ms",
+    },
     transitionProperty: {
-      default: "opacity, transform, visibility",
-      [reducedMotion]: "none",
+      default: "opacity, transform",
+      "[aria-hidden]": "opacity, transform, visibility",
     },
     transitionTimingFunction: tokens["--osechi-ease-out"],
     visibility: { default: "visible", "[aria-hidden]": "hidden" },
@@ -160,7 +163,8 @@ export function UndoButton(rawProps: UndoButtonProps) {
     variables: {
       "undo-duration": () => {
         const duration = undo.duration();
-        return duration === null ? undefined : `${duration}ms`;
+        const isCounting = undo.phase() === "undoable" && duration !== null;
+        return isCounting ? `${duration}ms` : undefined;
       },
     },
     mod: () => ({ phase: undo.phase(), disabled: undo.isSpent() }),

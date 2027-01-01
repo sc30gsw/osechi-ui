@@ -140,7 +140,10 @@ export const inputComponents = componentsWhere(
 );
 
 export const loadingButtonComponents = components
-  .filter(([, { tag, props }]) => tag === "button" && "loading" in props)
+  .filter(
+    ([, fixture]) =>
+      fixture.tag === "button" && "loading" in fixture.props && !("wraps" in fixture),
+  )
   .map(([name]) => name);
 
 export const labelledInputComponents = componentsWhere(

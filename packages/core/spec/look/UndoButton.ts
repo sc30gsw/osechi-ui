@@ -27,9 +27,8 @@ export const undoButtonLook: LookSpec = [
   looks(undoButton(), "transform", "none", undefined, text),
   looks(undoButton(), "transition-duration", motion.press, undefined, text),
   looks(undoButton(), "transition-timing-function", motion.out, undefined, text),
-  looks(undoButton(), "transition-property", "opacity, transform, visibility", undefined, text),
-  looks(undoButton(), "transition-property", "none", undefined, { ...text, ...reducedMotion }),
+  looks(undoButton(), "transition-property", "opacity, transform", undefined, text),
+  looks(undoButton(), "transition-duration", "0ms", undefined, { ...text, ...reducedMotion }),
   looks(undoButton(), "opacity", "0.25", undefined, { at: { part: "track" } }),
-  looks(undoButton(), "animation-duration", "6s", undefined, { at: { part: "arc" } }),
   looks(undoButton(), "animation-timing-function", "linear", undefined, { at: { part: "arc" } }),
 ];

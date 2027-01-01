@@ -1,1 +1,1 @@
-export const UndoButton = { children: "Archive", undoLabel: "Undo" };
+export const UndoButton = { undoLabel: "Undo" };

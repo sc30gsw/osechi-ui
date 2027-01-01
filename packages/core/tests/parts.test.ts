@@ -7,6 +7,9 @@ const classNames = (given: unknown): string[] =>
     .flatMap((each) => (typeof each === "string" ? each.split(" ") : []))
     .filter((name) => name !== "");
 
+const handed = (given: unknown): Readonly<Record<string, unknown>> =>
+  Object(typeof given === "function" ? given({}, {}, undefined) : given);
+
 const named = (part: string) => `osechi-TextInput-${part}`;
 
 test("a component that gives createParts no options has a root and parts with their own class, attributes and nothing more", () => {
@@ -49,9 +52,9 @@ test("a component that wraps another hands it the classes, styles and attributes
     expect(Object.keys(root)).toEqual(
       expect.arrayContaining(["classes", "styles", "attributes", "unstyled"]),
     );
-    expect(Object.keys(Object(root["classes"]))).toEqual(["input"]);
-    expect(classNames(Object(root["classes"]).input)).toEqual([named("input"), "field"]);
-    expect(root["styles"]).toEqual({ input: { color: "blue" } });
+    expect(Object.keys(handed(root["classes"]))).toEqual(["input"]);
+    expect(classNames(handed(root["classes"])["input"])).toEqual([named("input"), "field"]);
+    expect(handed(root["styles"])).toEqual({ input: { color: "blue" } });
     expect(root["attributes"]).toMatchObject({ root: { "aria-label": "Mine" } });
     expect(root["aria-label"]).toBe("Mine");
   });
@@ -65,7 +68,7 @@ test("a component that wraps another calls the classes function it is given once
   };
   partsWith({ classes }, { wraps: ["input"] }, ({ root }) => {
     expect(calls).toBe(0);
-    expect(classNames(Object(root["classes"]).input)).toContain("field");
+    expect(classNames(handed(root["classes"])["input"])).toContain("field");
     expect(calls).toBe(1);
   });
 });
@@ -84,7 +87,7 @@ test("a wrapper inside an outer part draws that part, and the root inside it is 
     const inside = part("root");
     expect(classNames(inside["class"])).toEqual([named("root"), "mine"]);
     expect(inside["style"]).toEqual({ color: "red" });
-    expect(classNames(Object(inside["classes"]).input)).toEqual([named("input"), "field"]);
+    expect(classNames(handed(inside["classes"])["input"])).toEqual([named("input"), "field"]);
   });
 });
 

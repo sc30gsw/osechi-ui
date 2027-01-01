@@ -237,6 +237,22 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: "Marquee.reduced-motion.scrolls",
+    says: "with reduced motion the children are drawn once, without the fades, and the user scrolls to the ones past the edge",
+    about: "part root",
+    media: { reducedMotion: true },
+    fixture: unbuilt("Marquee", { w: 200 }, [unbuilt("Box", { w: 500, h: 20 }, "Tea")]),
+    assert: async ({ all, root }) => {
+      const drawn = all(group).filter((copy) => copy.getBoundingClientRect().width > 0);
+      expect(drawn.length, "the copies drawn").toBe(1);
+      expect(getComputedStyle(root, "::after").content, "the fade").toBe("none");
+      root.scrollLeft = 1000;
+      await expect.poll(() => root.scrollLeft, { message: "the end" }).toBe(300);
+      expect(getComputedStyle(root).overflowX, "by the user too").toBe("auto");
+    },
+    status: "holds",
+  },
+  {
     id: "Marquee.fade-edges.colour-and-size",
     says: "the edges fade to the colour and by the length given, and not at all with fadeEdges={false}",
     about: "prop fadeEdges",

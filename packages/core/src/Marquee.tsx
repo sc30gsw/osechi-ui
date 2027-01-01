@@ -43,6 +43,7 @@ const styles = stylex.create({
       "[data-paused]": "paused",
       "[data-pause-on-hover]": {
         default: null,
+        ":active": "paused",
         ":focus-within": "paused",
         ":hover": { default: null, "@media (hover: hover)": "paused" },
       },
@@ -53,7 +54,14 @@ const styles = stylex.create({
     flexDirection: "var(--marquee-direction)",
     maxHeight: "100%",
     maxWidth: "100%",
-    overflow: "hidden",
+    overflowX: {
+      default: "hidden",
+      [reducedMotion]: { default: "auto", [vertical]: "hidden" },
+    },
+    overflowY: {
+      default: "hidden",
+      [reducedMotion]: { default: "hidden", [vertical]: "auto" },
+    },
     position: "relative",
     "::before": {
       backgroundImage: {
@@ -61,7 +69,7 @@ const styles = stylex.create({
         [vertical]: "linear-gradient(to bottom, var(--marquee-fade-color), transparent)",
       },
       bottom: { default: 0, [vertical]: "auto" },
-      content: { default: null, [faded]: '""' },
+      content: { default: null, [faded]: { default: '""', [reducedMotion]: "none" } },
       height: { default: null, [vertical]: "var(--marquee-fade-size)" },
       left: 0,
       pointerEvents: "none",
@@ -77,7 +85,7 @@ const styles = stylex.create({
         [vertical]: "linear-gradient(to top, var(--marquee-fade-color), transparent)",
       },
       bottom: 0,
-      content: { default: null, [faded]: '""' },
+      content: { default: null, [faded]: { default: '""', [reducedMotion]: "none" } },
       height: { default: null, [vertical]: "var(--marquee-fade-size)" },
       left: { default: "auto", [vertical]: 0 },
       pointerEvents: "none",
@@ -102,7 +110,7 @@ const styles = stylex.create({
     gap: "var(--marquee-gap)",
   },
   group: {
-    display: "flex",
+    display: { default: "flex", "[aria-hidden]": { default: "flex", [reducedMotion]: "none" } },
     flexDirection: "var(--marquee-direction)",
     flexShrink: 0,
     gap: "var(--marquee-gap)",
@@ -113,11 +121,11 @@ export type MarqueeProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** What moves. It is drawn several times, so write it as JSX in place and not as an element made before. */
+    /** What moves. With reduced motion it stays still, is drawn once and scrolls. It is drawn several times, so write it as JSX in place and not as an element made before. */
     children?: JSX.Element;
     /** Whether it moves. Text that moves for more than five seconds needs a control that stops it. */
     playing?: boolean;
-    /** Stops it while the pointer or the focus is in it. */
+    /** Stops it while the pointer or the focus is in it, and while a finger is held on it. */
     pauseOnHover?: boolean;
     /** Moves it the other way. */
     reverse?: boolean;

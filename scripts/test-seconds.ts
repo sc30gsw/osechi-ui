@@ -169,7 +169,6 @@ export const testSeconds: Readonly<Record<string, Readonly<Record<string, number
     "tests/forbidden-commands-hook.test.ts": 10,
     "tests/formal-date-input-differential.test.ts": 7,
     "tests/formal-kernels.test.ts": 5,
-    "tests/formal-moves-differential.test.ts": 14,
     "tests/formal-picker-input-differential.test.ts": 7,
     "tests/merged-branch.test.ts": 6,
     "tests/migration.test.ts": 69,

@@ -44,6 +44,7 @@ import { monthVariables } from "#/src/Month.variables.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { DateStringValue } from "#/src/types.ts";
 import { WeekControl } from "#/src/internal-week-control.tsx";
+import { rangeColors } from "#/src/internal-range.stylex.ts";
 import { WeekdaysRow } from "#/src/WeekdaysRow.tsx";
 
 const cap = `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`;
@@ -77,7 +78,7 @@ const styles = stylex.create({
         default: null,
         "@media (hover: hover)": tokens["--osechi-color-default"],
       },
-      '[data-week="in-range"]': primaryColors["1"],
+      '[data-week="in-range"]': rangeColors.between,
       '[data-week="selected"]': {
         default: primaryColors["6"],
         "[data-week-hovered]": { default: null, "@media (hover: hover)": primaryColors["7"] },
@@ -137,7 +138,7 @@ const styles = stylex.create({
         default: null,
         "@media (hover: hover)": tokens["--osechi-color-default"],
       },
-      '[data-week="in-range"]': primaryColors["1"],
+      '[data-week="in-range"]': rangeColors.between,
       '[data-week="selected"]': {
         default: primaryColors["6"],
         "[data-week-hovered]": { default: null, "@media (hover: hover)": primaryColors["7"] },

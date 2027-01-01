@@ -56,12 +56,16 @@ const surfaces = schemes.flatMap((scheme) => {
       at: { of: "Input.Description", part: "root" },
       scheme,
     }),
-    looks(
-      wrapper({ error: "Wrong" }),
-      "color",
-      mix(danger, softDanger[0], foreground, softDanger[1]),
-      undefined,
-      { at: { of: "Input.Error", part: "root" }, scheme },
+    ...(
+      [
+        [wrapper({ error: "Wrong" }), { of: "Input.Error", part: "root" }],
+        [wrapper({ label: "Mail", required: true }), { of: "Input.Label", part: "required" }],
+      ] as const
+    ).map(([shown, at]) =>
+      looks(shown, "color", mix(danger, softDanger[0], foreground, softDanger[1]), undefined, {
+        at,
+        scheme,
+      }),
     ),
   ];
 });

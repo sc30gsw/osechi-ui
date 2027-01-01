@@ -7,6 +7,8 @@ import { tokenValues } from "../../../scripts/tokens";
 import {
   isLibraryClass,
   isPalette,
+  monochromePalette,
+  monochromeValue,
   paletteClass,
   palettes,
   paletteToken,
@@ -490,7 +492,7 @@ function writtenRules(css: string | undefined): WrittenRule[] {
 const themedSelector = fc.constantFrom(":root", ".app", "[data-theme]", "#page > main");
 
 test(
-  "a theme's white and black write their tokens at no specificity in a scope rooted at the selector, on the root and on every element with a colour scheme inside it, and nothing for a value that isWritable refuses, for generated values",
+  "a theme's white and black write their tokens, and the shades of monochrome that follow them, at no specificity in a scope rooted at the selector, on the root and on every element with a colour scheme inside it, and nothing for a value that isWritable refuses, for generated values",
   { tags: ["rule:osechiprovider-writes-generated"] },
   async (context) => {
     await assertProperty(
@@ -515,7 +517,16 @@ test(
           return;
         }
         expect(writtenRules(css)).toEqual([
-          [`@scope (${selector})`, `:where(:scope,[${colorSchemeAttribute}])`, declarations],
+          [
+            `@scope (${selector})`,
+            `:where(:scope,[${colorSchemeAttribute}])`,
+            [
+              ...declarations,
+              ...shades.map(
+                (shade) => `${paletteToken(monochromePalette, shade)}:${monochromeValue(shade)}`,
+              ),
+            ],
+          ],
         ]);
       }),
       { numRuns: generatedRuns },
@@ -685,7 +696,7 @@ function rewritesText(drawn: NestedDraw): boolean {
 }
 
 function expectedFilledShade(drawn: NestedDraw): RegExp | undefined {
-  if (isPalette(drawn.innerName)) {
+  if (isPalette(drawn.innerName) && mergedShadeOf(drawn) === undefined) {
     return undefined;
   }
   const shade = mergedShadeOf(drawn) ?? 6;

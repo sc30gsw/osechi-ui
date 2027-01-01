@@ -101,6 +101,49 @@ describe("the date pickers section in a freshly hydrated page", () => {
     await caption(browser, component, "The second press ended the range on 22 March.");
   });
 
+  test("in the dark scheme the days between the ends of a range keep their fill under the pointer and after a press", async ({
+    browser,
+    hydrated,
+  }) => {
+    await hydrated.evaluate(() => {
+      document.documentElement.setAttribute("data-osechi-color-scheme", "dark");
+      return null;
+    });
+    await focusOn(browser, datePickersSectionId, component);
+    const { group, button, press, inRange, selected } = pickerOf(browser, "stay");
+    const fillOf = (day: string) =>
+      button(day).evaluate((element) => getComputedStyle(element).backgroundColor);
+    const between = /^oklch\(0\.32 0\.08 253\.83\d*\)$/;
+    const march = group.getByRole("grid").first();
+    await march.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    const preview = { image: "dark-range-preview", parts: [march] };
+    const picked = { image: "dark-range-picked", parts: [march] };
+    await caption(browser, component, "操作の前：暗い配色で、まだ何も選んでいません。", preview);
+    await press("15 March 2026");
+    await button("18 March 2026").hover();
+    await inRange("16 March 2026", "17 March 2026", "18 March 2026");
+    await expect.poll(() => fillOf("17 March 2026")).toMatch(between);
+    await expect.poll(() => fillOf("18 March 2026")).toMatch(between);
+    await caption(
+      browser,
+      component,
+      "15 日を押し、18 日にポインターを乗せました。そこまでの日が青い帯に見えます。",
+      preview,
+    );
+    await caption(browser, component, "次の操作の前：15 日から 18 日までの帯です。", picked);
+    await press("22 March 2026");
+    await selected("15 March 2026", "22 March 2026");
+    await button("17 March 2026").hover();
+    await expect.poll(() => fillOf("17 March 2026")).toMatch(between);
+    await expect.poll(() => fillOf("21 March 2026")).toMatch(between);
+    await caption(
+      browser,
+      component,
+      "22 日を押して期間を決め、17 日にポインターを乗せました。帯の色は変わりません。",
+      picked,
+    );
+  });
+
   test("a second press on the start of a range takes it back, and is a range of one day once the app allows it", async ({
     browser,
     hydrated: _hydrated,

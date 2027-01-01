@@ -9,6 +9,7 @@ export const themeIconFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content" },
+    keptOff: { size: "lg" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

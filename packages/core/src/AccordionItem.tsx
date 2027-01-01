@@ -11,6 +11,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { accordionRadius } from "#/src/accordion-shape.stylex.ts";
+import { fieldOnASurface } from "#/src/field-ground.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const filled = '[data-variant="filled"]';
@@ -18,6 +19,11 @@ const separated = '[data-variant="separated"]';
 
 const styles = stylex.create({
   root: {
+    "--osechi-input-grey-ground": {
+      default: null,
+      [`${filled}[data-active]`]: fieldOnASurface.onGrey,
+      [separated]: fieldOnASurface.grey,
+    },
     backgroundColor: {
       default: "transparent",
       [`${filled}[data-active]`]: tokens["--osechi-color-surface-secondary"],

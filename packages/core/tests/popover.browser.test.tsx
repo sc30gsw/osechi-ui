@@ -939,7 +939,7 @@ test("a kept dropdown with keepMountedMode display-none leaves with its exit tra
   });
   await userEvent.click(page.get("target"));
   await page.opens();
-  await ended(page.get("dropdown"));
+  await atRest(page.get("dropdown"));
   await userEvent.click(page.get("target"));
   await heldPartway(page.get("dropdown"));
   expect(page.get("dropdown").checkVisibility()).toBe(true);
@@ -990,7 +990,7 @@ test("disabled hides and shows an open dropdown without a word to the transition
   await expect.poll(() => page.find("dropdown")).toBe(null);
   page.setProps({ disabled: false });
   await page.opens();
-  await ended(page.get("dropdown"));
+  await atRest(page.get("dropdown"));
   expect(log.said).toEqual(["enter end"]);
   await userEvent.click(page.get("target"));
   await expect.poll(() => log.said).toEqual(["enter end", "exit end"]);

@@ -11,7 +11,7 @@ import {
   named as item,
   shownList,
 } from "#/menubar-scene.tsx";
-import { drawnUntil, isVisible } from "#/popover-plays.ts";
+import { calledIn, drawnUntil, isVisible } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
@@ -280,9 +280,9 @@ export const TellsWhenItHasMoved: Story = {
   },
   play: async ({ args }) => {
     await pressesTheTarget();
-    await waitFor(() => expect(args.onEnterTransitionEnd).toHaveBeenCalledOnce());
+    await calledIn(args.onEnterTransitionEnd);
     await userEvent.click(target());
-    await waitFor(() => expect(args.onExitTransitionEnd).toHaveBeenCalledOnce());
+    await calledIn(args.onExitTransitionEnd);
   },
 };
 

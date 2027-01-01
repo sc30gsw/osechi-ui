@@ -4,10 +4,11 @@ import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { parse } from "yaml";
 import { besideModel, type ChartSetup, modelOfChart } from "#/scripts/formal/chart.ts";
+import { reachedIn, reachedOf } from "#/scripts/formal/reached.ts";
 import { checkedGraph } from "#/scripts/formal/tlc.ts";
 import { edgesFrom, type StateGraph } from "#/scripts/formal/state-graph.ts";
 import { tlaText, type TlaValue, type Vars, varsMatch } from "#/scripts/formal/tla-value.ts";
-import { repositoryRoot } from "#/tests/support/workspace.ts";
+import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 import * as controlled from "#/formal/tabs/ControlledTabs.view.ts";
 import * as roving from "#/formal/tabs/RovingList.view.ts";
 import * as stepOver from "#/formal/tabs/StepOver.view.ts";
@@ -136,6 +137,16 @@ async function chartStepsOfModel(model: string): Promise<ChartStep[]> {
   );
   return chartStepsOf(await checkedGraph(model), loaded.setup);
 }
+
+const typeScriptModels = trackedFiles().filter((file) => /^formal\/.+\.tla\.ts$/.test(file));
+
+test.each(typeScriptModels)(
+  "%s holds every rule, and reaches the starts, the states and the steps that its .chart.ts gives",
+  { tags: ["rule:tla-model-specification"], timeout: 180_000 },
+  async (model) => {
+    expect(reachedIn(await checkedGraph(model))).toEqual(await reachedOf(model));
+  },
+);
 
 test.each(chartModels)(
   "the title of %s is one title in the chart's settings, where a colon or a hash would end it",

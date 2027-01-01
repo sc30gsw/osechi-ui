@@ -33,7 +33,9 @@ function acts(
       const { ok } = await agent.act({
         steps: [{ ref: name, action, args: [...args] }],
       });
-      const seen = agent.snapshot().find((entry) => entry.label === name);
+      const seen = agent
+        .snapshot()
+        .find((entry) => entry.label === name && entry.component !== "popover");
       return { ok, value: seen?.value, checked: seen?.checked };
     },
     [headless, label, asked, given] as const,

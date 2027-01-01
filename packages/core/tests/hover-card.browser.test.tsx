@@ -435,8 +435,7 @@ test("a card with trapFocus opened from the keyboard stays open as the focus goe
   using page = cardPage({ trapFocus: true });
   await tabFromBefore(page);
   await expect.poll(() => document.activeElement).toBe(page.get("profile"));
-  await pressTab();
-  await pressTab();
+  await userEvent.keyboard("{Tab}{Tab}");
   expect(page.get("card").contains(document.activeElement)).toBe(true);
   expect(page.isOpen()).toBe(true);
 });

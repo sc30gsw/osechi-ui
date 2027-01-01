@@ -526,6 +526,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it measures the text at each change of the field, its text, its width or the fonts, in an engine whose stylesheet cannot size a field to its text or its placeholder",
   },
   {
+    file: "packages/core/src/create-pills-reorder.ts",
+    reason:
+      "it reads which half of a pill the pointer is over each time a dragged pill moves on it, and the way the text runs at a drag and at an arrow key",
+  },
+  {
     file: "packages/core/src/drawer-gesture-target.ts",
     reason:
       "it reads at each press what is under the finger, how far it is scrolled and where the Drawer is, so that the pull starts from there",

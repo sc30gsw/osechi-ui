@@ -70,6 +70,7 @@ The package exports each component below with its props type, such as `Accordion
 - `MenuItem`, with `MenuItemProps`
 - `MenuLabel`, with `MenuLabelProps`
 - `Modal`, with `ModalProps`, carries `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton`, `Modal.Body`, `Modal.Stack`
+- `MultiSelect`, with `MultiSelectProps`
 - `NativeSelect`, with `NativeSelectProps`
 - `NavLink`, with `NavLinkProps`
 - `Notification`, with `NotificationProps`
@@ -106,6 +107,7 @@ The package exports each component below with its props type, such as `Accordion
 - `TextInput`, with `TextInputProps`
 - `Textarea`, with `TextareaProps`
 - `ThemeIcon`, with `ThemeIconProps`
+- `Tilt`, with `TiltProps`, carries `Tilt.Layer`
 - `Timeline`, with `TimelineProps`, carries `Timeline.Item`
 - `Timer`, with `TimerProps`, carries `Timer.Segment`, `Timer.Separator`, `Timer.Control`, `Timer.parse`
 - `Title`, with `TitleProps`

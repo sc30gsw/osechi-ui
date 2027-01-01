@@ -163,7 +163,7 @@ const namedVariants = eachVariantNamed(plainVariants, (variant) => (
 ));
 export const EachVariantIsNamedOnTheRoot: Story = { ...namedVariants, play: namedVariants.play };
 
-const everyUnstyled = everyValueOf(meta, "unstyled");
+const everyUnstyled = everyValueOf(meta, "unstyled", { args: { c: "text", bg: "surface" } });
 export const EveryUnstyled: Story = { ...everyUnstyled, play: everyUnstyled.play };
 
 const everyFullWidth = everyValueOf(meta, "fullWidth");

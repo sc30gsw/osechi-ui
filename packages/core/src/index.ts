@@ -118,6 +118,7 @@ export { ModalOverlay, type ModalOverlayProps } from "#/src/ModalOverlay.tsx";
 export { ModalRoot, type ModalRootProps } from "#/src/ModalRoot.tsx";
 export { ModalTitle, type ModalTitleProps } from "#/src/ModalTitle.tsx";
 export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
+export { NavLink, type NavLinkProps } from "#/src/NavLink.tsx";
 export { NumberFormatter, type NumberFormatterProps } from "#/src/NumberFormatter.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
@@ -244,6 +245,15 @@ export {
   type ComboboxHiddenInputProps,
 } from "#/src/combobox-hidden-input.tsx";
 export { type ComboboxOptionValue } from "#/src/combobox-option-value.ts";
+export {
+  ComboboxPopover,
+  type ComboboxPopoverProps,
+  type ComboboxPopoverValue,
+} from "#/src/combobox-popover.tsx";
+export {
+  ComboboxPopoverTarget,
+  type ComboboxPopoverTargetProps,
+} from "#/src/combobox-popover-target.tsx";
 export { type ComboboxSize } from "#/src/combobox-sizes.ts";
 export {
   type ComboboxDropdownEventSource,

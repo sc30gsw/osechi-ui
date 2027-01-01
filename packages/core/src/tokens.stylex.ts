@@ -21,7 +21,7 @@ export const tokens = stylex.defineVars({
   "--osechi-color-field-on-grey": "light-dark(oklch(1 0 0), oklch(0.2422 0.006 285.96))",
   "--osechi-color-field-on-grey-hover":
     "light-dark(oklch(0.96 0.0006 286), oklch(0.2666 0.0058 285.96))",
-  "--osechi-color-field-edge": "light-dark(oklch(0.9911 0 0 / 0), oklch(0.9911 0 0 / 0.14))",
+  "--osechi-color-field-edge": "light-dark(oklch(1 0 0), oklch(0.9911 0 0 / 0.14))",
   "--osechi-color-default-hover":
     "light-dark(oklch(0.9108 0.0012 286.28), oklch(0.3027 0.0058 286.03))",
   "--osechi-color-raised": "light-dark(oklch(1 0 0), oklch(0.274 0.006 286.03))",

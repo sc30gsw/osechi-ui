@@ -7,6 +7,7 @@ import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.t
 
 const {
   Accordion,
+  Box,
   Card,
   Checkbox,
   Combobox,
@@ -53,15 +54,24 @@ const standsOut = (element: Element) => {
   return boxShadow !== "none" || standsOutFrom(grounds, [backgroundColor]) >= 10;
 };
 
-const fieldStandsOut = (field: Element) => {
+const shadesOf = (field: Element) => {
   const { backgroundColor, boxShadow } = getComputedStyle(field);
   const grounds = groundsOf(field);
   const line = /^(.+\)) 0px 0px 0px 1px inset$/.exec(boxShadow)?.[1];
-  if (line === undefined) return false;
-  const edge = standsOutFrom([...grounds, backgroundColor], [line]);
-  return edge === 0
-    ? standsOutFrom(grounds, [backgroundColor]) >= 9
-    : edge >= 12 && standsOutFrom(grounds, [backgroundColor, line]) >= 12;
+  if (line === undefined) return { fill: 0, line: 0, lineIsWhite: false };
+  return {
+    lineIsWhite: standsOutFrom(["black"], [line]) === 255,
+    fill: standsOutFrom(grounds, [backgroundColor]),
+    line: Math.min(
+      standsOutFrom(grounds, [backgroundColor, line]),
+      standsOutFrom([...grounds, backgroundColor], [line]),
+    ),
+  };
+};
+
+const fieldStandsOut = (field: Element) => {
+  const { fill, line, lineIsWhite } = shadesOf(field);
+  return lineIsWhite ? fill >= 9 : line >= 12;
 };
 
 const box = () => <Checkbox.Indicator data-seen="" />;
@@ -315,3 +325,22 @@ test.for(["light", "dark"] as const)(
     expect(standsOut(pill)).toBe(true);
   },
 );
+
+const plainGrounds: Readonly<Record<string, (field: () => JSX.Element) => JSX.Element>> = {
+  "a Card": (field) => field(),
+  "a part of a Card in the grey of the page": (field) => (
+    <Box bg="var(--osechi-color-body)">{field()}</Box>
+  ),
+};
+
+test.for(
+  Object.entries(plainGrounds).flatMap(([name, around]) =>
+    (["light", "dark"] as const).map((scheme) => [name, scheme, around] as const),
+  ),
+)("an input in %s stands out by its fill or its line, %s", async ([, scheme, around]) => {
+  const host = shown(scheme, () => around(() => <Input aria-label="Name" data-seen="" />));
+  await atRest();
+  const { fill, line } = shadesOf(host.querySelector("[data-seen]") as HTMLElement);
+
+  expect(Math.max(fill, line)).toBeGreaterThanOrEqual(9);
+});

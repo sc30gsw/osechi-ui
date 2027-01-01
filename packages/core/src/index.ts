@@ -458,6 +458,10 @@ export {
   type TimerDuration,
   type TimerValue,
 } from "#/src/timer-value.ts";
+export {
+  type ToolbarToggleGroupMultipleProps,
+  type ToolbarToggleGroupSingleProps,
+} from "#/src/toolbar-toggle-group-types.ts";
 export { type TooltipEvents, type TooltipMiddlewares } from "#/src/tooltip-base.ts";
 export { TooltipGroup, type TooltipGroupProps } from "#/src/tooltip-group.tsx";
 export { type TooltipTransitionProps } from "#/src/tooltip-motion.ts";

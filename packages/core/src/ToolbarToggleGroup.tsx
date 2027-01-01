@@ -11,12 +11,13 @@ import {
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { ToolbarJoins, ToolbarToggleGroupContext, useToolbar } from "#/src/toolbar-context.ts";
+import { createToolbarGroup } from "#/src/toolbar-group.ts";
 import { toolbarGroupLook } from "#/src/toolbar-group-look.ts";
+import { createToggleGroupValues } from "#/src/toolbar-toggle-group.ts";
 
 const own = stylex.create({ root: {} });
 
 const styles = withSharedLook(toolbarGroupLook, own);
-import { createToggleGroupValues } from "#/src/toolbar-toggle-group.ts";
 
 type ToggleGroupValueProps =
   | {
@@ -51,15 +52,14 @@ const defaults = defaultsOf<ToolbarToggleGroupProps>("ToolbarToggleGroup")({});
 
 export function ToolbarToggleGroup(rawProps: ToolbarToggleGroupProps) {
   const props = withDefaults(defaults, rawProps);
-  const toolbar = useToolbar("Toolbar.ToggleGroup");
-  const values = createToggleGroupValues(props);
-  const { root } = toolbar.behaviour.bind(
+  const group = createToolbarGroup(useToolbar("Toolbar.ToggleGroup"));
+  const values = createToggleGroupValues(props as ToolbarToggleGroupProps);
+  const { root } = group.behaviour.bind(
     createParts("ToolbarToggleGroup", styles, props, {
+      ...group.options,
       keep: ["children", "defaultValue", "disabled", "onChange", "type", "value"],
-      mod: () => ({ orientation: toolbar.orientation() }),
-      carried: toolbar.carried({ root: "group" }),
     }),
-    { root: { slot: "group", ours: ["data-orientation", "data-slot"] } },
+    { root: group.root },
   );
   return (
     <div {...root}>

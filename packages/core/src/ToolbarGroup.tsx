@@ -11,6 +11,7 @@ import type { JSX } from "@solidjs/web";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { ToolbarJoins, useToolbar } from "#/src/toolbar-context.ts";
+import { createToolbarGroup } from "#/src/toolbar-group.ts";
 import { toolbarGroupLook } from "#/src/toolbar-group-look.ts";
 
 const own = stylex.create({ root: {} });
@@ -30,14 +31,13 @@ const defaults = defaultsOf<ToolbarGroupProps>("ToolbarGroup")({});
 
 export function ToolbarGroup(rawProps: ToolbarGroupProps) {
   const props = withDefaults(defaults, rawProps);
-  const toolbar = useToolbar("Toolbar.Group");
-  const { root } = toolbar.behaviour.bind(
+  const group = createToolbarGroup(useToolbar("Toolbar.Group"));
+  const { root } = group.behaviour.bind(
     createParts("ToolbarGroup", styles, props, {
+      ...group.options,
       keep: ["children"],
-      mod: () => ({ orientation: toolbar.orientation() }),
-      carried: toolbar.carried({ root: "group" }),
     }),
-    { root: { slot: "group", ours: ["data-orientation", "data-slot"] } },
+    { root: group.root },
   );
   return (
     <div {...root}>

@@ -1,56 +1,42 @@
 import { createAskedValue } from "#/src/asked-value.ts";
-import { createGroupValues } from "#/src/group-values.ts";
+import { valuesAfter } from "#/src/group-values-states.ts";
+import { type Held, listOf } from "#/src/held-list.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 
-type Held = string | readonly string[] | null | undefined;
-
 type ToggleGroupState = {
-  readonly type: "single" | "multiple";
-  readonly value?: Held;
-  readonly defaultValue?: Held;
-  readonly onChange?: (value: never) => void;
-};
+  readonly value?: Held<string>;
+  readonly defaultValue?: Held<string>;
+} & (
+  | { readonly type: "single"; readonly onChange?: (value: string | null) => void }
+  | { readonly type: "multiple"; readonly onChange?: (value: string[]) => void }
+);
 
 export type ToggleGroupValues = {
   readonly has: (value: string) => boolean;
   readonly press: (value: string) => void;
 };
 
-const isSeveral = (held: Held): held is readonly string[] => Array.isArray(held);
-
-function oneOf(held: Held): string | null | undefined {
-  return isSeveral(held) ? (held[0] ?? null) : held;
-}
-
-function severalOf(held: Held): readonly string[] | undefined {
-  if (held === undefined || isSeveral(held)) return held;
-  return held === null ? [] : [held];
-}
+const anyNumber = { readOnly: false, maxSelectedValues: undefined };
 
 export function createToggleGroupValues(props: ToggleGroupState): ToggleGroupValues {
-  const tell = (next: string | string[] | null) => props.onChange?.(next as never);
-  const several = createGroupValues<string>({
-    get value() {
-      return severalOf(props.value);
+  const [values, setValues] = createShownValue<readonly string[]>({
+    value: () => listOf(props.value),
+    defaultValue: () => listOf(props.defaultValue),
+    finalValue: [],
+    onChange: (next) => {
+      if (props.type === "multiple") props.onChange?.([...next]);
+      else props.onChange?.(next[0] ?? null);
     },
-    get defaultValue() {
-      return severalOf(props.defaultValue);
-    },
-    onChange: tell,
   });
-  const [one, setOne] = createShownValue<string | null>({
-    value: () => oneOf(props.value),
-    defaultValue: () => oneOf(props.defaultValue),
-    finalValue: null,
-    onChange: tell,
-  });
-  const asked = createAskedValue(one, setOne);
-  const isMultiple = () => props.type === "multiple";
+  const asked = createAskedValue(values, setValues);
+  const inItsType = (list: readonly string[]) =>
+    props.type === "multiple" ? list : list.slice(0, 1);
   return {
-    has: (value) => (isMultiple() ? several.has(value) : one() === value),
+    has: (value) => inItsType(values()).includes(value),
     press: (value) => {
-      if (isMultiple()) several.press(value);
-      else asked.ask(asked.now() === value ? null : value);
+      const now = inItsType(asked.now());
+      const kept = props.type === "multiple" ? now : now.filter((each) => each === value);
+      asked.ask(valuesAfter(kept, value, anyNumber));
     },
   };
 }

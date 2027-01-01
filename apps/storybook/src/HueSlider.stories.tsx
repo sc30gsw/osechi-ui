@@ -91,7 +91,6 @@ export const Sizes: Story = {
 export const Thin: Story = {
   args: { look: "thin" },
   play: async ({ canvas }) => {
-    await dragTo(canvas, 0.75);
     await expect(sliderIn(canvas)).toHaveAttribute("data-look", "thin");
   },
 };

@@ -90,7 +90,7 @@ export function AlphaSlider(rawProps: AlphaSliderProps) {
         part={part}
         overlays={overlays()}
         look={props.look}
-        thumbStyle={(alpha) => thumbOver(color(), alpha)}
+        thumbStyle={(alpha) => (props.look === "thin" ? thumbOver(color(), alpha) : {})}
       />
     </div>
   );

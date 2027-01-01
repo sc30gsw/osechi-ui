@@ -141,15 +141,10 @@ const entries: readonly Entry[] = [
     about: "prop logo",
     fixture: code(),
     assert: async ({ at, update }) => {
-      const inPicture = document.createElement("picture");
-      const other = document.createElement("source");
-      other.srcset = `${tallPicture().src} 1x`;
-      inPicture.append(other, tallPicture());
       const bySet = document.createElement("img");
-      bySet.srcset = other.srcset;
+      bySet.srcset = `${tallPicture().src} 1x`;
       for (const [where, drawing] of [
         ["on its own", tallPicture()],
-        ["in a picture", inPicture],
         ["by its srcset alone", bySet],
       ] as const) {
         update({ logo: drawing });

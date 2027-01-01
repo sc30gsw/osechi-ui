@@ -22,7 +22,7 @@ export const calendarFixtures = {
     drawsLeastWith: { level: "decade" },
     elementProps: { nextIcon: true, previousIcon: true },
     props: {
-      defaultDate: "2026-01-15",
+      defaultDate: "2027-02-15",
       nextIcon: "x",
       nextLabel: "Turn the page",
       previousIcon: undefined,

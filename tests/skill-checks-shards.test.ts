@@ -208,7 +208,7 @@ test(
           { tool: "e2e", files: ["repeated.e2e.ts"] },
           { tool: "vitest", files: ["tests/seeded.test.ts"], seed: 7 },
           { tool: "e2e", files: ["seeded.e2e.ts"], seed: 7 },
-          { tool: "tlc", model: "formal/model.tla" },
+          { tool: "tlc", model: "formal/model.tla.ts" },
         ],
         breaks: [breakOf("a"), breakOf("b")],
       });
@@ -330,8 +330,11 @@ test(
           run: [{ tool: "tlc", model }],
           breaks: ["1", "2", "3"].map((name) => breakOf(`${skill}${name}`)),
         });
-      const broken = checksOf("a", "formal/broken.tla");
-      const sound = skillChecks({ run: [{ tool: "tlc", model: "formal/sound.tla" }], breaks: [] });
+      const broken = checksOf("a", "formal/broken.tla.ts");
+      const sound = skillChecks({
+        run: [{ tool: "tlc", model: "formal/sound.tla.ts" }],
+        breaks: [],
+      });
       async function ranOn(indexes: readonly number[]): Promise<string[]> {
         const ran: string[] = [];
         for (const index of indexes) {
@@ -340,7 +343,7 @@ test(
             skills: [
               { skill: "verify-a", checks: broken, shard: { index, count: 2 } },
               ...(index === 1
-                ? [{ skill: "verify-b", checks: checksOf("b", "formal/b.tla") }]
+                ? [{ skill: "verify-b", checks: checksOf("b", "formal/b.tla.ts") }]
                 : []),
             ],
             mode: "all",
@@ -366,7 +369,7 @@ test(
         ],
         mode: "run",
         execute: (run) =>
-          run.tool === "tlc" && run.model === "formal/broken.tla"
+          run.tool === "tlc" && run.model === "formal/broken.tla.ts"
             ? { ...passed, end: { kind: "exited", code: 1 } }
             : passed,
       });

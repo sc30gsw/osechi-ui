@@ -1,4 +1,4 @@
-import { Avatar, Persona, Stack } from "@osechi/core";
+import { Avatar, Group, Persona, Stack } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -120,6 +120,34 @@ export const PresenceOnly: Story = {
 
 const everyPresenceOnly = everyValueOf(meta, "presenceOnly");
 export const EveryPresenceOnly: Story = { ...everyPresenceOnly, play: everyPresenceOnly.play };
+
+const statuses = {
+  available: "Available",
+  away: "Away",
+  busy: "Busy",
+  "do-not-disturb": "Do not disturb",
+  offline: "Offline",
+  "out-of-office": "Out of office",
+  blocked: "Blocked",
+  unknown: "Unknown",
+} as const;
+
+type Status = keyof typeof statuses;
+
+export const Statuses: Story = {
+  render: () => (
+    <Group>
+      {(Object.keys(statuses) as Status[]).map((status) => (
+        <Persona name={statuses[status]} presence={status} />
+      ))}
+    </Group>
+  ),
+  play: async ({ canvas }) => {
+    for (const label of Object.values(statuses)) {
+      await expect(canvas.getAllByText(label)).toHaveLength(2);
+    }
+  },
+};
 
 export const OutOfOffice: Story = {
   args: {

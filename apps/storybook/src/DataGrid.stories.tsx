@@ -1,6 +1,7 @@
-import { Badge, Button, DirectionProvider, Group, Stack } from "@osechi/core";
+import { Badge, Button, Code, DirectionProvider, Group, Stack } from "@osechi/core";
 import {
   autosizeColumns,
+  copyToClipboard,
   createDataGrid,
   createDataGridColumnHelper,
   DataGrid,
@@ -12,6 +13,10 @@ import {
   type DataGridRowSelection,
   type DataGridSize,
   type DataGridSorting,
+  exportToCsv,
+  exportToExcel,
+  exportToPrint,
+  formatCsv,
 } from "@osechi/data-grid";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal, createStore, For, merge } from "solid-js";
@@ -1026,4 +1031,89 @@ export const ColumnResizingRtl: Story = {
       {resizableGrid(args)}
     </DirectionProvider>
   ),
+};
+
+function OrderedByHand(props: Partial<DataGridProps>) {
+  const [shown, setShown] = createSignal<readonly Person[]>(people);
+  const store = createDataGrid<Person>({
+    data: shown,
+    columns,
+    getRowId: (person) => person.id,
+    onRowOrderChange: setShown,
+    withRowNumbers: true,
+  });
+  return <DataGrid<Person> {...(props as DataGridProps<Person>)} store={store} />;
+}
+
+const namesIn = (canvasElement: HTMLElement) =>
+  [...canvasElement.querySelectorAll('tbody [data-column-id="name"]')].map(
+    (cell) => cell.textContent,
+  );
+
+export const RowsInAnOrderOfTheUser: Story = {
+  render: (args) => <OrderedByHand {...args} />,
+  play: async ({ canvas, canvasElement }) => {
+    const [first, second] = namesIn(canvasElement);
+    const [handle] = canvas.getAllByRole("button", { name: "Drag to reorder" });
+    handle?.focus();
+    await userEvent.keyboard("[Space][ArrowDown][Space]");
+    await expect(namesIn(canvasElement).slice(0, 2)).toEqual([second, first]);
+  },
+};
+
+export const ExportsRows: Story = {
+  render: (args) => {
+    const store = createDataGrid<Person>({
+      data: people,
+      columns,
+      withRowSelection: true,
+      tableOptions: { defaultColumn: { enableSorting: true } },
+    });
+    const [copied, setCopied] = createSignal("Copy");
+    const copy = () =>
+      copyToClipboard(store.table, { rows: rows() }).then(
+        () => setCopied("Copied"),
+        () => setCopied("The browser refused the copy"),
+      );
+    const [onlySelected, setOnlySelected] = createSignal(false);
+    const rows = () => (onlySelected() ? "selected" : "all");
+    return (
+      <Stack gap="sm">
+        <Group gap="xs">
+          <Button size="xs" onClick={() => exportToCsv(store.table, { rows: rows() })}>
+            CSV
+          </Button>
+          <Button size="xs" onClick={() => exportToExcel(store.table, { rows: rows() })}>
+            Excel
+          </Button>
+          <Button size="xs" onClick={() => exportToPrint(store.table, { rows: rows() })}>
+            Print
+          </Button>
+          <Button size="xs" onClick={copy}>
+            {copied()}
+          </Button>
+          <Button
+            size="xs"
+            variant="default"
+            aria-pressed={onlySelected() ? "true" : "false"}
+            onClick={() => setOnlySelected((only) => !only)}
+          >
+            Only the selected rows
+          </Button>
+        </Group>
+        <DataGrid<Person> {...(args as DataGridProps<Person>)} store={store} />
+        <Code block aria-label="The text that goes out">
+          {formatCsv(store.table, { rows: rows() })}
+        </Code>
+      </Stack>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const written = () => canvasElement.querySelector("pre")?.textContent;
+    await expect(written()?.split("\n")).toHaveLength(6);
+    await userEvent.click(canvas.getByRole("button", { name: "Balance" }));
+    await userEvent.click(canvas.getAllByRole("checkbox", { name: "Select row" })[0] as Element);
+    await userEvent.click(canvas.getByRole("button", { name: "Only the selected rows" }));
+    await expect(written()).toBe("Name,Role,City,Balance\nChidi Okafor,Engineer,Lagos,15300");
+  },
 };

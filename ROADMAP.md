@@ -47,7 +47,7 @@ The work comes in this order. Each step has a status: not started, in progress o
 22. **The remaining functions** (in progress).
 23. **Agent skills and text files for agents** (not started).
 24. **Reference coverage and look match** (not started).
-25. **Good points of other component libraries** (not started): SkipLink, Meter, Item, Listbox, NavigationMenu, ColorSchemeToggle, StatusIcon, HoldConfirm, UndoButton, SendButton, ExpandingStatus, DeviceFrame, SlideConfirm, SwipeActions, Glass.
+25. **Good points of other component libraries** (in progress): SkipLink, Meter, Item, Listbox, NavigationMenu, ColorSchemeToggle, StatusIcon, HoldConfirm, UndoButton, SendButton, ExpandingStatus, DeviceFrame, SlideConfirm, SwipeActions, Glass.
 26. **Final audit** (not started).
 
 The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behaviour component will. Storybook is where components are reviewed, and adds no component. Modal will move onto UI SDK's Dialog.

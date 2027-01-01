@@ -1,23 +1,26 @@
 # @osechi/animated
 
-Components that move as part of what they do, for Osechi UI, for Solid 2.0.
+Components for Osechi UI that move as part of what they do, and the frames that show an app in motion.
 
 ```tsx
 import "@osechi/core/styles.css";
 import "@osechi/animated/styles.css";
-import { StatusIcon } from "@osechi/animated";
+import { DeviceFrame } from "@osechi/animated";
 
-function Upload(props: { sent: boolean }) {
+function Preview() {
   return (
-    <StatusIcon status={props.sent ? "done" : "running"} label={props.sent ? "Sent" : "Sending"} />
+    <DeviceFrame device="browser" address="example.com" maw={640}>
+      <img src="/first-page.png" alt="The first page of the app" />
+    </DeviceFrame>
   );
 }
 ```
 
-The page links both stylesheets, in either order. The motion is CSS, so the package installs no motion library.
+The page links both stylesheets, in either order.
 
 ## Components
 
-The package exports each component below with its props type, such as `StatusIconProps`.
+The package exports each component below with its props type, such as `DeviceFrameProps`.
 
+- `DeviceFrame`, with `DeviceFrameProps`
 - `StatusIcon`, with `StatusIconProps`

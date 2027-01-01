@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { Repeat, untrack } from "solid-js";
+import { Repeat } from "solid-js";
 import { createCopies } from "#/src/marquee-copies.ts";
 import { marqueeVariables } from "#/src/Marquee.variables.ts";
 import {
@@ -195,7 +195,7 @@ export function Marquee(rawProps: MarqueeProps) {
     }),
   });
   return (
-    <div {...root} ref={[untrack(() => root.ref) ?? [], (element) => (marquee = element)]}>
+    <div {...root} ref={(element: HTMLDivElement) => (marquee = element)}>
       <div {...part("content")} ref={contentRef}>
         <Repeat count={count()}>
           {(copy) => (

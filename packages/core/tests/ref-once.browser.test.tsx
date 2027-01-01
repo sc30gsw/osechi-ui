@@ -83,3 +83,14 @@ test("each of two refs on a Tilt and on the OverflowList in it is called once fo
   expect(new Set(second)).toEqual(new Set(given));
   expect(second).toHaveLength(2);
 });
+
+test("each of two refs on a Marquee is called once, with its root", () => {
+  const second: Element[] = [];
+  const { given } = refCalls((ref) => (
+    <library.Marquee ref={[ref, (element: Element) => second.push(element)]} class="news">
+      News
+    </library.Marquee>
+  ));
+  expect(given.map(({ classList }) => classList.contains("news"))).toEqual([true]);
+  expect(second).toEqual(given);
+});

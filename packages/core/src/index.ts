@@ -511,7 +511,7 @@ export { type TourTargetRect } from "#/src/tour-hole.ts";
 export { type TourLabels } from "#/src/tour-labels.ts";
 export { type TourPosition } from "#/src/tour-placement.ts";
 export { type TourMode } from "#/src/tour-states.ts";
-export { TourStep, type TourStepProps } from "#/src/tour-step.ts";
+export { TourStep, type TourStepProps } from "#/src/tour-step.tsx";
 export { type TourTarget } from "#/src/tour-target.ts";
 export { Transition, type TransitionProps } from "#/src/transition.tsx";
 export { type TransitionName, type TransitionStyles } from "#/src/transitions.ts";

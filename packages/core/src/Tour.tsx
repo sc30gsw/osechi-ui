@@ -29,7 +29,7 @@ import { TourContext, useTour } from "#/src/tour-context.ts";
 import { createMeasured, restingBoxOf } from "#/src/tour-measure.ts";
 import { tourRootLook } from "#/src/tour-root-look.ts";
 import { showsBeacons, type TourMode } from "#/src/tour-states.ts";
-import { stepsIn, TourStep, type TourStepProps } from "#/src/tour-step.ts";
+import { stepsIn, TourStep, type TourStepProps } from "#/src/tour-step.tsx";
 import { createTargetElement, elementOf, isAllInView } from "#/src/tour-target.ts";
 import { createTopLayer } from "#/src/tour-top-layer.ts";
 import { tourVariables } from "#/src/Tour.variables.ts";

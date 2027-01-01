@@ -71,13 +71,13 @@ Start two reviewers, each an agent of its own. The first instruction of one is t
 
 ## 6. Statechart
 
-For each formal model the branch adds or changes, a file that `modelFilePatterns` in `scripts/formal-verification.ts` matches, draw its chart with the command below. pstack `statechart` draws a model in TLA+, with tla-ts as its checker. The `tla` skill draws a model in TypeScript, and the command says how:
+For each formal model the branch adds or changes, a file that `modelFilePatterns` in `scripts/formal-verification.ts` matches, draw its chart with the command below. The `tla` skill draws it, and the command says how:
 
 ```bash
 node scripts/chart-model.ts formal/tabs/RovingList.tla.ts
 ```
 
-It copies the model's modules into a scratch folder, writes beside them a module that pins the setup the chart draws and a config that points its `SPECIFICATION` at it, then prints the spec, the config, the model's view and the two variables. Read pstack `statechart` and follow it with those; the repository writes down none of its commands, options or paths, because they change between its releases. The chart's config draws the setup the playground renders, which keeps it inside the plugin's state budget. The whole space of each model is checked by its `verify-formal-*` skill, whose receipt step 3 takes from CI, so a rule that breaks only in a setup the chart leaves out fails that run.
+It writes beside the model a copy that starts only in the setup the chart draws, then prints that spec and the model's view. Read the `tla` skill and draw its statechart with those, then delete the copy. The chart draws the setup the playground renders, which keeps it small enough to read. The whole space of each model is checked by its `verify-formal-*` skill, whose receipt step 3 takes from CI, so a rule that breaks only in a setup the chart leaves out fails that run.
 
 When a rule breaks:
 
@@ -85,7 +85,7 @@ When a rule breaks:
 - Fix it in a commit with its test. Keep a verification change, a model, a view, a chart's setup or a skill, in a commit of its own, apart from that fix. Then go back to step 1, and run this step again, until no rule breaks.
 - Never weaken a rule or a model to make it pass, as pstack `create-formal-verification-skill` and `maintain-formal-verification-skill` both say. A rule that still breaks is a finding, not a thing to narrow away.
 
-Once every rule holds, show that the check can still fail: break the code a rule guards, confirm the chart marks it, run the text check of step 7 on a body that holds that red chart and no `- Still breaks:` line, and confirm it refuses the body with `A chart in the body marks where <rule> breaks` for the rule you broke. Other problems it reports, such as a missing review line or `OSECHI_PRIVATE_TERMS` unset, do not count. Without that refusal the check no longer reads the chart's marks or legend, so fix `evidenceProblems` before you go on. Then drop the break. The pull request shows the final chart of each model. A chart with a break mark goes in the body only when a rule still breaks and you cannot fix it; the body then gives the rule, the reader's sentence for it, the path as the report numbers it, and why it remains, for the person who started you to decide. `evidenceProblems` in `scripts/pull-request-text.ts` holds that.
+Once every rule holds, show that the check can still fail: break the code that an invariant guards (the chart reports only an invariant, a rule over one state), confirm the chart marks it, run the text check of step 7 on a body that holds that red chart and no `- Still breaks:` line, and confirm it refuses the body with `A chart in the body marks where <rule> breaks` for the rule you broke. Other problems it reports, such as a missing review line or `OSECHI_PRIVATE_TERMS` unset, do not count. Without that refusal the check no longer reads the chart's marks or legend, so fix `evidenceProblems` before you go on. Then drop the break. The pull request shows the final chart of each model. A chart with a break mark goes in the body only when a rule still breaks and you cannot fix it; the body then gives the rule, the reader's sentence for it, the path as the report numbers it, and why it remains, for the person who started you to decide. `evidenceProblems` in `scripts/pull-request-text.ts` holds that.
 
 ## 7. Open it
 

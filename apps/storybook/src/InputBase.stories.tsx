@@ -23,6 +23,13 @@ const input = inputStories({ error: "Enter an address", success: "Looks good" })
 
 const fieldStories = fieldStoriesOf();
 
+export const WithADefaultValue: Story = {
+  args: { defaultValue: "ada@example.com" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("textbox")).toHaveValue("ada@example.com");
+  },
+};
+
 export const Typed: Story = { ...input.Typed, play: input.Typed.play };
 
 export const Disabled: Story = { ...input.Disabled, play: input.Disabled.play };

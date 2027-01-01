@@ -212,6 +212,7 @@ const placements = [
   "AroundAField",
   "OptionalPortal",
   "Panel",
+  "PlacedInEmptyState",
   "PlacedInPersona",
   "Show",
   "WithOptions",
@@ -295,6 +296,7 @@ function spreadsOn(tag: JsxTag): string[] {
 const rootComponents: ReadonlyMap<string, string> = new Map([
   ["Code", "CodeRoot"],
   ["DatePicker", "PickerRoot"],
+  ["EmptyStateTitle", "TitleRoot"],
   ["List", "ListRoot"],
   ["TableScrollContainer", "TableScroller"],
   ["Loader", "LoaderRoot"],

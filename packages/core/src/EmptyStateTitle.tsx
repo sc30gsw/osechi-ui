@@ -1,7 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
-import { dynamic } from "@solidjs/web";
 import { useEmptyState } from "#/src/empty-state-context.ts";
-import { headingOf, type HeadingOrder, headingOrders } from "#/src/headings.ts";
+import type { HeadingOrder } from "#/src/headings.ts";
 import {
   createParts,
   defaultsOf,
@@ -11,13 +10,14 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
+import { TitleRoot } from "#/src/title-root.tsx";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
     color: tokens["--osechi-color-text"],
     fontSize: "var(--empty-state-title-fz)",
-    fontWeight: 600,
+    fontWeight: tokens["--osechi-font-weight-headings"],
     lineHeight: 1.3,
     margin: 0,
     overflowWrap: "anywhere",
@@ -42,11 +42,7 @@ export function EmptyStateTitle(rawProps: EmptyStateTitleProps) {
     keep: ["order"],
     carried: useEmptyState("EmptyState.Title").carried({ root: "title" }),
   });
-  const Element = dynamic(() => {
-    const order = headingOrders.find((level) => level === props.order);
-    return order === undefined ? "div" : headingOf(order);
-  });
-  return <Element {...root} />;
+  return <TitleRoot order={props.order} otherwise="div" root={root} />;
 }
 
 EmptyStateTitle.classes = { root: stableClass("EmptyStateTitle", "root") };

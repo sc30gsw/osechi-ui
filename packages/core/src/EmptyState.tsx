@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { children, createMemo, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import type { ColorOption, OsechiColor } from "#/src/colors.ts";
-import { arranged } from "#/src/empty-state-indicators.ts";
+import { arranged } from "#/src/empty-state-indicators.tsx";
 import { EmptyStateContext, type EmptyStatePart } from "#/src/empty-state-context.ts";
 import { EmptyStateActions } from "#/src/EmptyStateActions.tsx";
 import { EmptyStateDescription } from "#/src/EmptyStateDescription.tsx";
@@ -123,7 +123,17 @@ export function EmptyState(rawProps: EmptyStateProps) {
   const theme = useTheme();
   const paintsAVariant = () => variantsOfEmptyState.some((variant) => variant === props.variant);
   const { root, part } = createParts("EmptyState", styles, props, {
-    keep: ["align", "children", "description", "icon", "size", "title", "withIndicatorBackground"],
+    keep: [
+      "align",
+      "children",
+      "color",
+      "description",
+      "icon",
+      "size",
+      "title",
+      "variant",
+      "withIndicatorBackground",
+    ],
     mod: () => [sizeMod(props.size), { align: props.align }],
     color: { variants: variantsOfEmptyState } satisfies ColorOption,
   });
@@ -136,7 +146,7 @@ export function EmptyState(rawProps: EmptyStateProps) {
         }}
       >
         <EmptyStateContent
-          body={part("body")}
+          part={part}
           icon={props.icon}
           title={props.title}
           description={props.description}
@@ -149,7 +159,7 @@ export function EmptyState(rawProps: EmptyStateProps) {
 }
 
 type ContentProps = Pick<EmptyStateProps, "icon" | "title" | "description" | "children"> & {
-  readonly body: object;
+  readonly part: (name: "body") => object;
 };
 
 function EmptyStateContent(props: ContentProps) {
@@ -168,7 +178,7 @@ function EmptyStateContent(props: ContentProps) {
         <EmptyStateIndicator>{icon()}</EmptyStateIndicator>
       </Show>
       <Show when={hasTitle() || hasDescription() || placed().rest.length > 0}>
-        <div {...props.body}>
+        <div {...props.part("body")}>
           <Show when={hasTitle()}>
             <EmptyStateTitle>{title()}</EmptyStateTitle>
           </Show>

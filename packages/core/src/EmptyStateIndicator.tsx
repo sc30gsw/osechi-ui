@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEmptyState } from "#/src/empty-state-context.ts";
-import { asIndicator } from "#/src/empty-state-indicators.ts";
+import { PlacedInEmptyState } from "#/src/empty-state-indicators.tsx";
 import {
   createParts,
   defaultsOf,
@@ -45,7 +45,11 @@ export function EmptyStateIndicator(rawProps: EmptyStateIndicatorProps) {
     mod: () => ({ "with-background": emptyState.withBackground() }),
     fallback: { "aria-hidden": () => "true" },
   });
-  return asIndicator(<div {...root} />);
+  return (
+    <PlacedInEmptyState>
+      <div {...root} />
+    </PlacedInEmptyState>
+  );
 }
 
 EmptyStateIndicator.classes = { root: stableClass("EmptyStateIndicator", "root") };

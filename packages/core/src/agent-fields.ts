@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { createContext, useContext } from "solid-js";
 import type { RadioValue } from "#/src/radio-types.ts";
+import type { RatingScale } from "#/src/rating-scale.ts";
 
 export type TextFieldHooks<Element> = { readonly onFilled?: (element: Element) => void };
 
@@ -8,7 +9,7 @@ export type ChoiceFieldHooks = {
   readonly onTold: (tellWhatIsShown: () => void) => void;
 };
 
-export type EntryComponent = "pin-input" | "time-picker";
+export type EntryComponent = "pagination" | "pin-input" | "time-picker";
 
 export type EntryFieldHooks = {
   readonly component: EntryComponent;
@@ -16,6 +17,7 @@ export type EntryFieldHooks = {
   readonly isOff: () => boolean;
   readonly reads?: (text: string) => string | null;
   readonly enter: (text: string) => boolean;
+  readonly limits?: () => { readonly min: number; readonly max: number };
 };
 
 type AgentFields = {
@@ -42,6 +44,14 @@ export type TimesFieldHooks = {
   readonly times: () => readonly string[];
 };
 
+export type RatingFieldHooks = {
+  readonly rating: () => number;
+  readonly scale: () => RatingScale;
+  readonly clears: () => boolean;
+  readonly isOff: () => boolean;
+  readonly rate: (rating: number) => void;
+};
+
 export type AgentOption = {
   readonly element: HTMLElement;
   readonly value: RadioValue;
@@ -49,6 +59,8 @@ export type AgentOption = {
 };
 
 type AgentRefs = {
+  button: [hooks: undefined, element: HTMLElement];
+  rating: [hooks: RatingFieldHooks, element: HTMLElement];
   check: [hooks: CheckFieldHooks, element: HTMLElement];
   radios: [hooks: RadiosFieldHooks, element: HTMLElement];
   entry: [hooks: EntryFieldHooks, element: HTMLElement];
@@ -57,13 +69,17 @@ type AgentRefs = {
 
 type HooksOf<Field extends unknown[]> = Field extends [unknown, ...infer Hooks] ? Hooks : never;
 
+type HooksOfRef<Kind extends keyof AgentRefs> = AgentRefs[Kind][0] extends undefined
+  ? []
+  : [hooks: AgentRefs[Kind][0]];
+
 type TellFields = {
   readonly [Kind in keyof AgentFields]: (...field: AgentFields[Kind]) => void;
 };
 
 type TellRefs = {
   readonly [Kind in keyof AgentRefs]: (
-    hooks: AgentRefs[Kind][0],
+    ...hooks: HooksOfRef<Kind>
   ) => (element: AgentRefs[Kind][1]) => void;
 };
 
@@ -84,8 +100,8 @@ export function agentField<Kind extends keyof AgentFields>(
 
 export function agentRef<Kind extends keyof AgentRefs>(
   kind: Kind,
-  hooks: AgentRefs[Kind][0],
+  ...hooks: HooksOfRef<Kind>
 ): ((element: AgentRefs[Kind][1]) => void) | undefined {
   const tell: TellRefs | null = useContext(TellAgentContext);
-  return tell?.[kind](hooks);
+  return tell?.[kind](...hooks);
 }

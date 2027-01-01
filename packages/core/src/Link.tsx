@@ -1,5 +1,6 @@
 import type { JSX, ValidComponent } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
+import { pressedByAgent } from "#/src/pressed-by-agent.ts";
 import {
   createParts,
   defaultsOf,
@@ -84,7 +85,7 @@ export function Link(rawProps: LinkProps) {
   });
   return (
     <Text
-      {...root}
+      {...pressedByAgent(root)}
       component={props.component}
       renderRoot={props.renderRoot}
       size={props.size}

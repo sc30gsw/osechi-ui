@@ -18,6 +18,7 @@ const tellAnAgent = [
   "tell-agent-of-choice.js",
   "tell-agent-of-entry.js",
   "tell-agent-of-options.js",
+  "tell-agent-of-parts.js",
   "tell-agent-of-text.js",
 ];
 

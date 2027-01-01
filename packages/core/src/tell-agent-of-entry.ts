@@ -1,13 +1,17 @@
-import { createEffect } from "solid-js";
+import { createEffect, flush } from "solid-js";
 import type { EntryFieldHooks } from "#/src/agent-fields.ts";
 import { createBehaviour, createChange, definePrimitive } from "#/src/headless.ts";
 
 type Options = Pick<EntryFieldHooks, "enter"> & {
+  readonly min?: number;
+  readonly max?: number;
   readonly disabled: boolean;
   readonly value?: string;
 };
 
 const withoutSpaces = (text: string) => text.replace(/\s/g, "");
+
+const isEmptied = (component: EntryFieldHooks["component"]) => component !== "pagination";
 
 const entryOf = ({ component, reads = withoutSpaces }: EntryFieldHooks) =>
   definePrimitive({
@@ -15,14 +19,17 @@ const entryOf = ({ component, reads = withoutSpaces }: EntryFieldHooks) =>
     options: {
       disabled: "boolean",
       enter: "callback",
+      min: "number",
+      max: "number",
       value: (text) => text && (reads(text) ?? text),
     },
-    state: ({ disabled }: Options) => ({ disabled, value: "" }),
-    sync: ({ disabled }) => ({ disabled }),
+    state: ({ disabled, min, max }: Options) => ({ disabled, min, max, value: "" }),
+    sync: ({ disabled, min, max }) => ({ disabled, min, max }),
     api: (context) => {
       const change = createChange(context);
       const enter = (text: string) => {
         if (!context.options().enter(text)) throw new Error("The value did not go in.");
+        flush();
         return true;
       };
       return {
@@ -38,12 +45,19 @@ const entryOf = ({ component, reads = withoutSpaces }: EntryFieldHooks) =>
       };
     },
     slots: (slot) => ({ root: slot({}) }),
-    agent: { actions: ["setValue", "clear"], secret: component === "pin-input" },
+    agent: {
+      actions: isEmptied(component) ? ["setValue", "clear"] : ["setValue"],
+      secret: component === "pin-input",
+    },
   });
 
 export function tellAgentOfEntry(hooks: EntryFieldHooks) {
-  const { value, isOff, enter } = hooks;
-  const behaviour = createBehaviour(entryOf(hooks), () => ({ disabled: isOff(), enter }));
+  const { value, isOff, enter, limits } = hooks;
+  const behaviour = createBehaviour(entryOf(hooks), () => ({
+    disabled: isOff(),
+    enter,
+    ...limits?.(),
+  }));
   createEffect(value, behaviour.api.tell);
   return behaviour.refOf("root");
 }

@@ -1,6 +1,7 @@
 import { createPagination } from "@osechi/primitives";
 import * as stylex from "@stylexjs/stylex";
 import { untrack } from "solid-js";
+import { agentRef } from "#/src/agent-fields.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import { PaginationContext, type PaginationPart } from "#/src/pagination-context.ts";
@@ -84,6 +85,19 @@ export function PaginationRoot(rawProps: PaginationRootProps) {
     const { active, startValue, total } = pages();
     return { active: active(), first: startValue(), last: lastPage(total(), startValue()) };
   };
+  const tellAgent = agentRef("entry", {
+    component: "pagination",
+    value: () => String(position().active),
+    limits: () => ({ min: position().first, max: position().last }),
+    isOff: () => Boolean(props.disabled),
+    enter: (text) => {
+      const page = Number(text);
+      const { first, last } = untrack(position);
+      if (!Number.isInteger(page) || page < first || page > last) return false;
+      pages().setPage(page);
+      return true;
+    },
+  });
   const goToEdge: Record<PaginationEdge, () => void> = {
     first: () => {
       props.onFirstPage?.();
@@ -134,9 +148,12 @@ export function PaginationRoot(rawProps: PaginationRootProps) {
   return (
     <nav
       {...root}
-      ref={(nav: HTMLElement) => {
-        element = nav;
-      }}
+      ref={[
+        (nav: HTMLElement) => {
+          element = nav;
+        },
+        tellAgent,
+      ]}
     >
       <PaginationContext
         value={{

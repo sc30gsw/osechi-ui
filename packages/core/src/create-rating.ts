@@ -85,6 +85,7 @@ export function createRating(props: RatingState) {
     adopt: (element: HTMLDivElement) => {
       root = element;
     },
+    ask,
     scale,
     value,
     shown,

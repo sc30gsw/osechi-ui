@@ -37,6 +37,6 @@ export function ownWidthOf(key: string): string | undefined {
 }
 
 export function pixelsOf(width: string): number {
-  const { amount = 0, unit = "px" } = widthOf(width) ?? {};
+  const { amount = 0, unit } = widthOf(width) ?? {};
   return amount * (unit === "px" ? 1 : pixelsPerRem);
 }

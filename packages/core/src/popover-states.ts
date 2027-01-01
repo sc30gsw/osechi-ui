@@ -21,7 +21,7 @@ export type PopoverAnswer = {
   readonly returnsFocus: boolean;
 };
 
-export const ignored: PopoverAnswer = { asksFor: undefined, dismisses: false, returnsFocus: false };
+const ignored: PopoverAnswer = { asksFor: undefined, dismisses: false, returnsFocus: false };
 
 const changed = (asksFor: boolean): PopoverAnswer => ({ ...ignored, asksFor });
 

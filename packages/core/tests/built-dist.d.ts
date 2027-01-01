@@ -13,3 +13,7 @@ declare module "#/dist/index.js" {
 declare module "#/dist/css-syntax.js" {
   export * from "#/src/css-syntax.ts";
 }
+
+declare module "#/dist/radio-arrows.js" {
+  export * from "#/src/radio-arrows.ts";
+}

@@ -21,12 +21,10 @@ const styles = stylex.create({
 
 function showAgain(element: HTMLElement | undefined): void {
   if (element?.matches(":popover-open") !== true) return;
-  const focused = document.activeElement;
+  const focused = document.activeElement as (Element & HTMLOrSVGElement) | null;
   element.hidePopover();
   element.showPopover();
-  if (focused instanceof HTMLElement && focused !== document.activeElement) {
-    focused.focus({ preventScroll: true });
-  }
+  focused?.focus({ preventScroll: true });
 }
 
 function showInTheTopLayer(overlay: HTMLElement, dropdown: () => HTMLElement | undefined): void {

@@ -299,15 +299,12 @@ export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBa
     layerTransitionWith(look.content(), props.transitionProps, part);
   const settled = createSettled(
     () => props.opened,
-    (open) => {
-      if (open) {
-        props.onEnterTransitionEnd?.();
-        props.transitionProps?.onEntered?.();
-        return;
-      }
-      props.onExitTransitionEnd?.();
-      props.transitionProps?.onExited?.();
-    },
+    (open) =>
+      callEach(
+        open
+          ? [props.onEnterTransitionEnd, props.transitionProps?.onEntered]
+          : [props.onExitTransitionEnd, props.transitionProps?.onExited],
+      ),
   );
   const behaviour = createBehaviour(dialog, () => ({
     open: opened(),

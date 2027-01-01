@@ -10,6 +10,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Affix`, with `AffixProps`
 - `Alert`, with `AlertProps`
 - `AlphaSlider`, with `AlphaSliderProps`
+- `AppShell`, with `AppShellProps`, carries `AppShell.Header`, `AppShell.Navbar`, `AppShell.Main`, `AppShell.Aside`, `AppShell.Footer`, `AppShell.Section`
 - `AspectRatio`, with `AspectRatioProps`
 - `Autocomplete`, with `AutocompleteProps`
 - `Avatar`, with `AvatarProps`, carries `Avatar.Group`
@@ -77,6 +78,7 @@ The package exports each component below with its props type, such as `Accordion
 - `NavLink`, with `NavLinkProps`
 - `Notification`, with `NotificationProps`
 - `NumberFormatter`, with `NumberFormatterProps`
+- `NumberInput`, with `NumberInputProps`
 - `OverflowList`, with `OverflowListProps`
 - `Overlay`, with `OverlayProps`
 - `Pagination`, with `PaginationProps`, carries `Pagination.Root`, `Pagination.Control`, `Pagination.Dots`, `Pagination.First`, `Pagination.Last`, `Pagination.Next`, `Pagination.Previous`, `Pagination.Items`, `Pagination.Label`

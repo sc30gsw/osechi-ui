@@ -61,7 +61,8 @@ const disabledField = 'input:disabled:not([type="hidden"])';
 const disabledInside = `${fieldBox}:has(${disabledField})`;
 
 const mouse = "@media (hover: hover)";
-const notInUse = `:hover:not(:focus, :disabled, [data-disabled], ${fieldBox}:has(:is(input, select):focus, ${disabledField}))`;
+const notInUse = `:hover:not(:focus, [data-pointer]:active, :disabled, [data-disabled], ${fieldBox}:has(:is(input, select):focus, ${disabledField}))`;
+const pressed = "[data-pointer]:active:not(:disabled, [data-disabled])";
 const filled = '[data-variant="filled"]';
 const unstyled = '[data-variant="unstyled"]';
 const phoneFontSize = "@media (max-width: 39.99rem)";
@@ -148,6 +149,7 @@ const styles = stylex.create({
         default: null,
         [mouse]: tokens["--osechi-color-default-hover"],
       },
+      [`${pressed}:not(${unstyled})`]: `color-mix(in oklab, ${tokens["--osechi-color-default-hover"]} var(--input-grey, 0%), ${tokens["--osechi-color-default"]})`,
     },
     borderColor: "transparent",
     borderRadius: {

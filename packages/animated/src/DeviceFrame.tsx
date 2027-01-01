@@ -8,12 +8,13 @@ import {
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
+import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Show } from "solid-js";
 import { deviceFrameVariables } from "#/src/DeviceFrame.variables.ts";
 
-const shortSideHundredth = "min(1cqi, 1cqi / var(--df-ratio))";
+const shortSideHundredth = "min(1cqi, 1cqi / (var(--df-ratio)))";
 
 const styles = stylex.create({
   root: {
@@ -46,8 +47,11 @@ const styles = stylex.create({
     boxSizing: "border-box",
     display: "flex",
     flexDirection: "column",
-    isolation: "isolate",
     minHeight: 0,
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: { default: "none", ":has(> :focus-visible)": "solid" },
+    outlineWidth: focusRing.width,
     overflow: "hidden",
     padding: "calc(var(--df-bezel) * var(--df-unit))",
     position: "relative",
@@ -81,9 +85,11 @@ const styles = stylex.create({
     backgroundColor: tokens["--osechi-color-body"],
     borderRadius: "calc(var(--df-screen-corner) * var(--df-unit))",
     color: tokens["--osechi-color-text"],
+    contain: "layout",
     flexBasis: 0,
     flexGrow: 1,
     minHeight: 0,
+    outlineStyle: "none",
     overflow: "auto",
   },
   camera: {
@@ -111,8 +117,7 @@ const styles = stylex.create({
       default: 0,
       '[data-orientation="landscape"]': "calc(6 * var(--df-unit))",
     },
-    marginBlock: { default: 0, '[data-orientation="landscape"]': "auto" },
-    marginInline: { default: "auto", '[data-orientation="landscape"]': 0 },
+    margin: "auto",
     pointerEvents: "none",
     position: "absolute",
     width: {
@@ -126,7 +131,7 @@ export type DeviceFrameProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** What is drawn around the content. The frame fills the width it is given, and its corners and edges scale with that width. */
+    /** What is drawn around the content. The frame fills the width it is given, and its corners and edges scale with that width. Only the width sizes it, not `h`. Give it `w` in a parent that is as wide as its content. */
     device?: "phone" | "tablet" | "browser";
     /** How a phone or a tablet is held. A browser window has one shape. */
     orientation?: "portrait" | "landscape";
@@ -136,7 +141,7 @@ export type DeviceFrameProps = ElementProps<
     camera?: "none" | "dot" | "pill";
     /** The scheme of the frame and of what is in it, over the one of the page. */
     colorScheme?: "light" | "dark";
-    /** An `img` or a `video` covers the screen. Anything else scrolls in it. Not every browser scrolls it with the keyboard unless it takes focus: give `attributes={{ screen: { tabindex: 0 } }}` when nothing in it does. */
+    /** An `img` or a `video` that is a direct child covers the screen. Anything else scrolls in it, a child with `position: fixed` too: for a bar that stays, use `position: sticky`. Not every browser scrolls it with the keyboard unless it takes focus: give `attributes={{ screen: { tabindex: 0 } }}` when nothing in it does. */
     children?: JSX.Element;
   }
 >;

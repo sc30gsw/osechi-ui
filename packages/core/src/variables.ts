@@ -16,6 +16,8 @@ const separator = {
   opacity: "0.15",
 };
 
+const separated = `${joinedParts}:not(:first-child, [data-fills])::before`;
+
 const joinedRaised = `${joinedParts}[data-variant="default"]:not(:only-child)`;
 
 export const joinedNeighbours: readonly ChildRule[] = [
@@ -78,7 +80,7 @@ export const joinedNeighbours: readonly ChildRule[] = [
   },
   {
     when: '[data-orientation="horizontal"]',
-    path: [`${joinedParts}:not(:first-child)::before`],
+    path: [separated],
     set: (own) => ({
       ...separator,
       "inset-block": "25%",
@@ -107,7 +109,7 @@ export const joinedNeighbours: readonly ChildRule[] = [
   },
   {
     when: '[data-orientation="vertical"]',
-    path: [`${joinedParts}:not(:first-child)::before`],
+    path: [separated],
     set: (own) => ({
       ...separator,
       "inset-inline": "25%",

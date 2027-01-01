@@ -182,7 +182,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
       "radius",
       "rightSection",
     ],
-    mod: () => ({ status: action.status() }),
+    mod: () => ({ status: action.status(), fills: true }),
     wraps: Object.keys(buttonClassesWithoutLoader),
     winningStyle: () => ({ "--hold-delay": `${props.holdDuration}ms` }),
   });

@@ -4,7 +4,7 @@ A `Notification` is a message with a title, a coloured line, an icon or a loader
 
 ## Sub-features
 
-- `notification-live`: a message whose settings the buttons below it change. `Icon`, `Light icon` and `Bare icon` change what stands before the text, `Loading` shows the loader, `Action` adds the button `Undo the order`, and `Closed` is what the app holds after a press on the close button or the action. After the action, `Your order is back in the basket.` stands in its place.
+- `notification-live`: a message whose settings the buttons below it change. `Icon`, `Light icon` and `Bare icon` change what stands before the text, `Loading` shows the loader, `Action` adds the button `Undo the order`, `Closed` is what the app holds after a press on the close button, and `Undone` what it holds after the action, when `Your order is back in the basket.` stands in its place. A press on the one that is on brings the message back.
 
 ## How to get to it (user POV)
 

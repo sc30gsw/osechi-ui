@@ -169,7 +169,7 @@ describe("Notification in a freshly hydrated page", () => {
       image: "press-the-action",
       parts: [told],
     });
-    await flip("Closed");
+    await flip("Undone");
     expect(await told.count()).toBe(0);
 
     await action.focus();
@@ -187,7 +187,7 @@ describe("Notification in a freshly hydrated page", () => {
       image: "press-enter-on-the-action",
       parts: [told],
     });
-    await flip("Closed");
+    await flip("Undone");
 
     const narrowed = { image: "action-on-a-phone", parts: [action] };
     await caption(browser, component, "広い画面：ボタンは文の右にある。", narrowed);

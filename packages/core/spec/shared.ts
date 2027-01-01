@@ -114,7 +114,6 @@ const awaitsVarsResolver: ReadonlySet<string> = new Set([
   "DeviceFrame",
   "HueSlider",
   "OverflowList",
-  "PaginationRoot",
   "PasswordInput",
   "Spoiler",
   "Stat",

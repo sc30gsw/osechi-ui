@@ -21,6 +21,7 @@ import { landUserPress } from "#/src/shown-value.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -60,6 +61,14 @@ const defaults = defaultsOf<PaginationRootProps>(paginationRootVariables)({
   siblings: 1,
   startValue: 1,
   total: 0,
+});
+
+const rootVariables = rootVariablesOf(paginationRootVariables, defaults, {
+  color: { filled: { color: "--pagination-active-bg", text: "--pagination-active-color" } },
+  variables: {
+    "pagination-control-radius": "radius",
+    "pagination-control-size": (props) => sizeBeyondTheStylesheet(props.size),
+  },
 });
 
 export function PaginationRoot(rawProps: PaginationRootProps) {
@@ -103,11 +112,7 @@ export function PaginationRoot(rawProps: PaginationRootProps) {
     },
   };
   const { root } = createParts(paginationRootVariables, styles, props, {
-    color: { filled: { color: "--pagination-active-bg", text: "--pagination-active-color" } },
-    variables: {
-      "pagination-control-radius": "radius",
-      "pagination-control-size": () => sizeBeyondTheStylesheet(props.size),
-    },
+    ...rootVariables,
     keep: [
       "autoContrast",
       "boundaries",
@@ -167,5 +172,6 @@ PaginationRoot.classes = {
   items: stableClass("PaginationRoot", "items"),
   label: stableClass("PaginationRoot", "label"),
 };
+PaginationRoot.varsResolver = varsResolverOf(paginationRootVariables, defaults, rootVariables);
 PaginationRoot.extend = extend<PaginationRootProps>;
 PaginationRoot.withProps = withProps(PaginationRoot);

@@ -7,7 +7,7 @@ import { serverPage } from "#/tests/server-page.ts";
 
 const { AgentFields } = await import("#/dist/agent.jsx");
 const { createAgent } = await import("#/dist/headless.js");
-const { Checkbox, Input, NativeSelect, PinInput, Radio, Switch, Textarea, TextInput } =
+const { Checkbox, Input, Modal, NativeSelect, PinInput, Radio, Switch, Textarea, TextInput } =
   (await import("#/dist/index.js")) as typeof Library;
 
 const open: (() => void)[] = [];
@@ -185,6 +185,71 @@ test("an error that stays while its field becomes a password is no longer read",
   await expect.poll(probe.refusals).toMatchObject([{ value: "Secret: [redacted]" }]);
 });
 
+test("an error tells nothing of a password that is shown, now or later", async () => {
+  const [type, setType] = createSignal("password");
+  const [error, setError] = createSignal<string>();
+  const probe = await mount(() => (
+    <TextInput
+      label="Secret"
+      type={type()}
+      error={error()}
+      onChange={(event) => setError(`${event.currentTarget.value} is known`)}
+    />
+  ));
+  setType("text");
+  flush();
+  const answer = await probe.fill("Secret", "hunter2");
+  expect(told(answer.values)).toContain("Secret: [redacted]");
+  expect(JSON.stringify([answer, probe.snapshot()])).not.toContain("hunter2 is known");
+});
+
+const nestedErrors: readonly (readonly [string, (isPassword: boolean) => JSX.Element])[] = [
+  ["becomes a password", (isPassword) => <Input type={isPassword ? "password" : "text"} />],
+  [
+    "is drawn later",
+    (isPassword) => (
+      <Show when={isPassword}>
+        <Input type="password" />
+      </Show>
+    ),
+  ],
+  ["is a plain input", (isPassword) => <input type={isPassword ? "password" : "text"} />],
+];
+
+for (const [name, control] of nestedErrors) {
+  test(`an Input.Error deeper in a wrapper is not read once its field ${name}`, async () => {
+    const [isPassword, setPassword] = createSignal(false);
+    const probe = await mount(() => (
+      <Input.Wrapper label="Secret">
+        {control(isPassword())}
+        <div>
+          <Input.Error>hunter2 is known</Input.Error>
+        </div>
+      </Input.Wrapper>
+    ));
+    await expect.poll(probe.refusals).toHaveLength(1);
+    setPassword(true);
+    flush();
+    await expect.poll(probe.refusals).toMatchObject([{ value: "Secret: [redacted]" }]);
+  });
+}
+
+test("nothing around a secret field tells an agent its error", async () => {
+  const secret = () => <TextInput label="Secret" type="password" error="hunter2 is known" />;
+  const probe = await mount(() => (
+    <>
+      <Modal opened onClose={() => {}} label="Login">
+        {secret()}
+      </Modal>
+      <ul>
+        <li>{secret()}</li>
+      </ul>
+    </>
+  ));
+  await expect.poll(probe.refusals).toHaveLength(2);
+  expect(JSON.stringify(probe.snapshot())).not.toContain("hunter2");
+});
+
 test("a password in a shadow root keeps its error to itself", async () => {
   const agent = await createAgent();
   const outer = document.body.appendChild(document.createElement("div"));
@@ -216,7 +281,9 @@ test("an agent reads the words of an error as a person sees them", async () => {
         <>
           <span style={block}>Too short</span>
           <span style={block}>
-            No <b>dig</b>it
+            No
+            <br />
+            <b>dig</b>it
           </span>
           <span hidden>trace 77</span>
           <span aria-hidden="true">X</span>

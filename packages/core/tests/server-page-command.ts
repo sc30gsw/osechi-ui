@@ -90,7 +90,8 @@ const pages = new Map<string, BuiltPage>();
 async function pageOfTheBuild(of: Drawn) {
   const { component, forAgents } = of;
   const key = forAgents ? `${component} for agents` : component;
-  const { mtimeMs: builtAt } = await stat(builtFile(component));
+  const built = await Promise.all([component, "agent"].map((name) => stat(builtFile(name))));
+  const builtAt = Math.max(...built.map(({ mtimeMs }) => mtimeMs));
   const known = pages.get(key);
   if (known?.builtAt === builtAt) return known.page;
   const page = builtPage(of);

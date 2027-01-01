@@ -2,6 +2,8 @@ import { createMutationObserverTarget } from "@osechi/primitives";
 import { createSignal, onCleanup, onSettled, untrack } from "solid-js";
 import type { ErrorHooks } from "#/src/agent-fields.ts";
 import { createBehaviour, definePrimitive } from "#/src/headless.ts";
+import { isSecretControl } from "#/src/secret-control.ts";
+import { stableClass } from "#/src/stable-class.ts";
 
 type Refusal = { readonly errors: readonly string[]; readonly value: string };
 
@@ -21,10 +23,13 @@ const unreadable =
 function spacedText(element: Element): string {
   return Array.from(element.childNodes, (node) => {
     if (node instanceof Text) return node.data;
+    if (node instanceof HTMLBRElement) return " ";
     if (!(node instanceof Element) || node.matches(unreadable)) return "";
     const { display } = getComputedStyle(node);
     if (display === "none") return "";
-    return display.startsWith("inline") ? spacedText(node) : ` ${spacedText(node)} `;
+    return display === "" || display.startsWith("inline")
+      ? spacedText(node)
+      : ` ${spacedText(node)} `;
   }).join("");
 }
 
@@ -43,26 +48,35 @@ function nameOf(control: Element): string {
   return texts(named) || control.getAttribute("aria-label")?.trim() || texts(labels);
 }
 
-const secretPurpose = /\b(?:password|(?:current|new)-password|one-time-code|cc-[a-z-]+)\b/i;
-
-const isSecret = (control: Element) =>
-  control.closest("[data-agent-secret]") !== null ||
-  secretPurpose.test(`${control.getAttribute("type")} ${control.getAttribute("autocomplete")}`);
-
 const controls = "input, select, textarea, [data-agent-secret]";
 
-function refusalOf(message: HTMLElement, field: ErrorHooks | undefined): Refusal {
-  const control = field && nearby(message, field.controlId());
-  const labelId = field?.labelId?.();
-  const label = labelId === undefined ? null : nearby(message, labelId);
-  const around = field ? [...(message.parentElement?.querySelectorAll(controls) ?? [])] : [];
-  const secret = [control ?? [], around]
+const wrapperRoot = `.${stableClass("InputWrapper", "root")}`;
+
+function regionOf(message: HTMLElement, field: ErrorHooks): Element {
+  const { parentElement } = message;
+  const control = nearby(message, field.controlId());
+  if (control && parentElement?.contains(control)) return parentElement;
+  return message.closest(wrapperRoot) ?? parentElement ?? message;
+}
+
+function isOfASecretField(message: HTMLElement, field: ErrorHooks): boolean {
+  const control = nearby(message, field.controlId());
+  const around = regionOf(message, field).querySelectorAll(controls);
+  return [control ?? [], ...around]
     .flat()
-    .some((each) => !message.contains(each) && isSecret(each));
-  const error = secret ? "[redacted]" : readableText(message);
+    .some((each) => !message.contains(each) && isSecretControl(each));
+}
+
+function nameOfField(message: HTMLElement, field: ErrorHooks): string {
+  const labelId = field.labelId?.();
+  const label = labelId === undefined ? null : nearby(message, labelId);
+  const control = nearby(message, field.controlId());
+  return (label && readableText(label)) || (control ? nameOf(control) : "");
+}
+
+function refusalOf(error: string, name: string): Refusal {
   if (error === "") return nothingRefused;
-  const name = (label && readableText(label)) || (control && nameOf(control));
-  return { errors: [error], value: name ? `${name}: ${error}` : error };
+  return { errors: [error], value: name === "" ? error : `${name}: ${error}` };
 }
 
 const whatChangesARefusal = {
@@ -72,23 +86,42 @@ const whatChangesARefusal = {
   subtree: true,
 };
 
+const hiddenFromAgents = "data-agent-hidden";
+
 export function tellAgentOfError(field: ErrorHooks | undefined) {
   let message: HTMLElement | undefined;
+  let isHiddenByUs = false;
   const [region, setRegion] = createSignal<Element | null>(null);
   const behaviour = createBehaviour(refusedField, () => ({}));
   const tellTheSdk = behaviour.refOf("root");
+  const hideIfSecret = (shown: HTMLElement, secret: boolean) => {
+    if (secret === isHiddenByUs) return;
+    isHiddenByUs = secret;
+    shown.toggleAttribute(hiddenFromAgents, secret);
+  };
+  const read = (shown: HTMLElement): Refusal => {
+    if (!isHiddenByUs && shown.hasAttribute(hiddenFromAgents)) return nothingRefused;
+    const text = readableText(shown);
+    if (field === undefined) return refusalOf(text, "");
+    const secret = isOfASecretField(shown, field);
+    hideIfSecret(shown, secret);
+    return refusalOf(secret && text !== "" ? "[redacted]" : text, nameOfField(shown, field));
+  };
   const tell = () => {
     const shown = message;
-    if (shown) behaviour.api.tell(untrack(() => refusalOf(shown, field)));
+    if (shown) behaviour.api.tell(untrack(() => read(shown)));
   };
   createMutationObserverTarget(tell, whatChangesARefusal, region);
   onSettled(() => {
+    const shown = message;
+    if (shown === undefined) return;
     tell();
-    setRegion((field && message?.parentElement) ?? message ?? null);
+    const shownIn = field ? untrack(() => regionOf(shown, field)) : shown;
+    tellTheSdk(shownIn);
+    setRegion(shownIn);
   });
   onCleanup(() => behaviour.api.tell(nothingRefused));
   return (element: HTMLElement) => {
     message = element;
-    tellTheSdk(element);
   };
 }

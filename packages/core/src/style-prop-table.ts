@@ -345,9 +345,7 @@ function variableReaderGroups(variables: readonly Variables[]): Reader[][] {
 }
 
 function stylePropReaderGroups(): Reader[][] {
-  const depths = [...new Set(canonicalStylePropNames.map(shorthandDepth))].sort(
-    (shallower, deeper) => shallower - deeper,
-  );
+  const depths = [...new Set(canonicalStylePropNames.map(shorthandDepth))];
   return depths.map((depth) =>
     canonicalStylePropNames
       .filter((name) => shorthandDepth(name) === depth)

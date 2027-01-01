@@ -273,27 +273,49 @@ const boxOf = (element: Element) => element.getBoundingClientRect();
 const separatorsOf = ({ all }: Shown) =>
   all(part("control")).map((control) => getComputedStyle(control, "::before").opacity);
 
+const ofTheMark = ({ at }: Pick<Rendered, "at">, property: string) =>
+  computed(at(part("indicator")), property);
+
 const layoutEntries: readonly Entry[] = [
   {
     ...holds,
     id: "SegmentedControl.layout.mark",
-    says: "the mark lies over the chosen segment, and slides there in 250ms unless given",
+    says: "the mark lies over the chosen segment",
     about: "part indicator",
     fixture: segments({ value: "Week", transitionDuration: 0 }),
-    assert: ({ all, at, root, update }) => {
+    assert: ({ all, at, root }) => {
       const [mark, week] = [boxOf(at(part("indicator"))), boxOf(all(part("label"))[1] as Element)];
       expect(mark.left).toBeCloseTo(week.left, 0);
       expect(mark.width).toBeCloseTo(week.width, 0);
       expect(root.hasAttribute("data-initialized")).toBe(true);
-      const timing = () =>
-        ["transition-duration", "transition-timing-function"].map((name) =>
-          computed(at(part("indicator")), name),
-        );
-      expect(timing()[0]).toBe("0s");
-      update({ transitionDuration: 500, transitionTimingFunction: "linear" });
-      expect(timing()).toEqual(["0.5s", "linear"]);
-      update({ transitionDuration: undefined, transitionTimingFunction: undefined });
-      expect(timing()).toEqual(["0.25s", "cubic-bezier(0.32, 0.72, 0, 1)"]);
+    },
+  },
+  {
+    ...holds,
+    id: "SegmentedControl.layout.transition-duration",
+    says: "transitionDuration is the time of the slide in milliseconds, 250 unless given",
+    about: "prop transitionDuration",
+    fixture: segments({ value: "Week", transitionDuration: 0 }),
+    assert: (rendered) => {
+      expect(ofTheMark(rendered, "transition-duration")).toBe("0s");
+      rendered.update({ transitionDuration: 500 });
+      expect(ofTheMark(rendered, "transition-duration")).toBe("0.5s");
+      rendered.update({ transitionDuration: undefined });
+      expect(ofTheMark(rendered, "transition-duration")).toBe("0.25s");
+    },
+  },
+  {
+    ...holds,
+    id: "SegmentedControl.layout.transition-timing-function",
+    says: "transitionTimingFunction is the easing of the slide, which starts fast and ends slowly unless given",
+    about: "prop transitionTimingFunction",
+    fixture: segments({ value: "Week", transitionTimingFunction: "linear" }),
+    assert: (rendered) => {
+      expect(ofTheMark(rendered, "transition-timing-function")).toBe("linear");
+      rendered.update({ transitionTimingFunction: undefined });
+      expect(ofTheMark(rendered, "transition-timing-function")).toBe(
+        "cubic-bezier(0.32, 0.72, 0, 1)",
+      );
     },
   },
   {
@@ -440,16 +462,22 @@ const lookEntries: readonly Entry[] = [
   },
   {
     ...holds,
-    id: "SegmentedControl.variables.text",
-    says: "--sc-font-size and --sc-padding on the root are those of a label",
-    about: "variable --sc-padding",
-    fixture: styled({ "--sc-font-size": "15px", "--sc-padding": "3px 9px" }),
+    id: "SegmentedControl.variables.font-size",
+    says: "--sc-font-size on the root is that of a label",
+    about: "variable --sc-font-size",
+    fixture: styled({ "--sc-font-size": "15px" }),
     assert: ({ at }) => {
-      const label = at(part("label"));
-      expect([computed(label, "font-size"), computed(label, "padding")]).toEqual([
-        "15px",
-        "3px 9px",
-      ]);
+      expect(computed(at(part("label")), "font-size")).toBe("15px");
+    },
+  },
+  {
+    ...holds,
+    id: "SegmentedControl.variables.padding",
+    says: "--sc-padding on the root is that of a label",
+    about: "variable --sc-padding",
+    fixture: styled({ "--sc-padding": "3px 9px" }),
+    assert: ({ at }) => {
+      expect(computed(at(part("label")), "padding")).toBe("3px 9px");
     },
   },
   {
@@ -464,19 +492,22 @@ const lookEntries: readonly Entry[] = [
   },
   {
     ...holds,
-    id: "SegmentedControl.variables.transition",
-    says: "--sc-transition-duration and --sc-transition-timing-function on the root are those of the slide",
+    id: "SegmentedControl.variables.transition-duration",
+    says: "--sc-transition-duration on the root is that of the slide",
     about: "variable --sc-transition-duration",
-    fixture: styled({
-      "--sc-transition-duration": "0.4s",
-      "--sc-transition-timing-function": "linear",
-    }),
-    assert: ({ at }) => {
-      const mark = at(part("indicator"));
-      expect([
-        computed(mark, "transition-duration"),
-        computed(mark, "transition-timing-function"),
-      ]).toEqual(["0.4s", "linear"]);
+    fixture: styled({ "--sc-transition-duration": "0.4s" }),
+    assert: (rendered) => {
+      expect(ofTheMark(rendered, "transition-duration")).toBe("0.4s");
+    },
+  },
+  {
+    ...holds,
+    id: "SegmentedControl.variables.transition-timing-function",
+    says: "--sc-transition-timing-function on the root is that of the slide",
+    about: "variable --sc-transition-timing-function",
+    fixture: styled({ "--sc-transition-timing-function": "linear" }),
+    assert: (rendered) => {
+      expect(ofTheMark(rendered, "transition-timing-function")).toBe("linear");
     },
   },
 ];

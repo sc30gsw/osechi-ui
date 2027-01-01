@@ -162,7 +162,7 @@ const styles = stylex.create({
     },
     cursor: {
       default: tokens["--osechi-cursor-type"],
-      "[data-read-only]": "default",
+      "[data-read-only]:not(:disabled ~ *)": "default",
       ":is(:disabled ~ *)": "not-allowed",
     },
     display: "block",

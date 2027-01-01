@@ -1,8 +1,18 @@
-import { Button, createVirtualRows, Table } from "@osechi/core";
-import { For } from "solid-js";
+import { Button, createVirtualRows, Group, Table } from "@osechi/core";
+import { For, Show } from "solid-js";
 import { placeOnPage } from "#/src/section-order.ts";
 
-const plants = ["Basil", "Carrot", "Lettuce", "Mint", "Radish", "Spinach", "Tomato"] as const;
+type Plant = { name: string; care?: string };
+const plants = [
+  { name: "Basil" },
+  { name: "Carrot", care: "Thin in May" },
+  { name: "Lettuce" },
+  { name: "Mint" },
+  { name: "Radish", care: "Water every day" },
+  { name: "Spinach", care: "Sow again in June" },
+  { name: "Tomato", care: "Tie to a stake" },
+] satisfies readonly Plant[];
+const plantAt = (index: number): Plant | undefined => plants[index % plants.length];
 const keys = Array.from({ length: 5000 }, (_, index) => String(index + 1));
 const headerRows = 1;
 
@@ -46,7 +56,10 @@ export function LongTableSection() {
                 ) : (
                   <Table.Tr ref={entry.ref} aria-rowindex={entry.index + 1 + headerRows}>
                     <Table.Td>{entry.key}</Table.Td>
-                    <Table.Td>{plants[entry.index % plants.length]}</Table.Td>
+                    <Table.Td>
+                      {plantAt(entry.index)?.name}
+                      <Show when={plantAt(entry.index)?.care}>{(care) => <div>{care()}</div>}</Show>
+                    </Table.Td>
                     <Table.Td>{(entry.index % 12) + 1}</Table.Td>
                   </Table.Tr>
                 )
@@ -55,7 +68,10 @@ export function LongTableSection() {
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
-      <Button onClick={() => showRow("2500", "start")}>Show plant 2500</Button>
+      <Group>
+        <Button onClick={() => showRow("2500", "start")}>Show plant 2500</Button>
+        <Button onClick={() => showRow(String(keys.length))}>Show the last plant</Button>
+      </Group>
     </section>
   );
 }

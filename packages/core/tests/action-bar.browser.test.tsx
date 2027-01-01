@@ -35,6 +35,8 @@ afterEach(() => {
   expect(gate.finishDescribed()).toEqual([]);
 });
 
+const aTaskLater = () => new Promise((resolve) => setTimeout(resolve));
+
 function besideTheBar(view: () => JSX.Element = () => undefined) {
   const heard: string[] = [];
   const page = shown(() => (
@@ -54,6 +56,7 @@ function besideTheBar(view: () => JSX.Element = () => undefined) {
       if (within !== undefined) page.get(within).focus();
       heard.length = 0;
       await userEvent.keyboard("{Escape}");
+      await aTaskLater();
       flush();
       return [...heard];
     },
@@ -245,6 +248,43 @@ test.each([
   },
 );
 
+test("a Modal that onClose opens stays open after the Escape that asked for it, and the next one closes it", async () => {
+  const [asked, setAsked] = createSignal(false);
+  const heard: string[] = [];
+  using page = shown(() => (
+    <>
+      <ActionBar
+        opened
+        closeOnEscape
+        onClose={() => {
+          heard.push("bar");
+          setAsked(true);
+        }}
+      >
+        3 selected
+      </ActionBar>
+      <Modal
+        label="Drop the selection?"
+        opened={asked()}
+        onClose={() => {
+          heard.push("modal");
+          setAsked(false);
+        }}
+      >
+        <input data-testid="inside" />
+      </Modal>
+    </>
+  ));
+
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(() => heard).toContain("bar");
+  await atRest();
+  expect(heard, "the Modal is open").toEqual(["bar"]);
+  page.get("inside").focus();
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(() => heard).toEqual(["bar", "modal"]);
+});
+
 test("an Escape that the app prevents before the bar hears it leaves the bar open", async () => {
   const first = new AbortController();
   onTestFinished(() => first.abort());
@@ -257,18 +297,30 @@ test("an Escape that the app prevents before the bar hears it leaves the bar ope
   expect(await page.escape()).toEqual([]);
 });
 
-test("Escape after the bar has left the page does not call onClose", () => {
-  let closes = 0;
-  const page = shown(() => (
-    <ActionBar opened closeOnEscape onClose={() => (closes += 1)}>
-      3 selected
-    </ActionBar>
-  ));
+test("an Escape does not call onClose once the bar has left the page, also when it leaves right after the press", async () => {
+  const opened = () => {
+    let closes = 0;
+    const page = shown(() => (
+      <ActionBar opened closeOnEscape onClose={() => (closes += 1)}>
+        3 selected
+      </ActionBar>
+    ));
+    return { closes: () => closes, leave: () => page[Symbol.dispose]() };
+  };
   const press = () =>
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  const stays = opened();
   press();
-  expect(closes, "on the page").toBe(1);
-  page[Symbol.dispose]();
+  await aTaskLater();
+  expect(stays.closes(), "on the page").toBe(1);
+  stays.leave();
   press();
-  expect(closes, "gone").toBe(1);
+  await aTaskLater();
+  expect(stays.closes(), "gone before the press").toBe(1);
+
+  const leaves = opened();
+  press();
+  leaves.leave();
+  await aTaskLater();
+  expect(leaves.closes(), "gone right after the press").toBe(0);
 });

@@ -8,13 +8,16 @@ const keepsItsEscape = [
 
 const isKept = (on: EventTarget) => on instanceof Element && on.matches(keepsItsEscape);
 
-export function hearUnansweredEscape(pressed: () => void): () => void {
+export function hearEscapeOutsideLayers(pressed: () => void): () => void {
   const heard = new AbortController();
   window.addEventListener(
     "keydown",
     (event) => {
       if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
-      if (!event.composedPath().some(isKept)) pressed();
+      if (event.composedPath().some(isKept)) return;
+      setTimeout(() => {
+        if (!heard.signal.aborted) pressed();
+      });
     },
     { capture: true, signal: heard.signal },
   );

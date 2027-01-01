@@ -6,7 +6,7 @@ import { ActionBarPlace } from "#/src/action-bar-place.tsx";
 import { ActionBarCloseButton } from "#/src/ActionBarCloseButton.tsx";
 import { ActionBarDivider } from "#/src/ActionBarDivider.tsx";
 import type { AffixProps } from "#/src/Affix.tsx";
-import { hearUnansweredEscape } from "#/src/hear-unanswered-escape.ts";
+import { hearEscapeOutsideLayers } from "#/src/hear-escape-outside-layers.ts";
 import { Paper, type PaperProps } from "#/src/Paper.tsx";
 import {
   carrierOf,
@@ -53,7 +53,7 @@ export type ActionBarProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** Whether the bar is shown. The app owns it: `onClose` only asks for a close, and the bar stays until this is `false`. */
+    /** Whether the bar is shown. `onClose` only asks for a close, and the bar stays until this is `false`. */
     opened: boolean;
     /** Called when a press on `ActionBar.CloseButton`, or Escape with `closeOnEscape`, asks to close the bar. A change the app makes to `opened` does not call it. */
     onClose?: () => void;
@@ -75,7 +75,7 @@ export type ActionBarProps = ElementProps<
     radius?: PaperProps["radius"];
     /** Draws a border of one pixel around the bar. */
     withBorder?: boolean;
-    /** Off unless `true`: Escape calls `onClose`, wherever the focus is, but in a dialog, a dropdown, a field whose options are open, the field of an `Editable` or an element with `data-osechi-stop-propagation="true"`. It also closes a shown `Tooltip`. */
+    /** Off unless `true`: Escape calls `onClose`, wherever the focus is, but in a dialog, a dropdown, a field whose options are open, the field of an `Editable`, a `Tree` node that is being moved or an element with `data-osechi-stop-propagation="true"`. An element keeps its Escape by that attribute, not by preventing the key. The press also closes a shown `Tooltip`. */
     closeOnEscape?: boolean;
     /** What a screen reader says when the bar opens, and when this changes while it is open. Give it while the bar is closed too, so its status is on the page before the text. */
     announcement?: JSX.Element;
@@ -116,7 +116,7 @@ export function ActionBar(rawProps: ActionBarProps): JSX.Element {
   };
   createEffect(
     () => props.opened && props.closeOnEscape,
-    (hears) => (hears ? hearUnansweredEscape(context.close) : undefined),
+    (hears) => (hears ? hearEscapeOutsideLayers(context.close) : undefined),
   );
   const { root } = createParts("ActionBar", styles, props, {
     keep: [

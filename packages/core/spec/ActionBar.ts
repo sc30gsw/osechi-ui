@@ -135,10 +135,13 @@ const gapsOf = (element: Element) => {
 
 const status = ({ container }: Rendered) => container.querySelector('[role="status"]');
 
-function callsAfterEscape(within?: HTMLElement | null): readonly string[] {
+const aTaskLater = () => new Promise((resolve) => setTimeout(resolve));
+
+async function callsAfterEscape(within?: HTMLElement | null): Promise<readonly string[]> {
   calls.length = 0;
   const pressed = { key: "Escape", bubbles: true, cancelable: true };
   (within ?? document.body).dispatchEvent(new KeyboardEvent("keydown", pressed));
+  await aTaskLater();
   return [...calls];
 }
 
@@ -571,15 +574,17 @@ const howItCloses: readonly ActionBarEntry[] = [
     says: "with closeOnEscape one Escape calls onClose once, wherever the focus is, and only while the bar is open",
     about: "prop closeOnEscape",
     fixture: actionBar(listening),
-    assert: ({ at, update }) => {
-      expect(callsAfterEscape(), "on the page").toEqual(["close"]);
-      expect(callsAfterEscape(at(actionBarMember.closeButton)), "in the bar").toEqual(["close"]);
+    assert: async ({ at, update }) => {
+      expect(await callsAfterEscape(), "on the page").toEqual(["close"]);
+      expect(await callsAfterEscape(at(actionBarMember.closeButton)), "in the bar").toEqual([
+        "close",
+      ]);
       update({ opened: false, keepMounted: true });
-      expect(callsAfterEscape(), "closed").toEqual([]);
+      expect(await callsAfterEscape(), "closed").toEqual([]);
       update({ opened: true });
-      expect(callsAfterEscape(), "open again").toEqual(["close"]);
+      expect(await callsAfterEscape(), "open again").toEqual(["close"]);
       update({ closeOnEscape: undefined });
-      expect(callsAfterEscape(), "without closeOnEscape").toEqual([]);
+      expect(await callsAfterEscape(), "without closeOnEscape").toEqual([]);
     },
   }),
   holds({
@@ -590,12 +595,13 @@ const howItCloses: readonly ActionBarEntry[] = [
       field("Stops", { onKeyDown: (event: Event) => event.stopPropagation() }),
       field("Prevents", { onKeyDown: (event: Event) => event.preventDefault() }),
     ),
-    assert: (rendered) => {
-      expect(callsAfterEscape(fieldIn(rendered, "Stops")), "stopped").toEqual(["close"]);
-      expect(callsAfterEscape(fieldIn(rendered, "Prevents")), "prevented").toEqual(["close"]);
+    assert: async (rendered) => {
+      expect(await callsAfterEscape(fieldIn(rendered, "Stops")), "stopped").toEqual(["close"]);
+      expect(await callsAfterEscape(fieldIn(rendered, "Prevents")), "prevented").toEqual(["close"]);
       calls.length = 0;
       const composing = { key: "Escape", bubbles: true, isComposing: true };
       fieldIn(rendered, "Stops").dispatchEvent(new KeyboardEvent("keydown", composing));
+      await aTaskLater();
       expect(calls, "composing").toEqual([]);
     },
   }),
@@ -610,9 +616,9 @@ const howItCloses: readonly ActionBarEntry[] = [
         field("Modal"),
       ]),
     ),
-    assert: (rendered) => {
+    assert: async (rendered) => {
       for (const name of ["Keeps", "Inside", "Modal"]) {
-        expect(callsAfterEscape(fieldIn(rendered, name)), name).toEqual([]);
+        expect(await callsAfterEscape(fieldIn(rendered, name)), name).toEqual([]);
       }
     },
   }),

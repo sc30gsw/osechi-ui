@@ -85,7 +85,7 @@ export const ClosesOnEscape: Story = {
   args: { closeOnEscape: true },
   play: async ({ args }) => {
     await userEvent.keyboard("{Escape}");
-    await expect(args.onClose).toHaveBeenCalledOnce();
+    await waitFor(() => expect(args.onClose).toHaveBeenCalledOnce());
   },
 };
 
@@ -93,6 +93,7 @@ export const StaysOpenOnEscape: Story = {
   args: { closeOnEscape: false },
   play: async ({ args }) => {
     await userEvent.keyboard("{Escape}");
+    await new Promise((resolve) => setTimeout(resolve));
     await expect(args.onClose).not.toHaveBeenCalled();
   },
 };

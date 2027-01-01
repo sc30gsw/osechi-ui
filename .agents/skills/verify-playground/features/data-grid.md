@@ -11,6 +11,7 @@ The `Data grid` section draws its own `<table>` from `createDataGrid` in `@osech
 - `data-grid-row-selection` selects invoices with boxes, a click on a row, Ctrl and Shift, and never one that may not be selected.
 - `data-grid-pages` shows people in pages, selects the rows of one page, numbers the rows over all pages, and shows the first page again after a sort or a new person.
 - `data-grid-widths` changes the width of a column by a drag of its edge, on release or at once, and fits the columns to what they show.
+- `data-grid-row-order` moves a row by a drag of its handle and by the keys, and puts it back with Escape.
 - `data-grid-row-keys` moves focus over the rows with the arrow keys, Home and End, presses one with Enter, and keeps one row the tab stop when the one with focus goes.
 
 ## How to get to it (user POV)
@@ -23,6 +24,7 @@ The `Data grid` section draws its own `<table>` from `createDataGrid` in `@osech
 - Under `Choice of invoices`, press two boxes with Shift held for the second, press a row, then tick `One row at most`.
 - Under `People in pages`, press the box of the header, press `Next page`, choose `10` under `Rows on a page`, press `Balance` and press `Add a person`.
 - Under `Data grid column widths`, drag the right edge of `Name`, tick `Change the width during the drag` and drag it again, then press `Fit the columns`.
+- Under `Data grid row order`, drag the handle of a song down, press Escape during another drag, then press Space on a handle, Down and Space.
 - Press Tab until a row has focus, press Down, End, Enter and Delete, then Escape.
 
 ## Driving it with the playground's tests
@@ -38,6 +40,7 @@ Preconditions:
 - **Row selection.** `apps/playground/tests/data-grid-component.e2e.ts` drives "boxes, clicks and Shift select invoices, but not one that may not be selected".
 - **Pages.** `apps/playground/tests/data-grid-component.e2e.ts` drives "people in pages: the box takes the page, numbers go on, and a sort shows the first page".
 - **Widths.** `apps/playground/tests/data-grid-widths.e2e.ts` drives "a drag of the edge of a header shows a guide, and the width changes on release" and "the width changes during the drag, and the columns fit what they show".
+- **Row order.** `apps/playground/tests/data-grid-row-order.e2e.ts` drives "a drag of a handle moves a song, and Escape puts it back" and "the keys move a song, which keeps the focus".
 - **Row keys.** `apps/playground/tests/data-grid-component.e2e.ts` drives "the keys move over the rows, and one row stays the tab stop when the one with focus goes".
 
 ## Gotchas

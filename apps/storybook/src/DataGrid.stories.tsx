@@ -1027,3 +1027,31 @@ export const ColumnResizingRtl: Story = {
     </DirectionProvider>
   ),
 };
+
+function OrderedByHand(props: Partial<DataGridProps>) {
+  const [shown, setShown] = createSignal<readonly Person[]>(people);
+  const store = createDataGrid<Person>({
+    data: shown,
+    columns,
+    getRowId: (person) => person.id,
+    onRowOrderChange: setShown,
+    withRowNumbers: true,
+  });
+  return <DataGrid<Person> {...(props as DataGridProps<Person>)} store={store} />;
+}
+
+const namesIn = (canvasElement: HTMLElement) =>
+  [...canvasElement.querySelectorAll('tbody [data-column-id="name"]')].map(
+    (cell) => cell.textContent,
+  );
+
+export const RowsInAnOrderOfTheUser: Story = {
+  render: (args) => <OrderedByHand {...args} />,
+  play: async ({ canvas, canvasElement }) => {
+    const [first, second] = namesIn(canvasElement);
+    const [handle] = canvas.getAllByRole("button", { name: "Drag to reorder" });
+    handle?.focus();
+    await userEvent.keyboard("[Space][ArrowDown][Space]");
+    await expect(namesIn(canvasElement).slice(0, 2)).toEqual([second, first]);
+  },
+};

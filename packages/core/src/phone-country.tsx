@@ -13,12 +13,8 @@ import { ComboboxOptions } from "#/src/ComboboxOptions.tsx";
 import { ComboboxSearch } from "#/src/ComboboxSearch.tsx";
 import { createComboboxTargetProps } from "#/src/create-combobox-target-props.ts";
 import { ownStyle } from "#/src/option-field.tsx";
-import {
-  OptionsScrollArea,
-  roomForAFinger,
-  selectAsItOpens,
-  startFromTheActiveOption,
-} from "#/src/options-scroll-area.tsx";
+import { createMarkOnOpening } from "#/src/option-marks.ts";
+import { besideTheSearch, OptionsScrollArea, roomForAFinger } from "#/src/options-scroll-area.tsx";
 import { compiledClass } from "#/src/part-sources.ts";
 import { type PhoneInputCountryData, searchedCountries } from "#/src/phone-countries.ts";
 import { usePopover } from "#/src/popover-context.ts";
@@ -202,10 +198,7 @@ function CountryDropdown(props: CountriesProps) {
     preferred: searchedCountries(props.offered.preferred, search(), props.of.getCountryLabel),
     others: searchedCountries(props.offered.others, search(), props.of.getCountryLabel),
   }));
-  selectAsItOpens(store, () => {
-    startFromTheActiveOption(store);
-    return undefined;
-  });
+  createMarkOnOpening({ store, selectsFirstOnOpen: () => false, isSearching: () => false });
   createEffect(
     search,
     () => {
@@ -237,6 +230,7 @@ function CountryDropdown(props: CountriesProps) {
   return (
     <ComboboxDropdown
       hidden={props.readOnly}
+      class={props.of.searchable ? besideTheSearch(props.of.unstyled) : undefined}
       onMouseDown={(event) => {
         if (event.target !== untrack(store.searchInput)) event.preventDefault();
       }}

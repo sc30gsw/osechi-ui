@@ -36,6 +36,8 @@ afterEach(() => {
   expect(gate.finishDescribed()).toEqual([]);
 });
 
+const { NavLink } = await builtLibraries<LibraryExports>();
+
 function shown(form: () => JSX.Element, selector: string) {
   const host = document.createElement("div");
   document.body.append(host);
@@ -65,6 +67,16 @@ test.each<[string, () => JSX.Element, string]>([
   ["Button", () => <Button disabled>Save</Button>, "button"],
   ["IconButton", () => <IconButton aria-label="Save" disabled />, "button"],
   ["CloseButton", () => <CloseButton aria-label="Close" disabled />, "button"],
+  ["NavLink", () => <NavLink label="Home" href="#home" disabled />, "a"],
+  [
+    "NavLink with nested links",
+    () => (
+      <NavLink label="Home" disabled>
+        <NavLink label="Kitchen" />
+      </NavLink>
+    ),
+    "button",
+  ],
 ])("a press on a disabled %s does not press the row that holds it", async (_, field, selector) => {
   let presses = 0;
   const element = shown(() => <div onClick={() => presses++}>{field()}</div>, selector);
@@ -85,4 +97,44 @@ test("the pointer over a disabled field shows that it takes no text", async () =
   await userEvent.hover(field, { force: true });
   expect(getComputedStyle(field).cursor).toBe("not-allowed");
   expect(entered).toEqual(["in"]);
+});
+
+test("a disabled NavLink keeps every button of the mouse from its address and from a listener on the page", async () => {
+  const heard: string[] = [];
+  const listener = (event: Event) => heard.push(event.type);
+  for (const type of ["click", "auxclick"]) window.addEventListener(type, listener);
+  onTestFinished(() => {
+    for (const type of ["click", "auxclick"]) window.removeEventListener(type, listener);
+  });
+  const link = shown(() => <NavLink label="Home" href="#disabled" disabled />, "a");
+  const press = (type: string, button: number) => {
+    const event = new MouseEvent(type, { bubbles: true, button, cancelable: true });
+    link.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  expect([press("click", 0), press("auxclick", 1)], "prevented").toEqual([true, true]);
+  expect(heard, "what the page hears").toEqual([]);
+});
+
+test("a component of the app's own that calls the ref it is given draws a NavLink", () => {
+  const given: string[] = [];
+  const link = shown(
+    () => (
+      <NavLink
+        label="Home"
+        ref={(element: HTMLElement) => given.push(element.tagName)}
+        component={(props: {
+          ref: (element: HTMLAnchorElement) => void;
+          children?: JSX.Element;
+        }) => (
+          <a href="#home" ref={(element) => props.ref(element)}>
+            {props.children}
+          </a>
+        )}
+      />
+    ),
+    "a",
+  );
+  expect(link.textContent).toBe("Home");
+  expect(given).toEqual(["A"]);
 });

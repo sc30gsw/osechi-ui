@@ -1,8 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createEffect } from "solid-js";
 import { useCombobox } from "#/src/combobox-context.ts";
-import type { ComboboxStore } from "#/src/combobox-store.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import { ScrollArea } from "#/src/ScrollArea.tsx";
 import type { ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
@@ -10,6 +8,11 @@ import type { ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 const styles = stylex.create({
   area: {
     marginInlineEnd: "calc(var(--combobox-padding) * -1)",
+    minHeight: 0,
+  },
+  shared: {
+    display: { default: null, '[data-floating-height="viewport"]': "flex" },
+    flexDirection: "column",
   },
   option: {
     minHeight: {
@@ -21,6 +24,9 @@ const styles = stylex.create({
 
 export const roomForAFinger = (unstyled: boolean | undefined) =>
   unstyled ? undefined : compiledClass(styles.option);
+
+export const besideTheSearch = (unstyled: boolean | undefined) =>
+  unstyled ? undefined : compiledClass(styles.shared);
 
 type OptionsScrollAreaProps = {
   readonly maxDropdownHeight: string | number;
@@ -47,16 +53,4 @@ export function OptionsScrollArea(props: OptionsScrollAreaProps) {
       {props.children}
     </ScrollArea.Autosize>
   );
-}
-
-export function startFromTheActiveOption(store: ComboboxStore) {
-  store.updateSelectedOptionIndex("active", { scrollIntoView: true, skipIfPending: true });
-}
-
-export function selectAsItOpens(store: ComboboxStore, onOpened: () => (() => void) | undefined) {
-  createEffect(store.dropdownOpened, (opened) => {
-    if (opened) return onOpened();
-    const resetting = setTimeout(() => store.resetSelectedOption());
-    return () => clearTimeout(resetting);
-  });
 }

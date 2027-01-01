@@ -1,6 +1,6 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, expect, onTestFinished, test } from "vite-plus/test";
 import { Input } from "#/dist/index.js";
 import {
   openSolidDiagnosticsGate,
@@ -82,4 +82,43 @@ test("a change of the value of an Input with component select calls its ref no s
   expect(seen).toEqual([host.querySelector("select")]);
   dispose();
   host.remove();
+});
+
+test("an Input with component select and no default starts at its first option, also beside one whose value is the word undefined", () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Input component="select" aria-label="Kind">
+        <option value="null">Null</option>
+        <option value="undefined">Undefined</option>
+      </Input>
+    ),
+    host,
+  );
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
+  flush();
+  expect(host.querySelector("select")?.value).toBe("null");
+});
+
+test("an Input with component select shows its value and not its defaultValue when it has both", () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const dispose = render(
+    () => (
+      <Input component="select" aria-label="City" value="kobe" defaultValue="nara">
+        <option value="nara">Nara</option>
+        <option value="kobe">Kobe</option>
+      </Input>
+    ),
+    host,
+  );
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
+  flush();
+  expect(host.querySelector("select")?.value).toBe("kobe");
 });

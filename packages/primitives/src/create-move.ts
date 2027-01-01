@@ -11,16 +11,17 @@ import type { MaybeAccessor } from "#/src/types.ts";
 
 /** What to ask before a drag, and to call when it starts and once it is over. Each is read when it is called. */
 export type MoveHandlers = ShouldStart & {
-  onScrubStart?: () => void;
+  onScrubStart?: (position: MovePosition | undefined) => void;
   onScrubEnd?: () => void;
 };
 
 export type MoveReturn<E extends Element> = ScrubReturn<E>;
 
-function positionIn(element: Element, point: Point): MovePosition | undefined {
+function positionIn(element: Element, point: Point, isRtl: boolean): MovePosition | undefined {
   const { left, top, width, height } = element.getBoundingClientRect();
   if (width === 0 || height === 0) return undefined;
-  return clampMovePosition({ x: (point.x - left) / width, y: (point.y - top) / height });
+  const { x, y } = clampMovePosition({ x: (point.x - left) / width, y: (point.y - top) / height });
+  return { x: isRtl ? 1 - x : x, y };
 }
 
 /**
@@ -30,10 +31,11 @@ function positionIn(element: Element, point: Point): MovePosition | undefined {
  * also when the pointer leaves the element. With `dir` as `rtl`, `x` counts from the right. An
  * element with no width or no height gives no position.
  *
- * `onScrubStart` runs at the press. When the button or the finger lifts, or the browser cancels
- * the touch, `onChange` gets the last position if it still waits, and `onScrubEnd` runs in a task
- * after it, so it reads the state that `onChange` set. When a branch takes the element away during
- * a drag, the drag ends there and `onScrubEnd` runs. Once the owner is disposed, nothing is called.
+ * `onScrubStart` runs at the press and gets its position, or `undefined` when the element gives
+ * none. When the button or the finger lifts, or the browser cancels the touch, `onChange` gets the
+ * last position if it still waits, and `onScrubEnd` runs in a task after it, so it reads the state
+ * that `onChange` set. When a branch takes the element away during a drag, the drag ends there and
+ * `onScrubEnd` runs. Once the owner is disposed, nothing is called.
  * A callback that throws does not stop the ones after it. An error thrown as the element goes away
  * is caught by the `<Errored>` around the hook, and any other reaches the window.
  *
@@ -65,12 +67,14 @@ export function createMove<E extends Element = Element>(
       givesTheReleasePoint: false,
     },
     (name, element, point) => {
-      if (name === "start") handlers?.onScrubStart?.();
-      if (name === "end") handlers?.onScrubEnd?.();
-      const position = name === "change" ? positionIn(element, point) : undefined;
-      if (!position) return;
+      if (name === "end") {
+        handlers?.onScrubEnd?.();
+        return;
+      }
       const isRtl = optionIfLoaded(() => dir) === "rtl";
-      onChange({ x: isRtl ? 1 - position.x : position.x, y: position.y });
+      const position = positionIn(element, point, isRtl);
+      if (name === "start") handlers?.onScrubStart?.(position);
+      else if (position) onChange(position);
     },
   );
 }

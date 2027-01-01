@@ -10,7 +10,6 @@ export type TypedText = {
 };
 
 type PinFieldsProps = {
-  readonly autoFocus?: boolean;
   readonly ref?: unknown;
 };
 
@@ -72,9 +71,7 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
   );
   onSettled(() => {
     setTimeout(() => {
-      if (left) return;
-      if (hearsFrom === untilTheTextIsRead) readTypedEarly();
-      else if (props.autoFocus && hearsFrom === beforeAnyEvent) inputs[0]?.focus();
+      if (!left) readEarly();
     });
   });
   return {

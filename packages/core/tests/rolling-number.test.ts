@@ -41,6 +41,11 @@ describe("rollingSlots", () => {
     );
   });
 
+  it("writes a number that JavaScript writes with an exponent in full", () => {
+    const text = (to: number) => shownText(rollingSlots({ from: 0, to }, plain));
+    expect([-1.5e-7, 2.5e21].map(text)).toEqual(["-0.00000015", "2500000000000000000000"]);
+  });
+
   it("turns each digit from the one the old number had at its place to the one the new number has, within the two turns of the strip", async (context) => {
     await assertProperty(
       context,

@@ -15,7 +15,6 @@ type PinCellsProps = {
   readonly type: PinType;
   readonly manageFocus: boolean;
   readonly readOnly?: boolean;
-  readonly autoFocus?: boolean;
   readonly inputMode?: string;
   readonly ref?: unknown;
 };

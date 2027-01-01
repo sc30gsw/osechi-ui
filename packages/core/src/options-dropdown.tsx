@@ -10,7 +10,7 @@ import {
 } from "#/src/combobox-data.ts";
 import { useCombobox } from "#/src/combobox-context.ts";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
-import { ComboboxDropdown } from "#/src/ComboboxDropdown.tsx";
+import { ComboboxDropdown, type ComboboxDropdownProps } from "#/src/ComboboxDropdown.tsx";
 import { ComboboxEmpty } from "#/src/ComboboxEmpty.tsx";
 import { ComboboxGroup } from "#/src/ComboboxGroup.tsx";
 import { ComboboxOption } from "#/src/ComboboxOption.tsx";
@@ -19,7 +19,7 @@ import { iconBox } from "#/src/headless-look.ts";
 import { itemsOf } from "#/src/options-filter.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
-import { ScrollArea } from "#/src/ScrollArea.tsx";
+import { OptionsScrollArea } from "#/src/options-scroll-area.tsx";
 import type { ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 
 const styles = stylex.create({
@@ -62,6 +62,11 @@ export type OptionLook<Value extends ComboboxOptionValue> = {
   readonly renderOption?: (rendered: RenderedOption<Value>) => JSX.Element;
 };
 
+export type DropdownBody = {
+  readonly padding?: ComboboxDropdownProps["p"];
+  readonly render: (nothingFoundMessage: () => JSX.Element) => JSX.Element;
+};
+
 type OptionsDropdownProps<Value extends ComboboxOptionValue> = {
   readonly data: ParsedComboboxData<Value, JSX.Element>;
   readonly look: OptionLook<Value>;
@@ -69,11 +74,12 @@ type OptionsDropdownProps<Value extends ComboboxOptionValue> = {
   readonly hidden?: boolean;
   readonly multiple?: boolean;
   readonly search?: JSX.Element;
+  readonly body?: DropdownBody | undefined;
   readonly nothingFoundMessage: JSX.Element;
   readonly labelledBy: string | undefined;
   readonly label: string | undefined;
   readonly unstyled: boolean | undefined;
-  readonly withScrollArea: boolean;
+  readonly withScrollArea: boolean | undefined;
   readonly maxDropdownHeight: string | number;
   readonly scrollAreaProps: Omit<ScrollAreaAutosizeProps, "children"> | undefined;
 };
@@ -188,8 +194,20 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
       </Show>
     </>
   );
+  const area = () => (
+    <Show when={props.withScrollArea !== false} fallback={list()}>
+      <OptionsScrollArea
+        maxDropdownHeight={props.maxDropdownHeight}
+        class={props.unstyled ? undefined : compiledClass(styles.area)}
+        {...props.scrollAreaProps}
+      >
+        {list()}
+      </OptionsScrollArea>
+    </Show>
+  );
   return (
     <ComboboxDropdown
+      p={props.unstyled ? undefined : props.body?.padding}
       hidden={props.hidden || (isEmpty() && !hasSearch() && !rendersSomething(message()))}
       class={hasSearch() && !props.unstyled ? compiledClass(styles.shared) : undefined}
       onMouseDown={(event) => {
@@ -197,21 +215,8 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
       }}
     >
       {search()}
-      <Show when={props.withScrollArea} fallback={list()}>
-        <ScrollArea.Autosize
-          mah={
-            combobox.floatingHeight() === "viewport"
-              ? "var(--combobox-floating-options-max-height)"
-              : props.maxDropdownHeight
-          }
-          type="scroll"
-          scrollbarSize="var(--combobox-padding)"
-          offsetScrollbars="y"
-          class={props.unstyled ? undefined : compiledClass(styles.area)}
-          {...props.scrollAreaProps}
-        >
-          {list()}
-        </ScrollArea.Autosize>
+      <Show when={props.body !== undefined} fallback={area()}>
+        {props.body?.render(message)}
       </Show>
     </ComboboxDropdown>
   );

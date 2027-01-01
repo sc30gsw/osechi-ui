@@ -96,3 +96,10 @@ export function HeaderCell<Data extends RowData>(props: HeaderCellProps<Data>): 
     </Show>
   );
 }
+
+export function HeaderFiller(props: {
+  readonly part: (name: "th") => Pick<ComponentProps<"td">, "class" | "style">;
+}): JSX.Element {
+  const filler = props.part("th");
+  return <td {...filler} aria-hidden="true" data-resize-buffer="" />;
+}

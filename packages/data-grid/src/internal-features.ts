@@ -1,5 +1,6 @@
 import {
   columnPinningFeature,
+  columnResizingFeature,
   columnSizingFeature,
   columnVisibilityFeature,
   createPaginatedRowModel,
@@ -38,6 +39,7 @@ export const dataGridFeatures = {
   columnMeta: {} as DataGridColumnMeta,
   coreRowModel: createReusingRowModel,
   columnPinningFeature,
+  columnResizingFeature,
   columnSizingFeature,
   columnVisibilityFeature,
   paginatedRowModel: createPageOfRows,

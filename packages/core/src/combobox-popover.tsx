@@ -133,6 +133,7 @@ export function ComboboxPopover<
     compiled: {},
     props,
     theme: useTheme(),
+    context: () => undefined,
     carried: () => undefined,
     staticClasses: useStaticClasses(),
     isHeadless: isHeadlessLook(),

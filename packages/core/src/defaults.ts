@@ -36,11 +36,16 @@ export type ControlledKey = keyof ControlledProps<unknown>;
 export type ElementKey =
   | "avatar"
   | "bottomSection"
+  | "bullet"
   | "children"
   | "chevron"
   | "cite"
   | "description"
   | "error"
+  | "firstIcon"
+  | "lastIcon"
+  | "nextIcon"
+  | "previousIcon"
   | "icon"
   | "label"
   | "leftSection"
@@ -48,9 +53,11 @@ export type ElementKey =
   | "nothingFoundMessage"
   | "offLabel"
   | "onLabel"
+  | "opposite"
   | "quaternaryText"
   | "rightSection"
   | "secondaryText"
+  | "separator"
   | "success"
   | "tertiaryText"
   | "thumbChildren"
@@ -64,10 +71,15 @@ const unfilled = {
   onChange: true,
   avatar: true,
   bottomSection: true,
+  bullet: true,
   children: true,
   cite: "text",
   description: true,
   error: true,
+  firstIcon: true,
+  lastIcon: true,
+  nextIcon: true,
+  previousIcon: true,
   icon: true,
   label: true,
   leftSection: true,
@@ -75,10 +87,12 @@ const unfilled = {
   nothingFoundMessage: true,
   offLabel: true,
   onLabel: true,
+  opposite: true,
   quaternaryText: true,
   rightSection: true,
   secondaryText: true,
   chevron: true,
+  separator: "text",
   success: true,
   tertiaryText: true,
   thumbChildren: true,
@@ -138,6 +152,7 @@ type DefaultsFor<P, D> = {
 export type Family = readonly {
   readonly component: string;
   readonly props?: readonly string[];
+  readonly except?: readonly string[];
 }[];
 
 type DefaultsGiven = {
@@ -238,7 +253,7 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   const familyEntryOf = (member: Family[number]) =>
     Object.fromEntries(
       Object.entries(entryOf(member.component)).filter(
-        ([key]) => member.props?.includes(key) ?? true,
+        ([key]) => (member.props?.includes(key) ?? true) && !member.except?.includes(key),
       ),
     );
   const entries = () => [

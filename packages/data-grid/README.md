@@ -76,6 +76,42 @@ const store = createDataGrid({
 
 The icon of a column that is not sorted shows only while the pointer or keyboard focus is on its header. `sortIndicator="always"` shows it all the time, and `sortIndicatorPosition="inline"` puts it beside the label. A header that can sort is a button, so do not put a control in its `header`.
 
+## Rows in an order of the user
+
+With `onRowOrderChange` each row has a handle. A drag of it moves the row, with a mouse or a finger. The function receives every record in the new order.
+
+```tsx
+const [songs, setSongs] = createSignal(allSongs);
+const store = createDataGrid({
+  data: songs,
+  columns,
+  getRowId: (song) => song.id,
+  onRowOrderChange: setSongs,
+});
+```
+
+- Space or Enter on a handle picks the row up, the arrows move it, and Space or Enter drops it. Escape puts it back.
+- Alt with Up or Down moves the row that has focus by one place.
+- A screen reader hears each step. `labels.rowMoved` gives the sentence in another language.
+- No column sorts then, since the order is the user's. A grid with `getSubRows` has no handles.
+- On a page the row moves among the rows of that page.
+
+## Files, print and copy
+
+`exportToCsv`, `exportToExcel`, `exportToPrint` and `copyToClipboard` take the table of the store. The rows go out in the order of the sorting, without the boxes and the row numbers.
+
+```tsx
+<button onClick={() => exportToCsv(store.table, { fileName: "parts", rows: "selected" })}>
+  Save the selected parts
+</button>
+```
+
+- `rows` is `all`, `selected` or `page`, and `columns` is `visible`, `all` or a list of ids.
+- `valueFormatter` writes a value as text. A value goes out as the column reads it, not as its cell shows it.
+- `meta: { disableExport: true }` keeps a column out.
+- `formatCsv` gives the text without a file.
+- A spreadsheet runs a text that starts with `=`, `+`, `-` or `@` as a formula. When other people wrote the text, put `'` before it in `valueFormatter`.
+
 ## Rows by keyboard
 
 Tab enters the rows at one of them: the row that had focus last, or the first. A key works while a row itself has focus, not a control in it.

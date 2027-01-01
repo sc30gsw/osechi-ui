@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { Show } from "solid-js";
+import { merge, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { useInputMessages, wrapperSize } from "#/src/input-wrapper-context.ts";
@@ -16,6 +16,8 @@ import {
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
+import { useTheme } from "#/src/theme-context.ts";
+import { themeEntryOf } from "#/src/theme-entry.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
@@ -30,7 +32,7 @@ const styles = stylex.create({
     overflowWrap: "break-word",
   },
   required: {
-    color: tokens["--osechi-color-text"],
+    color: `var(--input-asterisk-color, ${tokens["--osechi-color-error"]})`,
     marginInlineStart: "0.1875rem",
   },
 });
@@ -39,6 +41,9 @@ export type InputLabelProps<T extends ValidComponent = "label"> = PolymorphicPro
   T,
   typeof styles,
   {
+    /** The element to render. `div` suits a label of several inputs, and takes no `for`. `component` wins over it. */
+    labelElement?: "label" | "div";
+    /** Shows an asterisk after the label, in the colour of an error or of `--input-asterisk-color`. */
     required?: boolean;
     size?: VariableProp<typeof inputLabelVariables, "input-label-size", ScaleValue<"font-size">>;
     children?: JSX.Element;
@@ -50,15 +55,25 @@ const defaults = defaultsOf<InputLabelProps>(inputLabelVariables)({
   required: false,
 });
 
+function elementOf(props: Pick<InputLabelProps, "labelElement">) {
+  const theme = useTheme();
+  return {
+    get component() {
+      const { component, labelElement } = themeEntryOf(theme(), "InputLabel").defaultProps;
+      return props.labelElement ?? component ?? labelElement;
+    },
+  };
+}
+
 export function InputLabel<T extends ValidComponent = "label">(
   props: InputLabelProps<T>,
 ): JSX.Element;
 export function InputLabel(props: InputLabelProps): JSX.Element;
 export function InputLabel<T extends ValidComponent = "label">(rawProps: InputLabelProps<T>) {
-  const props = withDefaults(defaults, rawProps, wrapperSize);
+  const props = withDefaults(defaults, rawProps, () => merge(wrapperSize(), elementOf(rawProps)));
   const messages = useInputMessages();
   const { root, part } = createParts(inputLabelVariables, styles, props, {
-    keep: ["children", "required", "size"],
+    keep: ["children", "labelElement", "required", "size"],
     variables: { "input-label-size": "size" },
     mod: () => [sizeMod(props.size), { required: props.required }],
     carried: messages?.carry({ root: "label", required: "required" }),

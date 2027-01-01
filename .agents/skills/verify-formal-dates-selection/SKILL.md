@@ -47,7 +47,7 @@ When a kernel or a model changes, run `node scripts/check-model-guards.ts formal
 
 ## What this does not check
 
-- A picker component. The model calls the kernel alone, so the model itself writes a requested value back for a picker that holds its own, and says by hand what such a picker asks for when its type changes. `packages/dates/src/internal-picker-selection.ts` does both for `DatePicker`, `MonthPicker` and `YearPicker`, and `packages/core/tests/date-picker.browser.test.tsx` and `packages/core/tests/period-pickers.browser.test.tsx` press the components.
+- A picker component. The model calls the kernel alone, so the model itself writes a requested value back for a picker that holds its own, and says by hand what such a picker asks for when its type changes. `packages/dates/src/internal-picker-selection.ts` does both for `DatePicker`, `WeekPicker`, `MonthPicker`, `QuarterPicker` and `YearPicker`, and `packages/core/tests/date-picker.browser.test.tsx`, `packages/core/tests/week-picker.browser.test.tsx` and `packages/core/tests/period-pickers.browser.test.tsx` press the components.
 - A picker of days, quarters or years. The model runs the kernel for months only, over three months. `packages/dates/tests/internal-selection.test.ts` holds the others.
 - A preset or a value from the app that is out of order, is a range inside one period, or holds a period twice. A preset is asked for as it is.
 - A pick from a value with a time, which no test holds.

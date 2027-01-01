@@ -1,3 +1,5 @@
+import { isNumberLike } from "#/src/is-number-like.ts";
+
 type ModValue = string | number | boolean | null | undefined;
 
 export type BoxMod = string | Readonly<Record<string, ModValue>> | readonly BoxMod[];
@@ -43,20 +45,8 @@ export function modAttributes(mod: unknown): ModAttributes {
   return Object.fromEntries(Object.entries(mod).flatMap(([key, value]) => entry(key, value)));
 }
 
-const numberOrLength =
-  /^[+-]?(\d*\.)?\d+(%|px|em|rem|ex|ch|lh|rlh|vw|vh|vmin|vmax|vb|vi|svw|svh|lvw|lvh|dvw|dvh|cm|mm|in|pt|pc|q|cqw|cqh|cqi|cqb|cqmin|cqmax)?$/;
-
-function readsAsANumber(size: string): boolean {
-  if (size.startsWith("calc(") || size.startsWith("var(")) return true;
-  if (size.includes(" ") && size.trim() !== "") return true;
-  return size
-    .trim()
-    .split(/\s+/)
-    .every((value) => numberOrLength.test(value));
-}
-
 export function sizeMod(size: unknown): BoxMod {
-  return { size: typeof size === "string" && !readsAsANumber(size) ? size : undefined };
+  return { size: typeof size === "string" && !isNumberLike(size) ? size : undefined };
 }
 
 export function boxAttributes(

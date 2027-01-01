@@ -300,3 +300,120 @@ test.each([
     expect(document.querySelector("textarea")?.style.height).toMatch(height);
   },
 );
+
+test("each button of an Editable leaves the form around it unsent", async () => {
+  const sent: string[] = [];
+  using page = shown(() => (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        sent.push("sent");
+      }}
+    >
+      <Editable aria-label="Drink" data-testid="target" defaultValue="Tea">
+        <Editable.Preview />
+        <Editable.Input />
+        <Editable.EditTrigger>Edit</Editable.EditTrigger>
+        <Editable.SubmitTrigger>Save</Editable.SubmitTrigger>
+        <Editable.CancelTrigger>Cancel</Editable.CancelTrigger>
+      </Editable>
+    </form>
+  ));
+  const press = async (name: string) => {
+    const button = [...page.get("target").querySelectorAll("button")].find(
+      ({ textContent }) => textContent === name,
+    );
+    if (button === undefined) throw new Error(`no button ${name}`);
+    await userEvent.click(button);
+  };
+  await press("Edit");
+  await expect.poll(field).not.toBeNull();
+  await press("Cancel");
+  await expect.poll(field).toBeNull();
+  await press("Edit");
+  await expect.poll(field).not.toBeNull();
+  await press("Save");
+  await expect.poll(field).toBeNull();
+  expect(sent).toEqual([]);
+});
+
+test("Escape gives the focus back after the app refused to end the edit when the field was left", async () => {
+  const [editing, setEditing] = createSignal(true);
+  const asked: boolean[] = [];
+  using page = shown(() => (
+    <>
+      <Editable
+        aria-label="Drink"
+        data-testid="target"
+        defaultValue="Tea"
+        editing={editing()}
+        onEditingChange={(next) => {
+          asked.push(next);
+          if (asked.length > 1) setEditing(next);
+        }}
+      />
+      <button data-testid="outside" type="button">
+        Outside
+      </button>
+    </>
+  ));
+  await expect.poll(() => document.activeElement === field()).toBe(true);
+  await userEvent.click(page.get("outside"));
+  await expect.poll(() => asked).toEqual([false]);
+  field()?.focus();
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(field).toBeNull();
+  await expect.poll(() => document.activeElement === preview()).toBe(true);
+});
+
+test("a preview that has the focus while the window is left starts no edit when the user comes back", () => {
+  using _page = shown(() => (
+    <Editable activationMode="focus" aria-label="Drink" defaultEditing defaultValue="Tea" />
+  ));
+  flush();
+  field()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  flush();
+  expect(document.activeElement).toBe(preview());
+  preview()?.dispatchEvent(new FocusEvent("blur"));
+  preview()?.dispatchEvent(new FocusEvent("focus"));
+  flush();
+  expect(field()).toBeNull();
+});
+
+test("a cancel and a save that the app refuses leave the form around the Editable unsent", async () => {
+  const sent: string[] = [];
+  using page = shown(() => (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        sent.push("sent");
+      }}
+    >
+      <Editable aria-label="Drink" defaultValue="Tea" editing>
+        <Editable.Input />
+        <Editable.SubmitTrigger data-testid="save">Save</Editable.SubmitTrigger>
+        <Editable.CancelTrigger data-testid="cancel">Cancel</Editable.CancelTrigger>
+      </Editable>
+    </form>
+  ));
+  await userEvent.click(page.get("save"));
+  await userEvent.click(page.get("cancel"));
+  expect(field()).not.toBeNull();
+  expect(sent).toEqual([]);
+});
+
+test("the preview of an Editable named by an aria-label alone has no aria-labelledby", () => {
+  using _page = shown(() => <Editable aria-label="Drink" defaultValue="Tea" />);
+  expect(preview()?.hasAttribute("aria-labelledby")).toBe(false);
+});
+
+test.each([
+  [true, "none"],
+  [false, "both"],
+])("with autosize %s a user can resize the textarea of an Editable: %s", (autosize, resize) => {
+  using _page = shown(() => (
+    <Editable aria-label="Note" autosize={autosize} defaultEditing multiline />
+  ));
+  const textarea = document.querySelector("textarea");
+  expect(textarea && getComputedStyle(textarea).resize).toBe(resize);
+});

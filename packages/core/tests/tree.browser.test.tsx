@@ -427,3 +427,33 @@ test("a move by the keyboard names a node without what is hidden, and an undefin
   expect(told).toContain("Picked up readme.md.");
   expect(told).toContain("readme.md before package.json");
 });
+
+test("Tab reaches the row that the app selects in a tree of FlatTreeNode", async () => {
+  using page = flatPage();
+  await page.settled();
+  expect(page.tabStops()).toEqual(["src"]);
+  page.store.select("readme.md");
+  await page.settled();
+  expect(page.tabStops()).toEqual(["readme.md"]);
+});
+
+test("renderNode of a FlatTreeNode is given its level, its store and whether it is open and has children", async () => {
+  using page = flatPage({
+    store: { initialExpandedState: { src: true }, initialSelectedState: ["src"] },
+    node: {
+      renderNode: (row) => (
+        <span>
+          {JSON.stringify([
+            row.level,
+            row.expanded,
+            row.hasChildren,
+            row.store.selectedState().length,
+          ])}
+        </span>
+      ),
+    },
+  });
+  await page.settled();
+  expect(page.get("src").textContent).toBe("[1,true,true,1]");
+  expect(page.get("src/index.ts").textContent).toBe("[2,false,false,1]");
+});

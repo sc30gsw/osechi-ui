@@ -32,6 +32,8 @@ export const treeFixtures = {
       selectOnClick: true,
       renderNode: () => "Node",
       flatData: [],
+      parent: "src",
+      expanded: true,
     },
     rendersWith: ["node", "level", "parent", "hasChildren", "expanded", "store"],
     keptStyle: { "--tree-level": "2" },

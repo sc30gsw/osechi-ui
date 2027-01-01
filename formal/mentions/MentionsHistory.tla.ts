@@ -47,6 +47,10 @@ const edit = (text: Text, typedAt: number | undefined) => {
   if (kept !== shownBefore + (shownBefore.endsWith(text) ? "" : text)) {
     throw new Error("anEditIsKeptAfterWhatWasShownAndTheTextsAheadAreDropped");
   }
+  const isTakenBack = isOneRun && shownBefore.endsWith(text);
+  if (isTyping !== (typedAt !== undefined && !isTakenBack)) {
+    throw new Error("aTypedTextIsOneThatMoreTypingGoesOnWith");
+  }
 };
 
 export const type = (text: Text) => edit(text, lastTyped + 1);
@@ -70,6 +74,10 @@ const stepped = (way: "undo" | "redo"): (HistoryStep & { history: History }) | u
 export const undo = () => {
   const step = stepped("undo");
   hasBegun = true;
+  const before = kept.slice(0, held === kept.charAt(at) ? at : at + 1);
+  if ((step?.value ?? "") !== before.slice(-1)) {
+    throw new Error("anUndoShowsTheTextBeforeWhileThereIsOne");
+  }
   if (step === undefined) return;
   const from = held;
   if (stepIn(step.history, "redo")?.value !== from) {

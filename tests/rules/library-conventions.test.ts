@@ -68,6 +68,8 @@ const stylesFactory = "stylex.create";
 const containerPart = "container";
 const variablesOption = "variables";
 const keepOption = "keep";
+const rootVariablesHelper = "rootVariablesOf";
+const resolverModule = "packages/core/src/vars-resolver.ts";
 const colorPropsType = "ColorProps";
 const colorPropsFile = "packages/core/src/colors.ts";
 const colorOption = "color";
@@ -545,23 +547,48 @@ function ownPropNames(ownProps: ts.TypeNode | undefined): OwnPropNames {
   };
 }
 
+function objectBehind(expression: ts.Expression): ts.ObjectLiteralExpression | undefined {
+  if (ts.isObjectLiteralExpression(expression)) return expression;
+  if (ts.isPropertyAccessExpression(expression)) {
+    const option = optionOf(expression.expression, expression.name.text);
+    return option && objectBehind(option);
+  }
+  if (ts.isCallExpression(expression) && expression.expression.getText() === rootVariablesHelper) {
+    const given = expression.arguments.at(-1);
+    return given && objectBehind(given);
+  }
+  if (!ts.isIdentifier(expression)) return undefined;
+  const declaration = symbolOf(librarySources, expression)?.declarations?.[0]?.resolve();
+  return declaration !== undefined &&
+    ts.isVariableDeclaration(declaration) &&
+    declaration.initializer !== undefined
+    ? objectBehind(declaration.initializer)
+    : undefined;
+}
+
+const propertiesOf = (object: ts.ObjectLiteralExpression): ts.ObjectLiteralElementLike[] =>
+  object.properties.flatMap((property) => {
+    const spread = ts.isSpreadAssignment(property) ? objectBehind(property.expression) : undefined;
+    return spread === undefined ? [property] : propertiesOf(spread);
+  });
+
 function optionOf(argument: ts.Expression | undefined, name: string): ts.Expression | undefined {
-  if (argument === undefined || !ts.isObjectLiteralExpression(argument)) return undefined;
-  const option = argument.properties.find((property) => staticPropertyName(property) === name);
+  const object = argument && objectBehind(argument);
+  const option =
+    object && propertiesOf(object).findLast((property) => staticPropertyName(property) === name);
   return option && ts.isPropertyAssignment(option) ? option.initializer : undefined;
 }
 
 function propsKeptBy(argument: ts.Expression): string[] {
   const given = optionOf(argument, variablesOption);
+  const variables = given && objectBehind(given);
   const kept = optionOf(argument, keepOption);
   return [
-    ...(given && ts.isObjectLiteralExpression(given)
-      ? given.properties.flatMap((property) =>
-          ts.isPropertyAssignment(property) && ts.isStringLiteral(property.initializer)
-            ? [property.initializer.text]
-            : [],
-        )
-      : []),
+    ...(variables ? propertiesOf(variables) : []).flatMap((property) =>
+      ts.isPropertyAssignment(property) && ts.isStringLiteral(property.initializer)
+        ? [property.initializer.text]
+        : [],
+    ),
     ...(kept ? keysNamedBy(kept) : []),
   ];
 }
@@ -1633,7 +1660,7 @@ function analysis() {
 }
 
 test(
-  "a component's defaults have one source: each withDefaults call of the library takes a Defaults that defaultsOf made, whose type gives one literal for each prop, and merges it into the first parameter of a component's implementation or of a library function such an implementation passes its own first parameter to; each default is a prop of that component, and a variable that holds a Defaults is read only as the first argument of withDefaults, so the controls read every default from the type at those calls",
+  "a component's defaults have one source: each withDefaults call of the library takes a Defaults that defaultsOf made, whose type gives one literal for each prop, and merges it into the first parameter of a component's implementation or of a library function such an implementation passes its own first parameter to; each default is a prop of that component, and a variable that holds a Defaults is read only as the first argument of withDefaults or by the component's varsResolver, so the controls read every default from the type at those calls",
   { tags: ["rule:component-defaults-props-defaultsof"], timeout: 60_000 },
   () => {
     const { program, components: analysedComponents } = analysis();
@@ -1688,18 +1715,42 @@ test(
         calls.some((call) => calledDeclaration(program, call) === fn)
       );
     };
+    const isOfTheResolver = (node: ts.Node | undefined) =>
+      node !== undefined && relativePath(fileOf(node)) === resolverModule;
+    const fillsForTheResolver = new Set(
+      sources
+        .filter(isOfTheResolver)
+        .flatMap(descendants)
+        .filter(ts.isCallExpression)
+        .map((call) => calledDeclaration(program, call)),
+    );
+    const isReadByTheResolver = (node: ts.Identifier) => {
+      const fn = findAncestor(node, ts.isFunctionDeclaration);
+      return (
+        isOfTheResolver(node) ||
+        (fn !== undefined && fileOf(fn) === sharedDefaults && fillsForTheResolver.has(fn)) ||
+        (ts.isCallExpression(node.parent) &&
+          isOfTheResolver(calledDeclaration(program, node.parent)))
+      );
+    };
     const isMerged = (node: ts.Identifier) =>
       ts.isCallExpression(node.parent) &&
       node.parent.arguments[0] === node &&
       isWithDefaults(program, node.parent);
     const readElsewhere = holding
-      .filter((node) => !isDeclaredHere(node) && !isMerged(node) && !isInWithDefaults(node))
+      .filter(
+        (node) =>
+          !isDeclaredHere(node) &&
+          !isMerged(node) &&
+          !isInWithDefaults(node) &&
+          !isReadByTheResolver(node),
+      )
       .map((node) =>
         ts.isImportSpecifier(node.parent) ||
         ts.isExportSpecifier(node.parent) ||
         ts.isImportClause(node.parent)
           ? `${where(node)}: ${node.text} is a Defaults ${ts.isExportSpecifier(node.parent) ? "exported" : "imported"} here. A component's defaults are declared in its own module, by defaultsOf of its own props type, and merged there, so the controls and a reader find them beside the component; declare them there instead of sharing them across modules.`
-          : `${where(node)}: ${node.text} holds a Defaults and is read here, not as the first argument of withDefaults, so whatever it gives the component is a default the controls cannot see. Read the defaults from the props withDefaults returns.`,
+          : `${where(node)}: ${node.text} holds a Defaults and is read here, neither as the first argument of withDefaults nor for the component's varsResolver, so whatever it gives the component is a default the controls cannot see. Read the defaults from the props withDefaults returns.`,
       );
 
     expect(calls.length).toBeGreaterThan(0);

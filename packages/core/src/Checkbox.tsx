@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, merge, Show } from "solid-js";
+import { createEffect, createMemo, Show } from "solid-js";
 import { agentRef } from "#/src/agent-fields.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -16,7 +16,7 @@ import {
 import { inlineControlRings } from "#/src/inline-control-rings.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { inlineControlLook } from "#/src/inline-control-look.ts";
-import { isNamedSize } from "#/src/named-size.ts";
+import { unnamedSize } from "#/src/named-size.ts";
 import {
   type CheckboxIconComponent,
   type CheckboxSize,
@@ -338,7 +338,7 @@ const rootVariables = rootVariablesOf(checkboxVariables, defaults, {
     "checkbox-icon-color": "iconColor",
     "checkbox-label-size": "size",
     "checkbox-radius": "radius",
-    "checkbox-size": ({ size }) => (isNamedSize(size) ? undefined : size),
+    "checkbox-size": ({ size }) => unnamedSize(size),
   },
   color: {
     variants: checkboxVariants,
@@ -357,11 +357,6 @@ export function Checkbox(rawProps: CheckboxProps) {
   const group = useCheckboxGroup();
   const field = createInlineField(props);
   const size = () => props.size ?? group?.size() ?? undefined;
-  const sized = merge(props, {
-    get size() {
-      return size();
-    },
-  });
   const groupValue = () => valueInAForm(props.value);
   const disabled = () => props.disabled === true || group?.locks(groupValue()) === true;
   const held = () => group?.has(groupValue()) ?? props.checked ?? undefined;
@@ -378,7 +373,7 @@ export function Checkbox(rawProps: CheckboxProps) {
     held,
     isPartly: () => props.indeterminate,
   });
-  const { root, part } = createParts(checkboxVariables, styles, sized, {
+  const { root, part } = createParts(checkboxVariables, styles, props, {
     control: "input",
     ring: inlineControlRings,
     owns: isTheType,
@@ -386,7 +381,12 @@ export function Checkbox(rawProps: CheckboxProps) {
       "aria-invalid": () => (field.isInvalid() ? ("true" as const) : undefined),
     },
     keep: [...inlineFieldKeys, "icon", "indeterminate", "withErrorStyles"],
-    ...rootVariables,
+    variables: {
+      ...rootVariables.variables,
+      "checkbox-label-size": size,
+      "checkbox-size": () => unnamedSize(size()),
+    },
+    color: rootVariables.color,
     mod: () => [
       sizeMod(size()),
       { checked: held() === true || props.checked === true, labelPosition: props.labelPosition },

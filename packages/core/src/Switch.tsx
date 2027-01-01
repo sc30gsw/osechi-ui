@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, merge, Show } from "solid-js";
+import { children, Show } from "solid-js";
 import { agentRef } from "#/src/agent-fields.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -17,7 +17,7 @@ import {
 } from "#/src/inline-field.tsx";
 import type { InputDivProps } from "#/src/input-field-props.ts";
 import { inlineControlLook } from "#/src/inline-control-look.ts";
-import { isNamedSize } from "#/src/named-size.ts";
+import { unnamedSize } from "#/src/named-size.ts";
 import {
   carrierOf,
   createParts,
@@ -370,7 +370,7 @@ const defaults = defaultsOf<SwitchProps>(switchVariables)({
 
 const rootVariables = rootVariablesOf(switchVariables, defaults, {
   variables: {
-    "switch-height": ({ size }) => (isNamedSize(size) ? undefined : size),
+    "switch-height": ({ size }) => unnamedSize(size),
     "switch-radius": "radius",
     "switch-text-size": "size",
   },
@@ -387,11 +387,6 @@ export function Switch(rawProps: SwitchProps) {
   const group = useSwitchGroup();
   const field = createInlineField(props);
   const size = () => props.size ?? group?.size() ?? undefined;
-  const sized = merge(props, {
-    get size() {
-      return size();
-    },
-  });
   const value = () => valueInAForm(props.value);
   const disabled = () => props.disabled === true || group?.locks(value()) === true;
   const held = () => group?.has(value()) ?? props.checked ?? undefined;
@@ -401,7 +396,7 @@ export function Switch(rawProps: SwitchProps) {
     () => props.readOnly,
   );
   const tellAgent = agentRef("check", { component: "switch", held });
-  const { root, part } = createParts(switchVariables, styles, sized, {
+  const { root, part } = createParts(switchVariables, styles, props, {
     control: "input",
     owns: isFixed,
     fallback: {
@@ -419,7 +414,12 @@ export function Switch(rawProps: SwitchProps) {
       "variant",
       "withThumbIndicator",
     ],
-    ...rootVariables,
+    variables: {
+      ...rootVariables.variables,
+      "switch-text-size": size,
+      "switch-height": () => unnamedSize(size()),
+    },
+    color: rootVariables.color,
     mod: () => [sizeMod(size()), { checked: held() === true, labelPosition: props.labelPosition }],
   });
   const input = part("input");

@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { merge, Show } from "solid-js";
+import { Show } from "solid-js";
 import { agentRef } from "#/src/agent-fields.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -23,7 +23,7 @@ import {
 } from "#/src/inline-field.tsx";
 import type { InputDivProps } from "#/src/input-field-props.ts";
 import { inlineControlLook } from "#/src/inline-control-look.ts";
-import { isNamedSize } from "#/src/named-size.ts";
+import { unnamedSize } from "#/src/named-size.ts";
 import {
   carrierOf,
   createParts,
@@ -279,7 +279,7 @@ const rootVariables = rootVariablesOf(radioVariables, defaults, {
     "radio-icon-color": "iconColor",
     "radio-label-size": "size",
     "radio-radius": "radius",
-    "radio-size": ({ size }) => (isNamedSize(size) ? undefined : size),
+    "radio-size": ({ size }) => unnamedSize(size),
   },
   color: {
     variants: radioVariants,
@@ -298,17 +298,12 @@ export function Radio(rawProps: RadioProps) {
   const group = useRadioGroup();
   const field = createInlineField(props);
   const size = () => props.size ?? group?.size() ?? undefined;
-  const sized = merge(props, {
-    get size() {
-      return size();
-    },
-  });
   const groupValue = () => valueInAForm(props.value);
   const disabled = () => props.disabled === true || group?.disabled() === true;
   const held = () => group?.has(groupValue()) ?? props.checked ?? undefined;
   const { ref, showAfterTheEvent } = createHeldChecked(held, () => props.readOnly);
   const tellAgent = group ? undefined : agentRef("check", { component: "radio", held });
-  const { root, part } = createParts(radioVariables, styles, sized, {
+  const { root, part } = createParts(radioVariables, styles, props, {
     control: "radio",
     ring: inlineControlRings,
     owns: isTheType,
@@ -316,7 +311,12 @@ export function Radio(rawProps: RadioProps) {
       "aria-invalid": () => (field.isInvalid() ? ("true" as const) : undefined),
     },
     keep: [...inlineFieldKeys, "icon", "value", "withErrorStyles"],
-    ...rootVariables,
+    variables: {
+      ...rootVariables.variables,
+      "radio-label-size": size,
+      "radio-size": () => unnamedSize(size()),
+    },
+    color: rootVariables.color,
     mod: () => [sizeMod(size()), { checked: held() === true, labelPosition: props.labelPosition }],
   });
   const radio = part("radio");

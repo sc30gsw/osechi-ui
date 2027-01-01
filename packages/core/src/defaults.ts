@@ -41,6 +41,10 @@ export type ElementKey =
   | "cite"
   | "description"
   | "error"
+  | "firstIcon"
+  | "lastIcon"
+  | "nextIcon"
+  | "previousIcon"
   | "icon"
   | "label"
   | "leftSection"
@@ -71,6 +75,10 @@ const unfilled = {
   cite: "text",
   description: true,
   error: true,
+  firstIcon: true,
+  lastIcon: true,
+  nextIcon: true,
+  previousIcon: true,
   icon: true,
   label: true,
   leftSection: true,

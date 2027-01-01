@@ -276,14 +276,18 @@ async function graphFrom(spec: string, root: string, starts: readonly Vars[]): P
 
 export function checkedGraph(
   spec: string,
-  { root = repositoryRoot, from }: { root?: string; from?: readonly Vars[] } = {},
+  {
+    root = repositoryRoot,
+    from,
+    timeoutMs,
+  }: { root?: string; from?: readonly Vars[]; timeoutMs?: number } = {},
 ): Promise<StateGraph> {
-  return from === undefined ? keptGraph(spec, { root }) : graphFrom(spec, root, from);
+  return from === undefined ? keptGraph(spec, { root, timeoutMs }) : graphFrom(spec, root, from);
 }
 
 async function keptGraph(
   spec: string,
-  options: { root: string; startsNarrowed?: boolean },
+  options: { root: string; startsNarrowed?: boolean; timeoutMs?: number },
 ): Promise<StateGraph> {
   const { root } = options;
   const dumpFile = dumpFileOf(root, spec);

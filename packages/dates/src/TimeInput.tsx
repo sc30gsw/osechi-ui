@@ -38,7 +38,7 @@ const styles = stylex.create({
   root: {},
   input: {
     "::before": {
-      color: tokens["--osechi-color-muted"],
+      color: `var(--input-placeholder-color, ${tokens["--osechi-color-muted"]})`,
       content: {
         default: null,
         "[data-empty]": {
@@ -57,7 +57,9 @@ const styles = stylex.create({
     "::-webkit-datetime-edit-second-field": segment,
     "::-webkit-datetime-edit-second-field:focus-within": focusedSegment,
     "::-webkit-date-and-time-value": { textAlign: "start" },
-    "::-webkit-datetime-edit-text": { color: tokens["--osechi-color-muted"] },
+    "::-webkit-datetime-edit-text": {
+      color: `var(--input-placeholder-color, ${tokens["--osechi-color-muted"]})`,
+    },
   },
 });
 

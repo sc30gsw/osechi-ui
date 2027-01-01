@@ -424,9 +424,10 @@ test("a clear that takes the input off the page still calls the handler of the c
 });
 
 test("a theme that styles the box around the presets by a function reaches it", async () => {
+  const themed = "DateInput";
   const theme = createTheme({
     components: {
-      DateInput: DateInput.extend({
+      [themed]: DateInput.extend({
         classes: () => ({ presetsRoot: "themed" }),
       }),
     },

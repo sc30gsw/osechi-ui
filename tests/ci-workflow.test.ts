@@ -33,7 +33,7 @@ const writesOnPurpose: Record<string, Record<string, string>> = {
 const secretsTheWorkflowsRead = ["OSECHI_PRIVATE_TERMS"];
 
 test(
-  "no job of any workflow can push to the repository or write to its pull requests or issues: each job's permissions, its own or its workflow's, are written out and grant nothing but read, but the job that retargets the children of a merged pull request, which writes pull requests alone, the job that runs a failed receipts-fresh run again and the job that cancels the runs of a closed pull request, which write actions alone",
+  "no job of any workflow can push to the repository or write to its pull requests or issues: each job's permissions, its own or its workflow's, are written out and grant nothing but read, but the job that retargets the children of a merged pull request, which writes pull requests alone, the job that runs a receipts-fresh run again and the job that cancels the runs of a closed pull request, which write actions alone",
   { tags: ["rule:workflow-job-push-repository"] },
   () => {
     const violations = workflowFiles.flatMap((file) => {

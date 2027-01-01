@@ -10,7 +10,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Day } = library;
+const { Day, NavLink } = library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -60,6 +60,23 @@ test.for(casesOf("look"))(
 
     expect(hovered).toEqual({ ...atRest, isHovered: true });
     expect(pressed).not.toEqual(hovered);
+  },
+);
+
+test.for(["xs", "sm", "md", "lg", "xl"] as const)(
+  "on a touch screen, a NavLink of size %s takes a press over at least 44 pixels of height",
+  async (size) => {
+    const host = mounted(() => (
+      <NavLink label="Reports" size={size}>
+        Nested links
+      </NavLink>
+    ));
+    const { height } = await commands.pressAreaOnATouchScreen(
+      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+      "button",
+    );
+
+    expect(height).toBeGreaterThanOrEqual(44);
   },
 );
 

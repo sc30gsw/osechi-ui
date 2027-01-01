@@ -27,7 +27,7 @@ describe("Spoiler in a freshly hydrated page", () => {
     const shown = () => content.evaluate((element) => (element as HTMLElement).offsetHeight);
     const whole = () => content.evaluate((element) => element.scrollHeight);
 
-    const pressed = { image: "press-the-control", parts: [content, control] };
+    const pressed = { image: "press-the-control", parts: [recipe] };
     await caption(browser, component, "押す前：レシピは 1 行だけ見えている。", pressed);
     expect(await shown()).toBe(24);
     expect(await control.getAttribute("aria-expanded")).toBe("false");
@@ -41,7 +41,7 @@ describe("Spoiler in a freshly hydrated page", () => {
     );
     expect(await button(labels.hide).getAttribute("aria-expanded")).toBe("true");
 
-    const keyed = { image: "press-enter", parts: [content, control] };
+    const keyed = { image: "press-enter", parts: [recipe] };
     await control.focus();
     await caption(browser, component, "Enter キーを押す前：レシピはすべて見えている。", keyed);
     await page.keyboard.press("Enter");
@@ -49,11 +49,16 @@ describe("Spoiler in a freshly hydrated page", () => {
     await caption(browser, component, "Enter キーを押した後：1 行に戻った。", keyed);
     expect(await button(labels.show).count()).toBe(1);
 
-    const cut = { image: "max-height", parts: [content, button("Show two lines")] };
+    const cut = { image: "max-height", parts: [recipe, button("Show two lines")] };
     await caption(browser, component, "maxHeight を変える前：1 行だけ見えている。", cut);
     await flip("Show two lines");
     await expect.poll(shown).toBe(50);
-    await caption(browser, component, "maxHeight を変えた後：2 行見えている。", cut);
+    await caption(
+      browser,
+      component,
+      "maxHeight を変えた後：2 行見え、3 行目はぼけて切れている。",
+      cut,
+    );
     await flip("Show two lines");
     await expect.poll(shown).toBe(24);
 
@@ -65,7 +70,7 @@ describe("Spoiler in a freshly hydrated page", () => {
     await flip("Short recipe");
     await expect.poll(() => control.count()).toBe(1);
 
-    const refused = { image: "app-refuses", parts: [content, control, button("Refuse")] };
+    const refused = { image: "app-refuses", parts: [recipe, button("Refuse")] };
     await flip("Refuse");
     await caption(browser, component, "アプリが断る設定で、押す前：1 行だけ見えている。", refused);
     await button(labels.show).click();

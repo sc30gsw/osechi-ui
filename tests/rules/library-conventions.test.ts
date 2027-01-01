@@ -269,6 +269,13 @@ function inItsPlacement(returned: ts.Node): ts.Node {
   return only === undefined || others.length > 0 ? returned : inItsPlacement(only);
 }
 
+function isInACallbackOfFor(returned: ts.Node): boolean {
+  const drawing = returned.parent.parent;
+  if (!ts.isArrowFunction(drawing) || !ts.isJsxExpression(drawing.parent)) return false;
+  const owner = tagOf(drawing.parent.parent);
+  return owner?.tagName.getText() === "For";
+}
+
 function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
   return descendants(fn).flatMap((node): JsxTag[] => {
     if (!ts.isReturnStatement(node) || !node.expression) return [];
@@ -276,7 +283,8 @@ function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
     const placed = inItsPlacement(returned);
     if (ts.isJsxFragment(placed)) return rootOfFragment(placed);
     const tag = tagOf(placed);
-    return tag ? [tag] : [];
+    const isAnotherPart = isInACallbackOfFor(node) && tag !== undefined && !takesTheRoot(tag);
+    return tag && !isAnotherPart ? [tag] : [];
   });
 }
 
@@ -294,10 +302,13 @@ function spreadsOn(tag: JsxTag): string[] {
 
 const rootComponents: ReadonlyMap<string, string> = new Map([
   ["Code", "CodeRoot"],
+  ["DatePicker", "PickerRoot"],
   ["List", "ListRoot"],
   ["TableScrollContainer", "TableScroller"],
   ["Loader", "LoaderRoot"],
+  ["MonthPicker", "PickerRoot"],
   ["Title", "TitleRoot"],
+  ["YearPicker", "PickerRoot"],
 ]);
 
 function takesTheRoot(tag: JsxTag): boolean {
@@ -789,7 +800,7 @@ function targetProblems(
   const target = targetOf(fn, root, call);
   if (typeof target === "string") return [target];
   const tag = target.tagName.getText();
-  if (wrapsALibraryComponent(call)) {
+  if (wrapsALibraryComponent(call) && !rootComponents.has(name)) {
     return isLibraryComponent(tag)
       ? []
       : [
@@ -980,6 +991,26 @@ function parameterProblems(name: string, fn: ts.FunctionDeclaration): string[] {
 const makesStyles = (node: ts.Expression | undefined): boolean =>
   node !== undefined && ts.isCallExpression(node) && node.expression.getText() === stylesFactory;
 
+function takesEachPartFromSharedStyles(initializer: ts.Expression | undefined): boolean {
+  if (initializer === undefined || !ts.isObjectLiteralExpression(initializer)) return false;
+  const owners = initializer.properties.map((property) =>
+    ts.isPropertyAssignment(property) && ts.isPropertyAccessExpression(property.initializer)
+      ? property.initializer.expression
+      : undefined,
+  );
+  const [shared] = owners;
+  if (shared === undefined || owners.some((owner) => owner?.getText() !== shared.getText())) {
+    return false;
+  }
+  return declarationsOfSymbol(symbolOf(librarySources, shared)).some(
+    (declaration) =>
+      ts.isVariableDeclaration(declaration) &&
+      descendants(declaration.getSourceFile()).some(
+        (node) => ts.isExpression(node) && makesStyles(node),
+      ),
+  );
+}
+
 function sharesALook(source: ts.SourceFile, node: ts.Expression | undefined): boolean {
   const own = sharedLookCall(node)?.own.getText();
   if (own === undefined) return false;
@@ -995,10 +1026,12 @@ function stylesProblems(source: ts.SourceFile, shape: PropsShape): string[] {
       : [
           `pass ${stylesApiTypeArgument} as the second type argument of ${shape.kind}, so classes and styles name exactly the parts of ${stylesVariable}.`,
         ]),
-    ...(makesStyles(initializer) || sharesALook(source, initializer)
+    ...(makesStyles(initializer) ||
+    sharesALook(source, initializer) ||
+    takesEachPartFromSharedStyles(initializer)
       ? []
       : [
-          `declare the styles once, as \`const ${stylesVariable} = ${stylesFactory}({ ... })\`, keyed by part, or as \`const ${stylesVariable} = ${withSharedLook.name}(look, own)\` where two components draw the same look, with \`const own = ${stylesFactory}({ ... })\`.`,
+          `declare the styles once, as \`const ${stylesVariable} = ${stylesFactory}({ ... })\`, keyed by part, or as \`const ${stylesVariable} = ${withSharedLook.name}(look, own)\` where two components draw the same look, with \`const own = ${stylesFactory}({ ... })\`, or name for each part the style that one module shares among components, as { root: sharedStyles.root }.`,
         ]),
   ];
 }
@@ -1141,6 +1174,11 @@ const bindsWithoutParts: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/popover-target.tsx",
     reason:
       "it renders no element of its own: it puts the behaviour's props on the element the app gives, which keeps its own look",
+  },
+  {
+    file: "packages/core/src/ring-section.tsx",
+    reason:
+      "RingProgress reads out each section by itself, so each binds the ring's curve to its own value as it is drawn",
   },
   {
     file: "packages/core/src/scroll-area-bar.tsx",

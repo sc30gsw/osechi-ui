@@ -11,6 +11,7 @@ const reference = {
     "resize",
     "bottomSection",
     "bottomSectionProps",
+    "bottomSectionPointerEvents",
     "label",
     "error",
     "success",
@@ -480,6 +481,7 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
           expect(room, `room for it, ${said}`).toBeGreaterThanOrEqual(bottom.height);
         }
         isAsHighAs(field, 3, "minRows={3}");
+        field.update({ bottomSectionPointerEvents: "all" });
         const atItsEnd = () => {
           const { right, bottom } = area.getBoundingClientRect();
           return document.elementFromPoint(right - 4, bottom - 4);
@@ -490,9 +492,6 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
         expect(atItsEnd(), "the corner a user drags is free").toBe(area);
         field.update({ resize: "none" });
         expect(atItsEnd(), "it reaches the end again").toBe(section);
-        expect(computed(field.at({ part: "bottomSection" }), "pointer-events"), "a press").toBe(
-          "auto",
-        );
         expect(computed(section, "font-family"), "the font of the field").toBe(
           computed(area, "font-family"),
         );
@@ -511,11 +510,31 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Textarea.bottom-section.pointer-events",
+      says: "a press on the bottom section goes to the textarea unless bottomSectionPointerEvents says otherwise",
+      about: "prop bottomSectionPointerEvents",
+      fixture: textarea({ bottomSection: "0/500" }),
+      assert: (field) => {
+        const section = field.at({ part: "bottomSection" });
+        const pressedAt = () => {
+          const { left, top } = section.getBoundingClientRect();
+          return document.elementFromPoint(left + 4, top + 4);
+        };
+        expect(computed(section, "pointer-events"), "with no prop").toBe("none");
+        expect(pressedAt(), "the textarea is under it").toBe(areaOf(field));
+        field.update({ bottomSectionPointerEvents: "all" });
+        expect(computed(section, "pointer-events"), "given").toBe("all");
+        expect(pressedAt(), "the section takes it").toBe(section);
+      },
+      status: "holds",
+    },
+    {
       id: "Textarea.bottom-section.props",
-      says: "bottomSectionProps name the bottom section inside the border and hear a press on it",
+      says: "bottomSectionProps name the bottom section inside the border and hear a press that it takes",
       about: "prop bottomSectionProps",
       fixture: textarea({
         bottomSection: "0/500",
+        bottomSectionPointerEvents: "all",
         bottomSectionProps: {
           role: "status",
           class: "given",

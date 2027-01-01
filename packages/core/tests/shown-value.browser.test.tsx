@@ -24,12 +24,15 @@ const {
   Checkbox,
   Editable,
   Combobox,
+  ComboboxPopover,
   createAccordion,
   createAutocomplete,
   createCombobox,
+  createImageCropper,
   createSelect,
   createVirtualizedCombobox,
   Drawer,
+  ImageCropper,
   Input,
   InputBase,
   Menu,
@@ -220,13 +223,15 @@ const comboboxOf = (
 
 type HeldSelect = Held<string | null>;
 
+const pressesAnOption: Case["act"] = async (target, round) => {
+  await userEvent.click(target);
+  const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+  await userEvent.click(options[round % 2]);
+};
+
 const selectOf = (view: (held: HeldSelect) => JSX.Element): Case => ({
   view: holding<string | null>("a", view),
-  act: async (target, round) => {
-    await userEvent.click(target);
-    const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
-    await userEvent.click(options[round % 2]);
-  },
+  act: pressesAnOption,
   state: valueOf,
 });
 
@@ -270,6 +275,12 @@ const item = () => (
     <Accordion.Panel>Panel</Accordion.Panel>
   </Accordion.Item>
 );
+
+const cropperOf = (view: Case["view"]): Case => ({
+  view,
+  act: (target) => press(target.querySelector("button") as HTMLElement),
+  state: (target) => getComputedStyle(target.querySelector("img") as HTMLElement).transform,
+});
 
 const pinInputOf = (view: Case["view"]): Case => ({
   view,
@@ -449,6 +460,26 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
     "pressed on its target": comboboxOf(virtualized, press),
     "opened and closed by the keys": comboboxOf(virtualized, arrowThenEscape),
   },
+  createImageCropper: {
+    "of a cropper": cropperOf(
+      holding(0, ({ given, changed }) => {
+        const controller = createImageCropper({ rotation: given, onRotationChange: changed });
+        return <ImageCropper controller={controller} data-testid="target" withControls />;
+      }),
+    ),
+  },
+  ImageCropper: {
+    "the rotation": cropperOf(
+      holding(0, ({ given, changed }) => (
+        <ImageCropper
+          data-testid="target"
+          onRotationChange={changed}
+          rotation={given()}
+          withControls
+        />
+      )),
+    ),
+  },
   Input: {
     alone: typed(({ given, changed }) => (
       <Input
@@ -609,6 +640,21 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         target.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
         return userEvent.keyboard("{ArrowDown}");
       },
+    },
+  },
+  ComboboxPopover: {
+    "its value": {
+      view: holding<string | null>("a", ({ given, changed }) => (
+        <ComboboxPopover data={["a", "b"]} defaultValue="a" value={given()} onChange={changed}>
+          <ComboboxPopover.Target>
+            <button type="button" data-testid="target">
+              Pick
+            </button>
+          </ComboboxPopover.Target>
+        </ComboboxPopover>
+      )),
+      act: pressesAnOption,
+      state: () => document.querySelector<HTMLInputElement>('input[type="hidden"]')?.value,
     },
   },
   Autocomplete: {

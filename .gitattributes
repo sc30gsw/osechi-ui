@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+packages/*/src/index.ts merge=union
+packages/*/src/functions.ts merge=union

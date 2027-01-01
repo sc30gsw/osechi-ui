@@ -8,9 +8,11 @@ import {
   coreBarrel,
   coreReadme,
   functionsBarrel,
+  generatedFiles,
   readCoreSources,
   type CoreSources,
 } from "#/scripts/core-barrel.ts";
+import { git } from "#/scripts/git.ts";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 
 const directories: string[] = [];
@@ -246,5 +248,18 @@ test(
         /tagged\.ts: a public statement is not .* Write one plain declaration/,
       );
     }
+  },
+);
+
+test(
+  "git keeps the lines that both sides of a merge add to a module that is generated whole, because the command that writes it puts them in order",
+  { tags: ["rule:component-barrel-generated"] },
+  () => {
+    const files = generatedFiles()
+      .map(({ file }) => file)
+      .filter((file) => file.endsWith(".ts"));
+    const attributes = git(["check-attr", "merge", "--", ...files], { cwd: repositoryRoot });
+
+    expect(attributes.trim().split("\n")).toEqual(files.map((file) => `${file}: merge: union`));
   },
 );

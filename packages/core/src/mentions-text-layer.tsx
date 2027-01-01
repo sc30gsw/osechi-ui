@@ -10,7 +10,7 @@ export type MentionsRenderMentionInput = {
   readonly id: string;
   readonly display: string;
   readonly trigger: string;
-  /** What the selection does to the mention. A caret is `inside` it or at its `boundary`, a selection holds it in `full` or in part (`partial`), and it is `null` when neither touches it. */
+  /** What the selection does to the mention. A caret is `inside` it or at its `boundary`, and a selection holds it in `full` or in part (`partial`). Otherwise it is `null`, also for a selection that only ends or starts at its edge. */
   readonly selectionState: MentionSelectionState | null;
 };
 

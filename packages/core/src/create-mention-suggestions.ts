@@ -1,14 +1,5 @@
-import {
-  createEffect,
-  createMemo,
-  createRoot,
-  createSignal,
-  getOwner,
-  onCleanup,
-  runWithOwner,
-  untrack,
-} from "solid-js";
-import { ifLoaded } from "#/src/if-loaded.ts";
+import { createEffect, createMemo, createSignal, latest, untrack } from "solid-js";
+import { createArrivals } from "#/src/create-arrivals.ts";
 import type { MentionDataFn, MentionItem, MentionProps, MentionResult } from "#/src/mention.ts";
 import { matchable } from "#/src/mention-answers.ts";
 
@@ -50,24 +41,24 @@ const isSameRequest = (one: Request | undefined, other: Request | undefined): bo
 
 const stillLoading: MentionSuggestions = { state: "loading" };
 
-const isHere = (source: MentionProps): boolean =>
-  runWithOwner(null, () => ifLoaded(() => ({ data: source.data }))) !== undefined;
-
 const itemsIn = (result: MentionResult): readonly MentionItem[] =>
   "items" in result ? result.items : result;
 
 export function createMentionSuggestions(
+  sources: () => readonly MentionProps[],
   asked: () => Asked | undefined,
   filter: () => false | MentionsFilter | undefined,
 ): () => MentionSuggestions | undefined {
-  const apart = runWithOwner(null, () => createRoot((dispose) => ({ owner: getOwner(), dispose })));
-  onCleanup(apart.dispose);
-  const [arrivals, setArrivals] = createSignal(0);
+  const isHere = createArrivals(sources, (source) => source.data);
   const request = createMemo(
     (): Request | undefined => {
       const now = asked();
-      arrivals();
-      return now && { ...now, data: isHere(now.source) ? (now.source.data ?? []) : "waited for" };
+      return (
+        now && {
+          ...now,
+          data: isHere(now.source) ? (latest(() => now.source.data) ?? []) : "waited for",
+        }
+      );
     },
     { equals: isSameRequest },
   );
@@ -75,17 +66,7 @@ export function createMentionSuggestions(
 
   createEffect(request, (to) => {
     const data = to?.data;
-    if (to === undefined) return;
-    if (data === "waited for") {
-      const look = () => void setArrivals((count) => count + 1);
-      return runWithOwner(apart.owner, () =>
-        createRoot((dispose) => {
-          createEffect(() => to.source.data, { effect: look, error: look });
-          return dispose;
-        }),
-      );
-    }
-    if (typeof data !== "function") return;
+    if (to === undefined || typeof data !== "function") return;
     const debounceMs = untrack(() => to.source.debounceMs);
     const controller = new AbortController();
     const { signal } = controller;
@@ -111,14 +92,14 @@ export function createMentionSuggestions(
     if (now === undefined) return undefined;
     const { data } = now;
     const { maxSuggestions = Infinity } = now.source;
+    const atMost = (items: readonly MentionItem[]): MentionSuggestions => ({
+      state: "found",
+      items: items.slice(0, maxSuggestions),
+    });
+    if (data === "waited for") return stillLoading;
+    if (typeof data !== "function") return atMost(itemsFor(now, data, filter()));
     const given = answer();
-    const found = (): MentionSuggestions => {
-      if (typeof data === "function") return given?.to === now ? given.gives : stillLoading;
-      if (data === "waited for") return stillLoading;
-      return { state: "found", items: itemsFor(now, data, filter()) };
-    };
-    const suggestions = found();
-    if (suggestions.state !== "found") return suggestions;
-    return { state: "found", items: suggestions.items.slice(0, maxSuggestions) };
+    if (given?.to !== now) return stillLoading;
+    return given.gives.state === "found" ? atMost(given.gives.items) : given.gives;
   });
 }

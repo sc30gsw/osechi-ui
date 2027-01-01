@@ -10,7 +10,11 @@ import {
   type MentionsFilter,
 } from "#/src/create-mention-suggestions.ts";
 import { createCombobox } from "#/src/create-combobox.ts";
-import { createMentionsValue, type MentionsChangePayload } from "#/src/create-mentions-value.ts";
+import {
+  createMentionsValue,
+  type MentionsChangePayload,
+  type MentionsControl,
+} from "#/src/create-mentions-value.ts";
 import { InputBase } from "#/src/InputBase.tsx";
 import {
   inputFamily,
@@ -140,7 +144,7 @@ export type MentionsProps = ElementProps<
     defaultValue?: string;
     /** Called with each new value, the text it shows, its mentions and what made the change. */
     onChange?: (change: MentionsChangePayload) => void;
-    /** Called when the caret or the selection moves, and when the value changes under it, with the mentions it touches. */
+    /** Called when the caret or the selection moves, and when an edit changes the value, with the mentions it touches. */
     onSelectionChange?: (selection: Range, mentions: MentionOccurrence[]) => void;
     /** Shows an `<input>` of one line in place of a `<textarea>`. */
     singleLine?: boolean;
@@ -156,7 +160,7 @@ export type MentionsProps = ElementProps<
     suggestionsDisplay?: "overlay" | "inline";
     /** Finds the items of a source whose `data` is a list. `false` shows all of them. Without it, those whose text has what the user typed, whatever its case. */
     filter?: false | MentionsFilter;
-    /** Shown while no item matches. Without it and the `renderEmpty` of the source, there is no dropdown then. */
+    /** Shown while no item matches. When neither it nor the `renderEmpty` of the source is given, there is no dropdown then. */
     nothingFoundMessage?: JSX.Element;
     /** Shown while a `data` function has not answered. */
     loadingMessage?: JSX.Element;
@@ -261,7 +265,7 @@ export function Mentions(rawProps: MentionsProps) {
   const canInteract = () =>
     props.mode === "interactive" && !props.readOnly && props.disabled !== true;
 
-  let control: HTMLInputElement | HTMLTextAreaElement | undefined;
+  let control: MentionsControl | undefined;
   const content = createMentionsValue(
     {
       value: () => props.value,
@@ -285,6 +289,7 @@ export function Mentions(rawProps: MentionsProps) {
     return now && sources()[now.source];
   };
   const suggestions = createMentionSuggestions(
+    sources,
     () => {
       const source = sourceOfQuery();
       return source && { source, query: query()?.text ?? "" };

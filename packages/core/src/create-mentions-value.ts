@@ -24,7 +24,7 @@ import {
 /** @public */
 export type MentionsChangeReason = {
   readonly type: MentionsChangeReasonType;
-  /** The event of the browser that typed, cut or pasted. A chosen suggestion, an undo and a redo have none. */
+  /** The event of the browser that made the change, such as typing, erasing, cutting, pasting or dropping. A chosen suggestion, and an undo or a redo by its keys, have none. */
   readonly nativeEvent?: Event;
 };
 
@@ -53,12 +53,19 @@ type MentionsValueSetup = {
   readonly onSelectionChange: (selection: Range, mentions: MentionOccurrence[]) => void;
 };
 
-type MentionsControl = HTMLInputElement | HTMLTextAreaElement;
+export type MentionsControl = HTMLInputElement | HTMLTextAreaElement;
+
+export type On<Of extends Event> = Of & { readonly currentTarget: MentionsControl };
 
 export const selectionOf = ({ selectionStart, selectionEnd }: MentionsControl): Range => ({
   start: selectionStart ?? 0,
   end: selectionEnd ?? 0,
 });
+
+function caretIn(answer: string, asked: string, caret: number): number {
+  if (answer.startsWith(asked.slice(0, caret))) return caret;
+  return Math.max(0, answer.length - asked.length + caret);
+}
 
 const isSame = (one: Range, other: Range) => one.start === other.start && one.end === other.end;
 
@@ -71,7 +78,9 @@ export type MentionsValue = {
   readonly change: (next: Edited, reason: MentionsChangeReason, mentionId?: string) => void;
   readonly step: (way: "undo" | "redo") => boolean;
   readonly settle: () => void;
-  readonly setComposing: (isComposing: boolean) => void;
+  readonly shown: () => string;
+  readonly startComposing: () => void;
+  readonly endComposing: () => void;
 };
 
 export function createMentionsValue(
@@ -90,6 +99,7 @@ export function createMentionsValue(
   const text = createMemo(() => readMentions(latest(value), setup.configs()));
   const read = (of: string) => readMentions(of, untrack(setup.configs));
   const textNow = () => read(held.now());
+  const plainly = (of: string) => withPlainNewlines(of, untrack(setup.singleLine));
 
   const [selected, setSelected] = createSignal<Range>(
     { start: 0, end: 0 },
@@ -119,16 +129,17 @@ export function createMentionsValue(
     return history;
   };
 
-  let isComposing = false;
+  let composedFrom: number | undefined;
   let caretToRestore: number | undefined;
   const settle = () => {
     const field = control();
-    if (isComposing || field === undefined) return;
+    if (field === undefined) return;
     const { plain } = textNow();
     if (field.value !== plain) field.value = plain;
-    if (caretToRestore === undefined || !field.matches(":focus")) return;
-    const at = Math.min(caretToRestore, plain.length);
+    const caret = caretToRestore;
     caretToRestore = undefined;
+    if (caret === undefined || !field.matches(":focus")) return;
+    const at = Math.min(caret, plain.length);
     field.setSelectionRange(at, at);
     select({ start: at, end: at });
   };
@@ -136,13 +147,13 @@ export function createMentionsValue(
   const apply = (
     next: Edited,
     reason: MentionsChangeReason,
-    remembered: (taken: MentionText, caretBefore: number) => History,
+    onceTaken: (answer: string, caret: number) => History,
     mentionId?: string,
   ) => {
     const previousValue = held.now();
-    const caretBefore = selectedNow.end;
-    const now = read(withPlainNewlines(next.value, untrack(setup.singleLine)));
-    const after = remembered(now, caretBefore);
+    const caretBefore = composedFrom ?? selectedNow.end;
+    const isInTheField = reason.nativeEvent?.type === "input";
+    const now = read(plainly(next.value));
     tell = () =>
       setup.onChange({
         value: now.value,
@@ -157,15 +168,15 @@ export function createMentionsValue(
     select({ start: next.caret, end: next.caret }, now);
     queueMicrotask(() => {
       const answer = textNow();
-      if (answer.value === now.value) {
-        history = after;
-        caretToRestore = isComposing ? undefined : next.caret;
-      } else if (answer.value === previousValue) {
+      const isComposedText = composedFrom !== undefined && isInTheField;
+      if (answer.value !== now.value && answer.value === previousValue) {
         caretToRestore = caretBefore;
       } else {
-        caretToRestore = Math.max(0, answer.plain.length - now.plain.length + next.caret);
+        const caret = caretIn(answer.plain, now.plain, next.caret);
+        history = onceTaken(answer.value, caret);
+        caretToRestore = isComposedText && answer.plain === now.plain ? undefined : caret;
       }
-      settle();
+      if (!isComposedText) settle();
     });
   };
 
@@ -176,25 +187,40 @@ export function createMentionsValue(
     selectedNow: () => selectedNow,
     select,
     step: (way) => {
-      const to = stepIn(historyNow(), way);
+      let to = stepIn(historyNow(), way);
+      while (to !== undefined && plainly(to.value) === held.now()) to = stepIn(to.history, way);
       if (to === undefined) return false;
-      apply(to, { type: way }, () => to.history);
+      const { at, entries } = to.history;
+      apply(to, { type: way }, (answer, caret) => ({
+        at,
+        entries: entries.map((entry, place) =>
+          place === at ? { ...entry, value: answer, caret } : entry,
+        ),
+        typedAt: undefined,
+      }));
       return true;
     },
     change: (next, reason, mentionId) => {
       const before = historyNow();
       const typedAt = reason.type === "input" ? performance.now() : undefined;
+      const caretBefore = selectedNow.end;
       apply(
         next,
         reason,
-        ({ value: taken }, caretBefore) =>
-          onceRemembered(before, { value: taken, caret: next.caret, caretBefore }, typedAt),
+        (answer, caret) => onceRemembered(before, { value: answer, caret, caretBefore }, typedAt),
         mentionId,
       );
     },
     settle,
-    setComposing: (composes) => {
-      isComposing = composes;
+    shown: () => {
+      const { plain } = text();
+      return composedFrom === undefined ? plain : (control()?.value ?? plain);
+    },
+    startComposing: () => {
+      composedFrom = selectedNow.end;
+    },
+    endComposing: () => {
+      composedFrom = undefined;
     },
   };
 }

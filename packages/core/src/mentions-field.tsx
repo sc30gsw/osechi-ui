@@ -13,7 +13,12 @@ import {
 import { callHandler } from "#/src/call-handler.ts";
 import type { ComboboxStore } from "#/src/combobox-store.ts";
 import { createMentionsEditing } from "#/src/create-mentions-editing.ts";
-import { type MentionsValue, selectionOf } from "#/src/create-mentions-value.ts";
+import {
+  type MentionsControl,
+  type MentionsValue,
+  type On,
+  selectionOf,
+} from "#/src/create-mentions-value.ts";
 import { FieldBox } from "#/src/field-box.ts";
 import { giveRef } from "#/src/give-ref.ts";
 import { InputBase, type InputBaseProps } from "#/src/InputBase.tsx";
@@ -51,10 +56,6 @@ export type FieldFallback = {
   readonly [Name in AriaOfTheField]: () => MentionsProps[Name];
 };
 
-type Control = HTMLInputElement | HTMLTextAreaElement;
-
-type On<Of extends Event> = Of & { readonly currentTarget: Control };
-
 type MentionsFieldProps = {
   readonly of: MentionsProps & { readonly singleLine: boolean };
   readonly root: object;
@@ -71,7 +72,7 @@ type MentionsFieldProps = {
   readonly canInteract: boolean;
   readonly setSuggests: (suggests: boolean) => void;
   readonly onSubmitted: (id: string) => void;
-  readonly controlRef: (element: Control) => void;
+  readonly controlRef: (element: MentionsControl) => void;
 };
 
 const boxKeys: ReadonlySet<PropertyKey> = new Set([
@@ -95,7 +96,7 @@ export function MentionsField(props: MentionsFieldProps): JSX.Element {
   let anchor: HTMLElement | undefined;
   let layer: HTMLElement | undefined;
   let ghostLayer: HTMLElement | undefined;
-  let control: Control | undefined;
+  let control: MentionsControl | undefined;
 
   const anchorAt = createMemo((before: number | undefined) => props.query?.start ?? before ?? 0);
   createEffect(
@@ -115,7 +116,7 @@ export function MentionsField(props: MentionsFieldProps): JSX.Element {
   };
   createEffect(() => [content.text(), props.ghost], scrollTogether);
 
-  const follow = (field: Control) => {
+  const follow = (field: MentionsControl) => {
     if (content.select(selectionOf(field))) props.setSuggests(true);
   };
   onSettled(() => {
@@ -201,11 +202,11 @@ export function MentionsField(props: MentionsFieldProps): JSX.Element {
         return content.text().plain;
       },
       get value() {
-        return content.text().plain;
+        return content.shown();
       },
-      ref: (element: Control) => {
+      ref: (element: MentionsControl) => {
         control = element;
-        content.setComposing(false);
+        content.endComposing();
         props.controlRef(element);
         giveRef(
           untrack(() => own["ref"]),
@@ -214,11 +215,12 @@ export function MentionsField(props: MentionsFieldProps): JSX.Element {
       },
       ...editing,
       onCompositionStart: (event: On<CompositionEvent>) => {
-        content.setComposing(true);
+        content.select(selectionOf(event.currentTarget));
+        content.startComposing();
         callHandler(of.onCompositionStart, event);
       },
       onCompositionEnd: (event: On<CompositionEvent>) => {
-        content.setComposing(false);
+        content.endComposing();
         callHandler(of.onCompositionEnd, event);
         setTimeout(content.settle);
       },

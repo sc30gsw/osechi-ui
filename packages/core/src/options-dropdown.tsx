@@ -8,6 +8,7 @@ import {
   isGroup,
   type ParsedComboboxData,
 } from "#/src/combobox-data.ts";
+import { useCombobox } from "#/src/combobox-context.ts";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
 import { ComboboxDropdown } from "#/src/ComboboxDropdown.tsx";
 import { ComboboxEmpty } from "#/src/ComboboxEmpty.tsx";
@@ -137,6 +138,7 @@ function DropdownOption<Value extends ComboboxOptionValue>(props: {
 export function OptionsDropdown<Value extends ComboboxOptionValue>(
   props: OptionsDropdownProps<Value>,
 ): JSX.Element {
+  const combobox = useCombobox("OptionsDropdown");
   const message = children(() => props.nothingFoundMessage);
   const search = children(() => props.search);
   const hasSearch = () => rendersSomething(search());

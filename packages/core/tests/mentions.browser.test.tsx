@@ -373,3 +373,129 @@ test("a caret that moves as a composition ends stays there", async () => {
   await settled();
   expect(field.selectionStart).toBe(1);
 });
+
+const composing = (field: HTMLElement, type: "compositionstart" | "compositionend") =>
+  field.dispatchEvent(new CompositionEvent(type, { bubbles: true }));
+
+async function caretAt(field: HTMLTextAreaElement | HTMLInputElement, place: number) {
+  field.focus();
+  field.setSelectionRange(place, place);
+  await atRest();
+}
+
+test("names that load again while the user types leave the page alive", async () => {
+  const gives: ((items: typeof people) => void)[] = [];
+  const [room, setRoom] = createSignal(1);
+  const at = page(() => {
+    const data = createMemo(() => {
+      room();
+      return new Promise<typeof people>((resolve) => {
+        gives.push(resolve);
+      });
+    });
+    return (
+      <Loading fallback="waiting">
+        <Mentions aria-label="Comment">
+          <Mentions.Mention data={data()} />
+        </Mentions>
+      </Loading>
+    );
+  });
+  gives.at(-1)?.(people);
+  await atRest();
+  setRoom(2);
+  await atRest();
+  at.field().focus();
+  await userEvent.keyboard("@wa");
+  await vi.waitFor(() => expect(at.shown()).toBe("@wa"));
+  gives.at(-1)?.([{ id: "wanda", display: "Wanda" }]);
+  await vi.waitFor(() => expect(options()).toEqual(["Wanda"]));
+});
+
+test("an app that cuts the text keeps the caret after what is typed", async () => {
+  const [value, setValue] = createSignal("abcdefghij");
+  const at = page(() => (
+    <Mentions
+      aria-label="Comment"
+      value={value()}
+      onChange={(change) => setValue(change.value.slice(0, 10))}
+    />
+  ));
+  await caretAt(at.field(), 2);
+  await userEvent.keyboard("XY");
+  await vi.waitFor(() => expect(at.field().value).toBe("abXYcdefgh"));
+  expect(at.field().selectionStart).toBe(4);
+});
+
+test("undo ends at the first text of an app that changes what is typed", async () => {
+  const [value, setValue] = createSignal("hello");
+  const at = page(() => (
+    <Mentions
+      aria-label="Comment"
+      value={value()}
+      onChange={(change) => setValue(change.value.toUpperCase())}
+    />
+  ));
+  await caretAt(at.field(), 5);
+  await userEvent.keyboard("x");
+  await vi.waitFor(() => expect(at.field().value).toBe("HELLOX"));
+  await userEvent.keyboard("{Control>}z{/Control}");
+  await vi.waitFor(() => expect(at.field().value).toBe("HELLO"));
+  await userEvent.keyboard("{Control>}z{/Control}");
+  await atRest();
+  expect(at.field().value).toBe("HELLO");
+  await userEvent.keyboard("{Control>}y{/Control}");
+  await vi.waitFor(() => expect(at.field().value).toBe("HELLOX"));
+});
+
+test("a refused composition of several letters puts the caret back where it began", async () => {
+  const at = page(() => <Mentions aria-label="Comment" value="abcdef" />);
+  const field = at.field();
+  await caretAt(field, 1);
+  composing(field, "compositionstart");
+  typed(field, 1, 1, "k");
+  await atRest();
+  typed(field, 1, 2, "kn");
+  await atRest();
+  composing(field, "compositionend");
+  await vi.waitFor(() => expect(field.value).toBe("abcdef"));
+  expect(field.selectionStart).toBe(1);
+});
+
+test("an app that changes the text waits for the end of a composition", async () => {
+  const [value, setValue] = createSignal("xy");
+  const at = page(() => (
+    <Mentions
+      aria-label="Comment"
+      value={value()}
+      onChange={(change) => setValue(change.value.toUpperCase())}
+    />
+  ));
+  const field = at.field();
+  await caretAt(field, 1);
+  composing(field, "compositionstart");
+  typed(field, 1, 1, "a");
+  await atRest();
+  expect(field.value).toBe("xay");
+  composing(field, "compositionend");
+  await vi.waitFor(() => expect(field.value).toBe("XAY"));
+  expect(field.selectionStart).toBe(2);
+});
+
+test("a name chosen while its letters are composed puts the caret after it", async () => {
+  const at = page(() => (
+    <Mentions aria-label="Comment" defaultValue="Hi , how">
+      <Mentions.Mention data={people} />
+    </Mentions>
+  ));
+  const field = at.field();
+  await caretAt(field, 3);
+  composing(field, "compositionstart");
+  typed(field, 3, 3, "@wal");
+  await vi.waitFor(() => expect(options()).toEqual(["Walter White"]));
+  document.querySelector<HTMLElement>('[role="option"]')?.click();
+  await vi.waitFor(() => expect(field.value).toBe("Hi Walter White, how"));
+  composing(field, "compositionend");
+  await atRest();
+  expect(field.selectionStart).toBe(15);
+});

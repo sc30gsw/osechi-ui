@@ -2,17 +2,13 @@ import { untrack } from "solid-js";
 import { belongsToAnInputMethod } from "#/src/belongs-to-an-input-method.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ComboboxStore } from "#/src/combobox-store.ts";
-import { type MentionsValue, selectionOf } from "#/src/create-mentions-value.ts";
+import { type MentionsValue, type On, selectionOf } from "#/src/create-mentions-value.ts";
 import { answerInTheList, answerToGhost, reasonOf } from "#/src/mention-answers.ts";
 import { withPlainNewlines } from "#/src/mention-lines.ts";
 import { changeIn, type MentionConfig, onceReplaced, readMentions } from "#/src/mention-text.ts";
 import { oncePasted, withWholeMentions, writeMentions } from "#/src/mentions-clipboard.ts";
 import type { MentionsProps } from "#/src/Mentions.tsx";
 import { answerEscape } from "#/src/modal-escape.ts";
-
-type On<Of extends Event> = Of & {
-  readonly currentTarget: HTMLInputElement | HTMLTextAreaElement;
-};
 
 type MentionsEditingSetup = {
   readonly of: Pick<MentionsProps, "onInput" | "onKeyDown" | "onCopy" | "onCut" | "onPaste">;

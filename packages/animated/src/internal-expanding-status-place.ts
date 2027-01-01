@@ -2,7 +2,7 @@ type Sides = { readonly left: number; readonly right: number };
 
 const margin = 8;
 
-export function shiftOntoTheScreen(width: number, status: Sides, screen: Sides): number {
+function shiftOntoTheScreen(width: number, status: Sides, screen: Sides): number {
   const center = (status.left + status.right) / 2;
   const reachesPastTheEnd = Math.max(0, center + width / 2 - screen.right);
   const reachesPastTheStart = Math.max(0, screen.left - (center - width / 2));

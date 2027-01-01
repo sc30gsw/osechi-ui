@@ -42,6 +42,7 @@ const styles = stylex.create({
     top: { default: null, [`${measured}:not(${atTheBottom})`]: 0 },
     transitionDuration: {
       default: "var(--expanding-status-duration)",
+      ":not([data-open])": "calc(var(--expanding-status-duration) * 0.4)",
       [reducedMotion]: tokens["--osechi-duration-fast"],
     },
     transitionProperty: "opacity",

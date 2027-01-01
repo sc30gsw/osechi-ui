@@ -249,3 +249,16 @@ test("new short content changes the width of the closed status", async () => {
   setTime("Twelve minutes of a call");
   await vi.waitFor(() => expect(widthOf(surface)).toBeGreaterThan(before + 40));
 });
+
+test("the content that leaves is gone well before the surface has its new size, so the two never read as one", async () => {
+  const { target, surface, summary, details } = mounted({ transitionDuration: 1000 });
+  await vi.waitFor(() => expect(surface.hasAttribute("data-measured")).toBe(true));
+  const fadeOf = (element: HTMLElement) => parseFloat(getComputedStyle(element).transitionDuration);
+  target.click();
+  flush();
+  expect([fadeOf(summary), fadeOf(details)]).toEqual([0.4, 1]);
+  await opens(target);
+  target.click();
+  flush();
+  expect([fadeOf(summary), fadeOf(details)]).toEqual([1, 0.4]);
+});

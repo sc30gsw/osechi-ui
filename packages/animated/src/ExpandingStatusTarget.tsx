@@ -75,6 +75,7 @@ const styles = stylex.create({
     },
     transitionDuration: {
       default: "var(--expanding-status-duration)",
+      "[data-opened]": "calc(var(--expanding-status-duration) * 0.4)",
       [reducedMotion]: tokens["--osechi-duration-fast"],
     },
     transitionProperty: "opacity",

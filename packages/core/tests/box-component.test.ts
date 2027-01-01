@@ -5,6 +5,7 @@ import type * as PartProps from "#/src/part-props.ts";
 import type * as Parts from "#/src/parts.ts";
 import type * as PartSources from "#/src/part-sources.ts";
 import { dist, library } from "#/tests/built-library.ts";
+import { partsWith } from "#/tests/made-parts.ts";
 
 const { createParts } = (await import(join(dist, "parts.js"))) as typeof Parts;
 const { stylesApiPropKeys } = (await import(join(dist, "part-props.js"))) as typeof PartProps;
@@ -87,22 +88,6 @@ test("createParts refuses a fallback beside a part that it forwards to another c
   );
   expect(made({ forwards: "input" })).not.toThrow();
 });
-
-type MadeParts = {
-  readonly root: Readonly<Record<string, unknown>>;
-  readonly part: (name: string) => Readonly<Record<string, unknown>>;
-};
-
-function partsWith(props: object, options: object, read: (parts: MadeParts) => void) {
-  const compiled = { root: { $$css: true }, input: { $$css: true }, label: { $$css: true } };
-  let checked = false;
-  renderToString(() => {
-    read(createParts("TextInput", compiled, props, Object(options)) as unknown as MadeParts);
-    checked = true;
-    return undefined;
-  });
-  expect(checked).toBe(true);
-}
 
 test("the control alone takes the fallback", () => {
   partsWith({}, { control: "input", fallback: { "aria-label": () => "a" } }, ({ root, part }) => {

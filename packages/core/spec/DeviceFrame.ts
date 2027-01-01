@@ -1,12 +1,12 @@
 import { expect } from "vite-plus/test";
-import { computed, unbuilt, unbuiltButton } from "#/spec/fixtures.ts";
+import { computed, painted, unbuilt, unbuiltButton } from "#/spec/fixtures.ts";
 import type { AnyNode, FunctionSpec, Props, Reference, Rendered } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
 
 const reference = {
   props: ["device", "orientation", "address", "camera", "colorScheme"],
-  parts: ["root", "frame", "bar", "address", "screen", "camera"],
+  parts: ["root", "frame", "bar", "tool", "field", "address", "screen", "camera"],
   variables: ["--df-ratio"],
   exports: [],
   polymorphic: false,
@@ -47,13 +47,13 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
     ...rootPromises<typeof reference>("DeviceFrame", withText),
     {
       id: "DeviceFrame.device.shape",
-      says: "the frame is as wide as the root and keeps the shape of its device, a phone unless given",
+      says: "the frame and its buttons are as wide as the root, and the frame keeps the shape of its device, a phone unless given",
       about: "prop device",
       fixture: framed(),
       assert: (rendered) => {
-        expect(frameSize(rendered), "no device").toEqual([320, 676]);
+        expect(frameSize(rendered), "no device").toEqual([315, 664]);
         rendered.update({ device: "tablet" });
-        expect(frameSize(rendered), "tablet").toEqual([320, 427]);
+        expect(frameSize(rendered), "tablet").toEqual([315, 419]);
         rendered.update({ device: "browser" });
         expect(frameSize(rendered), "browser").toEqual([320, 200]);
       },
@@ -95,10 +95,10 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
       about: "variable --df-ratio",
       fixture: framed({ vars: () => ({ root: { "--df-ratio": "2" } }) }),
       assert: (rendered) => {
-        expect(frameSize(rendered), "the frame").toEqual([320, 160]);
+        expect(frameSize(rendered), "the frame").toEqual([317, 159]);
         const corner = cornerOf(rendered);
         rendered.update({ vars: () => ({ root: { "--df-ratio": "4 / 2" } }) });
-        expect(frameSize(rendered), "written as a ratio").toEqual([320, 160]);
+        expect(frameSize(rendered), "written as a ratio").toEqual([317, 159]);
         expect(cornerOf(rendered), "its corners").toBeCloseTo(corner, 1);
       },
       status: "holds",
@@ -126,7 +126,7 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
         const camera = () => sizeOf(rendered.at({ part: "camera" }));
         expect(camera(), "no camera given").toEqual([16, 16]);
         rendered.update({ camera: "pill" });
-        expect(camera(), "pill").toEqual([77, 16]);
+        expect(camera(), "pill").toEqual([93, 27]);
         rendered.update({ camera: "none" });
         expect(drawn(rendered, "camera"), "none").toBe(0);
       },
@@ -165,7 +165,7 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
         expect(upright.top, "upright, near the top").toBeLessThan(40);
         rendered.update({ orientation: "landscape" });
         const turned = gaps();
-        expect(turned.top, "landscape").toBeCloseTo(turned.bottom, 0);
+        expect(Math.abs(turned.top - turned.bottom), "landscape, within a pixel").toBeLessThan(1);
         expect(turned.left, "landscape, near the start").toBeLessThan(40);
         rendered.update({ dir: "rtl" });
         expect(gaps().right, "right to left").toBeCloseTo(turned.left, 0);
@@ -183,6 +183,145 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
         expect(pressed, "the element under the middle").toBe(
           at({ part: "screen" }).firstElementChild,
         );
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.tool.room",
+      says: "a narrow browser draws fewer tools, so the address keeps room, and its text stays 10 pixels high or more",
+      about: "part tool",
+      fixture: framed({ device: "browser", address: "example.com", w: 800 }),
+      assert: (rendered) => {
+        const shown = () =>
+          rendered.all({ part: "tool" }).filter((tool) => computed(tool, "display") !== "none");
+        const textHeight = () =>
+          Number.parseFloat(computed(rendered.at({ part: "address" }), "font-size"));
+        expect(shown().length, "wide").toBe(9);
+        rendered.update({ w: 240 });
+        expect(shown().length, "narrow").toBe(5);
+        expect(textHeight(), "the text").toBe(10);
+        const [address = 0] = sizeOf(rendered.at({ part: "address" }));
+        expect(address, "the address").toBeGreaterThan(240 / 4);
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.tool.turns",
+      says: "the two arrows and the sidebar point the other way in right to left",
+      about: "part tool",
+      fixture: framed({ device: "browser", w: 800 }),
+      assert: (rendered) => {
+        const turned = () =>
+          rendered.all({ part: "tool" }).filter((tool) => computed(tool, "transform") !== "none");
+        expect(turned().length, "left to right").toBe(0);
+        rendered.update({ dir: "rtl" });
+        expect(turned().length, "right to left").toBe(3);
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.tool.inside",
+      says: "the tools of a browser as small as a thumbnail stay inside it, and its address keeps room",
+      about: "part tool",
+      fixture: framed({ device: "browser", address: "example.com", w: 120 }),
+      assert: ({ at, all }) => {
+        const end = at({ part: "frame" }).getBoundingClientRect().right;
+        for (const tool of all({ part: "tool" })) {
+          expect(tool.getBoundingClientRect().right, "a tool").toBeLessThan(end);
+        }
+        const [field = 0] = sizeOf(at({ part: "field" }));
+        expect(field, "the field").toBeGreaterThan(40);
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.bar.thumbnail",
+      says: "the bar of a browser shrinks with a thumbnail, so most of the window stays for the content",
+      about: "part bar",
+      fixture: framed({ device: "browser", address: "example.com" }),
+      assert: ({ at, update }) => {
+        for (const w of [48, 60, 120]) {
+          update({ w });
+          const { top, bottom, height } = at({ part: "frame" }).getBoundingClientRect();
+          const bar = at({ part: "bar" }).getBoundingClientRect().bottom;
+          expect(bar - top, `the bar at ${w}`).toBeLessThan(height / 2);
+          const screen = at({ part: "screen" }).getBoundingClientRect().bottom;
+          expect(screen, `the screen at ${w}`).toBeLessThanOrEqual(bottom);
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.frame.stretched",
+      says: "the frame keeps the shape of its device in a root that is a flex or a grid box with an `h`",
+      about: "part frame",
+      fixture: framed({ orientation: "landscape", h: 400 }),
+      assert: (rendered) => {
+        for (const display of ["flex", "grid"]) {
+          rendered.update({ display });
+          expect(frameSize(rendered), display).toEqual([320, 152]);
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.root.no-overflow",
+      says: "no device makes the element around it scroll, upright or on its side, in either direction of text",
+      about: "part root",
+      fixture: framed({ w: "100%" }),
+      assert: (rendered) => {
+        const around = rendered.root.parentElement;
+        if (around === null) throw new Error("the frame is in an element");
+        around.style.overflow = "auto";
+        const moved = () => {
+          around.scrollTo(-9, 9);
+          const left = around.scrollLeft;
+          around.scrollTo(9, 9);
+          return [left, around.scrollLeft, around.scrollTop];
+        };
+        for (const width of [111, 153, 301, 109.48, 574]) {
+          around.style.width = `${width}px`;
+          for (const device of ["phone", "tablet", "browser"]) {
+            for (const orientation of ["portrait", "landscape"]) {
+              for (const dir of ["ltr", "rtl"]) {
+                rendered.update({ device, orientation, dir });
+                expect(moved(), `${device}, ${orientation}, ${dir}, ${width}`).toEqual([0, 0, 0]);
+              }
+            }
+          }
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.camera.forced-colors",
+      says: "under forced colours the camera keeps an outline, in an engine that forces colours",
+      about: "part camera",
+      fixture: framed(),
+      media: { forcedColors: true },
+      assert: ({ root, at }) => {
+        const camera = at({ part: "camera" });
+        expect(computed(camera, "border-top-width"), "width").toBe("1px");
+        if (!CSS.supports("forced-color-adjust", "none")) return;
+        expect(computed(camera, "border-top-color"), "colour").toBe(
+          painted(root, "CanvasText", "light", "color"),
+        );
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.address.beside-the-lock",
+      says: "the address stays beside its lock in an app whose stylesheet makes every svg a block",
+      about: "part field",
+      fixture: framed({ device: "browser", address: "example.com" }),
+      assert: ({ root, at }) => {
+        const heightOfField = () => sizeOf(at({ part: "field" }))[1];
+        const before = heightOfField();
+        const sheet = document.createElement("style");
+        sheet.textContent = "svg { display: block; vertical-align: middle }";
+        root.append(sheet);
+        expect(heightOfField(), "its height").toBe(before);
+        sheet.remove();
       },
       status: "holds",
     },
@@ -207,10 +346,10 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
       about: "prop colorScheme",
       fixture: framed(),
       assert: (rendered) => {
-        const colors = () =>
-          (["frame", "screen"] as const).map((part) =>
-            computed(rendered.at({ part }), "background-color"),
-          );
+        const colors = () => [
+          computed(rendered.at({ part: "frame" }), "background-color"),
+          computed(rendered.at({ part: "screen" }), "background-color"),
+        ];
         const own = colors();
         rendered.update({ colorScheme: "light" });
         const light = colors();

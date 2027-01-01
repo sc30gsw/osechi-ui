@@ -220,7 +220,7 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
     <div
       {...root}
       data-first-today={mark()}
-      ref={[focus.draw, untrack(() => root.ref) ?? []]}
+      ref={focus.draw}
       onFocusIn={(event) => {
         callHandler(props.onFocusIn, event);
         focus.enter();

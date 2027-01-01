@@ -125,3 +125,29 @@ test("Tabs that lets a tab be deselected keeps the selected tab a key reaches pa
   expect(document.activeElement).toBe(tab("C"));
   expect(tab("C").ariaSelected).toBe("true");
 });
+
+test("an arrow key past a disabled tab reaches an element of the app that stands as a tab, and selects nothing", () => {
+  const errors: unknown[] = [];
+  const failed = (event: ErrorEvent) => errors.push(event.error);
+  window.addEventListener("error", failed);
+  onTestFinished(() => window.removeEventListener("error", failed));
+  const tab = mountTabs(() => (
+    <Tabs defaultValue="A">
+      <Tabs.List>
+        <Tabs.Tab value="A">A</Tabs.Tab>
+        <Tabs.Tab value="B" disabled>
+          B
+        </Tabs.Tab>
+        <button role="tab" type="button">
+          Add
+        </button>
+      </Tabs.List>
+    </Tabs>
+  ));
+  tab("A").focus();
+  press(tab("A"), "ArrowRight");
+  flush();
+  expect(document.activeElement).toBe(tab("Add"));
+  expect(tab("A").ariaSelected).toBe("true");
+  expect(errors).toEqual([]);
+});

@@ -114,3 +114,12 @@ test("a measured part without a layout of its own is laid out as its style says,
   dispose();
   element.remove();
 });
+
+test("a measured part that is no block any more keeps no display that its engine refuses", () => {
+  using part = laidOut(document.createElement("div"), { display: "flex !important" });
+  expect(part.display()).toEqual(["block", "important"]);
+
+  part.setBlock(false);
+
+  expect(part.display()).toEqual(["", ""]);
+});

@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { builtComponents, compiledClassesOf } from "#/packages/core/tests/built-library.ts";
+import { followedByIn } from "#/packages/core/tests/followed-by.ts";
 import { libraryAnalysisTimeout } from "#/tests/support/every-component.ts";
 import {
   componentsIn,
@@ -162,22 +163,48 @@ function isShowOfRules(child: ts.JsxChild): boolean {
   return shown !== undefined && ts.isArrowFunction(shown) && isStyleElement(shown.body);
 }
 
-function besideProblems(tag: JsxTag): string[] {
+function partShownBy(child: ts.JsxChild): string | undefined {
+  if (!ts.isJsxElement(child) || child.openingElement.tagName.getText() !== "Show")
+    return undefined;
+  if (hasFallback(child.openingElement)) return undefined;
+  const [only, ...others] = rendered(child.children);
+  const tag = only && tagOf(only);
+  if (tag === undefined || others.length > 0) return undefined;
+  const spread = tag.attributes.properties.find(ts.isJsxSpreadAttribute)?.expression;
+  if (!spread || !ts.isCallExpression(spread) || spread.expression.getText() !== partBinding) {
+    return undefined;
+  }
+  const [part] = spread.arguments;
+  return part && ts.isStringLiteral(part) ? part.text : undefined;
+}
+
+function besideProblems(tag: JsxTag, followedBy: string | undefined): string[] {
   const element = ts.isJsxOpeningElement(tag) ? tag.parent : tag;
   const holder = element.parent;
   if (!ts.isJsxFragment(holder) && !ts.isJsxElement(holder)) return [];
   const children = rendered(holder.children);
   const at = children.findIndex((child) => child === element);
   const before = children.slice(0, at);
-  return at === children.length - 1 && before.length <= 1 && before.every(isShowOfRules)
+  const after = children.slice(at + 1);
+  const isAlone = before.length <= 1 && before.every(isShowOfRules) && after.length === 0;
+  const isBeforeItsPanel =
+    followedBy !== undefined &&
+    before.length === 0 &&
+    after.length === 1 &&
+    partShownBy(after[0]) === followedBy;
+  return isAlone || isBeforeItsPanel
     ? []
     : [
-        `render nothing beside <${tag.tagName.getText()}> but, before it, one <Show> whose child is a LibraryStyle of its rules.`,
+        `render nothing beside <${tag.tagName.getText()}> but, before it, one <Show> whose child is a LibraryStyle of its rules, or, after it, one <Show> with no fallback whose child is ${followedBy === undefined ? "a part of the component that the followedBy of its fixture names" : `the part "${followedBy}" that the followedBy of its fixture names`}.`,
       ];
 }
 
-function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
-  const root = tagOf(rendered(fragment.children).at(-1) ?? fragment);
+function rootOfFragment(fragment: ts.JsxFragment): JsxTag[] {
+  const drawn = rendered(fragment.children);
+  const [first, follower, ...others] = drawn;
+  const leading = first && tagOf(first);
+  if (leading && follower && others.length === 0 && partShownBy(follower)) return [leading];
+  const root = tagOf(drawn.at(-1) ?? fragment);
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
@@ -247,7 +274,7 @@ function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
     if (!ts.isReturnStatement(node) || !node.expression) return [];
     const returned = unwrapped(node.expression);
     const placed = inItsPlacement(returned);
-    if (ts.isJsxFragment(placed)) return rootAfterItsRules(placed);
+    if (ts.isJsxFragment(placed)) return rootOfFragment(placed);
     const tag = tagOf(placed);
     return tag ? [tag] : [];
   });
@@ -686,7 +713,8 @@ function rootProblems(
   const containers = jsxTags(fn).filter((found) =>
     spreadsOn(found).includes(`${partBinding}("${containerPart}")`),
   );
-  problems.push(...[root, ...containers].flatMap(besideProblems));
+  const followedBy = followedByIn(name);
+  problems.push(...[root, ...containers].flatMap((tag) => besideProblems(tag, followedBy)));
   return [...problems, ...targetProblems(name, fn, shape, call, root)];
 }
 
@@ -1383,6 +1411,30 @@ test.for([
       expect(typeof target === "string" ? target : target.tagName.getText()).toMatch(
         /^(input|select)$/,
       );
+    } finally {
+      program.dispose();
+    }
+  },
+);
+
+test.for([
+  { panel: '<Show when={a}><div {...part("panel")} /></Show>', problems: 0 },
+  { panel: '<Show when={a} fallback={b}><div {...part("panel")} /></Show>', problems: 1 },
+  { panel: '<Show when={a}><div {...part("label")} /></Show>', problems: 1 },
+  { panel: '<Show when={a}><div {...part("panel")} /><i /></Show>', problems: 1 },
+])(
+  "after a root whose fixture is followedBy the panel, `$panel` has $problems problems",
+  { tags: ["rule:component-one-shape-function"] },
+  ({ panel, problems }) => {
+    const file = virtualFile(
+      `export function Sample() { return <><a {...root} />${panel}</>; }`,
+      ".tsx",
+    );
+    const program = openProgram([file]);
+    try {
+      const nodes = descendants(program.sourceFile(file) ?? unread());
+      const root = nodes.find(ts.isJsxSelfClosingElement) ?? unread();
+      expect(besideProblems(root, "panel")).toHaveLength(problems);
     } finally {
       program.dispose();
     }

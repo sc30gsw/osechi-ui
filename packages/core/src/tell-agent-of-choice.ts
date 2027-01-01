@@ -75,16 +75,15 @@ const nativeSelect = definePrimitive({
     root: slot({
       bind: (element, { api }) => {
         if (!isSelect(element)) return;
-        const page = element.ownerDocument;
         const afterChange = (event: Event) => api.tell(element, event);
         const afterReset = (event: Event) => {
           if (event.target === element.form) setTimeout(() => api.tell(element));
         };
         element.addEventListener("change", afterChange);
-        page.addEventListener("reset", afterReset, true);
+        document.addEventListener("reset", afterReset, true);
         return () => {
           element.removeEventListener("change", afterChange);
-          page.removeEventListener("reset", afterReset, true);
+          document.removeEventListener("reset", afterReset, true);
         };
       },
     }),

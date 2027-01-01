@@ -38,6 +38,22 @@ test("open and close run their callback only when they change the state", () => 
   expect(calls).toEqual(["open", "close"]);
 });
 
+test("each callback can be left out", () => {
+  const calls: string[] = [];
+  const [, onlyClose] = mount(() =>
+    createDisclosure(false, { onClose: () => calls.push("close") }),
+  );
+  const [, onlyOpen] = mount(() => createDisclosure(true, { onOpen: () => calls.push("open") }));
+
+  for (const { toggle } of [onlyClose, onlyOpen]) {
+    toggle();
+    flush();
+    toggle();
+    flush();
+  }
+  expect(calls).toEqual(["close", "open"]);
+});
+
 test("toggle runs the callbacks too: open, close, open runs onOpen twice and onClose once", () => {
   const { calls, options } = recording();
   const [, { toggle }] = mount(() => createDisclosure(false, options));

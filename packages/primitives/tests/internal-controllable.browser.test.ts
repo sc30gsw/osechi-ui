@@ -61,3 +61,25 @@ test("what settle changes stays changed and is told once, and a request after it
   flush();
   expect([shown(), calls]).toEqual([8, [3, 8]]);
 });
+
+test("once a controlled value that settle changed goes away, the first value is shown", () => {
+  const { shown, setOutside, calls } = counted((value) => Math.min(value, 3));
+  setOutside(8);
+  flush();
+  expect([shown(), calls]).toEqual([3, [3]]);
+
+  setOutside(undefined);
+  flush();
+  expect(shown()).toBe(0);
+});
+
+test("a change of settle that gives a controlled value the same correction tells nothing again", () => {
+  const [most, setMost] = createSignal(5);
+  const { setOutside, calls } = counted((value) => Math.min(value, most(), 3));
+  setOutside(8);
+  flush();
+
+  setMost(4);
+  flush();
+  expect(calls).toEqual([3]);
+});

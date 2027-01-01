@@ -87,6 +87,16 @@ export {
   type IconButtonGroupSectionProps,
 } from "#/src/IconButtonGroupSection.tsx";
 export { Image, type ImageProps } from "#/src/Image.tsx";
+export { ImageCropper, type ImageCropperProps } from "#/src/ImageCropper.tsx";
+export {
+  ImageCropperControls,
+  type ImageCropperControlsProps,
+} from "#/src/ImageCropperControls.tsx";
+export { ImageCropperImage, type ImageCropperImageProps } from "#/src/ImageCropperImage.tsx";
+export {
+  ImageCropperViewport,
+  type ImageCropperViewportProps,
+} from "#/src/ImageCropperViewport.tsx";
 export { Indicator, type IndicatorProps } from "#/src/Indicator.tsx";
 export { Input, type InputProps } from "#/src/Input.tsx";
 export { InputBase, type InputBaseProps } from "#/src/InputBase.tsx";
@@ -105,6 +115,7 @@ export { ListItem, type ListItemProps } from "#/src/ListItem.tsx";
 export { Loader, type LoaderProps } from "#/src/Loader.tsx";
 export { LoadingOverlay, type LoadingOverlayProps } from "#/src/LoadingOverlay.tsx";
 export { Mark, type MarkProps } from "#/src/Mark.tsx";
+export { MaskInput, type MaskInputProps } from "#/src/MaskInput.tsx";
 export { MenuDivider, type MenuDividerProps } from "#/src/MenuDivider.tsx";
 export { MenuDropdown, type MenuDropdownProps } from "#/src/MenuDropdown.tsx";
 export { MenuItem, type MenuItemProps } from "#/src/MenuItem.tsx";
@@ -119,6 +130,7 @@ export { ModalRoot, type ModalRootProps } from "#/src/ModalRoot.tsx";
 export { ModalTitle, type ModalTitleProps } from "#/src/ModalTitle.tsx";
 export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { NavLink, type NavLinkProps } from "#/src/NavLink.tsx";
+export { Notification, type NotificationProps } from "#/src/Notification.tsx";
 export { NumberFormatter, type NumberFormatterProps } from "#/src/NumberFormatter.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
@@ -141,6 +153,7 @@ export { RadioCard, type RadioCardProps } from "#/src/RadioCard.tsx";
 export { RadioGroup, type RadioGroupProps } from "#/src/RadioGroup.tsx";
 export { RadioIndicator, type RadioIndicatorProps } from "#/src/RadioIndicator.tsx";
 export { Rating, type RatingProps } from "#/src/Rating.tsx";
+export { RingProgress, type RingProgressProps } from "#/src/RingProgress.tsx";
 export { RollingNumber, type RollingNumberProps } from "#/src/RollingNumber.tsx";
 export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
 export { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
@@ -185,6 +198,7 @@ export { Toggle, type ToggleProps } from "#/src/Toggle.tsx";
 export { Tooltip, type TooltipProps } from "#/src/Tooltip.tsx";
 export { TooltipFloating, type TooltipFloatingProps } from "#/src/TooltipFloating.tsx";
 export { Tree, type TreeProps } from "#/src/Tree.tsx";
+export { Typography, type TypographyProps } from "#/src/Typography.tsx";
 export { UnstyledButton, type UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
 export { VisuallyHidden, type VisuallyHiddenProps } from "#/src/VisuallyHidden.tsx";
 export {
@@ -192,6 +206,7 @@ export {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
+export { camelToKebabCase } from "#/src/camel-to-kebab-case.ts";
 export { CheckIcon, type CheckIconProps } from "#/src/check-icon.tsx";
 export {
   type CheckboxIconComponent,
@@ -202,6 +217,7 @@ export {
 } from "#/src/checkbox-types.ts";
 export { type ChipSize, type ChipValue, type ChipVariant } from "#/src/chip-types.ts";
 export { CloseIcon, type CloseIconProps } from "#/src/close-icon.tsx";
+export { closeOnEscape, type CloseOnEscapeOptions, noop } from "#/src/close-on-escape.ts";
 export {
   alpha,
   colorsTuple,
@@ -302,6 +318,11 @@ export {
   type EditableOptions,
 } from "#/src/create-editable.ts";
 export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
+export {
+  createImageCropper,
+  type ImageCropperController,
+  type ImageCropperControllerOptions,
+} from "#/src/create-image-cropper.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
 export {
@@ -334,6 +355,7 @@ export {
   type OsechiCssVariablesResolver,
 } from "#/src/css-variables-resolver.ts";
 export { defaultTheme, type OsechiDefaultTheme } from "#/src/default-theme.ts";
+export { getDefaultZIndex, type OsechiElevation } from "#/src/default-z-index.ts";
 export {
   createDirection,
   type Direction,
@@ -356,6 +378,7 @@ export { createEnv, type OsechiEnv } from "#/src/env.ts";
 export { type ClearSectionMode } from "#/src/field-right-section.tsx";
 export { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
 export { FileSize, type FileSizeProps } from "#/src/file-size.tsx";
+export { findClosestNumber } from "#/src/find-closest-number.ts";
 export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";
 export {
   type FloatingFlip,
@@ -375,7 +398,18 @@ export {
 export { formatBytes, type FormatBytesOptions } from "#/src/format-bytes.ts";
 export { type HighlightTerm } from "#/src/highlight-pieces.ts";
 export { osechiHtmlProps } from "#/src/html-props.ts";
+export { type GetCroppedImage, type GetCroppedImageOptions } from "#/src/image-cropper-export.ts";
+export {
+  type ImageCropperArea,
+  type ImageCropperCropData,
+  type ImageCropperCropShape,
+  type ImageCropperFlip,
+  type ImageCropperPoint,
+  type ImageCropperSize,
+  type ResolvedImageCropperFlip,
+} from "#/src/image-cropper-geometry.ts";
 export { type IndicatorOffset, type IndicatorPosition } from "#/src/indicator-place.ts";
+export { isNumberLike } from "#/src/is-number-like.ts";
 export { em, px, rem } from "#/src/length-units.ts";
 export {
   type BuiltInLoader,
@@ -385,10 +419,16 @@ export {
   type LoaderType,
 } from "#/src/loader-types.ts";
 export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
+export {
+  type MaskInputFormat,
+  type MaskInputPattern,
+  type MaskInputTokens,
+} from "#/src/mask-types.ts";
 export { Menu, type MenuProps } from "#/src/menu.tsx";
 export { MenuTarget, type MenuTargetChildProps, type MenuTargetProps } from "#/src/menu-target.tsx";
 export { mergeThemes } from "#/src/merge-themes.ts";
 export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx";
+export { deepMerge, type FilteredProps, filterProps, keys } from "#/src/object-functions.ts";
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";
 export { type RenderedOption } from "#/src/options-dropdown.tsx";
 export { type OptionsFilter, type OptionsFilterInput } from "#/src/options-filter.ts";
@@ -423,6 +463,7 @@ export {
   type RadioValue,
   type RadioVariant,
 } from "#/src/radio-types.ts";
+export { type RingProgressSection } from "#/src/ring-section.tsx";
 export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
 export { type SliderMark } from "#/src/slider-marks.tsx";
 export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";

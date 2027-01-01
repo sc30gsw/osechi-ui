@@ -64,7 +64,7 @@ export function rollingSlots(change: Change, layout: RollingLayout): readonly Ro
   const integerPlaces = Math.max(from.integer.length, to.integer.length);
   const fractionPlaces = Math.max(from.fraction.length, to.fraction.length);
 
-  const mark = (key: string, text: string, was: boolean, is: boolean): RollingSlot[] =>
+  const mark = (key: string, text: string, is: boolean, was = is): RollingSlot[] =>
     text !== "" && (was || is) ? [{ key, text, leaves: !is }] : [];
   const digit = (key: string, was: string, is: string): RollingSlot => {
     const now = Number(is);
@@ -75,8 +75,8 @@ export function rollingSlots(change: Change, layout: RollingLayout): readonly Ro
   const integerBefore = from.integer.padStart(integerPlaces);
   const fractionBefore = from.fraction.padEnd(fractionPlaces);
   return [
-    ...mark("prefix", layout.prefix, true, true),
-    ...mark("sign", "-", from.negative, to.negative),
+    ...mark("prefix", layout.prefix, true),
+    ...mark("sign", "-", to.negative, from.negative),
     ...to.integer
       .padStart(integerPlaces)
       .split("")
@@ -88,17 +88,17 @@ export function rollingSlots(change: Change, layout: RollingLayout): readonly Ro
           ...mark(
             `separator-${place}`,
             layout.thousandSeparator,
-            endsGroup,
             endsGroup && is !== " ",
+            endsGroup,
           ),
         ];
       }),
-    ...mark("decimal", layout.decimalSeparator, from.fraction !== "", to.fraction !== ""),
+    ...mark("decimal", layout.decimalSeparator, to.fraction !== "", from.fraction !== ""),
     ...to.fraction
       .padEnd(fractionPlaces)
       .split("")
       .map((is, index) => digit(`fraction-${index}`, fractionBefore.charAt(index), is)),
-    ...mark("suffix", layout.suffix, true, true),
+    ...mark("suffix", layout.suffix, true),
   ];
 }
 

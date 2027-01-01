@@ -218,7 +218,12 @@ function AlbumPopover() {
   return (
     <div data-testid="popover-album" style={{ padding: "1rem" }}>
       <Button onClick={open}>Open the album</Button>
-      <Modal label="Album" opened={opened()} onClose={close} withinPortal={false}>
+      <Modal
+        label="Album"
+        opened={opened()}
+        onClose={close}
+        portalProps={{ id: "popover-album-portal", reuseTargetNode: false }}
+      >
         <div style={{ "padding-bottom": "9rem" }}>
           <Popover position="bottom-start" width={240} withinPortal={false}>
             <Popover.Target>

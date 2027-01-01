@@ -5,6 +5,7 @@ import {
   type RollingLayout,
   type RollingSlot,
   rollingSlots,
+  shownNumber,
   shownText,
 } from "#/src/rolling-number.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
@@ -25,7 +26,7 @@ const numbers = fc.oneof(
 
 const digitsOf = (slots: readonly RollingSlot[]) =>
   slots
-    .filter(({ roll }) => roll !== undefined)
+    .filter(({ key }) => /^(integer|fraction)-/.test(key))
     .map(({ key, text, roll }) => ({ key, text, roll }));
 
 describe("rollingSlots", () => {
@@ -49,6 +50,25 @@ describe("rollingSlots", () => {
   it("writes a number that JavaScript writes with an exponent in full", () => {
     const text = (to: number) => shownText(rollingSlots({ from: 0, to }, plain));
     expect([-1.5e-7, 2.5e21].map(text)).toEqual(["-0.00000015", "2500000000000000000000"]);
+  });
+
+  it("writes only the decimals a number has, unless decimalScale is given and filled", () => {
+    const text = (to: number, decimalScale?: number, fixedDecimalScale = false) =>
+      shownText(rollingSlots({ from: 0, to }, { ...plain, decimalScale, fixedDecimalScale }));
+    expect(text(1.996, 2)).toBe("2");
+    expect(text(1.5, 2, true)).toBe("1.50");
+    expect(text(1.5, undefined, true)).toBe("1.5");
+  });
+
+  it("holds the signs the new number lacks only while they leave, and none that neither number has", () => {
+    const signs = (from: number, to: number, layout: Partial<RollingLayout> = {}) =>
+      rollingSlots({ from, to }, { ...plain, ...layout })
+        .filter(({ roll }) => roll === undefined)
+        .map(({ text, leaves }) => (leaves ? `${text} leaves` : text));
+    expect(signs(1, 2)).toEqual([]);
+    expect(signs(1, 2, { prefix: "$", suffix: "%" })).toEqual(["$", "%"]);
+    expect(signs(-1.5, 2)).toEqual(["- leaves", ". leaves"]);
+    expect(signs(2, -1.5)).toEqual(["-", "."]);
   });
 
   it("turns each digit from the one the old number had at its place to the one the new number has, within the two turns of the strip", async (context) => {
@@ -77,13 +97,19 @@ describe("rollingSlots", () => {
   it("gives each slot a key of its own that stays with its place", async (context) => {
     await assertProperty(
       context,
-      fc.property(numbers, numbers, (from, to) => {
-        const keys = rollingSlots({ from, to }, { ...plain, thousandSeparator: "," }).map(
-          ({ key }) => key,
-        );
+      fc.property(numbers, numbers, fc.boolean(), (from, to, inMillions) => {
+        const by = inMillions ? 1_000_000 : 1;
+        const layout = { ...plain, prefix: "$", suffix: "%", thousandSeparator: "," };
+        const keys = rollingSlots({ from: from * by, to: to * by }, layout).map(({ key }) => key);
         expect(new Set(keys).size).toBe(keys.length);
       }),
     );
+  });
+});
+
+describe("shownNumber", () => {
+  it("is the number, and 0 for what is not finite", () => {
+    expect([-1.5, Number.NaN, Number.POSITIVE_INFINITY].map(shownNumber)).toEqual([-1.5, 0, 0]);
   });
 });
 

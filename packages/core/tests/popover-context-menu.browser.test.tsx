@@ -671,3 +671,61 @@ test("in a Modal, a right press on the area keeps the Popover open and a press o
   await userEvent.click(overlay, { position: { x: 5, y: 5 } });
   await expect.poll(isOpen).toBe(false);
 });
+
+test("an element that stays on the page after its Popover.ContextMenu is gone has its own text selection and its right click back", async () => {
+  const area = document.createElement("div");
+  area.textContent = "Area";
+  area.style.userSelect = "text";
+  const [isShown, setShown] = createSignal(true);
+  using page = shown(() => (
+    <Show when={isShown()}>
+      <Popover>
+        <Popover.ContextMenu>{area}</Popover.ContextMenu>
+        <Popover.Dropdown aria-label="Actions">Actions</Popover.Dropdown>
+      </Popover>
+    </Show>
+  ));
+  expect(area.style.userSelect).toBe("none");
+  expect(rightClick(area, [10, 10]).defaultPrevented).toBe(true);
+  setShown(false);
+  flush();
+  page.host.append(area);
+  expect(area.style.userSelect).toBe("text");
+  expect(rightClick(area, [10, 10]).defaultPrevented).toBe(false);
+});
+
+test("a finger that rests while the menu is disabled for a moment does not open it", () => {
+  const [disabled, setDisabled] = createSignal(false);
+  using page = menuOf({
+    menu: {
+      get disabled() {
+        return disabled();
+      },
+    },
+  });
+  using clock = holdingTheClock();
+  finger(page.get("area"), "touchstart", [100, 100]);
+  for (const next of [true, false]) {
+    setDisabled(next);
+    flush();
+  }
+  clock.passes(1000);
+  expect(page.isOpen()).toBe(false);
+});
+
+test("a button with no role of its own says whether the Popover is open", async () => {
+  using page = shown(() => (
+    <Popover transitionProps={{ duration: 0 }}>
+      <Popover.ContextMenu>
+        <button data-testid="area" type="button">
+          Area
+        </button>
+      </Popover.ContextMenu>
+      <Popover.Dropdown aria-label="Actions">Actions</Popover.Dropdown>
+    </Popover>
+  ));
+  const isExpanded = () => page.get("area").getAttribute("aria-expanded");
+  await expect.poll(isExpanded).toBe("false");
+  rightClick(page.get("area"), [10, 10]);
+  await expect.poll(isExpanded).toBe("true");
+});

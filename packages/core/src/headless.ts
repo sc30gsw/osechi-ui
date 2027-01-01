@@ -53,13 +53,18 @@ export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsib
 export { dialog } from "@ui-sdk/core/dialog";
 export { input, textarea } from "@ui-sdk/core/input";
 export {
+  createAutoScroll,
   createChange,
+  createReorder,
   createRovingFocus,
   createTypeahead,
   createVirtualizer,
   definePrimitive,
   isRTL,
   isTypeaheadKey,
+  reorderMessage,
+  type ReorderDraft,
+  type ReorderMessage,
   selects,
 } from "@ui-sdk/core";
 export { usePrimitive };

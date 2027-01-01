@@ -85,6 +85,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Skeleton`, with `SkeletonProps`
 - `Slider`, with `SliderProps`
 - `Space`, with `SpaceProps`
+- `Spoiler`, with `SpoilerProps`
 - `Stack`, with `StackProps`
 - `Switch`, with `SwitchProps`, carries `Switch.Group`
 - `Table`, with `TableProps`, carries `Table.Thead`, `Table.Tbody`, `Table.Tfoot`, `Table.Tr`, `Table.Th`, `Table.Td`, `Table.Caption`, `Table.ScrollContainer`, `Table.DataRenderer`

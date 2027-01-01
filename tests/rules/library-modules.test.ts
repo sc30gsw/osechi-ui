@@ -543,6 +543,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads how far the viewport is scrolled at each scroll, each time the behaviour measures it and at each change of the direction of text, to tell which edges it is at",
   },
   {
+    file: "packages/core/src/content-height.ts",
+    reason:
+      "it reads the height of its content once, as the content is added, so that the control is there in the first frame, and hears of each later height from the observer",
+  },
+  {
     file: "packages/core/src/step-over-disabled.ts",
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
   },

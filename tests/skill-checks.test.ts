@@ -149,7 +149,7 @@ test(
     expect(problems).toEqual([
       expect.stringContaining("vitest test name pattern is empty"),
       expect.stringContaining("`apps/playground/tests/a.e2e.ts` is not a Vitest test file"),
-      expect.stringContaining("`packages/core/src/a.ts` is not a .tla or .tla.ts model"),
+      expect.stringContaining("`packages/core/src/a.ts` is not a .tla.ts model"),
       expect.stringContaining("`packages/core/tests/a.test.ts` is not an *.e2e.ts file"),
       expect.stringContaining("e2e config `e2e.missing.config.ts` is not a tracked file"),
       expect.stringContaining("occurred 2 times (expected exactly 1)"),
@@ -797,7 +797,7 @@ exit 1
         checks: skillChecks({
           run: [
             { tool: "check" },
-            { tool: "tlc", model: "formal/A.tla" },
+            { tool: "tlc", model: "formal/A.tla.ts" },
             { tool: "vitest", files: ["tests/a.test.ts"] },
           ],
           breaks: [],

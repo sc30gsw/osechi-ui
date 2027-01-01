@@ -281,7 +281,7 @@ test(
           },
           {
             skill: "verify-neighbour",
-            checks: skillChecks({ run: [{ tool: "tlc", model: "formal/n.tla" }], breaks: [] }),
+            checks: skillChecks({ run: [{ tool: "tlc", model: "formal/n.tla.ts" }], breaks: [] }),
           },
           {
             skill: "verify-after",

@@ -151,7 +151,7 @@ function createOwnController(props: PickerInputRootProps): PickerInputController
 export function PickerInputRoot(props: PickerInputRootProps): JSX.Element {
   const context = useDatesContext();
   const own = untrack(() => createOwnController(props));
-  const controller = () => props.settings.controller ?? own;
+  const controller = createMemo(() => props.settings.controller ?? own);
   const held = createHeldDates(props.settings);
   const isOff = () => Boolean(props.settings.disabled || props.settings.readOnly);
   const value = createPickerInputValue({

@@ -33,7 +33,6 @@ export function createPickerInputValue(options: PickerInputValueOptions) {
   const take = (event: PickerInputEvent) =>
     inOnePress(
       () => {
-        const controller = options.controller();
         const state: PickerInputState = { value: options.held.latest(), draft: draft() };
         const step = pickerInputAfter(state, event, {
           isDrafting: options.isDrafting(),
@@ -41,7 +40,7 @@ export function createPickerInputValue(options: PickerInputValueOptions) {
         });
         if (step.draft !== undefined) setDraft(step.draft);
         if (step.asked !== undefined) ask(step.asked);
-        if (step.opened !== undefined) controller.setDropdownOpened(step.opened);
+        if (step.opened !== undefined) options.controller().setDropdownOpened(step.opened);
       },
       { landsAfterEachStep: () => !options.held.controlled() },
     );

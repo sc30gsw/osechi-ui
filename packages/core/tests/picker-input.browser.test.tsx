@@ -401,23 +401,35 @@ test.for(["the input", "the app"])(
   },
 );
 
-test("a preset whose page takes the input off the page is still told", async () => {
-  const told: unknown[] = [];
-  const [isHere, setIsHere] = createSignal(true);
-  using page = mounted(() => (
-    <Show when={isHere()}>
-      <DatePickerInput
-        aria-label="Visit"
-        defaultDate="2026-04-01"
-        popoverProps={{ transitionProps: { duration: 0 } }}
-        presets={[{ label: "In June", value: "2026-06-10" }]}
-        onChange={(date) => told.push(date)}
-        onDateChange={() => setIsHere(false)}
-      />
-    </Show>
-  ));
-  await page.open();
-  await page.pick("In June");
-  await expect.poll(() => page.host.textContent).toBe("");
-  expect(told).toEqual(["2026-06-10"]);
-});
+test.for(["the input", "the app"])(
+  "a preset whose page takes the input off the page is still told, when %s holds the page",
+  async (holder) => {
+    const told: unknown[] = [];
+    const remove = () => setRow(null);
+    const controller = createRoot(() =>
+      createDatePickerInput({ defaultDate: "2026-04-01", onDateChange: remove }),
+    );
+    const [row, setRow] = createSignal<{ readonly held: typeof controller } | null>({
+      held: controller,
+    });
+    using page = mounted(() => (
+      <Show when={row()}>
+        {(shown) => (
+          <DatePickerInput
+            aria-label="Visit"
+            controller={holder === "the app" ? shown().held : undefined}
+            defaultDate="2026-04-01"
+            popoverProps={{ transitionProps: { duration: 0 } }}
+            presets={[{ label: "In June", value: "2026-06-10" }]}
+            onChange={(date) => told.push(date)}
+            onDateChange={remove}
+          />
+        )}
+      </Show>
+    ));
+    await page.open();
+    await page.pick("In June");
+    await expect.poll(() => page.host.textContent).toBe("");
+    expect(told).toEqual(["2026-06-10"]);
+  },
+);

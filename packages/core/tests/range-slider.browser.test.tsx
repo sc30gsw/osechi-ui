@@ -27,12 +27,19 @@ function mounted(view: () => JSX.Element) {
   const [lower, upper] = host.querySelectorAll<HTMLElement>('[role="slider"]');
   const track = host.querySelector<HTMLElement>(".osechi-RangeSlider-trackContainer");
   if (!lower || !upper || !track) throw new Error("The slider is not on the page.");
-  const mouse = async (type: string, on: Element, share: number) => {
+  track.style.height = "1rem";
+  const send = (type: string, on: Element, share: number) => {
     const { left, width } = track.getBoundingClientRect();
     const place = { clientX: left + width * share, clientY: 0 };
     on.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...place }));
+  };
+  const settled = async () => {
     await nextFrame();
     flush();
+  };
+  const mouse = async (type: string, on: Element, share: number) => {
+    send(type, on, share);
+    await settled();
   };
   return {
     host,
@@ -42,6 +49,12 @@ function mounted(view: () => JSX.Element) {
     press: (share: number, on: Element = track) => mouse("mousedown", on, share),
     move: (share: number) => mouse("mousemove", document.body, share),
     release: () => mouse("mouseup", document.body, 0),
+    flick: async (from: number, to: number, on: Element) => {
+      send("mousedown", on, from);
+      send("mousemove", document.body, to);
+      send("mouseup", document.body, to);
+      await settled();
+    },
   };
 }
 
@@ -114,6 +127,26 @@ test.each([
     await press(pressed, upper);
     await move(to);
     await release();
+    expect(now()).toEqual(pair);
+  },
+);
+
+test.each([
+  ["ltr", 0.3, [30, 50]],
+  ["ltr", 0.7, [50, 70]],
+  ["rtl", 0.3, [50, 70]],
+  ["rtl", 0.7, [30, 50]],
+] as const)(
+  "a %s drag to %d that ends before the next frame moves a thumb off a value both share",
+  async (direction, to, pair) => {
+    const { flick, upper, now } = mounted(() => (
+      <DirectionProvider initialDirection={direction} detectDirection={false}>
+        <div dir={direction}>
+          <RangeSlider defaultValue={[50, 50]} minRange={0} />
+        </div>
+      </DirectionProvider>
+    ));
+    await flick(0.5, to, upper);
     expect(now()).toEqual(pair);
   },
 );

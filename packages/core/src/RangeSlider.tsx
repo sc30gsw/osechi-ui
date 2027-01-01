@@ -125,19 +125,17 @@ export function RangeSlider(rawProps: RangeSliderProps) {
     pushOnOverlap: props.pushOnOverlap,
   });
   const thumbs: { 0?: HTMLDivElement; 1?: HTMLDivElement } = {};
-  const grip: { end?: SliderEnd; origin?: number; isOnThumb: boolean } = { isOnThumb: false };
+  const grip: { end?: SliderEnd; origin?: number } = {};
   const endHolding = (target: EventTarget | null) =>
     ([0, 1] as const).find((end) => target instanceof Node && thumbs[end]?.contains(target));
   const control = createSliderControl<SliderPair>(props, {
-    onPress: (target) => {
+    onPress: (target, pointed) => {
       const [from, to] = pair();
       const pressed = endHolding(target);
       grip.end = from === to ? undefined : pressed;
-      grip.origin = undefined;
-      grip.isOnThumb = pressed !== undefined;
+      grip.origin = pressed === undefined ? undefined : pointed;
     },
     draggedTo: (at, ruler, pointed) => {
-      if (grip.isOnThumb) grip.origin ??= pointed;
       grip.end ??= endNear(pair(), { at, pointed, origin: grip.origin });
       return grip.end === undefined ? pair() : pairAfter(pair(), grip.end, at, ruler, limits());
     },

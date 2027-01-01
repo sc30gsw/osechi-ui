@@ -153,9 +153,10 @@ function Grip(props: GripProps) {
     return size === undefined ? undefined : Math.max(least(), withinMost(Math.round(size)));
   };
 
+  const handle = shell.part("resizeHandle");
   return (
     <div
-      {...shell.handle()}
+      {...handle}
       ref={drag.ref}
       role="separator"
       tabindex={0}

@@ -13,7 +13,7 @@ export type AppShellContextValue = {
   readonly placing: () => AppShellPlacing;
   readonly look: (withBorder: boolean | undefined) => BoxMod;
   readonly board: () => ResizeBoard | undefined;
-  readonly handle: () => object;
+  readonly part: (name: "resizeHandle") => object;
 };
 
 export const AppShellContext = createContext<AppShellContextValue | null>(null);

@@ -197,6 +197,7 @@ export {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
+export { type AppShellResizeSizes } from "#/src/app-shell-resize-states.ts";
 export { CheckIcon, type CheckIconProps } from "#/src/check-icon.tsx";
 export {
   type CheckboxIconComponent,
@@ -286,6 +287,13 @@ export {
   createAccordion,
 } from "#/src/create-accordion.ts";
 export {
+  type AppShellResizeController,
+  type AppShellResizeOptions,
+  type AppShellResizeSection,
+  type AppShellResizeSectionController,
+  createAppShellResize,
+} from "#/src/create-app-shell-resize.ts";
+export {
   type AutocompleteStore,
   type AutocompleteStoreOptions,
   createAutocomplete,
@@ -321,14 +329,6 @@ export {
   type OsechiThemedComponents,
   type OsechiThemeOther,
 } from "#/src/create-theme.ts";
-export {
-  createAppShellResize,
-  type AppShellResizeController,
-  type AppShellResizeOptions,
-  type AppShellResizeSection,
-  type AppShellResizeSectionController,
-} from "#/src/create-app-shell-resize.ts";
-export type { AppShellResizeSizes } from "#/src/app-shell-resize-states.ts";
 export { createTimer, type TimerController, type TimerOptions } from "#/src/create-timer.ts";
 export { createTree } from "#/src/create-tree.ts";
 export {

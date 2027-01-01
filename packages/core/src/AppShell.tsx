@@ -23,6 +23,7 @@ import { AppShellNavbar } from "#/src/AppShellNavbar.tsx";
 import { AppShellSection } from "#/src/AppShellSection.tsx";
 import { type AppShellResizeController, boardOf } from "#/src/create-app-shell-resize.ts";
 import { createQuiet } from "#/src/create-quiet.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { LibraryStyle } from "#/src/library-style.tsx";
 import {
   carrierOf,
@@ -123,7 +124,10 @@ const styles = stylex.create({
     insetBlockStart: { default: 0, [horizontal]: "auto", '[data-section="footer"]': overTheEdge },
     insetInlineEnd: { default: "auto", [horizontal]: 0, '[data-section="navbar"]': overTheEdge },
     insetInlineStart: { default: "auto", [horizontal]: 0, '[data-section="aside"]': overTheEdge },
-    outlineStyle: "none",
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.inside,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: focusRing.width,
     position: "absolute",
     touchAction: "none",
     width: { default: handleSize, [horizontal]: "auto" },
@@ -317,7 +321,7 @@ export function AppShell(rawProps: AppShellProps) {
     placing,
     look: (withBorder) => ({ ...placing(), withBorder: withBorder ?? props.withBorder }),
     board,
-    handle: () => part("resizeHandle"),
+    part,
   };
   return (
     <>

@@ -1,15 +1,14 @@
 import { bothSchemes, excused, rootOf, type PartContrast } from "#/tests/support/contrast-parts.ts";
 
+const edges = [
+  rootOf("AppShellAside"),
+  rootOf("AppShellFooter"),
+  rootOf("AppShellHeader"),
+  rootOf("AppShellNavbar"),
+];
+
 export const appShellContrast: PartContrast = {
-  exceptions: (
-    ["AppShellAside", "AppShellFooter", "AppShellHeader", "AppShellNavbar"] as const
-  ).flatMap((section) =>
-    excused(
-      "edge",
-      "--osechi-color-separator",
-      "--osechi-color-body",
-      bothSchemes,
-      rootOf(section),
-    ),
+  exceptions: edges.flatMap((edge) =>
+    excused("edge", "--osechi-color-separator", "--osechi-color-body", bothSchemes, edge),
   ),
 };

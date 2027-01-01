@@ -1,6 +1,6 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookProperty, LookSpec, PropsOf } from "#/spec/format.ts";
-import { schemes, visualReference } from "#/spec/look/reference.ts";
+import { fieldOnASurface, schemes, visualReference } from "#/spec/look/reference.ts";
 
 const drawer = (props: Partial<PropsOf<"Drawer">> = {}) =>
   fixture("Drawer", { label: "Dialog", opened: true, ...props }, "Body");
@@ -19,13 +19,13 @@ export const drawerLook: LookSpec = [
   looks(drawer({ size: "lg" }), "width", "38.75rem", undefined, content),
   looks(drawer({ size: "xl" }), "width", "48.75rem", undefined, content),
   ...schemes.flatMap((scheme) => {
-    const { overlay, foreground, muted, neutral, overlayShadow } = visualReference[scheme];
+    const { overlay, foreground, muted, overlayShadow } = visualReference[scheme];
     const field = { at: { of: "Input", part: "input" }, scheme } as const;
     const inScheme = (part: string, property: LookProperty, value: string) =>
       looks(drawer(), property, value, undefined, { at: { part }, scheme });
     return [
-      looks(aroundAField, "background-color", neutral, undefined, field),
-      looks(aroundAField, "box-shadow", "none", undefined, field),
+      looks(aroundAField, "background-color", fieldOnASurface(scheme).background, undefined, field),
+      looks(aroundAField, "box-shadow", fieldOnASurface(scheme).line, undefined, field),
       inScheme("content", "background-color", overlay),
       inScheme("content", "box-shadow", overlayShadow),
       inScheme("header", "background-color", overlay),

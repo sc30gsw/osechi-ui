@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { fieldOnASurface } from "#/src/field-ground.stylex.ts";
 import { FieldsetLegend } from "#/src/fieldset-legend.tsx";
 import { fieldsetVariables } from "#/src/Fieldset.variables.ts";
 import {
@@ -31,8 +32,16 @@ const styles = stylex.create({
       [unstyled]: tokens["--osechi-spacing-sm"],
     },
     "--fieldset-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`,
-    "--osechi-input-fill": { default: null, [filled]: "initial" },
-    "--osechi-input-shadow": { default: null, [filled]: "initial" },
+    "--osechi-input-fill": {
+      default: null,
+      [onTheCard]: fieldOnASurface.fill,
+      [filled]: "initial",
+    },
+    "--osechi-input-shadow": {
+      default: null,
+      [onTheCard]: fieldOnASurface.line,
+      [filled]: "initial",
+    },
     "--osechi-field-fill": {
       default: null,
       [onTheCard]: "100%",

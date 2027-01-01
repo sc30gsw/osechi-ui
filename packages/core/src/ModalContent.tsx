@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { children, untrack } from "solid-js";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { fieldOnASurface } from "#/src/field-ground.stylex.ts";
 import { useModal } from "#/src/modal-context.ts";
 import type { ModalPartTransitionProps } from "#/src/modal-motion.ts";
 import { ModalScrollArea } from "#/src/modal-scroll-area.tsx";
@@ -21,8 +22,8 @@ const styles = stylex.create({
   root: {
     "--modal-content-radius": "initial",
     "--modal-content-shadow": "initial",
-    "--osechi-input-fill": "100%",
-    "--osechi-input-shadow": "none",
+    "--osechi-input-fill": fieldOnASurface.fill,
+    "--osechi-input-shadow": fieldOnASurface.line,
     "--modal-corner": {
       default: `var(--modal-content-radius, var(--modal-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]}))))`,
       "[data-full-screen]": "0px",

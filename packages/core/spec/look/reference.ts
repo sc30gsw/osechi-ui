@@ -225,3 +225,11 @@ export function mix(one: string, percent: number, other: string, otherPercent?: 
   const second = otherPercent === undefined ? other : `${other} ${otherPercent}%`;
   return `color-mix(in oklab, ${one} ${percent}%, ${second})`;
 }
+
+export function fieldOnASurface(scheme: keyof typeof visualReference) {
+  const { foreground, neutral, surface } = visualReference[scheme];
+  return {
+    background: scheme === "light" ? surface : `color-mix(in oklch, ${neutral} 50%, ${surface})`,
+    line: `inset 0 0 0 1px ${mix(foreground, 15, surface)}`,
+  };
+}

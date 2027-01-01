@@ -17,7 +17,6 @@ import {
   inputFieldKeys,
   type InputFieldProps,
 } from "#/src/input-field-props.ts";
-import { fieldGround } from "#/src/field-ground.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
 import { useInputStyling, useInputWrapper } from "#/src/input-wrapper-context.ts";
@@ -77,7 +76,7 @@ const styles = stylex.create({
     },
     "--input-fz": tokens["--osechi-font-size-sm"],
     "--input-grey": {
-      default: "var(--osechi-input-fill, var(--osechi-field-fill, 0%))",
+      default: "var(--osechi-input-fill, 0%)",
       [filled]: "100%",
       [unstyled]: "0%",
     },
@@ -130,11 +129,16 @@ const styles = stylex.create({
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
     backgroundColor: {
-      default: `color-mix(in oklch, ${tokens["--osechi-color-default"]} var(--input-grey, 0%), ${tokens["--osechi-color-surface"]})`,
+      default: `color-mix(in oklch, ${tokens["--osechi-color-raised"]} var(--input-grey, 0%), ${tokens["--osechi-color-surface"]})`,
+      [filled]: tokens["--osechi-color-default"],
       [unstyled]: "transparent",
-      [`${notInUse}:not(${unstyled})`]: {
+      [`${notInUse}:not(${unstyled}, ${filled})`]: {
         default: null,
-        [mouse]: `color-mix(in oklab, ${tokens["--osechi-color-default-hover"]} var(--input-grey, 0%), ${tokens["--osechi-color-field-hover"]})`,
+        [mouse]: `color-mix(in oklab, ${tokens["--osechi-color-raised-hover"]} var(--input-grey, 0%), ${tokens["--osechi-color-field-hover"]})`,
+      },
+      [`${filled}${notInUse}`]: {
+        default: null,
+        [mouse]: tokens["--osechi-color-default-hover"],
       },
     },
     borderColor: "transparent",
@@ -148,7 +152,7 @@ const styles = stylex.create({
     },
     borderWidth: "var(--input-border-width)",
     boxShadow: {
-      default: `var(--osechi-input-shadow, ${fieldGround.shadow})`,
+      default: `var(--osechi-input-shadow, ${tokens["--osechi-shadow-xs"]})`,
       [filled]: "none",
       [unstyled]: "none",
     },

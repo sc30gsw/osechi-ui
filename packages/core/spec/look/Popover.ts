@@ -1,6 +1,6 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookSpec, PropsOf } from "#/spec/format.ts";
-import { schemes, visualReference } from "#/spec/look/reference.ts";
+import { fieldOnASurface, schemes, visualReference } from "#/spec/look/reference.ts";
 
 const popover = (
   props: Partial<PropsOf<"Popover">> = {},
@@ -48,8 +48,8 @@ export const popoverLook: LookSpec = [
   ...schemes.flatMap((scheme) => {
     const field = { at: { of: "Input", part: "input" }, scheme } as const;
     return [
-      looks(aroundAField, "background-color", visualReference[scheme].neutral, undefined, field),
-      looks(aroundAField, "box-shadow", "none", undefined, field),
+      looks(aroundAField, "background-color", fieldOnASurface(scheme).background, undefined, field),
+      looks(aroundAField, "box-shadow", fieldOnASurface(scheme).line, undefined, field),
     ];
   }),
 ];

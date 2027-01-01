@@ -1,6 +1,6 @@
 import { fixture, looks, unbuilt } from "#/spec/fixtures.ts";
 import type { LookSpec } from "#/spec/format.ts";
-import { mix, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
+import { fieldOnASurface, mix, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
 
 const paper = (props: Parameters<typeof fixture<"Paper">>[1] = {}) =>
   fixture("Paper", props, "Content");
@@ -23,18 +23,21 @@ const surfaceHover = {
 export const paperLook: LookSpec = [
   looks(paper(), "border-top-left-radius", "1.5rem"),
   looks(paper({ withBorder: true }), "border-top-width", "1px"),
-  looks(aroundAField, "box-shadow", "none", undefined, input),
   looks(paper(), "transform", "none", undefined, { state: "pressed" }),
   looks(focusable, "transform", "scale(0.985)", undefined, { state: "pressed" }),
   looks(focusable, "transition-property", "none", undefined, { media: { reducedMotion: true } }),
   looks(focusable, "cursor", "pointer"),
   ...schemes.flatMap((scheme) => [
     ...[aroundAField, cardAroundAField].map((around) =>
-      looks(around, "background-color", visualReference[scheme].neutral, undefined, {
+      looks(around, "background-color", fieldOnASurface(scheme).background, undefined, {
         ...input,
         scheme,
       }),
     ),
+    looks(aroundAField, "box-shadow", fieldOnASurface(scheme).line, undefined, {
+      ...input,
+      scheme,
+    }),
     looks(greyFieldset, "background-color", visualReference[scheme].surface, undefined, {
       ...input,
       scheme,

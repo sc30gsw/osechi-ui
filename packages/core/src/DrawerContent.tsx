@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { children, Show, untrack } from "solid-js";
 import { useDrawer } from "#/src/drawer-context.ts";
 import type { DrawerPartTransitionProps } from "#/src/drawer-motion.ts";
+import { fieldOnASurface } from "#/src/field-ground.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { ModalScrollArea } from "#/src/modal-scroll-area.tsx";
 import { drawerContentVariables } from "#/src/DrawerContent.variables.ts";
@@ -49,8 +50,8 @@ const styles = stylex.create({
       default: "100%",
       ':is([data-position="top"], [data-position="bottom"])[data-auto-size]': "auto",
     },
-    "--osechi-input-fill": "100%",
-    "--osechi-input-shadow": "none",
+    "--osechi-input-fill": fieldOnASurface.fill,
+    "--osechi-input-shadow": fieldOnASurface.line,
     backgroundColor: tokens["--osechi-color-overlay"],
     borderTopLeftRadius: {
       default: "var(--drawer-side-corner)",

@@ -149,9 +149,8 @@ export const FieldsInACard: Story = {
   ),
   play: async ({ canvas }) => {
     const look = (name: string) => getComputedStyle(canvas.getByRole("textbox", { name }));
-    await expect(look("On the page").boxShadow).not.toBe("none");
-    await expect(look("In the card").boxShadow).toBe("none");
-    await expect(look("In the card").backgroundColor).not.toBe(look("On the page").backgroundColor);
+    await expect(look("On the page").boxShadow).not.toContain("inset");
+    await expect(look("In the card").boxShadow).toContain("inset");
   },
 };
 

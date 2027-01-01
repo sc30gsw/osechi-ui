@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { fieldOnASurface } from "#/src/field-ground.stylex.ts";
 import { OptionalPortal } from "#/src/optional-portal.tsx";
 import {
   createParts,
@@ -29,8 +30,8 @@ const own = stylex.create({
   root: {
     "--popover-radius": "initial",
     "--popover-shadow": "initial",
-    "--osechi-input-fill": "100%",
-    "--osechi-input-shadow": "none",
+    "--osechi-input-fill": fieldOnASurface.fill,
+    "--osechi-input-shadow": fieldOnASurface.line,
     backgroundColor: tokens["--osechi-color-overlay"],
     borderRadius: `var(--popover-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]})))`,
     boxShadow: `var(--popover-shadow, ${tokens["--osechi-shadow-md"]})`,

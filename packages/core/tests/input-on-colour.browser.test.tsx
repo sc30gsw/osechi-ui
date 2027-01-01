@@ -67,11 +67,11 @@ const cases = (["light", "dark"] as const).flatMap((scheme) =>
 );
 
 test.for(cases)(
-  "a grey field, $variant on $over over $behind, keeps its text and its placeholder readable, at rest and under the mouse, in the $scheme scheme",
+  "a field on a surface, $variant on $over over $behind, keeps its text and its placeholder readable, at rest and under the mouse, in the $scheme scheme",
   async ({ behind, over, scheme, variant }) => {
     const host = document.createElement("div");
     host.setAttribute(colorSchemeAttribute, scheme);
-    host.style.cssText = `background: ${behind}; padding: 40px; --osechi-field-fill: 100%; --osechi-field-shadow: none`;
+    host.style.cssText = `background: ${behind}; padding: 40px; --osechi-input-fill: 50%`;
     const ground = document.createElement("div");
     ground.style.background = over;
     host.append(ground);

@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { checkboxLengths } from "#/src/checkbox-shape.stylex.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
-import { fieldGround } from "#/src/field-ground.stylex.ts";
+import { fieldGround, fieldOnASurface } from "#/src/field-ground.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inlineControlLengths, inlineControlMotion } from "#/src/inline-control.stylex.ts";
 import { noRing, type RingStyles, themeRings } from "#/src/interaction-classes.ts";
@@ -99,6 +99,8 @@ export const inlineCardLook = stylex.create({
     "--card-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`,
     "--osechi-field-fill": "100%",
     "--osechi-field-shadow": "none",
+    "--osechi-input-fill": fieldOnASurface.fill,
+    "--osechi-input-shadow": fieldOnASurface.line,
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
     backgroundColor: {

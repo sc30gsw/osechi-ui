@@ -42,6 +42,10 @@ export type ElementKey =
   | "description"
   | "error"
   | "errorMessage"
+  | "firstIcon"
+  | "lastIcon"
+  | "nextIcon"
+  | "previousIcon"
   | "icon"
   | "label"
   | "leftSection"
@@ -74,6 +78,10 @@ const unfilled = {
   description: true,
   error: true,
   errorMessage: "text",
+  firstIcon: true,
+  lastIcon: true,
+  nextIcon: true,
+  previousIcon: true,
   icon: true,
   label: true,
   leftSection: true,

@@ -11,7 +11,7 @@ export function scaled(css: string): string {
 }
 
 export function isScale(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value) && value > 0;
+  return Number.isFinite(value) && Number(value) > 0;
 }
 
 export function pixelsInRem(written: string): string {

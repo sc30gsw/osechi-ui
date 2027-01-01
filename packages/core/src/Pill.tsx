@@ -41,13 +41,13 @@ const styles = stylex.create({
     "--pill-height": "1.375rem",
     alignItems: "center",
     backgroundColor: {
-      default: tokens["--osechi-color-default"],
+      default: `var(--osechi-color-surface-muted, ${`color-mix(in oklch, ${tokens["--osechi-color-text"]} calc(var(--input-grey, 0%) / 12), ${tokens["--osechi-color-default"]})` as const})`,
       [contrast]: tokens["--osechi-color-surface"],
       [removeHovered]: {
         default: null,
-        "@media (hover: hover)": tokens["--osechi-color-default-hover"],
+        "@media (hover: hover)": `color-mix(in oklch, ${tokens["--osechi-color-text"]} calc(var(--input-grey, 0%) / 12), ${tokens["--osechi-color-default-hover"]})`,
       },
-      [removePressed]: tokens["--osechi-color-default-hover"],
+      [removePressed]: `color-mix(in oklch, ${tokens["--osechi-color-text"]} calc(var(--input-grey, 0%) / 12), ${tokens["--osechi-color-default-hover"]})`,
       [`${contrast}${removeHovered}`]: {
         default: null,
         "@media (hover: hover)": tokens["--osechi-color-surface-tertiary"],
@@ -130,6 +130,7 @@ const styles = stylex.create({
   remove: {
     display: { default: null, ":is(:disabled, [data-disabled])": "none" },
     "::after": {
+      insetBlock: `calc((${targetSize.minimum} - var(--cb-size)) / -2)`,
       insetInlineStart: `calc(-1 * ${overhangOnTheText})`,
       insetInlineEnd: `calc(${overhangOnTheText} - ${targetOverhang})`,
     },

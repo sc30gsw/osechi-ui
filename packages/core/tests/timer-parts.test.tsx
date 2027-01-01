@@ -4,8 +4,11 @@ import { OsechiProvider, Timer } from "#/dist/index.js";
 import { elementsOf } from "#/tests/markup.ts";
 
 test("a part inside a Timer takes the classes that the Timer and the theme's Timer give it", () => {
+  const themed = "Timer";
   const html = renderToString(() => (
-    <OsechiProvider theme={{ components: { Timer: { classes: { segment: "from-the-theme" } } } }}>
+    <OsechiProvider
+      theme={{ components: { [themed]: { classes: { segment: "from-the-theme" } } } }}
+    >
       <Timer classes={{ segment: "from-the-timer" }}>
         <Timer.Segment type="minutes" />
       </Timer>

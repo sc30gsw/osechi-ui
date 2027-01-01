@@ -19,7 +19,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
+import { shrinks, statuses } from "#/src/statuses.stylex.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { UnstyledButton } from "#/src/UnstyledButton.tsx";
@@ -69,7 +69,9 @@ const styles = stylex.create({
       "[data-with-padding]": `calc(${paginationLook.controlSize} / 4)`,
     },
     position: "relative",
-    transform: { default: null, ":active:not([data-disabled])": "scale(0.97)" },
+    transform: { default: null, ":active:not([data-disabled])": shrinks.to97 },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {
       default: "transform, background-color",

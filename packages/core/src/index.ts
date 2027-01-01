@@ -5,6 +5,7 @@ export { AccordionItem, type AccordionItemProps } from "#/src/AccordionItem.tsx"
 export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.tsx";
 export { Affix, type AffixProps } from "#/src/Affix.tsx";
 export { Alert, type AlertProps } from "#/src/Alert.tsx";
+export { AlphaSlider, type AlphaSliderProps } from "#/src/AlphaSlider.tsx";
 export { AspectRatio, type AspectRatioProps } from "#/src/AspectRatio.tsx";
 export { Autocomplete, type AutocompleteProps } from "#/src/Autocomplete.tsx";
 export { Avatar, type AvatarProps } from "#/src/Avatar.tsx";
@@ -82,6 +83,7 @@ export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
 export { Group, type GroupProps } from "#/src/Group.tsx";
 export { Highlight, type HighlightProps } from "#/src/Highlight.tsx";
+export { HueSlider, type HueSliderProps } from "#/src/HueSlider.tsx";
 export { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
 export { IconButtonGroup, type IconButtonGroupProps } from "#/src/IconButtonGroup.tsx";
 export {
@@ -182,6 +184,8 @@ export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Splitter, type SplitterProps } from "#/src/Splitter.tsx";
 export { SplitterPane, type SplitterPaneProps } from "#/src/SplitterPane.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
+export { Stepper, type StepperProps } from "#/src/Stepper.tsx";
+export { StepperStep, type StepperStepProps } from "#/src/StepperStep.tsx";
 export { Switch, type SwitchProps } from "#/src/Switch.tsx";
 export { SwitchGroup, type SwitchGroupProps } from "#/src/SwitchGroup.tsx";
 export { Table, type TableProps } from "#/src/Table.tsx";
@@ -361,6 +365,11 @@ export {
 } from "#/src/create-pin-input.ts";
 export { createSelect, type SelectStore, type SelectStoreOptions } from "#/src/create-select.ts";
 export {
+  createStepper,
+  type StepperController,
+  type StepperControllerOptions,
+} from "#/src/create-stepper.ts";
+export {
   createTheme,
   type OsechiTheme,
   type OsechiThemedComponents,
@@ -508,6 +517,8 @@ export {
   type SplitterRedistribute,
   type SplitterRedistributeInput,
 } from "#/src/splitter-types.ts";
+export { StepperCompleted, type StepperCompletedProps } from "#/src/stepper-completed.tsx";
+export { type StepperFragment } from "#/src/stepper-context.ts";
 export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";
 export { type SwitchSize, type SwitchValue, type SwitchVariant } from "#/src/switch-types.ts";
 export {
@@ -529,6 +540,7 @@ export {
   type OsechiVirtualColor,
   virtualColor,
 } from "#/src/theme-palettes.ts";
+export { type OsechiSurfaces, type OsechiThemeSurfaces } from "#/src/theme-surfaces.ts";
 export {
   formatTimerValue,
   getTimerValue,

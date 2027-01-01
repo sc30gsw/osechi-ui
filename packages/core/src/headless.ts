@@ -369,25 +369,42 @@ function giveTheSdkThePageNonce(nonce: string | undefined): void {
   document.head.append(meta);
 }
 
+function withRefsHeardOnce<Given extends AnyProps | ComponentProps>(given: Given): Given {
+  const refs = [untrack(() => given.ref)]
+    .flat(Number.POSITIVE_INFINITY)
+    .filter((ref) => typeof ref === "function");
+  if (refs.length === 0) return given;
+  let heard: Element | undefined;
+  const ref = (element: Element) => {
+    if (element === heard) return;
+    heard = element;
+    for (const each of refs) each(element);
+  };
+  return merge(given, { ref }) as Given;
+}
+
 export function createBehaviour<P extends Primitive>(
   primitive: P,
   options: () => OptionsOf<P>,
-  applies: () => boolean = () => true,
+  applies?: () => boolean,
 ): Behaviour<P> {
   giveTheSdkThePageNonce(untrack(useContext(PageNonceContext)));
   const handle = usePrimitive(primitive, options);
   const bindTo = (
-    styled: AnyProps,
-    { slot, props, own = nothingOfItsOwn, measures, block, ...rules }: Bound<P>,
+    look: AnyProps,
+    { slot, props, own: given = nothingOfItsOwn, measures, block, ...rules }: Bound<P>,
   ): AnyProps => {
-    const behaved = bindSlot(
-      styled,
-      own,
-      (attributes) => handle.slot(slot, props, attributes),
-      rules,
-    );
-    const unbehaved = bindSlot(styled, own, (attributes) => attributes);
-    const part = merge(() => (applies() ? behaved : unbehaved));
+    const behaved = (styled: AnyProps, own: ComponentProps) =>
+      bindSlot(styled, own, (attributes) => handle.slot(slot, props, attributes), rules);
+    const sometimes = (styled: AnyProps, own: ComponentProps, doesApply: () => boolean) => {
+      const withIt = behaved(styled, own);
+      const without = bindSlot(styled, own, (attributes) => attributes);
+      return merge(() => (doesApply() ? withIt : without));
+    };
+    const part =
+      applies === undefined
+        ? behaved(look, given)
+        : sometimes(withRefsHeardOnce(look), withRefsHeardOnce(given), applies);
     return measures === undefined ? part : keepMeasures(part, measures, block);
   };
   const bind = (parts: StyledByName, slots: Readonly<Record<string, BoundSlot<P>>>) => {

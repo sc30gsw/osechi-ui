@@ -413,12 +413,11 @@ const styles = stylex.create({
         default: "var(--data-grid-resize-bar-color)",
         [forcedColors]: "var(--data-grid-resize-bar-system-color)",
       },
-      borderRadius: "0.125rem",
       content: '""',
       height: "min(1.5rem, 50%)",
       transitionDuration: tokens["--osechi-duration-fast"],
       transitionProperty: { default: "background-color", [reducedMotion]: "none" },
-      width: "0.125rem",
+      width: "0.0625rem",
     },
   },
   resizeGuide: {

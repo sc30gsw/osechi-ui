@@ -2,6 +2,7 @@ import { createContext } from "solid-js";
 import type { Carrier } from "#/src/carried-styling.ts";
 import type { MenubarBar, MenubarEntry } from "#/src/create-menubar-state.ts";
 import type { FloatingPosition } from "#/src/floating-position.ts";
+import type { LetterSearch } from "#/src/letter-search.ts";
 import type { MenubarLayout, MenubarOpenSource } from "#/src/menubar-states.ts";
 import { requiredContext } from "#/src/parent-context.ts";
 
@@ -16,6 +17,7 @@ type MenubarContextValue = {
   readonly holds: (node: EventTarget | null) => boolean;
   readonly staysOpen: () => void;
   readonly closesSoon: () => void;
+  readonly letters: LetterSearch;
   readonly carried: Carrier<MenubarPart>;
 };
 
@@ -26,6 +28,7 @@ export const useMenubar = requiredContext(MenubarContext, "Menubar");
 type MenubarMenuContextValue = {
   readonly index: () => number;
   readonly opened: () => boolean;
+  readonly disabled: () => boolean;
   readonly setEntry: (entry: MenubarEntry | undefined) => void;
 };
 

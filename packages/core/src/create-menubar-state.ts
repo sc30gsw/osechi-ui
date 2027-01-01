@@ -2,7 +2,7 @@ import { type Accessor, createMemo, createSignal, untrack } from "solid-js";
 import { createAskedValue } from "#/src/asked-value.ts";
 import {
   type MenubarAnswer,
-  type MenubarFocus,
+  type MenubarItemFocus,
   type MenubarLayout,
   type MenubarState,
   menubarStop,
@@ -28,13 +28,12 @@ export type MenubarBar = {
   readonly open: Accessor<number | null>;
   readonly active: Accessor<number>;
   readonly switches: Accessor<boolean>;
-  readonly wanted: Accessor<MenubarFocus | undefined>;
-  readonly isMet: (focus: MenubarFocus) => boolean;
-  readonly meet: (focus: MenubarFocus) => void;
+  readonly wanted: Accessor<MenubarItemFocus | undefined>;
   readonly entries: Accessor<readonly MenubarEntry[]>;
   readonly add: (entry: MenubarEntry) => () => void;
   readonly sort: () => void;
   readonly now: () => MenubarState;
+  readonly disabledNow: () => readonly boolean[];
   readonly layout: (rightToLeft: boolean) => MenubarLayout;
   readonly follow: (answer: MenubarAnswer) => void;
 };
@@ -67,11 +66,12 @@ export function createMenubarState(options: MenubarStateOptions): MenubarBar {
     return before === open() ? before : null;
   });
   const { now: hoveredNow, ask: askHovered } = createAskedValue(hovered, setHovered);
-  const [wanted, setWanted] = createSignal<MenubarFocus | undefined>((before?: MenubarFocus) => {
-    asked.answered();
-    return before?.menu === open() ? before : undefined;
-  });
-  let met: MenubarFocus | undefined;
+  const [wanted, setWanted] = createSignal<MenubarItemFocus | undefined>(
+    (before?: MenubarItemFocus) => {
+      asked.answered();
+      return before?.menu === open() ? before : undefined;
+    },
+  );
   const change = createMemo<{ readonly from: number | null; readonly to: number | null }>(
     (before) => ({ from: before === undefined ? open() : before.to, to: open() }),
   );
@@ -81,10 +81,6 @@ export function createMenubarState(options: MenubarStateOptions): MenubarBar {
     active,
     switches: () => change().from !== null && change().to !== null,
     wanted,
-    isMet: (focus) => focus === met,
-    meet: (focus) => {
-      met = focus;
-    },
     entries,
     add: (entry) => {
       setEntries((before) => inPageOrder([...before, entry]));
@@ -100,6 +96,7 @@ export function createMenubarState(options: MenubarStateOptions): MenubarBar {
         active: activeNow(),
       };
     },
+    disabledNow: () => untrack(disabled),
     layout: (rightToLeft) => untrack(() => ({ disabled: disabled(), loop: loop(), rightToLeft })),
     follow: (answer) => {
       const { focus } = answer;

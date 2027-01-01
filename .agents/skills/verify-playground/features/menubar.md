@@ -4,8 +4,8 @@ A `Menubar` shows the menus of an app in a row. A press opens one, and from then
 
 ## Sub-features
 
-- `menubar-document`: four menus, of which `Share` is disabled. Each switch, `Share is off`, `Ends stop` and `Above`, changes one prop. The page writes the item picked and each call of `onOpenChange`.
-- `menubar-hover`: a Menubar whose menus the pointer opens without a press.
+- `menubar-document`: four menus, of which `Share` is disabled. Each switch, `Share is off`, `Ends stop`, `Above`, `Escape keeps it open` and `Focus moves in`, changes one prop. The page writes the item picked and each call of `onOpenChange`.
+- `menubar-hover`: a Menubar whose menus the pointer opens without a press. `disabled` on its last `Menubar.Menu` keeps that one closed.
 - `menubar-driven`: a Menubar that two buttons drive through `createMenubar`. The page writes the open menu and the one that Tab reaches.
 
 ## How to get to it (user POV)
@@ -20,8 +20,8 @@ Preconditions:
 
 - **Press and pointer.** `apps/playground/tests/menubar.e2e.ts` drives "a press opens a menu, the pointer goes on to the next, and a press on an item picks it": it reads the open list, the item picked and the calls in order.
 - **Keys.** The same file drives "the keys go from menu to menu, into a menu and back to its target".
-- **Side and trigger.** The same file drives "the position places every menu, and with the hover trigger the pointer alone opens one".
-- **From outside.** The same file drives "the server's HTML is a menubar with one tab stop, and createMenubar drives it from outside".
+- **Side and trigger.** The same file drives "the position places every menu, and with the hover trigger the pointer alone opens one". It also turns on `closeOnEscape={false}` and `trapFocus`, and reads that the disabled menu stays closed.
+- **From outside.** The same file drives "the server's HTML is a horizontal menubar, and createMenubar drives it from outside".
 
 ## Gotchas
 

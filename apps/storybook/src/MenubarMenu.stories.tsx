@@ -130,7 +130,7 @@ export const StaysOpenOnAnItem: Story = {
   },
 };
 
-export const TabSkipsItsItems: Story = {
+export const ItemsOutOfTheTabOrder: Story = {
   ...opened,
   args: { menuItemTabIndex: -1 },
   play: async () => {
@@ -139,7 +139,7 @@ export const TabSkipsItsItems: Story = {
   },
 };
 
-export const TabGoesThroughItsItems: Story = {
+export const ItemsWithATabindex: Story = {
   ...opened,
   args: { menuItemTabIndex: 0 },
   play: async () => {

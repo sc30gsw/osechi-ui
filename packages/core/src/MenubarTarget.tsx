@@ -4,7 +4,7 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
-import { createLetterSearch, textWithin } from "#/src/letter-search.ts";
+import { textWithin } from "#/src/letter-search.ts";
 import { useMenubar, useMenubarMenu } from "#/src/menubar-context.ts";
 import { menubarEnter, menubarMove, menubarPress, menubarTargetKey } from "#/src/menubar-states.ts";
 import { answerEscape } from "#/src/modal-escape.ts";
@@ -102,8 +102,7 @@ export function MenubarTarget(rawProps: MenubarTargetProps): JSX.Element {
   const menubar = useMenubar("Menubar.Target");
   const menu = useMenubarMenu("Menubar.Target");
   const popover = usePopover("Menubar.Target");
-  const letters = createLetterSearch();
-  const isDisabled = () => disabledMark(props) !== undefined;
+  const isDisabled = () => menu.disabled() || disabledMark(props) !== undefined;
   const isTabStop = () =>
     menu.index() === -1 ? !isDisabled() : menubar.bar().active() === menu.index();
   createEffect(
@@ -124,7 +123,7 @@ export function MenubarTarget(rawProps: MenubarTargetProps): JSX.Element {
     createParts("MenubarTarget", styles, props, {
       keep: ["children", "disabled", "id"],
       mod: () => ({
-        disabled: disabledMark(props),
+        disabled: menu.disabled() ? true : disabledMark(props),
         expanded: menu.opened(),
         "menubar-target": true,
       }),
@@ -133,6 +132,7 @@ export function MenubarTarget(rawProps: MenubarTargetProps): JSX.Element {
     }),
     { root: targetSlot(popover) },
   );
+  let byTouch = false;
   const naming = targetNaming(popover, () => "menu");
   const goTo = (found: HTMLElement) => {
     const bar = menubar.bar();
@@ -155,7 +155,12 @@ export function MenubarTarget(rawProps: MenubarTargetProps): JSX.Element {
       .entries()
       .filter((entry) => !entry.isDisabled())
       .map(({ target }) => target);
-    const found = letters.find(event, enabledTargets, textWithin);
+    const find = () => menubar.letters.find(event, enabledTargets, textWithin);
+    const findAfresh = () => {
+      menubar.letters.forget();
+      return find();
+    };
+    const found = find() ?? findAfresh();
     if (found === undefined) return;
     event.preventDefault();
     goTo(found);
@@ -175,9 +180,13 @@ export function MenubarTarget(rawProps: MenubarTargetProps): JSX.Element {
         const bar = menubar.bar();
         if (!untrack(isDisabled)) bar.follow(menubarPress(untrack(menu.index), bar.now()));
       }}
+      onPointerEnter={(event) => {
+        callHandler(props.onPointerEnter, event);
+        byTouch = event.pointerType === "touch";
+      }}
       onMouseEnter={(event) => {
         callHandler(props.onMouseEnter, event);
-        if (untrack(isDisabled)) return;
+        if (byTouch || untrack(isDisabled)) return;
         menubar.staysOpen();
         const bar = menubar.bar();
         bar.follow(
@@ -196,7 +205,9 @@ export function MenubarTarget(rawProps: MenubarTargetProps): JSX.Element {
       onFocus={(event) => {
         callHandler(props.onFocus, event);
         const bar = menubar.bar();
-        bar.follow({ ...bar.now(), active: untrack(menu.index) });
+        const now = bar.now();
+        const index = untrack(menu.index);
+        if (now.active !== index) bar.follow({ ...now, active: index });
       }}
       onKeyDown={(event) => {
         callHandler(props.onKeyDown, event);

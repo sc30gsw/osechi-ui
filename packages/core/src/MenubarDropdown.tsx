@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { createEffect, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
+import { focusOnceShown } from "#/src/focus-once-shown.ts";
 import { isTextField } from "#/src/letter-search.ts";
 import { endItemOf } from "#/src/menu-items.ts";
 import { useMenubar, useMenubarMenu } from "#/src/menubar-context.ts";
@@ -36,34 +37,12 @@ export function MenubarDropdown(rawProps: MenubarDropdownProps): JSX.Element {
     return menu.opened() && focus?.menu === menu.index() ? focus : undefined;
   };
   createEffect(
-    () => [menubar.bar(), wanted(), popover.floating.dropdown()] as const,
-    ([bar, focus, dropdown]) => {
-      if (focus === undefined || focus.on === "target" || dropdown === undefined) return;
-      if (bar.isMet(focus)) return;
-      const { on } = focus;
-      let last = document.activeElement;
-      const focusItem = () => {
-        const item = endItemOf(dropdown, on);
-        item?.focus();
-        if (item === undefined || document.activeElement !== item) return;
-        last = item;
-        bar.meet(focus);
-      };
-      const stop = () => {
-        items.disconnect();
-        size.disconnect();
-      };
-      const shownAgain = () => {
-        const { activeElement } = document;
-        if (activeElement !== last && activeElement !== document.body) return stop();
-        if (!bar.isMet(focus) || activeElement !== last) focusItem();
-      };
-      const items = new MutationObserver(shownAgain);
-      const size = new ResizeObserver(shownAgain);
-      focusItem();
-      items.observe(dropdown, { childList: true, subtree: true });
-      size.observe(dropdown);
-      return stop;
+    () => [wanted(), popover.floating.dropdown(), popover.floating.target()] as const,
+    ([focus, dropdown, target]) => {
+      if (focus === undefined || dropdown === undefined) return;
+      return focusOnceShown(dropdown, target instanceof HTMLElement ? target : undefined, () =>
+        endItemOf(dropdown, focus.on),
+      );
     },
   );
   const keyPressed = (event: KeyboardEvent) => {

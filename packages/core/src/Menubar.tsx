@@ -11,6 +11,7 @@ import { isRTL } from "#/src/headless.ts";
 import { MenubarContext, type MenubarPart } from "#/src/menubar-context.ts";
 import { MenubarDropdown } from "#/src/MenubarDropdown.tsx";
 import { MenubarMenu } from "#/src/menubar-menu.tsx";
+import { createLetterSearch } from "#/src/letter-search.ts";
 import { menubarDismissal, type MenubarOpenSource } from "#/src/menubar-states.ts";
 import { MenubarTarget } from "#/src/MenubarTarget.tsx";
 import {
@@ -49,7 +50,7 @@ export type MenubarProps = ElementProps<
     onOpenChange?: (index: number | null) => void;
     /** What opens a menu while none is open: a press on its target, or the pointer on it. Once one is open, the pointer on another target opens that one instead. */
     trigger?: MenubarOpenSource;
-    /** Whether the arrow keys go from the last menu to the first, and back. */
+    /** Whether the arrow keys go from the last menu to the first, and back, and from the last item of a menu to its first. The `loop` of a `Menubar.Menu` comes first for its items. */
     loop?: boolean;
     /** The side of its target each menu is on, and the end it lines up with. */
     position?: FloatingPosition;
@@ -128,6 +129,7 @@ export function Menubar(rawProps: MenubarProps): JSX.Element {
           closesSoon: () => {
             if (untrack(() => props.trigger) === "hover") hover.closeDropdown();
           },
+          letters: createLetterSearch(),
           carried: carrierOf("Menubar", props, theme, { passesUnstyled: true }),
         }}
       >

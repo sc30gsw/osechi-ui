@@ -11,15 +11,27 @@ export type MenubarMenuProps = Omit<
   MenuProps,
   | "children"
   | "closeDelay"
+  | "closeOnEscape"
   | "defaultOpened"
+  | "disabled"
+  | "menuItemTabIndex"
   | "onChange"
   | "onClose"
   | "onOpen"
   | "openDelay"
   | "opened"
   | "returnFocus"
+  | "trapFocus"
   | "trigger"
 > & {
+  /** On unless `false`: Escape pressed in the menu closes it. Escape pressed on the target closes it whatever this is. */
+  closeOnEscape?: boolean;
+  /** The menu does not open, and its target looks and acts disabled. */
+  disabled?: boolean;
+  /** The `tabindex` of every item, `-1` unless given. Tab pressed on an item closes the menu and leaves the Menubar whatever this is. */
+  menuItemTabIndex?: -1 | 0;
+  /** Moves focus into the menu when it opens, unless `keepMounted` is on. Tab still leaves the Menubar. */
+  trapFocus?: boolean;
   /** `Menubar.Target` and `Menubar.Dropdown`. */
   children?: JSX.Element;
 };
@@ -42,19 +54,18 @@ export function MenubarMenu(rawProps: MenubarMenuProps): JSX.Element {
       .entries()
       .findIndex((each) => each === entry()),
   );
-  const opened = createMemo(() => index() !== -1 && bar().open() === index());
+  const opened = createMemo(() => index() !== -1 && !props.disabled && bar().open() === index());
   const holdsTheFocus = () => entry()?.dropdown()?.contains(document.activeElement) === true;
+  const takesTheFocus = () => {
+    if (!holdsTheFocus()) return undefined;
+    const wanted = bar().wanted();
+    return (wanted === undefined ? entry() : bar().entries()[wanted.menu])?.target;
+  };
   createEffect(
-    () =>
-      !opened() &&
-      untrack(() => {
-        const wanted = bar().wanted();
-        return wanted === undefined && holdsTheFocus();
-      }),
-    (leavesTheFocus) => {
-      const { activeElement } = document;
-      const isStillThere = activeElement === document.body || untrack(holdsTheFocus);
-      if (leavesTheFocus && isStillThere) untrack(entry)?.target.focus({ preventScroll: true });
+    () => (opened() ? undefined : untrack(takesTheFocus)),
+    (target) => {
+      const isStillThere = document.activeElement === document.body || untrack(holdsTheFocus);
+      if (isStillThere) target?.focus({ preventScroll: true });
     },
   );
   const isKeyOfTheBar = (event: Event | undefined) =>
@@ -85,7 +96,9 @@ export function MenubarMenu(rawProps: MenubarMenuProps): JSX.Element {
     },
   });
   return (
-    <MenubarMenuContext value={{ index, opened, setEntry }}>
+    <MenubarMenuContext
+      value={{ index, opened, disabled: () => props.disabled === true, setEntry }}
+    >
       <Menu {...given} opened={opened()} onChange={change} returnFocus={false} trigger="click">
         {props.children}
       </Menu>

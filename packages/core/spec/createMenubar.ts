@@ -135,7 +135,7 @@ export const createMenubarSpec: FunctionSpec<typeof reference> = {
         expect(document.activeElement).toBe(focused);
         bar.setActiveIndex(1);
         flush();
-        expect(tabStopsOf(rendered), "a disabled one").toEqual([0]);
+        expect(tabStopsOf(rendered), "a disabled one").toEqual([2]);
         bar.openMenu(2);
         bar.setActiveIndex(0);
         flush();

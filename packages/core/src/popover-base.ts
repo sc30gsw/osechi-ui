@@ -131,7 +131,7 @@ export type PopoverOwnProps = {
   closeOnEscape?: boolean;
   /** Moves focus into the open dropdown, to the element with `data-autofocus` or the first that takes it, and keeps Tab inside. */
   trapFocus?: boolean;
-  /** Gives focus back to where it was, each time the dropdown closes. */
+  /** Gives focus back to where it was, each time the dropdown closes, unless a handler of Escape or the back button moved it. */
   returnFocus?: boolean;
   /** Keeps the dropdown in the document while it is closed. */
   keepMounted?: boolean;

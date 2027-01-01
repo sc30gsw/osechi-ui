@@ -1,17 +1,24 @@
 import { Button, createMenubar, Group, Menu, Menubar } from "@osechi/core";
 import { createSignal, For } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
+import { menubarNames } from "#/src/sections/menubar-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 const menus = [
-  { name: "File", items: ["New", "Open", "Close"] },
-  { name: "Edit", items: ["Undo", "Redo"] },
+  { name: menubarNames.file, items: [menubarNames.firstOfFile, "Open", "Close"] },
+  { name: menubarNames.edit, items: ["Undo", menubarNames.lastOfEdit] },
   { name: "Share", items: ["Copy the link"] },
-  { name: "View", items: ["Zoom in", "Zoom out"] },
+  { name: menubarNames.view, items: ["Zoom in", "Zoom out"] },
 ] as const;
 
-const toggles = ["Share is off", "Ends stop", "Above"] as const;
+const toggles = [
+  "Share is off",
+  "Ends stop",
+  "Above",
+  "Escape keeps it open",
+  "Focus moves in",
+] as const;
 
 type Toggle = (typeof toggles)[number];
 
@@ -35,7 +42,11 @@ function DocumentBar() {
       >
         <For each={menus}>
           {({ name, items }, index) => (
-            <Menubar.Menu withinPortal={false}>
+            <Menubar.Menu
+              closeOnEscape={!has("Escape keeps it open")}
+              trapFocus={has("Focus moves in")}
+              withinPortal={false}
+            >
               <Menubar.Target
                 ref={[index() === 0 ? refOf("MenubarTarget") : undefined]}
                 disabled={name === "Share" && has("Share is off")}
@@ -67,9 +78,9 @@ function HoverBar() {
   return (
     <div data-testid="menubar-hover" style={{ padding: "1rem 1rem 9rem" }}>
       <Menubar aria-label="Calendar" defaultOpenIndex={null} trigger="hover">
-        <For each={["Day", "Week"]}>
+        <For each={["Day", "Week", "Month"]}>
           {(name) => (
-            <Menubar.Menu withinPortal={false}>
+            <Menubar.Menu disabled={name === "Month"} withinPortal={false}>
               <Menubar.Target>{name}</Menubar.Target>
               <Menubar.Dropdown data-testid={`menubar-list-${name}`}>
                 <Menu.Item>{`This ${name.toLowerCase()}`}</Menu.Item>
@@ -103,7 +114,7 @@ function DrivenBar() {
       <Menubar controller={bar} aria-label="Drawing">
         <For each={["Shape", "Colour"]}>
           {(name) => (
-            <Menubar.Menu withinPortal={false}>
+            <Menubar.Menu menuItemTabIndex={0} withinPortal={false}>
               <Menubar.Target>{name}</Menubar.Target>
               <Menubar.Dropdown data-testid={`menubar-list-${name}`}>
                 <Menu.Item>{`${name} one`}</Menu.Item>

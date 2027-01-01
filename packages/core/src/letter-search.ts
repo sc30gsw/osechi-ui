@@ -7,7 +7,7 @@ export const isTextField = (target: EventTarget | null): boolean =>
 
 export const textWithin = (element: HTMLElement): string => (element.textContent ?? "").trim();
 
-type LetterSearch = {
+export type LetterSearch = {
   readonly find: (
     event: KeyboardEvent,
     items: readonly HTMLElement[],

@@ -9,10 +9,12 @@ export type MenubarState = {
   readonly active: number;
 };
 
-export type MenubarFocus = {
+export type MenubarItemFocus = {
   readonly menu: number;
-  readonly on: "target" | "first" | "last";
+  readonly on: "first" | "last";
 };
+
+export type MenubarFocus = MenubarItemFocus | { readonly menu: number; readonly on: "target" };
 
 export type MenubarAnswer = MenubarState & { readonly focus?: MenubarFocus };
 

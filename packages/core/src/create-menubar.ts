@@ -17,7 +17,7 @@ export type MenubarOptions = {
   defaultOpenIndex?: number | null;
   /** Called with the place of the menu that opens, or `null` when the open one closes. */
   onOpenChange?: (index: number | null) => void;
-  /** Whether the arrow keys go from the last menu to the first, and back. On unless `false`. */
+  /** Whether the arrow keys go from the last menu to the first, and back, and from the last item of a menu to its first. The `loop` of a `Menubar.Menu` comes first for its items. On unless `false`. */
   loop?: MaybeAccessor<boolean | undefined>;
 };
 
@@ -54,7 +54,7 @@ export type MenubarController = {
   readonly getMenuCount: () => number;
   /** The places of the menus that are not disabled. */
   readonly getEnabledIndexes: () => number[];
-  /** What opened the open menu: `"hover"` the pointer, `"click"` anything else. `null` while none is open. */
+  /** What the next press on the target of the open menu does: with `"hover"` it keeps the menu open, and with `"click"` it closes it. A menu counts as `"hover"` once the pointer opens it under `trigger="hover"`. `null` while none is open. */
   readonly getOpenSource: () => MenubarOpenSource | null;
 };
 
@@ -73,7 +73,7 @@ export function barOf(controller: MenubarController): MenubarBar {
  * `Menubar` as `controller`, so that code outside it can open, close and focus the menus. The
  * `Menubar` then takes no `openIndex`, `defaultOpenIndex`, `onOpenChange` or `loop` of its own. A
  * menu is named by its place in the bar, counted from `0`. A command called after another one
- * builds on it, and one that focuses does nothing until a `Menubar` shows the menu.
+ * builds on it, and none moves the focus until a `Menubar` shows the menu.
  *
  * ```tsx
  * const bar = createMenubar({ loop: false });
@@ -114,7 +114,10 @@ export function createMenubar(options: MenubarOptions = {}): MenubarController {
     getOpenIndex: () => bar.now().open,
     getActiveIndex: () => bar.now().active,
     setOpenIndex: (index) => (index === null ? closeMenu() : openMenu(index)),
-    setActiveIndex: (index) => bar.follow({ ...bar.now(), active: index }),
+    setActiveIndex: (index) => {
+      const now = bar.now();
+      if (now.open === null && !bar.disabledNow()[index]) bar.follow({ ...now, active: index });
+    },
     openMenu,
     closeMenu,
     toggleMenu: (index, source) =>
@@ -129,9 +132,9 @@ export function createMenubar(options: MenubarOptions = {}): MenubarController {
       if (now.open === index) bar.follow({ ...now, focus: { menu: index, on: position } });
     },
     isMenuOpen: (index) => latest(bar.open) === index,
-    getMenuCount: () => bar.layout(false).disabled.length,
+    getMenuCount: () => bar.disabledNow().length,
     getEnabledIndexes: () =>
-      bar.layout(false).disabled.flatMap((isDisabled, index) => (isDisabled ? [] : [index])),
+      bar.disabledNow().flatMap((isDisabled, index) => (isDisabled ? [] : [index])),
     getOpenSource: () => bar.now().source,
   };
   bars.set(controller, bar);

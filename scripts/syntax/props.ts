@@ -6,6 +6,7 @@ import {
   type Type,
   type TypeReference,
 } from "typescript/sync";
+import type { Shape } from "#/apps/configurator/src/spec.ts";
 import * as ts from "#/scripts/syntax/ast.ts";
 import {
   declarationsOfSymbol,
@@ -45,18 +46,6 @@ type Entry = {
   readonly open: Open;
   readonly object: boolean;
 };
-
-export type Shape =
-  | { readonly kind: "one-of"; readonly literals: readonly (Option | null)[] }
-  | { readonly kind: "text" | "number" }
-  | { readonly kind: "list"; readonly of: Shape }
-  | {
-      readonly kind: "object";
-      readonly required: readonly string[];
-      readonly members: Readonly<Record<string, Shape>>;
-      readonly rest?: Shape;
-    }
-  | { readonly kind: "either"; readonly shapes: readonly Shape[] };
 
 type InstantiatedAlias = {
   readonly name: string;
@@ -394,6 +383,7 @@ const entriesOf = oncePerType((program, type): Record<string, Entry> | undefined
 });
 
 function shapeOfObject(program: Program, type: Type, depth: number): Shape | undefined {
+  if (depth === maxShapeDepth) return undefined;
   const { checker } = program;
   if (checker.isArrayType(type)) {
     const [item] = checker.getTypeArguments(type as TypeReference);
@@ -445,7 +435,6 @@ function openShapeOf(program: Program, type: Type, depth: number): Shape | undef
 }
 
 function shapeOf(program: Program, type: Type, depth: number): Shape | undefined {
-  if (depth > maxShapeDepth) return undefined;
   const parts = unionMembersOf(constrained(program, type));
   const literals = parts.map(literalShapeOf).filter((literal) => literal !== undefined);
   const open = parts
@@ -551,6 +540,9 @@ function propOf(
   const present = program.checker.getNonNullableType(declared) ?? declared;
   const { control, values } = chosenFor(members);
   const defaultValue = declarations.map((declaration) => defaults.get(declaration)).find(Boolean);
+  const isObject = control.type === "object";
+  const entries = isObject ? entriesOf(program, present) : undefined;
+  const shape = isObject && entries === undefined ? wholeShapeOf(program, present) : undefined;
   return {
     name: symbol.name,
     control,
@@ -570,8 +562,8 @@ function propOf(
     ...(values === undefined ? {} : { values }),
     ...(defaultValue === undefined ? {} : { defaultValue }),
     ...optional("substitute", substituteOf(program, declared, members, values)),
-    ...optional("entries", control.type === "object" ? entriesOf(program, present) : undefined),
-    ...optional("shape", control.type === "object" ? wholeShapeOf(program, present) : undefined),
+    ...optional("entries", entries),
+    ...optional("shape", shape),
   };
 }
 

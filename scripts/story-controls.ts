@@ -78,9 +78,7 @@ function specOf(prop: LibraryProp): PropSpec {
     ...(prop.scale === undefined ? {} : { scale: prop.scale }),
     ...(prop.color === undefined ? {} : { color: prop.color }),
     ...(prop.entries === undefined ? {} : { entries: prop.entries }),
-    ...(prop.shape === undefined || prop.shared || prop.entries !== undefined
-      ? {}
-      : { shape: prop.shape }),
+    ...(prop.shape === undefined || prop.shared ? {} : { shape: prop.shape }),
   };
 }
 

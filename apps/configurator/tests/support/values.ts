@@ -82,7 +82,7 @@ function entriesValue(entries: Entries): fc.Arbitrary<PlainData> {
     .map((given) => Object.fromEntries(given));
 }
 
-export function shapeValue(shape: Shape): fc.Arbitrary<Value | null> {
+function shapeValue(shape: Shape): fc.Arbitrary<Value | null> {
   switch (shape.kind) {
     case "one-of":
       return fc.constantFrom(...shape.literals);

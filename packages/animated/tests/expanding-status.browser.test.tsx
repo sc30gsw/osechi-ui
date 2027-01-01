@@ -5,6 +5,7 @@ import { server, userEvent } from "vite-plus/test/browser";
 import type { ExpandingStatusProps } from "#/src/ExpandingStatus.tsx";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
 import { drawn } from "#/tests/support/drawn.ts";
+import { inDrawnFrames, putAt } from "#/tests/support/in-drawn-frames.ts";
 
 const { ExpandingStatus } = await import("#/dist/ExpandingStatus.jsx");
 
@@ -56,16 +57,17 @@ function mounted(props: ExpandingStatusProps = {}, start = "150px") {
 const toTheNextControl = server.browser === "webkit" ? "{Alt>}{Tab}{/Alt}" : "{Tab}";
 const widthOf = (element: HTMLElement) => element.getBoundingClientRect().width;
 const isMeasured = (surface: HTMLElement) =>
-  vi.waitFor(() => expect(surface.hasAttribute("data-measured")).toBe(true));
+  inDrawnFrames(() => expect(surface.hasAttribute("data-measured"), "is measured").toBe(true));
 const isOpen = (target: HTMLElement) => target.getAttribute("aria-expanded") === "true";
-const opens = (target: HTMLElement) => vi.waitFor(() => expect(isOpen(target)).toBe(true));
+const opens = (target: HTMLElement) =>
+  inDrawnFrames(() => expect(isOpen(target), "is open").toBe(true));
 const closes = ({ target, details }: ReturnType<typeof mounted>) =>
-  vi.waitFor(() => {
+  inDrawnFrames(() => {
     expect(isOpen(target)).toBe(false);
     expect(details.hidden).toBe(true);
   });
 const stands = async (surface: HTMLElement) => {
-  await vi.waitFor(() => {
+  await inDrawnFrames(() => {
     flush();
     expect(surface.getAnimations()).toEqual([]);
   });
@@ -80,7 +82,7 @@ test("a press grows the status in place into a card, the page below stays where 
   const top = below.getBoundingClientRect().top;
   await userEvent.click(target);
   await opens(target);
-  await vi.waitFor(() => expect(widthOf(surface)).toBeCloseTo(widthOf(details), 0));
+  await inDrawnFrames(() => expect(widthOf(surface)).toBeCloseTo(widthOf(details), 0));
   await stands(surface);
   expect(widthOf(surface)).toBeGreaterThan(closedWidth);
   expect(surface.getBoundingClientRect().height).toBeCloseTo(
@@ -100,15 +102,16 @@ test("the size moves through the values between, and a press on the way turns it
   await isMeasured(surface);
   const closed = widthOf(surface);
   target.click();
-  await vi.waitFor(() => {
-    expect(widthOf(surface)).toBeGreaterThan(closed + 20);
-    expect(widthOf(surface)).toBeLessThan(widthOf(details));
-  });
+  flush();
+  await putAt(surface, "width", 200);
+  expect(widthOf(surface)).toBeGreaterThan(closed + 20);
+  expect(widthOf(surface)).toBeLessThan(widthOf(details));
   const before = widthOf(surface);
   target.click();
   flush();
+  await putAt(surface, "width", 0);
   expect(Math.abs(widthOf(surface) - before)).toBeLessThan(40);
-  await vi.waitFor(() => expect(widthOf(surface)).toBeLessThan(before), { timeout: 2000 });
+  await inDrawnFrames(() => expect(widthOf(surface)).toBeLessThan(before));
   expect(isOpen(target)).toBe(false);
 });
 
@@ -210,9 +213,9 @@ test.each([{ start: "0px" }, { start: "calc(100vw - 110px)" }])(
   "a card whose status stands $start from the start lies inside the sides of the screen",
   async ({ start }) => {
     const { surface } = mounted({ defaultOpened: true }, start);
-    await vi.waitFor(() => expect(widthOf(surface)).toBeGreaterThan(200));
+    await inDrawnFrames(() => expect(widthOf(surface)).toBeGreaterThan(200));
     await stands(surface);
-    await vi.waitFor(() => {
+    await inDrawnFrames(() => {
       const { left, right } = surface.getBoundingClientRect();
       expect(left).toBeGreaterThanOrEqual(7);
       expect(right).toBeLessThanOrEqual(document.documentElement.clientWidth - 7);
@@ -230,7 +233,7 @@ test.each([{ position: "top" }, { position: "bottom" }] as const)(
     expect(getComputedStyle(status).position).toBe("fixed");
     expect(center(closed)).toBeCloseTo(document.documentElement.clientWidth / 2, 0);
     target.click();
-    await vi.waitFor(() => expect(widthOf(surface)).toBeGreaterThan(200));
+    await inDrawnFrames(() => expect(widthOf(surface)).toBeGreaterThan(200));
     await stands(surface);
     const open = surface.getBoundingClientRect();
     expect(open[position]).toBeCloseTo(closed[position], 0);
@@ -253,7 +256,7 @@ test("new short content changes the width of the closed status", async () => {
   await isMeasured(surface);
   const before = widthOf(surface);
   setTime("Twelve minutes of a call");
-  await vi.waitFor(() => expect(widthOf(surface)).toBeGreaterThan(before + 40));
+  await inDrawnFrames(() => expect(widthOf(surface)).toBeGreaterThan(before + 40));
 });
 
 test("the content that leaves is gone well before the surface has its new size, so the two never read as one", async () => {
@@ -261,7 +264,7 @@ test("the content that leaves is gone well before the surface has its new size, 
   await isMeasured(surface);
   const fadeOf = (element: HTMLElement) => parseFloat(getComputedStyle(element).transitionDuration);
   target.click();
-  await vi.waitFor(() => {
+  await inDrawnFrames(() => {
     flush();
     expect([fadeOf(summary), fadeOf(details)]).toEqual([0.4, 1]);
   });
@@ -310,7 +313,7 @@ test("an open card follows its status when the page moves it, and stays inside t
   for (const place of ["0px", `${end - 110}px`, "120px"]) {
     setStart(place);
     flush();
-    await vi.waitFor(() => {
+    await inDrawnFrames(() => {
       const { left, right } = surface.getBoundingClientRect();
       expect(left).toBeGreaterThanOrEqual(7);
       expect(right).toBeLessThanOrEqual(end - 7);
@@ -327,7 +330,7 @@ test("a new style string from the app leaves the open card in its place inside t
     </ExpandingStatus>
   ));
   const surface = named(host, "surface");
-  await vi.waitFor(() => expect(leftOf(surface)).toBeCloseTo(8, 0));
+  await inDrawnFrames(() => expect(leftOf(surface)).toBeCloseTo(8, 0));
   setStyle("margin-block: 1px");
   flush();
   await new Promise(requestAnimationFrame);
@@ -383,14 +386,16 @@ test("an open card lies above the statuses that come after it, until it is small
     return first.contains(seen);
   };
   expect(isCovered()).toBe(false);
+  const surface = named(first, "surface");
   named(first, "target").click();
-  await opens(named(first, "target"));
-  await stands(named(first, "surface"));
+  await inDrawnFrames(() => expect(widthOf(surface)).toBeGreaterThan(200));
+  await stands(surface);
   expect(isCovered()).toBe(true);
   named(first, "target").click();
   flush();
+  await putAt(surface, "height", 20);
   expect(isCovered()).toBe(true);
-  await vi.waitFor(() => expect(isCovered()).toBe(false));
+  await inDrawnFrames(() => expect(isCovered()).toBe(false));
 });
 
 test("a card that is open at first is drawn open, with the page below where the closed status leaves it", async () => {
@@ -510,8 +515,8 @@ test.each([{ side: "left" }, { side: "right" }] as const)(
     await isMeasured(surface);
     const wide = widthOf(named(host, "summary"));
     setText("Done");
-    await vi.waitFor(() => expect(widthOf(named(host, "root"))).toBeLessThan(wide / 2));
-    await vi.waitFor(() => {
+    await inDrawnFrames(() => expect(widthOf(named(host, "root"))).toBeLessThan(wide / 2));
+    await inDrawnFrames(() => {
       const { left, right } = surface.getBoundingClientRect();
       expect(left).toBeGreaterThanOrEqual(7);
       expect(right).toBeLessThanOrEqual(document.documentElement.clientWidth - 7);
@@ -544,7 +549,7 @@ test("Details that load while the status is open leave the short content in sigh
   expect(host.querySelector(".osechi-ExpandingStatus-details")).toBeNull();
   expect(getComputedStyle(named(host, "summary")).opacity).toBe("1");
   resolve("The words of the call");
-  await vi.waitFor(() => expect(widthOf(surface)).toBeGreaterThan(200));
+  await inDrawnFrames(() => expect(widthOf(surface)).toBeGreaterThan(200));
   expect(widthOf(surface)).toBeCloseTo(widthOf(named(host, "details")), 0);
 });
 
@@ -566,7 +571,7 @@ test("a Target or Details that is made again under an open card neither moves no
     </ExpandingStatus>
   ));
   const surface = named(host, "surface");
-  await vi.waitFor(() => expect(leftOf(surface)).toBeCloseTo(8, 0));
+  await inDrawnFrames(() => expect(leftOf(surface)).toBeCloseTo(8, 0));
   const width = widthOf(surface);
   for (const makeAgain of [() => setTarget(2), () => setDetails(2)]) {
     makeAgain();
@@ -602,12 +607,12 @@ test("an open card follows its status in an iframe that is narrower than the pag
   inside.body.append(host);
   const surface = named(host, "surface");
   const stays = () => expect(leftOf(surface)).toBeCloseTo(8, 0);
-  await vi.waitFor(stays);
+  await inDrawnFrames(stays);
   for (let turn = 0; turn < 6; turn += 1) await new Promise(requestAnimationFrame);
   setStart("40px");
   flush();
   for (let turn = 0; turn < 6; turn += 1) await new Promise(requestAnimationFrame);
-  await vi.waitFor(stays);
+  await inDrawnFrames(stays);
   frame.remove();
 });
 
@@ -623,8 +628,8 @@ test("a card in a zoomed part of the page stays inside the left side of the scre
     </div>
   ));
   const surface = named(host, "surface");
-  await vi.waitFor(() => expect(widthOf(surface)).toBeGreaterThan(270));
-  await vi.waitFor(() => expect(leftOf(surface)).toBeCloseTo(8, 0));
+  await inDrawnFrames(() => expect(widthOf(surface)).toBeGreaterThan(270));
+  await inDrawnFrames(() => expect(leftOf(surface)).toBeCloseTo(8, 0));
 });
 
 test("a card that is open at first hides the short content once it is measured, and the content fades back in when the card closes", async () => {
@@ -637,7 +642,8 @@ test("a card that is open at first hides the short content once it is measured, 
   }
   target.click();
   flush();
-  await vi.waitFor(() => expect(Number(getComputedStyle(summary).opacity)).toBeGreaterThan(0));
+  await putAt(summary, "opacity", 300);
+  expect(Number(getComputedStyle(summary).opacity)).toBeGreaterThan(0);
   expect(Number(getComputedStyle(summary).opacity)).toBeLessThan(1);
 });
 

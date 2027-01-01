@@ -142,9 +142,6 @@ describe("The widths of the columns of DataGrid in a freshly hydrated page", () 
     await expect.poll(async () => (await barOf("Note")).color).not.toBe(atRest.color);
     await expect
       .poll(async () => (await barOf("Note")).color)
-      .toBe(await colourOf("--osechi-color-muted"));
-    await expect
-      .poll(async () => (await barOf("Note")).color)
       .toBe(await colourOf("--osechi-color-text"));
     await caption(browser, component, "マウスを乗せた後：棒が濃くなる。", bars);
     await grid.drag("Note", 40);

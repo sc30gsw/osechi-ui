@@ -31,11 +31,10 @@ export type RingStyles = Readonly<Record<Exclude<FocusRing, "auto">, CompiledPar
 function ringOf(
   { focusRing: given, focusClassName }: OsechiTheme,
   own: RingStyles | undefined,
-): CompiledPart {
+): CompiledPart | undefined {
   if (focusClassName) return own?.ownClass ?? own?.never ?? noRing;
-  return given === undefined || given === null || given === "auto"
-    ? {}
-    : (own ?? themeRings)[given];
+  const rings: Readonly<Partial<Record<FocusRing, CompiledPart>>> = own ?? themeRings;
+  return rings[given ?? "auto"];
 }
 
 export type Interaction = {
@@ -56,9 +55,6 @@ export function withInteractionClasses(
       ...(ringed ? ringOf(theme, ring) : {}),
       ...(press === undefined ? {} : styles.noMovement),
     },
-    classes: [
-      ringed ? theme.focusClassName : undefined,
-      press !== undefined && isPressable?.() ? press : undefined,
-    ],
+    classes: [ringed ? theme.focusClassName : undefined, isPressable?.() ? press : undefined],
   };
 }

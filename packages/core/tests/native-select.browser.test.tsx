@@ -536,3 +536,15 @@ test("a NativeSelect shows a pointer, and the cursor of a control that takes no 
     [...host.querySelectorAll("select")].map((select) => getComputedStyle(select).cursor),
   ).toEqual(["pointer", "not-allowed", "not-allowed"]);
 });
+
+test("an item of a group of data keeps its option when the items around it change", () => {
+  const [items, setItems] = createSignal(["Osaka", "Kyoto"]);
+  const { select } = mounted(() => <NativeSelect data={[{ group: "Kansai", items: items() }]} />);
+  const [, kyoto] = select.options;
+
+  setItems(["Kyoto", "Nara"]);
+  flush();
+
+  expect([...select.options].map(({ text }) => text)).toEqual(["Kyoto", "Nara"]);
+  expect(select.options[0]).toBe(kyoto);
+});

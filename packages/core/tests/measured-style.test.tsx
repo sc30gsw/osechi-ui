@@ -23,3 +23,8 @@ test("on the server, what follows a measured part has the id that it has in the 
   expect(afterAnEffect).not.toBe(idGivenAfter(() => {}));
   expect(idGivenAfter(() => keepMeasures({}, ["--size"]))).toBe(afterAnEffect);
 });
+
+test("on the server a measured part keeps the style it is given", () => {
+  const given = { style: { color: "red" } };
+  expect(keepMeasures(given, ["--size"])).toEqual(given);
+});

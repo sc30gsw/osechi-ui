@@ -69,3 +69,12 @@ test("the server marks the option of the value or of the defaultValue of an Inpu
     "both",
   ).toEqual(["kobe"]);
 });
+
+test("the chevron of a disabled NativeSelect alone is marked, with an attribute that holds nothing", () => {
+  const marks = (disabled: boolean) =>
+    elementsOf(renderToString(() => <NativeSelect data={data} disabled={disabled} />))
+      .filter(({ tag }) => tag === "svg")
+      .map((chevron) => valuesOf(chevron, "data-disabled"));
+  expect(marks(true)).toEqual([[""]]);
+  expect(marks(false)).toEqual([[]]);
+});

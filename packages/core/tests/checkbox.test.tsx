@@ -1,6 +1,7 @@
 import { type JSX, renderToString } from "@solidjs/web";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import {
+  CheckIcon,
   Checkbox,
   type CheckboxGroupProps,
   type CheckboxProps,
@@ -8,7 +9,7 @@ import {
   CheckboxGroup,
   CheckboxIndicator,
 } from "#/dist/index.js";
-import { elementsOf } from "#/tests/markup.ts";
+import { elementsOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
 
 function boxes(view: () => JSX.Element) {
   return elementsOf(renderToString(view))
@@ -63,4 +64,13 @@ test("the types of a group's hidden input take its attributes and refuse a prope
 
   expectTypeOf<{ title: string; "data-given": string }>().toExtend<HiddenInputProps>();
   expectTypeOf<Extract<keyof HiddenInputProps, `prop:${string}`>>().toBeNever();
+});
+
+test("the size of a CheckIcon is its width and its height and no attribute, and none gives it no size", () => {
+  const icon = (size: unknown) =>
+    rootElementOf(renderToString(() => <CheckIcon {...Object({ size })} />));
+  const sized = icon("2em");
+  expect(valuesOf(sized, "style")).toEqual(["width:2em;height:2em"]);
+  expect(sized.attributes.map(([name]) => name)).not.toContain("size");
+  for (const none of [undefined, null]) expect(valuesOf(icon(none), "style")).toEqual([]);
 });

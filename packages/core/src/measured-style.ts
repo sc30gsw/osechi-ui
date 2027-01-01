@@ -32,7 +32,6 @@ export function keepMeasures(
     writeStyle(element, given, written);
     written = given;
     if (laidOutAsBlock && typeof given === "object") {
-      style.removeProperty("display");
       style.setProperty("display", given.display ?? "");
     }
     for (const [name, size] of measured) if (size !== "") style.setProperty(name, size);

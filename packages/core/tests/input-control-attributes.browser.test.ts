@@ -1,4 +1,5 @@
 import { expect, test } from "vite-plus/test";
+import { FieldBox } from "#/src/field-box.ts";
 import { controlTakes, isLabelable } from "#/src/input-control-attributes.ts";
 
 const elements = [
@@ -40,4 +41,9 @@ test("a custom element and a component take each attribute and a label", () => {
     expect(controlTakes("disabled", component)).toBe(true);
     expect(isLabelable(component)).toBe(true);
   }
+});
+
+test("the box a field draws around its content is no control, so it takes none of them", () => {
+  expect(controlTakes("disabled", FieldBox)).toBe(false);
+  expect(isLabelable(FieldBox)).toBe(false);
 });

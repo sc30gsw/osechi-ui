@@ -128,6 +128,7 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
           fontFamily: "Arial",
           fontWeights: { medium: "500" },
           white: "#fafafa",
+          defaultRadius: "md",
           luminanceThreshold: 0.5,
           focusRing: "always",
           fontSmoothing: true,
@@ -139,6 +140,7 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
           fontFamily: "a;b",
           fontWeights: { medium: "5;x" },
           white: "a;b",
+          defaultRadius: "a;b",
           luminanceThreshold: Number.NaN,
           focusRing: "bogus",
           fontSmoothing: "bogus",
@@ -157,6 +159,17 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
           ...first,
           headings: { fontFamily: "Arial" },
         });
+      },
+    }),
+    functionEntry({
+      id: "ThemeFunctions.mergeThemes.shade",
+      says: "mergeThemes lets a later primaryShade of one number take the place of one for each scheme, and the other way round",
+      about: "export mergeThemes",
+      assert: (rendered) => {
+        const { mergeThemes } = libraryOf(rendered);
+        const [one, each] = [{ primaryShade: 7 }, { primaryShade: { light: 3, dark: 4 } }];
+        expect(mergeThemes(each, one)).toEqual(one);
+        expect(mergeThemes(one, each)).toEqual(each);
       },
     }),
     functionEntry({

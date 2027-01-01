@@ -713,3 +713,12 @@ test("the theme's styles for CloseButton reach the one that removes a Pill", () 
     ]),
   );
 });
+
+test.each(["Indicator", "Blockquote"])(
+  "a theme's activeClassName changes nothing on a %s, which takes no press",
+  (name) => {
+    const drawn = (theme: OsechiTheme) =>
+      under([theme], () => createComponent(builtNamed(name), { children: "Tea" }));
+    expect(drawn({ activeClassName: "own-active" })).toBe(drawn({}));
+  },
+);

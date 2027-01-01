@@ -579,8 +579,11 @@ const statusEntries: SlideConfirmEntry[] = [
     about: "prop icon",
     fixture: button({ icon: "★" }),
     assert: ({ root, update }) => {
-      expect(partOf(root, "handle").textContent).toBe("★");
-      update({ status: "pending" });
+      const handle = partOf(root, "handle");
+      expect(handle.textContent).toBe("★");
+      update({ icon: false });
+      expect(handle.querySelector("svg"), "an arrow for false").not.toBeNull();
+      update({ icon: "★", status: "pending" });
       expect(partOf(root, "handle").textContent).toBe("");
     },
     status: "holds",

@@ -1,11 +1,4 @@
-import {
-  Button,
-  type ButtonProps,
-  CheckIcon,
-  CloseIcon,
-  Loader,
-  type LoaderProps,
-} from "@osechi/core";
+import { Button, type ButtonProps, CheckIcon, Loader, type LoaderProps } from "@osechi/core";
 import {
   callHandler,
   createParts,
@@ -15,6 +8,7 @@ import {
   type ElementProps,
   extend,
   prepareAnnouncements,
+  rendersSomething,
   stableClass,
   stableClassesLike,
   withDefaults,
@@ -27,6 +21,7 @@ import { writingDirection } from "@osechi/core/authoring/writing-direction.style
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import {
+  children,
   createEffect,
   createSignal,
   createUniqueId,
@@ -36,6 +31,7 @@ import {
   Switch,
   untrack,
 } from "solid-js";
+import { CrossIcon } from "#/src/internal-cross-icon.tsx";
 import { createAction } from "#/src/internal-action.ts";
 import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
 import { createActionWords, type Message } from "#/src/internal-action-words.ts";
@@ -311,6 +307,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
     doneLabel: () => props.doneLabel,
     failedLabel: () => props.failedLabel,
   });
+  const icon = children(() => props.icon);
   const keepsItsName = () => shown() !== "failed" && !hasWords(shown());
   const isNamed = (message: Message) => message === "label" && keepsItsName();
 
@@ -383,7 +380,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
           {drawn("failed", () => (
             <>
               <span {...part("icon")} aria-hidden="true">
-                <CloseIcon size="1em" />
+                <CrossIcon />
               </span>
               {hasWords("failed") ? given.failed() : props.label}
             </>
@@ -406,7 +403,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
             data-slides={slides() ? "" : undefined}
             data-sliding={slidingMark()}
           >
-            <Switch fallback={props.icon ?? <SlideArrow />}>
+            <Switch fallback={<SlideArrow />}>
               <Match when={action.status() === "pending"}>
                 <Loader
                   aria-hidden="true"
@@ -416,8 +413,9 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
                 />
               </Match>
               <Match when={action.status() === "done"}>
-                <CheckIcon size="0.875em" />
+                <CheckIcon width="0.875em" height="0.875em" />
               </Match>
+              <Match when={rendersSomething(icon())}>{icon()}</Match>
             </Switch>
           </span>
         </span>

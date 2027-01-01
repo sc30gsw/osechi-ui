@@ -16,8 +16,20 @@ export const slideConfirmFixtures = {
     props: {
       label: "Label",
       hint: "Press again to confirm",
+      icon: "I",
+      pendingLabel: "Pending",
+      doneLabel: "Done",
+      failedLabel: "Failed",
       onConfirm: () => undefined,
     },
+    drawings: [
+      {
+        label: "Label",
+        hint: "Press again to confirm",
+        onConfirm: () => undefined,
+        status: "pending",
+      },
+    ],
     wraps: "Button",
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };

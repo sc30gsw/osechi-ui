@@ -3,7 +3,7 @@ import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
 import { createScroller } from "#/src/index.ts";
 import { flush, mount, reportAfterDispose, unmount } from "#/tests/support/browser-harness.ts";
-import { box, button } from "#/tests/support/dom.ts";
+import { box, button, engineWait, settled } from "#/tests/support/dom.ts";
 import { modelGraph, pathBetween, reachedFrom, varsOf } from "#/tests/support/model-graph.ts";
 
 function strip(draggable: () => boolean) {
@@ -42,6 +42,26 @@ test("a drag over text keeps the page's selection empty, and focus still goes to
   expect(document.getSelection()?.toString()).toBe("");
   expect(send("mousedown", 40).defaultPrevented).toBe(false);
 });
+
+for (const options of [undefined, { scrollAmount: 100 }]) {
+  test(`with ${options ? "an amount alone" : "no options"} it tells which way the content goes on, also as content that came later grows`, async () => {
+    const element = box("");
+    Object.assign(element.style, { width: "200px", overflow: "auto", padding: "0" });
+    const first = box("first", element);
+    const scroller = mount(() => createScroller(options));
+    scroller.ref(element);
+    flush();
+    const goesOn = () => (flush(), scroller.canScrollEnd());
+    expect(goesOn()).toBe(false);
+
+    const later = box("later", element);
+    first.append("more");
+    await settled();
+    expect(goesOn()).toBe(false);
+    later.style.width = "2000px";
+    await expect.poll(goesOn, engineWait).toBe(true);
+  });
+}
 
 test("a strip disposed in the task of a drag's release leaves no timer behind", () => {
   const { scroller, send } = strip(() => true);
@@ -171,3 +191,15 @@ for (const start of graph.initial) {
     },
   );
 }
+
+test("a press before the content was first measured says that nothing is left to scroll", () => {
+  const { scroller, send } = strip(() => true);
+
+  send("mousedown", 100);
+  flush();
+  expect([scroller.isDragging(), scroller.canScrollStart(), scroller.canScrollEnd()]).toEqual([
+    true,
+    false,
+    false,
+  ]);
+});

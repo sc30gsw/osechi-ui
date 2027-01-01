@@ -16,7 +16,7 @@ import {
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClassesLike } from "#/src/stable-class.ts";
-import { Textarea } from "#/src/Textarea.tsx";
+import { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
@@ -41,6 +41,8 @@ export type JsonInputProps = ElementProps<
     maxRows?: number;
     /** The directions in which the user can drag the field to another size. `none` unless given. */
     resize?: JSX.CSSProperties["resize"];
+    /** The `pointer-events` of the `bottomSection`. With `none`, which is the default, a press there goes to the field. Give `all` for a section with a button or a link. */
+    bottomSectionPointerEvents?: TextareaProps["bottomSectionPointerEvents"];
     children?: never;
     /** The text. While it is given, the app keeps the text and `onChange` asks it for each change. */
     value?: string;

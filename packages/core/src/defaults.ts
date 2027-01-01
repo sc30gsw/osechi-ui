@@ -143,6 +143,7 @@ type DefaultsFor<P, D> = {
 export type Family = readonly {
   readonly component: string;
   readonly props?: readonly string[];
+  readonly except?: readonly string[];
 }[];
 
 type DefaultsGiven = {
@@ -222,7 +223,7 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   const familyEntryOf = (member: Family[number]) =>
     Object.fromEntries(
       Object.entries(entryOf(member.component)).filter(
-        ([key]) => member.props?.includes(key) ?? true,
+        ([key]) => (member.props?.includes(key) ?? true) && !member.except?.includes(key),
       ),
     );
   const entries = () => [

@@ -8,8 +8,12 @@ type Ticket = 1 | 2 | 3;
 
 const tickets = [1, 2, 3] as const;
 const path = "name";
-const settled: Run = { scope: "none", submit: false, valid: false, phase: "done" };
-const unissued: Run = { scope: "none", submit: false, valid: false, phase: "unissued" };
+const runIn = (phase: "unissued" | "done"): Run => ({
+  scope: "none",
+  submit: false,
+  valid: false,
+  phase,
+});
 
 let debounce!: boolean;
 let issued!: 0 | 1 | 2 | 3;
@@ -18,7 +22,7 @@ let field = 0;
 let waiting = false;
 let submits = 0;
 let submitting = false;
-let runs: Run[] = [unissued, unissued, unissued];
+let runs: Run[] = [runIn("unissued"), runIn("unissued"), runIn("unissued")];
 let shown = { form: 0, field: 0 };
 let answers = [0, 0, 0];
 let newest = 0;
@@ -52,13 +56,13 @@ const aDebounceWaitsAfter = (event: TimingEvent): boolean => {
 
 const take = (event: TimingEvent): boolean => {
   const waits = aDebounceWaitsAfter(event);
-  const { timing, current } = timingAfter(timingNow(), event);
-  issued = timing.issued as 0 | 1 | 2 | 3;
-  form = timing.form;
-  field = timing.fields.get(path) ?? 0;
-  waiting = timing.waiting.has(path);
-  submits = timing.submits;
-  submitting = timing.submitting;
+  const { changes, current } = timingAfter(timingNow(), event);
+  if (changes.issued !== undefined) issued = changes.issued as 0 | 1 | 2 | 3;
+  if (changes.form !== undefined) form = changes.form;
+  if (changes.fields !== undefined) field = changes.fields.get(path) ?? 0;
+  if (changes.waiting !== undefined) waiting = changes.waiting.has(path);
+  if (changes.submits !== undefined) submits = changes.submits;
+  if (changes.submitting !== undefined) submitting = changes.submitting;
   if (waiting !== waits) throw new Error("onlyAFireAFieldRunOrAResetEndsADebounce");
   return current;
 };
@@ -66,7 +70,7 @@ const take = (event: TimingEvent): boolean => {
 const superseded = (run: Run, scope: Scope): Run =>
   run.phase === "current" && run.scope === scope
     ? { scope, submit: false, valid: false, phase: "stale" }
-    : run;
+    : { ...run };
 
 const begin = (scope: Scope, isSubmit: boolean, isValid: boolean) => {
   runs = runs.map((run, at) =>
@@ -148,8 +152,8 @@ export const arrive = (ticket: Ticket) => {
   }
   const handles = run.submit && isCurrent && run.valid;
   if (run.submit && !handles) take({ kind: "submitted" });
-  const next: Run = handles ? { ...run, phase: "handling" } : settled;
-  runs = runs.map((each, at) => (at === ticket - 1 ? next : each));
+  const next: Run = handles ? { ...run, phase: "handling" } : runIn("done");
+  runs = runs.map((each, at) => (at === ticket - 1 ? { ...next } : { ...each }));
   given = given.map((had, at) =>
     answers[at] !== ticket || newerForm !== 0 ? had : newest === 0 ? ticket : newest,
   );
@@ -161,7 +165,7 @@ export const handled = (ticket: Ticket) => {
   const run = runOf(ticket);
   if (run.phase !== "handling") return;
   if (run.submit) take({ kind: "submitted" });
-  runs = runs.map((each, at) => (at === ticket - 1 ? settled : each));
+  runs = runs.map((each, at) => (at === ticket - 1 ? runIn("done") : { ...each }));
 };
 TLA.fair(handled);
 
@@ -169,7 +173,7 @@ export const reset = () => {
   take({ kind: "reset" });
   runs = runs.map((run) => {
     const stale = superseded(superseded(run, "form"), "field");
-    return run.submit ? { ...stale, submit: false, valid: false } : stale;
+    return run.submit ? { ...stale, submit: false, valid: false } : { ...stale };
   });
   shown = { form: 0, field: 0 };
   newest = 0;

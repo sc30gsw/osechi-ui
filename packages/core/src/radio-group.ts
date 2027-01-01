@@ -17,7 +17,11 @@ type RadioGroupState = {
 
 const whatMovesTheTabStop = ["aria-checked", "class", "disabled", "hidden", "inert", "style"];
 
-type PlacedCard = { readonly element: HTMLButtonElement; readonly size: () => unknown };
+type PlacedCard = {
+  readonly element: HTMLButtonElement;
+  readonly size: () => unknown;
+  readonly value: () => RadioValue | undefined;
+};
 
 const inPageOrder = ({ element: one }: PlacedCard, { element: other }: PlacedCard) =>
   one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
@@ -51,6 +55,7 @@ export function createRadioGroup(props: RadioGroupState) {
   });
   return {
     itemsRef,
+    value,
     has: (item: unknown) => value() === item,
     disabled: () => props.disabled === true,
     name: () => props.name ?? generatedName,
@@ -63,7 +68,13 @@ export function createRadioGroup(props: RadioGroupState) {
         if (isUsersKey && !controlled()) flush();
         props.onChange?.(asked);
       }),
-    join: () => {
+    valueOfCard: (card: HTMLElement) =>
+      untrack(() =>
+        cards()
+          .find(({ element }) => element === card)
+          ?.value(),
+      ),
+    join: (valueOfTheCard: PlacedCard["value"]) => {
       let element: HTMLButtonElement | undefined;
       const watchState = createMutationObserver<HTMLButtonElement>(lookAgain, {
         attributeFilter: whatMovesTheTabStop,
@@ -71,7 +82,7 @@ export function createRadioGroup(props: RadioGroupState) {
       const [watchSize, size] = createResizeObserver<HTMLButtonElement>({ box: "border-box" });
       onSettled(() => {
         if (element === undefined) return undefined;
-        const joined = { element, size };
+        const joined = { element, size, value: valueOfTheCard };
         setCards((before) => [...before, joined]);
         return () => setCards((before) => before.filter((each) => each !== joined));
       });

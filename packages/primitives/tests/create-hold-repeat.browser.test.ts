@@ -134,3 +134,19 @@ test(
     expect(wrong).toEqual([]);
   },
 );
+
+test("a hold that its first trigger stops asks for no interval", () => {
+  const asked: number[] = [];
+  const { start, stop } = mount(() =>
+    createHoldRepeat(() => stop(), {
+      delay: 10,
+      interval: (count) => {
+        asked.push(count);
+        return 10;
+      },
+    }),
+  );
+
+  start();
+  expect(asked).toEqual([]);
+});

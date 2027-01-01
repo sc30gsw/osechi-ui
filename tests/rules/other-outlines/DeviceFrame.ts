@@ -1,4 +1,4 @@
-import type { OtherOutline } from "#/tests/support/other-outline.ts";
+import type { OtherOutline } from "#/tests/rules/other-outline.ts";
 
 export const deviceFrameOutlines: readonly OtherOutline[] = [
   {

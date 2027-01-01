@@ -40,7 +40,7 @@ import {
   virtualFile,
 } from "#/scripts/syntax.ts";
 import { merged, tablesIn } from "#/packages/core/spec/collected.ts";
-import type { OtherOutline } from "#/tests/support/other-outline.ts";
+import type { OtherOutline } from "#/tests/rules/other-outline.ts";
 import { layoutMembers } from "#/tests/support/primitive-rules/layout-reads.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import {

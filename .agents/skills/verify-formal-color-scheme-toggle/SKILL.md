@@ -55,6 +55,6 @@ When the kernel or the model changes, run `node scripts/check-model-guards.ts fo
 - Something that lies over a part of the button. When the button is clicked beside it, a click on it counts as the button while the circle grows.
 - The round corners of the button. While the circle grows, a press in a corner of its box counts too.
 - A button in a closed shadow root that is pressed again before the picture is drawn. In WebKit that press can be lost.
-- A finger. `apps/playground/tests/color-scheme-toggle.e2e.ts` taps the button twice on a touch screen, because WebKit sends no click for a tap on the page unless the page's root listens for one.
+- A finger. `apps/playground/tests/color-scheme-toggle.test.ts` taps the button twice on a touch screen, because WebKit sends no click for a tap on the page unless the page's root listens for one.
 - A view transition that the app starts itself while the circle grows.
 - How smooth the circle is. No check counts the frames.

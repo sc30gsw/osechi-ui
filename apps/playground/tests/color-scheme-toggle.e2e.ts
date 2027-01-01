@@ -1,6 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import type { Locator, Page } from "playwright";
+import type { Page } from "playwright";
 import { playgroundColorSchemeKey } from "#/src/sections/color-scheme-setups.ts";
 import {
   colorSchemeToggleName,
@@ -9,8 +9,8 @@ import {
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
+import { holdTheCircleAt, middleOf } from "#/tests/support/growing-circle.ts";
 import { inSection } from "#/tests/support/in-section.ts";
-import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { styleOf } from "#/tests/support/style-of.ts";
 
@@ -20,43 +20,9 @@ const component = "ColorSchemeToggle";
 const sectionId = "color-scheme-toggle";
 const edgeAfterTheThirdSwitch = 0.38;
 
-function holdTheCircleAt(share: number): boolean {
-  const circle = document
-    .getAnimations()
-    .find(({ effect }) =>
-      (effect as KeyframeEffect).getKeyframes().some((frame) => "clipPath" in frame),
-    );
-  if (circle === undefined) return false;
-  circle.pause();
-  circle.currentTime = Number(circle.effect?.getTiming().duration) * share;
-  return true;
-}
-
 function letTheCircleGrow(): void {
   for (const animation of document.getAnimations()) {
     if (animation.playState === "paused") animation.play();
-  }
-}
-
-async function middleOf(button: Locator): Promise<{ x: number; y: number }> {
-  const box = await button.boundingBox();
-  if (box === null) throw new Error("the button is not drawn.");
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
-
-async function onATouchScreen(page: Page, run: (touched: Page) => Promise<void>): Promise<void> {
-  const context = await page
-    .context()
-    .browser()
-    ?.newContext({ hasTouch: true, viewport: { width: 390, height: 844 }, colorScheme: "light" });
-  if (context === undefined) throw new Error("the browser of this test is gone.");
-  try {
-    const touched = await context.newPage();
-    await opened(touched, page.url(), "hydrated");
-    await run(touched);
-    expect(consoleProblemsSinceLastAsked()).toEqual([]);
-  } finally {
-    await context.close();
   }
 }
 
@@ -83,10 +49,6 @@ function partsOf(page: Page) {
       const { x, y } = await middleOf(button);
       await page.mouse.click(x, y);
     },
-    tapWhereTheButtonIs: async () => {
-      const { x, y } = await middleOf(button);
-      await page.touchscreen.tap(x, y);
-    },
   };
 }
 
@@ -112,7 +74,7 @@ describe("the button that turns the dark scheme on and off", () => {
     await caption(browser, component, "広がった後：全体が暗い配色。月の印。", still);
   });
 
-  test("a click or a tap on the button while the circle grows counts, and the page ends in the scheme of the last press", async ({
+  test("a click on the button while the circle grows counts, and the page ends in the scheme of the last press", async ({
     browser,
     hydrated,
   }) => {
@@ -133,18 +95,6 @@ describe("the button that turns the dark scheme on and off", () => {
     for (let press = 0; press < 10; press += 1) await clickWhereTheButtonIs();
     await expect.poll(isStill).toBe(true);
     expect([await isDark(), await saved()]).toEqual([false, "light"]);
-
-    await onATouchScreen(playwrightPage(hydrated), async (page) => {
-      const touched = partsOf(page);
-      await touched.button.scrollIntoViewIfNeeded();
-      await touched.tapWhereTheButtonIs();
-      await touched.holdCircle(edgeAfterTheThirdSwitch);
-      expect(await touched.isDark()).toBe(true);
-      await touched.tapWhereTheButtonIs();
-      await expect.poll(touched.isDark).toBe(false);
-      await expect.poll(touched.isStill).toBe(true);
-      expect(await touched.saved()).toBe("light");
-    });
   });
 
   test("each setting of the button, off and then on", async ({ browser, hydrated }) => {

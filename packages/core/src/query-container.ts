@@ -31,7 +31,8 @@ export type QueryContainer = {
 };
 
 function containerWidthOf(written: string): string {
-  return written.replace(/(\d)em$/, "$1rem");
+  const parsed = widthOf(written);
+  return parsed?.unit === "em" ? `${parsed.amount}rem` : written;
 }
 
 export function containerBreakpointsOf(theme: OsechiTheme): Keyed {

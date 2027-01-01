@@ -78,6 +78,7 @@ export function createCopies(props: {
       });
     });
     for (const each of [root, strip, group]) sizes.observe(each);
+    measure();
     return () => {
       if (nextFrame !== undefined) cancelAnimationFrame(nextFrame);
       sizes.disconnect();

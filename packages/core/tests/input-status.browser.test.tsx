@@ -188,7 +188,7 @@ const everyField = merged<() => JSX.Element>([
   ...tablesIn<Readonly<Record<string, () => JSX.Element>>>(
     "packages/core/tests/input-status",
     "InputStatus",
-    import.meta.glob("./input-status/*.ts", { eager: true }),
+    import.meta.glob("./input-status/*.{ts,tsx}", { eager: true }),
   ),
 ]);
 

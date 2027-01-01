@@ -64,6 +64,19 @@ const voidElements = new Set([
   "wbr",
 ]);
 
+export function depthsOf(html: string): number[] {
+  let depth = 0;
+  return [...html.matchAll(tag)].flatMap(([, closing, name, selfClosing]) => {
+    if (closing) {
+      depth -= 1;
+      return [];
+    }
+    const here = depth;
+    if (!selfClosing && !voidElements.has(name)) depth += 1;
+    return [here];
+  });
+}
+
 export function topLevelTags(html: string): string[] {
   let depth = 0;
   const found: string[] = [];

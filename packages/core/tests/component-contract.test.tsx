@@ -90,6 +90,7 @@ import {
 import {
   classesOf,
   declarationsIn,
+  depthsOf,
   type Element,
   elementsOf,
   elementCarrying,
@@ -1725,19 +1726,19 @@ const wideAroundAFocusedField = classesOfRule(
   /\.([\w-]+)\[data-field-box\]:has\(:is\(input,\s?select\):focus-visible\)\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
 );
 
-const outlinesOfRule = (
-  rule: RegExp,
-): readonly Readonly<Record<"className" | "outline", string>>[] =>
-  libraryOutputs.flatMap(({ stylesheet }) =>
-    [...stylesheet.matchAll(rule)].map(([, className, outline]) => ({ className, outline })),
-  );
+const ruleMatches = (rule: RegExp): readonly (readonly string[])[] =>
+  libraryOutputs.flatMap(({ stylesheet }) => [...stylesheet.matchAll(rule)]);
 
-const passesTheFocusOn = outlinesOfRule(
-  /\.([\w-]+):has\((?:> \* )?> :focus-visible\)\{(--[\w-]+-outline):solid\}/g,
-);
-const takesTheFocus = outlinesOfRule(
+const passesTheFocusOn = ruleMatches(
+  /\.([\w-]+):has\(((?:> \* )?)> :focus-visible\)\{(--[\w-]+-outline):solid\}/g,
+).map(([, className, between, outline]) => ({
+  className,
+  below: between === "" ? 1 : 2,
+  outline,
+}));
+const takesTheFocus = ruleMatches(
   /\.([\w-]+)(?:::after)?\{outline-style:var\((--[\w-]+-outline)\)\}/g,
-);
+).map(([, className, outline]) => ({ className, outline }));
 
 const rowRingOnFocus = classesOfRule(
   /\.([\w-]+):is\(\[role="treeitem"\]:focus-visible > \*\)\{outline-style:solid\}/g,
@@ -1752,16 +1753,6 @@ const drawsTheRing = (element: Element, next: Element | undefined) =>
   (next !== undefined &&
     valuesOf(element, "role").includes("treeitem") &&
     carries(next, rowRingOnFocus));
-
-const outlinesCarried = (elements: readonly Element[], rules: typeof takesTheFocus) => {
-  const carried = new Set(elements.flatMap(classesOf));
-  return rules.flatMap(({ className, outline }) => (carried.has(className) ? [outline] : []));
-};
-
-const drawsTheRingOfItsInput = (elements: readonly Element[]) => {
-  const passed = outlinesCarried(elements, passesTheFocusOn);
-  return outlinesCarried(elements, takesTheFocus).some((outline) => passed.includes(outline));
-};
 
 const isDisplayNone = ([property, value]: readonly [string, string]) =>
   property === "display" && value === "none";
@@ -1780,17 +1771,46 @@ function tabReaches(element: Element): boolean {
   );
 }
 
+function drawsTheRingOfItsInput(html: string): boolean {
+  const elements = elementsOf(html);
+  const depths = depthsOf(html);
+  const hasAnInput = (at: number, below: number) => {
+    const end = depths.findIndex((depth, later) => later > at && depth <= depths[at]);
+    return elements
+      .slice(0, end === -1 ? undefined : end)
+      .some(
+        (element, inside) =>
+          inside > at &&
+          depths[inside] === depths[at] + below &&
+          element.tag === "input" &&
+          tabReaches(element),
+      );
+  };
+  const passed = elements.flatMap((element, at) =>
+    passesTheFocusOn
+      .filter(
+        ({ className, below }) => classesOf(element).includes(className) && hasAnInput(at, below),
+      )
+      .map(({ outline }) => outline),
+  );
+  const classes = new Set(elements.flatMap(classesOf));
+  return takesTheFocus.some(
+    ({ className, outline }) => classes.has(className) && passed.includes(outline),
+  );
+}
+
 test.each(playedComponents)(
   "%s draws the focus ring on each element that Tab reaches in the server's markup",
   (name) => {
-    const elements = elementsOf(render(name));
+    const html = render(name);
+    const elements = elementsOf(html);
     const { ringDrawnBy } = fixtureOf(name) ?? {};
     const drawsTheRingAroundIt = (element: Element) =>
       valuesOf(element, "data-field-box").length > 0 &&
       carries(element, alwaysSolid) &&
       carries(element, wideAroundAFocusedField);
     const ringed =
-      drawsTheRingOfItsInput(elements) ||
+      drawsTheRingOfItsInput(html) ||
       (ringDrawnBy !== undefined && elementsOf(render(ringDrawnBy)).some(drawsTheRingAroundIt));
     const withoutARing = elements
       .filter(

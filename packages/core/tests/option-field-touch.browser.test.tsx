@@ -1,9 +1,10 @@
-import { type JSX, render } from "@solidjs/web";
+import type { JSX } from "@solidjs/web";
 import { flush } from "solid-js";
-import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
+import { beforeAll, expect, test } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
+import { mounted, pageOf } from "#/tests/touch-page.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const { Autocomplete, FileInput, Select } = (await import("#/dist/index.js")) as typeof Library;
@@ -11,12 +12,6 @@ const { Autocomplete, FileInput, Select } = (await import("#/dist/index.js")) as
 beforeAll(linkLibraryStylesheets);
 
 const atLeast40 = expect.toSatisfy((size: number) => size >= 40, "40px or more");
-
-const stylesOfThePage = () =>
-  [...document.styleSheets]
-    .flatMap((sheet) => [...sheet.cssRules])
-    .map((rule) => rule.cssText)
-    .join("\n");
 
 const cities = ["Tokyo", "Osaka", "Kyoto"];
 const opened = {
@@ -32,16 +27,11 @@ const pressables = [
 ] as const;
 
 const givesAFingerRoom = (view: () => JSX.Element) => async (_: string, pressable: string) => {
-  const host = document.body.appendChild(document.createElement("div"));
-  const dispose = render(view, host);
-  onTestFinished(() => {
-    dispose();
-    host.remove();
-  });
+  const host = mounted(view);
   flush();
   await atRest();
   const { width, height } = await commands.pressAreaOnATouchScreen(
-    `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML.replaceAll(' popover="manual"', "")}`,
+    pageOf(host.innerHTML.replaceAll(' popover="manual"', "")),
     pressable,
   );
   expect({ width, height }).toEqual({ width: atLeast40, height: atLeast40 });

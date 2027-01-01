@@ -7,10 +7,15 @@ import {
   takeEveryStepFromAStart,
   varsOf,
 } from "../../primitives/tests/support/model-graph.ts";
-import { library } from "#/tests/font-family.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
+import {
+  openSolidDiagnosticsGate,
+  type SolidDiagnosticsGate,
+} from "../../../tests/support/solid-diagnostics.ts";
 import { shown } from "#/tests/popover-pages.tsx";
 
-const { SlideConfirm } = library;
+const { SlideConfirm } = await builtLibraries<LibraryExports>();
 
 const graph = await modelGraph("formal/slide-confirm/SlideConfirm.tla.ts");
 const where = "the SlideConfirm replay";
@@ -18,12 +23,16 @@ const resetAfter = 2000;
 const doublePressTime = 500;
 const armedTime = 3000;
 
+let gate: SolidDiagnosticsGate;
+
 beforeEach(() => {
+  gate = openSolidDiagnosticsGate({ exclusive: true });
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  expect(gate.finishDescribed()).toEqual([]);
 });
 
 function modelledButton() {

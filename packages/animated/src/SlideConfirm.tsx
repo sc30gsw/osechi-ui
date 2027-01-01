@@ -29,7 +29,8 @@ import { createEffect, createSignal, createUniqueId, Match, Switch, untrack } fr
 import { createAction } from "#/src/internal-action.ts";
 import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
 import { createActionWords, type Message } from "#/src/internal-action-words.ts";
-import { createArm } from "#/src/internal-arm.ts";
+import { createArm, ignoreHeldEnter, isDisabled } from "#/src/internal-arm.ts";
+import { buttonClasses } from "#/src/internal-button-classes.ts";
 import { type Slide, slideAfter, type SlideEvent } from "#/src/internal-slide-states.ts";
 
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
@@ -127,29 +128,31 @@ const styles = stylex.create({
   },
 });
 
+const { section: _section, ...classesOfTheButton } = buttonClasses;
+
 export type SlideConfirmProps = ElementProps<
   "button",
   typeof styles,
   {
-    /** Runs once each time the handle is let go at the end of the track, or the button is pressed a second time after a short press. When it returns a promise, the button is `pending` until that settles. */
+    /** Runs when the handle is let go at the end, or on a second press 0.5 to 3 seconds after a short one. The button is `pending` until its promise settles. */
     onConfirm: () => unknown;
     /** The words on the track, such as "Slide to pay". They are the name of the button too. */
     label: string;
-    /** Says that a second press confirms, such as "Press again to pay". It describes the button to assistive technology, and takes the place of `label` for 3 seconds after a short press. */
+    /** Tells how to confirm without a slide, such as "Press again to pay". It describes the button to assistive technology, and takes the place of `label` for 3 seconds after a short press. */
     hint: string;
     /** How far along the track counts as the end, from 0 to 1. */
     confirmThreshold?: number;
     /** What the handle shows while it waits. An arrow when left out. */
     icon?: JSX.Element;
-    /** Shown while the action runs, and read out. Without it the track is empty, the handle shows a loader, and nothing is read out. */
+    /** Shown while the action runs, and read out. Without it only the loader in the handle shows. */
     pendingLabel?: JSX.Element;
-    /** Shown once the action is done, and read out. Without it the track is empty, the handle shows a tick, and nothing is read out. */
+    /** Shown once the action is done, and read out. Without it only the tick in the handle shows. */
     doneLabel?: JSX.Element;
-    /** Shown behind a cross once the action has failed, until the next try, and read out. Without it the cross stands before `label`, and nothing is read out. */
+    /** Shown beside a cross once the action has failed, and read out. Without it the cross stands beside `label`. */
     failedLabel?: JSX.Element;
-    /** Where the action is, for an app that holds it. The button then shows what it is given, and the promise of `onConfirm` moves nothing. */
+    /** Where the action is, for an app that holds it. The promise of `onConfirm` and `resetAfter` then change nothing. */
     status?: ActionStatus;
-    /** How long `done` stays before the button can be used again, in milliseconds. `false` keeps it for ever. */
+    /** How long `done` stays before the button can be used again, in milliseconds. `false` keeps it for ever. Read when the action ends. */
     resetAfter?: number | false;
     /** Called with what `onConfirm` threw, or what its promise was refused with. Without it the page reports the error. */
     onError?: (error: unknown) => void;
@@ -164,7 +167,7 @@ export type SlideConfirmProps = ElementProps<
     radius?: ButtonProps["radius"];
     size?: ButtonProps["size"];
   },
-  Exclude<keyof typeof Button.classes, "root">
+  Exclude<keyof typeof classesOfTheButton, "root">
 >;
 
 const defaults = defaultsOf<SlideConfirmProps>("SlideConfirm")({
@@ -213,7 +216,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
       "radius",
     ],
     mod: () => ({ status: action.status() }),
-    wraps: Object.keys(Button.classes),
+    wraps: Object.keys(classesOfTheButton),
   });
   const action = createAction({
     run: () => props.onConfirm(),
@@ -221,7 +224,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
     resetAfter: () => props.resetAfter,
     onError: () => props.onError,
   });
-  const arm = createArm({ takesAPress: action.takesAPress, confirm: action.start });
+  const arm = createArm(action);
 
   const elements: { button?: HTMLElement; rail?: HTMLElement; handle?: HTMLElement } = {};
   const [pulled, setPulled] = createSignal<number | undefined>(undefined);
@@ -237,10 +240,9 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
     slide = step.slide;
     if (slide !== "sliding") setPulled(undefined);
     if (step.asks === "confirm") arm.confirm();
-    if (step.asks === "press" && isEnabled()) arm.press();
+    if (step.asks === "press" && elements.button !== undefined) arm.press(elements.button);
   };
-  const isEnabled = () => elements.button?.matches(":disabled, [data-disabled]") === false;
-  const canSlide = () => action.takesAPress() && isEnabled();
+  const canSlide = (button: HTMLElement) => action.canStart() && !isDisabled(button);
   const progressAt = (right: number) => {
     const { rail } = elements;
     if (rail === undefined) return 0;
@@ -249,11 +251,12 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
     return rail.offsetWidth === 0 ? 0 : Math.min(1, Math.max(0, distance / rail.offsetWidth));
   };
   const handle = createSideDrag(({ isFirst, isLast, isCanceled, right }) => {
-    if (isFirst && canSlide()) {
-      if (elements.button !== undefined) prepareAnnouncements(elements.button.ownerDocument);
+    const { button } = elements;
+    if (isCanceled || button === undefined || !canSlide(button)) return take({ kind: "lost" });
+    if (isFirst) {
+      prepareAnnouncements(button.ownerDocument);
       take({ kind: "down" });
     }
-    if (isCanceled || !canSlide()) return take({ kind: "lost" });
     take({ kind: "move", distance: Math.abs(right) });
     const at = progressAt(right);
     if (slide === "sliding") setPulled(at);
@@ -323,11 +326,11 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
         ].flat(),
       )}
       aria-busy={action.status() === "pending" ? "true" : props["aria-busy"]}
-      aria-disabled={action.takesAPress() ? props["aria-disabled"] : "true"}
+      aria-disabled={takesAPress(action.status()) ? props["aria-disabled"] : "true"}
       aria-describedby={description()}
       onKeyDown={(event: KeyboardEvent) => {
         callHandler(props.onKeyDown, event);
-        if (event.repeat && event.key === "Enter") event.preventDefault();
+        ignoreHeldEnter(event);
       }}
       onPointerDown={(event: PointerEvent) => {
         callHandler(props.onPointerDown, event);
@@ -375,7 +378,12 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
           >
             <Switch fallback={props.icon ?? <SlideArrow />}>
               <Match when={action.status() === "pending"}>
-                <Loader aria-hidden="true" color={loaderColor} size="1.25em" />
+                <Loader
+                  aria-hidden="true"
+                  color={loaderColor}
+                  size="1.25em"
+                  unstyled={props.unstyled}
+                />
               </Match>
               <Match when={action.status() === "done"}>
                 <CheckIcon size="0.875em" />
@@ -389,7 +397,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
 }
 
 SlideConfirm.classes = {
-  ...stableClassesLike("SlideConfirm", Button.classes),
+  ...stableClassesLike("SlideConfirm", classesOfTheButton),
   track: stableClass("SlideConfirm", "track"),
   rail: stableClass("SlideConfirm", "rail"),
   handle: stableClass("SlideConfirm", "handle"),

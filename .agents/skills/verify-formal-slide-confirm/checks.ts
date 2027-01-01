@@ -65,7 +65,7 @@ export default skillChecks({
     componentBreak(
       "a short press asks for no second one",
       "A person who cannot slide has to learn that a second press confirms.",
-      'if (step.asks === "press" && isEnabled()) arm.press();',
+      'if (step.asks === "press" && elements.button !== undefined) arm.press(elements.button);',
       "",
     ),
     componentBreak(

@@ -140,6 +140,19 @@ describe("HoldConfirm in a freshly hydrated page", () => {
     await expect.poll(() => statusOf(main)).toBe("idle");
     expect(await shownIn(main)).toBe(label);
     await tellSettled("完了から 2 秒後：元の表示に戻った。", "keyboard", main, asked);
+
+    await hold(page, main);
+    await section.getByText(/asked 3 times/).waitFor();
+    await press("Server agrees");
+    await main.focus();
+    for (let repeat = 0; repeat < 35; repeat += 1) {
+      await page.keyboard.down("Enter");
+      await page.waitForTimeout(100);
+    }
+    await page.keyboard.up("Enter");
+    expect(await statusOf(main)).toBe("idle");
+    expect(await shownIn(main)).toBe(label);
+    await section.getByText(/asked 3 times/).waitFor();
   });
 
   test("each setting changes the button, and gives it back when it is switched off", async ({

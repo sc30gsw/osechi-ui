@@ -33,19 +33,7 @@ const reference = {
     "radius",
     "size",
   ],
-  parts: [
-    "root",
-    "inner",
-    "label",
-    "loader",
-    "section",
-    "track",
-    "rail",
-    "handle",
-    "messages",
-    "message",
-    "icon",
-  ],
+  parts: ["root", "inner", "label", "track", "rail", "handle", "messages", "message", "icon"],
   variables: [],
   exports: [],
   polymorphic: false,
@@ -486,6 +474,16 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    says: "unstyled takes the library's look off the loader too",
+    about: "part handle",
+    fixture: button({ unstyled: true, status: "pending" }),
+    assert: ({ root }) => {
+      const classes = [...(root.querySelector("[data-builtin]")?.classList ?? ["no loader"])];
+      expect(classes.filter((name) => !/^(?:osechi|sx)-/.test(name))).toEqual([]);
+    },
+    status: "holds",
+  },
+  {
     says: "icon takes the place of the arrow until the action runs",
     about: "prop icon",
     fixture: button({ icon: "★" }),
@@ -543,7 +541,6 @@ export const slideConfirmSpec: FunctionSpec<typeof reference> = {
       component: "SlideConfirm",
       reference,
       fixture: unbuiltButton,
-      partsElsewhere: ["loader", "section"],
       statuses: { ...sharedStatuses, "static classes": "holds" },
     }),
     ...rootPromises<typeof reference>("SlideConfirm", unbuiltButton),

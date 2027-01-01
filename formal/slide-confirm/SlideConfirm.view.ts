@@ -58,7 +58,7 @@ const steps: Readonly<Record<string, string>> = {
   theBrowserTakesTheFinger: "the press turns into a scroll",
   clickWithoutAPointer: "you press Enter, or assistive technology clicks",
   waitPastADoublePress: "half a second passes",
-  waitUntilTheSecondPressIsLate: "three seconds pass",
+  waitUntilTheSecondPressIsLate: "the time for a second press ends",
   waitUntilDoneEnds: "the time of done ends",
 };
 

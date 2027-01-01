@@ -23,6 +23,7 @@ export const holdConfirmFixtures = {
       onConfirm: () => undefined,
     },
     wraps: "Button",
+    keptStyle: { "--hold-delay": "1000ms" },
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };
 

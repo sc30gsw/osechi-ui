@@ -37,7 +37,7 @@ const reference = {
     "size",
     "variant",
   ],
-  parts: ["root", "inner", "label", "loader", "section", "messages", "message", "icon"],
+  parts: ["root", "inner", "label", "section", "messages", "message", "icon"],
   variables: [],
   exports: [],
   polymorphic: false,
@@ -289,6 +289,23 @@ const pressEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    says: "a button with data-disabled takes no hold and no second press",
+    about: "prop disabled",
+    fixture: unbuiltButton({ "data-disabled": true }),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      await handed(rendered, { onConfirm }, async ({ hold, pass, press }) => {
+        await hold(1000);
+        await press();
+        expect(shownText(rendered.root)).toBe(label);
+        await pass(600);
+        await press();
+        expect(onConfirm).not.toHaveBeenCalled();
+      });
+    },
+    status: "holds",
+  },
+  {
     says: "the button is never a submit button, so a short press in a form sends nothing",
     about: "prop hint",
     fixture: button(),
@@ -526,6 +543,30 @@ const fillEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    says: "the fill keeps its time beside a style the app gives as text, also after the button has changed",
+    about: "prop holdDuration",
+    fixture: unbuiltButton({ style: "margin-top: 1rem", holdDuration: 700 }),
+    assert: ({ root }) =>
+      withHands(root, async ({ press }) => {
+        await press();
+        expect(shownText(root)).toBe(hint);
+        root.toggleAttribute("data-holding", true);
+        expect(fillOf(root).transitionDuration).toBe("0.7s");
+        root.toggleAttribute("data-holding", false);
+      }),
+    status: "holds",
+  },
+  {
+    says: "unstyled takes the library's look off the loader too",
+    about: "prop loaderProps",
+    fixture: button({ unstyled: true, status: "pending" }),
+    assert: ({ root }) => {
+      const classes = [...(root.querySelector("[data-builtin]")?.classList ?? ["no loader"])];
+      expect(classes.filter((name) => !/^(?:osechi|sx)-/.test(name))).toEqual([]);
+    },
+    status: "holds",
+  },
+  {
     says: "from right to left the fill starts at the right",
     about: "part root",
     fixture: { ...button(), pageDir: "rtl" },
@@ -571,7 +612,6 @@ export const holdConfirmSpec: FunctionSpec<typeof reference> = {
       component: "HoldConfirm",
       reference,
       fixture: unbuiltButton,
-      partsElsewhere: ["loader"],
       statuses: { ...sharedStatuses, "static classes": "holds" },
     }),
     ...rootPromises<typeof reference>("HoldConfirm", unbuiltButton),

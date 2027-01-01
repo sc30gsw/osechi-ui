@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { Show, untrack } from "solid-js";
+import { Show } from "solid-js";
 import { useAppShell } from "#/src/app-shell-context.ts";
 import { createSectionHandle } from "#/src/app-shell-handle.tsx";
 import { sideLook } from "#/src/app-shell-section-look.ts";
@@ -69,7 +69,7 @@ export function AppShellAside(rawProps: AppShellAsideProps) {
   });
   return (
     <Show when={!shell.disabled()}>
-      <aside {...root} id={handle.id()} ref={[untrack(() => root.ref) ?? [], handle.ref]}>
+      <aside {...root} id={handle.id()} ref={handle.ref}>
         {props.children}
         {handle.element()}
       </aside>

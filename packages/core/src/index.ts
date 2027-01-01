@@ -144,6 +144,7 @@ export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { NavLink, type NavLinkProps } from "#/src/NavLink.tsx";
 export { Notification, type NotificationProps } from "#/src/Notification.tsx";
 export { NumberFormatter, type NumberFormatterProps } from "#/src/NumberFormatter.tsx";
+export { NumberInput, type NumberInputProps } from "#/src/NumberInput.tsx";
 export { OverflowList, type OverflowListProps } from "#/src/OverflowList.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Pagination, type PaginationProps } from "#/src/Pagination.tsx";
@@ -372,6 +373,11 @@ export {
   type MultiSelectStore,
   type MultiSelectStoreOptions,
 } from "#/src/create-multi-select.ts";
+export {
+  type NumberInputChange,
+  type NumberInputHandlers,
+  type NumberInputValues,
+} from "#/src/create-number-field.ts";
 export { type PillReorderProps } from "#/src/create-pills-reorder.ts";
 export {
   createPinInput,

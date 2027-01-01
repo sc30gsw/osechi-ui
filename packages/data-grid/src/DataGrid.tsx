@@ -223,6 +223,7 @@ const styles = stylex.create({
     "--data-grid-toolbar-display": { default: "flex", [barInTheToolbarsPlace]: "none" },
     "--data-grid-toolbar-font-size": "max(0.6875rem, calc(var(--data-grid-font-size) - 0.0625rem))",
     "--data-grid-white-space": { default: "nowrap", '[data-text-overflow="wrap"]': "normal" },
+    "--osechi-input-grey-ground": "100%",
     "--data-grid-border-style": { default: "none", "[data-with-table-border]": "solid" },
     "--data-grid-font-size": {
       default: "0.8125rem",

@@ -1,5 +1,6 @@
 import type { RowData } from "#/src/internal-table-core.ts";
 import { createEffect, createMemo, merge, untrack } from "solid-js";
+import { createFilteringOptions, facetedValuesOf, withFilter } from "#/src/internal-filtering.ts";
 import { createPlainRecords } from "#/src/internal-records.ts";
 import { createPages, followPages, rowCountsOf } from "#/src/internal-pagination.ts";
 import { createHeldRowSelection } from "#/src/internal-row-selection.ts";
@@ -68,10 +69,17 @@ export function createDataGrid<Data extends RowData>(
     ...withSortingDecided(written(), defaultColumn()?.enableSorting ?? false),
   ]);
   const sorting = createSortingOptions(options);
+  const filtering = createFilteringOptions(options, written);
   const pages = createPages(options);
   const rowSelection = createHeldRowSelection(options);
   const state = createMemo(() =>
-    merge(options.tableOptions?.state ?? {}, sorting.state, pages.options.state, rowSelection()),
+    merge(
+      options.tableOptions?.state ?? {},
+      sorting.state,
+      filtering.state,
+      pages.options.state,
+      rowSelection(),
+    ),
   );
   const getRowId = createMemo(() => options.getRowId);
   const getSubRows = createMemo(() => options.tableOptions?.getSubRows);
@@ -93,7 +101,7 @@ export function createDataGrid<Data extends RowData>(
     },
   };
   const table = createLiveTable<Data>(
-    merge(sorting, pages.options, given),
+    merge(sorting, filtering, pages.options, given),
     options,
     () => options.tableOptions,
     pages.initial,
@@ -106,8 +114,23 @@ export function createDataGrid<Data extends RowData>(
     },
     { defer: true },
   );
+  const facetsOf = <Facets>(facets: () => Facets) => (options.withFaceting ? facets() : undefined);
   return {
     table,
+    get columnFilters() {
+      return table.atoms.columnFilters.get();
+    },
+    get globalFilter() {
+      return table.atoms.globalFilter.get();
+    },
+    getColumnFilterValue: (columnId) => table.getColumn(columnId)?.getFilterValue(),
+    getFacetedMinMaxValues: (columnId) =>
+      facetsOf(() => table.getColumn(columnId)?.getFacetedMinMaxValues()),
+    getFacetedUniqueValues: (columnId) => facetsOf(() => facetedValuesOf(table, columnId)) ?? [],
+    setColumnFilter: (columnId, value) => {
+      if (table.getColumn(columnId)?.getCanFilter() === false) return;
+      table.setColumnFilters((filters) => withFilter(filters, columnId, value));
+    },
     get size() {
       return size();
     },

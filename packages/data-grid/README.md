@@ -76,6 +76,35 @@ const store = createDataGrid({
 
 The icon of a column that is not sorted shows only while the pointer or keyboard focus is on its header. `sortIndicator="always"` shows it all the time, and `sortIndicatorPosition="inline"` puts it beside the label. A header that can sort is a button, so do not put a control in its `header`.
 
+## Filters
+
+Give a column a `filterFn`, or `enableColumnFilter: true`, and the columns of the grid can be filtered. The grid draws no control for it: call `setColumnFilter` of the store from one of your own. `globalFilter` searches every column of texts or numbers for one text, and any other column with `enableGlobalFilter: true`.
+
+```tsx
+const columns = [
+  column.accessor("name", { header: "Name", filterFn: textFilterFn }),
+  column.accessor("stock", { header: "In stock", filterFn: numberFilterFn }),
+];
+const [search, setSearch] = createSignal("");
+const store = createDataGrid({
+  data: parts,
+  columns,
+  get globalFilter() {
+    return search();
+  },
+  onGlobalFilterChange: setSearch,
+});
+
+store.setColumnFilter("stock", { operator: "lt", value: 10 });
+```
+
+- `textFilterFn` and `numberFilterFn` take an operator and a value. `stringOperators` and `numberOperators` list the operators, and `createOperatorFilterFn` makes a `filterFn` of operators of your own.
+- `selectFilterFn` takes a list of values, and passes a row that has one of them.
+- `fuzzyFilter` also passes a text with letters left out. `fuzzySort` puts the closest first.
+- `filterFn` also takes the name of a filter function of the table, such as `includesString` or `inNumberRange`.
+
+With `withFaceting: true`, `getFacetedUniqueValues` and `getFacetedMinMaxValues` of the store tell the values of a column, for a select or a slider.
+
 ## Rows by keyboard
 
 Tab enters the rows at one of them: the row that had focus last, or the first. A key works while a row itself has focus, not a control in it.

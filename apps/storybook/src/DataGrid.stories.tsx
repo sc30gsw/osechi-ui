@@ -1,4 +1,4 @@
-import { Badge, Button, Group, Stack } from "@osechi/core";
+import { Badge, Button, Group, NativeSelect, Stack, TextInput } from "@osechi/core";
 import {
   createDataGrid,
   createDataGridColumnHelper,
@@ -9,6 +9,7 @@ import {
   type DataGridRowSelection,
   type DataGridSize,
   type DataGridSorting,
+  selectFilterFn,
 } from "@osechi/data-grid";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal, createStore, For, merge } from "solid-js";
@@ -861,5 +862,61 @@ export const SelectsTheRowsOfAPage: Story = {
     await expect(every()).not.toBeChecked();
     await userEvent.click(canvas.getByRole("button", { name: "Previous" }));
     await expect(every()).toBeChecked();
+  },
+};
+
+const filteredColumns = column.columns([
+  column.accessor("name", { header: "Name", size: 160 }),
+  column.accessor("role", { header: "Role", size: 120, filterFn: selectFilterFn }),
+  column.accessor("city", { header: "City", size: 110 }),
+  column.accessor("balance", { header: "Balance", size: 110, meta: { align: "end" } }),
+]);
+
+export const FiltersRows: Story = {
+  render: (args) => {
+    const [search, setSearch] = createSignal("");
+    const store = createDataGrid<Person>({
+      data: people,
+      columns: filteredColumns,
+      withFaceting: true,
+      onGlobalFilterChange: setSearch,
+      get globalFilter() {
+        return search();
+      },
+    });
+    return (
+      <Stack gap="sm">
+        <Group gap="sm">
+          <TextInput
+            label="Search"
+            value={search()}
+            onInput={(event) => setSearch(event.currentTarget.value)}
+          />
+          <NativeSelect
+            label="Role"
+            data={[{ value: "", label: "Every role" }, ...store.getFacetedUniqueValues("role")]}
+            onChange={(event) => store.setColumnFilter("role", event.currentTarget.value)}
+          />
+        </Group>
+        <DataGrid<Person>
+          {...(args as DataGridProps<Person>)}
+          store={store}
+          emptyState={({ isFiltered, rowCount }) =>
+            isFiltered ? `None of ${rowCount} people match` : "No people yet"
+          }
+        />
+      </Stack>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const rows = () => canvasElement.querySelectorAll("tbody tr").length;
+    await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Role" }), "Engineer");
+    await expect(rows()).toBe(2);
+    await userEvent.type(canvas.getByRole("textbox", { name: "Search" }), "leeds");
+    await expect(rows()).toBe(1);
+    await userEvent.type(canvas.getByRole("textbox", { name: "Search" }), "x");
+    await expect(canvas.getByText("None of 5 people match")).toBeVisible();
+    await userEvent.clear(canvas.getByRole("textbox", { name: "Search" }));
+    await expect(rows()).toBe(2);
   },
 };

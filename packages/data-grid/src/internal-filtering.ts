@@ -1,0 +1,119 @@
+import { createMemo } from "solid-js";
+import { plainOf } from "#/src/internal-records.ts";
+import type { RowData, TableOptions } from "#/src/internal-table-core.ts";
+import type {
+  DataGridColumnDef,
+  DataGridColumnFilters,
+  DataGridFacetedValue,
+  DataGridFeatures,
+  DataGridOptions,
+  DataGridTable,
+} from "#/src/types.ts";
+
+function asksForAFilter<Data extends RowData>(column: DataGridColumnDef<Data>): boolean {
+  return (
+    column.enableColumnFilter === true ||
+    column.filterFn !== undefined ||
+    ("columns" in column && column.columns !== undefined && column.columns.some(asksForAFilter))
+  );
+}
+
+function isPlain(value: unknown): value is Record<string, unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    [Object.prototype, null].includes(Object.getPrototypeOf(value))
+  );
+}
+
+function isAlike(one: unknown, other: unknown): boolean {
+  if (Object.is(one, other)) return true;
+  if (Array.isArray(one) && Array.isArray(other)) {
+    return one.length === other.length && one.every((item, index) => isAlike(item, other[index]));
+  }
+  if (!isPlain(one) || !isPlain(other)) return false;
+  const keys = Object.keys(one);
+  return (
+    keys.length === Object.keys(other).length &&
+    keys.every((key) => key in other && isAlike(one[key], other[key]))
+  );
+}
+
+export function createFilteringOptions<Data extends RowData>(
+  options: DataGridOptions<Data>,
+  columns: () => readonly DataGridColumnDef<Data>[],
+): Partial<TableOptions<DataGridFeatures, Data>> {
+  const filtersColumns = createMemo(
+    () =>
+      options.withFiltering ?? (options.manualFiltering === true || columns().some(asksForAFilter)),
+  );
+  const searches = createMemo(
+    () =>
+      options.withGlobalFilter ??
+      (options.globalFilter !== undefined || options.onGlobalFilterChange !== undefined),
+  );
+  const columnFilters = createMemo(
+    () => options.columnFilters?.map(({ id, value }) => ({ id, value: plainOf(value) })),
+    { equals: isAlike },
+  );
+  const globalFilter = createMemo(() => plainOf(options.globalFilter), { equals: isAlike });
+  return {
+    get enableColumnFilters() {
+      return filtersColumns();
+    },
+    get enableGlobalFilter() {
+      return searches();
+    },
+    get manualFiltering() {
+      return filtersColumns() || searches() ? options.manualFiltering : true;
+    },
+    get state() {
+      const [filters, search] = [columnFilters(), globalFilter()];
+      return {
+        ...(filters && { columnFilters: filters }),
+        ...(search !== undefined && { globalFilter: search }),
+      };
+    },
+  };
+}
+
+export function isBlank(value: unknown): boolean {
+  return value === undefined || value === null || value === "";
+}
+
+export function withFilter(
+  filters: DataGridColumnFilters,
+  id: string,
+  value: unknown,
+): DataGridColumnFilters {
+  if (isBlank(value)) return filters.filter((filter) => filter.id !== id);
+  const held = filters.find((filter) => filter.id === id);
+  if (held && isAlike(held.value, value)) return filters;
+  return held
+    ? filters.map((filter) => (filter.id === id ? { id, value } : filter))
+    : filters.concat({ id, value });
+}
+
+export function isFiltered<Data extends RowData>(table: DataGridTable<Data>): boolean {
+  const { columnFilters = [], globalFilter } = filtersThatAreOn(table);
+  return columnFilters.length > 0 || !isBlank(globalFilter);
+}
+
+export function facetedValuesOf<Data extends RowData>(
+  table: DataGridTable<Data>,
+  columnId: string,
+): DataGridFacetedValue[] {
+  const values = table.getColumn(columnId)?.getFacetedUniqueValues().keys() ?? [];
+  const texts = [...values]
+    .flat()
+    .filter((value) => !isBlank(value))
+    .map(String);
+  return [...new Set(texts)].toSorted().map((value) => ({ value, label: value }));
+}
+
+export function filtersThatAreOn<Data extends RowData>(table: DataGridTable<Data>) {
+  return {
+    columnFilters: table.options.enableColumnFilters ? table.atoms.columnFilters.get() : undefined,
+    globalFilter: table.options.enableGlobalFilter ? table.atoms.globalFilter.get() : undefined,
+  };
+}

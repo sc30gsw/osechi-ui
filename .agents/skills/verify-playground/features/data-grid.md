@@ -10,6 +10,7 @@ The `Data grid` section draws its own `<table>` from `createDataGrid` in `@osech
 - `data-grid-sort` sorts the people by a press on a header, or by several with Shift, and moves a row whose sorted value changes.
 - `data-grid-row-selection` selects invoices with boxes, a click on a row, Ctrl and Shift, and never one that may not be selected.
 - `data-grid-pages` shows people in pages, selects the rows of one page, numbers the rows over all pages, and shows the first page again after a sort or a new person.
+- `data-grid-filters` filters people by a search, a city and a least balance, and shows the first page again.
 - `data-grid-row-keys` moves focus over the rows with the arrow keys, Home and End, presses one with Enter, and keeps one row the tab stop when the one with focus goes.
 
 ## How to get to it (user POV)
@@ -21,6 +22,7 @@ The `Data grid` section draws its own `<table>` from `createDataGrid` in `@osech
 - Press `Balance` in the header, press `Pay Person 3`, then hold Shift and press `City`.
 - Under `Choice of invoices`, press two boxes with Shift held for the second, press a row, then tick `One row at most`.
 - Under `People in pages`, press the box of the header, press `Next page`, choose `10` under `Rows on a page`, press `Balance` and press `Add a person`.
+- Under `Data grid filters`, choose `Osaka` under `City of the people`, type `200` under `Least balance`, then type `oska` under `Search the people` and tick `Letters can be left out`.
 - Press Tab until a row has focus, press Down, End, Enter and Delete, then Escape.
 
 ## Driving it with the playground's tests
@@ -35,6 +37,7 @@ Preconditions:
 - **Sort.** `apps/playground/tests/data-grid-component.e2e.ts` drives "a press on a header sorts the people, and a payment moves a row" and "the keys sort by one column and then by a second".
 - **Row selection.** `apps/playground/tests/data-grid-component.e2e.ts` drives "boxes, clicks and Shift select invoices, but not one that may not be selected".
 - **Pages.** `apps/playground/tests/data-grid-component.e2e.ts` drives "people in pages: the box takes the page, numbers go on, and a sort shows the first page".
+- **Filters.** `apps/playground/tests/data-grid-filters.e2e.ts` drives "a city and a least balance leave fewer people, and the first page comes back" and "a search looks in every column, and can leave letters out".
 - **Row keys.** `apps/playground/tests/data-grid-component.e2e.ts` drives "the keys move over the rows, and one row stays the tab stop when the one with focus goes".
 
 ## Gotchas

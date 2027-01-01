@@ -28,6 +28,7 @@
     "build": "node build.ts"
   },
   "dependencies": {
+    "@tanstack/match-sorter-utils": "catalog:",
     "@tanstack/table-core": "catalog:"
   },
   "devDependencies": {

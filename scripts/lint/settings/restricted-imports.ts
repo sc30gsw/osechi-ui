@@ -118,6 +118,7 @@ const functionSpecDocumentImports = [
   "\\#/spec/carousel-slide.ts",
   "\\#/spec/color-slider-members.ts",
   "\\#/spec/slider-gestures.ts",
+  "\\#/spec/thumb-contrast.ts",
   "\\#/spec/dropzone-*.ts",
   "\\#/spec/timer-clock.ts",
   "\\#/spec/tree-*.ts",

@@ -189,6 +189,8 @@ export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
 export { ThemeIcon, type ThemeIconProps } from "#/src/ThemeIcon.tsx";
+export { Timeline, type TimelineProps } from "#/src/Timeline.tsx";
+export { TimelineItem, type TimelineItemProps } from "#/src/TimelineItem.tsx";
 export { Timer, type TimerProps } from "#/src/Timer.tsx";
 export { TimerControl, type TimerControlProps } from "#/src/TimerControl.tsx";
 export { TimerSegment, type TimerSegmentProps } from "#/src/TimerSegment.tsx";

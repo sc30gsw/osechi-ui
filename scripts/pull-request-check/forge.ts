@@ -152,7 +152,7 @@ type Run = { readonly id: string; readonly headSha: string; readonly status: str
 
 export function runOnSource(
   cwd: string,
-  { head, base }: PullRequestRecord,
+  { head, base }: Pick<PullRequestRecord, "head" | "base">,
   branch: string,
 ): string | undefined {
   const { items }: { readonly items: readonly Run[] } = JSON.parse(

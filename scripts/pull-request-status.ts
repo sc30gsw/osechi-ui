@@ -123,24 +123,53 @@ function latestRun(
     );
 }
 
+function hasPassed({ conclusion }: CheckRun): boolean {
+  return conclusion !== null && passingConclusions.has(conclusion);
+}
+
+function readingWithoutRule(head: string, runs: readonly CheckRun[], recorded: boolean): Reading {
+  const latest = runs.filter(
+    (run) => run === latestRun(runs, { context: run.name, integrationId: run.appId }),
+  );
+  const ended = latest.filter(({ status }) => status === "completed");
+  const unfinished = latest.filter(({ status }) => status !== "completed");
+  return {
+    blockers: ended
+      .filter((run) => !hasPassed(run))
+      .map(
+        ({ name, conclusion }) =>
+          `Check \`${name}\` finished ${conclusion ?? "without a conclusion"} on ${head}.`,
+      ),
+    pending: recorded
+      ? []
+      : [
+          `No record here or on TanStack Source says that the local checks passed on ${head}. Run node scripts/open-checked-pull-request.ts, or run this again in the checkout that ran it.`,
+        ],
+    notes: [
+      "The default branch has no rule that requires a check, so the local record, both heads and any red check decide.",
+      ...(recorded ? [`The local checks passed on ${head}.`] : []),
+      ...(unfinished.length === 0
+        ? []
+        : [
+            `Still to end on ${head}: ${unfinished.map(({ name }) => `\`${name}\``).join(", ")}. A merge does not wait for them, but one that ends red blocks it.`,
+          ]),
+    ],
+  };
+}
+
 function checkReading(
   head: string,
   required: readonly RequiredCheck[],
   runs: readonly CheckRun[],
 ): Reading {
-  const reading: Reading = {
-    blockers:
-      required.length === 0 ? ["No required check was found in the default branch's rules."] : [],
-    pending: [],
-    notes: [],
-  };
+  const reading: Reading = { blockers: [], pending: [], notes: [] };
   for (const check of required) {
     const run = latestRun(runs, check);
     if (run === undefined) {
       reading.pending.push(`Required check \`${check.context}\` has not reported on ${head}.`);
     } else if (run.status !== "completed") {
       reading.pending.push(`Required check \`${check.context}\` is ${run.status} on ${head}.`);
-    } else if (run.conclusion !== null && passingConclusions.has(run.conclusion)) {
+    } else if (hasPassed(run)) {
       reading.notes.push(`Required check \`${check.context}\` passed on ${head}.`);
     } else {
       const hint = check.context === "newest-releases" ? ` ${newestReleasesHint}` : "";
@@ -180,9 +209,10 @@ export function statusOf(input: {
   owners: readonly OwningPullRequest[];
   required: readonly RequiredCheck[];
   runs: readonly CheckRun[];
+  recorded: boolean;
   copy: SourceCopy;
 }): Status {
-  const { pull, defaultBranch, owners, required, runs, copy } = input;
+  const { pull, defaultBranch, owners, required, runs, recorded, copy } = input;
   const head = sha7(pull.headSha);
   const own: Reading = {
     blockers: [
@@ -196,7 +226,9 @@ export function statusOf(input: {
   const readings = [
     own,
     pull.state === "open" ? mergeabilityReading(pull) : { blockers: [], pending: [], notes: [] },
-    checkReading(head, required, runs),
+    required.length === 0
+      ? readingWithoutRule(head, runs, recorded)
+      : checkReading(head, required, runs),
     ...(pull.state === "open" ? [sourceReading(head, copy)] : []),
   ];
   const blockers = readings.flatMap((reading) => reading.blockers);

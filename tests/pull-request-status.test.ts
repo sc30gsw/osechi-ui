@@ -14,7 +14,7 @@ import {
   statusOf,
 } from "#/scripts/pull-request-status.ts";
 import { git } from "#/scripts/git.ts";
-import { parseRequiredChecks } from "#/scripts/github-api.ts";
+import { parseRequiredChecks, type RequiredCheck } from "#/scripts/github-api.ts";
 import { callsOf } from "#/tests/support/shims.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -57,14 +57,17 @@ function statusFor(overrides: {
   pull?: PullRequest;
   runs?: CheckRun[];
   owners?: OwningPullRequest[];
+  required?: readonly RequiredCheck[];
+  recorded?: boolean;
   copy?: SourceCopy;
 }) {
   return statusOf({
     pull: overrides.pull ?? mainPull,
     defaultBranch: "main",
     owners: overrides.owners ?? [],
-    required,
+    required: overrides.required ?? required,
     runs: overrides.runs ?? passing,
+    recorded: overrides.recorded ?? false,
     copy: overrides.copy ?? { kind: "same" },
   });
 }
@@ -173,25 +176,49 @@ describe("statusOf", () => {
   );
 
   test(
-    "a pull request with no required check in the default branch's rules is blocked, and skipped and neutral runs count as passed",
+    "skipped and neutral runs of a required check count as passed",
     { tags: ["rule:pull-request-status-names-blockers"] },
     () => {
-      const none = statusOf({
-        pull: mainPull,
-        defaultBranch: "main",
-        owners: [],
-        required: [],
-        runs: [],
-        copy: { kind: "same" },
-      });
       const skipped = passing.map((run) => ({ ...run, conclusion: "skipped" }));
       const neutral = passing.map((run) => ({ ...run, conclusion: "neutral" }));
 
-      expect(none.lines).toContain(
-        "blocker: No required check was found in the default branch's rules.",
-      );
       expect(statusFor({ runs: skipped }).verdict).toBe("can merge");
       expect(statusFor({ runs: neutral }).verdict).toBe("can merge");
+    },
+  );
+
+  const noRule = { required: [], recorded: true } as const;
+  const rerun = passing.map((run) => ({ ...run, id: run.id + 1_000_000 }));
+  const running = passing.map((run) => ({ ...run, status: "in_progress", conclusion: null }));
+
+  test.each([
+    { case: "the local record alone", runs: [], verdict: "can merge" },
+    {
+      case: "a red check that passed on its second run",
+      runs: [...runsWithVerifyFailed, ...rerun],
+      verdict: "can merge",
+    },
+    { case: "a check that still runs", runs: running, verdict: "can merge" },
+    { case: "a red check", runs: runsWithVerifyFailed, verdict: "blocked" },
+  ])(
+    "without a rule that requires a check, $case gives: $verdict",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    ({ runs, verdict }) => {
+      const status = statusFor({ ...noRule, runs });
+
+      expect(status.verdict).toBe(verdict);
+      expect(status.lines.join("\n")).toContain("has no rule that requires a check");
+    },
+  );
+
+  test(
+    "without a rule that requires a check, a head with no record of the local checks waits",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const status = statusFor({ ...noRule, recorded: false });
+
+      expect(status.verdict).toBe("pending");
+      expect(status.lines.join("\n")).toContain("the local checks passed on b6838e9");
     },
   );
 

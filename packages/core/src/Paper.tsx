@@ -16,6 +16,7 @@ import { isLinkOrButton } from "#/src/is-link-or-button.ts";
 import { pressable, pressedColors } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleKey, VariableProp } from "#/src/style-props.ts";
+import { shrinks } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const nativeControl = ":is(:enabled, :disabled)";
@@ -74,7 +75,9 @@ const styles = stylex.create({
     outlineWidth: focusRing.width,
     textDecoration: "none",
     touchAction: "manipulation",
-    transform: { default: null, [pressed]: "scale(0.985)" },
+    transform: { default: null, [pressed]: shrinks.to985 },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: "300ms, 150ms",
     transitionProperty: {
       default: "none",

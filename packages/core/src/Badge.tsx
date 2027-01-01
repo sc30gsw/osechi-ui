@@ -19,6 +19,7 @@ import { isLinkOrButton } from "#/src/is-link-or-button.ts";
 import { pressable } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { shrinks } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
@@ -82,7 +83,6 @@ const styles = stylex.create({
       default: "1fr",
       "[data-with-left-section]": "auto 1fr",
       '[data-variant="dot"]': "auto 1fr",
-      '[data-variant="dot"][data-with-left-section]': "auto auto 1fr",
     },
     height: "var(--badge-height)",
     justifyContent: "center",
@@ -101,7 +101,9 @@ const styles = stylex.create({
       "[data-circle]": 0,
     },
     textDecoration: "none",
-    transform: { default: null, [pressed]: "scale(0.97)" },
+    transform: { default: null, [pressed]: shrinks.to97 },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: tokens["--osechi-duration-fast"],
     transitionProperty: {
       default: "none",
@@ -166,6 +168,7 @@ export type BadgeProps<T extends ValidComponent = "div"> = PolymorphicProps<
     circle?: boolean;
     radius?: VariableProp<typeof badgeVariables, "badge-radius">;
     fullWidth?: boolean;
+    /** Left out with `variant="dot"`, whose dot takes its place, `unstyled` or not. */
     leftSection?: JSX.Element;
     rightSection?: JSX.Element;
     children?: JSX.Element;
@@ -184,7 +187,7 @@ export function Badge(rawProps: BadgeProps) {
   const props = withDefaults(defaults, rawProps);
   const left = children(() => props.leftSection);
   const right = children(() => props.rightSection);
-  const hasLeftSection = () => rendersSomething(left());
+  const hasLeftSection = () => props.variant !== "dot" && rendersSomething(left());
   const hasRightSection = () => rendersSomething(right());
   const { root, part } = createParts(badgeVariables, styles, props, {
     keep: ["size", "circle", "radius", "fullWidth", "leftSection", "rightSection", "children"],

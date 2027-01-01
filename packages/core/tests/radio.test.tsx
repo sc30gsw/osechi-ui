@@ -50,6 +50,15 @@ test("the server chooses a radio by checked, defaultChecked or its group's value
   ).toEqual([[], ["checked"], ["checked"], [], ["checked"], [], [], ["aria-checked"]]);
 });
 
+test("the dot of a Radio is the library's circle, or the icon given with the room it fills", () => {
+  const dotOf = (icon?: RadioProps["icon"]) =>
+    /osechi-Radio-icon[^>]*>(.*?)<\/span>/.exec(renderToString(() => <Radio icon={icon} />))?.[1];
+  expect(dotOf()).toMatch(/^<svg[^>]* width="100%" height="100%"[^>]*><circle [^>]*r="2.5"/);
+  expect(dotOf((size) => <i data-size={`${size.width} ${size.height}`} />)).toBe(
+    '<i data-size="100% 100%"></i>',
+  );
+});
+
 test("Radio carries Group, Card and Indicator", () => {
   expect([Radio.Group, Radio.Card, Radio.Indicator]).toEqual([
     RadioGroup,

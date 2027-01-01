@@ -257,6 +257,7 @@ test(
 
 const keyboardPatternTest = "packages/core/tests/keyboard-patterns.browser.test.tsx";
 const withoutAKeyboardPattern = {
+  "packages/animated/src/StatusIcon.tsx": "a progress bar takes no focus",
   "packages/carousel/src/Carousel.tsx":
     "its indicators are tabs whose slides have the role group, and the tabs pattern wants a tabpanel",
   "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",
@@ -564,6 +565,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/place-over-tab.ts",
     reason:
       "it reads where the tab that was selected stands as the selection leaves it, so that the mark starts to slide from there",
+  },
+  {
+    file: "packages/core/src/press-origin.ts",
+    reason:
+      "it reads where the part is as a pointer presses it, so that the part shrinks towards the pointer and stays under it",
   },
   {
     file: "packages/core/src/radio-arrows.ts",

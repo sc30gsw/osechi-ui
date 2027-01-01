@@ -1,4 +1,5 @@
 import { numberIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords } from "#/scripts/formal/view-words.ts";
 
 export const title = "The nodes src, index in it, and readme, dragged by the whole row";
 
@@ -26,8 +27,6 @@ const steps: Readonly<Record<string, string>> = {
   end: "the browser says the drag is over",
 };
 
-export function step(action: string): string {
-  const told = steps[action.split("_")[0]];
-  if (told === undefined) throw new Error(`${action} is no action of the TreeDrag model.`);
-  return told;
+export function step(label: string): string {
+  return stepWords(steps, label, where);
 }

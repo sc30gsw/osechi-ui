@@ -1,6 +1,6 @@
 ---
 name: verify-formal-tree
-description: Model-checks with TLC, on four hand-written TLA+ models, which nodes of one Tree are open, selected and focused as nodes are pressed, keys are pressed and the app calls its store, with one node or several selected, when the children of a node load, fail and load again, where a dragged node is marked and dropped, by its row or by a handle, and where the keyboard moves a node to when allowDrop refuses places, replays every step of each model's state graph against the kernels in packages/core/src/tree-key-states.ts, tree-load-states.ts, tree-drag-states.ts and tree-move-states.ts, and against the built Tree and FlatTreeNode in the browser project. Use when a change edits Tree, FlatTreeNode, createTree, packages/core/src/Tree.tsx, packages/core/src/FlatTreeNode.tsx, a module of packages/core/src whose name starts with tree- or create-tree, formal/tree, tests/formal-tree-differential.test.ts, tests/support/formal-tree-successors.ts, packages/core/tests/tree-model.browser.test.tsx, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
+description: Model-checks with tla-ts, on four models in TypeScript that call the kernels in packages/core/src/tree-key-states.ts, tree-load-states.ts, tree-drag-states.ts and tree-move-states.ts, which nodes of one Tree are open, selected and focused as nodes are pressed, keys are pressed and the app calls its store, with one node or several selected, when the children of a node load, fail and load again, where a dragged node is marked and dropped, by its row or by a handle, and where the keyboard moves a node to when allowDrop refuses places, and replays every step of each model's state graph against the built Tree and FlatTreeNode in the browser project. Use when a change edits Tree, FlatTreeNode, createTree, packages/core/src/Tree.tsx, packages/core/src/FlatTreeNode.tsx, a module of packages/core/src whose name starts with tree- or create-tree, formal/tree, packages/core/tests/tree-model.browser.test.tsx, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal tree
@@ -9,7 +9,7 @@ description: Model-checks with TLC, on four hand-written TLA+ models, which node
 
 The focus always rests on a node that shows. An arrow key alone moves the focus, or opens and closes a node, and selects nothing. A press with Shift selects from the node selected last. A node asks for its children once at a time, and again after a failure or an `invalidateNode`. A node never goes into itself, whether the pointer or the keyboard moves it, and it is dropped only where the mark was.
 
-The models in `formal/tree` are the hand-written TLA+ specification of that behaviour. TLC checks every rule of their `.cfg` files. `tests/formal-tree-differential.test.ts` replays each graph against the kernel that the model restates. `packages/core/tests/tree-model.browser.test.tsx` takes every step from every state on a real page.
+The models in `formal/tree` describe that behaviour, and tla-ts checks their rules. Each calls the kernel it is about, so it cannot say one thing while the code does another. `packages/core/tests/tree-model.browser.test.tsx` takes every step from every state on a real page.
 
 ## Covered code
 
@@ -20,7 +20,7 @@ The models in `formal/tree` are the hand-written TLA+ specification of that beha
 | `packages/core/src/tree-drag-states.ts`, `formal/tree/TreeDrag.*` | Which node the pointer drags, and the place that is marked. |
 | `packages/core/src/tree-move-states.ts`, `formal/tree/TreeMove.*` | The places that the keyboard reaches with a node, with and without places that `allowDrop` refuses. |
 | `packages/core/src/create-tree.ts`, `packages/core/src/create-tree-drag.ts`, `packages/core/src/create-tree-move.ts`, `packages/core/src/bind-tree-nodes.ts`, `packages/core/src/tree-item.ts`, `packages/core/src/flat-tree-root.ts` | The code that calls the kernels, which the browser replays drive through `Tree` and `FlatTreeNode`. |
-| `tests/formal-tree-differential.test.ts`, `tests/support/formal-tree-successors.ts` | The kernel replays, and the number of states of each model. |
+| `scripts/check-model.ts` | The command that checks each rule, and that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/tree-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replays. |
 
 ## Run it
@@ -31,7 +31,7 @@ node scripts/run-skill-checks.ts verify-formal-tree
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - Three levels and four nodes stand for a tree of any size.
 
 ## What this does not check

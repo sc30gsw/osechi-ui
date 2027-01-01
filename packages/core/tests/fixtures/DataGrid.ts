@@ -13,7 +13,7 @@ export const dataGridFixtures = {
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
-    partsMissingFromServerMarkup: ["selectionCheckbox"],
+    partsMissingFromServerMarkup: ["selectionCheckbox", "resizeHandle", "resizeGuide"],
     drawnBy: { selectionControl: { component: "Checkbox", part: "input" } },
     elementProps: { emptyState: true },
     props: { data: [], columns, emptyState: "Nobody", tableLayout: "auto", withScrollArea: false },

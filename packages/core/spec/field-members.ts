@@ -12,11 +12,12 @@ import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-p
 
 type Field =
   | "Autocomplete"
-  | "TextInput"
   | "InputBase"
   | "JsonInput"
+  | "MaskInput"
   | "NativeSelect"
   | "Select"
+  | "TextInput"
   | "Textarea"
   | "TimeInput";
 
@@ -542,7 +543,14 @@ export function fieldEntries(
 type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?: string };
 
 export function entriesOverInputBase(
-  component: "Autocomplete" | "TextInput" | "NativeSelect" | "Select" | "TimeInput" | "TimePicker",
+  component:
+    | "Autocomplete"
+    | "MaskInput"
+    | "NativeSelect"
+    | "Select"
+    | "TextInput"
+    | "TimeInput"
+    | "TimePicker",
   id: IdOf,
   own: OwnDefaults = {},
 ): readonly MemberEntry<"shared attributes" | "prop success" | "variable --input-height">[] {

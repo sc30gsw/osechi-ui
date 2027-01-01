@@ -14,7 +14,7 @@ import { BreadcrumbsChevron } from "#/src/breadcrumbs-chevron.tsx";
 import { CollapsedPath, type CollapseProps } from "#/src/breadcrumbs-collapsed.tsx";
 import { createRows, type Row } from "#/src/breadcrumbs-rows.ts";
 import { BreadcrumbsEllipsis } from "#/src/BreadcrumbsEllipsis.tsx";
-import { breadcrumbsVariables } from "#/src/Breadcrumbs.variables.ts";
+import { breadcrumbsVariables, leastTarget } from "#/src/Breadcrumbs.variables.ts";
 import {
   createParts,
   defaultsOf,
@@ -104,7 +104,7 @@ export function Breadcrumbs(rawProps: BreadcrumbsProps) {
   const { root, part } = createParts(breadcrumbsVariables, styles, props, {
     variables: {
       "bc-separator-margin": "separatorMargin",
-      "bc-target": () => 44,
+      "bc-target": () => leastTarget,
     },
     keep: [
       "children",

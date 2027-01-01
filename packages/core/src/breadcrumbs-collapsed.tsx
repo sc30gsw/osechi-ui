@@ -9,10 +9,13 @@ import {
   pressTheLink,
 } from "#/src/breadcrumbs-links.ts";
 import type { Row } from "#/src/breadcrumbs-rows.ts";
+import { breadcrumbsVariables, leastTarget } from "#/src/Breadcrumbs.variables.ts";
 import { createOverflowFit } from "#/src/create-overflow-fit.ts";
 import { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
 import { Menu, type MenuProps } from "#/src/menu.tsx";
 import { wholeItems } from "#/src/overflow-list-fit.ts";
+import { resolveVariables } from "#/src/style-props.ts";
+import { useTheme } from "#/src/theme-context.ts";
 
 export type CollapseProps = {
   readonly collapseFrom: "start" | "end";
@@ -86,6 +89,16 @@ export function CollapsedPath(props: {
   readonly separator: () => JSX.Element;
 }) {
   let line: HTMLElement | undefined;
+  const theme = useTheme();
+  const target = createMemo(() =>
+    resolveVariables(
+      breadcrumbsVariables,
+      { "bc-target": leastTarget },
+      undefined,
+      () => props.settings.unstyled === true,
+      theme(),
+    ),
+  );
   const rows = createMemo(() => props.path());
   const total = () => rows().length;
   const fromStart = () => props.settings.collapseFrom === "start";
@@ -112,7 +125,11 @@ export function CollapsedPath(props: {
   };
   const rest = () => (
     <Show when={shown() < total()}>
-      <div ref={overflowRef} data-breadcrumbs-rest="" style={{ display: "contents" }}>
+      <div
+        ref={overflowRef}
+        class={[...target().classes]}
+        style={{ ...target().properties, display: "contents" }}
+      >
         <Menu
           position={fromStart() ? "bottom-start" : "bottom-end"}
           unstyled={props.settings.unstyled}
@@ -154,7 +171,9 @@ export function CollapsedPath(props: {
         {(row, index) => (
           <div
             data-breadcrumbs-item=""
+            class={[...target().classes]}
             style={{
+              ...target().properties,
               "align-items": "center",
               display: isHidden(index(), shown()) && !measuring() ? "none" : "flex",
               flex: "none",

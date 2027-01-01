@@ -14,16 +14,13 @@ import { accordionRadius } from "#/src/accordion-shape.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const filled = '[data-variant="filled"]';
-const greyItem = `${filled}[data-active]`;
 const separated = '[data-variant="separated"]';
 
 const styles = stylex.create({
   root: {
-    "--osechi-input-fill": { default: null, [greyItem]: "initial" },
-    "--osechi-input-shadow": { default: null, [greyItem]: "initial" },
     backgroundColor: {
       default: "transparent",
-      [greyItem]: tokens["--osechi-color-surface-secondary"],
+      [`${filled}[data-active]`]: tokens["--osechi-color-surface-secondary"],
       [separated]: tokens["--osechi-color-surface"],
     },
     borderBlockEndColor: {

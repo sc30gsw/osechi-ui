@@ -8,5 +8,5 @@ export const fieldGround = stylex.defineConsts({
 
 export const fieldOnASurface = stylex.defineConsts({
   fill: "50%",
-  line: "inset 0 0 0 0.0625rem color-mix(in oklab, var(--osechi-color-text) 15%, var(--osechi-color-surface))",
+  line: "inset 0 0 0 0.0625rem color-mix(in oklab, var(--osechi-color-text) 14%, transparent)",
 });

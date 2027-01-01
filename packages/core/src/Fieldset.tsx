@@ -35,12 +35,10 @@ const styles = stylex.create({
     "--osechi-input-fill": {
       default: null,
       [onTheCard]: fieldOnASurface.fill,
-      [filled]: "initial",
     },
     "--osechi-input-shadow": {
       default: null,
       [onTheCard]: fieldOnASurface.line,
-      [filled]: "initial",
     },
     "--osechi-field-fill": {
       default: null,

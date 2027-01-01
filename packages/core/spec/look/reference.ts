@@ -230,6 +230,6 @@ export function fieldOnASurface(scheme: keyof typeof visualReference) {
   const { foreground, neutral, surface } = visualReference[scheme];
   return {
     background: scheme === "light" ? surface : `color-mix(in oklch, ${neutral} 50%, ${surface})`,
-    line: `inset 0 0 0 1px ${mix(foreground, 15, surface)}`,
+    line: `inset 0 0 0 1px ${mix(foreground, 14, "transparent")}`,
   };
 }

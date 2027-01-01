@@ -190,8 +190,6 @@ const styles = stylex.create({
       '[data-with-column-borders="data"]': "0px",
     },
     "--data-grid-white-space": { default: "nowrap", '[data-text-overflow="wrap"]': "normal" },
-    "--osechi-input-fill": "initial",
-    "--osechi-input-shadow": "initial",
     backgroundColor: tokens["--osechi-color-surface-secondary"],
     borderColor: "var(--data-grid-border-color)",
     borderRadius: "var(--data-grid-radius)",

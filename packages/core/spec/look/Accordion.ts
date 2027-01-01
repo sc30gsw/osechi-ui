@@ -1,4 +1,4 @@
-import { accordion, fixture, looks } from "#/spec/fixtures.ts";
+import { accordion, looks } from "#/spec/fixtures.ts";
 import type { LookEntry, LookFixture, LookProperty, LookSpec, Scheme } from "#/spec/format.ts";
 import {
   accordionReference as reference,
@@ -14,7 +14,6 @@ const item = { of: "AccordionItem", part: "root" } as const;
 const panel = { of: "AccordionPanel", part: "root" } as const;
 const content = { of: "AccordionPanel", part: "content" } as const;
 const root = { part: "root" } as const;
-const field = { of: "Input", part: "input" } as const;
 
 type At =
   | typeof control
@@ -22,8 +21,7 @@ type At =
   | typeof item
   | typeof panel
   | typeof content
-  | typeof root
-  | typeof field;
+  | typeof root;
 
 function at(
   where: At,
@@ -73,12 +71,6 @@ const trigger = [
   looks(closed, "transition-duration", "0s", undefined, { at: chevron, ...reducedMotion }),
 ];
 
-const fieldInAFilledItem = fixture("Card", {}, [
-  fixture("Accordion", { variant: "filled", defaultValue: "a" }, [
-    fixture("AccordionItem", { value: "a" }, [fixture("AccordionPanel", {}, [fixture("Input")])]),
-  ]),
-]);
-
 const colours = schemes.flatMap((scheme) => {
   const tokens = visualReference[scheme];
   return [
@@ -92,8 +84,6 @@ const colours = schemes.flatMap((scheme) => {
     at(root, contained, "background-color", tokens.surface, scheme),
     at(item, separated, "background-color", tokens.surface, scheme),
     at(item, filled, "background-color", reference.surfaceSecondary[scheme], scheme),
-    at(field, fieldInAFilledItem, "background-color", tokens.surface, scheme),
-    at(field, fieldInAFilledItem, "box-shadow", tokens.surfaceShadow, scheme),
   ];
 });
 

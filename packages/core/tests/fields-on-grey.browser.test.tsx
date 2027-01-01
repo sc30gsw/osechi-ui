@@ -12,6 +12,7 @@ const {
   Combobox,
   createDataGrid,
   DataGrid,
+  Fieldset,
   Input,
   Menu,
   Pill,
@@ -39,16 +40,24 @@ function groundsOf(element: Element): readonly string[] {
     : [...groundsOf(behind), getComputedStyle(behind).backgroundColor];
 }
 
+const standsOutFrom = (grounds: readonly string[], layers: readonly string[]) => {
+  const ground = painted(grounds);
+  return Math.max(
+    ...painted([...grounds, ...layers]).map((level, channel) => Math.abs(level - ground[channel])),
+  );
+};
+
 const standsOut = (element: Element) => {
   const { backgroundColor, boxShadow } = getComputedStyle(element);
   const grounds = groundsOf(element);
-  const ground = painted(grounds);
-  const difference = Math.max(
-    ...painted([...grounds, backgroundColor]).map((level, channel) =>
-      Math.abs(level - ground[channel]),
-    ),
-  );
-  return boxShadow !== "none" || difference >= 10;
+  return boxShadow !== "none" || standsOutFrom(grounds, [backgroundColor]) >= 10;
+};
+
+const fieldStandsOut = (field: Element) => {
+  const { backgroundColor, boxShadow } = getComputedStyle(field);
+  const grounds = groundsOf(field);
+  const line = /^(.+\)) 0px 0px 0px 1px inset$/.exec(boxShadow)?.[1];
+  return line !== undefined && standsOutFrom(grounds, [backgroundColor, line]) >= 12;
 };
 
 const box = () => <Checkbox.Indicator data-seen="" />;
@@ -136,6 +145,44 @@ const scenes: Readonly<Record<string, () => JSX.Element>> = {
       </Table.Tbody>
     </Table>
   ),
+  "an input in a cell of a Table": () => (
+    <Table>
+      <Table.Tbody>
+        <Table.Tr>
+          <Table.Td>
+            <Input aria-label="Name" data-seen="" />
+          </Table.Td>
+        </Table.Tr>
+      </Table.Tbody>
+    </Table>
+  ),
+  "an input in a cell of a DataGrid": () => (
+    <DataGrid
+      data={[{ name: "Ada" }]}
+      columns={[
+        {
+          id: "name",
+          accessorKey: "name",
+          header: "Name",
+          cell: () => <Input aria-label="Name" data-seen="" />,
+        },
+      ]}
+    />
+  ),
+  "an input in an open item of a filled Accordion": () => (
+    <Accordion variant="filled" defaultValue="a">
+      <Accordion.Item value="a">
+        <Accordion.Panel>
+          <Input aria-label="Name" data-seen="" />
+        </Accordion.Panel>
+      </Accordion.Item>
+    </Accordion>
+  ),
+  "an input in a filled Fieldset": () => (
+    <Fieldset variant="filled" legend="Address">
+      <Input aria-label="City" data-seen="" />
+    </Fieldset>
+  ),
   "an input in a row of a Tree": () => (
     <Tree
       data={files}
@@ -202,10 +249,11 @@ test.for(cases)(
       "[data-seen], thead input, [role=columnheader] input",
     ) as HTMLElement;
 
-    expect(standsOut(seen), "at rest").toBe(true);
+    const found = seen.matches("input:not([type=checkbox])") ? fieldStandsOut : standsOut;
+    expect(found(seen), "at rest").toBe(true);
     await userEvent.hover(seen, { force: true });
     await atRest();
-    expect(standsOut(seen), "under the mouse").toBe(true);
+    expect(found(seen), "under the mouse").toBe(true);
   },
 );
 

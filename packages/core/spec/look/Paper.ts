@@ -38,7 +38,7 @@ export const paperLook: LookSpec = [
       ...input,
       scheme,
     }),
-    looks(greyFieldset, "background-color", visualReference[scheme].surface, undefined, {
+    looks(greyFieldset, "background-color", fieldOnASurface(scheme).background, undefined, {
       ...input,
       scheme,
     }),

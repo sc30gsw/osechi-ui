@@ -22,7 +22,7 @@ const groundsOfAField = (scheme: (typeof schemes)[number]): LookSpec => {
     looks(aroundAField({}), "box-shadow", line, undefined, { ...input, scheme }),
     ground(aroundAField({ variant: "filled" }), none),
     ground(aroundAField({ variant: "unstyled" }), none),
-    ground(fixture("Fieldset", {}, [aroundAField({ variant: "filled" })]), none),
+    ground(fixture("Fieldset", {}, [aroundAField({ variant: "filled" })]), raised),
     ground(fixture("Fieldset", {}, [aroundAField({ variant: "unstyled" })]), raised),
     looks(
       fixture("Fieldset", {}, [

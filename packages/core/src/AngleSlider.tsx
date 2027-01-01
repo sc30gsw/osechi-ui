@@ -49,7 +49,7 @@ const styles = stylex.create({
     "--thumb-size": "calc(var(--slider-size) / 5)",
     WebkitTapHighlightColor: "transparent",
     alignItems: "center",
-    backgroundColor: tokens["--osechi-color-default"],
+    backgroundColor: `var(--osechi-color-track, ${tokens["--osechi-color-default"]})`,
     borderColor: "transparent",
     borderRadius: "50%",
     borderStyle: "solid",

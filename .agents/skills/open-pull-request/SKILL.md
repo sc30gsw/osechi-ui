@@ -131,7 +131,7 @@ Approved edits and checks go into the next pull request. Reflect opens no pull r
 
 ## Merge status
 
-Each time a task on the pull request ends, run `node scripts/check-pull-request-status.ts <pull request>`, which names the head it read and exits 0 only with `CAN MERGE`, and tell the person who started you whether it can merge now and, if not, what blocks it. A task ends when the pull request opens, a push lands, CI finishes or a review round ends.
+Each time a task on the pull request ends, run `node scripts/check-pull-request-status.ts <pull request>`, which names the head it read and exits 0 only with `CAN MERGE`, and tell the person who started you whether it can merge now and, if not, what blocks it. When it ends with `but only on GitHub`, give them the link to GitHub, since a note of the same output says why TanStack Source cannot merge it. A task ends when the pull request opens, a push lands, CI finishes or a review round ends.
 
 Each time, run `node scripts/check-bot-review-replies.ts <pull request>`. It lists each review thread a bot opened that has no answer after its latest finding: no reply by an account that is not a bot and no `Resolved` reply by the bot. The latest finding is the thread's first comment, or the bot's last reply in the thread that opens with 🔴 or 🟡, which reopens a thread already answered. Fix each finding it lists, or reply in its thread with the reason it stays, then run it again. While it exits with any status but 0, report the pull request as not ready to merge, exit 2 included, which means it could not read the comments: no CI job runs this check, so only these steps hold the merge. A bot that comments after the run is seen only by the next one.
 

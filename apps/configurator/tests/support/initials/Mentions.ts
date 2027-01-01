@@ -1,5 +1,4 @@
 export const Mentions = {
-  "aria-label": "Comment",
-  defaultValue: "Hey @[Walter White](walter), ",
-  placeholder: "Write a comment",
+  "aria-label": "Email",
+  placeholder: "Type @ to name a person, or # to add a tag",
 };

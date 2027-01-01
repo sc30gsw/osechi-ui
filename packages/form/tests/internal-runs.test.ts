@@ -1,6 +1,6 @@
 import { createRoot } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
-import { followRows } from "#/src/internal-lists.ts";
+import { followRows } from "#/src/internal-follow.ts";
 import { createRuns } from "#/src/internal-runs.ts";
 import { idleTiming, type Timing } from "#/src/internal-timing.ts";
 
@@ -45,6 +45,7 @@ test("createRuns writes nothing once its owner is disposed, and an unseen step s
     dispose();
     expect(runs.disposed()).toBe(true);
     expect(runs.advance({ kind: "start" })).toBe(false);
+    runs.move((path) => path, undefined);
   });
   expect(seen.state.written).toHaveLength(0);
 

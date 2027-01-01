@@ -8,3 +8,5 @@ export {
   ExpandingStatusTarget,
   type ExpandingStatusTargetProps,
 } from "#/src/ExpandingStatusTarget.tsx";
+export { StatusIcon, type StatusIconProps } from "#/src/StatusIcon.tsx";
+export { type WorkStatus } from "#/src/types.ts";

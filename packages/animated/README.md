@@ -46,3 +46,4 @@ The package exports each component below with its props type, such as `DeviceFra
 
 - `DeviceFrame`, with `DeviceFrameProps`
 - `ExpandingStatus`, with `ExpandingStatusProps`, carries `ExpandingStatus.Target`, `ExpandingStatus.Details`
+- `StatusIcon`, with `StatusIconProps`

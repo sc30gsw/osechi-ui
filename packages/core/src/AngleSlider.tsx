@@ -215,9 +215,8 @@ export function AngleSlider(rawProps: AngleSliderProps) {
       ? String(shown)
       : props.marks?.find((mark) => mark.value === value())?.label;
   };
-  const thumb = dial.thumbOver(
-    part("thumb", () => ({ style: { "--angle-slider-at": `${value()}deg` } })),
-  );
+  const thumb = part("thumb", () => ({ style: { "--angle-slider-at": `${value()}deg` } }));
+  const ofTheDial = dial.attributesOver(thumb);
   return (
     <div tabindex={-1} {...root} ref={dial.ref} onKeyDown={dial.onKeyDown}>
       <Show when={props.marks?.length}>
@@ -233,7 +232,12 @@ export function AngleSlider(rawProps: AngleSliderProps) {
       <Show when={props.withLabel && rendersSomething(label())}>
         <div {...part("label")}>{label()}</div>
       </Show>
-      <div {...thumb} ref={dial.thumbRef} aria-valuetext={valueText() ?? thumb["aria-valuetext"]} />
+      <div
+        {...thumb}
+        {...ofTheDial}
+        ref={dial.thumbRef}
+        aria-valuetext={valueText() ?? ofTheDial["aria-valuetext"]}
+      />
       <input type="hidden" name={props.name} value={value()} {...props.hiddenInputProps} />
     </div>
   );

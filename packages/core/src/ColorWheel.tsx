@@ -179,18 +179,18 @@ export function ColorWheel(rawProps: ColorWheelProps) {
     mod: () => [sizeMod(props.size), { disabled: props.disabled }],
   });
   const dial = createDial(props);
-  const thumb = dial.thumbOver(
-    part("thumb", () => ({
-      style: { "--color-wheel-at": `${dial.value()}deg`, "--color-wheel-tone": tone() },
-    })),
-  );
+  const thumb = part("thumb", () => ({
+    style: { "--color-wheel-at": `${dial.value()}deg`, "--color-wheel-tone": tone() },
+  }));
+  const ofTheDial = dial.attributesOver(thumb);
   return (
     <div tabindex={-1} {...root} ref={dial.ref} onKeyDown={dial.onKeyDown}>
       <div
         {...thumb}
+        {...ofTheDial}
         ref={dial.thumbRef}
         aria-valuetext={
-          props["aria-valuetext"] ?? thumb["aria-valuetext"] ?? `${withinATurn(dial.value())}°`
+          props["aria-valuetext"] ?? ofTheDial["aria-valuetext"] ?? `${withinATurn(dial.value())}°`
         }
         data-hidden={props.withThumbIndicator ? undefined : ""}
       />

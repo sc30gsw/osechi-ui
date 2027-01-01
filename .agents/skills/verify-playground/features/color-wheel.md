@@ -7,6 +7,7 @@ A `ColorWheel` lets a user choose the hue of a paint on a ring, which a swatch b
 - `color-wheel-drag`: a drag round the ring changes the hue, and tells the app at the release.
 - `color-wheel-keys`: the keys move the thumb and go round the ring.
 - `color-wheel-settings`: other tones, a thicker ring, no thumb and disabled.
+- `color-wheel-form`: a small wheel with its own step and text, whose value the form sends.
 
 ## How to get to it (user POV)
 
@@ -21,6 +22,7 @@ Preconditions:
 - **Drag.** Press the ring, go round it and release. `apps/playground/tests/color-wheel.e2e.ts` drives "a drag round the ring changes the hue, and tells the app at the release".
 - **Keys.** The same file drives "the keys move the thumb and go round the ring".
 - **Settings.** The same file drives "the settings change the ring and the thumb, and disabled keeps the user out".
+- **Form.** The same file drives "a small wheel moves by its step, says its own text, and the form sends its value".
 
 ## Gotchas
 

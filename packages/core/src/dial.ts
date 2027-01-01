@@ -1,7 +1,7 @@
 import { createRadialMove } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
-import { merge, untrack } from "solid-js";
-import { angleAfter, lastStep, nearestStop, withinATurn } from "#/src/angle-values.ts";
+import { untrack } from "solid-js";
+import { angleAfter, lastStep, nearestStop, usableStep, withinATurn } from "#/src/angle-values.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 import { afterSignal, type SliderDrag, type SliderSignal } from "#/src/slider-states.ts";
@@ -70,7 +70,7 @@ type Dial = {
   readonly onKeyDown: (
     event: KeyboardEvent & { currentTarget: HTMLDivElement; target: Element },
   ) => void;
-  readonly thumbOver: <Given extends object>(given: Given) => Given & ThumbAttributes;
+  readonly attributesOver: (thumb: object) => ThumbAttributes;
   readonly thumbRef: (element: HTMLDivElement) => void;
 };
 
@@ -81,7 +81,7 @@ export function createDial(props: DialProps, stops?: () => readonly number[] | u
     finalValue: 0,
     onChange: (next) => props.onChange?.(next),
   });
-  const step = () => props.step || 1;
+  const step = () => usableStep(props.step);
   const elements: { root?: HTMLDivElement; thumb?: HTMLDivElement } = {};
   const state: { drag: SliderDrag } = { drag: "resting" };
   const isOff = () =>
@@ -143,9 +143,9 @@ export function createDial(props: DialProps, stops?: () => readonly number[] | u
     thumbRef: (element: HTMLDivElement) => {
       elements.thumb = element;
     },
-    thumbOver: <Given extends object>(given: Given) => {
-      const ofThePart = given as ThumbAttributes;
-      return merge(given, {
+    attributesOver: (thumb) => {
+      const ofThePart: ThumbAttributes = thumb;
+      return {
         role: "slider",
         "aria-valuemin": 0,
         get tabindex() {
@@ -166,6 +166,9 @@ export function createDial(props: DialProps, stops?: () => readonly number[] | u
         get "aria-valuenow"() {
           return withinATurn(value());
         },
+        get "aria-valuetext"() {
+          return ofThePart["aria-valuetext"];
+        },
         get "aria-disabled"() {
           return props.disabled ? "true" : ofThePart["aria-disabled"];
         },
@@ -175,7 +178,7 @@ export function createDial(props: DialProps, stops?: () => readonly number[] | u
         get "data-dragging"() {
           return active() ? "" : undefined;
         },
-      }) as Given & ThumbAttributes;
+      };
     },
   };
 }

@@ -109,4 +109,24 @@ describe("ColorWheel on a freshly hydrated page", () => {
     expect(await thumb.getAttribute("tabindex")).toBe("-1");
     await caption(browser, component, "disabled にして押した後：薄くなり、値は 210° のまま。", of);
   });
+
+  test("a small wheel moves by its step, says its own text, and the form sends its value", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, colorWheelSectionId, component);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, colorWheelSectionId);
+    const thumb = section.getByRole("slider", { name: colorWheelNames.trim, exact: true });
+    const sent = section.getByRole("status", { name: colorWheelNames.sent, exact: true });
+    const of = { image: "form", parts: [thumb.locator(".."), sent] };
+
+    await thumb.focus();
+    await caption(browser, component, "押す前：30°。", of);
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => thumb.getAttribute("aria-valuetext")).toBe("45 of 360");
+    await section.getByRole("button", { name: "Send the trim", exact: true }).click();
+    await expect.poll(() => sent.textContent()).toBe("45");
+    await caption(browser, component, "→ で 15° 進めて送った後：フォームは 45 を送る。", of);
+  });
 });

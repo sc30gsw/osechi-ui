@@ -8,9 +8,13 @@ export const angleSliderNames = {
   bare: "No number",
   readOnly: "Read-only wind",
   disabled: "Disabled wind",
+  sail: "Angle of the sail",
+  sent: "What the sail form sends",
 } as const;
 
 export const firstWind = 45;
+
+export const sail = { field: "sail", first: 90, step: 5, largeStep: 45 } as const;
 
 export const compass = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"].map((label, at) => ({
   value: at * 45,

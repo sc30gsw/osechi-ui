@@ -6,6 +6,7 @@ import {
   colorWheelNames,
   colorWheelSectionId,
   firstPaint,
+  trim,
 } from "#/src/sections/color-wheel-setups.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
@@ -20,6 +21,8 @@ export function ColorWheelSection() {
   const { has, flip } = createToggles<(typeof toggles)[number]>([]);
   const [hue, setHue] = createSignal<number>(firstPaint);
   const [told, setTold] = createSignal("");
+  const [trimHue, setTrimHue] = createSignal<number>(trim.first);
+  const [sent, setSent] = createSignal("");
   const [dragging, setDragging] = createSignal(false);
   const saturation = () => (has(colorWheelNames.soft) ? 60 : 100);
   const lightness = () => (has(colorWheelNames.soft) ? 75 : 50);
@@ -51,6 +54,27 @@ export function ColorWheelSection() {
       </div>
       <output aria-label={colorWheelNames.told}>{dragging() ? "Dragging" : told()}</output>
       <ToggleButtons names={toggles} has={has} flip={flip} />
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          const value = new FormData(event.currentTarget).get(trim.field);
+          setSent(typeof value === "string" ? value : "");
+        }}
+      >
+        <ColorWheel
+          aria-label={colorWheelNames.trim}
+          aria-valuetext={`${trimHue()} of 360`}
+          name={trim.field}
+          hiddenInputProps={{ id: "trim-input" }}
+          size={96}
+          thumbSize={12}
+          step={trim.step}
+          defaultValue={trim.first}
+          onChange={(degrees) => setTrimHue(degrees)}
+        />
+        <button type="submit">Send the trim</button>
+        <output aria-label={colorWheelNames.sent}>{sent()}</output>
+      </form>
     </section>
   );
 }

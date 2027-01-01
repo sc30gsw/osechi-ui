@@ -7,6 +7,10 @@ export const colorWheelNames = {
   bare: "No thumb",
   thick: "Thick ring",
   disabled: "Disabled wheel",
+  trim: "Hue of the trim",
+  sent: "What the trim form sends",
 } as const;
+
+export const trim = { field: "trim", first: 30, step: 15 } as const;
 
 export const firstPaint = 210;

@@ -165,6 +165,18 @@ test("scrollTo opens the nodes above a node and scrolls to its row", async () =>
   expect(Math.abs(row.bottom - root.bottom)).toBeLessThan(1);
 });
 
+test("scrollTo with autoExpand off scrolls to a node whose parents are open already", async () => {
+  using page = treePage({
+    store: { initialExpandedState: { src: true, "src/components": true } },
+    tree: { style: { height: "80px", overflow: "auto" } },
+  });
+  await page.settled();
+  page.store.scrollTo("src/components/Button.tsx", { block: "end", autoExpand: false });
+  const row = page.labelOf("src/components/Button.tsx").getBoundingClientRect();
+  expect(page.root().scrollTop).toBeGreaterThan(0);
+  expect(Math.abs(row.bottom - page.root().getBoundingClientRect().bottom)).toBeLessThan(1);
+});
+
 test("a node is dragged and dropped on another, with the place marked, and a refused place is not", async () => {
   const dropped: unknown[] = [];
   using page = treePage({

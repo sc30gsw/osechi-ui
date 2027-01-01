@@ -25,6 +25,20 @@ function mount(view: () => JSX.Element) {
   };
 }
 
+function errorsOnThePage() {
+  const errors: unknown[] = [];
+  const controller = new AbortController();
+  window.addEventListener(
+    "error",
+    (event) => {
+      event.preventDefault();
+      errors.push(event.error);
+    },
+    { signal: controller.signal },
+  );
+  return { errors, [Symbol.dispose]: () => controller.abort() };
+}
+
 const control = ({ download, loading }: Library.DownloadTriggerPayload) => (
   <button onClick={download}>{loading() ? "Loading" : "Download"}</button>
 );
@@ -103,6 +117,7 @@ test("the control is given none of the props that DownloadTrigger reads", () => 
 test("a press while the name of the file is still loading saves nothing and raises nothing", async () => {
   const answer = Promise.withResolvers<string>();
   using click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+  using page = errorsOnThePage();
   using mounted = mount(() => {
     const name = createMemo(() => answer.promise);
     return (
@@ -118,6 +133,7 @@ test("a press while the name of the file is still loading saves nothing and rais
   flush();
   mounted.control().click();
   expect(click).toHaveBeenCalledTimes(1);
+  expect(page.errors).toEqual([]);
 });
 
 test("the file is saved with no click that the page hears but the user's own, and keeps its name to the browser unless one is given", () => {
@@ -154,4 +170,26 @@ test("the file is saved with no click that the page hears but the user's own, an
   }
   expect(files).toEqual(["", "prices.csv"]);
   expect(heard).toEqual(["button", "button"]);
+});
+
+test("a press while the data itself is still loading tells no error", async () => {
+  const answer = Promise.withResolvers<string>();
+  const onError = vi.fn();
+  using click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+  using mounted = mount(() => {
+    const report = createMemo(() => answer.promise);
+    return (
+      <DownloadTrigger data={report()} onError={onError}>
+        {control}
+      </DownloadTrigger>
+    );
+  });
+  mounted.control().click();
+  expect(onError).not.toHaveBeenCalled();
+  expect(click).not.toHaveBeenCalled();
+  answer.resolve("box,price");
+  await nextTask();
+  flush();
+  mounted.control().click();
+  expect(click).toHaveBeenCalledTimes(1);
 });

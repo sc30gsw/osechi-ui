@@ -158,12 +158,15 @@ test("a Drawer on the page inside a full-screen one rests at its own edge", asyn
   expect(box("[aria-label=Inner]").left).toBe(innerWidth - 200);
 });
 
-test("a Drawer that opens focuses the element it marks data-autofocus", async () => {
+test("a Drawer that opens focuses the element it marks data-autofocus itself, not one a closed Drawer inside it marks", async () => {
+  const drawer = { onClose: () => undefined, withinPortal: false };
   shown(() => (
-    <Drawer opened label="Drawer" onClose={() => undefined}>
-      <input aria-label="First" />
-      <input aria-label="Marked" data-autofocus="" />
+    <Drawer {...drawer} opened label="Outer">
+      <Drawer {...drawer} opened={false} label="Inner" keepMounted>
+        <input aria-label="Inner field" data-autofocus="" />
+      </Drawer>
+      <input aria-label="Outer field" data-autofocus="" />
     </Drawer>
   ));
-  await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("Marked");
+  await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("Outer field");
 });

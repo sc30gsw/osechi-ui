@@ -36,6 +36,7 @@ test.each([
   { says: "scrolls with a scrollbar", style: "overflow: scroll", edge: "top", pulls: false },
   { says: "lets its content out", style: "overflow: visible", edge: "top", pulls: true },
   { says: "cuts its content", style: "overflow: hidden", edge: "top", pulls: true },
+  { says: "scrolls down only", style: "overflow: hidden auto", edge: "top", pulls: false },
   {
     says: "scrolls across",
     style: "overflow: scroll hidden; direction: rtl",

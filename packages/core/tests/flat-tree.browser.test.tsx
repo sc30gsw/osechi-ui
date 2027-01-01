@@ -1,4 +1,6 @@
+import { createSignal, flush, For } from "solid-js";
 import { expect, onTestFinished, test } from "vite-plus/test";
+import { library, shown } from "#/tests/popover-pages.tsx";
 import { files, flatPage } from "#/tests/tree-pages.tsx";
 
 test("without flatData the keys follow the order on the page, also for rows that came later", async () => {
@@ -116,15 +118,40 @@ test("a line of a row takes the class that the app gives to lines", async () => 
   expect(line?.classList.contains("own-line")).toBe(true);
 });
 
-test("a row without the focus that goes with the tab stop leaves it to the first row", async () => {
-  using page = flatPage({ store: { initialExpandedState: { src: true } } });
-  page.get("src/components").focus();
-  page.get("src/components").blur();
-  await page.settled();
-  expect(page.tabStops()).toEqual(["src/components"]);
-  page.store.collapse("src");
-  await page.settled();
-  expect(page.tabStops()).toEqual(["src"]);
+test("rows that the app shows one at a time keep one tab stop as they come and go", async () => {
+  const [count, setCount] = createSignal(1);
+  const nodes = files.slice(1);
+  using page = shown(() => {
+    const store = library.createTree();
+    return (
+      <div role="tree" data-tree-root="" aria-label="Files">
+        <For each={nodes.slice(0, count()).toReversed()}>
+          {(node) => (
+            <library.FlatTreeNode
+              node={node}
+              parent={null}
+              level={1}
+              hasChildren={false}
+              expanded={false}
+              store={store}
+            />
+          )}
+        </For>
+      </div>
+    );
+  });
+  const tabStops = async () => {
+    flush();
+    await new Promise((resolve) => setTimeout(resolve));
+    return [...page.host.querySelectorAll("[role=treeitem][tabindex='0']")].map(
+      (row) => row.textContent,
+    );
+  };
+  expect(await tabStops()).toEqual(["package.json"]);
+  setCount(2);
+  expect(await tabStops()).toEqual(["readme.md"]);
+  setCount(1);
+  expect(await tabStops()).toEqual(["package.json"]);
 });
 
 test("the label of a row takes the class that the app gives to labels", async () => {

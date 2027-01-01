@@ -353,6 +353,46 @@ test("the breadcrumbs that fit stay in the path while a menu inside it is open",
   expect(menu()?.textContent).toBe("A folder with a long name");
 });
 
+test.each([
+  { name: "a wide button", button: { w: 100 }, width: 100 },
+  { name: "a button drawn smaller", button: { style: { transform: "scale(0.5)" } }, width: 24 },
+])(
+  "the line has room for $name at every width, with a menu inside the path that opens",
+  async ({ button, width }) => {
+    const [room, setRoom] = createSignal(0);
+    const host = mounted(() => (
+      <div style={{ width: `${room()}px` }}>
+        <Breadcrumbs
+          collapse
+          menuProps={{ transitionProps: { duration: 0 }, withinPortal: false }}
+          overflowButtonProps={button}
+        >
+          <a href="#a">A folder with a long name</a>
+          <a href="#b">Library</a>
+          <span>Year 2026</span>
+        </Breadcrumbs>
+      </div>
+    ));
+    const wrong: (readonly [room: number, button: number, used: number])[] = [];
+    for (let next = width + 4; next <= width + 160; next += 6) {
+      setRoom(next);
+      flush();
+      await nextFrames();
+      openerOf(host)?.click();
+      await nextFrames();
+      const opener = openerOf(host)?.offsetWidth ?? 0;
+      const used = [...host.querySelectorAll<HTMLElement>("[data-breadcrumbs-item]")].reduce(
+        (sum, item) => sum + item.offsetWidth,
+        opener,
+      );
+      if (opener !== width || used > next + 1) wrong.push([next, opener, used]);
+      openerOf(host)?.click();
+      await nextFrames();
+    }
+    expect(wrong).toEqual([]);
+  },
+);
+
 test("a press on an item of the menu reaches the handlers around the path once", async () => {
   const calls: string[] = [];
   const host = mounted(() => (

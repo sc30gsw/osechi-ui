@@ -118,18 +118,22 @@ export function CollapsedPath(props: {
           unstyled={props.settings.unstyled}
           {...props.settings.menuProps}
         >
-          <Menu.Target>
-            <IconButton
-              variant="default"
-              size={24}
-              my={-2}
-              unstyled={props.settings.unstyled}
-              aria-label="Show collapsed breadcrumbs"
-              {...props.settings.overflowButtonProps}
-            >
-              {props.settings.overflowButtonProps?.children ?? <BreadcrumbsDots />}
-            </IconButton>
-          </Menu.Target>
+          <div
+            data-breadcrumbs-rest=""
+            style={{ display: "flex", flex: "none", "margin-block": "-2px" }}
+          >
+            <Menu.Target>
+              <IconButton
+                variant="default"
+                size={24}
+                unstyled={props.settings.unstyled}
+                aria-label="Show collapsed breadcrumbs"
+                {...props.settings.overflowButtonProps}
+              >
+                {props.settings.overflowButtonProps?.children ?? <BreadcrumbsDots />}
+              </IconButton>
+            </Menu.Target>
+          </div>
           <Menu.Dropdown>
             <For each={entries()} keyed={({ key }) => key}>
               {(entry) => <HiddenLink entry={entry()} />}

@@ -93,14 +93,29 @@ export const markSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Mark.color.palette",
-      says: "a palette as color gives its shade 2 in the light scheme and a thin layer of its shade 6 in the dark, for every palette and primary",
+      says: "a palette as color gives its shade 2 in the light scheme and a thin layer of its shade 6 in the dark, for every palette but monochrome and for primary",
       about: "prop color",
       fixture: mark(),
       assert: (rendered) => {
-        for (const palette of [...paletteNames, "primary"]) expectPalette(palette, rendered);
+        for (const palette of [...paletteNames, "primary"]) {
+          if (palette !== "monochrome") expectPalette(palette, rendered);
+        }
       },
       status: "holds",
       decision: "Q586",
+    },
+    {
+      id: "Mark.color.monochrome",
+      says: "monochrome as color is solid, black in the light scheme and white in the dark",
+      about: "prop color",
+      fixture: mark(),
+      assert: (rendered) => {
+        expect(backgroundsWith(rendered, { color: "monochrome" })).toEqual({
+          light: painted(rendered.container, "oklch(0 0 0)"),
+          dark: painted(rendered.container, "oklch(1 0 0)"),
+        });
+      },
+      status: "holds",
     },
     {
       id: "Mark.color.shade",

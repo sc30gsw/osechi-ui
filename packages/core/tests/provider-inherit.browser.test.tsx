@@ -179,7 +179,12 @@ const lookOfAButton = [
 ];
 
 function valueOf(style: CSSStyleDeclaration, property: string): string {
-  return style.getPropertyValue(property).replaceAll(/\s+/g, " ").trim();
+  return style
+    .getPropertyValue(property)
+    .replaceAll(/\s+/g, " ")
+    .replaceAll(" )", ")")
+    .replaceAll(", ", ",")
+    .trim();
 }
 
 function buttonsOf(root: HTMLElement) {

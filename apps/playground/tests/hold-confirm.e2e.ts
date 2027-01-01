@@ -79,7 +79,7 @@ describe("HoldConfirm in a freshly hydrated page", () => {
       "短く押した後：何も実行せず、長押しするよう案内した。",
       shortPress,
     );
-    await section.getByText(/got 0 requests/).waitFor();
+    await section.getByText(/server got 0 requests/).waitFor();
     await expect.poll(() => shownIn(main)).toBe(label);
 
     await press("Stay done");
@@ -89,13 +89,13 @@ describe("HoldConfirm in a freshly hydrated page", () => {
     await pressDown(page, main);
     await expect.poll(() => uncovered(main)).toBeLessThan(70);
     await tell("押している途中：左から塗りが進む。まだ実行しない。", "hold", main, asked);
-    await section.getByText(/got 0 requests/).waitFor();
+    await section.getByText(/server got 0 requests/).waitFor();
     await page.mouse.up();
     await press("Long hold");
     await expect.poll(() => shownIn(main)).toBe(label);
     await hold(page, main);
     await expect.poll(() => shownIn(main)).toBe(pending);
-    await section.getByText(/got 1 requests/).waitFor();
+    await section.getByText(/server got 1 requests/).waitFor();
     await tellSettled("最後まで押した後：一度だけ実行し、実行中と示した。", "hold", main, asked);
     await press("Server agrees");
     await expect.poll(() => shownIn(main)).toBe(done);
@@ -114,7 +114,7 @@ describe("HoldConfirm in a freshly hydrated page", () => {
     await page.waitForTimeout(600);
     await main.click();
     await expect.poll(() => shownIn(main)).toBe(pending);
-    await section.getByText(/got 1 requests/).waitFor();
+    await section.getByText(/server got 1 requests/).waitFor();
     await tellSettled(
       "案内を見て、もう一度押した後：長押しできない人も実行できた。",
       "second-press",
@@ -133,7 +133,7 @@ describe("HoldConfirm in a freshly hydrated page", () => {
     await page.keyboard.down("Enter");
     await expect.poll(() => shownIn(main)).toBe(pending);
     await page.keyboard.up("Enter");
-    await section.getByText(/got 2 requests/).waitFor();
+    await section.getByText(/server got 2 requests/).waitFor();
     await tellSettled("Enter を長押しした後：もう一度実行した。", "keyboard", main, asked);
     await press("Server agrees");
     await expect.poll(() => shownIn(main)).toBe(done);
@@ -142,7 +142,7 @@ describe("HoldConfirm in a freshly hydrated page", () => {
     await tellSettled("完了から 2 秒後：元の表示に戻った。", "keyboard", main, asked);
 
     await hold(page, main);
-    await section.getByText(/got 3 requests/).waitFor();
+    await section.getByText(/server got 3 requests/).waitFor();
     await press("Server agrees");
     await main.focus();
     for (let repeat = 0; repeat < 35; repeat += 1) {
@@ -152,7 +152,7 @@ describe("HoldConfirm in a freshly hydrated page", () => {
     await page.keyboard.up("Enter");
     expect(await statusOf(main)).toBe("idle");
     expect(await shownIn(main)).toBe(label);
-    await section.getByText(/got 3 requests/).waitFor();
+    await section.getByText(/server got 3 requests/).waitFor();
   });
 
   test("each setting changes the button, and gives it back when it is switched off", async ({

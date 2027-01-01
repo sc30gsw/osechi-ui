@@ -1,3 +1,4 @@
+import { prepareAnnouncements } from "@osechi/core/authoring";
 import { type Accessor, createSignal, onCleanup, onFlush } from "solid-js";
 import type { Action } from "#/src/internal-action.ts";
 import { type Arm, shortPressOn } from "#/src/internal-arm-states.ts";
@@ -21,14 +22,11 @@ export function ignoreHeldEnter(event: KeyboardEvent): void {
 }
 
 type ArmedPress = {
-  /** Whether a short press waits for the second one. */
   readonly isArmed: Accessor<boolean>;
-  /** Takes a short press of that button: the first one arms, and a second one confirms. */
-  readonly press: (button: Element) => void;
+  readonly pressShortly: (button: Element) => void;
   readonly confirm: () => void;
 };
 
-/** The way to confirm without a gesture: press, then press again within 3 seconds. */
 export function createArm(action: Pick<Action, "canStart" | "start">): ArmedPress {
   const [isArmed, setIsArmed] = createSignal(false);
   const held: { armed: number | undefined; expiry: ReturnType<typeof setTimeout> | undefined } = {
@@ -48,8 +46,9 @@ export function createArm(action: Pick<Action, "canStart" | "start">): ArmedPres
   };
   return {
     isArmed,
-    press: (button) => {
+    pressShortly: (button) => {
       if (isDisabled(button)) return;
+      prepareAnnouncements(button.ownerDocument);
       const now = performance.now();
       const press = shortPressOn(armAt(held.armed, now), action.canStart());
       if (press === "confirms") confirm();

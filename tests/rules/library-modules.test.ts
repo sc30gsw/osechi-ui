@@ -470,6 +470,11 @@ test.for([
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
+    file: "packages/animated/src/internal-slide-progress.ts",
+    reason:
+      "it reads at each step of a slide how long the way of the handle is and to which side it goes, so that the handle stays under the finger",
+  },
+  {
     file: "packages/carousel/src/internal-carousel-jump.ts",
     reason:
       "it reads where the next slide rests as autoplay shows it, so that the slides are there before the behaviour would scroll to it",

@@ -1,6 +1,6 @@
 ---
 name: verify-formal-slide-confirm
-description: Model-checks with tla-ts, on a model in TypeScript that calls the kernels in packages/animated/src/internal-slide-states.ts, packages/animated/src/internal-arm-states.ts and packages/animated/src/internal-action-states.ts, when one SlideConfirm runs its action and what it shows as its handle is pressed, slid, let go, taken away and clicked, as time passes, and as the promises of two runs land or are refused in any order, and replays every step of the model's state graph against the built SlideConfirm in the browser project. Use when a change edits SlideConfirm, packages/animated/src/SlideConfirm.tsx, packages/animated/src/internal-slide-states.ts, packages/animated/src/internal-arm.ts, packages/animated/src/internal-arm-states.ts, packages/animated/src/internal-action.ts, packages/animated/src/internal-action-states.ts, packages/animated/src/internal-action-words.ts, createSideDrag, formal/slide-confirm, packages/core/tests/slide-confirm-model.browser.test.tsx, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernels in packages/animated/src/internal-slide-states.ts, packages/animated/src/internal-arm-states.ts and packages/animated/src/internal-action-states.ts, when one SlideConfirm runs its action and what it shows as its handle is pressed, slid, let go, taken away and clicked, as time passes, and as the promises of two runs land or are refused in any order, and replays every step of the model's state graph against the built SlideConfirm in the browser project. Use when a change edits SlideConfirm, packages/animated/src/SlideConfirm.tsx, packages/animated/src/internal-slide-states.ts, packages/animated/src/internal-slide-progress.ts, packages/animated/src/internal-arm.ts, packages/animated/src/internal-arm-states.ts, packages/animated/src/internal-action.ts, packages/animated/src/internal-action-states.ts, packages/animated/src/internal-action-words.ts, createSideDrag, formal/slide-confirm, packages/core/tests/slide-confirm-model.browser.test.tsx, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal slide confirm
@@ -17,9 +17,10 @@ When this breaks, a slip of the finger pays, one slide pays twice, or a slide th
 
 | Covered code | What this skill checks |
 | --- | --- |
-| `packages/animated/src/internal-slide-states.ts`: `slideAfter`, `pressSlop` | The pure kernel of a slide: when a press becomes a slide, and when a slide confirms. |
+| `packages/animated/src/internal-slide-states.ts`: `slideAfter`, `pressSlopInPixels` | The pure kernel of a slide: when a press becomes a slide, and when a slide confirms. |
 | `packages/animated/src/internal-arm-states.ts`, `packages/animated/src/internal-action-states.ts` | The kernels of the second press and of the action. `verify-formal-hold-confirm` breaks them. |
 | `packages/animated/src/SlideConfirm.tsx`: `SlideConfirm` | It tells the kernel what the pointer does, moves the handle and shows what the kernels say. Only the browser replay covers it. |
+| `packages/animated/src/internal-arm.ts`, `packages/animated/src/internal-action.ts`, `packages/animated/src/internal-action-words.ts` | The clock of the second press, the run of the action, and the text that shows. `HoldConfirm` uses them too. Only the browser replay covers them here. |
 | `formal/slide-confirm` | The model `SlideConfirm.tla.ts`, its chart setup and its view. |
 | `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/slide-confirm-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay: every step of the graph from every state, against the built library. |

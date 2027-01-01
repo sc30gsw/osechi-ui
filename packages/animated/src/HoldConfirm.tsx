@@ -28,7 +28,7 @@ import { createAction } from "#/src/internal-action.ts";
 import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
 import { createActionWords, type Message } from "#/src/internal-action-words.ts";
 import { createArm, ignoreHeldEnter, isDisabled } from "#/src/internal-arm.ts";
-import { buttonClasses } from "#/src/internal-button-classes.ts";
+import { buttonClassesWithoutLoader } from "#/src/internal-button-classes.ts";
 
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const forcedColors = "@media (forced-colors: active)";
@@ -189,7 +189,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
       "rightSection",
     ],
     mod: () => ({ status: action.status() }),
-    wraps: Object.keys(buttonClasses),
+    wraps: Object.keys(buttonClassesWithoutLoader),
     winningStyle: () => ({ "--hold-delay": `${props.holdDuration}ms` }),
   });
   const action = createAction({
@@ -276,7 +276,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
       aria-describedby={description()}
       onClick={(event: MouseEvent & { readonly currentTarget: Element }) => {
         event.preventDefault();
-        arm.press(event.currentTarget);
+        arm.pressShortly(event.currentTarget);
       }}
     >
       <span {...part("messages")}>
@@ -303,7 +303,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
 }
 
 HoldConfirm.classes = {
-  ...stableClassesLike("HoldConfirm", buttonClasses),
+  ...stableClassesLike("HoldConfirm", buttonClassesWithoutLoader),
   messages: stableClass("HoldConfirm", "messages"),
   message: stableClass("HoldConfirm", "message"),
   icon: stableClass("HoldConfirm", "icon"),

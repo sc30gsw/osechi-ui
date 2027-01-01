@@ -53,8 +53,8 @@ function modelledButton() {
     />
   ));
   const button = page.get("button");
-  const click = () =>
-    button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  const clickByPointer = () =>
+    button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
   const handle = button.querySelector<HTMLElement>(".osechi-SlideConfirm-handle");
   const rail = button.querySelector<HTMLElement>(".osechi-SlideConfirm-rail");
   if (handle === null || rail === null) throw new Error("the button has no handle.");
@@ -88,15 +88,17 @@ function modelledButton() {
     slideBackToTheStart: () => moveTo(0),
     letGo: () => {
       pointer("pointerup", at);
-      click();
+      clickByPointer();
     },
+    letGoOffTheButton: () => pointer("pointerup", at),
     loseTheSlide: () =>
       document.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Escape" })),
     theBrowserTakesTheFinger: () => pointer("pointercancel"),
-    clickWithoutAPointer: () => {
+    pressBesideTheHandle: () => {
       button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 2 }));
-      click();
+      clickByPointer();
     },
+    clickWithoutAPointer: () => button.click(),
     waitPastADoublePress: () => vi.advanceTimersByTime(doublePressTime),
     waitUntilTheSecondPressIsLate: () => vi.advanceTimersByTime(armedTime - doublePressTime),
     land: (edge) => callOf(edge)?.resolve(),

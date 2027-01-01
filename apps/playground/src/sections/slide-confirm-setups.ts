@@ -14,7 +14,7 @@ export const slideConfirmTexts = {
 
 export const slideConfirmSetups = {
   "Ends at the half": { confirmThreshold: 0.5 },
-  "Stay done": { resetAfter: false },
+  "Stay done": { resetAfter: Infinity },
   "Icon of the app": { icon: "¥" },
   "Yellow, text by contrast": { color: "yellow", autoContrast: true },
   Large: { size: "xl" },

@@ -58,7 +58,7 @@ export function SlideConfirmSection() {
         color="green"
         label={slideConfirmTexts.quiet}
         hint="Press again to unlock"
-        resetAfter={false}
+        resetAfter={Infinity}
         onConfirm={() => setUnlocked((count) => count + 1)}
       />
       <p>Times unlocked: {unlocked()}.</p>

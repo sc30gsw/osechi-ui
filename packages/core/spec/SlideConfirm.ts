@@ -61,9 +61,7 @@ type Hands = {
   readonly pass: (ms: number) => Promise<unknown>;
   readonly pointer: (type: string, x?: number, init?: PointerEventInit) => void;
   readonly press: () => Promise<unknown>;
-  /** Presses the handle, slides it that share of its way and lets go. */
   readonly slide: (share: number) => Promise<unknown>;
-  /** How much of its way the handle has come. */
   readonly progress: () => number;
   readonly way: number;
 };
@@ -73,6 +71,9 @@ const partOf = (root: HTMLElement, name: string) => {
   if (part === null) throw new Error(`the SlideConfirm renders no ${name}`);
   return part;
 };
+
+const clickByPointer = (root: HTMLElement) =>
+  root.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
 
 async function withHands(root: HTMLElement, use: (hands: Hands) => Promise<void>): Promise<void> {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
@@ -106,7 +107,7 @@ async function withHands(root: HTMLElement, use: (hands: Hands) => Promise<void>
         pointer("pointerdown");
         pointer("pointermove", way * share);
         pointer("pointerup", way * share);
-        root.click();
+        clickByPointer(root);
         return pass(0);
       },
       progress: () =>
@@ -216,12 +217,59 @@ const slideEntries: SlideConfirmEntry[] = [
           await pass(0);
           expect(progress(), `after ${name}`).toBe(0);
           pointer("pointerup", way);
-          rendered.root.click();
+          clickByPointer(rendered.root);
           await pass(0);
           expect(shownText(rendered.root), name).toBe(label);
         }
         expect(onConfirm).not.toHaveBeenCalled();
       });
+    },
+    status: "holds",
+  },
+  {
+    says: "after a slide whose click reaches another element, the next press that no pointer makes counts",
+    about: "part handle",
+    fixture: button(),
+    assert: async (rendered) => {
+      await handed(rendered, {}, async ({ pass, pointer, press }) => {
+        for (const end of ["pointerup", "pointercancel"]) {
+          pointer("pointerdown");
+          pointer("pointermove", 40);
+          pointer(end, 40);
+          await pass(0);
+          expect(shownText(rendered.root), `after ${end}`).toBe(label);
+          await press();
+          expect(shownText(rendered.root), `after ${end} and a press`).toBe(hint);
+          await pass(3000);
+        }
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "an app that disables the button or takes the status in the middle of a slide ends the slide",
+    about: "part handle",
+    fixture: button(),
+    assert: async (rendered) => {
+      const stops = [
+        [{ disabled: true }, { disabled: false }, 0],
+        [{ status: "pending" }, { status: undefined }, 1],
+      ] as const;
+      for (const [stop, back, place] of stops) {
+        await handed(rendered, {}, async ({ pass, pointer, progress, way }) => {
+          pointer("pointerdown");
+          pointer("pointermove", way / 2);
+          await pass(0);
+          expect(progress()).toBeCloseTo(0.5, 1);
+          rendered.update(stop);
+          await pass(0);
+          expect(progress()).toBe(place);
+          rendered.update(back);
+          pointer("pointerup", way);
+          await pass(0);
+          expect(progress()).toBe(0);
+        });
+      }
     },
     status: "holds",
   },
@@ -249,7 +297,7 @@ const slideEntries: SlideConfirmEntry[] = [
   {
     says: "a short press shows the hint and reads it out, and a second one between 500 ms and 3000 ms later confirms",
     about: "prop hint",
-    fixture: button({ resetAfter: false }),
+    fixture: button({ resetAfter: Infinity }),
     assert: async (rendered) => {
       const onConfirm = vi.fn<() => void>();
       const { root } = rendered;
@@ -391,9 +439,9 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
-    says: "resetAfter false keeps the button done",
+    says: "resetAfter Infinity keeps the button done",
     about: "prop resetAfter",
-    fixture: button({ resetAfter: false }),
+    fixture: button({ resetAfter: Infinity }),
     assert: ({ root }) =>
       withHands(root, async ({ pass, slide }) => {
         await slide(1);

@@ -17,18 +17,18 @@ const statuses: Readonly<Record<string, string>> = {
 const slides: Readonly<Record<string, string>> = {
   pressed: "A finger is on the handle",
   sliding: "The handle is on its way",
-  slid: "The slide was given up, and the handle is back",
+  awaitsItsClick: "The slide was given up, and the handle is back",
 };
 
 const asking = "The button asks for a second press";
 
 type Vars = Readonly<
-  Record<"status" | "slide" | "place" | "arm" | "promises" | "runOf" | "run", TlaValue>
+  Record<"status" | "slide" | "finger" | "place" | "arm" | "promises" | "runOf" | "run", TlaValue>
 >;
 
-export function state({ status, slide, place, arm }: Vars): string {
+export function state({ status, slide, finger, place, arm }: Vars): string {
   const held = stringIn(slide, where);
-  if (held !== "resting") {
+  if (stringIn(finger, where) === "down") {
     return stringIn(place, where) === "end"
       ? "The handle is at the end"
       : wordsFor(slides, held, where);
@@ -44,9 +44,11 @@ const steps: Readonly<Record<string, string>> = {
   slideToTheEnd: "you slide it to the end",
   slideBackToTheStart: "you slide it back to the start",
   letGo: "you let go",
+  letGoOffTheButton: "you let go off the button",
   loseTheSlide: "you press Escape, or put a second finger down",
   theBrowserTakesTheFinger: "the press turns into a scroll",
   clickWithoutAPointer: "you press Enter, or assistive technology clicks",
+  pressBesideTheHandle: "you press beside the handle",
   waitPastADoublePress: "half a second passes",
   waitUntilTheSecondPressIsLate: "the time for a second press ends",
   waitUntilDoneEnds: "the time of done ends",
@@ -67,16 +69,17 @@ function settled(verb: keyof typeof ends, before: Vars, after: Vars): string {
 
 const asks = (vars: Vars) => state(vars) === asking;
 
-/** Leaves out what follows a slide that was given up but the release of the finger, and a slide that leaves an earlier short press waiting. */
-function isLeftOut(verb: string, before: Vars, after: Vars): boolean {
-  const held = stringIn(before.slide, where);
-  if (held === "slid" && verb !== "letGo") return true;
-  return (held === "slid" || held === "sliding") && asks(after);
-}
+const isDown = ({ finger }: Vars) => stringIn(finger, where) === "down";
+const isGivenUp = (vars: Vars) => isDown(vars) && stringIn(vars.slide, where) === "awaitsItsClick";
+const letsGo = (verb: string) => verb === "letGo" || verb === "letGoOffTheButton";
+
+const leavesAnEarlierPressWaiting = (before: Vars, after: Vars) =>
+  isDown(before) && stringIn(before.arm, where) !== "off" && asks(after);
 
 export function step(action: string, before: Vars, after: Vars): string | null {
   const { action: verb } = parseAction(action);
-  if (isLeftOut(verb, before, after)) return null;
+  if (isGivenUp(before) && !letsGo(verb)) return null;
+  if (leavesAnEarlierPressWaiting(before, after)) return null;
   return verb === "land" || verb === "refuse"
     ? settled(verb, before, after)
     : stepWords(steps, action, where);

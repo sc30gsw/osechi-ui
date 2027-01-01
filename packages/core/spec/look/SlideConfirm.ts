@@ -24,6 +24,10 @@ export const slideConfirmLook: LookSpec = [
   looks(button({ status: "done" }), "pointer-events", "none"),
   looks(button({ status: "failed" }), "pointer-events", "auto"),
   looks(button(), "cursor", "grab", undefined, handle),
+  looks(button(), "pointer-events", "auto", undefined, handle),
+  ...[button({ disabled: true }), button({ status: "pending" }), button({ status: "done" })].map(
+    (still) => looks(still, "pointer-events", "none", undefined, handle),
+  ),
   looks(button(), "transition-property", "transform", undefined, rail),
   looks(button(), "transition-timing-function", motion.out, undefined, rail),
 ];

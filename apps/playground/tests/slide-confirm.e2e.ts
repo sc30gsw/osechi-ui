@@ -156,6 +156,16 @@ describe("SlideConfirm in a freshly hydrated page", () => {
     expect(await shownIn(main)).toBe(label);
     await tellSettled("完了から 2 秒後：元の表示に戻った。", "keyboard", main, asked);
 
+    await slideTo(page, main, 0.5);
+    const box = await main.boundingBox();
+    if (box === null) throw new Error("the button is not on the screen.");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height + 30);
+    await page.mouse.up();
+    await expect.poll(() => placeOf(main)).toBe(0);
+    await main.focus();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => shownIn(main)).toBe(hint);
+
     await slideToTheEnd(page, main);
     await section.getByText(/Payments sent: 3/).waitFor();
     await press("Bank agrees");

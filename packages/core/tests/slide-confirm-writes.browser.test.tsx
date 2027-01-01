@@ -71,7 +71,7 @@ test.for(ways)(
       pointer("pointerdown");
       pointer("pointermove", end);
       pointer("pointerup", end);
-      button.click();
+      button.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
     } else {
       button.click();
       await pass(600);

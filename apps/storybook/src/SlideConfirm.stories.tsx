@@ -65,7 +65,7 @@ export const LetGoHalfway: Story = {
 };
 
 export const EndsAtTheHalf: Story = {
-  args: { confirmThreshold: 0.5, resetAfter: false },
+  args: { confirmThreshold: 0.5, resetAfter: Infinity },
   play: async ({ args, canvas }) => {
     await slid(canvas.getByRole("button", { name: "Slide to pay" }), 0.6);
     await expect(args.onConfirm).toHaveBeenCalledOnce();
@@ -82,7 +82,7 @@ export const ShortPress: Story = {
 };
 
 export const ByTheKeyboard: Story = {
-  args: { resetAfter: false },
+  args: { resetAfter: Infinity },
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Slide to pay" });
     button.focus();
@@ -171,7 +171,7 @@ export const Disabled: Story = {
   },
 };
 
-const everyUnstyled = everyValueOf(meta, "unstyled");
+const everyUnstyled = everyValueOf(meta, "unstyled", { args: { c: "text", bg: "surface" } });
 export const EveryUnstyled: Story = { ...everyUnstyled, play: everyUnstyled.play };
 
 const everyFullWidth = everyValueOf(meta, "fullWidth");

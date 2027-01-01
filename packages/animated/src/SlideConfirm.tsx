@@ -38,7 +38,8 @@ import { createAction } from "#/src/internal-action.ts";
 import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
 import { createActionWords, type Message } from "#/src/internal-action-words.ts";
 import { createArm, ignoreHeldEnter, isDisabled } from "#/src/internal-arm.ts";
-import { buttonClasses } from "#/src/internal-button-classes.ts";
+import { buttonClassesWithoutLoader } from "#/src/internal-button-classes.ts";
+import { slideProgress } from "#/src/internal-slide-progress.ts";
 import { type Slide, slideAfter, type SlideEvent } from "#/src/internal-slide-states.ts";
 
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
@@ -86,12 +87,12 @@ const styles = stylex.create({
     backgroundColor: { default: variantColors.color, [forcedColors]: "ButtonText" },
     borderRadius: `calc(var(--button-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})) - ${gap})`,
     color: { default: variantColors.background, [forcedColors]: "ButtonFace" },
-    cursor: { default: "grab", "[data-sliding]": "grabbing" },
+    cursor: { default: null, "[data-slides]": "grab", "[data-sliding]": "grabbing" },
     display: "flex",
     forcedColorAdjust: { default: null, [forcedColors]: "none" },
     height: "100%",
     justifyContent: "center",
-    pointerEvents: "auto",
+    pointerEvents: { default: null, "[data-slides]": "auto" },
     touchAction: "pan-y",
     width: handleSize,
     "::after": {
@@ -136,7 +137,7 @@ const styles = stylex.create({
   },
 });
 
-const { section: _section, ...classesOfTheButton } = buttonClasses;
+const { section: _section, ...classesOfTheButton } = buttonClassesWithoutLoader;
 
 export type SlideConfirmProps = ElementProps<
   "button",
@@ -144,7 +145,7 @@ export type SlideConfirmProps = ElementProps<
   {
     /** Runs when the handle is let go at the end, or on a second press 0.5 to 3 seconds after a short one. The button is `pending` until its promise settles. */
     onConfirm: () => unknown;
-    /** The words on the track, such as "Slide to pay". They are the name of the button too. */
+    /** The words on the track, such as "Slide to pay". They name the button while no other text takes their place. */
     label: string;
     /** Tells how to confirm without a slide, such as "Press again to pay". It describes the button to assistive technology, and takes the place of `label` for 3 seconds after a short press. */
     hint: string;
@@ -160,8 +161,8 @@ export type SlideConfirmProps = ElementProps<
     failedLabel?: JSX.Element;
     /** Where the action is, for an app that holds it. The promise of `onConfirm` and `resetAfter` then change nothing. */
     status?: ActionStatus;
-    /** How long `done` stays before the button can be used again, in milliseconds. `false` keeps it for ever. Read when the action ends. */
-    resetAfter?: number | false;
+    /** How long `done` stays before the button can be used again, in milliseconds. `Infinity` keeps it for ever. Read when the action ends. */
+    resetAfter?: number;
     /** Called with what `onConfirm` threw, or what its promise was refused with. Without it the page reports the error. */
     onError?: (error: unknown) => void;
     /** Not taken: a click alone does not confirm. Use `onConfirm`. */
@@ -240,6 +241,8 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
     const at = pulled();
     return at !== undefined;
   };
+  const slides = () =>
+    takesAPress(action.status()) && props.disabled !== true && props["data-disabled"] === undefined;
   const restingPlace = () => (takesAPress(action.status()) ? 0 : 1);
 
   const held: { slide: Slide; pulled: number | undefined } = {
@@ -255,28 +258,28 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
     held.slide = step.slide;
     if (held.slide !== "sliding") pullTo(undefined);
     if (step.asks === "confirm") arm.confirm();
-    if (step.asks === "press" && elements.button !== undefined) arm.press(elements.button);
+    if (step.asks === "press" && elements.button !== undefined) arm.pressShortly(elements.button);
   };
   const canSlide = (button: HTMLElement) => action.canStart() && !isDisabled(button);
-  const progressAt = (right: number) => {
-    const { rail } = elements;
-    if (rail === undefined) return 0;
-    const isMirrored = getComputedStyle(rail).direction === "rtl";
-    const distance = isMirrored ? -right : right;
-    return rail.offsetWidth === 0 ? 0 : Math.min(1, Math.max(0, distance / rail.offsetWidth));
-  };
   const handle = createSideDrag(({ isFirst, isLast, isCanceled, right }) => {
-    const { button } = elements;
-    if (isCanceled || button === undefined || !canSlide(button)) return take({ kind: "lost" });
+    const { button, rail } = elements;
+    const isGone = button === undefined || rail === undefined;
+    if (isCanceled || isGone || !canSlide(button)) return take({ kind: "lost" });
     if (isFirst) {
       prepareAnnouncements(button.ownerDocument);
       take({ kind: "down" });
     }
     take({ kind: "move", distance: Math.abs(right) });
-    const at = progressAt(right);
+    const at = slideProgress(rail, right);
     if (held.slide === "sliding") pullTo(at);
     if (isLast) take({ kind: "up", isAtTheEnd: at >= props.confirmThreshold });
   });
+  createEffect(
+    () => isSliding() && !slides(),
+    (isStopped) => {
+      if (isStopped) take({ kind: "lost" });
+    },
+  );
   createEffect(isSliding, (isOn) => {
     const page = elements.button?.ownerDocument;
     if (!isOn || page === undefined) return undefined;
@@ -355,7 +358,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
       }}
       onClick={(event: MouseEvent) => {
         event.preventDefault();
-        take({ kind: "click" });
+        take({ kind: "click", isFromAPointer: event.detail > 0 });
       }}
     >
       <span
@@ -389,6 +392,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
               elements.handle = element;
               handle.ref(element);
             }}
+            data-slides={slides() ? "" : undefined}
             data-sliding={slidingMark()}
           >
             <Switch fallback={props.icon ?? <SlideArrow />}>

@@ -1,5 +1,4 @@
-/** What a pointer does with the handle: nothing, a press that has not moved, a slide, or the time after a slide whose click still counts for nothing. */
-export type Slide = "resting" | "pressed" | "sliding" | "slid";
+export type Slide = "resting" | "pressed" | "sliding" | "awaitsItsClick";
 
 export type SlideEvent =
   | { readonly kind: "down" }
@@ -7,44 +6,49 @@ export type SlideEvent =
   | { readonly kind: "move"; readonly distance: number }
   | { readonly kind: "up"; readonly isAtTheEnd: boolean }
   | { readonly kind: "lost" }
-  | { readonly kind: "click" };
+  | { readonly kind: "click"; readonly isFromAPointer: boolean };
 
 export type SlideStep = {
   readonly slide: Slide;
-  /** What the event asks for: to run the action, to take a short press, or nothing. */
   readonly asks: "confirm" | "press" | undefined;
 };
 
-/** How far a press may wander and still be a press, in pixels. */
-export const pressSlop = 4;
+export const pressSlopInPixels = 4;
 
 function isHeld(slide: Slide): boolean {
   return slide === "pressed" || slide === "sliding";
 }
 
 function afterMove(slide: Slide, distance: number): Slide {
-  return slide === "pressed" && distance >= pressSlop ? "sliding" : slide;
+  return slide === "pressed" && distance >= pressSlopInPixels ? "sliding" : slide;
 }
 
 function afterUp(slide: Slide, isAtTheEnd: boolean): SlideStep {
-  if (slide === "sliding") return { slide: "slid", asks: isAtTheEnd ? "confirm" : undefined };
+  if (slide === "sliding") {
+    return { slide: "awaitsItsClick", asks: isAtTheEnd ? "confirm" : undefined };
+  }
   return { slide: slide === "pressed" ? "resting" : slide, asks: undefined };
 }
 
+function afterClick(slide: Slide, isFromAPointer: boolean): SlideStep {
+  if (isHeld(slide)) return { slide, asks: undefined };
+  if (slide === "awaitsItsClick" && isFromAPointer) return { slide: "resting", asks: undefined };
+  return { slide, asks: "press" };
+}
+
 export function slideAfter(slide: Slide, event: SlideEvent): SlideStep {
-  const unlessHeld = isHeld(slide) ? slide : "resting";
   switch (event.kind) {
     case "down":
       return { slide: "pressed", asks: undefined };
     case "downBesideTheHandle":
-      return { slide: unlessHeld, asks: undefined };
+      return { slide: isHeld(slide) ? slide : "resting", asks: undefined };
     case "move":
       return { slide: afterMove(slide, event.distance), asks: undefined };
     case "up":
       return afterUp(slide, event.isAtTheEnd);
     case "lost":
-      return { slide: isHeld(slide) ? "slid" : slide, asks: undefined };
+      return { slide: isHeld(slide) ? "awaitsItsClick" : slide, asks: undefined };
     case "click":
-      return { slide: unlessHeld, asks: slide === "resting" ? "press" : undefined };
+      return afterClick(slide, event.isFromAPointer);
   }
 }

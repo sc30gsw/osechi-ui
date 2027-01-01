@@ -5,18 +5,15 @@ import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts"
 
 type Outcome = Exclude<ActionStatus, "idle">;
 
-/** Which text a part that confirms an action shows. */
 export type Message = "label" | "hint" | Outcome;
 
 export type ActionWords = {
   readonly shown: Accessor<Message>;
   readonly given: Readonly<Record<Outcome, () => JSX.Element>>;
-  /** Whether the app gave words for that text. */
   readonly hasWords: (message: Message) => boolean;
   readonly keep: (message: Message, element: HTMLElement) => void;
 };
 
-/** Picks the text to show, and reads out each one that takes the place of another, once. */
 export function createActionWords(of: {
   readonly status: Accessor<ActionStatus>;
   readonly isArmed: Accessor<boolean>;
@@ -47,8 +44,8 @@ export function createActionWords(of: {
       if (message !== "hint") beforeTheHint = message;
       if (before === undefined || before.message === message) return;
       if (message === "label" || isAnOldFailure) return;
-      if (element === undefined) return;
-      announce(isSaid ? (element.textContent ?? "") : "", { doc: element.ownerDocument });
+      if (!isSaid || element === undefined) return;
+      announce(element.textContent ?? "", { doc: element.ownerDocument });
     },
   );
   return {

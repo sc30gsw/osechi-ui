@@ -11,7 +11,7 @@ import {
   shortPressOn,
 } from "#/packages/animated/src/internal-arm-states.ts";
 import {
-  pressSlop,
+  pressSlopInPixels,
   type Slide,
   slideAfter,
   type SlideEvent,
@@ -69,24 +69,37 @@ const take = (event: SlideEvent) => {
 
 const restsOrHasFailed = () => status === "idle" || status === "failed";
 
-const clickAfter = (isASlide: boolean, isAtTheEnd: boolean) => {
+type Gesture = "let go" | "let go off the button" | "press beside the handle" | "click";
+
+const finish = (gesture: Gesture, isASlide: boolean, isAtTheEnd: boolean) => {
   const asksAlready = arm;
   const earlier = calls();
   const counts = restsOrHasFailed();
-  if (finger === "down") take({ kind: "up", isAtTheEnd });
-  else take({ kind: "downBesideTheHandle" });
-  finger = "up";
-  place = "start";
-  take({ kind: "click" });
-  const confirms = counts && (isASlide ? isAtTheEnd : asksAlready === "ready");
+  const isStillAwaited =
+    gesture === "let go off the button"
+      ? isASlide
+      : gesture === "click" && slide === "awaitsItsClick";
+  if (gesture === "let go" || gesture === "let go off the button") {
+    take({ kind: "up", isAtTheEnd });
+    finger = "up";
+    place = "start";
+  }
+  if (gesture === "press beside the handle") take({ kind: "downBesideTheHandle" });
+  if (gesture !== "let go off the button") {
+    take({ kind: "click", isFromAPointer: gesture !== "click" });
+  }
+  const isShort = !isASlide && gesture !== "let go off the button";
+  const confirms = counts && ((isASlide && isAtTheEnd) || (isShort && asksAlready === "ready"));
   if (calls() !== (confirms ? earlier + 1 : earlier)) {
     throw new Error("aSlideToTheEndOrASecondPressConfirms");
   }
-  const arms = counts && !isASlide && asksAlready === "off";
+  const arms = counts && isShort && asksAlready === "off";
   if (!confirms && arm !== (arms ? "fresh" : asksAlready)) {
     throw new Error("onlyAShortPressAsksForASecondOne");
   }
-  if (slide !== "resting") throw new Error("aHandleThatIsLetGoRests");
+  if (slide !== (isStillAwaited ? "awaitsItsClick" : "resting")) {
+    throw new Error("aHandleThatIsLetGoRests");
+  }
 };
 
 export const pressTheHandle = () => {
@@ -97,21 +110,26 @@ export const pressTheHandle = () => {
 };
 
 const moveTo = (next: Place, distance: number) => {
-  if (finger !== "down" || slide === "slid" || place === next) return;
+  if (finger !== "down" || slide === "awaitsItsClick" || place === next) return;
   place = next;
   take({ kind: "move", distance });
   if (slide !== "sliding") throw new Error("aHandleThatIsMovedSlides");
 };
 
-export const slideOnTheWay = () => moveTo("before the end", pressSlop);
-export const slideToTheEnd = () => moveTo("end", pressSlop);
+export const slideOnTheWay = () => moveTo("before the end", pressSlopInPixels);
+export const slideToTheEnd = () => moveTo("end", pressSlopInPixels);
 export const slideBackToTheStart = () => {
   if (slide === "sliding") moveTo("start", 0);
 };
 
 export const letGo = () => {
   if (finger !== "down" || calls() === 2) return;
-  clickAfter(slide !== "pressed", slide === "sliding" && place === "end");
+  finish("let go", slide !== "pressed", slide === "sliding" && place === "end");
+};
+
+export const letGoOffTheButton = () => {
+  if (finger !== "down" || calls() === 2) return;
+  finish("let go off the button", slide !== "pressed", slide === "sliding" && place === "end");
 };
 
 export const loseTheSlide = () => {
@@ -127,9 +145,14 @@ export const theBrowserTakesTheFinger = () => {
   place = "start";
 };
 
-export const clickWithoutAPointer = () => {
+export const pressBesideTheHandle = () => {
   if (finger !== "up" || calls() === 2) return;
-  clickAfter(false, false);
+  finish("press beside the handle", false, false);
+};
+
+export const clickWithoutAPointer = () => {
+  if ((finger === "down" && slide !== "awaitsItsClick") || calls() === 2) return;
+  finish("click", false, false);
 };
 
 export const waitPastADoublePress = () => {

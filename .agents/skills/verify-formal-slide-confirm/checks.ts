@@ -45,14 +45,21 @@ export default skillChecks({
     slideBreak(
       "the click that ends a slide is a short press",
       "The browser sends a click after a slide, and nobody meant to press.",
-      'slide === "resting" ? "press" : undefined',
-      '"press"',
+      'return { slide: "resting", asks: undefined };\n  return',
+      'return { slide: "resting", asks: "press" };\n  return',
+      "onlyAShortPressAsksForASecondOne",
+    ),
+    slideBreak(
+      "the press after a slide that sent no click is lost",
+      "A touch slide sends no click, so the Enter that follows it is a press of its own.",
+      'slide === "awaitsItsClick" && isFromAPointer',
+      'slide === "awaitsItsClick"',
       "onlyAShortPressAsksForASecondOne",
     ),
     slideBreak(
       "a slide that is taken away goes on",
       "When the browser scrolls instead, the handle must go back.",
-      'isHeld(slide) ? "slid" : slide',
+      'isHeld(slide) ? "awaitsItsClick" : slide',
       "slide",
       "aHandleThatSlidesIsHeld",
     ),
@@ -65,7 +72,7 @@ export default skillChecks({
     componentBreak(
       "a short press asks for no second one",
       "A person who cannot slide has to learn that a second press confirms.",
-      'if (step.asks === "press" && elements.button !== undefined) arm.press(elements.button);',
+      'if (step.asks === "press" && elements.button !== undefined) arm.pressShortly(elements.button);',
       "",
     ),
     componentBreak(

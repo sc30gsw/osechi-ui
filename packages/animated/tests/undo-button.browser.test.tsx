@@ -281,7 +281,7 @@ test("a submit button sends its form at the press that acts, and not at the one 
   expect(sent).toHaveLength(1);
 });
 
-test("a theme can take the time limit away from every button", async () => {
+test("an app can take the time limit away from every button it makes with withProps", async () => {
   const passes = clockByHand();
   const undo = undoButton({}, { undoDuration: Infinity });
 

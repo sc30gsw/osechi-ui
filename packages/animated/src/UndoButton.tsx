@@ -173,19 +173,17 @@ export function UndoButton(rawProps: UndoButtonProps) {
   const settledLabel = children(() => props.settledLabel);
   const labelShown = (): UndoPhase =>
     undo.phase() === "settled" && !rendersSomething(settledLabel()) ? "idle" : undo.phase();
-  const Label = (given: { of: UndoPhase; children: JSX.Element }) => {
-    const isOff = () => labelShown() !== given.of;
-    return (
-      <span
-        {...part("text")}
-        data-label={given.of}
-        aria-hidden={isOff() ? "true" : undefined}
-        hidden={isOff() && props.unstyled}
-      >
-        {given.children}
-      </span>
-    );
-  };
+  const isOff = (label: UndoPhase) => labelShown() !== label;
+  const Label = (given: { of: UndoPhase; children: JSX.Element }) => (
+    <span
+      {...part("text")}
+      data-label={given.of}
+      aria-hidden={isOff(given.of) ? "true" : undefined}
+      hidden={isOff(given.of) && props.unstyled}
+    >
+      {given.children}
+    </span>
+  );
   const track = part("track");
   const arc = part("arc");
   const held: { arc?: SVGElement } = {};

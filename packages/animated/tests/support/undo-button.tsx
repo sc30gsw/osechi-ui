@@ -1,5 +1,4 @@
 import { onTestFinished, vi } from "vite-plus/test";
-import { OsechiProvider } from "@osechi/core";
 import { flush } from "solid-js";
 import type { UndoButtonProps } from "#/src/UndoButton.tsx";
 import { drawn } from "#/tests/support/drawn.ts";
@@ -25,21 +24,20 @@ export async function itsFlushesRan(): Promise<void> {
 
 export function undoButton(
   given: Partial<UndoButtonProps> = {},
-  themed: Partial<UndoButtonProps> = {},
+  preset: Partial<UndoButtonProps> = {},
 ) {
+  const Preset = UndoButton.withProps(preset);
   const calls: string[] = [];
   const { host, the, dispose } = drawn(() => (
-    <OsechiProvider theme={{ components: { UndoButton: { defaultProps: themed } } }}>
-      <UndoButton
-        onAct={() => calls.push("act")}
-        onUndo={() => calls.push("undo")}
-        onSettle={() => calls.push("settle")}
-        undoLabel="Undo"
-        {...given}
-      >
-        {given.children ?? "Archive"}
-      </UndoButton>
-    </OsechiProvider>
+    <Preset
+      onAct={() => calls.push("act")}
+      onUndo={() => calls.push("undo")}
+      onSettle={() => calls.push("settle")}
+      undoLabel="Undo"
+      {...given}
+    >
+      {given.children ?? "Archive"}
+    </Preset>
   ));
   const button = the("button");
   const pointer = async (type: string) => {

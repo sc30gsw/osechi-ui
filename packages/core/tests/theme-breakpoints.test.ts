@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { responsiveCoreVariables } from "#/src/core-variables.ts";
 import type * as StylePropTable from "#/src/style-prop-table.ts";
-import { builtVariables } from "#/tests/built-library.ts";
+import { builtResolveVariables, builtVariables } from "#/tests/built-library.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import type * as ThemeBreakpoints from "#/src/theme-breakpoints.ts";
 
@@ -47,9 +47,21 @@ test("a theme's breakpoints are ordered by their widths, and an entry that is no
     sm: "10 em",
     lg: null,
     xl: "10em){}",
+    xs: ["10em"],
   };
   expect(breakpointsOf({ breakpoints: refused } as object)).toBe(libraryBreakpoints);
   expect(breakpointsOf({ breakpoints: { md: "62em" } })).toBe(libraryBreakpoints);
+});
+
+test("a responsive variable of an extension keeps the classes of its own stylesheet under a theme's breakpoints", () => {
+  const { classes } = builtResolveVariables(
+    { component: "Probe", rows: { probe: { kind: "raw", responsive: true } } },
+    { probe: { base: 1, md: 2 } },
+    undefined,
+    () => false,
+    { breakpoints: { md: "50em" } },
+  );
+  expect(classes).toEqual(["sx-probe", "sx-probe-md"]);
 });
 
 test("two themes with the same breakpoints share their classes, and one with another width does not", () => {

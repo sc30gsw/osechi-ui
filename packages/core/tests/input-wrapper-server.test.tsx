@@ -45,6 +45,14 @@ test("on the server, only the first Input created under a wrapper takes its id a
   expect(attribute(html, "input", "aria-describedby", 1)).toBeUndefined();
 });
 
+test("an id that is no text leaves a field the id its label points at", () => {
+  const given = Object({ label: "Email", id: false });
+  const html = renderToString(() => createComponent(TextInput, given));
+  const id = attribute(html, "input", "id");
+  expect(id).toEqual(expect.stringMatching(/./));
+  expect(attribute(html, "label", "for")).toBe(id);
+});
+
 test.each(["ARIA-DESCRIBEDBY", "Aria-Describedby", "aria-describedby"])(
   "on the server, an Input under a wrapper takes the aria-describedby it is given as %s over the wrapper's, once",
   (key) => {

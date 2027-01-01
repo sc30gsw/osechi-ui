@@ -13,8 +13,7 @@ const idOffset = 2_166_136_261;
 const idPrime = 16_777_619;
 
 function idOf(widths: BreakpointSet["widths"]): string {
-  const written = widths.map((pair) => pair.join(":")).join(";");
-  const hash = Array.from(written).reduce(
+  const hash = Array.from(JSON.stringify(widths)).reduce(
     (before, character) => Math.imul(before ^ (character.codePointAt(0) ?? 0), idPrime),
     idOffset,
   );

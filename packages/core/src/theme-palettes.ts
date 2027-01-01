@@ -163,11 +163,7 @@ export function primaryPaletteOf(
 
 function givenPalettesOf(theme: OsechiTheme): (name: string) => ThemePalette | undefined {
   const palettes = themePalettesOf(theme);
-  const primary = primaryPaletteOf(
-    theme.primaryColor,
-    (name) => isPalette(name) || palettes.has(name),
-  );
-  return (name) => palettes.get(name === primaryName ? (primary ?? name) : name);
+  return (name) => palettes.get(name === primaryName ? (theme.primaryColor ?? name) : name);
 }
 
 export function isMonochromeIn(
@@ -179,7 +175,7 @@ export function isMonochromeIn(
   const named = name === primaryName ? theme.primaryColor : name;
   const palette = typeof named === "string" ? palettes.get(named) : undefined;
   const drawn = palette?.kind === "virtual" ? palette[scheme] : named;
-  if (drawn === primaryName && name !== primaryName && theme.primaryColor !== name) {
+  if (drawn === primaryName && name !== primaryName) {
     return isMonochromeIn(scheme, primaryName, theme);
   }
   return drawn === monochromePalette && !palettes.has(monochromePalette);

@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { getPath, hasPath, isListIndex, setPath, splitPath } from "#/src/internal-paths.ts";
+import { isListIndex, splitPath } from "#/src/internal-path-text.ts";
+import { getPath, hasPath, setPath } from "#/src/internal-paths.ts";
 import {
   type FormArrayElement,
   type FormPathValue,

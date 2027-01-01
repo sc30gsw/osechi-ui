@@ -1,15 +1,15 @@
 import { isServer } from "@solidjs/web";
 import { type Accessor, createSignal, onCleanup } from "solid-js";
 
-type Presence = {
-  readonly isPresent: Accessor<boolean>;
+type MountedParts = {
+  readonly isAny: Accessor<boolean>;
   readonly join: () => void;
 };
 
-export function createPresence(): Presence {
+export function createMountedParts(): MountedParts {
   const [count, setCount] = createSignal(0, { ownedWrite: true });
   return {
-    isPresent: () => count() > 0,
+    isAny: () => count() > 0,
     join: () => {
       if (isServer) return;
       setCount((now) => now + 1);

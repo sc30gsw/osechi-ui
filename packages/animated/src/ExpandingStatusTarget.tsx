@@ -21,6 +21,9 @@ declare module "@osechi/core" {
 }
 
 const measured = "[data-measured]";
+const fading = '[data-summary="fades"]';
+const gone = '[data-summary="gone"]';
+const underTheCard = `:is(${fading}, ${gone})`;
 const finger = "@media (pointer: coarse)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
@@ -65,7 +68,7 @@ const styles = stylex.create({
     flexShrink: 0,
     gap: tokens["--osechi-spacing-xs"],
     minHeight: "var(--expanding-status-height)",
-    opacity: { default: 1, "[data-opened]": 0 },
+    opacity: { default: 1, [underTheCard]: 0 },
     paddingInline: {
       default: tokens["--osechi-control-padding-sm"],
       '[data-size="xs"]': tokens["--osechi-control-padding-xs"],
@@ -75,10 +78,10 @@ const styles = stylex.create({
     },
     transitionDuration: {
       default: "var(--expanding-status-duration)",
-      "[data-opened]": "calc(var(--expanding-status-duration) * 0.4)",
+      [fading]: "calc(var(--expanding-status-duration) * 0.4)",
       [reducedMotion]: tokens["--osechi-duration-fast"],
     },
-    transitionProperty: "opacity",
+    transitionProperty: { default: "opacity", [gone]: "none" },
     transitionTimingFunction: tokens["--osechi-ease-out"],
     whiteSpace: "nowrap",
     width: "max-content",
@@ -104,7 +107,7 @@ export function ExpandingStatusTarget(rawProps: ExpandingStatusTargetProps) {
       },
       mod: status.state,
       attributesOf: {
-        summary: () => modAttributes([status.size(), { opened: status.fadesTheSummary() }]),
+        summary: () => modAttributes([status.size(), { summary: status.measures.summary() }]),
       },
       carried: status.carried({ root: "target", summary: "summary" }),
     }),
@@ -119,7 +122,7 @@ export function ExpandingStatusTarget(rawProps: ExpandingStatusTargetProps) {
   );
   return (
     <button {...root}>
-      <span {...part("summary")} ref={status.setSummary}>
+      <span {...part("summary")} ref={status.measures.setSummary}>
         {props.children}
       </span>
     </button>

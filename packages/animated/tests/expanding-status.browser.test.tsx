@@ -519,7 +519,7 @@ test.each([{ side: "left" }, { side: "right" }] as const)(
   },
 );
 
-test("Details that load while the status is open leave the short content in sight, then get their full size", async () => {
+test("Details that load while the status is open leave the short content in sight, and the surface grows to their size once they are there", async () => {
   const { promise, resolve } = Promise.withResolvers<string>();
   const host = drawn(() => {
     const words = createMemo(() => promise);
@@ -548,7 +548,7 @@ test("Details that load while the status is open leave the short content in sigh
   expect(widthOf(surface)).toBeCloseTo(widthOf(named(host, "details")), 0);
 });
 
-test("a Target or Details that is made again under an open card does not move the surface", async () => {
+test("a Target or Details that is made again under an open card neither moves nor resizes the surface", async () => {
   const [target, setTarget] = createSignal(1);
   const [details, setDetails] = createSignal(1);
   const host = drawn(() => (
@@ -579,7 +579,7 @@ test("a Target or Details that is made again under an open card does not move th
   }
 });
 
-test("an open card follows its status in a frame that is narrower than its page", async () => {
+test("an open card follows its status in an iframe that is narrower than the page around it", async () => {
   const frame = document.createElement("iframe");
   frame.style.cssText = "display: block; margin-inline-start: 50px; width: 360px; height: 300px";
   document.body.append(frame);
@@ -603,15 +603,15 @@ test("an open card follows its status in a frame that is narrower than its page"
   const surface = named(host, "surface");
   const stays = () => expect(leftOf(surface)).toBeCloseTo(8, 0);
   await vi.waitFor(stays);
-  for (let frame = 0; frame < 6; frame += 1) await new Promise(requestAnimationFrame);
+  for (let turn = 0; turn < 6; turn += 1) await new Promise(requestAnimationFrame);
   setStart("40px");
   flush();
-  for (let frame = 0; frame < 6; frame += 1) await new Promise(requestAnimationFrame);
+  for (let turn = 0; turn < 6; turn += 1) await new Promise(requestAnimationFrame);
   await vi.waitFor(stays);
   frame.remove();
 });
 
-test("a card in a page that is zoomed stays inside the sides of the screen", async () => {
+test("a card in a zoomed part of the page stays inside the left side of the screen", async () => {
   const host = drawn(() => (
     <div style={{ zoom: "1.5" }}>
       <ExpandingStatus transitionDuration={0} defaultOpened>
@@ -625,4 +625,18 @@ test("a card in a page that is zoomed stays inside the sides of the screen", asy
   const surface = named(host, "surface");
   await vi.waitFor(() => expect(widthOf(surface)).toBeGreaterThan(270));
   await vi.waitFor(() => expect(leftOf(surface)).toBeCloseTo(8, 0));
+});
+
+test("a card that is open at first never shows the short content through it", async () => {
+  const { summary, surface, target } = mounted({ defaultOpened: true, transitionDuration: 1000 });
+  await isMeasured(surface);
+  for (let turn = 0; turn < 4; turn += 1) {
+    flush();
+    expect(getComputedStyle(summary).opacity).toBe("0");
+    await new Promise(requestAnimationFrame);
+  }
+  target.click();
+  flush();
+  await vi.waitFor(() => expect(Number(getComputedStyle(summary).opacity)).toBeGreaterThan(0));
+  expect(Number(getComputedStyle(summary).opacity)).toBeLessThan(1);
 });

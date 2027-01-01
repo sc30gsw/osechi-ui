@@ -55,8 +55,15 @@ const card = (canvas: Canvas) => canvas.findByRole("region", { name: /Call 2:14/
 const closed = (canvas: Canvas) =>
   waitFor(() => expect(target(canvas)).toHaveAttribute("aria-expanded", "false"));
 
+const edge = 14;
+const gapAbove = async (canvas: Canvas) => (await card(canvas)).getBoundingClientRect().top;
+const gapBelow = async (canvas: Canvas) =>
+  document.documentElement.clientHeight - (await card(canvas)).getBoundingClientRect().bottom;
+
 export const Default: Story = {
+  args: { defaultOpened: false },
   play: async ({ canvas, args }) => {
+    await expect(target(canvas)).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(target(canvas));
     await expect(await card(canvas)).toBeVisible();
     await expect(args.onOpenedChange).toHaveBeenLastCalledWith(true);
@@ -64,14 +71,16 @@ export const Default: Story = {
 };
 
 export const Opened: Story = {
-  args: { defaultOpened: true },
+  args: { defaultOpened: true, position: "static" },
   play: async ({ canvas }) => {
     await expect(await card(canvas)).toBeVisible();
+    await expect(await gapAbove(canvas)).toBeGreaterThan(edge);
+    await expect(await gapBelow(canvas)).toBeGreaterThan(edge);
   },
 };
 
 export const ClosedByEscape: Story = {
-  args: { defaultOpened: true },
+  args: { closeOnEscape: true, defaultOpened: true },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Mute" }));
     await userEvent.keyboard("{Escape}");
@@ -84,6 +93,15 @@ export const ClosedByAPressOfTheCard: Story = {
   args: { defaultOpened: true },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByText("Front desk"));
+    await closed(canvas);
+  },
+};
+
+export const ClosedByAPressOutside: Story = {
+  args: { closeOnClickOutside: true, defaultOpened: true },
+  play: async ({ canvas }) => {
+    await card(canvas);
+    await userEvent.click(canvas.getByText(/The page below/));
     await closed(canvas);
   },
 };
@@ -107,10 +125,16 @@ export const KeptOpenByEscape: Story = {
 
 export const AtTheTopOfTheScreen: Story = {
   args: { position: "top", defaultOpened: true },
+  play: async ({ canvas }) => {
+    await waitFor(async () => expect(await gapAbove(canvas)).toBeLessThan(edge));
+  },
 };
 
 export const AtTheBottomOfTheScreen: Story = {
   args: { position: "bottom", defaultOpened: true },
+  play: async ({ canvas }) => {
+    await waitFor(async () => expect(await gapBelow(canvas)).toBeLessThan(edge));
+  },
 };
 
 export const ExtraSmall: Story = { args: { size: "xs" } };
@@ -119,9 +143,25 @@ export const ExtraLarge: Story = { args: { size: "xl" } };
 
 export const SquareCorners: Story = { args: { radius: "sm", defaultOpened: true } };
 
+const middleGrey = "#767676";
+const white = "rgb(255, 255, 255)";
+const textColor = (canvas: Canvas) => getComputedStyle(target(canvas)).color;
+
 export const Coloured: Story = { args: { color: "green" } };
 
-export const ColouredWithWhiteText: Story = { args: { color: "#4527a0", autoContrast: false } };
+export const ColouredWithReadableText: Story = {
+  args: { color: middleGrey, autoContrast: true },
+  play: async ({ canvas }) => {
+    await expect(textColor(canvas)).not.toBe(white);
+  },
+};
+
+export const ColouredWithWhiteText: Story = {
+  args: { color: middleGrey, autoContrast: false },
+  play: async ({ canvas }) => {
+    await expect(textColor(canvas)).toBe(white);
+  },
+};
 
 export const SlowMovement: Story = { args: { transitionDuration: 1200 } };
 
@@ -129,7 +169,7 @@ export const ATimer: Story = {
   render: (args) => (
     <div style={stage}>
       <ExpandingStatus {...args}>
-        <ExpandingStatus.Target aria-label="Bread in the oven">
+        <ExpandingStatus.Target>
           Bread <Timer countdown startMs={1_500_000} />
         </ExpandingStatus.Target>
         <ExpandingStatus.Details>
@@ -143,7 +183,7 @@ export const ATimer: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Bread in the oven" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Bread/ }));
     await expect(await canvas.findByText(/Take it out/)).toBeVisible();
   },
 };

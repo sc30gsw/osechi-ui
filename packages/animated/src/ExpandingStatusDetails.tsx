@@ -11,12 +11,7 @@ import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { expandingStatusLook } from "#/src/expanding-status-look.stylex.ts";
 import { useExpandingStatus } from "#/src/internal-expanding-status-context.ts";
-import {
-  isInside,
-  isPressOfAControl,
-  isPressOfTheCardItself,
-  selectsText,
-} from "#/src/internal-pressed-control.ts";
+import { placeInside, selectsText } from "#/src/internal-pressed-control.ts";
 
 declare module "@osechi/core" {
   interface OsechiThemedComponents {
@@ -69,7 +64,7 @@ const defaults = defaultsOf<ExpandingStatusDetailsProps>("ExpandingStatusDetails
 export function ExpandingStatusDetails(rawProps: ExpandingStatusDetailsProps) {
   const props = withDefaults(defaults, rawProps);
   const status = useExpandingStatus("ExpandingStatus.Details");
-  status.holdCard();
+  status.measures.holdCard();
   let startedOnAControl = false;
   const { root } = status.behaviour.bind(
     createParts("ExpandingStatusDetails", styles, props, {
@@ -86,19 +81,20 @@ export function ExpandingStatusDetails(rawProps: ExpandingStatusDetailsProps) {
         slot: "panel",
         props: () => ({ keepMounted: true }),
         own: {
-          ref: status.setDetails,
+          ref: status.measures.setDetails,
           onPointerDown: (event: CardEvent<PointerEvent>) => {
-            startedOnAControl = isPressOfAControl(event, event.currentTarget);
+            startedOnAControl = placeInside(event, event.currentTarget) === "control";
           },
           onClick: (event: CardEvent<MouseEvent>) => {
             const slidOffAControl = startedOnAControl;
             startedOnAControl = false;
             if (slidOffAControl || event.defaultPrevented) return;
             const card = event.currentTarget;
-            if (isPressOfTheCardItself(event, card) && !selectsText(card)) status.ask("card-press");
+            if (placeInside(event, card) === "card" && !selectsText(card)) status.ask("card-press");
           },
           onKeyDown: (event: CardEvent<KeyboardEvent>) => {
-            if (isInside(event, event.currentTarget)) status.answersEscape(event, "escape-inside");
+            if (placeInside(event, event.currentTarget) !== undefined)
+              status.answersEscape(event, "escape-inside");
           },
         },
       },

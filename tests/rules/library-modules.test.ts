@@ -472,7 +472,7 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
     file: "packages/animated/src/internal-expanding-status-place.ts",
     reason:
-      "it reads the size of the screen each time the observer tells that the status of an open card has moved or the screen is resized, so that the card stays inside the screen",
+      "it reads the size of the screen and the width of the status before any zoom each time the observer tells where the status of an open card stands, so that the card stays inside the screen",
   },
   {
     file: "packages/carousel/src/internal-carousel-jump.ts",

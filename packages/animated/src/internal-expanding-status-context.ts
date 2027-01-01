@@ -7,6 +7,7 @@ import {
   type sizeMod,
 } from "@osechi/core/authoring";
 import { createContext } from "solid-js";
+import type { createStatusSize } from "#/src/internal-expanding-status-size.ts";
 import type { EscapePlace, ExpandingStatusAsk } from "#/src/internal-expanding-status-states.ts";
 
 export type ExpandingStatusPart = "target" | "summary" | "details";
@@ -25,11 +26,8 @@ type ExpandingStatusContextValue = {
   readonly answersEscape: (event: KeyboardEvent, where: EscapePlace) => void;
   readonly size: () => ReturnType<typeof sizeMod>;
   readonly state: () => ExpandingStatusState;
-  readonly fadesTheSummary: () => boolean;
   readonly target: Namer;
-  readonly holdCard: () => void;
-  readonly setSummary: (element: HTMLElement) => void;
-  readonly setDetails: (element: HTMLElement) => void;
+  readonly measures: ReturnType<typeof createStatusSize>;
   readonly carried: Carrier<ExpandingStatusPart>;
 };
 

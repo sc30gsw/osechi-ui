@@ -37,7 +37,7 @@ import {
   type ExpandingStatusPart,
   type ExpandingStatusState,
 } from "#/src/internal-expanding-status-context.ts";
-import { createStatusSize } from "#/src/internal-expanding-status-place.ts";
+import { createStatusSize } from "#/src/internal-expanding-status-size.ts";
 import {
   askedFor,
   type EscapePlace,
@@ -305,11 +305,8 @@ export function ExpandingStatus(rawProps: ExpandingStatusProps) {
             size,
             state,
             answersEscape,
-            fadesTheSummary: measures.showsCard,
             target,
-            holdCard: measures.holdCard,
-            setSummary: measures.setSummary,
-            setDetails: measures.setDetails,
+            measures,
             carried: carrierOf("ExpandingStatus", props, theme, { passesUnstyled: true }),
           }}
         >

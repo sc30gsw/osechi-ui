@@ -1,22 +1,22 @@
-type OpenCard = {
+type KeyListener = {
   readonly depth: number;
   readonly hears: (event: KeyboardEvent) => void;
 };
 
-const openCards = new Set<OpenCard>();
+const listeners = new Set<KeyListener>();
 
 function tellTheInnermostFirst(event: KeyboardEvent): void {
-  const latestFirst = [...openCards].reverse();
-  for (const card of latestFirst.sort((one, other) => other.depth - one.depth)) {
-    card.hears(event);
+  const latestFirst = [...listeners].reverse();
+  for (const listener of latestFirst.sort((one, other) => other.depth - one.depth)) {
+    listener.hears(event);
   }
 }
 
-export function hearKeysInnermostFirst(card: OpenCard): () => void {
-  openCards.add(card);
+export function hearKeysInnermostFirst(listener: KeyListener): () => void {
+  listeners.add(listener);
   document.addEventListener("keydown", tellTheInnermostFirst);
   return () => {
-    openCards.delete(card);
-    if (openCards.size === 0) document.removeEventListener("keydown", tellTheInnermostFirst);
+    listeners.delete(listener);
+    if (listeners.size === 0) document.removeEventListener("keydown", tellTheInnermostFirst);
   };
 }

@@ -177,14 +177,14 @@ describe("Notification in a freshly hydrated page", () => {
     expect(await close.evaluate((element) => element === document.activeElement)).toBe(true);
     await action.focus();
     await caption(browser, component, "キーでボタンを選んだところ：まだ出ている。", {
-      image: "press-enter-on-the-action",
+      image: "enter-on-the-action",
       parts: [action],
     });
     await page.keyboard.press("Enter");
     expect(await message.count()).toBe(0);
     expect(await told.count()).toBe(1);
     await caption(browser, component, "Enter キーを押した後：アプリが取り消し、消えた。", {
-      image: "press-enter-on-the-action",
+      image: "enter-on-the-action",
       parts: [told],
     });
     await flip("Undone");

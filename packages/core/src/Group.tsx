@@ -34,6 +34,11 @@ const own = stylex.create({
   },
 });
 
+type GroupContext = {
+  /** The width that `grow` with `preventGrowOverflow` keeps each child to, given even when they are off. */
+  readonly childWidth: string;
+};
+
 const styles = withSharedLook(balancedRowsLook, own);
 
 export type GroupProps = ElementProps<
@@ -53,7 +58,9 @@ export type GroupProps = ElementProps<
     grow?: boolean;
     /** With `grow`, keeps each child to its share, so a long child does not push the others out. */
     preventGrowOverflow?: boolean;
-  }
+  },
+  never,
+  GroupContext
 >;
 
 const defaults = defaultsOf<GroupProps>(groupVariables)({ preventGrowOverflow: true });
@@ -62,14 +69,15 @@ export function Group(rawProps: GroupProps) {
   const props = withDefaults(defaults, rawProps);
   const resolved = children(() => props.children);
   const present = () => resolved.toArray().filter(rendersSomething);
-  const childWidth = () =>
-    props.preventGrowOverflow
-      ? `calc((100% + ${drawnGap}) / ${present().length} - ${drawnGap})`
-      : "none";
+  const childWidth = () => `calc((100% + ${drawnGap}) / ${present().length} - ${drawnGap})`;
   const { root } = createParts(groupVariables, styles, props, {
+    context: () => ({ childWidth: childWidth() }),
     variables: {
       "group-align": "align",
-      "group-child-width": (given) => (given.grow ? childWidth() : undefined),
+      "group-child-width": (given) => {
+        if (!given.grow) return undefined;
+        return given.preventGrowOverflow ? childWidth() : "none";
+      },
       "group-gap": "gap",
       "group-justify": "justify",
       "group-wrap": (given) => writtenWrap(given.wrap),

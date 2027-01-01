@@ -11,10 +11,11 @@ const everyStep =
   "the toggle takes every step of the model's state graph, and shows the scheme the model says";
 const pressAgain =
   "a click on the button while the circle grows counts, and the button keeps the focus";
-const beside = "a click beside the button while the circle grows changes nothing";
 const spreads =
   "a press spreads the new scheme from the middle of the button for as long as transitionDuration says";
-const heldOn = "a press that is held until the circle has ended counts";
+const heldAndLetGoBeside =
+  "a press that is held until the circle has ended and let go beside the button changes nothing";
+const secondCircle = "a click counts while a second circle grows that replaced the first";
 const draggedOn =
   "a drag that starts beside the button and ends on it while the circle grows changes nothing";
 const letGoBeside =
@@ -52,11 +53,11 @@ export default skillChecks({
           with: "return false;",
         },
       ],
-      steps: [modelRun("theLastPressWins"), pageRun(page, pressAgain)],
+      steps: [modelRun("theLastPressWins"), pageRun(page, pressAgain), pageRun(replay, everyStep)],
     },
     {
-      name: "a press that is held when the circle ends is lost",
-      why: "The pointer went down on the picture, and the browser gives the press to the button only while the component holds the pointer.",
+      name: "a press that is held when the circle ends is heard no more",
+      why: "The button has captured the pointer, so it would take a press that is let go anywhere on the page.",
       edits: [
         {
           file: kernel,
@@ -64,7 +65,7 @@ export default skillChecks({
           with: "return press.covered;",
         },
       ],
-      steps: [pageRun(page, heldOn)],
+      steps: [pageRun(page, heldAndLetGoBeside)],
     },
     {
       name: "a circle that ended is taken to cover the page",
@@ -100,10 +101,10 @@ export default skillChecks({
           with: "presses.uncover();",
         },
       ],
-      steps: [pageRun(replay, everyStep)],
+      steps: [pageRun(page, secondCircle)],
     },
     {
-      name: "a press anywhere on the page counts",
+      name: "a press that starts beside the button counts",
       why: "Only a press over the button is a press on it.",
       edits: [
         {
@@ -112,7 +113,7 @@ export default skillChecks({
           with: "isOnTheButton ? ",
         },
       ],
-      steps: [pageRun(page, beside)],
+      steps: [pageRun(page, draggedOn)],
     },
     {
       name: "a press that is let go beside the button counts",

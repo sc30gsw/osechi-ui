@@ -119,6 +119,35 @@ test("a press that is let go beside the button while the circle grows changes no
   expect(scheme()).toBe("dark");
 });
 
+test("a press that is held until the circle has ended and let go beside the button changes nothing", async () => {
+  const { button, scheme } = mounted(() => (
+    <ColorSchemeToggle aria-label={buttonName} transitionDuration={aWhile} />
+  ));
+  const { x, y } = inTheMiddleOf(button);
+  await userEvent.click(button);
+  await circleGrows();
+  await commands.holdPointerAt({ x, y });
+  await pageIsStill();
+  await commands.releasePointerAt({ x: x + 200, y: y + 200 });
+  await pageIsStill();
+  expect(scheme()).toBe("dark");
+});
+
+test("a click counts while a second circle grows that replaced the first", async () => {
+  const { button, scheme, saved } = mounted(() => (
+    <ColorSchemeToggle aria-label={buttonName} transitionDuration={aWhile} />
+  ));
+  await userEvent.click(button);
+  await circleGrows();
+  await clickTheCoverOver(button);
+  await expect.poll(scheme).toBe("light");
+  await circleGrows();
+  await clickTheCoverOver(button);
+  await expect.poll(scheme).toBe("dark");
+  await pageIsStill();
+  expect(saved).toEqual(["dark", "light", "dark"]);
+});
+
 test("a click while the circle grows on something that lies over the button changes nothing", async () => {
   const { button, scheme } = mounted(() => (
     <>

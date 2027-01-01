@@ -5,7 +5,8 @@ import { commands, userEvent } from "vite-plus/test/browser";
 import { systemColor } from "#/spec/fixtures.ts";
 import type * as Library from "#/src/index.ts";
 
-const { AppShell, createAppShellResize } = (await import("#/dist/index.js")) as typeof Library;
+const { AppShell, createAppShellResize, OsechiProvider } =
+  (await import("#/dist/index.js")) as typeof Library;
 
 const stylesheet = document.createElement("link");
 stylesheet.rel = "stylesheet";
@@ -273,4 +274,30 @@ test("with forced colours the line of a handle under the pointer is drawn in the
   } finally {
     await commands.emulateForcedColors(false);
   }
+});
+
+test("an AppShell goes beside its content from the width the theme gives its breakpoint", () => {
+  const host = shown(() => (
+    <OsechiProvider theme={{ breakpoints: { sm: "1px", xl: "400em" } }}>
+      <AppShell
+        header={{ height: { base: 40, sm: 60, xl: 90 } }}
+        navbar={{ width: 200, breakpoint: "sm" }}
+        aside={{ width: 150, breakpoint: "xl" }}
+      >
+        <AppShell.Header>Bar</AppShell.Header>
+        <AppShell.Navbar>Files</AppShell.Navbar>
+        <AppShell.Main>Text</AppShell.Main>
+        <AppShell.Aside>Outline</AppShell.Aside>
+      </AppShell>
+    </OsechiProvider>
+  ));
+  const boxOf = (selector: string) => {
+    const part = host.querySelector(selector);
+    if (part === null) throw new Error(`no ${selector}`);
+    return part.getBoundingClientRect();
+  };
+
+  expect(boxOf("header").height).toBe(60);
+  expect(boxOf("nav").width).toBe(200);
+  expect(boxOf("aside").width).toBe(window.innerWidth);
 });

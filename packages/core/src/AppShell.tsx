@@ -258,14 +258,13 @@ export function AppShell(rawProps: AppShellProps) {
   const theme = useTheme();
   const board = () => (props.resize === undefined ? undefined : boardOf(props.resize));
   const placing = () => ({ mode: props.mode, layout: props.layout });
-  const container = createQueryContainer(createUniqueId(), () => ({
-    query: "media",
-    widths: widthsUsed(
+  const container = createQueryContainer(createUniqueId(), () =>
+    widthsUsed(
       theme(),
       [props.padding, props.header?.height, props.footer?.height],
       [props.navbar, props.aside],
     ),
-  }));
+  );
 
   const resizedOr = <Size,>(section: AppShellSectionName, room: string, given: Size) => {
     const size = board()?.shown(section);

@@ -1,6 +1,7 @@
 import { appShellShape } from "#/src/app-shell-shape.stylex.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { ownWidthOf, pixelsOf, type QueryWidth } from "#/src/query-width.ts";
+import type { QueriedWidths } from "#/src/query-container.ts";
 import type { ResponsiveKey } from "#/src/style-prop-table.ts";
 import type { StyleProp } from "#/src/style-props.ts";
 import { breakpointsOf } from "#/src/theme-breakpoints.ts";
@@ -63,7 +64,7 @@ export function widthsUsed(
   theme: OsechiTheme,
   sizes: readonly Sized[],
   sides: readonly (AppShellSide | undefined)[],
-): [key: string, width: string][] {
+): QueriedWidths | undefined {
   const widthAt = widthsIn(theme);
   const keys = [
     ...sizes.flatMap(keysIn),
@@ -71,10 +72,13 @@ export function widthsUsed(
       side === undefined ? [] : [keyOf(side.breakpoint), ...keysIn(side.width)],
     ),
   ];
-  return [...new Set(keys)].flatMap((key): [string, string][] => {
+  const widths = [...new Set(keys)].flatMap((key): [string, string][] => {
     const width = widthAt(key);
     return width === undefined ? [] : [[key, width]];
   });
+  return widths.every(([key]) => ownWidthOf(key) === undefined)
+    ? undefined
+    : { query: "media", widths };
 }
 
 function fromBreakpoint(side: AppShellSide, theme: OsechiTheme): Placed {

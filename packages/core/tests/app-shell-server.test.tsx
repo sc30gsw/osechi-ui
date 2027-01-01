@@ -27,7 +27,23 @@ test("the server draws each section at the size it was given or kept, with the r
 
   expect(html).toMatch(/app-shell-header-(height|offset):\s*calc\(4rem/);
   expect(html).toMatch(/min\(calc\(20rem[^;]*100vw\)/);
-  expect(html).toContain("@media");
   expect(html.match(/role="separator"/g)).toHaveLength(1);
   expect(html).toContain('aria-valuenow="320"');
+});
+
+function stylesDrawnFor(breakpoint: "sm" | 600): string {
+  return renderToString(() => (
+    <AppShell
+      header={{ height: { base: 48, md: 64 } }}
+      navbar={{ width: { base: 200, lg: 300 }, breakpoint }}
+      padding="md"
+    >
+      <AppShell.Main>Your orders</AppShell.Main>
+    </AppShell>
+  ));
+}
+
+test("an AppShell adds rules to the page for a width of its own, and none for a breakpoint of the theme", () => {
+  expect(stylesDrawnFor(600)).toContain("@media (min-width: 600px)");
+  expect(stylesDrawnFor("sm")).not.toContain("<style");
 });

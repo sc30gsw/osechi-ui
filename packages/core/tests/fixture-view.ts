@@ -11,7 +11,7 @@ type Drawn = {
   readonly props: Props;
   readonly carrier?: Exported;
   readonly carrierProps?: Props;
-  readonly within?: Exported;
+  readonly within?: ComponentName;
   readonly standalone?: true;
 };
 
@@ -44,15 +44,20 @@ function around(name: Exported, props: Props, children: () => JSX.Element): JSX.
   });
 }
 
+function within(name: ComponentName, children: () => JSX.Element): JSX.Element {
+  const parent = drawnOf(name).within;
+  return parent === undefined
+    ? children()
+    : within(parent, () => around(parent, drawnOf(parent).props, children));
+}
+
 export function fixtureView(name: ComponentName, given: Props): JSX.Element {
-  const { carrierProps, props, within } = drawnOf(name);
+  const { carrierProps, props } = drawnOf(name);
   const carrier = carrierOf(name);
   const own = () => createComponent(builtComponent(name), { ...props, ...given });
-  const inItsItem = () =>
-    within === undefined ? own() : around(within, drawnOf(within).props, own);
   return carrier === undefined
     ? own()
-    : around(carrier, carrierProps ?? drawnOf(carrier).props, inItsItem);
+    : around(carrier, carrierProps ?? drawnOf(carrier).props, () => within(name, own));
 }
 
 export function inThePage(view: () => JSX.Element): HTMLElement {

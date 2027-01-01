@@ -1771,31 +1771,27 @@ function tabReaches(element: Element): boolean {
   );
 }
 
-function drawsTheRingOfItsInput(html: string): boolean {
+function inputsWithARingAround(html: string): ReadonlySet<number> {
   const elements = elementsOf(html);
   const depths = depthsOf(html);
-  const hasAnInput = (at: number, below: number) => {
-    const end = depths.findIndex((depth, later) => later > at && depth <= depths[at]);
-    return elements
-      .slice(0, end === -1 ? undefined : end)
-      .some(
-        (element, inside) =>
-          inside > at &&
-          depths[inside] === depths[at] + below &&
-          element.tag === "input" &&
-          tabReaches(element),
+  return new Set(
+    elements.flatMap((holder, at) => {
+      const after = depths.findIndex((depth, later) => later > at && depth <= depths[at]);
+      const end = after === -1 ? elements.length : after;
+      const drawn = takesTheFocus.filter(({ className }) =>
+        elements.slice(at, end).some((element) => classesOf(element).includes(className)),
       );
-  };
-  const passed = elements.flatMap((element, at) =>
-    passesTheFocusOn
-      .filter(
-        ({ className, below }) => classesOf(element).includes(className) && hasAnInput(at, below),
-      )
-      .map(({ outline }) => outline),
-  );
-  const classes = new Set(elements.flatMap(classesOf));
-  return takesTheFocus.some(
-    ({ className, outline }) => classes.has(className) && passed.includes(outline),
+      return passesTheFocusOn
+        .filter(
+          ({ className, outline }) =>
+            classesOf(holder).includes(className) && drawn.some((ring) => ring.outline === outline),
+        )
+        .flatMap(({ below }) =>
+          [...depths.keys()].filter(
+            (inside) => inside > at && inside < end && depths[inside] === depths[at] + below,
+          ),
+        );
+    }),
   );
 }
 
@@ -1809,15 +1805,15 @@ test.each(playedComponents)(
       valuesOf(element, "data-field-box").length > 0 &&
       carries(element, alwaysSolid) &&
       carries(element, wideAroundAFocusedField);
+    const ringedInputs = inputsWithARingAround(html);
     const ringed =
-      drawsTheRingOfItsInput(html) ||
-      (ringDrawnBy !== undefined && elementsOf(render(ringDrawnBy)).some(drawsTheRingAroundIt));
+      ringDrawnBy !== undefined && elementsOf(render(ringDrawnBy)).some(drawsTheRingAroundIt);
     const withoutARing = elements
       .filter(
         (element, at) =>
           tabReaches(element) &&
           !drawsTheRing(element, elements[at + 1]) &&
-          !(ringed && element.tag === "input"),
+          !(element.tag === "input" && (ringed || ringedInputs.has(at))),
       )
       .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 

@@ -47,7 +47,7 @@ export function elementCarrying(html: string, className: string): Element {
   return carrying[0];
 }
 
-const tag = /<(\/?)([a-z][a-z0-9-]*)(?:\s[^>]*?)?(\/?)>/g;
+const tag = /<(\/?)([a-z][a-z0-9-]*)(?:\s(?:"[^"]*"|[^">])*?)?(\/?)>/g;
 const voidElements = new Set([
   "area",
   "base",

@@ -50,12 +50,7 @@ function openOnSource(cwd: string, branch: string, fields: string, shape: string
 }
 
 export function headOnSource(cwd: string, branch: string): string | undefined {
-  try {
-    return openOnSource(cwd, branch, "headRefOid", ".[0].headRefOid // empty") || undefined;
-  } catch (error) {
-    process.stderr.write(`TanStack Source could not be read. ${String(error)}\n`);
-    return undefined;
-  }
+  return openOnSource(cwd, branch, "headRefOid", ".[0].headRefOid // empty") || undefined;
 }
 
 export const source: Forge = {

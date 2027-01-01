@@ -1,6 +1,8 @@
 import { field, ghApiJson, ghApiPages, parseRequiredChecks } from "#/scripts/github-api.ts";
 import { headOnSource } from "#/scripts/pull-request-check/forge.ts";
 import {
+  type PullRequest,
+  type SourceCopy,
   describeStatus,
   parseCheckRuns,
   parseOwners,
@@ -9,6 +11,33 @@ import {
 } from "#/scripts/pull-request-status.ts";
 
 const usage = "usage: check-pull-request-status.ts <pull request number>";
+
+function sourceHeadOf({ headRef }: PullRequest): { headSha: string | undefined } | undefined {
+  try {
+    return { headSha: headOnSource(process.cwd(), headRef) };
+  } catch (error) {
+    console.error(String(error));
+    return undefined;
+  }
+}
+
+function holdsOnGithub(pull: PullRequest, older: string): boolean {
+  try {
+    const compared = ghApiJson(`repos/{owner}/{repo}/compare/${older}...${pull.headSha}`);
+    return field(compared, "status") === "ahead";
+  } catch {
+    return false;
+  }
+}
+
+function sourceCopyOf(pull: PullRequest): SourceCopy {
+  const source = sourceHeadOf(pull);
+  if (source === undefined) return { kind: "unread" };
+  const { headSha } = source;
+  if (headSha === undefined) return { kind: "absent" };
+  if (headSha === pull.headSha) return { kind: "same" };
+  return { kind: holdsOnGithub(pull, headSha) ? "behind" : "apart", headSha };
+}
 
 function main(args: readonly string[]): number {
   const [number, ...extra] = args;
@@ -41,13 +70,12 @@ function main(args: readonly string[]): number {
       runs: parseCheckRuns(
         ghApiPages(`repos/{owner}/{repo}/commits/${pull.headSha}/check-runs?per_page=100`),
       ),
-      sourceHead: headOnSource(process.cwd(), pull.headRef),
+      copy: sourceCopyOf(pull),
     });
     const text = describeStatus(status);
-    const canMerge = status.verdict.startsWith("can merge");
-    if (canMerge) console.log(text);
+    if (status.verdict === "can merge") console.log(text);
     else console.error(text);
-    return canMerge ? 0 : 1;
+    return status.verdict === "can merge" ? 0 : 1;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     return 2;

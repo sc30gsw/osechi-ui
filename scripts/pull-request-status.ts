@@ -26,9 +26,13 @@ export type CheckRun = {
   appId: number | undefined;
 };
 
-type Verdict = "can merge" | "can merge on GitHub only" | "pending" | "blocked";
+type Verdict = "can merge" | "pending" | "blocked";
 
-type Status = { verdict: Verdict; head: string; lines: string[] };
+export type SourceCopy =
+  | { kind: "same" | "absent" | "unread" }
+  | { kind: "behind" | "apart"; headSha: string };
+
+type Status = { verdict: Verdict; onGithubOnly: boolean; head: string; lines: string[] };
 
 type Reading = { blockers: string[]; pending: string[]; notes: string[] };
 
@@ -148,18 +152,28 @@ function checkReading(
   return reading;
 }
 
-function sourceReading(pull: PullRequest, sourceHead: string | undefined): Reading {
-  if (pull.state !== "open" || sourceHead === pull.headSha)
-    return { blockers: [], pending: [], notes: [] };
-  const found =
-    sourceHead === undefined
-      ? "TanStack Source showed no open pull request of this branch"
-      : `TanStack Source holds ${sha7(sourceHead)} and GitHub holds ${sha7(pull.headSha)}, so a merge on Source is refused`;
-  return {
-    blockers: [],
-    pending: [],
-    notes: [`${found}. Give the person who merges the link to GitHub.`],
-  };
+function sourceReading(head: string, copy: SourceCopy): Reading {
+  const noted = (note: string): Reading => ({ blockers: [], pending: [], notes: [note] });
+  switch (copy.kind) {
+    case "same":
+      return { blockers: [], pending: [], notes: [] };
+    case "absent":
+      return noted("TanStack Source has no open pull request of this branch.");
+    case "unread":
+      return noted("TanStack Source could not be read, so the commit it holds is not known.");
+    case "behind":
+      return noted(
+        `TanStack Source still holds ${sha7(copy.headSha)}, which is older than ${head}, so it refuses the merge.`,
+      );
+    case "apart":
+      return {
+        blockers: [],
+        pending: [
+          `TanStack Source holds ${sha7(copy.headSha)}, which ${head} on GitHub does not contain. Wait until both hold one commit, then run this again.`,
+        ],
+        notes: [],
+      };
+  }
 }
 
 export function statusOf(input: {
@@ -168,9 +182,9 @@ export function statusOf(input: {
   owners: readonly OwningPullRequest[];
   required: readonly RequiredCheck[];
   runs: readonly CheckRun[];
-  sourceHead: string | undefined;
+  copy: SourceCopy;
 }): Status {
-  const { pull, defaultBranch, owners, required, runs, sourceHead } = input;
+  const { pull, defaultBranch, owners, required, runs, copy } = input;
   const head = sha7(pull.headSha);
   const own: Reading = {
     blockers: [
@@ -185,15 +199,15 @@ export function statusOf(input: {
     own,
     pull.state === "open" ? mergeabilityReading(pull) : { blockers: [], pending: [], notes: [] },
     checkReading(head, required, runs),
-    sourceReading(pull, sourceHead),
+    ...(pull.state === "open" ? [sourceReading(head, copy)] : []),
   ];
   const blockers = readings.flatMap((reading) => reading.blockers);
   const pending = readings.flatMap((reading) => reading.pending);
-  const mergeable = sourceHead === pull.headSha ? "can merge" : "can merge on GitHub only";
   const verdict: Verdict =
-    blockers.length > 0 ? "blocked" : pending.length > 0 ? "pending" : mergeable;
+    blockers.length > 0 ? "blocked" : pending.length > 0 ? "pending" : "can merge";
   return {
     verdict,
+    onGithubOnly: copy.kind !== "same",
     head,
     lines: [
       ...blockers.map((line) => `blocker: ${line}`),
@@ -203,10 +217,9 @@ export function statusOf(input: {
   };
 }
 
-export function describeStatus({ verdict, head, lines }: Status): string {
+export function describeStatus({ verdict, onGithubOnly, head, lines }: Status): string {
   const closing = {
-    "can merge": `CAN MERGE on ${head}.`,
-    "can merge on GitHub only": `CAN MERGE on ${head}, but only on GitHub.`,
+    "can merge": `CAN MERGE on ${head}${onGithubOnly ? ", but only on GitHub" : ""}.`,
     pending: `PENDING on ${head}: this is not a verdict, run it again once the checks report.`,
     blocked: `BLOCKED on ${head}.`,
   }[verdict];

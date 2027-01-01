@@ -6,6 +6,7 @@ import {
   type CheckRun,
   type OwningPullRequest,
   type PullRequest,
+  type SourceCopy,
   describeStatus,
   parseCheckRuns,
   parseOwners,
@@ -56,16 +57,15 @@ function statusFor(overrides: {
   pull?: PullRequest;
   runs?: CheckRun[];
   owners?: OwningPullRequest[];
-  sourceHead?: string | undefined;
+  copy?: SourceCopy;
 }) {
-  const pull = overrides.pull ?? mainPull;
   return statusOf({
-    pull,
+    pull: overrides.pull ?? mainPull,
     defaultBranch: "main",
     owners: overrides.owners ?? [],
     required,
     runs: overrides.runs ?? passing,
-    sourceHead: "sourceHead" in overrides ? overrides.sourceHead : pull.headSha,
+    copy: overrides.copy ?? { kind: "same" },
   });
 }
 
@@ -182,7 +182,7 @@ describe("statusOf", () => {
         owners: [],
         required: [],
         runs: [],
-        sourceHead: mainPull.headSha,
+        copy: { kind: "same" },
       });
       const skipped = passing.map((run) => ({ ...run, conclusion: "skipped" }));
       const neutral = passing.map((run) => ({ ...run, conclusion: "neutral" }));
@@ -326,15 +326,16 @@ describe("statusOf", () => {
 
 describe("the copy on TanStack Source", () => {
   const pull = { ...mainPull, headSha: "9385db16bc107921fbe30232b3e56833395398f9" };
+  const older = "7b46cdde08f5a17dd1fe70fe2760b76b0c47d95c";
 
   test(
     "of #901, which still held an older commit after a push to GitHub, leaves only GitHub to merge on",
     { tags: ["rule:pull-request-status-names-blockers"] },
     () => {
-      const status = statusFor({ pull, sourceHead: "7b46cdde08f5a17dd1fe70fe2760b76b0c47d95c" });
+      const status = statusFor({ pull, copy: { kind: "behind", headSha: older } });
 
       expect(status.lines).toContain(
-        "note: TanStack Source holds 7b46cdd and GitHub holds 9385db1, so a merge on Source is refused. Give the person who merges the link to GitHub.",
+        "note: TanStack Source still holds 7b46cdd, which is older than 9385db1, so it refuses the merge.",
       );
       expect(describeStatus(status).split("\n").at(-1)).toBe(
         "CAN MERGE on 9385db1, but only on GitHub.",
@@ -343,13 +344,27 @@ describe("the copy on TanStack Source", () => {
   );
 
   test(
-    "that is not there leaves only GitHub to merge on, and never hides a blocker",
+    "that holds a commit GitHub does not have yet is pending, so that nobody merges without it",
     { tags: ["rule:pull-request-status-names-blockers"] },
     () => {
-      expect(statusFor({ pull, sourceHead: undefined }).verdict).toBe("can merge on GitHub only");
-      expect(
-        statusFor({ pull: { ...pull, mergeableState: "dirty" }, sourceHead: undefined }).verdict,
-      ).toBe("blocked");
+      const status = statusFor({ pull, copy: { kind: "apart", headSha: older } });
+
+      expect(status.verdict).toBe("pending");
+      expect(status.lines.join("\n")).toContain("which 9385db1 on GitHub does not contain");
+    },
+  );
+
+  test(
+    "never hides a conflict, and is not asked about a merged pull request",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const copy = { kind: "absent" } as const;
+      const merged = { ...pull, state: "merged" } as const;
+
+      expect(statusFor({ pull: { ...pull, mergeableState: "dirty" }, copy }).verdict).toBe(
+        "blocked",
+      );
+      expect(statusFor({ pull: merged, copy }).lines.join("\n")).not.toContain("TanStack Source");
     },
   );
 });
@@ -367,23 +382,23 @@ if (answer === undefined) {
 process.stdout.write(JSON.stringify(answer));
 `;
 
-const srcStandIn = (head: string) => `#!${process.execPath}
+const srcStandIn = (head: string | undefined) => `#!${process.execPath}
 const wanted = "pr list -R owner/repo --head claude/p3-13b-transitions --json headRefOid";
 if (!process.argv.slice(2).join(" ").startsWith(wanted)) process.exit(1);
-process.stdout.write(${JSON.stringify(head)});
+${head === undefined ? "process.exit(1);" : `process.stdout.write(${JSON.stringify(head)});`}
 `;
 
 async function checked(
   answers: Record<string, unknown>,
   args = ["233"],
-  sourceHead: string = pullOnMain.head.sha,
+  source: { head: string | undefined } = { head: pullOnMain.head.sha },
 ) {
   return inTemporaryTree({ answers: JSON.stringify(answers), "bin/.keep": "" }, (root) => {
     const gh = join(root, "bin/gh");
     writeFileSync(gh, ghStandIn(join(root, "answers"), `${gh}.calls`));
     chmodSync(gh, 0o755);
     const src = join(root, "bin/src");
-    writeFileSync(src, srcStandIn(sourceHead));
+    writeFileSync(src, srcStandIn(source.head));
     chmodSync(src, 0o755);
     git(["init", "--quiet"], { cwd: root });
     git(["remote", "add", "source", "https://source.example/@owner/repo.git"], { cwd: root });
@@ -463,17 +478,37 @@ describe("the pull request status check", () => {
     },
   );
 
+  const older = "7b46cdde08f5a17dd1fe70fe2760b76b0c47d95c";
+  const compared = `repos/{owner}/{repo}/compare/${older}...${pullOnMain.head.sha}`;
+
   test.each([
-    { case: "holds another commit", sourceHead: "7b46cdde08f5a17dd1fe70fe2760b76b0c47d95c" },
-    { case: "has no pull request of the branch", sourceHead: "" },
+    { case: "holds an older commit", source: { head: older }, says: "which is older than" },
+    { case: "has no copy", source: { head: "" }, says: "has no open pull request" },
+    { case: "cannot be read", source: { head: undefined }, says: "could not be read" },
   ])(
     "exits 0 and sends the merge to GitHub when TanStack Source $case",
     { tags: ["rule:pull-request-status-names-blockers"] },
-    async ({ sourceHead }) => {
-      const run = await checked(passedAnswers(), ["233"], sourceHead);
+    async ({ source, says }) => {
+      const answers = { ...passedAnswers(), [compared]: { status: "ahead" } };
+      const run = await checked(answers, ["233"], source);
 
       expect(run.status).toBe(0);
+      expect(run.stdout).toContain(says);
       expect(run.stdout).toContain("CAN MERGE on b6838e9, but only on GitHub.");
+    },
+  );
+
+  test.each([
+    { case: "is ahead of GitHub", answer: { [compared]: { status: "behind" } } },
+    { case: "holds a commit GitHub does not know", answer: {} },
+  ])(
+    "exits 1 and waits when TanStack Source $case",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    async ({ answer }) => {
+      const run = await checked({ ...passedAnswers(), ...answer }, ["233"], { head: older });
+
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain("PENDING on b6838e9");
     },
   );
 

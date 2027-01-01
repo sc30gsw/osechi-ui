@@ -37,19 +37,21 @@ function formatOf(matrix: EncodeQRResult["matrix"]) {
   return { level: levelOfIndicator[format >> 3], mask: format & 7 };
 }
 
+function readingOrder(size: number): (readonly [row: number, column: number])[] {
+  const pairs = Array.from({ length: size }, (_, right) => right)
+    .filter((right) => (right > 6 ? right % 2 === 0 : right % 2 === 1))
+    .toReversed();
+  return pairs.flatMap((right, index) =>
+    Array.from({ length: size }, (_, step) => (index % 2 === 0 ? size - 1 - step : step)).flatMap(
+      (row) => [[row, right] as const, [row, right - 1] as const],
+    ),
+  );
+}
+
 function codewordsIn({ matrix, size }: EncodeQRResult, version: QRVersion, mask: number) {
-  const bits: number[] = [];
-  let upwards = true;
-  for (let right = size - 1; right > 0; right -= right === 8 ? 3 : 2) {
-    for (let step = 0; step < size; step += 1) {
-      const row = upwards ? size - 1 - step : step;
-      for (const column of [right, right - 1]) {
-        if (isFunctionModule(size, version, row, column)) continue;
-        bits.push(Number(matrix[row][column]) ^ (flips[mask](row, column) === 0 ? 1 : 0));
-      }
-    }
-    upwards = !upwards;
-  }
+  const bits = readingOrder(size)
+    .filter(([row, column]) => !isFunctionModule(size, version, row, column))
+    .map(([row, column]) => Number(matrix[row][column]) ^ (flips[mask](row, column) === 0 ? 1 : 0));
   return Array.from({ length: Math.floor(bits.length / 8) }, (_, index) =>
     Number.parseInt(bits.slice(index * 8, index * 8 + 8).join(""), 2),
   );
@@ -95,6 +97,38 @@ function blocksOf(codewords: readonly number[], version: QRVersion, level: "L" |
   };
 }
 
+type ReadBits = (width: number) => number;
+
+function digitsIn(read: ReadBits, length: number): string {
+  let text = "";
+  for (let left = length; left > 0; left -= 3) {
+    const digits = Math.min(left, 3);
+    text += String(read(digits * 3 + 1)).padStart(digits, "0");
+  }
+  return text;
+}
+
+function charactersIn(read: ReadBits, length: number): string {
+  let text = "";
+  for (let left = length; left > 1; left -= 2) {
+    const value = read(11);
+    text += alphanumericCharacters[Math.floor(value / 45)] + alphanumericCharacters[value % 45];
+  }
+  return length % 2 === 0 ? text : text + alphanumericCharacters[read(6)];
+}
+
+function wordsIn(read: ReadBits, length: number): string {
+  return new TextDecoder().decode(Uint8Array.from({ length }, () => read(8)));
+}
+
+const modes: Readonly<
+  Record<number, { lengths: readonly number[]; text: (read: ReadBits, length: number) => string }>
+> = {
+  1: { lengths: [10, 12, 14], text: digitsIn },
+  2: { lengths: [9, 11, 13], text: charactersIn },
+  4: { lengths: [8, 16, 16], text: wordsIn },
+};
+
 function textIn(codewords: readonly number[], version: QRVersion): string {
   const bits = codewords.map((codeword) => codeword.toString(2).padStart(8, "0")).join("");
   let at = 0;
@@ -102,29 +136,10 @@ function textIn(codewords: readonly number[], version: QRVersion): string {
     at += width;
     return Number.parseInt(bits.slice(at - width, at) || "0", 2);
   };
-  const widths = version <= 9 ? [10, 9, 8] : version <= 26 ? [12, 11, 16] : [14, 13, 16];
-  const mode = read(4);
-  if (mode === 1) {
-    let text = "";
-    for (let left = read(widths[0]); left > 0; left -= 3) {
-      const digits = Math.min(left, 3);
-      text += String(read(digits * 3 + 1)).padStart(digits, "0");
-    }
-    return text;
-  }
-  if (mode === 2) {
-    let text = "";
-    for (let left = read(widths[1]); left > 0; left -= 2) {
-      const pair = left > 1;
-      const value = read(pair ? 11 : 6);
-      if (pair) text += alphanumericCharacters[Math.floor(value / 45)];
-      text += alphanumericCharacters[value % 45];
-    }
-    return text;
-  }
-  if (mode !== 4) return "";
-  const bytes = Uint8Array.from({ length: read(widths[2]) }, () => read(8));
-  return new TextDecoder().decode(bytes);
+  const mode = modes[read(4)];
+  if (mode === undefined) return "";
+  const size = [9, 26].filter((last) => version > last).length;
+  return mode.text(read, read(mode.lengths[size]));
 }
 
 export function readQR(code: EncodeQRResult) {

@@ -126,7 +126,7 @@ describe("the colour field on a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, colorInputSectionId, component, portals);
-    const { area, button, ink, output, told } = partsOf(playwrightPage(hydrated));
+    const { area, button, ink, keys, output, told } = partsOf(playwrightPage(hydrated));
     const { held, large, pickedOnly, plain, readOnly, rgba } = colorInputNames;
     const of = (image: string, name: string) => ({ image, parts: [ink, button(name)] });
     const toTheMiddle = () => ink.evaluate((node) => node.scrollIntoView({ block: "center" }));
@@ -159,6 +159,8 @@ describe("the colour field on a freshly hydrated page", () => {
     expect(await ink.getAttribute("readonly")).not.toBeNull();
     await ink.click();
     await expect.poll(() => area.isVisible()).toBe(true);
+    await keys.press("Escape");
+    await expect.poll(() => area.count()).toBe(0);
     await button(pickedOnly).click();
 
     await button(readOnly).click();

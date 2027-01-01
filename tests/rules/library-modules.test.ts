@@ -109,6 +109,7 @@ const fixturesFile = "packages/core/tests/fixtures.ts";
 const collectedTableFolders = [
   "packages/core/tests/fixtures",
   "packages/core/tests/font-family",
+  "packages/core/tests/shown-value",
   "tests/rules/shown-defaults",
 ];
 const testDirectory = "tests";

@@ -43,14 +43,14 @@ const dialogInTheMiddle = {
   height: "fit-content",
 } as const;
 
-export function DeleteDialog(props: { locked?: boolean }) {
+export function DeleteDialog(props: { guarded?: boolean }) {
   const behaviour = createBehaviour(dialog, () => ({}));
-  const stopWhenLocked = (event: MouseEvent) => {
-    if (props.locked) event.preventDefault();
+  const stopWhenGuarded = (event: MouseEvent) => {
+    if (props.guarded) event.preventDefault();
   };
   return (
     <>
-      <Button {...behaviour.slot("trigger", { own: { onClick: stopWhenLocked } })}>Delete</Button>
+      <Button {...behaviour.slot("trigger", { own: { onClick: stopWhenGuarded } })}>Delete</Button>
       <Show when={behaviour.present("content")}>
         <Portal>
           <Paper
@@ -133,19 +133,19 @@ export function Star(props: StarProps) {
   );
 }
 
-export function CustomParts(props: { locked?: boolean }) {
+export function CustomParts(props: { guarded?: boolean }) {
   return (
     <Stack align="flex-start">
       <Group>
-        <DeleteDialog locked={props.locked} />
+        <DeleteDialog guarded={props.guarded} />
         <MuteButton />
         <Star p="xs" classes={{ icon: "custom-star-icon" }}>
-          Favourite
+          Star
         </Star>
       </Group>
       <TabsWithHints />
       <Text size="sm">
-        {props.locked ? "Locked: the app stops Delete." : "Unlocked: Delete opens the dialog."}
+        {props.guarded ? "Guarded: the app stops Delete." : "Not guarded: Delete opens the dialog."}
       </Text>
     </Stack>
   );

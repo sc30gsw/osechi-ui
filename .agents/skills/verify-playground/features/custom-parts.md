@@ -4,9 +4,9 @@ An app makes its own parts from `@osechi/core/ui-sdk`. The app installs `@osechi
 
 ## Sub-features
 
-- `Delete`: a dialog of the SDK on `Button` and `Paper`. `Locked` has the app's own handler stop the press.
+- `Delete`: a dialog of the SDK on `Button` and `Paper`. `Guarded` has the app's own handler stop the press.
 - `Mute`: a behaviour that the app writes with `definePrimitive`, on `Button`.
-- `Favourite`: a part with the styles API, made with `createParts` from `@osechi/core/authoring`.
+- `Star`: a part with the styles API, made with `createParts` from `@osechi/core/authoring`.
 - The `Mail` tabs: a tooltip of the SDK on each `Tabs.Tab`.
 
 ## How to get to it (user POV)

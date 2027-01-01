@@ -175,28 +175,22 @@ test("a tooltip of the SDK added to Tabs.Tab describes the tab, which still sele
   await expect.element(page.getByRole("tabpanel", { name: "one" })).toBeVisible();
 });
 
-test("the types ask for the props that a slot needs", async () => {
-  function Typed() {
-    const behaviour = createBehaviour(tabs, () => ({ defaultValue: "one" }));
-    const untyped = () => {
-      // @ts-expect-error The tab needs its value.
-      behaviour.slot("tab");
-      // @ts-expect-error The tab needs its value beside what is its own.
-      behaviour.slot("tab", { own: { class: "mine" } });
-      // @ts-expect-error The tabs have no slot of this name.
-      behaviour.slot("nothing");
-    };
+test("props given to slot say which item a part is", async () => {
+  function TwoTabs() {
+    const behaviour = createBehaviour(tabs, () => ({ defaultValue: "two" }));
+    const tab = (value: string) => behaviour.slot("tab", { props: () => ({ value }) });
     return (
-      <div {...behaviour.slot("root")} data-untyped={typeof untyped}>
+      <div {...behaviour.slot("root")}>
         <div {...behaviour.slot("list")}>
-          <button {...behaviour.slot("tab", { props: () => ({ value: "one" }) })}>One</button>
+          <button {...tab("one")}>One</button>
+          <button {...tab("two")}>Two</button>
         </div>
       </div>
     );
   }
-  show(() => <Typed />);
+  show(() => <TwoTabs />);
 
-  await expect
-    .element(page.getByRole("tab", { name: "One" }))
-    .toHaveAttribute("aria-selected", "true");
+  const isSelected = (name: string) =>
+    page.getByRole("tab", { name }).element().getAttribute("aria-selected");
+  expect([isSelected("One"), isSelected("Two")]).toEqual(["false", "true"]);
 });

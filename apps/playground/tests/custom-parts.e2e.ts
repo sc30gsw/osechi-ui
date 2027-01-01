@@ -36,15 +36,15 @@ describe("parts that an app makes from the ui-sdk entry", () => {
       .poll(() => button("Delete").evaluate((root) => root === document.activeElement))
       .toBe(true);
 
-    await button("Locked").click();
+    await button("Guarded").click();
     const stopped = {
       image: "own-handler",
       parts: [
         button("Delete"),
-        section.getByText("Locked: the app stops Delete.", { exact: true }),
+        section.getByText("Guarded: the app stops Delete.", { exact: true }),
       ],
     };
-    await caption(browser, component, "押す前：Locked にして、アプリが開くのを止める。", stopped);
+    await caption(browser, component, "押す前：Guarded にして、アプリが開くのを止める。", stopped);
     await button("Delete").click();
     expect(await dialog.count()).toBe(0);
     await caption(browser, component, "Delete を押した後：ダイアログは出ない。", stopped);
@@ -57,7 +57,7 @@ describe("parts that an app makes from the ui-sdk entry", () => {
     await focusOn(browser, "custom-parts", component);
     const section = inSection(playwrightPage(hydrated), "custom-parts");
     const mute = section.getByRole("button", { name: "Mute", exact: true });
-    const star = section.getByRole("button", { name: "Favourite", exact: true });
+    const star = section.getByRole("button", { name: "Star", exact: true });
     const pressed = () =>
       Promise.all([mute, star].map((part) => part.getAttribute("aria-pressed")));
 
@@ -67,7 +67,7 @@ describe("parts that an app makes from the ui-sdk entry", () => {
     await mute.click();
     await star.press("Enter");
     await expect.poll(pressed).toEqual(["true", "true"]);
-    await caption(browser, component, "押した後：Mute は青く、Favourite の星は塗られた。", stays);
+    await caption(browser, component, "押した後：Mute は青く、Star の星は塗られた。", stays);
     expect(await star.locator(".custom-star-icon.osechi-Star-icon").textContent()).toBe("★");
   });
 
@@ -88,7 +88,7 @@ describe("parts that an app makes from the ui-sdk entry", () => {
     await expect.poll(() => hint.count()).toBe(1);
     await caption(browser, component, "Sent に乗せた後：説明が出た。", hovered);
 
-    const selected = { image: "tab-selects", parts: [sent, panel] };
+    const selected = { image: "tab-panel", parts: [sent, panel] };
     await caption(browser, component, "押す前：Inbox の中身が出ている。", selected);
     await sent.click();
     await expect.poll(() => panel.textContent()).toBe("Nothing sent yet");

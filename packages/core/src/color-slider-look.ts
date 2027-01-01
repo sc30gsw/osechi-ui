@@ -3,6 +3,7 @@ import { checkerboard } from "#/src/checkerboard.stylex.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
+import { thumbEdge } from "#/src/thumb-edge.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const afterAnotherColorSlider = ":is([data-hue], [data-alpha]) + *";
@@ -55,7 +56,7 @@ export const colorSliderLook = stylex.create({
     borderRadius: "50%",
     borderStyle: "solid",
     borderWidth: "var(--color-slider-border)",
-    boxShadow: tokens["--osechi-shadow-md"],
+    boxShadow: `${thumbEdge.shadow}, ${tokens["--osechi-shadow-md"]}`,
     boxSizing: "border-box",
     cursor: { default: "grab", "[data-dragging]": "grabbing" },
     forcedColorAdjust: "none",

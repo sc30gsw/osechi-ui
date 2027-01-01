@@ -435,3 +435,27 @@ test("an attribute of a target whose name has a handler's name in it reaches the
   using shows = page(() => <TextInput data-testid="field" />, { given: iconOnly });
   expect(shows.get("field").getAttribute("data-icononly")).toBe("yes");
 });
+
+test("a field that is a target inside a Combobox.DropdownTarget leaves the dropdown by the outer element", async () => {
+  using shows = shown(() => {
+    const store = createCombobox({ defaultOpened: true });
+    return (
+      <Combobox store={store} withinPortal={false}>
+        <Combobox.DropdownTarget>
+          <div data-testid="around" style={{ padding: "60px", width: "400px" }}>
+            <Combobox.Target>{kinds.component("field")}</Combobox.Target>
+          </div>
+        </Combobox.DropdownTarget>
+        <Combobox.Dropdown data-testid="dropdown">Fruit</Combobox.Dropdown>
+      </Combobox>
+    );
+  });
+  const edgesOf = (name: string) => {
+    const { left, right } = shows.get(name).getBoundingClientRect();
+    return { left: Math.round(left), right: Math.round(right) };
+  };
+  await expect.poll(() => edgesOf("dropdown")).toEqual(edgesOf("around"));
+  expect(shows.get("dropdown").getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    shows.get("around").getBoundingClientRect().bottom,
+  );
+});

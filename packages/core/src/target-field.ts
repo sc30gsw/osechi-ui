@@ -54,8 +54,8 @@ export function takeOfferedProps(own: () => AnyProps): OfferedProps {
   };
   const ownRef = createMemo(ownFieldRef(own()));
   const ref = createMemo(() => [ownRef(), reached]);
-  createEffect(held, (holds) => {
-    if (holds && field !== undefined) giveRef(given.ref, field);
+  createEffect(held, (holds, heldBefore) => {
+    if (holds && heldBefore === false && field !== undefined) giveRef(given.ref, field);
   });
   const chained = new Map<string, (...given: readonly unknown[]) => void>();
   const chainOf = (name: string) => {

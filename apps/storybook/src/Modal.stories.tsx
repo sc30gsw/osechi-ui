@@ -1,6 +1,7 @@
 import {
   Button,
   Group,
+  createModalCloseGuard,
   Modal,
   ScrollArea,
   type ScrollAreaProps,
@@ -10,6 +11,7 @@ import {
 import { createMediaQuery } from "@osechi/primitives";
 import { createSignal, Repeat } from "solid-js";
 import { ScrollArea as AppScrollArea } from "#/modal-scene.tsx";
+import { asksBeforeItCloses, GuardedNote } from "#/close-guard-scene.tsx";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -53,6 +55,21 @@ export const OpenedAndClosedByItsCloseButton: Story = {
 export const ClosesOnEscape: Story = {
   args: { closeOnEscape: true },
   play: modalPlays.closesOnEscape,
+};
+
+export const AsksAGuardBeforeItCloses: Story = {
+  render: (args) => {
+    const [opened, setOpened] = createSignal(args.opened);
+    return (
+      <>
+        <Button onClick={() => setOpened(true)}>{opener}</Button>
+        <Modal {...args} opened={opened()} onClose={() => setOpened(false)}>
+          <GuardedNote guard={createModalCloseGuard} />
+        </Modal>
+      </>
+    );
+  },
+  play: asksBeforeItCloses,
 };
 
 export const StaysOpenOnEscape: Story = {

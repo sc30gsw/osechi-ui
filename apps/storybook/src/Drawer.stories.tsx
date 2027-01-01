@@ -1,6 +1,7 @@
-import { Button, Drawer, type DrawerProps, TextInput } from "@osechi/core";
+import { Button, createDrawerCloseGuard, Drawer, type DrawerProps, TextInput } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { ScrollArea } from "#/modal-scene.tsx";
+import { asksBeforeItCloses, GuardedNote } from "#/close-guard-scene.tsx";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { drawerPlays, sticks } from "#/drawer-plays.ts";
@@ -45,6 +46,21 @@ export const OpenedAndClosedByItsCloseButton: Story = {
 export const ClosesOnEscape: Story = {
   args: { closeOnEscape: true },
   play: modalPlays.closesOnEscape,
+};
+
+export const AsksAGuardBeforeItCloses: Story = {
+  render: (args) => {
+    const [opened, setOpened] = createSignal(args.opened);
+    return (
+      <>
+        <Button onClick={() => setOpened(true)}>{opener}</Button>
+        <Drawer {...args} opened={opened()} onClose={() => setOpened(false)}>
+          <GuardedNote guard={createDrawerCloseGuard} />
+        </Drawer>
+      </>
+    );
+  },
+  play: asksBeforeItCloses,
 };
 
 export const StaysOpenOnEscape: Story = {

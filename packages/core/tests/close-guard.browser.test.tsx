@@ -1,0 +1,252 @@
+import { createComponent, type JSX, render } from "@solidjs/web";
+import { createSignal, flush, Show } from "solid-js";
+import { expect, test, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import type * as Library from "#/src/index.ts";
+import { portalHost } from "#/tests/portal-host.ts";
+
+const library = (await import("#/dist/index.js")) as typeof Library;
+
+const stylesheet = document.createElement("link");
+stylesheet.rel = "stylesheet";
+stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
+await new Promise((loaded, failed) => {
+  stylesheet.addEventListener("load", loaded);
+  stylesheet.addEventListener("error", () => failed(new Error(`${stylesheet.href} did not load.`)));
+  document.head.append(stylesheet);
+});
+
+const layers = [
+  { name: "Modal", create: library.createModalCloseGuard },
+  { name: "Drawer", create: library.createDrawerCloseGuard },
+] as const;
+
+type Layer = (typeof layers)[number];
+
+function layerOnPage(layer: Layer, children: () => JSX.Element) {
+  const [opened, setOpened] = createSignal(true);
+  const onClose = vi.fn();
+  const host = portalHost();
+  const dispose = render(
+    () =>
+      createComponent(library[layer.name], {
+        get opened() {
+          return opened();
+        },
+        onClose,
+        label: "Editor",
+        size: 200,
+        transitionProps: { duration: 0 },
+        get children() {
+          return children();
+        },
+      } as never),
+    host,
+  );
+  flush();
+  return {
+    onClose,
+    open: (value: boolean) => {
+      setOpened(value);
+      flush();
+    },
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+const settled = () => new Promise((done) => setTimeout(done));
+const named = (name: string) =>
+  [...document.querySelectorAll<HTMLButtonElement>("button")].find(
+    (button) => button.textContent === name || button.ariaLabel === name,
+  );
+const press = (name: string) => {
+  const button = named(name);
+  if (button === undefined) throw new Error(`no button named ${name}`);
+  button.click();
+};
+
+function guarded(layer: Layer, guard?: Library.ModalCloseGuard, name = "Done") {
+  return () => {
+    const close = layer.create(guard);
+    return createComponent(library.Button, { onClick: () => close(), children: name });
+  };
+}
+
+test.each(layers)(
+  "$name: a guard that says no is asked by the close button, Escape, a press outside and the returned function, and keeps it open",
+  async (layer) => {
+    const guard = vi.fn(() => false);
+    using page = layerOnPage(layer, guarded(layer, guard));
+    press("Close");
+    expect(guard).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard("{Escape}");
+    expect(guard).toHaveBeenCalledTimes(2);
+    const at = layer.name === "Modal" ? { x: 3, y: 3 } : { x: innerWidth - 40, y: 3 };
+    await userEvent.click(document.body, { position: at, force: true });
+    expect(guard).toHaveBeenCalledTimes(3);
+    press("Done");
+    expect(guard).toHaveBeenCalledTimes(4);
+    await settled();
+    expect(page.onClose).not.toHaveBeenCalled();
+  },
+);
+
+test.each(layers)(
+  "$name: with no guard, and with one that says yes, each way asks once",
+  async (layer) => {
+    for (const guard of [undefined, () => true, () => Promise.resolve(true)]) {
+      using page = layerOnPage(layer, guarded(layer, guard));
+      press("Done");
+      await expect.poll(() => page.onClose.mock.calls.length).toBe(1);
+      press("Close");
+      await expect.poll(() => page.onClose.mock.calls.length).toBe(2);
+    }
+  },
+);
+
+test("while a promise is open no other guard is asked, and its answer decides", async () => {
+  const [modal] = layers;
+  for (const { answer, closes } of [
+    { answer: true, closes: 1 },
+    { answer: false, closes: 0 },
+  ]) {
+    const { promise, resolve } = Promise.withResolvers<boolean>();
+    const guard = vi.fn(() => promise);
+    using page = layerOnPage(modal, guarded(modal, guard));
+    press("Close");
+    await userEvent.keyboard("{Escape}");
+    press("Done");
+    expect(guard).toHaveBeenCalledTimes(1);
+    expect(page.onClose).not.toHaveBeenCalled();
+    resolve(answer);
+    await settled();
+    expect(page.onClose).toHaveBeenCalledTimes(closes);
+    press("Close");
+    expect(guard).toHaveBeenCalledTimes(2);
+  }
+});
+
+test("a promise that is refused keeps the Modal open and lets it be asked again", async () => {
+  const [modal] = layers;
+  const guard = vi.fn(() => Promise.reject(new Error("offline")));
+  using page = layerOnPage(modal, guarded(modal, guard));
+  press("Close");
+  await settled();
+  press("Close");
+  await settled();
+  expect(guard).toHaveBeenCalledTimes(2);
+  expect(page.onClose).not.toHaveBeenCalled();
+});
+
+test("an answer that lands after the app closed the Modal does nothing", async () => {
+  const [modal] = layers;
+  const { promise, resolve } = Promise.withResolvers<boolean>();
+  const guard = vi.fn(() => promise);
+  using page = layerOnPage(modal, guarded(modal, guard));
+  press("Close");
+  page.open(false);
+  page.open(true);
+  resolve(true);
+  await settled();
+  expect(page.onClose).not.toHaveBeenCalled();
+  await expect.poll(() => named("Close")).toBeDefined();
+  press("Close");
+  expect(guard).toHaveBeenCalledTimes(2);
+});
+
+test("guards are asked in order up to the first that says no, and one that left is not asked", () => {
+  const [modal] = layers;
+  const [there, setThere] = createSignal(true);
+  let firstAllows = false;
+  const first = vi.fn(() => firstAllows);
+  const second = vi.fn(() => false);
+  using page = layerOnPage(modal, () => [
+    createComponent(guarded(modal, first, "First"), {}),
+    createComponent(Show, {
+      get when() {
+        return there();
+      },
+      children: () => createComponent(guarded(modal, second, "Second"), {}),
+    }),
+  ]);
+  press("Close");
+  expect(first).toHaveBeenCalledTimes(1);
+  expect(second).not.toHaveBeenCalled();
+  firstAllows = true;
+  press("Close");
+  expect(second).toHaveBeenCalledTimes(1);
+  expect(page.onClose).not.toHaveBeenCalled();
+  setThere(false);
+  flush();
+  press("Close");
+  expect(second).toHaveBeenCalledTimes(1);
+  expect(page.onClose).toHaveBeenCalledTimes(1);
+});
+
+test("a guard that asks to close from inside itself is asked once", () => {
+  const [modal] = layers;
+  const asked = vi.fn();
+  using page = layerOnPage(modal, () => {
+    const close = modal.create(() => {
+      asked();
+      close();
+      return true;
+    });
+    return "Body";
+  });
+  press("Close");
+  expect(asked).toHaveBeenCalledTimes(1);
+  expect(page.onClose).toHaveBeenCalledTimes(1);
+});
+
+test("one Escape opens the question of a guard and the next one closes only the question", async () => {
+  const [modal] = layers;
+  using page = layerOnPage(modal, () => {
+    const [asks, setAsks] = createSignal(false);
+    let answered: ((allows: boolean) => void) | undefined;
+    modal.create(
+      () =>
+        new Promise<boolean>((resolve) => {
+          answered = resolve;
+          setAsks(true);
+        }),
+    );
+    return createComponent(library.Modal, {
+      label: "Discard changes?",
+      transitionProps: { duration: 0 },
+      get opened() {
+        return asks();
+      },
+      onClose: () => {
+        answered?.(false);
+        setAsks(false);
+      },
+    } as never);
+  });
+  const question = () =>
+    [...document.querySelectorAll("[role=dialog]:popover-open")].some((dialog) =>
+      dialog.textContent.includes("Discard changes?"),
+    );
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(question).toBe(true);
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(question).toBe(false);
+  await settled();
+  expect(page.onClose).not.toHaveBeenCalled();
+});
+
+test("outside a Modal and a Drawer the returned function does nothing", () => {
+  for (const layer of layers) {
+    const guard = vi.fn(() => true);
+    const host = portalHost();
+    const dispose = render(() => createComponent(guarded(layer, guard), {}), host);
+    flush();
+    press("Done");
+    expect(guard).not.toHaveBeenCalled();
+    dispose();
+    host.remove();
+  }
+});

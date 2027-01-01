@@ -1,7 +1,16 @@
 import { type Accessor, createSignal, onCleanup } from "solid-js";
-import { armAt, armedTime, shortPressOn } from "#/src/internal-arm-states.ts";
+import { type Arm, shortPressOn } from "#/src/internal-arm-states.ts";
 
-export type Arm = {
+const doublePressTime = 500;
+
+const armedTime = 3000;
+
+function armAt(armed: number | undefined, now: number): Arm {
+  if (armed === undefined) return "off";
+  return now - armed < doublePressTime ? "fresh" : "ready";
+}
+
+type ArmedPress = {
   /** Whether a short press waits for the second one. */
   readonly isArmed: Accessor<boolean>;
   /** Takes a short press: the first one arms, and a second one confirms. */
@@ -13,7 +22,7 @@ export type Arm = {
 export function createArm(given: {
   readonly takesAPress: () => boolean;
   readonly confirm: () => void;
-}): Arm {
+}): ArmedPress {
   const [armed, setArmed] = createSignal<number | undefined>(undefined);
   let disarming: ReturnType<typeof setTimeout> | undefined;
   const arm = (at: number | undefined) => {

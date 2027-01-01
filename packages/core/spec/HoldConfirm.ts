@@ -236,6 +236,26 @@ const pressEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    says: "once a second press has confirmed, the button waits for no other one: a refused action shows failedLabel, and the next short press shows the hint",
+    about: "prop hint",
+    fixture: button({ failedLabel: "Not deleted" }),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      const onConfirm = vi.fn<() => Promise<never>>(() => Promise.reject(new Error("refused")));
+      await handed(rendered, { onConfirm, onError: () => undefined }, async ({ pass, press }) => {
+        await press();
+        await pass(600);
+        await press();
+        expect(shownText(root), "refused").toBe("Not deleted");
+        await pass(600);
+        await press();
+        expect(shownText(root), "the next short press").toBe(hint);
+        expect(onConfirm).toHaveBeenCalledOnce();
+      });
+    },
+    status: "holds",
+  },
+  {
     says: "the button is described by the hint beside the app's own description, but not while the hint is its name",
     about: "prop hint",
     fixture: button(),
@@ -294,12 +314,15 @@ const statusEntries: HoldConfirmEntry[] = [
       const { root } = rendered;
       const call = Promise.withResolvers<void>();
       const onConfirm = vi.fn<() => Promise<void>>(() => call.promise);
-      await handed(rendered, { onConfirm }, async ({ hold, pass, press }) => {
+      await handed(rendered, { onConfirm }, async ({ hold, pass, pointer, press }) => {
         await hold(1000);
         expect(statusOf(root)).toBe("pending");
         expect([root.ariaBusy, root.ariaDisabled], "busy and disabled").toEqual(["true", "true"]);
         expect(root.matches(":disabled"), "keeps the focus").toBe(false);
-        await hold(1000);
+        pointer("pointerdown");
+        expect(root.hasAttribute("data-holding"), "held while pending").toBe(false);
+        await pass(1000);
+        pointer("pointerup");
         await press();
         expect(onConfirm, "pressed while pending").toHaveBeenCalledOnce();
         call.resolve();

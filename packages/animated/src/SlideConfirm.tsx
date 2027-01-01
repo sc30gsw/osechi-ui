@@ -29,12 +29,7 @@ import { createAction } from "#/src/internal-action.ts";
 import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
 import { createActionWords, type Message } from "#/src/internal-action-words.ts";
 import { createArm } from "#/src/internal-arm.ts";
-import {
-  progressOf,
-  type Slide,
-  slideAfter,
-  type SlideEvent,
-} from "#/src/internal-slide-states.ts";
+import { type Slide, slideAfter, type SlideEvent } from "#/src/internal-slide-states.ts";
 
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const forcedColors = "@media (forced-colors: active)";
@@ -249,7 +244,8 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
     const { rail } = elements;
     if (rail === undefined) return 0;
     const isMirrored = getComputedStyle(rail).direction === "rtl";
-    return progressOf(isMirrored ? -right : right, rail.offsetWidth);
+    const distance = isMirrored ? -right : right;
+    return rail.offsetWidth === 0 ? 0 : Math.min(1, Math.max(0, distance / rail.offsetWidth));
   };
   const handle = createSideDrag(({ isFirst, isLast, isCanceled, right }) => {
     if (isFirst && canSlide()) {

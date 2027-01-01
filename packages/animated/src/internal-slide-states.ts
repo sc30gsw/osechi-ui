@@ -18,30 +18,33 @@ export type SlideStep = {
 /** How far a press may wander and still be a press, in pixels. */
 export const pressSlop = 4;
 
+function isHeld(slide: Slide): boolean {
+  return slide === "pressed" || slide === "sliding";
+}
+
+function afterMove(slide: Slide, distance: number): Slide {
+  return slide === "pressed" && distance >= pressSlop ? "sliding" : slide;
+}
+
+function afterUp(slide: Slide, isAtTheEnd: boolean): SlideStep {
+  if (slide === "sliding") return { slide: "slid", asks: isAtTheEnd ? "confirm" : undefined };
+  return { slide: slide === "pressed" ? "resting" : slide, asks: undefined };
+}
+
 export function slideAfter(slide: Slide, event: SlideEvent): SlideStep {
-  const isHeld = slide === "pressed" || slide === "sliding";
+  const unlessHeld = isHeld(slide) ? slide : "resting";
   switch (event.kind) {
     case "down":
       return { slide: "pressed", asks: undefined };
     case "downBesideTheHandle":
-      return { slide: isHeld ? slide : "resting", asks: undefined };
+      return { slide: unlessHeld, asks: undefined };
     case "move":
-      return {
-        slide: slide === "pressed" && event.distance >= pressSlop ? "sliding" : slide,
-        asks: undefined,
-      };
+      return { slide: afterMove(slide, event.distance), asks: undefined };
     case "up":
-      if (!isHeld) return { slide, asks: undefined };
-      if (slide === "pressed") return { slide: "resting", asks: undefined };
-      return { slide: "slid", asks: event.isAtTheEnd ? "confirm" : undefined };
+      return afterUp(slide, event.isAtTheEnd);
     case "lost":
-      return { slide: isHeld ? "slid" : slide, asks: undefined };
+      return { slide: isHeld(slide) ? "slid" : slide, asks: undefined };
     case "click":
-      return { slide: isHeld ? slide : "resting", asks: slide === "resting" ? "press" : undefined };
+      return { slide: unlessHeld, asks: slide === "resting" ? "press" : undefined };
   }
-}
-
-/** How far along its way a handle is, from 0 to 1. */
-export function progressOf(distance: number, way: number): number {
-  return way <= 0 ? 0 : Math.min(1, Math.max(0, distance / way));
 }

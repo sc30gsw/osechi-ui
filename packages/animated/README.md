@@ -1,32 +1,27 @@
 # @osechi/animated
 
-Components that move as part of what they do, for Osechi UI, for Solid 2.0. They move with CSS alone and need no other library.
+Components for Osechi UI that move as part of what they do, and the frames that show an app in motion.
 
-## Quickstart
-
-From the repository root, with the Vite+ CLI (`vp`). Without a global `vp`, put `pnpm exec` in front of each command.
-
-```bash
-vp install
-vp run -r build
-```
-
-## Styles and peers
-
-A component needs a build with the Solid plugin and two stylesheets, in either order. The first holds the tokens that the second reads.
-
-```ts
+```tsx
 import "@osechi/core/styles.css";
 import "@osechi/animated/styles.css";
+import { DeviceFrame } from "@osechi/animated";
+
+function Preview() {
+  return (
+    <DeviceFrame device="browser" address="example.com" maw={640}>
+      <img src="/first-page.png" alt="The first page of the app" />
+    </DeviceFrame>
+  );
+}
 ```
 
-In a Tailwind v4 app, import `@osechi/core/tailwind.css` and `@osechi/animated/tailwind.css` in their place.
-
-The peers are `@osechi/core`, at the same version as this package, `solid-js` and `@solidjs/web`.
+The page links both stylesheets, in either order.
 
 ## Components
 
-The package exports each component below with its props type, such as `HoldConfirmProps`.
+The package exports each component below with its props type, such as `DeviceFrameProps`.
 
+- `DeviceFrame`, with `DeviceFrameProps`
 - `HoldConfirm`, with `HoldConfirmProps`
 - `SlideConfirm`, with `SlideConfirmProps`

@@ -116,3 +116,25 @@ test("the server writes an open list in place, with its roles, its group's name 
   });
   expect(written.find((element) => element.class === "mine")).not.toHaveProperty("aria-controls");
 });
+
+const targets = {
+  "Combobox.Target": Combobox.Target,
+  "Combobox.EventsTarget": Combobox.EventsTarget,
+  "Combobox.DropdownTarget": Combobox.DropdownTarget,
+};
+
+test.each(Object.entries(targets))(
+  "%s names itself when it is outside a Combobox and when it is given text",
+  (name, Target) => {
+    expect(() =>
+      renderToString(() => <Target>{() => <button type="button">A</button>}</Target>),
+    ).toThrow(name);
+    expect(() =>
+      renderToString(() => (
+        <Combobox>
+          <Target>{"text" as never}</Target>
+        </Combobox>
+      )),
+    ).toThrow(`${name} takes one element`);
+  },
+);

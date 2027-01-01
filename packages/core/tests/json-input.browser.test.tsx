@@ -305,3 +305,53 @@ test("a field that leaves the page while it has the focus raises no error", asyn
   setShown(false);
   await expect.poll(() => host.querySelector("textarea")).toBeNull();
 });
+
+test("a default text with the line ends of Windows is back after a reset, and a new one is then followed", async () => {
+  const [first, setFirst] = createSignal("[\r\n1,\r2]");
+  const { host, area, isMarked } = mounted(() => (
+    <form>
+      <JsonInput label="Settings" defaultValue={first()} />
+    </form>
+  ));
+  await written(area(), "{");
+  await expect.poll(isMarked).toBe(true);
+  host.querySelector("form")?.reset();
+  await expect.poll(isMarked).toBe(false);
+  setFirst("{");
+  flush();
+  expect(isMarked()).toBe(true);
+});
+
+test("text of spaces alone is no error, and a reset of another form leaves the text checked as it is", async () => {
+  const { host, area, isMarked } = mounted(() => (
+    <>
+      <form>
+        <JsonInput label="Settings" defaultValue="{}" />
+      </form>
+      <form data-testid="other" />
+    </>
+  ));
+  await written(area(), "{");
+  await expect.poll(isMarked).toBe(true);
+  area().value = "{}";
+  host.querySelector<HTMLFormElement>("[data-testid=other]")?.reset();
+  await new Promise((resolve) => setTimeout(resolve));
+  flush();
+  expect(isMarked()).toBe(true);
+  await written(area(), "  ");
+  await expect.poll(isMarked).toBe(false);
+});
+
+test("a reset that a handler of the form keeps from the page still clears the error", async () => {
+  const { host, area, isMarked } = mounted(() => (
+    <form>
+      <JsonInput label="Settings" defaultValue="{}" />
+    </form>
+  ));
+  await written(area(), "{");
+  await expect.poll(isMarked).toBe(true);
+  const form = host.querySelector("form") as HTMLFormElement;
+  form.addEventListener("reset", (event) => event.stopPropagation());
+  form.reset();
+  await expect.poll(isMarked).toBe(false);
+});

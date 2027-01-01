@@ -10,6 +10,7 @@ const aDiv = {
 
 const inATour = {
   carrier: "TourRoot",
+  namedInsideOf: "Tour or Tour.Root",
   carrierProps: { active: true, stepsCount: 3, withinPortal: false },
 } as const;
 

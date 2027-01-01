@@ -7,9 +7,9 @@ import {
   type Range,
   rangeInValue,
   readMentions,
-  withPlainNewlines,
 } from "#/src/mention-text.ts";
-import { selectionStateOf } from "#/src/mentions-states.ts";
+import { selectionStateOf } from "#/src/mention-answers.ts";
+import { withPlainNewlines } from "#/src/mention-lines.ts";
 
 const ownType = "application/x-osechi-mentions";
 const markupAttribute = "data-osechi-mentions";

@@ -1,5 +1,6 @@
 import {
   type History,
+  historyFrom,
   type HistoryStep,
   onceCaughtUp,
   onceRemembered,
@@ -60,7 +61,7 @@ export const pause = () => {
 export const write = (text: Text) => {
   if (text === held || at + 1 >= mostKept) return;
   held = text;
-  if (!hasBegun) kept = text;
+  if (!hasBegun) keep(historyFrom(text, 1));
 };
 
 const stepped = (way: "undo" | "redo"): (HistoryStep & { history: History }) | undefined =>

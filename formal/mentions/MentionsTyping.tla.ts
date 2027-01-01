@@ -1,11 +1,18 @@
 import {
   changeIn,
+  createMarkupSerializer,
+  DEFAULT_MENTION_MARKUP,
+  getMentions,
   type MentionText,
   makeTriggerRegex,
   mentionConfigOf,
+  occurrenceOf,
   onceReplaced,
+  placeInPlain,
   queryAt,
+  rangeInValue,
   readMentions,
+  textOfIds,
 } from "#/packages/core/src/mention-text.ts";
 
 type Token = "" | " " | "@" | "J" | "M";
@@ -14,7 +21,7 @@ type Written = `${Token}${Token}${Token}`;
 
 const mention = "@[Jo](j)";
 const longest = 3;
-const configs = [mentionConfigOf({})];
+const configs = [mentionConfigOf({ markup: createMarkupSerializer(DEFAULT_MENTION_MARKUP) })];
 const patterns = [makeTriggerRegex()];
 
 let isTaken!: boolean;
@@ -129,3 +136,35 @@ export const everyMentionIsShownByItsName = () => {
     spans.every(({ inPlain }) => plain.slice(inPlain.start, inPlain.end) === "Jo")
   );
 };
+
+export const everyMentionIsToldWithItsIdAndItsPlaces = () => {
+  const told = read(text).spans.map(occurrenceOf);
+  return (
+    textOfIds(read(text), configs) === text.replaceAll("M", "j") &&
+    told.length === text.split("M").length - 1 &&
+    getMentions(valueOf(text)).every(({ index }, at) => index === told[at].index) &&
+    told.every(
+      ({ id, display, index, plainTextIndex }) =>
+        id === "j" &&
+        display === "Jo" &&
+        valueOf(text).startsWith(mention, index) &&
+        plainOf(text).startsWith("Jo", plainTextIndex) &&
+        plainOf(tokensOf(valueOf(text).slice(0, index))).length === plainTextIndex,
+    )
+  );
+};
+
+const places = [0, 1, 2, 3, 4, 5, 6];
+
+export const aPlaceInAMentionStandsForTheWholeMention = () =>
+  places
+    .filter((place) => place <= plainOf(text).length)
+    .every((place) => {
+      const range = rangeInValue(read(text), { start: place, end: place });
+      const edgeOf = (side: "start" | "end") =>
+        plainOf(text.slice(0, placeOf(text, place, side))).length;
+      return (
+        placeInPlain(read(text), range.start) === edgeOf("start") &&
+        placeInPlain(read(text), range.end) === edgeOf("end")
+      );
+    });

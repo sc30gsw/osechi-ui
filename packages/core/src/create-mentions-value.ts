@@ -10,15 +10,14 @@ import {
   type Range,
   readMentions,
   textOfIds,
-  withPlainNewlines,
 } from "#/src/mention-text.ts";
+import { withPlainNewlines } from "#/src/mention-lines.ts";
+import { type MentionsChangeReasonType, selectionStateOf } from "#/src/mention-answers.ts";
 import {
   type History,
   historyFrom,
-  type MentionsChangeReasonType,
   onceCaughtUp,
   onceRemembered,
-  selectionStateOf,
   stepIn,
 } from "#/src/mentions-states.ts";
 

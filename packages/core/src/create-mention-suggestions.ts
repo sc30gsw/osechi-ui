@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, untrack } from "solid-js";
 import type { MentionItem, MentionProps, MentionResult } from "#/src/mention.ts";
-import { matchable } from "#/src/mentions-states.ts";
+import { matchable } from "#/src/mention-answers.ts";
 
 /** @public */
 export type MentionsFilter = (given: {

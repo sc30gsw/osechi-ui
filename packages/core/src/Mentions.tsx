@@ -31,7 +31,7 @@ import {
 } from "#/src/mention-text.ts";
 import { type FieldFallback, MentionsField } from "#/src/mentions-field.tsx";
 import { MentionsList } from "#/src/mentions-list.tsx";
-import { matchable } from "#/src/mentions-states.ts";
+import { matchable } from "#/src/mention-answers.ts";
 import type { RenderMention } from "#/src/mentions-text-layer.tsx";
 import {
   createParts,

@@ -26,11 +26,11 @@ import {
   type MentionQuery,
   onceReplaced,
   readMentions,
-  withPlainNewlines,
 } from "#/src/mention-text.ts";
 import { oncePasted, withWholeMentions, writeMentions } from "#/src/mentions-clipboard.ts";
 import type { MentionsProps } from "#/src/Mentions.tsx";
-import { answerInTheList, answerToGhost, reasonOf } from "#/src/mentions-states.ts";
+import { answerInTheList, answerToGhost, reasonOf } from "#/src/mention-answers.ts";
+import { withPlainNewlines } from "#/src/mention-lines.ts";
 import { MentionsTextLayer } from "#/src/mentions-text-layer.tsx";
 import { answerEscape } from "#/src/modal-escape.ts";
 import { compiledClass } from "#/src/part-sources.ts";

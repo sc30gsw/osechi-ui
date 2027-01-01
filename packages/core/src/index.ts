@@ -495,5 +495,5 @@ export {
 } from "#/src/mention-text.ts";
 export type { MentionsFilter } from "#/src/create-mention-suggestions.ts";
 export type { MentionsChangePayload, MentionsChangeReason } from "#/src/create-mentions-value.ts";
-export type { MentionSelectionState, MentionsChangeReasonType } from "#/src/mentions-states.ts";
+export type { MentionSelectionState, MentionsChangeReasonType } from "#/src/mention-answers.ts";
 export type { MentionsRenderMentionInput, RenderMention } from "#/src/mentions-text-layer.tsx";

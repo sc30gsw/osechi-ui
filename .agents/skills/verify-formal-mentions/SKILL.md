@@ -20,7 +20,7 @@ Undo shows the text from before the last edit, and redo shows it again. A run of
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/mention-text.ts` | The pure kernel that reads the mentions in a value, finds what an edit changed, puts a text in place of another and finds the trigger before the caret. |
-| `packages/core/src/mentions-states.ts`: `onceRemembered`, `onceCaughtUp`, `stepIn` | The pure kernel of undo and redo. |
+| `packages/core/src/mentions-states.ts` | The pure kernel of undo and redo. |
 | `packages/core/src/create-mentions-value.ts`: `createMentionsValue`, `packages/core/src/mentions-field.tsx`: `MentionsField` | How an event of the field becomes a step, and how the text and the caret are put back. Only the browser replay covers them. |
 | `formal/mentions` | The two models, their chart setups and their views. |
 | `scripts/check-model.ts` | The command that checks each rule, and that a model reaches the starts, the states and the steps its `.chart.ts` gives: 750 states and 4,536 steps for the typing, 474 states and 3,198 steps for the history. |

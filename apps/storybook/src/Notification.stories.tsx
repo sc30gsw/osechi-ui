@@ -225,6 +225,103 @@ export const CloseButtonProps: Story = {
   },
 };
 
+const actionOf = (args: Story["args"]) => args?.actionProps?.onClick;
+
+export const WithAction: Story = {
+  args: {
+    title: "Order cancelled",
+    children: "We sent nothing.",
+    actionProps: { children: "Undo", onClick: fn() },
+    onClose: fn(),
+  },
+  play: async ({ args, canvas }) => {
+    const action = canvas.getByRole("button", { name: "Undo" });
+    const close = canvas.getByRole("button", { name: "Close" });
+    await userEvent.tab();
+    await expect(action).toHaveFocus();
+    await userEvent.tab();
+    await expect(close).toHaveFocus();
+    await userEvent.click(action);
+    await expect(actionOf(args)).toHaveBeenCalledOnce();
+    await expect(args.onClose).not.toHaveBeenCalled();
+    await expect(canvas.getByRole("alert")).toBeVisible();
+  },
+};
+
+export const Undone: Story = {
+  args: { title: "Order cancelled", children: "We sent nothing." },
+  render: (args) => {
+    const [shown, setShown] = createSignal(true);
+    return (
+      <Show when={shown()} fallback="Your order is back in the basket.">
+        <Notification
+          {...args}
+          actionProps={{ children: "Undo", onClick: () => setShown(false) }}
+        />
+      </Show>
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
+    await expect(canvas.queryByRole("alert")).toBeNull();
+    await expect(canvas.getByText("Your order is back in the basket.")).toBeVisible();
+  },
+};
+
+const middleOf = (element: Element) => {
+  const { top, height } = element.getBoundingClientRect();
+  return top + height / 2;
+};
+
+export const LongTextWithAction: Story = {
+  args: {
+    title: "The payment for your order of green tea from Uji went through",
+    children: "You get a letter with the number of the parcel as soon as it leaves our shop.",
+    actionProps: { children: "Receipt" },
+  },
+  play: async ({ canvas }) => {
+    const { right } = canvas.getByRole("alert").getBoundingClientRect();
+    const action = canvas.getByRole("button", { name: "Receipt" });
+    const close = canvas.getByRole("button", { name: "Close" });
+    await expect(action.getBoundingClientRect().right).toBeLessThan(
+      close.getBoundingClientRect().left,
+    );
+    await expect(close.getBoundingClientRect().right).toBeLessThan(right);
+    await expect(middleOf(action)).toBeCloseTo(middleOf(close), 0);
+  },
+};
+
+export const DangerAction: Story = {
+  args: {
+    color: "red",
+    title: "Your card was declined",
+    children: "The order is still open.",
+    actionProps: { children: "Cancel it", color: "red", variant: "light" },
+  },
+  render: (args) => <Notification {...args} icon="!" />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Cancel it" })).toHaveAttribute(
+      "data-variant",
+      "light",
+    );
+  },
+};
+
+export const ActionOnAPhone: Story = {
+  globals: { viewport: { value: "mobile1" } },
+  args: {
+    title: "Order cancelled",
+    children: "We sent nothing.",
+    actionProps: { children: "Undo" },
+  },
+  play: async ({ canvas }) => {
+    const action = canvas.getByRole("button", { name: "Undo" }).getBoundingClientRect();
+    const text = canvas.getByText("We sent nothing.").getBoundingClientRect();
+    await expect(action.top).toBeGreaterThanOrEqual(text.bottom);
+    await expect(action.left).toBeCloseTo(text.left, 0);
+  },
+};
+
 export const LongText: Story = {
   args: {
     w: 280,

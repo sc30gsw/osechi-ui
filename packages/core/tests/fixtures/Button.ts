@@ -3,6 +3,7 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const buttonFixtures = {
   Button: {
+    paintsAColor: true,
     tag: "button",
     booleanAttribute: "disabled",
     takesDisplay: true,

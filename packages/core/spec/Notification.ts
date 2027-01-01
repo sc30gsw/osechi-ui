@@ -24,11 +24,22 @@ const reference = {
     "withBorder",
     "withCloseButton",
     "onClose",
+    "actionProps",
     "closeButtonProps",
     "loaderProps",
     "children",
   ],
-  parts: ["root", "icon", "loader", "body", "title", "description", "closeButton"],
+  parts: [
+    "root",
+    "icon",
+    "loader",
+    "content",
+    "body",
+    "title",
+    "description",
+    "action",
+    "closeButton",
+  ],
   variables: [
     "--notification-radius",
     "--notification-color",
@@ -41,7 +52,7 @@ const reference = {
 
 const partsAtOnce = {
   ...reference,
-  parts: ["root", "icon", "body", "title", "description", "closeButton"],
+  parts: ["root", "icon", "content", "body", "title", "description", "action", "closeButton"],
 } as const satisfies Reference;
 
 const staticClassesId = "Notification.statics.classes";
@@ -56,7 +67,14 @@ const notification = (props: NotificationProps = {}) =>
   fixture("Notification", { title: "Saved", ...props }, "Your profile is up to date.");
 
 const everyPart = (props: Props) =>
-  unbuilt("Notification", { title: "Saved", icon: "i", ...props }, "Your profile is up to date.");
+  unbuilt(
+    "Notification",
+    { title: "Saved", icon: "i", actionProps: { children: "Undo", size: "md" }, ...props },
+    "Your profile is up to date.",
+  );
+
+const withAction = (given: PropsOf<"Button"> = {}, props: NotificationProps = {}) =>
+  notification({ actionProps: { children: "Undo", ...given }, ...props });
 
 const black = "color(srgb-linear 0 0 0)";
 const white = "color(srgb-linear 1 1 1)";
@@ -66,6 +84,8 @@ const icon = { part: "icon" } as const;
 const loader = { part: "loader" } as const;
 const titlePart = { part: "title" } as const;
 const description = { part: "description" } as const;
+const content = { part: "content" } as const;
+const action = { part: "action" } as const;
 const closeButton = { part: "closeButton" } as const;
 const body = { part: "body" } as const;
 
@@ -80,6 +100,13 @@ function noIcon({ root, all }: Rendered, given: string): void {
   expect(root.hasAttribute("data-with-icon"), `data-with-icon, ${given}`).toBe(false);
   expect(drawsLine(root), `the line, ${given}`).toBe(true);
 }
+
+const boxOf = (element: Element) => element.getBoundingClientRect();
+const middleOf = (element: Element) => boxOf(element).top + boxOf(element).height / 2;
+const phone = 390;
+const wide = 1000;
+const longText =
+  "You get a letter with the number of the parcel as soon as it leaves our shop in Uji, and another when it reaches your town.";
 
 const calls: string[] = [];
 
@@ -511,6 +538,180 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Notification.action.label",
+      says: "the children in actionProps are the label of a button between the text and the close button, and without something in them there is no button and the body is a child of the root",
+      about: "prop actionProps",
+      fixture: notification(),
+      assert: ({ root, at, all, update }) => {
+        const text = at(body);
+        for (const given of [undefined, {}, { children: false }, { children: "" }]) {
+          update({ actionProps: given });
+          expect(all(action), `actionProps of ${JSON.stringify(given)}`).toHaveLength(0);
+          expect(all(content), "the content part").toHaveLength(0);
+          expect(at(body).parentElement, "the parent of the body").toBe(root);
+          expect(at(body).hasAttribute("data-with-action"), "data-with-action").toBe(false);
+        }
+        update({ actionProps: { children: "Undo" } });
+        expect(at(action).textContent, "the label").toBe("Undo");
+        expect(at(body), "the same body").toBe(text);
+        expect([...at(content).children], "text, then action").toEqual([text, at(action)]);
+        expect(at(content).nextElementSibling, "then the close button").toBe(at(closeButton));
+        update({ actionProps: undefined });
+        expect(at(body), "the same body after").toBe(text);
+        expect(all(action), "after").toHaveLength(0);
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.click",
+      says: "a click of the action calls onClick of actionProps with the event, does not call onClose, and leaves the Notification to the app",
+      about: "prop actionProps",
+      fixture: withAction(
+        { onClick: (event: MouseEvent) => calls.push(`action(${event.type})`) },
+        recording(),
+      ),
+      assert: ({ root, at }) => {
+        calls.length = 0;
+        at(action).click();
+        expect(calls, "calls").toEqual(["action(click)"]);
+        expect(root.isConnected, "the Notification").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.props",
+      says: "actionProps reach the button over the variant and size it has, and their class and style join its own",
+      about: "prop actionProps",
+      fixture: withAction(),
+      assert: ({ at, classOf, update }) => {
+        expect(at(action).getAttribute("data-variant"), "no variant").toBe("default");
+        expect(at(action).getAttribute("data-size"), "no size").toBe("sm");
+        update({
+          actionProps: {
+            children: "Undo",
+            variant: "filled",
+            size: "lg",
+            class: "given-action",
+            style: { "outline-color": salmon },
+          },
+        });
+        expect(at(action).getAttribute("data-variant"), "variant").toBe("filled");
+        expect(at(action).getAttribute("data-size"), "size").toBe("lg");
+        expect([...at(action).classList], "its classes").toEqual(
+          expect.arrayContaining(["given-action", classOf(action)]),
+        );
+        expect(computed(at(action), "outline-color"), "style").toBe(salmon);
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.theme",
+      says: "actionProps that a theme gives Notification draw the action",
+      about: "prop actionProps",
+      fixture: {
+        ...notification(),
+        provider: {
+          unbuilt: {
+            theme: {
+              components: {
+                Notification: { defaultProps: { actionProps: { children: "Undo" } } },
+              },
+            },
+          },
+        },
+      },
+      assert: ({ at }) => {
+        expect(at(action).textContent, "the label").toBe("Undo");
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.unstyled",
+      says: "unstyled takes the look off the action, and unstyled in actionProps sets it for the action alone",
+      about: "part action",
+      fixture: withAction({}, { unstyled: true }),
+      assert: ({ root, at, update }) => {
+        expect(cornerOf(at(action)), "unstyled").toBe("0px");
+        update({ actionProps: { children: "Undo", unstyled: false } });
+        expect(cornerOf(at(action)), "unstyled but the action").toBe("24px");
+        update({ unstyled: false, actionProps: { children: "Undo", unstyled: true } });
+        expect(cornerOf(at(action)), "the action alone").toBe("0px");
+        expect(computed(root, "display"), "the Notification").toBe("flex");
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.beside",
+      says: "on a wide page the action is after the text and centred with it, 20 pixels before the close button, or at the end without one",
+      about: "part action",
+      fixture: withAction({}, { w: 420 }),
+      assert: async ({ root, at, atWidth, update }) => {
+        await atWidth(wide, () => {
+          const pressed = boxOf(at(action));
+          expect(pressed.left, "after the text").toBeGreaterThan(boxOf(at(body)).right);
+          expect(middleOf(at(action)), "its middle").toBeCloseTo(middleOf(at(body)), 0);
+          expect(middleOf(at(closeButton)), "the close button").toBeCloseTo(
+            middleOf(at(action)),
+            0,
+          );
+          expect(boxOf(at(closeButton)).left - pressed.right, "the gap").toBeCloseTo(20, 0);
+          update({ withCloseButton: false });
+          expect(boxOf(root).right - boxOf(at(action)).right, "the end").toBeCloseTo(12, 0);
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.under",
+      says: "on a phone the action is under the text, in line with the title and as wide as its label, and the close button stays at the end",
+      about: "part content",
+      fixture: withAction({}, { icon: "i" }),
+      assert: async ({ root, at, atWidth }) => {
+        await atWidth(phone, () => {
+          const pressed = boxOf(at(action));
+          expect(pressed.top, "under the text").toBeGreaterThanOrEqual(boxOf(at(body)).bottom);
+          expect(pressed.left, "in line with the title").toBeCloseTo(boxOf(at(titlePart)).left, 0);
+          expect(pressed.width, "its width").toBeLessThan(boxOf(at(body)).width / 2);
+          expect(boxOf(root).right - boxOf(at(closeButton)).right, "the end").toBeCloseTo(12, 0);
+          expect(middleOf(at(closeButton)), "its middle").toBeCloseTo(middleOf(root), 0);
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.narrow",
+      says: "a Notification with no room for 10rem of text beside the action has the action under the text on a wide page too",
+      about: "part content",
+      fixture: withAction({}, { w: 300 }),
+      assert: async ({ at, atWidth }) => {
+        await atWidth(wide, () => {
+          expect(boxOf(at(action)).top, "under the text").toBeGreaterThanOrEqual(
+            boxOf(at(body)).bottom,
+          );
+          expect(boxOf(at(body)).width, "the text").toBeGreaterThan(160);
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.long-text",
+      says: "a long text wraps, and the action and the close button stay inside the Notification",
+      about: "part action",
+      fixture: withAction({}, { w: 420, title: longText }),
+      assert: async ({ root, at, atWidth }) => {
+        for (const width of [wide, phone]) {
+          await atWidth(width, () => {
+            const outer = boxOf(root);
+            for (const part of [action, closeButton]) {
+              expect(boxOf(at(part)).right, `${part.part} at ${width}`).toBeLessThan(outer.right);
+            }
+            expect(boxOf(at(titlePart)).height, `lines at ${width}`).toBeGreaterThan(40);
+          });
+        }
+      },
+      status: "holds",
+    },
+    {
       id: "Notification.variant.icon",
       says: "the icon stands on the solid colour with filled, on a tint of it with light and on nothing with transparent, in three different looks, and an unlisted variant is filled",
       about: "prop variant",
@@ -732,9 +933,9 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Notification.unstyled.parts",
-      says: "unstyled takes the look off the loader and the close button too, and every part keeps its stable class",
+      says: "unstyled takes the look off the loader, the action and the close button too, and every part keeps its stable class",
       about: "every part",
-      fixture: notification({ unstyled: true, loading: true }),
+      fixture: withAction({}, { unstyled: true, loading: true }),
       assert: ({ root, at, classOf }) => {
         const animated = root.getAnimations({ subtree: true });
         expect(animated, "what moves").toHaveLength(0);

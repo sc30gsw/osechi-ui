@@ -1,5 +1,5 @@
 import { Notification, Stack } from "@osechi/core";
-import { Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
@@ -14,6 +14,7 @@ const toggles = [
   "Border",
   "Small radius",
   "Close button",
+  "Action",
   "Closed",
 ] as const;
 
@@ -27,6 +28,11 @@ function TeaIcon() {
 
 export function NotificationSection() {
   const { has, flip } = createToggles<(typeof toggles)[number]>(["Title", "Close button"]);
+  const [undone, setUndone] = createSignal(false);
+  const leave = (withUndo: boolean) => {
+    setUndone(withUndo);
+    flip("Closed");
+  };
   const variant = () => {
     if (has("Light icon")) return "light";
     return has("Bare icon") ? "transparent" : undefined;
@@ -35,7 +41,10 @@ export function NotificationSection() {
     <section id="notification" aria-label="Notification">
       <h2>Notification</h2>
       <Stack p="md" mih="8rem" maw="28rem" justify="center">
-        <Show when={!has("Closed")}>
+        <Show
+          when={!has("Closed")}
+          fallback={undone() ? "Your order is back in the basket." : undefined}
+        >
           <Notification
             ref={refOf("Notification")}
             data-testid="notification-live"
@@ -48,8 +57,12 @@ export function NotificationSection() {
             withBorder={has("Border")}
             radius={has("Small radius") ? "sm" : undefined}
             withCloseButton={has("Close button")}
+            actionProps={{
+              children: has("Action") ? "Undo the order" : undefined,
+              onClick: () => leave(true),
+            }}
             closeButtonProps={{ "aria-label": "Hide the message" }}
-            onClose={() => flip("Closed")}
+            onClose={() => leave(false)}
           >
             It arrives in Kyoto tomorrow morning.
           </Notification>

@@ -316,7 +316,11 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
   const classes = classesOf(element).filter(
     (found) =>
       (drawer === undefined ||
-        !(writesItsVariable(drawer.component, found) || stylePropClasses.has(found))) &&
+        !(
+          writesItsVariable(drawer.component, found) ||
+          paintsItsColour(drawer.component, found) ||
+          stylePropClasses.has(found)
+        )) &&
       (wrapped === undefined ||
         !(
           writesItsVariable(wrapped, found) ||

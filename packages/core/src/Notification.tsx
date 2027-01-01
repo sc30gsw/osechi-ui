@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, createMemo, Show } from "solid-js";
+import { Button, type ButtonProps } from "#/src/Button.tsx";
 import { callHandler } from "#/src/call-handler.ts";
 import { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
@@ -26,6 +27,8 @@ import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
 const transparent = '[data-variant="transparent"]';
+const phone = "@media (max-width: 39.99rem)";
+const finger = "@media (pointer: coarse)";
 
 const styles = stylex.create({
   root: {
@@ -81,9 +84,20 @@ const styles = stylex.create({
   loader: {
     flexShrink: 0,
   },
-  body: {
+  content: {
+    alignItems: "center",
+    columnGap: tokens["--osechi-spacing-sm"],
     display: "flex",
     flexBasis: 0,
+    flexGrow: 1,
+    flexWrap: "wrap",
+    marginInlineEnd: { default: tokens["--osechi-spacing-xs"], ":last-child": 0 },
+    minWidth: 0,
+    rowGap: tokens["--osechi-spacing-xs"],
+  },
+  body: {
+    display: "flex",
+    flexBasis: { default: 0, "[data-with-action]": { default: "10rem", [phone]: "100%" } },
     flexDirection: "column",
     flexGrow: 1,
     gap: "0.125rem",
@@ -103,6 +117,13 @@ const styles = stylex.create({
     display: { default: null, ":empty": "none" },
     overflow: "hidden",
     textOverflow: "ellipsis",
+  },
+  action: {
+    "::after": {
+      content: { default: null, [finger]: '""' },
+      inset: "min(0px, (100% - 2.5rem) / 2)",
+      position: "absolute",
+    },
   },
   closeButton: {
     backgroundColor: {
@@ -148,6 +169,8 @@ export type NotificationProps = ElementProps<
     onClose?: () => void;
     /** Without an `aria-label` here, or with a blank one, the button is named by the `aria-label` the theme gives `CloseButton`, or `Close`. */
     closeButtonProps?: CloseButtonProps;
+    /** The props of a `Button` beside the text, whose `children` is its label. Without a label there is no button. Its `onClick` does not call `onClose`, and the notification stays on the page until the app removes it. */
+    actionProps?: ButtonProps;
     /** The `Loader` takes the notification's colour, except with `unstyled`, unless `color` is given here or in the theme's `defaultProps` of `Loader`. */
     loaderProps?: LoaderProps;
   }
@@ -166,6 +189,9 @@ export function Notification(rawProps: NotificationProps) {
   const icon = children(() => props.icon);
   const hasTitle = () => rendersSomething(title());
   const hasIcon = () => rendersSomething(icon());
+  const actionProps = createMemo(() => props.actionProps, { lazy: true });
+  const actionLabel = children(() => actionProps()?.children);
+  const hasAction = () => rendersSomething(actionLabel());
   const closeButtonProps = createMemo(() => props.closeButtonProps, { lazy: true });
   const loaderProps = createMemo(() => props.loaderProps, { lazy: true });
   const loaderColor = (): LoaderProps["color"] => {
@@ -184,10 +210,11 @@ export function Notification(rawProps: NotificationProps) {
       "withBorder",
       "withCloseButton",
       "onClose",
+      "actionProps",
       "closeButtonProps",
       "loaderProps",
     ],
-    drawnByComponents: ["loader", "closeButton"],
+    drawnByComponents: ["loader", "action", "closeButton"],
     variables: { "notification-radius": "radius" },
     color: { variants: variantsOfNotification, default: unlistedVariant } satisfies ColorOption,
     mod: () => ({
@@ -205,6 +232,16 @@ export function Notification(rawProps: NotificationProps) {
       }),
     },
   });
+  const body = (
+    <div {...part("body")} data-with-action={hasAction() ? "" : undefined}>
+      <Show when={hasTitle()}>
+        <div {...part("title")}>{title()}</div>
+      </Show>
+      <div {...part("description")} data-with-title={hasTitle() ? "" : undefined}>
+        {props.children}
+      </div>
+    </div>
+  );
   return (
     <div {...root}>
       <Show
@@ -223,14 +260,19 @@ export function Notification(rawProps: NotificationProps) {
           color={loaderColor()}
         />
       </Show>
-      <div {...part("body")}>
-        <Show when={hasTitle()}>
-          <div {...part("title")}>{title()}</div>
-        </Show>
-        <div {...part("description")} data-with-title={hasTitle() ? "" : undefined}>
-          {props.children}
+      <Show when={hasAction()} fallback={body}>
+        <div {...part("content")}>
+          {body}
+          <Button
+            unstyled={props.unstyled}
+            variant="default"
+            size="sm"
+            {...part("action", () => actionProps())}
+          >
+            {actionLabel()}
+          </Button>
         </div>
-      </div>
+      </Show>
       <Show when={props.withCloseButton}>
         <CloseButton
           unstyled={props.unstyled}
@@ -252,9 +294,11 @@ Notification.classes = {
   root: stableClass("Notification", "root"),
   icon: stableClass("Notification", "icon"),
   loader: stableClass("Notification", "loader"),
+  content: stableClass("Notification", "content"),
   body: stableClass("Notification", "body"),
   title: stableClass("Notification", "title"),
   description: stableClass("Notification", "description"),
+  action: stableClass("Notification", "action"),
   closeButton: stableClass("Notification", "closeButton"),
 };
 Notification.extend = extend<NotificationProps>;

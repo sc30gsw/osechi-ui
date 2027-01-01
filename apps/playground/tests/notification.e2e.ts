@@ -131,4 +131,75 @@ describe("Notification in a freshly hydrated page", () => {
     expect(await close.count()).toBe(0);
     await flip("Close button");
   });
+
+  test("an action stands beside the message or under it on a phone, and tells the app by the mouse and by the keyboard", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "notification", component);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, "notification");
+    const message = section.getByTestId("notification-live");
+    const body = message.locator(".osechi-Notification-body");
+    const action = message.getByRole("button", { name: "Undo the order", exact: true });
+    const close = message.getByRole("button", { name: "Hide the message", exact: true });
+    const told = section.getByText("Your order is back in the basket.", { exact: true });
+    const flip = (name: string) => section.getByRole("button", { name, exact: true }).click();
+    const placeOf = (part: typeof action) =>
+      part.evaluate((element) => {
+        const { left, right, top, bottom } = element.getBoundingClientRect();
+        return { left, right, top, bottom };
+      });
+
+    const added = { image: "action", parts: [message] };
+    await caption(browser, component, "actionProps の前：文と×だけがある。", added);
+    await flip("Action");
+    await caption(browser, component, "actionProps の後：文と×の間にボタンが出た。", added);
+    expect((await placeOf(action)).left).toBeGreaterThan((await placeOf(body)).right);
+    expect((await placeOf(action)).right).toBeLessThan((await placeOf(close)).left);
+
+    await caption(browser, component, "ボタンを押す前：お知らせが出ている。", {
+      image: "press-the-action",
+      parts: [action],
+    });
+    await action.click();
+    expect(await message.count()).toBe(0);
+    expect(await told.count()).toBe(1);
+    await caption(browser, component, "ボタンを押した後：アプリが取り消し、お知らせを消した。", {
+      image: "press-the-action",
+      parts: [told],
+    });
+    await flip("Closed");
+    expect(await told.count()).toBe(0);
+
+    await action.focus();
+    await page.keyboard.press("Tab");
+    expect(await close.evaluate((element) => element === document.activeElement)).toBe(true);
+    await action.focus();
+    await caption(browser, component, "キーでボタンを選んだところ：まだ出ている。", {
+      image: "press-enter-on-the-action",
+      parts: [action],
+    });
+    await page.keyboard.press("Enter");
+    expect(await message.count()).toBe(0);
+    expect(await told.count()).toBe(1);
+    await caption(browser, component, "Enter キーを押した後：アプリが取り消し、消えた。", {
+      image: "press-enter-on-the-action",
+      parts: [told],
+    });
+    await flip("Closed");
+
+    const narrowed = { image: "action-on-a-phone", parts: [action] };
+    await caption(browser, component, "広い画面：ボタンは文の右にある。", narrowed);
+    await browser.setViewport({ width: 390, height: 800 });
+    await caption(browser, component, "電話の幅にした後：ボタンは文の下にある。", narrowed);
+    const [pressed, text, cross] = [
+      await placeOf(action),
+      await placeOf(body),
+      await placeOf(close),
+    ];
+    expect(pressed.top).toBeGreaterThanOrEqual(text.bottom);
+    expect(Math.round(pressed.left)).toBe(Math.round(text.left));
+    expect(cross.left).toBeGreaterThan(text.right);
+  });
 });

@@ -198,3 +198,21 @@ test("on a touch screen, a control whose text takes three lines keeps its height
   expect(whole).toBeGreaterThan(60);
   expect(await heightIn(40)).toBe(whole);
 });
+
+const { Notification } = library;
+
+test.for(["xs", "sm"] as const)(
+  "on a touch screen, the action of a Notification of size %s takes a press over at least 40 pixels each way",
+  async (size) => {
+    const host = mounted(() => (
+      <Notification title="Conversation deleted" actionProps={{ children: "OK", size }} />
+    ));
+    const { width, height } = await commands.pressAreaOnATouchScreen(
+      pageOf(host.innerHTML),
+      ".osechi-Notification-action",
+    );
+
+    expect(width).toBeGreaterThanOrEqual(40);
+    expect(height).toBeGreaterThanOrEqual(40);
+  },
+);

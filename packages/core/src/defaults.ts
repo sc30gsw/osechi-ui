@@ -39,6 +39,8 @@ export type ElementKey =
   | "bottomSection"
   | "bullet"
   | "children"
+  | "completedIcon"
+  | "progressIcon"
   | "chevron"
   | "cite"
   | "description"
@@ -52,6 +54,7 @@ export type ElementKey =
   | "label"
   | "leftSection"
   | "legend"
+  | "logo"
   | "maxDisplayedValuesContent"
   | "nothingFoundMessage"
   | "offLabel"
@@ -79,6 +82,8 @@ const unfilled = {
   bottomSection: true,
   bullet: true,
   children: true,
+  completedIcon: true,
+  progressIcon: true,
   cite: "text",
   description: true,
   error: true,
@@ -91,6 +96,7 @@ const unfilled = {
   label: true,
   leftSection: true,
   legend: true,
+  logo: true,
   maxDisplayedValuesContent: true,
   nothingFoundMessage: true,
   offLabel: true,

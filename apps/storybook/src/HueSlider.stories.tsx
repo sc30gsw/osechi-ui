@@ -88,6 +88,13 @@ export const Sizes: Story = {
   },
 };
 
+export const Thick: Story = {
+  args: { look: "thick" },
+  play: async ({ canvas }) => {
+    await expect(sliderIn(canvas)).toHaveAttribute("data-look", "thick");
+  },
+};
+
 export const Thin: Story = {
   args: { look: "thin" },
   play: async ({ canvas }) => {

@@ -267,8 +267,8 @@ export function Notification(rawProps: NotificationProps) {
           <Button
             {...part("action", () => actionProps())}
             unstyled={actionProps()?.unstyled ?? props.unstyled}
-            variant={actionProps()?.variant ?? "default"}
-            size={actionProps()?.size ?? "sm"}
+            variant={[actionProps()?.variant, "default" as const].find(isGiven)}
+            size={[actionProps()?.size, "sm" as const].find(isGiven)}
           >
             {actionLabel()}
           </Button>

@@ -16,7 +16,7 @@ import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createEffect, createMemo, Show, untrack } from "solid-js";
 import { isHeld, isTypedInto, jumpOf } from "#/src/internal-arrows.ts";
-import { asPress } from "#/src/internal-staged-value.ts";
+import { inOnePress } from "#/src/internal-staged-value.ts";
 import { defaultShownDate } from "#/src/internal-bounds.ts";
 import {
   calendarAfter,
@@ -144,8 +144,10 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
       props[turnHandlers[turned.to][turned.period]]?.(nextDate);
     }
     const held = untrack(controller);
-    if (nextDate !== undefined) asPress(held.setDate)(nextDate);
-    if (nextLevel !== undefined) asPress(held.setLevel)(nextLevel);
+    inOnePress(() => {
+      if (nextDate !== undefined) held.setDate(nextDate);
+      if (nextLevel !== undefined) held.setLevel(nextLevel);
+    });
   }
   const take = (event: CalendarEvent) => {
     const request = calendarAfter({ level: level(), date: date() }, event, {

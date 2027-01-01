@@ -4,7 +4,7 @@ import {
   createCalendar,
   type CreateCalendarOptions,
 } from "#/src/create-calendar.ts";
-import { asPress, createStagedValue, withPress } from "#/src/internal-staged-value.ts";
+import { createStagedValue } from "#/src/internal-staged-value.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { CalendarLevel, DateStringValue } from "#/src/types.ts";
 
@@ -65,45 +65,41 @@ export function createPickerInput(
   const inputs = new Set<RegisteredPickerInput>();
   const input = () => [...inputs].at(-1);
   let showsTheValue = false;
-  const goToTheValue = (isPress = false) => {
-    const setDate = asPress(calendar.setDate, isPress);
-    const setLevel = asPress(calendar.setLevel, isPress);
+  const goToTheValue = () => {
     const heldDate = options.date?.();
     const heldLevel = options.level?.();
     if (heldDate === undefined) {
       const date =
         input()?.valueDate ?? toDateString(options.defaultDate) ?? input()?.fallbackDate ?? null;
-      if (date !== null && date !== calendar.getDate()) setDate(date);
+      if (date !== null && date !== calendar.getDate()) calendar.setDate(date);
     }
     if (heldLevel === undefined && calendar.getLevel() !== levelAtFirst()) {
-      setLevel(levelAtFirst());
+      calendar.setLevel(levelAtFirst());
     }
   };
-  const openDropdown = (isPress = false) =>
+  const openDropdown = () =>
     untrack(() => {
       if (opened.latest() || input()?.disabled) return;
-      goToTheValue(isPress);
+      goToTheValue();
       showsTheValue = true;
-      asPress(opened.ask, isPress)(true);
+      opened.ask(true);
     });
-  const closeDropdown = (isPress = false) => {
+  const closeDropdown = () => {
     if (!opened.latest()) return;
     showsTheValue = false;
-    asPress(opened.ask, isPress)(false);
+    opened.ask(false);
   };
-  const setDropdownOpened = withPress<boolean>((next, isPress) =>
-    next ? openDropdown(isPress) : closeDropdown(isPress),
-  );
+  const setDropdownOpened = (next: boolean) => (next ? openDropdown() : closeDropdown());
   return {
     ...calendar,
     isDropdownOpened: opened.value,
-    openDropdown: () => openDropdown(),
-    closeDropdown: () => closeDropdown(),
+    openDropdown,
+    closeDropdown,
     setDropdownOpened,
     toggleDropdown: () => setDropdownOpened(!opened.latest()),
     registerCalendar: (drawn) => {
       const leave = calendar.registerCalendar(drawn);
-      if (!showsTheValue) untrack(() => goToTheValue());
+      if (!showsTheValue) untrack(goToTheValue);
       showsTheValue = false;
       return leave;
     },

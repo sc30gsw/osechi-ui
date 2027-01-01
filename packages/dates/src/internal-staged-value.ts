@@ -2,31 +2,39 @@ import { createHeldValue, landUserPress } from "@osechi/core/authoring";
 import { untrack } from "solid-js";
 
 type Staged<T> = { readonly over: T; readonly value: T };
-type Ask<T> = (next: T) => void;
 
-const asksOfAPress = new WeakMap<object, unknown>();
+const pressesUnderWay: (() => void)[][] = [];
 
-export function withPress<T>(ask: (next: T, isPress: boolean) => void): Ask<T> {
-  const asked: Ask<T> = (next) => ask(next, false);
-  const pressed: Ask<T> = (next) => ask(next, true);
-  asksOfAPress.set(asked, pressed);
-  return asked;
-}
-
-export function asPress<T>(ask: Ask<T>, isPress = true): Ask<T> {
-  return (isPress ? (asksOfAPress.get(ask) as Ask<T> | undefined) : undefined) ?? ask;
+export function inOnePress(ask: () => void, lands: () => boolean = () => true): void {
+  if (pressesUnderWay.length > 0) {
+    untrack(ask);
+    return;
+  }
+  landUserPress();
+  const tellings: (() => void)[] = [];
+  pressesUnderWay.push(tellings);
+  try {
+    untrack(ask);
+  } finally {
+    pressesUnderWay.pop();
+  }
+  if (untrack(lands)) landUserPress();
+  for (const tell of tellings) tell();
 }
 
 export function createStagedValue<T>(options: Parameters<typeof createHeldValue<T>>[0]) {
-  let isPressed = false;
+  let changes = 0;
   const [value, setValue, controlled] = createHeldValue<T>({
     ...options,
     onChange: (next) => {
-      if (isPressed && !untrack(controlled)) {
-        isPressed = false;
-        landUserPress();
-      }
-      options.onChange?.(next);
+      changes += 1;
+      const change = changes;
+      const tell = () => {
+        if (change === changes) options.onChange?.(next);
+      };
+      const tellings = pressesUnderWay.at(-1);
+      if (tellings) tellings.push(tell);
+      else tell();
     },
   });
   let staged: Staged<T> | undefined;
@@ -37,11 +45,9 @@ export function createStagedValue<T>(options: Parameters<typeof createHeldValue<
       const shown = untrack(value);
       return staged?.over === shown && !untrack(controlled) ? staged.value : shown;
     },
-    ask: withPress<T>((next, isPress) => {
+    ask: (next: T) => {
       staged = untrack(controlled) ? undefined : { over: untrack(value), value: next };
-      isPressed = isPress;
       setValue(next);
-      isPressed = false;
-    }),
+    },
   };
 }

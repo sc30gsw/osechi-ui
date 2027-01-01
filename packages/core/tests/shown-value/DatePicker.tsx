@@ -16,6 +16,8 @@ const pressedDays = (target: HTMLElement) =>
   [...target.querySelectorAll('[aria-pressed="true"]')].map(({ textContent }) => textContent);
 const pickDay = (target: HTMLElement, round: number) =>
   userEvent.click(target.querySelector(dayNamed(String(9 + round))) as HTMLElement);
+const turnThePage = (target: HTMLElement) =>
+  userEvent.click(target.querySelector('[aria-label="Next month"]') as HTMLElement);
 
 export const datePickerShownValue = {
   DatePicker: {
@@ -42,9 +44,61 @@ export const datePickerShownValue = {
           onDateChange={changed}
         />
       )),
-      act: (target) =>
-        userEvent.click(target.querySelector('[aria-label="Next month"]') as HTMLElement),
+      act: turnThePage,
       state: (target) => target.textContent,
+    },
+    "the page, when the load starts as it turns": {
+      view: holding("2026-04-01", ({ given, changed }) => (
+        <DatePicker
+          data-testid="target"
+          date={given()}
+          defaultDate="2026-04-01"
+          nextLabel="Next month"
+          onNextMonth={changed}
+        />
+      )),
+      act: turnThePage,
+      state: (target) => target.textContent,
+    },
+    "the month pressed in the list of months": {
+      view: holding("2026-04-01", ({ given, changed }) => (
+        <DatePicker
+          data-testid="target"
+          date={given()}
+          defaultDate="2026-04-01"
+          defaultLevel="year"
+          onDateChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        userEvent.click(
+          round % 2 === 1
+            ? (target.querySelectorAll("table button")[round + 3] as HTMLElement)
+            : (target.querySelector("[data-level-control]") as HTMLElement),
+        ),
+      state: (target) => target.textContent,
+    },
+    "the day of a preset": {
+      view: holding("2026-04-01", ({ given, changed }) => (
+        <DatePicker
+          data-testid="target"
+          date={given()}
+          defaultDate="2026-04-01"
+          presets={[5, 6, 7, 8].map((month) => ({
+            label: `Preset ${month}`,
+            value: `2026-0${month}-1${month}`,
+          }))}
+          onDateChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        userEvent.click(
+          [...document.querySelectorAll<HTMLElement>("button")].find(
+            ({ textContent }) => textContent === `Preset ${round + 4}`,
+          ) ?? target,
+        ),
+      state: pressedDays,
+      last: ["18"],
     },
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: Cases };

@@ -5,7 +5,7 @@ import type { PickerSettings } from "#/src/internal-picker-settings.ts";
 import { createHeldDates } from "#/src/internal-held-dates.ts";
 import { datesOf, type WriteDate } from "#/src/internal-selected-dates.ts";
 import { type Selection, selectionAfter, type SelectionEvent } from "#/src/internal-selection.ts";
-import { asPress } from "#/src/internal-staged-value.ts";
+import { inOnePress } from "#/src/internal-staged-value.ts";
 import { dateMarks } from "#/src/internal-selection-marks.ts";
 import type {
   CalendarLevel,
@@ -43,7 +43,8 @@ export function createPickerSelection(
       }),
     );
     setSelection(step.selection);
-    if (step.requested) asPress(held.ask)(step.requested);
+    const { requested } = step;
+    if (requested) inOnePress(() => held.ask(requested));
   };
   return {
     pick: (date: DateStringValue) => {
@@ -67,9 +68,11 @@ export function createPickerSelection(
       );
       const [firstDate = null] = [dates.value].flat();
       if (dates.type === "multiple" && firstDate === null) return;
-      if (firstDate !== null) asPress(calendar.setDate)(firstDate);
-      asPress(calendar.setLevel)(level);
-      take({ kind: "preset", selected: datesOf(dates.type, dates.value, writes.value) });
+      inOnePress(() => {
+        if (firstDate !== null) calendar.setDate(firstDate);
+        calendar.setLevel(level);
+        take({ kind: "preset", selected: datesOf(dates.type, dates.value, writes.value) });
+      });
     },
     marksOf: (date: DateStringValue) => {
       const { autofocus, ...marks } = dateMarks(selection(), date, period);

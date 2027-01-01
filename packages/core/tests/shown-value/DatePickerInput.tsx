@@ -61,5 +61,27 @@ export const datePickerInputShownValue = {
       state: textAndCalendar,
       last: { text: "April 12, 2026 – April 13, 2026", openCalendars: 0 },
     },
+    "the calendar opened again after its page was turned": {
+      view: holding("2026-04-01", ({ given, changed }) => (
+        <DatePickerInput
+          aria-label="Visit"
+          data-testid="target"
+          date={given()}
+          defaultDate="2026-04-01"
+          nextLabel="Next month"
+          popoverProps={popoverProps}
+          onDateChange={changed}
+        />
+      )),
+      act: async (target, round) => {
+        if (round % 2 === 0) {
+          openCalendars()[0]?.querySelector<HTMLElement>('[aria-label="Next month"]')?.focus();
+          await userEvent.keyboard("{Enter}{Escape}");
+        } else {
+          await userEvent.click(target);
+        }
+      },
+      state: textAndCalendar,
+    },
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: Cases };

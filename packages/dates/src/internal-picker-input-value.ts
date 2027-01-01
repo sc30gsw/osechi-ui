@@ -1,4 +1,3 @@
-import { landUserPress } from "@osechi/core/authoring";
 import { createEffect, createMemo, createSignal, onFlush, untrack } from "solid-js";
 import type { PickerInputController } from "#/src/internal-picker-input-controller.ts";
 import type { createHeldDates } from "#/src/internal-held-dates.ts";
@@ -11,7 +10,7 @@ import {
   type PickerInputState,
 } from "#/src/internal-picker-input-states.ts";
 import { inDateOrder, type SelectedDates } from "#/src/internal-selected-dates.ts";
-import { asPress } from "#/src/internal-staged-value.ts";
+import { inOnePress } from "#/src/internal-staged-value.ts";
 
 type PickerInputValueOptions = {
   readonly held: ReturnType<typeof createHeldDates>;
@@ -30,21 +29,19 @@ export function createPickerInputValue(options: PickerInputValueOptions) {
     return value();
   });
   const ask = (dates: SelectedDates) =>
-    asPress(options.held.ask)(options.sortDates() ? inDateOrder(dates) : dates);
+    options.held.ask(options.sortDates() ? inDateOrder(dates) : dates);
+  const isOurs = () => !options.held.controlled();
   const take = (event: PickerInputEvent) =>
-    untrack(() => {
+    inOnePress(() => {
       const state: PickerInputState = { value: options.held.latest(), draft: draft() };
       const step = pickerInputAfter(state, event, {
         isDrafting: options.isDrafting(),
         closeOnChange: options.closeOnChange(),
       });
       if (step.draft !== undefined) setDraft(step.draft);
-      if (step.asked !== undefined) {
-        ask(step.asked);
-        if (!options.held.controlled()) landUserPress();
-      }
-      if (step.opened !== undefined) asPress(options.controller().setDropdownOpened)(step.opened);
-    });
+      if (step.asked !== undefined) ask(step.asked);
+      if (step.opened !== undefined) options.controller().setDropdownOpened(step.opened);
+    }, isOurs);
   const emptyAnUnfinishedRange = () => {
     const emptied = untrack(() => askedAtClose(options.held.latest()));
     if (emptied !== undefined) options.held.ask(emptied);

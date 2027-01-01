@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createSignal, flush, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { ModalProps } from "#/src/Modal.tsx";
@@ -338,4 +338,29 @@ test("each input opens the periods that it picks, and shows the picked one in it
     await shown.closed();
   }
   expect(texts()).toEqual(["Mar 16, 2026 – Mar 22, 2026", "April 2026", "Q3 2026", "2028"]);
+});
+
+test("a pick that takes the input off the page still tells that the calendar closed", async () => {
+  const told: boolean[] = [];
+  const [row, setRow] = createSignal<{ readonly name: string } | null>({ name: "Visit" });
+  const popoverProps = {
+    transitionProps: { duration: 0 },
+    onChange: (opened: boolean) => told.push(opened),
+  };
+  using page = mounted(() => (
+    <Show when={row()}>
+      {(shown) => (
+        <DatePickerInput
+          aria-label={shown().name}
+          defaultDate="2026-04-01"
+          popoverProps={popoverProps}
+          onChange={() => setRow(null)}
+        />
+      )}
+    </Show>
+  ));
+  await page.open();
+  await page.pick("10 April 2026");
+  await expect.poll(() => page.host.textContent).toBe("");
+  expect(told).toEqual([true, false]);
 });

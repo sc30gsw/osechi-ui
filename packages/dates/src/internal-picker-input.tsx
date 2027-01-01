@@ -1,4 +1,3 @@
-import { asPress } from "#/src/internal-staged-value.ts";
 import type { JSX, ValidComponent } from "@solidjs/web";
 import { dynamic } from "@solidjs/web";
 import { pickProps, stableClassesLike } from "@osechi/core/authoring";
@@ -8,6 +7,7 @@ import {
   type PickerInputController,
   type RegisteredPickerInput,
 } from "#/src/internal-picker-input-controller.ts";
+import { inOnePress } from "#/src/internal-staged-value.ts";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { getDefaultClampedDate } from "#/src/get-default-clamped-date.ts";
 import { getFormattedDate } from "#/src/get-formatted-date.ts";
@@ -210,7 +210,7 @@ export function PickerInputRoot(props: PickerInputRootProps): JSX.Element {
       value={held.selected().value}
       formattedValue={formattedValue()}
       dropdownOpened={controller().isDropdownOpened()}
-      onDropdownChange={(opened) => asPress(controller().setDropdownOpened)(opened)}
+      onDropdownChange={(opened) => inOnePress(() => controller().setDropdownOpened(opened))}
       onClear={value.clear}
       shouldClear={value.canClear()}
       onDropdownSubmit={value.isDrafting() ? value.submit : undefined}

@@ -832,6 +832,30 @@ const dropdownEntries: readonly Entry[] = [
 
 const partEntries: readonly Entry[] = [
   holds({
+    id: "Mentions.size.one-line",
+    says: "at each size a field of one line is as high as a TextInput, and its letters as large",
+    about: "prop size",
+    fixture: unbuilt("Box", {}, [
+      unbuilt("TextInput", { "aria-label": "Name" }),
+      mentions({ singleLine: true }, source()),
+    ]),
+    assert: ({ all, update }) => {
+      const [input] = all({ of: "TextInput", part: "input" });
+      const [frame] = all({ of: "Mentions", part: "input" });
+      const looks = () =>
+        [frame, input].map((each) => [
+          each?.getBoundingClientRect().height,
+          each && computed(each, "font-size"),
+        ]);
+      for (const size of ["xs", "sm", "md", "lg", "xl"]) {
+        update({ size }, 1);
+        update({ size }, 2);
+        const [ofMentions, ofTheInput] = looks();
+        expect(ofMentions, size).toEqual(ofTheInput);
+      }
+    },
+  }),
+  holds({
     id: "Mentions.parts.text",
     says: "the marked text lies under the field, which shows only its caret, line for line",
     about: "part highlighter",

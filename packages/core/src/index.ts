@@ -464,7 +464,7 @@ export {
   type MentionProps,
   type MentionRenderSuggestionInput,
   type MentionResult,
-} from "#/src/mention.ts";
+} from "#/src/mention.tsx";
 export {
   type MentionsChangeReasonType,
   type MentionSelectionState,

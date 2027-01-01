@@ -8,7 +8,7 @@ import { ComboboxOption } from "#/src/ComboboxOption.tsx";
 import { ComboboxOptions } from "#/src/ComboboxOptions.tsx";
 import { displayOf, type MentionSuggestions } from "#/src/create-mention-suggestions.ts";
 import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
-import type { MentionItem, MentionProps, MentionRenderSuggestionInput } from "#/src/mention.ts";
+import type { MentionItem, MentionProps, MentionRenderSuggestionInput } from "#/src/mention.tsx";
 import { OptionsScrollArea } from "#/src/options-scroll-area.tsx";
 import { compiledClass } from "#/src/part-sources.ts";
 

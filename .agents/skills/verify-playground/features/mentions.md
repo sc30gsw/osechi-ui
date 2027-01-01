@@ -6,6 +6,7 @@ A `Mentions` is a text field that suggests names once the user types a sign such
 
 - `mentions-live`: a comment whose value the app holds, with people after `@` and tags after `#`. The switches above it change its props, but `Show the sign before a name` changes the `Mentions.Mention` of its people, and `Let the office fail` belongs to `mentions-office`. `Refuse the comment` makes the app keep its text.
 - `mentions-office`: a field of one line with a `name`, whose people come from a function that answers later. `Let the office fail` makes the function fail.
+- `mentions-kitchen`: a note whose dishes come after `/` and are stored by a serializer of the app. `Store an order as a short code` changes how the next dish is stored, and `Only read the note` makes the note read-only. Below it stand the last dish chosen and the dishes that the selection touches.
 
 ## How to get to it (user POV)
 

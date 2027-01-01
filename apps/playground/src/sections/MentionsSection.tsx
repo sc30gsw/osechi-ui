@@ -1,9 +1,12 @@
-import { Mentions, Stack } from "@osechi/core";
+import { createMarkupSerializer, Mentions, Stack } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import {
+  dishes,
   firstComment,
+  firstOrder,
+  kitchenToggles,
   mentionsNames,
   mentionsPortals,
   mentionsSectionId,
@@ -25,6 +28,53 @@ const officeAnswers = (query: string, signal: AbortSignal, fails: boolean) =>
     }, answersIn);
     signal.addEventListener("abort", () => clearTimeout(answering));
   });
+
+const fullOrder = createMarkupSerializer("<__id__>");
+const shortOrder = createMarkupSerializer("{__id__}");
+
+function KitchenNote() {
+  const { has, flip } = createToggles<(typeof kitchenToggles)[number]>([]);
+  const [ordered, setOrdered] = createSignal("nothing yet");
+  const [selected, setSelected] = createSignal("nothing");
+  return (
+    <Stack>
+      <ToggleButtons names={kitchenToggles} has={has} flip={flip} />
+      <Mentions
+        label={mentionsNames.kitchen}
+        description="Type / for a dish"
+        defaultValue={firstOrder}
+        onSelectionChange={(_, mentions) =>
+          setSelected(mentions.map(({ id }) => id).join(", ") || "nothing")
+        }
+        readOnly={has("Only read the note")}
+        filter={({ items, query }) => items.filter(({ id }) => id.includes(query.trim()))}
+        maxDropdownHeight={120}
+        scrollBehavior="smooth"
+        a11ySuggestionsListLabel="Dishes"
+        comboboxProps={inThePortal(mentionsPortals.kitchen)}
+      >
+        <Mentions.Mention
+          trigger="/"
+          data={dishes}
+          markup={has("Store an order as a short code") ? shortOrder : fullOrder}
+          displayTransform={(_, display) => display.toUpperCase()}
+          allowSpaceInQuery
+          debounceMs={100}
+          maxSuggestions={3}
+          renderSuggestion={({ item, highlighted }) => (highlighted ? <b>{item.id}</b> : item.id)}
+          renderEmpty={(query) => `No dish has ${query} in its name`}
+          renderError={() => "The menu does not answer"}
+          onAdd={({ id }) => setOrdered(id)}
+          class="ordered-dish"
+        />
+      </Mentions>
+      <p>
+        The last dish: <output aria-label="The last dish">{ordered()}</output>. Selected:{" "}
+        <output aria-label="The selected dishes">{selected()}</output>
+      </p>
+    </Stack>
+  );
+}
 
 export function MentionsSection() {
   const { has, flip } = createToggles<(typeof mentionsToggles)[number]>([]);
@@ -105,6 +155,7 @@ export function MentionsSection() {
               data={(query, { signal }) => officeAnswers(query, signal, has("Let the office fail"))}
             />
           </Mentions>
+          <KitchenNote />
         </Stack>
       </form>
     </section>

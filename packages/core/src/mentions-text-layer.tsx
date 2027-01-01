@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { For, merge, Show } from "solid-js";
-import type { MentionProps } from "#/src/mention.ts";
+import type { MentionProps } from "#/src/mention.tsx";
 import type { MentionSpan, MentionText, Range } from "#/src/mention-text.ts";
 import { type MentionSelectionState, selectionStateOf } from "#/src/mention-answers.ts";
 import type { GivenToPart } from "#/src/parts.ts";

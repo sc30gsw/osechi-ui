@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, latest, untrack } from "solid-js";
 import { createArrivals } from "#/src/create-arrivals.ts";
-import type { MentionDataFn, MentionItem, MentionProps, MentionResult } from "#/src/mention.ts";
+import type { MentionDataFn, MentionItem, MentionProps, MentionResult } from "#/src/mention.tsx";
 import { matchable } from "#/src/mention-answers.ts";
 
 /** @public */

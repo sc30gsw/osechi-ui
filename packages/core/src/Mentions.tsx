@@ -1,9 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, createMemo, createSignal, latest, Show, untrack } from "solid-js";
-import { AroundAField } from "#/src/around-a-field.tsx";
-import { ComboboxHiddenInput } from "#/src/combobox-hidden-input.tsx";
-import { Combobox, type ComboboxProps } from "#/src/combobox.tsx";
+import { children, createMemo, createSignal, latest, untrack } from "solid-js";
+import type { ComboboxProps } from "#/src/combobox.tsx";
 import {
   createMentionSuggestions,
   displayOf,
@@ -16,14 +14,9 @@ import {
   type MentionsControl,
 } from "#/src/create-mentions-value.ts";
 import { InputBase } from "#/src/InputBase.tsx";
-import {
-  inputFamily,
-  inputFieldKeys,
-  inputWrapperKeys,
-  type InputBaseOwnProps,
-} from "#/src/input-field-props.ts";
+import { inputFamily, type InputBaseOwnProps } from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
-import { Mention, mentionSourcesIn } from "#/src/mention.ts";
+import { Mention, mentionSourcesIn } from "#/src/mention.tsx";
 import {
   type MentionOccurrence,
   makeTriggerRegex,
@@ -33,8 +26,7 @@ import {
   queryAt,
   type Range,
 } from "#/src/mention-text.ts";
-import { type FieldFallback, MentionsField } from "#/src/mentions-field.tsx";
-import { MentionsList } from "#/src/mentions-list.tsx";
+import { MentionsRoot } from "#/src/mentions-root.tsx";
 import { matchable } from "#/src/mention-answers.ts";
 import type { RenderMention } from "#/src/mentions-text-layer.tsx";
 import {
@@ -57,7 +49,7 @@ const layer = {
   font: "inherit",
   letterSpacing: "inherit",
   lineHeight: {
-    default: "inherit",
+    default: null,
     [oneLine]:
       "max(1lh, calc(var(--input-height) - 2 * (var(--input-padding-y, 0px) + var(--input-border-width, 0px))))",
   },
@@ -229,30 +221,12 @@ const ownKeys = [
   "value",
 ] as const;
 
-const onTheBox = [
-  ...inputFieldKeys.filter((key) => key !== "multiline" && key !== "withAria"),
-  ...inputWrapperKeys,
-  "dir",
-  "id",
-] as const;
-
-const appearsAtOnce = { duration: 150, exitDuration: 0 } as const;
-
-const ownStyle = (style: unknown) =>
-  typeof style === "object" && style !== null ? (style as JSX.CSSProperties) : {};
-
 export function Mentions(rawProps: MentionsProps) {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts("Mentions", styles, props, {
     keep: ownKeys,
     wraps: Object.keys(InputBase.classes),
   });
-  const fieldPart = (fallback: FieldFallback) =>
-    createParts("Mentions", styles, props, {
-      control: "field",
-      keep: [...ownKeys, ...onTheBox],
-      fallback,
-    }).part("field");
   const given = children(() => props.children);
   const nothingFound = children(() => props.nothingFoundMessage);
   const sources = createMemo(() => mentionSourcesIn(given.toArray()));
@@ -362,75 +336,27 @@ export function Mentions(rawProps: MentionsProps) {
     source.onAdd?.({ ...mention, startPos: now.start, endPos: now.end });
   };
 
-  const carried = <Look,>(
-    lookOf: (name: "dropdown" | "options" | "option" | "nothingFound") => Look,
-  ) => ({
-    dropdown: lookOf("dropdown"),
-    options: lookOf("options"),
-    option: lookOf("option"),
-    empty: lookOf("nothingFound"),
-  });
-
   return (
-    <Combobox
-      size={props.size ?? undefined}
-      classes={carried((name) => part(name).class)}
-      styles={carried((name) => ownStyle(part(name).style))}
-      attributes={props.attributes}
-      unstyled={props.unstyled}
-      position={props.suggestionsPlacement === "above" ? "top-start" : "bottom-start"}
-      middlewares={{ flip: props.suggestionsPlacement === "auto", shift: true }}
-      width={props.anchorMode === "caret" ? "max-content" : "target"}
-      transitionProps={appearsAtOnce}
-      {...props.comboboxProps}
+    <MentionsRoot
+      root={root}
+      of={props}
+      part={part}
+      content={content}
       store={store}
-      readOnly={props.readOnly}
-      onOptionSubmit={(value, option) => {
-        insert(value);
-        props.comboboxProps?.onOptionSubmit?.(value, option);
+      sources={sources()}
+      configs={configs()}
+      source={sourceOfQuery()}
+      query={query()}
+      suggestions={suggestions()}
+      nothingFoundMessage={nothingFound()}
+      ghost={ghost()}
+      canInteract={canInteract()}
+      setSuggests={setSuggests}
+      onSubmitted={insert}
+      controlRef={(element) => {
+        control = element;
       }}
-    >
-      <AroundAField>
-        <MentionsField
-          of={props}
-          root={root}
-          part={part}
-          fieldPart={fieldPart}
-          content={content}
-          store={store}
-          sources={sources()}
-          configs={configs()}
-          query={query()}
-          ghost={ghost()}
-          canInteract={canInteract()}
-          setSuggests={setSuggests}
-          onSubmitted={insert}
-          controlRef={(element) => {
-            control = element;
-          }}
-        />
-      </AroundAField>
-      <Show when={props.name !== undefined}>
-        <ComboboxHiddenInput
-          name={props.name}
-          form={props.form}
-          disabled={props.disabled}
-          value={content.text().value}
-        />
-      </Show>
-      <MentionsList
-        store={store}
-        source={sourceOfQuery()}
-        query={query()?.text ?? ""}
-        suggestions={suggestions()}
-        nothingFoundMessage={nothingFound()}
-        loadingMessage={props.loadingMessage}
-        errorMessage={props.errorMessage}
-        label={props.a11ySuggestionsListLabel}
-        maxDropdownHeight={props.maxDropdownHeight}
-        unstyled={props.unstyled}
-      />
-    </Combobox>
+    />
   );
 }
 

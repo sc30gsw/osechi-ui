@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
-import type { MentionSourceConfig } from "#/src/mention-text.ts";
+import { defaultsOf, withDefaults } from "#/src/defaults.ts";
+import { defaultTrigger, type MentionSourceConfig } from "#/src/mention-text.ts";
 
 /** @public */
 export type MentionItem = {
@@ -64,10 +65,12 @@ export type MentionProps = MentionSourceConfig & {
 
 const givenTo = new WeakMap<object, MentionProps>();
 
+const defaults = defaultsOf<MentionProps>("Mention")({ trigger: defaultTrigger });
+
 /** @public */
 export function Mention(props: MentionProps): JSX.Element {
   const source = {};
-  givenTo.set(source, props);
+  givenTo.set(source, withDefaults(defaults, props));
   return source as JSX.Element;
 }
 

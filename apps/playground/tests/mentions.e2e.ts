@@ -272,7 +272,7 @@ describe("the mentions of the playground", () => {
 
     const growing = still("rows", box);
     await middle();
-    const lines = ["one", "two", "three", "four", "five", "six"];
+    const lines = Array.from({ length: 6 }, (_, line) => `Line ${line + 1}`);
     const height = async () => (await box.boundingBox())?.height ?? 0;
     const atFirst = await height();
     await caption(browser, component, "改行する前：2 行の高さ。", growing);

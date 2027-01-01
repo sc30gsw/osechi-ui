@@ -95,17 +95,26 @@ export function createMarkupSerializer(template: string): MentionSerializer {
   };
 }
 
+export const defaultTrigger = "@";
+
+function writtenTrigger(given: string | RegExp | undefined) {
+  const trigger = given ?? defaultTrigger;
+  return typeof trigger === "string" ? trigger : undefined;
+}
+
 export function mentionConfigOf({
-  trigger = "@",
-  markup = typeof trigger === "string" ? `${trigger}[__display__](__id__)` : DEFAULT_MENTION_MARKUP,
+  trigger,
+  markup,
   displayTransform = (_id, display) => display,
-  withTrigger = false,
+  withTrigger,
 }: MentionSourceConfig): MentionConfig {
-  const written = typeof trigger === "string" ? trigger : "";
-  const before = withTrigger ? written : "";
+  const written = writtenTrigger(trigger);
+  const format =
+    markup ?? (written === undefined ? DEFAULT_MENTION_MARKUP : `${written}[__display__](__id__)`);
+  const before = withTrigger === true && written !== undefined ? written : "";
   return {
-    trigger: written,
-    serializer: typeof markup === "string" ? createMarkupSerializer(markup) : markup,
+    trigger: written ?? "",
+    serializer: typeof format === "string" ? createMarkupSerializer(format) : format,
     shownText: (id, display) => before + displayTransform(id, display),
     shownId: (id) => before + id,
   };

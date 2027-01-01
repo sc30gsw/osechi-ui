@@ -1,13 +1,15 @@
-export const mentionsSectionId = "mentions";
+export const mentionsSectionId = "mentions-fields";
 
 export const mentionsNames = {
   live: "Comment",
-  office: "Send it to",
+  office: "Receivers of the comment",
+  kitchen: "Note for the kitchen",
 } as const;
 
 export const mentionsPortals = {
   live: "mentions-live-portal",
   office: "mentions-office-portal",
+  kitchen: "mentions-kitchen-portal",
 } as const;
 
 export const mentionsToggles = [
@@ -24,6 +26,14 @@ export const mentionsToggles = [
   "Show four rows at most",
   "Let the office fail",
 ] as const;
+
+export const kitchenToggles = ["Store an order as a short code", "Only read the note"] as const;
+
+export const firstOrder = "Two of <miso soup>, please. ";
+
+export const dishes = ["miso soup", "grilled mochi", "rolled omelette", "black beans"].map(
+  (id) => ({ id }),
+);
 
 export const firstComment = "Hey @[Ume Sato](ume), ";
 

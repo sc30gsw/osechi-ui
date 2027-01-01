@@ -20,17 +20,19 @@ import {
   selectionOf,
 } from "#/src/create-mentions-value.ts";
 import { FieldBox } from "#/src/field-box.ts";
+import { ownFieldRef } from "#/src/focus-once-added.ts";
 import { giveRef } from "#/src/give-ref.ts";
 import { InputBase, type InputBaseProps } from "#/src/InputBase.tsx";
 import { inputFieldKeys, inputWrapperKeys } from "#/src/input-field-props.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
-import type { MentionProps } from "#/src/mention.ts";
+import type { MentionProps } from "#/src/mention.tsx";
 import type { MentionConfig, MentionQuery } from "#/src/mention-text.ts";
 import type { MentionsProps } from "#/src/Mentions.tsx";
 import { MentionsTextLayer } from "#/src/mentions-text-layer.tsx";
+import { ariaKey, ariaName, ariaValue, isWritten } from "#/src/part-attributes.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import { handledKeys } from "#/src/part-props.ts";
-import type { GivenToPart } from "#/src/parts.ts";
+import { type GivenToPart, givenUnder } from "#/src/parts.ts";
 import { usePopover } from "#/src/popover-context.ts";
 import { given } from "#/src/renders-something.ts";
 import { textId } from "#/src/text-id.ts";
@@ -44,28 +46,37 @@ const styles = stylex.create({
 });
 
 type FieldPart =
+  | "field"
   | "highlighter"
   | "highlight"
   | "inlineSuggestion"
   | "inlineSuggestionPrefix"
   | "inlineSuggestionText";
 
-type AriaOfTheField =
-  | "aria-busy"
-  | "aria-describedby"
-  | "aria-invalid"
-  | "aria-labelledby"
-  | "aria-required";
+const writtenAria = (given: object) =>
+  Object.fromEntries(
+    Object.keys(given)
+      .filter((key) => ariaKey.test(key))
+      .map((key): [string, unknown] => [key, Reflect.get(given, key)])
+      .filter(([, value]) => isWritten(value))
+      .map(([key, value]) => [ariaName(key), ariaValue(key, value)]),
+  );
 
-export type FieldFallback = {
-  readonly [Name in AriaOfTheField]: () => MentionsProps[Name];
-};
+function withFallback(
+  given: Readonly<Record<string, unknown>>,
+  fallback: Readonly<Record<`aria-${string}`, () => unknown>>,
+) {
+  const filled = Object.entries(fallback).map(
+    ([name, make]) =>
+      [name, { enumerable: true, get: () => givenUnder(given, name) ?? make() }] as const,
+  );
+  return merge(given, Object.defineProperties({}, Object.fromEntries(filled)));
+}
 
-type MentionsFieldProps = {
+export type MentionsFieldProps = {
   readonly of: MentionsProps & { readonly singleLine: boolean };
   readonly root: object;
   readonly part: (name: FieldPart, given?: GivenToPart) => object;
-  readonly fieldPart: (fallback: FieldFallback) => { readonly ref?: unknown };
   readonly content: MentionsValue;
   readonly store: ComboboxStore;
   readonly sources: readonly MentionProps[];
@@ -76,7 +87,7 @@ type MentionsFieldProps = {
     | undefined;
   readonly canInteract: boolean;
   readonly setSuggests: (suggests: boolean) => void;
-  readonly onSubmitted: (id: string) => void;
+  readonly onSubmitted: (id: unknown) => void;
   readonly controlRef: (element: MentionsControl) => void;
 };
 
@@ -91,6 +102,10 @@ export function MentionsField(props: MentionsFieldProps): JSX.Element {
   const { of, root, part, content, store } = untrack(() => ({ ...props }));
   const popover = usePopover("Mentions");
   const box = omit(root as Record<string, unknown>, (key) => !boxKeys.has(key));
+  const handedOn = omit(
+    root as Record<string, unknown>,
+    (key) => boxKeys.has(key) || ariaKey.test(String(key)),
+  );
   const error = children(() => of.error);
   const wrapperProps = merge(() => of.wrapperProps ?? {}, {
     get id() {
@@ -166,7 +181,9 @@ export function MentionsField(props: MentionsFieldProps): JSX.Element {
     });
     const wrapperField = () => (claim?.held() ? claim : undefined);
     const isShown = () => store.dropdownOpened();
-    const own = untrack(() => props.fieldPart)({
+    const ofTheApp = merge(handedOn, () => writtenAria(root), part("field"));
+    const ownRef = ownFieldRef(of);
+    const own = withFallback(ofTheApp, {
       "aria-busy": () => (of.loading ? "true" : undefined),
       "aria-describedby": () => wrapperField()?.describedBy(),
       "aria-invalid": () => (given(error()) ? "true" : undefined),
@@ -214,10 +231,7 @@ export function MentionsField(props: MentionsFieldProps): JSX.Element {
         control = element;
         content.forgetComposing();
         props.controlRef(element);
-        giveRef(
-          untrack(() => own["ref"]),
-          element,
-        );
+        giveRef(untrack(ownRef), element);
       },
       ...editing,
       onCompositionStart: (event: On<CompositionEvent>) => {

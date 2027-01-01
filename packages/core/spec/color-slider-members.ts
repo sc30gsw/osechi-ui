@@ -340,6 +340,20 @@ export function colorSliderEntries({
     },
     {
       ...holds,
+      id: `${component}.look.thin-unstyled`,
+      says: "with look thin too, unstyled leaves nothing of the look on the thumb but the colour that value gives",
+      about: "prop look",
+      fixture: slider({ value: 0, look: "thin", unstyled: true }),
+      assert: ({ at }) => {
+        const thumb = at(thumbPart);
+        expect(
+          [thumb.style.backgroundColor, computed(thumb, "border-top-width")],
+          "the white and the ring",
+        ).toEqual([component === "HueSlider" ? "rgb(255, 0, 0)" : "", "0px"]);
+      },
+    },
+    {
+      ...holds,
       id: `${component}.size.variable`,
       says: "--cp-thumb-size sets the diameter of the thumb",
       about: "variable --cp-thumb-size",

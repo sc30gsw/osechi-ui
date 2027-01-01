@@ -106,7 +106,7 @@ export function SliderThumb(props: ThumbProps): JSX.Element {
       aria-valuetext={valueText() ?? props.given?.["aria-valuetext"]}
       data-dragging={flag(props.control.active())}
       role="slider"
-      ref={[props.given?.ref ?? [], props.onElement]}
+      ref={props.onElement}
       onFocus={(event) => {
         setFocused(true);
         callHandler(props.given?.onFocus, event);

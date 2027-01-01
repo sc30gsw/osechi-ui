@@ -9,6 +9,7 @@ import { EmptyStateActions } from "#/src/EmptyStateActions.tsx";
 import { EmptyStateDescription } from "#/src/EmptyStateDescription.tsx";
 import { EmptyStateIndicator } from "#/src/EmptyStateIndicator.tsx";
 import { EmptyStateTitle } from "#/src/EmptyStateTitle.tsx";
+import { KeptUntilHydrated } from "#/src/kept-until-hydrated.tsx";
 import {
   carrierOf,
   createParts,
@@ -93,7 +94,7 @@ export type EmptyStateProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** The size of the icon, the gaps, and the text of the title and the description. An icon sized in `em` follows it. `md` unless given. */
+    /** The size of the icon, the gaps, and the text of the title and the description. An icon sized in `em` follows it. `md` unless given. Any other value looks like `md`. */
     size?: "xs" | "sm" | "md" | "lg" | "xl" | (string & {});
     /** `center` stacks everything in the middle. `left` and `right` put the icon on that side, with the text beside it, and swap sides in a right-to-left page. */
     align?: "left" | "center" | "right";
@@ -105,11 +106,11 @@ export type EmptyStateProps = ElementProps<
     title?: JSX.Element;
     /** The description, in an `EmptyState.Description` under the title. */
     description?: JSX.Element;
-    /** The icon or the picture, in an `EmptyState.Indicator`. It takes the place of an `EmptyState.Indicator` among the children. */
+    /** The icon or the picture, in an `EmptyState.Indicator`. It takes the place of an `EmptyState.Indicator` among the children. It is hidden from assistive technology, so say what it means in the title or the description. */
     icon?: JSX.Element;
     /** Paints a round grey background behind the icon. `variant` paints its own. */
     withIndicatorBackground?: boolean;
-    /** What follows the title and the description, such as `EmptyState.Actions`. An `EmptyState.Indicator` in it is drawn before the text. */
+    /** What follows the title and the description, such as `EmptyState.Actions`. An `EmptyState.Indicator` in it is drawn before the text. Put a `Loading` or an `Errored` inside the indicator, not around it, or a page rendered on the server draws it among the text. */
     children?: JSX.Element;
   },
   EmptyStatePart
@@ -120,7 +121,7 @@ const defaults = defaultsOf<EmptyStateProps>("EmptyState")({ align: "center" });
 export function EmptyState(rawProps: EmptyStateProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
-  const hasVariant = () => variantsOfEmptyState.some((variant) => variant === props.variant);
+  const paintsAVariant = () => variantsOfEmptyState.some((variant) => variant === props.variant);
   const { root, part } = createParts("EmptyState", styles, props, {
     keep: ["align", "children", "description", "icon", "size", "title", "withIndicatorBackground"],
     mod: () => [sizeMod(props.size), { align: props.align }],
@@ -130,7 +131,7 @@ export function EmptyState(rawProps: EmptyStateProps) {
     <div {...root}>
       <EmptyStateContext
         value={{
-          withBackground: () => hasVariant() || props.withIndicatorBackground === true,
+          withBackground: () => paintsAVariant() || props.withIndicatorBackground === true,
           carried: carrierOf("EmptyState", props, theme, { passesUnstyled: true }),
         }}
       >
@@ -157,11 +158,16 @@ function EmptyStateContent(props: ContentProps) {
   const description = children(() => props.description);
   const given = children(() => props.children);
   const placed = createMemo(() => arranged(given.toArray()));
+  const hasIcon = () => rendersSomething(icon());
+  const undrawn = () => [
+    ...placed().replaced,
+    ...(hasIcon() && placed().indicator !== undefined ? [placed().indicator] : []),
+  ];
   const hasTitle = () => rendersSomething(title());
   const hasDescription = () => rendersSomething(description());
   return (
     <>
-      <Show when={rendersSomething(icon())} fallback={placed().indicator}>
+      <Show when={hasIcon()} fallback={placed().indicator}>
         <EmptyStateIndicator>{icon()}</EmptyStateIndicator>
       </Show>
       <Show when={hasTitle() || hasDescription() || placed().rest.length > 0}>
@@ -174,6 +180,9 @@ function EmptyStateContent(props: ContentProps) {
           </Show>
           {placed().rest}
         </div>
+      </Show>
+      <Show when={undrawn().length > 0}>
+        <KeptUntilHydrated>{undrawn()}</KeptUntilHydrated>
       </Show>
     </>
   );

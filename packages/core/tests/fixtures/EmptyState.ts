@@ -19,6 +19,7 @@ export const emptyStateFixtures = {
     elementProps: { children: true },
     props: { children: "Refresh" },
     carrier: "EmptyState",
+    carrierProps: {},
   },
   EmptyStateDescription: {
     tag: "p",
@@ -28,6 +29,7 @@ export const emptyStateFixtures = {
     elementProps: { children: true },
     props: { children: "None yet" },
     carrier: "EmptyState",
+    carrierProps: {},
   },
   EmptyStateIndicator: {
     tag: "div",
@@ -37,6 +39,7 @@ export const emptyStateFixtures = {
     elementProps: { children: true },
     props: { children: "i" },
     carrier: "EmptyState",
+    carrierProps: {},
   },
   EmptyStateTitle: {
     tag: "div",
@@ -46,6 +49,7 @@ export const emptyStateFixtures = {
     elementProps: { children: true },
     props: { children: "No orders" },
     carrier: "EmptyState",
+    carrierProps: {},
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

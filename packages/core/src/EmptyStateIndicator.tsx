@@ -16,7 +16,10 @@ const withBackground = "[data-with-background]";
 const styles = stylex.create({
   root: {
     alignItems: "center",
-    backgroundColor: { default: null, [withBackground]: "var(--empty-state-indicator-bg)" },
+    backgroundColor: {
+      default: "transparent",
+      [withBackground]: "var(--empty-state-indicator-bg)",
+    },
     borderRadius: { default: null, [withBackground]: "50%" },
     boxSizing: "border-box",
     color: "var(--empty-state-indicator-color)",

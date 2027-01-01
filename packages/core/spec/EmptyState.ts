@@ -50,20 +50,13 @@ const reference = {
 type Entry = FunctionEntry<typeof reference>;
 
 const members = [
-  "EmptyStateIndicator",
   "EmptyStateTitle",
   "EmptyStateDescription",
   "EmptyStateActions",
+  "EmptyStateIndicator",
 ] as const;
 
 type Member = (typeof members)[number];
-
-const membersAsWritten = [
-  "EmptyStateTitle",
-  "EmptyStateDescription",
-  "EmptyStateActions",
-  "EmptyStateIndicator",
-] as const satisfies readonly Member[];
 
 const partOf = {
   EmptyStateIndicator: "indicator",
@@ -164,7 +157,7 @@ const entries: readonly Entry[] = [
     id: "EmptyState.content.children",
     says: "children follow the title and the description, and an Indicator among them is drawn before the text",
     about: "prop children",
-    fixture: unbuilt("EmptyState", { title: "First" }, [composed()].flat()),
+    fixture: composedOf({ title: "First" }),
     assert: ({ root, at, all }) => {
       expect(textsOf({ all }, title), "the titles").toEqual(["First", "No orders"]);
       expect(root.firstElementChild, "the icon").toBe(at(indicator));
@@ -175,7 +168,7 @@ const entries: readonly Entry[] = [
   },
   {
     id: "EmptyState.content.icon-over-child",
-    says: "icon takes the place of an Indicator among the children, and gives it back when it goes",
+    says: "icon takes the place of an Indicator among the children, of which the last is drawn, and gives it back when it goes",
     about: "prop icon",
     fixture: composedOf({ icon: "own" }),
     assert: ({ all, update }) => {
@@ -205,10 +198,12 @@ const entries: readonly Entry[] = [
     says: "order makes the title a heading of that level with the same look, and without it or with another number the title is a div",
     about: "part title",
     fixture: composedOf({}, { EmptyStateTitle: { order: 2 } }),
-    assert: ({ at }) => {
+    assert: ({ at, update }) => {
       expect(at(title).localName).toBe("h2");
       expect(computed(at(title), "font-size"), "its size").toBe("18px");
       expect(computed(at(title), "margin-top"), "its margin").toBe("0px");
+      update({ order: 7 }, members.indexOf("EmptyStateTitle") + 1);
+      expect(at(title).localName, "no such level").toBe("div");
     },
     status: "holds",
   },
@@ -244,6 +239,17 @@ const entries: readonly Entry[] = [
         0,
       );
       expect(computed(at(title), "text-align"), "its lines").toBe("end");
+    },
+    status: "holds",
+  },
+  {
+    id: "EmptyState.align.right-to-left",
+    says: "left puts the icon at the right in a right-to-left page",
+    about: "prop align",
+    fixture: { ...composedOf({ align: "left" }), pageDir: "rtl" },
+    assert: ({ root, at }) => {
+      expect(boxOf(at(indicator)).right, "the icon").toBeCloseTo(boxOf(root).right, 0);
+      expect(boxOf(at(title)).right, "the title").toBeCloseTo(boxOf(at(indicator)).left - 15, 0);
     },
     status: "holds",
   },
@@ -313,13 +319,15 @@ const entries: readonly Entry[] = [
     id: "EmptyState.indicator.color",
     says: "color paints the background of a variant, and changes nothing without one",
     about: "prop color",
-    fixture: short({ variant: "filled", color: olive }),
+    fixture: short({ variant: "filled", color: olive, withIndicatorBackground: true }),
     assert: ({ at, update }) => {
       expect(computed(at(indicator), "background-color"), "a CSS colour").toBe(olive);
       update({ variant: undefined, color: undefined });
-      const plain = computed(at(indicator), "color");
+      const colours = () =>
+        ["color", "background-color"].map((property) => computed(at(indicator), property));
+      const plain = colours();
       update({ color: "red" });
-      expect(computed(at(indicator), "color"), "no variant").toBe(plain);
+      expect(colours(), "no variant").toEqual(plain);
     },
     status: "holds",
   },
@@ -410,7 +418,7 @@ const memberSuites = members.flatMap((name): MemberEntry[] => [
     reference: memberReference,
     fixture: (props) => composedOf({}, { [name]: props }),
     statuses: memberStatuses,
-  }).map((entry) => onMember(name, membersAsWritten, entry)),
+  }).map((entry) => onMember(name, members, entry)),
   outsideItsRoot(
     name,
     `EmptyState.${name.slice("EmptyState".length)}`,

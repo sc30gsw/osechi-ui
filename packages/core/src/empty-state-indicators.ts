@@ -13,12 +13,15 @@ const isIndicator = (child: unknown) => isRecord(child) && indicators.has(child)
 
 type Arranged = {
   readonly indicator: JSX.Element;
+  readonly replaced: readonly JSX.Element[];
   readonly rest: readonly JSX.Element[];
 };
 
 export function arranged(children: readonly JSX.Element[]): Arranged {
+  const found = children.filter(isIndicator);
   return {
-    indicator: children.findLast(isIndicator),
+    indicator: found.at(-1),
+    replaced: found.slice(0, -1),
     rest: children.filter((child) => !isIndicator(child) && rendersSomething(child)),
   };
 }

@@ -15,9 +15,9 @@ describe("a list with no orders", () => {
     const section = inSection(playwrightPage(hydrated), "empty-state");
     const button = (name: string) => section.getByRole("button", { name, exact: true });
     const press = (name: string) => button(name).click();
-    const root = section.locator('[class*="EmptyState-root"]');
-    const icon = section.locator('[class*="EmptyState-indicator"]');
-    const card = section.locator('[class*="Card-root"]');
+    const card = section.locator('[class*="Card-root"]').first();
+    const root = card.locator('[class*="EmptyState-root"]');
+    const icon = card.locator('[class*="EmptyState-indicator"]');
     const styleOf = (element: typeof root, property: string) =>
       element.evaluate((read, name) => getComputedStyle(read).getPropertyValue(name), property);
 

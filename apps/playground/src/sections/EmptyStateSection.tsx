@@ -11,6 +11,14 @@ const setups = {
   Large: { size: "xl" },
 } as const satisfies Record<string, EmptyStateProps>;
 
+function NoTeaLeft(props: EmptyStateProps) {
+  return (
+    <EmptyState title="No tea left" size="sm" {...props}>
+      <EmptyState.Indicator>☕</EmptyState.Indicator>
+    </EmptyState>
+  );
+}
+
 export function EmptyStateSection() {
   const { has, flip } = createToggles<keyof typeof setups>([]);
   const [ordered, setOrdered] = createSignal(false);
@@ -46,6 +54,9 @@ export function EmptyStateSection() {
               </EmptyState.Actions>
             </EmptyState>
           </Show>
+        </Card>
+        <Card>
+          <NoTeaLeft icon="🍵" />
         </Card>
         <ToggleButtons names={namesOf(setups)} has={has} flip={flip} />
       </Stack>

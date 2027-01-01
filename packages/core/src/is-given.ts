@@ -1,1 +1,2 @@
-export const isGiven = (value: unknown) => value !== undefined && value !== null;
+export const isGiven = <Value>(value: Value): value is NonNullable<Value> =>
+  value !== undefined && value !== null;

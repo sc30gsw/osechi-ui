@@ -20,13 +20,20 @@ const ownLook = { padding: "0.5rem 1rem", color: "white", background: ownBackgro
 const meta = {
   component: HeadlessOsechiProvider,
   argTypes: argTypesOf(HeadlessOsechiProvider),
+  args: { children: inside },
 } satisfies ComponentMeta<typeof HeadlessOsechiProvider>;
 
 export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
-export const Configurator: Story = { ...configuratorOf(meta), args: { children: inside } };
+export const Configurator: Story = {
+  ...configuratorOf(meta),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("0 changed")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Reset" })).toBeDisabled();
+  },
+};
 
 export const KeepsTheBehaviourWithoutTheLook: Story = {
   render: (args: HeadlessOsechiProviderProps) => (
@@ -76,7 +83,9 @@ export const TakesTheLookOfTheTheme: Story = {
     const save = canvas.getByRole("button", { name: "Save" });
     await expect(save).toHaveAttribute("class", "my-button");
     await expect(getComputedStyle(save).backgroundColor).toBe(ownBackground);
-    await userEvent.click(canvas.getByRole("tab", { name: "Second" }));
+    const second = canvas.getByRole("tab", { name: "Second" });
+    await expect(getComputedStyle(second).backgroundColor).toBe(ownBackground);
+    await userEvent.click(second);
     await expect(canvas.getByRole("tabpanel")).toHaveTextContent("The second panel");
   },
 };

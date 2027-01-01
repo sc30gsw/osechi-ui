@@ -13,9 +13,19 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
+const placeForTab = () => <button type="button">Next</button>;
+
 function mounted(view: () => JSX.Element) {
   const host = document.body.appendChild(document.createElement("div"));
-  const dispose = render(view, host);
+  const dispose = render(
+    () => (
+      <>
+        {view()}
+        {placeForTab()}
+      </>
+    ),
+    host,
+  );
   cleanups.push(() => {
     dispose();
     host.remove();
@@ -244,15 +254,12 @@ test("a field that is laid out while its form is being reset is checked by the t
 
 test("text that the app's onBlur writes into the field is the text that is checked", async () => {
   const { area, isMarked } = mounted(() => (
-    <>
-      <JsonInput
-        label="Settings"
-        onBlur={(event) => {
-          event.currentTarget.value = event.currentTarget.value.replace("a", '"a"');
-        }}
-      />
-      <button type="button">Next</button>
-    </>
+    <JsonInput
+      label="Settings"
+      onBlur={(event) => {
+        event.currentTarget.value = event.currentTarget.value.replace("a", '"a"');
+      }}
+    />
   ));
   await written(area(), "[a]");
   expect(area().value).toBe('["a"]');
@@ -304,4 +311,54 @@ test("a field that leaves the page while it has the focus raises no error", asyn
   await userEvent.fill(area(), "[1]");
   setShown(false);
   await expect.poll(() => host.querySelector("textarea")).toBeNull();
+});
+
+test("a default text with the line ends of Windows is back after a reset, and a new one is then followed", async () => {
+  const [first, setFirst] = createSignal("[\r\n1,\r2]");
+  const { host, area, isMarked } = mounted(() => (
+    <form>
+      <JsonInput label="Settings" defaultValue={first()} />
+    </form>
+  ));
+  await written(area(), "{");
+  await expect.poll(isMarked).toBe(true);
+  host.querySelector("form")?.reset();
+  await expect.poll(isMarked).toBe(false);
+  setFirst("{");
+  flush();
+  expect(isMarked()).toBe(true);
+});
+
+test("text of spaces alone is no error, and a reset of another form leaves the text checked as it is", async () => {
+  const { host, area, isMarked } = mounted(() => (
+    <>
+      <form>
+        <JsonInput label="Settings" defaultValue="{}" />
+      </form>
+      <form data-testid="other" />
+    </>
+  ));
+  await written(area(), "{");
+  await expect.poll(isMarked).toBe(true);
+  area().value = "{}";
+  host.querySelector<HTMLFormElement>("[data-testid=other]")?.reset();
+  await new Promise((resolve) => setTimeout(resolve));
+  flush();
+  expect(isMarked()).toBe(true);
+  await written(area(), "  ");
+  await expect.poll(isMarked).toBe(false);
+});
+
+test("a reset that a handler of the form keeps from the page still clears the error", async () => {
+  const { host, area, isMarked } = mounted(() => (
+    <form>
+      <JsonInput label="Settings" defaultValue="{}" />
+    </form>
+  ));
+  await written(area(), "{");
+  await expect.poll(isMarked).toBe(true);
+  const form = host.querySelector("form") as HTMLFormElement;
+  form.addEventListener("reset", (event) => event.stopPropagation());
+  form.reset();
+  await expect.poll(isMarked).toBe(false);
 });

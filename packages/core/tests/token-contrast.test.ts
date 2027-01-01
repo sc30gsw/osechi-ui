@@ -30,6 +30,7 @@ import {
   rootOf,
   variantPart,
 } from "../../../tests/support/contrast-parts.ts";
+import { colorContrastRuleOf } from "../../../tests/support/contrast-rule.ts";
 import { ruleReadFromDisk } from "../../../tests/support/contrast-rule-on-disk.ts";
 import {
   contrastOn,
@@ -474,7 +475,7 @@ function colourWrittenIn(value: ts.Expression): ts.Expression | undefined {
   if (!value.head.text.startsWith("color-mix(")) return undefined;
   const [share, rest] = value.templateSpans;
   return share !== undefined &&
-    /^ (?:var\(--[\w-]+, 0%\)|calc\(var\(--[\w-]+, 0%\) \/ \d+\)), $/.test(share.literal.text) &&
+    /^ (?:var\(--[\w-]+, 0%\)|calc\(var\(--[\w-]+, 0%\) [*/] \d+\)), $/.test(share.literal.text) &&
     rest?.literal.text === ")"
     ? rest?.expression
     : undefined;
@@ -736,10 +737,12 @@ function orThePage(background: Side): Side {
 
 const systemColours: ReadonlySet<string> = new Set(["CanvasText", "GrayText", "Highlight"]);
 
+const forcedColors = "@media (forced-colors: active)";
+
 const isTheUsersOwn = (condition: string, values: Conditional): boolean => {
-  const written = values.get(condition);
+  const written = values.get(condition) ?? values.get(forcedColors);
   return (
-    condition.startsWith("@media (forced-colors: active)") &&
+    condition.startsWith(forcedColors) &&
     written !== undefined &&
     ts.isStringLiteral(written) &&
     systemColours.has(written.text)
@@ -778,7 +781,13 @@ const partsOfAWhole: readonly {
   readonly component: string;
   readonly whole: string;
   readonly over?: Readonly<Record<string, string>>;
+  readonly neverAlone?: readonly string[];
 }[] = [
+  {
+    component: "EmptyStateIndicator",
+    whole: "EmptyState",
+    neverAlone: ["[data-variant]"],
+  },
   { component: "TableTd", whole: "Table" },
   {
     component: "TableTh",
@@ -809,7 +818,11 @@ function pairingsIn(
   const blocks = stylexBlocks(source);
   const taken = variantsTakenIn(source);
   const ownRoot = blocks.find(({ name }) => name === "root");
-  const { whole, over: behind } = partsOfAWhole.find((each) => each.component === component) ?? {};
+  const {
+    whole,
+    over: behind,
+    neverAlone = [],
+  } = partsOfAWhole.find((each) => each.component === component) ?? {};
   const root = whole === undefined ? ownRoot : withVariablesOf(whole, ownRoot);
   return blocks.flatMap(({ name, properties: written }) => {
     const variant = variantFixedOn(source, name);
@@ -858,6 +871,7 @@ function pairingsIn(
     const isThrough = (part: string, condition: string) =>
       part === "root" && behind !== undefined && condition in behind;
     return [...conditions]
+      .filter((condition) => !neverAlone.includes(condition))
       .filter(
         (condition) =>
           over.length === 0 || over.some(({ shownIn }) => condition.startsWith(shownIn)),
@@ -1174,6 +1188,14 @@ test.for(["inherit", "var(--set-by-an-app, inherit)"])(
   },
 );
 
+test("the contrast check leaves out a system colour that stays while another part of the block changes with a state", () => {
+  const forced = "@media (forced-colors: active)";
+  const border = `borderColor: { default: ${text}, "${forced}": "CanvasText" }`;
+  const background = `backgroundColor: { default: ${body}, '${forced}[data-x]': "Canvas" }`;
+
+  expect(violationsOf(`${border}, ${background}`)).toEqual([]);
+});
+
 test("the contrast check leaves out a border colour null by default, which is the browser's", () => {
   expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);
 });
@@ -1225,6 +1247,22 @@ test("a part's own background under a condition wins over the root's under anoth
 
 test("the end-to-end tests, which read the exceptions files from the disk, give axe the rule that every other test gives it", () => {
   expect(ruleReadFromDisk).toEqual(colorContrastRule);
+});
+
+test("axe compares an element with the exceptions of a class only when the element has that class", () => {
+  const exceptions = (
+    ["[data-dark] .a[data-x]", ".b > .a:not(.c .d)", "cite", ".b.c"] as const
+  ).map((drawnIn) => ({
+    foreground: "red",
+    background: "white",
+    scheme: "light" as const,
+    kind: "text" as const,
+    drawnIn,
+  }));
+
+  expect(colorContrastRuleOf([{ exceptions, labels: ["l", "m"] }]).selector).toBe(
+    "*:not(:is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)), :is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)) :is(.l, .m))",
+  );
 });
 
 test("an exceptions file excuses only what its own component or a part of it draws, and only the file of the palettes excuses a whole variant", () => {

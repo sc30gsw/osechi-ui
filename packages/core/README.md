@@ -92,6 +92,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Progress`, with `ProgressProps`, carries `Progress.Root`, `Progress.Section`, `Progress.Label`
 - `QRCode`, with `QRCodeProps`
 - `Radio`, with `RadioProps`, carries `Radio.Group`, `Radio.Card`, `Radio.Indicator`
+- `RangeSlider`, with `RangeSliderProps`
 - `Rating`, with `RatingProps`
 - `RingProgress`, with `RingProgressProps`
 - `RollingNumber`, with `RollingNumberProps`

@@ -187,7 +187,7 @@ test("every prop with behaviour has another value to substitute for it, which it
     .filter(({ prop }) => prop.substitute === undefined)
     .map(
       (entry) =>
-        `${named(entry)} is not playable: its type, ${entry.prop.type}, gives no other value to substitute for it. A closed union gives another of its literals, a callback or an object of callbacks a no-op of its type, which returns the first literal of a union of literals, 0 for a number, no text for a string, an empty list or record, or a promise of these, a type that takes null gives null; give it such a type.`,
+        `${named(entry)} is not playable: its type, ${entry.prop.type}, gives no other value to substitute for it. A closed union gives another of its literals, a callback or an object of callbacks a no-op of its type, which returns the first literal of a union of literals, 0 for a number, no text for a string, an empty list or record, no keys for an object whose keys are all optional, or a promise of these, a type that takes null gives null; give it such a type.`,
     );
 
   expect(unplayable).toEqual([]);

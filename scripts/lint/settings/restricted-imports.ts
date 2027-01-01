@@ -117,6 +117,8 @@ const functionSpecDocumentImports = [
   "\\#/spec/pin-input-*.ts",
   "\\#/spec/tooltip-*.ts",
   "\\#/spec/carousel-slide.ts",
+  "\\#/spec/color-slider-members.ts",
+  "\\#/spec/thumb-contrast.ts",
   "\\#/spec/dropzone-*.ts",
   "\\#/spec/slider-*.ts",
   "\\#/spec/data-grid-*.ts",
@@ -127,6 +129,7 @@ const lookSpecDocumentImports = [
   ...functionSpecDocumentImports,
   "\\#/spec/look/reference.ts",
   "\\#/spec/look/button-family.ts",
+  "\\#/spec/look/color-slider.ts",
   "\\#/spec/look/picker-presets.ts",
   "\\#/spec/look/inline-card.ts",
 ];

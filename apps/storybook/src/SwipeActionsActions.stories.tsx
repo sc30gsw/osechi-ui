@@ -39,6 +39,13 @@ export const Default: Story = {
   },
 };
 
+export const AtTheStart: Story = {
+  args: { side: "start" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("button")).toHaveLength(2);
+  },
+};
+
 const everySide = everyValueOf(meta, "side", {
   observe: {
     name: "the edge of the row it sits at",

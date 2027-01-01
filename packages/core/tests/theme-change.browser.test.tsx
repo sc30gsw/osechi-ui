@@ -65,12 +65,21 @@ const required = (name: string) => ({
   ...neededToRender(name),
 });
 
-const accordionItem = library.AccordionItem as unknown as Untyped;
-
-const itemOf = new Map<unknown, Untyped>([
-  [library.AccordionControl, accordionItem],
-  [library.AccordionPanel, accordionItem],
-]);
+function inItsParents(name: string, carrier: Untyped, member: () => JSX.Element): JSX.Element {
+  if (!Object.hasOwn(fixtures, name)) return member();
+  const { within } = fixtures[name as keyof typeof fixtures];
+  if (within === undefined) return member();
+  const parent = library[within] as unknown as Untyped;
+  if (parent === carrier) return member();
+  return inItsParents(within, carrier, () =>
+    createComponent(parent, {
+      ...fixtures[within].props,
+      get children() {
+        return member();
+      },
+    }),
+  );
+}
 
 function standsAlone(component: Untyped, props: Record<string, unknown>): boolean {
   const host = document.createElement("div");
@@ -104,7 +113,6 @@ function mount(
 ) {
   const component = Reflect.get(library, name) as Untyped;
   const carrier = standsAlone(component, props) ? undefined : carrierOf(name, component);
-  const item = itemOf.get(component);
   const member = () =>
     createComponent(component, {
       ...props,
@@ -113,15 +121,6 @@ function mount(
         return takesText(name) ? child().textContent : child();
       },
     });
-  const created = () =>
-    item === undefined
-      ? member()
-      : createComponent(item, {
-          value: "first",
-          get children() {
-            return member();
-          },
-        });
   return rendered(() =>
     createComponent(library.OsechiProvider, {
       get theme() {
@@ -129,11 +128,11 @@ function mount(
       },
       get children() {
         return carrier === undefined
-          ? created()
+          ? member()
           : createComponent(carrier, {
               ...carrierPropsOf(name),
               get children() {
-                return created();
+                return inItsParents(name, carrier, member);
               },
             });
       },

@@ -69,6 +69,16 @@ export const OpenAtItsStart: Story = {
   },
 };
 
+export const HeldOpenByTheApp: Story = {
+  args: { opened: { value: "Ann", side: "end" }, onOpenedChange: fn() },
+  play: async ({ args, canvas }) => {
+    await showsItsActions(canvas.getByRole("button", { name: "Delete" }), true);
+    await userEvent.click(canvas.getByText("A message from Ann"));
+    await expect(args.onOpenedChange).toHaveBeenCalledWith(null);
+    await showsItsActions(canvas.getByRole("button", { name: "Delete" }), true);
+  },
+};
+
 export const PulledOpen: Story = {
   args: { onOpenedChange: fn() },
   play: async ({ args, canvas }) => {

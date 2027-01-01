@@ -71,13 +71,14 @@ function tabStopsWithoutTheFocusRing(shown: Element): string[] {
           : null;
       return [
         outlineOf(element),
+        outlineOf(element, "::before"),
         outlineOf(around, "::after"),
         ...(drawnFor === null ? [] : [outlineOf(drawnFor)]),
         ...(fieldBox === null ? [] : [outlineOf(fieldBox)]),
       ].includes("solid 2px")
         ? []
         : [
-            `${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, the ::after of the part around it, the part right after an input, the element with data-field-box around the fields, or the row of a treeitem, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
+            `${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, its own ::before, the ::after of the part around it, the part right after an input, the element with data-field-box around the fields, or the row of a treeitem, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
           ];
     });
 }

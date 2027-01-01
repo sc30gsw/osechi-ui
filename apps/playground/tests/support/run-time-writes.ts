@@ -26,7 +26,7 @@ type RunTimeWrites = {
   theSdkAddedTheHiddenRuleTheBuildReadsFromIt: boolean;
   styleAttributesOnTheTabsParts: string[];
   styleAttributeOnTheHtmlElement: string;
-  inertElementsButSlidesAndClosedPanels: number;
+  inertElementsButSlidesClosedPanelsAndHiddenActions: number;
   tabsPartsThatCarryAClassNeitherTheLibraryNorTheAppGave: number;
 };
 
@@ -47,7 +47,7 @@ export const writesOfTheLibraryAndTheAppAlone: RunTimeWrites = {
     displayedByTheApp.style,
   ].sort(),
   styleAttributeOnTheHtmlElement: "",
-  inertElementsButSlidesAndClosedPanels: 0,
+  inertElementsButSlidesClosedPanelsAndHiddenActions: 0,
   tabsPartsThatCarryAClassNeitherTheLibraryNorTheAppGave: 0,
 };
 
@@ -80,7 +80,7 @@ export async function runTimeWrites(page: Page): Promise<RunTimeWrites> {
         ].sort(),
         htmlStyle: document.documentElement.getAttribute("style") ?? "",
         inert: document.querySelectorAll(
-          '[inert]:not([data-slot="carousel-item"], [data-testid$="collapse-panel"])',
+          '[inert]:not([data-slot="carousel-item"], [data-testid$="collapse-panel"], .osechi-SwipeActionsActions-root:not([data-shown]))',
         ).length,
         foreign: parts.filter((part) => [...part.classList].some((name) => !ours.test(name)))
           .length,
@@ -101,7 +101,7 @@ export async function runTimeWrites(page: Page): Promise<RunTimeWrites> {
     theSdkAddedTheHiddenRuleTheBuildReadsFromIt: added.includes(sdkHiddenRule),
     styleAttributesOnTheTabsParts: written.partStyles,
     styleAttributeOnTheHtmlElement: written.htmlStyle,
-    inertElementsButSlidesAndClosedPanels: written.inert,
+    inertElementsButSlidesClosedPanelsAndHiddenActions: written.inert,
     tabsPartsThatCarryAClassNeitherTheLibraryNorTheAppGave: written.foreign,
   };
 }

@@ -81,7 +81,7 @@ export const colorSliderLook = stylex.create({
   thumb: {
     "--color-slider-border": "min(0.1875rem, var(--cp-thumb-size) * 0.1875)",
     backgroundClip: { default: null, [thin]: "padding-box" },
-    backgroundColor: { default: null, [thin]: "white" },
+    backgroundColor: { default: "transparent", [thin]: "white" },
     backgroundImage: { default: null, [thin]: "var(--color-slider-thumb-image, none)" },
     backgroundPosition: checkerboard.position,
     backgroundSize: "auto, 0.5rem 0.5rem",

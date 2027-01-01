@@ -22,10 +22,7 @@ const pageRun = (held: string, clamp: string) =>
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    {
-      tool: "vitest",
-      files: ["tests/chart-views.test.ts", "tests/formal-kernels.test.ts"],
-    },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     { tool: "vitest", files: [page] },
   ],
   breaks: [

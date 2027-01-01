@@ -22,7 +22,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { textId } from "#/src/text-id.ts";
 
-const cutAway = "[data-cut]:not(:focus-within)";
+const fadedEdge = "[data-cut]:not(:focus-within)";
 
 const styles = stylex.create({
   root: { position: "relative" },
@@ -32,7 +32,7 @@ const styles = stylex.create({
     flexShrink: 0,
     maskImage: {
       default: null,
-      [cutAway]: "linear-gradient(#000 calc(100% - min(1.5rem, 25%)), transparent)",
+      [fadedEdge]: "linear-gradient(#000 calc(100% - min(1.5rem, 25%)), transparent)",
     },
     overflow: "hidden",
     transitionDuration: "var(--spoiler-transition-duration, 200ms)",
@@ -160,10 +160,6 @@ export function Spoiler(rawProps: SpoilerProps) {
         <div
           {...part("content", () => ({ style: { "max-height": shownHeight() } }))}
           id={contentId()}
-          onFocusOut={({ currentTarget, relatedTarget }) => {
-            if (!(relatedTarget instanceof Node && currentTarget.contains(relatedTarget)))
-              currentTarget.scrollTop = 0;
-          }}
         >
           <div ref={contentRef}>{props.children}</div>
         </div>

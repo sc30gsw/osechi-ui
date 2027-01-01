@@ -370,7 +370,7 @@ export const spoilerSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Spoiler.content.focus",
-      says: "a link in the cut part shows while it has the focus, without the fade of the cut edge, and the start of the content comes back once the focus leaves it",
+      says: "a link in the cut part shows while it has the focus, without the fade of the cut edge, and the content keeps its place once the focus leaves it, so that a menu opened from there stays beside its target",
       about: "part content",
       fixture: unbuilt("Spoiler", { ...labels, maxHeight: 40, transitionDuration: 0 }, [
         unbuilt("Box", { h: 120 }, "Content"),
@@ -393,7 +393,7 @@ export const spoilerSpec: FunctionSpec<typeof reference> = {
           expect(fade(), `at ${link.textContent}`).toBe("none");
         }
         controlOf(root).focus();
-        expect(content.scrollTop, "the start").toBe(0);
+        expect(content.scrollTop, "its place").toBeGreaterThan(0);
         expect(fade(), "after").toContain("linear-gradient");
       },
       status: "holds",

@@ -154,7 +154,7 @@ Give strings here when the server renders the form. A `Date` gives the day of th
 
 ## An agent that fills in times
 
-Put `AgentFields` from `@osechi/core/agent` around the pickers, and an agent of UI SDK finds them by their labels. It fills a `TimePicker` with a text such as `9:05` or `2:30 PM`, and the seconds of that text count only with `withSeconds`. It reads the times of a `TimeGrid` and chooses one by its value or by the text its button shows.
+Put `AgentFields` from `@osechi/core/agent` around the pickers, and an agent of UI SDK finds them by their labels. It fills a `TimePicker` with a text such as `9:05` or `2:30 PM`. Seconds in the text count only with `withSeconds`. It reads the times of a `TimeGrid` and chooses one by its value or by the text its button shows.
 
 ```tsx
 import { AgentFields } from "@osechi/core/agent";

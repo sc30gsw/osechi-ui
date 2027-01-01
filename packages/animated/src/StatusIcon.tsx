@@ -54,7 +54,7 @@ const styles = stylex.create({
   ring: {
     stroke: { default: color, [forcedColors]: "CanvasText" },
     transitionDuration: fade,
-    transitionProperty: { default: "opacity, stroke", [reducedMotion]: "none" },
+    transitionProperty: { default: "stroke-opacity, stroke", [reducedMotion]: "none" },
   },
   arc: {
     animationDuration: "0.75s",
@@ -78,14 +78,17 @@ const styles = stylex.create({
       "[data-shown]": `${fade}, ${move}, ${fade}`,
       "[data-closing]": `0s, ${move}, ${fade}`,
     },
-    transitionProperty: { default: "opacity, stroke-dasharray, stroke", [reducedMotion]: "none" },
+    transitionProperty: {
+      default: "stroke-opacity, stroke-dasharray, stroke",
+      [reducedMotion]: "none",
+    },
     transitionTimingFunction: tokens["--osechi-ease-out"],
   },
   disc: {
     fill: { default: color, [forcedColors]: "CanvasText" },
     transitionDelay: { default: "0s", "[data-closing]": `calc(${move} - ${fade}), 0s` },
     transitionDuration: fade,
-    transitionProperty: { default: "opacity, fill", [reducedMotion]: "none" },
+    transitionProperty: { default: "fill-opacity, fill", [reducedMotion]: "none" },
   },
   symbol: {
     stroke: {
@@ -102,7 +105,10 @@ const styles = stylex.create({
       default: `${fade}, 0s, ${fade}`,
       "[data-closing]": `0s, ${move}, ${fade}`,
     },
-    transitionProperty: { default: "opacity, stroke-dashoffset, stroke", [reducedMotion]: "none" },
+    transitionProperty: {
+      default: "stroke-opacity, stroke-dashoffset, stroke",
+      [reducedMotion]: "none",
+    },
     transitionTimingFunction: tokens["--osechi-ease-out"],
   },
 });
@@ -230,7 +236,7 @@ export function StatusIcon(rawProps: StatusIconProps) {
     },
   );
   const stateOf = (name: Shape) => ({
-    get opacity() {
+    get [name === "disc" ? "fill-opacity" : "stroke-opacity"]() {
       const shown: Partial<Record<Shape, number>> = scenes[change().scene];
       return shown[name] ?? 0;
     },

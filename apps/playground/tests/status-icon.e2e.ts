@@ -34,7 +34,9 @@ function drawnIn(root: HTMLElement | SVGElement, names: readonly string[]) {
   return {
     shown: names.filter((_, at) => {
       const shape = all[at];
-      return shape !== undefined && Number(getComputedStyle(shape).opacity) > 0;
+      if (shape === undefined) return false;
+      const { fillOpacity, strokeOpacity } = getComputedStyle(shape);
+      return Number(shape === disc ? fillOpacity : strokeOpacity) > 0;
     }),
     filled: Number.parseFloat(getComputedStyle(arc).strokeDasharray),
     colour: getComputedStyle(disc).fill,

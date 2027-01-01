@@ -58,8 +58,10 @@ const shapeOf = (root: Element, name: Shape): Element => {
   return shape;
 };
 
+const opacityProperty = (name: Shape) => (name === "disc" ? "fill-opacity" : "stroke-opacity");
+
 const opacityOf = (root: Element, name: Shape) =>
-  Number(getComputedStyle(shapeOf(root, name)).opacity);
+  Number(computed(shapeOf(root, name), opacityProperty(name)));
 
 const shownIn = (root: Element) => shapes.filter((name) => opacityOf(root, name) > 0);
 
@@ -197,7 +199,9 @@ export const statusIconSpec: FunctionSpec<typeof reference> = {
         for (const status of ["done", "failed", "cancelled", "waiting", "failed", "done"]) {
           update({ status });
           const moves = shapes.flatMap((name) =>
-            moving(root, name).filter(({ transitionProperty }) => transitionProperty === "opacity"),
+            moving(root, name).filter(
+              ({ transitionProperty }) => transitionProperty === opacityProperty(name),
+            ),
           );
           expect(moves.length, status).toBeGreaterThan(0);
           for (const { effect } of moves)

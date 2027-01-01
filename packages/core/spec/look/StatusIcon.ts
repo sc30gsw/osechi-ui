@@ -16,7 +16,7 @@ export const statusIconLook: LookSpec = [
   looks(icon(), "height", "1.5rem"),
   looks(icon({ size: "xs" }), "width", "0.75rem"),
   looks(icon({ size: "xl" }), "width", "2.5rem"),
-  looks(icon(), "transition-property", "opacity, stroke", undefined, ring),
+  looks(icon(), "transition-property", "stroke-opacity, stroke", undefined, ring),
   looks(icon(), "transition-duration", "0.1s", undefined, ring),
   looks(icon(), "transition-property", "none", undefined, {
     ...ring,

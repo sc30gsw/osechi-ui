@@ -72,7 +72,7 @@
   "ignoreFindings": ["tests/fixtures/tarball-consumer/**", "apps/configurator/scenes/**"],
   "ignoreUnresolvedImports": ["#/tests/fixtures/primitive-rules/*/tests/support/*"],
   "ignoreBinaries": ["fc-list", "src"],
-  "ignoreDependencies": ["@tanstack-source/ci"],
+  "ignoreDependencies": ["@tanstack-source/ci", "@osechi/animated"],
   "ignoreDependencyOverrides": [
     { "package": "@solidjs/start" },
     { "package": "next" },

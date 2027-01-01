@@ -2,17 +2,14 @@ import { render } from "@solidjs/web";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, flush, Loading, Show } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
-import type * as Library from "#/src/index.ts";
 import { serverPage } from "#/tests/server-page.ts";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
 const { AgentFields } = await import("#/dist/agent.jsx");
 const { createAgent } = await import("#/dist/headless.js");
-const { Collapse, Input, Modal, PinInput, TextInput } =
-  (await import("#/dist/index.js")) as typeof Library;
-
 const library = await builtLibraries<LibraryExports>();
+const { Collapse, Input, Modal, PinInput, TextInput } = library;
 
 const open: (() => void)[] = [];
 
@@ -67,14 +64,22 @@ const refusedFields = {
   CheckboxGroup: () => <library.Checkbox.Group {...refused} />,
   FileInput: () => <library.FileInput {...refused} />,
   InputBase: () => <library.InputBase {...refused} />,
-  InputWrapper: () => <library.Input.Wrapper {...refused} />,
+  InputWrapper: () => (
+    <library.Input.Wrapper {...refused}>
+      <Input />
+    </library.Input.Wrapper>
+  ),
   JsonInput: () => <library.JsonInput {...refused} />,
   MaskInput: () => <library.MaskInput {...refused} mask="999" />,
   MultiSelect: () => <library.MultiSelect {...refused} data={["a"]} />,
   NativeSelect: () => <library.NativeSelect {...refused} data={["a"]} />,
   PillsInput: () => <library.PillsInput {...refused} />,
   Radio: () => <library.Radio {...refused} value="a" />,
-  RadioGroup: () => <library.Radio.Group {...refused} />,
+  RadioGroup: () => (
+    <library.Radio.Group {...refused}>
+      <library.Radio value="a" label="A" />
+    </library.Radio.Group>
+  ),
   Select: () => <library.Select {...refused} data={["a"]} />,
   Switch: () => <library.Switch {...refused} />,
   SwitchGroup: () => <library.Switch.Group {...refused} />,

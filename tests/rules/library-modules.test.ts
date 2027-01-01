@@ -598,7 +598,7 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
     file: "packages/core/src/tell-agent-of-error.ts",
     reason:
-      "it reads whether the message of a field and each part of its text show, and which parts stand on a line of their own, each time the message or its field changes, so that an agent is told what a person can read then",
+      "it reads which parts of a message's text show and which stand on a line of their own, and whether the message of a secret field shows, each time the page changes the message or its field, so that an agent is told what a person can read then",
   },
   {
     file: "packages/core/src/tooltip-hover.ts",

@@ -83,7 +83,7 @@ const defaults = defaultsOf<AutocompleteProps>(
 export function Autocomplete(rawProps: AutocompleteProps) {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts("Autocomplete", styles, props, {
-    keep: optionFieldKeys,
+    keep: [...optionFieldKeys, "autoSelectOnBlur"],
     wraps: Object.keys(InputBase.classes),
   });
   const store = untrack(() => props.store) ?? createAutocomplete(props);

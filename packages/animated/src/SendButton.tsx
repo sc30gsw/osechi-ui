@@ -38,6 +38,7 @@ const isTheFlier = ':is([data-flight="on-its-way"], [data-flight="landed"])';
 const isAway = '[data-status]:not([data-status="idle"])';
 
 const wholeWidth = "calc(100% + 0.125rem)";
+const narrowWidth = "var(--joined-width, var(--button-height))";
 const thinBorder = `0.0625rem solid ${variantColors.border}`;
 const arcOut = "translate(calc(1.1em * var(--flight-direction)), -0.5em)";
 const arcIn = "translate(calc(-1.1em * var(--flight-direction)), 0.35em)";
@@ -95,7 +96,7 @@ const styles = stylex.create({
       transitionTimingFunction: tokens["--osechi-ease-out"],
       width: {
         default: wholeWidth,
-        [isPending]: { default: "var(--button-height)", [reducedMotion]: wholeWidth },
+        [isPending]: { default: narrowWidth, [reducedMotion]: wholeWidth },
       },
       zIndex: -1,
     },

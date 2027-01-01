@@ -23,7 +23,11 @@ const joinedRaised = `${joinedParts}[data-variant="default"]:not(:only-child)`;
 export const joinedNeighbours: readonly ChildRule[] = [
   {
     path: [joinedParts],
-    set: () => ({ position: "relative", transform: "none" }),
+    set: () => ({
+      position: "relative",
+      transform: "none",
+      "--joined-width": "calc(100% + 0.125rem)",
+    }),
   },
   {
     path: [joinedRaised],

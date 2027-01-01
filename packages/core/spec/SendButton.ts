@@ -435,16 +435,17 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
-    says: "second in a Button.Group of either orientation the shape still covers the whole button once it failed",
+    says: "second in a Button.Group of either orientation the shape covers the whole button, also while it sends",
     about: "part root",
     fixture: fixture("Button.Group", { "aria-label": "Actions" }, [
       fixture("Button", {}, "Save"),
-      button({ status: "failed" }),
+      button({ status: "pending" }),
     ]),
-    assert: ({ root, update }) => {
+    assert: async ({ root, update }) => {
       const sender = root.querySelectorAll("button")[1];
       for (const orientation of ["horizontal", "vertical"] as const) {
         update({ orientation });
+        await atRest();
         const { width, height, opacity } = getComputedStyle(sender, "::before");
         expect(Number.parseFloat(width), orientation).toBeGreaterThanOrEqual(sender.clientWidth);
         expect(Number.parseFloat(height), orientation).toBeGreaterThanOrEqual(sender.clientHeight);

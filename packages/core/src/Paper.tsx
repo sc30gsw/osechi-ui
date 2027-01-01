@@ -29,7 +29,8 @@ const styles = stylex.create({
     "--paper-radius": "initial",
     "--paper-shadow": "initial",
     "--osechi-input-fill": fieldOnASurface.fill,
-    "--osechi-input-shadow": fieldOnASurface.line,
+    "--osechi-input-edge": fieldOnASurface.edge,
+    "--osechi-input-grey-ground": fieldOnASurface.grey,
     "--osechi-color-muted": {
       default: null,
       [hovered]: {

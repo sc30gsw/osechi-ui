@@ -227,9 +227,17 @@ export function mix(one: string, percent: number, other: string, otherPercent?: 
 }
 
 export function fieldOnASurface(scheme: keyof typeof visualReference) {
-  const { foreground, neutral, surface } = visualReference[scheme];
-  return {
-    background: scheme === "light" ? surface : `color-mix(in oklch, ${neutral} 50%, ${surface})`,
-    line: `inset 0 0 0 1px ${mix(foreground, 14, "transparent")}`,
-  };
+  const { fill, foreground, neutral, surface } = visualReference[scheme];
+  const raised = `color-mix(in oklch, ${neutral} 50%, ${surface})`;
+  return scheme === "light"
+    ? {
+        background: `color-mix(in srgb, ${foreground} ${fill}%, ${surface})`,
+        onGrey: mix(foreground, fill, "transparent"),
+        line: "inset 0 0 0 1px transparent",
+      }
+    : {
+        background: raised,
+        onGrey: raised,
+        line: `inset 0 0 0 1px ${foreground.replace(")", " / 0.14)")}`,
+      };
 }

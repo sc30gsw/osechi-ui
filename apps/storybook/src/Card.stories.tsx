@@ -1,4 +1,4 @@
-import { Box, Button, Card, type CardProps, TextInput } from "@osechi/core";
+import { Box, Button, Card, type CardProps, Stack, Text, TextInput, Title } from "@osechi/core";
 import { createSignal, Show } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
@@ -140,17 +140,26 @@ export const RenderedAsALink: Story = {
 
 export const FieldsInACard: Story = {
   render: () => (
-    <Box bg="var(--osechi-color-body)" p="xl">
-      <TextInput label="On the page" placeholder="Kyoto" />
-      <Card mt="md">
-        <TextInput label="In the card" placeholder="Kyoto" />
+    <Box bg="var(--osechi-color-body)" p="xl" maw={480}>
+      <Card>
+        <Title order={4}>Login</Title>
+        <Text c="dimmed" size="sm">
+          Enter your credentials to access your account
+        </Text>
+        <Stack mt="md">
+          <TextInput label="Email" type="email" placeholder="email@example.com" />
+          <TextInput type="password" label="Password" placeholder="••••••••" />
+          <Button fullWidth>Sign In</Button>
+        </Stack>
       </Card>
+      <TextInput mt="md" label="On the page" placeholder="Kyoto" />
     </Box>
   ),
   play: async ({ canvas }) => {
-    const look = (name: string) => getComputedStyle(canvas.getByRole("textbox", { name }));
-    await expect(look("On the page").boxShadow).not.toContain("inset");
-    await expect(look("In the card").boxShadow).toContain("inset");
+    const shade = (name: string) =>
+      getComputedStyle(canvas.getByLabelText(name, { selector: "input" })).backgroundColor;
+    await expect(shade("Email")).toBe(shade("Password"));
+    await expect(shade("Email")).not.toBe(shade("On the page"));
   },
 };
 

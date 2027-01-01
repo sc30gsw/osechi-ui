@@ -14,7 +14,7 @@ const legend = { at: { part: "legend" } } as const;
 
 const groundsOfAField = (scheme: (typeof schemes)[number]): LookSpec => {
   const { surface: none } = visualReference[scheme];
-  const { background: raised, line } = fieldOnASurface(scheme);
+  const { background: raised, line, onGrey } = fieldOnASurface(scheme);
   const edge = (around: Parameters<typeof looks>[0]) =>
     looks(around, "box-shadow", line, undefined, { ...input, scheme });
   const ground = (around: Parameters<typeof looks>[0], value: string) =>
@@ -24,7 +24,7 @@ const groundsOfAField = (scheme: (typeof schemes)[number]): LookSpec => {
     edge(aroundAField({})),
     ground(aroundAField({ variant: "filled" }), none),
     ground(aroundAField({ variant: "unstyled" }), none),
-    ground(fixture("Fieldset", {}, [aroundAField({ variant: "filled" })]), raised),
+    ground(fixture("Fieldset", {}, [aroundAField({ variant: "filled" })]), onGrey),
     edge(fixture("Fieldset", {}, [aroundAField({ variant: "filled" })])),
     ground(fixture("Fieldset", {}, [aroundAField({ variant: "unstyled" })]), raised),
     ...(

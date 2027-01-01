@@ -51,7 +51,8 @@ const styles = stylex.create({
       ':is([data-position="top"], [data-position="bottom"])[data-auto-size]': "auto",
     },
     "--osechi-input-fill": fieldOnASurface.fill,
-    "--osechi-input-shadow": fieldOnASurface.line,
+    "--osechi-input-edge": fieldOnASurface.edge,
+    "--osechi-input-grey-ground": fieldOnASurface.grey,
     backgroundColor: tokens["--osechi-color-overlay"],
     borderTopLeftRadius: {
       default: "var(--drawer-side-corner)",

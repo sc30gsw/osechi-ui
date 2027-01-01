@@ -69,12 +69,18 @@ const fontSize = "var(--input-text-size, var(--input-fz))";
 
 const aboveABottomSection = "[data-with-bottom-section]:not([data-multiline])";
 
+const onASurface = {
+  rest: `color-mix(in oklab, ${tokens["--osechi-color-field-on-grey"]} var(--osechi-input-grey-ground, 0%), ${tokens["--osechi-color-field-on-surface"]})`,
+  hovered: `color-mix(in oklab, ${tokens["--osechi-color-field-on-grey-hover"]} var(--osechi-input-grey-ground, 0%), ${tokens["--osechi-color-field-on-surface-hover"]})`,
+};
+
 const styles = stylex.create({
   root: {
     "--input-bottom-section-height": {
       default: "0px",
       "[data-multiline][data-with-bottom-section]": "1.75rem",
     },
+    "--input-edge": `var(--osechi-input-edge) 0 0 0 0.0625rem ${tokens["--osechi-color-field-edge"]}`,
     "--input-fz": tokens["--osechi-font-size-sm"],
     "--input-grey": {
       default: "var(--osechi-input-fill, 0%)",
@@ -130,12 +136,12 @@ const styles = stylex.create({
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
     backgroundColor: {
-      default: `color-mix(in oklch, ${tokens["--osechi-color-raised"]} var(--input-grey, 0%), ${tokens["--osechi-color-surface"]})`,
+      default: `color-mix(in oklch, ${onASurface.rest} calc(var(--input-grey, 0%) * 2), ${tokens["--osechi-color-surface"]})`,
       [filled]: tokens["--osechi-color-default"],
       [unstyled]: "transparent",
       [`${notInUse}:not(${unstyled}, ${filled})`]: {
         default: null,
-        [mouse]: `color-mix(in oklab, ${tokens["--osechi-color-raised-hover"]} var(--input-grey, 0%), ${tokens["--osechi-color-field-hover"]})`,
+        [mouse]: `color-mix(in oklab, ${onASurface.hovered} calc(var(--input-grey, 0%) * 2), ${tokens["--osechi-color-field-hover"]})`,
       },
       [`${filled}${notInUse}`]: {
         default: null,
@@ -153,7 +159,7 @@ const styles = stylex.create({
     },
     borderWidth: "var(--input-border-width)",
     boxShadow: {
-      default: `var(--osechi-input-shadow, ${tokens["--osechi-shadow-xs"]})`,
+      default: `var(--input-edge, ${tokens["--osechi-shadow-xs"]})`,
       [filled]: "none",
       [unstyled]: "none",
     },

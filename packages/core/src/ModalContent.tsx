@@ -23,7 +23,8 @@ const styles = stylex.create({
     "--modal-content-radius": "initial",
     "--modal-content-shadow": "initial",
     "--osechi-input-fill": fieldOnASurface.fill,
-    "--osechi-input-shadow": fieldOnASurface.line,
+    "--osechi-input-edge": fieldOnASurface.edge,
+    "--osechi-input-grey-ground": fieldOnASurface.grey,
     "--modal-corner": {
       default: `var(--modal-content-radius, var(--modal-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]}))))`,
       "[data-full-screen]": "0px",

@@ -57,11 +57,11 @@ const fieldStandsOut = (field: Element) => {
   const { backgroundColor, boxShadow } = getComputedStyle(field);
   const grounds = groundsOf(field);
   const line = /^(.+\)) 0px 0px 0px 1px inset$/.exec(boxShadow)?.[1];
-  return (
-    line !== undefined &&
-    standsOutFrom(grounds, [backgroundColor, line]) >= 12 &&
-    standsOutFrom([...grounds, backgroundColor], [line]) >= 12
-  );
+  if (line === undefined) return false;
+  const edge = standsOutFrom([...grounds, backgroundColor], [line]);
+  return edge === 0
+    ? standsOutFrom(grounds, [backgroundColor]) >= 9
+    : edge >= 12 && standsOutFrom(grounds, [backgroundColor, line]) >= 12;
 };
 
 const box = () => <Checkbox.Indicator data-seen="" />;

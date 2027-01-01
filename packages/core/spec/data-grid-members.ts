@@ -15,6 +15,7 @@ export function twoSelectedIn(library: object): Store {
     size: "lg",
     withGlobalFilter: true,
     withRowSelection: true,
+    pageSize: 1,
     tableOptions: { initialState: { rowSelection: { "0": true, "1": true } } },
   }) as unknown as Store;
 }
@@ -24,6 +25,11 @@ export const twoRowsSelected = madeFromLibrary<Store>(twoSelectedIn);
 const members = {
   DataGridToolbar: { part: "toolbar", parts: ["root"], children: "Tools" },
   DataGridGlobalFilter: { part: "global-filter", parts: ["root"], children: undefined },
+  DataGridFooter: {
+    part: "footer",
+    parts: ["root", "footerStatus", "footerPageSize", "footerPagination", "footerPages"],
+    children: undefined,
+  },
   DataGridRowCount: { part: "row-count", parts: ["root"], children: undefined },
   DataGridSelectionBar: {
     part: "selection-bar",
@@ -84,13 +90,18 @@ export const dataGridMembers: readonly MemberEntry[] = [
   ...names.flatMap(entriesOf),
   {
     id: "DataGrid.members.carried",
-    says: "DataGrid: classes and styles name the toolbar, the search, the count of rows, the selection bar with its parts and the button that clears",
+    says: "DataGrid: classes and styles name the toolbar, the search, the count of rows, the footer with its parts, the selection bar with its parts and the button that clears",
     about: "every part",
     fixture: fixture(
       "DataGrid",
       {
         store: twoRowsSelected,
-        classes: { toolbar: "mine", rowCount: "mine", selectionBarClose: "mine" },
+        classes: {
+          toolbar: "mine",
+          rowCount: "mine",
+          selectionBarClose: "mine",
+          footerPages: "mine",
+        },
         styles: { globalFilter: { opacity: 0.5 }, selectionBarCount: { opacity: 0.5 } },
       },
       allOfThem,
@@ -104,7 +115,9 @@ export const dataGridMembers: readonly MemberEntry[] = [
         );
       expect(partsOf(".mine")).toEqual(
         new Set(
-          ["rowCount", "selectionBarClose", "toolbar"].map((part) => `osechi-DataGrid-${part}`),
+          ["footerPages", "rowCount", "selectionBarClose", "toolbar"].map(
+            (part) => `osechi-DataGrid-${part}`,
+          ),
         ),
       );
       expect(partsOf('[style*="opacity"]')).toEqual(

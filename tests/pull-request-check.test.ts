@@ -18,7 +18,7 @@ import { baseNamed } from "#/scripts/pull-request-check/base.ts";
 import type { Execute, FailedOnBase } from "#/scripts/pull-request-check/execute.ts";
 import { storySpec } from "#/scripts/fails-first.ts";
 import { keptFor, storyRecordsOf } from "#/scripts/pull-request-check/kept.ts";
-import type { Check, CheckId } from "#/scripts/pull-request-check/plan.ts";
+import { type Check, type CheckId, playsStories } from "#/scripts/pull-request-check/plan.ts";
 import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
 import { reviewLines } from "#/scripts/pull-request-text.ts";
 import { summaryParts } from "#/scripts/upload-summary.ts";
@@ -125,7 +125,7 @@ function executing(failing: readonly string[] = [], testsInAFile = 3) {
   const ran: CheckId[] = [];
   const execute: Execute = (check) => {
     ran.push(check.id);
-    if (check.id === "story spec")
+    if (playsStories(check.id))
       for (const file of check.files) mkdirSync(recordsHereOf(file), { recursive: true });
     const tests = check.files
       .filter((file) => existsSync(join(cwd, file)))
@@ -144,14 +144,29 @@ function executing(failing: readonly string[] = [], testsInAFile = 3) {
   return { ran, execute };
 }
 
+const runsEarlierPartOf: Partial<Record<CheckId, CheckId>> = {
+  "node tests": "related tests",
+  "changed stories": "story spec",
+};
+
+function running(failing: readonly string[] = []) {
+  const files: Partial<Record<CheckId, readonly string[]>> = {};
+  const { execute } = executing(failing);
+  const spied: Execute = (check) => {
+    const id = runsEarlierPartOf[check.id] ?? check.id;
+    files[id] = [...new Set([...(files[id] ?? []), ...check.files])].toSorted(
+      (one, other) =>
+        Number(one === storySpec) - Number(other === storySpec) || (one < other ? -1 : 1),
+    );
+    return execute(check);
+  };
+  return { files, execute: spied };
+}
+
 async function relatedFiles(): Promise<readonly string[]> {
-  let files: readonly string[] = [];
-  const problems = await related("main", (check) => {
-    if (check.id === "related tests") files = check.files;
-    return executing().execute(check);
-  });
-  expect(problems).toEqual([]);
-  return files;
+  const { files, execute } = running();
+  expect(await related("main", execute)).toEqual([]);
+  return files["related tests"] ?? [];
 }
 
 function redOnBase(red: readonly string[]): FailedOnBase {
@@ -411,7 +426,7 @@ describe("the check of a pull request", () => {
       const leftOut = async () => {
         let checked: Check | undefined;
         await related("main", (check) => {
-          if (check.id === "related tests") checked = check;
+          if (check.id === "node tests") checked = check;
           return executing().execute(check);
         });
         expect(checked?.files).toEqual(expect.arrayContaining([contract, nextShare]));
@@ -983,26 +998,91 @@ describe("the check of a pull request", () => {
     },
   );
 
-  const running = (failing: readonly string[] = []) => {
-    const files: Partial<Record<CheckId, readonly string[]>> = {};
-    const { execute } = executing(failing);
-    const spied: Execute = (check) => {
-      files[check.id] = check.files;
-      return execute(check);
-    };
-    return { files, execute: spied };
-  };
+  test(
+    "the checks that end soonest and fail most often run first: a red model, node test or story of the branch stops it before any browser test",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const model = "formal/card/Card.tla.ts";
+      const withStories = { [storySpec]: "", [cardStory]: "", [otherStory]: "" };
+      commitOnBase("main", "origin", withStories);
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({
+        ...changedCard,
+        [model]: "export const next = 1;",
+        [`${storybook}/.storybook/preview.ts`]: "",
+        [cardStory]: "export const Large = {};",
+      });
+      const whole = executing();
+      expect(await related("main", whole.execute)).toEqual([]);
+      const early: CheckId[] = ["static", "fix proofs", "structure"];
+      const order: CheckId[] = [
+        ...early,
+        "models",
+        "node tests",
+        "changed stories",
+        "changed tests",
+        "related tests",
+        "story spec",
+      ];
+      expect(whole.ran).toEqual(order);
+      for (const [red, stops] of [
+        [model, "models"],
+        ["tests/names.test.ts", "node tests"],
+        [cardStory, "changed stories"],
+      ] as const) {
+        commit({
+          "README.md": red,
+          [model]: `export const next = "${red}";`,
+          "notes.json": `"${red}"`,
+        });
+        rmSync(join(cwd, ".git/pull-request-check"), { recursive: true });
+        const { ran, execute } = executing([red]);
+        expect(await related("main", execute)).toEqual([`${stops}: ${red} failed.`]);
+        expect(ran).toEqual(order.slice(0, order.indexOf(stops) + 1));
+      }
+    },
+  );
+
+  test(
+    "the stories of the branch play once, judged for their own components first, and the story spec then judges all of them",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commitOnBase("main", "origin", { [storySpec]: "", [cardStory]: "", [otherStory]: "" });
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({
+        [`${storybook}/.storybook/preview.ts`]: "",
+        [cardStory]: "export const Large = {};",
+      });
+      const checks: Check[] = [];
+      const spied: Execute = (check) => {
+        if (playsStories(check.id)) checks.push(check);
+        return executing().execute(check);
+      };
+      expect(await related("main", spied)).toEqual([]);
+      expect(checks).toEqual([
+        {
+          id: "changed stories",
+          files: [cardStory, storySpec],
+          playedStories: [cardStory],
+          unreachedComponents: ["Other"],
+        },
+        { id: "story spec", files: [otherStory, storySpec] },
+      ]);
+      expect(existsSync(recordsHereOf(cardStory))).toBe(true);
+      expect(recordHere().checks.find(({ id }) => id === "story spec")?.files).toBe(3);
+    },
+  );
 
   test(
     "after a red run, the next run repeats only the tests that failed or that the fix reaches",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       commit({ ...changedCard, "notes.json": "{ }" });
-      expect(await related("main", running(["tests/names.test.ts"]).execute)).not.toEqual([]);
+      expect(await related("main", running([everyPartTest]).execute)).not.toEqual([]);
       commit({ "README.md": "a fix that no test reads" });
       const again = running();
       expect(await related("main", again.execute)).toEqual([]);
-      expect(again.files["related tests"]).toEqual(["tests/names.test.ts"]);
+      expect(again.files["related tests"]).toEqual([everyPartTest]);
       expect(again.files["changed tests"]).toBeUndefined();
       expect(await repeated(recordHere())).toEqual([]);
 
@@ -1042,7 +1122,7 @@ describe("the check of a pull request", () => {
     "a file that passed beside an error outside its tests is run again",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
-      commit({ ...changedCard, "notes.json": "{ }" });
+      commit({ "packages/sample/src/P1.ts": sources["packages/sample/src/P1.ts"] + "\n" });
       const besideAnError: Execute = async (check) => {
         const seen = await executing([everyPartTest]).execute(check);
         return check.id === "related tests"
@@ -1052,7 +1132,7 @@ describe("the check of a pull request", () => {
       expect(await related("main", besideAnError)).not.toEqual([]);
       const again = running();
       expect(await related("main", again.execute)).toEqual([]);
-      expect(again.files["related tests"]).toEqual([everyPartTest, "tests/names.test.ts"]);
+      expect(again.files["related tests"]).toEqual([otherTest, everyPartTest]);
     },
   );
 
@@ -1267,11 +1347,12 @@ describe("the check of a pull request", () => {
         git("reset", "--quiet", "--hard", start);
         commit(files);
         let spec: Check | undefined;
+        const { files: ran, execute } = running();
         await related("main", (check) => {
           if (check.id === "story spec") spec = check;
-          return executing().execute(check);
+          return execute(check);
         });
-        return spec;
+        return spec && { ...spec, files: ran["story spec"] };
       };
       const card = { "packages/sample/src/Card.ts": "export const Card = 2;" };
       const entry = "packages/sample/src/index.ts";
@@ -1366,6 +1447,7 @@ describe("open-checked-pull-request and the pre-push note", () => {
     opened: readonly object[],
     checks: "pass" | "fail",
     ran: { readonly headSha: string; readonly base: string }[] = [],
+    billing: object = { enabled: true, left: { ciMilli: 60_000 } },
   ): void {
     for (const linked of ["scripts", "node_modules"])
       symlinkSync(join(repositoryRoot, linked), join(cwd, linked));
@@ -1379,6 +1461,7 @@ describe("open-checked-pull-request and the pre-push note", () => {
       `#!/bin/sh
 echo "$1 $2 $3" >> ${scratch}/log
 case "$1 $2" in
+  "billing view") echo '${JSON.stringify(billing)}' ;;
   "pr list") echo '${JSON.stringify(opened)}' ;;
   "ci runs") echo '${JSON.stringify({ items: ran.map(({ headSha }, id) => ({ id: `${id}`, headSha, status: "completed" })) })}' ;;
   "ci view") echo '${JSON.stringify({ inputs: { record: JSON.stringify({ head: ran[0]?.headSha, base: ran[0]?.base, branchedAt: ran[0]?.headSha, checks: [], redOnBase: [] }) } })}' ;;
@@ -1603,11 +1686,31 @@ echo '{}'`;
       expect(opening).toMatchObject({ status: 0 });
       expect(opening.said).toContain("SUMMARY NOT UPLOADED.");
       expect(log()).toBe(
-        "pr list -R\nci run pull-request\ntranscripts upload --agent\npr create -R\nci runs --workflow\nci start pull-request\n",
+        "pr list -R\nci run pull-request\ntranscripts upload --agent\npr create -R\nci runs --workflow\nbilling view --json\nci start pull-request\n",
       );
       expect(git("ls-remote", join(scratch, "source"))).toContain(git("rev-parse", "HEAD"));
       open();
       expect(log().match(/ci run /g)).toHaveLength(1);
+    },
+  );
+
+  test.for([
+    { paid: "nothing more", overageEnabled: false, creditsBalance: 0, starts: false },
+    { paid: "what goes over", overageEnabled: true, creditsBalance: 0, starts: true },
+    { paid: "credits", overageEnabled: false, creditsBalance: 5, starts: true },
+  ])(
+    "once the minutes of Source are spent and $paid is paid for, a run there starts: $starts",
+    { tags: ["rule:pull-request-opens-checked"] },
+    ({ overageEnabled, creditsBalance, starts }) => {
+      commit(changedCard);
+      const period = { end: Date.UTC(2027, 0, 24) };
+      const left = { ciMilli: 0 };
+      const spent = { enabled: true, left, overageEnabled, creditsBalance, period };
+      standInForSrc([{ number: 7, base: "main" }], "pass", [], spent);
+      const run = script("open-checked-pull-request.ts", []);
+      expect(run.status).toBe(0);
+      expect(log().includes("ci start")).toBe(starts);
+      expect(run.said.includes("no CI minutes left until 2027-01-24")).toBe(!starts);
     },
   );
 

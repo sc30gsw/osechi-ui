@@ -150,6 +150,28 @@ export async function keepBodyOnGithub(
   await untilSeen("The body as it was written", () => bodyOnGithub() === written || undefined);
 }
 
+type Billing = {
+  readonly enabled: boolean;
+  readonly left: { readonly ciMilli: number };
+  readonly overageEnabled: boolean;
+  readonly creditsBalance: number;
+  readonly period: { readonly end: number };
+};
+
+export function minutesSpentUntil(cwd: string): string | undefined {
+  const asked = ["enabled", "left", "overageEnabled", "creditsBalance", "period"].join(",");
+  let billing: Billing;
+  try {
+    billing = JSON.parse(outputOf(cwd, ["src", "billing", "view", "--json", asked]));
+  } catch {
+    return undefined;
+  }
+  const { enabled, left, overageEnabled, creditsBalance, period } = billing;
+  return enabled && left.ciMilli <= 0 && !overageEnabled && creditsBalance <= 0
+    ? new Date(period.end).toISOString().slice(0, 10)
+    : undefined;
+}
+
 type Run = { readonly id: string; readonly headSha: string; readonly status: string };
 
 export function runOnSource(

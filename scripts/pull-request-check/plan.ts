@@ -1,4 +1,6 @@
+import { basename } from "node:path";
 import { storySpec } from "#/scripts/fails-first.ts";
+import { isModelFile } from "#/scripts/formal-verification.ts";
 import type { StoriesJudged } from "#/scripts/repository.ts";
 
 export type CheckId =
@@ -6,6 +8,9 @@ export type CheckId =
   | "fix proofs"
   | "rules"
   | "structure"
+  | "models"
+  | "node tests"
+  | "changed stories"
   | "changed tests"
   | "changed e2e"
   | "related tests"
@@ -27,6 +32,7 @@ export type Facts = {
   readonly declaresSharedProps: ReadonlySet<string>;
   readonly vitest: ReadonlyMap<string, ReadonlySet<string>>;
   readonly e2e: readonly string[];
+  readonly modelsReached: readonly string[];
   readonly reachedByBuild: readonly string[];
   readonly parts: ReadonlyMap<string, ReadonlySet<string>>;
 };
@@ -43,6 +49,9 @@ const drawsEveryStory = /^apps\/storybook\/(?!tests\/)/;
 const partOfStorybook = /^(?:apps\/storybook\/|e2e\.storybook\.config\.ts$)/;
 const librarySource = /^packages\/[^/]+\/src\//;
 const isStory = (file: string) => file.endsWith(".stories.tsx");
+const isNodeTest = (file: string) =>
+  /^(?:tests|packages)\//.test(file) && !/\.browser\.test\.tsx?$/.test(file);
+const storyNameOf = (file: string) => basename(file, ".stories.tsx");
 const libraryBrowserTest = /^packages\/.*\.browser\.test\.tsx?$/;
 
 const repeatedOnSource: ReadonlySet<CheckId> = new Set([
@@ -59,7 +68,12 @@ export function repeatsOnSource({ id }: Check, changed: readonly string[]): bool
   return repeatedOnSource.has(id) || (id === "story spec" && changed.includes(storySpec));
 }
 
+export const playsStories = (id: CheckId): boolean =>
+  id === "changed stories" || id === "story spec";
+
 export const narrowed: ReadonlySet<string> = new Set<CheckId>([
+  "node tests",
+  "changed stories",
   "changed tests",
   "changed e2e",
   "related tests",
@@ -128,6 +142,19 @@ function storySpecOf(facts: Facts): Check {
   };
 }
 
+function changedStoriesOf({ changed, vitest }: Facts, { files }: Check): Check {
+  const played = files.filter((file) => isStory(file) && changed.includes(file));
+  const id = "changed stories";
+  if (played.length === 0) return { id, files: [] };
+  const others = [...vitest.keys()].filter((file) => isStory(file) && !played.includes(file));
+  return {
+    id,
+    files: [...played, storySpec],
+    playedStories: played,
+    unreachedComponents: others.map(storyNameOf).toSorted(),
+  };
+}
+
 function relatedE2e({ changed, e2e, reachedByBuild }: Facts) {
   const reached = e2e.filter((file) => reachedByBuild.includes(file) && !changed.includes(file));
   const editsStorybook = changed.some((file) => partOfStorybook.test(file) && !isStory(file));
@@ -165,25 +192,28 @@ export function checksFor(facts: Facts): readonly Check[] {
   const readsEveryReachedPart = (file: string) =>
     reachedByPackage.some((parts) => parts.every((part) => vitest.get(file)?.has(part)));
   const stories = storySpecOf(facts);
+  const related = tests.filter(
+    (file) =>
+      !isChanged(file) &&
+      !readsEveryFile(file) &&
+      file !== storySpec &&
+      !stories.files.includes(file) &&
+      readsAChange(file),
+  );
+  const planned = tests.filter((file) => isChanged(file) || related.includes(file));
+  const modelsRead = planned.flatMap((file) => [...(vitest.get(file) ?? [])].filter(isModelFile));
   const withFiles: readonly Check[] = [
     { id: "rules", files: tests.filter((file) => rulesTest.test(file)) },
     { id: "structure", files: tests.filter((file) => structureTest.test(file)) },
+    { id: "models", files: [...new Set([...facts.modelsReached, ...modelsRead])].toSorted() },
+    { id: "node tests", files: related.filter(isNodeTest) },
+    changedStoriesOf(facts, stories),
     {
       id: "changed tests",
       files: tests.filter((file) => isChanged(file) && !readsEveryFile(file) && file !== storySpec),
     },
     { id: "changed e2e", files: e2e.filter(isChanged).toSorted() },
-    {
-      id: "related tests",
-      files: tests.filter(
-        (file) =>
-          !isChanged(file) &&
-          !readsEveryFile(file) &&
-          file !== storySpec &&
-          !stories.files.includes(file) &&
-          readsAChange(file),
-      ),
-    },
+    { id: "related tests", files: related.filter((file) => !isNodeTest(file)) },
     { id: "related e2e", files: relatedE2e(facts).here },
     stories,
     {

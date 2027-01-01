@@ -51,7 +51,9 @@ async function builtFrom(imports: string, styles: string): Promise<string> {
 }
 
 test("an extension whose components add no style of their own builds a stylesheet with no empty layer list", async () => {
-  expect(await builtFrom("", "")).not.toMatch(/@layer\s*;/);
+  const css = await builtFrom("", "");
+  expect(css).toContain(".sx-tile-size");
+  expect(css).not.toMatch(/@layer\s*;/);
 });
 
 test("an extension reads the core's tokens by their public names, and its constants by their values", async () => {

@@ -74,3 +74,16 @@ const everyLineVariant = everyValueOf(meta, "lineVariant", {
 });
 
 export const EveryLineVariant: Story = { ...everyLineVariant, play: everyLineVariant.play };
+
+const everyAlternate = everyValueOf(meta, "alternate", {
+  args: { opposite: "9:00" },
+  observe: {
+    name: "the side the opposite text is turned to",
+    of: (container) => {
+      const opposite = container.querySelector("[data-opposite]");
+      return [[opposite === null ? "none" : getComputedStyle(opposite).textAlign]];
+    },
+  },
+});
+
+export const EveryAlternate: Story = { ...everyAlternate, play: everyAlternate.play };

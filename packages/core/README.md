@@ -74,6 +74,7 @@ The package exports each component below with its props type, such as `Accordion
 - `NavLink`, with `NavLinkProps`
 - `Notification`, with `NotificationProps`
 - `NumberFormatter`, with `NumberFormatterProps`
+- `OverflowList`, with `OverflowListProps`
 - `Overlay`, with `OverlayProps`
 - `Pagination`, with `PaginationProps`, carries `Pagination.Root`, `Pagination.Control`, `Pagination.Dots`, `Pagination.First`, `Pagination.Last`, `Pagination.Next`, `Pagination.Previous`, `Pagination.Items`, `Pagination.Label`
 - `Paper`, with `PaperProps`

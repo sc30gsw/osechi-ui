@@ -3,6 +3,7 @@ import { For } from "solid-js";
 import { expect, userEvent, waitFor } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const teas = [
@@ -140,7 +141,7 @@ export const WithTabs: Story = {
     await expect(canvas.queryByRole("button", { name: "Scroll left" })).toBeNull();
     last.focus();
     const earlier = await canvas.findByRole("button", { name: "Scroll left" });
-    await waitFor(() => expect(earlier).toBeVisible());
+    await drawnIn(earlier);
     await userEvent.click(last);
     await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Konacha is a tea.");
   },

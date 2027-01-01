@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createContext, useContext } from "solid-js";
+import type { RadioValue } from "#/src/radio-types.ts";
 
 export type TextFieldHooks<Element> = { readonly onFilled?: (element: Element) => void };
 
@@ -19,7 +20,22 @@ type AgentFields = {
   select: [element: HTMLSelectElement, hooks: ChoiceFieldHooks];
 };
 
+export type CheckComponent = "checkbox" | "radio" | "switch";
+
+export type CheckFieldHooks = {
+  readonly component: CheckComponent;
+  readonly held: () => boolean | undefined;
+  readonly isPartly?: () => boolean | undefined;
+};
+
+export type RadiosFieldHooks = {
+  readonly chosen: () => RadioValue | null;
+  readonly valueOfCard: (card: HTMLElement) => RadioValue | undefined;
+};
+
 type AgentRefs = {
+  check: [hooks: CheckFieldHooks, element: HTMLElement];
+  radios: [hooks: RadiosFieldHooks, element: HTMLElement];
   code: [hooks: CodeFieldHooks, element: HTMLDivElement];
 };
 

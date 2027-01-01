@@ -20,6 +20,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { compiledClass } from "#/src/part-sources.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -115,7 +116,10 @@ const styles = stylex.create({
     borderColor: "CanvasText",
     borderRadius: "9999px",
     borderStyle: "solid",
-    borderWidth: { default: 0, [forcedColors]: "0.0625rem" },
+    borderWidth: {
+      default: 0,
+      [roundHandle]: { default: 0, [forcedColors]: "0.0625rem" },
+    },
     boxShadow: {
       default: "none",
       [roundHandle]: "0 0.0625rem 0.1875rem rgb(0 0 0 / 0.4)",
@@ -150,6 +154,8 @@ const styles = stylex.create({
     width: { default: "var(--compare-handle-size)", [customHandle]: "auto" },
   },
 });
+
+const withinTheHandle = stylex.create({ box: { display: "contents" } });
 
 export type CompareSliderProps = ElementProps<
   "div",
@@ -349,7 +355,12 @@ export function CompareSlider(rawProps: CompareSliderProps) {
           data-hidden={flag(!props.withHandle)}
         >
           <Show when={isCustom()} fallback={<Grip isVertical={isVertical()} />}>
-            <div inert={props.disabled === true || !props.withHandle}>{custom()}</div>
+            <div
+              class={props.unstyled ? undefined : compiledClass(withinTheHandle.box)}
+              inert={props.disabled === true || !props.withHandle}
+            >
+              {custom()}
+            </div>
           </Show>
         </div>
       </div>

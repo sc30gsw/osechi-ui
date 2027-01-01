@@ -14,6 +14,9 @@ export const compareSliderLook: LookSpec = [
   looks(compare(), "color", "#000", undefined, handle),
   looks(compare(), "width", "2.25rem", undefined, handle),
   looks(compare(), "height", "2.25rem", undefined, handle),
+  looks(compare({ handle: "Grip" }), "background-color", "transparent", undefined, handle),
+  looks(compare({ handle: "Grip" }), "box-shadow", "none", undefined, handle),
+  looks(compare({ disabled: true }), "pointer-events", "none", undefined, handle),
   looks(compare({ disabled: true }), "opacity", "0.5", undefined, handle),
   looks(compare({ withHandle: false }), "opacity", "0", undefined, handle),
   looks(compare(), "transition-property", "none", undefined, {

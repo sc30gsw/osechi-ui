@@ -106,6 +106,13 @@ const button = (text: string) => {
   return element;
 };
 
+const paddedText = (text: string) => {
+  const element = document.createElement("span");
+  element.textContent = text;
+  element.style.padding = "8px";
+  return element;
+};
+
 const entries: readonly Entry[] = [
   {
     id: "CompareSlider.before.shown-to-the-divider",
@@ -337,6 +344,35 @@ const entries: readonly Entry[] = [
       );
       await dragFrom(grip, found.root, [100, 50], [160, 50]);
       expect(now(found)).toBe(80);
+    },
+    status: "holds",
+  },
+  {
+    id: "CompareSlider.handle.several",
+    says: "the nodes of handle lie beside each other, and the handle is as high as what it draws",
+    about: "prop handle",
+    fixture: compare({ handle: () => [paddedText("Be"), paddedText("fore")] }),
+    assert: (found) => {
+      const handle = handleOf(found);
+      const [first, second] = [...handle.querySelectorAll("span")].map((node) =>
+        node.getBoundingClientRect(),
+      );
+      if (first === undefined || second === undefined) throw new Error("the handle has no nodes");
+      expect(second.left, "beside the first").toBeCloseTo(first.right, 0);
+      expect(handle.getBoundingClientRect().height).toBeCloseTo(first.height, 0);
+    },
+    status: "holds",
+  },
+  {
+    id: "CompareSlider.handle.forced-colours",
+    says: "in forced colours the round handle has a border, and a handle of the app's own has none",
+    about: "prop handle",
+    media: { forcedColors: true },
+    fixture: compare(),
+    assert: (found) => {
+      expect(computed(handleOf(found), "border-top-width")).toBe("1px");
+      found.update({ handle: "Grip" });
+      expect(computed(handleOf(found), "border-top-width")).toBe("0px");
     },
     status: "holds",
   },

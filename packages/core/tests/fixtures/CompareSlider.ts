@@ -9,6 +9,7 @@ export const compareSliderFixtures = {
     polymorphic: false,
     elementProps: { after: true, before: true, handle: true },
     keptStyle: { "--compare-position": "50%", "--compare-transition-duration": "0ms" },
+    drawings: [{ handle: "Grip" }],
     namesAPart: ["aria-label", "aria-labelledby", "aria-describedby", "aria-valuetext"],
     props: { after: "After", before: "Before", handle: "Grip" },
   },

@@ -11,21 +11,17 @@ const restingAction = { run: 0, status: "idle" } as const satisfies ActionState;
 
 type ActionGiven = {
   readonly run: () => unknown;
-  /** The status the app holds, or `undefined` to leave it to the action. */
   readonly status: () => ActionStatus | undefined;
-  /** How long `done` stays, in milliseconds, or `false` for ever. */
   readonly resetAfter: () => number | false;
   readonly onError: () => ((error: unknown) => void) | undefined;
 };
 
 export type Action = {
   readonly status: Accessor<ActionStatus>;
-  /** Whether `start` would run the action now. For event handlers: nothing tracks it, so markup reads `status`. */
   readonly canStart: () => boolean;
   readonly start: () => void;
 };
 
-/** Runs an action and keeps its status. `start` does nothing while the action is pending or done. */
 export function createAction(given: ActionGiven): Action {
   const [own, setOwn] = createSignal<ActionStatus>(restingAction.status);
   const held: { state: ActionState; expiry: ReturnType<typeof setTimeout> | undefined } = {

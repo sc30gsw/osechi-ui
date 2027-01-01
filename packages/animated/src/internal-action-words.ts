@@ -37,13 +37,16 @@ export function createActionWords(of: {
   const hasWords = (message: Message) =>
     message === "label" || message === "hint" || rendersSomething(given[message]());
 
+  let beforeTheHint: Message | undefined;
   const elements: Partial<Record<Message, HTMLElement>> = {};
   createEffect(
     () => ({ message: shown(), isSaid: hasWords(shown()) }),
     ({ message, isSaid }, before) => {
       const element = elements[message];
-      if (before === undefined || before.message === message || message === "label") return;
-      if (message === "failed" && before.message === "hint") return;
+      const isBack = message === beforeTheHint;
+      if (message !== "hint") beforeTheHint = message;
+      if (before === undefined || before.message === message) return;
+      if (message === "label" || isBack) return;
       if (element === undefined) return;
       announce(isSaid ? (element.textContent ?? "") : "", { doc: element.ownerDocument });
     },

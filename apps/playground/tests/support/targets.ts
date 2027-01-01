@@ -68,9 +68,16 @@ function probeTheNumbered<Result>(
 type Json = string | number | boolean | null | readonly Json[] | { readonly [key: string]: Json };
 
 type NumberedTarget = {
-  waitFor(options: { state: "attached" }): Promise<unknown>;
+  first(): { waitFor(options: { state: "attached" }): Promise<unknown> };
+  count(): Promise<number>;
   getAttribute(name: string): Promise<string | null>;
 };
+
+async function waitForTheOnlyOne(target: NumberedTarget): Promise<void> {
+  await target.first().waitFor({ state: "attached" });
+  const count = await target.count();
+  if (count > 1) throw new Error(`a target names ${count} elements. Name the one to read.`);
+}
 
 export async function evaluateThroughTheNumbers<Result extends Json>(
   page: Browser,
@@ -78,7 +85,7 @@ export async function evaluateThroughTheNumbers<Result extends Json>(
   probe: (elements: Element[], values: string[]) => Result | Promise<Result>,
   values: readonly string[] = [],
 ): Promise<Result> {
-  await Promise.all(targets.map((target) => target.waitFor({ state: "attached" })));
+  await Promise.all(targets.map(waitForTheOnlyOne));
   await page.evaluate(numberEveryElement, nodeNumber);
   try {
     const numbers: string[] = [];

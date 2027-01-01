@@ -35,11 +35,16 @@ export type ControlledKey = keyof ControlledProps<unknown>;
 export type ElementKey =
   | "avatar"
   | "bottomSection"
+  | "bullet"
   | "children"
   | "chevron"
   | "cite"
   | "description"
   | "error"
+  | "firstIcon"
+  | "lastIcon"
+  | "nextIcon"
+  | "previousIcon"
   | "icon"
   | "label"
   | "leftSection"
@@ -47,6 +52,7 @@ export type ElementKey =
   | "nothingFoundMessage"
   | "offLabel"
   | "onLabel"
+  | "opposite"
   | "quaternaryText"
   | "rightSection"
   | "secondaryText"
@@ -64,10 +70,15 @@ const unfilled = {
   onChange: true,
   avatar: true,
   bottomSection: true,
+  bullet: true,
   children: true,
   cite: "text",
   description: true,
   error: true,
+  firstIcon: true,
+  lastIcon: true,
+  nextIcon: true,
+  previousIcon: true,
   icon: true,
   label: true,
   leftSection: true,
@@ -75,6 +86,7 @@ const unfilled = {
   nothingFoundMessage: true,
   offLabel: true,
   onLabel: true,
+  opposite: true,
   quaternaryText: true,
   rightSection: true,
   secondaryText: true,

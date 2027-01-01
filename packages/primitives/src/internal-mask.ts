@@ -55,9 +55,10 @@ export function layoutFor(options: MaskFormatOptions, raw: string): MaskLayout {
   const defaults = defaultTokens();
   const slotChar = [changed?.slotChar, options.slotChar].find((char) => char !== undefined);
   return {
-    slots: slotsOf(
-      changed?.mask ?? options.mask,
-      (char) => changed?.tokens?.[char] ?? options.tokens?.[char] ?? defaults[char],
+    slots: slotsOf(changed?.mask ?? options.mask, (char) =>
+      [changed?.tokens, options.tokens, defaults]
+        .map((tokens) => tokens?.[char])
+        .find((pattern) => pattern?.source !== undefined),
     ),
     slotChar: slotChar === undefined ? defaultSlotChar : (slotChar ?? ""),
   };

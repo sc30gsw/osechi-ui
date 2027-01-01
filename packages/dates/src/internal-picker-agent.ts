@@ -82,7 +82,9 @@ function createRules({ settings, period, firstDayOfWeek, held }: AskedDates) {
     const date = `${text}-01-01`.slice(0, lengthOfADate);
     if (toDateString(date) !== date) return null;
     const start = startOf(date);
-    return datesIn(latest(held)).find((kept) => startOf(kept) === start) ?? start;
+    const keptDates = datesIn(latest(held));
+    if (keptDates.includes(date)) return date;
+    return keptDates.find((kept) => startOf(kept) === start) ?? start;
   };
   return { isOff, read };
 }

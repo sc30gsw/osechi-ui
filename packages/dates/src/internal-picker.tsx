@@ -10,6 +10,7 @@ import {
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { createWeeks } from "#/src/internal-picked-weeks.ts";
 import { writeStart } from "#/src/internal-selected-dates.ts";
+import { toDateString } from "#/src/to-date-string.ts";
 import { startOfWeek } from "#/src/internal-weeks.ts";
 import type { StyledPart } from "#/src/internal-date-list.tsx";
 import { DayPickerContext } from "#/src/internal-day-picker.tsx";
@@ -152,7 +153,7 @@ export function PickerRoot(props: PickerRootProps): JSX.Element {
     isOffOnThePage: () => Boolean(rootElement?.closest("fieldset:disabled")),
     ask: ({ value }) => {
       if ([value].flat().some((date) => date !== null)) {
-        selection.choose(value, controller(), lowestLevel);
+        selection.choose(value, controller(), lowestLevel, toDateString);
       } else selection.empty();
     },
   });

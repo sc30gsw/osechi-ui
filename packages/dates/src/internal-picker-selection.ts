@@ -64,11 +64,12 @@ export function createPickerSelection(
       value: DatePickerValue<DatePickerType>,
       calendar: CalendarController,
       level: CalendarLevel,
+      write = writes.preset,
     ) => {
       const dates = datesOf(
         untrack(() => props.type),
         value,
-        writes.preset,
+        write,
       );
       const [firstDate = null] = [dates.value].flat();
       if (dates.type === "multiple" && firstDate === null) return;

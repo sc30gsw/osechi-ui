@@ -341,3 +341,24 @@ test("an agent adds a month beside one that is off now and held by a day inside 
   expect(await probe.fill("Bills", ["2026-04-15", "2026-06"])).toBe(true);
   expect(probe.value()).toEqual(["2026-04-15", "2026-06-01"]);
 });
+
+test("an agent keeps a quarter that is held by a day inside it", async () => {
+  const probe = await mount(() => (
+    <QuarterPicker role="group" aria-label="Plan" type="multiple" defaultValue={["2026-05-20"]} />
+  ));
+  expect(await probe.fill("Plan", ["2026-05-20", "2026-10-01"])).toBe(true);
+  expect(probe.value()).toEqual(["2026-05-20", "2026-10-01"]);
+});
+
+test("an agent is told that a range held inside one month is there", async () => {
+  const probe = await mount(() => (
+    <MonthPicker
+      role="group"
+      aria-label="Bills"
+      type="range"
+      defaultValue={["2026-04-01", "2026-04-30"]}
+    />
+  ));
+  expect(await probe.fill("Bills", ["2026-04-01", "2026-04-30"])).toBe(true);
+  expect(probe.value()).toEqual(["2026-04-01", "2026-04-30"]);
+});

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readlinkSync } from "node:fs";
 import { basename, join } from "node:path";
 import { type BrowserType, chromium, firefox, webkit } from "playwright";
 
@@ -48,17 +48,21 @@ export function selectEngines({
   return present;
 }
 
-export function refuseLinkedBrowser(name: EngineName, executable: string): void {
+function refuseLinkedBrowser(name: EngineName, executable: string): void {
   const found = /^(.*)[\\/][^\\/]+(-\d+)[\\/]/.exec(executable);
   if (found === null) return;
   const [, browsers = "", revision = ""] = found;
-  for (const pinned of readdirSync(browsers).filter((folder) => folder.endsWith(revision))) {
-    const real = basename(realpathSync(join(browsers, pinned)));
-    if (real === pinned) continue;
-    throw new Error(
-      `${join(browsers, pinned)} is a link to ${real}, which is not the ${name} that Playwright pins, so its results say nothing about this project. Remove the link and run \`vp exec playwright install --with-deps ${name}\`.`,
-    );
-  }
+  const links = readdirSync(browsers, { withFileTypes: true })
+    .filter((folder) => folder.isSymbolicLink() && folder.name.endsWith(revision))
+    .map((folder) => ({
+      pinned: folder.name,
+      real: basename(readlinkSync(join(browsers, folder.name))),
+    }))
+    .filter(({ pinned, real }) => real !== pinned);
+  if (links.length === 0) return;
+  throw new Error(
+    `In ${browsers}, ${links.map(({ pinned, real }) => `${pinned} is a link to ${real}`).join(" and ")}. That is not the ${name} that Playwright pins, so its results say nothing about this project. Remove each link and run \`vp exec playwright install --with-deps ${name}\`.`,
+  );
 }
 
 export function enginesToVerify(): EngineName[] {

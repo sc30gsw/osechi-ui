@@ -1105,3 +1105,14 @@ test("a read-only control keeps what its ref sets on a page drawn in the browser
   ));
   expect(chosenIn(host)).toEqual(["air"]);
 });
+
+test("a label element beside a group of radios still names the group", () => {
+  const host = mounted(() => (
+    <Radio.Group label="City" labelElement="label">
+      <Radio label="A" value="a" />
+    </Radio.Group>
+  ));
+  const label = [...host.querySelectorAll("label")].find((each) => each.textContent === "City");
+  expect(label?.id).toBeTruthy();
+  expect(host.querySelector("[role=radiogroup]")?.getAttribute("aria-labelledby")).toBe(label?.id);
+});

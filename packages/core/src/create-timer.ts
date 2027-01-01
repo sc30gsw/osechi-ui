@@ -84,12 +84,6 @@ function settingsOf(options: TimerOptions): TimerSettings {
   };
 }
 
-const sameSettings = (left: TimerSettings, right: TimerSettings) =>
-  left.countdown === right.countdown &&
-  left.start === right.start &&
-  left.target === right.target &&
-  left.interval === right.interval;
-
 /**
  * Counts up or down, and can be paused, resumed and restarted. Give what it returns to a `Timer` as
  * `controller`, or read it in JSX of your own. Each tick reads the clock again, so a tab the
@@ -113,7 +107,7 @@ const sameSettings = (left: TimerSettings, right: TimerSettings) =>
  * @public
  */
 export function createTimer(options: TimerOptions = {}): TimerController {
-  const settings = createMemo(() => settingsOf(options), { equals: sameSettings });
+  const settings = createMemo(() => settingsOf(options));
   const [held, setHeld] = createSignal<TimerState | undefined>(undefined);
   const page: { settings?: TimerSettings; tick?: ReturnType<typeof setTimeout> } = {};
   const owner = { live: !isServer };

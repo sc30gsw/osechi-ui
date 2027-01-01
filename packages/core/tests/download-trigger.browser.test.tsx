@@ -79,3 +79,43 @@ test("a data function that reads what is still loading saves nothing, raises not
   expect(onDownloadComplete, "once it is there").toHaveBeenCalledTimes(1);
   expect(onError).not.toHaveBeenCalled();
 });
+
+test("the control is given none of the props that DownloadTrigger reads", () => {
+  const given: string[] = [];
+  using _mounted = mount(() => (
+    <DownloadTrigger
+      data="text"
+      fileName="a.txt"
+      mimeType="text/plain"
+      onDownloadComplete={() => undefined}
+      onError={() => undefined}
+      {...{ title: "Report" }}
+    >
+      {(payload) => {
+        given.push(...Object.keys(payload));
+        return control(payload);
+      }}
+    </DownloadTrigger>
+  ));
+  expect(given.toSorted()).toEqual(["download", "loading", "title"]);
+});
+
+test("a press while the name of the file is still loading saves nothing and raises nothing", async () => {
+  const answer = Promise.withResolvers<string>();
+  using click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+  using mounted = mount(() => {
+    const name = createMemo(() => answer.promise);
+    return (
+      <DownloadTrigger data="text" fileName={name()}>
+        {control}
+      </DownloadTrigger>
+    );
+  });
+  mounted.control().click();
+  expect(click).not.toHaveBeenCalled();
+  answer.resolve("a.txt");
+  await nextTask();
+  flush();
+  mounted.control().click();
+  expect(click).toHaveBeenCalledTimes(1);
+});

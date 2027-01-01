@@ -83,3 +83,21 @@ test("a change of the value of an Input with component select calls its ref no s
   dispose();
   host.remove();
 });
+
+test("an Input with component select and no default starts at its first option, also beside one whose value is the word undefined", () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Input component="select" aria-label="Kind">
+        <option value="null">Null</option>
+        <option value="undefined">Undefined</option>
+      </Input>
+    ),
+    host,
+  );
+  flush();
+  expect(host.querySelector("select")?.value).toBe("null");
+  dispose();
+  host.remove();
+});

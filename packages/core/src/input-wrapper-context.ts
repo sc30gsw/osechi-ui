@@ -1,4 +1,5 @@
 import { createContext, useContext } from "solid-js";
+import type { InputContext } from "#/src/input-offsets.ts";
 import type { InputWiring } from "#/src/input-states.ts";
 import type { CarriedStyling } from "#/src/carried-styling.ts";
 import type { ScaleValue } from "#/src/style-props.ts";
@@ -62,6 +63,14 @@ export const InputWrapperContext = createContext<InputWrapperContextValue | null
 
 export function useInputWrapper(): InputWrapperContextValue | null {
   return useContext(InputWrapperContext);
+}
+
+const noOffsets = (): InputContext => ({ offsetTop: undefined, offsetBottom: undefined });
+
+export const InputOffsetsContext = createContext<() => InputContext>(noOffsets);
+
+export function useInputOffsets(): () => InputContext {
+  return useContext(InputOffsetsContext);
 }
 
 export type InputStyling = CarriedStyling<"root" | "input" | "section" | "bottomSection">;

@@ -3,7 +3,7 @@ export { callHandler } from "#/src/call-handler.ts";
 export { agentField, agentRef } from "#/src/agent-fields.ts";
 export type { CarriedStyling, Carrier } from "#/src/carried-styling.ts";
 export { createConsumerValue } from "#/src/consumer-value.ts";
-export { type Behaviour, bindSlot, carousel, createBehaviour } from "#/src/headless.ts";
+export { type Behaviour, bindSlot, carousel, createBehaviour, progress } from "#/src/headless.ts";
 export { type InputBaseOwnProps, inputFamily } from "#/src/input-field-props.ts";
 export { answerEscape } from "#/src/modal-escape.ts";
 export { isNamedSize } from "#/src/named-size.ts";
@@ -21,6 +21,8 @@ export {
   withProps,
 } from "#/src/parts.ts";
 export { pickProps } from "#/src/pick-props.ts";
+export { progressRoot } from "#/src/progress-root.ts";
+export { percentOf } from "#/src/ring-arcs.ts";
 export { createSideDrag, type SideDragStep } from "#/src/create-side-drag.ts";
 export { createFocusLeave } from "#/src/focus-leave.ts";
 export type { ThemeComponent } from "#/src/create-theme.ts";

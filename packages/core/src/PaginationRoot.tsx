@@ -134,12 +134,9 @@ export function PaginationRoot(rawProps: PaginationRootProps) {
   return (
     <nav
       {...root}
-      ref={[
-        (nav: HTMLElement) => {
-          element = nav;
-        },
-        untrack(() => root.ref) ?? [],
-      ]}
+      ref={(nav: HTMLElement) => {
+        element = nav;
+      }}
     >
       <PaginationContext
         value={{

@@ -5,6 +5,14 @@ export { AccordionItem, type AccordionItemProps } from "#/src/AccordionItem.tsx"
 export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.tsx";
 export { Affix, type AffixProps } from "#/src/Affix.tsx";
 export { Alert, type AlertProps } from "#/src/Alert.tsx";
+export { AlphaSlider, type AlphaSliderProps } from "#/src/AlphaSlider.tsx";
+export { AppShell, type AppShellProps } from "#/src/AppShell.tsx";
+export { AppShellAside, type AppShellAsideProps } from "#/src/AppShellAside.tsx";
+export { AppShellFooter, type AppShellFooterProps } from "#/src/AppShellFooter.tsx";
+export { AppShellHeader, type AppShellHeaderProps } from "#/src/AppShellHeader.tsx";
+export { AppShellMain, type AppShellMainProps } from "#/src/AppShellMain.tsx";
+export { AppShellNavbar, type AppShellNavbarProps } from "#/src/AppShellNavbar.tsx";
+export { AppShellSection, type AppShellSectionProps } from "#/src/AppShellSection.tsx";
 export { AspectRatio, type AspectRatioProps } from "#/src/AspectRatio.tsx";
 export { Autocomplete, type AutocompleteProps } from "#/src/Autocomplete.tsx";
 export { Avatar, type AvatarProps } from "#/src/Avatar.tsx";
@@ -82,6 +90,7 @@ export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
 export { Group, type GroupProps } from "#/src/Group.tsx";
 export { Highlight, type HighlightProps } from "#/src/Highlight.tsx";
+export { HueSlider, type HueSliderProps } from "#/src/HueSlider.tsx";
 export { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
 export { IconButtonGroup, type IconButtonGroupProps } from "#/src/IconButtonGroup.tsx";
 export {
@@ -162,6 +171,7 @@ export { Progress, type ProgressProps } from "#/src/Progress.tsx";
 export { ProgressLabel, type ProgressLabelProps } from "#/src/ProgressLabel.tsx";
 export { ProgressRoot, type ProgressRootProps } from "#/src/ProgressRoot.tsx";
 export { ProgressSection, type ProgressSectionProps } from "#/src/ProgressSection.tsx";
+export { QRCode, type QRCodeProps } from "#/src/QRCode.tsx";
 export { Radio, type RadioProps } from "#/src/Radio.tsx";
 export { RadioCard, type RadioCardProps } from "#/src/RadioCard.tsx";
 export { RadioGroup, type RadioGroupProps } from "#/src/RadioGroup.tsx";
@@ -181,6 +191,8 @@ export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Splitter, type SplitterProps } from "#/src/Splitter.tsx";
 export { SplitterPane, type SplitterPaneProps } from "#/src/SplitterPane.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
+export { Stepper, type StepperProps } from "#/src/Stepper.tsx";
+export { StepperStep, type StepperStepProps } from "#/src/StepperStep.tsx";
 export { Switch, type SwitchProps } from "#/src/Switch.tsx";
 export { SwitchGroup, type SwitchGroupProps } from "#/src/SwitchGroup.tsx";
 export { Table, type TableProps } from "#/src/Table.tsx";
@@ -226,6 +238,7 @@ export {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
+export { type AppShellResizeSizes } from "#/src/app-shell-resize-states.ts";
 export { camelToKebabCase } from "#/src/camel-to-kebab-case.ts";
 export { type CascaderFormatValueInput, type CascaderOption } from "#/src/cascader-data.ts";
 export { type CascaderSafeAreaPolygonOptions } from "#/src/cascader-hover.ts";
@@ -319,6 +332,13 @@ export {
   createAccordion,
 } from "#/src/create-accordion.ts";
 export {
+  type AppShellResizeController,
+  type AppShellResizeOptions,
+  type AppShellResizeSection,
+  type AppShellResizeSectionController,
+  createAppShellResize,
+} from "#/src/create-app-shell-resize.ts";
+export {
   type AutocompleteStore,
   type AutocompleteStoreOptions,
   createAutocomplete,
@@ -359,6 +379,11 @@ export {
   type PinInputOptions,
 } from "#/src/create-pin-input.ts";
 export { createSelect, type SelectStore, type SelectStoreOptions } from "#/src/create-select.ts";
+export {
+  createStepper,
+  type StepperController,
+  type StepperControllerOptions,
+} from "#/src/create-stepper.ts";
 export {
   createTheme,
   type OsechiTheme,
@@ -402,6 +427,7 @@ export {
   type EditableActivationMode,
   type EditableSubmitMode,
 } from "#/src/editable-focus-states.ts";
+export { encodeQR, type EncodeQROptions, type EncodeQRResult } from "#/src/encode-qr.ts";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
 export { type ClearSectionMode } from "#/src/field-right-section.tsx";
 export { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
@@ -486,6 +512,7 @@ export {
   type PopoverTargetProps,
 } from "#/src/popover-target.tsx";
 export { Portal, type PortalProps } from "#/src/portal.tsx";
+export { type QRCodeErrorCorrectionLevel } from "#/src/qr-versions.ts";
 export { RadioIcon, type RadioIconProps } from "#/src/radio-icon.tsx";
 export {
   type RadioIconComponent,
@@ -505,6 +532,8 @@ export {
   type SplitterRedistribute,
   type SplitterRedistributeInput,
 } from "#/src/splitter-types.ts";
+export { StepperCompleted, type StepperCompletedProps } from "#/src/stepper-completed.tsx";
+export { type StepperFragment } from "#/src/stepper-context.ts";
 export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";
 export { type SwitchSize, type SwitchValue, type SwitchVariant } from "#/src/switch-types.ts";
 export {
@@ -526,6 +555,7 @@ export {
   type OsechiVirtualColor,
   virtualColor,
 } from "#/src/theme-palettes.ts";
+export { type OsechiSurfaces, type OsechiThemeSurfaces } from "#/src/theme-surfaces.ts";
 export {
   formatTimerValue,
   getTimerValue,

@@ -210,3 +210,23 @@ test("startScrollPosition that is still loading scrolls the area once when it la
   flush();
   expect(viewportIn(page.host).scrollTop, "a later value").toBe(60);
 });
+
+test("scrollFade fades an edge only once more than eight tenths of a pixel are past it, as on a zoomed page", async () => {
+  using page = mounted(() => (
+    <ScrollArea h={100} w={200} scrollFade>
+      {content()}
+    </ScrollArea>
+  ));
+  const viewport = viewportIn(page.host);
+  const farthest = viewport.scrollHeight - viewport.clientHeight;
+  const fadedAt = async (top: number) => {
+    Object.defineProperty(viewport, "scrollTop", { configurable: true, get: () => top });
+    viewport.dispatchEvent(new Event("scroll"));
+    await new Promise(requestAnimationFrame);
+    flush();
+    return ["data-fade-top", "data-fade-bottom"].filter((name) => viewport.hasAttribute(name));
+  };
+  expect(await fadedAt(0.8)).toEqual(["data-fade-bottom"]);
+  expect(await fadedAt(0.9)).toEqual(["data-fade-top", "data-fade-bottom"]);
+  expect(await fadedAt(farthest - 0.75)).toEqual(["data-fade-top"]);
+});

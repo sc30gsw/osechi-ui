@@ -235,18 +235,12 @@ const skippedWorkflowWide: [string, Change][] = [
     "no start by hand",
     (workflow) => Reflect.deleteProperty(Object(workflow.on), "workflow_dispatch"),
   ],
-  ...[
-    "test",
-    "stories",
-    "stories-firefox",
-    "webkit-story-shards",
-    "stories-webkit",
-    "e2e",
-    "storybook",
-  ].map((name): [string, (workflow: Workflow) => void] => [
-    `a ${name} job that every pull request and push to main runs`,
-    (workflow) => Reflect.deleteProperty(workflow.jobs?.[name] ?? {}, "if"),
-  ]),
+  ...pieceNames
+    .filter((name) => name !== "static")
+    .map((name): [string, (workflow: Workflow) => void] => [
+      `a ${name} job that every pull request and push to main runs`,
+      (workflow) => Reflect.deleteProperty(workflow.jobs?.[name] ?? {}, "if"),
+    ]),
   [
     "an e2e job that the daily run skips",
     (workflow) =>
@@ -579,7 +573,7 @@ const webkitShardsBroken: [string, Change, RegExp][] = [
     /stories-webkit job has the matrix .*, not .*so its machines do not follow the story files/,
   ],
   [
-    "a shard left out",
+    "a matrix that excludes a shard",
     (_, job) => {
       Object.assign(job.strategy ?? {}, {
         matrix: {

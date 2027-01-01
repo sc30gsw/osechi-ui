@@ -7,8 +7,14 @@ type Shell = (parts: TemplateStringsArray, ...values: unknown[]) => Promise<{ st
 type SourceJob = {
   steps?: readonly {
     name?: string;
-    do?: (ctx: { inputs: object; matrix: object; sh: Shell }) => unknown;
+    do?: (ctx: {
+      inputs: object;
+      matrix: object;
+      sh: Shell;
+      setOutput?: (name: string, value: unknown) => unknown;
+    }) => unknown;
   }[];
+  needs?: readonly string[];
   matrix?: Record<string, unknown>;
   matrixInclude?: readonly Record<string, unknown>[];
 };
@@ -68,6 +74,28 @@ test(
     expect(jobs.get("stories-webkit")?.matrix).toEqual({
       shard: { from: webkitStoryShardsJob, output: "shards" },
     });
+  },
+);
+
+test(
+  "the WebKit stories of TanStack Source wait for the job that hands them the shards it read from the script",
+  { tags: ["rule:pull-request-push-main"] },
+  async () => {
+    const { jobs } = await sourceWorkflow();
+    const given = new Map<string, unknown>();
+
+    await jobs
+      .get(webkitStoryShardsJob)
+      ?.steps?.find((step) => step.name === "Shards")
+      ?.do?.({
+        inputs: {},
+        matrix: {},
+        sh: () => Promise.resolve({ stdout: 'shards=["1/2","2/2"]\n' }),
+        setOutput: (name, value) => given.set(name, value),
+      });
+
+    expect(given).toEqual(new Map([["shards", ["1/2", "2/2"]]]));
+    expect(jobs.get("stories-webkit")?.needs).toEqual([webkitStoryShardsJob]);
   },
 );
 

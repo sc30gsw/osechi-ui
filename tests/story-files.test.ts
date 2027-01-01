@@ -147,11 +147,10 @@ test(
       cwd: repositoryRoot,
       encoding: "utf8",
     });
-    const shards: string[] = JSON.parse(stdout.replace(/^shards=/, ""));
+    const count = Math.ceil(storyFiles.length / mostStoryFilesInOneWebkit);
+    const shards = Array.from({ length: count }, (_, at) => `${at + 1}/${count}`);
 
-    expect(shards).toHaveLength(Math.ceil(storyFiles.length / mostStoryFilesInOneWebkit));
-    expect(shards[0]).toBe(`1/${shards.length}`);
-    expect(shards.at(-1)).toBe(`${shards.length}/${shards.length}`);
+    expect(stdout).toBe(`shards=${JSON.stringify(shards)}\n`);
   },
 );
 

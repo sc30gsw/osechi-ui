@@ -109,8 +109,8 @@ type GateJobOptions = {
   matrixProblems?: (matrix: unknown) => string[];
   skippedBy?: DecisionStep;
   onlyIf?: string;
-  gateId?: string;
-  wiring?: { readonly needs: string } | { readonly outputs: Record<string, string> };
+  needs?: string;
+  gateOutput?: string;
 };
 
 type DecisionStep = {
@@ -160,6 +160,7 @@ function gateStepsFor(
   options?: GateJobOptions,
 ): string {
   const withEnv = options?.env ? ` with env ${JSON.stringify(options.env)}` : "";
+  const withId = options?.gateOutput ? ` with id ${options.gateOutput}` : "";
   const runsBefore = (options?.runsBeforeTheGate ?? [])
     .map((before) =>
       typeof before === "string"
@@ -168,7 +169,7 @@ function gateStepsFor(
     )
     .join("");
   const after = options?.stepsAfterTheGate ? `, and ${options.stepsAfterTheGate} more` : "";
-  return `${steps.map(describedStep).join(", ")}, then ${runsBefore}run ${command}${withEnv}, each setting nothing else but a name${after}`;
+  return `${steps.map(describedStep).join(", ")}, then ${runsBefore}run ${command}${withId}${withEnv}, each setting nothing else but a name${after}`;
 }
 
 function withMatches(given: Record<string, unknown>, expected: SetUpStep): boolean {
@@ -282,7 +283,7 @@ function stepProblems(
           ? typeof runBefore === "string"
             ? gateStepProblem(step, runBefore)
             : gateStepProblem(step, runBefore.run, runBefore.env)
-          : gateStepProblem(step, command, options?.env, options?.gateId);
+          : gateStepProblem(step, command, options?.env, options?.gateOutput);
     return problem === undefined
       ? []
       : [`step ${number} of the ${name} job ${problem}; ${exactly}`];
@@ -337,6 +338,16 @@ export function gateJobProblems(
   const pinned = catalogVitePlus();
   const job = workflow.jobs?.[name];
   if (job === undefined) return [`the workflow has no ${name} job.`];
+  const wiring = {
+    ...(options?.needs === undefined ? {} : { needs: options.needs }),
+    ...(options?.gateOutput === undefined
+      ? {}
+      : {
+          outputs: {
+            [options.gateOutput]: `\${{ steps.${options.gateOutput}.outputs.${options.gateOutput} }}`,
+          },
+        }),
+  };
   const gateSecrets = secretsNamedIn(options?.env ?? {}).map(({ read }) => read);
   return [
     ...keysBeyond(workflow, keysOfAGateWorkflow).map(
@@ -354,14 +365,14 @@ export function gateJobProblems(
       : [
           `the ${name} job has if ${JSON.stringify(job.if)}, not ${JSON.stringify(options.onlyIf)}.`,
         ]),
-    ...Object.entries(options?.wiring ?? {}).flatMap(([key, value]) =>
+    ...Object.entries(wiring).flatMap(([key, value]) =>
       isDeepStrictEqual(job[key], value)
         ? []
         : [`the ${name} job has ${key} ${JSON.stringify(job[key])}, not ${JSON.stringify(value)}.`],
     ),
     ...keysBeyond(job, [
       ...keysOfAGateJob,
-      ...Object.keys(options?.wiring ?? {}),
+      ...Object.keys(wiring),
       ...(options?.matrixProblems ? ["strategy"] : []),
       ...(options?.onlyIf === undefined ? [] : ["if"]),
     ]).map(

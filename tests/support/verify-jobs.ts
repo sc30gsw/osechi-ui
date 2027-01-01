@@ -524,8 +524,7 @@ export function verifyJobsProblems(
       onlyIf: onlyDailyOrByHand,
     }),
     ...piece(webkitStoryShardsJob, 'node scripts/webkit-story-shards.ts >> "$GITHUB_OUTPUT"', {
-      gateId: "shards",
-      wiring: { outputs: { shards: "${{ steps.shards.outputs.shards }}" } },
+      gateOutput: "shards",
       onlyIf: onlyDailyOrByHand,
     }),
     ...storiesJobs.flatMap(({ name, engines, projects, skippedBy, shardsFrom }) =>
@@ -548,7 +547,7 @@ export function verifyJobsProblems(
           ...(shardsFrom === undefined
             ? {}
             : {
-                wiring: { needs: shardsFrom },
+                needs: shardsFrom,
                 matrixProblems: (matrix: unknown) => shardsFromProblems(name, shardsFrom, matrix),
               }),
         },

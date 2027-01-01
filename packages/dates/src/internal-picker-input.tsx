@@ -1,13 +1,12 @@
 import type { JSX, ValidComponent } from "@solidjs/web";
 import { dynamic } from "@solidjs/web";
-import { pickProps, stableClassesLike } from "@osechi/core/authoring";
+import { pickProps, stableClassesLike, inOnePress } from "@osechi/core/authoring";
 import { createMemo, createRenderEffect, merge, omit, untrack } from "solid-js";
 import {
   createPickerInput,
   type PickerInputController,
   type RegisteredPickerInput,
 } from "#/src/internal-picker-input-controller.ts";
-import { inOnePress } from "#/src/internal-staged-value.ts";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { getDefaultClampedDate } from "#/src/get-default-clamped-date.ts";
 import { getFormattedDate } from "#/src/get-formatted-date.ts";

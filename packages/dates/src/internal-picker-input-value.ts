@@ -1,3 +1,4 @@
+import { inOnePress } from "@osechi/core/authoring";
 import { createEffect, createMemo, createSignal, onFlush, untrack } from "solid-js";
 import type { PickerInputController } from "#/src/internal-picker-input-controller.ts";
 import type { createHeldDates } from "#/src/internal-held-dates.ts";
@@ -10,7 +11,6 @@ import {
   type PickerInputState,
 } from "#/src/internal-picker-input-states.ts";
 import { inDateOrder, type SelectedDates } from "#/src/internal-selected-dates.ts";
-import { inOnePress } from "#/src/internal-staged-value.ts";
 
 type PickerInputValueOptions = {
   readonly held: ReturnType<typeof createHeldDates>;

@@ -11,12 +11,12 @@ import {
   useTheme,
   withDefaults,
   withProps,
+  inOnePress,
 } from "@osechi/core/authoring";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createEffect, createMemo, Show, untrack } from "solid-js";
 import { isHeld, isTypedInto, jumpOf } from "#/src/internal-arrows.ts";
-import { inOnePress } from "#/src/internal-staged-value.ts";
 import { defaultShownDate } from "#/src/internal-bounds.ts";
 import {
   calendarAfter,

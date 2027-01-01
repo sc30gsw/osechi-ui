@@ -1,3 +1,4 @@
+import { inOnePress } from "@osechi/core/authoring";
 import type { CalendarController } from "#/src/create-calendar.ts";
 import { createSignal, untrack } from "solid-js";
 import type { Period } from "#/src/internal-periods.ts";
@@ -5,7 +6,6 @@ import type { PickerSettings } from "#/src/internal-picker-settings.ts";
 import { createHeldDates } from "#/src/internal-held-dates.ts";
 import { datesOf, type WriteDate } from "#/src/internal-selected-dates.ts";
 import { type Selection, selectionAfter, type SelectionEvent } from "#/src/internal-selection.ts";
-import { inOnePress } from "#/src/internal-staged-value.ts";
 import { dateMarks } from "#/src/internal-selection-marks.ts";
 import type {
   CalendarLevel,

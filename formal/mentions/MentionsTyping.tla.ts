@@ -2,6 +2,7 @@ import {
   changeIn,
   createMarkupSerializer,
   DEFAULT_MENTION_MARKUP,
+  defaultTrigger,
   getMentions,
   type MentionText,
   makeTriggerRegex,
@@ -22,7 +23,7 @@ type Written = `${Token}${Token}${Token}`;
 const mention = "@[Jo](j)";
 const longest = 3;
 const configs = [mentionConfigOf({ markup: createMarkupSerializer(DEFAULT_MENTION_MARKUP) })];
-const patterns = [makeTriggerRegex()];
+const patterns = [makeTriggerRegex(defaultTrigger)];
 
 let isTaken!: boolean;
 let text!: Written;
@@ -36,12 +37,9 @@ const plainOf = (tokens: string) => tokens.replaceAll("M", "Jo");
 const tokensOf = (value: string) => value.replaceAll(mention, "M") as Written;
 const read = (tokens: string): MentionText => readMentions(valueOf(tokens), configs);
 
-const queryIn = (tokens: string, at: number) =>
-  suggests ? queryAt(read(tokens), at, patterns) : undefined;
-
-const suggestsIn = (tokens: string, at: number) => {
-  const query = queryIn(tokens, at);
-  return query !== undefined && "jo".startsWith(query.text.toLowerCase());
+const suggestedAt = (tokens: string, at: number) => {
+  const query = suggests ? queryAt(read(tokens), at, patterns) : undefined;
+  return query !== undefined && "jo".startsWith(query.text.toLowerCase()) ? query : undefined;
 };
 
 const placeOf = (tokens: string, at: number, side: "start" | "end") => {
@@ -100,15 +98,15 @@ export const moveTo = (place: 0 | 1 | 2 | 3 | 4 | 5 | 6) => {
 };
 
 export const choose = () => {
-  const query = queryIn(text, caret);
-  if (query === undefined || !suggestsIn(text, caret)) return;
+  const query = suggestedAt(text, caret);
+  if (query === undefined) return;
   const next = onceReplaced(read(text), query, mention, configs);
   settle(next.value, next.caret, once(query.start, query.end, "M"));
   suggests = false;
 };
 
 export const escape = () => {
-  if (!suggestsIn(text, caret)) return;
+  if (suggestedAt(text, caret) === undefined) return;
   suggests = false;
 };
 
@@ -121,7 +119,7 @@ export const aListIsOpenOnlyAfterATriggerThatStartsAWord = () => {
   const before = text.slice(0, placeOf(text, caret, "start"));
   const isBetweenTokens = plainOf(before).length === caret;
   return (
-    suggestsIn(text, caret) ===
+    (suggestedAt(text, caret) !== undefined) ===
     (suggests && isBetweenTokens && ["@", "@J"].some((typed) => ` ${before}`.endsWith(` ${typed}`)))
   );
 };
@@ -138,9 +136,10 @@ export const everyMentionIsShownByItsName = () => {
 };
 
 export const everyMentionIsToldWithItsIdAndItsPlaces = () => {
-  const told = read(text).spans.map(occurrenceOf);
+  const shown = read(text);
+  const told = shown.spans.map(occurrenceOf);
   return (
-    textOfIds(read(text), configs) === text.replaceAll("M", "j") &&
+    textOfIds(shown, configs) === text.replaceAll("M", "j") &&
     told.length === text.split("M").length - 1 &&
     getMentions(valueOf(text)).every(({ index }, at) => index === told[at].index) &&
     told.every(
@@ -156,15 +155,17 @@ export const everyMentionIsToldWithItsIdAndItsPlaces = () => {
 
 const places = [0, 1, 2, 3, 4, 5, 6];
 
-export const aPlaceInAMentionStandsForTheWholeMention = () =>
-  places
-    .filter((place) => place <= plainOf(text).length)
+export const aPlaceInAMentionStandsForTheWholeMention = () => {
+  const shown = read(text);
+  return places
+    .filter((place) => place <= shown.plain.length)
     .every((place) => {
-      const range = rangeInValue(read(text), { start: place, end: place });
+      const range = rangeInValue(shown, { start: place, end: place });
       const edgeOf = (side: "start" | "end") =>
         plainOf(text.slice(0, placeOf(text, place, side))).length;
       return (
-        placeInPlain(read(text), range.start) === edgeOf("start") &&
-        placeInPlain(read(text), range.end) === edgeOf("end")
+        placeInPlain(shown, range.start) === edgeOf("start") &&
+        placeInPlain(shown, range.end) === edgeOf("end")
       );
     });
+};

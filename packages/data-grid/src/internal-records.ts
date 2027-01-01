@@ -23,6 +23,10 @@ function recordsOfAStore<Data>(source: Accessor<readonly Data[]>): Accessor<read
   return createMemo(() => parts().flatMap((part) => part()));
 }
 
+export function plainOf<Value>(value: Value): Value {
+  return isInAStore(value) ? (deep(value as object) as Value) : value;
+}
+
 export function createPlainRecords<Data>(
   source: Accessor<readonly Data[]>,
 ): Accessor<readonly Data[]> {

@@ -1,7 +1,9 @@
 import type {
   Cell,
   Column,
+  ColumnFiltersState,
   ColumnHelper,
+  FilterFn,
   ColumnResizeDirection,
   ColumnResizeMode,
   ColumnSizingState,
@@ -14,6 +16,7 @@ import type {
   SortFn,
   SortingState,
   Table,
+  TableFeatures,
   TableOptions,
 } from "#/src/internal-table-core.ts";
 import type { ReorderMessage } from "@osechi/core/authoring";
@@ -69,6 +72,30 @@ export type DataGridHeader<Data extends RowData, Value = unknown> = Header<
 /** The columns that the rows are sorted by, the first one first. */
 export type DataGridSorting = SortingState;
 
+/** The filters of the columns, each with the id of its column. */
+export type DataGridColumnFilters = ColumnFiltersState;
+
+/** Says whether a row passes the filter of a column. */
+export type DataGridFilterFn<Data extends RowData> = FilterFn<DataGridFeatures, Data>;
+
+/** A way to compare the values of a column with the value of its filter. */
+export type FilterOperator = {
+  /** What a control calls the operator. */
+  label: string;
+  /** The id of the operator, which the filter of the column holds as `operator`. */
+  value: string;
+  /** Says whether a row passes. */
+  filterFn: NonNullable<TableFeatures["filterFns"]>[string];
+  /** Whether the operator needs no value, such as `isEmpty`. */
+  valueless?: boolean;
+};
+
+/** The filter of a column whose `filterFn` is made by `createOperatorFilterFn`. */
+export type OperatorFilterValue = { operator: string; value?: unknown };
+
+/** A value that a column holds, for a control that offers the values to filter by. */
+export type DataGridFacetedValue = { readonly value: string; readonly label: string };
+
 /** The page on show, from 0, and the most rows of a page. */
 export type DataGridPagination = PaginationState;
 
@@ -115,6 +142,9 @@ export type DataGridTableOptions<Data extends RowData> = Partial<
     | "columnResizeMode"
     | "columns"
     | "data"
+    | "enableColumnFilters"
+    | "enableFilters"
+    | "enableGlobalFilter"
     | "enableColumnResizing"
     | "enableMultiRowSelection"
     | "enableMultiSort"
@@ -123,11 +153,17 @@ export type DataGridTableOptions<Data extends RowData> = Partial<
     | "enableSortingRemoval"
     | "enableSubRowSelection"
     | "features"
+    | "filterFromLeafRows"
     | "getRowId"
+    | "globalFilterFn"
+    | "manualFiltering"
     | "manualPagination"
     | "manualSorting"
+    | "maxLeafRowFilterDepth"
     | "maxMultiSortColCount"
     | "mergeOptions"
+    | "onColumnFiltersChange"
+    | "onGlobalFilterChange"
     | "onColumnSizingChange"
     | "onPaginationChange"
     | "onRowSelectionChange"
@@ -171,6 +207,28 @@ export type DataGridOptions<Data extends RowData> = {
   enableMultiSort?: boolean | undefined;
   /** The most columns to sort by at once. */
   maxMultiSortColCount?: number | undefined;
+  /** Filters the rows by columns. Default: `true` with `manualFiltering`, or when a column has a `filterFn` or `enableColumnFilter: true`. Then every column with values can be filtered, unless it has `enableColumnFilter: false`. */
+  withFiltering?: boolean | undefined;
+  /** The filters of the columns, when the app holds them. */
+  columnFilters?: DataGridColumnFilters | undefined;
+  /** Receives each change of the filters, as a new value or as a function of the old one. Give `columnFilters` too, or a filter changes nothing. */
+  onColumnFiltersChange?: OnChangeFn<DataGridColumnFilters> | undefined;
+  /** Filters the rows by one value that any column of texts or numbers can match, and any other with `enableGlobalFilter: true`. Default: `true` when `globalFilter` or `onGlobalFilterChange` is given. */
+  withGlobalFilter?: boolean | undefined;
+  /** The value to search for, when the app holds it. */
+  globalFilter?: unknown;
+  /** Receives each change of the search, as a new value or as a function of the old one. Give `globalFilter` too, or a search changes nothing. */
+  onGlobalFilterChange?: TableOptions<DataGridFeatures, Data>["onGlobalFilterChange"] | undefined;
+  /** How the search matches a value: a function, such as `fuzzyFilter`, or the name of a built-in one. Default: the value contains the text, in any case. */
+  globalFilterFn?: TableOptions<DataGridFeatures, Data>["globalFilterFn"] | undefined;
+  /** Leaves the filtering to the app, such as one that filters on a server. */
+  manualFiltering?: boolean | undefined;
+  /** Keeps a row when a row inside it passes, and not only by its own values. */
+  filterFromLeafRows?: boolean | undefined;
+  /** How deep the filters look into rows inside rows, 100 levels unless given. */
+  maxLeafRowFilterDepth?: number | undefined;
+  /** Lets `getFacetedUniqueValues` and `getFacetedMinMaxValues` of the store tell the values of a column. */
+  withFaceting?: boolean | undefined;
   /** The page and its size, when the app holds them. This, `onPaginationChange`, `pageSize`, `pageCount`, `rowCount` or `manualPagination` shows the rows in pages. */
   pagination?: DataGridPagination | undefined;
   /** Receives each change of the page or its size, as a new value or as a function of the old one. Give `pagination` too, or the page stays. */
@@ -183,7 +241,7 @@ export type DataGridOptions<Data extends RowData> = {
   rowCount?: number | undefined;
   /** The number of pages, in place of `rowCount`, with `manualPagination` only. Without either, or with `-1`, there can always be one more. */
   pageCount?: number | undefined;
-  /** Goes back to the first page when the records or the sorting change. It is `true` unless given, and `false` with `manualPagination`. */
+  /** Goes back to the first page when the records, the filters or the sorting change. It is `true` unless given, and `false` with `manualPagination`. */
   autoResetPageIndex?: boolean | undefined;
   /** Shows a column of boxes that select the rows. Default: `true` when `rowSelection` or `onRowSelectionChange` is given. */
   withRowSelection?: boolean | undefined;
@@ -213,6 +271,24 @@ export type DataGridStore<Data extends RowData> = {
   /** The table: its rows, columns, state and the functions that change it. */
   readonly table: DataGridTable<Data>;
   readonly size: DataGridSize;
+  /** Whether the columns can be filtered. */
+  readonly withFiltering: boolean;
+  /** Whether the rows can be searched. */
+  readonly withGlobalFilter: boolean;
+  /** Whether the store tells the values of a column. */
+  readonly withFaceting: boolean;
+  /** The filters of the columns. Reads of it are tracked. */
+  readonly columnFilters: DataGridColumnFilters;
+  /** The value to search for. Reads of it are tracked. */
+  readonly globalFilter: unknown;
+  /** The value that a column is filtered by. Reads of it are tracked. */
+  readonly getColumnFilterValue: (columnId: string) => unknown;
+  /** The least and the greatest number of a column in the rows that the other filters leave. It needs `withFaceting`. Reads of it are tracked. */
+  readonly getFacetedMinMaxValues: (columnId: string) => [number, number] | undefined;
+  /** The values of a column in the rows that the other filters leave, sorted, each once. A list counts as its items. It needs `withFaceting`. Reads of it are tracked. */
+  readonly getFacetedUniqueValues: (columnId: string) => DataGridFacetedValue[];
+  /** Filters by a column. `undefined`, `null` and `""` take its filter away. */
+  readonly setColumnFilter: (columnId: string, value: unknown) => void;
   /** Whether column resizing is enabled. */
   readonly withColumnResizing: boolean;
   /** The column widths that differ from the column definitions. Reads of it are tracked. */
@@ -256,14 +332,18 @@ export type DataGridLabels = {
 export type DataGridEmptyStatePayload<Data extends RowData> = {
   /** The number of records, or `rowCount` when it is given. */
   rowCount: number;
+  /** The number of rows that the filters leave. */
+  filteredRowCount: number;
+  /** Whether a filter or a search is on. */
+  isFiltered: boolean;
   table: DataGridTable<Data>;
 };
 
 /**
- * Which rows go out: `all` of them, the `selected` ones, or those of the `page` on show. They keep
- * the order of the sorting.
+ * Which rows go out: `all` of them, those that the filters leave (`filtered`), the `selected` ones,
+ * or those of the `page` on show. They keep the order of the sorting.
  */
-export type ExportRowScope = "all" | "selected" | "page";
+export type ExportRowScope = "all" | "filtered" | "selected" | "page";
 
 /**
  * Which columns go out: the `visible` ones, `all` of them, or those with the given ids in the given

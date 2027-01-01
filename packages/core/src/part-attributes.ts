@@ -36,6 +36,14 @@ export function givenUnder(from: unknown, name: string): unknown {
   return key === undefined ? undefined : ariaValue(key, from[key]);
 }
 
+export function unlessGivenOnRoot<Value>(
+  props: StylesApiInput,
+  name: string,
+  value: Value,
+): Value | undefined {
+  return givenUnder(props.attributes?.root, name) === undefined ? value : undefined;
+}
+
 export const nothingRefused = () => false;
 
 export function givenAttributes(

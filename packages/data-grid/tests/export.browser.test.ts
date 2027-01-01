@@ -7,7 +7,7 @@ import { exportToCsv } from "#/src/export-to-csv.ts";
 import { exportToExcel } from "#/src/export-to-excel.ts";
 import { exportToPrint } from "#/src/export-to-print.ts";
 import { formatCsv } from "#/src/format-csv.ts";
-import type { DataGridOptions } from "#/src/types.ts";
+import type { DataGridOptions, ExportRowScope } from "#/src/types.ts";
 import { mount } from "#/tests/support/harness.ts";
 
 type Person = { name: string; age: number | null; note?: string };
@@ -90,6 +90,25 @@ test("only the selected rows go out, from every page", () => {
   table.setRowSelection({ 0: true, 2: true });
   flush();
   expect(formatCsv(table, { rows: "selected", columns: ["name"] })).toBe("Name\nCy\nBo");
+});
+
+test("a filter leaves rows out only with `filtered` and on the page on show", () => {
+  const table = tableOf({
+    columns: columns.map((given) => ({ ...given, enableColumnFilter: true })),
+    columnFilters: [{ id: "name", value: "o" }],
+    sorting: [{ id: "name", desc: true }],
+    rowSelection: { "0": true },
+  });
+  const names = (rows: ExportRowScope) => formatCsv(table, { rows, columns: ["name"] });
+  expect(names("all")).toBe("Name\nCy\nBo\nAda");
+  expect(names("filtered")).toBe("Name\nBo");
+  expect(names("page")).toBe("Name\nBo");
+  expect(names("selected")).toBe("Name\nCy");
+});
+
+test("rows that the app sorts go out in the order of the data", () => {
+  const table = tableOf({ manualSorting: true, sorting: [{ id: "name", desc: false }] });
+  expect(formatCsv(table, { columns: ["name"] })).toBe("Name\nCy\nAda\nBo");
 });
 
 test("a hidden column goes out only with `all`, and ids give their own order", () => {

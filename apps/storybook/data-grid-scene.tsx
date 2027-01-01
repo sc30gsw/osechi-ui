@@ -21,6 +21,7 @@ const plans: readonly Plan[] = [
 ];
 
 type DataGridSceneProps = {
+  readonly pageSize?: number;
   readonly selected?: readonly string[];
   readonly children: DataGridProps<Plan>["children"];
 };
@@ -30,6 +31,9 @@ export function DataGridScene(props: DataGridSceneProps) {
     data: plans,
     columns,
     getRowId: (plan) => plan.id,
+    get pageSize() {
+      return props.pageSize;
+    },
     withGlobalFilter: true,
     withRowSelection: true,
     get tableOptions() {

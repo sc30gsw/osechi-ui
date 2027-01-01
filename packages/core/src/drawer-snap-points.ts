@@ -8,9 +8,9 @@ type SnapLength =
   | { readonly unit: "pixels"; readonly value: number };
 
 function lengthOf(point: DrawerSnapPoint): SnapLength {
-  const value = typeof point === "number" ? point : Number.parseFloat(point);
+  const value = Number.parseFloat(`${point}`);
   if (Number.isNaN(value)) return { unit: "part", value: 1 };
-  if (typeof point === "string" && point.trim().endsWith("%")) {
+  if (typeof point === "string" && point.endsWith("%")) {
     return { unit: "part", value: fraction(value / 100) };
   }
   if (typeof point === "number" && point <= 1) return { unit: "part", value: fraction(point) };

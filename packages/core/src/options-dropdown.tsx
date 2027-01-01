@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, createMemo, For, latest, Show } from "solid-js";
+import { children, createMemo, For, latest, Show, untrack } from "solid-js";
 import { CheckIcon } from "#/src/check-icon.tsx";
 import {
   type ComboboxItem,
@@ -71,6 +71,8 @@ type OptionsDropdownProps<Value extends ComboboxOptionValue> = {
   readonly data: ParsedComboboxData<Value, JSX.Element>;
   readonly look: OptionLook<Value>;
   readonly isChecked?: (value: Value) => boolean;
+  readonly isRefused?: ((value: Value) => boolean) | undefined;
+  readonly onRefused?: ((value: Value) => void) | undefined;
   readonly hidden?: boolean;
   readonly multiple?: boolean;
   readonly search?: JSX.Element;
@@ -122,15 +124,25 @@ function DropdownOption<Value extends ComboboxOptionValue>(props: {
   const isChecked = createMemo(() => props.of.isChecked?.(props.item.value));
   const active = () => latest(isChecked);
   const checked = () => active() === true;
+  const isRefused = () => !props.item.disabled && props.of.isRefused?.(props.item.value) === true;
+  const isDisabled = () => props.item.disabled === true || isRefused();
   return (
     <ComboboxOption
       value={props.item.value}
-      disabled={props.item.disabled}
+      disabled={isDisabled()}
       active={active()}
       mod={{ checked: checked() }}
       class={props.of.unstyled ? undefined : compiledClass(styles.option)}
+      ref={(option: HTMLElement) => {
+        option.addEventListener("click", () => {
+          if (untrack(isRefused)) props.of.onRefused?.(props.item.value);
+        });
+      }}
     >
-      {props.of.look.renderOption?.({ option: props.item, checked: checked() }) ?? (
+      {props.of.look.renderOption?.({
+        option: isRefused() ? { ...props.item, disabled: true } : props.item,
+        checked: checked(),
+      }) ?? (
         <OptionContent
           item={props.item}
           look={props.of.look}

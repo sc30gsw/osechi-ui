@@ -258,9 +258,7 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
     { x: nothingHidden, y: nothingHidden },
     { equals: sameEdges, ownedWrite: true },
   );
-  const [hoveredAxis, setHoveredAxis] = createSignal<ScrollAreaAxis | undefined>(undefined, {
-    ownedWrite: true,
-  });
+  const [hoveredAxis, setHoveredAxis] = createSignal<ScrollAreaAxis>();
   const isHovered = () => Boolean(hoveredAxis());
   const extentsAfterATurn = (viewport: HTMLElement) => {
     const extents = extentsOf(viewport);
@@ -328,7 +326,7 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
       },
       viewport: {
         slot: "viewport",
-        given: () => omit(props.viewportProps ?? {}, "children"),
+        given: () => props.viewportProps,
         sdkStyle: (written) => ({ ...written, overflow: overflowOf(props.scrollbars) }),
         own: {
           ref: (element: HTMLDivElement) => {

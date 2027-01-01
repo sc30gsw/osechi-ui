@@ -68,7 +68,7 @@ export function RadioCard(rawProps: RadioCardProps) {
   const handleClick = (event: MouseEvent) => {
     const value = props.value;
     callHandler(props.onClick, event);
-    if (value !== undefined) group?.press(value);
+    group?.press(value);
   };
   const handleKeyDown = (event: KeyboardEvent & { currentTarget: HTMLButtonElement }) => {
     callHandler(props.onKeyDown, event);

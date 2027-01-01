@@ -6,7 +6,7 @@ import { scaleToken } from "#/src/scale.ts";
 import { descendants, parse, ts, virtualFile } from "../../../scripts/syntax.ts";
 
 const packages = join(import.meta.dirname, "../..");
-const stylesheets = ["core", "carousel", "dates", "dropzone"];
+const stylesheets = ["core", "animated", "carousel", "dates", "dropzone"];
 const pixels = /(?<![\w.#-])-?(?:\d+\.?\d*|\.\d+)px\b/g;
 const roundEnds = 999;
 const ofAHiddenElement = ["width:1px", "height:1px", "margin:-1px"];

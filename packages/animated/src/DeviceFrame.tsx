@@ -31,6 +31,9 @@ const reach = "0.85 * var(--df-unit)";
 const buttonDepth = `calc(${reach} + 0.0625rem)`;
 const seamInset = "max(10%, calc(var(--df-corner) * var(--df-unit)))";
 const seamLength = "calc(1.1 * var(--df-unit)) 0.42%";
+const seamSizes = `${seamLength}, ${seamLength}, ${seamLength}, ${seamLength}`;
+const seams = `${seam}, ${seam}, ${seam}, ${seam}`;
+const seamPlaces = `left calc(${reach}) top ${seamInset}, left calc(${reach}) bottom ${seamInset}, right calc(${reach}) top ${seamInset}, right calc(${reach}) bottom ${seamInset}`;
 const frameWidth = "(100cqi - 2 * var(--df-reach-inline))";
 
 const lens =
@@ -43,16 +46,19 @@ const styles = stylex.create({
   root: {
     "--df-bezel": {
       default: "3.1",
+      '[data-device="android"]': "2.6",
       '[data-device="tablet"]': "4",
       '[data-device="browser"]': "0",
     },
     "--df-corner": {
       default: "16.5",
+      '[data-device="android"]': "10",
       '[data-device="tablet"]': "6.5",
       '[data-device="browser"]': "2.5",
     },
     "--df-screen-corner": {
       default: "13.5",
+      '[data-device="android"]': "7.6",
       '[data-device="tablet"]': "3",
     },
     "--df-across": {
@@ -122,16 +128,19 @@ const styles = stylex.create({
     width: "calc(100% - 2 * var(--df-reach-inline))",
     "::before": {
       backgroundImage: {
-        default: `${startButton}, ${startButton}, ${startButton}, ${seam}, ${seam}, ${endButton}, ${seam}, ${seam}`,
+        default: `${startButton}, ${startButton}, ${startButton}, ${endButton}, ${seams}`,
+        '[data-device="android"]': `${endButton}, ${endButton}, ${seams}`,
         '[data-device="tablet"]': `radial-gradient(circle at 50% calc(2.3 * var(--df-unit)), ${tabletLens}), ${endButton}, ${endButton}`,
       },
       backgroundPosition: {
-        default: `0 18%, 0 27.6%, 0 37.3%, left calc(${reach}) top ${seamInset}, left calc(${reach}) bottom ${seamInset}, 100% 32.8%, right calc(${reach}) top ${seamInset}, right calc(${reach}) bottom ${seamInset}`,
+        default: `0 18%, 0 27.6%, 0 37.3%, 100% 32.8%, ${seamPlaces}`,
+        '[data-device="android"]': `100% 24%, 100% 39%, ${seamPlaces}`,
         '[data-device="tablet"]': "0 0, 100% 9%, 100% 15.5%",
       },
       backgroundRepeat: "no-repeat",
       backgroundSize: {
-        default: `${buttonDepth} 3.8%, ${buttonDepth} 7.4%, ${buttonDepth} 7.4%, ${seamLength}, ${seamLength}, ${buttonDepth} 11.8%, ${seamLength}, ${seamLength}`,
+        default: `${buttonDepth} 3.8%, ${buttonDepth} 7.4%, ${buttonDepth} 7.4%, ${buttonDepth} 11.8%, ${seamSizes}`,
+        '[data-device="android"]': `${buttonDepth} 11.8%, ${buttonDepth} 6.6%, ${seamSizes}`,
         '[data-device="tablet"]': `auto, ${buttonDepth} 5.2%, ${buttonDepth} 5.2%`,
       },
       content: { default: '""', '[data-device="browser"]': "none" },
@@ -246,8 +255,8 @@ export type DeviceFrameProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** What is drawn around the content. The frame and its buttons fill the width they are given, and its corners and edges scale with that width. Only the width sizes it, not `h`. Give it `w` in a parent that is as wide as its content. */
-    device?: "phone" | "tablet" | "browser";
+    /** What is drawn around the content. `android` is a phone with every button at one edge, tighter corners and a thinner edge around its screen. The frame and its buttons fill the width they are given, and its corners and edges scale with that width. Only the width sizes it, not `h`. Give it `w` in a parent that is as wide as its content. */
+    device?: "phone" | "android" | "tablet" | "browser";
     /** How a phone or a tablet is held. A browser window has one shape. */
     orientation?: "portrait" | "landscape";
     /** The text in the address field of a browser window. Screen readers do not announce it. */
@@ -267,7 +276,7 @@ const defaults = defaultsOf<DeviceFrameProps>(deviceFrameVariables)({
   orientation: "portrait",
 });
 
-const portraitRatios = { phone: 9 / 19, tablet: 3 / 4 };
+const portraitRatios = { phone: 9 / 19, android: 9 / 19, tablet: 3 / 4 };
 const browserRatio = 16 / 10;
 
 function ratioOf(
@@ -288,6 +297,7 @@ export function DeviceFrame(rawProps: DeviceFrameProps): JSX.Element {
       orientation: props.device === "browser" ? undefined : props.orientation,
     }),
   });
+  const isPhone = () => props.device === "phone" || props.device === "android";
   const camera = part("camera");
   const drawTool = (tool: BrowserTool) => (
     <span data-room={tool.room} data-turns={tool.turnsWithText ? "" : undefined} {...part("tool")}>
@@ -318,7 +328,7 @@ export function DeviceFrame(rawProps: DeviceFrameProps): JSX.Element {
         <div data-device={props.device} {...part("screen")}>
           {props.children}
         </div>
-        <Show when={props.device === "phone" && props.camera !== "none"}>
+        <Show when={isPhone() && props.camera !== "none"}>
           <div
             aria-hidden="true"
             data-camera={props.camera}

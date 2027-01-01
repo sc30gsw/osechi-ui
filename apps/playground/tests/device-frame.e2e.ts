@@ -17,7 +17,7 @@ const test = base.extend(showsOnly("../src/sections/DeviceFrameSection.tsx"));
 const component = "DeviceFrame";
 
 describe("an image in a DeviceFrame", () => {
-  test("covers the screen of an upright phone, a phone on its side and a browser window, each as wide as it is given", async ({
+  test("covers the screen of an upright phone, an Android phone, a phone on its side and a browser window, each as wide as it is given", async ({
     browser,
     hydrated,
   }) => {
@@ -53,6 +53,15 @@ describe("an image in a DeviceFrame", () => {
     };
 
     expect(await facts()).toEqual({ frame: [197, 415], covers: true, scheme: "light" });
+    await step(
+      "Android",
+      "device-frame-android",
+      [
+        "押す前：電話のボタンが左右にあり、角が丸い。",
+        "「Android」を押した後：ボタンが右だけになり、角と縁が小さくなった。",
+      ],
+      [197, 415],
+    );
     await step(
       "Landscape",
       "device-frame-landscape",

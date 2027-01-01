@@ -98,10 +98,13 @@ export function CascaderColumns(props: CascaderColumnsProps): JSX.Element {
     else bringTheNewest();
   });
   const columnsThere = createMemo(() => JSON.stringify([store.columns().length, store.path()]));
-  createEffect(columnsThere, () => {
+  createEffect(columnsThere, (there, before) => {
+    if (there === before) return;
     if (!opensOnHover() || untrack(store.isByKeys)) bringTheNewest();
   });
-  createEffect(store.field.dropdownOpened, bringTheNewest);
+  createEffect(store.field.dropdownOpened, (opened) => {
+    if (opened) bringTheNewest();
+  });
   createWindowEvent("mousemove", (event) => {
     const isInside = event.target instanceof Node && around?.contains(event.target) === true;
     if (hover.moved(event) && isInside) store.usePointer();

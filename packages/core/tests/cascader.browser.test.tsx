@@ -4,7 +4,7 @@ import { beforeAll, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import type { CascaderOption } from "#/src/index.ts";
-import { atRest } from "#/tests/moments.ts";
+import { atRest, heldPartway } from "#/tests/moments.ts";
 import { found, optionFieldPage, write } from "#/tests/option-field-page.tsx";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
@@ -786,6 +786,58 @@ test("columns the user scrolled stay where they are while the options load again
   await atRest();
 
   expect(columnsList().scrollLeft).toBe(0);
+});
+
+test("the control of the earlier columns shows the one it brings back while the options load again", async () => {
+  const [round, setRound] = createSignal(0);
+  const { field, lists } = cascaderPage(() => {
+    const data = createMemo(async () => {
+      if (round() > 0) await new Promise(() => {});
+      return places;
+    });
+    return (
+      <Loading fallback="Loading">
+        <Cascader
+          label="Place"
+          data={data()}
+          defaultValue={tokyo}
+          columnWidth={innerWidth * 0.6}
+          maxDisplayedLevels={2}
+        />
+      </Loading>
+    );
+  });
+  await expect.poll(() => document.querySelector("input")).not.toBeNull();
+  await userEvent.click(field());
+  await atRest();
+  setRound(1);
+  await atRest();
+
+  found(document.querySelector<HTMLElement>('[data-position="start"]')).click();
+  await atRest();
+
+  expect(isInView(lists()[0])).toBe(true);
+});
+
+test("columns the user scrolled stay where they are as the list closes", async () => {
+  const { field } = cascaderPage(() => (
+    <Cascader
+      label="Place"
+      data={places}
+      defaultValue={tokyo}
+      columnWidth={innerWidth * 0.45}
+      comboboxProps={{ keepMounted: true, transitionProps: { duration: 200 } }}
+    />
+  ));
+  await userEvent.click(field());
+  await atRest();
+  const list = columnsList();
+  list.scrollLeft = 0;
+
+  await userEvent.keyboard("{Escape}");
+  await heldPartway(document);
+
+  expect(list.scrollLeft).toBe(0);
 });
 
 test("a column wider than the page shows the start of its options", async () => {

@@ -24,8 +24,10 @@ afterAll(() => stylesheet.remove());
 const { olive, salmon } = testColours;
 const {
   Box,
+  Card,
   Checkbox,
   Code,
+  Fieldset,
   OsechiProvider,
   Paper,
   Pill,
@@ -48,6 +50,12 @@ function Parts(props: { scheme: Scheme }) {
       <Box data-part="panel-2" bg="surface-panel-2" />
       <Box data-part="sunken" bg="surface-sunken" />
       <Box data-part="muted" bg="surface-muted" />
+      <Card data-holder="card">
+        <TextInput aria-label="Dish in a Card" />
+      </Card>
+      <Fieldset data-holder="fieldset" legend="Rice">
+        <Checkbox aria-label="Rice in a Fieldset" />
+      </Fieldset>
       <Code data-part="code">rice</Code>
       <Typography>
         <code data-part="written code">rice</code>
@@ -271,5 +279,59 @@ test(
       track: olive,
       success: salmon,
     });
+  },
+);
+
+function fieldInACardWith(surfaces: unknown, scheme: Scheme) {
+  const { host, dispose } = mounted(() => ({ surfaces }), scheme);
+  const card = host.querySelector("[data-holder=card]");
+  const field = card?.querySelector("input");
+  if (!card || !field) throw new Error("the scene has no field in a Card");
+  const { backgroundColor, boxShadow } = getComputedStyle(field);
+  const line = /^(.+\)) 0px 0px 0px 1px inset$/.exec(boxShadow)?.[1];
+  if (line === undefined) throw new Error(`the field has no line: ${boxShadow}`);
+  const shown = {
+    card: inSrgb(getComputedStyle(card).backgroundColor),
+    field: inSrgb(backgroundColor),
+    line: inSrgb(line),
+  };
+  dispose();
+  return shown;
+}
+
+test(
+  "a field in a Card is a shade off the panel of the theme, and the input of the theme paints it with a thin line around it",
+  tag,
+  () => {
+    for (const scheme of ["light", "dark"] as const) {
+      const followed = fieldInACardWith({ [scheme]: { panel: olive } }, scheme);
+      expect(followed.card, scheme).toBe(olive);
+      expect(followed.field, scheme).toMatch(/^rgb/);
+      expect(followed.field, scheme).not.toBe(olive);
+      expect(followed.field, scheme).not.toBe(fieldInACardWith({}, scheme).field);
+      const given = fieldInACardWith({ [scheme]: { panel: olive, input: olive } }, scheme);
+      expect(given, scheme).toMatchObject({ card: olive, field: olive });
+      expect(given.line, scheme).toMatch(/^see-through/);
+    }
+  },
+);
+
+test(
+  "a Checkbox in a Fieldset has a thin line around it when the theme gives the input the colour of the panel",
+  tag,
+  () => {
+    for (const scheme of ["light", "dark"] as const) {
+      const shadowWith = (surfaces: unknown) => {
+        const { host, dispose } = mounted(() => ({ surfaces }), scheme);
+        const checkbox = host.querySelector("[data-holder=fieldset] input");
+        const shadow = checkbox && getComputedStyle(checkbox).boxShadow;
+        dispose();
+        return shadow;
+      };
+      expect(shadowWith({}), scheme).toBe("none");
+      expect(shadowWith({ [scheme]: { panel: olive, input: olive } }), scheme).toMatch(
+        /\) 0px 0px 0px 1px$/,
+      );
+    }
   },
 );

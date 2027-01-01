@@ -47,7 +47,7 @@ export default skillChecks({
       "The browser sends a click after a slide, and nobody meant to press.",
       'slide === "resting" ? "press" : undefined',
       '"press"',
-      "aSlideThatIsLetGoEarlyAsksForNothing",
+      "onlyAShortPressAsksForASecondOne",
     ),
     slideBreak(
       "a slide that is taken away goes on",

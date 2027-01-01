@@ -32,6 +32,7 @@ type Story = ComponentStory<typeof meta>;
 export const Configurator: Story = configuratorOf(meta);
 
 export const OpensOnALongPull: Story = {
+  args: { disabled: false },
   play: async ({ canvas }) => {
     await pullRow(canvas.getByText("A message from Ann"), -300);
     await showsItsActions(canvas.getByRole("button", { name: "Delete" }), true);

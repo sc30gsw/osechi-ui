@@ -18,6 +18,7 @@ import {
   runWithOwner,
   Show,
   untrack,
+  createRoot,
 } from "solid-js";
 import { describe, test, vi } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
@@ -63,6 +64,7 @@ import {
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { orderTiesIn } from "#/spec/order-ties.ts";
 import type { Named } from "#/spec/registry.ts";
+import { madeValue } from "#/spec/fixtures.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { violationsIn } from "../../../tests/support/axe-with-our-rules.ts";
 import {
@@ -233,7 +235,12 @@ const childFunctions = {
 } satisfies Record<Extract<Children, symbol>, ChildFunction>;
 
 export function resolveProps(props: Props): Props {
-  return props.renderRoot === linkRoot ? { ...props, renderRoot: renderLinkRoot } : props;
+  return Object.fromEntries(
+    Object.entries(props).map(([name, value]) => [
+      name,
+      value === linkRoot ? renderLinkRoot : createRoot(() => madeValue(value, builtExports)),
+    ]),
+  );
 }
 
 function exportAt(path: ComponentPath): Component {

@@ -10,7 +10,7 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { Modal, Popover } = library;
+const { Modal, Popover, Tooltip } = library;
 
 const atRest = async (element: HTMLElement) => {
   await expect.poll(() => element.hasAttribute("data-starting-style")).toBe(false);
@@ -46,6 +46,29 @@ test("a press on the target opens the dropdown under it and the next one closes 
   await userEvent.click(page.get("target"));
   await page.closes();
   expect(log.said).toEqual(["change:true", "open", "change:false", "close"]);
+});
+
+test("the dropdown is hidden while a target that has a tooltip of its own is scrolled out of view", async () => {
+  using page = shown(() => (
+    <div data-testid="scroller" style={{ height: "100px", overflow: "auto" }}>
+      <Popover defaultOpened>
+        <Popover.Target>
+          <Tooltip label="More">
+            <button type="button">Target</button>
+          </Tooltip>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="layer">Content</Popover.Dropdown>
+      </Popover>
+      <div style={{ height: "1000px" }} />
+    </div>
+  ));
+  const isShown = () => page.find("layer")?.checkVisibility({ visibilityProperty: true }) === true;
+  await expect.poll(isShown).toBe(true);
+  await framesDrawn();
+  page.get("scroller").scrollTop = 500;
+  await expect.poll(isShown).toBe(false);
+  page.get("scroller").scrollTop = 0;
+  await expect.poll(isShown).toBe(true);
 });
 
 test("the target names the dropdown while it is open", async () => {

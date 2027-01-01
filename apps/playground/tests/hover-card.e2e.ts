@@ -159,14 +159,18 @@ describe("HoverCard in a freshly hydrated page", () => {
   }) => {
     const page = playwrightPage(hydrated);
     const html = await (await page.request.get(page.url())).text();
-    expect(html).toContain("Each layer holds dishes of one kind.");
+    expect(html).toMatch(/role="tooltip"[^>]*>(?:<!--\$-->)?Each layer holds dishes/);
 
     await focusOn(browser, "hover-card", name);
-    const card = inSection(page, "hover-card").getByTestId("hover-card-open-dropdown");
+    const section = inSection(page, "hover-card");
+    const card = section.getByTestId("hover-card-open-dropdown");
+    const target = section.getByRole("link", { name: "The box of four layers", exact: true });
     await card.waitFor();
+    expect(await target.getAttribute("aria-describedby")).toBe(await card.getAttribute("id"));
     await caption(browser, name, "最初から開くカード：ページを開いた時に出ている。");
     await pressKey(page, "Escape");
     await card.waitFor({ state: "hidden" });
+    expect(await target.getAttribute("aria-describedby")).toBeNull();
     await caption(browser, name, "Escape を押した後：閉じた。");
   });
 });

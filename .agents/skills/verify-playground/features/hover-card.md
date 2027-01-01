@@ -6,7 +6,7 @@ A `HoverCard` shows its `HoverCard.Dropdown` next to its `HoverCard.Target` whil
 
 - `hover-card-person`: a card with a button and a link, in a portal of its own. `Opens on a tap` is on at first and lets a finger open it. `With arrow`, `Far from its target`, `Disabled`, `Stays at Escape` and `Without roles` each change one prop, and `Gives focus back` turns `returnFocus` on and opening on focus off. `hover-card-person-calls` lists the callbacks that ran.
 - `hover-card-dishes`: three cards with `role="tooltip"` in one `HoverCard.Group`, which waits 300 ms for the first and not for the next.
-- `hover-card-open`: a card in place that starts open, whose target is a function child.
+- `hover-card-open`: a card in place with `role="tooltip"` that starts open, whose target is a function child.
 
 ## How to get to it (user POV)
 

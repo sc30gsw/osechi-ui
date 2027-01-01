@@ -98,7 +98,13 @@ function DishCards() {
 function OpenCard() {
   return (
     <div data-testid="hover-card-open" style={{ padding: "1rem 1rem 7rem" }}>
-      <HoverCard initiallyOpened withinPortal={false} position="bottom-start">
+      <HoverCard
+        role="tooltip"
+        initiallyOpened
+        clickOutsideCapture
+        withinPortal={false}
+        position="bottom-start"
+      >
         <HoverCard.Target>
           {(target) => (
             <Link {...target} href="#hover-card">

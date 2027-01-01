@@ -29,10 +29,9 @@ export function createTreeScroll({ pathTo, isExpanded, expandParents }: Nodes) {
   let root: HTMLElement | undefined;
   let pending: Pending | undefined;
 
-  const isReachable = (value: string) => pathTo(value)?.slice(0, -1).every(isExpanded) === true;
-  const reveal = (value: string, options: TreeScrollToOptions) => {
+  const reveal = (value: string, options: TreeScrollToOptions, path: readonly string[]) => {
     const wanted = { value, options, waitsForData: false };
-    if (isReachable(value)) {
+    if (path.slice(0, -1).every(isExpanded)) {
       pending = root !== undefined && scrollInto(root, wanted) ? undefined : wanted;
     } else if (options.autoExpand !== false) {
       pending = wanted;
@@ -43,14 +42,16 @@ export function createTreeScroll({ pathTo, isExpanded, expandParents }: Nodes) {
   return {
     scrollTo: (value: string, options: TreeScrollToOptions = {}) => {
       pending = undefined;
-      if (pathTo(value) !== null) reveal(value, options);
+      const path = pathTo(value);
+      if (path !== null) reveal(value, options, path);
       else if (options.autoExpand !== false) pending = { value, options, waitsForData: true };
     },
     dataChanged: () => {
       if (pending?.waitsForData !== true) return;
       const { value, options } = pending;
       pending = undefined;
-      if (pathTo(value) !== null) reveal(value, options);
+      const path = pathTo(value);
+      if (path !== null) reveal(value, options, path);
     },
     registerRoot: (element: HTMLElement) => {
       root = element;
@@ -60,7 +61,7 @@ export function createTreeScroll({ pathTo, isExpanded, expandParents }: Nodes) {
     },
     applyPending: () => {
       if (pending === undefined || pending.waitsForData || root === undefined) return;
-      if (scrollInto(root, pending) || isReachable(pending.value)) pending = undefined;
+      if (scrollInto(root, pending)) pending = undefined;
     },
   };
 }

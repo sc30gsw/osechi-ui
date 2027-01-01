@@ -1,5 +1,5 @@
 import { createReorderItems } from "@osechi/core/authoring";
-import { type Accessor, createEffect, createMemo, untrack } from "solid-js";
+import { type Accessor, createEffect, createMemo, createRenderEffect, untrack } from "solid-js";
 import { deepestFocusIn } from "#/src/internal-kept-focus.ts";
 import type { RowData } from "#/src/internal-table-core.ts";
 import { utilityOf } from "#/src/internal-utility-columns.ts";
@@ -49,7 +49,7 @@ export function createRowOrder<Data extends RowData>(parts: RowOrderParts<Data>)
     const element = table && deepestFocusIn(table);
     const id = element?.closest<HTMLElement>("[data-row-id]")?.dataset["rowId"];
     const row = rows().find((each) => each.id === id);
-    if (!element || !row) return undefined;
+    if (!element?.matches(`[data-row-id], ${rowHandle}`) || !row) return undefined;
     return { element, record: row.original, index: order.indexOf(row.id), isStep };
   };
   const items = createReorderItems({
@@ -64,14 +64,19 @@ export function createRowOrder<Data extends RowData>(parts: RowOrderParts<Data>)
     label: (key) => untrack(() => nameOf(rows().find(({ id }) => id === key))),
     message: () => parts.labels()?.rowMoved,
   });
+  createRenderEffect(
+    rows,
+    () => {
+      const table = parts.region();
+      if (table && deepestFocusIn(table) !== kept?.element) kept = undefined;
+    },
+    { ssrSource: "client" },
+  );
   createEffect(rows, (now) => {
     const before = kept;
     kept = undefined;
     const table = parts.region();
     if (!before || !table) return;
-    const focused = deepestFocusIn(table);
-    const isLost = table.ownerDocument.activeElement === table.ownerDocument.body;
-    if (focused !== before.element && !isLost) return;
     const row =
       now.find(({ original }) => original === before.record) ??
       (parts.store().table.options.getRowId ? undefined : now[before.index]);

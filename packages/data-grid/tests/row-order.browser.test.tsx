@@ -290,7 +290,7 @@ test.each([
     title: `Song ${index}`,
   }));
   const [data, setData] = createSignal<readonly Song[]>(many);
-  const { the } = drawn(() => {
+  const view = drawn(() => {
     const store = createDataGrid<Song>({
       data,
       columns: [{ accessorKey: "title", header: "Title" }],
@@ -301,8 +301,8 @@ test.each([
     });
     return <DataGrid store={store} height={200} withScrollArea={false} />;
   }, 400);
-  const row = the('[data-row-id="s0"]');
-  const target = start ? the('[data-row-id="s0"] button') : row;
+  const row = view.the('[data-row-id="s0"]');
+  const target = start ? view.the('[data-row-id="s0"] button') : row;
   target.focus();
   if (start) press(target, start);
   for (let step = 0; step < 12; step += 1) press(target, "ArrowDown", held);
@@ -310,6 +310,12 @@ test.each([
   expect(scroller.scrollTop).toBeGreaterThan(0);
   expect(row.getBoundingClientRect().bottom).toBeLessThanOrEqual(
     scroller.getBoundingClientRect().bottom + 1,
+  );
+  if (!start) return;
+  press(target, "Escape");
+  expect(view.all("tbody tr")[0]).toBe(row);
+  expect(row.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    scroller.getBoundingClientRect().top,
   );
 });
 
@@ -326,4 +332,39 @@ test("a striped row is solid while it moves", () => {
   expect(getComputedStyle(row).backgroundImage).toBe("none");
   press(view.the("tbody button"), " ");
   expect(getComputedStyle(row).backgroundImage).toMatch(/^linear-gradient\((?!.*\/)/);
+});
+
+test("a refused move does not keep the page when the records change later", () => {
+  const { rows, setData, titles } = renderSongs({
+    pageSize: 2,
+    onRowOrderChange: () => undefined,
+    tableOptions: { initialState: { pagination: { pageIndex: 1, pageSize: 2 } } },
+  });
+  press(rows()[0] ?? document.body, "ArrowDown", { altKey: true });
+  setData(songs.slice(0, 3));
+  flush();
+  expect(titles()).toEqual(["Alba", "Brisa"]);
+});
+
+test("a row in the hand stays there when the same records come again after a refused move", () => {
+  const { handleOf, rows, setData, titles } = renderSongs({ onRowOrderChange: () => undefined });
+  press(rows()[0] ?? document.body, "ArrowDown", { altKey: true });
+  const handle = handleOf("Alba");
+  handle.focus();
+  press(handle, " ");
+  press(handle, "ArrowDown");
+  setData([...songs]);
+  flush();
+  expect(titles()).toEqual(["Brisa", "Alba", "Cielo", "Duna"]);
+  expect(rows()[1]).toHaveAttribute("data-moving");
+});
+
+test("a late answer leaves the page alone when the focus has gone", () => {
+  const { rows, setData } = renderSongs({ onRowOrderChange: () => undefined });
+  rows()[0]?.focus();
+  press(rows()[0] ?? document.body, "ArrowDown", { altKey: true });
+  rows()[0]?.blur();
+  setData([...songs].reverse());
+  flush();
+  expect(document.activeElement).toBe(document.body);
 });

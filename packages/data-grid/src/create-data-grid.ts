@@ -112,23 +112,26 @@ export function createDataGrid<Data extends RowData>(
     () => options.tableOptions,
     pages.initial,
   );
-  let isReordered = false;
-  const takesReorder = () => {
-    const isAnswer = isReordered;
-    isReordered = false;
-    return isAnswer;
+  const rowIds = () => table.getCoreRowModel().rows.map(({ id }) => id);
+  let reordered: ReadonlySet<string> | undefined;
+  const holdsReordered = () => {
+    if (reordered === undefined) return false;
+    const ids = new Set(rowIds());
+    const isSame = ids.size === reordered.size && [...reordered].every((id) => ids.has(id));
+    if (!isSame) reordered = undefined;
+    return isSame;
   };
   const onRowOrderChange = createMemo(() => {
     const given = options.onRowOrderChange;
     return (
       given &&
       ((records: Data[]) => {
-        isReordered = true;
+        reordered = new Set(untrack(rowIds));
         given(records);
       })
     );
   });
-  followPages(table, options, { isPaged: pages.isPaged, takesReorder });
+  followPages(table, options, { isPaged: pages.isPaged, holdsReordered });
   createEffect(
     data,
     () => {

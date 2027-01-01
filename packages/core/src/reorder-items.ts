@@ -183,12 +183,15 @@ export function createReorderItems({ keys, onMove, label, message }: ReorderItem
     step: (commit) =>
       glide([...elements.values()], () => {
         const { round } = untrack(held);
+        const before = untrack(draft);
+        const isFocused = before && elements.get(before.key)?.matches(":focus-within");
         commit();
         flush();
-        const moving = untrack(draft);
+        const after = untrack(draft);
+        const member = after?.pointer === false ? after.key : isFocused ? before.key : undefined;
         return {
           isSameItems: untrack(held).round === round,
-          kept: moving?.pointer === false ? elements.get(moving.keys[0] ?? "") : undefined,
+          kept: member === undefined ? undefined : elements.get(member),
         };
       }),
   }));
@@ -201,6 +204,7 @@ export function createReorderItems({ keys, onMove, label, message }: ReorderItem
     behaviour.subscribe(() => {
       const moving = behaviour.api.draft();
       setDraft(moving);
+      if (moving === null) droppedFrom = undefined;
       const element = moving?.pointer ? elements.get(moving.keys[0] ?? "") : undefined;
       if (element === undefined) return endDrag();
       stopFollowing ??= followScroll(
@@ -230,11 +234,14 @@ export function createReorderItems({ keys, onMove, label, message }: ReorderItem
     /** Whether a pointer drags the item. Move its element by `--drag-y` and `--drag-scrolled` then. */
     isDragging: (key: string) => isMoving(key) && draft()?.pointer === true,
     /** Puts an item at another place at once. */
-    move: (key: string, index: number) =>
+    move: (key: string, index: number) => {
       reorder.move(
         untrack(() => memberNow(key)),
         index,
-      ),
+      );
+      const waiting = behaviour.api.draft();
+      if (waiting === null) droppedFrom = undefined;
+    },
     /** Ties the element of an item to its key, from the component that draws the item. */
     join: (key: Accessor<string>, element: () => HTMLElement | null) =>
       createEffect(

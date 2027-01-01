@@ -59,7 +59,7 @@ export function createPages<Data extends RowData>(options: DataGridOptions<Data>
 
 type FollowedPages = {
   readonly isPaged: () => boolean;
-  readonly takesReorder: () => boolean;
+  readonly holdsReordered: () => boolean;
 };
 
 export function followPages<Data extends RowData>(
@@ -86,7 +86,7 @@ export function followPages<Data extends RowData>(
         const { data, page, pageCount, pageSize, sorting } = now;
         const isTurnedOn = before === false && !isHeld();
         const isChanged = !!before && (data !== before.data || sorting !== before.sorting);
-        const isReordered = isChanged && followed.takesReorder();
+        const isReordered = isChanged && data !== before.data && followed.holdsReordered();
         const isResized =
           before !== undefined &&
           pageSize !== undefined &&

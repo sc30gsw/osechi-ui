@@ -112,7 +112,7 @@ export const inlineCardLook = stylex.create({
   root: {
     "--card-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`,
     "--osechi-field-fill": "100%",
-    "--osechi-field-shadow": "none",
+    "--osechi-field-shadow": fieldGround.shadowOnGrey,
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
     backgroundColor: {

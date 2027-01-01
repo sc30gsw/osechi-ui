@@ -1,4 +1,4 @@
-import { Box, Button, Card, type CardProps } from "@osechi/core";
+import { Box, Button, Card, type CardProps, Stack, Text, TextInput, Title } from "@osechi/core";
 import { createSignal, Show } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
@@ -135,6 +135,31 @@ export const RenderedAsALink: Story = {
   play: async ({ canvas }) => {
     const link = canvas.getByRole("link", { name: /See the tour/ });
     await expect(link).toHaveAttribute("href", "#tour");
+  },
+};
+
+export const FieldsInACard: Story = {
+  render: () => (
+    <Box bg="var(--osechi-color-body)" p="xl" maw={480}>
+      <Card>
+        <Title order={4}>Login</Title>
+        <Text c="dimmed" size="sm">
+          Enter your credentials to access your account
+        </Text>
+        <Stack mt="md">
+          <TextInput label="Email" type="email" placeholder="email@example.com" />
+          <TextInput type="password" label="Password" placeholder="••••••••" />
+          <Button fullWidth>Sign In</Button>
+        </Stack>
+      </Card>
+      <TextInput mt="md" label="On the page" placeholder="Kyoto" />
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const shade = (name: string) =>
+      getComputedStyle(canvas.getByLabelText(name, { selector: "input" })).backgroundColor;
+    await expect(shade("Email")).toBe(shade("Password"));
+    await expect(shade("Email")).not.toBe(shade("On the page"));
   },
 };
 

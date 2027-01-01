@@ -4,6 +4,7 @@ import { afterEach, beforeAll, expect, onTestFinished, test, vi } from "vite-plu
 import { commands, userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
+import { errorsOfThePage } from "#/tests/errors-of-the-page.ts";
 import { createForm } from "../../form/src/index.ts";
 
 const { Card, DirectionProvider, Portal, Radio } =
@@ -72,13 +73,6 @@ const pressKey = async (key: string) => {
   await userEvent.keyboard(key);
   await inTheNextTask();
 };
-
-function errorsOfThePage() {
-  const errors = vi.fn((event: ErrorEvent) => event.preventDefault());
-  window.addEventListener("error", errors);
-  onTestFinished(() => window.removeEventListener("error", errors));
-  return errors;
-}
 
 const threeRadios = () => (
   <>
@@ -1133,4 +1127,32 @@ test("the dot of a chosen radio grows only while the radio is pressed, and not w
   expect(await pressed(disabled)).toEqual(["none", "none"]);
   await commands.emulateReducedMotion(true);
   expect(await pressed(enabled)).toEqual(["none", "none"]);
+});
+
+test("a label element beside a group of radios still names the group", () => {
+  const host = mounted(() => (
+    <Radio.Group label="City" labelElement="label">
+      <Radio label="A" value="a" />
+    </Radio.Group>
+  ));
+  const label = [...host.querySelectorAll("label")].find((each) => each.textContent === "City");
+  expect(label?.id).toBeTruthy();
+  expect(host.querySelector("[role=radiogroup]")?.getAttribute("aria-labelledby")).toBe(label?.id);
+});
+
+test("a group of radios is marked by its success until it has an error", () => {
+  const [error, setError] = createSignal<string>();
+  const host = mounted(() => (
+    <Radio.Group label="City" success="Fine" error={error()}>
+      <Radio label="A" value="a" />
+    </Radio.Group>
+  ));
+  const marks = () => {
+    const { success, error } = (host.firstElementChild as HTMLElement).dataset;
+    return { success, error };
+  };
+  expect(marks()).toEqual({ success: "", error: undefined });
+  setError("Missing");
+  flush();
+  expect(marks()).toEqual({ success: undefined, error: "" });
 });

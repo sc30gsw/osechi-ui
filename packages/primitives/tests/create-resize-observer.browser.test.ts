@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { createResizeObserver } from "#/src/index.ts";
 import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
 import { box, engineWait, settled } from "#/tests/support/dom.ts";
@@ -102,4 +102,58 @@ test("disposing the owner between a report and its frame cancels the frame", asy
   } finally {
     observer.restore();
   }
+});
+
+test("box content-box is the size in CSS pixels, not in device pixels", async () => {
+  const [ref, rect] = mount(() => createResizeObserver<HTMLElement>({ box: "content-box" }));
+  const element = sized(120, 40);
+  const [report] = [fakeObserver("ResizeObserver")];
+  try {
+    ref(element);
+    flush();
+    report.deliver([
+      {
+        ...(entry(element, 120) as object),
+        devicePixelContentBoxSize: [{ inlineSize: 240, blockSize: 20 }],
+      },
+    ]);
+    await settled();
+    expect([rect().width, rect().height]).toEqual([120, 10]);
+  } finally {
+    report.restore();
+  }
+});
+
+test("with box border-box, a change of the padding alone is reported", async () => {
+  const [ref, rect] = mount(() => createResizeObserver<HTMLElement>({ box: "border-box" }));
+  const element = sized(120, 40);
+  ref(element);
+  flush();
+  await expect.poll(() => rect().width, engineWait).toBe(166);
+
+  element.style.padding = "10px 30px";
+  await expect.poll(() => rect().width, engineWait).toBe(186);
+});
+
+test("where the browser cannot watch device pixels, that box stays all zeros and raises no error, and the content box is still watched", async () => {
+  const name = "devicePixelContentBoxSize";
+  const supported = Object.getOwnPropertyDescriptor(ResizeObserverEntry.prototype, name);
+  Reflect.deleteProperty(ResizeObserverEntry.prototype, name);
+  const observed = vi.spyOn(ResizeObserver.prototype, "observe");
+  onTestFinished(() => {
+    observed.mockRestore();
+    if (supported) Object.defineProperty(ResizeObserverEntry.prototype, name, supported);
+  });
+  const [device, content] = mount(() => [
+    createResizeObserver<HTMLElement>({ box: "device-pixel-content-box" }),
+    createResizeObserver<HTMLElement>({ box: "content-box" }),
+  ]);
+  device[0](sized(120, 40));
+  flush();
+  expect(observed.mock.calls).toEqual([]);
+
+  content[0](sized(150, 40));
+  flush();
+  await expect.poll(() => content[1]().width, engineWait).toBe(150);
+  expect(device[1]()).toEqual(zeros);
 });

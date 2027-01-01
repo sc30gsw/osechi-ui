@@ -382,6 +382,17 @@ const entriesOf = oncePerType((program, type): Record<string, Entry> | undefined
   );
 });
 
+function isPlainData(program: Program, type: Type): boolean {
+  const { checker } = program;
+  const isOfAPackage = declarationsOfSymbol(type.getSymbol()).some(
+    (declaration) =>
+      !ts.isMappedTypeNode(declaration) && isPackageFile(declaration.getSourceFile().fileName),
+  );
+  const holdsMembers =
+    checker.getPropertiesOfType(type).length > 0 || checker.getIndexInfosOfType(type).length > 0;
+  return !isOfAPackage && !checker.isTupleType(type) && !isCallable(program, type) && holdsMembers;
+}
+
 function shapeOfObject(program: Program, type: Type, depth: number): Shape | undefined {
   if (depth === maxShapeDepth) return undefined;
   const { checker } = program;
@@ -390,18 +401,8 @@ function shapeOfObject(program: Program, type: Type, depth: number): Shape | und
     const of = item && shapeOf(program, item, depth + 1);
     return of && { kind: "list", of };
   }
-  const isOfAPackage = declarationsOfSymbol(type.getSymbol()).some(
-    (declaration) =>
-      !ts.isMappedTypeNode(declaration) && isPackageFile(declaration.getSourceFile().fileName),
-  );
+  if (!isPlainData(program, type)) return undefined;
   const properties = checker.getPropertiesOfType(type);
-  const indexed = checker.getIndexInfosOfType(type);
-  const isNotPlainData =
-    isOfAPackage ||
-    checker.isTupleType(type) ||
-    isCallable(program, type) ||
-    (properties.length === 0 && indexed.length === 0);
-  if (isNotPlainData) return undefined;
   const required: string[] = [];
   const members: Record<string, Shape> = {};
   for (const property of properties) {
@@ -413,7 +414,9 @@ function shapeOfObject(program: Program, type: Type, depth: number): Shape | und
     if (isRequired) required.push(property.name);
   }
   if (properties.length > 0 && Object.keys(members).length === 0) return undefined;
-  const open = indexed.find(({ keyType }) => (keyType.flags & TypeFlags.String) !== 0);
+  const open = checker
+    .getIndexInfosOfType(type)
+    .find(({ keyType }) => (keyType.flags & TypeFlags.String) !== 0);
   const rest = open && shapeOf(program, open.valueType, depth + 1);
   return { kind: "object", required, members, ...optional("rest", rest) };
 }

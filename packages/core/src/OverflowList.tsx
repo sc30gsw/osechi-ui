@@ -88,11 +88,13 @@ export function OverflowList<Item>(rawProps: OverflowListProps<Item>) {
       equals: sameEntries,
     },
   );
-  const { listRef, measuring, overflowRef, shown } = createOverflowFit({
+  let list: HTMLDivElement | undefined;
+  const { measuring, overflowRef, shown } = createOverflowFit({
     changes: createMemo(
       () => [keys(), most(), fewest(), props.maxRows, props.collapseFrom, props.gap],
       { equals: sameEntries },
     ),
+    list: () => list,
     fewest,
     most,
     rules: () => ({ collapseFrom: props.collapseFrom, maxRows: props.maxRows, total: total() }),
@@ -127,7 +129,7 @@ export function OverflowList<Item>(rawProps: OverflowListProps<Item>) {
     </Show>
   );
   return (
-    <div {...root} ref={[untrack(() => root.ref) ?? [], listRef]}>
+    <div {...root} ref={[untrack(() => root.ref) ?? [], (element) => (list = element)]}>
       <Show when={fromStart()}>{rest()}</Show>
       <For each={drawn()}>
         {(item, index) => {

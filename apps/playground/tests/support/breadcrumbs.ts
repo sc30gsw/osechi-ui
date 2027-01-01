@@ -8,10 +8,12 @@ import { inSection } from "#/tests/support/in-section.ts";
 import { opened } from "#/tests/support/opening.ts";
 import { withParameter } from "#/tests/support/shows-only.ts";
 
+const oneLine = "Loaded inside one line";
+
 const loadedPaths = {
   "Loaded whole": ["Home", ">", "Library", ">", "Data"],
   "Loaded inside": ["Home", ">", "Library", ">", "Data", ">", "2026"],
-  "Loaded inside one line": ["Home", ">", "Library", ">", "Data"],
+  [oneLine]: ["Home", ">", "Library", ">", "Data"],
   "Nothing before a text": ["Home"],
   "Nothing between a link and a text": ["Home", ">", "Data"],
   "Texts before a button": ["2025", ">", "2026", ">", "More"],
@@ -35,6 +37,15 @@ export function loadedPathIn(browser: Browser, name: string): Promise<(string | 
     );
 }
 
+async function expectTheLineToCollapse(browser: Browser): Promise<void> {
+  const path = inSection(playwrightPage(browser), "breadcrumbs-loaded").getByRole("navigation", {
+    name: oneLine,
+    exact: true,
+  });
+  await path.getByRole("button", { name: "Show collapsed breadcrumbs", exact: true }).waitFor();
+  expect(await path.evaluate((root) => root.scrollWidth - root.clientWidth)).toBe(0);
+}
+
 export async function expectLoadedPaths(
   browser: Browser,
   paths: Readonly<Record<string, readonly string[]>> = loadedPaths,
@@ -42,6 +53,7 @@ export async function expectLoadedPaths(
   for (const [name, path] of Object.entries(paths)) {
     await expect.poll(() => loadedPathIn(browser, name)).toEqual(path);
   }
+  if (oneLine in paths) await expectTheLineToCollapse(browser);
 }
 
 async function expectLatePaths(browser: Browser): Promise<void> {

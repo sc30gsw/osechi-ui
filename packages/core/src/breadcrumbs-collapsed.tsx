@@ -1,11 +1,16 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, For, Show } from "solid-js";
+import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { BreadcrumbsDots } from "#/src/breadcrumbs-dots.tsx";
-import { attributesOf, isOff, linksOf, pressInstead } from "#/src/breadcrumbs-links.ts";
+import {
+  attributesOf,
+  type CrumbLink,
+  isOff,
+  linksOf,
+  pressTheLink,
+} from "#/src/breadcrumbs-links.ts";
 import type { Row } from "#/src/breadcrumbs-rows.ts";
 import { createOverflowFit } from "#/src/create-overflow-fit.ts";
 import { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
-import { useMenu } from "#/src/menu-context.ts";
 import { Menu, type MenuProps } from "#/src/menu.tsx";
 import { wholeItems } from "#/src/overflow-list-fit.ts";
 
@@ -13,49 +18,61 @@ export type CollapseProps = {
   readonly collapseFrom: "start" | "end";
   readonly minVisibleItems?: number;
   readonly overflowButtonProps?: IconButtonProps;
+  readonly unstyled?: boolean;
   readonly menuProps?: Omit<MenuProps, "children">;
 };
 
-function HiddenLink(props: {
-  readonly link: HTMLElement | undefined;
-  readonly children: JSX.Element;
-}): JSX.Element {
+function HiddenLink(props: { readonly entry: CrumbLink }): JSX.Element {
+  const label = () => props.entry.label as JSX.Element;
   return (
     <Show
-      when={props.link}
-      keyed
+      when={props.entry.link}
       fallback={
         <Menu.Item component="div" disabled>
-          {props.children}
+          {label()}
         </Menu.Item>
       }
     >
       {(link) => (
         <Menu.Item
-          {...attributesOf(link)}
-          component={link.localName === "a" ? "a" : "button"}
-          disabled={isOff(link)}
-          onClick={(event: MouseEvent) => pressInstead(link, event)}
+          {...attributesOf(props.entry)}
+          component={link().localName === "a" ? "a" : "button"}
+          disabled={isOff(props.entry)}
+          onClick={(event: MouseEvent) => pressTheLink(link(), event)}
         >
-          {props.children}
+          {label()}
         </Menu.Item>
       )}
     </Show>
   );
 }
 
-function HiddenLinks(props: { readonly rows: readonly Row[] }) {
-  const menu = useMenu("Breadcrumbs");
-  const entries = createMemo(() => {
-    menu.opened();
-    return props.rows.flatMap(({ content }) => linksOf(content));
+const isHiddenContent = ({ target }: MutationRecord) => {
+  const element = target instanceof Element ? target : target.parentElement;
+  return element?.closest("[data-breadcrumb]")?.getClientRects().length === 0;
+};
+
+function createHiddenChanges(list: () => HTMLElement | undefined) {
+  const [changes, setChanges] = createSignal(0);
+  onSettled(() => {
+    const element = list();
+    if (element === undefined) return undefined;
+    const observer = new MutationObserver((records) => {
+      if (records.some(isHiddenContent)) setChanges((last) => last + 1);
+    });
+    observer.observe(element, {
+      attributes: true,
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    return () => observer.disconnect();
   });
-  return (
-    <For each={entries()}>{({ link, label }) => <HiddenLink link={link}>{label}</HiddenLink>}</For>
-  );
+  return changes;
 }
 
 export function CollapsedPath(props: {
+  readonly list: () => HTMLElement | undefined;
   readonly path: () => readonly Row[];
   readonly settings: CollapseProps;
   readonly looks: () => readonly unknown[];
@@ -66,8 +83,10 @@ export function CollapsedPath(props: {
   const total = () => rows().length;
   const fromStart = () => props.settings.collapseFrom === "start";
   const fewest = () => Math.min(total(), wholeItems(props.settings.minVisibleItems));
-  const { listRef, measuring, overflowRef, shown } = createOverflowFit({
-    changes: () => [rows(), fewest(), fromStart(), ...props.looks()],
+  const hiddenChanges = createHiddenChanges(() => props.list());
+  const { measuring, overflowRef, shown } = createOverflowFit({
+    changes: () => [rows(), hiddenChanges(), fewest(), fromStart(), ...props.looks()],
+    list: () => props.list(),
     fewest,
     most: total,
     rules: () => ({ collapseFrom: props.settings.collapseFrom, maxRows: 1, total: total() }),
@@ -77,6 +96,12 @@ export function CollapsedPath(props: {
     const left = rows().filter((_, index) => isHidden(index));
     return fromStart() ? left.reverse() : left;
   };
+  const entries = () => {
+    hiddenChanges();
+    return hidden().flatMap(({ content, key }) =>
+      linksOf(content).map((entry) => ({ ...entry, key: entry.link ?? key })),
+    );
+  };
   const rest = () => (
     <Show when={shown() < total()}>
       <div
@@ -84,11 +109,16 @@ export function CollapsedPath(props: {
         data-breadcrumbs-rest=""
         style={{ display: "flex", flex: "none", "margin-block": "-2px" }}
       >
-        <Menu position={fromStart() ? "bottom-start" : "bottom-end"} {...props.settings.menuProps}>
+        <Menu
+          position={fromStart() ? "bottom-start" : "bottom-end"}
+          unstyled={props.settings.unstyled}
+          {...props.settings.menuProps}
+        >
           <Menu.Target>
             <IconButton
               variant="default"
               size={24}
+              unstyled={props.settings.unstyled}
               aria-label="Show collapsed breadcrumbs"
               {...props.settings.overflowButtonProps}
             >
@@ -96,22 +126,21 @@ export function CollapsedPath(props: {
             </IconButton>
           </Menu.Target>
           <Menu.Dropdown>
-            <HiddenLinks rows={hidden()} />
+            <For each={entries()} keyed={({ key }) => key}>
+              {(entry) => <HiddenLink entry={entry()} />}
+            </For>
           </Menu.Dropdown>
         </Menu>
       </div>
     </Show>
   );
   return (
-    <div
-      ref={listRef}
-      data-breadcrumbs-row=""
-      style={{ "align-items": "center", display: "flex", "min-width": "0", width: "100%" }}
-    >
+    <>
       <Show when={fromStart()}>{rest()}</Show>
       <For each={rows()} keyed={(row) => row.key}>
         {(row, index) => (
           <div
+            data-breadcrumbs-item=""
             style={{
               "align-items": "center",
               display: isHidden(index()) && !measuring() ? "none" : "flex",
@@ -125,6 +154,6 @@ export function CollapsedPath(props: {
         )}
       </For>
       <Show when={!fromStart()}>{rest()}</Show>
-    </div>
+    </>
   );
 }

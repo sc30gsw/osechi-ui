@@ -10,11 +10,11 @@ import { readSizes } from "#/src/overflow-list-sizes.ts";
 
 export function createOverflowFit(props: {
   readonly changes: () => readonly unknown[];
+  readonly list: () => HTMLElement | undefined;
   readonly fewest: () => number;
   readonly most: () => number;
   readonly rules: () => FitRules;
 }) {
-  let list: HTMLElement | undefined;
   let overflow: HTMLElement | undefined;
   const standing = () => (overflow?.isConnected ? overflow : undefined);
   const [fitting, setFitting] = createSignal(Number.POSITIVE_INFINITY);
@@ -54,7 +54,7 @@ export function createOverflowFit(props: {
     else settle(widest);
   };
   createEffect(props.changes, () => {
-    const element = list;
+    const element = untrack(props.list);
     restWidths.clear();
     if (element === undefined || typeof ResizeObserver === "undefined") return undefined;
     let settled: FitSizes | undefined;
@@ -94,7 +94,6 @@ export function createOverflowFit(props: {
     };
   });
   return {
-    listRef: (element: HTMLElement) => (list = element),
     measuring,
     overflowRef: (element: HTMLElement) => (overflow = element),
     shown,

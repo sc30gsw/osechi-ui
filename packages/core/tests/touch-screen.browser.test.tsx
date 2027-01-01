@@ -168,8 +168,13 @@ test("on a touch screen, the links and the button of a collapsed path are at lea
     </div>
   ));
   await expect.poll(() => host.querySelector("button")).not.toBeNull();
-  const shown = "button, [style*='display: flex'] > [data-breadcrumb] > a";
-  const targets = await commands.targetsOnATouchScreen(pageOf(host.innerHTML), shown);
+  for (const link of host.querySelectorAll("a")) {
+    if (link.getClientRects().length === 0) link.dataset.hidden = "";
+  }
+  const targets = await commands.targetsOnATouchScreen(
+    pageOf(host.innerHTML),
+    "button, a:not([data-hidden])",
+  );
 
   expect(targets.length).toBeGreaterThan(1);
   expect(targets.map(({ isReached }) => isReached)).toEqual(targets.map(() => true));

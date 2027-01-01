@@ -180,6 +180,9 @@ test("an element that is kept and toggled comes back as it was, and one that a t
 
 const withinATurn = () => new Promise((done) => setTimeout(done));
 
+const openerOf = (host: HTMLElement) =>
+  host.querySelector<HTMLButtonElement>('[aria-label="Show collapsed breadcrumbs"]');
+
 async function collapsed(children: () => JSX.Element, width = 60) {
   const host = mounted(() => (
     <div style={{ width: `${width}px` }}>
@@ -188,11 +191,9 @@ async function collapsed(children: () => JSX.Element, width = 60) {
       </Breadcrumbs>
     </div>
   ));
-  const opener = () =>
-    host.querySelector<HTMLButtonElement>('[aria-label="Show collapsed breadcrumbs"]');
   const items = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-  await expect.poll(opener).not.toBeNull();
-  opener()?.click();
+  await expect.poll(() => openerOf(host)).not.toBeNull();
+  openerOf(host)?.click();
   await expect.poll(() => items().length).toBeGreaterThan(0);
   return { host, items };
 }
@@ -304,4 +305,96 @@ test("a menu that stays mounted shows a link's new name the next time it opens",
   flush();
   host.querySelector("button")?.click();
   await expect.poll(() => document.querySelector('[role="menuitem"]')?.textContent).toBe("Start");
+});
+
+const inThePath = (host: HTMLElement) =>
+  [...host.querySelectorAll<HTMLElement>("[data-breadcrumb]")]
+    .filter((each) => each.getClientRects().length > 0)
+    .map(({ textContent }) => textContent);
+
+test("a hidden breadcrumb whose text gets shorter comes back to the path", async () => {
+  const [name, setName] = createSignal("A very long name that is still loading");
+  const host = mounted(() => (
+    <div style={{ width: "150px" }}>
+      <Breadcrumbs collapse>
+        <a href="#a">{name()}</a>
+        <a href="#b">B</a>
+      </Breadcrumbs>
+    </div>
+  ));
+  await expect.poll(() => inThePath(host)).toEqual(["B"]);
+  setName("A");
+  flush();
+  await expect.poll(() => inThePath(host)).toEqual(["A", "B"]);
+});
+
+test("a press on an item of the menu reaches the handlers around the path once", async () => {
+  const calls: string[] = [];
+  const host = mounted(() => (
+    <div style={{ width: "60px" }} onClick={() => calls.push("around")}>
+      <Breadcrumbs
+        collapse
+        menuProps={{ transitionProps: { duration: 0 } }}
+        onClick={() => calls.push("path")}
+      >
+        <button type="button" onClick={() => calls.push("link")}>
+          Home
+        </button>
+        <span>The page that is shown now</span>
+      </Breadcrumbs>
+    </div>
+  ));
+  const items = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  await expect.poll(() => openerOf(host)).not.toBeNull();
+  openerOf(host)?.click();
+  await expect.poll(() => items().length).toBeGreaterThan(0);
+  calls.length = 0;
+  items()
+    .find(({ textContent }) => textContent === "Home")
+    ?.click();
+  expect(calls).toEqual(["link", "path", "around"]);
+  await expect.poll(() => items().length).toBe(0);
+});
+
+test("an item of an open menu follows a link that is replaced", async () => {
+  const [isReady, setIsReady] = createSignal(false);
+  const calls: string[] = [];
+  const { items } = await collapsed(
+    () => (
+      <span>
+        <Show
+          when={isReady()}
+          fallback={
+            <button type="button" onClick={() => calls.push("Loading")}>
+              Loading
+            </button>
+          }
+        >
+          <button type="button" onClick={() => calls.push("Data")}>
+            Data
+          </button>
+        </Show>
+      </span>
+    ),
+    30,
+  );
+  setIsReady(true);
+  flush();
+  await expect.poll(() => items().map(({ textContent }) => textContent)).toEqual(["Data"]);
+  items()[0]?.click();
+  expect(calls).toEqual(["Data"]);
+});
+
+test("the item with the focus keeps it while another link leaves or joins the open menu", async () => {
+  const [folders, setFolders] = createSignal(["One", "Two", "Three"]);
+  const { items } = await collapsed(
+    () => <For each={folders()}>{(folder) => <a href={`#${folder}`}>{folder}</a>}</For>,
+    30,
+  );
+  const two = items().find(({ textContent }) => textContent === "Two");
+  two?.focus();
+  setFolders(["One", "Two", "Three", "Four"]);
+  flush();
+  await expect.poll(() => items().length).toBe(4);
+  expect(document.activeElement).toBe(two);
 });

@@ -73,7 +73,7 @@ export type BreadcrumbsProps = ElementProps<
     separator?: string | number | boolean | null | (() => JSX.Element);
     /** The space on each side of a separator: a key of the `spacing` scale, a number of pixels or any CSS length. 4 pixels before it and 6 after it unless given. */
     separatorMargin?: VariableProp<typeof breadcrumbsVariables, "bc-separator-margin">;
-    /** Keeps the path on one line, as wide as the space it is given: the links that do not fit go into a menu that a button with three dots opens. A press on an item of the menu is a press on its link. */
+    /** Keeps the path on one line. The breadcrumbs that do not fit go into a menu that a button with three dots opens, and a press on an item there is a press on its link. */
     collapse?: boolean;
     /** The end of the path that goes into the menu first: `start`, which keeps the current page and the pages just above it, or `end`. */
     collapseFrom?: CollapseProps["collapseFrom"];
@@ -81,7 +81,7 @@ export type BreadcrumbsProps = ElementProps<
     minVisibleItems?: number;
     /** Given to the button that opens the menu, an `IconButton` named "Show collapsed breadcrumbs". */
     overflowButtonProps?: CollapseProps["overflowButtonProps"];
-    /** Given to the `Menu` that holds the links that do not fit. */
+    /** Given to the `Menu` that holds the breadcrumbs that do not fit. */
     menuProps?: CollapseProps["menuProps"];
     /** The path, from the start page to the current one. Each child, those of a list or a fragment included, stands in a `breadcrumb` part of its own. Give the current page `aria-current="page"`. A `Breadcrumbs.Ellipsis` stands for the levels that the app leaves out. */
     children?: JSX.Element;
@@ -151,6 +151,7 @@ export function Breadcrumbs(rawProps: BreadcrumbsProps) {
         }
       >
         <CollapsedPath
+          list={() => nav}
           path={path}
           settings={props}
           looks={() => [props.separator, props.separatorMargin]}

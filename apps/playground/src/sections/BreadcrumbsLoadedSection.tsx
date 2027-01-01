@@ -125,7 +125,7 @@ export function BreadcrumbsLoadedSection() {
           <LoadedText />
         </Loading>
       </Breadcrumbs>
-      <Breadcrumbs aria-label="Loaded inside one line" collapse>
+      <Breadcrumbs aria-label="Loaded inside one line" collapse maw={120}>
         <Loading fallback={<span>Loading the folders</span>}>
           <LoadedParents />
         </Loading>

@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
+import { holdsAModifier } from "#/src/modifier-keys.ts";
 
-type CrumbLink = {
+export type CrumbLink = {
   readonly link: HTMLElement | undefined;
   readonly label: Node[];
 };
@@ -53,20 +54,18 @@ export function linksOf(content: JSX.Element): readonly CrumbLink[] {
   return [{ link: links[0], label: [...copy.childNodes] }];
 }
 
-export const isOff = (link: Element) => link.matches(turnedOff);
+export const isOff = ({ link }: CrumbLink) => link?.matches(turnedOff) ?? false;
 
-export const attributesOf = (link: Element): Readonly<Record<string, string>> =>
+export const attributesOf = ({ link }: CrumbLink): Readonly<Record<string, string>> =>
   Object.fromEntries(
-    [...link.attributes]
+    [...(link?.attributes ?? [])]
       .filter(({ name }) => carried.has(name))
       .map(({ name, value }) => [name, value]),
   );
 
-const opensElsewhere = ({ altKey, ctrlKey, metaKey, shiftKey }: MouseEvent) =>
-  altKey || ctrlKey || metaKey || shiftKey;
-
-export function pressInstead(link: HTMLElement, event: MouseEvent): void {
-  if (link.localName === "a" && opensElsewhere(event)) return;
+export function pressTheLink(link: HTMLElement, event: MouseEvent): void {
+  if (link.localName === "a" && holdsAModifier(event)) return;
   event.preventDefault();
+  event.stopPropagation();
   link.dispatchEvent(new MouseEvent("click", event));
 }

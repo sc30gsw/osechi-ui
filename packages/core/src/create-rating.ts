@@ -81,8 +81,10 @@ export function createRating(props: RatingState) {
     isOff: () => Boolean(props.disabled || props.readOnly),
     enter: (text) => {
       const asked = ratingOfText(text, untrack(scale));
-      if (asked === undefined || (asked === unrated && !props.allowClear)) return false;
-      if (asked !== untrack(value)) ask(asked);
+      if (asked === undefined) return false;
+      if (asked === untrack(value)) return true;
+      if (asked === unrated && !props.allowClear) return false;
+      ask(asked);
       return true;
     },
   });

@@ -254,7 +254,10 @@ function noOpOf(program: Program, type: Type): NoOp | undefined {
   const callback = callbackNoOp(program, type, 0);
   if (callback !== undefined) return callback;
   const present = program.checker.getNonNullableType(type) ?? type;
-  if (unionMembersOf(present).length !== 1 || (present.flags & TypeFlags.Object) === 0) {
+  if (
+    unionMembersOf(present).length !== 1 ||
+    (present.flags & (TypeFlags.Object | TypeFlags.Intersection)) === 0
+  ) {
     return undefined;
   }
   const members: Record<string, NoOp> = {};

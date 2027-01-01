@@ -312,6 +312,11 @@ function spreadsOn(tag: JsxTag): string[] {
 const rootComponents: ReadonlyMap<string, string> = new Map([
   ["Code", "CodeRoot"],
   ["DatePicker", "PickerRoot"],
+  ["DatePickerInput", "PickerInputRoot"],
+  ["MonthPickerInput", "PickerInputRoot"],
+  ["QuarterPickerInput", "PickerInputRoot"],
+  ["WeekPickerInput", "PickerInputRoot"],
+  ["YearPickerInput", "PickerInputRoot"],
   ["List", "ListRoot"],
   ["TableScrollContainer", "TableScroller"],
   ["Loader", "LoaderRoot"],

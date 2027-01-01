@@ -41,6 +41,7 @@ const print: BrowserCallback<[exported: Exported, title: string | undefined], vo
   page.title = title ?? document.title;
   page.documentElement.lang = document.documentElement.lang;
   page.documentElement.dir = document.documentElement.dir;
+  page.body.style.margin = "0";
   page.body.style.fontFamily = "system-ui, sans-serif";
   page.body.append(drawn);
   printed.addEventListener("afterprint", () => printed.close(), { once: true });

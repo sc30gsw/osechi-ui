@@ -27,10 +27,10 @@ function legal(text: string): string {
 }
 
 function sheetNameOf(given: string): string {
-  const name = legal(given)
+  const short = legal(given)
     .replace(/[[\]:*?/\\]/g, "")
     .slice(0, longestSheetName);
-  return name.replace(/^'+|'+$/g, "") || "Sheet1";
+  return legal(short).replace(/^'+|'+$/g, "") || "Sheet1";
 }
 
 function escaped(text: string): string {

@@ -877,6 +877,12 @@ export const ExportsRows: Story = {
       withRowSelection: true,
       tableOptions: { defaultColumn: { enableSorting: true } },
     });
+    const [copied, setCopied] = createSignal("Copy");
+    const copy = () =>
+      copyToClipboard(store.table, { rows: rows() }).then(
+        () => setCopied("Copied"),
+        () => setCopied("The browser refused the copy"),
+      );
     const [onlySelected, setOnlySelected] = createSignal(false);
     const rows = () => (onlySelected() ? "selected" : "all");
     return (
@@ -891,8 +897,8 @@ export const ExportsRows: Story = {
           <Button size="xs" onClick={() => exportToPrint(store.table, { rows: rows() })}>
             Print
           </Button>
-          <Button size="xs" onClick={() => copyToClipboard(store.table, { rows: rows() })}>
-            Copy
+          <Button size="xs" onClick={copy}>
+            {copied()}
           </Button>
           <Button
             size="xs"

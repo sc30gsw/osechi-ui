@@ -191,6 +191,12 @@ test("an Excel file is valid XML, keeps numbers and has a name that Excel takes"
   );
 });
 
+test("a sheet name that is too long loses a whole emoji, not half of it", async () => {
+  const saved = savedFiles();
+  exportToExcel(tableOf(), { sheetName: `${"a".repeat(30)}\u{1F600}` });
+  expect((await saved[0]?.content) ?? "").toContain(`ss:Name="${"a".repeat(30)}"`);
+});
+
 test.each(["[]", "\u0001", "''"])("a sheet named %j gets the usual name", async (sheetName) => {
   const saved = savedFiles();
   exportToExcel(tableOf(), { sheetName, includeHeaders: false, columns: ["name"] });

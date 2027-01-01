@@ -32,6 +32,11 @@ type Limits = keyof typeof dimensionsUnder;
 
 const limitsIn = (value: TlaValue) => stringIn(value, where) as Limits;
 
+const widthIn = ({ limits, asked }: Vars) => {
+  const { maxWidth = Infinity } = dimensionsUnder[limitsIn(limits)] ?? {};
+  return Math.min(typeof asked === "number" ? asked : ownWidth, maxWidth);
+};
+
 function modelledWindow(start: Vars) {
   const calls: string[] = [];
   const [limits, setLimits] = createSignal<Limits>(limitsIn(start.limits));
@@ -96,9 +101,9 @@ function modelledWindow(start: Vars) {
       return {
         calls: [...calls],
         resizing: root.querySelector("[data-resizing]") !== null,
+        width: root.getBoundingClientRect().width,
       };
     },
-    width: () => root.getBoundingClientRect().width,
     [Symbol.dispose]: () => {
       dispose();
       host.remove();
@@ -123,10 +128,10 @@ for (const start of graph.initial) {
             ...(after.hasEnded === true ? ["end"] : []),
           ],
           resizing: after.grabbed !== "resting",
+          width: widthIn(after),
         });
       });
       expect(taken.length).toBeGreaterThan(0);
-      expect(floatingWindow.width()).toBeGreaterThanOrEqual(110);
     },
   );
 }

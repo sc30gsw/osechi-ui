@@ -84,5 +84,6 @@ export const AGripOfItsOwn: Story = {
   args: { children: "↘" },
   play: async () => {
     await expect(handle()).toHaveTextContent("↘");
+    await expect(getComputedStyle(handle(), "::after").content).toBe("none");
   },
 };

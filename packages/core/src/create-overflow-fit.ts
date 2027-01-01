@@ -59,11 +59,15 @@ export function createOverflowFit(props: {
     if (element === undefined || typeof ResizeObserver === "undefined") return undefined;
     let settled: FitSizes | undefined;
     let nextFrame: number | undefined;
+    let left = false;
+    const fitAgain = () => {
+      fit(element);
+      settled = readSizes(element, standing());
+    };
     const sizes = new ResizeObserver(() => {
       if (settled !== undefined && sameSizes(settled, readSizes(element, standing()))) return;
       sizes.disconnect();
-      fit(element);
-      settled = readSizes(element, standing());
+      fitAgain();
       nextFrame = requestAnimationFrame(watch);
     });
     const watch = () => {
@@ -77,8 +81,13 @@ export function createOverflowFit(props: {
       if (changes.some(({ target }) => target === element || target === overflow)) watch();
     });
     added.observe(element, { childList: true, subtree: true });
-    watch();
+    queueMicrotask(() => {
+      if (left) return;
+      fitAgain();
+      watch();
+    });
     return () => {
+      left = true;
       if (nextFrame !== undefined) cancelAnimationFrame(nextFrame);
       added.disconnect();
       sizes.disconnect();

@@ -63,6 +63,16 @@ const eventually = (root: HTMLElement, expected: readonly string[], says?: strin
 
 const restWidth = { now: 30 };
 
+const firstReport: { shown?: readonly string[] } = {};
+
+const reportsTheFirstSize = (root: HTMLElement) => {
+  const sizes = new ResizeObserver(() => {
+    firstReport.shown = shownIn(root);
+    sizes.disconnect();
+  });
+  sizes.observe(root);
+};
+
 const drawnTimes = { all: 0, e: 0 };
 
 const entries: readonly Entry[] = [
@@ -73,6 +83,16 @@ const entries: readonly Entry[] = [
     fixture: list(),
     assert: async ({ root }) => {
       await eventually(root, ["a", "b", "+3"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "OverflowList.fit.before-sizes-are-reported",
+    says: "it fits before the browser reports the first sizes, so the page reports no loop of resizes",
+    about: "prop data",
+    fixture: list({ ref: reportsTheFirstSize }),
+    assert: async () => {
+      await expect.poll(() => firstReport.shown).toEqual(["a", "b", "+3"]);
     },
     status: "holds",
   },

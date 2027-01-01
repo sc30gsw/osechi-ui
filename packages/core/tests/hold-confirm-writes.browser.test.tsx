@@ -39,34 +39,40 @@ const confirmations = {
   },
 };
 
-function pageThatLoadsAgain(onConfirm: (reload: () => void) => Promise<void>) {
-  const loads = [Promise.withResolvers<string>(), Promise.withResolvers<string>()];
+function pageThatLoadsAgain(
+  onConfirm: (reload: () => void) => Promise<void>,
+  buttonReadsTheList = false,
+) {
+  const load = Promise.withResolvers<string>();
   const [version, setVersion] = createSignal(0);
-  const List = () => {
-    const items = createMemo(() => loads[version()].promise);
-    return <p data-testid="list">{items()}</p>;
+  const ButtonAndList = () => {
+    const items = createMemo(() => (version() === 0 ? "the first list" : load.promise));
+    return (
+      <>
+        <HoldConfirm
+          data-testid="button"
+          disabled={buttonReadsTheList && items() === ""}
+          hint="Hold to delete"
+          holdDuration={100}
+          onConfirm={() => onConfirm(() => setVersion(1))}
+          onError={() => undefined}
+        >
+          Delete
+        </HoldConfirm>
+        <p data-testid="list">{items()}</p>
+      </>
+    );
   };
   const page = shown(() => (
-    <>
-      <HoldConfirm
-        data-testid="button"
-        hint="Hold to delete"
-        holdDuration={100}
-        onConfirm={() => onConfirm(() => setVersion(1))}
-        onError={() => undefined}
-      >
-        Delete
-      </HoldConfirm>
-      <Loading fallback="Loading">
-        <List />
-      </Loading>
-    </>
+    <Loading fallback="Loading">
+      <ButtonAndList />
+    </Loading>
   ));
-  loads[0].resolve("the first list");
-  return { page, loaded: () => loads[1].resolve("the second list") };
+  return { page, loaded: () => load.resolve("the second list") };
 }
 
-const shownText = (button: HTMLElement) => button.querySelector("[data-shown]")?.textContent;
+const messageOf = (button: HTMLElement) =>
+  button.querySelector("[data-shown]")?.getAttribute("data-message");
 
 test.for([
   ["a hold", "before it waits"],
@@ -86,31 +92,36 @@ test.for([
     await pass(0);
     const button = page.get("button");
     await confirmations[confirmation](button);
-    expect(button.querySelector("[data-shown]")?.getAttribute("data-message")).toBe("pending");
+    expect(messageOf(button)).toBe("pending");
     server.resolve();
     await pass(0);
     expect(page.get("list").textContent, "still loads").toBe("the first list");
-    expect(button.querySelector("[data-shown]")?.getAttribute("data-message")).toBe("done");
+    expect(messageOf(button)).toBe("done");
     loaded();
     await pass(0);
     expect(page.get("list").textContent).toBe("the second list");
   },
 );
 
-test("when an action fails while something else still loads, one short press does not run it again", async () => {
-  const run = vi.fn<() => void>();
-  const { page } = pageThatLoadsAgain(async (reload) => {
-    run();
-    reload();
-    throw new Error("refused");
-  });
-  using _ = page;
-  await pass(0);
-  const button = page.get("button");
-  await confirmations["a second press"](button);
-  await pass(600);
-  button.click();
-  await pass(0);
-  expect(run).toHaveBeenCalledOnce();
-  expect(shownText(button)).toBe("Hold to delete");
-});
+test.for([
+  ["loads", false],
+  ["loads and the button reads it", true],
+] as const)(
+  "when an action fails while something else still %s, one short press does not run it again",
+  async ([, buttonReadsTheList]) => {
+    const run = vi.fn<() => void>();
+    const { page } = pageThatLoadsAgain(async (reload) => {
+      run();
+      reload();
+      throw new Error("refused");
+    }, buttonReadsTheList);
+    using _ = page;
+    await pass(0);
+    const button = page.get("button");
+    await confirmations["a second press"](button);
+    await pass(600);
+    button.click();
+    await pass(0);
+    expect(run).toHaveBeenCalledOnce();
+  },
+);

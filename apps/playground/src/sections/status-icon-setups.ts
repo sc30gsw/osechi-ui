@@ -1,6 +1,6 @@
 import type { WorkStatus } from "@osechi/animated";
 
-export const statusIconSectionId = "status-icon";
+export const statusIconSectionId = "status-marks";
 
 export const statusIconButtons = {
   Wait: "waiting",

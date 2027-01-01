@@ -115,7 +115,11 @@ const styles = stylex.create({
     gridArea: "1 / 1",
     opacity: { default: 0, "[data-shown]": 1 },
     transitionDuration: tokens["--osechi-duration-normal"],
-    transitionProperty: { default: "opacity, visibility", [reducedMotion]: "none" },
+    transitionProperty: {
+      default: "opacity, visibility",
+      "[data-shown]": { default: "opacity", [reducedMotion]: "none" },
+      [reducedMotion]: "none",
+    },
     transitionTimingFunction: tokens["--osechi-ease-out"],
     visibility: { default: "hidden", "[data-named]": "visible", "[data-shown]": "visible" },
   },

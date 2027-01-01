@@ -1,6 +1,7 @@
 export const rangeSliderSectionId = "booking";
 
 export const rangeSliderNames = {
+  thin: "thin",
   cheapest: "Cheapest room",
   dearest: "Dearest room",
   told: "The prices the app was told",

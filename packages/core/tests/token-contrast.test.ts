@@ -737,10 +737,12 @@ function orThePage(background: Side): Side {
 
 const systemColours: ReadonlySet<string> = new Set(["CanvasText", "GrayText", "Highlight"]);
 
+const forcedColors = "@media (forced-colors: active)";
+
 const isTheUsersOwn = (condition: string, values: Conditional): boolean => {
-  const written = values.get(condition);
+  const written = values.get(condition) ?? values.get(forcedColors);
   return (
-    condition.startsWith("@media (forced-colors: active)") &&
+    condition.startsWith(forcedColors) &&
     written !== undefined &&
     ts.isStringLiteral(written) &&
     systemColours.has(written.text)
@@ -1185,6 +1187,14 @@ test.for(["inherit", "var(--set-by-an-app, inherit)"])(
     expect(violationsOf(`color: "${inherited}", backgroundColor: ${text}`)).not.toEqual([]);
   },
 );
+
+test("the contrast check leaves out a system colour that stays while another part of the block changes with a state", () => {
+  const forced = "@media (forced-colors: active)";
+  const border = `borderColor: { default: ${text}, "${forced}": "CanvasText" }`;
+  const background = `backgroundColor: { default: ${body}, '${forced}[data-x]': "Canvas" }`;
+
+  expect(violationsOf(`${border}, ${background}`)).toEqual([]);
+});
 
 test("the contrast check leaves out a border colour null by default, which is the browser's", () => {
   expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);

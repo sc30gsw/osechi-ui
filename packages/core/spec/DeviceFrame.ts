@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import { computed, unbuilt } from "#/spec/fixtures.ts";
-import type { FunctionSpec, Props, Reference, Rendered } from "#/spec/format.ts";
+import type { AnyNode, FunctionSpec, Props, Reference, Rendered } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
 
@@ -14,7 +14,7 @@ const reference = {
 
 const box = (props: Props = {}) => unbuilt("Box", props);
 
-const framed = (props: Props = {}, ...children: ReturnType<typeof box>[]) =>
+const framed = (props: Props = {}, ...children: AnyNode[]) =>
   unbuilt("DeviceFrame", { w: 320, ...props }, children);
 
 const withText = (props: Props = {}) => unbuilt("DeviceFrame", props, "Content");
@@ -96,6 +96,10 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
       fixture: framed({ vars: () => ({ root: { "--df-ratio": "2" } }) }),
       assert: (rendered) => {
         expect(frameSize(rendered), "the frame").toEqual([320, 160]);
+        const corner = cornerOf(rendered);
+        rendered.update({ vars: () => ({ root: { "--df-ratio": "4 / 2" } }) });
+        expect(frameSize(rendered), "written as a ratio").toEqual([320, 160]);
+        expect(cornerOf(rendered), "its corners").toBeCloseTo(corner, 1);
       },
       status: "holds",
     },
@@ -237,6 +241,82 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
         expect(sizeOf(image), "the image").toEqual([screen.clientWidth, screen.clientHeight]);
         expect(computed(image, "object-fit"), "the image").toBe("cover");
         expect(computed(video, "object-fit"), "the video").toBe("contain");
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.children.image-fit",
+      says: "an Image keeps the fit it is given, and covers the screen without one",
+      about: "part screen",
+      fixture: framed({}, unbuilt("Image", { fit: "contain" }), unbuilt("Image", {})),
+      assert: ({ at }) => {
+        expect(
+          [...at({ part: "screen" }).children].map((child) => computed(child, "object-fit")),
+          "with fit, without",
+        ).toEqual(["contain", "cover"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.children.hidden-media",
+      says: "a hidden img or video of the app's own stays hidden and takes no room",
+      about: "part screen",
+      fixture: framed(),
+      assert: ({ at }) => {
+        const screen = at({ part: "screen" });
+        for (const tag of ["img", "video"]) {
+          const media = document.createElement(tag);
+          screen.append(media);
+          expect(sizeOf(media), `${tag}, shown`).toEqual([screen.clientWidth, screen.clientHeight]);
+          media.hidden = true;
+          expect(sizeOf(media), `${tag}, hidden`).toEqual([0, 0]);
+          media.remove();
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.children.under-the-camera",
+      says: "content with a z-index stays under the camera",
+      about: "part camera",
+      fixture: framed({}, box({ h: "100%", style: { position: "relative", "z-index": "5" } })),
+      assert: ({ at }) => {
+        const camera = at({ part: "camera" });
+        camera.style.pointerEvents = "auto";
+        const { left, top, width, height } = camera.getBoundingClientRect();
+        expect(
+          document.elementFromPoint(left + width / 2, top + height / 2),
+          "the element on top",
+        ).toBe(camera);
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.children.placed",
+      says: "content placed by position: absolute or fixed is as wide as the screen, starts at its top and scrolls with it",
+      about: "part screen",
+      fixture: framed(
+        {},
+        box({ h: 10, style: { position: "absolute", inset: "0 0 auto" } }),
+        box({ h: 10, style: { position: "fixed", inset: "0 0 auto" } }),
+        box({ h: 2000 }),
+      ),
+      assert: ({ at }) => {
+        const screen = at({ part: "screen" });
+        const placed = () =>
+          [...screen.children].slice(0, 2).map((child) => {
+            const { top, width } = child.getBoundingClientRect();
+            return [Math.round(top - screen.getBoundingClientRect().top), Math.round(width)];
+          });
+        expect(placed(), "at first").toEqual([
+          [0, screen.clientWidth],
+          [0, screen.clientWidth],
+        ]);
+        screen.scrollTop = 100;
+        expect(placed(), "scrolled").toEqual([
+          [-100, screen.clientWidth],
+          [-100, screen.clientWidth],
+        ]);
       },
       status: "holds",
     },

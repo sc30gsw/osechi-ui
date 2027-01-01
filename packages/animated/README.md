@@ -1,6 +1,6 @@
 # @osechi/animated
 
-Components for Osechi UI that move as part of what they do, and the frames that show an app in motion.
+Components for Osechi UI that move as part of what they do, and frames that show an app.
 
 ```tsx
 import "@osechi/core/styles.css";
@@ -34,7 +34,11 @@ function CurrentCall() {
 }
 ```
 
-The page links both stylesheets, in either order.
+## Styles and peers
+
+A component needs a build with the Solid plugin and the two stylesheets, in either order. The first holds the tokens that the second reads. In a Tailwind v4 app, import `@osechi/core/tailwind.css` and `@osechi/animated/tailwind.css` in their place.
+
+The peers are `@osechi/core`, at the same version as this package, `solid-js` and `@solidjs/web`. `@osechi/core` has a peer of its own, `@osechi/primitives`, at that version too.
 
 ## Components
 

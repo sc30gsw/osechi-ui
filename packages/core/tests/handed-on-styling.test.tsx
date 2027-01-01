@@ -3,7 +3,6 @@ import { renderBuiltUnder } from "#/tests/built-library.ts";
 import { fixtures } from "#/tests/fixtures.ts";
 
 const daysOfTheTable = 42;
-const asksOfAPlainDay = 4;
 const wrapping = "DatePicker";
 
 function timesAsked(form: "classes" | "styles"): number {
@@ -28,6 +27,6 @@ test.for(["classes", "styles"] as const)(
     const asked = timesAsked(form);
 
     expect(asked).toBeGreaterThan(0);
-    expect(asked).toBeLessThan(daysOfTheTable * asksOfAPlainDay);
+    expect(asked).toBeLessThan(daysOfTheTable);
   },
 );

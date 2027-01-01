@@ -136,6 +136,16 @@ export { NavLink, type NavLinkProps } from "#/src/NavLink.tsx";
 export { Notification, type NotificationProps } from "#/src/Notification.tsx";
 export { NumberFormatter, type NumberFormatterProps } from "#/src/NumberFormatter.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
+export { Pagination, type PaginationProps } from "#/src/Pagination.tsx";
+export { PaginationControl, type PaginationControlProps } from "#/src/PaginationControl.tsx";
+export { PaginationDots, type PaginationDotsProps } from "#/src/PaginationDots.tsx";
+export { PaginationFirst, type PaginationFirstProps } from "#/src/PaginationFirst.tsx";
+export { PaginationItems, type PaginationItemsProps } from "#/src/PaginationItems.tsx";
+export { PaginationLabel, type PaginationLabelProps } from "#/src/PaginationLabel.tsx";
+export { PaginationLast, type PaginationLastProps } from "#/src/PaginationLast.tsx";
+export { PaginationNext, type PaginationNextProps } from "#/src/PaginationNext.tsx";
+export { PaginationPrevious, type PaginationPreviousProps } from "#/src/PaginationPrevious.tsx";
+export { PaginationRoot, type PaginationRootProps } from "#/src/PaginationRoot.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
 export { Persona, type PersonaProps } from "#/src/Persona.tsx";
 export { PersonaAvatar, type PersonaAvatarProps } from "#/src/PersonaAvatar.tsx";
@@ -166,6 +176,8 @@ export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Skeleton, type SkeletonProps } from "#/src/Skeleton.tsx";
 export { Slider, type SliderProps } from "#/src/Slider.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
+export { Splitter, type SplitterProps } from "#/src/Splitter.tsx";
+export { SplitterPane, type SplitterPaneProps } from "#/src/SplitterPane.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
 export { Switch, type SwitchProps } from "#/src/Switch.tsx";
 export { SwitchGroup, type SwitchGroupProps } from "#/src/SwitchGroup.tsx";
@@ -191,6 +203,8 @@ export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
 export { ThemeIcon, type ThemeIconProps } from "#/src/ThemeIcon.tsx";
+export { Timeline, type TimelineProps } from "#/src/Timeline.tsx";
+export { TimelineItem, type TimelineItemProps } from "#/src/TimelineItem.tsx";
 export { Timer, type TimerProps } from "#/src/Timer.tsx";
 export { TimerControl, type TimerControlProps } from "#/src/TimerControl.tsx";
 export { TimerSegment, type TimerSegmentProps } from "#/src/TimerSegment.tsx";
@@ -437,6 +451,7 @@ export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.
 export { type RenderedOption } from "#/src/options-dropdown.tsx";
 export { type OptionsFilter, type OptionsFilterInput } from "#/src/options-filter.ts";
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
+export { type PaginationController, type PaginationFormatLabel } from "#/src/pagination-props.ts";
 export {
   type PersonaPresenceConfig,
   type PersonaPresenceLabels,
@@ -470,6 +485,14 @@ export {
 export { type RingProgressSection } from "#/src/ring-section.tsx";
 export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
 export { type SliderMark } from "#/src/slider-marks.tsx";
+export {
+  type SplitterApi,
+  type SplitterHandleIcon,
+  type SplitterHandleProps,
+  type SplitterPaneSize,
+  type SplitterRedistribute,
+  type SplitterRedistributeInput,
+} from "#/src/splitter-types.ts";
 export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";
 export { type SwitchSize, type SwitchValue, type SwitchVariant } from "#/src/switch-types.ts";
 export {

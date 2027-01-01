@@ -21,3 +21,7 @@ declare module "#/dist/after-transitions.js" {
 declare module "#/dist/breadcrumbs-rows.js" {
   export * from "#/src/breadcrumbs-rows.ts";
 }
+
+declare module "#/dist/radio-arrows.js" {
+  export * from "#/src/radio-arrows.ts";
+}

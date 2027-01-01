@@ -1,6 +1,6 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookSpec, PropsOf } from "#/spec/format.ts";
-import { schemes, statuses, visualReference } from "#/spec/look/reference.ts";
+import { edgedThumbShadow, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
 
 const picker = (props: PropsOf<"ColorPicker"> = {}) =>
   fixture("ColorPicker", {
@@ -27,7 +27,7 @@ export const colorPickerLook: LookSpec = [
   looks(picker(), "outline-width", statuses.focusRingWidth, undefined, ring),
   looks(picker(), "outline-offset", statuses.focusRingOffset, undefined, ring),
   ...schemes.flatMap((scheme) => [
-    looks(picker(), "box-shadow", visualReference[scheme].overlayShadow, undefined, {
+    looks(picker(), "box-shadow", edgedThumbShadow(scheme), undefined, {
       ...thumb,
       scheme,
     }),

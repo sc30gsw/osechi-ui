@@ -82,6 +82,9 @@ const styles = stylex.create({
     width: "50%",
   },
   screen: {
+    "--osechi-input-edge": "initial",
+    "--osechi-input-fill": "initial",
+    "--osechi-input-grey-ground": "initial",
     backgroundColor: tokens["--osechi-color-body"],
     borderRadius: "calc(var(--df-screen-corner) * var(--df-unit))",
     color: tokens["--osechi-color-text"],

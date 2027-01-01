@@ -73,6 +73,24 @@ const scenes: Readonly<Record<string, () => JSX.Element>> = {
       <Pill data-seen="">Solid</Pill>
     </PillsInput>
   ),
+  "a pill in a PillsInput in a filled Fieldset": () => (
+    <Fieldset variant="filled" legend="Address">
+      <PillsInput label="Skills">
+        <Pill data-seen="">Solid</Pill>
+      </PillsInput>
+    </Fieldset>
+  ),
+  "a pill in a PillsInput in a row of a Tree": () => (
+    <Tree
+      data={files}
+      aria-label="Files"
+      renderNode={() => (
+        <PillsInput label="Skills">
+          <Pill data-seen="">Solid</Pill>
+        </PillsInput>
+      )}
+    />
+  ),
   "a box in the head of a Table": () => (
     <Table>
       <Table.Thead>

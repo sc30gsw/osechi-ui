@@ -72,6 +72,7 @@ const aboveABottomSection = "[data-with-bottom-section]:not([data-multiline])";
 const onASurface = {
   rest: `color-mix(in oklab, ${tokens["--osechi-color-field-on-grey"]} var(--osechi-input-grey-ground, 0%), ${tokens["--osechi-color-field-on-surface"]})`,
   hovered: `color-mix(in oklab, ${tokens["--osechi-color-field-on-grey-hover"]} var(--osechi-input-grey-ground, 0%), ${tokens["--osechi-color-field-on-surface-hover"]})`,
+  edge: `color-mix(in oklab, color-mix(in oklab, ${tokens["--osechi-color-text"]} 14%, transparent) var(--osechi-input-grey-ground, 0%), ${tokens["--osechi-color-field-edge"]})`,
 };
 
 const styles = stylex.create({
@@ -80,7 +81,7 @@ const styles = stylex.create({
       default: "0px",
       "[data-multiline][data-with-bottom-section]": "1.75rem",
     },
-    "--input-edge": `var(--osechi-input-edge) 0 0 0 0.0625rem ${tokens["--osechi-color-field-edge"]}`,
+    "--input-edge": `var(--osechi-input-edge) 0 0 0 0.0625rem ${onASurface.edge}`,
     "--input-fz": tokens["--osechi-font-size-sm"],
     "--input-grey": {
       default: "var(--osechi-input-fill, 0%)",

@@ -40,8 +40,15 @@ export const paperLook: LookSpec = [
         scheme,
       }),
     ),
-    ...[aroundAField, greyFieldset, filledAccordion].map((around) =>
-      looks(around, "box-shadow", fieldOnASurface(scheme).line, undefined, { ...input, scheme }),
+    looks(aroundAField, "box-shadow", fieldOnASurface(scheme).line, undefined, {
+      ...input,
+      scheme,
+    }),
+    ...[greyFieldset, filledAccordion].map((around) =>
+      looks(around, "box-shadow", fieldOnASurface(scheme).lineOnGrey, undefined, {
+        ...input,
+        scheme,
+      }),
     ),
     looks(greyFieldset, "background-color", fieldOnASurface(scheme).onGrey, undefined, {
       ...input,

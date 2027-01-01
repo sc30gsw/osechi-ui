@@ -54,11 +54,14 @@ function contrast(one: readonly number[], other: readonly number[]): number {
 const cases = (["light", "dark"] as const).flatMap((scheme) =>
   [
     ...(["default", "filled"] as const).flatMap((variant) =>
-      ["black", "white"].map((behind) => ({ behind, over: "transparent", variant })),
+      ["black", "white"].flatMap((behind) =>
+        ["0%", "100%"].map((grey) => ({ behind, grey, over: "transparent", variant })),
+      ),
     ),
     ...["body", "surface"].flatMap((behind) =>
       ["transparent", "var(--osechi-color-fill)"].map((over) => ({
         behind: `var(--osechi-color-${behind})`,
+        grey: "0%",
         over,
         variant: "filled" as const,
       })),
@@ -67,11 +70,11 @@ const cases = (["light", "dark"] as const).flatMap((scheme) =>
 );
 
 test.for(cases)(
-  "a field on a surface, $variant on $over over $behind, keeps its text and its placeholder readable, at rest and under the mouse, in the $scheme scheme",
-  async ({ behind, over, scheme, variant }) => {
+  "a field on a surface, $variant on $over over $behind with a grey part of $grey, keeps its text and its placeholder readable, at rest and under the mouse, in the $scheme scheme",
+  async ({ behind, grey, over, scheme, variant }) => {
     const host = document.createElement("div");
     host.setAttribute(colorSchemeAttribute, scheme);
-    host.style.cssText = `background: ${behind}; padding: 40px; --osechi-input-fill: 50%`;
+    host.style.cssText = `background: ${behind}; padding: 40px; --osechi-input-fill: 50%; --osechi-input-grey-ground: ${grey}`;
     const ground = document.createElement("div");
     ground.style.background = over;
     host.append(ground);

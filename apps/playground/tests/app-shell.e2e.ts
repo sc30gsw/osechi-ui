@@ -81,18 +81,18 @@ describe("AppShell in the playground", () => {
     await tell(
       "メニューを閉じる前：左にページの一覧がある。",
       "close-the-navbar",
-      button("Pages"),
+      button("Page list"),
       navbar,
     );
-    await press("Pages");
+    await press("Page list");
     await expect.poll(() => styleOf(navbar, "visibility")).toBe("hidden");
     await tell(
       "メニューを閉じた後：一覧が左へ消え、内容が広がった。",
       "close-the-navbar",
-      button("Pages"),
+      button("Page list"),
       main,
     );
-    await press("Pages");
+    await press("Page list");
     await expect.poll(() => styleOf(navbar, "visibility")).toBe("visible");
 
     await tell("境目を引く前：一覧の幅は 220px。", "drag-a-handle", navbar);
@@ -129,7 +129,7 @@ describe("AppShell in the playground", () => {
     await expect.poll(() => styleOf(navbar, "visibility")).toBe("hidden");
     await page.mouse.up();
     await tell("左の端まで引いた後：一覧が閉じた。", "drag-to-collapse", main);
-    await press("Pages");
+    await press("Page list");
     await press("First sizes");
     await expect.poll(() => widthOf(navbar)).toBe(220);
 
@@ -158,6 +158,18 @@ describe("AppShell in the playground", () => {
       {
         off: "区切りの線がある。",
         on: "区切りの線が消えた。",
+        read: () => styleOf(navbar, "border-right-width"),
+      },
+      header,
+      navbar,
+      aside,
+      footer,
+    );
+    await setting(
+      "Line under the header only",
+      {
+        off: "どの欄にも区切りの線がある。",
+        on: "見出しの線だけが残った。",
         read: () => styleOf(navbar, "border-right-width"),
       },
       header,
@@ -282,9 +294,9 @@ describe("AppShell in the playground", () => {
     expect(await places()).toEqual(drawnPlaces);
     expect(await navbar.getAttribute("data-drawn")).toBe("");
     await page.unroute(clientScript);
-    await press("Pages");
+    await press("Page list");
     await expect.poll(() => styleOf(navbar, "visibility")).toBe("hidden");
-    await press("Pages");
+    await press("Page list");
     await expect.poll(() => styleOf(navbar, "visibility")).toBe("visible");
     await focusOn(browser, sectionId, component, [], "bottom");
     await settled(page);

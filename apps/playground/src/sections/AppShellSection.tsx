@@ -23,7 +23,14 @@ const settings = {
   "Only the content": { disabled: true },
 } satisfies Readonly<Record<string, Partial<AppShellProps>>>;
 
-const barSettings = ["Hide the header", "Header over the content"] as const;
+const barSettings = [
+  "Hide the header",
+  "Header over the content",
+  "Line under the header only",
+] as const;
+
+const withItsLine = { withBorder: true, zIndex: 120 } as const;
+const withoutItsLine = { withBorder: false, zIndex: 120 } as const;
 
 const frame = { height: "26rem", border: "2px dashed #4a90e2", contain: "paint" } as const;
 
@@ -36,6 +43,8 @@ export function AppShellSection() {
   const [closedOnDesktop, setClosedOnDesktop] = createSignal(false);
   const [kept, setKept] = createSignal<AppShellResizeSizes>({});
   const [page, setPage] = createSignal<(typeof pages)[number]>("Orders");
+  const own = (look: typeof withItsLine | typeof withoutItsLine) =>
+    bars.has("Line under the header only") ? look : {};
   const resize = createAppShellResize({
     navbar: { min: 140, max: 320, collapseThreshold: 90 },
     aside: { min: 100, max: 240 },
@@ -69,7 +78,7 @@ export function AppShellSection() {
           resize={resize}
           {...propsOf(settings, has)}
         >
-          <AppShell.Header ref={refOf("AppShellHeader")} px="md">
+          <AppShell.Header ref={refOf("AppShellHeader")} px="md" {...own(withItsLine)}>
             <Group h="100%">
               <Burger
                 hiddenFrom="sm"
@@ -81,14 +90,18 @@ export function AppShellSection() {
               <Burger
                 visibleFrom="sm"
                 size="sm"
-                aria-label="Pages"
+                aria-label="Page list"
                 opened={!closedOnDesktop()}
                 onClick={() => setClosedOnDesktop((closed) => !closed)}
               />
               Osechi Tours
             </Group>
           </AppShell.Header>
-          <AppShell.Navbar ref={refOf("AppShellNavbar")} aria-label="Pages">
+          <AppShell.Navbar
+            ref={refOf("AppShellNavbar")}
+            aria-label="Page list"
+            {...own(withoutItsLine)}
+          >
             <AppShell.Section ref={refOf("AppShellSection")} grow p="xs">
               <For each={pages}>
                 {(name) => (
@@ -121,10 +134,15 @@ export function AppShellSection() {
               {(order) => <Text>Order {order}</Text>}
             </For>
           </AppShell.Main>
-          <AppShell.Aside ref={refOf("AppShellAside")} p="md" aria-label="On this page">
+          <AppShell.Aside
+            ref={refOf("AppShellAside")}
+            p="md"
+            aria-label="On this page"
+            {...own(withoutItsLine)}
+          >
             On this page
           </AppShell.Aside>
-          <AppShell.Footer ref={refOf("AppShellFooter")} px="md">
+          <AppShell.Footer ref={refOf("AppShellFooter")} px="md" {...own(withoutItsLine)}>
             <Group h="100%">24 orders</Group>
           </AppShell.Footer>
         </AppShell>

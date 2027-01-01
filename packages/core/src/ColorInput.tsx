@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { createEyeDropper } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
-import { children, createEffect, createMemo, createSignal, Show, untrack } from "solid-js";
+import { children, createEffect, createMemo, onCleanup, Show, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { convertHsvaTo, isColorOrEmpty, isColorValid, parseColor } from "#/src/color-values.ts";
 import { colorInputVariables } from "#/src/ColorInput.variables.ts";
@@ -14,7 +14,6 @@ import { type InputBaseOwnProps, inputFamily } from "#/src/input-field-props.ts"
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import { answerEscape } from "#/src/modal-escape.ts";
-import { ownStyle } from "#/src/option-field.tsx";
 import {
   createParts,
   defaultsOf,
@@ -29,6 +28,7 @@ import { rendersSomething } from "#/src/renders-something.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 import { SoleTarget } from "#/src/sole-target.tsx";
 import { stableClass, stableClassesLike } from "#/src/stable-class.ts";
+import { objectStyleOf } from "#/src/styles-api.ts";
 
 const pickerParts = [
   "preview",
@@ -92,14 +92,7 @@ export type ColorInputProps = ElementProps<
   Omit<InputBaseOwnProps, "pointer"> &
     Pick<
       ColorPickerProps,
-      | "alphaLabel"
-      | "format"
-      | "hueLabel"
-      | "onChangeEnd"
-      | "saturationLabel"
-      | "swatches"
-      | "swatchesPerRow"
-      | "withPicker"
+      "alphaLabel" | "hueLabel" | "saturationLabel" | "swatches" | "swatchesPerRow"
     > & {
       children?: never;
       readonly?: never;
@@ -107,17 +100,23 @@ export type ColorInputProps = ElementProps<
       value?: string;
       /** The text the field starts with when no `value` is given, empty unless given. */
       defaultValue?: string;
-      /** Called with the new text: what the user types, also while it is no colour yet, and the colour they pick. */
+      /** How a picked colour is written, `hex` unless given. Typed text stays as it is, and a swatch gives its own text. `hexa`, `rgba` and `hsla` add a slider for the opacity. A change writes the colour again and calls `onChange`. */
+      format?: ColorPickerProps["format"];
+      /** `false` leaves only the swatches, and no dropdown without them. */
+      withPicker?: boolean;
+      /** Called with the colour in `format` at each typed text that is a colour, when a drag in the dropdown ends, at a press of a swatch, and at a pick from the screen. */
+      onChangeEnd?: (value: string) => void;
+      /** Called with the new text: what the user types, also while it is no colour yet, the colour they pick, and what a change of `format` or `fixOnBlur` writes. */
       onChange?: (value: string) => void;
       /** The user can read the colour and not change it. */
       readOnly?: boolean;
       /** The user picks the colour in the dropdown and cannot type it. */
       disallowInput?: boolean;
-      /** Puts the last colour back when the user leaves a text that `parseColor` cannot read. An empty field stays empty. */
+      /** Puts back the last text that was a colour, or empty, when the user leaves one that `parseColor` cannot read. */
       fixOnBlur?: boolean;
       /** Shows the colour in the left section, unless there is a `leftSection`. */
       withPreview?: boolean;
-      /** Shows a button that picks a colour from the screen, where the browser can do it and there is no `rightSection`. */
+      /** Shows a button that picks a colour from the screen, where the browser can do it, the user can change the colour and there is no `rightSection`. */
       withEyeDropper?: boolean;
       /** Takes the place of the icon in that button. */
       eyeDropperIcon?: JSX.Element;
@@ -127,11 +126,24 @@ export type ColorInputProps = ElementProps<
       closeOnColorSwatchClick?: boolean;
       /** Makes the dropdown as wide as the field, and the picker with it. */
       fullWidth?: boolean;
-      /** The props of the `Popover` that shows the picker, over what the component gives it. */
-      popoverProps?: Omit<PopoverProps, "children" | "disabled" | "withRoles">;
+      /** The props of the `Popover` that shows the picker, over what the component gives it. `classes`, `styles` and `attributes` of the field itself reach the dropdown. */
+      popoverProps?: Omit<
+        PopoverProps,
+        | "attributes"
+        | "children"
+        | "classes"
+        | "defaultOpened"
+        | "disabled"
+        | "styles"
+        | "withRoles"
+      >;
     },
   InputWrapperPart | InputFieldPart
 >;
+
+const pickerClasses = Object.fromEntries(
+  pickerParts.map((part) => [part, stableClass("ColorInput", part)]),
+) as Record<(typeof pickerParts)[number], string>;
 
 const leftToTheLook = () => undefined;
 
@@ -152,6 +164,8 @@ const defaults = defaultsOf<ColorInputProps>(
 });
 
 type Edited = InputEvent & { readonly currentTarget: HTMLInputElement };
+
+type PartLook = { readonly class?: JSX.ClassValue; readonly style?: unknown };
 
 type GivenOrElse = { readonly given: JSX.Element; readonly children: JSX.Element };
 
@@ -221,13 +235,26 @@ export function ColorInput(rawProps: ColorInputProps): JSX.Element {
     finalValue: "",
     onChange: (next) => props.onChange?.(next),
   });
-  const [opened, setOpened] = createSignal(false);
-  const lastColor = createMemo<string>((last = "") => (isColorOrEmpty(text()) ? text() : last));
+  const [asked, setAsked] = createShownValue<boolean>({
+    value: () => props.popoverProps?.opened,
+    finalValue: false,
+    onChange: (next) => props.popoverProps?.onChange?.(next),
+  });
+  const lastReadable = createMemo<string>((last = "") => (isColorOrEmpty(text()) ? text() : last));
   const { supported, open: pickFromTheScreen } = createEyeDropper();
 
   const inFormat = (color: string) => convertHsvaTo(props.format, parseColor(color));
   const canChange = () => !props.disabled && !props.readOnly;
-  const hasPicker = () => props.withPicker || (props.swatches?.length ?? 0) > 0;
+  const canOpen = () => canChange() && (props.withPicker || (props.swatches?.length ?? 0) > 0);
+  const ask = (next: boolean) => {
+    if (next !== asked()) setAsked(next);
+  };
+  const closesAt = (event: KeyboardEvent) =>
+    event.key === "Escape" &&
+    !event.isComposing &&
+    props.popoverProps?.closeOnEscape !== false &&
+    canOpen() &&
+    asked();
   createEffect(
     () => props.format,
     () => {
@@ -238,9 +265,11 @@ export function ColorInput(rawProps: ColorInputProps): JSX.Element {
     { defer: true },
   );
 
+  const removed = new AbortController();
+  onCleanup(() => removed.abort());
   const pick = async () => {
-    const picked = await pickFromTheScreen().catch(() => undefined);
-    if (picked === undefined || !untrack(canChange)) return;
+    const picked = await pickFromTheScreen({ signal: removed.signal }).catch(() => undefined);
+    if (picked === undefined || removed.signal.aborted || !untrack(canChange)) return;
     const color = untrack(() => inFormat(picked.sRGBHex));
     setText(color);
     props.onChangeEnd?.(color);
@@ -248,8 +277,8 @@ export function ColorInput(rawProps: ColorInputProps): JSX.Element {
 
   const inTheDropdown = <Look,>(
     names: readonly (typeof pickerParts)[number][],
-    lookOf: (look: { readonly class?: JSX.ClassValue; readonly style?: unknown }) => Look,
-  ) => Object.fromEntries(names.map((name) => [name, lookOf(part(name))]));
+    lookOf: (look: PartLook, name: (typeof pickerParts)[number]) => Look,
+  ) => Object.fromEntries(names.map((name) => [name, lookOf(part(name), name)]));
 
   const eyeDropper = () => (
     <IconButton
@@ -259,7 +288,7 @@ export function ColorInput(rawProps: ColorInputProps): JSX.Element {
       {...props.eyeDropperButtonProps}
       {...part("eyeDropperButton", () => ({
         class: props.eyeDropperButtonProps?.class,
-        style: props.eyeDropperButtonProps?.style,
+        style: [{ "pointer-events": "all" }, props.eyeDropperButtonProps?.style],
       }))}
       variant="subtle"
       color="gray"
@@ -289,15 +318,13 @@ export function ColorInput(rawProps: ColorInputProps): JSX.Element {
       width={props.fullWidth ? "target" : undefined}
       unstyled={props.unstyled}
       classes={{ dropdown: part("dropdown").class }}
-      styles={{ dropdown: ownStyle(part("dropdown").style) }}
+      styles={{ dropdown: objectStyleOf(part("dropdown").style) }}
+      attributes={{ dropdown: props.attributes?.dropdown }}
       {...props.popoverProps}
-      opened={props.popoverProps?.opened ?? opened()}
-      onChange={(next) => {
-        setOpened(next);
-        props.popoverProps?.onChange?.(next);
-      }}
+      opened={asked()}
+      onChange={ask}
       withRoles={false}
-      disabled={!canChange() || !hasPicker()}
+      disabled={!canOpen()}
     >
       <InputBase
         autocomplete="off"
@@ -317,7 +344,7 @@ export function ColorInput(rawProps: ColorInputProps): JSX.Element {
                 {...part("colorPreview")}
                 unstyled={props.unstyled}
                 size="var(--ci-preview-size)"
-                color={isColorValid(text()) ? text() : "#fff"}
+                color={isColorValid(text()) ? convertHsvaTo("rgba", parseColor(text())) : "#fff"}
               />
             </Show>
           </GivenOr>
@@ -339,21 +366,21 @@ export function ColorInput(rawProps: ColorInputProps): JSX.Element {
           callHandler(props.onInput, event);
         }}
         onFocus={(event: FocusEvent) => {
-          setOpened(true);
+          ask(true);
           callHandler(props.onFocus, event);
         }}
         onClick={(event: MouseEvent) => {
-          setOpened(true);
+          ask(true);
           callHandler(props.onClick, event);
         }}
         onBlur={(event: FocusEvent) => {
-          if (props.fixOnBlur && text() !== lastColor()) setText(lastColor());
-          setOpened(false);
+          if (props.fixOnBlur && text() !== lastReadable()) setText(lastReadable());
+          ask(false);
           callHandler(props.onBlur, event);
         }}
         onKeyDown={(event: KeyboardEvent) => {
-          if (event.key === "Escape" && opened()) {
-            setOpened(false);
+          if (closesAt(event)) {
+            ask(false);
             answerEscape(event);
           }
           callHandler(props.onKeyDown, event);
@@ -367,7 +394,7 @@ export function ColorInput(rawProps: ColorInputProps): JSX.Element {
               onChange={(color) => setText(color)}
               onChangeEnd={(color) => props.onChangeEnd?.(color)}
               onColorSwatchClick={() => {
-                if (props.closeOnColorSwatchClick) setOpened(false);
+                if (props.closeOnColorSwatchClick) ask(false);
               }}
               format={format}
               withPicker={props.withPicker}
@@ -381,8 +408,8 @@ export function ColorInput(rawProps: ColorInputProps): JSX.Element {
               focusable={false}
               unstyled={props.unstyled}
               classes={inTheDropdown(pickerParts, (look) => look.class)}
-              styles={inTheDropdown(pickerParts, (look) => ownStyle(look.style))}
-              attributes={props.attributes}
+              styles={inTheDropdown(pickerParts, (look) => objectStyleOf(look.style))}
+              attributes={inTheDropdown(pickerParts, (_, name) => props.attributes?.[name])}
             />
           )}
         </Show>
@@ -397,16 +424,7 @@ ColorInput.classes = {
   colorPreview: stableClass("ColorInput", "colorPreview"),
   eyeDropperButton: stableClass("ColorInput", "eyeDropperButton"),
   eyeDropperIcon: stableClass("ColorInput", "eyeDropperIcon"),
-  preview: stableClass("ColorInput", "preview"),
-  body: stableClass("ColorInput", "body"),
-  sliders: stableClass("ColorInput", "sliders"),
-  slider: stableClass("ColorInput", "slider"),
-  sliderOverlay: stableClass("ColorInput", "sliderOverlay"),
-  thumb: stableClass("ColorInput", "thumb"),
-  saturation: stableClass("ColorInput", "saturation"),
-  saturationOverlay: stableClass("ColorInput", "saturationOverlay"),
-  swatches: stableClass("ColorInput", "swatches"),
-  swatch: stableClass("ColorInput", "swatch"),
+  ...pickerClasses,
 };
 ColorInput.extend = extend<ColorInputProps>;
 ColorInput.withProps = withProps(ColorInput);

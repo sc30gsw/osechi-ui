@@ -343,6 +343,99 @@ const dropdownEntries: readonly Entry[] = [
       await shows(rendered, false);
     },
   }),
+  holds({
+    id: "ColorInput.popover.asks",
+    says: "an app that holds opened is asked once to open at the focus and to close at Escape and at leaving",
+    about: "prop popoverProps",
+    fixture: ink(),
+    assert: async (rendered) => {
+      const asked: boolean[] = [];
+      const hold = (isOpen: boolean) =>
+        rendered.update({
+          popoverProps: {
+            opened: isOpen,
+            withinPortal: false,
+            onChange: (next: boolean) => void asked.push(next),
+          },
+        });
+      hold(false);
+      fieldOf(rendered).focus();
+      await soon(() => expect(asked, "the focus").toEqual([true]));
+      await shows(rendered, false);
+      hold(true);
+      await shows(rendered);
+      keyOn(fieldOf(rendered), "Escape");
+      await soon(() => expect(asked, "Escape").toEqual([true, false]));
+      await shows(rendered);
+      fieldOf(rendered).blur();
+      await soon(() => expect(asked, "leaving").toEqual([true, false, false]));
+      hold(false);
+      await shows(rendered, false);
+    },
+  }),
+  ...([false, true] as const).map((readOnly) =>
+    holds({
+      id: `ColorInput.dropdown.escape-in-modal.${readOnly ? "closed" : "open"}`,
+      says: readOnly
+        ? "Escape in a field that opens no dropdown closes the Modal around it"
+        : "Escape closes the open dropdown alone, and the next one the Modal around it",
+      about: "part dropdown",
+      fixture: unbuilt(
+        "Modal",
+        {
+          label: "Dialog",
+          opened: true,
+          withinPortal: false,
+          onClose: () => void heard.push("modal"),
+        },
+        [ink({ readOnly })],
+      ),
+      assert: async (rendered) => {
+        heard.length = 0;
+        const field = rendered.container.querySelector<HTMLInputElement>(
+          ".osechi-ColorInput-input",
+        );
+        if (field === null) throw new Error("The Modal holds no field.");
+        const open = () =>
+          rendered.container.querySelector(".osechi-ColorInput-dropdown:popover-open") !== null;
+        const dialog = field.closest("[role=dialog]");
+        await soon(() =>
+          expect(dialog?.contains(document.activeElement), "the Modal took the focus").toBe(true),
+        );
+        field.blur();
+        field.focus();
+        if (!readOnly) {
+          await soon(() => expect(open()).toBe(true));
+          keyOn(field, "Escape");
+          await soon(() => expect(open()).toBe(false));
+          expect(heard, "the first").toEqual([]);
+        }
+        keyOn(field, "Escape");
+        await soon(() => expect(heard).toEqual(["modal"]));
+      },
+    }),
+  ),
+  holds({
+    id: "ColorInput.dropdown.attributes",
+    says: "the attributes of the dropdown and of a part of the picker reach them, and those of the root stay on the field",
+    about: "part dropdown",
+    fixture: ink({
+      attributes: {
+        root: { "data-place": "root" },
+        dropdown: { "data-place": "dropdown" },
+        saturation: { "data-place": "saturation" },
+      },
+    }),
+    assert: async (rendered) => {
+      await opened(rendered);
+      const placed = [...rendered.container.querySelectorAll<HTMLElement>("[data-place]")];
+      expect(placed.map((element) => element.dataset["place"])).toEqual([
+        "root",
+        "dropdown",
+        "saturation",
+      ]);
+    },
+  }),
 ];
 
 const fieldEntriesOfItsOwn: readonly Entry[] = [
@@ -376,8 +469,12 @@ const fieldEntriesOfItsOwn: readonly Entry[] = [
     says: "the preview shows the colour until withPreview is false",
     about: "prop withPreview",
     fixture: ink(),
-    assert: (rendered) => {
+    assert: async (rendered) => {
       expect(count(rendered, "colorPreview")).toBe(1);
+      const shown = () =>
+        computed(rendered.at({ of: "ColorSwatch", part: "colorOverlay" }), "background-color");
+      types(rendered, "ff0000");
+      await soon(() => expect(shown(), "a colour typed without #").toBe("rgb(255, 0, 0)"));
       rendered.update({ withPreview: false });
       expect(count(rendered, "colorPreview")).toBe(0);
     },
@@ -482,6 +579,8 @@ const eyeDropperEntries: readonly Entry[] = [
         await soon(() =>
           expect(button()?.getAttribute("aria-label")).toBe("Pick color with eye dropper"),
         );
+        const found = button();
+        expect(found && computed(found, "pointer-events"), "a pointer reaches it").toBe("all");
         heard.length = 0;
         button()?.click();
         await soon(() => expect(heard).toEqual(["change rgb(0, 255, 0)", "end rgb(0, 255, 0)"]));
@@ -491,6 +590,15 @@ const eyeDropperEntries: readonly Entry[] = [
         expect(heard).toHaveLength(2);
         beside.update({ withEyeDropper: false });
         expect(button(), "withEyeDropper={false}").toBeNull();
+        beside.update({ withEyeDropper: true });
+        await soon(() => expect(button()).not.toBeNull());
+        const late = Promise.withResolvers<{ sRGBHex: string }>();
+        answer = () => late.promise;
+        button()?.click();
+        beside.unmount();
+        late.resolve({ sRGBHex: "#0000ff" });
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(heard, "a field that is gone").toHaveLength(2);
       } finally {
         beside.unmount();
         restore();

@@ -236,6 +236,7 @@ function overInputBase(component: Exclude<Field, "InputBase">, id: IdOf): FieldE
         `osechi-${component}-root`,
         "given",
       ]);
+      expect([...root.classList].at(-1), "the last class").toBe("given");
       for (const part of ["label", "wrapper", "input", "section"]) {
         expect(
           [...at({ part }).classList].filter((name) =>

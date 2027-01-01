@@ -47,7 +47,7 @@ The work comes in this order. Each step has a status: not started, in progress o
 22. **The remaining functions** (in progress).
 23. **Agent skills and text files for agents** (not started).
 24. **Reference coverage and look match** (not started).
-25. **Good points of other component libraries** (not started): SkipLink, Meter, Item, Listbox, NavigationMenu.
+25. **Good points of other component libraries** (not started): SkipLink, Meter, Item, Listbox, NavigationMenu, ColorSchemeToggle, StatusIcon, HoldConfirm, UndoButton, SendButton, ExpandingStatus, DeviceFrame, SlideConfirm, SwipeActions, Glass.
 26. **Final audit** (not started).
 
 The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behaviour component will. Storybook is where components are reviewed, and adds no component. Modal will move onto UI SDK's Dialog.
@@ -91,7 +91,20 @@ Step 25 comes after step 24 has measured how much of the reference is covered. I
 - A Drawer pulled in from the edge of the screen, after the Drawer's change for the keyboard.
 - A navbar of AppShell that folds to its icons.
 - Chat components, in a package of their own.
+- Ten components that move as part of what they do, in `@osechi/animated`:
+  - ColorSchemeToggle, a button from which the new colour scheme spreads over the page. The animation can be turned off.
+  - StatusIcon, a mark that turns from waiting to running to done, failed or cancelled.
+  - HoldConfirm, a button that acts only after it is held, for an action that is hard to take back.
+  - UndoButton, which acts at a press and offers to take it back for some seconds.
+  - SendButton, which shows that it sends, that it sent or that it failed.
+  - ExpandingStatus, a short status that grows in place into its details.
+  - DeviceFrame, the outline of a phone, a tablet or a browser window around an image, a video or a page.
+  - SlideConfirm, a handle that is slid to the end of its track to confirm.
+  - SwipeActions, rows that are pulled aside to show their actions.
+  - Glass, a surface that blurs and bends what is behind it.
 - Finer behaviour for notifications, such as one that turns from loading to done. It is built with Notifications, which follow v1.0, so step 25 does not wait for it.
+
+The components of `@osechi/animated` do not wait for step 24, because the reference has none of them. They are built beside the earlier steps. Each one works without a pointer and without motion too.
 
 The API of the reference comes first, so an addition keeps its prop names and scales and changes no default of a component that matches it. Each addition is built in a pull request of its own, to the standard of [How a step is built](#how-a-step-is-built). Where the reference has no such behaviour, the contracts come from the APG pattern, UI SDK and the behaviour that the comparison recorded. Step 25 is merged when each addition above, except the last, is on `main`. The last of those pull requests measures the numbers of step 24 again.
 
@@ -147,6 +160,7 @@ These packages will ship with v1.0:
 - `@osechi/carousel`, on UI SDK's carousel.
 - `@osechi/dropzone`, an area that takes dropped files, with a full-screen form and lists of file types. It waits for no other component.
 - `@osechi/chat`, the messages of a conversation and a list that follows the newest one. It is part of step 25.
+- `@osechi/animated`, components that move as part of what they do, such as a button that is held to confirm. It is part of step 25. It installs no motion library.
 - `@osechi/data-grid`, a table that sorts, filters, groups and edits its rows, and can render only the rows on the screen. Its toolbar, filters, column menu, footer and cell editing wait for Menu, Select, NumberInput, SegmentedControl and Pagination. Its rows, sorting, grouping and row selection wait for no other component.
 
 The packages that add components build them on `@osechi/core/authoring`, an entry that gives a component its default props from the theme and its styles API. The first of these packages to land adds that entry, and an app can build its own components with it.

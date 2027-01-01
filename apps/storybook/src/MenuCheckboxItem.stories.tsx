@@ -65,6 +65,23 @@ export const HeldUncheckedByTheApp: Story = {
   },
 };
 
+export const InAGroup: Story = {
+  args: { value: "grid" },
+  render: (args) => (
+    <MenuScene menu={{ defaultOpened: true }}>
+      <Menu.CheckboxGroup defaultValue={["grid"]}>
+        <Menu.CheckboxItem {...args} />
+        <Menu.CheckboxItem value="rulers">Show the rulers</Menu.CheckboxItem>
+      </Menu.CheckboxGroup>
+    </MenuScene>
+  ),
+  play: async () => {
+    await shownDropdown();
+    await expect(grid()).toBeChecked();
+    await expect(checkItem("Show the rulers")).not.toBeChecked();
+  },
+};
+
 export const ClosesTheMenu: Story = {
   args: { closeMenuOnClick: true },
   render: (args) => (

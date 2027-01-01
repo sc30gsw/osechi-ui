@@ -233,7 +233,7 @@ export function FlatTreeNode(rawProps: FlatTreeNodeProps) {
   return (
     <div
       {...root}
-      ref={[(given: HTMLDivElement) => (element = given), untrack(() => root.ref) ?? []]}
+      ref={(given) => (element = given)}
       role="treeitem"
       tabindex={props.tabindex ?? -1}
       aria-level={props.level}

@@ -10,7 +10,7 @@ export const ringProgressFixtures = {
     behaviourWrites: { curve: ["--rp-curve-color"] },
     elementProps: { label: true },
     rendersWith: ["sections"],
-    props: { label: "Tea", sections: [{ color: "teal", value: 40 }] },
+    props: { label: "Tea", sections: [{ "aria-label": "Tea", color: "teal", value: 40 }] },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

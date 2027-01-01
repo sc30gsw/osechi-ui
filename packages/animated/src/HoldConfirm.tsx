@@ -37,7 +37,7 @@ const shadeOppositeToTheText = "oklch(from currentColor calc((0.6 - l) * 1000) 0
 
 const styles = stylex.create({
   root: {
-    color: {
+    "--button-color": {
       default: null,
       [isTintedAndFull]: `color-mix(in srgb, ${variantColors.color} 70%, ${tokens["--osechi-color-text"]})`,
     },

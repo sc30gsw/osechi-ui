@@ -152,6 +152,7 @@ const fields = {
         return createComponent(library.ComboboxSearch, { ...named, error: true });
       },
     }),
+  FileInput: () => createComponent(library.FileInput, { ...named, error: "Wrong" }),
   Input: () => createComponent(library.Input, { ...named, error: true }),
   InputBase: () => createComponent(library.InputBase, { ...named, error: "Wrong" }),
   MaskInput: () => createComponent(library.MaskInput, { ...named, error: "Wrong", mask: "999" }),
@@ -197,7 +198,9 @@ test.for(Object.entries(fields))(
     document.body.append(host);
     const dispose = render(field, host);
     flush();
-    const control = host.querySelector("input, select, textarea") as HTMLElement;
+    const control = host.querySelector(
+      "input:not([type=file]), select, textarea, button",
+    ) as HTMLElement;
     const box = control.closest<HTMLElement>("[data-field-box]") ?? control;
     box.style.transition = "none";
     const lines = () => {

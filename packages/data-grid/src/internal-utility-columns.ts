@@ -1,9 +1,14 @@
 import type { RowData } from "#/src/internal-table-core.ts";
 import type { DataGridColumnDef } from "#/src/types.ts";
 
-const utilities = { __select__: "select", __rowNumber__: "rowNumber" } as const;
+const utilities = {
+  __reorder__: "reorder",
+  __select__: "select",
+  __rowNumber__: "rowNumber",
+} as const;
 
 const widths = {
+  reorder: { px: 28, variable: "--data-grid-select-width" },
   select: { px: 28, variable: "--data-grid-select-width" },
   rowNumber: { px: 36, variable: "--data-grid-row-number-width" },
 } as const satisfies Record<UtilityColumn, { readonly px: number; readonly variable: string }>;

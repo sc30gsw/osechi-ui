@@ -573,6 +573,11 @@ async function tabbedTo(target: HTMLElement): Promise<void> {
   }
 }
 
+function readAsPressedInTheMiddle(pressed: HTMLElement): void {
+  pressed.style.removeProperty("--osechic-press-x");
+  pressed.style.removeProperty("--osechic-press-y");
+}
+
 export async function enter(scope: Scope, state: State, target: HTMLElement): Promise<void> {
   if (state === "rest") {
     blurred();
@@ -591,6 +596,9 @@ export async function enter(scope: Scope, state: State, target: HTMLElement): Pr
   target.setAttribute(targetMark, "");
   scope.defer(() => commands.releasePress());
   await commands.pressOn(`[${targetMark}]`);
+  for (const pressed of document.querySelectorAll<HTMLElement>(":active")) {
+    readAsPressedInTheMiddle(pressed);
+  }
 }
 
 async function under(scope: Scope, media: Media | undefined): Promise<void> {

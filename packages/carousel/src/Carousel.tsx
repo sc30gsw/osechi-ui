@@ -24,7 +24,7 @@ import {
 } from "@osechi/core/authoring";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { LibraryStyle } from "@osechi/core/authoring/library-style";
-import { statuses } from "@osechi/core/authoring/statuses.stylex";
+import { shrinks, statuses } from "@osechi/core/authoring/statuses.stylex";
 import { targetSize } from "@osechi/core/authoring/target-size.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
@@ -119,7 +119,9 @@ const controlLook = {
   padding: 0,
   pointerEvents: "auto",
   touchAction: "manipulation",
-  transform: { default: null, [`:active:not(${inactive})`]: "scale(0.97)" },
+  transform: { default: null, [`:active:not(${inactive})`]: shrinks.to97 },
+  "--osechic-press-x": "50%",
+  "--osechic-press-y": "50%",
   transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
   transitionProperty: { default: "transform, background-color, opacity", [reducedMotion]: "none" },
   transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-out"]}`,

@@ -10,8 +10,9 @@ const meta = {
   argTypes: argTypesOf(Tour.Beacon),
   args: { target: "#tour-beacon-save" },
   render: (args: TourBeaconProps) => (
-    <div style={{ padding: "2rem" }}>
+    <div style={{ display: "flex", gap: "3rem", padding: "2rem" }}>
       <Button id="tour-beacon-save">Save</Button>
+      <Button id="tour-beacon-share">Share</Button>
       <Tour.Root active stepsCount={1}>
         <Tour.Beacon {...args} />
       </Tour.Root>
@@ -34,7 +35,7 @@ export const Pressed: Story = {
 };
 
 export const BesideAnotherTarget: Story = {
-  args: { target: "body" },
+  args: { target: "#tour-beacon-share" },
   play: async () => {
     await waitFor(() => expect(partOf("beacon")).not.toBeNull());
   },

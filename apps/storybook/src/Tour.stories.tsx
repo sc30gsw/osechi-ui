@@ -27,7 +27,7 @@ const meta = {
   render: (args: TourProps) => {
     const [active, setActive] = createSignal(() => args.active ?? false);
     return (
-      <div style={{ display: "flex", gap: "1rem", padding: "2rem" }}>
+      <div style={{ display: "flex", "flex-wrap": "wrap", gap: "1rem", padding: "2rem" }}>
         <Button onClick={() => setActive(true)}>{opener}</Button>
         <Button id="story-save">Save</Button>
         <Button id="story-share">Share</Button>

@@ -1,5 +1,10 @@
 import { stableClass } from "@osechi/core/authoring";
-import type { MonthPart, MonthsListPart, YearsPart } from "#/src/internal-carrier-contexts.tsx";
+import type {
+  MonthPart,
+  MonthsListPart,
+  QuartersListPart,
+  YearsPart,
+} from "#/src/internal-carrier-contexts.tsx";
 import type { PickerPresetPart } from "#/src/internal-picker-settings.ts";
 
 export const yearsParts = [
@@ -25,6 +30,13 @@ export const monthsParts = [
   "monthsListControl",
 ] as const satisfies readonly MonthsListPart[];
 
+export const quartersParts = [
+  "quartersList",
+  "quartersListRow",
+  "quartersListCell",
+  "quartersListControl",
+] as const satisfies readonly QuartersListPart[];
+
 export const daysParts = [
   "month",
   "weekdaysRow",
@@ -34,6 +46,7 @@ export const daysParts = [
   "monthRow",
   "monthCell",
   "weekNumber",
+  "weekControl",
   "day",
 ] as const satisfies readonly MonthPart[];
 

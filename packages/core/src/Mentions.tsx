@@ -72,7 +72,7 @@ const styles = stylex.create({
   root: {},
   highlighter: {
     ...layer,
-    maxHeight: { default: "calc(var(--mentions-max-rows) * 1lh)", [oneLine]: null },
+    maxHeight: "calc(var(--mentions-max-rows) * 1lh)",
     minHeight: { default: "calc(var(--mentions-min-rows, 1) * 1lh)", [oneLine]: "1lh" },
     position: { default: null, [interactive]: "relative" },
     zIndex: { default: null, [interactive]: 2 },

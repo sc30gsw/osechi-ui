@@ -58,7 +58,7 @@ export function storyNameOf(file: string): string {
   return basename(file, ".stories.tsx");
 }
 
-export function judgingOnly(played: readonly string[]): Required<StoriesJudged> {
+function judgingOnly(played: readonly string[]): Required<StoriesJudged> {
   return {
     playedStories: played,
     unreachedComponents: storyFiles.filter((file) => !played.includes(file)).map(storyNameOf),

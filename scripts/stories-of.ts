@@ -22,7 +22,7 @@ if (names.length === 0 || missing.length > 0) {
 const files = names.map(fileOf);
 const others = known.filter((name) => !names.includes(name));
 process.stdout.write(
-  `Judging the own props of ${names.join(", ")} only. vp run stories-loop judges every component and the props they share.\n`,
+  `Judging only the props that the stories of ${names.join(", ")} hold. The props that every component shares are held by CommonProps. vp run stories-loop judges every component.\n`,
 );
 const { status } = spawnSync(
   installedVp,

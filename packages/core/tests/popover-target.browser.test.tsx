@@ -9,7 +9,7 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { Button, Popover } = library;
+const { Button, Popover, TextInput } = library;
 
 let gate: SolidDiagnosticsGate;
 
@@ -389,4 +389,34 @@ test("Popover.Target refuses text and several elements, and takes one element am
   for (const refused of ["text", new Comment("one"), [], [<i>1</i>, <i>2</i>]]) {
     expect(textOf(() => refused)).toContain("Popover.Target takes one element");
   }
+});
+
+test("a target has the attributes that name the dropdown, and none for what only the library reads", async () => {
+  using page = shown(() => (
+    <Popover id="files">
+      <Popover.Target popupType="menu">
+        <object aria-label="Files" data-testid="target" />
+      </Popover.Target>
+      <Popover.Dropdown>Files</Popover.Dropdown>
+    </Popover>
+  ));
+  const target = page.get("target");
+  await expect.poll(() => target.getAttribute("aria-haspopup")).toBe("menu");
+  const names = target.getAttributeNames().filter((name) => !/^(class$|data-)/.test(name));
+  expect(names.toSorted()).toEqual(["aria-expanded", "aria-haspopup", "aria-label", "id"]);
+});
+
+test("an element around a field is the target itself, not the field", async () => {
+  using page = shown(() => (
+    <Popover>
+      <Popover.Target>
+        <div data-testid="around">
+          <TextInput aria-label="Name" data-testid="field" />
+        </div>
+      </Popover.Target>
+      <Popover.Dropdown>Names</Popover.Dropdown>
+    </Popover>
+  ));
+  await expect.poll(() => page.get("around").getAttribute("aria-haspopup")).toBe("dialog");
+  expect(page.get("field").hasAttribute("aria-haspopup")).toBe(false);
 });

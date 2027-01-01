@@ -87,6 +87,16 @@ export {
   type IconButtonGroupSectionProps,
 } from "#/src/IconButtonGroupSection.tsx";
 export { Image, type ImageProps } from "#/src/Image.tsx";
+export { ImageCropper, type ImageCropperProps } from "#/src/ImageCropper.tsx";
+export {
+  ImageCropperControls,
+  type ImageCropperControlsProps,
+} from "#/src/ImageCropperControls.tsx";
+export { ImageCropperImage, type ImageCropperImageProps } from "#/src/ImageCropperImage.tsx";
+export {
+  ImageCropperViewport,
+  type ImageCropperViewportProps,
+} from "#/src/ImageCropperViewport.tsx";
 export { Indicator, type IndicatorProps } from "#/src/Indicator.tsx";
 export { Input, type InputProps } from "#/src/Input.tsx";
 export { InputBase, type InputBaseProps } from "#/src/InputBase.tsx";
@@ -303,6 +313,11 @@ export {
   type EditableOptions,
 } from "#/src/create-editable.ts";
 export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
+export {
+  createImageCropper,
+  type ImageCropperController,
+  type ImageCropperControllerOptions,
+} from "#/src/create-image-cropper.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
 export {
@@ -376,6 +391,16 @@ export {
 export { formatBytes, type FormatBytesOptions } from "#/src/format-bytes.ts";
 export { type HighlightTerm } from "#/src/highlight-pieces.ts";
 export { osechiHtmlProps } from "#/src/html-props.ts";
+export { type GetCroppedImage, type GetCroppedImageOptions } from "#/src/image-cropper-export.ts";
+export {
+  type ImageCropperArea,
+  type ImageCropperCropData,
+  type ImageCropperCropShape,
+  type ImageCropperFlip,
+  type ImageCropperPoint,
+  type ImageCropperSize,
+  type ResolvedImageCropperFlip,
+} from "#/src/image-cropper-geometry.ts";
 export { type IndicatorOffset, type IndicatorPosition } from "#/src/indicator-place.ts";
 export { em, px, rem } from "#/src/length-units.ts";
 export {

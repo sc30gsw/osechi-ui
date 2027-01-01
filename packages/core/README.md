@@ -92,6 +92,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Skeleton`, with `SkeletonProps`
 - `Slider`, with `SliderProps`
 - `Space`, with `SpaceProps`
+- `Splitter`, with `SplitterProps`, carries `Splitter.Pane`
 - `Stack`, with `StackProps`
 - `Stepper`, with `StepperProps`, carries `Stepper.Step`, `Stepper.Completed`
 - `Switch`, with `SwitchProps`, carries `Switch.Group`
@@ -102,6 +103,7 @@ The package exports each component below with its props type, such as `Accordion
 - `TextInput`, with `TextInputProps`
 - `Textarea`, with `TextareaProps`
 - `ThemeIcon`, with `ThemeIconProps`
+- `Timeline`, with `TimelineProps`, carries `Timeline.Item`
 - `Timer`, with `TimerProps`, carries `Timer.Segment`, `Timer.Separator`, `Timer.Control`, `Timer.parse`
 - `Title`, with `TitleProps`
 - `Toggle`, with `ToggleProps`

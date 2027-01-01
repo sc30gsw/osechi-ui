@@ -164,6 +164,8 @@ export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Skeleton, type SkeletonProps } from "#/src/Skeleton.tsx";
 export { Slider, type SliderProps } from "#/src/Slider.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
+export { Splitter, type SplitterProps } from "#/src/Splitter.tsx";
+export { SplitterPane, type SplitterPaneProps } from "#/src/SplitterPane.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
 export { Stepper, type StepperProps } from "#/src/Stepper.tsx";
 export { StepperStep, type StepperStepProps } from "#/src/StepperStep.tsx";
@@ -191,6 +193,8 @@ export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
 export { ThemeIcon, type ThemeIconProps } from "#/src/ThemeIcon.tsx";
+export { Timeline, type TimelineProps } from "#/src/Timeline.tsx";
+export { TimelineItem, type TimelineItemProps } from "#/src/TimelineItem.tsx";
 export { Timer, type TimerProps } from "#/src/Timer.tsx";
 export { TimerControl, type TimerControlProps } from "#/src/TimerControl.tsx";
 export { TimerSegment, type TimerSegmentProps } from "#/src/TimerSegment.tsx";
@@ -475,6 +479,14 @@ export {
 export { type RingProgressSection } from "#/src/ring-section.tsx";
 export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
 export { type SliderMark } from "#/src/slider-marks.tsx";
+export {
+  type SplitterApi,
+  type SplitterHandleIcon,
+  type SplitterHandleProps,
+  type SplitterPaneSize,
+  type SplitterRedistribute,
+  type SplitterRedistributeInput,
+} from "#/src/splitter-types.ts";
 export { StepperCompleted, type StepperCompletedProps } from "#/src/stepper-completed.tsx";
 export { type StepperFragment } from "#/src/stepper-context.ts";
 export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";

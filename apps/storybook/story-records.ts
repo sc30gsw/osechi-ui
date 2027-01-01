@@ -215,9 +215,22 @@ export function substitutionTookPlace(): boolean {
   return recording.substituted;
 }
 
+function handsOverItsElement(node: unknown): node is { readonly element: () => never } {
+  return (
+    typeof node === "object" &&
+    node !== null &&
+    !(node instanceof Node) &&
+    typeof Reflect.get(node, "element") === "function"
+  );
+}
+
 function nodesOf(returned: unknown): unknown[] {
   return createRoot((dispose) => {
-    const resolved = children(() => returned as never).toArray();
+    const resolved = children(() => returned as never)
+      .toArray()
+      .flatMap((node) =>
+        handsOverItsElement(node) ? children(() => node.element()).toArray() : [node],
+      );
     dispose();
     return resolved;
   });

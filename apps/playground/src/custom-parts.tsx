@@ -35,6 +35,14 @@ export function MuteButton() {
   );
 }
 
+const dialogInTheMiddle = {
+  position: "fixed",
+  inset: "0",
+  margin: "auto",
+  width: "20rem",
+  height: "fit-content",
+} as const;
+
 export function DeleteDialog(props: { locked?: boolean }) {
   const behaviour = createBehaviour(dialog, () => ({}));
   const stopWhenLocked = (event: MouseEvent) => {
@@ -49,7 +57,7 @@ export function DeleteDialog(props: { locked?: boolean }) {
             p="md"
             withBorder
             {...behaviour.slot("content", {
-              own: { id: "delete-dialog", style: { "max-width": "20rem" } },
+              own: { id: "delete-dialog", style: dialogInTheMiddle },
             })}
           >
             <Stack>
@@ -79,7 +87,7 @@ function TabWithHint(props: ParentProps<{ value: string; hint: string }>) {
             withBorder
             {...behaviour.slot("content", { own: { id: `${props.value}-hint` } })}
           >
-            {props.hint}
+            <Text size="sm">{props.hint}</Text>
           </Paper>
         </Portal>
       </Show>
@@ -109,7 +117,8 @@ const starParts = { root: {}, icon: {} };
 type StarProps = ElementProps<"button", typeof starParts, object>;
 
 export function Star(props: StarProps) {
-  const behaviour = createBehaviour(toggle, () => ({}));
+  const [pressed, setPressed] = createSignal(false);
+  const behaviour = createBehaviour(toggle, () => ({ onPressedChange: setPressed }));
   const { root, part } = behaviour.bind(
     createParts("Star", starParts, props, { keep: ["children"] }),
     { root: { slot: "root" } },
@@ -117,7 +126,7 @@ export function Star(props: StarProps) {
   return (
     <button {...root}>
       <span aria-hidden="true" {...part("icon")}>
-        ★
+        {pressed() ? "★" : "☆"}
       </span>
       {props.children}
     </button>
@@ -135,7 +144,9 @@ export function CustomParts(props: { locked?: boolean }) {
         </Star>
       </Group>
       <TabsWithHints />
-      <Text size="sm">Each part takes its behaviour from @osechi/core/ui-sdk.</Text>
+      <Text size="sm">
+        {props.locked ? "Locked: the app stops Delete." : "Unlocked: Delete opens the dialog."}
+      </Text>
     </Stack>
   );
 }

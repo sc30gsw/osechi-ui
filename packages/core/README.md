@@ -173,24 +173,26 @@ export function DeleteDialog(props: { onAsk: () => void }) {
   - `props` is a function that gives what the slot asks for, such as the `value` of a tab. The types say which slot needs it.
   - `own` holds your own handlers, `ref`, `class`, `style` and `id` for that element. Your handler runs first, and `event.preventDefault()` in it stops the SDK's. Give them in `own`, not beside the spread, where one of the two would replace the other. A value that changes, such as a class from a signal, is followed. On a plain element the change also calls your `ref` again.
 - **`behaviour.present(name)`** says whether the part is on the page now, for the `when` of a `Show`.
-- **`behaviour.api`** holds the methods of the instance.
+- **`behaviour.api`** holds the methods of the instance, for your handlers. JSX does not follow what such a method returns. To show the state, take it from the option that reports it, such as `onPressedChange`, into a signal.
 - **A behaviour that the SDK lacks** is one you write with `definePrimitive`, `createRovingFocus`, `createTypeahead` and its other helpers, and give to `createBehaviour`.
 - **A part with `classes`, `styles`, style props and default props from the theme** takes its props from `createParts` of `@osechi/core/authoring`, which `behaviour.bind` joins to the slots. Style it with plain CSS through its stable classes, such as `osechi-Star-root`. StyleX is not needed.
 
 ```tsx
 import { createParts, type ElementProps } from "@osechi/core/authoring";
 import { createBehaviour, toggle } from "@osechi/core/ui-sdk";
+import { createSignal } from "solid-js";
 
 const parts = { root: {}, icon: {} };
 
 export function Star(props: ElementProps<"button", typeof parts, object>) {
-  const behaviour = createBehaviour(toggle, () => ({}));
+  const [pressed, setPressed] = createSignal(false);
+  const behaviour = createBehaviour(toggle, () => ({ onPressedChange: setPressed }));
   const { root, part } = behaviour.bind(createParts("Star", parts, props, { keep: ["children"] }), {
     root: { slot: "root" },
   });
   return (
     <button {...root}>
-      <span {...part("icon")}>★</span>
+      <span {...part("icon")}>{pressed() ? "★" : "☆"}</span>
       {props.children}
     </button>
   );

@@ -37,8 +37,14 @@ describe("parts that an app makes from the ui-sdk entry", () => {
       .toBe(true);
 
     await button("Locked").click();
-    const stopped = { image: "own-handler", parts: [button("Delete"), button("Locked")] };
-    await caption(browser, component, "押す前：アプリの処理が、開くのを止める設定。", stopped);
+    const stopped = {
+      image: "own-handler",
+      parts: [
+        button("Delete"),
+        section.getByText("Locked: the app stops Delete.", { exact: true }),
+      ],
+    };
+    await caption(browser, component, "押す前：Locked にして、アプリが開くのを止める。", stopped);
     await button("Delete").click();
     expect(await dialog.count()).toBe(0);
     await caption(browser, component, "Delete を押した後：ダイアログは出ない。", stopped);
@@ -61,8 +67,8 @@ describe("parts that an app makes from the ui-sdk entry", () => {
     await mute.click();
     await star.press("Enter");
     await expect.poll(pressed).toEqual(["true", "true"]);
-    await caption(browser, component, "Mute と Favourite を押した後：押されたまま残る。", stays);
-    expect(await star.locator(".custom-star-icon.osechi-Star-icon").count()).toBe(1);
+    await caption(browser, component, "押した後：Mute は青く、Favourite の星は塗られた。", stays);
+    expect(await star.locator(".custom-star-icon.osechi-Star-icon").textContent()).toBe("★");
   });
 
   test("a tooltip added to a tab shows on hover, and the tab still selects", async ({

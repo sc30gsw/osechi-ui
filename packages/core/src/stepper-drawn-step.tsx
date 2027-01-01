@@ -53,10 +53,10 @@ export const styles = stylex.create({
       [completed]: stepperLook.color,
       [`${completed}${pressable}:active`]: stepperLook.colorPressed,
     },
+    "--step-icon-press": { default: null, [`${progress}${pressable}:active`]: "scale(0.94)" },
     "--step-icon-text": {
       default: tokens["--osechi-color-text"],
       [completed]: stepperLook.completedText,
-      [`${progress}${pressable}:active`]: tokens["--osechi-color-gray-8"],
     },
     WebkitUserSelect: "none",
     alignItems: { default: "center", [vertical]: "stretch" },
@@ -139,9 +139,10 @@ export const styles = stylex.create({
     lineHeight: 1,
     overflow: "hidden",
     position: "relative",
+    transform: "var(--step-icon-press, none)",
     transitionDuration: "150ms",
     transitionProperty: {
-      default: "background-color, border-color, color",
+      default: "background-color, border-color, color, transform",
       [reducedMotion]: "none",
     },
     transitionTimingFunction: tokens["--osechi-ease-smooth"],

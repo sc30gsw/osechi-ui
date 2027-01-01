@@ -10,7 +10,7 @@ import {
 
 const stepIcon = (condition: string) => componentPart("StepperStep", "stepIcon", condition);
 
-const activeIcons = ["[data-progress]", "[data-progress][data-allow-click]:active"].map(stepIcon);
+const activeIcon = stepIcon("[data-progress]");
 
 const completedIcons = [
   ["6", stepIcon("[data-completed]")],
@@ -20,14 +20,12 @@ const completedIcons = [
 export const stepperContrast: PartContrast = {
   exceptions: [
     ...filledEdgesOnThePage.flatMap(([palette, schemes]) =>
-      activeIcons.flatMap((icon) =>
-        excused(
-          "edge",
-          paletteToken(palette, "6"),
-          "--osechi-color-body",
-          schemes,
-          inPalette(palette, icon),
-        ),
+      excused(
+        "edge",
+        paletteToken(palette, "6"),
+        "--osechi-color-body",
+        schemes,
+        inPalette(palette, activeIcon),
       ),
     ),
     ...(["primary", "blue", "red"] as const).flatMap((palette) =>

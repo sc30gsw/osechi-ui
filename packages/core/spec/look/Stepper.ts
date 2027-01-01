@@ -21,7 +21,7 @@ const step = part("root");
 const label = part("stepLabel");
 const line = { at: { part: "separator" } } as const;
 const hover = { light: "oklch(0.9108 0.0012 286.28)", dark: "oklch(0.3027 0.0058 286.03)" };
-const colours = "background-color, border-color, color";
+const colours = "background-color, border-color, color, transform";
 
 export const stepperLook: LookSpec = [
   looks(inactive, "height", "2.25rem", undefined, icon),
@@ -43,6 +43,7 @@ export const stepperLook: LookSpec = [
   looks(inactive, "cursor", "pointer", undefined, step),
   looks(stepper({ active: 0 }), "cursor", "default", undefined, step),
   looks(inactive, "transform", statuses.pressedScale, undefined, { ...step, state: "pressed" }),
+  looks(active, "transform", "scale(0.94)", undefined, { ...icon, state: "pressed" }),
   looks(stepper({ active: 0 }), "transform", "none", undefined, { ...step, state: "pressed" }),
   looks(disabled, "pointer-events", "auto", undefined, step),
   looks(disabled, "transform", "none", undefined, { ...step, state: "pressed" }),

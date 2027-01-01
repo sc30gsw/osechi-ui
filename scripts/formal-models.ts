@@ -1,6 +1,4 @@
 export const formalModels = {
-  imageCropperGesture: "formal/image-cropper/CropperGesture.tla",
-  imageCropperPlace: "formal/image-cropper/CropperPlace.tla",
   validationMoves: "formal/validation-moves/ValidationMoves.tla",
 } as const;
 

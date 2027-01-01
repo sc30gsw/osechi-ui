@@ -1,4 +1,5 @@
 import { booleanIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords } from "#/scripts/formal/view-words.ts";
 
 const where = "the cropper gesture view";
 
@@ -31,17 +32,12 @@ const steps: Readonly<Record<string, string>> = {
   nudge: "a pointer trembles",
   pull: "a pointer travels",
   cancel: "the browser cancels a pointer",
+  drop: "the cropper is disabled, or gets another image or another window",
+  release: "a pointer is let go",
 };
 
-export function step(action: string, _from: Vars, to: Vars & { does: TlaValue }): string {
-  if (action === "drop") return "the cropper is disabled, or gets another image or another window";
-  const [kind] = action.split("_");
-  if (kind === "release") {
-    return stringIn(to.does, where) === "tap"
-      ? "it is let go, and the place it tapped goes to the middle"
-      : "a pointer is let go";
-  }
-  const told = steps[kind];
-  if (told === undefined) throw new Error(`${action} is no action of the cropper gesture model.`);
-  return told;
+export function step(label: string, _: Vars, to: Vars & { does: TlaValue }): string {
+  return stringIn(to.does, where) === "tap"
+    ? "it is let go, and the place it tapped goes to the middle"
+    : stepWords(steps, label, where);
 }

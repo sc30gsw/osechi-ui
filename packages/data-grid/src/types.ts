@@ -16,6 +16,7 @@ import type {
   Table,
   TableOptions,
 } from "#/src/internal-table-core.ts";
+import type { ReorderMessage } from "@osechi/core/authoring";
 import type { ComponentProps } from "@solidjs/web";
 import type { Accessor } from "solid-js";
 import type { dataGridFeatures } from "#/src/internal-features.ts";
@@ -29,6 +30,8 @@ export type DataGridColumnMeta = {
   label?: string;
   /** The side that the header and the cells of the column stand on. Default: `start`. */
   align?: DataGridAlign;
+  /** Leaves the column out of every export. */
+  disableExport?: boolean;
 };
 
 export type DataGridAlign = "start" | "center" | "end";
@@ -194,6 +197,10 @@ export type DataGridOptions<Data extends RowData> = {
   enableMultiRowSelection?: boolean | ((row: DataGridRow<Data>) => boolean) | undefined;
   /** Selects the children of a row with it, unless `false`. A function decides for each row. */
   enableSubRowSelection?: boolean | ((row: DataGridRow<Data>) => boolean) | undefined;
+  /** Receives every record in the new order when the user moves a row, by its handle or with Alt and an arrow key. Give `data` in that order, or the row goes back. Give `getRowId` too, or a selection stays on the places of the rows and not on their records. */
+  onRowOrderChange?: ((records: Data[]) => void) | undefined;
+  /** Shows a column of handles that move the rows, and turns sorting off. Default: `true` when `onRowOrderChange` is given. It stays off with `tableOptions.getSubRows`. */
+  withRowReorder?: boolean | undefined;
   /** Shows a column that counts the rows, from 1. */
   withRowNumbers?: boolean | undefined;
   /** More options of the table, such as `initialState` and `getSubRows`. */
@@ -210,6 +217,10 @@ export type DataGridStore<Data extends RowData> = {
   readonly withColumnResizing: boolean;
   /** The column widths that differ from the column definitions. Reads of it are tracked. */
   readonly columnSizing: DataGridColumnSizing;
+  /** Whether the user can put the rows in another order. */
+  readonly withRowReorder: boolean;
+  /** Receives every record in the new order when the user moves a row. */
+  readonly onRowOrderChange: ((records: Data[]) => void) | undefined;
   /** Whether the rows are shown in pages. */
   readonly withPagination: boolean;
   /** The page on show and its size. Reads of it are tracked. */
@@ -233,6 +244,10 @@ export type DataGridLabels = {
   selectAll: string;
   /** The name of the box of a row, `Select row` unless given. */
   selectRow: string;
+  /** The name of the handle that moves a row, `Drag to reorder` unless given. */
+  dragToReorder: string;
+  /** What a screen reader says as a row is picked up, moves, is dropped or goes back. It is in English unless given. */
+  rowMoved: (message: ReorderMessage) => string;
   /** The header of the column that counts the rows, `#` unless given. */
   rowNumber: string;
 };
@@ -242,4 +257,26 @@ export type DataGridEmptyStatePayload<Data extends RowData> = {
   /** The number of records, or `rowCount` when it is given. */
   rowCount: number;
   table: DataGridTable<Data>;
+};
+
+/**
+ * Which rows go out: `all` of them, the `selected` ones, or those of the `page` on show. They keep
+ * the order of the sorting.
+ */
+export type ExportRowScope = "all" | "selected" | "page";
+
+/**
+ * Which columns go out: the `visible` ones, `all` of them, or those with the given ids in the given
+ * order. The boxes, the row numbers and a column with `meta.disableExport` stay out.
+ */
+export type ExportColumnScope = "visible" | "all" | readonly string[];
+
+/** What every export of a data grid takes. */
+export type ExportOptions = {
+  /** The rows that go out. Default `all`. */
+  rows?: ExportRowScope | undefined;
+  /** The columns that go out. Default `visible`. */
+  columns?: ExportColumnScope | undefined;
+  /** The text of a value, in place of `String(value)`. */
+  valueFormatter?: ((value: unknown, columnId: string) => string) | undefined;
 };

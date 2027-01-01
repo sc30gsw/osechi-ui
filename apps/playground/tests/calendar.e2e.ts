@@ -8,11 +8,13 @@ import {
 } from "#/src/sections/calendar-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test as base } from "#/tests/support/e2e-playground.ts";
+import { openedOn, test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { still } from "#/tests/support/still.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 
-const test = base.extend(showsOnly("../src/sections/CalendarSection.tsx"));
+const sectionTest = base.extend(showsOnly("../src/sections/CalendarSection.tsx"));
+const test = sectionTest.extend(openedOn("2023-05-15"));
 
 const component = "Calendar";
 
@@ -45,19 +47,30 @@ describe("the calendar section in a freshly hydrated page", () => {
     await focusOn(browser, calendarSectionId, component);
     const { group, shows, press, focusIsOn } = calendarOf(browser, "own");
     await shows("March 2026");
-    await caption(browser, component, "Before: the days of March 2026.");
+    await caption(
+      browser,
+      component,
+      "押す前：今日は 2023 年 5 月 15 日。カレンダーは 2026 年 3 月の日を示している。",
+      still("up-to-the-years", group),
+    );
     await press("March 2026");
     await shows("2026");
     await focusIsOn("2026");
     await caption(
       browser,
       component,
-      "After: the label led to the months of 2026, and has the focus.",
+      "「March 2026」を押した後：2026 年の月が並び、焦点は「2026」の見出しにある。",
+      still("up-to-the-years", group),
     );
     await press("2026");
     await shows("2020 – 2029");
-    await focusIsOn("2026");
-    await caption(browser, component, "It led to the years. The focus is on 2026, in the grid.");
+    await focusIsOn("2023");
+    await caption(
+      browser,
+      component,
+      "「2026」を押した後：年が並び、焦点は今年の 2023 にある。",
+      still("up-to-the-years", group, group.getByRole("button", { name: "2023", exact: true })),
+    );
     await press("2024");
     await shows("2024");
     await focusIsOn("Jan");
@@ -69,13 +82,19 @@ describe("the calendar section in a freshly hydrated page", () => {
     await caption(
       browser,
       component,
-      "2024, then February by the keyboard. The focus is on the first day drawn.",
+      "2024 を押し、矢印キーと Enter で 2 月へ進んだ後：焦点は最初の日にある。",
+      still("down-to-a-day", group),
     );
     await press("29 February 2024");
     await expect
       .poll(() => group.getByRole("button", { pressed: true }).getAttribute("aria-label"))
       .toBe("29 February 2024");
-    await caption(browser, component, "The app chose 29 February.");
+    await caption(
+      browser,
+      component,
+      "2 月 29 日を押した後：その日が選ばれた。",
+      still("down-to-a-day", group, group.getByRole("button", { pressed: true })),
+    );
   });
 
   test("the year keys go a year and ten years away, stop at the last date and y shows the months", async ({

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, expect, test } from "vite-plus/test";
@@ -8,6 +8,7 @@ import {
   coreBarrel,
   coreReadme,
   functionsBarrel,
+  generatedFiles,
   readCoreSources,
   type CoreSources,
 } from "#/scripts/core-barrel.ts";
@@ -246,5 +247,21 @@ test(
         /tagged\.ts: a public statement is not .* Write one plain declaration/,
       );
     }
+  },
+);
+
+test(
+  "git keeps the lines that both sides of a merge add to each module that is generated whole, and to no other file, because only the command that writes those puts them in order",
+  { tags: ["rule:component-barrel-generated"] },
+  () => {
+    const rules = readFileSync(join(repositoryRoot, ".gitattributes"), "utf8").split("\n");
+    const generated = generatedFiles().map(({ file }) => file);
+
+    expect(rules.filter((rule) => rule.includes("merge=")).toSorted()).toEqual(
+      generated
+        .filter((file) => file.endsWith(".ts"))
+        .map((file) => `${file} merge=union`)
+        .toSorted(),
+    );
   },
 );

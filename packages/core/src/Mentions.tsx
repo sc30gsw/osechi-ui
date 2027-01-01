@@ -125,7 +125,7 @@ const styles = stylex.create({
 export type MentionsProps = ElementProps<
   "textarea",
   typeof styles,
-  Omit<InputBaseOwnProps, "multiline" | "withAria"> & {
+  Omit<InputBaseOwnProps, "inputSize" | "multiline" | "withAria"> & {
     /** The sources of suggestions, one `Mentions.Mention` for each trigger. */
     children?: JSX.Element;
     readonly?: never;

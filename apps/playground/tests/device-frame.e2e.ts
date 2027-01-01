@@ -44,7 +44,7 @@ describe("an image in a DeviceFrame", () => {
       expected: readonly [width: number, height: number],
     ) => {
       const button = section.getByRole("button", { name, exact: true });
-      const shown = { image, parts: [button, picture] };
+      const shown = { image, parts: [button, section.locator(".osechi-DeviceFrame-root")] };
       await caption(browser, component, before, shown);
       await button.click();
       expect(await facts()).toMatchObject({ frame: expected, covers: true });
@@ -52,7 +52,7 @@ describe("an image in a DeviceFrame", () => {
       await button.click();
     };
 
-    expect(await facts()).toEqual({ frame: [320, 676], covers: true, scheme: "light" });
+    expect(await facts()).toEqual({ frame: [200, 422], covers: true, scheme: "light" });
     await step(
       "Landscape",
       "device-frame-landscape",
@@ -60,13 +60,13 @@ describe("an image in a DeviceFrame", () => {
         "押す前：縦に持った電話の中に画像がある。",
         "「Landscape」を押した後：電話が横になり、画像は画面を覆ったまま。",
       ],
-      [320, 152],
+      [200, 95],
     );
     await step(
       "Wide camera",
       "device-frame-camera",
       ["押す前：画面の上の穴は丸い。", "「Wide camera」を押した後：穴が横に長くなった。"],
-      [320, 676],
+      [200, 422],
     );
     await step(
       "Browser",
@@ -75,13 +75,13 @@ describe("an image in a DeviceFrame", () => {
         "押す前：電話の中に画像がある。",
         "「Browser」を押した後：アドレスの欄があるブラウザの枠になった。",
       ],
-      [320, 200],
+      [200, 125],
     );
     await step(
       "Dark frame",
       "device-frame-dark",
       ["押す前：枠はページと同じ明るい色。", "「Dark frame」を押した後：枠だけが暗くなった。"],
-      [320, 676],
+      [200, 422],
     );
 
     await section.getByRole("button", { name: "Browser", exact: true }).click();

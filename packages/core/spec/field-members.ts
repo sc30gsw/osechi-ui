@@ -15,11 +15,12 @@ import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-p
 
 type Field =
   | "Autocomplete"
-  | "TextInput"
   | "InputBase"
   | "JsonInput"
+  | "MaskInput"
   | "NativeSelect"
   | "Select"
+  | "TextInput"
   | "Textarea"
   | "TimeInput"
   | PickerInputName;
@@ -556,9 +557,10 @@ type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?
 export function entriesOverInputBase(
   component:
     | "Autocomplete"
-    | "TextInput"
+    | "MaskInput"
     | "NativeSelect"
     | "Select"
+    | "TextInput"
     | "TimeInput"
     | "TimePicker"
     | PickerInputName,

@@ -172,6 +172,26 @@ The form sends `2026-03-14 – 2026-03-20` as `stay`. Several dates are separate
 
 Give strings here when the server renders the form. A `Date` gives the day of the zone it is read in, and the browser keeps the text the server wrote until the value changes.
 
+## An agent that fills in times
+
+Put `AgentFields` from `@osechi/core/agent` around the pickers, and an agent of UI SDK finds them by their labels. It fills a `TimePicker` with a text such as `9:05` or `2:30 PM`. Seconds in the text count only with `withSeconds`. It reads the times of a `TimeGrid` and chooses one by its value or by the text its button shows.
+
+```tsx
+import { AgentFields } from "@osechi/core/agent";
+import { getTimeRange, TimeGrid, TimePicker } from "@osechi/dates";
+
+<AgentFields>
+  <TimePicker label="Start" min="10:00" max="18:00" />
+  <TimeGrid
+    role="group"
+    aria-label="Visit"
+    data={getTimeRange({ startTime: "10:00", endTime: "13:30", interval: "00:30" })}
+  />
+</AgentFields>;
+```
+
+The agent is told that a request failed when the time is outside `min` and `max`, when the text is no time, when the button of that time is disabled, or when the picker is disabled or read-only. For a `TimePicker`, the answer says whether the time went into the fields. It clears a `TimeGrid` only with `allowDeselect`.
+
 ## Temporal
 
 The package calls the global `Temporal` and bundles no polyfill. In a browser or a server without it, load `temporal-polyfill` 0.3.0 or later, or `@js-temporal/polyfill` 0.5.0 or later, as the global before any date is read. Without either, the first call throws an error that names both.

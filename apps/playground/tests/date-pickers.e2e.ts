@@ -108,16 +108,26 @@ describe("the date pickers section in a freshly hydrated page", () => {
       document.documentElement.setAttribute("data-osechi-color-scheme", "dark");
     });
     await focusOn(browser, datePickersSectionId, component);
-    const { button, press, inRange, selected } = pickerOf(browser, "stay");
+    const { group, button, press, inRange, selected } = pickerOf(browser, "stay");
     const fillOf = (day: string) =>
       button(day).evaluate((element) => getComputedStyle(element).backgroundColor);
     const between = "oklch(0.32 0.08 253.83)";
+    const days = [group.getByRole("grid").first()];
+    const preview = { image: "dark-range-preview", parts: days };
+    const picked = { image: "dark-range-picked", parts: days };
+    await caption(browser, component, "操作の前：暗い配色で、まだ何も選んでいません。", preview);
     await press("15 March 2026");
     await button("18 March 2026").hover();
     await inRange("16 March 2026", "17 March 2026", "18 March 2026");
     await expect.poll(() => fillOf("17 March 2026")).toBe(between);
     await expect.poll(() => fillOf("18 March 2026")).toBe(between);
-    await caption(browser, component, "Dark: the range up to the pointer is a plain blue band.");
+    await caption(
+      browser,
+      component,
+      "15 日を押し、18 日にポインターを乗せました。そこまでの日が青い帯に見えます。",
+      preview,
+    );
+    await caption(browser, component, "次の操作の前：15 日から 18 日までの帯です。", picked);
     await press("22 March 2026");
     await selected("15 March 2026", "22 March 2026");
     await button("17 March 2026").hover();
@@ -126,7 +136,8 @@ describe("the date pickers section in a freshly hydrated page", () => {
     await caption(
       browser,
       component,
-      "Dark: the picked range, with the pointer on one of its days.",
+      "22 日を押して期間を決め、17 日にポインターを乗せました。帯の色は変わりません。",
+      picked,
     );
   });
 

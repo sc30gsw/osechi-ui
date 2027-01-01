@@ -57,11 +57,11 @@ export const FillsToAValue: Story = {
 };
 
 const colours = {
-  waiting: "gray",
+  waiting: "var(--osechi-color-muted)",
   running: "blue",
   done: "green",
   failed: "red",
-  cancelled: "gray",
+  cancelled: "var(--osechi-color-muted)",
 } as const satisfies Record<WorkStatus, string>;
 
 const statuses = ["waiting", "running", "done", "failed", "cancelled"] as const;

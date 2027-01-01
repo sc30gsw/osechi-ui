@@ -54,7 +54,6 @@ type Fixture<Component> = {
   props: PropsOf<Component>;
   rendersWith?: readonly (keyof PropsOf<Component>)[];
   drawings?: readonly PropsOf<Component>[];
-  ownAttributes?: readonly (keyof PropsOf<Component>)[];
   shownWith?: { readonly [Key in keyof PropsOf<Component>]?: PropsOf<Component> };
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
@@ -64,6 +63,7 @@ type Fixture<Component> = {
   refusesAs?: string;
   carrier?: keyof LibraryExports;
   carrierProps?: Readonly<Record<string, unknown>>;
+  ownAttributes?: readonly (keyof PropsOf<Component>)[];
   controlPart?: string;
   rootTakesNoId?: true;
   namesAPart?: readonly string[];

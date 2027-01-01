@@ -305,19 +305,19 @@ const rootComponents: ReadonlyMap<string, string> = new Map([
   ["Code", "CodeRoot"],
   ["DatePicker", "PickerRoot"],
   ["DatePickerInput", "PickerInputRoot"],
+  ["MonthPickerInput", "PickerInputRoot"],
+  ["QuarterPickerInput", "PickerInputRoot"],
+  ["WeekPickerInput", "PickerInputRoot"],
+  ["YearPickerInput", "PickerInputRoot"],
   ["List", "ListRoot"],
   ["TableScrollContainer", "TableScroller"],
   ["Loader", "LoaderRoot"],
   ["MultiSelect", "PillsControl"],
   ["MonthPicker", "PickerRoot"],
-  ["MonthPickerInput", "PickerInputRoot"],
   ["QuarterPicker", "PickerRoot"],
-  ["QuarterPickerInput", "PickerInputRoot"],
   ["WeekPicker", "PickerRoot"],
-  ["WeekPickerInput", "PickerInputRoot"],
   ["Title", "TitleRoot"],
   ["YearPicker", "PickerRoot"],
-  ["YearPickerInput", "PickerInputRoot"],
 ]);
 
 function takesTheRoot(tag: JsxTag): boolean {

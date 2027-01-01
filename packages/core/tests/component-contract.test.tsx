@@ -541,9 +541,7 @@ test.each(servedComponents)(
     expect(Object.keys(props), "the fixture gives each such prop").toEqual(
       expect.arrayContaining(rendered),
     );
-    for (const prop of rendered) {
-      expect(readsInOneRender(name, prop), prop).toBe(1);
-    }
+    for (const prop of rendered) expect(readsInOneRender(name, prop), prop).toBe(1);
   },
 );
 

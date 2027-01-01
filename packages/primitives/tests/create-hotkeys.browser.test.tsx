@@ -149,3 +149,13 @@ test("the list is read on every key, so an accessor stays live, and the listener
   await userEvent.keyboard("b");
   expect(calls).toEqual(["a", "b"]);
 });
+
+test("a key sent to the document or the window runs its hotkey", () => {
+  const { calls, item } = recorder();
+  mount(() => createHotkeys([item("a")]));
+
+  for (const target of [document, window]) {
+    target.dispatchEvent(new KeyboardEvent("keydown", { key: "a", code: "KeyA", bubbles: true }));
+  }
+  expect(calls).toEqual(["a", "a"]);
+});

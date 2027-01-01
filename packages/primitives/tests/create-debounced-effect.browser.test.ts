@@ -56,3 +56,17 @@ test("an option that reads a guess and a value still on its first load lets the 
   answer.resolve(20);
   await expect.poll(() => seen, engineWait).toEqual(["tea"]);
 });
+
+test("a change of maxWait alone counts for the next wait", async () => {
+  const [query, setQuery] = createSignal("t");
+  const [maxWait, setMaxWait] = createSignal(60_000);
+  const seen: string[] = [];
+  mount(() =>
+    createDebouncedEffect(query, (text) => void seen.push(text), { delay: 60_000, maxWait }),
+  );
+  setMaxWait(20);
+  flush();
+  setQuery("te");
+  flush();
+  await expect.poll(() => seen, engineWait).toEqual(["te"]);
+});

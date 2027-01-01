@@ -41,7 +41,7 @@ export type OsechiColor =
 
 /** @public */
 export type OsechiGradient = {
-  /** A palette gives the shade its `filled` variant paints: 6, or the theme's `primaryShade`. */
+  /** A palette gives the shade its `filled` variant paints: 6, or the theme's `primaryShade`, which the library's `monochrome` does not follow. */
   from?: OsechiColor | TextColour;
   to?: OsechiColor | TextColour;
   /** In degrees. */

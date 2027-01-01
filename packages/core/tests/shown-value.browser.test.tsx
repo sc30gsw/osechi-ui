@@ -1,21 +1,22 @@
 import type { JSX } from "@solidjs/web";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  flush,
-  For,
-  Loading,
-  onFlush,
-  Show,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, flush, For, Loading, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { merged, tablesIn } from "#/spec/collected.ts";
 import { pullOn } from "#/spec/drawer-actions.ts";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
+import {
+  attribute,
+  type Case,
+  type Cases,
+  type CasesInTheirOwnFiles,
+  type Held,
+  holding,
+  press,
+} from "#/tests/shown-value-case.ts";
 
 const { createAgent } = await import("#/dist/headless.js");
 const {
@@ -24,12 +25,14 @@ const {
   Checkbox,
   Editable,
   Cascader,
+  FileInput,
   Combobox,
   ComboboxPopover,
   createAccordion,
   createAutocomplete,
   createCombobox,
   createImageCropper,
+  createMultiSelect,
   createSelect,
   createVirtualizedCombobox,
   Drawer,
@@ -40,7 +43,6 @@ const {
   Menu,
   JsonInput,
   NativeSelect,
-  NavLink,
   createPinInput,
   PinInput,
   Pagination,
@@ -49,7 +51,9 @@ const {
   Chip,
   Radio,
   Rating,
+  SegmentedControl,
   Select,
+  MultiSelect,
   Slider,
   Switch,
   Tabs,
@@ -78,36 +82,10 @@ type NotPressed =
   | "createTheme"
   | "mergeThemes";
 type HeldByEditable = "EditableInput" | "EditableTextarea" | "createEditable";
-type ValueHolder = Exclude<ExportWithADefault, NotPressed | HeldByEditable> | "TimeGrid";
+type ValueHolder =
+  | Exclude<ExportWithADefault, NotPressed | HeldByEditable | keyof CasesInTheirOwnFiles>
+  | "TimeGrid";
 
-type Held<Value> = {
-  readonly given: () => Value | undefined;
-  readonly changed: (to: Value) => void;
-};
-
-type Case = {
-  readonly view: (controlled: boolean, ask: () => void) => JSX.Element;
-  readonly act: (target: HTMLElement, round: number) => Promise<void>;
-  readonly state: (target: HTMLElement) => unknown;
-  readonly last?: unknown;
-};
-
-function holding<Value>(first: Value, view: (held: Held<Value>) => JSX.Element): Case["view"] {
-  return (controlled, ask) => {
-    const [value, setValue] = createSignal<{ readonly now: Value }>({ now: first });
-    return view({
-      given: () => (controlled ? value().now : undefined),
-      changed: (now) => {
-        setValue({ now });
-        if (controlled) onFlush(ask);
-        else ask();
-      },
-    });
-  };
-}
-
-const press = (target: HTMLElement) => userEvent.click(target);
-const attribute = (name: string) => (target: HTMLElement) => target.getAttribute(name);
 const shownPopover = () => document.querySelector(":popover-open") !== null;
 const valueOf = (target: HTMLElement) => (target as HTMLInputElement).value;
 
@@ -228,6 +206,8 @@ const comboboxOf = (
 
 type HeldSelect = Held<string | null>;
 
+const hiddenValue = () => document.querySelector<HTMLInputElement>('input[type="hidden"]')?.value;
+
 const pressesAnOption: Case["act"] = async (target, round) => {
   await userEvent.click(target);
   const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
@@ -238,6 +218,12 @@ const selectOf = (view: (held: HeldSelect) => JSX.Element): Case => ({
   view: holding<string | null>("a", view),
   act: pressesAnOption,
   state: valueOf,
+});
+
+const multiSelectOf = (view: (held: Held<readonly string[]>) => JSX.Element): Case => ({
+  view: holding<readonly string[]>([], view),
+  act: pressesAnOption,
+  state: hiddenValue,
 });
 
 const virtualized = (held: HeldDropdown) =>
@@ -308,7 +294,7 @@ const pinInputOf = (view: Case["view"]): Case => ({
   },
 });
 
-const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
+const cases: Readonly<Record<ValueHolder, Cases>> = {
   Accordion: {
     "one item": accordionOf(
       holding<string | null>(null, ({ given, changed }) => (
@@ -514,6 +500,27 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       />
     )),
   },
+  FileInput: {
+    alone: {
+      view: holding<File | null>(null, ({ given, changed }) => (
+        <FileInput
+          aria-label="FileInput"
+          data-testid="target"
+          placeholder="None"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        userEvent.upload(
+          target
+            .closest(".osechi-FileInput-root")
+            ?.querySelector('input[type="file"]') as HTMLInputElement,
+          new File(["a"], `${round}.png`),
+        ),
+      state: ({ textContent }) => textContent,
+    },
+  },
   MaskInput: {
     alone: {
       view: holding("", ({ given, changed }) => (
@@ -550,17 +557,6 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       act: (target, round) => userEvent.selectOptions(target, round % 2 === 1 ? "b" : "a"),
       state: valueOf,
-    },
-  },
-  NavLink: {
-    "with nested links": {
-      view: holding(false, ({ given, changed }) => (
-        <NavLink data-testid="target" label="Reports" opened={given()} onChange={changed}>
-          <NavLink href="#monthly" label="Monthly" />
-        </NavLink>
-      )),
-      act: press,
-      state: attribute("aria-expanded"),
     },
   },
   PillsInputField: {
@@ -708,6 +704,22 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       state: (target) => target.querySelector<HTMLInputElement>("input:checked")?.value,
     },
   },
+  SegmentedControl: {
+    alone: {
+      view: holding("a", ({ given, changed }) => (
+        <SegmentedControl
+          aria-label="SegmentedControl"
+          data={["a", "b"]}
+          data-testid="target"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        userEvent.click(target.querySelectorAll<HTMLElement>("label")[round % 2]),
+      state: chosenOf("input:checked").state,
+    },
+  },
   ComboboxPopover: {
     "its value": {
       view: holding<string | null>("a", ({ given, changed }) => (
@@ -720,7 +732,7 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         </ComboboxPopover>
       )),
       act: pressesAnOption,
-      state: () => document.querySelector<HTMLInputElement>('input[type="hidden"]')?.value,
+      state: hiddenValue,
     },
   },
   Cascader: {
@@ -756,6 +768,42 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       const store = createAutocomplete({ value: given, onChange: changed });
       return (
         <Autocomplete aria-label="Autocomplete" data={["a"]} data-testid="target" store={store} />
+      );
+    }),
+  },
+  MultiSelect: {
+    "its values": multiSelectOf(({ given, changed }) => (
+      <MultiSelect
+        aria-label="MultiSelect"
+        data={["a", "b"]}
+        data-testid="target"
+        searchable
+        value={given()}
+        onChange={changed}
+      />
+    )),
+    "its text": typed(({ given, changed }) => (
+      <MultiSelect
+        aria-label="MultiSelect"
+        data={["a"]}
+        data-testid="target"
+        searchable
+        searchValue={given()}
+        onSearchChange={changed}
+      />
+    )),
+  },
+  createMultiSelect: {
+    "its values": multiSelectOf(({ given, changed }) => {
+      const store = createMultiSelect({ value: given, onChange: changed });
+      return (
+        <MultiSelect
+          aria-label="MultiSelect"
+          data={["a", "b"]}
+          data-testid="target"
+          searchable
+          store={store}
+        />
       );
     }),
   },
@@ -940,7 +988,18 @@ const frames = async (count: number) => {
   for (let frame = 0; frame < count; frame += 1) await new Promise(requestAnimationFrame);
 };
 
-const everyCase = Object.entries(cases).flatMap(([name, ways]) =>
+const inTheirOwnFiles = tablesIn<Readonly<Record<string, Cases>>>(
+  "packages/core/tests/shown-value",
+  "ShownValue",
+  import.meta.glob<Readonly<Record<string, Readonly<Record<string, Cases>>>>>(
+    "./shown-value/*.tsx",
+    { eager: true },
+  ),
+);
+
+const everyCase = Object.entries(
+  merged<Cases>([["packages/core/tests/shown-value.browser.test.tsx", cases], ...inTheirOwnFiles]),
+).flatMap(([name, ways]) =>
   Object.entries(ways).flatMap(([way, held]) =>
     [false, true].map((controlled) => ({
       label: `${name}, ${way}, ${controlled ? "held by an app that starts the load with onFlush" : "uncontrolled"}`,

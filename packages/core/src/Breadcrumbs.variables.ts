@@ -1,7 +1,5 @@
 import { defineVariables } from "#/src/variables.ts";
 
-export const leastTarget = 44;
-
 export const breadcrumbsVariables = defineVariables("Breadcrumbs", {
   "bc-separator-margin": { kind: "length", scale: "spacing", responsive: false },
   "bc-target": {

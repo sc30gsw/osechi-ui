@@ -9,7 +9,8 @@ import {
   pressTheLink,
 } from "#/src/breadcrumbs-links.ts";
 import type { Row } from "#/src/breadcrumbs-rows.ts";
-import { breadcrumbsVariables, leastTarget } from "#/src/Breadcrumbs.variables.ts";
+import { leastTarget } from "#/src/breadcrumbs-target.ts";
+import { breadcrumbsVariables } from "#/src/Breadcrumbs.variables.ts";
 import { createOverflowFit } from "#/src/create-overflow-fit.ts";
 import { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
 import { Menu, type MenuProps } from "#/src/menu.tsx";

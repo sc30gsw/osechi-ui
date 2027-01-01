@@ -13,8 +13,9 @@ import {
 import { BreadcrumbsChevron } from "#/src/breadcrumbs-chevron.tsx";
 import { CollapsedPath, type CollapseProps } from "#/src/breadcrumbs-collapsed.tsx";
 import { createRows, type Row } from "#/src/breadcrumbs-rows.ts";
+import { leastTarget } from "#/src/breadcrumbs-target.ts";
 import { BreadcrumbsEllipsis } from "#/src/BreadcrumbsEllipsis.tsx";
-import { breadcrumbsVariables, leastTarget } from "#/src/Breadcrumbs.variables.ts";
+import { breadcrumbsVariables } from "#/src/Breadcrumbs.variables.ts";
 import {
   createParts,
   defaultsOf,

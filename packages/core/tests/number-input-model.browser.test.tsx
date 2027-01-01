@@ -2,7 +2,8 @@ import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
-import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
+import { takeEveryStepAfterReset } from "../../carousel/tests/support/steps-after-reset.ts";
+import { modelGraph, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { stringIn, type TlaValue, type Vars } from "../../../scripts/formal/tla-value.ts";
 
@@ -110,13 +111,16 @@ for (const start of graph.initial) {
     async () => {
       using field = modelledField(start.vars);
       const taken: string[] = [];
-      await takeEveryStep(graph, start, async (edge) => {
-        const after = varsOf(graph, edge.to);
-        taken.push(edge.label);
-        expect(await field.take(edge), taken.slice(-10).join(", ")).toEqual({
-          calls: callsOf(after),
-          shown: after.digits,
-        });
+      await takeEveryStepAfterReset(graph, start, {
+        resets: owner === "refusingApp" ? [] : ["told", "asked", "reached"],
+        take: async (edge) => {
+          const after = varsOf(graph, edge.to);
+          taken.push(edge.label);
+          expect(await field.take(edge), taken.slice(-10).join(", ")).toEqual({
+            calls: callsOf(after),
+            shown: after.digits,
+          });
+        },
       });
       expect(taken.length).toBeGreaterThan(0);
     },

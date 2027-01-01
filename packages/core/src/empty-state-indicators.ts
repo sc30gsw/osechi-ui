@@ -12,16 +12,13 @@ export function asIndicator(rendered: JSX.Element): JSX.Element {
 const isIndicator = (child: unknown) => isRecord(child) && indicators.has(child);
 
 type Arranged = {
-  readonly indicator: JSX.Element;
-  readonly replaced: readonly JSX.Element[];
+  readonly indicators: readonly JSX.Element[];
   readonly rest: readonly JSX.Element[];
 };
 
 export function arranged(children: readonly JSX.Element[]): Arranged {
-  const found = children.filter(isIndicator);
   return {
-    indicator: found.at(-1),
-    replaced: found.slice(0, -1),
+    indicators: children.filter(isIndicator),
     rest: children.filter((child) => !isIndicator(child) && rendersSomething(child)),
   };
 }

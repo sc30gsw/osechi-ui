@@ -170,7 +170,10 @@ const entries: readonly Entry[] = [
     id: "EmptyState.content.icon-over-child",
     says: "icon takes the place of an Indicator among the children, of which the last is drawn, and gives it back when it goes",
     about: "prop icon",
-    fixture: composedOf({ icon: "own" }),
+    fixture: unbuilt("EmptyState", { w: 400, icon: "own" }, [
+      unbuilt("EmptyStateIndicator", {}, "first"),
+      ...composed(),
+    ]),
     assert: ({ all, update }) => {
       expect(textsOf({ all }, indicator), "icon").toEqual(["own"]);
       update({ icon: undefined });

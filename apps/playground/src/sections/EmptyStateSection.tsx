@@ -14,6 +14,7 @@ const setups = {
 function NoTeaLeft(props: EmptyStateProps) {
   return (
     <EmptyState title="No tea left" size="sm" {...props}>
+      <EmptyState.Indicator>🫖</EmptyState.Indicator>
       <EmptyState.Indicator>☕</EmptyState.Indicator>
     </EmptyState>
   );

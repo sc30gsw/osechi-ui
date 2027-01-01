@@ -7,6 +7,7 @@ An `EmptyState` fills the place of a list that has nothing in it, with an icon, 
 - `empty-state-align`: the icon stands over the text, or beside it.
 - `empty-state-background`: a round background, grey or in a colour, stands behind the icon.
 - `empty-state-size`: the icon, the text and the gaps grow together.
+- `empty-state-icon`: `icon` is drawn in place of the two indicators among the children of the second card.
 - `empty-state-action`: pressing the action puts the first order in its place.
 
 ## How to get to it (user POV)

@@ -110,7 +110,7 @@ export type EmptyStateProps = ElementProps<
     icon?: JSX.Element;
     /** Paints a round grey background behind the icon. `variant` paints its own. */
     withIndicatorBackground?: boolean;
-    /** What follows the title and the description, such as `EmptyState.Actions`. An `EmptyState.Indicator` in it is drawn before the text. Put a `Loading` or an `Errored` inside the indicator, not around it, or a page rendered on the server draws it among the text. */
+    /** What follows the title and the description, such as `EmptyState.Actions`. An `EmptyState.Indicator` in it, the last of several, is drawn before the text. Put a `Loading` or an `Errored` inside the indicator, not around it, or a page rendered on the server draws it among the text. */
     children?: JSX.Element;
   },
   EmptyStatePart
@@ -159,15 +159,12 @@ function EmptyStateContent(props: ContentProps) {
   const given = children(() => props.children);
   const placed = createMemo(() => arranged(given.toArray()));
   const hasIcon = () => rendersSomething(icon());
-  const undrawn = () => [
-    ...placed().replaced,
-    ...(hasIcon() && placed().indicator !== undefined ? [placed().indicator] : []),
-  ];
+  const undrawn = () => (hasIcon() ? placed().indicators : placed().indicators.slice(0, -1));
   const hasTitle = () => rendersSomething(title());
   const hasDescription = () => rendersSomething(description());
   return (
     <>
-      <Show when={hasIcon()} fallback={placed().indicator}>
+      <Show when={hasIcon()} fallback={placed().indicators.at(-1)}>
         <EmptyStateIndicator>{icon()}</EmptyStateIndicator>
       </Show>
       <Show when={hasTitle() || hasDescription() || placed().rest.length > 0}>

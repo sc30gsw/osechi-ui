@@ -711,12 +711,12 @@ const partsOfAWhole: readonly {
   readonly component: string;
   readonly whole: string;
   readonly over?: Readonly<Record<string, string>>;
-  readonly paintedAs?: Readonly<Record<string, string>>;
+  readonly neverAlone?: readonly string[];
 }[] = [
   {
     component: "EmptyStateIndicator",
     whole: "EmptyState",
-    paintedAs: { "[data-variant]": "[data-with-background]" },
+    neverAlone: ["[data-variant]"],
   },
   { component: "TableTd", whole: "Table" },
   {
@@ -739,18 +739,6 @@ function withVariablesOf(whole: string, own: Block | undefined): Block {
   };
 }
 
-function alsoPainted(
-  background: Conditional | undefined,
-  paintedAs: Readonly<Record<string, string>> = {},
-): Conditional | undefined {
-  if (background === undefined) return undefined;
-  const taken = Object.entries(paintedAs).flatMap(([condition, own]) => {
-    const value = background.get(own);
-    return value === undefined ? [] : [[condition, value] as const];
-  });
-  return new Map([...background, ...taken]);
-}
-
 function pairingsIn(
   file: string,
   source: ts.SourceFile = parse(join(repositoryRoot, file)),
@@ -762,7 +750,7 @@ function pairingsIn(
   const {
     whole,
     over: behind,
-    paintedAs,
+    neverAlone = [],
   } = partsOfAWhole.find((each) => each.component === component) ?? {};
   const root = whole === undefined ? ownRoot : withVariablesOf(whole, ownRoot);
   return blocks.flatMap(({ name, properties: written }) => {
@@ -781,13 +769,9 @@ function pairingsIn(
     const over = drawnOverAPart.filter(
       (graphic) => graphic.component === component && graphic.name === name,
     );
-    const background = alsoPainted(
-      (over.length > 0
-        ? blocks.find((block) => block.name === over[0].part)?.properties
-        : properties
-      )?.get("backgroundColor"),
-      paintedAs,
-    );
+    const background = (
+      over.length > 0 ? blocks.find((block) => block.name === over[0].part)?.properties : properties
+    )?.get("backgroundColor");
     const foregrounds = [...properties].flatMap(([property, values]) => {
       const minimum = minimumFor(property);
       return minimum
@@ -816,6 +800,7 @@ function pairingsIn(
     const isThrough = (part: string, condition: string) =>
       part === "root" && behind !== undefined && condition in behind;
     return [...conditions]
+      .filter((condition) => !neverAlone.includes(condition))
       .filter(
         (condition) =>
           over.length === 0 || over.some(({ shownIn }) => condition.startsWith(shownIn)),

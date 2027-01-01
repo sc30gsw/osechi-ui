@@ -23,6 +23,11 @@ describe("a list with no orders", () => {
 
     expect(await section.getByRole("heading", { level: 3 }).textContent()).toBe("No orders yet");
 
+    const overridden = section.locator('[class*="Card-root"]').nth(1);
+    await expect
+      .poll(() => overridden.locator('[class*="EmptyState-indicator"]').allTextContents())
+      .toEqual(["🍵"]);
+
     const onTheLeft = { image: "on-the-left", parts: [root, button("Icon on the left")] };
     await caption(browser, component, "押す前：絵が上、文字が下で、中央に並ぶ。", onTheLeft);
     await press("Icon on the left");

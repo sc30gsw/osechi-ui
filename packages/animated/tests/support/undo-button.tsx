@@ -17,7 +17,7 @@ export function clockByHand(): (ms: number) => void {
   };
 }
 
-async function itsFlushesRan(): Promise<void> {
+export async function itsFlushesRan(): Promise<void> {
   await Promise.resolve();
   await Promise.resolve();
   flush();

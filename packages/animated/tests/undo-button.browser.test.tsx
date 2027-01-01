@@ -4,6 +4,7 @@ import { drawn } from "#/tests/support/drawn.ts";
 import {
   clockByHand,
   builtStylesheetLoaded,
+  itsFlushesRan,
   pageVisibility,
   UndoButton,
   undoButton,
@@ -421,7 +422,7 @@ test("a page can give the focus back to a button whose time runs", async () => {
   await undo.press();
   setIsOpen(false);
   flush();
-  await undo.pointerLeaves();
+  await itsFlushesRan();
   passes(60_000);
   expect([undo.calls, undo.isCounting()]).toEqual([["act"], false]);
 });
@@ -498,7 +499,6 @@ test("a hover that comes and goes at once after a sleep does not give the time b
   passes(1000);
   vi.setSystemTime(Date.now() + 60_000);
   undo.button.dispatchEvent(new PointerEvent("pointerenter"));
-  undo.button.dispatchEvent(new PointerEvent("pointerleave"));
   await undo.pointerLeaves();
   passes(1000);
   expect(undo.calls).toEqual(["act", "settle"]);

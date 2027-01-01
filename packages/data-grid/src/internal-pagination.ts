@@ -1,5 +1,7 @@
 import { createEffect, createMemo, untrack } from "solid-js";
+import { selectedCountOf } from "#/src/internal-row-selection.ts";
 import { pageAfterAChange } from "#/src/internal-page-decisions.ts";
+import { filtersThatAreOn } from "#/src/internal-filtering.ts";
 import type { RowData, TableOptions } from "#/src/internal-table-core.ts";
 import type {
   DataGridFeatures,
@@ -75,6 +77,7 @@ export function followPages<Data extends RowData>(
     () =>
       followed.isPaged() && {
         data: table.options.data,
+        ...filtersThatAreOn(table),
         page: table.atoms.pagination.get().pageIndex,
         pageCount: table.getPageCount(),
         pageSize: options.pageSize === undefined ? undefined : atLeastOneRow(options.pageSize),
@@ -83,9 +86,12 @@ export function followPages<Data extends RowData>(
     (now, before) => {
       if (!now) return;
       untrack(() => {
-        const { data, page, pageCount, pageSize, sorting } = now;
+        const { columnFilters, data, globalFilter, page, pageCount, pageSize, sorting } = now;
         const isTurnedOn = before === false && !isHeld();
         const isChanged = !!before && (data !== before.data || sorting !== before.sorting);
+        const isSearched =
+          !!before &&
+          (columnFilters !== before.columnFilters || globalFilter !== before.globalFilter);
         const isReordered = isChanged && data !== before.data && followed.holdsReordered();
         const isResized =
           before !== undefined &&
@@ -96,7 +102,7 @@ export function followPages<Data extends RowData>(
         if (isResized) table.setPageSize(pageSize);
         const next = pageAfterAChange(page, {
           pageCount: isResized ? anyNumberOfPages : pageCount,
-          startsAgain: isTurnedOn || (isChanged && !isReordered && startsAgain()),
+          startsAgain: isTurnedOn || (((isChanged && !isReordered) || isSearched) && startsAgain()),
         });
         if (next !== page) table.setPageIndex(next);
       });
@@ -108,12 +114,12 @@ export function rowCountsOf<Data extends RowData>(
   table: DataGridTable<Data>,
   options: DataGridOptions<Data>,
 ): DataGridRowCounts {
-  const total = () =>
-    options.manualPagination ? (options.rowCount ?? null) : table.getCoreRowModel().flatRows.length;
+  const countOf = (rows: () => { readonly flatRows: readonly unknown[] }) =>
+    options.manualPagination ? (options.rowCount ?? null) : rows().flatRows.length;
   return {
-    total: total(),
-    filtered: total(),
-    selected: Object.values(table.atoms.rowSelection.get()).filter(Boolean).length,
+    total: countOf(table.getCoreRowModel),
+    filtered: countOf(table.getFilteredRowModel),
+    selected: selectedCountOf(table),
     loaded: table.options.data.length,
   };
 }

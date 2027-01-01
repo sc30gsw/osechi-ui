@@ -15,10 +15,12 @@ import {
   OsechiProvider,
   type OsechiProviderProps,
   type OsechiTheme,
+  Paper,
   px,
   rem,
   SimpleGrid,
   Text,
+  TextInput,
   useTheme,
 } from "@osechi/core";
 import { createEffect, createSignal, For, Show } from "solid-js";
@@ -154,6 +156,36 @@ export const ThemeColours: Story = {
     });
     await expect(button("Dusk 9")).toHaveStyle({ backgroundColor: "rgb(59, 42, 128)" });
     await expect(button("Dusk 9 without autoContrast")).toHaveStyle({ color: themedText.white });
+  },
+};
+
+const ownSurfaces = { page: "rgb(255, 243, 220)", panel: "rgb(255, 250, 240)" };
+
+export const ThemeSurfaces: Story = {
+  args: {
+    theme: createTheme({
+      surfaces: {
+        light: { ...ownSurfaces, input: "#e6f5ea" },
+        dark: { page: "#1b1410", panel: "#2b211a", input: "#17301f" },
+      },
+    }),
+  },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <Box data-osechi-color-scheme="light" bg="surface-page" p="md" data-testid="page">
+        <Paper p="md">
+          <TextInput label="Dish" />
+        </Paper>
+      </Box>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const page = canvas.getByTestId("page");
+    await expect(page).toHaveStyle({ backgroundColor: ownSurfaces.page });
+    await expect(page.firstElementChild).toHaveStyle({ backgroundColor: ownSurfaces.panel });
+    await expect(canvas.getByRole("textbox")).toHaveStyle({
+      backgroundColor: "rgb(230, 245, 234)",
+    });
   },
 };
 

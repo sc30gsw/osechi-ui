@@ -4,7 +4,12 @@ import { storySpec } from "#/scripts/fails-first.ts";
 import { everyRunReads, reachOf, workspaceAt } from "#/scripts/apps-reached.ts";
 import { globsIn, importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
 import { modelFilePatterns } from "#/scripts/formal-verification.ts";
-import { opensThePage, runsThePlayground, sectionReachOf } from "#/scripts/section-reach.ts";
+import {
+  onlyGainsExports,
+  opensThePage,
+  runsThePlayground,
+  sectionReachOf,
+} from "#/scripts/section-reach.ts";
 import { sharedPropTypes } from "#/scripts/component-props.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { gitRun } from "#/scripts/git.ts";
@@ -565,6 +570,9 @@ function reachedByBuild(
   });
 }
 
+const ofOnePart =
+  /^(?:apps\/configurator\/scenes\/[A-Z]\w*\.tsx|tests\/support\/contrast-exceptions\/[A-Z]\w*\.ts)$/;
+const contrastExceptions = /^tests\/support\/contrast-exceptions\//;
 const gainsOnly = new Set(["package.json", "pnpm-lock.yaml"]);
 
 function losesLines(root: string, base: string, file: string): boolean {
@@ -612,6 +620,13 @@ function readByEveryTestIn(root: string, base: string, changed: readonly string[
   );
 }
 
+function isOfANewPart(root: string, base: string, file: string): boolean {
+  return (
+    ofOnePart.test(file) &&
+    gitRun(["cat-file", "-e", `${base}:${file}`], { cwd: root }).status !== 0
+  );
+}
+
 function testsAt(root: string): string[] {
   return globSync(testFiles, {
     cwd: root,
@@ -629,7 +644,12 @@ export function unreachedIn(
     readByAll.includes(file) ||
     libraryEntry.test(file) ||
     (isCase(file) && !existsSync(join(root, file)));
-  if (changed.some(isReadByAll)) return [];
+  const reaching = changed.filter(
+    (file) =>
+      !(libraryEntry.test(file) && onlyGainsExports(root, base, file)) &&
+      !(contrastExceptions.test(file) && isOfANewPart(root, base, file)),
+  );
+  if (reaching.some(isReadByAll)) return [];
   const graph = importGraphOf(root, base, changed);
   const graphWithTypes = importGraphOf(root, base, changed, "and of types");
   const cases = globSync(caseFiles, { cwd: root }).map(posix);
@@ -643,7 +663,7 @@ export function unreachedIn(
       cases,
       playedByComponent,
     },
-    changed,
+    reaching,
   );
 }
 
@@ -664,7 +684,7 @@ export function factsOf(root: string, base: string, changed: readonly string[]):
     declaresSharedProps: graphWithTypes.closureOf(sharedProps),
     readByEveryStory: storybookSetup
       .flatMap((file) => [...graph.closureOf(file)])
-      .filter((file) => !librarySource.test(file)),
+      .filter((file) => !librarySource.test(file) && !isOfANewPart(root, base, file)),
     vitest: new Map(
       others.map((file) => [
         file,

@@ -4,8 +4,8 @@ import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { parse } from "yaml";
 import { besideModel, type ChartSetup, modelOfChart } from "#/scripts/formal/chart.ts";
-import { checkedGraph, typeScriptModelSuffix } from "#/scripts/formal/tlc.ts";
-import { edgesFrom, type GraphEdge, type StateGraph } from "#/scripts/formal/state-graph.ts";
+import { checkedGraph } from "#/scripts/formal/tlc.ts";
+import { edgesFrom, type StateGraph } from "#/scripts/formal/state-graph.ts";
 import { tlaText, type TlaValue, type Vars, varsMatch } from "#/scripts/formal/tla-value.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 import * as controlled from "#/formal/tabs/ControlledTabs.view.ts";
@@ -93,11 +93,7 @@ function asThePluginGives(value: TlaValue): unknown {
   return value;
 }
 
-function nameForTheView(model: string, { action, label }: GraphEdge): string {
-  return model.endsWith(typeScriptModelSuffix) ? action : label;
-}
-
-function chartStepsOf(model: string, graph: StateGraph, setup: ChartSetup): ChartStep[] {
+function chartStepsOf(graph: StateGraph, setup: ChartSetup): ChartStep[] {
   const out = edgesFrom(graph);
   const reached = new Set(
     [...graph.states.values()]
@@ -110,7 +106,7 @@ function chartStepsOf(model: string, graph: StateGraph, setup: ChartSetup): Char
   for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
     for (const edge of out.get(id) ?? []) {
       const { from, to } = edge;
-      steps.push({ label: nameForTheView(model, edge), from: varsOf(from), to: varsOf(to) });
+      steps.push({ label: edge.action, from: varsOf(from), to: varsOf(to) });
       if (!reached.has(to)) {
         reached.add(to);
         pending.push(to);
@@ -138,7 +134,7 @@ async function chartStepsOfModel(model: string): Promise<ChartStep[]> {
   const loaded: { setup: ChartSetup } = await import(
     pathToFileURL(join(repositoryRoot, besideModel(model, ".chart.ts"))).href
   );
-  return chartStepsOf(model, await checkedGraph(model), loaded.setup);
+  return chartStepsOf(await checkedGraph(model), loaded.setup);
 }
 
 test.each(chartModels)(
@@ -211,8 +207,8 @@ test.each(chartModels)(
   },
 );
 
-test.each(chartModels.filter((model) => model.endsWith(typeScriptModelSuffix)))(
-  "the view of %s gives each state as words or a path of words, because the tool that draws a model in TypeScript takes no regions",
+test.each(chartModels)(
+  "the view of %s gives each state as words or a path of words, because the tool that draws a model takes no regions",
   async (model) => {
     const view: { state: (vars: unknown) => unknown } = await import(
       pathToFileURL(join(repositoryRoot, besideModel(model, ".view.ts"))).href

@@ -2,7 +2,7 @@ import type { LintSettings } from "#/scripts/lint/settings.ts";
 import { kernelModules } from "#/scripts/formal-verification.ts";
 
 const kernelStaysPure =
-  "A formal kernel answers only from its arguments, as its TLA+ model does. Pass in what it reads, a time as a number.";
+  "A formal kernel answers only from its arguments, as its model does. Pass in what it reads, a time as a number.";
 const globalsNoKernelReads = ["Date", "globalThis"].map((name) => ({
   name,
   message: kernelStaysPure,

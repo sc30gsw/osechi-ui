@@ -1,7 +1,6 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
-  copyFileSync,
   createReadStream,
   existsSync,
   mkdirSync,
@@ -22,14 +21,11 @@ import { parseStateGraph, type StateGraph } from "#/scripts/formal/state-graph.t
 import { importClosure } from "#/scripts/import-closure.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 
-export const typeScriptModelSuffix = ".tla.ts";
+export const modelSuffix = ".tla.ts";
 
 const require = createRequire(import.meta.url);
 const checkerPackage: { version: string; bin: { tla: string } } = require("tla/package.json");
-export const checkerCommand = join(
-  dirname(require.resolve("tla/package.json")),
-  checkerPackage.bin.tla,
-);
+const checkerCommand = join(dirname(require.resolve("tla/package.json")), checkerPackage.bin.tla);
 
 export type TlcRun = {
   spec: string;
@@ -43,8 +39,6 @@ export type TlcRun = {
 type RunOptions = {
   keepGraph?: boolean;
   mayIdle?: boolean;
-  config?: string;
-  source?: string;
   root?: string;
   timeoutMs?: number;
 };
@@ -55,8 +49,6 @@ const checkOptions = ["-workers", "1", "-noTE"];
 const dumpOptions = ["-dump", "dot,actionlabels"];
 const throwsBreak = "-strictThrows";
 const namesEachAction = ["-coverage", "1", "-simulate", "num=1", "-depth", "1"];
-const givenConfigName = "check.cfg";
-const stagedFile = /\.(?:tla|cfg)$/;
 const passed = "Model checking completed. No error has been found.";
 const counts = /([\d,]+) states generated, ([\d,]+) distinct states found/;
 const brokenRule =
@@ -69,7 +61,6 @@ const leadsToAsUncalledFunction = "$1() => Array.of(";
 const neverCalled = /^tla-ts calls no .+$/m;
 const coveredAction = /^<(\w+) line [^>]+>: \d+:\d+$/gm;
 const startOfTheStates = "Init";
-const deadlocked = /^Error: Deadlock reached\./m;
 const tooltip = ',tooltip="';
 const errorLine = /^Error: .*$/m;
 
@@ -94,39 +85,10 @@ function numberOf(text: string): number {
   return Number(text.replaceAll(",", ""));
 }
 
-export function rulesOf(config: string, section: "INVARIANTS" | "PROPERTIES"): string[] {
-  const lines = config.split("\n");
-  const start = lines.findIndex((line) => line.trim() === section);
-  if (start === -1) return [];
-  const end = lines.findIndex((line, index) => index > start && /^\S/.test(line));
-  return lines
-    .slice(start + 1, end === -1 ? undefined : end)
-    .map((line) => line.trim())
-    .filter((line) => line !== "");
-}
-
-function configBeside(module: string): string {
-  return module.replace(/\.tla$/, ".cfg");
-}
-
-function stageIn(scratch: string, spec: string, options: RunOptions): string {
-  const folder = dirname(join(options.root ?? repositoryRoot, spec));
-  for (const file of readdirSync(folder)) {
-    if (stagedFile.test(file)) copyFileSync(join(folder, file), join(scratch, file));
-  }
-  const module = basename(spec);
-  if (options.source !== undefined) writeFileSync(join(scratch, module), options.source);
-  if (options.config === undefined) return configBeside(module);
-  writeFileSync(join(scratch, givenConfigName), options.config);
-  return givenConfigName;
-}
-
 function brokenRuleIn(stdout: string): string | undefined {
-  const name = [brokenRule, brokenTemporal, brokenInAStep, engineThrows]
+  return [brokenRule, brokenTemporal, brokenInAStep, engineThrows]
     .map((broken) => broken.exec(stdout)?.[1])
     .find((found) => found !== undefined);
-  if (name !== undefined) return name;
-  return deadlocked.test(stdout) ? "deadlock" : undefined;
 }
 
 function countsIn(stdout: string): { generated: number; distinct: number } {
@@ -136,28 +98,8 @@ function countsIn(stdout: string): { generated: number; distinct: number } {
 
 type CheckerRun = { input: readonly string[]; dumpFile: string; cwd: string };
 
-function isTypeScriptModel(spec: string): boolean {
-  return spec.endsWith(typeScriptModelSuffix);
-}
-
-function tlaRunOf(scratch: string, spec: string, options: RunOptions): CheckerRun {
-  const config = stageIn(scratch, spec, options);
-  const module = basename(spec);
-  return {
-    input: ["-config", config, module],
-    dumpFile: tlaDumpFileOf(scratch, module),
-    cwd: scratch,
-  };
-}
-
-function typeScriptRunOf(spec: string, options: RunOptions): CheckerRun {
-  if (options.source !== undefined || options.config !== undefined) {
-    throw new Error(
-      `${spec} is checked where it is, because it imports the code it checks. Edit the file instead of giving a source or a config.`,
-    );
-  }
-  const cwd = options.root ?? repositoryRoot;
-  return { input: [throwsBreak, spec], dumpFile: typeScriptDumpFileOf(cwd, spec), cwd };
+function checkerRunOf(spec: string, { root = repositoryRoot }: RunOptions): CheckerRun {
+  return { input: [throwsBreak, spec], dumpFile: dumpFileOf(root, spec), cwd: root };
 }
 
 export function treeWith(root: string, file: string, source: string): string {
@@ -188,8 +130,7 @@ async function collectedRun(
   const check = (folder: string, args: readonly string[]) =>
     collect([...checkOptions, "-metadir", join(scratch, folder), ...args], cwd, timeoutMs);
   const dump = keepGraph ? [...dumpOptions, graphFile] : [];
-  const tree =
-    keepGraph && isTypeScriptModel(spec) ? treeWithoutLeadsToRules(cwd, spec) : undefined;
+  const tree = keepGraph ? treeWithoutLeadsToRules(cwd, spec) : undefined;
   if (tree === undefined) return check("states", [...dump, ...input]);
   try {
     const runs = await Promise.allSettled([
@@ -244,9 +185,7 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
   mkdirSync(formalScratchRoot, { recursive: true });
   const scratch = mkdtempSync(join(formalScratchRoot, "tlc-"));
   try {
-    const run = isTypeScriptModel(spec)
-      ? typeScriptRunOf(spec, options)
-      : tlaRunOf(scratch, spec, options);
+    const run = checkerRunOf(spec, options);
     const graphFile = join(scratch, "graph.dot");
     const { stdout, stderr } = await collectedRun(spec, run, scratch, graphFile, options);
     const output = `${stdout}${stderr}`.replaceAll(scratch, "<scratch>");
@@ -261,9 +200,7 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
         ? parseStateGraph(await dropTooltips(graphFile))
         : undefined;
     const idle =
-      graph === undefined || options.mayIdle || !isTypeScriptModel(spec)
-        ? []
-        : await idleActionsOf(spec, graph, run, scratch);
+      graph === undefined || options.mayIdle ? [] : await idleActionsOf(spec, graph, run, scratch);
     if (idle.length > 0) {
       throw new Error(
         `${spec} never takes ${idle.join(" or ")}, so no rule checks it. Give it a state in which it takes a step, or delete it.`,
@@ -273,7 +210,7 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
       graph?.states.size === countsIn(stdout).distinct &&
       graph.states.size > 0 &&
       !options.mayIdle &&
-      (!isTypeScriptModel(spec) || run.dumpFile === typeScriptDumpFileOf(run.cwd, spec))
+      run.dumpFile === dumpFileOf(run.cwd, spec)
     ) {
       mkdirSync(dirname(run.dumpFile), { recursive: true });
       renameSync(graphFile, run.dumpFile);
@@ -284,7 +221,11 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
   }
 }
 
-function dumpFileFor(module: string, files: readonly (readonly [string, string])[]): string {
+function dumpFileOf(root: string, spec: string): string {
+  const files = importClosure([join(root, spec)]).map((file) => [
+    relative(root, file),
+    readFileSync(file, "utf8"),
+  ]);
   const key = createHash("sha256")
     .update(
       JSON.stringify([
@@ -295,7 +236,7 @@ function dumpFileFor(module: string, files: readonly (readonly [string, string])
         dumpOptions,
         leadsToRule.source,
         leadsToAsUncalledFunction,
-        module,
+        spec,
         files,
       ]),
     )
@@ -303,28 +244,11 @@ function dumpFileFor(module: string, files: readonly (readonly [string, string])
   return join(formalScratchRoot, "graphs", `${key}.dot`);
 }
 
-function typeScriptDumpFileOf(root: string, spec: string): string {
-  const files = importClosure([join(root, spec)]).map(
-    (file) => [relative(root, file), readFileSync(file, "utf8")] as const,
-  );
-  return dumpFileFor(spec, files);
-}
-
-function tlaDumpFileOf(folder: string, module: string): string {
-  const staged = readdirSync(folder)
-    .filter((file) => stagedFile.test(file))
-    .sort()
-    .map((file) => [file, readFileSync(join(folder, file), "utf8")] as const);
-  return dumpFileFor(module, staged);
-}
-
 export async function checkedGraph(
   spec: string,
   { root = repositoryRoot }: { root?: string } = {},
 ): Promise<StateGraph> {
-  const dumpFile = isTypeScriptModel(spec)
-    ? typeScriptDumpFileOf(root, spec)
-    : tlaDumpFileOf(dirname(join(root, spec)), basename(spec));
+  const dumpFile = dumpFileOf(root, spec);
   if (existsSync(dumpFile)) return parseStateGraph(readFileSync(dumpFile, "utf8"));
   const run = await runTlc(spec, { keepGraph: true, root });
   if (run.rule !== undefined) {

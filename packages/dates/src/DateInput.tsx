@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { Input, InputBase, Popover } from "@osechi/core";
 import {
+  answerEscape,
   callHandler,
   createParts,
   defaultsOf,
@@ -141,6 +142,8 @@ export function DateInput(rawProps: DateInputProps): JSX.Element {
   );
   const controller = () => props.controller ?? ownController;
   const isOff = () => Boolean(props.disabled || props.readOnly);
+  const isShown = () =>
+    controller().isDropdownOpened() && !isOff() && !props.popoverProps?.disabled;
   const canEmpty = () => Boolean(props.allowDeselect || props.clearable);
   const { value, typed, take } = createDateInputValue(props, canEmpty, controller);
   const registered: RegisteredPickerInput = {
@@ -246,7 +249,10 @@ export function DateInput(rawProps: DateInputProps): JSX.Element {
             }}
             onKeyDown={(event) => {
               const closes = props.popoverProps?.closeOnEscape !== false;
-              if (event.key === "Escape" && closes) take({ kind: "dismiss" });
+              if (event.key === "Escape" && closes) {
+                if (isShown()) answerEscape(event);
+                take({ kind: "dismiss" });
+              }
               callHandler(props.onKeyDown, event);
             }}
           />

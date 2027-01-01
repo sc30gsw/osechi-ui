@@ -6,7 +6,7 @@ import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
-const { createDateInput, DateInput } = await builtLibraries<LibraryExports>();
+const { createDateInput, DateInput, Modal } = await builtLibraries<LibraryExports>();
 
 const sheets = ["../dist/styles.css", "../../dates/dist/styles.css"].map((path) => {
   const sheet = document.createElement("link");
@@ -313,4 +313,25 @@ test("the presets are one tab stop, where the days and the arrows are none", asy
     .filter((button) => button.tabIndex === 0)
     .map((button) => button.textContent);
   expect(stops).toEqual(["Summer"]);
+});
+
+test("in a Modal, the Escape that closes the calendar leaves the Modal open, and the next one closes it", async () => {
+  const asked: string[] = [];
+  using page = mounted(() => (
+    <Modal
+      opened
+      onClose={() => asked.push("close")}
+      withinPortal={false}
+      transitionProps={{ duration: 0 }}
+    >
+      <DateInput aria-label="Visit" />
+    </Modal>
+  ));
+  await userEvent.click(page.input());
+  await expect.poll(page.dropdown).not.toBeNull();
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(page.dropdown).toBeNull();
+  expect(asked).toEqual([]);
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(() => asked).toEqual(["close"]);
 });

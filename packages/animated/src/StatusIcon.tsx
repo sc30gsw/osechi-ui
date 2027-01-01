@@ -76,7 +76,7 @@ const styles = stylex.create({
     transitionDuration: {
       default: `${fade}, 0s, ${fade}`,
       "[data-shown]": `${fade}, ${move}, ${fade}`,
-      "[data-closing]": `0s, ${move}, ${fade}`,
+      "[data-closing]:not([data-shown])": `0s, ${move}, ${fade}`,
     },
     transitionProperty: {
       default: "stroke-opacity, stroke-dasharray, stroke",
@@ -93,8 +93,8 @@ const styles = stylex.create({
   symbol: {
     stroke: {
       default: color,
-      "[data-on-disc]": { default: colorOnTheDisc, [forcedColors]: "Canvas" },
-      [forcedColors]: "CanvasText",
+      "[data-on-disc]": colorOnTheDisc,
+      [forcedColors]: { default: "CanvasText", "[data-on-disc]": "Canvas" },
     },
     transitionDelay: {
       default: `0s, ${fade}, 0s`,

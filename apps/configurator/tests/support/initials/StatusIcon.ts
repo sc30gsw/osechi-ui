@@ -1,1 +1,1 @@
-export const StatusIcon = { status: "done", label: "Upload done" };
+export const StatusIcon = { status: "running", label: "Upload", size: "xl" };

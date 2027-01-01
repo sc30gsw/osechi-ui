@@ -4,17 +4,17 @@ export function Demo(props: MenubarMenuProps) {
   return (
     <Menubar aria-label="Document">
       <Menubar.Menu {...props}>
-        <Menubar.Target>File</Menubar.Target>
+        <Menubar.Target>Window</Menubar.Target>
         <Menubar.Dropdown>
-          <Menu.Item>New</Menu.Item>
-          <Menu.Item>Open</Menu.Item>
+          <Menu.Item>Minimize</Menu.Item>
+          <Menu.Item>Full screen</Menu.Item>
         </Menubar.Dropdown>
       </Menubar.Menu>
       <Menubar.Menu>
-        <Menubar.Target>Edit</Menubar.Target>
+        <Menubar.Target>Go</Menubar.Target>
         <Menubar.Dropdown>
-          <Menu.Item>Undo</Menu.Item>
-          <Menu.Item>Redo</Menu.Item>
+          <Menu.Item>Back</Menu.Item>
+          <Menu.Item>Forward</Menu.Item>
         </Menubar.Dropdown>
       </Menubar.Menu>
     </Menubar>

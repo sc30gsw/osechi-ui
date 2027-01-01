@@ -4,17 +4,17 @@ export function Demo(props: MenubarDropdownProps) {
   return (
     <Menubar aria-label="Document" defaultOpenIndex={0}>
       <Menubar.Menu>
-        <Menubar.Target>File</Menubar.Target>
+        <Menubar.Target>Insert</Menubar.Target>
         <Menubar.Dropdown {...props}>
-          <Menu.Item>New</Menu.Item>
-          <Menu.Item>Open</Menu.Item>
+          <Menu.Item>Picture</Menu.Item>
+          <Menu.Item>Table</Menu.Item>
         </Menubar.Dropdown>
       </Menubar.Menu>
       <Menubar.Menu>
-        <Menubar.Target>Edit</Menubar.Target>
+        <Menubar.Target>Format</Menubar.Target>
         <Menubar.Dropdown>
-          <Menu.Item>Undo</Menu.Item>
-          <Menu.Item>Redo</Menu.Item>
+          <Menu.Item>Bold</Menu.Item>
+          <Menu.Item>Italic</Menu.Item>
         </Menubar.Dropdown>
       </Menubar.Menu>
     </Menubar>

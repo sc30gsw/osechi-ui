@@ -37,12 +37,27 @@ const state = () => ({
   active: stop,
 });
 
-const follow = (answer: MenubarAnswer, grants: boolean) => {
-  const was = open;
-  const reached = answer.focus?.menu as Menu | undefined;
-  if (reached !== undefined && !isOff(reached) && answer.active !== reached) {
+const checkTabStop = ({ active, focus }: MenubarAnswer) => {
+  const reached = focus?.menu as Menu | undefined;
+  if (reached !== undefined && !isOff(reached) && active !== reached) {
     throw new Error("theTabStopGoesWithTheFocus");
   }
+};
+
+const landOn = (focus: MenubarAnswer["focus"]) => {
+  if (focus !== undefined && focus.on === "target") {
+    place = "target";
+    focused = focus.menu as Menu;
+  } else if (focus !== undefined && open === focus.menu) {
+    place = "item";
+    focused = focus.menu as Menu;
+  }
+  if (place === "item" && open !== focused) place = "target";
+};
+
+const follow = (answer: MenubarAnswer, grants: boolean) => {
+  const was = open;
+  checkTabStop(answer);
   const opens = (answer.open ?? -1) as -1 | Menu;
   const takes = !owned || grants || opens === open;
   open = takes ? opens : open;
@@ -52,15 +67,7 @@ const follow = (answer: MenubarAnswer, grants: boolean) => {
     open: open === -1 ? null : open,
     active: answer.active,
   }) as Menu;
-  const focus = answer.focus;
-  if (focus !== undefined && focus.on === "target") {
-    place = "target";
-    focused = focus.menu as Menu;
-  } else if (focus !== undefined && open === focus.menu) {
-    place = "item";
-    focused = focus.menu as Menu;
-  }
-  if (place === "item" && open !== focused) place = "target";
+  landOn(answer.focus);
   if (owned && !grants && open !== was) throw new Error("onlyItsAppMovesAnOwnedMenu");
 };
 
@@ -119,6 +126,10 @@ export const delayEnds = (grants: boolean) => {
   follow(open === -1 ? state() : menubarDismissal(open, state(), inside), grants);
 };
 
+const isArrow = (key: Key) => key === "ArrowLeft" || key === "ArrowRight";
+const closes = (key: Key) => key === "Escape" || key === "Tab";
+const moves = (key: Key) => isArrow(key) || key === "Home" || key === "End";
+
 const checkMove = (key: Key, from: Menu, was: -1 | Menu) => {
   if (isOff(focused)) throw new Error("aKeyPassesOverADisabledMenu");
   if (key === "Home" && menus.some((menu) => menu < focused && !isOff(menu))) {
@@ -127,10 +138,9 @@ const checkMove = (key: Key, from: Menu, was: -1 | Menu) => {
   if (key === "End" && menus.some((menu) => menu > focused && !isOff(menu))) {
     throw new Error("endGoesToTheLastMenu");
   }
-  const isArrow = key === "ArrowLeft" || key === "ArrowRight";
-  if (isArrow && loop && focused === from) throw new Error("anArrowGoesRoundWithLoop");
+  if (isArrow(key) && loop && focused === from) throw new Error("anArrowGoesRoundWithLoop");
   const wrapped = key === "ArrowRight" ? focused < from : focused > from;
-  if (isArrow && !loop && wrapped) throw new Error("anArrowStopsAtTheEndWithoutLoop");
+  if (isArrow(key) && !loop && wrapped) throw new Error("anArrowStopsAtTheEndWithoutLoop");
   if (was === -1 && open !== -1) throw new Error("aMoveOpensNothingByItself");
   if (was !== -1 && !owned && open !== focused) throw new Error("anOpenMenuFollowsTheFocus");
 };
@@ -166,26 +176,27 @@ const checkClosing = ({ open: opens, focus }: MenubarAnswer) => {
   }
 };
 
+const checkAnswer = (key: Key, answer: MenubarAnswer & { readonly prevents: boolean }) => {
+  checkOpenedToStay(open, answer);
+  if (key === "Tab" && answer.prevents) throw new Error("tabLeavesTheMenubar");
+  if (moves(key) && !answer.prevents) throw new Error("aKeyThatMovesNeverScrolls");
+  if (key === "ArrowDown" || key === "ArrowUp") checkEntry(key, answer);
+  if (place === "item" && isArrow(key)) checkArrowInAMenu(answer);
+  if (closes(key)) checkClosing(answer);
+};
+
 export const pressKey = (key: Key, grants: boolean) => {
   if (place === "nowhere" || isOff(focused) || (!owned && !grants)) return;
-  const isArrow = key === "ArrowLeft" || key === "ArrowRight";
-  const closes = key === "Escape" || key === "Tab";
-  if (place === "item" && !isArrow && !closes) return;
+  if (place === "item" && !isArrow(key) && !closes(key)) return;
   const from = focused;
   const was = open;
   const isRefused = place === "item" && owned && !grants;
-  const moves = isArrow || key === "Home" || key === "End";
   leaves = false;
   const answer = answerTo(key);
-  checkOpenedToStay(was, answer);
-  if (key === "Tab" && answer.prevents) throw new Error("tabLeavesTheMenubar");
-  if (moves && !answer.prevents) throw new Error("aKeyThatMovesNeverScrolls");
-  if (key === "ArrowDown" || key === "ArrowUp") checkEntry(key, answer);
-  if (place === "item" && isArrow) checkArrowInAMenu(answer);
-  if (closes) checkClosing(answer);
+  checkAnswer(key, answer);
   follow(answer, grants);
-  if (moves && !isRefused) checkMove(key, from, was);
-  if (closes && focused !== from) throw new Error("escapeAndTabStayOnTheMenu");
+  if (moves(key) && !isRefused) checkMove(key, from, was);
+  if (closes(key) && focused !== from) throw new Error("escapeAndTabStayOnTheMenu");
 };
 
 export const blur = () => {

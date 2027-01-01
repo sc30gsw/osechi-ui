@@ -79,10 +79,14 @@ export const Composed: Story = {
       <EmptyState.Indicator>☕</EmptyState.Indicator>
       <EmptyState.Title order={3}>No tea left</EmptyState.Title>
       <EmptyState.Description>The next box comes on Monday.</EmptyState.Description>
+      <EmptyState.Actions>
+        <Button>Remind me</Button>
+      </EmptyState.Actions>
     </EmptyState>
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { level: 3 })).toHaveTextContent("No tea left");
+    await expect(canvas.getByRole("button", { name: "Remind me" })).toBeVisible();
   },
 };
 

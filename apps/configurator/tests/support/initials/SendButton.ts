@@ -1,5 +1,6 @@
 export const SendButton = {
-  pendingLabel: "Sending",
+  children: "Send",
   doneLabel: "Sent",
   failedLabel: "Not sent",
+  pendingLabel: "Sending",
 };

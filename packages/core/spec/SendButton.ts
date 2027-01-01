@@ -1,4 +1,5 @@
 import { expect, vi } from "vite-plus/test";
+import { handedOnEntriesOf } from "#/spec/button-members.ts";
 import { atRest, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type {
   FunctionEntry,
@@ -109,6 +110,7 @@ const inAForm = (root: HTMLElement) => {
 
 const sendEntries: SendButtonEntry[] = [
   {
+    id: "SendButton.onSend.pending-then-done",
     says: "a press calls onSend at once and only once, and the button is pending, busy and takes no press until its promise settles; then it is done for 2000 ms",
     about: "prop onSend",
     fixture: button(),
@@ -140,6 +142,7 @@ const sendEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.onSend.least-pending",
     says: "sending that ends at once still shows as pending for 300 ms",
     about: "prop onSend",
     fixture: button(),
@@ -154,6 +157,7 @@ const sendEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.failedLabel.until-the-next-try",
     says: "an error that onSend throws, or that its promise is refused with, reaches onError, and failedLabel stays until a press tries again",
     about: "prop failedLabel",
     fixture: button(),
@@ -184,6 +188,41 @@ const sendEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.onError.without",
+    says: "without onError the page reports the error",
+    about: "prop onError",
+    fixture: button({ onSend: () => Promise.reject(new Error("refused")) }),
+    assert: async ({ root }) => {
+      const raised: string[] = [];
+      const hear = (event: ErrorEvent) => {
+        event.preventDefault();
+        raised.push(event.message);
+      };
+      window.addEventListener("error", hear);
+      try {
+        await withHands(root, async ({ press, pass }) => {
+          await press();
+          await pass(300);
+        });
+      } finally {
+        window.removeEventListener("error", hear);
+      }
+      expect(raised).toEqual([expect.stringContaining("refused")]);
+    },
+    status: "holds",
+  },
+  {
+    id: "SendButton.children.label",
+    says: "children is the label at rest, and the name",
+    about: "prop children",
+    fixture: button(),
+    assert: ({ root }) => {
+      expect(root.innerText.trim()).toBe(label);
+    },
+    status: "holds",
+  },
+  {
+    id: "SendButton.pendingLabel.read-once",
     says: "each label names the button in its turn, and is read out once",
     about: "prop pendingLabel",
     fixture: button(),
@@ -203,6 +242,7 @@ const sendEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.icon.not-read-out",
     says: "an icon that holds text is not read out with the label",
     about: "prop icon",
     fixture: button({ icon: () => "★" }),
@@ -217,6 +257,7 @@ const sendEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.doneLabel.empty",
     says: "a status whose label says nothing leaves the button the name it had",
     about: "prop doneLabel",
     fixture: button({ doneLabel: "", failedLabel: undefined, pendingLabel: "" }),
@@ -233,6 +274,7 @@ const sendEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.resetAfter.infinity",
     says: "resetAfter Infinity keeps the button done",
     about: "prop resetAfter",
     fixture: button({ resetAfter: Infinity }),
@@ -245,6 +287,7 @@ const sendEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.status.held-by-the-app",
     says: "where the app holds status, the button shows it, and the promise of onSend moves nothing",
     about: "prop status",
     fixture: button({ status: "idle" }),
@@ -263,6 +306,7 @@ const sendEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.type.submit",
     says: "with type submit a press sends the form once, and not again while the app says that it is pending or done",
     about: "prop type",
     fixture: button({ type: "submit", status: "idle", onSend: undefined }),
@@ -282,6 +326,7 @@ const sendEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.type.button",
     says: "without type it does not send a form",
     about: "prop type",
     fixture: button(),
@@ -294,6 +339,7 @@ const sendEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.onSend.keeps-the-focus",
     says: "a press of the pointer leaves the focus in a text field that has it, and takes it from anything else",
     about: "prop onSend",
     fixture: button(),
@@ -314,6 +360,7 @@ const sendEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.onSend.held-enter",
     says: "the repeats of Enter that is held down press nothing",
     about: "prop onSend",
     fixture: button(),
@@ -327,6 +374,7 @@ const sendEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.disabled.no-press",
     says: "disabled and data-disabled send nothing",
     about: "prop disabled",
     fixture: button({ disabled: true }),
@@ -345,6 +393,7 @@ const sendEntries: SendButtonEntry[] = [
 
 const lookEntries: SendButtonEntry[] = [
   {
+    id: "SendButton.root.narrows",
     says: "while it is pending the button is drawn as wide as it is high, in the middle of the box it had, and the box keeps its size in every status",
     about: "part root",
     fixture: button(),
@@ -362,6 +411,7 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.spinner.reduced-motion",
     says: "under reduced motion the button keeps its width, nothing flies, and a loader and pendingLabel show",
     about: "part spinner",
     fixture: button({ status: "pending" }),
@@ -379,6 +429,7 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.words.hidden",
     says: "without reduced motion the icon flies, and pendingLabel is there for assistive technology only",
     about: "part words",
     fixture: button({ status: "pending" }),
@@ -391,6 +442,7 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.icon.flight",
     says: "the icon sets off when the sending starts, not before, and is gone when it ends",
     about: "part icon",
     fixture: button(),
@@ -409,6 +461,7 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.loaderProps.reaches",
     says: "loaderProps reaches the loader that less motion shows",
     about: "prop loaderProps",
     fixture: button({ loaderProps: { type: "dots" } }),
@@ -419,6 +472,7 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.variant.default-shadow",
     says: "the default variant keeps its shadow on the narrowed shape, which has no other edge",
     about: "prop variant",
     fixture: button({ variant: "default" }),
@@ -435,6 +489,7 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.root.shape-in-a-group",
     says: "second in a Button.Group of either orientation the shape covers the whole button, also while it sends",
     about: "part root",
     fixture: fixture("Button.Group", { "aria-label": "Actions" }, [
@@ -467,6 +522,7 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.variant.default-in-a-group",
     says: "in a Button.Group the group draws the shadow of the default variant, and the shape adds none",
     about: "prop variant",
     fixture: fixture("Button.Group", { "aria-label": "Actions" }, [
@@ -481,6 +537,7 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.status.forced-colours",
     says: "under forced colours the border of the wide button takes the colour of the page, and the shape keeps its own",
     about: "prop status",
     fixture: button({ status: "pending" }),
@@ -497,6 +554,7 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.icon.given",
     says: "icon takes the place of the paper plane, before the label and in flight",
     about: "prop icon",
     fixture: button({ icon: () => "★" }),
@@ -507,6 +565,7 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.spinner.unstyled",
     says: "unstyled hides the loader and every message but one",
     about: "part spinner",
     fixture: button({ unstyled: true, status: "pending" }),
@@ -519,6 +578,7 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.status.accessible",
     says: "no status breaks an accessibility rule",
     about: "prop status",
     fixture: button(),
@@ -543,6 +603,11 @@ export const sendButtonSpec: FunctionSpec<typeof reference> = {
     }),
     ...rootPromises<typeof reference>("SendButton", unbuiltButton),
     ...sendEntries,
+    ...handedOnEntriesOf<typeof reference>({
+      component: "SendButton",
+      member: unbuiltButton,
+      props: ["autoContrast", "color", "fullWidth", "gradient", "radius", "size", "variant"],
+    }),
     ...lookEntries,
   ],
 };

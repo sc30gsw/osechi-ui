@@ -40,7 +40,6 @@ const isAway = '[data-status]:not([data-status="idle"])';
 const edge = "var(--joined-edge, 0.0625rem)";
 const wholeWidth = `calc(100% + 2 * ${edge})`;
 const narrowWidth = "var(--joined-width, var(--button-height))";
-const thinBorder = `${edge} solid ${variantColors.border}`;
 const arcOut = "translate(calc(1.1em * var(--flight-direction)), -0.5em)";
 const arcIn = "translate(calc(-1.1em * var(--flight-direction)), 0.35em)";
 const climbing = "rotate(calc(-18deg * var(--flight-direction)))";
@@ -57,13 +56,13 @@ const flight = stylex.keyframes({
 
 const styles = stylex.create({
   root: {
+    "--button-bd": {
+      default: null,
+      [isAway]: { default: `${edge} solid transparent`, [forcedColors]: `${edge} solid Canvas` },
+    },
     "--send-direction": { default: "1", [onRightToLeft]: "-1" },
     backgroundColor: { default: null, [isAway]: "transparent" },
     backgroundImage: { default: null, [isAway]: "none" },
-    borderColor: {
-      default: null,
-      [isAway]: { default: "transparent", [forcedColors]: "Canvas" },
-    },
     boxShadow: { default: null, [isAway]: "none" },
     cursor: { default: null, [isPending]: "default", [isDone]: "default" },
     isolation: "isolate",
@@ -76,9 +75,10 @@ const styles = stylex.create({
         [takesAPointer]: { default: null, [canHover]: variantColors.hover },
       },
       backgroundImage: variantColors.image,
-      "border-block": thinBorder,
-      "border-inline": thinBorder,
+      borderColor: variantColors.border,
       borderRadius: "inherit",
+      borderStyle: "solid",
+      borderWidth: edge,
       boxShadow: "var(--lone-shadow, var(--joined-shadow, none))",
       boxSizing: "border-box",
       content: '""',

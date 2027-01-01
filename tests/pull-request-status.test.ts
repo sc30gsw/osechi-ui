@@ -409,23 +409,31 @@ if (answer === undefined) {
 process.stdout.write(JSON.stringify(answer));
 `;
 
-const srcStandIn = (head: string | undefined) => `#!${process.execPath}
+type SourceStandIn = { head: string | undefined; record?: object };
+
+const srcStandIn = ({ head, record }: SourceStandIn) => `#!${process.execPath}
+const asked = process.argv.slice(2).join(" ");
+const answered = (value) => { process.stdout.write(JSON.stringify(value)); process.exit(0); };
+if (asked.startsWith("ci runs --workflow pull-request --branch claude/p3-13b-transitions"))
+  answered({ items: ${JSON.stringify(record === undefined ? [] : [{ id: "run", headSha: pullOnMain.head.sha, status: "completed" }])} });
+if (asked.startsWith("ci view run"))
+  answered({ inputs: { record: ${JSON.stringify(JSON.stringify(record ?? {}))} } });
 const wanted = "pr list -R owner/repo --head claude/p3-13b-transitions --json headRefOid";
-if (!process.argv.slice(2).join(" ").startsWith(wanted)) process.exit(1);
+if (!asked.startsWith(wanted)) process.exit(1);
 ${head === undefined ? "process.exit(1);" : `process.stdout.write(${JSON.stringify(head)});`}
 `;
 
 async function checked(
   answers: Record<string, unknown>,
   args = ["233"],
-  source: { head: string | undefined } = { head: pullOnMain.head.sha },
+  source: SourceStandIn = { head: pullOnMain.head.sha },
 ) {
   return inTemporaryTree({ answers: JSON.stringify(answers), "bin/.keep": "" }, (root) => {
     const gh = join(root, "bin/gh");
     writeFileSync(gh, ghStandIn(join(root, "answers"), `${gh}.calls`));
     chmodSync(gh, 0o755);
     const src = join(root, "bin/src");
-    writeFileSync(src, srcStandIn(source.head));
+    writeFileSync(src, srcStandIn(source));
     chmodSync(src, 0o755);
     git(["init", "--quiet"], { cwd: root });
     git(["remote", "add", "source", "https://source.example/@owner/repo.git"], { cwd: root });
@@ -502,6 +510,36 @@ describe("the pull request status check", () => {
 
       expect(run.status).toBe(0);
       expect(run.stdout).toContain("CAN MERGE on b6838e9.");
+    },
+  );
+
+  const record = {
+    head: pullOnMain.head.sha,
+    base: "main",
+    branchedAt: "a".repeat(40),
+    checks: [],
+    redOnBase: [],
+  };
+
+  test.each([
+    { case: "the record of the run on TanStack Source", source: { record }, exit: 0 },
+    {
+      case: "a record against another base",
+      source: { record: { ...record, base: "x" } },
+      exit: 1,
+    },
+    { case: "no record", source: {}, exit: 1 },
+  ])(
+    "without a rule, $case makes it exit $exit",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    async ({ source, exit }) => {
+      const run = await checked({ ...passedAnswers(), [api.rules]: [] }, ["233"], {
+        head: pullOnMain.head.sha,
+        ...source,
+      });
+
+      expect(run.status).toBe(exit);
+      expect(run.stdout + run.stderr).toContain("has no rule that requires a check");
     },
   );
 

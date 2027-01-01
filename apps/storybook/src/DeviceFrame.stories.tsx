@@ -5,10 +5,8 @@ import { argTypesOf } from "virtual:story-controls";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
-
-const landscape = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><path fill="#4a90e2" d="M0 0h480v360H0z"/><circle cx="240" cy="150" r="70" fill="#f5c542"/><path fill="#3fae8c" d="M0 360V260l140-70 120 80 100-50 120 60v80z"/></svg>',
-)}`;
+import { LockScreen } from "#/lock-screen.tsx";
+import nightSky from "#/night-sky.webp";
 
 const meta = {
   component: DeviceFrame,
@@ -16,7 +14,7 @@ const meta = {
   args: { w: 240 },
   render: (args) => (
     <DeviceFrame {...args}>
-      <img src={landscape} alt="Hills under a yellow sun" />
+      <img src={nightSky} alt="A snowy peak under the stars" />
     </DeviceFrame>
   ),
 } satisfies ComponentMeta<typeof DeviceFrame>;
@@ -38,8 +36,24 @@ export const Configurator: Story = configuratorOf(meta);
 export const Default: Story = {
   args: { device: "phone", orientation: "portrait", camera: "dot" },
   play: async ({ canvas, canvasElement }) => {
-    await expect(sizeOf(frameIn(canvasElement))).toEqual([240, 507]);
+    await expect(sizeOf(frameIn(canvasElement))).toEqual([236, 498]);
     await expect(canvas.getByRole("img")).toHaveStyle({ objectFit: "cover" });
+  },
+};
+
+export const APhoneInUse: Story = {
+  args: { camera: "pill", w: 360 },
+  render: (args) => (
+    <DeviceFrame {...args}>
+      <LockScreen />
+    </DeviceFrame>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const torch = canvas.getByRole("button", { name: "Torch" });
+    await userEvent.click(torch);
+    await expect(torch).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(torch);
+    await expect(torch).toHaveAttribute("aria-pressed", "false");
   },
 };
 
@@ -53,7 +67,7 @@ export const Landscape: Story = {
 export const Tablet: Story = {
   args: { device: "tablet", w: 360 },
   play: async ({ canvasElement }) => {
-    await expect(sizeOf(frameIn(canvasElement))).toEqual([360, 480]);
+    await expect(sizeOf(frameIn(canvasElement))).toEqual([354, 472]);
   },
 };
 

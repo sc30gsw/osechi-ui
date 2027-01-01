@@ -4,7 +4,10 @@ import { createSignal, For } from "solid-js";
 import { expect, fn, type userEvent, within } from "storybook/test";
 import { headerNames } from "#/header-names.ts";
 
-type Played = { canvas: ReturnType<typeof within>; userEvent: ReturnType<typeof userEvent.setup> };
+export type Played = {
+  canvas: ReturnType<typeof within>;
+  userEvent: ReturnType<typeof userEvent.setup>;
+};
 
 type YearsArgs = Pick<
   CalendarProps,

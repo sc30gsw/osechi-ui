@@ -3,8 +3,10 @@ import {
   containerKeysOf,
   createQueryContainer,
   type QueriedWidths,
+  themeWidthsOf,
 } from "#/src/query-container.ts";
 import { isQueryWidth } from "#/src/query-width.ts";
+import { breakpointLayer } from "#/src/layers.ts";
 import { containerVariableClass } from "#/src/style-prop-table.ts";
 import type { Variables } from "#/src/variables.ts";
 
@@ -42,6 +44,31 @@ test("the keys of a value for container queries are its breakpoints, in rem, and
     ["20px", "20px"],
   ]);
   expect([undefined, null, "sm"].map((value) => containerKeysOf(value, {}))).toEqual([[], [], []]);
+});
+
+test("a theme's own breakpoints keep their unit in a container query, but for em, which is taken as rem", () => {
+  const theme = { breakpoints: { phone: "20px", tablet: "30em", desk: "60rem" } };
+  expect(containerKeysOf({ phone: 1, tablet: 2, desk: 3 }, theme)).toEqual([
+    ["phone", "20px"],
+    ["tablet", "30rem"],
+    ["desk", "60rem"],
+  ]);
+});
+
+test("the widths of a theme are those of media queries, and there are none for the library's own breakpoints", () => {
+  expect(themeWidthsOf({})).toBeUndefined();
+  const queried = themeWidthsOf({ breakpoints: { phone: "20px" } });
+  expect(queried?.query).toBe("media");
+  expect(queried?.widths).toContainEqual(["phone", "20px"]);
+});
+
+test("the rules by the width of the page are in the library's cascade layer for breakpoints", () => {
+  const given: QueriedWidths = { query: "media", widths: [["a", "10px"]] };
+  const container = createQueryContainer("a", () => given);
+  container.report(() => [["p", 0]]);
+  expect(container.rules()).toContain(
+    `@layer ${breakpointLayer}{${registered(reader("p", 0))}@media (min-width: 10px){${read("p", 0)}}}`,
+  );
 });
 
 test("the widths are written short and go from the narrowest, whatever their unit, and one that is no width is left out", () => {
@@ -86,6 +113,17 @@ test("the rules register each used variable once, by its width and then its name
       `@container (min-width: 20px){${read("m", 1)}${read("p", 1)}}`,
     ].join(""),
   );
+});
+
+test("a variable whose name ends in a digit is not taken for another one at a later width", () => {
+  const eleven = Array.from({ length: 11 }, (_, slot) => [`w${slot}`, `${slot + 1}px`] as const);
+  const container = createQueryContainer("a", inContainer(eleven));
+  container.report(() => [
+    ["p1", 0],
+    ["p", 10],
+  ]);
+  expect(container.rules()).toContain(read("p1", 0));
+  expect(container.rules()).toContain(read("p", 10));
 });
 
 test("a width that no variable uses has no query", () => {

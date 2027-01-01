@@ -15,6 +15,8 @@ export type HsvaColor = {
 /** @public */
 export type ColorFormat = "hex" | "hexa" | "rgb" | "rgba" | "hsl" | "hsla";
 
+export const hasOpacity = (format: ColorFormat) => format.endsWith("a");
+
 const black: HsvaColor = { h: 0, s: 0, v: 0, a: 1 };
 
 function rounded(value: number, digits = 0): number {
@@ -29,9 +31,9 @@ function hueOf({ r, g, b }: OsechiRgba, most: number, spread: number): number {
 
 const writtenHue = /^\s*hsla?\(\s*([-+]?(?:\d*\.)?\d+)/i;
 
-function hueAsWritten(color: string): number {
-  const degrees = Number(writtenHue.exec(color)?.[1] ?? 0);
-  return ((degrees % 360) + 360) % 360;
+export function statedHue(color: string): number | undefined {
+  const degrees = writtenHue.exec(color)?.[1];
+  return degrees === undefined ? undefined : ((Number(degrees) % 360) + 360) % 360;
 }
 
 export function readColor(color: string): HsvaColor | undefined {
@@ -41,7 +43,7 @@ export function readColor(color: string): HsvaColor | undefined {
   const most = Math.max(read.r, read.g, read.b);
   const spread = most - Math.min(read.r, read.g, read.b);
   return {
-    h: rounded(spread === 0 ? hueAsWritten(color) : hueOf(read, most, spread) * 60, 3),
+    h: rounded(spread === 0 ? (statedHue(color) ?? 0) : hueOf(read, most, spread) * 60, 3),
     s: rounded(most === 0 ? 0 : (spread / most) * 100, 3),
     v: rounded((most / 255) * 100, 3),
     a: rounded(read.a, 3),

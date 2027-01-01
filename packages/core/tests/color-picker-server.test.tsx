@@ -18,3 +18,10 @@ test("the server writes the place of the thumb, the colour as text and the value
   expect(style).toContain("--color-slider-down:40%");
   expect(markup).toMatch(/<input[^>]*name="ink"[^>]*value="#336699"/);
 });
+
+test("the server writes no style from a swatch whose text would end its declaration", () => {
+  const markup = renderToString(() => <ColorPicker swatches={["red;position:fixed;inset:0"]} />);
+  const style = String(valuesOf(partElementOf(markup, "osechi-ColorPicker-swatch"), "style")[0]);
+  expect(style).toContain("--color-picker-tick");
+  expect(style).not.toContain("position:fixed");
+});

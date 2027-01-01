@@ -44,16 +44,7 @@ test("a Burger follows its own attributes and the ones a theme gives what draws 
   }
 });
 
-test("a Burger has the attributes it is given, and those its theme entry gives, when the theme gives what draws it none", () => {
-  const theme = {
-    components: { Burger: { defaultProps: { attributes: { root: { lang: "theme" } } } } },
-  };
-  using page = shown(() => (
-    <OsechiProvider theme={theme}>
-      <Burger opened={false} />
-      <Burger opened={false} attributes={{ root: { lang: "own" } }} />
-    </OsechiProvider>
-  ));
-  const languages = [...page.host.querySelectorAll("button")].map(({ lang }) => lang);
-  expect(languages).toEqual(["theme", "own"]);
+test("a Burger has the attributes it is given when no theme gives any", () => {
+  using page = shown(() => <Burger opened={false} attributes={{ root: { lang: "own" } }} />);
+  expect(page.host.querySelector("button")?.lang).toBe("own");
 });

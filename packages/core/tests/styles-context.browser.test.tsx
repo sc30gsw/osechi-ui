@@ -2,6 +2,7 @@ import { type JSX, render } from "@solidjs/web";
 import { createSignal, flush, For } from "solid-js";
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import { neededToRender } from "#/tests/fixtures.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
 const {
@@ -212,7 +213,12 @@ test("the library has fields that draw an Input with its label", () => {
 
 for (const { name, Drawn } of fields) {
   test(`a function given to ${name} receives the context of the Input it draws, and undefined for its label`, () => {
-    const given = { label: "Name", description: "In full", success: "Fine" };
+    const given = {
+      ...neededToRender(name),
+      label: "Name",
+      description: "In full",
+      success: "Fine",
+    };
     expect(toldOn(mounted(() => <Drawn {...given} {...telling("input")} />))).toEqual(
       everywhere({ offsetTop: true, offsetBottom: true }),
     );
@@ -225,7 +231,7 @@ for (const { name, Drawn } of fields) {
     const components = { [name]: telling("input") };
     const host = mounted(() => (
       <OsechiProvider theme={{ components }}>
-        <Drawn description="In full" />
+        <Drawn {...neededToRender(name)} description="In full" />
       </OsechiProvider>
     ));
     expect(toldOn(host)).toEqual(everywhere({ offsetTop: true, offsetBottom: false }));

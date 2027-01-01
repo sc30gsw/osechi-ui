@@ -1,6 +1,6 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { callHandler, isNamedSize, pickProps } from "@osechi/core/authoring";
-import { omit, Show, untrack } from "solid-js";
+import { merge, omit, Show, untrack } from "solid-js";
 import { Calendar } from "#/src/Calendar.tsx";
 import {
   calendarSettings,
@@ -21,6 +21,7 @@ import {
   type ShownList,
 } from "#/src/internal-shown-list.tsx";
 import { isSamePeriod } from "#/src/internal-periods.ts";
+import { agentOfDates, type PickedPeriod } from "#/src/internal-picker-agent.ts";
 import { PickerPresets } from "#/src/internal-picker-presets.tsx";
 import { createPickerSelection } from "#/src/internal-picker-selection.ts";
 import {
@@ -33,8 +34,6 @@ import {
   type WeeksSettings,
 } from "#/src/internal-picker-settings.ts";
 import type { CalendarLevel, DatePickerType, DateStringValue } from "#/src/types.ts";
-
-type PickedPeriod = "day" | "week" | "month" | "quarter" | "year";
 
 export type SettingsOfAPicker = CalendarSettings &
   PickerSettings<DatePickerType> &
@@ -144,6 +143,34 @@ export function PickerRoot(props: PickerRootProps): JSX.Element {
     const only = selection.single();
     return { selected: only !== null && isSamePeriod(date, only, listed) };
   };
+  let rootElement: HTMLElement | undefined;
+  const tellAgent = agentOfDates(
+    "calendar",
+    {
+      settings: props.settings,
+      period,
+      firstDayOfWeek,
+      held: selection.selected,
+      canEmpty: () => Boolean(props.settings.allowDeselect) || props.settings.type === "multiple",
+      ask: ({ value }) => {
+        if ([value].flat().some((date) => date !== null)) {
+          selection.choose(value, controller(), lowestLevel);
+        } else selection.empty();
+      },
+    },
+    () => Boolean(props.settings.static) || Boolean(rootElement?.closest("fieldset:disabled")),
+  );
+  const root = tellAgent
+    ? merge(props.root, {
+        ref: [
+          (element: HTMLDivElement) => {
+            rootElement = element;
+            tellAgent(element);
+          },
+          untrack(() => props.root.ref) ?? [],
+        ],
+      })
+    : props.root;
   const quarters = untrack(() =>
     props.period === "quarter" ? listOfQuarters(props, selection) : null,
   );
@@ -198,9 +225,9 @@ export function PickerRoot(props: PickerRootProps): JSX.Element {
   return (
     <DayPickerContext value={weeks?.picker ?? (period === "day" ? selection : null)}>
       <ListOfAYearContext value={quarters}>
-        <Show when={props.settings.presets} fallback={drawCalendar(props.root)}>
+        <Show when={props.settings.presets} fallback={drawCalendar(root)}>
           {(presets) => (
-            <div {...omit(props.root, "onMouseLeave")}>
+            <div {...omit(root, "onMouseLeave")}>
               <PickerPresets
                 presets={presets()}
                 part={props.parts}

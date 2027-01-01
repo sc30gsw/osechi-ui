@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createContext, useContext } from "solid-js";
+import { createComponent, createContext, useContext } from "solid-js";
 import type { RadioValue } from "#/src/radio-types.ts";
 
 export type TextFieldHooks<Element> = { readonly onFilled?: (element: Element) => void };
@@ -16,6 +16,14 @@ export type EntryFieldHooks = {
   readonly isOff: () => boolean;
   readonly reads?: (text: string) => string | null;
   readonly enter: (text: string) => boolean;
+};
+
+export type DatesFieldHooks = {
+  readonly component: "calendar" | "date-picker";
+  readonly value: () => string | readonly string[];
+  readonly isOff: () => boolean;
+  readonly reads: (dates: readonly string[]) => string | readonly string[] | null;
+  readonly enter: (dates: readonly string[]) => boolean;
 };
 
 type AgentFields = {
@@ -53,6 +61,7 @@ type AgentRefs = {
   radios: [hooks: RadiosFieldHooks, element: HTMLElement];
   entry: [hooks: EntryFieldHooks, element: HTMLElement];
   times: [hooks: TimesFieldHooks, element: HTMLElement];
+  dates: [hooks: DatesFieldHooks, element: HTMLElement];
 };
 
 type HooksOf<Field extends unknown[]> = Field extends [unknown, ...infer Hooks] ? Hooks : never;
@@ -88,4 +97,13 @@ export function agentRef<Kind extends keyof AgentRefs>(
 ): ((element: AgentRefs[Kind][1]) => void) | undefined {
   const tell: TellRefs | null = useContext(TellAgentContext);
   return tell?.[kind](hooks);
+}
+
+export function ToldAsAWhole(props: { children: JSX.Element }): JSX.Element {
+  return createComponent(TellAgentContext, {
+    value: null,
+    get children() {
+      return props.children;
+    },
+  });
 }

@@ -64,6 +64,7 @@ export function DatePickerInput<Type extends DatePickerType = "default">(
       settings={props as PickerInputRootSettings}
       picker={DatePicker}
       firstLevel="month"
+      period="day"
     />
   );
 }

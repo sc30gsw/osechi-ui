@@ -47,6 +47,10 @@ export function createPickerSelection(
     if (requested) inOnePress(() => held.ask(requested));
   };
   return {
+    selected,
+    empty: () => {
+      held.ask(datesOf(props.type, null, writes.value));
+    },
     pick: (date: DateStringValue) => {
       take({ kind: "pick", date });
     },

@@ -35,7 +35,10 @@ function acts(
       });
       const seen = agent
         .snapshot()
-        .find((entry) => entry.label === name && entry.component !== "popover");
+        .find(
+          ({ label, component }) =>
+            component !== "popover" && (label === name || label?.startsWith(`${name} `)),
+        );
       return { ok, value: seen?.value, checked: seen?.checked };
     },
     [headless, label, asked, given] as const,

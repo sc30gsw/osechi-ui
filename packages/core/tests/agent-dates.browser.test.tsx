@@ -1,0 +1,217 @@
+import { type createComponent, render } from "@solidjs/web";
+import { createSignal, flush } from "solid-js";
+import { afterEach, expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
+
+const { AgentFields } = await import("#/dist/agent.jsx");
+const { createAgent } = await import("#/dist/headless.js");
+const {
+  DatePicker,
+  DatePickerInput,
+  MonthPicker,
+  MonthPickerInput,
+  QuarterPicker,
+  QuarterPickerInput,
+  WeekPicker,
+  WeekPickerInput,
+  YearPicker,
+  YearPickerInput,
+} = await builtLibraries<LibraryExports>();
+
+const open: (() => void)[] = [];
+
+afterEach(() => {
+  for (const close of open.splice(0)) close();
+});
+
+const inTheNextTask = () => new Promise((resolve) => setTimeout(resolve));
+
+async function mount(view: () => ReturnType<typeof createComponent>) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const agent = await createAgent();
+  const dispose = render(() => <AgentFields>{view()}</AgentFields>, host);
+  open.push(() => {
+    dispose();
+    host.remove();
+  });
+  await expect.poll(() => host.childElementCount).toBeGreaterThan(0);
+  await inTheNextTask();
+  const act = async (ref: string, action: string, ...args: unknown[]) => {
+    const { ok } = await agent.act({ steps: [{ ref, action, args }] });
+    await inTheNextTask();
+    return ok;
+  };
+  const pickers = () =>
+    agent
+      .snapshot()
+      .filter(
+        ({ component, offPage }) =>
+          offPage !== true && (component === "calendar" || component === "date-picker"),
+      );
+  return {
+    host,
+    pickers,
+    value: () => pickers()[0]?.value,
+    fill: (label: string, value: unknown) => act(label, "setValue", value),
+    clear: (label: string) => act(label, "clear"),
+  };
+}
+
+const listener = () => {
+  const told: unknown[] = [];
+  return { told, onChange: (value: unknown) => void told.push(value) };
+};
+
+const pressed = (host: HTMLElement) =>
+  Array.from(host.querySelectorAll('[aria-pressed="true"]'), (day) =>
+    day.getAttribute("aria-label"),
+  );
+
+test("an agent finds a DatePicker by its name, picks a day, and the calendar turns to its month", async () => {
+  const { told, onChange } = listener();
+  const probe = await mount(() => (
+    <DatePicker role="group" aria-label="Visit" defaultDate="2026-04-01" onChange={onChange} />
+  ));
+  expect(probe.pickers()).toHaveLength(1);
+  expect(probe.pickers()[0]).toMatchObject({
+    component: "calendar",
+    label: "Visit",
+    value: "",
+    actions: ["setValue", "clear"],
+  });
+  expect(await probe.fill("Visit", "2026-06-12")).toBe(true);
+  expect(probe.value()).toBe("2026-06-12");
+  expect(pressed(probe.host)).toEqual(["12 June 2026"]);
+  expect(await probe.fill("Visit", "2026-06-12")).toBe(true);
+  expect(await probe.clear("Visit")).toBe(false);
+  expect(told).toEqual(["2026-06-12"]);
+});
+
+test("an agent fills a picker input by its label while its calendar stays closed, and clears it", async () => {
+  const { told, onChange } = listener();
+  const probe = await mount(() => <DatePickerInput label="Visit" clearable onChange={onChange} />);
+  expect(probe.pickers()).toHaveLength(1);
+  expect(probe.pickers()[0]).toMatchObject({ component: "date-picker", value: "" });
+  expect(await probe.fill("Visit", "2026-04-12")).toBe(true);
+  expect(probe.host.textContent).toContain("April 12, 2026");
+  expect(document.querySelector("[data-dates-dropdown]:popover-open")).toBeNull();
+  expect(probe.value()).toBe("2026-04-12");
+  expect(await probe.clear("Visit")).toBe(true);
+  expect(probe.value()).toBe("");
+  expect(told).toEqual(["2026-04-12", null]);
+});
+
+test("the calendar that an input opens does not tell of itself again", async () => {
+  const probe = await mount(() => <DatePickerInput label="Visit" defaultValue="2026-04-12" />);
+  await userEvent.click(probe.host.querySelector("button") as HTMLElement);
+  await expect
+    .poll(() => document.querySelector("[data-dates-dropdown]:popover-open"))
+    .not.toBeNull();
+  await inTheNextTask();
+  expect(probe.pickers()).toHaveLength(1);
+  expect(probe.value()).toBe("2026-04-12");
+});
+
+const periods = {
+  WeekPicker: [WeekPicker, WeekPickerInput, "2026-04-15", "2026-04-13"],
+  MonthPicker: [MonthPicker, MonthPickerInput, "2026-04", "2026-04-01"],
+  QuarterPicker: [QuarterPicker, QuarterPickerInput, "2026-05-20", "2026-04-01"],
+  YearPicker: [YearPicker, YearPickerInput, "2026", "2026-01-01"],
+} as const;
+
+test.each(Object.entries(periods))(
+  "an agent picks with a %s and its input by a date of the period",
+  async (_, [Picker, Input, asked, held]) => {
+    const alone = await mount(() => <Picker role="group" aria-label="Plan" />);
+    expect(await alone.fill("Plan", asked)).toBe(true);
+    expect(alone.value()).toBe(held);
+    for (const close of open.splice(0)) close();
+    const input = await mount(() => <Input label="Plan" />);
+    expect(await input.fill("Plan", asked)).toBe(true);
+    expect(input.value()).toBe(held);
+  },
+);
+
+test("an agent gives several dates and a range as a list", async () => {
+  const several = listener();
+  const range = listener();
+  const probe = await mount(() => (
+    <>
+      <DatePickerInput label="Shifts" type="multiple" onChange={several.onChange} />
+      <DatePickerInput label="Stay" type="range" onChange={range.onChange} />
+    </>
+  ));
+  expect(await probe.fill("Shifts", ["2026-04-20", "2026-04-12"])).toBe(true);
+  expect(await probe.fill("Stay", ["2026-04-20", "2026-04-12"])).toBe(true);
+  expect(probe.pickers().map(({ value }) => value)).toEqual([
+    ["2026-04-12", "2026-04-20"],
+    ["2026-04-12", "2026-04-20"],
+  ]);
+  expect(several.told).toEqual([["2026-04-12", "2026-04-20"]]);
+  expect(range.told).toEqual([["2026-04-12", "2026-04-20"]]);
+  expect(await probe.fill("Stay", ["2026-04-20"])).toBe(false);
+  expect(await probe.fill("Stay", ["2026-04-20", "2026-04-20"])).toBe(false);
+  expect(await probe.clear("Shifts")).toBe(true);
+  expect(probe.pickers()[0]?.value).toEqual([]);
+});
+
+test("an agent is told that a day no person could pick did not go in", async () => {
+  const { told, onChange } = listener();
+  const limits = {
+    defaultValue: "2026-04-12",
+    excludeDate: (date: string) => date === "2026-04-15",
+    getDayProps: (date: string) => (date === "2026-04-16" ? { disabled: true } : {}),
+    maxDate: "2026-04-20",
+    minDate: "2026-04-10",
+    onChange,
+  };
+  const probe = await mount(() => (
+    <>
+      <DatePicker role="group" aria-label="Visit" {...limits} />
+      <DatePickerInput label="Arrival" {...limits} />
+    </>
+  ));
+  for (const label of ["Visit", "Arrival"]) {
+    for (const asked of [
+      "soon",
+      "2026-04",
+      "2026-02-30",
+      "2026-04-09",
+      "2026-04-21",
+      "2026-04-15",
+      "2026-04-16",
+      ["2026-04-12", "2026-04-13"],
+      12,
+    ]) {
+      expect(await probe.fill(label, asked), `${label} ${String(asked)}`).toBe(false);
+    }
+  }
+  expect(probe.pickers().map(({ value }) => value)).toEqual(["2026-04-12", "2026-04-12"]);
+  expect(told).toEqual([]);
+});
+
+test("an agent cannot change a picker that is off, or a date that the app keeps", async () => {
+  const [isOff, setIsOff] = createSignal(true);
+  const probe = await mount(() => (
+    <>
+      <fieldset disabled={isOff()}>
+        <DatePicker role="group" aria-label="Visit" />
+        <DatePickerInput label="Arrival" />
+      </fieldset>
+      <DatePickerInput label="Read" readOnly />
+      <DatePickerInput label="Off" disabled />
+      <DatePickerInput label="Kept" value="2026-04-12" />
+    </>
+  ));
+  for (const label of ["Visit", "Arrival", "Read", "Off", "Kept"]) {
+    expect(await probe.fill(label, "2026-04-13"), label).toBe(false);
+  }
+  setIsOff(false);
+  flush();
+  for (const label of ["Visit", "Arrival"]) {
+    expect(await probe.fill(label, "2026-04-13"), label).toBe(true);
+  }
+});

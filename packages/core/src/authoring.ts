@@ -1,7 +1,7 @@
 export { createAskedValue } from "#/src/asked-value.ts";
 export { modAttributes, sizeMod } from "#/src/box-mod.ts";
 export { callHandler } from "#/src/call-handler.ts";
-export { agentField, agentRef } from "#/src/agent-fields.ts";
+export { agentField, agentRef, type DatesFieldHooks, ToldAsAWhole } from "#/src/agent-fields.ts";
 export type { CarriedStyling, Carrier } from "#/src/carried-styling.ts";
 export { createConsumerValue } from "#/src/consumer-value.ts";
 export {

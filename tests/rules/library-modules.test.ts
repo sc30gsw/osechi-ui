@@ -120,6 +120,8 @@ function isTestToolInATest(file: string, dependency: string, specifier: string):
   return libraryTest.test(file) && specifier === `${dependency}/testing`;
 }
 
+const typesOf = /^@types\//;
+
 function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
   return descendants(source).flatMap((node) => {
     const specifier = moduleSpecifierOf(node);
@@ -214,7 +216,7 @@ test(
           return (
             specifier !== undefined &&
             ts.isStringLiteralLikeNode(specifier) &&
-            loads(imported, specifier.text)
+            loads(imported.replace(typesOf, ""), specifier.text)
           );
         }),
         `${seam} imports ${imported}`,
@@ -298,7 +300,7 @@ const patternRoles = [
   "tree",
 ];
 
-const [{ dependency: sdk }] = importedThroughASeam;
+const sdk = importedThroughASeam.find(({ seam }) => seam === headlessSeam)?.dependency;
 const sdkPrimitives = typedSource(join(repositoryRoot, headlessSeam)).statements.flatMap(
   (statement) =>
     ts.isExportDeclaration(statement) &&
@@ -595,6 +597,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/TooltipFloating.tsx",
     reason:
       "it reads the size of the tooltip and of the page each time the pointer moves, to keep the tooltip in view",
+  },
+  {
+    file: "packages/core/src/reorder-items.ts",
+    reason:
+      "it reads where the items of a list are before and after each step of a move, to slide them, and as the page scrolls during a drag, to keep the item under the pointer",
   },
   {
     file: "packages/data-grid/src/autosize-columns.ts",

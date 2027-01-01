@@ -302,16 +302,31 @@ test("an AppShell goes beside its content from the width the theme gives its bre
   expect(boxOf("aside").width).toBe(window.innerWidth);
 });
 
-test("a handle tells the size of its section as soon as the page draws it", () => {
-  const resize = createAppShellResize({ navbar: {}, header: {} });
+test("a handle tells the size of its section as soon as the page draws it, and draws it again", () => {
+  const resize = createAppShellResize({ navbar: { min: 100 }, header: {} });
+  const [disabled, setDisabled] = createSignal(false);
   const host = shown(() => (
-    <AppShell header={{ height: 56 }} navbar={{ width: 200, breakpoint: 1 }} resize={resize}>
+    <AppShell
+      header={{ height: 56 }}
+      navbar={{ width: 200, breakpoint: 1 }}
+      resize={resize}
+      disabled={disabled()}
+    >
       <AppShell.Header>Bar</AppShell.Header>
       <AppShell.Navbar>Files</AppShell.Navbar>
       <AppShell.Main>Text</AppShell.Main>
     </AppShell>
   ));
+  const told = () =>
+    (["navbar", "header"] as const).map((section) =>
+      handleIn(host, section).getAttribute("aria-valuenow"),
+    );
+  expect(told()).toEqual(["200", "56"]);
 
-  expect(handleIn(host).getAttribute("aria-valuenow")).toBe("200");
-  expect(handleIn(host, "header").getAttribute("aria-valuenow")).toBe("56");
+  setDisabled(true);
+  flush();
+  setDisabled(false);
+  flush();
+
+  expect(told()).toEqual(["200", "56"]);
 });

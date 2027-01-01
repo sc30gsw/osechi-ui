@@ -46,7 +46,7 @@ type GripProps = {
   readonly section: AppShellSectionName;
   readonly controls: string | undefined;
   readonly element: () => HTMLElement | undefined;
-  readonly hasBox: boolean;
+  readonly extent: number;
 };
 
 type Press = {
@@ -72,7 +72,14 @@ function Grip(props: GripProps) {
     const pixels = across ? width : height - (Number.parseFloat(covered) || 0);
     return pixels / pixelsPerUnit(of);
   };
-  const box = () => (props.hasBox ? element() : undefined);
+  const [isPlaced, setPlaced] = createSignal(false);
+  onSettled(() => {
+    setPlaced(true);
+  });
+  const box = () => {
+    const placed = props.extent > 0 || isPlaced() ? element() : undefined;
+    return placed?.getClientRects().length ? placed : undefined;
+  };
   const room = () => {
     const pixels = across ? viewport.width() : viewport.height();
     const measurable = box();
@@ -186,10 +193,6 @@ export function createSectionHandle(
   const id = () => textId(givenId()) ?? (isResizable() ? ownId : undefined);
   const box = createElementSize<HTMLElement>({ box: "border-box" });
   const held: { section?: HTMLElement } = {};
-  const [isDrawn, setDrawn] = createSignal(false);
-  onSettled(() => {
-    setDrawn((held.section?.getClientRects().length ?? 0) > 0);
-  });
   return {
     id,
     ref: (element) => {
@@ -203,7 +206,7 @@ export function createSectionHandle(
           section={section}
           controls={id()}
           element={() => held.section}
-          hasBox={box.width() + box.height() > 0 || isDrawn()}
+          extent={box.width() + box.height()}
         />
       </Show>
     ),

@@ -11,6 +11,7 @@ import { rendersSomething } from "#/src/renders-something.ts";
 import { type StepperFragment, stepperStepParts, useStepper } from "#/src/stepper-context.ts";
 import { stepperLook } from "#/src/stepper-look.stylex.ts";
 import type { PlaceOfAStep } from "#/src/stepper-places.ts";
+import { shrinks } from "#/src/statuses.stylex.ts";
 import { isStepSelectable, stateOfStep } from "#/src/stepper-states.ts";
 import type { StepperStepProps } from "#/src/StepperStep.tsx";
 import { stepperStepVariables } from "#/src/StepperStep.variables.ts";
@@ -53,6 +54,8 @@ export const styles = stylex.create({
       [completed]: stepperLook.color,
       [`${completed}${pressable}:active`]: stepperLook.colorPressed,
     },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     "--step-icon-press": { default: null, [`${progress}${pressable}:active`]: "scale(0.94)" },
     "--step-icon-text": {
       default: tokens["--osechi-color-text"],
@@ -76,7 +79,7 @@ export const styles = stylex.create({
     },
     position: "relative",
     textAlign: { default: null, [iconOnTheRight]: "end", [labelBelow]: "center" },
-    transform: { default: null, [`${pressable}:active`]: "scale(0.97)" },
+    transform: { default: null, [`${pressable}:active`]: shrinks.to97 },
     transitionDuration: tokens["--osechi-duration-normal"],
     transitionProperty: { default: "transform", [reducedMotion]: "none" },
     transitionTimingFunction: tokens["--osechi-ease-smooth"],

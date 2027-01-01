@@ -548,7 +548,7 @@ test.each(servedComponents)(
 const valuesThePlatformRendersNothingFor = [null, undefined, false, true, "", []];
 
 function expectNothingFrom(
-  kind: true | "flag" | "late" | "state" | "removable",
+  kind: true | "flag" | "late" | "state" | "removable" | "membersOnly",
   prop: string,
   renderedWith: (value: unknown) => string,
 ): void {
@@ -567,7 +567,7 @@ function expectNothingFrom(
 }
 
 test.each(servedComponents)(
-  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, or, for one it renders only once its user acts, nothing, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
+  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, or nothing for a prop that takes only its members or that it renders only once its user acts, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
   { tags: ["rule:exported-component-reads-prop"] },
   (name, { elementProps, hiddenBy, props, refusesAs }) => {
     const rendered = Object.keys(elementProps);
@@ -597,6 +597,8 @@ test.each(servedComponents)(
         expect(render(name, { ...shown, [prop]: "Text" }), `${prop}="Text" as true`).toBe(set);
       } else if (kind === "late") {
         expect(zero, `${prop}={0} before the user acts`).toBe(without);
+      } else if (kind === "membersOnly") {
+        expect(zero, `${prop}={0} is no member`).toBe(without);
       } else {
         expect(zero, `${prop}={0}`).toContain(">0<");
       }
@@ -1726,10 +1728,10 @@ const wideAroundAFocusedField = classesOfRule(
 );
 
 const passesTheFocusOn = classesOfRule(
-  /\.([\w-]+):has\((?:> :focus-visible\)\{--chip|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
+  /\.([\w-]+):has\((?:> :focus-visible\)\{--(?:chip|rating)|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
 );
 const takesTheFocus = classesOfRule(
-  /\.([\w-]+)\{outline-style:var\(--(?:chip|switch)-outline\)\}/g,
+  /\.([\w-]+)(?:::after)?\{outline-style:var\(--(?:chip|rating|switch)-outline\)\}/g,
 );
 
 const rowRingOnFocus = classesOfRule(

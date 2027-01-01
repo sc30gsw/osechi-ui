@@ -49,7 +49,7 @@ type Fixture<Component> = {
   polymorphic: Polymorphic<Component>;
   elementProps: Record<
     ElementValued<PropsOf<Component>>,
-    true | "flag" | "late" | "state" | "sole" | "removable"
+    true | "flag" | "late" | "state" | "sole" | "removable" | "membersOnly"
   >;
   props: PropsOf<Component>;
   rendersWith?: readonly (keyof PropsOf<Component>)[];

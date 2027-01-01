@@ -16,7 +16,7 @@ export const alphaSliderFixtures = {
         "--color-slider-tile",
         "--osechic-slider-color",
       ],
-      thumb: ["--color-slider-at"],
+      thumb: ["--color-slider-at", "--color-slider-thumb-image"],
     },
     props: { value: 0.4, color: "#ff00ff" },
   },

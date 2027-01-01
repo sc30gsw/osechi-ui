@@ -32,6 +32,10 @@ export const hueOverlays: readonly JSX.CSSProperties[] = [
   innerLine,
 ];
 
+export const hueThumb = (hue: number): JSX.CSSProperties => ({
+  "background-color": fullColor(hue),
+});
+
 export function alphaOverlays(given: string): readonly JSX.CSSProperties[] {
   const color = isWritableValue(given) ? given : undefined;
   return [
@@ -39,6 +43,14 @@ export function alphaOverlays(given: string): readonly JSX.CSSProperties[] {
     { [shownColor]: color, "--color-slider-image": color === undefined ? undefined : fade },
     innerLine,
   ];
+}
+
+export function alphaThumb(given: string, alpha: number): JSX.CSSProperties {
+  if (!isWritableValue(given)) return {};
+  const tint = `color-mix(in srgb, ${given} ${alpha * 100}%, transparent)`;
+  return {
+    "--color-slider-thumb-image": `linear-gradient(${tint}, ${tint}), ${checkerboard.image}`,
+  };
 }
 
 export const hueChannel: ColorSliderChannel = {

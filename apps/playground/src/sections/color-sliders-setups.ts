@@ -4,6 +4,7 @@ export const colorSliderNames = {
   hue: "Hue of the ink",
   opacity: "Opacity of the ink",
   told: "What the app was told",
+  thin: "thin",
   large: "Extra large thumbs",
   held: "Held in place",
   skipped: "Out of the tab order",

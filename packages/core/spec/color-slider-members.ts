@@ -12,7 +12,16 @@ import type {
 } from "#/spec/format.ts";
 
 export const colorSliderReference = {
-  props: ["focusable", "onChange", "onChangeEnd", "onScrubEnd", "onScrubStart", "size", "value"],
+  props: [
+    "focusable",
+    "look",
+    "onChange",
+    "onChangeEnd",
+    "onScrubEnd",
+    "onScrubStart",
+    "size",
+    "value",
+  ],
   parts: ["root", "sliderOverlay", "thumb"],
   variables: ["--cp-thumb-size"],
   exports: [],
@@ -52,7 +61,28 @@ const shareOf = ({ root, at }: Pick<Rendered, "root" | "at">) => {
   return (middleOf(at(thumbPart)) - left) / width;
 };
 
+const thinSizes = { xs: [4, 14], sm: [6, 16], md: [8, 18], lg: [10, 22], xl: [12, 26] };
 const thumbSizes = { xs: 8, sm: 12, md: 16, lg: 20, xl: 22 };
+
+function expectReached(root: HTMLElement) {
+  const expectPressed = (slider: HTMLElement, where: string) => {
+    slider.scrollIntoView({ block: "center" });
+    const { left, top, width, height } = slider.getBoundingClientRect();
+    for (const away of [-11, 11])
+      expect(
+        slider.contains(document.elementFromPoint(left + width / 2, top + height / 2 + away)),
+        `${where}, ${away}px`,
+      ).toBe(true);
+  };
+  expectPressed(root, "alone");
+  const other = root.cloneNode(true);
+  if (!(other instanceof HTMLElement)) throw new Error("The copy is no element.");
+  other.style.marginBlockStart = "";
+  root.after(other);
+  expectPressed(root, "over another one");
+  expectPressed(other, "under another one");
+  other.remove();
+}
 
 export function colorSliderEntries({
   component,
@@ -246,6 +276,70 @@ export function colorSliderEntries({
     },
     {
       ...holds,
+      id: `${component}.look.thin`,
+      says: "look thin draws a thin track with the thumb standing out as far over it as under it, and number sizes stay the diameter of the thumb",
+      about: "prop look",
+      fixture: slider({ value: 0, look: "thin" }),
+      assert: ({ at, update }) => {
+        const drawn = () => {
+          const track = at(overlayPart).getBoundingClientRect();
+          const thumb = at(thumbPart).getBoundingClientRect();
+          expect(track.top - thumb.top, "over and under").toBeCloseTo(
+            thumb.bottom - track.bottom,
+            1,
+          );
+          return [track.height, thumb.height, thumb.width];
+        };
+        expect(drawn(), "none").toEqual([8, 18, 18]);
+        for (const [size, [track, thumb]] of Object.entries(thinSizes)) {
+          update({ size });
+          expect(drawn(), size).toEqual([track, thumb, thumb]);
+        }
+        update({ size: 36 });
+        expect(drawn(), "a number").toEqual([16, 36, 36]);
+      },
+    },
+    {
+      ...holds,
+      id: `${component}.look.thin-ends`,
+      says: "with look thin the thumb reaches both ends of the track and goes past neither",
+      about: "prop look",
+      fixture: slider({ value: 0, look: "thin" }),
+      assert: ({ root, at, update }) => {
+        const outer = root.parentElement?.getBoundingClientRect();
+        const track = at(overlayPart).getBoundingClientRect();
+        expect([track.left, track.right], "the track").toEqual([outer?.left, outer?.right]);
+        expect(at(thumbPart).getBoundingClientRect().left, "at 0").toBeCloseTo(track.left, 1);
+        update({ value: max });
+        expect(at(thumbPart).getBoundingClientRect().right, "at the end").toBeCloseTo(
+          track.right,
+          1,
+        );
+      },
+    },
+    {
+      ...holds,
+      id: `${component}.look.thin-press-area`,
+      says: "with look thin too, two of the smallest sliders on one another each take a press 11px over and under their middle",
+      about: "prop look",
+      fixture: slider({
+        value: 0,
+        look: "thin",
+        size: "xs",
+        style: { "margin-block-start": "2rem" },
+      }),
+      assert: ({ root }) => expectReached(root),
+    },
+    {
+      ...holds,
+      id: `${component}.look.thin-seen`,
+      says: "with look thin the edge of the thumb has a contrast of 3 to 1 or more with what is next to it, over every colour",
+      about: "prop look",
+      fixture: slider({ value: 0, look: "thin" }),
+      assert: ({ at }) => expectSeenOverEveryColour(at(thumbPart)),
+    },
+    {
+      ...holds,
       id: `${component}.size.variable`,
       says: "--cp-thumb-size sets the diameter of the thumb",
       about: "variable --cp-thumb-size",
@@ -278,24 +372,7 @@ export function colorSliderEntries({
       says: "a press 11px over or under the middle of the smallest track reaches the slider, also beside another one of its size",
       about: "part root",
       fixture: slider({ value: 0, size: "xs", style: { "margin-block-start": "2rem" } }),
-      assert: ({ root }) => {
-        const expectReached = (where: string) => {
-          root.scrollIntoView({ block: "center" });
-          const { left, top, width, height } = root.getBoundingClientRect();
-          for (const away of [-11, 11])
-            expect(
-              root.contains(document.elementFromPoint(left + width / 2, top + height / 2 + away)),
-              `${where}, ${away}px`,
-            ).toBe(true);
-        };
-        expectReached("alone");
-        const other = root.cloneNode(true);
-        if (!(other instanceof HTMLElement)) throw new Error("The copy is no element.");
-        other.style.marginBlockStart = "";
-        root.after(other);
-        expectReached("over another one");
-        other.remove();
-      },
+      assert: ({ root }) => expectReached(root),
     },
     {
       ...holds,

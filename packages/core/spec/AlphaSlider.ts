@@ -50,6 +50,30 @@ export const alphaSliderSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "AlphaSlider.look.thin-thumb",
+      says: "with look thin the thumb is filled with color at the opacity of value, over a checkerboard, and not with what is behind the slider",
+      about: "prop look",
+      fixture: slider({ look: "thin", value: 0.5, color: "rgb(255, 0, 0)" }),
+      assert: ({ at, update }) => {
+        const fill = () => computed(at({ part: "thumb" }), "background-image");
+        const tintOf = (share: string) =>
+          computedAs(
+            "background-image",
+            `linear-gradient(color-mix(in srgb, red ${share}, transparent), color-mix(in srgb, red ${share}, transparent))`,
+          );
+        expect(fill(), "the checkerboard").toContain("conic");
+        expect(fill(), "50%").toContain(tintOf("50%"));
+        update({ value: 1 });
+        expect(fill(), "100%").toContain(tintOf("100%"));
+        update({ color: "#fff)" });
+        expect([fill(), backgroundOf(at({ part: "thumb" }))], "no colour").toEqual([
+          "none",
+          "rgb(255, 255, 255)",
+        ]);
+      },
+      status: "holds",
+    },
+    {
       id: "AlphaSlider.color.track",
       says: "the track goes from clear to color, over a checkerboard",
       about: "prop color",

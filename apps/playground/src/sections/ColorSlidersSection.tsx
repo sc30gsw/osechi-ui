@@ -9,7 +9,12 @@ import {
 } from "#/src/sections/color-sliders-setups.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
-const toggles = [colorSliderNames.large, colorSliderNames.held, colorSliderNames.skipped] as const;
+const toggles = [
+  colorSliderNames.thin,
+  colorSliderNames.large,
+  colorSliderNames.held,
+  colorSliderNames.skipped,
+] as const;
 
 export function ColorSlidersSection() {
   const { has, flip } = createToggles<(typeof toggles)[number]>([]);
@@ -19,6 +24,7 @@ export function ColorSlidersSection() {
   const [dragging, setDragging] = createSignal(false);
   const ink = () => `hsl(${hue()}, 100%, 50%)`;
   const shared = () => ({
+    look: has(colorSliderNames.thin) ? ("thin" as const) : ("thick" as const),
     size: has(colorSliderNames.large) ? "xl" : "md",
     focusable: !has(colorSliderNames.skipped),
     onScrubStart: () => setDragging(true),

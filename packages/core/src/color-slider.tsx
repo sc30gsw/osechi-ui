@@ -7,6 +7,7 @@ import { noRing, type RingStyles } from "#/src/interaction-classes.ts";
 import type { GivenToPart } from "#/src/parts.ts";
 import { clampTo } from "#/src/slider-values.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import type { TrackLook } from "#/src/track-look.ts";
 import type { Variables } from "#/src/variables.ts";
 
 const rings = stylex.create({
@@ -42,6 +43,8 @@ export type ColorSliderOwnProps = {
   onScrubEnd?: () => void;
   /** The diameter of the thumb, which the height of the track follows: a step, a number of pixels or any CSS length. */
   size?: ColorSliderSize;
+  /** `thick`, unless given, keeps the thumb inside the track. `thin` is a thin track that the thumb stands out of, over and under it, and on a touch screen the area that takes a press is at least `2.75rem` high. */
+  look?: TrackLook;
   /** `false` takes the slider out of the tab order. Give it only where the keyboard has another way to the same value. With either value, a press that starts a drag gives the slider no focus. */
   focusable?: boolean;
 };
@@ -49,6 +52,7 @@ export type ColorSliderOwnProps = {
 export const colorSliderKeys = [
   "children",
   "focusable",
+  "look",
   "onChange",
   "onChangeEnd",
   "onKeyDown",
@@ -143,14 +147,15 @@ type TrackGiven = {
   readonly slider: ColorSlider;
   readonly part: (name: "sliderOverlay" | "thumb", given: GivenToPart) => object;
   readonly overlays: readonly JSX.CSSProperties[];
-  readonly thumbColor?: (value: number) => string;
+  readonly look?: TrackLook;
+  readonly thumbStyle?: (value: number) => JSX.CSSProperties;
 };
 
 export function ColorSliderTrack(given: TrackGiven): JSX.Element {
   const thumb = given.part("thumb", () => ({
     style: {
       "--color-slider-at": `${given.slider.share() * 100}%`,
-      "background-color": given.thumbColor?.(given.slider.value()),
+      ...given.thumbStyle?.(given.slider.value()),
     },
   }));
   return (
@@ -161,7 +166,11 @@ export function ColorSliderTrack(given: TrackGiven): JSX.Element {
           return <div {...drawn} />;
         }}
       </For>
-      <div {...thumb} data-dragging={given.slider.active() ? "" : undefined} />
+      <div
+        {...thumb}
+        data-look={given.look}
+        data-dragging={given.slider.active() ? "" : undefined}
+      />
     </>
   );
 }

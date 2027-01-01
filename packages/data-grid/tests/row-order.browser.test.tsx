@@ -152,6 +152,22 @@ test("a move on a page keeps the records of the other pages where they are", () 
   ]);
 });
 
+test("a move among filtered rows keeps the records that the filter hides where they are", () => {
+  const { onRowOrderChange, rows, titles } = renderSongs({
+    withGlobalFilter: true,
+    tableOptions: { initialState: { globalFilter: "a" } },
+    globalFilterFn: (row) => row.id !== "brisa",
+  });
+  press(rows()[0] as HTMLElement, "ArrowDown", { altKey: true });
+  expect(onRowOrderChange.mock.calls[0]?.[0].map(({ title }) => title)).toEqual([
+    "Cielo",
+    "Brisa",
+    "Alba",
+    "Duna",
+  ]);
+  expect(titles()).toEqual(["Cielo", "Alba", "Duna"]);
+});
+
 test("rows that the user orders do not sort", () => {
   const { all } = renderSongs();
   expect(all("thead button")).toEqual([]);

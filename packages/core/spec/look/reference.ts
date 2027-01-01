@@ -234,7 +234,7 @@ export function fieldOnASurface(scheme: keyof typeof visualReference) {
     ? {
         background: `color-mix(in srgb, ${foreground} ${fill}%, ${surface})`,
         onGrey: surface,
-        line: `inset 0 0 0 1px ${surface}`,
+        line: `inset 0 0 0 1px ${mix(surface, 100, surface)}`,
         lineOnGrey,
       }
     : {

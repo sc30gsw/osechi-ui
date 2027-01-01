@@ -243,12 +243,17 @@ function behaviourWrites(name: string, element: Element, unstyled: boolean): rea
   const alsoWritten: Readonly<Record<string, readonly string[]>> =
     (unstyled ? fixture?.behaviourWritesUnstyled : undefined) ?? {};
   const wrapped = wrappedBy(name);
+  const drawers = Object.keys(fixture?.drawnBy ?? {}).flatMap(
+    (part) => drawerOf(name, part)?.component ?? [],
+  );
   return [
     ...partsOn(name, element).flatMap((part) => [
       ...(written[part] ?? []),
       ...(alsoWritten[part] ?? []),
     ]),
-    ...(wrapped === undefined ? [] : behaviourWrites(wrapped, element, unstyled)),
+    ...[...(wrapped === undefined ? [] : [wrapped]), ...drawers].flatMap((component) =>
+      behaviourWrites(component, element, unstyled),
+    ),
   ];
 }
 
@@ -379,6 +384,7 @@ test.for(servedComponents)(
       context,
       fc.property(classTokens, stringAttributes, fc.boolean(), (tokens, attributes, flag) => {
         const html = render(name, {
+          ...component.drawsLeastWith,
           class: classValueFrom(tokens),
           ...attributes,
           [component.booleanAttribute]: flag,
@@ -424,7 +430,7 @@ test.for(servedComponents)(
 
 test.for(servedComponents)(
   "%s, under a theme whose components entry is keyed by its export name, takes the entry's defaultProps for the props it is not given and puts the entry's root class and styles on its root, each under the consumer's",
-  async ([name], context) => {
+  async ([name, { drawsLeastWith }], context) => {
     await assertProperty(
       context,
       fc.property(
@@ -441,6 +447,7 @@ test.for(servedComponents)(
             },
           };
           const html = renderUnderTheme(name, theme, {
+            ...drawsLeastWith,
             class: given,
             "data-kept": kept,
             style: { color: "blue" },

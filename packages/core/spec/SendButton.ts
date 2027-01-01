@@ -1,6 +1,6 @@
 import { expect, vi } from "vite-plus/test";
 import { handedOnEntriesOf } from "#/spec/button-members.ts";
-import { atRest, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, fixture, inTheBrowser, unbuilt } from "#/spec/fixtures.ts";
 import type {
   FunctionEntry,
   FunctionSpec,
@@ -237,6 +237,28 @@ const sendEntries: SendButtonEntry[] = [
         call.resolve();
         await pass(200);
         expect([shownText(root), spoken()]).toEqual(["Sent", "Sent"]);
+      });
+    },
+    status: "holds",
+  },
+  {
+    id: "SendButton.pendingLabel.element",
+    says: "pendingLabel takes an element, whose text names the button while it sends and is read out",
+    about: "prop pendingLabel",
+    fixture: button({
+      pendingLabel: inTheBrowser(() =>
+        Object.assign(document.createElement("em"), { textContent: "Sending" }),
+      ),
+    }),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      const call = Promise.withResolvers<void>();
+      await handed(rendered, { onSend: () => call.promise }, async ({ pass, press }) => {
+        await press();
+        await pass(600);
+        expect(root.querySelector("[data-shown] em")?.textContent).toBe("Sending");
+        expect([shownText(root), spoken()]).toEqual(["Sending", "Sending"]);
+        call.resolve();
       });
     },
     status: "holds",

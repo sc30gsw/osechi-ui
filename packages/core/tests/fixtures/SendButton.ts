@@ -7,7 +7,7 @@ export const sendButtonFixtures = {
     booleanAttribute: "disabled",
     takesDisplay: true,
     polymorphic: false,
-    elementProps: { children: true, doneLabel: true, failedLabel: true },
+    elementProps: { children: true, pendingLabel: true, doneLabel: true, failedLabel: true },
     props: {
       children: "Label",
       pendingLabel: "Sending",

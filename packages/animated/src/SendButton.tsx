@@ -215,10 +215,10 @@ export type SendButtonProps = ElementProps<
   "button",
   typeof styles,
   Sends & {
-    /** Draws what stands before the label, and once more what flies off while the button sends. Without it a paper plane does. */
+    /** Draws what stands before the label, and once more what flies off while the button sends. Without it a paper plane does. A function, since both are on the page at once. */
     icon?: () => JSX.Element;
-    /** Names the button while it sends, and is read out. Shown only where the user asks for less motion, and with `unstyled`. */
-    pendingLabel: string;
+    /** Names the button while it sends, and is read out. Shown only where the user asks for less motion, and with `unstyled`. Give it text, which is what is read. */
+    pendingLabel: JSX.Element;
     /** Shown beside a tick on a green disc once it is sent, and read out. */
     doneLabel: JSX.Element;
     /** Shown beside a cross on a red disc once it has failed, and read out. */

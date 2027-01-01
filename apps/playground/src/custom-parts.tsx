@@ -139,7 +139,7 @@ export function CustomParts(props: { guarded?: boolean }) {
       <Group>
         <DeleteDialog guarded={props.guarded} />
         <MuteButton />
-        <Star p="xs" classes={{ icon: "custom-star-icon" }}>
+        <Star p="xs" bg="surface-panel" c="bright" classes={{ icon: "custom-star-icon" }}>
           Star
         </Star>
       </Group>

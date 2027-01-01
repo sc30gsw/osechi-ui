@@ -28,4 +28,8 @@ const storyOf = (part: () => JSX.Element) => ({
 export const DialogOnOurParts: Story = storyOf(() => <DeleteDialog />);
 export const BehaviourOfYourOwn: Story = storyOf(() => <MuteButton />);
 export const TooltipOnATab: Story = storyOf(() => <TabsWithHints />);
-export const PartWithTheStylesApi: Story = storyOf(() => <Star>Star</Star>);
+export const PartWithTheStylesApi: Story = storyOf(() => (
+  <Star p="xs" bg="surface-panel" c="bright">
+    Star
+  </Star>
+));

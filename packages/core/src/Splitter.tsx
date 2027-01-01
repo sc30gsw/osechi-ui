@@ -274,7 +274,7 @@ export function Splitter(rawProps: SplitterProps) {
       .map((_, index) => props.getHandleProps?.(index) ?? {}),
   );
   return (
-    <div {...root} ref={[untrack(() => props.ref) ?? [], splitter.ref]}>
+    <div {...root} ref={splitter.ref}>
       <For each={panes()}>
         {(pane, place) => (
           <>

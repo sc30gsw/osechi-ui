@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, createMemo, For, Show, untrack } from "solid-js";
+import { children, createMemo, For, Show } from "solid-js";
 import { createOverflowFit } from "#/src/create-overflow-fit.ts";
 import { wholeItems } from "#/src/overflow-list-fit.ts";
 import { overflowListVariables } from "#/src/OverflowList.variables.ts";
@@ -129,7 +129,7 @@ export function OverflowList<Item>(rawProps: OverflowListProps<Item>) {
     </Show>
   );
   return (
-    <div {...root} ref={[untrack(() => root.ref) ?? [], (element) => (list = element)]}>
+    <div {...root} ref={(element) => (list = element)}>
       <Show when={fromStart()}>{rest()}</Show>
       <For each={drawn()}>
         {(item, index) => {

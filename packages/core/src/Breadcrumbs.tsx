@@ -137,7 +137,7 @@ export function Breadcrumbs(rawProps: BreadcrumbsProps) {
   );
   const path = () => rows(resolved.toArray(), holdsTheMarkup() && !isWhole());
   return (
-    <nav {...root} ref={[(element) => (nav = element), untrack(() => root.ref) ?? []]}>
+    <nav {...root} ref={(element) => (nav = element)}>
       <Show
         when={props.collapse}
         fallback={

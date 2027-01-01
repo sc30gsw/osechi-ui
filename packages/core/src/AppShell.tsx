@@ -78,12 +78,12 @@ const styles = stylex.create({
       [inPage]: `calc(50% - ${barLength} / 2 + (var(--app-shell-header-offset) - var(--app-shell-footer-space)) / 2)`,
       [alt]: { default: "0", [inPage]: `calc(50% - ${barLength} / 2)` },
     },
+    "--app-shell-covered": "env(safe-area-inset-bottom, 0px)",
     "--app-shell-footer-height": "auto",
     "--app-shell-footer-offset": "0rem",
     "--app-shell-footer-space": {
       default: "var(--app-shell-footer-offset)",
-      "[data-offset-footer]":
-        "calc(var(--app-shell-footer-offset) + env(safe-area-inset-bottom, 0px))",
+      "[data-offset-footer]": "calc(var(--app-shell-footer-offset) + var(--app-shell-covered))",
     },
     "--app-shell-footer-transform": "none",
     "--app-shell-footer-visibility": "inherit",
@@ -122,6 +122,8 @@ const styles = stylex.create({
     height: { default: null, [inPage]: "100%" },
     overflow: { default: null, [inPage]: "auto" },
     position: { default: null, [inPage]: "relative" },
+    scrollPaddingBlockEnd: { default: null, [inPage]: "var(--app-shell-footer-space)" },
+    scrollPaddingBlockStart: { default: null, [inPage]: "var(--app-shell-header-offset)" },
   },
   resizeHandle: {
     WebkitTapHighlightColor: "transparent",
@@ -354,7 +356,7 @@ export function AppShell(rawProps: AppShellProps) {
     mod: () => ({
       ...placing(),
       disabled: props.disabled,
-      offsetFooter: props.mode === "fixed" && props.footer !== undefined && hasRoom(props.footer),
+      offsetFooter: props.footer !== undefined && hasRoom(props.footer),
       resizing: isStill(),
     }),
   });

@@ -298,6 +298,73 @@ test.for([
   expect(partAt("top", props)).toBe("header");
 });
 
+const aHomeIndicator = { "--app-shell-covered": "34px" };
+
+const boxOf = (host: HTMLElement, selector: string) => {
+  const found = host.querySelector(selector);
+  if (found === null) throw new Error(`no ${selector}`);
+  return found.getBoundingClientRect();
+};
+
+test("in a shell that scrolls, an open menu on a phone ends where a footer over a home indicator begins", () => {
+  const host = shown(() => (
+    <div style={{ height: "100dvh" }}>
+      <AppShell
+        mode="static"
+        style={aHomeIndicator}
+        header={{ height: 50 }}
+        footer={{ height: 60 }}
+        navbar={overTheContent}
+      >
+        <AppShell.Header>Mail</AppShell.Header>
+        <AppShell.Navbar>Files</AppShell.Navbar>
+        <AppShell.Main>Text</AppShell.Main>
+        <AppShell.Footer>Saved</AppShell.Footer>
+      </AppShell>
+    </div>
+  ));
+  const footer = boxOf(host, "footer");
+  expect(footer.height).toBe(94);
+  expect(boxOf(host, "nav").bottom).toBe(footer.top);
+});
+
+test.for([
+  ["footer", 0, 220],
+  ["header", 200, 210],
+] as const)(
+  "in a shell that scrolls, a control behind the %s comes out when it takes the focus",
+  async ([bar, scrolled, top]) => {
+    const host = shown(() => (
+      <div style={{ height: "300px" }}>
+        <AppShell
+          mode="static"
+          style={aHomeIndicator}
+          header={{ height: 50 }}
+          footer={{ height: 60 }}
+        >
+          <AppShell.Header>Mail</AppShell.Header>
+          <AppShell.Main h={2000} pos="relative">
+            <button style={{ position: "absolute", top: `${top - 50}px`, height: "30px" }}>
+              Open
+            </button>
+          </AppShell.Main>
+          <AppShell.Footer>Saved</AppShell.Footer>
+        </AppShell>
+      </div>
+    ));
+    const shell = host.querySelector(".osechi-AppShell-root");
+    if (shell === null) throw new Error("no shell");
+    shell.scrollTop = scrolled;
+    host.querySelector("button")?.focus();
+    await expect
+      .poll(() => {
+        const [control, edge] = [boxOf(host, "button"), boxOf(host, bar)];
+        return control.bottom <= edge.top || control.top >= edge.bottom;
+      })
+      .toBe(true);
+  },
+);
+
 test("with forced colours the line of a handle under the pointer is drawn in the system's colour", async () => {
   await commands.emulateForcedColors(true);
   try {

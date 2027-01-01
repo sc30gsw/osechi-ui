@@ -23,7 +23,6 @@ const withLine = "[data-with-border]";
 
 const own = stylex.create({
   root: {
-    "--app-shell-covered": "env(safe-area-inset-bottom, 0px)",
     "--app-shell-footer-z-index": "var(--app-shell-z-index)",
     borderBlockStartWidth: { default: 0, [withLine]: appShellShape.border },
     bottom: 0,

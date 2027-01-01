@@ -65,12 +65,14 @@ const required = (name: string) => ({
   ...neededToRender(name),
 });
 
-const accordionItem = library.AccordionItem as unknown as Untyped;
-
-const itemOf = new Map<unknown, Untyped>([
-  [library.AccordionControl, accordionItem],
-  [library.AccordionPanel, accordionItem],
-]);
+function aroundOf(name: string) {
+  const fixture: { readonly within?: keyof typeof fixtures } = Object.hasOwn(fixtures, name)
+    ? fixtures[name as keyof typeof fixtures]
+    : {};
+  const { within } = fixture;
+  if (within === undefined) return undefined;
+  return { component: library[within] as unknown as Untyped, props: fixtures[within].props };
+}
 
 function standsAlone(component: Untyped, props: Record<string, unknown>): boolean {
   const host = document.createElement("div");
@@ -104,7 +106,7 @@ function mount(
 ) {
   const component = Reflect.get(library, name) as Untyped;
   const carrier = standsAlone(component, props) ? undefined : carrierOf(name, component);
-  const item = itemOf.get(component);
+  const around = aroundOf(name);
   const member = () =>
     createComponent(component, {
       ...props,
@@ -114,10 +116,10 @@ function mount(
       },
     });
   const created = () =>
-    item === undefined
+    around === undefined
       ? member()
-      : createComponent(item, {
-          value: "first",
+      : createComponent(around.component, {
+          ...around.props,
           get children() {
             return member();
           },

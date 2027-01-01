@@ -7,7 +7,8 @@ import { ActionBarCloseButton } from "#/src/ActionBarCloseButton.tsx";
 import { ActionBarDivider } from "#/src/ActionBarDivider.tsx";
 import type { AffixProps } from "#/src/Affix.tsx";
 import { hearEscapeOutsideLayers } from "#/src/hear-escape-outside-layers.ts";
-import { Paper, type PaperProps } from "#/src/Paper.tsx";
+import { Paper } from "#/src/Paper.tsx";
+import type { paperVariables } from "#/src/Paper.variables.ts";
 import {
   carrierOf,
   createParts,
@@ -18,6 +19,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
+import type { ScaleKey, VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { createTransition, type TransitionProps } from "#/src/transition.tsx";
@@ -70,9 +72,13 @@ export type ActionBarProps = ElementProps<
     /** How the bar enters and leaves, with `pop` over 200 milliseconds unless given. An object without a `transition` fades, and one without a `duration` takes 250 milliseconds. */
     transitionProps?: Partial<Omit<TransitionProps, "children" | "keepMounted" | "mounted">>;
     /** A key of the `shadow` scale or any CSS `box-shadow`, `md` unless given. */
-    shadow?: PaperProps["shadow"];
+    shadow?: VariableProp<
+      typeof paperVariables,
+      "paper-shadow",
+      ScaleKey<"shadow"> | (string & {})
+    >;
     /** The theme's `defaultRadius` unless given, and the `3xl` radius up to 2rem when the theme has none. */
-    radius?: PaperProps["radius"];
+    radius?: VariableProp<typeof paperVariables, "paper-radius">;
     /** Draws a border of one pixel around the bar. */
     withBorder?: boolean;
     /** Off unless `true`: Escape calls `onClose`, wherever the focus is, but in a dialog, a dropdown, a field whose options are open, the field of an `Editable`, a `Tree` node that is being moved or an element with `data-osechi-stop-propagation="true"`. An element keeps its Escape by that attribute, not by preventing the key. The press also closes a shown `Tooltip`. */

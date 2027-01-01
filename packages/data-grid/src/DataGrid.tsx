@@ -310,7 +310,7 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
     "::after": {
       backgroundColor: "var(--data-grid-border-color)",
-      content: { default: null, ":not(:first-child)": '""' },
+      content: { default: null, ":not(:first-child, [data-resize-buffer])": '""' },
       height: "var(--data-grid-tick-size)",
       insetInlineStart: 0,
       pointerEvents: "none",
@@ -414,7 +414,7 @@ const styles = stylex.create({
         [forcedColors]: "var(--data-grid-resize-bar-system-color)",
       },
       content: '""',
-      height: "min(1.5rem, 50%)",
+      height: "max(var(--data-grid-tick-size), min(1.5rem, 50%))",
       marginInlineStart: "0.0625rem",
       transitionDuration: tokens["--osechi-duration-fast"],
       transitionProperty: { default: "background-color", [reducedMotion]: "none" },

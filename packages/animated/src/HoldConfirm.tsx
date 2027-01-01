@@ -25,7 +25,15 @@ import { variantColors } from "@osechi/core/authoring/variant-colors.stylex";
 import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
-import { children, createEffect, createSignal, createUniqueId, onCleanup, untrack } from "solid-js";
+import {
+  children,
+  createEffect,
+  createSignal,
+  createUniqueId,
+  onCleanup,
+  onFlush,
+  untrack,
+} from "solid-js";
 import { createAction } from "#/src/internal-action.ts";
 import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
 import { type Arm, shortPressOn } from "#/src/internal-hold-confirm-states.ts";
@@ -216,7 +224,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
   let disarming: ReturnType<typeof setTimeout> | undefined;
   const arm = (at: number | undefined) => {
     clearTimeout(disarming);
-    setArmed(at);
+    onFlush(() => setArmed(at));
     if (at !== undefined) disarming = setTimeout(() => setArmed(undefined), armedTime);
   };
   onCleanup(() => clearTimeout(disarming));
@@ -273,9 +281,11 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
   const isNamed = (message: Message) => message === "label" && !hasWords(shown());
 
   const messages: Partial<Record<Message, HTMLElement>> = {};
+  let beforeTheHint: Message | undefined;
   createEffect(shown, (message, before) => {
-    const isNews = message !== "label" && !(message === "failed" && before === "hint");
-    if (before === undefined || !isNews) return;
+    const isBack = message === beforeTheHint;
+    if (message !== "hint") beforeTheHint = message;
+    if (before === undefined || message === "label" || isBack) return;
     const element = messages[message];
     if (element === undefined) return;
     announce(element.textContent ?? "", { doc: element.ownerDocument });

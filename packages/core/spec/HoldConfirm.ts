@@ -280,6 +280,23 @@ const pressEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    says: "a failure that the app gives while the hint shows is read out",
+    about: "prop failedLabel",
+    fixture: button({ failedLabel: "Not deleted", status: "idle" }),
+    assert: async (rendered) => {
+      const onConfirm = () => rendered.update({ status: "failed" });
+      await handed(rendered, { onConfirm }, async ({ pass, press }) => {
+        await press();
+        await pass(600);
+        expect(spoken(), "after a short press").toBe(hint);
+        await press();
+        await pass(600);
+        expect([shownText(rendered.root), spoken()]).toEqual(["Not deleted", "Not deleted"]);
+      });
+    },
+    status: "holds",
+  },
+  {
     says: "the button is described by the hint beside the app's own description, but not while the hint is its name",
     about: "prop hint",
     fixture: button(),

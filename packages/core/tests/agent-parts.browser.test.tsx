@@ -165,11 +165,18 @@ test("an agent rates, in the steps that the Rating has", async () => {
   const probe = await mount(() => (
     <Rating aria-label="Stars" fractions={3} onChange={(rating) => heard.push(rating)} />
   ));
+  expect(probe.seen("Stars")).toMatchObject({
+    component: "rating",
+    value: "0",
+    min: 0,
+    max: 5,
+    actions: ["setValue"],
+  });
   expect((await probe.act("Stars", "setValue", 2.3333)).ok).toBe(true);
   expect(heard).toEqual([7 / 3]);
   expect((await probe.act("Stars", "setValue", 2.3333)).ok).toBe(true);
   expect(heard, "the same rating is no change").toEqual([7 / 3]);
-  for (const refused of [6, 2.5, -1]) {
+  for (const refused of [6, 2.5, -1, "", "five"]) {
     expect((await probe.act("Stars", "setValue", refused)).ok, String(refused)).toBe(false);
   }
   expect((await probe.act("Stars", "setValue", 0)).ok, "nobody can clear it").toBe(false);

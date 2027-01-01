@@ -1,7 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createContext, useContext } from "solid-js";
 import type { RadioValue } from "#/src/radio-types.ts";
-import type { RatingScale } from "#/src/rating-scale.ts";
 
 export type TextFieldHooks<Element> = { readonly onFilled?: (element: Element) => void };
 
@@ -9,7 +8,7 @@ export type ChoiceFieldHooks = {
   readonly onTold: (tellWhatIsShown: () => void) => void;
 };
 
-export type EntryComponent = "pagination" | "pin-input" | "time-picker";
+export type EntryComponent = "pagination" | "pin-input" | "rating" | "time-picker";
 
 export type EntryFieldHooks = {
   readonly component: EntryComponent;
@@ -44,14 +43,6 @@ export type TimesFieldHooks = {
   readonly times: () => readonly string[];
 };
 
-export type RatingFieldHooks = {
-  readonly rating: () => number;
-  readonly scale: () => RatingScale;
-  readonly clears: () => boolean;
-  readonly isOff: () => boolean;
-  readonly rate: (rating: number) => void;
-};
-
 export type AgentOption = {
   readonly element: HTMLElement;
   readonly value: RadioValue;
@@ -60,7 +51,6 @@ export type AgentOption = {
 
 type AgentRefs = {
   button: [hooks: undefined, element: HTMLElement];
-  rating: [hooks: RatingFieldHooks, element: HTMLElement];
   check: [hooks: CheckFieldHooks, element: HTMLElement];
   radios: [hooks: RadiosFieldHooks, element: HTMLElement];
   entry: [hooks: EntryFieldHooks, element: HTMLElement];

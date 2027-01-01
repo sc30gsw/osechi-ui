@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 import { createUniqueId, Repeat, Show, untrack } from "solid-js";
-import { agentRef } from "#/src/agent-fields.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { OsechiColor } from "#/src/colors.ts";
@@ -225,14 +224,7 @@ export function Rating(rawProps: RatingProps) {
     mod: () => [sizeMod(props.size), { disabled: props.disabled }],
     color: { filled: { color: "--rating-color" } },
   });
-  const { adopt, ask, scale, value, shown, isActive, leave, eventsOf } = createRating(props);
-  const tellAgent = agentRef("rating", {
-    rating: value,
-    scale,
-    clears: () => props.allowClear === true,
-    isOff: () => Boolean(props.disabled || props.readOnly),
-    rate: ask,
-  });
+  const { adopt, scale, value, shown, isActive, leave, eventsOf } = createRating(props);
   const labelOf = (rating: number) => props.getSymbolLabel?.(rating) ?? String(rating);
   return (
     <div
@@ -242,7 +234,7 @@ export function Rating(rawProps: RatingProps) {
         props["aria-disabled"] ?? (props.disabled && !props.readOnly ? "true" : undefined)
       }
       aria-label={props["aria-label"] ?? (props.readOnly ? labelOf(value()) : undefined)}
-      ref={[untrack(() => props.ref) ?? [], adopt, tellAgent]}
+      ref={[untrack(() => props.ref) ?? [], adopt]}
       onPointerLeave={(event) => {
         callHandler(props.onPointerLeave, event);
         leave();

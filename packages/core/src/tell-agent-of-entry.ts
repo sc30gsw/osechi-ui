@@ -11,7 +11,8 @@ type Options = Pick<EntryFieldHooks, "enter"> & {
 
 const withoutSpaces = (text: string) => text.replace(/\s/g, "");
 
-const isEmptied = (component: EntryFieldHooks["component"]) => component !== "pagination";
+const holdsNumber = (component: EntryFieldHooks["component"]) =>
+  component === "pagination" || component === "rating";
 
 const entryOf = ({ component, reads = withoutSpaces }: EntryFieldHooks) =>
   definePrimitive({
@@ -46,7 +47,7 @@ const entryOf = ({ component, reads = withoutSpaces }: EntryFieldHooks) =>
     },
     slots: (slot) => ({ root: slot({}) }),
     agent: {
-      actions: isEmptied(component) ? ["setValue", "clear"] : ["setValue"],
+      actions: holdsNumber(component) ? ["setValue"] : ["setValue", "clear"],
       secret: component === "pin-input",
     },
   });

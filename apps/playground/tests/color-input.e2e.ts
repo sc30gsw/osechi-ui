@@ -80,11 +80,16 @@ describe("the colour field on a freshly hydrated page", () => {
       image: "opens",
       parts: [ink, area],
     });
-    await swatch("ink", "#2b8a3e").click();
+    const green = swatch("ink", "#2b8a3e");
+    await caption(browser, component, "見本を押す前：青。", {
+      image: "picked",
+      parts: [ink, green, output],
+    });
+    await green.click();
     await expect.poll(told).toBe("#2b8a3e / #2b8a3e");
     await caption(browser, component, "見本を押した後：値が変わり、吹き出しは開いたまま。", {
       image: "picked",
-      parts: [ink, swatch("ink", "#2b8a3e"), output],
+      parts: [ink, green, output],
     });
     await keys.press("Escape");
     await expect.poll(() => area.count()).toBe(0);
@@ -124,6 +129,7 @@ describe("the colour field on a freshly hydrated page", () => {
     const { area, button, ink, output, told } = partsOf(playwrightPage(hydrated));
     const { held, large, pickedOnly, plain, readOnly, rgba } = colorInputNames;
     const of = (image: string, name: string) => ({ image, parts: [ink, button(name)] });
+    const toTheMiddle = () => ink.evaluate((node) => node.scrollIntoView({ block: "center" }));
 
     await caption(browser, component, "format を変える前：hex。", of("format", rgba));
     await button(rgba).click();
@@ -160,6 +166,7 @@ describe("the colour field on a freshly hydrated page", () => {
     expect(await area.count()).toBe(0);
     await button(readOnly).click();
 
+    await toTheMiddle();
     await caption(browser, component, "見本を消す前：左に見本がある。", of("plain", plain));
     await button(plain).click();
     await caption(
@@ -170,6 +177,11 @@ describe("the colour field on a freshly hydrated page", () => {
     );
     await button(plain).click();
 
+    await toTheMiddle();
+    await caption(browser, component, "アプリが受け取らない色を入れる前：青。", {
+      image: "held",
+      parts: [ink, output],
+    });
     await button(held).click();
     await ink.fill("#000000");
     await expect.poll(told).toBe("#1971c2 / #000000");

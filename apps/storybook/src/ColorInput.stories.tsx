@@ -1,4 +1,4 @@
-import { ColorInput, Group, Stack, Text } from "@osechi/core";
+import { ColorInput, Stack, Text } from "@osechi/core";
 import { createSignal, For } from "solid-js";
 import { expect, fn, userEvent, waitFor, type within } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
@@ -138,21 +138,39 @@ export const Sizes: Story = {
   },
 };
 
-export const States: Story = {
-  render: (props) => (
-    <Group align="flex-start">
-      <ColorInput {...props} label="Read-only" readOnly />
-      <ColorInput {...props} label="Disabled" disabled />
-      <ColorInput {...props} label="Wrong" error="Pick a darker colour" />
-      <ColorInput {...props} label="No preview" withPreview={false} />
-      <ColorInput {...props} label="No eye dropper" withEyeDropper={false} />
-      <ColorInput {...props} label="Own icon" eyeDropperIcon="+" />
-      <ColorInput {...props} label="Own sections" leftSection="#" rightSection="ink" />
-    </Group>
-  ),
+export const ReadOnly: Story = {
+  args: { readOnly: true },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("textbox", { name: "Read-only" }));
+    await userEvent.click(fieldIn(canvas));
     await expect(dropdown()).toBeUndefined();
-    await expect(canvas.getByRole("textbox", { name: "Wrong" })).toHaveAttribute("aria-invalid");
+  },
+};
+
+export const Disabled: Story = { args: { disabled: true } };
+
+export const WithError: Story = {
+  args: { error: "Pick a darker colour" },
+  play: async ({ canvas }) => {
+    await expect(fieldIn(canvas)).toHaveAttribute("aria-invalid");
+  },
+};
+
+export const WithoutPreview: Story = { args: { withPreview: false } };
+
+export const WithoutEyeDropper: Story = { args: { withEyeDropper: false } };
+
+export const OwnEyeDropperIcon: Story = { args: { eyeDropperIcon: "+" } };
+
+export const OwnLeftSection: Story = { args: { leftSection: "#" } };
+
+export const OwnRightSection: Story = { args: { rightSection: "ink" } };
+
+export const OwnDropdown: Story = {
+  args: { popoverProps: { position: "right-start", withArrow: true } },
+  play: async ({ canvas }) => {
+    await open(canvas);
+    await waitFor(() =>
+      expect(document.querySelector(".osechi-Popover-arrow")?.checkVisibility()).toBe(true),
+    );
   },
 };

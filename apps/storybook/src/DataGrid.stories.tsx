@@ -918,7 +918,9 @@ export const FiltersRows: Story = {
                 role(),
                 ...store.getFacetedUniqueValues("role").map(({ value }) => value),
               ]),
-            ].map((value) => ({ value, label: value || "Every role" }))}
+            ]
+              .toSorted()
+              .map((value) => ({ value, label: value || "Every role" }))}
             value={role()}
             onChange={(event) => store.setColumnFilter("role", event.currentTarget.value)}
           />

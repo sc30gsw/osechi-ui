@@ -91,7 +91,10 @@ const styles = stylex.create({
     flexBasis: 0,
     flexGrow: 1,
     flexWrap: "wrap",
-    marginInlineEnd: { default: tokens["--osechi-spacing-xs"], ":last-child": 0 },
+    marginInlineEnd: {
+      default: 0,
+      "[data-with-action]:not(:last-child)": tokens["--osechi-spacing-xs"],
+    },
     minWidth: 0,
     rowGap: tokens["--osechi-spacing-xs"],
   },
@@ -232,16 +235,6 @@ export function Notification(rawProps: NotificationProps) {
       }),
     },
   });
-  const body = (
-    <div {...part("body")} data-with-action={hasAction() ? "" : undefined}>
-      <Show when={hasTitle()}>
-        <div {...part("title")}>{title()}</div>
-      </Show>
-      <div {...part("description")} data-with-title={hasTitle() ? "" : undefined}>
-        {props.children}
-      </div>
-    </div>
-  );
   return (
     <div {...root}>
       <Show
@@ -260,9 +253,16 @@ export function Notification(rawProps: NotificationProps) {
           color={loaderColor()}
         />
       </Show>
-      <Show when={hasAction()} fallback={body}>
-        <div {...part("content")}>
-          {body}
+      <div {...part("content")} data-with-action={hasAction() ? "" : undefined}>
+        <div {...part("body")} data-with-action={hasAction() ? "" : undefined}>
+          <Show when={hasTitle()}>
+            <div {...part("title")}>{title()}</div>
+          </Show>
+          <div {...part("description")} data-with-title={hasTitle() ? "" : undefined}>
+            {props.children}
+          </div>
+        </div>
+        <Show when={hasAction()}>
           <Button
             unstyled={props.unstyled}
             variant="default"
@@ -271,8 +271,8 @@ export function Notification(rawProps: NotificationProps) {
           >
             {actionLabel()}
           </Button>
-        </div>
-      </Show>
+        </Show>
+      </div>
       <Show when={props.withCloseButton}>
         <CloseButton
           unstyled={props.unstyled}

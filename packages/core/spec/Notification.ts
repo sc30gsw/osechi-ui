@@ -539,16 +539,15 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Notification.action.label",
-      says: "the children in actionProps are the label of a button between the text and the close button, and without something in them there is no button and the body is a child of the root",
+      says: "the children in actionProps are the label of a button between the text and the close button, and without something in them there is no button and the body stays the same element",
       about: "prop actionProps",
       fixture: notification(),
-      assert: ({ root, at, all, update }) => {
+      assert: ({ at, all, update }) => {
         const text = at(body);
         for (const given of [undefined, {}, { children: false }, { children: "" }]) {
           update({ actionProps: given });
           expect(all(action), `actionProps of ${JSON.stringify(given)}`).toHaveLength(0);
-          expect(all(content), "the content part").toHaveLength(0);
-          expect(at(body).parentElement, "the parent of the body").toBe(root);
+          expect([...at(content).children], "the text alone").toEqual([text]);
           expect(at(body).hasAttribute("data-with-action"), "data-with-action").toBe(false);
         }
         update({ actionProps: { children: "Undo" } });

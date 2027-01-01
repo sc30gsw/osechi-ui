@@ -57,7 +57,6 @@ type Side = {
   token: string | undefined;
   written: string;
   transparent?: boolean;
-  system?: string;
   slot?: string;
   shade?: Shade;
 };
@@ -84,10 +83,11 @@ const graphicMinimum: Minimum = { ratio: 3, criterion: "WCAG 1.4.11" };
 const drawnOverAPart = partContrasts.flatMap(([, part]) => part.drawnOverAPart ?? []);
 
 const drawsAnIconAlone = (component: string, name: string, condition: string) =>
-  component === "CloseButton" &&
   name === "root" &&
-  condition.startsWith('[data-variant="subtle"]') &&
-  !condition.includes(":has(> :nth-child(2))");
+  ((component === "CloseButton" &&
+    condition.startsWith('[data-variant="subtle"]') &&
+    !condition.includes(":has(> :nth-child(2))")) ||
+    (component === "PaginationDots" && condition === ":has(> [data-dots])"));
 
 const repositoryRoot = join(import.meta.dirname, "../../..");
 const sourceDirectory = dirname(tokensFile);
@@ -96,6 +96,7 @@ const variantBorderFile = join(repositoryRoot, sourceDirectory, "variant-border.
 const primaryColorsFile = join(repositoryRoot, sourceDirectory, "primary-colors.stylex.ts");
 const focusRingFile = join(repositoryRoot, sourceDirectory, "focus-ring.stylex.ts");
 const tabsColorsFile = join(repositoryRoot, sourceDirectory, "tabs-colors.stylex.ts");
+const paginationLookFile = join(repositoryRoot, sourceDirectory, "pagination-look.stylex.ts");
 const rangeColorsFile = join(repositoryRoot, "packages/dates/src/internal-range.stylex.ts");
 
 const remLength = /^\d+(?:\.\d+)?rem$/;
@@ -347,14 +348,8 @@ function nearestWithin(values: Conditional, condition: string): string | undefin
     .sort((one, other) => (other.selectors?.length ?? 0) - (one.selectors?.length ?? 0))[0]?.key;
 }
 
-const mediaBefore = /^@media \([^()]*\)(?=.)/;
-
 function valueUnder(values: Conditional, condition: string): ts.Expression | undefined {
-  return (
-    values.get(condition) ??
-    values.get(nearestWithin(values, condition) ?? mediaBefore.exec(condition)?.[0] ?? "default") ??
-    values.get("default")
-  );
+  return values.get(condition) ?? values.get(nearestWithin(values, condition) ?? "default");
 }
 
 const variableAlone = /^var\((--[\w-]+)\)$/;
@@ -453,7 +448,7 @@ function tokenReferencedBy(
   if (keyOf(value) === "between" && constantValue(value, rangeColorsFile) !== undefined) {
     return betweenTheEnds;
   }
-  const read = [primaryColorsFile, focusRingFile, tabsColorsFile]
+  const read = [primaryColorsFile, focusRingFile, tabsColorsFile, paginationLookFile]
     .map((file) => constantReadBy(value, file))
     .find((name) => name !== undefined);
   if (read !== undefined) return read;
@@ -505,33 +500,13 @@ function shadeReferencedBy(value: ts.Expression | undefined): Shade | undefined 
   return value && ts.isStringLiteral(value) ? shadeReads.get(value.text) : undefined;
 }
 
-const systemColours = new Set([
-  "ButtonText",
-  "Canvas",
-  "CanvasText",
-  "GrayText",
-  "Highlight",
-  "HighlightText",
-]);
-
-function systemColourIn(value: ts.Expression | undefined): string | undefined {
-  return value && ts.isStringLiteral(value) && systemColours.has(value.text)
-    ? value.text
-    : undefined;
-}
-
-function theUserChose({ where, foreground, background }: Pairing): boolean {
-  const behind = background.token === pageBackground ? "Canvas" : background.system;
-  return (
-    where.includes("@media (forced-colors: active)") &&
-    foreground.system !== undefined &&
-    behind !== undefined &&
-    foreground.system !== behind
-  );
-}
-
 function isInherit(value: ts.Expression | undefined): boolean {
-  return value !== undefined && ts.isStringLiteral(value) && value.text === "inherit";
+  return (
+    value !== undefined &&
+    ts.isStringLiteral(value) &&
+    value.text !== "currentColor" &&
+    takesTheTextColour.test(value.text)
+  );
 }
 
 function side(
@@ -547,7 +522,6 @@ function side(
     slot: slotReferencedBy(resolved),
     shade: shadeReferencedBy(resolved),
     token: tokenReferencedBy(resolved, property),
-    system: systemColourIn(resolved),
     transparent:
       resolved !== undefined &&
       ts.isStringLiteral(resolved) &&
@@ -720,9 +694,7 @@ function variantsUnder(
 }
 
 const onThePageAtItsEdge = ({ foreground, background }: Pairing): boolean =>
-  foreground.property.startsWith("border") &&
-  foreground.token === background.token &&
-  foreground.system === background.system;
+  foreground.property.startsWith("border") && foreground.token === background.token;
 
 function isTheBrowsersBorder(property: string, values: Conditional, condition: string): boolean {
   const byDefault = values.get("default");
@@ -737,6 +709,20 @@ function isTheBrowsersBorder(property: string, values: Conditional, condition: s
 function orThePage(background: Side): Side {
   return isTransparent(background) ? thePage : background;
 }
+
+const systemColours: ReadonlySet<string> = new Set(["CanvasText", "GrayText", "Highlight"]);
+
+const forcedColors = "@media (forced-colors: active)";
+
+const isTheUsersOwn = (condition: string, values: Conditional): boolean => {
+  const written = values.get(condition) ?? values.get(forcedColors);
+  return (
+    condition.startsWith(forcedColors) &&
+    written !== undefined &&
+    ts.isStringLiteral(written) &&
+    systemColours.has(written.text)
+  );
+};
 
 function variantFixedOn(source: ts.SourceFile, part: string): string | undefined {
   const fixed = descendants(source)
@@ -777,6 +763,7 @@ const partsOfAWhole: readonly {
     whole: "Table",
     over: { ":is(thead > tr > *, tfoot > tr > *)": "--osechi-color-surface-secondary" },
   },
+  { component: "TimelineItem", whole: "Timeline" },
 ];
 
 function withVariablesOf(whole: string, own: Block | undefined): Block {
@@ -855,7 +842,11 @@ function pairingsIn(
       )
       .flatMap((condition) =>
         foregrounds
-          .filter(({ property, values }) => !isTheBrowsersBorder(property, values, condition))
+          .filter(
+            ({ property, values }) =>
+              !isTheBrowsersBorder(property, values, condition) &&
+              !isTheUsersOwn(condition, values),
+          )
           .map(({ property, values, minimum }) => ({
             where: `${file} styles.${name} (${condition})`,
             part: partUnder(condition),
@@ -1022,9 +1013,7 @@ const excepted = new Set(
   ),
 );
 
-function measured(pairing: Pairing): string[] {
-  if (theUserChose(pairing)) return [];
-  const { where, part, foreground, background, minimum } = pairing;
+function measured({ where, part, foreground, background, minimum }: Pairing): string[] {
   const front = foreground.token;
   const back = background.token;
   if (front === undefined || back === undefined) {
@@ -1117,6 +1106,16 @@ test.for([
     `borderColor: tokens["--osechi-color-gray-1"], backgroundColor: tokens["--osechi-color-gray-1"]`,
     "styles.root (default): borderColor --osechi-color-gray-1 on the page --osechi-color-body",
   ],
+  [
+    "a system colour is drawn while the user forces none",
+    `borderColor: "GrayText"`,
+    'styles.root (default): borderColor is "GrayText", which is not a token',
+  ],
+  [
+    "a colour that is no system colour is drawn over the user's own",
+    `borderColor: { default: ${text}, "@media (forced-colors: active)": "red" }`,
+    'styles.root (@media (forced-colors: active)): borderColor is "red", which is not a token',
+  ],
 ] as const)("the contrast check fails when %s", ([, styles, message]) => {
   const found = violationsOf(styles);
 
@@ -1140,20 +1139,20 @@ test("each graphic the contrast check compares with the part under it names that
   expect(unknown).toEqual([]);
 });
 
+test.for(["inherit", "var(--set-by-an-app, inherit)"])(
+  "the contrast check reads a colour of %s as the one the part inherits",
+  (inherited) => {
+    const root = `color: ${text}`;
+
+    expect(violationsOf(root, `color: "${inherited}", backgroundColor: ${body}`)).toEqual([]);
+    expect(violationsOf(root, `color: "${inherited}", backgroundColor: ${text}`)).not.toEqual([]);
+    expect(violationsOf(`color: "${inherited}", backgroundColor: ${body}`)).toEqual([]);
+    expect(violationsOf(`color: "${inherited}", backgroundColor: ${text}`)).not.toEqual([]);
+  },
+);
+
 test("the contrast check leaves out a border colour null by default, which is the browser's", () => {
   expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);
-});
-
-test("the contrast check leaves out two different colours of the system in forced colors, which the user chose", () => {
-  const forced = (border: string, background: string, media = "(forced-colors: active)") =>
-    violationsOf(
-      `borderColor: { default: ${text}, "@media ${media}": "${border}" }, backgroundColor: { default: ${body}, "@media ${media}": "${background}" }`,
-    );
-  expect(forced("CanvasText", "Canvas")).toEqual([]);
-  expect(forced("Canvas", "CanvasText")).toEqual([]);
-  expect(forced("CanvasText", "red")).not.toEqual([]);
-  expect(forced("Canvas", "Canvas")).not.toEqual([]);
-  expect(forced("CanvasText", "Canvas", "(hover: hover)")).not.toEqual([]);
 });
 
 test.each([

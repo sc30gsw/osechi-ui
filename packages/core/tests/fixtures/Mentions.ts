@@ -9,7 +9,7 @@ export const mentionsFixtures = {
     polymorphic: false,
     elementProps: {
       bottomSection: true,
-      children: "late",
+      children: "membersOnly",
       description: true,
       error: "flag",
       errorMessage: "late",

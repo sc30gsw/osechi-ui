@@ -47,7 +47,8 @@ describe("the phone inputs of the playground", () => {
     const search = portal.getByPlaceholder(searchName);
     await expect.poll(() => search.evaluate((node) => node === document.activeElement)).toBe(true);
     const list = portal.getByRole("listbox");
-    const picked = { image: "pick-a-country", parts: [phone, country, list] };
+    const dropdown = portal.locator(".osechi-PhoneInput-dropdown");
+    const picked = { image: "pick-a-country", parts: [phone, country, dropdown] };
     await caption(browser, component, "国のボタンを押した後：よく使う国が線の上に並ぶ。", picked);
     await page.keyboard.type("united k", { delay: 40 });
     await expect.poll(() => list.getByRole("option").count()).toBe(1);
@@ -126,7 +127,8 @@ describe("the phone inputs of the playground", () => {
     const portal = inSection(page, phonePortal);
     const country = section.getByRole("combobox").first();
     const list = portal.getByRole("listbox");
-    const filled = { image: "on-a-phone", parts: [phone, country, list] };
+    const dropdown = portal.locator(".osechi-PhoneInput-dropdown");
+    const filled = { image: "on-a-phone", parts: [phone, country, dropdown] };
     await caption(browser, component, "電話の画面。候補を選ぶ前：欄は空。", filled);
     await phone.fill("+819012345678");
     await expect.poll(() => country.getAttribute("aria-label")).toBe("Japan");

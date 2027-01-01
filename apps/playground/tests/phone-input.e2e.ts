@@ -94,6 +94,13 @@ describe("the phone inputs of the playground", () => {
     await page.keyboard.type("07911123456", { delay: 40 });
     await expect.poll(textOf(phoneNames.national)).toBe("7911 123456");
     await section.getByText("The app reads 7911123456", { exact: true }).waitFor();
+    await caption(
+      browser,
+      component,
+      "入力した後：先頭の 0 と国番号のない番号が届いた。",
+      national,
+    );
+
     const local = { image: "own-country-names", parts: [named(phoneNames.local)] };
     const countryNamed = (name: string) => section.getByRole("combobox", { name, exact: true });
     await caption(browser, component, "入力する前：国はまだない。", local);
@@ -105,12 +112,6 @@ describe("the phone inputs of the playground", () => {
     await caption(browser, component, "番号を変えた後：国の名前はアプリが決めたドイツ語。", local);
 
     expect(await named(phoneNames.disabled).isDisabled()).toBe(true);
-    await caption(
-      browser,
-      component,
-      "入力した後：先頭の 0 と国番号のない番号が届いた。",
-      national,
-    );
   });
 
   test("a phone's keyboard, which sends no keys, still fills the number, and a finger picks a country", async ({
@@ -124,21 +125,18 @@ describe("the phone inputs of the playground", () => {
     const phone = section.getByLabel(phoneNames.mobile, { exact: true });
     const portal = inSection(page, phonePortal);
     const country = section.getByRole("combobox").first();
-    const filled = { image: "phone-suggestion", parts: [phone, country] };
+    const list = portal.getByRole("listbox");
+    const filled = { image: "on-a-phone", parts: [phone, country, list] };
     await caption(browser, component, "電話の画面。候補を選ぶ前：欄は空。", filled);
     await phone.fill("+819012345678");
     await expect.poll(() => country.getAttribute("aria-label")).toBe("Japan");
     await section.getByText("The number is +819012345678 in Japan", { exact: true }).waitFor();
     await caption(browser, component, "候補を選んだ後：日本の番号になった。", filled);
     await country.click();
-    const list = portal.getByRole("listbox");
     await list.waitFor();
     const box = await list.boundingBox();
     expect(box?.x).toBeGreaterThanOrEqual(0);
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
-    await caption(browser, component, "国のボタンを押した後：一覧は画面に収まる。", {
-      image: "phone-countries",
-      parts: [phone, list],
-    });
+    await caption(browser, component, "国のボタンを押した後：一覧は画面に収まる。", filled);
   });
 });

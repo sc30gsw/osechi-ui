@@ -5,7 +5,13 @@ import { declarationsIn, writtenStyle } from "#/src/css-syntax.ts";
 
 export type PartRecord<Styles, V> = { readonly [Part in keyof Styles]?: V };
 
-export type ThemeForm<Props, R> = R | ((theme: OsechiTheme, props: Props) => R);
+export type ThemeForm<Props, R, Context = undefined> =
+  | R
+  | ((theme: OsechiTheme, props: Props, context: Context) => R);
+
+export type ReadContext = () => unknown;
+
+const noContext: ReadContext = () => undefined;
 
 export type CustomProperties = { readonly [Name: `--${string}`]: string | undefined };
 
@@ -16,8 +22,8 @@ export type StyleValue =
   | ((theme: OsechiTheme) => StyleValue)
   | readonly StyleValue[];
 
-function applied(given: unknown, ...args: [theme: OsechiTheme, props?: object]): unknown {
-  return typeof given === "function" ? given(...args) : given;
+function applied(given: unknown, theme: OsechiTheme, props: object, context: ReadContext): unknown {
+  return typeof given === "function" ? given(theme, props, context()) : given;
 }
 
 export function stylesOf(entry: unknown): JSX.CSSProperties {
@@ -37,9 +43,14 @@ export function partsOf(
   given: unknown,
   theme: OsechiTheme,
   props: object,
+  context: ReadContext = noContext,
 ): Readonly<Record<string, unknown>> {
-  const parts = applied(given, theme, props);
+  const parts = applied(given, theme, props, context);
   return isRecord(parts) ? parts : {};
+}
+
+export function classOf(entry: unknown): JSX.ClassValue {
+  return isClassValue(entry) ? entry : undefined;
 }
 
 function isClassValue(value: unknown): value is JSX.ClassValue {
@@ -68,10 +79,11 @@ export function varsOf(
   given: unknown,
   theme: OsechiTheme,
   props: object,
+  context: ReadContext = noContext,
 ): Readonly<Record<string, Readonly<Record<`--${string}`, string>>>> {
   if (typeof given !== "function") return {};
   return Object.fromEntries(
-    Object.entries(partsOf(given, theme, props)).map(([part, entry]) => [
+    Object.entries(partsOf(given, theme, props, context)).map(([part, entry]) => [
       part,
       Object.fromEntries(isRecord(entry) ? Object.entries(entry).filter(isCustomProperty) : []),
     ]),
@@ -109,7 +121,7 @@ export function objectStyleOf(style: unknown): JSX.CSSProperties {
 
 function piecesOf(given: unknown, theme: OsechiTheme): Style[] {
   if (Array.isArray(given)) return given.flatMap((each: unknown) => piecesOf(each, theme));
-  if (typeof given === "function") return piecesOf(applied(given, theme), theme);
+  if (typeof given === "function") return piecesOf(given(theme), theme);
   if (typeof given === "string") return [given];
   return isRecord(given) ? [stylesOf(given)] : [];
 }

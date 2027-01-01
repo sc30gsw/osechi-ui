@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { createEffect, createRoot, createSignal, flush } from "solid-js";
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { breakpointPixels } from "#/spec/fixtures.ts";
 import type * as Library from "#/src/index.ts";
@@ -74,6 +74,18 @@ test("a list that takes on a breakpoint already reached gives its value at once,
   setValues({ base: "base", "1450px": "other" });
   flush();
   expect(matches.seen).toEqual(["sm", "own", "other"]);
+});
+
+test("a resize asks the browser for no new media query, because WebKit answers each one it was ever asked for until it collects them", async () => {
+  await resized(400);
+  using matches = followed({ base: "base", xs: "xs", sm: "sm", md: "md", lg: "lg", xl: "xl" });
+  await resized(600);
+  await resized(400);
+  using asked = vi.spyOn(window, "matchMedia");
+  await resized(1500);
+  await resized(800);
+  expect(matches.seen).toEqual(["base", "xs", "base", "xl", "sm"]);
+  expect(asked).not.toHaveBeenCalled();
 });
 
 test("a disposed owner hears no later resize", async () => {

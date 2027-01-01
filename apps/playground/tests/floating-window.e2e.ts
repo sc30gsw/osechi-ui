@@ -99,11 +99,15 @@ describe("the floating window on a freshly hydrated page", () => {
     await count.click();
     await expect.poll(() => list.getByText(/Counted 1 times/).count()).toBe(1);
 
+    const atTheEdge = { image: "floating-window-edge", parts: [list] };
+    await caption(browser, component, "左へドラッグする前：左から 130 の位置にある。", atTheEdge);
     await drag(titleBar, [-180, 0]);
-    await caption(browser, component, "左の端の先までドラッグした後：端から 12 離れて止まった。", {
-      image: "floating-window-edge",
-      parts: [list],
-    });
+    await caption(
+      browser,
+      component,
+      "左の端の先までドラッグした後：端から 12 離れて止まった。",
+      atTheEdge,
+    );
     expect((await place())[0]).toBe(floatingWindowOffset);
 
     const corner = {
@@ -138,14 +142,23 @@ describe("the floating window on a freshly hydrated page", () => {
 
     await button("Sideways only").click();
     await list.focus();
+    const sideways = { image: "floating-window-axis", parts: [list] };
+    await caption(browser, component, "axis を x にした：まだキーを押していない。", sideways);
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("ArrowLeft");
     await expect.poll(place).toEqual([left, top + 50]);
-    await caption(browser, component, "axis が x の後：↑ では動かず、← で左へ 10 動いた。");
+    await caption(
+      browser,
+      component,
+      "↑ と ← を押した後：上へは動かず、左へ 10 動いた。",
+      sideways,
+    );
 
+    const held = { image: "floating-window-held", parts: [button("Stay where it is"), list] };
+    await caption(browser, component, "enabled を切る前：フォーカスの枠がある。", held);
     await button("Stay where it is").click();
     expect(await list.getAttribute("tabindex")).toBeNull();
-    await caption(browser, component, "enabled を切った後：Tab で止まらず、動かせない。");
+    await caption(browser, component, "enabled を切った後：Tab で止まらず、動かせない。", held);
   });
 
   test("its corner resizes it with the pointer and the keys, inside its limits, and leaves it where it is", async ({
@@ -169,7 +182,7 @@ describe("the floating window on a freshly hydrated page", () => {
     expect(await place()).toEqual([left, top]);
     expect(await sizeTold.textContent()).toMatch(/, done$/);
 
-    const keyed = { image: "floating-window-resize-keys", parts: [list, handle] };
+    const keyed = { image: "floating-window-limits", parts: [list, handle] };
     await handle.focus();
     await page.keyboard.press("End");
     await expect.poll(size).toEqual([maxWidth, maxHeight]);

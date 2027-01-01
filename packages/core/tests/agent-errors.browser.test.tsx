@@ -7,8 +7,18 @@ import { serverPage } from "#/tests/server-page.ts";
 
 const { AgentFields } = await import("#/dist/agent.jsx");
 const { createAgent } = await import("#/dist/headless.js");
-const { Checkbox, Input, Modal, NativeSelect, PinInput, Radio, Switch, Textarea, TextInput } =
-  (await import("#/dist/index.js")) as typeof Library;
+const {
+  Checkbox,
+  Collapse,
+  Input,
+  Modal,
+  NativeSelect,
+  PinInput,
+  Radio,
+  Switch,
+  Textarea,
+  TextInput,
+} = (await import("#/dist/index.js")) as typeof Library;
 
 const open: (() => void)[] = [];
 
@@ -233,6 +243,85 @@ for (const [name, control] of nestedErrors) {
     await expect.poll(probe.refusals).toMatchObject([{ value: "Secret: [redacted]" }]);
   });
 }
+
+test("an error tells nothing of a password in a plain Input that is shown", async () => {
+  const [type, setType] = createSignal("password");
+  const [error, setError] = createSignal<string>();
+  const probe = await mount(() => (
+    <Input.Wrapper label="Secret" error={error()}>
+      <Input type={type()} />
+    </Input.Wrapper>
+  ));
+  setType("text");
+  flush();
+  await settled();
+  setError("hunter2 is known");
+  await expect.poll(probe.refusals).toMatchObject([{ value: "Secret: [redacted]" }]);
+  expect(JSON.stringify(probe.snapshot())).not.toContain("is known");
+});
+
+const keptBack: readonly (readonly [string, (type: string) => JSX.Element])[] = [
+  [
+    "hidden",
+    (type) => <TextInput label="Name" type={type} error="Kept" errorProps={{ hidden: true }} />,
+  ],
+  [
+    "not displayed",
+    (type) => (
+      <TextInput
+        label="Name"
+        type={type}
+        error="Kept"
+        errorProps={{ style: { display: "none" } }}
+      />
+    ),
+  ],
+  [
+    "in a closed Collapse",
+    (type) => (
+      <Input.Wrapper label="Name">
+        <Input type={type} />
+        <Collapse expanded={false} keepMounted>
+          <Input.Error>Kept</Input.Error>
+        </Collapse>
+      </Input.Wrapper>
+    ),
+  ],
+  [
+    "in a part that the app hides from agents",
+    (type) => (
+      <Input.Wrapper label="Name">
+        <Input type={type} />
+        <div data-agent-hidden="">
+          <Input.Error>Kept</Input.Error>
+        </div>
+      </Input.Wrapper>
+    ),
+  ],
+];
+
+for (const [name, view] of keptBack) {
+  for (const type of ["text", "password"]) {
+    test(`an error of a ${type} field that is ${name} is not told`, async () => {
+      const probe = await mount(() => (
+        <>
+          {view(type)}
+          <TextInput label="Seen" error="Required" />
+        </>
+      ));
+      await expect.poll(probe.refusals).toMatchObject([{ value: "Seen: Required" }]);
+      expect(JSON.stringify(probe.refusals())).not.toContain("Name");
+    });
+  }
+}
+
+test("an error that the app marks as secret is told as redacted", async () => {
+  const probe = await mount(() => (
+    <TextInput label="Name" error="Kept" errorProps={{ "data-agent-secret": "" }} />
+  ));
+  await expect.poll(probe.refusals).toMatchObject([{ errors: ["[redacted]"] }]);
+  expect(JSON.stringify(probe.refusals())).not.toContain("Kept");
+});
 
 test("nothing around a secret field tells an agent its error", async () => {
   const secret = () => <TextInput label="Secret" type="password" error="hunter2 is known" />;

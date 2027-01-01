@@ -88,40 +88,53 @@ const whatChangesARefusal = {
 
 const hiddenFromAgents = "data-agent-hidden";
 
+const isSeen = (element: Element) =>
+  element.checkVisibility({ visibilityProperty: true }) &&
+  !element.closest(`[aria-hidden=true], [${hiddenFromAgents}]`);
+
+function createRefusal() {
+  const { api, refOf } = createBehaviour(refusedField, () => ({}));
+  onCleanup(() => api.tell(nothingRefused));
+  return { tell: api.tell, showIn: refOf("root") };
+}
+
 export function tellAgentOfError(field: ErrorHooks | undefined) {
   let message: HTMLElement | undefined;
   let isHiddenByUs = false;
   const [region, setRegion] = createSignal<Element | null>(null);
-  const behaviour = createBehaviour(refusedField, () => ({}));
-  const tellTheSdk = behaviour.refOf("root");
-  const hideIfSecret = (shown: HTMLElement, secret: boolean) => {
-    if (secret === isHiddenByUs) return;
-    isHiddenByUs = secret;
-    shown.toggleAttribute(hiddenFromAgents, secret);
+  const open = createRefusal();
+  const redacted = createRefusal();
+  const hideFromTheRest = (shown: HTMLElement, hides: boolean) => {
+    if (hides === isHiddenByUs) return;
+    isHiddenByUs = hides;
+    shown.toggleAttribute(hiddenFromAgents, hides);
   };
-  const read = (shown: HTMLElement): Refusal => {
-    if (!isHiddenByUs && shown.hasAttribute(hiddenFromAgents)) return nothingRefused;
+  const isTold = (shown: HTMLElement) =>
+    isSeen(isHiddenByUs ? (shown.parentElement ?? shown) : shown) && shown.checkVisibility();
+  const read = (shown: HTMLElement) => {
     const text = readableText(shown);
-    if (field === undefined) return refusalOf(text, "");
-    const secret = isOfASecretField(shown, field);
-    hideIfSecret(shown, secret);
-    return refusalOf(secret && text !== "" ? "[redacted]" : text, nameOfField(shown, field));
+    const name = field ? nameOfField(shown, field) : "";
+    const secret = field !== undefined && isOfASecretField(shown, field);
+    const tellsThatItIsRefused = secret && text !== "" && isTold(shown);
+    if (isHiddenByUs || !shown.hasAttribute(hiddenFromAgents)) hideFromTheRest(shown, secret);
+    open.tell(secret ? nothingRefused : refusalOf(text, name));
+    redacted.tell(tellsThatItIsRefused ? refusalOf("[redacted]", name) : nothingRefused);
   };
   const tell = () => {
     const shown = message;
-    if (shown) behaviour.api.tell(untrack(() => read(shown)));
+    if (shown) untrack(() => read(shown));
   };
   createMutationObserverTarget(tell, whatChangesARefusal, region);
   onSettled(() => {
     const shown = message;
     if (shown === undefined) return;
     tell();
-    const shownIn = field ? untrack(() => regionOf(shown, field)) : shown;
-    tellTheSdk(shownIn);
-    setRegion(shownIn);
+    const around = field ? untrack(() => regionOf(shown, field)) : shown;
+    redacted.showIn(around);
+    setRegion(around);
   });
-  onCleanup(() => behaviour.api.tell(nothingRefused));
   return (element: HTMLElement) => {
     message = element;
+    open.showIn(element);
   };
 }

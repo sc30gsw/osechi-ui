@@ -873,7 +873,8 @@ function pairingsIn(
 }
 
 const onlyElement = /^:where\(([^:]*)\)$/;
-const onlyColorToken = /^var\((--osechi-color-[\w-]+)\)$/;
+const onlyColorToken =
+  /^var\((?:--osechi-color-surface-[\w-]+, ?var\()?(--osechi-color-[\w-]+)\)?\)$/;
 
 function typographyPairings(): Pairing[] {
   const rules = typographyStyles.map(([selector, declarations]) => ({

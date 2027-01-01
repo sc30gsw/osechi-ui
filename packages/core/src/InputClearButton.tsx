@@ -13,21 +13,21 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
+const ownLook = '[data-default-look][data-variant="transparent"]';
+
 const styles = stylex.create({
   root: {
     backgroundColor: {
-      default: "transparent",
-      "[data-default-look]:hover:not(:disabled, [data-disabled])": {
+      [ownLook]: "transparent",
+      [`${ownLook}:hover:not(:disabled, [data-disabled])`]: {
         default: null,
         "@media (hover: hover)": tokens["--osechi-color-default-hover"],
       },
-      "[data-default-look]:active:not(:disabled, [data-disabled])":
-        tokens["--osechi-color-default-hover"],
+      [`${ownLook}:active:not(:disabled, [data-disabled])`]: tokens["--osechi-color-default-hover"],
     },
     color: {
-      default: tokens["--osechi-color-text"],
-      "[data-default-look]": tokens["--osechi-color-muted"],
-      "[data-default-look]:has(> :nth-child(2))": tokens["--osechi-color-text"],
+      [ownLook]: tokens["--osechi-color-muted"],
+      [`${ownLook}:has(> :nth-child(2))`]: tokens["--osechi-color-text"],
     },
   },
 });

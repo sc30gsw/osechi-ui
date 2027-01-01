@@ -17,7 +17,7 @@ export function StatSection() {
     <section id="stat" aria-label="Stat">
       <h2>Stat</h2>
       <Stack>
-        <SimpleGrid minColWidth={240}>
+        <SimpleGrid minColWidth={350}>
           <Card>
             <Stat
               ref={refOf("Stat")}
@@ -44,8 +44,8 @@ export function StatSection() {
                 positiveDirection="up"
                 withIcon
               />
-              <Stat.Value ref={refOf("StatValue")} prefix="$" suffix="USD">
-                1,340.50
+              <Stat.Value ref={refOf("StatValue")} prefix="$" suffix="k">
+                1,340
               </Stat.Value>
               <Stat.Icon ref={refOf("StatIcon")}>◆</Stat.Icon>
             </Stat>

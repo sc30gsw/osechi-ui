@@ -185,7 +185,7 @@ const rootVariables = rootVariablesOf(buttonVariables, defaults, {
       "--button-hover": "hover",
       "--button-color": "color",
       "--button-hover-color": "color",
-      "--button-bd": "line",
+      "--button-bd": "line as wide as --button-border-width",
     },
     paintsWhenGiven: true,
   } satisfies ColorOption,

@@ -33,7 +33,13 @@ const slots = {
   deep: "--osechic-shade-9",
 } as const;
 
-export type Paint = keyof typeof slots | "accent" | "line" | ColourToken | "transparent";
+export type Paint =
+  | keyof typeof slots
+  | "accent"
+  | "line"
+  | `line as wide as --${string}`
+  | ColourToken
+  | "transparent";
 
 export type Paints = Readonly<
   Record<`--${string}`, Paint | ((variant: ColorVariant) => Paint | undefined)>
@@ -96,7 +102,10 @@ export function paintValues(
     });
   const written = (paint: Paint): string => {
     if (paint === "transparent") return paint;
-    if (paint === "line") return `${remOf(1)} solid ${written("border")}`;
+    if (paint.startsWith("line")) {
+      const [, width] = paint.split(" as wide as ");
+      return `${width === undefined ? remOf(1) : `var(${width}, ${remOf(1)})`} solid ${written("border")}`;
+    }
     if (paint === "accent") return written(accents[variant] ?? "background");
     if (paint === "background" && variant === "gradient") {
       return getGradient(painted.gradient as OsechiGradient | undefined, theme);

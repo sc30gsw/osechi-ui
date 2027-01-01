@@ -57,7 +57,11 @@ const rootVariables = rootVariablesOf(iconButtonGroupSectionVariables, defaults,
   color: {
     variants: variantsOfButton,
     default: unlistedVariant,
-    paints: { "--section-bg": "background", "--section-color": "color", "--section-bd": "line" },
+    paints: {
+      "--section-bg": "background",
+      "--section-color": "color",
+      "--section-bd": "line as wide as --ai-border-width",
+    },
     paintsWhenGiven: true,
   } satisfies ColorOption,
 });

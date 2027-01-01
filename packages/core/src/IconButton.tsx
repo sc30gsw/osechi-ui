@@ -149,7 +149,7 @@ const rootVariables = rootVariablesOf(iconButtonVariables, defaults, {
       "--ai-hover": "hover",
       "--ai-color": "color",
       "--ai-hover-color": "color",
-      "--ai-bd": "line",
+      "--ai-bd": "line as wide as --ai-border-width",
     },
     paintsWhenGiven: true,
   } satisfies ColorOption,

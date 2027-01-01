@@ -77,6 +77,12 @@ const themes = {
   "its own white": { white: "#ffe0e0", black: "#201000" },
 } as Record<string, Library.OsechiTheme>;
 
+function inAGroupWithWideBorders(host: HTMLElement) {
+  for (const property of ["--button-border-width", "--ai-border-width"]) {
+    host.style.setProperty(property, "3px");
+  }
+}
+
 const isALine = (value: string) => value.includes(" solid ");
 
 function inOneColorSpace(color: string, probe: HTMLElement): string {
@@ -90,8 +96,9 @@ function shownIn(element: HTMLElement, value: string, isLine: boolean): string {
   const probe = document.createElement("i");
   element.append(probe);
   probe.style.setProperty(isLine ? "border" : "background-color", value);
-  const { backgroundColor, borderTopColor } = getComputedStyle(probe);
-  const shown = inOneColorSpace(isLine ? borderTopColor : backgroundColor, probe);
+  const { backgroundColor, borderTopColor, borderTopWidth } = getComputedStyle(probe);
+  const color = inOneColorSpace(isLine ? borderTopColor : backgroundColor, probe);
+  const shown = isLine ? `${borderTopWidth} ${color}` : color;
   probe.remove();
   return shown;
 }
@@ -109,6 +116,7 @@ test.each(painted.flatMap((component) => cases.map((given) => ({ component, ...g
     const host = document.createElement("div");
     host.className = "themed";
     host.dataset["osechiColorScheme"] = scheme;
+    inAGroupWithWideBorders(host);
     document.body.append(host);
     const given = colors.flatMap((color) =>
       variants.map((variant) => ({
@@ -165,6 +173,7 @@ test.runIf("computedStyleMap" in document.body).each(withAResolver)(
   (name, { props: needed }) => {
     const part = (library as Record<string, unknown>)[name] as WithResolver;
     const host = document.createElement("div");
+    inAGroupWithWideBorders(host);
     document.body.append(host);
     const inRed = (variant: string | undefined) =>
       part.varsResolver({}, { color: "red", variant }, {})["root"];

@@ -37,6 +37,8 @@ export type ElementKey =
   | "bottomSection"
   | "bullet"
   | "children"
+  | "completedIcon"
+  | "progressIcon"
   | "chevron"
   | "cite"
   | "description"
@@ -50,6 +52,7 @@ export type ElementKey =
   | "label"
   | "leftSection"
   | "legend"
+  | "maxDisplayedValuesContent"
   | "nothingFoundMessage"
   | "offLabel"
   | "onLabel"
@@ -62,6 +65,7 @@ export type ElementKey =
   | "tertiaryText"
   | "thumbChildren"
   | "thumbIcon"
+  | "placeholder"
   | "title"
   | "validationError";
 
@@ -73,6 +77,8 @@ const unfilled = {
   bottomSection: true,
   bullet: true,
   children: true,
+  completedIcon: true,
+  progressIcon: true,
   cite: "text",
   description: true,
   error: true,
@@ -85,6 +91,7 @@ const unfilled = {
   label: true,
   leftSection: true,
   legend: true,
+  maxDisplayedValuesContent: true,
   nothingFoundMessage: true,
   offLabel: true,
   onLabel: true,
@@ -98,6 +105,7 @@ const unfilled = {
   tertiaryText: true,
   thumbChildren: true,
   thumbIcon: true,
+  placeholder: "text",
   title: "text",
   validationError: "text",
 } as const satisfies Record<ControlledKey | ElementKey, true | "text">;
@@ -278,7 +286,7 @@ export type FixedComponent<P> = ((props: P) => JSX.Element) & {
   withProps: (fixed: Fixed<P>) => FixedComponent<P>;
 };
 
-/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite`, a `title` or a `validationError` only as text or `false`. */
+/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite`, a `placeholder`, a `title` or a `validationError` only as text or `false`. */
 export function withProps<P extends object>(
   component: (props: P) => JSX.Element,
 ): (fixed: Fixed<P>) => FixedComponent<P> {

@@ -34,6 +34,7 @@ const styles = stylex.create({
     transitionDuration: "0s",
     transitionProperty: { default: "visibility", [reducedMotion]: "none" },
     visibility: { default: "hidden", "[data-shown]": "visible" },
+    zIndex: 0,
   },
 });
 

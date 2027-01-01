@@ -112,7 +112,9 @@ export function SwipeActionsSection() {
             defaultOpened={{ value: "Eve", side: "end" }}
           >
             <SwipeActions.Row value="Eve">
-              <SwipeActions.Content p="md">A row that is open at first</SwipeActions.Content>
+              <SwipeActions.Content p="md">
+                <Text>A row that is open at first</Text>
+              </SwipeActions.Content>
               <SwipeActions.Actions side="end">
                 <SwipeActions.Action label="Pin" onClick={() => setTold("Pinned Eve")} />
               </SwipeActions.Actions>

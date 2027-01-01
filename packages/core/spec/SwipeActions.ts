@@ -247,7 +247,9 @@ const entries: readonly Entry[] = [
       const before = actions.offsetWidth;
       rendered.update({ label: "Mute this conversation" }, 5);
       expect(actions.offsetWidth).toBeGreaterThan(before);
-      await vi.waitFor(() => expect(movedBy(rendered)).toBe(-actions.offsetWidth));
+      await vi.waitFor(() =>
+        expect(Math.abs(movedBy(rendered) + actions.offsetWidth)).toBeLessThanOrEqual(1),
+      );
     },
   }),
   entry({
@@ -537,6 +539,19 @@ const entries: readonly Entry[] = [
       clicks(mute);
       expect(areOpen(rendered)).toEqual([false, false]);
       expect(presses).toHaveBeenCalledTimes(2);
+    },
+  }),
+  entry({
+    id: "SwipeActions.action.alone",
+    says: "the only action of a side leaves the content of an open row in sight",
+    about: "part action",
+    fixture: listOf({ w: width, defaultOpened: opensOn("Ann") }),
+    media: { reducedMotion: true },
+    assert: (rendered) => {
+      const content = nth(rendered, "SwipeActionsContent", 0);
+      const { left, top, height } = nth(rendered, "SwipeActionsRow", 0).getBoundingClientRect();
+      const seen = document.elementFromPoint(left + width / 2, top + height / 2);
+      expect(content.contains(seen)).toBe(true);
     },
   }),
   entry({

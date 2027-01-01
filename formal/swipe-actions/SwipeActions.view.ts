@@ -48,6 +48,7 @@ const steps: Readonly<Record<string, string>> = {
   leavePage: "the focus leaves the list",
   appHolds: "the app holds another row open, or none",
   appRemoves: "the app takes a row out",
+  appRemakes: "the app makes a row again from new data",
   appBringsBack: "the app puts a row back",
 };
 

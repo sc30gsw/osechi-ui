@@ -20,6 +20,7 @@ import * as stylex from "@stylexjs/stylex";
 import { createMemo } from "solid-js";
 import { dayVariables } from "#/src/Day.variables.ts";
 import { useMonthCarrier } from "#/src/internal-carrier-contexts.tsx";
+import { rangeColors } from "#/src/internal-range.stylex.ts";
 import { rangeMarks } from "#/src/internal-range-marks.ts";
 import { createToday } from "#/src/internal-today.ts";
 import { toDateString } from "#/src/to-date-string.ts";
@@ -57,7 +58,7 @@ const styles = stylex.create({
         default: primaryColors["1"],
         ":hover:not(:disabled, [data-static], [data-disabled])": primaryColors["2"],
       },
-      [inRangeOnly]: primaryColors["1"],
+      [inRangeOnly]: rangeColors.between,
       "[data-selected]": {
         default: primaryColors["6"],
         ":hover:not(:disabled, [data-static])": primaryColors["7"],
@@ -77,7 +78,10 @@ const styles = stylex.create({
       [highlighted]: primaryColors["9"],
       [`[data-outside]${coloured}`]: tokens["--osechi-color-muted"],
       "[data-selected]": primaryColors.contrast,
-      [`[data-weekend]${coloured}`]: tokens["--osechi-color-red-9"],
+      [`[data-weekend]${coloured}`]: {
+        default: tokens["--osechi-color-red-9"],
+        "[data-in-range]": tokens["--osechi-color-red-8"],
+      },
     },
     cursor: {
       default: tokens["--osechi-cursor-type"],

@@ -259,6 +259,7 @@ const withoutAKeyboardPattern = {
   "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",
   "packages/core/src/Divider.tsx": "a separator takes no focus",
   "packages/core/src/ProgressSection.tsx": "a progress bar takes no focus",
+  "packages/core/src/RingProgress.tsx": "a progress bar takes no focus",
   "packages/core/src/ScrollArea.tsx": "the browser scrolls it, and the SDK has no pattern for it",
   "packages/core/src/SemiCircleProgress.tsx": "a progress bar takes no focus",
   "packages/core/src/TabsIndicator.tsx": "it is a mark beside the tabs, which Tabs checks",
@@ -268,6 +269,7 @@ const withoutAKeyboardPattern = {
     "a button is one control, and the SDK has no pattern for it",
   "packages/core/src/mentions-field.tsx":
     "its list opens once the user types a trigger, and the pattern of a combobox wants the arrow keys to open it",
+  "packages/core/src/ring-section.tsx": "a progress bar takes no focus",
   "packages/core/src/tell-agent-of-text.ts":
     "it tells an agent of a field that the browser draws, and adds no key",
   "packages/core/src/tooltip-base.ts":
@@ -483,6 +485,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/after-transitions.ts",
     reason:
       "it reads the element's style when a change has settled, so the engine has started the transitions it then waits for or cancels",
+  },
+  {
+    file: "packages/core/src/create-cropper-gesture.ts",
+    reason:
+      "it reads where the viewport is at each pinch and tap, so that the place under the fingers is the one on the page then",
   },
   {
     file: "packages/core/src/create-floating.ts",

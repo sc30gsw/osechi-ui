@@ -19,7 +19,7 @@ import { createShownValue } from "#/src/shown-value.ts";
 import { SpoilerColumn } from "#/src/spoiler-column.tsx";
 import { spoilerVariables } from "#/src/Spoiler.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { targetSize } from "#/src/target-size.stylex.ts";
+import { finger, targetSize } from "#/src/target-size.stylex.ts";
 import { textId } from "#/src/text-id.ts";
 
 const fadedEdge = "[data-cut]:not(:focus-within)";
@@ -44,7 +44,7 @@ const styles = stylex.create({
   },
   control: {
     alignSelf: "flex-start",
-    minHeight: { default: targetSize.minimum, "@media (pointer: coarse)": "2.5rem" },
+    minHeight: { default: targetSize.minimum, [finger.media]: targetSize.finger },
     order: 1,
   },
 });

@@ -23,6 +23,7 @@ const {
   Autocomplete,
   Checkbox,
   Editable,
+  Cascader,
   Combobox,
   ComboboxPopover,
   createAccordion,
@@ -46,6 +47,7 @@ const {
   Popover,
   Chip,
   Radio,
+  Rating,
   Select,
   Slider,
   Switch,
@@ -658,6 +660,19 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       },
     },
   },
+  Rating: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <Rating aria-label="Rating" data-testid="target" value={given()} onChange={changed} />
+      )),
+      act: async (target, round) => {
+        const radio = target.querySelector<HTMLElement>(`input[value="${round}"]`);
+        if (radio === null) throw new Error(`No radio stands for ${round}.`);
+        await userEvent.click(radio);
+      },
+      state: (target) => target.querySelector<HTMLInputElement>("input:checked")?.value,
+    },
+  },
   ComboboxPopover: {
     "its value": {
       view: holding<string | null>("a", ({ given, changed }) => (
@@ -671,6 +686,23 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       act: pressesAnOption,
       state: () => document.querySelector<HTMLInputElement>('input[type="hidden"]')?.value,
+    },
+  },
+  Cascader: {
+    "its value": {
+      view: holding<readonly string[] | null>(["a"], ({ given, changed }) => (
+        <Cascader
+          aria-label="Cascader"
+          closeOnSelect
+          data={[{ value: "a" }, { value: "b" }]}
+          data-testid="target"
+          defaultValue={["a"]}
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: pressesAnOption,
+      state: valueOf,
     },
   },
   Autocomplete: {

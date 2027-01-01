@@ -106,6 +106,7 @@ describe("the date pickers section in a freshly hydrated page", () => {
   }) => {
     await hydrated.evaluate(() => {
       document.documentElement.setAttribute("data-osechi-color-scheme", "dark");
+      return null;
     });
     await focusOn(browser, datePickersSectionId, component);
     const { group, button, press, inRange, selected } = pickerOf(browser, "stay");

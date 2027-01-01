@@ -20,3 +20,9 @@ test("the server renders the text a store keeps", () => {
   ));
   expect(fieldOf(html)).toContain(' value="Osaka"');
 });
+
+test("two options of one value are refused, also when a filter of the app hides them", () => {
+  expect(() =>
+    renderToString(() => <Autocomplete data={["Tokyo", "Tokyo"]} filter={() => []} />),
+  ).toThrow("Tokyo");
+});

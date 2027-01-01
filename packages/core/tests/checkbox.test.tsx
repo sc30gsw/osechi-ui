@@ -8,7 +8,7 @@ import {
   CheckboxGroup,
   CheckboxIndicator,
 } from "#/dist/index.js";
-import { elementsOf } from "#/tests/markup.ts";
+import { elementsOf, partElementOf, valuesOf } from "#/tests/markup.ts";
 
 function boxes(view: () => JSX.Element) {
   return elementsOf(renderToString(view))
@@ -63,4 +63,14 @@ test("the types of a group's hidden input take its attributes and refuse a prope
 
   expectTypeOf<{ title: string; "data-given": string }>().toExtend<HiddenInputProps>();
   expectTypeOf<Extract<keyof HiddenInputProps, `prop:${string}`>>().toBeNever();
+});
+
+test("the indicator of a partly checked card shows as the card does", () => {
+  const html = renderToString(() => (
+    <Checkbox.Card indeterminate>
+      <Checkbox.Indicator />
+    </Checkbox.Card>
+  ));
+  const indicator = partElementOf(html, "osechi-CheckboxIndicator-root");
+  expect(valuesOf(indicator, "data-checked")).toEqual([true]);
 });

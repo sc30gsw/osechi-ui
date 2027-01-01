@@ -1,7 +1,7 @@
 import { renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
-import { CloseButton } from "#/dist/index.js";
-import { rootElementOf, valuesOf } from "#/tests/markup.ts";
+import { CloseButton, OsechiProvider } from "#/dist/index.js";
+import { elementsOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
 
 test("CloseButton keeps default type=button when given explicit type={undefined}", () => {
   const html = renderToString(() => <CloseButton aria-label="Close" type={undefined} />);
@@ -25,4 +25,17 @@ test('CloseButton with component="a" and disabled sets aria-disabled without nat
   expect(valuesOf(root, "disabled")).toEqual([]);
   expect(valuesOf(root, "aria-disabled")).toEqual(["true"]);
   expect(valuesOf(root, "data-disabled")).toEqual([true]);
+});
+
+test("a theme's activeClassName is on a CloseButton, and on no disabled one", () => {
+  const html = renderToString(() => (
+    <OsechiProvider theme={{ activeClassName: "own-active" }}>
+      <CloseButton aria-label="Close" />
+      <CloseButton aria-label="Off" disabled />
+    </OsechiProvider>
+  ));
+  const pressable = elementsOf(html).filter((element) =>
+    valuesOf(element, "class").some((given) => String(given).split(" ").includes("own-active")),
+  );
+  expect(pressable.flatMap((element) => valuesOf(element, "aria-label"))).toEqual(["Close"]);
 });

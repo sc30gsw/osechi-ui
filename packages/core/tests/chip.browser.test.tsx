@@ -193,3 +193,15 @@ test("a checked and a group's value that arrive later turn the chips on, with no
   await inTheNextTask();
   for (const spy of warned) expect(spy.mock.calls).toEqual([]);
 });
+
+test("a named chip of type checkbox that the app holds off is off again after a press", async () => {
+  const host = mounted(() => (
+    <Chip name="drink" checked={false}>
+      Tea
+    </Chip>
+  ));
+  const [tea] = inputsIn(host);
+  tea.click();
+  await inTheNextTask();
+  expect([tea.checked, shownIn(host)]).toEqual([false, []]);
+});

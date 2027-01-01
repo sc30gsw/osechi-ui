@@ -14,6 +14,7 @@ export const alertFixtures = {
       children: "Message",
       withCloseButton: true,
     },
+    keptOff: { closeButtonLabel: "Dismiss" },
     drawnBy: { closeButton: "CloseButton" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

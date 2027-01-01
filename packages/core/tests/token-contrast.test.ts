@@ -87,8 +87,7 @@ const drawsAnIconAlone = (component: string, name: string, condition: string) =>
   ((component === "CloseButton" &&
     condition.startsWith('[data-variant="subtle"]') &&
     !condition.includes(":has(> :nth-child(2))")) ||
-    (component === "InputClearButton" &&
-      condition === "[data-default-look]:not(:has(> :nth-child(2)))") ||
+    (component === "InputClearButton" && condition.startsWith("[data-default-look]")) ||
     (component === "PaginationDots" && condition === ":has(> [data-dots])"));
 
 const repositoryRoot = join(import.meta.dirname, "../../..");

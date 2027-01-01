@@ -1,5 +1,6 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookSpec, PropsOf } from "#/spec/format.ts";
+import { raised } from "#/spec/look/button-family.ts";
 import { fieldReference, mix, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
 
 const input = (props: PropsOf<"Input"> = {}) =>
@@ -34,6 +35,7 @@ const clearButtonLooks = schemes.flatMap((scheme) => {
   const { foreground, muted, neutral, neutralForeground } = visualReference[scheme];
   const hover = mix(neutral, 96, neutralForeground, 4);
   const reached = ["hover", "pressed"] as const;
+  const surface = raised[scheme];
   return [
     looks(clearButton(), "background-color", "transparent", undefined, { scheme }),
     looks(clearButton(), "color", muted, undefined, { scheme }),
@@ -44,6 +46,13 @@ const clearButtonLooks = schemes.flatMap((scheme) => {
       ),
     ]),
     looks(clearButton({ variant: "transparent" }), "color", foreground, undefined, { scheme }),
+    looks(clearButton({ variant: "subtle" }), "background-color", surface.background, undefined, {
+      scheme,
+    }),
+    looks(clearButton({ variant: "subtle" }), "background-color", surface.hover, undefined, {
+      scheme,
+      state: "hover",
+    }),
   ];
 });
 

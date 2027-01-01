@@ -26,7 +26,7 @@ const styles = stylex.create({
     },
     color: {
       default: tokens["--osechi-color-text"],
-      "[data-default-look]:not(:has(> :nth-child(2)))": tokens["--osechi-color-muted"],
+      "[data-default-look]": tokens["--osechi-color-muted"],
     },
   },
 });

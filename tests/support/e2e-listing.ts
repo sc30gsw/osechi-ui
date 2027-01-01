@@ -1,16 +1,25 @@
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 type ListedPair = { file: string; title: string; target: string; kind: string };
 export type E2eListing = { pairs: readonly ListedPair[] } | { refused: string };
 
-function e2e(args: readonly string[]): { status: number | null; stdout: string; stderr: string } {
-  return spawnSync(join(repositoryRoot, "node_modules/.bin/e2e"), args, {
-    cwd: repositoryRoot,
-    encoding: "utf8",
-    maxBuffer: 32 * 1024 * 1024,
-    env: { ...process.env, E2E_TELEMETRY_DISABLED: "1" },
+type Finished = { failed: boolean; stdout: string; stderr: string };
+
+function e2e(args: readonly string[]): Promise<Finished> {
+  return new Promise((resolve) => {
+    execFile(
+      join(repositoryRoot, "node_modules/.bin/e2e"),
+      args,
+      {
+        cwd: repositoryRoot,
+        encoding: "utf8",
+        maxBuffer: 32 * 1024 * 1024,
+        env: { ...process.env, E2E_TELEMETRY_DISABLED: "1" },
+      },
+      (error, stdout, stderr) => resolve({ failed: error !== null, stdout, stderr }),
+    );
   });
 }
 
@@ -30,8 +39,8 @@ function pairsIn(output: string): ListedPair[] | undefined {
   }
 }
 
-export function e2eListing(args: readonly string[]): E2eListing {
-  const run = e2e(["list", ...args, "--reporter", "json"]);
-  const pairs = run.status === 0 ? pairsIn(run.stdout) : undefined;
+export async function e2eListing(args: readonly string[]): Promise<E2eListing> {
+  const run = await e2e(["list", ...args, "--reporter", "json"]);
+  const pairs = run.failed ? undefined : pairsIn(run.stdout);
   return pairs === undefined ? { refused: `${run.stderr}${run.stdout}`.trim() } : { pairs };
 }

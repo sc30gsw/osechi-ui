@@ -3,10 +3,10 @@ import type { OsechiTheme } from "#/src/create-theme.ts";
 import type { StyleProps } from "#/src/style-props.ts";
 import type { PartAttributes, StylesApiProps } from "#/src/part-props.ts";
 
-type PropsEveryFunctionAccepts = never;
+type EveryFunctionAccepts = never;
 
 export type StylesApiInput = Pick<
-  StylesApiProps<Readonly<Record<string, unknown>>, PropsEveryFunctionAccepts>,
+  StylesApiProps<Readonly<Record<string, unknown>>, EveryFunctionAccepts, EveryFunctionAccepts>,
   "classes" | "styles" | "vars" | "attributes" | "unstyled"
 >;
 

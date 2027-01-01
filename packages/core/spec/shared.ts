@@ -192,7 +192,11 @@ function sharedChecks<R extends Reference>({
         ? undefined
         : {
             says: `vars given a function puts ${firstVariable} on the root, over the component's own`,
-            fixture: fixture({ vars: () => ({ root: { [firstVariable]: "3.25rem" } }) }),
+            fixture: fixture({
+              vars: (_theme: unknown, _props: unknown, ...context: unknown[]) => ({
+                root: { [firstVariable]: context.length === 1 ? "3.25rem" : undefined },
+              }),
+            }),
             assert: ({ root }) => {
               expect(getComputedStyle(root).getPropertyValue(firstVariable), "vars").toBe(
                 "3.25rem",
@@ -212,11 +216,13 @@ function sharedChecks<R extends Reference>({
       pin: "parts without their attributes: expected [",
     },
     "classes as a function": {
-      says: "classes given a function of the theme and the props puts its classes on each part",
+      says: "classes given a function of the theme, the props and the context puts its classes on each part",
       fixture: fixture({
         "data-test": "__test",
-        classes: (_theme: unknown, props: Record<string, unknown>) =>
-          onEveryPart((part) => `test-${String(props["data-test"])}-${part}`),
+        classes: (_theme: unknown, props: Record<string, unknown>, ...context: unknown[]) =>
+          onEveryPart((part) =>
+            context.length === 1 ? `test-${String(props["data-test"])}-${part}` : "",
+          ),
       }),
       assert: (rendered) => {
         expect(
@@ -227,11 +233,13 @@ function sharedChecks<R extends Reference>({
       pin: "parts without their classes: expected [",
     },
     "styles as a function": {
-      says: "styles given a function of the theme and the props puts its declarations on the root",
+      says: "styles given a function of the theme, the props and the context puts its declarations on the root",
       fixture: fixture({
         "data-test": salmon,
-        styles: (_theme: unknown, props: Record<string, unknown>) =>
-          onEveryPart(() => ({ "outline-color": String(props["data-test"]) })),
+        styles: (_theme: unknown, props: Record<string, unknown>, ...context: unknown[]) =>
+          onEveryPart(() => ({
+            "outline-color": context.length === 1 ? String(props["data-test"]) : undefined,
+          })),
       }),
       assert: ({ root }) => {
         expect(getComputedStyle(root).outlineColor, "styles.root").toBe(salmon);

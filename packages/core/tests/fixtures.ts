@@ -66,6 +66,7 @@ type Fixture<Component> = {
   controlPart?: string;
   rootTakesNoId?: true;
   namesAPart?: readonly string[];
+  namedBy?: keyof PropsOf<Component> & string;
   controlOwner?: ComponentName;
   wraps?: string;
   paintsAColor?: true;
@@ -140,7 +141,9 @@ export const inputComponents = componentsWhere(
 );
 
 export const loadingButtonComponents = components
-  .filter(([, { tag, props }]) => tag === "button" && "loading" in props)
+  .filter(
+    ([, { tag, polymorphic, props }]) => tag === "button" && polymorphic && "loading" in props,
+  )
   .map(([name]) => name);
 
 export const labelledInputComponents = componentsWhere(

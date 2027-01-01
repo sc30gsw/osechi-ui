@@ -164,3 +164,7 @@ export function createColorScheme(
 export function createComputedColorScheme(): Accessor<OsechiComputedColorScheme> {
   return provided(createComputedColorScheme).computedColorScheme;
 }
+
+export function createAcceptsColorScheme(): Accessor<boolean> {
+  return provided(createAcceptsColorScheme).acceptsChange;
+}

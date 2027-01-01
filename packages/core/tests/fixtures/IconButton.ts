@@ -7,6 +7,7 @@ export const iconButtonFixtures = {
     booleanAttribute: "disabled",
     takesDisplay: true,
     polymorphic: true,
+    paintsAColor: true,
     elementProps: { children: true },
     props: { children: "★", loading: true },
     drawings: [{ loading: true }],

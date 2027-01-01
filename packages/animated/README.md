@@ -20,6 +20,7 @@ The page links both stylesheets, in either order.
 
 ## Components
 
-The package exports each component below with its props type, such as `DeviceFrameProps`.
+The package exports each component below with its props type, such as `ColorSchemeToggleProps`.
 
+- `ColorSchemeToggle`, with `ColorSchemeToggleProps`
 - `DeviceFrame`, with `DeviceFrameProps`

@@ -1629,7 +1629,7 @@ function ownAttributesByPart(name: string): Record<string, OwnAttributes[]> {
     const own: Record<string, string | true> = {};
     for (const [key, value] of element.attributes) {
       const lower = key.toLowerCase();
-      if (ownKeySet.has(lower)) own[lower] = value;
+      if (ownKeySet.has(lower) && lower !== fixtureOf(name)?.namedBy) own[lower] = value;
     }
     ownByPart[part] = [...(ownByPart[part] ?? []), own];
   }

@@ -2,12 +2,10 @@ import { spawnSync } from "node:child_process";
 import { globSync } from "node:fs";
 import { basename } from "node:path";
 import {
+  environmentJudging,
   installedVp,
   keptStoryRecords,
-  onlyTheStories,
-  playedStoriesVariable,
   repositoryRoot,
-  unreachedComponentsVariable,
 } from "#/scripts/repository.ts";
 
 const suffix = ".stories.tsx";
@@ -24,7 +22,7 @@ if (names.length === 0 || missing.length > 0) {
 const files = names.map(fileOf);
 const others = known.filter((name) => !names.includes(name));
 process.stdout.write(
-  `Judging the own props of ${names.join(", ")} only. vp run stories-loop judges every component and the props they share.\n`,
+  `Judging only the props that the stories of ${names.join(", ")} hold. The props that every component shares are held by CommonProps. vp run stories-loop judges every component.\n`,
 );
 const { status } = spawnSync(
   installedVp,
@@ -44,8 +42,7 @@ const { status } = spawnSync(
     env: {
       ...process.env,
       OSECHI_ENGINES: "chromium",
-      [playedStoriesVariable]: onlyTheStories(files),
-      [unreachedComponentsVariable]: others.join(" "),
+      ...environmentJudging({ playedStories: files, unreachedComponents: others }),
       [keptStoryRecords]: undefined,
     },
   },

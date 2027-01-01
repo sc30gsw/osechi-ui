@@ -10,7 +10,7 @@ const beforeItsFirstLetter = /^[^\p{L}\p{N}]+/u;
 function indexOfTyped(
   typed: string,
   from: number,
-  { total, isDisabled, textOf }: ListedOptions & { readonly textOf: (index: number) => string },
+  { total, isDisabled, textOf }: TypedOptions,
 ): number {
   const text = typed.toLowerCase();
   const first = text.charAt(0);
@@ -25,6 +25,19 @@ function indexOfTyped(
   return places.find((index) => !isDisabled(index) && startsSo(index)) ?? noOption;
 }
 
+type TypedOptions = ListedOptions & { readonly textOf: (index: number) => string };
+
+const typedOptions = Symbol("the options that typing goes through");
+
+type WithTypedOptions = { readonly [typedOptions]?: () => TypedOptions | undefined };
+
+export function typesThrough(
+  store: ComboboxStore,
+  options: () => TypedOptions | undefined,
+): ComboboxStore {
+  return Object.assign(store, { [typedOptions]: options });
+}
+
 const rendersSomeOptions = Symbol("renders some of its options");
 
 export function rendersPartOfItsOptions(store: ComboboxStore): ComboboxStore {
@@ -33,7 +46,9 @@ export function rendersPartOfItsOptions(store: ComboboxStore): ComboboxStore {
 
 function selectTyped(store: ComboboxStore, typed: string): void {
   if (rendersSomeOptions in store) return;
-  const listed = listedIn(listBeside(untrack(store.target), store.getListId()));
+  const listed =
+    (store as WithTypedOptions)[typedOptions]?.() ??
+    listedIn(listBeside(untrack(store.target), store.getListId()));
   const index = indexOfTyped(typed, store.getSelectedOptionIndex(), listed);
   if (index !== noOption) store.selectOption(index);
 }

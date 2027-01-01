@@ -488,6 +488,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the element's style when a change has settled, so the engine has started the transitions it then waits for or cancels",
   },
   {
+    file: "packages/core/src/cascader-hover.ts",
+    reason:
+      "it reads where the next column stands each time the pointer moves on its way to it, to keep that way open",
+  },
+  {
     file: "packages/core/src/create-cropper-gesture.ts",
     reason:
       "it reads where the viewport is at each pinch and tap, so that the place under the fingers is the one on the page then",
@@ -531,6 +536,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/measured-style.ts",
     reason:
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
+  },
+  {
+    file: "packages/core/src/scroll-sideways.ts",
+    reason:
+      "it reads where a column stands once it is shown, to bring it into view in a list too narrow for it",
   },
   {
     file: "packages/core/src/tree-item.ts",

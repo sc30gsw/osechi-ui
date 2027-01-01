@@ -63,7 +63,7 @@ type Described<C extends ComponentPath> = {
   readonly children?: Children;
 };
 
-type Unbuilt<C extends ComponentPath> = Described<C> & {
+export type Unbuilt<C extends ComponentPath> = Described<C> & {
   readonly unbuilt: Props;
   readonly props?: never;
 };

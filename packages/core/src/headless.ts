@@ -55,7 +55,9 @@ export { input, textarea } from "@ui-sdk/core/input";
 export {
   announce,
   bindHold,
+  createAutoScroll,
   createChange,
+  createReorder,
   createRovingFocus,
   createTypeahead,
   createVirtualizer,
@@ -63,6 +65,9 @@ export {
   isRTL,
   isTypeaheadKey,
   prepareAnnouncements,
+  reorderMessage,
+  type ReorderDraft,
+  type ReorderMessage,
   selects,
 } from "@ui-sdk/core";
 export { usePrimitive };

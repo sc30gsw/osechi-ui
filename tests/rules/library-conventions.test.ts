@@ -28,6 +28,7 @@ import {
   fileOf,
   findAncestor,
   firstLine,
+  isFileOfPackage,
   isInTypePosition,
   isValueReference,
   memberDeclarations,
@@ -1716,50 +1717,84 @@ test("the library's components give props to check", () => {
   ).toBeGreaterThan(0);
 });
 
+const jsxPackages = ["@solidjs"];
+
+type CheckedType = NonNullable<Parameters<Program["checker"]["getNonNullableType"]>[0]> | undefined;
+
+function readsAPropOf(program: Program, analysedComponents: readonly LibraryComponent[]) {
+  const props = analysedComponents.flatMap((component) => component.props);
+  const propDeclarations = new Set(props.flatMap(({ declarations }) => declarations));
+  const propNames = new Set(props.map(({ name }) => name));
+  const isMerged = (owner: CheckedType) =>
+    declarationsOfSymbol(owner?.getAliasSymbol()).some(
+      (declaration) =>
+        ts.isTypeAliasDeclaration(declaration) &&
+        declaration.name.text === mergedTypeName &&
+        fileOf(declaration) === sharedDefaults,
+    );
+  const isOfTheElement = (owner: CheckedType, name: string) => {
+    const given = owner?.getAliasTypeArguments()[0];
+    const declared = given && declarationsOfSymbol(program.checker.getPropertyOfType(given, name));
+    return (
+      declared !== undefined &&
+      declared.length > 0 &&
+      declared.every((declaration) => isFileOfPackage(fileOf(declaration), jsxPackages))
+    );
+  };
+  return (node: ts.Node) => {
+    if (
+      memberDeclarations(program, node).some((declaration) => propDeclarations.has(declaration))
+    ) {
+      return true;
+    }
+    const read = memberRead(program, node);
+    const owner = read && program.checker.getTypeAtLocation(read.owner);
+    return (
+      read !== undefined &&
+      isMerged(owner) &&
+      read.names.some((name) => propNames.has(name) && !isOfTheElement(owner, name))
+    );
+  };
+}
+
 test.for(librarySourcesOf().map((file) => [relativePath(file), file] as const))(
   "%s falls back to no literal for a prop, with ??, ||, ??=, ||=, a conditional on whether it is given or one that spells || or a destructuring default, since the controls read a default only from withDefaults",
   ([, file]) => {
     const { program, components: analysedComponents } = analysis();
-    const propDeclarations = new Set(
-      analysedComponents.flatMap(({ props }) => props.flatMap(({ declarations }) => declarations)),
-    );
-    const propNames = new Set(
-      analysedComponents.flatMap(({ props }) => props.map(({ name }) => name)),
-    );
-    const takesTheNameOfAProp = (owner: ts.Node, names: readonly string[]) => {
-      const merged = program.checker.getTypeAtLocation(owner);
-      const isMerged = declarationsOfSymbol(merged?.getAliasSymbol()).some(
-        (declaration) =>
-          ts.isTypeAliasDeclaration(declaration) &&
-          declaration.name.text === mergedTypeName &&
-          fileOf(declaration) === sharedDefaults,
-      );
-      if (!isMerged) return false;
-      const given = merged?.getAliasTypeArguments()[0];
-      return names.some((name) => {
-        const declared =
-          given && declarationsOfSymbol(program.checker.getPropertyOfType(given, name));
-        return declared === undefined || declared.length === 0
-          ? propNames.has(name)
-          : declared.some((declaration) => propDeclarations.has(declaration));
-      });
-    };
-    const isProp = (node: ts.Node) => {
-      if (
-        memberDeclarations(program, node).some((declaration) => propDeclarations.has(declaration))
-      ) {
-        return true;
-      }
-      const read = memberRead(program, node);
-      return read !== undefined && takesTheNameOfAProp(read.owner, read.names);
-    };
     const source = program.sourceFile(file);
     if (source === undefined) throw new Error(`${relativePath(file)} is not in the program.`);
-    const problems = fallbacksIn(program, source, isProp).map(
+    const problems = fallbacksIn(program, source, readsAPropOf(program, analysedComponents)).map(
       (node) =>
         `${relativePath(file)}:${lineOf(node)}: ${node.getText()} falls back to a literal the controls cannot read. Give the prop its default in the component's \`const defaults = defaultsOf<Props>(name)({ ... })\`, merged with withDefaults, and read the prop.`,
     );
 
     expect(problems).toEqual([]);
+  },
+);
+
+test.for([
+  ["the props that a component declares", "WithDefaults<BadgeProps, {}>", "size", 1],
+  ["a type of its own that names a prop", "WithDefaults<{ size?: string }, {}>", "size", 1],
+  ["any props that name one", "WithDefaults<P, {}>", "size", 1],
+  ["the attributes of an element", "WithDefaults<JSX.HTMLAttributes<HTMLElement>, {}>", "role", 0],
+] as const)(
+  "a helper that takes %s has the literals it falls back to found, but for an attribute of the element",
+  ([, type, name, found]) => {
+    const file = virtualFile(
+      `import type { JSX } from "@solidjs/web";
+import type { WithDefaults } from ${JSON.stringify(sharedDefaults)};
+import type { BadgeProps } from ${JSON.stringify(join(repositoryRoot, "packages/core/src/index.ts"))};
+export function helper<P extends BadgeProps & { size?: string }>(props: ${type}) { return props.${name} ?? "md"; }`,
+      ".ts",
+    );
+    const { components: analysedComponents } = analysis();
+    const { program } = openLibraryProgram(undefined, [file]);
+    try {
+      const source = program.sourceFile(file) ?? unread();
+      const isProp = readsAPropOf(program, analysedComponents);
+      expect(fallbacksIn(program, source, isProp)).toHaveLength(found);
+    } finally {
+      program.dispose();
+    }
   },
 );

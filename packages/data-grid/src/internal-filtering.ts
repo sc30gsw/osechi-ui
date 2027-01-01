@@ -35,7 +35,7 @@ function isAlike(one: unknown, other: unknown): boolean {
   if (Array.isArray(one) && Array.isArray(other)) {
     return one.length === other.length && one.every((item, index) => isAlike(item, other[index]));
   }
-  if (isDate(one) && isDate(other)) return one.getTime() === other.getTime();
+  if (isDate(one) && isDate(other)) return Object.is(one.getTime(), other.getTime());
   if (!isPlain(one) || !isPlain(other)) return false;
   const keys = Object.keys(one);
   return (

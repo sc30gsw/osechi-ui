@@ -901,6 +901,7 @@ export const FiltersRows: Story = {
         return search();
       },
     });
+    const role = () => (store.getColumnFilterValue("role") as string | undefined) ?? "";
     return (
       <Stack gap="sm">
         <Group gap="sm">
@@ -911,8 +912,14 @@ export const FiltersRows: Story = {
           />
           <NativeSelect
             label="Role"
-            data={[{ value: "", label: "Every role" }, ...store.getFacetedUniqueValues("role")]}
-            value={(store.getColumnFilterValue("role") as string | undefined) ?? ""}
+            data={[
+              ...new Set([
+                "",
+                role(),
+                ...store.getFacetedUniqueValues("role").map(({ value }) => value),
+              ]),
+            ].map((value) => ({ value, label: value || "Every role" }))}
+            value={role()}
             onChange={(event) => store.setColumnFilter("role", event.currentTarget.value)}
           />
         </Group>
@@ -934,6 +941,7 @@ export const FiltersRows: Story = {
     await expect(rows()).toBe(1);
     await userEvent.type(canvas.getByRole("textbox", { name: "Search" }), "x");
     await expect(canvas.getByText("None of 5 people match")).toBeVisible();
+    await expect(canvas.getByRole("combobox", { name: "Role" })).toHaveValue("Engineer");
     await userEvent.clear(canvas.getByRole("textbox", { name: "Search" }));
     await expect(rows()).toBe(2);
   },

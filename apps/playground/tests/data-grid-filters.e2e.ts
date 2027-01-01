@@ -24,7 +24,7 @@ function driving(browser: Browser) {
     search: section.getByRole("textbox", { name: dataGridFiltersNames.search }),
     fuzzy: section.getByRole("checkbox", { name: dataGridFiltersNames.fuzzy }),
     city: section.getByRole("combobox", { name: dataGridFiltersNames.city }),
-    least: section.getByRole("spinbutton", { name: dataGridFiltersNames.least }),
+    least: section.getByRole("textbox", { name: dataGridFiltersNames.least }),
     nextPage: section.getByRole("button", { name: dataGridFiltersNames.nextPage }),
   };
 }
@@ -54,6 +54,10 @@ describe("The filters of DataGrid in a freshly hydrated page", () => {
     await grid.least.fill("200");
     await expect.poll(grid.counted).toBe("1 of 12, page 1");
     await caption(browser, component, "Least balance に 200：200 以上の 1 人が残る。", least);
+
+    await grid.least.fill("90000");
+    await expect.poll(grid.counted).toBe("0 of 12, page 1");
+    await expect.poll(() => grid.city.inputValue()).toBe("Osaka");
   });
 
   test("a search looks in every column, and can leave letters out", async ({

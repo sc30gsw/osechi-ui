@@ -92,7 +92,7 @@ export function DataGridFiltersSection() {
         <label>
           {dataGridFiltersNames.least}{" "}
           <input
-            type="number"
+            inputmode="numeric"
             value={balance()?.operator === "gte" ? String(balance()?.value) : ""}
             onInput={(event) =>
               store.setColumnFilter("balance", {

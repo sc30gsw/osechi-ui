@@ -7,7 +7,7 @@ export const segmentedControlTouch: TouchCases = {
   "segment of a SegmentedControl": {
     view: () => <SegmentedControl aria-label="View" data={["Day", "Week"]} />,
     drawn: ".osechi-SegmentedControl-control:not([data-active]) > label",
-    pressable: ".osechi-SegmentedControl-control:not([data-active])",
+    pressable: ".osechi-SegmentedControl-label:not([data-active])",
     checksOnly: "look",
   },
 };

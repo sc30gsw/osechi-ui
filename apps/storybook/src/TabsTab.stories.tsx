@@ -43,6 +43,9 @@ export const WithSections: Story = {
 
 export const Disabled: Story = {
   args: { disabled: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("tab", { name: "Security" })).toBeDisabled();
+  },
 };
 
 export const AsALink: Story = {

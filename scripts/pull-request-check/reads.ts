@@ -46,7 +46,7 @@ const runnerSettings = /^(?:vite|e2e(?:\.\w+)?)\.config\.ts$/;
 const testSettings = "vite.config.ts";
 const everySheet = /["'`]\.\/styles\.css["'`]\]/;
 const listsFiles = /\b(?:readdirSync|globSync)\(/;
-const sourceFolder = /["'`](?:packages\/[^"'`\s]*\/|\*\/)?src(?:["'`]|\/[^"'`\s]*\*)/;
+const sourceFolder = /["'`](?:\.\.\/)*(?:packages\/[^"'`\s]*\/|\*\/)?src(?:["'`]|\/[^"'`\s]*\*)/;
 const listsTrackedFiles = /\btrackedFiles\(\)/;
 const walksItsFolder = /\breaddirSync\([^]*\brecursive: true/;
 const itsFolder = /new URL\("\.\/", import\.meta\.url\)/;
@@ -177,13 +177,7 @@ function filesNamedIn(text: string, file: string, root: string): string[] {
       .map((folder) => sourceFileOf(root, resolve(folder, name)))
       .filter((target) => target !== undefined)
       .map((target) => join(root, target))
-      .filter((target) => existsSync(target))
-      .flatMap((target) => {
-        const folder = dirname(target);
-        return extname(target) === ".tla"
-          ? globSync("*.{tla,cfg}", { cwd: folder }).map((beside) => join(folder, beside))
-          : [target];
-      });
+      .filter((target) => existsSync(target));
   });
 }
 

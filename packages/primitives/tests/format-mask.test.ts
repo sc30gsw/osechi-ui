@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { formatMask, generatePattern, isMaskComplete, unformatMask } from "#/src/index.ts";
+import type { MaskTokens } from "#/src/index.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 const masks = fc
@@ -49,4 +50,13 @@ test("isMaskComplete takes a literal of the text for the value where the slots t
   const modify = (raw: string) => ({ mask: raw.length > 1 ? "9?-9" : "9-9" });
 
   expect(isMaskComplete(".-", { mask: "99-99", modify, tokens: { 9: /.*/ } })).toBe(false);
+});
+
+test("a token that is no regular expression, as JSON gives it, counts as not given", () => {
+  const tokens: MaskTokens = JSON.parse('{ "1": "[", "9": ["["] }');
+  const modify = () => ({ tokens });
+
+  expect(formatMask("5", { mask: "1-9", tokens })).toBe("1-5");
+  expect(formatMask("7", { mask: "9", modify, tokens: { 9: /[0-7]/ } })).toBe("7");
+  expect(formatMask("8", { mask: "9", modify, tokens: { 9: /[0-7]/ } })).toBe("");
 });

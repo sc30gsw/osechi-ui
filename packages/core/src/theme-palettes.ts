@@ -43,12 +43,17 @@ export type OsechiVirtualColor = readonly string[] & {
 
 export type ThemePalette =
   | { readonly kind: "shades"; readonly shades: OsechiColorsTuple }
-  | { readonly kind: "virtual"; readonly light: string; readonly dark: string };
+  | {
+      readonly kind: "virtual";
+      readonly light: string;
+      readonly dark: string;
+      readonly through: readonly string[];
+    };
 
 const paletteName = /^[a-z][\w-]*$/i;
 
 /**
- * A palette for a theme's `colors` that takes the shades of `light` in the light scheme and those of `dark` in the dark scheme. Its ten shades point at the palette's own tokens, named by `name`.
+ * A palette for a theme's `colors` that takes the shades of `light` in the light scheme and those of `dark` in the dark scheme. Each may be another virtual colour of the same `colors`, which then gives the palette it takes in that scheme. Its ten shades point at the palette's own tokens, named by `name`.
  * @public
  */
 export function virtualColor(input: {
@@ -97,22 +102,40 @@ function isPaletteName(name: string): boolean {
   );
 }
 
+type GivenColors = Readonly<Record<string, unknown>>;
+
 function parsedPalette(
   name: string,
-  given: unknown,
-  shadeNames: ReadonlySet<string>,
+  colors: GivenColors,
+  above: readonly string[] = [],
 ): ThemePalette | undefined {
-  if (!isPaletteName(name)) return undefined;
+  if (!isPaletteName(name) || !Object.hasOwn(colors, name)) return undefined;
+  const given = colors[name];
   if (isVirtualColor(given)) {
-    const named = (palette: string) =>
-      palette !== name && (isPalette(palette) || shadeNames.has(palette));
-    return given.name === name && named(given.light) && named(given.dark)
-      ? { kind: "virtual", light: given.light, dark: given.dark }
-      : undefined;
+    return given.name === name ? parsedVirtual(given, colors, [...above, name]) : undefined;
   }
   return isColorsTuple(given) && !namesItself(name, given)
     ? { kind: "shades", shades: given }
     : undefined;
+}
+
+function parsedVirtual(
+  given: OsechiVirtualColor,
+  colors: GivenColors,
+  above: readonly string[],
+): ThemePalette | undefined {
+  const followed = (scheme: "light" | "dark") => {
+    const next: string = given[scheme];
+    if (above.includes(next)) return undefined;
+    const palette = parsedPalette(next, colors, above);
+    if (palette?.kind === "virtual") return { end: palette[scheme], through: palette.through };
+    return palette !== undefined || isPalette(next) ? { end: next, through: [] } : undefined;
+  };
+  const light = followed("light");
+  const dark = followed("dark");
+  if (light === undefined || dark === undefined) return undefined;
+  const through = [given.light, given.dark, ...light.through, ...dark.through];
+  return { kind: "virtual", light: light.end, dark: dark.end, through: [...new Set(through)] };
 }
 
 function namesItself(name: string, given: readonly string[]): boolean {
@@ -120,16 +143,10 @@ function namesItself(name: string, given: readonly string[]): boolean {
   return given.some((value) => ownToken.test(value));
 }
 
-function parsePalettes(colors: Readonly<Record<string, unknown>>): PaletteRegistry {
-  const entries = Object.entries(colors);
-  const shadeNames = new Set(
-    entries
-      .filter(([name, value]) => isPaletteName(name) && isColorsTuple(value))
-      .map(([name]) => name),
-  );
+function parsePalettes(colors: GivenColors): PaletteRegistry {
   return new Map(
-    entries.flatMap(([name, value]) => {
-      const palette = parsedPalette(name, value, shadeNames);
+    Object.keys(colors).flatMap((name) => {
+      const palette = parsedPalette(name, colors);
       return palette === undefined ? [] : [[name, palette] as const];
     }),
   );
@@ -146,7 +163,7 @@ export function warnOnceAboutRefused(colors: object, name: string): void {
   warnedNames.set(colors, warned.add(name));
   warnInTheBrowserDuringDevelopment(
     () =>
-      `theme.colors.${name} is neither a list of ten or more colours nor a virtual colour named after it over two other palettes, or its name is no palette name. The theme writes no palette for it.`,
+      `theme.colors.${name} is neither a list of ten or more colours nor a virtual colour named after it over two other palettes that do not lead back to it, or its name is no palette name. The theme writes no palette for it.`,
   );
 }
 

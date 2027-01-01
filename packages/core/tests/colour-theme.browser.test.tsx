@@ -179,6 +179,36 @@ test(
 );
 
 test(
+  "a virtual colour over virtual colours paints a Button as the palette at the end in each scheme, also as the primary and under a provider that replaces one on the way",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const over = (name: string, light: string, dark: string) =>
+      library.virtualColor({ name, light, dark } as Parameters<typeof library.virtualColor>[0]);
+    const middle = over("middle", "teal", "grape");
+    const theme = { colors: { top: over("top", "middle", "middle"), middle } };
+    for (const [scheme, palette] of [
+      ["light", "teal"],
+      ["dark", "grape"],
+    ] as const) {
+      for (const property of [background, "color"]) {
+        const as = (color: string) => painted({ theme: {}, scheme, props: { color } }, property);
+        expect(painted({ theme, scheme, props: { color: "top" } }, property)).toBe(as(palette));
+        expect(painted({ theme, scheme, props: { color: "top.3" } }, property)).toBe(
+          as(`${palette}.3`),
+        );
+        expect(
+          painted({ theme: { ...theme, primaryColor: "top" }, scheme, props: {} }, property),
+        ).toBe(as(palette));
+      }
+    }
+    const inner = { colors: { middle: over("middle", "red", "orange") } };
+    expect(
+      paintedInside({ outer: theme, inner, props: { color: "top" }, scheme: null }, background),
+    ).toBe(painted({ theme: {}, scheme: "light", props: { color: "red" } }, background));
+  },
+);
+
+test(
   "a theme's primaryColor may name a palette of its colors, and a palette of its colors may take the place of the library's",
   { tags: ["rule:theme-colour-keys"] },
   () => {

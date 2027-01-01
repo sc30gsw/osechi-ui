@@ -76,9 +76,49 @@ test.each([
 test("a virtual colour is read with the palette it shows in each scheme, and a list of colours with its shades", () => {
   const colors = { brand: virtual("brand", "red", "blue"), own: ten("#111") };
   expect(Object.fromEntries(themePalettesOf(colorsOf(colors)))).toEqual({
-    brand: { kind: "virtual", light: "red", dark: "blue" },
+    brand: { kind: "virtual", light: "red", dark: "blue", through: ["red", "blue"] },
     own: { kind: "shades", shades: colors.own },
   });
+});
+
+test("a virtual colour over others takes, in each scheme, the palette at the end, and tells every name on the way", () => {
+  const colors = {
+    top: virtual("top", "middle", "own"),
+    middle: virtual("middle", "red", "deep"),
+    deep: virtual("deep", "nope", "teal"),
+    good: virtual("good", "pair", "pair"),
+    pair: virtual("pair", "grape", "own"),
+    own: ten("#111"),
+  };
+  const palettes = Object.fromEntries(themePalettesOf(colorsOf(colors)));
+  expect(Object.keys(palettes)).toEqual(["good", "pair", "own"]);
+  expect(palettes["good"]).toEqual({
+    kind: "virtual",
+    light: "grape",
+    dark: "own",
+    through: ["pair", "grape", "own"],
+  });
+});
+
+test.each([
+  ["two that name each other", { a: virtual("a", "b", "red"), b: virtual("b", "a", "red") }, []],
+  [
+    "a ring in the dark scheme alone",
+    { a: virtual("a", "red", "b"), b: virtual("b", "red", "a") },
+    [],
+  ],
+  [
+    "one that leads to a library palette it replaces",
+    { blue: virtual("blue", "a", "red"), a: virtual("a", "blue", "red") },
+    ["a"],
+  ],
+  [
+    "one over a library palette that the theme gives wrongly",
+    { a: virtual("a", "blue", "red"), blue: virtual("blue", "red", "nope") },
+    ["a"],
+  ],
+])("of virtual colours that lead round, %s, only the sound ones are taken", (_, given, taken) => {
+  expect(palettesOf(given)).toEqual(taken);
 });
 
 test("a theme whose colors is no record has no palette", () => {

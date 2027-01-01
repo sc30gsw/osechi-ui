@@ -2,6 +2,7 @@ import { expect, expectTypeOf, test } from "vite-plus/test";
 import type { OsechiColor, OsechiTheme } from "#/src/index.ts";
 import { brandShades as brand } from "#/spec/fixtures.ts";
 import { gradientOf } from "#/src/color-functions.ts";
+import { perScheme } from "#/src/color-table.ts";
 import { library } from "#/tests/built-library.ts";
 
 const {
@@ -19,6 +20,7 @@ const {
   parseThemeColor,
   rgba,
   toRgba,
+  virtualColor,
 } = library;
 
 declare module "#/src/color-table.ts" {
@@ -317,6 +319,37 @@ test("the text on a virtual colour is the contrast token of the palette of the s
   const off = { autoContrast: false };
   expect(getVirtualColorContrast(virtual, off, "light")).toBe("var(--osechi-color-red-contrast)");
   expect(getVirtualColorContrast(virtual, off, "dark")).toBe("var(--osechi-color-blue-contrast)");
+});
+
+const layered = {
+  colors: {
+    pale: colorsTuple("#eeeeee"),
+    deep: colorsTuple("#111111"),
+    pair: virtualColor({ name: "pair", light: "pale" as "red", dark: "deep" as "red" }),
+    top: virtualColor({ name: "top", light: "pair" as "red", dark: "pair" as "red" }),
+  },
+} as OsechiTheme;
+
+test.each(["pair", "top"])("the text on a shade of the virtual colour %s", (name) => {
+  const on = (colorScheme?: "light" | "dark" | "auto") =>
+    getContrastColor({ color: `${name}.3`, theme: layered, colorScheme });
+  expect(on("light"), "light").toBe(blackText);
+  expect(on("dark"), "dark").toBe(whiteText);
+  expect(on(), "no scheme").toBe(perScheme(blackText, whiteText));
+  expect(on("auto"), "auto").toBe(perScheme(blackText, whiteText));
+  expect(
+    getContrastColor({ color: `${name}.3`, theme: layered, autoContrast: false }),
+    "autoContrast off",
+  ).toBe(whiteText);
+});
+
+test("the text on a virtual colour over another is that of the palette at the end, and of the shade given", () => {
+  const over = { light: "red", dark: "top" };
+  expect(getVirtualColorContrast(over, layered, "dark")).toBe("var(--osechi-color-deep-contrast)");
+  expect(getVirtualColorContrast(over, layered, "dark", 3)).toBe(whiteText);
+  expect(getVirtualColorContrast({ light: "top", dark: "red" }, layered, "light", 0)).toBe(
+    blackText,
+  );
 });
 
 test("the text on the primary colour is the contrast token of its palette", () => {

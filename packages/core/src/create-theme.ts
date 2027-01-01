@@ -429,7 +429,7 @@ function redeclaredPalettesOf(
   }
   const replaced = new Set(own.map(([name]) => name));
   const pointsAtReplaced = (palette: DeclaredPalette | undefined) =>
-    palette?.kind === "virtual" && (replaced.has(palette.light) || replaced.has(palette.dark));
+    palette?.kind === "virtual" && palette.through.some((name) => replaced.has(name));
   const primary = primaryPaletteOf(merged.primaryColor, isPaletteOf(merged)) ?? primaryPalette;
   if (
     isGiven(theme.primaryColor) ||

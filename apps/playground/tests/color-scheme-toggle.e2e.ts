@@ -26,6 +26,12 @@ function letTheCircleGrow(): void {
   }
 }
 
+function hasSettled(button: Element): boolean {
+  return button
+    .getAnimations({ subtree: true })
+    .every(({ effect }) => effect?.getTiming().iterations === Infinity);
+}
+
 function partsOf(page: Page) {
   const section = inSection(page, sectionId);
   const button = section.getByRole("button", { name: colorSchemeToggleName, exact: true });
@@ -36,7 +42,10 @@ function partsOf(page: Page) {
     button,
     isStill,
     besideTheEdge: toggle("Own icons"),
-    flip: (name: (typeof colorSchemeToggleToggles)[number]) => toggle(name).click(),
+    flip: async (name: (typeof colorSchemeToggleToggles)[number]) => {
+      await toggle(name).click();
+      await expect.poll(() => button.evaluate(hasSettled)).toBe(true);
+    },
     isDark: async () => (await button.getAttribute("aria-pressed")) === "true",
     saved: () => page.evaluate((key) => localStorage.getItem(key), playgroundColorSchemeKey),
     holdCircle: (share: number) =>

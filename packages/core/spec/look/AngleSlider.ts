@@ -12,6 +12,11 @@ const needle = { ...thumb, pseudo: "::before" } as const;
 export const angleSliderLook: LookSpec = [
   looks(slider(), "width", "60px"),
   looks(slider(), "height", "60px"),
+  looks(
+    slider({ style: { "--osechi-color-track": "rgb(185, 167, 255)" } }),
+    "background-color",
+    "rgb(185, 167, 255)",
+  ),
   looks(slider(), "width", "4px", undefined, needle),
   looks(slider(), "height", "10px", undefined, needle),
   looks(slider(), "font-size", "12px", undefined, { at: { part: "label" } }),

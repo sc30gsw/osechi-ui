@@ -46,7 +46,7 @@ function paginationOf(pages: GridPages, asked: FooterPagination): FooterPaginati
   return asked === "pages" && pages.pageCount === undefined ? "arrows" : asked;
 }
 
-function withSize(sizes: readonly number[], size: number): readonly number[] {
+export function withSize(sizes: readonly number[], size: number): readonly number[] {
   return sizes.includes(size) ? sizes : sizes.concat(size).sort((one, other) => one - other);
 }
 
@@ -62,7 +62,11 @@ function choosesSize(pages: GridPages, settings: FooterSettings, hidesPages: boo
 
 export function footerOf(pages: GridPages, settings: FooterSettings): Footer {
   const pageCount = Math.max(1, pages.pageCount ?? pages.pageIndex + (pages.hasFullPage ? 2 : 1));
-  const hidesPages = settings.hideWithOnePage === true && pages.pageIndex === 0 && pageCount === 1;
+  const hidesPages =
+    settings.hideWithOnePage === true &&
+    pages.pageCount !== undefined &&
+    pages.pageIndex === 0 &&
+    pageCount === 1;
   return {
     pageCount,
     pageSizes: choosesSize(pages, settings, hidesPages)

@@ -12,9 +12,14 @@ import {
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createMemo, Show } from "solid-js";
+import { createMemo, Show, untrack } from "solid-js";
 import { useDataGrid } from "#/src/internal-data-grid-context.ts";
-import { type FooterPagination, type FooterStatusFormat, footerOf } from "#/src/internal-footer.ts";
+import {
+  type FooterPagination,
+  type FooterStatusFormat,
+  footerOf,
+  withSize,
+} from "#/src/internal-footer.ts";
 import { withCounts } from "#/src/internal-labels.ts";
 
 declare module "@osechi/core" {
@@ -86,7 +91,7 @@ export type DataGridFooterProps = ElementProps<
     hideWithOnePage?: boolean;
     /** Shows the Select of the page size, on unless `false`. */
     withPageSize?: boolean;
-    /** The page sizes to choose from, 10, 25, 50 and 100 unless given. The size in use is always among them. */
+    /** The page sizes to choose from, 10, 25, 50 and 100 unless given. The size in use and the one the footer started with are always among them. */
     pageSizeOptions?: readonly number[];
     /** The props of the Select, over the ones the grid gives it. */
     selectProps?: Omit<SelectProps<number>, "data" | "defaultValue" | "store" | "value">;
@@ -108,10 +113,11 @@ const defaults = defaultsOf<DataGridFooterProps>("DataGridFooter")({
 export function DataGridFooter(rawProps: DataGridFooterProps) {
   const props = withDefaults(defaults, rawProps);
   const grid = useDataGrid("DataGrid.Footer");
+  const firstSize = untrack(() => grid.pages.pageSize);
   const footer = createMemo(() =>
     footerOf(grid.pages, {
       hideWithOnePage: props.hideWithOnePage,
-      pageSizeOptions: props.pageSizeOptions ?? usualPageSizes,
+      pageSizeOptions: withSize(props.pageSizeOptions ?? usualPageSizes, firstSize),
       pagination: props.pagination,
       withPageSize: props.withPageSize,
     }),
@@ -186,7 +192,9 @@ export function DataGridFooter(rawProps: DataGridFooterProps) {
             <div {...part("footerPageSize")}>
               <Select<number>
                 allowDeselect={false}
-                aria-label={grid.label("pageSizeLabel")}
+                aria-label={
+                  props.selectProps?.label === undefined ? grid.label("pageSizeLabel") : undefined
+                }
                 unstyled={props.unstyled}
                 {...props.selectProps}
                 data={optionsOf(sizes())}

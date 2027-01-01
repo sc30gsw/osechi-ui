@@ -80,6 +80,23 @@ test("the size in use is among the page sizes, in order", async () => {
   ]);
 });
 
+test("the size the grid started with stays among the page sizes", async () => {
+  footed({ data: numbered(8), pageSize: 5 });
+  const size = browser.getByRole("combobox", { name: "Rows per page" });
+  await userEvent.click(size);
+  await userEvent.click(browser.getByRole("option", { name: "10 / page" }));
+  flush();
+  await expect.element(size).toHaveValue("10 / page");
+  await userEvent.click(size);
+  await userEvent.click(browser.getByRole("option", { name: "5 / page", exact: true }));
+  await expect.element(size).toHaveValue("5 / page");
+});
+
+test("a label given to the Select of the page size names it", () => {
+  footed({ pageSize: 10 }, { selectProps: { label: "People on a page" } });
+  expect(browser.getByRole("combobox", { name: "People on a page" }).elements()).toHaveLength(1);
+});
+
 test("one page leaves the pages out, and the page size too when no other size would split the rows", () => {
   const few = footed({ data: numbered(4), pageSize: 10 });
   expect(few.status()).toBe("4 rows");
@@ -116,6 +133,13 @@ test("a server that does not count its rows gets arrows, and a next page after a
   setData(numbered(2));
   flush();
   expect(status()).toBe("Page 2");
+  await expect.element(next).toBeDisabled();
+});
+
+test("the arrows stay while a server that does not count has not answered yet", async () => {
+  const { status } = footed({ data: numbered(2), manualPagination: true, pageSize: 5 });
+  expect(status()).toBe("Page 1");
+  const next = browser.getByRole("button", { name: "Next page" });
   await expect.element(next).toBeDisabled();
 });
 

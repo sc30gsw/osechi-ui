@@ -1,14 +1,14 @@
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
+import { followRows } from "#/src/internal-follow.ts";
 import {
-  changeListAt,
-  followRows,
+  landedErrors,
   type ListOperation,
   moveListKeys,
   slotsAfter,
   unjudgedRow,
 } from "#/src/internal-lists.ts";
-import { getPath } from "#/src/internal-paths.ts";
+import { changeListAt, getPath } from "#/src/internal-paths.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 const errors = {
@@ -534,12 +534,22 @@ test("a remove and a replace at the end of a list, where no item is, give the va
   expect(changeListAt("items", replaceAt(2, "c"), values)).toBe(values);
 });
 
+test("a list change at no item leaves the values as they are, also where a getter makes the list anew at each read", () => {
+  const values = {
+    get a() {
+      return [1, 2];
+    },
+  };
+
+  expect(changeListAt("a", removeAt(2), values)).toBe(values);
+});
+
 test("slotsAfter names where each item of the changed list came from, and nothing for a new one", () => {
-  expect(slotsAfter(insertAt(1), 2)).toStrictEqual([0, undefined, 1]);
-  expect(slotsAfter(removeAt(0), 2)).toStrictEqual([1]);
-  expect(slotsAfter(reorder(0, 1), 2)).toStrictEqual([1, 0]);
-  expect(slotsAfter(replaceAt(1, "c"), 2)).toStrictEqual([0, 1]);
-  expect(slotsAfter(removeAt(2), 2)).toStrictEqual([0, 1]);
+  expect(slotsAfter(insertAt(1), [0, 1])).toStrictEqual([0, undefined, 1]);
+  expect(slotsAfter(removeAt(0), [0, 1])).toStrictEqual([1]);
+  expect(slotsAfter(reorder(0, 1), [0, 1])).toStrictEqual([1, 0]);
+  expect(slotsAfter(replaceAt(1, "c"), [0, 1])).toStrictEqual([0, 1]);
+  expect(slotsAfter(removeAt(2), [0, 1])).toStrictEqual([0, 1]);
 });
 
 test("unjudgedRow gives the path of an inserted or replaced row, and none for an operation that puts in no row", () => {
@@ -548,4 +558,18 @@ test("unjudgedRow gives the path of an inserted or replaced row, and none for an
   expect(unjudgedRow("items", replaceAt(2, "c"), 2)).toBeUndefined();
   expect(unjudgedRow("items", removeAt(0), 2)).toBeUndefined();
   expect(unjudgedRow("items", removeAt(2), 2)).toBeUndefined();
+});
+
+test("landedErrors puts each error at the place of its path, and none where the verdict has none", () => {
+  const places = new Map([
+    ["a.0", "a.1"],
+    ["a.1", "a.2"],
+  ]);
+
+  expect(
+    landedErrors({ "a.0": "kept", "a.1": "old" }, { "a.0": "new" }, places, ["a.0"]),
+  ).toStrictEqual({
+    "a.0": "kept",
+    "a.1": "new",
+  });
 });

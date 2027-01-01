@@ -33,6 +33,7 @@ export type LiteralValues<D> = { readonly [K in keyof D]-?: OneLiteral<D[K]> };
 export type ControlledKey = keyof ControlledProps<unknown>;
 
 export type ElementKey =
+  | "action"
   | "avatar"
   | "bottomSection"
   | "bullet"
@@ -73,6 +74,7 @@ const unfilled = {
   value: true,
   defaultValue: true,
   onChange: true,
+  action: true,
   avatar: true,
   bottomSection: true,
   bullet: true,

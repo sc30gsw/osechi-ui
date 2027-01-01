@@ -1,4 +1,4 @@
-import { Notification, Stack } from "@osechi/core";
+import { Button, Notification, Stack } from "@osechi/core";
 import { Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
@@ -14,7 +14,10 @@ const toggles = [
   "Border",
   "Small radius",
   "Close button",
+  "Action",
+  "Action at the bottom",
   "Closed",
+  "Undone",
 ] as const;
 
 function TeaIcon() {
@@ -35,7 +38,10 @@ export function NotificationSection() {
     <section id="notification" aria-label="Notification">
       <h2>Notification</h2>
       <Stack p="md" mih="8rem" maw="28rem" justify="center">
-        <Show when={!has("Closed")}>
+        <Show
+          when={!has("Closed") && !has("Undone")}
+          fallback={has("Undone") ? "Your order is back in the basket." : undefined}
+        >
           <Notification
             ref={refOf("Notification")}
             data-testid="notification-live"
@@ -48,6 +54,14 @@ export function NotificationSection() {
             withBorder={has("Border")}
             radius={has("Small radius") ? "sm" : undefined}
             withCloseButton={has("Close button")}
+            action={
+              has("Action") ? (
+                <Button variant="default" size="sm" onClick={() => flip("Undone")}>
+                  Undo the order
+                </Button>
+              ) : undefined
+            }
+            actionPosition={has("Action at the bottom") ? "bottom" : undefined}
             closeButtonProps={{ "aria-label": "Hide the message" }}
             onClose={() => flip("Closed")}
           >

@@ -1,7 +1,7 @@
-import { Notification, Stack } from "@osechi/core";
+import { Button, IconButton, Notification, type NotificationProps, Stack } from "@osechi/core";
 import { createSignal, Show } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -222,6 +222,144 @@ export const CloseButtonProps: Story = {
     await userEvent.click(button);
     await expect(args.closeButtonProps?.onClick).toHaveBeenCalledOnce();
     await expect(button.getBoundingClientRect().width).toBe(34);
+  },
+};
+
+const withUndo = (args: NotificationProps) => (
+  <Notification
+    {...args}
+    action={
+      <Button variant="default" size="sm">
+        Undo
+      </Button>
+    }
+  />
+);
+
+export const WithAction: Story = {
+  args: { title: "Order cancelled", children: "We sent nothing.", onClose: fn() },
+  render: (args) => {
+    const [shown, setShown] = createSignal(true);
+    return (
+      <Show when={shown()} fallback="Your order is back in the basket.">
+        <Notification
+          {...args}
+          action={
+            <Button variant="default" size="sm" onClick={() => setShown(false)}>
+              Undo
+            </Button>
+          }
+        />
+      </Show>
+    );
+  },
+  play: async ({ args, canvas }) => {
+    const action = canvas.getByRole("button", { name: "Undo" });
+    await userEvent.tab();
+    await expect(action).toHaveFocus();
+    await userEvent.tab();
+    await expect(canvas.getByRole("button", { name: "Close" })).toHaveFocus();
+    await userEvent.click(action);
+    await expect(args.onClose).not.toHaveBeenCalled();
+    await expect(canvas.queryByRole("alert")).toBeNull();
+    await expect(canvas.getByText("Your order is back in the basket.")).toBeVisible();
+  },
+};
+
+export const WithTwoActions: Story = {
+  args: { maw: 480, title: "Your tea is here", children: "It waits at the door." },
+  render: (args) => (
+    <Notification
+      {...args}
+      action={
+        <>
+          <Button size="sm">Open</Button>
+          <Button variant="default" size="sm">
+            Later
+          </Button>
+        </>
+      }
+    />
+  ),
+  play: async ({ canvas }) => {
+    const [open, later] = ["Open", "Later"].map((name) => canvas.getByRole("button", { name }));
+    await expect(open?.nextElementSibling).toBe(later);
+  },
+};
+
+export const WithAnIconButton: Story = {
+  args: { title: "Link copied", children: "It opens the order for 7 days." },
+  render: (args) => (
+    <Notification
+      {...args}
+      action={
+        <IconButton variant="default" aria-label="Show the link">
+          <CheckIcon />
+        </IconButton>
+      }
+    />
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Show the link" })).toBeVisible();
+  },
+};
+
+const middleOf = (element: Element) => {
+  const { top, height } = element.getBoundingClientRect();
+  return top + height / 2;
+};
+
+export const LongTextWithAction: Story = {
+  args: {
+    title: "The payment for your order of green tea from Uji went through",
+    children: "You get a letter with the number of the parcel as soon as it leaves our shop.",
+  },
+  render: withUndo,
+  play: async ({ canvas }) => {
+    const { right } = canvas.getByRole("alert").getBoundingClientRect();
+    const action = canvas.getByRole("button", { name: "Undo" });
+    const close = canvas.getByRole("button", { name: "Close" });
+    await expect(action.getBoundingClientRect().right).toBeLessThan(
+      close.getBoundingClientRect().left,
+    );
+    await expect(close.getBoundingClientRect().right).toBeLessThan(right);
+    await expect(middleOf(action)).toBeCloseTo(middleOf(close), 0);
+  },
+};
+
+export const ActionOnAPhone: Story = {
+  globals: { viewport: { value: "mobile1" } },
+  args: {
+    title: "Order cancelled",
+    children: "We sent nothing.",
+  },
+  render: withUndo,
+  play: async ({ canvas }) => {
+    const action = canvas.getByRole("button", { name: "Undo" }).getBoundingClientRect();
+    const text = canvas.getByText("We sent nothing.").getBoundingClientRect();
+    await expect(action.top).toBeGreaterThanOrEqual(text.bottom);
+    await expect(action.left).toBeCloseTo(text.left, 0);
+  },
+};
+
+const everyActionPosition = everyValueOf({ ...meta, render: withUndo }, "actionPosition", {
+  args: {
+    w: 420,
+    title: "Order cancelled",
+    children: "We sent nothing.",
+  },
+});
+
+export const EveryActionPosition: Story = {
+  ...everyActionPosition,
+  play: async (context) => {
+    await everyActionPosition.play?.(context);
+    const places = context.canvas.getAllByRole("alert").map((alert) => {
+      const text = within(alert).getByText("We sent nothing.").getBoundingClientRect();
+      const action = within(alert).getByRole("button", { name: "Undo" }).getBoundingClientRect();
+      return action.top >= text.bottom ? "under" : "beside";
+    });
+    await expect(places).toEqual(["beside", "beside", "under"]);
   },
 };
 

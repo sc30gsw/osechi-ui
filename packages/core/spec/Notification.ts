@@ -24,11 +24,23 @@ const reference = {
     "withBorder",
     "withCloseButton",
     "onClose",
+    "action",
+    "actionPosition",
     "closeButtonProps",
     "loaderProps",
     "children",
   ],
-  parts: ["root", "icon", "loader", "body", "title", "description", "closeButton"],
+  parts: [
+    "root",
+    "icon",
+    "loader",
+    "content",
+    "body",
+    "title",
+    "description",
+    "action",
+    "closeButton",
+  ],
   variables: [
     "--notification-radius",
     "--notification-color",
@@ -41,7 +53,7 @@ const reference = {
 
 const partsAtOnce = {
   ...reference,
-  parts: ["root", "icon", "body", "title", "description", "closeButton"],
+  parts: ["root", "icon", "content", "body", "title", "description", "action", "closeButton"],
 } as const satisfies Reference;
 
 const staticClassesId = "Notification.statics.classes";
@@ -56,7 +68,16 @@ const notification = (props: NotificationProps = {}) =>
   fixture("Notification", { title: "Saved", ...props }, "Your profile is up to date.");
 
 const everyPart = (props: Props) =>
-  unbuilt("Notification", { title: "Saved", icon: "i", ...props }, "Your profile is up to date.");
+  unbuilt(
+    "Notification",
+    { title: "Saved", icon: "i", action: "Undo", ...props },
+    "Your profile is up to date.",
+  );
+
+const withAction = (props: NotificationProps = {}) => notification({ action: "Undo", ...props });
+
+const undo = (label = "Undo") =>
+  Object.assign(document.createElement("button"), { textContent: label });
 
 const black = "color(srgb-linear 0 0 0)";
 const white = "color(srgb-linear 1 1 1)";
@@ -66,6 +87,8 @@ const icon = { part: "icon" } as const;
 const loader = { part: "loader" } as const;
 const titlePart = { part: "title" } as const;
 const description = { part: "description" } as const;
+const content = { part: "content" } as const;
+const action = { part: "action" } as const;
 const closeButton = { part: "closeButton" } as const;
 const body = { part: "body" } as const;
 
@@ -80,6 +103,13 @@ function noIcon({ root, all }: Rendered, given: string): void {
   expect(root.hasAttribute("data-with-icon"), `data-with-icon, ${given}`).toBe(false);
   expect(drawsLine(root), `the line, ${given}`).toBe(true);
 }
+
+const boxOf = (element: Element) => element.getBoundingClientRect();
+const middleOf = (element: Element) => boxOf(element).top + boxOf(element).height / 2;
+const phone = 390;
+const wide = 1000;
+const longText =
+  "You get a letter with the number of the parcel as soon as it leaves our shop in Uji, and another when it reaches your town.";
 
 const calls: string[] = [];
 
@@ -511,6 +541,224 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Notification.action.slot",
+      says: "action takes any element, and several, between the text and the close button, and without something in it the body stays the same element with nothing after it",
+      about: "prop action",
+      fixture: notification(),
+      assert: ({ at, all, update }) => {
+        const text = at(body);
+        for (const given of [undefined, null, false, ""]) {
+          update({ action: given });
+          expect(all(action), `action of ${JSON.stringify(given)}`).toHaveLength(0);
+          expect([...at(content).children], "the text alone").toEqual([text]);
+          expect(at(body).hasAttribute("data-with-action"), "data-with-action").toBe(false);
+        }
+        const given = [undo(), undo("Show the order")];
+        update({ action: given });
+        expect([...at(action).children], "what it holds").toEqual(given);
+        expect(at(body), "the same body").toBe(text);
+        expect([...at(content).children], "text, then action").toEqual([text, at(action)]);
+        expect(at(content).nextElementSibling, "then the close button").toBe(at(closeButton));
+        update({ action: undefined });
+        expect(at(body), "the same body after").toBe(text);
+        expect(all(action), "after").toHaveLength(0);
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.click",
+      says: "a click in the action does not call onClose, and leaves the Notification to the app",
+      about: "prop action",
+      fixture: notification(recording()),
+      assert: ({ root, at, update }) => {
+        calls.length = 0;
+        const button = undo();
+        update({ action: button });
+        button.click();
+        expect(calls, "calls").toEqual([]);
+        expect(root.isConnected, "the Notification").toBe(true);
+        expect(at(action).contains(button), "the button").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.row",
+      says: "two elements stand side by side 12 pixels apart, and one under the other where they do not fit",
+      about: "part action",
+      fixture: notification({ w: 420 }),
+      assert: async ({ at, atWidth, update }) => {
+        const [first, second] = [undo(), undo("Show")];
+        update({ action: [first, second] });
+        await atWidth(wide, () => {
+          expect(boxOf(second).left - boxOf(first).right, "between them").toBeCloseTo(12, 0);
+          expect(boxOf(first).left, "after the text").toBeGreaterThan(boxOf(at(body)).right);
+          second.textContent = longText.slice(0, 50);
+          update({ w: 380, actionPosition: "bottom" });
+          expect(boxOf(second).top, "under the first").toBeGreaterThan(boxOf(first).bottom);
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.beside",
+      says: "on a wide page the action is after the text and centred with it, 20 pixels before the close button, or at the end without one",
+      about: "part action",
+      fixture: withAction({ w: 420 }),
+      assert: async ({ root, at, atWidth, update }) => {
+        await atWidth(wide, () => {
+          const pressed = boxOf(at(action));
+          expect(pressed.left, "after the text").toBeGreaterThan(boxOf(at(body)).right);
+          expect(middleOf(at(action)), "its middle").toBeCloseTo(middleOf(at(body)), 0);
+          expect(middleOf(at(closeButton)), "the close button").toBeCloseTo(
+            middleOf(at(action)),
+            0,
+          );
+          expect(boxOf(at(closeButton)).left - pressed.right, "the gap").toBeCloseTo(20, 0);
+          update({ withCloseButton: false });
+          expect(boxOf(root).right - boxOf(at(action)).right, "the end").toBeCloseTo(12, 0);
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.under",
+      says: "on a phone the action is under the text, in line with the title and as wide as its label, and the close button stays at the end",
+      about: "part content",
+      fixture: withAction({ icon: "i" }),
+      assert: async ({ root, at, atWidth }) => {
+        await atWidth(phone, () => {
+          const pressed = boxOf(at(action));
+          expect(pressed.top, "under the text").toBeGreaterThanOrEqual(boxOf(at(body)).bottom);
+          expect(pressed.left, "in line with the title").toBeCloseTo(boxOf(at(titlePart)).left, 0);
+          expect(pressed.width, "its width").toBeLessThan(boxOf(at(body)).width / 2);
+          expect(boxOf(root).right - boxOf(at(closeButton)).right, "the end").toBeCloseTo(12, 0);
+          expect(middleOf(at(closeButton)), "its middle").toBeCloseTo(middleOf(root), 0);
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.narrow",
+      says: "a Notification with no room for 10rem of text beside the action has the action under the text on a wide page too",
+      about: "part content",
+      fixture: withAction({ w: 300 }),
+      assert: async ({ at, atWidth }) => {
+        await atWidth(wide, () => {
+          expect(boxOf(at(action)).top, "under the text").toBeGreaterThanOrEqual(
+            boxOf(at(body)).bottom,
+          );
+          expect(boxOf(at(body)).width, "the text").toBeGreaterThan(160);
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.short-text",
+      says: "a Notification as wide as its content keeps the action after a text shorter than 10rem on a wide page, and is not wider than its parent in one with less room",
+      about: "part content",
+      fixture: fixture(
+        "Notification",
+        { title: "Saved", w: "fit-content", action: "Undo" },
+        "All done.",
+      ),
+      assert: async ({ root, container, at, atWidth }) => {
+        await atWidth(wide, () => {
+          container.style.width = "max-content";
+          const text = boxOf(at(body));
+          expect(text.width, "the text").toBeCloseTo(160, 0);
+          expect(boxOf(at(action)).left, "after the text").toBeGreaterThan(text.right);
+          container.style.width = "220px";
+          expect(boxOf(at(action)).top, "under the text").toBeGreaterThanOrEqual(
+            boxOf(at(body)).bottom,
+          );
+          expect(boxOf(root).width, "the Notification").toBeCloseTo(220, 0);
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.bottom",
+      says: "an actionPosition of bottom puts the action under the text on a wide page too, in line with the title and as wide as its label, and auto puts it back beside the text",
+      about: "prop actionPosition",
+      fixture: withAction({ w: 420, actionPosition: "bottom" }),
+      assert: async ({ at, atWidth, update }) => {
+        for (const width of [wide, phone]) {
+          await atWidth(width, () => {
+            const [pressed, text] = [boxOf(at(action)), boxOf(at(body))];
+            expect(pressed.top, `under the text at ${width}`).toBeGreaterThanOrEqual(text.bottom);
+            expect(pressed.left, `in line at ${width}`).toBeCloseTo(boxOf(at(titlePart)).left, 0);
+            expect(pressed.width, `its width at ${width}`).toBeLessThan(text.width / 2);
+          });
+        }
+        await atWidth(wide, () => {
+          for (const given of ["auto", undefined] as const) {
+            update({ actionPosition: given });
+            expect(boxOf(at(action)).left, String(given)).toBeGreaterThan(boxOf(at(body)).right);
+          }
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.bottom-width",
+      says: "a Notification as wide as its content, with the action at the bottom, is no wider than the wider of its text and its action needs",
+      about: "prop actionPosition",
+      fixture: withAction({ w: "max-content", actionPosition: "bottom" }),
+      assert: ({ root, update }) => {
+        const { width } = boxOf(root);
+        update({ action: undefined });
+        expect(width, "the width").toBeCloseTo(boxOf(root).width + 8, 0);
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.right",
+      says: "an actionPosition of right keeps the action after the text on a phone and with little room, where a long label is cut and the text keeps half of the room",
+      about: "prop actionPosition",
+      fixture: withAction({ w: 300, actionPosition: "right" }),
+      assert: async ({ root, at, atWidth, update }) => {
+        for (const width of [wide, phone]) {
+          await atWidth(width, () => {
+            for (const children of ["Undo", undo(longText)]) {
+              update({ action: children });
+              const [pressed, text] = [boxOf(at(action)), boxOf(at(body))];
+              expect(pressed.left, `after the text at ${width}`).toBeGreaterThan(text.right);
+              expect(middleOf(at(action)), `its middle at ${width}`).toBeCloseTo(
+                middleOf(at(body)),
+                0,
+              );
+              expect(pressed.right, "before the close button").toBeLessThan(
+                boxOf(at(closeButton)).left,
+              );
+              expect(text.width, "the text").toBeGreaterThanOrEqual(
+                Math.floor(boxOf(at(content)).width / 2),
+              );
+              expect(boxOf(root).width, "the Notification").toBeCloseTo(300, 0);
+            }
+          });
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.long-text",
+      says: "a long text wraps, and the action and the close button stay inside the Notification",
+      about: "part action",
+      fixture: withAction({ w: 420, title: longText }),
+      assert: async ({ root, at, atWidth }) => {
+        for (const width of [wide, phone]) {
+          await atWidth(width, () => {
+            const outer = boxOf(root);
+            for (const part of [action, closeButton]) {
+              expect(boxOf(at(part)).right, `${part.part} at ${width}`).toBeLessThan(outer.right);
+            }
+            expect(boxOf(at(titlePart)).height, `lines at ${width}`).toBeGreaterThan(40);
+          });
+        }
+      },
+      status: "holds",
+    },
+    {
       id: "Notification.variant.icon",
       says: "the icon stands on the solid colour with filled, on a tint of it with light and on nothing with transparent, in three different looks, and an unlisted variant is filled",
       about: "prop variant",
@@ -734,7 +982,7 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
       id: "Notification.unstyled.parts",
       says: "unstyled takes the look off the loader and the close button too, and every part keeps its stable class",
       about: "every part",
-      fixture: notification({ unstyled: true, loading: true }),
+      fixture: withAction({ unstyled: true, loading: true }),
       assert: ({ root, at, classOf }) => {
         const animated = root.getAnimations({ subtree: true });
         expect(animated, "what moves").toHaveLength(0);

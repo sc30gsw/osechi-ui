@@ -435,6 +435,36 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    says: "in a Button.Group the group draws the shadow of the default variant, and the shape adds none",
+    about: "prop variant",
+    fixture: fixture("Button.Group", { "aria-label": "Actions" }, [
+      button({ variant: "default", status: "failed" }),
+      fixture("Button", { variant: "default" }, "Two"),
+    ]),
+    assert: ({ root }) => {
+      const sender = root.querySelector("button");
+      expect(sender && getComputedStyle(sender, "::before").boxShadow).toBe("none");
+      expect(sender && getComputedStyle(sender, "::after").boxShadow).not.toBe("none");
+    },
+    status: "holds",
+  },
+  {
+    says: "under forced colours the border of the wide button takes the colour of the page, and the shape keeps its own",
+    about: "prop status",
+    fixture: button({ status: "pending" }),
+    media: { forcedColors: true },
+    assert: ({ root }) => {
+      const page = document.createElement("i");
+      page.style.color = "Canvas";
+      root.append(page);
+      const { color } = getComputedStyle(page);
+      page.remove();
+      expect(getComputedStyle(root).borderTopColor).toBe(color);
+      expect(getComputedStyle(root, "::before").borderTopColor).not.toBe(color);
+    },
+    status: "holds",
+  },
+  {
     says: "icon takes the place of the paper plane, before the label and in flight",
     about: "prop icon",
     fixture: button({ icon: () => "★" }),

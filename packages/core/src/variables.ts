@@ -25,7 +25,7 @@ export const joinedNeighbours: readonly ChildRule[] = [
   },
   {
     path: [joinedRaised],
-    set: () => ({ "box-shadow": "none" }),
+    set: () => ({ "box-shadow": "none", "--lone-shadow": "none" }),
   },
   {
     path: [`${joinedRaised}::after`],

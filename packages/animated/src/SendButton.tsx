@@ -33,6 +33,7 @@ const isPending = '[data-status="pending"]';
 const isDone = '[data-status="done"]';
 const takesAPointer = '[data-status="failed"]:hover:not(:disabled, [data-disabled])';
 const isUnseen = "[data-unseen]";
+const isTheFlier = ':is([data-flight="on-its-way"], [data-flight="landed"])';
 const isAway = '[data-status]:not([data-status="idle"])';
 
 const wholeWidth = "calc(100% + 0.125rem)";
@@ -74,7 +75,7 @@ const styles = stylex.create({
       "border-block": thinBorder,
       "border-inline": thinBorder,
       borderRadius: "inherit",
-      boxShadow: "var(--joined-shadow, none)",
+      boxShadow: "var(--lone-shadow, var(--joined-shadow, none))",
       boxSizing: "border-box",
       content: '""',
       insetBlock: "-0.0625rem",
@@ -130,8 +131,7 @@ const styles = stylex.create({
     animationTimingFunction: "ease-in-out",
     display: {
       default: "inline-flex",
-      '[data-flight="on-its-way"]': { default: null, [reducedMotion]: "none" },
-      '[data-flight="landed"]': { default: null, [reducedMotion]: "none" },
+      [isTheFlier]: { default: null, [reducedMotion]: "none" },
     },
     flexShrink: 0,
     opacity: { default: null, '[data-flight="landed"]': 0 },
@@ -158,7 +158,6 @@ const styles = stylex.create({
     height: { default: null, [isUnseen]: { default: 1, [reducedMotion]: "auto" } },
     overflow: { default: null, [isUnseen]: { default: "hidden", [reducedMotion]: "visible" } },
     position: { default: null, [isUnseen]: { default: "absolute", [reducedMotion]: "static" } },
-    whiteSpace: "nowrap",
     width: { default: null, [isUnseen]: { default: 1, [reducedMotion]: "auto" } },
   },
 });
@@ -193,7 +192,7 @@ export type SendButtonProps = Sends &
       {
         /** Draws what stands before the label, and once more what flies off while the button sends. Without it a paper plane does. */
         icon?: () => JSX.Element;
-        /** Names the button while it sends, and is read out. Shown only where the user asks for less motion. */
+        /** Names the button while it sends, and is read out. Shown only where the user asks for less motion, and with `unstyled`. */
         pendingLabel: string;
         /** Shown beside a tick once it is sent, and read out. */
         doneLabel: JSX.Element;

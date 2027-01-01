@@ -319,6 +319,17 @@ test("a PinInput that goes away in the middle of a change raises nothing", async
   expect(errors).toEqual([]);
 });
 
+test("a PinInput with autoFocus leaves the focus where a character typed right after it mounts moved it", async () => {
+  const { cells, focused } = mounted(() => <PinInput autoFocus />);
+  const [first] = cells();
+  first.focus();
+  first.value = "1";
+  first.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  expect(focused()).toBe(1);
+  await settled();
+  expect(focused()).toBe(1);
+});
+
 test("a filler that writes each cell in one go fills them all", async () => {
   const heard: string[] = [];
   const { cells, shown } = mounted(() => <PinInput onComplete={(code) => heard.push(code)} />);

@@ -6,7 +6,7 @@ import { rootPromises } from "#/spec/system-props.ts";
 
 const reference = {
   props: ["device", "orientation", "address", "camera", "colorScheme"],
-  parts: ["root", "frame", "bar", "address", "screen", "camera"],
+  parts: ["root", "frame", "bar", "tool", "address", "screen", "camera"],
   variables: ["--df-ratio"],
   exports: [],
   polymorphic: false,
@@ -126,7 +126,7 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
         const camera = () => sizeOf(rendered.at({ part: "camera" }));
         expect(camera(), "no camera given").toEqual([16, 16]);
         rendered.update({ camera: "pill" });
-        expect(camera(), "pill").toEqual([77, 16]);
+        expect(camera(), "pill").toEqual([93, 27]);
         rendered.update({ camera: "none" });
         expect(drawn(rendered, "camera"), "none").toBe(0);
       },
@@ -187,6 +187,60 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "DeviceFrame.tool.room",
+      says: "a narrow browser draws fewer tools, so the address keeps room, and its text stays 10 pixels high or more",
+      about: "part tool",
+      fixture: framed({ device: "browser", address: "example.com", w: 800 }),
+      assert: (rendered) => {
+        const shown = () =>
+          rendered.all({ part: "tool" }).filter((tool) => computed(tool, "display") !== "none");
+        const textHeight = () =>
+          Number.parseFloat(computed(rendered.at({ part: "address" }), "font-size"));
+        expect(shown().length, "wide").toBe(9);
+        rendered.update({ w: 240 });
+        expect(shown().length, "narrow").toBe(5);
+        expect(textHeight(), "the text").toBe(10);
+        const [address = 0] = sizeOf(rendered.at({ part: "address" }));
+        expect(address, "the address").toBeGreaterThan(240 / 4);
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.tool.turns",
+      says: "the back and the forward arrow point the other way in right to left",
+      about: "part tool",
+      fixture: framed({ device: "browser", w: 800 }),
+      assert: (rendered) => {
+        const turned = () =>
+          rendered.all({ part: "tool" }).filter((tool) => computed(tool, "transform") !== "none");
+        expect(turned().length, "left to right").toBe(0);
+        rendered.update({ dir: "rtl" });
+        expect(turned().length, "right to left").toBe(3);
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.frame.buttons",
+      says: "a phone and a tablet have buttons at their edge, which reach out of the frame by less than a hundredth of it, and a browser has none",
+      about: "part frame",
+      fixture: framed(),
+      assert: (rendered) => {
+        const edge = (side: "::before" | "::after") =>
+          getComputedStyle(rendered.at({ part: "frame" }), side);
+        expect(Number.parseFloat(edge("::before").left), "start, a phone").toBeCloseTo(-2.7, 0);
+        expect(Number.parseFloat(edge("::after").right), "end, a phone").toBeCloseTo(-2.7, 0);
+        rendered.update({ device: "tablet" });
+        expect(edge("::before").content, "start, a tablet").toBe("none");
+        expect(edge("::after").content, "end, a tablet").toBe('""');
+        rendered.update({ device: "browser" });
+        expect([edge("::before").content, edge("::after").content], "a browser").toEqual([
+          "none",
+          "none",
+        ]);
+      },
+      status: "holds",
+    },
+    {
       id: "DeviceFrame.address.text",
       says: "address is the text of the bar, and a bar with none is as high",
       about: "prop address",
@@ -207,10 +261,10 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
       about: "prop colorScheme",
       fixture: framed(),
       assert: (rendered) => {
-        const colors = () =>
-          (["frame", "screen"] as const).map((part) =>
-            computed(rendered.at({ part }), "background-color"),
-          );
+        const colors = () => [
+          computed(rendered.at({ part: "frame" }), "background-color"),
+          computed(rendered.at({ part: "screen" }), "background-color"),
+        ];
         const own = colors();
         rendered.update({ colorScheme: "light" });
         const light = colors();

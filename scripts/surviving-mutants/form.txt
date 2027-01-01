@@ -10,14 +10,13 @@ packages/form/src/create-form.ts: if (kept.length < Object.keys(errors).length) 
 packages/form/src/internal-input.ts: return isContainer(value) && Reflect.get(value, "nodeType") === elementNode; | Reflect.get(value, "nodeType") === elementNode => true
 packages/form/src/internal-lists.ts: const [segment, ...rest] = splitPath(key.slice(path.length + 1)) ?? [""]; | "" => "Stryker was here!"
 packages/form/src/internal-lists.ts: const [segment, ...rest] = splitPath(key.slice(path.length + 1)) ?? [""]; | [""] => []
-packages/form/src/internal-lists.ts: if (from < to) copy.copyWithin(from, from + 1, to + 1); | from < to => from <= to
 packages/form/src/internal-lists.ts: resolved.kind === "insert" ? { ...resolved, item: undefined } : resolved, | resolved.kind === "insert" => true
 packages/form/src/internal-lists.ts: return index > operation.index ? index - 1 : index; | index > operation.index => index >= operation.index
 packages/form/src/internal-lists.ts: return move.from < move.to ? index - 1 : index + 1; | move.from < move.to => move.from <= move.to
-packages/form/src/internal-paths.ts: const [first = "", ...rest] = path.split("."); | "" => "Stryker was here!"
+packages/form/src/internal-path-text.ts: const [first = "", ...rest] = path.split("."); | "" => "Stryker was here!"
+packages/form/src/internal-path-text.ts: return typeof value === "number" && isWholeUpTo(value, longestList); | typeof value === "number" => true
 packages/form/src/internal-paths.ts: const key = segments.at(depth) ?? ""; | "" => "Stryker was here!"
 packages/form/src/internal-paths.ts: if (descriptor !== undefined && !Object.hasOwn(copy, own)) { | descriptor !== undefined => true
-packages/form/src/internal-paths.ts: return typeof value === "number" && isWholeUpTo(value, longestList); | typeof value === "number" => true
 packages/form/src/internal-paths.ts: { isOwn: false, value: values }, | false => true
 packages/form/src/internal-runs.ts: const lifetime = { disposed: false }; | { disposed: false } => {}
 packages/form/src/internal-runs.ts: running.clear(); | running.clear(); => ; (1 of 2)
@@ -34,12 +33,11 @@ packages/form/src/internal-submissions.ts: else if (replaced !== undefined) end(
 packages/form/src/internal-submissions.ts: if (isThenable(handled.outcome)) { | isThenable(handled.outcome) => true
 packages/form/src/internal-submit.ts: .find((node) => dataPaths.has(node.getAttribute("data-path") ?? "")) | "" => "Stryker was here!"
 packages/form/src/internal-submit.ts: return node?.localName === formName; | node?.localName => node.localName
-packages/form/src/internal-timing.ts: current: true, | true => false (1 of 4)
-packages/form/src/internal-timing.ts: current: true, | true => false (3 of 4)
-packages/form/src/internal-timing.ts: current: true, | true => false (4 of 4)
-packages/form/src/internal-timing.ts: return { timing: moved(timing, event.fields, event.waiting), current: true }; | true => false
-packages/form/src/internal-timing.ts: return { timing: submitted(timing), current: true }; | true => false
-packages/form/src/internal-timing.ts: return { timing: timingWith(timing, { submitting: event.submitting }), current: true }; | true => false
+packages/form/src/internal-timing.ts: current: true, | true => false (1 of 2)
+packages/form/src/internal-timing.ts: current: true, | true => false (2 of 2)
+packages/form/src/internal-timing.ts: return { changes: submitted(timing), current: true }; | true => false
+packages/form/src/internal-timing.ts: return { changes: { submits: timing.submits + 1, submitting: true }, current: true }; | true => false (2 of 2)
+packages/form/src/internal-timing.ts: return { changes: { submitting: event.submitting }, current: true }; | true => false
 packages/form/src/internal-validate.ts: const segment = segments.at(depth) ?? ""; | "" => "Stryker was here!"
 packages/form/src/internal-validate.ts: if (isRule(rule)) return inScope ? [[rulePath, runRule(rule, rulePath, validation)]] : []; | [] => ["Stryker was here"]
 packages/form/src/internal-validate.ts: segment === segments[at] || (segment === FORM_INDEX && isIndexSegment(segments[at] ?? "")), | "" => "Stryker was here!"

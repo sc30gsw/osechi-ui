@@ -1,11 +1,12 @@
-import type { DateStringValue } from "@osechi/dates";
-import { DatePicker, MonthPicker, YearPicker } from "@osechi/dates";
+import type { DateStringValue, QuarterPickerProps } from "@osechi/dates";
+import { DatePicker, MonthPicker, QuarterPicker, WeekPicker, YearPicker } from "@osechi/dates";
 import { createSignal, createStore } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import {
   datePickersSectionId,
   deselectSetting,
+  lastQuarterName,
   pickedNames,
   pickerNames,
   pickersFrom,
@@ -21,12 +22,18 @@ export function DatePickersSection() {
     days: "",
     stay: "",
     held: "",
+    weeks: "",
     month: "",
+    quarters: "",
+    laterQuarter: "",
     monthOfAnyYear: "",
     year: "",
     own: "",
   });
   const [held, setHeld] = createSignal<DateStringValue | null>("2026-03-12");
+  const [quarterLevel, setQuarterLevel] =
+    createSignal<NonNullable<QuarterPickerProps["level"]>>("year");
+  const [lastQuarter, setLastQuarter] = createSignal("");
   const [monthsLevel, setMonthsLevel] = createSignal<"year" | "decade">("decade");
   const [takesBack, setTakesBack] = createSignal(false);
   const [isOneDayEnough, setOneDayEnough] = createSignal(false);
@@ -40,7 +47,7 @@ export function DatePickersSection() {
 
   return (
     <section id={datePickersSectionId} aria-label="Date pickers">
-      <h2>DatePicker, MonthPicker and YearPicker</h2>
+      <h2>DatePicker, MonthPicker, QuarterPicker, WeekPicker and YearPicker</h2>
       <div role="group" aria-label={pickerNames.day}>
         <DatePicker
           ref={refOf("DatePicker")}
@@ -95,6 +102,16 @@ export function DatePickersSection() {
         </label>
         <Told of="held" />
       </div>
+      <div role="group" aria-label={pickerNames.weeks}>
+        <WeekPicker
+          ref={refOf("WeekPicker")}
+          {...pickersFrom}
+          type="range"
+          getWeekControlProps={(first) => ({ disabled: first === "2026-03-30" })}
+          onChange={tell("weeks")}
+        />
+        <Told of="weeks" />
+      </div>
       <div role="group" aria-label={pickerNames.month}>
         <MonthPicker
           ref={refOf("MonthPicker")}
@@ -104,6 +121,33 @@ export function DatePickersSection() {
           onChange={tell("month")}
         />
         <Told of="month" />
+      </div>
+      <div role="group" aria-label={pickerNames.quarters}>
+        <QuarterPicker
+          ref={refOf("QuarterPicker")}
+          {...pickersFrom}
+          type="multiple"
+          level={quarterLevel()}
+          onLevelChange={(level) => setQuarterLevel(level)}
+          quartersListFormat="[Qtr] Q"
+          getQuarterControlProps={(date) => ({ disabled: date === "2026-10-01" })}
+          onQuarterSelect={(date) => setLastQuarter(`pressed ${date}`)}
+          onQuarterMouseEnter={(_, date) => setLastQuarter(`pointed at ${date}`)}
+          onPreviousYear={(date) => setLastQuarter(`a year back to ${date}`)}
+          onNextYear={(date) => setLastQuarter(`a year on to ${date}`)}
+          onChange={tell("quarters")}
+        />
+        <Told of="quarters" />
+        <output aria-label={lastQuarterName}>{lastQuarter()}</output>
+      </div>
+      <div role="group" aria-label={pickerNames.laterQuarter}>
+        <QuarterPicker
+          {...pickersFrom}
+          defaultLevel="decade"
+          maxLevel="decade"
+          onChange={tell("laterQuarter")}
+        />
+        <Told of="laterQuarter" />
       </div>
       <div role="group" aria-label={pickerNames.monthOfAnyYear}>
         <MonthPicker

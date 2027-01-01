@@ -1,4 +1,4 @@
-import { clamped } from "#/src/internal-number.ts";
+import { clamp } from "#/src/clamp.ts";
 
 /**
  * The angle, in degrees, rounded to the nearest multiple of `step` on a circle: `360` is `0`, and
@@ -13,7 +13,7 @@ import { clamped } from "#/src/internal-number.ts";
  */
 export function normalizeRadialValue(degree: number, step: number): number {
   if (!step) return normalizeRadialValue(degree, 1);
-  const angle = clamped(degree, 0, 360);
+  const angle = clamp(degree, 0, 360);
   const decimals = step.toString().split(".")[1]?.length ?? 0;
   const rounded = Number((Math.round(angle / step) * step).toFixed(decimals));
   return rounded >= 360 || 360 - angle <= Math.abs(angle - rounded) ? 0 : rounded;

@@ -135,45 +135,57 @@ const checkMove = (key: Key, from: Menu, was: -1 | Menu) => {
   if (was !== -1 && !owned && open !== focused) throw new Error("anOpenMenuFollowsTheFocus");
 };
 
+const answerTo = (key: Key): MenubarAnswer & { readonly prevents: boolean } => {
+  const layout = { disabled: disabled(), loop, rightToLeft: false };
+  if (place === "target") return menubarTargetKey(focused, key, state(), layout);
+  return key === "Escape"
+    ? { ...menubarDismissal(focused, state(), true), prevents: true }
+    : menubarDropdownKey(focused, key, state(), layout);
+};
+
+const checkEntry = (
+  key: "ArrowDown" | "ArrowUp",
+  { open: opens, source: by, focus }: MenubarAnswer,
+) => {
+  if (opens !== focused || by !== "click") throw new Error("aKeyHoldsItsMenuOpen");
+  if (focus?.menu !== focused || focus.on !== (key === "ArrowDown" ? "first" : "last")) {
+    throw new Error("arrowDownGoesToTheFirstItemAndArrowUpToTheLast");
+  }
+};
+
+const checkArrowInAMenu = ({ focus }: MenubarAnswer) => {
+  if (focus === undefined) return;
+  if (focus.menu === focused) throw new Error("anArrowAtTheEndStaysOnItsItem");
+  if (focus.on !== "first") throw new Error("anArrowInAMenuGoesToTheFirstItemOfTheNext");
+};
+
+const checkClosing = ({ open: opens, focus }: MenubarAnswer) => {
+  if (opens !== null) throw new Error("escapeAndTabCloseTheMenu");
+  if (place === "item" && focus?.on !== "target") {
+    throw new Error("aClosedMenuGivesItsFocusToItsTarget");
+  }
+};
+
 export const pressKey = (key: Key, grants: boolean) => {
   if (place === "nowhere" || isOff(focused) || (!owned && !grants)) return;
-  const isOfTheList = key === "Home" || key === "End" || key === "ArrowDown" || key === "ArrowUp";
-  if (place === "item" && isOfTheList) return;
+  const isArrow = key === "ArrowLeft" || key === "ArrowRight";
+  const closes = key === "Escape" || key === "Tab";
+  if (place === "item" && !isArrow && !closes) return;
   const from = focused;
   const was = open;
-  const on = place;
+  const isRefused = place === "item" && owned && !grants;
+  const moves = isArrow || key === "Home" || key === "End";
   leaves = false;
-  const layout = { disabled: disabled(), loop, rightToLeft: false };
-  const answer =
-    on === "target"
-      ? menubarTargetKey(from, key, state(), layout)
-      : key === "Escape"
-        ? { ...menubarDismissal(from, state(), true), prevents: true }
-        : menubarDropdownKey(from, key, state(), layout);
-  const isArrow = key === "ArrowLeft" || key === "ArrowRight";
-  const moves = key === "ArrowLeft" || key === "ArrowRight" || key === "Home" || key === "End";
+  const answer = answerTo(key);
+  checkOpenedToStay(was, answer);
   if (key === "Tab" && answer.prevents) throw new Error("tabLeavesTheMenubar");
   if (moves && !answer.prevents) throw new Error("aKeyThatMovesNeverScrolls");
-  checkOpenedToStay(was, answer);
-  if (on === "item" && isArrow && answer.focus !== undefined) {
-    if (answer.focus.menu === from) throw new Error("anArrowAtTheEndStaysOnItsItem");
-    if (answer.focus.on !== "first") throw new Error("anArrowInAMenuGoesToTheFirstItemOfTheNext");
-  }
+  if (key === "ArrowDown" || key === "ArrowUp") checkEntry(key, answer);
+  if (place === "item" && isArrow) checkArrowInAMenu(answer);
+  if (closes) checkClosing(answer);
   follow(answer, grants);
-  const isRefused = on === "item" && owned && !grants;
   if (moves && !isRefused) checkMove(key, from, was);
-  if (key === "ArrowDown" || key === "ArrowUp") {
-    if (answer.open !== from || answer.source !== "click") throw new Error("aKeyHoldsItsMenuOpen");
-    const { focus } = answer;
-    if (focus?.menu !== from || focus.on !== (key === "ArrowDown" ? "first" : "last")) {
-      throw new Error("arrowDownGoesToTheFirstItemAndArrowUpToTheLast");
-    }
-  }
-  const closes = key === "Escape" || key === "Tab";
-  if (closes && answer.open !== null) throw new Error("escapeAndTabCloseTheMenu");
   if (closes && focused !== from) throw new Error("escapeAndTabStayOnTheMenu");
-  if (closes && on === "item" && answer.focus?.on !== "target")
-    throw new Error("aClosedMenuGivesItsFocusToItsTarget");
 };
 
 export const blur = () => {

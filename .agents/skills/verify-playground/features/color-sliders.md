@@ -7,7 +7,7 @@ A `HueSlider` and an `AlphaSlider` let a user choose the hue and the opacity of 
 - `color-sliders-drag`: a drag changes the colour while it lasts, and tells the app once at the release.
 - `color-sliders-keys`: the arrow keys, Home and End move the thumb.
 - `color-sliders-settings`: a larger thumb, a value that the app does not take, and sliders out of the tab order.
-- `color-sliders-thin`: the thin look keeps both values, and a drag moves the thumb that stands out of its track.
+- `color-sliders-look`: the thin look keeps both values, and a drag moves the thumb that stands out of its track.
 
 ## How to get to it (user POV)
 

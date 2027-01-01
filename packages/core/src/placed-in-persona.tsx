@@ -1,7 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import type { AvatarOwnProps } from "#/src/avatar-own-props.ts";
-import { isGiven } from "#/src/is-given.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { Panel } from "#/src/sole-element.ts";
 import { VisuallyHidden } from "#/src/VisuallyHidden.tsx";
@@ -47,7 +46,9 @@ const pieceOf = (node: unknown) =>
   typeof node === "object" && node !== null ? pieces.get(node) : undefined;
 
 export const radiusOfThePlaced = (nodes: readonly unknown[]) =>
-  nodes.map((node) => pieceOf(node)?.radius()).find(isGiven);
+  nodes
+    .map((node) => pieceOf(node)?.radius())
+    .find((radius) => radius !== undefined && radius !== null);
 
 export function sortedForPersona<Node>(nodes: readonly Node[]) {
   const lastIn = (place: Place) => {

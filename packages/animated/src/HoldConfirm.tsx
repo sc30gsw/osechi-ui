@@ -132,8 +132,8 @@ export type HoldConfirmProps = ElementProps<
     failedLabel?: JSX.Element;
     /** Where the action is, for an app that holds it. The promise of `onConfirm` and `resetAfter` then change nothing. */
     status?: ActionStatus;
-    /** How long `done` stays before the button can be used again, in milliseconds. `false` keeps it for ever. Read when the action ends. */
-    resetAfter?: number | false;
+    /** How long `done` stays before the button can be used again, in milliseconds. `Infinity` keeps it for ever. Read when the action ends. */
+    resetAfter?: number;
     /** Called with what `onConfirm` threw, or what its promise was refused with. Without it the page reports the error. */
     onError?: (error: unknown) => void;
     /** Not taken: a click alone does not confirm. Use `onConfirm`. */

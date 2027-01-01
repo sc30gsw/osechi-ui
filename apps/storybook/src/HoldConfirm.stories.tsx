@@ -58,7 +58,7 @@ export const ShortPress: Story = {
 };
 
 export const QuickHold: Story = {
-  args: { holdDuration: 300, resetAfter: false },
+  args: { holdDuration: 300, resetAfter: Infinity },
   play: async ({ args, canvas }) => {
     await held(canvas.getByRole("button", { name: "Delete project" }));
     await expect(args.onConfirm).toHaveBeenCalledOnce();
@@ -163,7 +163,7 @@ const namedVariants = eachVariantNamed(plainVariants, (variant) => (
 ));
 export const EachVariantIsNamedOnTheRoot: Story = { ...namedVariants, play: namedVariants.play };
 
-const everyUnstyled = everyValueOf(meta, "unstyled");
+const everyUnstyled = everyValueOf(meta, "unstyled", { args: { c: "text", bg: "surface" } });
 export const EveryUnstyled: Story = { ...everyUnstyled, play: everyUnstyled.play };
 
 const everyFullWidth = everyValueOf(meta, "fullWidth");

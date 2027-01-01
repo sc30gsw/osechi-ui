@@ -12,7 +12,7 @@ const restingAction = { run: 0, status: "idle" } as const satisfies ActionState;
 type ActionGiven = {
   readonly run: () => unknown;
   readonly status: () => ActionStatus | undefined;
-  readonly resetAfter: () => number | false;
+  readonly resetAfter: () => number;
   readonly onError: () => ((error: unknown) => void) | undefined;
 };
 
@@ -36,8 +36,9 @@ export function createAction(given: ActionGiven): Action {
     if (status === before) return run;
     clearTimeout(held.expiry);
     onFlush(() => setOwn(held.state.status));
-    const resetAfter = status === "done" && given.resetAfter();
-    if (resetAfter !== false) {
+    if (status !== "done") return run;
+    const resetAfter = given.resetAfter();
+    if (resetAfter !== Infinity) {
       held.expiry = setTimeout(() => take({ kind: "expire" }), resetAfter);
     }
     return run;

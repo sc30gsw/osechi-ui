@@ -212,7 +212,7 @@ const pressEntries: HoldConfirmEntry[] = [
   {
     says: "a short press shows the hint and reads it out, and a second one between 500 ms and 3000 ms later confirms",
     about: "prop hint",
-    fixture: button({ resetAfter: false }),
+    fixture: button({ resetAfter: Infinity }),
     assert: async (rendered) => {
       const onConfirm = vi.fn<() => void>();
       const { root } = rendered;
@@ -395,9 +395,9 @@ const statusEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
-    says: "resetAfter false keeps the button done",
+    says: "resetAfter Infinity keeps the button done",
     about: "prop resetAfter",
-    fixture: button({ resetAfter: false }),
+    fixture: button({ resetAfter: Infinity }),
     assert: ({ root }) =>
       withHands(root, async ({ hold, pass }) => {
         await hold(1000);

@@ -18,3 +18,20 @@ test("the real mouse tilts the element from its centre, and leaving it makes it 
   await userEvent.hover(away);
   await expect.poll(() => [roll(), tilt()], engineWait).toEqual([0, 0]);
 });
+
+test("with trackWindow, an element in a frame follows the mouse of the frame's window", () => {
+  const frame = document.createElement("iframe");
+  document.body.append(frame);
+  const [page, view] = [frame.contentDocument, frame.contentWindow];
+  if (!page || !view) throw new Error("the frame has no page");
+  const element = page.createElement("div");
+  element.style.cssText = "position: absolute; inset: 0 auto auto 0; width: 200px; height: 100px";
+  page.body.append(element);
+  const { ref, roll, tilt } = mount(() => createTilt<HTMLElement>({ trackWindow: true }));
+  ref(element);
+  flush();
+
+  view.dispatchEvent(new MouseEvent("mousemove", { clientX: 150, clientY: 25 }));
+  flush();
+  expect([roll(), tilt()]).toEqual([0.25, 0.25]);
+});

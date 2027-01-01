@@ -8,6 +8,7 @@
     ".source",
     "vite.config.ts",
     "e2e.config.ts",
+    "stryker.config.ts",
     "tests",
     "scripts",
     "formal",

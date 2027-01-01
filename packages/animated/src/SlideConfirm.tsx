@@ -247,7 +247,7 @@ export type SlideConfirmProps = ElementProps<
     onConfirm: () => unknown;
     /** The words on the track, such as "Slide to pay". They name the button while no other text takes their place, so an element must hold text. */
     label: JSX.Element;
-    /** Tells how to confirm without a slide, such as "Press again to pay". It describes the button to assistive technology, and takes the place of `label` for 3 seconds after a press. Keep it short: the longest text sets the width of the button. */
+    /** Tells how to confirm without a slide, such as "Press again to pay". It describes the button to assistive technology, and takes the place of `label` for 3 seconds after a press. Give it text, which is what is read, and keep it short: the widest message sets the width of the button. */
     hint: JSX.Element;
     /** How far along the track counts as the end, from 0 to 1. */
     confirmThreshold?: number;

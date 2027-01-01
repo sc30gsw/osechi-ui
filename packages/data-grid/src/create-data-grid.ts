@@ -59,8 +59,14 @@ export function createDataGrid<Data extends RowData>(
       (options.rowSelection !== undefined || options.onRowSelectionChange !== undefined),
   );
   const withRowNumbers = createMemo(() => options.withRowNumbers ?? false);
+  const withRowReorder = createMemo(
+    () =>
+      options.tableOptions?.getSubRows === undefined &&
+      (options.withRowReorder ?? options.onRowOrderChange !== undefined),
+  );
   const utilities = createMemo(() =>
     utilityColumns<Data>({
+      reorder: withRowReorder(),
       select: withRowSelection(),
       rowNumber: withRowNumbers(),
     }),
@@ -70,7 +76,7 @@ export function createDataGrid<Data extends RowData>(
     ...withSortingDecided(written(), defaultColumn()?.enableSorting ?? false),
   ]);
   const columnSizing = createColumnSizing(options);
-  const sorting = createSortingOptions(options);
+  const sorting = createSortingOptions(options, withRowReorder);
   const filtering = createFilteringOptions(options, written);
   const pages = createPages(options);
   const rowSelection = createHeldRowSelection(options);
@@ -109,7 +115,26 @@ export function createDataGrid<Data extends RowData>(
     () => options.tableOptions,
     pages.initial,
   );
-  followPages(table, options, pages.isPaged);
+  const rowIds = () => table.getCoreRowModel().rows.map(({ id }) => id);
+  let reordered: ReadonlySet<string> | undefined;
+  const holdsReordered = () => {
+    if (reordered === undefined) return false;
+    const ids = new Set(rowIds());
+    const isSame = ids.size === reordered.size && [...reordered].every((id) => ids.has(id));
+    if (!isSame) reordered = undefined;
+    return isSame;
+  };
+  const onRowOrderChange = createMemo(() => {
+    const given = options.onRowOrderChange;
+    return (
+      given &&
+      ((records: Data[]) => {
+        reordered = new Set(untrack(rowIds));
+        given(records);
+      })
+    );
+  });
+  followPages(table, options, { isPaged: pages.isPaged, holdsReordered });
   createEffect(
     data,
     () => {
@@ -151,6 +176,12 @@ export function createDataGrid<Data extends RowData>(
     },
     get columnSizing() {
       return table.atoms.columnSizing.get();
+    },
+    get withRowReorder() {
+      return withRowReorder();
+    },
+    get onRowOrderChange() {
+      return onRowOrderChange();
     },
     get withPagination() {
       return pages.isPaged();

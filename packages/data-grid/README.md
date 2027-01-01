@@ -105,6 +105,26 @@ store.setColumnFilter("stock", { operator: "lt", value: 10 });
 
 With `withFaceting: true`, `getFacetedUniqueValues` and `getFacetedMinMaxValues` of the store tell the values of a column, for a select or a slider.
 
+## Rows in an order of the user
+
+With `onRowOrderChange` each row has a handle. A drag of it moves the row, with a mouse or a finger. The function receives every record in the new order.
+
+```tsx
+const [songs, setSongs] = createSignal(allSongs);
+const store = createDataGrid({
+  data: songs,
+  columns,
+  getRowId: (song) => song.id,
+  onRowOrderChange: setSongs,
+});
+```
+
+- Space or Enter on a handle picks the row up, the arrows move it, and Space or Enter drops it. Escape puts it back.
+- Alt with Up or Down moves the row that has focus by one place.
+- A screen reader hears each step. `labels.rowMoved` gives the sentence in another language.
+- No column sorts then, since the order is the user's. A grid with `getSubRows` has no handles.
+- On a page the row moves among the rows of that page.
+
 ## Files, print and copy
 
 `exportToCsv`, `exportToExcel`, `exportToPrint` and `copyToClipboard` take the table of the store. The rows go out in the order of the sorting, without the boxes and the row numbers.

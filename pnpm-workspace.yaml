@@ -24,7 +24,9 @@ catalog:
   "@stylexjs/stylex": 0.19.2
   "@stylexjs/unplugin": 0.19.2
   "@tailwindcss/cli": 4.3.5
+  "@tanstack/match-sorter-utils": 9.2.6
   "@tanstack/table-core": 9.3.8
+  "@types/culori": 4.0.1
   "@types/jsdom": 30.0.0
   "@types/node": ^26.6.12
   "@types/semver": 7.8.0
@@ -32,6 +34,7 @@ catalog:
   "@ui-sdk/solid": 0.1.0-beta.26
   "@vitest/browser-playwright": 5.1.2
   axe-core: 4.14.1
+  culori: 4.0.2
   e2e: 0.26.1
   fallow: 4.1.0
   fast-check: 5.0.1
@@ -72,6 +75,8 @@ peerDependencyRules:
   allowedVersions:
     vite: "*"
 permissions:
+  "@tanstack/match-sorter-utils":
+    skills: false
   "@tanstack/table-core":
     skills: false
   "@ui-sdk/core":

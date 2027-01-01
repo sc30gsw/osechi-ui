@@ -26,8 +26,10 @@ import { headerAttributes, headerKey } from "#/src/internal-header.ts";
 import { HeaderFiller, HeaderCell, type SortIcons } from "#/src/internal-header-cell.tsx";
 import { GridColumns } from "#/src/internal-grid-columns.tsx";
 import { GridScroller } from "#/src/internal-grid-scroller.tsx";
+import { isFiltered } from "#/src/internal-filtering.ts";
 import { createKeptFocus } from "#/src/internal-kept-focus.ts";
 import { MadeOnce } from "#/src/internal-made-once.tsx";
+import { createRowOrder } from "#/src/internal-row-order.ts";
 import { ResizeHandle } from "#/src/internal-resize-handle.tsx";
 import type { RowData } from "#/src/internal-table-core.ts";
 import { UtilityCell, UtilityHeader, type UtilityLook } from "#/src/internal-utility-cell.tsx";
@@ -47,8 +49,11 @@ declare module "@osechi/core" {
   }
 }
 
+const withNothingToOverhang = ":is(:last-child, :has(+ :is([data-resize-buffer], [data-utility])))";
 const canHover = "@media (hover: hover)";
+const forcedColors = "@media (forced-colors: active)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
+const touch = "@media (pointer: coarse)";
 const striped = "[data-striped]:not([data-selected])";
 const hovered = "[data-hover]:not([data-selected]):hover";
 const pressed = ":is([data-hover], [data-takes-press]):not([data-selected]):active";
@@ -75,6 +80,7 @@ const utilityCell = {
 const utilityWidth = {
   default: null,
   '[data-utility="select"]': "var(--data-grid-select-width)",
+  '[data-utility="reorder"]': "var(--data-grid-select-width)",
   [utilityCell.rowNumber]: "var(--data-grid-row-number-width)",
 } as const;
 
@@ -184,7 +190,11 @@ const styles = stylex.create({
     "--data-grid-selection-hit-area": "0.5rem",
     "--data-grid-striped-color": tokens["--osechi-color-fill"],
     "--data-grid-text-overflow": { default: "ellipsis", '[data-text-overflow="clip"]': "clip" },
-    "--data-grid-tick-size": { default: "1rem", "[data-with-column-borders]": 0 },
+    "--data-grid-resize-area": {
+      default: "0.75rem",
+      [touch]: "calc(2 * var(--data-grid-cell-padding-x))",
+    },
+    "--data-grid-tick-size": { default: "1rem", "[data-with-column-borders]": "0px" },
     "--data-grid-utility-border-width": {
       default: "var(--data-grid-column-border-width)",
       '[data-with-column-borders="data"]': "0px",
@@ -239,6 +249,18 @@ const styles = stylex.create({
       default: "var(--data-grid-row-border-width)",
       ":first-child": "0px",
     },
+    position: { default: null, "[data-moving]": "relative" },
+    boxShadow: { default: null, "[data-moving]": tokens["--osechi-shadow-lg"] },
+    translate: {
+      default: null,
+      "[data-dragging]":
+        "0 clamp(var(--drag-min, 0px), var(--drag-y, 0px) + var(--drag-scrolled, 0px), var(--drag-max, 0px))",
+    },
+    zIndex: { default: null, "[data-moving]": 1 },
+    backgroundImage: {
+      default: null,
+      "[data-moving]": `linear-gradient(${tokens["--osechi-color-surface-secondary"]}, ${tokens["--osechi-color-surface-secondary"]})`,
+    },
     backgroundColor: {
       default: null,
       [striped]: "var(--data-grid-striped-color)",
@@ -280,10 +302,13 @@ const styles = stylex.create({
       '[data-align="end"]': "var(--data-grid-header-end-direction)",
     },
     "--data-grid-header-justify": { default: "flex-start", '[data-align="center"]': "center" },
-    "--data-grid-resize-handle-opacity": {
-      default: 0,
-      ":has(+ th:hover)": { default: null, [canHover]: 1 },
-      ":hover": { default: null, [canHover]: 1 },
+    "--data-grid-resize-overhang": {
+      default: "calc(var(--data-grid-resize-area) / 2)",
+      [withNothingToOverhang]: "0rem",
+    },
+    "--data-grid-resize-width": {
+      default: "var(--data-grid-resize-area)",
+      [withNothingToOverhang]: "var(--data-grid-cell-padding-x)",
     },
     backgroundColor: tokens["--osechi-color-surface-secondary"],
     color: tokens["--osechi-color-muted"],
@@ -291,6 +316,7 @@ const styles = stylex.create({
     borderBlockEndStyle: "solid",
     borderBlockEndWidth: { default: 0, "[data-header-group]": "0.0625rem" },
     fontWeight: tokens["--osechi-font-weight-medium"],
+    overflow: { default: "visible", [utilityCell.rowNumber]: "clip" },
     paddingBlock: 0,
     paddingInlineEnd: { default: 0, [utilityCell.rowNumber]: "var(--data-grid-cell-padding-x)" },
     paddingInlineStart: 0,
@@ -299,7 +325,7 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
     "::after": {
       backgroundColor: "var(--data-grid-border-color)",
-      content: { default: null, ":not(:first-child)": '""' },
+      content: { default: null, ":not(:first-child, [data-resize-buffer])": '""' },
       height: "var(--data-grid-tick-size)",
       insetInlineStart: 0,
       pointerEvents: "none",
@@ -338,6 +364,7 @@ const styles = stylex.create({
     height: { default: null, ":is(button)": "100%" },
     justifyContent: "var(--data-grid-header-justify)",
     minWidth: 0,
+    overflowX: "clip",
     outlineColor: focusRing.color,
     outlineOffset: focusRing.inside,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
@@ -374,29 +401,39 @@ const styles = stylex.create({
   },
   resizeHandle: {
     "--data-grid-resize-bar-color": {
-      default: tokens["--osechi-color-separator"],
+      default: tokens["--osechi-color-muted"],
+      ":hover": { default: null, [canHover]: tokens["--osechi-color-text"] },
       "[data-resizing]": focusRing.color,
     },
+    "--data-grid-resize-bar-system-color": {
+      default: "CanvasText",
+      "[data-resizing]": "Highlight",
+    },
+    WebkitTapHighlightColor: "transparent",
     WebkitUserSelect: "none",
+    alignItems: "center",
     bottom: 0,
     cursor: "col-resize",
-    insetInlineEnd: 0,
-    opacity: { default: "var(--data-grid-resize-handle-opacity)", "[data-resizing]": 1 },
+    display: "flex",
+    insetInlineEnd: "calc(-1 * var(--data-grid-resize-overhang))",
+    justifyContent: "center",
     position: "absolute",
     top: 0,
     touchAction: "none",
     userSelect: "none",
-    width: "0.5rem",
-    zIndex: 1,
+    width: "var(--data-grid-resize-width)",
+    zIndex: 2,
     "::before": {
-      backgroundColor: "var(--data-grid-resize-bar-color)",
-      borderRadius: "0.125rem",
-      bottom: "0.5rem",
+      backgroundColor: {
+        default: "var(--data-grid-resize-bar-color)",
+        [forcedColors]: "var(--data-grid-resize-bar-system-color)",
+      },
       content: '""',
-      insetInlineEnd: "0.125rem",
-      position: "absolute",
-      top: "0.5rem",
-      width: "0.1875rem",
+      height: "max(var(--data-grid-tick-size), min(1.5rem, 50%))",
+      marginInlineStart: "0.0625rem",
+      transitionDuration: tokens["--osechi-duration-fast"],
+      transitionProperty: { default: "background-color", [reducedMotion]: "none" },
+      width: "0.0625rem",
     },
   },
   resizeGuide: {
@@ -417,7 +454,11 @@ const styles = stylex.create({
     borderBlockStartWidth: "var(--data-grid-line-width)",
     overflowWrap: "break-word",
     paddingBlock: "var(--data-grid-cell-padding-y)",
-    position: { default: null, '[data-utility="select"]': "relative" },
+    position: {
+      default: null,
+      '[data-utility="select"]': "relative",
+      '[data-utility="reorder"]': "relative",
+    },
     textOverflow: "var(--data-grid-text-overflow)",
     whiteSpace: "var(--data-grid-white-space)",
   },
@@ -431,6 +472,33 @@ const styles = stylex.create({
       insetInlineStart: "calc(-1 * var(--data-grid-selection-hit-area))",
       position: "absolute",
     },
+  },
+  dragHandle: {
+    WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
+    alignItems: "center",
+    appearance: "none",
+    backgroundColor: "transparent",
+    borderRadius: ringRadius,
+    borderWidth: 0,
+    color: {
+      default: tokens["--osechi-color-muted"],
+      ":active": tokens["--osechi-color-text"],
+      ":hover": { default: null, [canHover]: tokens["--osechi-color-text"] },
+    },
+    cursor: { default: "grab", ":active": "grabbing" },
+    display: "flex",
+    font: "inherit",
+    inset: 0,
+    justifyContent: "center",
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.inside,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: focusRing.width,
+    padding: 0,
+    position: "absolute",
+    touchAction: "none",
+    userSelect: "none",
   },
   rowNumber: {
     fontVariantNumeric: "tabular-nums",
@@ -561,13 +629,14 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
   );
   const resizesLast = () =>
     isFixed() ? withLastColumnResizeBuffer() : Boolean(props.withLastColumnResizing);
-  const rows = () => table().getRowModel().rows;
+  let scroller: HTMLDivElement | undefined;
+  let region: HTMLTableElement | undefined;
+  const order = createRowOrder<Data>({ store, region: () => region, labels: () => props.labels });
+  const { rows } = order;
   const numberBefore = () => {
     const { pageIndex, pageSize } = store().pagination;
     return store().withPagination && Number.isFinite(pageSize) ? pageIndex * pageSize : 0;
   };
-  let scroller: HTMLDivElement | undefined;
-  let region: HTMLTableElement | undefined;
   createKeptFocus(() => region, rows);
   const resize = createColumnResize({ store, scroller: () => scroller });
   const fit = (header: DataGridHeader<Data>) => {
@@ -576,7 +645,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       columnIds: resizableLeaves(header).map((column) => column.id),
     });
   };
-  const attributes = createGridAttributes<Data>({ props: own, rows });
+  const attributes = createGridAttributes<Data>({ props: own, order, rows });
   const hasRows = createMemo(() => rows().length > 0);
   const emptyState = children(() => {
     if (hasRows()) return undefined;
@@ -584,6 +653,8 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
     if (typeof given !== "function") return given;
     return given({
       rowCount: table().options.rowCount ?? table().getCoreRowModel().rows.length,
+      filteredRowCount: table().getFilteredRowModel().rows.length,
+      isFiltered: isFiltered(table()),
       table: table(),
     });
   });
@@ -788,6 +859,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                                     <UtilityCell
                                       {...utilityLook}
                                       name={ofCell.utility}
+                                      order={order}
                                       row={row()}
                                       number={numberBefore() + index() + 1}
                                     />
@@ -832,6 +904,7 @@ DataGrid.classes = {
   selectAllCheckbox: stableClass("DataGrid", "selectAllCheckbox"),
   selectionCheckbox: stableClass("DataGrid", "selectionCheckbox"),
   selectionControl: stableClass("DataGrid", "selectionControl"),
+  dragHandle: stableClass("DataGrid", "dragHandle"),
   rowNumber: stableClass("DataGrid", "rowNumber"),
   emptyState: stableClass("DataGrid", "emptyState"),
 };

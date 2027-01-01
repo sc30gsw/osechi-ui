@@ -8,6 +8,7 @@ import { files } from "#/tests/tree-pages.tsx";
 
 const {
   Accordion,
+  Cascader,
   Checkbox,
   Chip,
   Combobox,
@@ -16,6 +17,7 @@ const {
   Modal,
   Popover,
   Radio,
+  SegmentedControl,
   Slider,
   Switch,
   Tabs,
@@ -205,6 +207,19 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
       ],
       view: combobox("button"),
     },
+    Cascader: {
+      builtBy: ["packages/core/src/cascader-columns.tsx"],
+      view: () => (
+        <Cascader
+          aria-label="Page"
+          data={[
+            { value: "one", label: "one", children: [{ value: "four", label: "four" }] },
+            { value: "two", label: "two", disabled: true },
+            { value: "three", label: "three" },
+          ]}
+        />
+      ),
+    },
   },
   dialog: {
     Modal: { builtBy: ["packages/core/src/modal-base.ts"], view: modal, opensFirst: true },
@@ -230,6 +245,18 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
     "Radio.Group of cards": {
       builtBy: ["packages/core/src/RadioCard.tsx", "packages/core/src/RadioGroup.tsx"],
       view: radioCards,
+    },
+    SegmentedControl: {
+      builtBy: [
+        "packages/core/src/SegmentedControl.tsx",
+        "packages/core/src/segmented-control-segment.tsx",
+      ],
+      view: () => (
+        <SegmentedControl
+          aria-label="Pages"
+          data={names.map((value) => ({ value, label: value, disabled: value === "two" }))}
+        />
+      ),
     },
   },
   slider: {

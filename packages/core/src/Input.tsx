@@ -20,7 +20,8 @@ import {
 import { fieldGround } from "#/src/field-ground.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
-import { useInputStyling, useInputWrapper } from "#/src/input-wrapper-context.ts";
+import { useInputOffsets, useInputStyling, useInputWrapper } from "#/src/input-wrapper-context.ts";
+import type { InputContext } from "#/src/input-offsets.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
 import { InputClearButton } from "#/src/InputClearButton.tsx";
 import { madeInInput } from "#/src/input-context.ts";
@@ -81,6 +82,7 @@ const styles = stylex.create({
       [filled]: "100%",
       [unstyled]: "0%",
     },
+    "--input-ground": { default: "var(--osechi-color-surface-input)", [filled]: "initial" },
     "--input-height": tokens["--osechi-control-height-sm"],
     "--input-left-section-pointer-events": "none",
     "--input-left-section-width": "var(--input-height)",
@@ -130,11 +132,11 @@ const styles = stylex.create({
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
     backgroundColor: {
-      default: `color-mix(in oklch, ${tokens["--osechi-color-default"]} var(--input-grey, 0%), ${tokens["--osechi-color-surface"]})`,
+      default: `var(--input-ground, ${`color-mix(in oklch, ${tokens["--osechi-color-default"]} var(--input-grey, 0%), ${tokens["--osechi-color-surface"]})` as const})`,
       [unstyled]: "transparent",
       [`${notInUse}:not(${unstyled})`]: {
         default: null,
-        [mouse]: `color-mix(in oklab, ${tokens["--osechi-color-default-hover"]} var(--input-grey, 0%), ${tokens["--osechi-color-field-hover"]})`,
+        [mouse]: `var(--input-ground, ${`color-mix(in oklab, ${tokens["--osechi-color-default-hover"]} var(--input-grey, 0%), ${tokens["--osechi-color-field-hover"]})` as const})`,
       },
     },
     borderColor: "transparent",
@@ -187,7 +189,7 @@ const styles = stylex.create({
       [`${fieldInside}:not(:user-invalid, [data-error], [data-success])`]: focusRing.color,
       ":user-invalid": tokens["--osechi-color-error"],
       "[data-error]": tokens["--osechi-color-error"],
-      "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
+      "[data-success]:not(:user-invalid)": `var(--osechi-color-success, ${tokens["--osechi-color-teal-8"]})`,
     },
     outlineOffset: {
       default: focusRing.overTheLine,
@@ -334,7 +336,9 @@ export type InputProps<T extends ValidComponent = "input"> = PolymorphicProps<
       error?: JSX.Element;
       /** Marks the field as succeeded, unless it has an `error`. `Input` shows no message, so give it `true` or text; give an element to `Input.Wrapper` or `TextInput`, which show it. */
       success?: JSX.Element;
-    }
+    },
+  never,
+  InputContext
 >;
 
 const loaderSize = (position: "left" | "right") =>
@@ -353,6 +357,7 @@ export function Input(rawProps: InputProps) {
   const offered = takeOfferedProps(() => props);
   const idFromItsTarget = () => textId(offered.id());
   const wrapper = useInputWrapper();
+  const offsets = useInputOffsets();
   const claim = wrapper?.claim({
     idFromItsTarget,
     id: () => textId(props.id),
@@ -397,6 +402,7 @@ export function Input(rawProps: InputProps) {
       props.withAria ? value() : undefined;
   const takes = (attribute: ControlAttribute) => controlTakes(attribute, componentOf(props));
   const { root, part } = createParts(inputVariables, styles, props, {
+    context: offsets,
     control: "input",
     ring: "kept",
     fallback: {

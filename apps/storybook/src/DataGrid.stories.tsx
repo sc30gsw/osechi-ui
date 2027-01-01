@@ -1,4 +1,13 @@
-import { Badge, Button, Code, DirectionProvider, Group, Stack } from "@osechi/core";
+import {
+  Badge,
+  Button,
+  Code,
+  DirectionProvider,
+  Group,
+  NativeSelect,
+  Stack,
+  TextInput,
+} from "@osechi/core";
 import {
   autosizeColumns,
   copyToClipboard,
@@ -17,6 +26,7 @@ import {
   exportToExcel,
   exportToPrint,
   formatCsv,
+  selectFilterFn,
 } from "@osechi/data-grid";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal, createStore, For, merge } from "solid-js";
@@ -872,6 +882,73 @@ export const SelectsTheRowsOfAPage: Story = {
   },
 };
 
+const filteredColumns = column.columns([
+  column.accessor("name", { header: "Name", size: 160 }),
+  column.accessor("role", { header: "Role", size: 120, filterFn: selectFilterFn }),
+  column.accessor("city", { header: "City", size: 110 }),
+  column.accessor("balance", { header: "Balance", size: 110, meta: { align: "end" } }),
+]);
+
+export const FiltersRows: Story = {
+  render: (args) => {
+    const [search, setSearch] = createSignal("");
+    const store = createDataGrid<Person>({
+      data: people,
+      columns: filteredColumns,
+      withFaceting: true,
+      onGlobalFilterChange: setSearch,
+      get globalFilter() {
+        return search();
+      },
+    });
+    const role = () => (store.getColumnFilterValue("role") as string | undefined) ?? "";
+    return (
+      <Stack gap="sm">
+        <Group gap="sm">
+          <TextInput
+            label="Search"
+            value={search()}
+            onInput={(event) => setSearch(event.currentTarget.value)}
+          />
+          <NativeSelect
+            label="Role"
+            data={[
+              ...new Set([
+                "",
+                role(),
+                ...store.getFacetedUniqueValues("role").map(({ value }) => value),
+              ]),
+            ]
+              .toSorted()
+              .map((value) => ({ value, label: value || "Every role" }))}
+            value={role()}
+            onChange={(event) => store.setColumnFilter("role", event.currentTarget.value)}
+          />
+        </Group>
+        <DataGrid<Person>
+          {...(args as DataGridProps<Person>)}
+          store={store}
+          emptyState={({ isFiltered, rowCount }) =>
+            isFiltered ? `None of ${rowCount} people match` : "No people yet"
+          }
+        />
+      </Stack>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const rows = () => canvasElement.querySelectorAll("tbody tr").length;
+    await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Role" }), "Engineer");
+    await expect(rows()).toBe(2);
+    await userEvent.type(canvas.getByRole("textbox", { name: "Search" }), "leeds");
+    await expect(rows()).toBe(1);
+    await userEvent.type(canvas.getByRole("textbox", { name: "Search" }), "x");
+    await expect(canvas.getByText("None of 5 people match")).toBeVisible();
+    await expect(canvas.getByRole("combobox", { name: "Role" })).toHaveValue("Engineer");
+    await userEvent.clear(canvas.getByRole("textbox", { name: "Search" }));
+    await expect(rows()).toBe(2);
+  },
+};
+
 const resizableGrid = (
   args: DataGridProps,
   options: Partial<DataGridOptions<Person>> = {},
@@ -1031,6 +1108,34 @@ export const ColumnResizingRtl: Story = {
       {resizableGrid(args)}
     </DirectionProvider>
   ),
+};
+
+function OrderedByHand(props: Partial<DataGridProps>) {
+  const [shown, setShown] = createSignal<readonly Person[]>(people);
+  const store = createDataGrid<Person>({
+    data: shown,
+    columns,
+    getRowId: (person) => person.id,
+    onRowOrderChange: setShown,
+    withRowNumbers: true,
+  });
+  return <DataGrid<Person> {...(props as DataGridProps<Person>)} store={store} />;
+}
+
+const namesIn = (canvasElement: HTMLElement) =>
+  [...canvasElement.querySelectorAll('tbody [data-column-id="name"]')].map(
+    (cell) => cell.textContent,
+  );
+
+export const RowsInAnOrderOfTheUser: Story = {
+  render: (args) => <OrderedByHand {...args} />,
+  play: async ({ canvas, canvasElement }) => {
+    const [first, second] = namesIn(canvasElement);
+    const [handle] = canvas.getAllByRole("button", { name: "Drag to reorder" });
+    handle?.focus();
+    await userEvent.keyboard("[Space][ArrowDown][Space]");
+    await expect(namesIn(canvasElement).slice(0, 2)).toEqual([second, first]);
+  },
 };
 
 export const ExportsRows: Story = {

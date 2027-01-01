@@ -5,10 +5,12 @@ import { claimStep, inputLook } from "#/src/input-states.ts";
 import { stackAfter } from "#/src/modal-stack.ts";
 import { optionToShow } from "#/src/native-select-states.ts";
 import { newestOf } from "#/src/newest-of.ts";
+import { cellAfter, cellBefore, focusMoved, neverFocused } from "#/src/pin-focus-states.ts";
 import { answerTo } from "#/src/popover-states.ts";
 import { movementKeys, stepPastDisabled } from "#/src/roving-step.ts";
 import { goToThePress } from "#/src/scroll-area-bar-input.ts";
-import { edgesStillHeld } from "#/src/scroll-area-states.ts";
+import { edgesAt, edgesStillHeld, tellsOverflow } from "#/src/scroll-area-states.ts";
+import { hearsHandler, idOnThePart, idToldTheSdk, stopsDispatch } from "#/src/seam-states.ts";
 import { answerToEdit, textOnceChosen, textToTell } from "#/src/select-states.ts";
 import { afterSignal } from "#/src/slider-states.ts";
 import { transitionStep } from "#/src/transition-states.ts";
@@ -167,4 +169,44 @@ test("a slider holds a press until it drags, ends a drag with its last value, an
   const key = { name: "key", to: 7 } as const;
   expect(afterSignal("resting", key, false)).toEqual({ drag: "resting", change: 7, end: 7 });
   expect(afterSignal(4, key, false)).toEqual({ drag: 7, change: 7, end: 7 });
+});
+
+test("a field of cells that never had the focus is entered at its first cell, or from behind at its last", () => {
+  expect(cellAfter(neverFocused)).toBe(0);
+  expect(cellBefore(neverFocused, 4)).toBe(3);
+  const left = focusMoved({ now: 2, last: 2 }, neverFocused.now);
+  expect([cellAfter(left), cellBefore(left, 4)]).toEqual([3, 1]);
+});
+
+test("a scroll of one pixel has left the edge it began at, and one that stops a pixel short has reached the other", () => {
+  const edges = (before: number, after: number, beginsAtEnd: boolean) =>
+    edgesAt({ before, after, beginsAtEnd });
+  expect(edges(1, 9, false)).toEqual({ start: false, end: false });
+  expect(edges(9, 1, false)).toEqual({ start: false, end: true });
+  expect(edges(9, 1, true)).toEqual({ start: false, end: false });
+  expect(edges(1, 9, true)).toEqual({ start: true, end: false });
+});
+
+test("an area tells of its overflow only when it changes", () => {
+  expect(tellsOverflow(false, true)).toBe(true);
+  expect(tellsOverflow(true, false)).toBe(true);
+  expect(tellsOverflow(true, true)).toBe(false);
+});
+
+test("the id an app gives a part is over the component's, and both are over the SDK's", () => {
+  expect(idToldTheSdk("app", "component")).toBe("app");
+  expect(idToldTheSdk(undefined, "component")).toBe("component");
+  expect(idOnThePart("app", "component", "sdk")).toBe("app");
+  expect(idOnThePart(undefined, "component", "sdk")).toBe("component");
+  expect(idOnThePart(undefined, undefined, "sdk")).toBe("sdk");
+});
+
+test("the handler that prevents the default is the last that hears the event, and only the SDK's leaves one that came prevented", () => {
+  expect(stopsDispatch(false, true)).toBe(true);
+  expect(stopsDispatch(true, true)).toBe(false);
+  expect(stopsDispatch(false, false)).toBe(false);
+  expect(hearsHandler(false, true, false)).toBe(true);
+  expect(hearsHandler(true, true, false)).toBe(false);
+  expect(hearsHandler(true, false, false)).toBe(true);
+  expect(hearsHandler(false, false, true)).toBe(false);
 });

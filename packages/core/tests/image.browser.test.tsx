@@ -124,3 +124,20 @@ test("an image that failed before the page listened fails once more for who list
   reloadIfFailedBeforeHydration(empty);
   expect(empty.hasAttribute("src")).toBe(false);
 });
+
+test("an image that is shown or still loads is not loaded again, and no image at all is no error", async () => {
+  const shown = document.createElement("img");
+  shown.src = photo;
+  await shown.decode();
+  const loading = document.createElement("img");
+  loading.src = drawn("plum");
+  expect(loading.complete).toBe(false);
+
+  const written = new MutationObserver(() => undefined);
+  for (const image of [shown, loading]) {
+    written.observe(image, { attributes: true });
+    reloadIfFailedBeforeHydration(image);
+  }
+  expect(written.takeRecords()).toEqual([]);
+  expect(() => reloadIfFailedBeforeHydration(undefined)).not.toThrow();
+});

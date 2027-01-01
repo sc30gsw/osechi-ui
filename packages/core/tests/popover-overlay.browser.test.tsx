@@ -96,6 +96,54 @@ test("an overlay that comes while the dropdown is open leaves the focus and the 
   expect(page.get("box").scrollTop).toBe(0);
 });
 
+test.for([
+  {
+    place: "an iframe",
+    within: () => <iframe data-testid="beside" title="Beside" />,
+    insideOf: (beside: HTMLElement) =>
+      (beside as HTMLIFrameElement).contentDocument?.body as HTMLElement,
+  },
+  {
+    place: "the shadow root of an element that takes focus",
+    within: () => <div data-testid="beside" tabindex="-1" />,
+    insideOf: (beside: HTMLElement) => beside.attachShadow({ mode: "open" }),
+  },
+])(
+  "an overlay that comes while the dropdown is open leaves the caret in a field of $place beside it",
+  async ({ within, insideOf }) => {
+    const [props, setProps] = createSignal({ opened: false, withOverlay: false });
+    using page = shown(() => (
+      <Modal label="Modal" onClose={() => undefined} opened>
+        <Popover overlayProps={{ "data-testid": "overlay" }} {...props()}>
+          <Popover.Target>
+            <button type="button">Target</button>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="dropdown">Names</Popover.Dropdown>
+        </Popover>
+        {within()}
+      </Modal>
+    ));
+    const raises = (name: string) =>
+      expect.poll(() => page.find(name)?.matches(":popover-open")).toBe(true);
+    await atRest();
+    const beside = page.get("beside");
+    const inside = insideOf(beside);
+    const field = inside.appendChild(inside.ownerDocument.createElement("input"));
+    const root = field.getRootNode() as Document | ShadowRoot;
+    field.focus();
+    await atRest();
+    setProps({ opened: true, withOverlay: false });
+    await raises("dropdown");
+    await atRest();
+    expect([document.activeElement, root.activeElement], "before").toEqual([beside, field]);
+    setProps({ opened: true, withOverlay: true });
+    await raises("overlay");
+    await atRest();
+    expect(document.activeElement).toBe(beside);
+    expect(root.activeElement).toBe(field);
+  },
+);
+
 test("the overlay of a Popover with no dropdown raises no error", async () => {
   const errors = raisedErrors();
   using page = inAModal({ defaultOpened: true }, false);
@@ -121,4 +169,21 @@ test("a Popover that leaves the page as its overlay comes raises no error", asyn
   await expect.poll(() => came).toBe(true);
   await atRest();
   expect(errors).toEqual([]);
+});
+
+test("the class that a Popover gives its overlay part is on the overlay, and unstyled takes the look from the overlay too", async () => {
+  const given = {
+    defaultOpened: true,
+    withOverlay: true,
+    classes: { overlay: "given" },
+    overlayProps: { "data-testid": "overlay", children: "Names" },
+  };
+  const lookOf = (unstyled: boolean) => {
+    using page = basic({ ...given, unstyled });
+    const overlay = page.get("overlay");
+    expect(overlay.textContent).toBe("Names");
+    return [overlay.classList.contains("given"), getComputedStyle(overlay).position];
+  };
+  expect(lookOf(false)).toEqual([true, "fixed"]);
+  expect(lookOf(true)).toEqual([true, "static"]);
 });

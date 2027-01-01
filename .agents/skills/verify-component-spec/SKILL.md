@@ -52,6 +52,7 @@ A component ships without a feature of the reference and nothing says so, or a f
 | `tests/support/solid-diagnostics.ts`: `openSolidDiagnosticsGate`, `solidDevelopmentBuildLoaded` | The gate the runner reads Solid's diagnostics through. |
 | `tests/support/browser-gates.ts`: `wcag2AAndAATags`; `tests/support/contrast-exceptions.ts`: `colorContrastRule`; `tests/support/contrast-exceptions`, `tests/support/contrast-parts.ts`, `tests/support/contrast-rule.ts` | The WCAG 2 A and AA tags the runner's axe scan runs, and the colour-contrast rule it configures, which leaves out the text a contrast exception without `checkedByAxe` names, except one whose selector has a pseudo-class that axe cannot read. |
 | `packages/core/src` | The components under spec, built to `packages/core/dist`. |
+| `packages/animated/src` | The components of the animated package under spec, built to `packages/animated/dist`. |
 | `packages/dates/src` | The components of the dates package under spec, built to `packages/dates/dist`. |
 | `vite.config.ts` | It defines the `component spec` project, rooted at `packages/core`, in every engine with `specCommands`, with `solid({ refresh: false })` and not extending the root config. |
 | `scripts/lint/settings/restricted-imports.ts` | It holds the lint rules of the spec modules' imports, which keep `packages/core/spec/look/reference.ts` out of function spec documents and Node spec modules and keep `packages/core/tests/built-library.ts` out of the spec runner. |

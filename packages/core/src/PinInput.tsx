@@ -9,6 +9,7 @@ import { boardOf, type PinInputController } from "#/src/create-pin-input.ts";
 import { neverFocused } from "#/src/pin-focus-states.ts";
 import { giveRef } from "#/src/give-ref.ts";
 import type { HiddenInputProps, InputFieldProps } from "#/src/input-field-props.ts";
+import type { InputContext } from "#/src/input-offsets.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {
@@ -123,7 +124,8 @@ export type PinInputProps = ElementProps<
     /** Receives the root. */
     rootRef?: ComponentProps<"div">["ref"];
   },
-  PinInputPart
+  PinInputPart,
+  InputContext | undefined
 >;
 
 const defaults = defaultsOf<PinInputProps>(pinInputVariables, [

@@ -12,6 +12,7 @@ import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-p
 
 type Field =
   | "Autocomplete"
+  | "ColorInput"
   | "TextInput"
   | "InputBase"
   | "JsonInput"
@@ -229,7 +230,8 @@ function overInputBase(component: Exclude<Field, "InputBase">, id: IdOf): FieldE
     about: "shared attributes",
     fixture: unbuilt(component, { label: "Mail", leftSection: "L", class: "given" }),
     assert: ({ root, at }) => {
-      expect([...root.classList].slice(-3), "the root's classes").toEqual([
+      const own = [...root.classList].filter((name) => !name.startsWith("sx"));
+      expect(own, "the root's classes").toEqual([
         "osechi-InputBase-root",
         `osechi-${component}-root`,
         "given",
@@ -272,6 +274,7 @@ export function fieldEntries(
         required: true,
         leftSection: "L",
         bottomSection: "B",
+        ...(component === "ColorInput" ? { withEyeDropper: false } : {}),
         ...props,
       }),
     statuses: fieldStatuses,
@@ -342,7 +345,7 @@ export function fieldEntries(
         expect(input.getAttribute("size"), "inputSize").toBe("12");
         expect(computed(input, "border-top-left-radius"), "radius").toBe("3px");
         expect(computed(input, "cursor"), "pointer").toBe(
-          component === "Autocomplete" ? "text" : "pointer",
+          ["Autocomplete", "ColorInput"].includes(component) ? "text" : "pointer",
         );
         update({ loading: true, loadingPosition: "left", loaderProps: { "data-given": "given" } });
         const [loader] = all({ of: "Loader", part: "root" });
@@ -538,7 +541,14 @@ export function fieldEntries(
 type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?: string };
 
 export function entriesOverInputBase(
-  component: "Autocomplete" | "TextInput" | "NativeSelect" | "Select" | "TimeInput" | "TimePicker",
+  component:
+    | "Autocomplete"
+    | "ColorInput"
+    | "TextInput"
+    | "NativeSelect"
+    | "Select"
+    | "TimeInput"
+    | "TimePicker",
   id: IdOf,
   own: OwnDefaults = {},
 ): readonly MemberEntry<"shared attributes" | "prop success" | "variable --input-height">[] {
@@ -613,9 +623,11 @@ export function entriesOverInputBase(
           },
         },
       }),
-      assert: ({ root, at }) => {
+      assert: ({ root, at, all }) => {
         expect(root.getAttribute("data-size"), "size").toBe(own.size ?? "lg");
-        expect(computed(at({ part: "section" }), "pointer-events"), "the right section").toBe(
+        const right = all({ part: "section" }).at(-1);
+        if (right === undefined) throw new Error("The field has no right section.");
+        expect(computed(right, "pointer-events"), "the right section").toBe(
           own.rightSectionPointerEvents ?? "all",
         );
         expect(at({ part: "input" }).getAttribute("data-variant"), "variant").toBe("filled");

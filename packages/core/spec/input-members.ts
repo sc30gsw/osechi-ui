@@ -315,6 +315,7 @@ const sectionPresses: string[] = [];
 export function fieldPartProps(
   component:
     | "Autocomplete"
+    | "ColorInput"
     | "Input"
     | "InputBase"
     | "JsonInput"

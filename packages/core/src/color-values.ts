@@ -98,3 +98,7 @@ export function parseColor(color: string): HsvaColor {
 export function isColorValid(color: string): boolean {
   return readColor(color) !== undefined;
 }
+
+export function isColorOrEmpty(text: string): boolean {
+  return text.trim() === "" || isColorValid(text);
+}

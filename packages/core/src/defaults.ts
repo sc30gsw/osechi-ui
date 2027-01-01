@@ -40,6 +40,7 @@ export type ElementKey =
   | "cite"
   | "description"
   | "error"
+  | "eyeDropperIcon"
   | "icon"
   | "label"
   | "leftSection"
@@ -67,6 +68,7 @@ const unfilled = {
   cite: "text",
   description: true,
   error: true,
+  eyeDropperIcon: true,
   icon: true,
   label: true,
   leftSection: true,

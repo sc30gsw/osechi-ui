@@ -524,7 +524,9 @@ test(
 test.each(servedComponents)(
   "%s reads each prop of its type that takes an element once in a server render of its fixture, so an element a consumer passes is created once",
   (name, { elementProps, props }) => {
-    const rendered = Object.keys(elementProps);
+    const rendered = Object.entries(elementProps).flatMap(([prop, kind]) =>
+      kind === "browser" ? [] : [prop],
+    );
 
     expect(Object.keys(props), "the fixture gives each such prop").toEqual(
       expect.arrayContaining(rendered),
@@ -558,9 +560,15 @@ test.each(servedComponents)(
   "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
   { tags: ["rule:exported-component-reads-prop"] },
   (name, { elementProps, hiddenBy, props, refusesAs }) => {
-    const rendered = Object.keys(elementProps);
+    const rendered = Object.entries(elementProps).flatMap(([prop, kind]) =>
+      kind === "browser" ? [] : [prop],
+    );
     const hides = new Map(Object.entries(hiddenBy ?? {}));
     for (const [prop, kind] of Object.entries(elementProps)) {
+      if (kind === "browser") {
+        expect(render(name, { [prop]: "Text" }), `${prop} on the server`).toBe(render(name));
+        continue;
+      }
       if (kind === "sole") {
         for (const other of [0, "plain words", ...valuesThePlatformRendersNothingFor]) {
           expect(

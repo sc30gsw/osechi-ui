@@ -23,6 +23,7 @@ const {
   Autocomplete,
   Checkbox,
   Editable,
+  ColorInput,
   ColorPicker,
   Combobox,
   createAccordion,
@@ -646,6 +647,11 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       const store = createSelect({ defaultValue: "a", value: given, onChange: changed });
       return <Select aria-label="Select" data={["a", "b"]} data-testid="target" store={store} />;
     }),
+  },
+  ColorInput: {
+    "its text": typed(({ given, changed }) => (
+      <ColorInput aria-label="ColorInput" data-testid="target" value={given()} onChange={changed} />
+    )),
   },
   ColorPicker: {
     alone: {

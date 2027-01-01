@@ -143,6 +143,7 @@ const fields = {
   Autocomplete: () =>
     createComponent(library.Autocomplete, { ...named, data: ["a"], error: "Wrong" }),
   Checkbox: () => createComponent(library.Checkbox, { ...named, error: true }),
+  ColorInput: () => createComponent(library.ColorInput, { ...named, error: "Wrong" }),
   ComboboxSearch: () =>
     createComponent(library.Combobox, {
       store: library.createCombobox(),

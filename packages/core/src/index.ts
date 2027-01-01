@@ -32,6 +32,7 @@ export { ChipGroup, type ChipGroupProps } from "#/src/ChipGroup.tsx";
 export { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 export { Code, type CodeProps } from "#/src/Code.tsx";
 export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
+export { ColorInput, type ColorInputProps } from "#/src/ColorInput.tsx";
 export { ColorPicker, type ColorPickerProps } from "#/src/ColorPicker.tsx";
 export { ColorSwatch, type ColorSwatchProps } from "#/src/ColorSwatch.tsx";
 export { ComboboxChevron, type ComboboxChevronProps } from "#/src/ComboboxChevron.tsx";

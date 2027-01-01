@@ -1,5 +1,5 @@
 import { render, type JSX } from "@solidjs/web";
-import { flush } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -87,3 +87,17 @@ test.for(fields)(
     expect(host.textContent, "no message").toBe("");
   },
 );
+
+test("a text field shows the text the app writes for what was typed, also when both are the same number", async () => {
+  const [value, setValue] = createSignal("1");
+  const { input } = mounted(() => (
+    <TextInput
+      aria-label="Amount"
+      value={value()}
+      onChange={(event) => setValue(String(Number(event.currentTarget.value)))}
+    />
+  ));
+  await userEvent.fill(input, "1.0");
+  await userEvent.tab();
+  await expect.poll(() => input.value).toBe("1");
+});

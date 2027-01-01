@@ -5,7 +5,7 @@ import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
 const { createAgent } = await import("#/dist/headless.js");
-const { Toggle } = (await import("#/dist/index.js")) as typeof Library;
+const { OsechiProvider, Toggle } = (await import("#/dist/index.js")) as typeof Library;
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -243,4 +243,37 @@ test("an agent only asks a controlled Toggle, which stays as active says", async
     pressed: "false",
     calls: [true],
   });
+});
+
+test("a theme's activeClassName is on a Toggle, and not while it is disabled", () => {
+  const [disabled, setDisabled] = createSignal(false);
+  const { root } = mounted(() => (
+    <OsechiProvider theme={{ activeClassName: "own-active" }}>
+      <Toggle disabled={disabled()}>Bold</Toggle>
+    </OsechiProvider>
+  ));
+  expect(root().classList).toContain("own-active");
+  flush(() => setDisabled(true));
+  expect(root().classList).not.toContain("own-active");
+});
+
+test("a Toggle writes its state once, and no tabindex it is not given", () => {
+  const { root } = mounted(() => <Toggle defaultActive>Bold</Toggle>);
+  expect(root().getAttributeNames().toSorted()).toEqual([
+    "aria-pressed",
+    "class",
+    "data-active",
+    "data-variant",
+    "type",
+  ]);
+});
+
+test("a link Toggle takes its place in the tab order from the link", () => {
+  const { host } = mounted(() => (
+    <Toggle component="a" href="#bold">
+      Bold
+    </Toggle>
+  ));
+  const link = host.querySelector("a");
+  expect([link?.hasAttribute("tabindex"), link?.tabIndex]).toEqual([false, 0]);
 });

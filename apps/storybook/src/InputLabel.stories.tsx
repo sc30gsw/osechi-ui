@@ -43,6 +43,20 @@ export const Sized: Story = {
   },
 };
 
+export const OfSeveralInputs: Story = {
+  args: { labelElement: "div" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Email").tagName).toBe("DIV");
+  },
+};
+
+export const OfOneInput: Story = {
+  args: { labelElement: "label" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Email").tagName).toBe("LABEL");
+  },
+};
+
 export const AsADiv: Story = {
   render: () => <InputLabel component="div">Email</InputLabel>,
   play: async ({ canvas }) => {

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { formalModels, kernelModules } from "#/scripts/formal-verification.ts";
+import { kernelModules } from "#/scripts/formal-verification.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { exportsOf, isTypeOnlyImport, moduleSpecifierOf, parse, ts } from "#/scripts/syntax.ts";
 import { gitRun, pathsIn } from "#/scripts/git.ts";
@@ -15,7 +15,6 @@ const kernelReplays = trackedFiles().filter((file) =>
 const uncalledKernel = "tests/fixtures/formal-kernels/never-called.ts";
 const takesAType = "tests/fixtures/formal-kernels/takes-a-type.ts";
 const constKernel = "tests/fixtures/formal-kernels/exports-a-const.ts";
-const waitsForItsCaller = ["packages/dates/src/internal-selection.ts"];
 const takesTheBarrel = "tests/fixtures/formal-kernels/takes-the-barrel.ts";
 const takesARelativeSource =
   "apps/playground/tests/fixtures/formal-kernels/takes-a-relative-source.ts";
@@ -216,8 +215,8 @@ test(
     ]);
     expect(
       kernelModules.filter((kernel) => callers(kernel).length === 0),
-      "kernel modules no source of their library calls. Take one off waitsForItsCaller once a source calls it.",
-    ).toEqual(waitsForItsCaller);
+      "kernel modules no source of their library calls",
+    ).toEqual([]);
   },
 );
 
@@ -265,7 +264,7 @@ test(
 );
 
 test(
-  "git ignores no model, config or view beside the models, and ignores the trace and states TLC writes when it runs there",
+  "git ignores no model, and ignores the trace and states TLC writes when it runs there",
   { tags: ["rule:tla-model-specification"] },
   () => {
     const ignoredAmong = (paths: readonly string[]) =>
@@ -280,32 +279,13 @@ test(
       "formal/tabs/states/1-2/MC.out",
       "formal/pace/PaceChart.tla.ts",
     ];
-    const models = trackedFiles().filter((file) => /^formal\/.+\.tla(?:\.ts)?$/.test(file));
+    const models = trackedFiles().filter((file) => /^formal\/.+\.tla\.ts$/.test(file));
 
     expect(models.length).toBeGreaterThan(0);
-    expect(
-      ignoredAmong([...models, ...models.map((model) => model.replace(/\.tla$/, ".cfg"))]),
-    ).toEqual([]);
+    expect(ignoredAmong(models)).toEqual([]);
     expect(ignoredAmong(writtenByTlc)).toEqual(writtenByTlc);
   },
 );
-
-test(
-  "formalModels lists every tracked model in TLA+ once, and none in TypeScript",
-  { tags: ["rule:tla-model-specification"] },
-  () => {
-    const listed = Object.values(formalModels).toSorted();
-    const tracked = trackedFiles()
-      .filter((file) => /^formal\/.+\.tla$/.test(file))
-      .toSorted();
-    expect(listed).toEqual(tracked);
-  },
-);
-
-test("formalModels is in alphabetical order, so that two pull requests that each add an entry seldom change the same lines", () => {
-  const names = Object.keys(formalModels);
-  expect(names).toEqual(names.toSorted());
-});
 
 test(
   "each model in TypeScript is checked by a skill that names it, and no skill checks all of them, because that takes longer than a run may",

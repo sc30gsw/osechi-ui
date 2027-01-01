@@ -55,6 +55,20 @@ test.each(["debugAll", "debugTable"] as const)(
   },
 );
 
+test("a grid whose columns can be resized has a handle in its first markup, and no guide", () => {
+  const Grid = () => {
+    const store = createDataGrid<{ name: string; age: number }>({
+      data: [{ name: "Ada", age: 36 }],
+      columns: [{ accessorKey: "name" }, { accessorKey: "age" }],
+      withColumnResizing: true,
+    });
+    return createComponent(DataGrid<{ name: string; age: number }>, { store });
+  };
+  const html = renderToString(() => createComponent(Grid, {}));
+  expect(html.match(/osechi-DataGrid-resizeHandle/g)).toHaveLength(1);
+  expect(html).not.toContain("osechi-DataGrid-resizeGuide");
+});
+
 test("the page around a grid is sent before the grid's records have loaded", async () => {
   const { promise, resolve } = Promise.withResolvers<void>();
   const Grid = () => {

@@ -60,3 +60,26 @@ test("one ref on a Pagination.Root and on its pages is called once for each, wit
   ));
   expect(given.map(({ tagName }) => tagName).sort()).toEqual(["DIV", "NAV"]);
 });
+
+test("each of two refs on a Tilt and on the OverflowList in it is called once for each element", () => {
+  const { OverflowList, Tilt } = library;
+  const second: Element[] = [];
+  const { given } = refCalls((ref) => {
+    const both = [ref, (element: Element) => second.push(element)];
+    return (
+      <Tilt ref={both} class="card">
+        <OverflowList
+          ref={both}
+          class="list"
+          data={["One"]}
+          renderItem={(item) => item}
+          renderOverflow={() => null}
+        />
+      </Tilt>
+    );
+  });
+  const owners = given.map(({ classList }) => (classList.contains("card") ? "card" : "list"));
+  expect(owners.sort()).toEqual(["card", "list"]);
+  expect(new Set(second)).toEqual(new Set(given));
+  expect(second).toHaveLength(2);
+});

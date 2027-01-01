@@ -61,6 +61,8 @@ const thePage = [0, 255, 0];
 
 const phone = {} satisfies DeviceFrameProps;
 const turnedPhone = { orientation: "landscape" } satisfies DeviceFrameProps;
+const android = { device: "android" } satisfies DeviceFrameProps;
+const turnedAndroid = { device: "android", orientation: "landscape" } satisfies DeviceFrameProps;
 const tablet = { device: "tablet" } satisfies DeviceFrameProps;
 const turnedTablet = { device: "tablet", orientation: "landscape" } satisfies DeviceFrameProps;
 
@@ -115,6 +117,48 @@ test.for<[string, DeviceFrameProps, "ltr" | "rtl", readonly Place[], readonly Pl
     [
       [300, -2],
       [300, 1],
+    ],
+  ],
+  [
+    "an Android phone",
+    android,
+    "ltr",
+    [
+      [-2, 190],
+      [-2, 295],
+    ],
+    [
+      [-2, 259],
+      [1, 190],
+      [1, 295],
+    ],
+  ],
+  [
+    "an Android phone in right to left",
+    android,
+    "rtl",
+    [
+      [1, 190],
+      [1, 295],
+    ],
+    [
+      [1, 259],
+      [-2, 190],
+      [-2, 295],
+    ],
+  ],
+  [
+    "a turned Android phone",
+    turnedAndroid,
+    "ltr",
+    [
+      [157, 1],
+      [231, 1],
+    ],
+    [
+      [208, 1],
+      [157, -2],
+      [231, -2],
     ],
   ],
   [

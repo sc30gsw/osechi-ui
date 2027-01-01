@@ -25,6 +25,7 @@ import {
   type Held,
   holding,
   press,
+  valueOf,
 } from "#/tests/shown-value-case.ts";
 
 const { createShownValue } = await import("#/dist/authoring.js");
@@ -100,7 +101,6 @@ type ValueHolder =
   | "TimeGrid";
 
 const shownPopover = () => document.querySelector(":popover-open") !== null;
-const valueOf = (target: HTMLElement) => (target as HTMLInputElement).value;
 
 const typed = (view: (held: Held<string>) => JSX.Element): Case => ({
   view: holding<string>("", view),

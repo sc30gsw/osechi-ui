@@ -43,6 +43,8 @@ export type InputClearButtonProps<T extends ValidComponent = "button"> = Polymor
   }
 >;
 
+const underItsOwnLook: Pick<CloseButtonProps, "variant"> = { variant: "transparent" };
+
 const defaults = defaultsOf<InputClearButtonProps>("InputClearButton")({});
 
 export function InputClearButton<T extends ValidComponent = "button">(
@@ -64,7 +66,7 @@ export function InputClearButton(rawProps: InputClearButtonProps) {
       component={props.component}
       renderRoot={props.renderRoot}
       size={props.size ?? input?.size() ?? "sm"}
-      variant={props.variant ?? "transparent"}
+      variant={props.variant ?? underItsOwnLook.variant}
       disabled={props.disabled}
     />
   );

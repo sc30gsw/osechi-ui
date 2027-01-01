@@ -1,9 +1,9 @@
 import { globSync } from "node:fs";
 import { basename } from "node:path";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { partsOf, storyFiles } from "#/scripts/story-files.ts";
+import { partsOf, storyFiles, storyNameOf } from "#/scripts/story-files.ts";
 
-export const storyNames = storyFiles.map((file) => basename(file, ".stories.tsx"));
+export const storyNames = storyFiles.map(storyNameOf);
 
 export const specSections = globSync("packages/core/spec/registry/*.ts", { cwd: repositoryRoot })
   .map((file) => basename(file, ".ts"))

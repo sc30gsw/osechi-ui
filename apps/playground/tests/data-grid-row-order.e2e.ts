@@ -14,7 +14,7 @@ const test = base.extend(showsOnly("../src/sections/DataGridRowOrderSection.tsx"
 
 const component = "DataGrid";
 
-const before = ["harbour", "paper", "north", "lantern", "tide"];
+const before = ["harbour", "paper", "pier", "lantern", "tide"];
 
 function driving(browser: Browser) {
   const page = playwrightPage(browser);
@@ -58,8 +58,8 @@ describe("The order of the rows of DataGrid in a freshly hydrated page", () => {
     const drag = { image: "row-order-drag", parts: [handle("harbour"), song("harbour")] };
     await caption(browser, component, "つかむ前：Harbour lights は一番上にある。", drag);
     const x = await pick("harbour");
-    await page.mouse.move(x, (await middleOf("north")) + 6, { steps: 8 });
-    await expect.poll(order).toEqual(["paper", "north", "harbour", "lantern", "tide"]);
+    await page.mouse.move(x, (await middleOf("pier")) + 6, { steps: 8 });
+    await expect.poll(order).toEqual(["paper", "pier", "harbour", "lantern", "tide"]);
     await caption(
       browser,
       component,
@@ -72,11 +72,11 @@ describe("The order of the rows of DataGrid in a freshly hydrated page", () => {
 
     const escape = { image: "row-order-escape", parts: [song("paper")] };
     await pick("paper");
-    await page.mouse.move(x, await middleOf("tide"), { steps: 8 });
-    await expect.poll(order).toEqual(["north", "harbour", "lantern", "tide", "paper"]);
+    await page.mouse.move(x, (await middleOf("tide")) + 8, { steps: 8 });
+    await expect.poll(order).toEqual(["pier", "harbour", "lantern", "tide", "paper"]);
     await caption(browser, component, "一番下まで動かした所。", escape);
     await page.keyboard.press("Escape");
-    await expect.poll(order).toEqual(["paper", "north", "harbour", "lantern", "tide"]);
+    await expect.poll(order).toEqual(["paper", "pier", "harbour", "lantern", "tide"]);
     await page.mouse.up();
     await caption(browser, component, "Escape を押した後：元の場所に戻る。", escape);
   });
@@ -92,7 +92,7 @@ describe("The order of the rows of DataGrid in a freshly hydrated page", () => {
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("Space");
-    await expect.poll(order).toEqual(["harbour", "paper", "tide", "north", "lantern"]);
+    await expect.poll(order).toEqual(["harbour", "paper", "tide", "pier", "lantern"]);
     expect(await isFocused("tide")).toBe(true);
     await caption(browser, component, "上を 2 回押して Space で置いた後：3 番目に入る。", keys);
 
@@ -100,7 +100,7 @@ describe("The order of the rows of DataGrid in a freshly hydrated page", () => {
     await song("harbour").focus();
     await caption(browser, component, "Alt と下を押す前：一番上の行にフォーカスがある。", alt);
     await page.keyboard.press("Alt+ArrowDown");
-    await expect.poll(order).toEqual(["paper", "harbour", "tide", "north", "lantern"]);
+    await expect.poll(order).toEqual(["paper", "harbour", "tide", "pier", "lantern"]);
     await expect.poll(() => isFocused("harbour")).toBe(true);
     await caption(browser, component, "押した後：1 つ下がり、フォーカスも付いていく。", alt);
   });

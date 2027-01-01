@@ -57,10 +57,15 @@ export function createPages<Data extends RowData>(options: DataGridOptions<Data>
   };
 }
 
+type FollowedPages = {
+  readonly isPaged: () => boolean;
+  readonly takesReorder: () => boolean;
+};
+
 export function followPages<Data extends RowData>(
   table: DataGridTable<Data>,
   options: DataGridOptions<Data>,
-  isPaged: () => boolean,
+  followed: FollowedPages,
 ): void {
   const startsAgain = () =>
     options.tableOptions?.autoResetAll ?? options.autoResetPageIndex ?? !options.manualPagination;
@@ -68,7 +73,7 @@ export function followPages<Data extends RowData>(
     options.pagination !== undefined || options.tableOptions?.state?.pagination !== undefined;
   createEffect(
     () =>
-      isPaged() && {
+      followed.isPaged() && {
         data: table.options.data,
         page: table.atoms.pagination.get().pageIndex,
         pageCount: table.getPageCount(),
@@ -81,6 +86,7 @@ export function followPages<Data extends RowData>(
         const { data, page, pageCount, pageSize, sorting } = now;
         const isTurnedOn = before === false && !isHeld();
         const isChanged = !!before && (data !== before.data || sorting !== before.sorting);
+        const isReordered = isChanged && followed.takesReorder();
         const isResized =
           before !== undefined &&
           pageSize !== undefined &&
@@ -90,7 +96,7 @@ export function followPages<Data extends RowData>(
         if (isResized) table.setPageSize(pageSize);
         const next = pageAfterAChange(page, {
           pageCount: isResized ? anyNumberOfPages : pageCount,
-          startsAgain: isTurnedOn || (isChanged && startsAgain()),
+          startsAgain: isTurnedOn || (isChanged && !isReordered && startsAgain()),
         });
         if (next !== page) table.setPageIndex(next);
       });

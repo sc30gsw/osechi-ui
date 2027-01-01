@@ -213,3 +213,117 @@ test("a dragged row stays under the pointer while the grid scrolls", async () =>
   expect(all("tbody tr").indexOf(row)).toBeGreaterThan(4);
   await point(handle, "pointerup", from + 40);
 });
+
+test("a move on a later page stays on that page", () => {
+  const { rows, titles } = renderSongs({
+    pagination: undefined,
+    pageSize: 2,
+    tableOptions: { initialState: { pagination: { pageIndex: 1, pageSize: 2 } } },
+  });
+  expect(titles()).toEqual(["Cielo", "Duna"]);
+  rows()[0]?.focus();
+  press(rows()[0] ?? document.body, "ArrowDown", { altKey: true });
+  expect(titles()).toEqual(["Duna", "Cielo"]);
+  expect(document.activeElement?.textContent).toBe("Cielo");
+});
+
+test("a move right after a drop starts from the new order, with ids by index", () => {
+  const { handleOf, rows, titles } = renderSongs({ getRowId: undefined });
+  const handle = handleOf("Alba");
+  handle.focus();
+  for (const key of [" ", "ArrowDown", "ArrowDown", " "])
+    press(document.activeElement ?? handle, key);
+  expect(titles()).toEqual(["Brisa", "Cielo", "Alba", "Duna"]);
+  expect(document.activeElement).toBe(handleOf("Alba"));
+  press(rows()[1] ?? document.body, "ArrowDown", { altKey: true });
+  expect(titles()).toEqual(["Brisa", "Alba", "Cielo", "Duna"]);
+});
+
+test("a move right after a refused drop starts from the order of the app", () => {
+  let answer: (records: Song[]) => void = () => setData([...songs]);
+  const setAnswer = (next: typeof answer) => {
+    answer = next;
+  };
+  const { handleOf, rows, setData, titles } = renderSongs({
+    onRowOrderChange: (records) => answer(records),
+  });
+  const handle = handleOf("Alba");
+  handle.focus();
+  for (const key of [" ", "ArrowDown", "ArrowDown", " "]) press(handle, key);
+  expect(titles()).toEqual(["Alba", "Brisa", "Cielo", "Duna"]);
+  const moved = vi.fn<(titles: string[]) => void>();
+  setAnswer((records) => moved(records.map(({ title }) => title)));
+  press(rows()[2] ?? document.body, "ArrowUp", { altKey: true });
+  expect(moved).toHaveBeenCalledWith(["Alba", "Cielo", "Brisa", "Duna"]);
+});
+
+test("focus follows a moved row that the app stores as a new record, with ids by index", () => {
+  const { rows, setData, titles } = renderSongs({
+    getRowId: undefined,
+    onRowOrderChange: (records) => setData(records.map((song) => ({ ...song }))),
+  });
+  rows()[0]?.focus();
+  press(rows()[0] ?? document.body, "ArrowDown", { altKey: true });
+  expect(titles()).toEqual(["Brisa", "Alba", "Cielo", "Duna"]);
+  expect(document.activeElement?.textContent).toBe("Alba");
+});
+
+test("a late answer leaves the focus where the user has moved it", () => {
+  const { rows, setData, titles } = renderSongs({ onRowOrderChange: () => undefined });
+  const field = document.body.appendChild(document.createElement("input"));
+  rows()[0]?.focus();
+  press(rows()[0] ?? document.body, "ArrowDown", { altKey: true });
+  field.focus();
+  setData([...songs].reverse());
+  flush();
+  expect(titles()).toEqual(["Duna", "Cielo", "Brisa", "Alba"]);
+  expect(document.activeElement).toBe(field);
+  field.remove();
+});
+
+test.each([
+  { how: "picked up", start: " ", held: {} },
+  { how: "with Alt", start: undefined, held: { altKey: true } },
+])("a row moved by the keyboard stays in view, $how", ({ start, held }) => {
+  const many = Array.from({ length: 30 }, (_, index) => ({
+    id: `s${index}`,
+    title: `Song ${index}`,
+  }));
+  const [data, setData] = createSignal<readonly Song[]>(many);
+  const { the } = drawn(() => {
+    const store = createDataGrid<Song>({
+      data,
+      columns: [{ accessorKey: "title", header: "Title" }],
+      getRowId: (song) => song.id,
+      onRowOrderChange: (records) => {
+        setData(records);
+      },
+    });
+    return <DataGrid store={store} height={200} withScrollArea={false} />;
+  }, 400);
+  const row = the('[data-row-id="s0"]');
+  const target = start ? the('[data-row-id="s0"] button') : row;
+  target.focus();
+  if (start) press(target, start);
+  for (let step = 0; step < 12; step += 1) press(target, "ArrowDown", held);
+  const scroller = row.closest("table")?.parentElement ?? expect.fail("no scroller");
+  expect(scroller.scrollTop).toBeGreaterThan(0);
+  expect(row.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    scroller.getBoundingClientRect().bottom + 1,
+  );
+});
+
+test("a striped row is solid while it moves", () => {
+  const view = drawn(() => {
+    const store = createDataGrid<Song>({
+      data: songs,
+      columns: [{ accessorKey: "title", header: "Title" }],
+      onRowOrderChange: () => undefined,
+    });
+    return <DataGrid store={store} striped />;
+  }, 400);
+  const row = view.the("tbody tr");
+  expect(getComputedStyle(row).backgroundImage).toBe("none");
+  press(view.the("tbody button"), " ");
+  expect(getComputedStyle(row).backgroundImage).toMatch(/^linear-gradient\((?!.*\/)/);
+});

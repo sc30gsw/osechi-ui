@@ -1,4 +1,12 @@
-import { type Accessor, createMemo, createSignal, flush, onCleanup, untrack } from "solid-js";
+import {
+  type Accessor,
+  createEffect,
+  createMemo,
+  createSignal,
+  flush,
+  onCleanup,
+  untrack,
+} from "solid-js";
 import {
   createAutoScroll,
   createBehaviour,
@@ -60,12 +68,15 @@ const reorderItems = definePrimitive({
 const gliding = "reorder-glide";
 const scrolledBy = "--drag-scrolled";
 
-function glide(items: readonly HTMLElement[], change: () => void): void {
+type Change = { readonly isSameItems: boolean; readonly kept: HTMLElement | undefined };
+
+function glide(items: readonly HTMLElement[], change: () => Change): void {
   const before = items.map((item) => item.getBoundingClientRect().top);
-  change();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const { isSameItems, kept } = change();
   for (const item of items)
     for (const animation of item.getAnimations()) if (animation.id === gliding) animation.cancel();
+  kept?.scrollIntoView({ block: "nearest" });
+  if (!isSameItems || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const moves = items.map((item, index) => (before[index] ?? 0) - item.getBoundingClientRect().top);
   for (const [index, item] of items.entries()) {
     const from = moves[index];
@@ -78,20 +89,21 @@ function glide(items: readonly HTMLElement[], change: () => void): void {
   }
 }
 
+type Press = { readonly pointerId: number; readonly y: number; readonly listTop: number };
+
 type DraggedItem = {
   readonly element: HTMLElement;
   readonly others: () => readonly HTMLElement[];
   readonly moveTo: (index: number) => void;
 };
 
-function followScroll({ element, others, moveTo }: DraggedItem, startY: number): () => void {
+function followScroll({ element, others, moveTo }: DraggedItem, press: Press): () => void {
   const list = element.parentElement ?? element;
-  const listTop = list.getBoundingClientRect().top;
   const ending = new AbortController();
   const page = { capture: true, passive: true, signal: ending.signal };
-  let pointerY = startY;
+  let pointerY = press.y;
   const follow = () => {
-    element.style.setProperty(scrolledBy, `${listTop - list.getBoundingClientRect().top}px`);
+    element.style.setProperty(scrolledBy, `${press.listTop - list.getBoundingClientRect().top}px`);
     const isPassed = (item: HTMLElement) => {
       const { top, height } = item.getBoundingClientRect();
       return top + height / 2 < pointerY;
@@ -102,12 +114,14 @@ function followScroll({ element, others, moveTo }: DraggedItem, startY: number):
   document.addEventListener(
     "pointermove",
     (event) => {
+      if (event.pointerId !== press.pointerId) return;
       pointerY = event.clientY;
       edges.update(event.clientX, event.clientY);
     },
     page,
   );
-  document.addEventListener("scroll", follow, page);
+  for (const root of [document, element.getRootNode()])
+    root.addEventListener("scroll", follow, page);
   return () => {
     ending.abort();
     edges.stop();
@@ -115,7 +129,6 @@ function followScroll({ element, others, moveTo }: DraggedItem, startY: number):
   };
 }
 
-/** What `createReorderItems` reads and tells. */
 type ReorderItems = {
   /** The keys in the order that the app holds. Return a new array each time the app has an order. */
   readonly keys: Accessor<string[]>;
@@ -127,29 +140,56 @@ type ReorderItems = {
   readonly message: () => ((message: ReorderMessage) => string) | undefined;
 };
 
+type HeldKeys = { readonly keys: string[]; readonly round: number };
+
+const memberOf = ({ round }: HeldKeys, key: string) => `${round}/${key}`;
+
+const keyOf = (member: string) => member.slice(member.indexOf("/") + 1);
+
+function isSameOrder(one: readonly string[], other: readonly string[]): boolean {
+  return one.length === other.length && one.every((key, index) => key === other[index]);
+}
+
 /**
  * Lets the user put the items of a vertical list in another order, with a drag of a handle and with
  * the keyboard. Draw the items in the order of `order()`, which changes while an item moves.
  */
 export function createReorderItems({ keys, onMove, label, message }: ReorderItems) {
   const elements = new Map<string, HTMLElement>();
-  const value = createMemo(keys);
-  const [draft, setDraft] = createSignal<ReorderDraft | null>(null);
   let droppedFrom: string[] | undefined;
-  let pressedAt = 0;
+  const held = createMemo<HeldKeys>((before) => {
+    const now = keys();
+    if (before === undefined) return { keys: now, round: 0 };
+    const isAnswer = before.keys === droppedFrom && now !== before.keys;
+    const isHidden = isAnswer && isSameOrder(now, before.keys);
+    return { keys: now, round: before.round + (isHidden ? 1 : 0) };
+  });
+  const memberNow = (key: string) => memberOf(held(), key);
+  const members = createMemo(() => held().keys.map(memberNow));
+  const [draft, setDraft] = createSignal<ReorderDraft | null>(null);
+  let press: Press = { pointerId: 0, y: 0, listTop: 0 };
   let stopFollowing: (() => void) | undefined;
   const behaviour = createBehaviour(reorderItems, () => ({
-    value: value(),
+    value: members(),
     onMove: (order) => {
-      droppedFrom = untrack(value);
-      onMove(order);
+      droppedFrom = untrack(held).keys;
+      onMove(order.map(keyOf));
     },
-    label,
-    message: message(),
+    label: (member) => label(keyOf(member)),
+    message: (said) => {
+      const sentence = untrack(message) ?? reorderMessage;
+      return sentence({ ...said, key: keyOf(said.key) });
+    },
     step: (commit) =>
       glide([...elements.values()], () => {
+        const { round } = untrack(held);
         commit();
         flush();
+        const moving = untrack(draft);
+        return {
+          isSameItems: untrack(held).round === round,
+          kept: moving?.pointer === false ? elements.get(moving.keys[0] ?? "") : undefined,
+        };
       }),
   }));
   const { reorder } = behaviour.api;
@@ -167,46 +207,63 @@ export function createReorderItems({ keys, onMove, label, message }: ReorderItem
         {
           element,
           others: () =>
-            value().flatMap((key) => (key === moving?.key ? [] : (elements.get(key) ?? []))),
+            members().flatMap((member) =>
+              member === moving?.key ? [] : (elements.get(member) ?? []),
+            ),
           moveTo: reorder.moveTo,
         },
-        pressedAt,
+        press,
       );
     }),
   );
   onCleanup(endDrag);
-  const isMoving = (key: string) => draft()?.keys.includes(key) === true;
+  const isMoving = (key: string) => draft()?.keys.includes(memberNow(key)) === true;
   return {
     /** The keys as the list shows them now. */
     order: createMemo((): readonly string[] => {
-      const now = value();
       const moving = draft();
-      if (moving === null || (moving.keys.length === 0 && droppedFrom !== now)) return now;
-      return moving.order;
+      if (moving === null || !members().includes(moving.key)) return held().keys;
+      return moving.order.map(keyOf);
     }),
     /** Whether the user has picked the item up. */
     isMoving,
     /** Whether a pointer drags the item. Move its element by `--drag-y` and `--drag-scrolled` then. */
     isDragging: (key: string) => isMoving(key) && draft()?.pointer === true,
     /** Puts an item at another place at once. */
-    move: (key: string, index: number) => reorder.move(key, index),
-    /** Ties the element of an item to its key. Call what it returns when the element goes. */
-    join: (key: string, element: HTMLElement) => {
-      elements.set(key, element);
-      const leave = reorder.bind(element, { key, props: { value: key } });
-      return () => {
-        leave();
-        if (elements.get(key) === element) elements.delete(key);
-      };
-    },
+    move: (key: string, index: number) =>
+      reorder.move(
+        untrack(() => memberNow(key)),
+        index,
+      ),
+    /** Ties the element of an item to its key, from the component that draws the item. */
+    join: (key: Accessor<string>, element: () => HTMLElement | null) =>
+      createEffect(
+        () => memberNow(key()),
+        (member) => {
+          const item = element();
+          if (item === null) return;
+          elements.set(member, item);
+          const leave = reorder.bind(item, { key: member, props: { value: member } });
+          return () => {
+            leave();
+            if (elements.get(member) === item) elements.delete(member);
+          };
+        },
+      ),
     /** The handlers of the handle of an item. */
     handle: (key: Accessor<string>) => ({
       onKeyDown: (event: KeyboardEvent) => {
-        if (reorder.keydown(event, key())) event.stopPropagation();
+        if (reorder.keydown(event, memberNow(key()))) event.stopPropagation();
       },
       onPointerDown: (event: PointerEvent) => {
-        pressedAt = event.clientY;
-        reorder.pointerdown(event, key());
+        const member = memberNow(key());
+        const list = elements.get(member)?.parentElement;
+        press = {
+          pointerId: event.pointerId,
+          y: event.clientY,
+          listTop: list?.getBoundingClientRect().top ?? 0,
+        };
+        reorder.pointerdown(event, member);
       },
     }),
   };

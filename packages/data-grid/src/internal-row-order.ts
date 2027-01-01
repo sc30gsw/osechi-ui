@@ -13,6 +13,13 @@ type RowOrderParts<Data extends RowData> = {
   readonly labels: () => Partial<DataGridLabels> | undefined;
 };
 
+type KeptRow<Data extends RowData> = {
+  readonly element: Element;
+  readonly record: Data;
+  readonly index: number;
+  readonly isStep: boolean;
+};
+
 export type RowOrder<Data extends RowData> = ReturnType<typeof createRowOrder<Data>>;
 
 function placedInOrder<Data extends RowData>(
@@ -31,48 +38,60 @@ function nameOf<Data extends RowData>(row: DataGridRow<Data> | undefined): strin
   return typeof value === "string" || typeof value === "number" ? String(value) : undefined;
 }
 
-export function createRowOrder<Data extends RowData>({
-  store,
-  region,
-  labels,
-}: RowOrderParts<Data>) {
-  const rows = () => store().table.getRowModel().rows;
-  const canMove = () => store().withRowReorder && store().onRowOrderChange !== undefined;
-  let focusedRecord: { readonly record: Data; readonly isHandle: boolean } | undefined;
-  const focusedIn = (table: HTMLElement | undefined): typeof focusedRecord => {
-    const focused = table && deepestFocusIn(table);
-    const id = focused?.closest<HTMLElement>("[data-row-id]")?.dataset["rowId"];
+export function createRowOrder<Data extends RowData>(parts: RowOrderParts<Data>) {
+  const rows = () => parts.store().table.getRowModel().rows;
+  const canMove = () =>
+    parts.store().withRowReorder && parts.store().onRowOrderChange !== undefined;
+  let kept: KeptRow<Data> | undefined;
+  let isStep = false;
+  const focusedRow = (order: readonly string[]): KeptRow<Data> | undefined => {
+    const table = parts.region();
+    const element = table && deepestFocusIn(table);
+    const id = element?.closest<HTMLElement>("[data-row-id]")?.dataset["rowId"];
     const row = rows().find((each) => each.id === id);
-    return row && { record: row.original, isHandle: focused?.matches(rowHandle) === true };
+    if (!element || !row) return undefined;
+    return { element, record: row.original, index: order.indexOf(row.id), isStep };
   };
   const items = createReorderItems({
     keys: () => (canMove() ? rows().map(({ id }) => id) : []),
     onMove: (order) => {
-      focusedRecord = untrack(() => focusedIn(region()));
-      const inOrder = untrack(() => placedInOrder(store().table.getCoreRowModel().rows, order));
-      store().onRowOrderChange?.(inOrder.map(({ original }) => original));
+      kept = untrack(() => focusedRow(order));
+      const inOrder = untrack(() =>
+        placedInOrder(parts.store().table.getCoreRowModel().rows, order),
+      );
+      parts.store().onRowOrderChange?.(inOrder.map(({ original }) => original));
     },
     label: (key) => untrack(() => nameOf(rows().find(({ id }) => id === key))),
-    message: () => labels()?.rowMoved,
+    message: () => parts.labels()?.rowMoved,
   });
   createEffect(rows, (now) => {
-    const focused = focusedRecord;
-    focusedRecord = undefined;
-    const row = focused && now.find(({ original }) => original === focused.record);
+    const before = kept;
+    kept = undefined;
+    const table = parts.region();
+    if (!before || !table) return;
+    const focused = deepestFocusIn(table);
+    const isLost = table.ownerDocument.activeElement === table.ownerDocument.body;
+    if (focused !== before.element && !isLost) return;
+    const row =
+      now.find(({ original }) => original === before.record) ??
+      (parts.store().table.options.getRowId ? undefined : now[before.index]);
     if (!row) return;
-    const element = region()?.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(row.id)}"]`);
-    const target = focused.isHandle ? element?.querySelector<HTMLElement>(rowHandle) : element;
+    const element = table.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(row.id)}"]`);
+    const isHandle = before.element.matches(rowHandle);
+    const target = isHandle ? element?.querySelector<HTMLElement>(rowHandle) : element;
     target?.focus({ preventScroll: true });
+    if (before.isStep) element?.scrollIntoView({ block: "nearest" });
   });
   return {
     canMove,
     items,
-    /** The rows in the order that the user sees, which a drag changes before the app does. */
-    rows: createMemo(() => placedInOrder(rows(), items.order())),
-    /** Moves a row one place up or down, and keeps the focus on it. */
+    rows: createMemo(() => (canMove() ? placedInOrder(rows(), items.order()) : rows())),
     step: (row: DataGridRow<Data>, by: 1 | -1) => {
       const index = items.order().indexOf(row.id) + by;
-      if (index in items.order()) items.move(row.id, index);
+      if (!(index in items.order())) return;
+      isStep = true;
+      items.move(row.id, index);
+      isStep = false;
     },
   };
 }

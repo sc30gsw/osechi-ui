@@ -1,5 +1,5 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { createEffect, Show } from "solid-js";
+import { Show } from "solid-js";
 import type { RowOrder } from "#/src/internal-row-order.ts";
 import type { RowData } from "#/src/internal-table-core.ts";
 
@@ -21,12 +21,9 @@ function GripIcon(): JSX.Element {
 function MovableRowHandle<Data extends RowData>(props: RowHandleProps<Data>): JSX.Element {
   let element!: HTMLButtonElement;
   const moves = props.order.items.handle(() => props.id);
-  createEffect(
+  props.order.items.join(
     () => props.id,
-    (id) => {
-      const row = element.closest("tr");
-      return row ? props.order.items.join(id, row) : undefined;
-    },
+    () => element.closest("tr"),
   );
   return (
     <button

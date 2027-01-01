@@ -868,7 +868,10 @@ const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
 };
 
 const errorColor = 'tokens["--osechi-color-error"]';
-const statusColors = [errorColor, 'tokens["--osechi-color-teal-8"]'];
+const statusColors = [
+  errorColor,
+  '`var(--osechi-color-success, ${tokens["--osechi-color-teal-8"]})`',
+];
 
 function valuesByCondition(node: ts.Expression | undefined): Readonly<Record<string, string>> {
   if (node === undefined || !ts.isObjectLiteralExpression(node)) return {};
@@ -1219,7 +1222,7 @@ const theDateFieldLine = `outlineColor: {
     [\`\${focusedDatetime}:not(:user-invalid, [data-error])\`]: focusRing.color,
     ":user-invalid": tokens["--osechi-color-error"],
     "[data-error]": tokens["--osechi-color-error"],
-    "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
+    "[data-success]:not(:user-invalid)": \`var(--osechi-color-success, \${tokens["--osechi-color-teal-8"]})\`,
   }, outlineOffset: {
     default: focusRing.overTheLine,
     "@media (forced-colors: active)": focusRing.flush,

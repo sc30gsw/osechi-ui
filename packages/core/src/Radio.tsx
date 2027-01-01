@@ -156,7 +156,7 @@ const own = stylex.create({
   radio: {
     appearance: "none",
     backgroundColor: {
-      default: tokens["--osechi-color-body"],
+      default: `var(--osechi-color-surface-input, ${tokens["--osechi-color-body"]})`,
       ":checked": "var(--radio-fill)",
     },
     borderColor: {

@@ -1,8 +1,9 @@
 import { type JSX, render } from "@solidjs/web";
 import { createMemo, createSignal, Errored, flush, For, Loading, Show } from "solid-js";
 import { afterEach, beforeAll, expect, onTestFinished, test, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { commands, userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { atRest } from "#/tests/moments.ts";
 import { createForm } from "../../form/src/index.ts";
 
 const { Card, DirectionProvider, Portal, Radio } =
@@ -1104,4 +1105,22 @@ test("a read-only control keeps what its ref sets on a page drawn in the browser
     <Radio name="way" value="air" readOnly ref={(input) => (input.checked = true)} />
   ));
   expect(chosenIn(host)).toEqual(["air"]);
+});
+
+test("the dot of a chosen radio grows while the radio is pressed, and that of a disabled one does not", async () => {
+  const host = mounted(() => (
+    <>
+      <Radio id="way" defaultChecked />
+      <Radio id="day" defaultChecked disabled />
+    </>
+  ));
+  const scales: string[] = [];
+  for (const radio of radiosIn(host)) {
+    onTestFinished(() => commands.releasePress());
+    await commands.pressOn(`#${radio.id}`);
+    await atRest();
+    scales.push(getComputedStyle(radio.nextElementSibling as Element).transform);
+    await commands.releasePress();
+  }
+  expect(scales).toEqual(["matrix(1.3333, 0, 0, 1.3333, 0, 0)", "none"]);
 });

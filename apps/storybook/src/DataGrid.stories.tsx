@@ -1,5 +1,6 @@
-import { Badge, Button, Group, Stack } from "@osechi/core";
+import { Badge, Button, Code, Group, Stack } from "@osechi/core";
 import {
+  copyToClipboard,
   createDataGrid,
   createDataGridColumnHelper,
   DataGrid,
@@ -9,6 +10,10 @@ import {
   type DataGridRowSelection,
   type DataGridSize,
   type DataGridSorting,
+  exportToCsv,
+  exportToExcel,
+  exportToPrint,
+  formatCsv,
 } from "@osechi/data-grid";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal, createStore, For, merge } from "solid-js";
@@ -861,5 +866,56 @@ export const SelectsTheRowsOfAPage: Story = {
     await expect(every()).not.toBeChecked();
     await userEvent.click(canvas.getByRole("button", { name: "Previous" }));
     await expect(every()).toBeChecked();
+  },
+};
+
+export const ExportsRows: Story = {
+  render: (args) => {
+    const store = createDataGrid<Person>({
+      data: people,
+      columns,
+      withRowSelection: true,
+      tableOptions: { defaultColumn: { enableSorting: true } },
+    });
+    const [onlySelected, setOnlySelected] = createSignal(false);
+    const rows = () => (onlySelected() ? "selected" : "all");
+    return (
+      <Stack gap="sm">
+        <Group gap="xs">
+          <Button size="xs" onClick={() => exportToCsv(store.table, { rows: rows() })}>
+            CSV
+          </Button>
+          <Button size="xs" onClick={() => exportToExcel(store.table, { rows: rows() })}>
+            Excel
+          </Button>
+          <Button size="xs" onClick={() => exportToPrint(store.table, { rows: rows() })}>
+            Print
+          </Button>
+          <Button size="xs" onClick={() => copyToClipboard(store.table, { rows: rows() })}>
+            Copy
+          </Button>
+          <Button
+            size="xs"
+            variant="default"
+            aria-pressed={onlySelected() ? "true" : "false"}
+            onClick={() => setOnlySelected((only) => !only)}
+          >
+            Only the selected rows
+          </Button>
+        </Group>
+        <DataGrid<Person> {...(args as DataGridProps<Person>)} store={store} />
+        <Code block aria-label="The text that goes out">
+          {formatCsv(store.table, { rows: rows() })}
+        </Code>
+      </Stack>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const written = () => canvasElement.querySelector("pre")?.textContent;
+    await expect(written()?.split("\n")).toHaveLength(6);
+    await userEvent.click(canvas.getByRole("button", { name: "Balance" }));
+    await userEvent.click(canvas.getAllByRole("checkbox", { name: "Select row" })[0] as Element);
+    await userEvent.click(canvas.getByRole("button", { name: "Only the selected rows" }));
+    await expect(written()).toBe("Name,Role,City,Balance\nChidi Okafor,Engineer,Lagos,15300");
   },
 };

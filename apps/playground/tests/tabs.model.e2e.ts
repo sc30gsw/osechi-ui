@@ -1,14 +1,13 @@
 import { afterEach, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { checkedGraph } from "../../../scripts/formal/tlc.ts";
 import { consoleProblemsSinceLastAsked } from "#/tests/support/opening.ts";
 import { manuallyOpenedTest as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { replayGraph } from "#/tests/support/graph-replay.ts";
 import {
+  controlledGraph,
   controlledReplays,
-  controlledTabsModel,
-  rovingListModel,
+  rovingGraph,
   rovingReplay,
 } from "#/tests/support/tabs-replay.ts";
 import { tabsSetups } from "#/tests/support/tabs.ts";
@@ -22,14 +21,14 @@ afterEach(() => {
   ).toEqual([]);
 });
 
-const rovingGraph = await checkedGraph(rovingListModel);
-const controlledGraph = await checkedGraph(controlledTabsModel);
+const roving = await rovingGraph();
+const controlled = await controlledGraph();
 
 describe(
   "the models of Tabs, replayed on the playground",
   { tags: ["rule:drive-generated-check-replay", "rule:restated-model-tied"] },
   () => {
-    for (const setup of tabsSetups) replayGraph(rovingReplay(rovingGraph, setup), test);
-    for (const replay of controlledReplays(controlledGraph, "user")) replayGraph(replay, test);
+    for (const setup of tabsSetups) replayGraph(rovingReplay(roving, setup), test);
+    for (const replay of controlledReplays(controlled, "user")) replayGraph(replay, test);
   },
 );

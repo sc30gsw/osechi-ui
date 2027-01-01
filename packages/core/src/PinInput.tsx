@@ -199,7 +199,12 @@ export function PinInput(rawProps: PinInputProps) {
   const cells = () => board().cells();
   const count = createMemo(() => cells().length);
   const { adopt, eventsOf, isOff, enter } = createPinCells(props, board);
-  const tellAgent = agentRef("code", { code: () => board().code(), isOff, enter });
+  const tellAgent = agentRef("entry", {
+    component: "pin-input",
+    value: () => board().code(),
+    isOff,
+    enter,
+  });
   return (
     <div
       {...root}

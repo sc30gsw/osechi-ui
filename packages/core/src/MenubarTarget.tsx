@@ -63,7 +63,7 @@ const styles = stylex.create({
     minWidth: { default: null, [finger]: "2.75rem" },
     opacity: { default: null, "[data-disabled]": statuses.disabledOpacity },
     outlineColor: focusRing.color,
-    outlineOffset: focusRing.inside,
+    outlineOffset: { default: focusRing.inside, [isPressed]: focusRing.flush },
     outlineStyle: { default: "none", ":focus-visible": "solid" },
     outlineWidth: focusRing.width,
     paddingBlock: "0.375rem",

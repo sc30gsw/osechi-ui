@@ -455,3 +455,68 @@ export const RightSectionVisibleStroke: Story = {
   ...pointerEventsOf("right", "visibleStroke", name),
   play: pointerEventsOf("right", "visibleStroke", name).play,
 };
+
+export const BottomSectionMozInitial: Story = {
+  ...pointerEventsOf("bottom", "-moz-initial", name),
+  play: pointerEventsOf("bottom", "-moz-initial", name).play,
+};
+export const BottomSectionAll: Story = {
+  ...pointerEventsOf("bottom", "all", name),
+  play: pointerEventsOf("bottom", "all", name).play,
+};
+export const BottomSectionAuto: Story = {
+  ...pointerEventsOf("bottom", "auto", name),
+  play: pointerEventsOf("bottom", "auto", name).play,
+};
+export const BottomSectionFill: Story = {
+  ...pointerEventsOf("bottom", "fill", name),
+  play: pointerEventsOf("bottom", "fill", name).play,
+};
+export const BottomSectionInherit: Story = {
+  ...pointerEventsOf("bottom", "inherit", name),
+  play: pointerEventsOf("bottom", "inherit", name).play,
+};
+export const BottomSectionInitial: Story = {
+  ...pointerEventsOf("bottom", "initial", name),
+  play: pointerEventsOf("bottom", "initial", name).play,
+};
+export const BottomSectionNone: Story = {
+  ...pointerEventsOf("bottom", "none", name),
+  play: pointerEventsOf("bottom", "none", name).play,
+};
+export const BottomSectionPainted: Story = {
+  ...pointerEventsOf("bottom", "painted", name),
+  play: pointerEventsOf("bottom", "painted", name).play,
+};
+export const BottomSectionRevert: Story = {
+  ...pointerEventsOf("bottom", "revert", name),
+  play: pointerEventsOf("bottom", "revert", name).play,
+};
+export const BottomSectionRevertLayer: Story = {
+  ...pointerEventsOf("bottom", "revert-layer", name),
+  play: pointerEventsOf("bottom", "revert-layer", name).play,
+};
+export const BottomSectionStroke: Story = {
+  ...pointerEventsOf("bottom", "stroke", name),
+  play: pointerEventsOf("bottom", "stroke", name).play,
+};
+export const BottomSectionUnset: Story = {
+  ...pointerEventsOf("bottom", "unset", name),
+  play: pointerEventsOf("bottom", "unset", name).play,
+};
+export const BottomSectionVisible: Story = {
+  ...pointerEventsOf("bottom", "visible", name),
+  play: pointerEventsOf("bottom", "visible", name).play,
+};
+export const BottomSectionVisibleFill: Story = {
+  ...pointerEventsOf("bottom", "visibleFill", name),
+  play: pointerEventsOf("bottom", "visibleFill", name).play,
+};
+export const BottomSectionVisiblePainted: Story = {
+  ...pointerEventsOf("bottom", "visiblePainted", name),
+  play: pointerEventsOf("bottom", "visiblePainted", name).play,
+};
+export const BottomSectionVisibleStroke: Story = {
+  ...pointerEventsOf("bottom", "visibleStroke", name),
+  play: pointerEventsOf("bottom", "visibleStroke", name).play,
+};

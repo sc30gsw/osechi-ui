@@ -24,6 +24,7 @@ import {
   type TlaValue,
   varsMatch,
 } from "../../../../scripts/formal/tla-value.ts";
+import { checkedGraph } from "../../../../scripts/formal/tlc.ts";
 import { repositoryRoot } from "../../../../scripts/repository-root.ts";
 import { expectReadToEqual } from "#/tests/support/late-read.ts";
 import { pressKey } from "#/tests/support/press-key.ts";
@@ -44,11 +45,12 @@ import {
   tabNamed,
   tabNamesOf,
   type TabsSetup,
+  tabsSetups,
   valueOf,
 } from "#/tests/support/tabs.ts";
 
-export const rovingListModel = "formal/tabs/RovingList.tla.ts";
-export const controlledTabsModel = "formal/tabs/ControlledTabs.tla.ts";
+const rovingListModel = "formal/tabs/RovingList.tla.ts";
+const controlledTabsModel = "formal/tabs/ControlledTabs.tla.ts";
 const appHearsTheRequest = "appHearsTheRequest";
 const agentSets = "agentSets";
 const headless = `/@fs${realpathSync(join(repositoryRoot, "packages/core/dist/headless.js"))}`;
@@ -56,6 +58,15 @@ const headless = `/@fs${realpathSync(join(repositoryRoot, "packages/core/dist/he
 const heldValueWarning = new RegExp(
   '^warning: \\[ui-sdk\\] tabs#\\S+: asked for `value` "\\w+" .*and `value` stayed "\\w+"\\.',
 );
+
+export function rovingGraph(): Promise<StateGraph> {
+  return checkedGraph(rovingListModel, { from: tabsSetups.map(rovingStartOf) });
+}
+
+export function controlledGraph(): Promise<StateGraph> {
+  const setups = [controlled, held].map(controlledSetupOf);
+  return checkedGraph(controlledTabsModel, { from: setups.map(controlledStartOf) });
+}
 
 type Seen = { selected: number | null; focused: number | null; inPanel?: boolean };
 type Asked = { value: number | null; focused: number | null };

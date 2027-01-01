@@ -17,13 +17,14 @@ import {
   type SegmentedControlValue,
   segmentOf,
 } from "#/src/segmented-control-item.ts";
-import { createPanelDuration } from "#/src/panel-duration.ts";
+import { createPanelDuration, writtenDuration } from "#/src/panel-duration.ts";
 import { SegmentedControlSegment } from "#/src/segmented-control-segment.tsx";
 import { segmentedControlVariables } from "#/src/SegmentedControl.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 type SegmentedControlSize = "xs" | "sm" | "md" | "lg" | "xl";
 
@@ -247,6 +248,19 @@ const defaults = defaultsOf<SegmentedControlProps>(segmentedControlVariables)({
   withItemsBorders: true,
 });
 
+const rootVariables = rootVariablesOf(segmentedControlVariables, defaults, {
+  variables: {
+    "sc-radius": "radius",
+    "sc-shadow": ({ color }: Pick<SegmentedControlProps, "color">) =>
+      color === undefined ? undefined : "none",
+    "sc-transition-duration": ({
+      transitionDuration,
+    }: Pick<SegmentedControlProps, "transitionDuration">) => writtenDuration(transitionDuration),
+    "sc-transition-timing-function": "transitionTimingFunction",
+  },
+  color: { filled: { color: "--sc-color", text: "--sc-label-color" } },
+});
+
 export function SegmentedControl<Value extends SegmentedControlValue = string>(
   rawProps: SegmentedControlProps<Value>,
 ) {
@@ -276,10 +290,8 @@ export function SegmentedControl<Value extends SegmentedControlValue = string>(
       "withItemsBorders",
     ],
     variables: {
-      "sc-radius": "radius",
-      "sc-shadow": ({ color }) => (color === undefined ? undefined : "none"),
+      ...rootVariables.variables,
       "sc-transition-duration": ({ transitionDuration }) => duration(transitionDuration),
-      "sc-transition-timing-function": "transitionTimingFunction",
     },
     mod: () => [
       sizeMod(props.size),
@@ -291,7 +303,7 @@ export function SegmentedControl<Value extends SegmentedControlValue = string>(
         withItemsBorders: props.withItemsBorders,
       },
     ],
-    color: { filled: { color: "--sc-color", text: "--sc-label-color" } },
+    color: rootVariables.color,
   });
   const indicator = part("indicator", () => ({ style: control.indicator.style() }));
   const isSeparated = (index: number) => {
@@ -340,5 +352,6 @@ SegmentedControl.classes = {
   label: stableClass("SegmentedControl", "label"),
   innerLabel: stableClass("SegmentedControl", "innerLabel"),
 };
+SegmentedControl.varsResolver = varsResolverOf(segmentedControlVariables, defaults, rootVariables);
 SegmentedControl.extend = extend<SegmentedControlProps>;
 SegmentedControl.withProps = withProps(SegmentedControl);

@@ -18,6 +18,7 @@ import { edgeRatio } from "#/src/tilt-edges.ts";
 import { tiltVariables } from "#/src/Tilt.variables.ts";
 import { TiltLayer } from "#/src/TiltLayer.tsx";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
@@ -95,6 +96,19 @@ const defaults = defaultsOf<TiltProps>(tiltVariables)({
   transitionDuration: 150,
 });
 
+const followsThePointer = () => undefined;
+
+const rootVariables = rootVariablesOf(tiltVariables, defaults, {
+  variables: {
+    "tilt-duration": followsThePointer,
+    "tilt-max-rotate": "maxRotate",
+    "tilt-perspective": "perspective",
+    "tilt-radius": "radius",
+    "tilt-x": followsThePointer,
+    "tilt-y": followsThePointer,
+  },
+});
+
 export function Tilt(rawProps: TiltProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -119,10 +133,8 @@ export function Tilt(rawProps: TiltProps) {
       "withGlare",
     ],
     variables: {
+      ...rootVariables.variables,
       "tilt-duration": () => `${duration()}ms`,
-      "tilt-max-rotate": "maxRotate",
-      "tilt-perspective": "perspective",
-      "tilt-radius": "radius",
       "tilt-x": () => x(),
       "tilt-y": () => y(),
     },
@@ -150,5 +162,6 @@ Tilt.classes = {
   glare: stableClass("Tilt", "glare"),
   layer: stableClass("Tilt", "layer"),
 };
+Tilt.varsResolver = varsResolverOf(tiltVariables, defaults, rootVariables);
 Tilt.extend = extend<TiltProps>;
 Tilt.withProps = withProps(Tilt);

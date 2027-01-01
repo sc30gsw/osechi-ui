@@ -166,11 +166,25 @@ const withAResolver = Object.entries(fixtures).filter(([name]) =>
   Object.hasOwn(Object(Reflect.get(library, name)), "varsResolver"),
 );
 
+function drawnInItsParent(name: string, props: object): JSX.Element {
+  const part = (library as Record<string, unknown>)[name] as WithResolver;
+  const { props: needed, carrier, carrierProps } = fixtures[name as keyof typeof fixtures];
+  const draw = () => createComponent(part, { ...needed, ...props });
+  return carrier === undefined
+    ? draw()
+    : createComponent(Reflect.get(library, carrier) as WithResolver, {
+        ...carrierProps,
+        get children() {
+          return draw();
+        },
+      });
+}
+
 const isAColor = (value: string) => CSS.supports("color", value) || isALine(value);
 
 test.runIf("computedStyleMap" in document.body).each(withAResolver)(
   "the varsResolver of %s leaves out no colour that its root writes: with the ones for red, a blue one is red",
-  (name, { props: needed }) => {
+  (name) => {
     const part = (library as Record<string, unknown>)[name] as WithResolver;
     const host = document.createElement("div");
     inAGroupWithWideBorders(host);
@@ -182,10 +196,9 @@ test.runIf("computedStyleMap" in document.body).each(withAResolver)(
         <library.OsechiProvider>
           {variants.map((variant) => (
             <>
-              <div data-case>{createComponent(part, { ...needed, color: "red", variant })}</div>
+              <div data-case>{drawnInItsParent(name, { color: "red", variant })}</div>
               <div data-case>
-                {createComponent(part, {
-                  ...needed,
+                {drawnInItsParent(name, {
                   color: "#123456",
                   variant,
                   vars: () => ({ root: inRed(variant) }),

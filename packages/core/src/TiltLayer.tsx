@@ -11,6 +11,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import { useTilt } from "#/src/tilt-context.ts";
 import { tiltLayerVariables } from "#/src/TiltLayer.variables.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
@@ -41,16 +42,21 @@ export type TiltLayerProps = ElementProps<
 
 const defaults = defaultsOf<TiltLayerProps>(tiltLayerVariables)({ depth: 1, shift: 20 });
 
+const rootVariables = rootVariablesOf(tiltLayerVariables, defaults, {
+  variables: { "tilt-layer-shift": ({ depth, shift }) => `${depth * shift}px` },
+});
+
 export function TiltLayer(rawProps: TiltLayerProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(tiltLayerVariables, styles, props, {
     keep: ["depth", "shift"],
-    variables: { "tilt-layer-shift": () => `${props.depth * props.shift}px` },
+    ...rootVariables,
     carried: useTilt("Tilt.Layer")({ root: "layer" }),
   });
   return <div {...root} />;
 }
 
 TiltLayer.classes = { root: stableClass("TiltLayer", "root") };
+TiltLayer.varsResolver = varsResolverOf(tiltLayerVariables, defaults, rootVariables);
 TiltLayer.extend = extend<TiltLayerProps>;
 TiltLayer.withProps = withProps(TiltLayer);

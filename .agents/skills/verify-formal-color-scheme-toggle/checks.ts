@@ -15,6 +15,7 @@ const spreads =
   "a press spreads the new scheme from the middle of the button for as long as transitionDuration says";
 const heldAndLetGoBeside =
   "a press that is held until the circle has ended and let go beside the button changes nothing";
+const atRestAgain = "once the circle has ended, a press on the button captures no pointer";
 const secondCircle = "a click counts while a second circle grows that replaced the first";
 const draggedOn =
   "a drag that starts beside the button and ends on it while the circle grows changes nothing";
@@ -113,7 +114,7 @@ export default skillChecks({
           with: "",
         },
       ],
-      steps: [pageRun(replay, everyStep)],
+      steps: [pageRun(page, atRestAgain)],
     },
     {
       name: "a circle that a newer one replaced ends the newer one",

@@ -181,6 +181,21 @@ test("a click of the right button of the mouse on the picture over the button is
   expect(capture).not.toHaveBeenCalled();
 });
 
+test("once the circle has ended, a press on the button captures no pointer", async () => {
+  const { button } = mounted(() => (
+    <ColorSchemeToggle aria-label={buttonName} transitionDuration={aWhile} />
+  ));
+  const captured = vi.fn();
+  button.addEventListener("gotpointercapture", captured);
+  await userEvent.click(button);
+  await circleGrows();
+  await pageIsStill();
+  const at = inTheMiddleOf(button);
+  await commands.holdPointerAt(at);
+  await commands.releasePointerAt({ x: at.x + 1, y: at.y });
+  expect(captured).not.toHaveBeenCalled();
+});
+
 test("a click while the circle grows on something that lies over the button changes nothing", async () => {
   const { button, scheme } = mounted(() => (
     <>

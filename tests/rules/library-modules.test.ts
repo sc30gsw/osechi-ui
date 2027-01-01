@@ -257,6 +257,7 @@ test(
 
 const keyboardPatternTest = "packages/core/tests/keyboard-patterns.browser.test.tsx";
 const withoutAKeyboardPattern = {
+  "packages/animated/src/StatusIcon.tsx": "a progress bar takes no focus",
   "packages/carousel/src/Carousel.tsx":
     "its indicators are tabs whose slides have the role group, and the tabs pattern wants a tabpanel",
   "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",

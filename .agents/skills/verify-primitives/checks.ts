@@ -250,7 +250,7 @@ export default skillChecks({
     {
       name: "watchSize reads layout as it goes live",
       why: "A public primitive must not read layout synchronously when it is attached.",
-      edits: [{ file: "packages/primitives/src/create-resize-observer.ts", replace: "  if (view === null || !watchesBox(element, box)) return () => undefined;\n", with: "  if (view === null || !watchesBox(element, box)) return () => undefined;\n  if (isVertical(element)) return () => undefined;\n" }],
+      edits: [{ file: "packages/primitives/src/create-resize-observer.ts", replace: "  if (!watchesBox(view, box)) return () => undefined;\n", with: "  if (!watchesBox(view, box)) return () => undefined;\n  if (isVertical(element)) return () => undefined;\n" }],
       steps: [{ run: { tool: "vitest", files: [conventionsFile] }, expect: { fail: [{ file: conventionsFile, test: "what a public function runs as it goes" }] } }],
     },
     {

@@ -177,3 +177,131 @@ test("an element that is kept and toggled comes back as it was, and one that a t
     expect(host.querySelector("a")).toBe(kept);
   }
 });
+
+const withinATurn = () => new Promise((done) => setTimeout(done));
+
+async function collapsed(children: () => JSX.Element, width = 60) {
+  const host = mounted(() => (
+    <div style={{ width: `${width}px` }}>
+      <Breadcrumbs collapse menuProps={{ transitionProps: { duration: 0 } }}>
+        {children()}
+      </Breadcrumbs>
+    </div>
+  ));
+  const opener = () =>
+    host.querySelector<HTMLButtonElement>('[aria-label="Show collapsed breadcrumbs"]');
+  const items = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  await expect.poll(opener).not.toBeNull();
+  opener()?.click();
+  await expect.poll(() => items().length).toBeGreaterThan(0);
+  return { host, items };
+}
+
+test("a press on an item of the menu presses its link once, with the app's handler and its preventDefault, and closes the menu", async () => {
+  const presses: { readonly current: EventTarget | null; readonly x: number }[] = [];
+  const before = location.hash;
+  const { host, items } = await collapsed(() => (
+    <>
+      <Link
+        href="#pressed"
+        onClick={(event) => {
+          event.preventDefault();
+          presses.push({ current: event.currentTarget, x: event.clientX });
+        }}
+      >
+        Home
+      </Link>
+      <span>The page that is shown now</span>
+    </>
+  ));
+  const home = items().find(({ textContent }) => textContent === "Home");
+  expect(home?.getAttribute("href")).toBe("#pressed");
+  home?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: 7 }));
+  await withinATurn();
+  expect(presses).toEqual([{ current: host.querySelector('a[href="#pressed"]'), x: 7 }]);
+  expect(location.hash).toBe(before);
+  await expect.poll(() => items().length).toBe(0);
+});
+
+test("a press with a modifier key on an item that is a link is left to the browser, which opens the address elsewhere", async () => {
+  let presses = 0;
+  const { items } = await collapsed(() => (
+    <>
+      <Link href="#elsewhere" onClick={() => (presses += 1)}>
+        Home
+      </Link>
+      <span>The page that is shown now</span>
+    </>
+  ));
+  const event = new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true });
+  const stop = (given: Event) => {
+    expect(given.defaultPrevented).toBe(false);
+    given.preventDefault();
+  };
+  window.addEventListener("click", stop, { once: true });
+  items()
+    .find(({ textContent }) => textContent === "Home")
+    ?.dispatchEvent(event);
+  await withinATurn();
+  expect(presses).toBe(0);
+});
+
+test("the menu holds a link by what it is: its address and name, a link inside a text, each of several links, a disabled button, and a text that is no link", async () => {
+  const { items } = await collapsed(
+    () => (
+      <>
+        <Link href="/home" target="_blank" rel="noopener" aria-label="Start">
+          <svg id="home-icon" width="16" height="16" />
+        </Link>
+        <span>
+          Year <a href="/2026">2026</a>
+        </span>
+        <span>
+          <a href="/a">A</a> or <a href="/b">B</a>
+        </span>
+        <button type="button" disabled>
+          Locked
+        </button>
+        <span>A text</span>
+      </>
+    ),
+    30,
+  );
+  const read = items().map((item) => [
+    item.localName,
+    item.getAttribute("href"),
+    item.ariaLabel ?? item.textContent,
+    item.ariaDisabled,
+  ]);
+  expect(read).toEqual([
+    ["div", null, "A text", "true"],
+    ["button", null, "Locked", "true"],
+    ["a", "/a", "A", null],
+    ["a", "/b", "B", null],
+    ["a", "/2026", "Year 2026", null],
+    ["a", "/home", "Start", null],
+  ]);
+  const start = items().at(-1);
+  expect([start?.getAttribute("target"), start?.getAttribute("rel")]).toEqual([
+    "_blank",
+    "noopener",
+  ]);
+  expect(start?.querySelector("svg")).not.toBeNull();
+  expect(document.querySelectorAll("#home-icon")).toHaveLength(1);
+});
+
+test("a menu that stays mounted shows a link's new name the next time it opens", async () => {
+  const [name, setName] = createSignal("Home");
+  const host = mounted(() => (
+    <div style={{ width: "30px" }}>
+      <Breadcrumbs collapse menuProps={{ keepMounted: true, transitionProps: { duration: 0 } }}>
+        <a href="#home">{name()}</a>
+      </Breadcrumbs>
+    </div>
+  ));
+  await expect.poll(() => host.querySelector("button")).not.toBeNull();
+  setName("Start");
+  flush();
+  host.querySelector("button")?.click();
+  await expect.poll(() => document.querySelector('[role="menuitem"]')?.textContent).toBe("Start");
+});

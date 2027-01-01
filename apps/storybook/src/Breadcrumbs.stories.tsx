@@ -1,7 +1,8 @@
 import { Breadcrumbs, Button, Link, Text } from "@osechi/core";
 import { createSignal, For } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
+import { everyValueOf } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -70,6 +71,74 @@ export const OnAPhone: Story = {
     const links = canvas.getAllByRole("link").map((link) => link.getBoundingClientRect());
     await expect(Math.max(...links.map(({ right }) => right))).toBeLessThanOrEqual(box.right);
     await expect(new Set(links.map(({ top }) => top)).size).toBeGreaterThan(1);
+  },
+};
+
+const longPath: Story["render"] = (args) => (
+  <div style={{ width: "20rem", "max-width": "100%" }}>
+    <Breadcrumbs {...args}>
+      <Link href="#workspace">Workspace</Link>
+      <Link href="#projects">Projects</Link>
+      <Link href="#design-system">Design system</Link>
+      <Link href="#components">Components</Link>
+      <Text span inherit aria-current="page">
+        Breadcrumbs
+      </Text>
+    </Breadcrumbs>
+  </div>
+);
+
+const opener = { name: "Show collapsed breadcrumbs" } as const;
+
+export const Collapsed: Story = {
+  args: { collapse: true },
+  render: longPath,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const nav = canvas.getByRole("navigation");
+    await expect(await canvas.findByRole("button", opener)).toBeVisible();
+    await expect(nav.scrollWidth).toBe(nav.clientWidth);
+    await userEvent.click(canvas.getByRole("button", opener));
+    const menu = within(canvasElement.ownerDocument.body);
+    const items = await menu.findAllByRole("menuitem");
+    await expect(items.map((item) => item.textContent)).toEqual([
+      "Design system",
+      "Projects",
+      "Workspace",
+    ]);
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+const everyCollapseFrom = everyValueOf(meta, "collapseFrom", {
+  args: { collapse: true },
+  within: { width: "8rem" },
+  observe: {
+    name: "what stands first and last in the path",
+    of: (container) => {
+      const drawn = [...container.querySelectorAll("[data-breadcrumb], button")]
+        .filter((each) => each.getClientRects().length > 0)
+        .map((each) => (each.localName === "button" ? "the button" : each.textContent));
+      return [[drawn.at(0) ?? "none", drawn.at(-1) ?? "none"]];
+    },
+  },
+});
+
+export const EveryCollapseFrom: Story = { ...everyCollapseFrom, play: everyCollapseFrom.play };
+
+export const CollapsedWithAFewestNumber: Story = {
+  args: { collapse: true, minVisibleItems: 3 },
+  render: longPath,
+};
+
+export const CollapsedWithItsOwnButton: Story = {
+  args: {
+    collapse: true,
+    overflowButtonProps: { variant: "light", "aria-label": "More folders" },
+    menuProps: { withArrow: true },
+  },
+  render: longPath,
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("button", { name: "More folders" })).toBeVisible();
   },
 };
 

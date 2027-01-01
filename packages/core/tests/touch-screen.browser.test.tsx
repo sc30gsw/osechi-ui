@@ -157,6 +157,26 @@ test("on a touch screen, each link of a wrapped path is at least 44 pixels high 
   expect(Math.min(...targets.map(({ width }) => width))).toBeGreaterThanOrEqual(24);
 });
 
+test("on a touch screen, the links and the button of a collapsed path are at least 44 pixels high, and the button is as wide", async () => {
+  const host = mounted(() => (
+    <div style={{ width: "150px" }}>
+      <Breadcrumbs collapse>
+        <Link href="#path">Workspace</Link>
+        <Link href="#path">Projects</Link>
+        <Link href="#path">Data</Link>
+      </Breadcrumbs>
+    </div>
+  ));
+  await expect.poll(() => host.querySelector("button")).not.toBeNull();
+  const shown = "button, [style*='display: flex'] > [data-breadcrumb] > a";
+  const targets = await commands.targetsOnATouchScreen(pageOf(host.innerHTML), shown);
+
+  expect(targets.length).toBeGreaterThan(1);
+  expect(targets.map(({ isReached }) => isReached)).toEqual(targets.map(() => true));
+  expect(Math.min(...targets.map(({ height }) => height))).toBeGreaterThanOrEqual(44);
+  expect(targets[0].width).toBeGreaterThanOrEqual(44);
+});
+
 test("on a touch screen, the least size of a link in a path follows the theme's scale once", async () => {
   const host = mounted(() => (
     <Breadcrumbs>

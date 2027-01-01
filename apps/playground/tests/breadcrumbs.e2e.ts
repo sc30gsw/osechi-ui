@@ -139,4 +139,75 @@ describe("Breadcrumbs in a freshly hydrated page", () => {
     );
     expect(await drawnIn(shortPath)).toEqual(["Home", ">", "", ">", "2026"]);
   });
+
+  test("a long path keeps to one line: the links that do not fit go into a menu, an item of it presses its link, and the settings choose which links stay", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "breadcrumbs", component);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, "breadcrumbs");
+    const path = section.getByRole("navigation", { name: "Long path", exact: true });
+    const opener = path.getByRole("button", { name: "Show the hidden levels", exact: true });
+    const button = (name: string) => section.getByRole("button", { name, exact: true });
+    const menu = path.getByRole("menu");
+    const visible = () =>
+      path.evaluate((root) =>
+        [...root.querySelectorAll("[data-breadcrumb], button:not([role])")]
+          .filter((each) => each.getClientRects().length > 0)
+          .map((each) => (each.localName === "button" ? "..." : each.textContent)),
+      );
+    const all = ["Workspace", "Projects", "Design system", "Components", "Breadcrumbs"];
+
+    const collapsed = { image: "collapsed", parts: [path, button("Collapsed")] };
+    await caption(
+      browser,
+      component,
+      "Collapsed を入れる前：長い道のりが折り返している。",
+      collapsed,
+    );
+    expect(await visible()).toEqual(all);
+    await button("Collapsed").click();
+    await expect.poll(visible).toEqual(["...", "Components", "Breadcrumbs"]);
+    await caption(
+      browser,
+      component,
+      "Collapsed を入れた後：1 行に収まり、入らないリンクの代わりに点のボタンが出た。",
+      collapsed,
+    );
+
+    const opened = { image: "collapsed-menu", parts: [opener] };
+    await caption(browser, component, "点のボタンを押す前：メニューは閉じている。", opened);
+    await opener.click();
+    await expect
+      .poll(() => menu.getByRole("menuitem").allTextContents())
+      .toEqual(["Design system", "Projects", "Workspace"]);
+    await caption(
+      browser,
+      component,
+      "点のボタンを押した後：入らなかったリンクが、今のページに近い順に並んだ。",
+      { image: "collapsed-menu", parts: [opener, menu] },
+    );
+    await menu.getByRole("menuitem", { name: "Projects", exact: true }).click();
+    await expect.poll(() => section.locator("output").textContent()).toBe("Projects");
+    await expect.poll(() => menu.count()).toBe(0);
+
+    const fromEnd = { image: "collapsed-from-the-end", parts: [path, button("From the end")] };
+    await caption(
+      browser,
+      component,
+      "From the end を入れる前：道のりの始めのほうが隠れる。",
+      fromEnd,
+    );
+    await button("From the end").click();
+    await expect.poll(visible).toEqual(["Workspace", "Projects", "..."]);
+    await caption(browser, component, "From the end を入れた後：終わりのほうが隠れる。", fromEnd);
+    await button("From the end").click();
+
+    const stay = { image: "collapsed-more-stay", parts: [path, button("More stay")] };
+    await caption(browser, component, "More stay を入れる前：入る 2 つだけが残る。", stay);
+    await button("More stay").click();
+    await expect.poll(visible).toEqual(["...", "Design system", "Components", "Breadcrumbs"]);
+    await caption(browser, component, "More stay を入れた後：入らなくても 3 つが残る。", stay);
+  });
 });

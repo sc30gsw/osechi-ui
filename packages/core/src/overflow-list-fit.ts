@@ -13,6 +13,8 @@ export type FitRules = {
 
 const tolerance = 0.01;
 
+export const wholeItems = (count: number | undefined) => Math.max(0, Math.floor(count ?? 0) || 0);
+
 export function rowsOf(widths: readonly number[], available: number, gap: number): number {
   let rows = 0;
   let used = Number.POSITIVE_INFINITY;

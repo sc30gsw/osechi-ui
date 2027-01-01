@@ -1,11 +1,19 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, painted, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, computed, fixture, painted, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { Children, FunctionSpec, Props, Reference, Rendered } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
 
 const reference = {
-  props: ["separator", "separatorMargin"],
+  props: [
+    "separator",
+    "separatorMargin",
+    "collapse",
+    "collapseFrom",
+    "minVisibleItems",
+    "overflowButtonProps",
+    "menuProps",
+  ],
   parts: ["root", "breadcrumb", "separator"],
   variables: ["--bc-separator-margin"],
   exports: ["BreadcrumbsEllipsis"],
@@ -45,6 +53,41 @@ const both = (length: string) => [
 ];
 
 const spacings = { xs: "8px", sm: "12px", md: "16px", lg: "20px", xl: "32px" } as const;
+
+const levels = ["One", "Two", "Three", "Four", "Five"] as const;
+
+const wideLinks = () =>
+  levels.map((level) => unbuilt("Link", { href: `#${level}`, w: 60, mih: 0 }, level));
+
+const collapsing = (props: Props = {}, children: Children = wideLinks()) =>
+  breadcrumbs({ collapse: true, w: 200, ...props }, children);
+
+const isDrawn = (element: Element) => element.getClientRects().length > 0;
+
+const openerIn = (root: HTMLElement) => root.querySelector<HTMLButtonElement>("button");
+
+const inThePath = ({ root, classOf }: Pick<Rendered, "root" | "classOf">) => {
+  const separator = classOf({ part: "separator" });
+  const breadcrumb = classOf({ part: "breadcrumb" });
+  return [...root.querySelectorAll(`.${separator}, .${breadcrumb}, button`)]
+    .filter(isDrawn)
+    .map((each) => {
+      if (each.localName === "button") return "...";
+      return each.classList.contains(separator) ? ">" : each.textContent;
+    });
+};
+
+const pathBecomes = (rendered: Pick<Rendered, "root" | "classOf">, expected: readonly string[]) =>
+  expect.poll(() => inThePath(rendered)).toEqual(expected);
+
+const menuItems = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+
+const openTheMenu = async ({ root }: Pick<Rendered, "root">) => {
+  await expect.poll(() => openerIn(root)).not.toBeNull();
+  openerIn(root)?.click();
+  await expect.poll(() => menuItems().length).toBeGreaterThan(0);
+  await atRest();
+};
 
 const nothing = [false, true, undefined, null, "", " ", "\n  ", []];
 
@@ -426,6 +469,119 @@ export const breadcrumbsSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "--bc-separator-margin"), "given").toBe("1em");
         update({ separatorMargin: undefined });
         expect(computed(root, "--bc-separator-margin"), "unset").toBe("");
+      },
+      status: "holds",
+    },
+    {
+      id: "Breadcrumbs.collapse.fits",
+      says: "with collapse the path stays on one line, a button stands for the first links that do not fit, and a path with room has none; without it the path wraps",
+      about: "prop collapse",
+      fixture: collapsing(),
+      assert: async (rendered) => {
+        const { root, update } = rendered;
+        await pathBecomes(rendered, ["...", ">", "Four", ">", "Five"]);
+        expect(root.scrollWidth, "nothing stands out").toBe(root.clientWidth);
+        expect(root.clientHeight, "one line").toBe(20);
+        update({ w: 400 });
+        await pathBecomes(rendered, ["One", ">", "Two", ">", "Three", ">", "Four", ">", "Five"]);
+        expect(root.clientHeight, "the height with room").toBe(20);
+        update({ w: 200, collapse: false });
+        expect(openerIn(root), "without collapse").toBeNull();
+        expect(root.clientHeight, "lines without collapse").toBeGreaterThan(40);
+      },
+      status: "holds",
+    },
+    {
+      id: "Breadcrumbs.collapse.path-changes",
+      says: "a path that gets longer or shorter is fitted again",
+      about: "prop collapse",
+      fixture: unbuilt("Breadcrumbs", { collapse: true, w: 130, children: ["Home", "Data"] }),
+      assert: async (rendered) => {
+        await pathBecomes(rendered, ["Home", ">", "Data"]);
+        rendered.update({ children: ["Home", "Library", "Design system", "Data"] });
+        await pathBecomes(rendered, ["...", ">", "Data"]);
+        rendered.update({ children: ["Home"] });
+        await pathBecomes(rendered, ["Home"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "Breadcrumbs.collapse-from.end",
+      says: "collapseFrom end puts the last links in the menu, in the order of the path, and its button after the last separator; start puts the first ones there, the nearest one first",
+      about: "prop collapseFrom",
+      fixture: collapsing({ collapseFrom: "end" }),
+      assert: async (rendered) => {
+        await pathBecomes(rendered, ["One", ">", "Two", ">", "..."]);
+        await openTheMenu(rendered);
+        expect(texts(menuItems()), "from the end").toEqual(["Three", "Four", "Five"]);
+        rendered.update({ collapseFrom: "start" });
+        await pathBecomes(rendered, ["...", ">", "Four", ">", "Five"]);
+        if (menuItems().length === 0) await openTheMenu(rendered);
+        expect(texts(menuItems()), "from the start").toEqual(["Three", "Two", "One"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "Breadcrumbs.min-visible-items.stay",
+      says: "minVisibleItems keeps that many breadcrumbs in the path where they do not fit, and without it none has to stay",
+      about: "prop minVisibleItems",
+      fixture: collapsing({ w: 40 }),
+      assert: async (rendered) => {
+        await pathBecomes(rendered, ["..."]);
+        rendered.update({ minVisibleItems: 2 });
+        await pathBecomes(rendered, ["...", ">", "Four", ">", "Five"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "Breadcrumbs.overflow-button.default",
+      says: "the button of the menu is named Show collapsed breadcrumbs, draws three dots and is at least 24 pixels wide and high",
+      about: "prop overflowButtonProps",
+      fixture: collapsing(),
+      assert: async ({ root }) => {
+        await expect.poll(() => openerIn(root)?.ariaLabel).toBe("Show collapsed breadcrumbs");
+        expect(openerIn(root)?.querySelectorAll("circle"), "dots").toHaveLength(3);
+        const { width, height } = openerIn(root)?.getBoundingClientRect() ?? new DOMRect();
+        expect(Math.min(width, height), "the smaller side").toBeGreaterThanOrEqual(24);
+      },
+      status: "holds",
+    },
+    {
+      id: "Breadcrumbs.overflow-button.given",
+      says: "overflowButtonProps go to the button of the menu, and its children replace the dots",
+      about: "prop overflowButtonProps",
+      fixture: collapsing({
+        overflowButtonProps: { "aria-label": "More folders", size: 40, children: "+" },
+      }),
+      assert: async ({ root }) => {
+        await expect.poll(() => openerIn(root)?.ariaLabel).toBe("More folders");
+        expect(openerIn(root)?.textContent, "children").toBe("+");
+        expect(openerIn(root)?.getBoundingClientRect().height, "size").toBe(40);
+      },
+      status: "holds",
+    },
+    {
+      id: "Breadcrumbs.menu-props.given",
+      says: "menuProps go to the Menu, and win over the place the path gives it",
+      about: "prop menuProps",
+      fixture: collapsing({ menuProps: { position: "right-start", defaultOpened: true } }),
+      assert: async () => {
+        await expect.poll(() => menuItems().length, { message: "open" }).toBe(3);
+        expect(
+          menuItems()[0].closest("[data-position]")?.getAttribute("data-position"),
+          "position",
+        ).toBe("right-start");
+      },
+      status: "holds",
+    },
+    {
+      id: "Breadcrumbs.collapse.axe",
+      says: "a collapsed path with its menu open has no accessibility violation",
+      about: "prop collapse",
+      fixture: collapsing(),
+      assert: async (rendered) => {
+        await openTheMenu(rendered);
+        expect(await rendered.axe(), "violations").toEqual([]);
       },
       status: "holds",
     },

@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, createMemo, For, Show, untrack } from "solid-js";
 import { createOverflowFit } from "#/src/create-overflow-fit.ts";
+import { wholeItems } from "#/src/overflow-list-fit.ts";
 import { overflowListVariables } from "#/src/OverflowList.variables.ts";
 import {
   createParts,
@@ -55,8 +56,6 @@ const defaults = defaultsOf<OverflowListProps>(overflowListVariables)({
   collapseFrom: "end",
   maxRows: 1,
 });
-
-const wholeItems = (count: number | undefined) => Math.max(0, Math.floor(count ?? 0) || 0);
 
 const sameEntries = (one: readonly unknown[], other: readonly unknown[]) =>
   one.length === other.length && one.every((entry, index) => Object.is(entry, other[index]));

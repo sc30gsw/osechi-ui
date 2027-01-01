@@ -223,6 +223,7 @@ describe("the check of a pull request", () => {
     async () => {
       const lists = {
         "packages/sample/tests/folders.test.ts": `readdirSync(join(directory, "src"));`,
+        "packages/sample/tests/own-folder.test.ts": `readdirSync(join(import.meta.dirname, "../src"));`,
         "packages/sample/tests/sheets.test.ts": `exports?.["./styles.css"];`,
         "tests/tracked.test.ts":
           "const source = /^packages\\/[\\w-]+\\/src\\/.+\\.tsx?$/;\ntrackedFiles().filter((file) => source.test(file));",
@@ -236,6 +237,7 @@ describe("the check of a pull request", () => {
       const read = await relatedFiles();
       expect(Object.keys(lists).filter((file) => read.includes(file))).toEqual([
         "packages/sample/tests/folders.test.ts",
+        "packages/sample/tests/own-folder.test.ts",
         "packages/sample/tests/sheets.test.ts",
         "tests/tracked.test.ts",
         "tests/glob.test.ts",

@@ -863,9 +863,9 @@ const propEntries: readonly SlideConfirmEntry[] = [
   },
   {
     id: "SlideConfirm.status.done-in-a-group",
-    says: "second in a Button.Group of either orientation the colour of done follows the corners the group gives the button",
+    says: "second in a Button.Group of either orientation the colour of done follows the corners and the border the group gives the button",
     about: "prop status",
-    fixture: fixture("Button.Group", { "aria-label": "Actions" }, [
+    fixture: fixture("Button.Group", { "aria-label": "Actions", borderWidth: 4 }, [
       fixture("Button", {}, "Keep"),
       button({ status: "done" }),
       fixture("Button", {}, "More"),
@@ -878,7 +878,7 @@ const propEntries: readonly SlideConfirmEntry[] = [
         expect(cover.visibility, orientation).toBe("visible");
         expect(cover.borderRadius, orientation).toBe(getComputedStyle(held).borderRadius);
         expect(Number.parseFloat(cover.width), orientation).toBeGreaterThanOrEqual(
-          held.clientWidth,
+          held.offsetWidth,
         );
       }
     },

@@ -362,6 +362,30 @@ const entries: readonly FunctionEntry<typeof reference>[] = [
   },
   {
     ...holds,
+    id: "createAppShellResize.handles.seen",
+    says: "a handle shows a bar before anything hovers over it, across for a bar of the page and upright for a side, in the middle of what is seen of its section",
+    fixture: shell,
+    assert: async (rendered) => {
+      const { handleOf } = await resizing(rendered, { navbar: {}, header: {} });
+      const bar = (name: "navbar" | "header") => {
+        const { width, height, backgroundColor } = getComputedStyle(handleOf(name), "::after");
+        return { size: [width, height], backgroundColor };
+      };
+      expect(bar("navbar").size, "a side").toEqual(["4px", "24px"]);
+      expect(bar("header").size, "a bar of the page").toEqual(["24px", "4px"]);
+      const muted = document.createElement("i");
+      muted.style.color = "var(--osechi-color-muted)";
+      rendered.root.append(muted);
+      expect(bar("navbar").backgroundColor, "its colour").toBe(getComputedStyle(muted).color);
+      muted.remove();
+      const place = () => getComputedStyle(handleOf("navbar"), "::after").position;
+      expect(place(), "in the middle of a side as high as the page").toBe("absolute");
+      rendered.update({ mode: "static" });
+      expect(place(), "in the middle of what is seen of a side that scrolls").toBe("sticky");
+    },
+  },
+  {
+    ...holds,
     id: "createAppShellResize.handles.hidden",
     says: "a handle is there only while its section stands beside the content",
     fixture: shell,

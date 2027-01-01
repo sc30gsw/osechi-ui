@@ -48,6 +48,8 @@ const mouse = "@media (hover: hover)";
 const touch = "@media (pointer: coarse)";
 const primary = "var(--osechi-color-primary-6)";
 const handleSize = "var(--app-shell-resize-handle-size)";
+const barWidth = "0.25rem";
+const barLength = "1.5rem";
 const overTheEdge = `calc(${handleSize} / -2)`;
 const beyondTheHandle = `min(0px, calc((${handleSize} - ${targetSize.minimum}) / 2))`;
 const inPage = '[data-mode="static"]';
@@ -67,6 +69,8 @@ const styles = stylex.create({
     "--app-shell-aside-transform": "none",
     "--app-shell-aside-visibility": "inherit",
     "--app-shell-aside-width": "auto",
+    "--app-shell-bar-position": { default: "absolute", [inPage]: "sticky" },
+    "--app-shell-bar-top": { default: "0", [inPage]: `calc(50% - ${barLength} / 2)` },
     "--app-shell-footer-height": "auto",
     "--app-shell-footer-offset": "0rem",
     "--app-shell-footer-space": {
@@ -112,7 +116,22 @@ const styles = stylex.create({
     position: { default: null, [inPage]: "relative" },
   },
   resizeHandle: {
+    "--app-shell-line-color": {
+      default: "transparent",
+      ":hover": {
+        default: null,
+        [mouse]: { default: primary, [appShellShape.forcedColors]: "Highlight" },
+      },
+      ":is([data-active], :focus-visible)": {
+        default: primary,
+        [appShellShape.forcedColors]: "Highlight",
+      },
+    },
     WebkitTapHighlightColor: "transparent",
+    backgroundImage: "linear-gradient(var(--app-shell-line-color), var(--app-shell-line-color))",
+    backgroundPosition: "center",
+    backgroundRepeat: "no-repeat",
+    backgroundSize: { default: "0.125rem 100%", [horizontal]: "100% 0.125rem" },
     cursor: { default: "col-resize", [horizontal]: "row-resize" },
     display: {
       default: "block",
@@ -140,7 +159,7 @@ const styles = stylex.create({
     },
     "::after": {
       backgroundColor: {
-        default: "transparent",
+        default: tokens["--osechi-color-muted"],
         ":hover": {
           default: null,
           [mouse]: { default: primary, [appShellShape.forcedColors]: "Highlight" },
@@ -149,16 +168,21 @@ const styles = stylex.create({
           default: primary,
           [appShellShape.forcedColors]: "Highlight",
         },
+        [appShellShape.forcedColors]: "CanvasText",
       },
+      borderRadius: barWidth,
       content: '""',
-      height: { default: null, [horizontal]: "0.125rem" },
-      insetBlock: { default: 0, [horizontal]: "calc(50% - 0.0625rem)" },
-      insetInline: { default: "calc(50% - 0.0625rem)", [horizontal]: 0 },
-      position: "absolute",
+      height: { default: barLength, [horizontal]: barWidth },
+      display: "block",
+      insetBlockEnd: 0,
+      insetBlockStart: { default: "var(--app-shell-bar-top)", [horizontal]: 0 },
+      insetInline: 0,
+      margin: "auto",
+      position: { default: "var(--app-shell-bar-position)", [horizontal]: "absolute" },
       transitionDuration: tokens["--osechi-duration-fast"],
       transitionProperty: { default: "background-color", [appShellShape.reducedMotion]: "none" },
       transitionTimingFunction: tokens["--osechi-ease-out"],
-      width: { default: "0.125rem", [horizontal]: "auto" },
+      width: { default: barWidth, [horizontal]: barLength },
     },
   },
 });

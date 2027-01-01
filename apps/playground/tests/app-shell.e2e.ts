@@ -102,7 +102,7 @@ describe("AppShell in the playground", () => {
     await page.mouse.down();
     await page.mouse.move(x + 60, y, { steps: 6 });
     await expect.poll(() => widthOf(navbar)).toBe(280);
-    await tell("引いている間：一覧が広がり、境目に色が付いた。", "drag-a-handle", navbar);
+    await tell("引いている間：一覧が広がり、境目の線と棒に色が付いた。", "drag-a-handle", navbar);
     await page.mouse.up();
     await expect.poll(() => parts.section.locator("output").textContent()).toBe('{"navbar":280}');
     await tell("放した後：一覧は 280px のまま。", "drag-a-handle", navbar);

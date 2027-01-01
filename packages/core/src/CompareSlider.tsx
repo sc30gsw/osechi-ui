@@ -1,7 +1,6 @@
 import { createMove } from "@osechi/primitives";
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { CompareSliderHandle } from "#/src/compare-slider-handle.tsx";
 import { CompareSliderLayer } from "#/src/compare-slider-layer.tsx";
@@ -275,7 +274,6 @@ export function CompareSlider(rawProps: CompareSliderProps) {
     <div
       {...root}
       ref={[
-        untrack(() => root.ref) ?? [],
         follow,
         (element: HTMLDivElement) => {
           elements.root = element;

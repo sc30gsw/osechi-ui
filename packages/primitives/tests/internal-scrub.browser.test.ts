@@ -189,6 +189,19 @@ test("a callback that disposes the owner as its element goes stops the callbacks
   expect(calls).toEqual([]);
 });
 
+test("a touch that drags holds back the page's scroll", () => {
+  const element = placedArea();
+  mount(() => createMove<HTMLElement>(() => undefined)).ref(element);
+  flush();
+  const holdsBack = () => touch(document, "touchmove", held).defaultPrevented;
+
+  expect(holdsBack()).toBe(false);
+  pointers.touch.press(element);
+  expect(holdsBack()).toBe(true);
+  pointers.touch.release();
+  expect(holdsBack()).toBe(false);
+});
+
 test("pointAt gives where a mouse event or a touch is", () => {
   expect(pointAt(new MouseEvent("mousemove", { clientX: 3, clientY: 4 }))).toEqual({ x: 3, y: 4 });
   expect(pointAt(undefined)).toBeUndefined();

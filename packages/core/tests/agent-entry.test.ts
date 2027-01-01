@@ -13,7 +13,12 @@ function filesReachedFrom(entry: string, reached = new Set<string>()): ReadonlyS
   return reached;
 }
 
-const tellAnAgent = ["tell-agent-of-choice.js", "tell-agent-of-code.js", "tell-agent-of-text.js"];
+const tellAnAgent = [
+  "tell-agent-of-checks.js",
+  "tell-agent-of-choice.js",
+  "tell-agent-of-code.js",
+  "tell-agent-of-text.js",
+];
 
 test("only the entry for an agent brings the code that tells an agent of the native fields, so an app without an agent does not load it", () => {
   const entries = ["agent.jsx", "authoring.js", "index.js"];

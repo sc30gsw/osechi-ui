@@ -24,6 +24,7 @@ describe("an agent on the development playground", () => {
     hydrated,
   }) => {
     const component = "DatePickerInput";
+    await browser.setViewport({ width: 1280, height: 900 });
     await focusOn(browser, pickerInputsSectionId, component);
     const page = playwrightPage(hydrated);
     const section = inSection(page, pickerInputsSectionId);
@@ -64,6 +65,7 @@ describe("an agent on the development playground", () => {
     hydrated,
   }) => {
     const component = "DatePickerInput";
+    await browser.setViewport({ width: 1280, height: 900 });
     await focusOn(browser, pickerInputsSectionId, component);
     const page = playwrightPage(hydrated);
     const section = inSection(page, pickerInputsSectionId);

@@ -36,7 +36,7 @@ const forcedColors = "@media (forced-colors: active)";
 const isWhollyDisabled = ":not(:has(> * > :enabled))";
 const isDisabled = ":has(> :disabled)";
 const isIdle = ":not([data-active], :has(> :disabled), :has(> [data-read-only]))";
-const innerRadius = "max(calc(var(--sc-radius) - 0.25rem), calc(var(--sc-radius) / 4))";
+const innerRadius = `max(calc(var(--sc-radius) - ${innerPadding}), calc(var(--sc-radius) / 4))`;
 const fluid = "cubic-bezier(0.32, 0.72, 0, 1)";
 
 const styles = stylex.create({

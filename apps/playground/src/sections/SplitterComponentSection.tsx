@@ -13,10 +13,15 @@ import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, namesOf, propsOf, ToggleButtons } from "#/src/toggles.tsx";
 
 const look = { bg: "surface", p: "sm" } as const;
+const frame = {
+  bd: "1px solid var(--osechi-color-border)",
+  style: { "border-radius": "var(--osechi-radius-lg)", overflow: "hidden" },
+} as const;
 
 const settings = {
   "Stacked panes": { orientation: "vertical", h: 320 },
   "Thick line": { lineSize: 8 },
+  Dots: { handleVariant: "dots" },
   "Red line": { handleColor: "red" },
   "Own icon": { handleIcon: "·" },
   "No thumb": { withHandle: false },
@@ -58,6 +63,7 @@ export function SplitterComponentSection() {
           ref={refOf("Splitter")}
           h={200}
           mt="md"
+          {...frame}
           splitterRef={setApi}
           onCollapseChange={(_, isCollapsed) => setCollapsed(isCollapsed)}
           onResizeStart={(line) => setDrag(`Dragging line ${line + 1}`)}
@@ -98,7 +104,7 @@ export function SplitterComponentSection() {
         <Button onClick={() => api()?.setSizes([30, 40, 30])}>First sizes</Button>
         <output>{drag()}</output>
       </Group>
-      <Splitter h={160} mt="md" sizes={sizes()} onSizeChange={(next) => setSizes(next)}>
+      <Splitter h={160} mt="md" {...frame} sizes={sizes()} onSizeChange={(next) => setSizes(next)}>
         <For each={["Inbox", "Message", "Notes"]}>
           {(name, index) => (
             <Splitter.Pane defaultSize={30} min={10} aria-label={name} {...look}>

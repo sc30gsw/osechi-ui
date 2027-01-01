@@ -40,7 +40,7 @@ test("a pane that leaves takes its handle along, and the panes that stay keep wh
 test("a pane added later gets its default size, and a handle before it", () => {
   const [more, setMore] = createSignal(false);
   using page = shown(() => (
-    <Splitter w={404}>
+    <Splitter w={402}>
       <Splitter.Pane defaultSize={50}>Files</Splitter.Pane>
       <Splitter.Pane defaultSize={25}>Editor</Splitter.Pane>
       <Show when={more()}>
@@ -85,9 +85,9 @@ test("a pane inside a component or a context of the app works, and its content r
 test("a splitter in a pane resizes alone", () => {
   let inner: SplitterApi | undefined;
   using page = shown(() => (
-    <Splitter w={402}>
+    <Splitter w={401}>
       <Splitter.Pane defaultSize={50} data-testid="outer">
-        <Splitter orientation="vertical" h={202} splitterRef={(given) => (inner = given)}>
+        <Splitter orientation="vertical" h={201} splitterRef={(given) => (inner = given)}>
           <Splitter.Pane defaultSize={50} data-testid="top">
             Top
           </Splitter.Pane>
@@ -120,7 +120,7 @@ test("splitterRef can write the functions it is given to a signal", () => {
 test("a collapsed pane takes no room, whatever its padding, and gets the padding back when it opens", () => {
   let api: SplitterApi | undefined;
   using page = shown(() => (
-    <Splitter w={402} splitterRef={(splitter) => (api = splitter)}>
+    <Splitter w={401} splitterRef={(splitter) => (api = splitter)}>
       <Splitter.Pane defaultSize={50} collapsible p={12} data-testid="files">
         Files
       </Splitter.Pane>
@@ -264,7 +264,7 @@ test("splitterRef can read the sizes and change them as it is called", () => {
   const read = vi.fn();
   using page = shown(() => (
     <Splitter
-      w={402}
+      w={401}
       splitterRef={(splitter) => {
         read(splitter.sizes(), splitter.collapsed());
         splitter.setSizes([25, 75]);

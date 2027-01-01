@@ -8,6 +8,7 @@ A `Splitter` holds two or more `Splitter.Pane` with a line between each two, whi
 - `splitter-component-collapse`: `Hide files` and `Show files`, or Enter on the line, collapse and expand the first pane.
 - `splitter-component-kept-by-the-app`: the second splitter shows the sizes the app holds, and the buttons under it change them.
 - `splitter-component-settings`: each switch changes one setting of the first splitter, and `Files in pixels` gives its first pane a fixed width.
+- `splitter-component-thumb`: each line has a small bar, `Dots` turns it into a raised thumb with six dots, and `Own icon` puts the app's text in the raised thumb.
 - `splitter-component-server`: the server draws every pane at its size, and hydration keeps the elements.
 
 ## How to get to it (user POV)

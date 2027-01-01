@@ -22,6 +22,7 @@ const reference = {
     "getHandleProps",
     "handleColor",
     "handleIcon",
+    "handleVariant",
     "lineSize",
     "max",
     "min",
@@ -54,7 +55,7 @@ const holds = { status: "holds" } as const;
 const pane = (props: Props = {}, text = "Files"): Node<"SplitterPane"> =>
   unbuilt("SplitterPane", { defaultSize: 50, ...props }, text);
 
-const space = { w: 402, h: 202 } as const;
+const space = { w: 401, h: 201 } as const;
 
 const splitter = (
   props: Partial<SplitterProps> = {},
@@ -184,13 +185,13 @@ const entries: readonly Entry[] = [
     says: "a pane in pixels or rem keeps its length, and the panes in percent share what is left",
     about: "prop defaultSize",
     fixture: splitter(
-      { w: 404 },
+      { w: 402 },
       threePanes([{ defaultSize: "100px" }, { defaultSize: "5rem" }, { defaultSize: "50%" }]),
     ),
     assert: (rendered) => {
-      expect(widthsOf(rendered), "at 404 pixels").toEqual([100, 80, 220]);
-      rendered.update({ w: 504 });
-      expect(widthsOf(rendered), "at 504 pixels").toEqual([100, 80, 320]);
+      expect(widthsOf(rendered), "at 402 pixels").toEqual([100, 80, 220]);
+      rendered.update({ w: 502 });
+      expect(widthsOf(rendered), "at 502 pixels").toEqual([100, 80, 320]);
     },
   },
   {
@@ -456,7 +457,7 @@ const entries: readonly Entry[] = [
     says: "only the neighbour gives room unless redistribute is given: nearest goes on to the pane behind it, equal takes the same from both, and a function decides itself",
     about: "prop redistribute",
     fixture: splitter(
-      { w: 404, shiftStep: 15, splitterRef: (given) => (api = given) },
+      { w: 402, shiftStep: 15, splitterRef: (given) => (api = given) },
       threePanes([{ defaultSize: 40 }, { defaultSize: 30, min: 20 }, { defaultSize: 30, min: 10 }]),
     ),
     assert: async (rendered) => {
@@ -475,12 +476,12 @@ const entries: readonly Entry[] = [
   {
     ...holds,
     id: "Splitter.look.line-size",
-    says: "lineSize is the thickness of the line, in pixels or as a length, and 2 pixels unless given",
+    says: "lineSize is the thickness of the line, in pixels or as a length, and 1 pixel unless given",
     about: "prop lineSize",
     fixture: splitter(),
     assert: (rendered) => {
       const width = () => handleOf(rendered).getBoundingClientRect().width;
-      expect(width(), "unless given").toBe(2);
+      expect(width(), "unless given").toBe(1);
       rendered.update({ lineSize: 8 });
       expect(width(), "8").toBe(8);
       rendered.update({ lineSize: "1rem" });
@@ -495,12 +496,12 @@ const entries: readonly Entry[] = [
     says: "handleColor paints the line, and follows a new colour",
     about: "prop handleColor",
     fixture: splitter({ handleColor: "salmon" }),
-    assert: (rendered) => {
+    assert: async (rendered) => {
       const { update } = rendered;
       const colour = () => computed(handleOf(rendered), "background-color");
       expect(colour(), "salmon").toBe("rgb(250, 128, 114)");
       update({ handleColor: "rebeccapurple" });
-      expect(colour(), "rebeccapurple").toBe("rgb(102, 51, 153)");
+      await expect.poll(colour, { message: "rebeccapurple" }).toBe("rgb(102, 51, 153)");
     },
   },
   {
@@ -522,10 +523,33 @@ const entries: readonly Entry[] = [
   },
   {
     ...holds,
+    id: "Splitter.handle.variant",
+    says: "handleVariant draws a bar unless given, in the colour of handleColor when there is one, or a raised thumb with dots, and an icon of the app takes the raised thumb",
+    about: "prop handleVariant",
+    fixture: splitter({ handleColor: "salmon" }),
+    assert: (rendered) => {
+      const { update } = rendered;
+      const thumb = () => rendered.at({ part: "thumb" });
+      const size = () => [computed(thumb(), "width"), computed(thumb(), "height")];
+      expect([...size(), computed(thumb(), "color")], "unless given").toEqual([
+        "4px",
+        "24px",
+        "rgb(250, 128, 114)",
+      ]);
+      update({ orientation: "vertical" });
+      expect(size(), "turned").toEqual(["24px", "4px"]);
+      update({ orientation: "horizontal", handleVariant: "dots" });
+      expect(size(), "dots").toEqual(["12px", "60px"]);
+      update({ handleVariant: "bar", handleIcon: "x" });
+      expect([...size(), thumb().textContent], "an icon").toEqual(["12px", "60px", "x"]);
+    },
+  },
+  {
+    ...holds,
     id: "Splitter.handle.icon",
-    says: "handleIcon takes the place of the dots, a function is called for each handle, and null draws nothing",
+    says: "handleIcon takes the place of the bar or the dots, a function is called for each handle, and null draws nothing",
     about: "prop handleIcon",
-    fixture: splitter({}, threePanes([{}, {}, {}])),
+    fixture: splitter({ handleVariant: "dots" }, threePanes([{}, {}, {}])),
     assert: ({ all, update }) => {
       const drawn = () => all({ part: "thumb" }).map(({ innerHTML }) => innerHTML);
       expect(
@@ -652,7 +676,7 @@ const entries: readonly Entry[] = [
     fixture: splitter(),
     assert: (rendered) => {
       const { width, height } = rendered.at({ part: "thumb" }).getBoundingClientRect();
-      expect([width, height], "its size").toEqual([12, 60]);
+      expect([width, height], "its size").toEqual([4, 24]);
       expect(widthsOf(rendered), "the panes").toEqual([200, 200]);
     },
   },

@@ -37,6 +37,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 const vertical = '[data-orientation="vertical"]';
 const usable = ":not([data-disabled])";
 const pressed = "[data-active]";
+const bar = "[data-bar]";
 const mouse = "@media (hover: hover)";
 const touch = "@media (pointer: coarse)";
 const forcedColors = "@media (forced-colors: active)";
@@ -46,6 +47,11 @@ const lineSize = "var(--splitter-line-size)";
 const beyondTheLine = `min(0px, calc((${lineSize} - ${targetSize.minimum}) / 2))`;
 const thumbWidth = "0.75rem";
 const thumbLength = "3.75rem";
+const barWidth = "0.25rem";
+const barLength = "1.5rem";
+const lineColor = `var(--splitter-handle-color, ${tokens["--osechi-color-border"]})`;
+const darker = (share: string) =>
+  `color-mix(in oklab, ${lineColor}, ${tokens["--osechi-color-text"]} ${share})`;
 
 const styles = stylex.create({
   root: {
@@ -58,8 +64,10 @@ const styles = stylex.create({
     WebkitTapHighlightColor: "transparent",
     alignItems: "center",
     backgroundColor: {
-      default: `var(--splitter-handle-color, ${tokens["--osechi-color-separator"]})`,
-      [forcedColors]: "CanvasText",
+      default: lineColor,
+      [`:hover${usable}`]: { default: null, [mouse]: darker("30%") },
+      [pressed]: darker("60%"),
+      [forcedColors]: { default: "CanvasText", [pressed]: "Highlight" },
     },
     cursor: {
       default: "col-resize",
@@ -72,11 +80,14 @@ const styles = stylex.create({
     flexShrink: 0,
     justifyContent: "center",
     outlineColor: focusRing.color,
-    outlineOffset: focusRing.outside,
+    outlineOffset: focusRing.flush,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
     outlineWidth: focusRing.width,
     position: "relative",
     touchAction: { default: "none", "[data-disabled]": "auto" },
+    transitionDuration: tokens["--osechi-duration-fast"],
+    transitionProperty: { default: "background-color", [reducedMotion]: "none" },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
     zIndex: 1,
     "::before": {
       content: '""',
@@ -86,25 +97,38 @@ const styles = stylex.create({
     },
   },
   thumb: {
-    "--splitter-reach": { default: "-0.375rem", [touch]: "-1.0625rem" },
+    "--splitter-reach": {
+      default: "-0.375rem",
+      [touch]: "-1.0625rem",
+      [bar]: { default: "-0.625rem", [touch]: "-1.25rem" },
+    },
+    "--splitter-reach-along": { default: "0", [bar]: "-1.0625rem" },
     alignItems: "center",
     backgroundColor: {
       default: tokens["--osechi-color-raised"],
       [pressed]: tokens["--osechi-color-default-hover"],
+      [bar]: { default: "transparent", [pressed]: "transparent" },
     },
-    borderColor: tokens["--osechi-color-border"],
+    borderColor: { default: tokens["--osechi-color-border"], [bar]: "transparent" },
     borderRadius: tokens["--osechi-radius-xl"],
     borderStyle: "solid",
-    borderWidth: "0.0625rem",
+    borderWidth: { default: "0.0625rem", [bar]: 0 },
     boxSizing: "border-box",
     color: {
       default: tokens["--osechi-color-muted"],
+      [bar]: `var(--splitter-handle-color, ${tokens["--osechi-color-muted"]})`,
       [`:hover${usable}`]: { default: null, [mouse]: tokens["--osechi-color-text"] },
       [pressed]: tokens["--osechi-color-text"],
+      [`${bar}:hover${usable}`]: { default: null, [mouse]: tokens["--osechi-color-text"] },
+      [`${bar}${pressed}`]: tokens["--osechi-color-text"],
     },
     display: "flex",
     flexShrink: 0,
-    height: { default: thumbLength, [vertical]: thumbWidth },
+    height: {
+      default: thumbLength,
+      [vertical]: thumbWidth,
+      [bar]: { default: barLength, [vertical]: barWidth },
+    },
     justifyContent: "center",
     position: "absolute",
     transform: {
@@ -114,11 +138,15 @@ const styles = stylex.create({
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: { default: "transform, background-color, color", [reducedMotion]: "none" },
     transitionTimingFunction: tokens["--osechi-ease-out"],
-    width: { default: thumbWidth, [vertical]: thumbLength },
+    width: {
+      default: thumbWidth,
+      [vertical]: thumbLength,
+      [bar]: { default: barWidth, [vertical]: barLength },
+    },
     "::before": {
       content: '""',
-      insetBlock: { default: 0, [vertical]: "var(--splitter-reach)" },
-      insetInline: { default: "var(--splitter-reach)", [vertical]: 0 },
+      insetBlock: { default: "var(--splitter-reach-along)", [vertical]: "var(--splitter-reach)" },
+      insetInline: { default: "var(--splitter-reach)", [vertical]: "var(--splitter-reach-along)" },
       position: "absolute",
     },
   },
@@ -148,9 +176,11 @@ export type SplitterProps = ElementProps<
     shiftStep?: SplitterPaneSize;
     /** The thickness of the line between two panes, a number of pixels or any CSS length. */
     lineSize?: VariableProp<typeof splitterVariables, "splitter-line-size">;
-    /** The colour of the line between two panes: a key of the theme's `colors` or any CSS colour, that of a separator unless given. */
+    /** The colour of the line between two panes: a key of the theme's `colors` or any CSS colour, that of a border unless given. The bar takes a given colour too. */
     handleColor?: VariableProp<typeof splitterVariables, "splitter-handle-color">;
-    /** Drawn in the thumb of each handle, dots unless given: text, a number, or a function that returns an element, called for each handle. `null` draws nothing. */
+    /** The thumb on each handle. `bar` is a small bar, `dots` a raised thumb with six dots. */
+    handleVariant?: "bar" | "dots";
+    /** Drawn in a raised thumb on each handle, in place of the bar or the dots: text, a number, or a function that returns an element, called for each handle. `null` leaves the raised thumb empty. */
     handleIcon?: SplitterHandleIcon;
     /** Draws a thumb on each handle. Without it the line stays, and can still be dragged. */
     withHandle?: boolean;
@@ -168,7 +198,8 @@ export type SplitterProps = ElementProps<
 
 const defaults = defaultsOf<SplitterProps>(splitterVariables)({
   orientation: "horizontal",
-  lineSize: 2,
+  lineSize: 1,
+  handleVariant: "bar",
   withHandle: true,
   resetOnDoubleClick: true,
 });
@@ -209,6 +240,7 @@ export function Splitter(rawProps: SplitterProps) {
       "children",
       "getHandleProps",
       "handleIcon",
+      "handleVariant",
       "onCollapseChange",
       "onResizeEnd",
       "onResizeStart",
@@ -251,6 +283,7 @@ export function Splitter(rawProps: SplitterProps) {
                 })}
                 pane={panes()[place() - 1]}
                 icon={props.handleIcon}
+                variant={props.handleVariant}
                 withHandle={props.withHandle}
                 unstyled={props.unstyled}
               />

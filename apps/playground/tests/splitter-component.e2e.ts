@@ -46,7 +46,8 @@ describe("Splitter in the playground", () => {
     const page = playwrightPage(hydrated);
     const { section, splitter, kept, panes, lines, button, press } = partsOf(page);
     const [line, otherLine] = [lines.first(), lines.nth(1)];
-    const thumb = line.locator(".osechi-Splitter-thumb");
+    const thumbOf = (handle: typeof line) => handle.locator(".osechi-Splitter-thumb");
+    const [thumb, otherThumb] = [thumbOf(line), thumbOf(otherLine)];
     const sizes = async () => (await valuesOf(lines)).map(Math.round);
     const styleOf = (target: typeof line, property: string) =>
       target.evaluate(
@@ -78,7 +79,7 @@ describe("Splitter in the playground", () => {
     };
 
     expect(await sizes()).toEqual([30, 40]);
-    await tell("線を引く前：Files は 30%。", "drag-a-line", line, panes.first());
+    await tell("線を引く前：Files は 30%。", "drag-a-line", thumb);
     const from = await line.boundingBox();
     if (from === null) throw new Error("the line is not on the page");
     const [x, y] = [from.x + from.width / 2, from.y + from.height / 2];
@@ -87,26 +88,21 @@ describe("Splitter in the playground", () => {
     await page.mouse.move(x + 60, y, { steps: 6 });
     await expect.poll(() => section.locator("output").textContent()).toBe("Dragging line 1");
     expect(await thumb.getAttribute("data-active")).toBe("");
-    await tell(
-      "引いている間：Files が広がり、つまみが濃く、少し小さくなった。",
-      "drag-a-line",
-      line,
-      panes.first(),
-    );
+    await tell("引いている間：Files が広がり、線とつまみが濃くなった。", "drag-a-line", thumb);
     await page.mouse.up();
     await expect.poll(() => section.locator("output").textContent()).toBe("Line 1 let go");
     expect((await sizes())[0]).toBeGreaterThan(30);
-    await tell("放した後：Files は広いまま。", "drag-a-line", line, panes.first());
+    await tell("放した後：Files は広いまま。", "drag-a-line", thumb);
 
-    await tell("ダブルクリックする前：Files は広い。", "double-click", line, panes.first());
+    await tell("ダブルクリックする前：Files は広い。", "double-click", thumb);
     await startAgain();
-    await tell("ダブルクリックした後：初めの 30% に戻った。", "double-click", line, panes.first());
+    await tell("ダブルクリックした後：初めの 30% に戻った。", "double-click", thumb);
 
     await line.focus();
-    await tell("Shift と右矢印を押す前：Files は 30%。", "arrow-keys", line, panes.first());
+    await tell("Shift と右矢印を押す前：Files は 30%。", "arrow-keys", thumb);
     await page.keyboard.press("Shift+ArrowRight");
     await expect.poll(sizes).toEqual([40, 30]);
-    await tell("Shift と右矢印を押した後：Files は 40%。", "arrow-keys", line, panes.first());
+    await tell("Shift と右矢印を押した後：Files は 40%。", "arrow-keys", thumb);
     await startAgain();
 
     await setting(
@@ -189,7 +185,7 @@ describe("Splitter in the playground", () => {
     await setting(
       "Thick line",
       {
-        off: "線の太さは 2px。",
+        off: "線の太さは 1px。",
         on: "線の太さが 8px になった。",
         read: () => styleOf(line, "width"),
       },
@@ -219,21 +215,31 @@ describe("Splitter in the playground", () => {
     await setting(
       "Red line",
       {
-        off: "線は、区切り線の色。",
-        on: "線が赤になった。",
+        off: "線は薄い灰色、つまみは濃い灰色。",
+        on: "線とつまみが赤になった。",
         read: () => styleOf(line, "background-color"),
       },
-      line,
-      otherLine,
+      thumb,
+      otherThumb,
     );
     await setting(
       "Own icon",
       {
-        off: "つまみに 6 つの点がある。",
-        on: "つまみの印が、アプリの渡した文字になった。",
-        read: () => thumb.locator("svg").count(),
+        off: "つまみは小さな棒。",
+        on: "浮き出たつまみに変わり、中にアプリの渡した文字が入った。",
+        read: () => thumb.textContent(),
       },
       thumb,
+    );
+    await setting(
+      "Dots",
+      {
+        off: "つまみは小さな棒。",
+        on: "6 つの点がある、浮き出たつまみになった。",
+        read: () => styleOf(thumb, "width"),
+      },
+      thumb,
+      otherThumb,
     );
   });
 

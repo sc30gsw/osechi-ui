@@ -33,6 +33,7 @@ type HandleProps = {
   readonly handling: Handling;
   readonly pane: PlacedPane | undefined;
   readonly icon: SplitterHandleIcon | undefined;
+  readonly variant: "bar" | "dots";
   readonly withHandle: boolean;
   readonly unstyled: boolean | undefined;
 };
@@ -47,6 +48,7 @@ function runsUnlessPrevented<Given extends Event>(
 }
 
 export function SplitterHandle(props: HandleProps): JSX.Element {
+  const isBar = () => props.icon === undefined && props.variant === "bar";
   const thumb = createMemo(
     () => (
       <Show when={props.given.withHandle ?? props.withHandle}>
@@ -55,10 +57,16 @@ export function SplitterHandle(props: HandleProps): JSX.Element {
           data-orientation={props.handling["data-orientation"]}
           data-disabled={props.handling["data-disabled"]}
           data-active={props.handling["data-active"]}
+          data-bar={isBar() ? "" : undefined}
         >
           <Show
             when={props.icon !== undefined}
-            fallback={<SplitterGrip orientation={props.handling["data-orientation"]} />}
+            fallback={
+              <SplitterGrip
+                orientation={props.handling["data-orientation"]}
+                variant={props.variant}
+              />
+            }
           >
             {typeof props.icon === "function" ? props.icon() : props.icon}
           </Show>

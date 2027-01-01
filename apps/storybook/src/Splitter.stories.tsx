@@ -1,6 +1,7 @@
 import {
   Box,
   Button,
+  Center,
   Group,
   Splitter,
   type SplitterApi,
@@ -86,6 +87,35 @@ export const Vertical: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(styleOf(first(canvasElement, "root")).flexDirection).toBe("column");
     await expect(canvas.getByRole("separator")).toHaveAttribute("aria-orientation", "horizontal");
+  },
+};
+
+export const InAFrame: Story = {
+  args: {
+    h: 320,
+    bd: "1px solid var(--osechi-color-border)",
+    style: { "border-radius": "var(--osechi-radius-lg)", overflow: "hidden" },
+  },
+  render: (args) => (
+    <Splitter {...args}>
+      <Splitter.Pane defaultSize={50} min={20} aria-label="One">
+        <Center h="100%">One</Center>
+      </Splitter.Pane>
+      <Splitter.Pane defaultSize={50} min={20}>
+        <Splitter orientation="vertical" h="100%">
+          <Splitter.Pane defaultSize={25} min={20} aria-label="Two">
+            <Center h="100%">Two</Center>
+          </Splitter.Pane>
+          <Splitter.Pane defaultSize={75} min={20}>
+            <Center h="100%">Three</Center>
+          </Splitter.Pane>
+        </Splitter>
+      </Splitter.Pane>
+    </Splitter>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await expect(styleOf(first(canvasElement, "root")).borderTopWidth).toBe("1px");
+    await expect(canvas.getByRole("separator", { name: "One" })).toBeVisible();
   },
 };
 
@@ -241,6 +271,22 @@ export const LineSize: Story = {
   },
 };
 
+export const Bar: Story = {
+  args: { handleVariant: "bar" },
+  play: async ({ canvasElement }) => {
+    await expect(styleOf(first(canvasElement, "thumb")).width).toBe("4px");
+    await expect(styleOf(first(canvasElement, "thumb")).borderTopWidth).toBe("0px");
+  },
+};
+
+export const Dots: Story = {
+  args: { handleVariant: "dots" },
+  play: async ({ canvasElement }) => {
+    await expect(styleOf(first(canvasElement, "thumb")).width).toBe("12px");
+    await expect(styleOf(first(canvasElement, "thumb")).borderTopWidth).toBe("1px");
+  },
+};
+
 export const WithoutHandle: Story = {
   args: { withHandle: false },
   play: async ({ canvas, canvasElement }) => {
@@ -283,6 +329,7 @@ export const HandleColor: Story = {
   play: async ({ canvasElement }) => {
     const { backgroundColor } = styleOf(first(canvasElement, "handle"));
     await expect(backgroundColor).not.toBe(styleOf(first(canvasElement, "thumb")).borderTopColor);
+    await expect(styleOf(first(canvasElement, "thumb")).color).toBe(backgroundColor);
   },
 };
 

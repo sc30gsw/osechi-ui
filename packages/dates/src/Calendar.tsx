@@ -140,14 +140,20 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
   const focus = createCalendarFocus(page, () => props.static);
 
   function ask({ level: nextLevel, date: nextDate, turned }: CalendarRequest) {
-    if (turned && nextDate !== undefined) {
-      props[turnHandlers[turned.to][turned.period]]?.(nextDate);
-    }
     const held = untrack(controller);
-    inOnePress(() => {
-      if (nextDate !== undefined) held.setDate(nextDate);
-      if (nextLevel !== undefined) held.setLevel(nextLevel);
-    });
+    inOnePress(
+      () => {
+        if (nextDate !== undefined) held.setDate(nextDate);
+        if (nextLevel !== undefined) held.setLevel(nextLevel);
+      },
+      {
+        beforeTheFirstStepIsTold: () => {
+          if (turned && nextDate !== undefined) {
+            props[turnHandlers[turned.to][turned.period]]?.(nextDate);
+          }
+        },
+      },
+    );
   }
   const take = (event: CalendarEvent) => {
     const request = calendarAfter({ level: level(), date: date() }, event, {

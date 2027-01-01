@@ -1,7 +1,7 @@
 import type { JSX, ValidComponent } from "@solidjs/web";
 import { dynamic } from "@solidjs/web";
 import { pickProps, stableClassesLike } from "@osechi/core/authoring";
-import { createRenderEffect, merge, omit, untrack } from "solid-js";
+import { createMemo, createRenderEffect, merge, omit, untrack } from "solid-js";
 import {
   createPickerInput,
   type PickerInputController,
@@ -113,6 +113,7 @@ const firstOf = (value: DatePickerValue<DatePickerType> | undefined) =>
   toDateString(Array.isArray(value) ? value[0] : value);
 
 function createOwnController(props: PickerInputRootProps): PickerInputController {
+  const onDropdownOpenedChange = createMemo(() => props.settings.popoverProps?.onChange);
   return createPickerInput(
     {
       date: () => props.settings.date,
@@ -140,7 +141,7 @@ function createOwnController(props: PickerInputRootProps): PickerInputController
         return props.settings.popoverProps?.defaultOpened;
       },
       get onDropdownOpenedChange() {
-        return props.settings.popoverProps?.onChange;
+        return onDropdownOpenedChange();
       },
     },
     props.firstLevel,

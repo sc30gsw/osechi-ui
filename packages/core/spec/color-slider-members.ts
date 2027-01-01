@@ -1,5 +1,6 @@
 import { expect } from "vite-plus/test";
 import { computed } from "#/spec/fixtures.ts";
+import { expectSeenOverEveryColour } from "#/spec/thumb-contrast.ts";
 import { keyOn, pressAt } from "#/spec/slider-gestures.ts";
 import type {
   ComponentName,
@@ -312,6 +313,14 @@ export function colorSliderEntries({
         expect(heard[1], "the pointer").toBe(`change ${aQuarter}`);
         expect(heard.at(-1), "the key").toBe(`end ${max / 20}`);
       },
+    },
+    {
+      ...holds,
+      id: `${component}.thumb.seen`,
+      says: "the edge of the thumb has a contrast of 3 to 1 or more with what is next to it, over every colour",
+      about: "part thumb",
+      fixture: slider({ value: 0 }),
+      assert: ({ at }) => expectSeenOverEveryColour(at(thumbPart)),
     },
     {
       ...holds,

@@ -217,3 +217,6 @@ export function mix(one: string, percent: number, other: string, otherPercent?: 
   const second = otherPercent === undefined ? other : `${other} ${otherPercent}%`;
   return `color-mix(in oklab, ${one} ${percent}%, ${second})`;
 }
+
+export const edgedThumbShadow = (scheme: (typeof schemes)[number]) =>
+  `0 0 0 1px rgb(0 0 0 / 0.6), ${visualReference[scheme].overlayShadow}`;

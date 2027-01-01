@@ -31,5 +31,13 @@ export const slideConfirmLook: LookSpec = [
     (still) => looks(still, "pointer-events", "none", undefined, handle),
   ),
   looks(button(), "transition-property", "transform", undefined, rail),
-  looks(button(), "transition-timing-function", motion.out, undefined, rail),
+  looks(button(), "transition-duration", "0.5s", undefined, rail),
+  looks(button(), "transition-property", "none", undefined, {
+    ...rail,
+    media: { reducedMotion: true },
+  }),
+  ...(["pending", "done"] as const).flatMap((status) => [
+    looks(button({ status }), "transition-timing-function", motion.out, undefined, rail),
+    looks(button({ status }), "transition-duration", "0.25s", undefined, rail),
+  ]),
 ];

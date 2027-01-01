@@ -784,6 +784,66 @@ const propEntries: readonly SlideConfirmEntry[] = [
     },
     status: "holds",
   })),
+  ...(["filled", "light", "outline"] as const).flatMap((variant) =>
+    (["done", "failed"] as const).map((status): SlideConfirmEntry => ({
+      id: `SlideConfirm.status.colours-${status}-${variant}`,
+      says: `with the variant ${variant} a handle that is ${status} keeps a contrast of 3 with its icon and has the same colour as in any other variant`,
+      about: "prop status",
+      fixture: {
+        ...button({ status }),
+        provider: {
+          unbuilt: { theme: { components: { Button: { defaultProps: { variant } } } } },
+        },
+      },
+      assert: ({ root }) => {
+        const { backgroundColor, color } = getComputedStyle(partOf(root, "handle"));
+        const under = luminanceOf([backgroundColor]);
+        const icon = luminanceOf([backgroundColor, color]);
+        const contrast = (Math.max(icon, under) + 0.05) / (Math.min(icon, under) + 0.05);
+        expect(contrast).toBeGreaterThan(3);
+        expect(backgroundColor).toMatch(
+          status === "done" ? /^oklch\(0\.7329 0\.1935 150\.8/ : /^oklch\(0\.6532 0\.2328 25\.7/,
+        );
+      },
+      status: "holds",
+    })),
+  ),
+  {
+    id: "SlideConfirm.status.done-covers",
+    says: "once the action is done the colour of the handle covers the whole track, and not before",
+    about: "prop status",
+    fixture: button({ status: "pending" }),
+    assert: async ({ root, update }) => {
+      const cover = () => getComputedStyle(partOf(root, "track"), "::before");
+      expect(cover().visibility).toBe("hidden");
+      update({ status: "done" });
+      await atRest();
+      expect(cover().visibility).toBe("visible");
+      expect(cover().clipPath).toMatch(/^inset\(0(px|%)? round/);
+      expect(cover().backgroundColor).toBe(
+        getComputedStyle(partOf(root, "handle")).backgroundColor,
+      );
+    },
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.status.failed-shakes",
+    says: "the handle shakes once each time the action fails, and not when the button first shows a failure",
+    about: "prop status",
+    fixture: button({ status: "failed" }),
+    assert: ({ root, update }) => {
+      const shaking = () => getComputedStyle(partOf(root, "handle")).animationName !== "none";
+      expect(shaking()).toBe(false);
+      for (const _ of ["first", "second"]) {
+        update({ status: "pending" });
+        expect(shaking()).toBe(false);
+        update({ status: "failed" });
+        expect(shaking()).toBe(true);
+        expect(getComputedStyle(partOf(root, "handle")).animationIterationCount).toBe("1");
+      }
+    },
+    status: "holds",
+  },
   {
     id: "SlideConfirm.auto-contrast.handle",
     says: "autoContrast gives a light colour dark words and a dark handle",

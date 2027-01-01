@@ -12,7 +12,7 @@ export function tellSwallowedPress(press: Event | undefined): void {
 }
 
 export function hearSwallowedPresses(hears: Hears): () => void {
-  if (hearing.size === 0) document.addEventListener("pointerdown", tellSwallowedPress, true);
+  document.addEventListener("pointerdown", tellSwallowedPress, true);
   hearing.add(hears);
   return () => {
     hearing.delete(hears);

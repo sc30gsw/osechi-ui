@@ -1,6 +1,6 @@
 import { type JSX, renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
-import { OsechiProvider, Popover, Tooltip } from "#/dist/index.js";
+import { DirectionProvider, OsechiProvider, Popover, Tooltip } from "#/dist/index.js";
 import { elementsOf } from "#/tests/markup.ts";
 
 const rendered = (view: () => JSX.Element) =>
@@ -94,4 +94,30 @@ test("the server renders a Popover on a target that has shown tooltips in place"
   expect(html).toContain("Beside");
   expect(html).toContain("Tip");
   expect(buttonOf(html)).toMatchObject({ class: "mine" });
+});
+
+test("the server puts the arrow of an aligned tooltip near the start of its target, on the right in a right-to-left page", () => {
+  const arrowIn = (initialDirection: "ltr" | "rtl") => {
+    const html = renderToString(() => (
+      <DirectionProvider initialDirection={initialDirection}>
+        <Tooltip
+          label="Tip"
+          opened
+          position="bottom-start"
+          withArrow
+          arrowOffset={7}
+          withinPortal={false}
+        >
+          <button type="button">Target</button>
+        </Tooltip>
+      </DirectionProvider>
+    ));
+    const arrow = elementsOf(html).find(({ attributes }) =>
+      attributes.some(([name, value]) => name === "role" && value === "presentation"),
+    );
+    if (arrow === undefined) throw new Error("the tooltip has no arrow.");
+    return String(new Map(arrow.attributes).get("style"));
+  };
+  expect(arrowIn("ltr")).toMatch(/(?:^|;)left:\s*7px/);
+  expect(arrowIn("rtl")).toMatch(/(?:^|;)right:\s*7px/);
 });

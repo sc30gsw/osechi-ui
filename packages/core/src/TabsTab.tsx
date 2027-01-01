@@ -11,7 +11,7 @@ import type { OsechiColor } from "#/src/colors.ts";
 import { booleanAttribute } from "#/src/css-syntax.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { notBlank, partId } from "#/src/headless.ts";
-import { opensElsewhere, pressesALink } from "#/src/tab-link.ts";
+import { linkPressedBy, opensElsewhere } from "#/src/tab-link.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import {
   createParts,
@@ -376,9 +376,10 @@ export function TabsTab(rawProps: TabsTabProps) {
             pressLandedInside = false;
           },
           onKeyDown: (event: KeyboardEvent & { currentTarget: HTMLElement }) => {
-            if (pressesALink(event)) {
+            const link = linkPressedBy(event);
+            if (link !== undefined) {
               event.preventDefault();
-              tabs.pressByKey(event.currentTarget);
+              tabs.pressByKey(link);
               return;
             }
             if (!pressLandedInside || event.key !== "Tab" || !event.shiftKey) return;

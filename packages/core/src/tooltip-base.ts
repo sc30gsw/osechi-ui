@@ -185,7 +185,6 @@ function shiftWithRoom(
 }
 
 export function createTooltipBase(props: TooltipInput): TooltipBase {
-  let disposed = false;
   const generatedId = createUniqueId();
   const panelId = () => (typeof props.id === "string" ? props.id : generatedId);
   const direction = createDirection().dir;
@@ -197,11 +196,8 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
     const element = givenTarget();
     return Boolean(props.target) && element === undefined;
   };
-  const targetSeen = createMemo((before: { readonly found: boolean } | undefined) => ({
-    found: before?.found === true || !hasNoTarget(),
-    lost: before?.found === true && hasNoTarget(),
-  }));
-  const isOff = () => props.disabled || targetSeen().lost;
+  const hasHadATarget = createMemo((before: boolean = false) => before || !hasNoTarget());
+  const isOff = () => props.disabled || (hasHadATarget() && hasNoTarget());
   const keepsNothing = () => isOff() || controlled();
 
   let now: TooltipState = {
@@ -247,7 +243,7 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
     positionChanged: (position) => untrack(() => props.onPositionChange)?.(position),
   });
 
-  const delayFor = (change: "open" | "close", touch: boolean): number => {
+  const delayFor = (change: "open" | "close", touch?: boolean): number => {
     if (touch) return 0;
     if (group === null) return change === "open" ? props.openDelay : props.closeDelay;
     if (change === "close") return group.closeDelay();
@@ -263,21 +259,19 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
 
   const member = { close: () => ask("group-moves-on") };
 
-  const land = (next: TooltipState, touch = false, afterItsDelay = false) => {
+  const land = (next: TooltipState, what?: TooltipAsk, touch?: boolean) => {
     const before = now;
-    if (next === before) return;
     now = next;
     if (next.waits !== before.waits) {
       waitFor(next, next.waits === undefined ? 0 : delayFor(next.waits, touch));
       if (next.waits === "open") group?.waits(member);
     }
     if (next.opened === before.opened) return;
-    if (next.opened) group?.opened(member, afterItsDelay);
+    if (next.opened) group?.opened(member, what === "delay-ends");
     else group?.closed(member);
   };
 
-  const ask = (what: TooltipAsk, touch = false) => {
-    if (disposed) return;
+  const ask = (what: TooltipAsk, touch?: boolean) => {
     const next = untrack(() =>
       tooltipAfter(what, now, {
         controlled: controlled(),
@@ -293,11 +287,10 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
       setMovesOn(next.opened ? (group?.isWarm() ?? false) : what === "group-moves-on");
       setOwnOpened(next.opened);
     }
-    untrack(() => land(next, touch, what === "delay-ends"));
+    untrack(() => land(next, what, touch));
   };
 
   onCleanup(() => {
-    disposed = true;
     clearTimeout(waiting);
     group?.closed(member);
   });
@@ -305,8 +298,8 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
   createEffect(keepsNothing, (rests) => {
     if (rests) land(restingTooltip);
   });
-  createEffect(floating.target, (target, before) => {
-    if (before !== undefined && before !== target) ask("target-goes");
+  createEffect(floating.target, (_target, before) => {
+    if (before !== undefined) ask("target-goes");
   });
   onSettled(() => {
     if (now.opened) group?.opened(member, false);
@@ -363,7 +356,7 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
     type: "description" as const,
     onOpenChangeComplete: (open) => {
       if (!open) reopening.hasLeft();
-      if (!disposed) settled(open);
+      settled(open);
     },
     onOpenChange: (open, details) => {
       details.cancel();
@@ -379,7 +372,6 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
       root: {
         slot: "trigger",
         own: { ref: floating.setTarget },
-        hears: () => false,
         bindsInThePage: { leaving: writtenOnTheTarget },
       },
     },

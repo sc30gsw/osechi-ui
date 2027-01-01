@@ -120,7 +120,7 @@ export function Tabs(rawProps: TabsProps) {
   });
   let requests = 0;
   let keyReason: KeyReason | undefined;
-  const followByKey = (tab: HTMLElement, reason: KeyReason) => {
+  const followByKey = (tab: HTMLAnchorElement, reason: KeyReason) => {
     keyReason = reason;
     try {
       followLink(tab);

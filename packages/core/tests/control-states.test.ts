@@ -13,6 +13,11 @@ import { edgesAt, edgesStillHeld, tellsOverflow } from "#/src/scroll-area-states
 import { hearsHandler, idOnThePart, idToldTheSdk, stopsDispatch } from "#/src/seam-states.ts";
 import { answerToEdit, textOnceChosen, textToTell } from "#/src/select-states.ts";
 import { afterSignal } from "#/src/slider-states.ts";
+import { headingsAtPlaces } from "#/src/table-of-contents-states.ts";
+import { lookAttributes, memberLook } from "#/src/tabs-context.ts";
+import { requestOfAKeyThatStays } from "#/src/tabs-request.ts";
+import { countedAt, leftAt, progressOf } from "#/src/timer-span.ts";
+import { idleTimer, ticked } from "#/src/timer-states.ts";
 import { transitionStep } from "#/src/transition-states.ts";
 
 test("a hover with no delay, or a delay of zero, asks at once, and any other waits", () => {
@@ -209,4 +214,145 @@ test("the handler that prevents the default is the last that hears the event, an
   expect(hearsHandler(true, true, false)).toBe(false);
   expect(hearsHandler(true, false, false)).toBe(true);
   expect(hearsHandler(false, false, true)).toBe(false);
+});
+
+const tabsLook = (
+  variant: Parameters<typeof lookAttributes>[0]["variant"],
+  given: Partial<Parameters<typeof lookAttributes>[0]> = {},
+) => ({
+  variant,
+  orientation: undefined,
+  placement: "left" as const,
+  inverted: false,
+  ...given,
+});
+
+const listPlaces = [
+  {},
+  { orientation: "horizontal" },
+  { inverted: true },
+  { orientation: "vertical" },
+  { orientation: "vertical", placement: "right", inverted: true },
+] as const;
+
+const sidesOf = (variant: Parameters<typeof tabsLook>[0]) =>
+  listPlaces.map((place) => {
+    const { line, open } = lookAttributes(tabsLook(variant, place));
+    return { line, open };
+  });
+
+test.each(["default", "inset"] as const)(
+  "the line of %s tabs is between the list and its panels, and on the outer side of a vertical list",
+  (variant) => {
+    expect(sidesOf(variant)).toEqual([
+      { line: "block-end" },
+      { line: "block-end" },
+      { line: "block-start" },
+      { line: "inline-start" },
+      { line: "inline-end" },
+    ]);
+  },
+);
+
+test("the line of outline tabs and the open side of enclosed ones are where the panels are, and no other look has either", () => {
+  const towardsThePanels = [
+    "block-end",
+    "block-end",
+    "block-start",
+    "inline-end",
+    "inline-start",
+  ] as const;
+  expect(sidesOf("outline")).toEqual(towardsThePanels.map((line) => ({ line })));
+  expect(sidesOf("enclosed")).toEqual(towardsThePanels.map((open) => ({ open })));
+  for (const variant of ["pills", "pill-compact", "contained"] as const) {
+    expect(sidesOf(variant), variant).toEqual(listPlaces.map(() => ({})));
+  }
+});
+
+test("placement is told only of vertical tabs, and inverted only of horizontal ones", () => {
+  const told = listPlaces.map((place) => {
+    const { variant, placement, inverted } = lookAttributes(tabsLook("pills", place));
+    return { variant, placement, inverted };
+  });
+  expect(told).toEqual([
+    { variant: "pills", inverted: false },
+    { variant: "pills", inverted: false },
+    { variant: "pills", inverted: true },
+    { variant: "pills", placement: "left", inverted: false },
+    { variant: "pills", placement: "right", inverted: false },
+  ]);
+});
+
+test("a tab with a variant of its own draws its line where the line of its list is, and on its own side in a list with none", () => {
+  const vertical = { orientation: "vertical" } as const;
+  const lineOf = (list: Parameters<typeof tabsLook>[0], own?: Parameters<typeof tabsLook>[0]) =>
+    memberLook(tabsLook(list, vertical), own).line;
+  expect(lineOf("outline", "default")).toBe("inline-end");
+  expect(lineOf("default", "outline")).toBe("inline-start");
+  expect(lineOf("pills", "outline")).toBe("inline-end");
+  expect(lineOf("outline", "pills")).toBeUndefined();
+  expect(lineOf("outline")).toBe("inline-end");
+  expect(memberLook(tabsLook("outline", vertical), "pills")).toMatchObject({
+    variant: "pills",
+    placement: "left",
+  });
+});
+
+test("a key that stays on the selected tab deselects it only where that is allowed, and Home and End never do", () => {
+  expect(requestOfAKeyThatStays("a", "a", "ArrowRight", true)).toBeNull();
+  expect(requestOfAKeyThatStays("a", "a", "ArrowRight", false)).toBe("a");
+  expect(requestOfAKeyThatStays("a", "b", "ArrowRight", true)).toBe("a");
+  expect(requestOfAKeyThatStays("a", "a", "Home", true)).toBe("a");
+  expect(requestOfAKeyThatStays("a", "a", "End", true)).toBe("a");
+});
+
+test("a heading read from the page joins the first heading at its place only when that one has no id and no other has the one read", () => {
+  const getNode = () => {
+    throw new Error("no element is read");
+  };
+  const heading = (id?: string) => ({
+    depth: 2,
+    value: "Heading",
+    ...(id !== undefined && { id }),
+  });
+  const read = (ids: readonly (string | undefined)[]) =>
+    ids.map((id) => ({ ...heading(id), getNode }));
+  const joined = (
+    initial: readonly (string | undefined)[],
+    ids: readonly (string | undefined)[],
+  ) => [...headingsAtPlaces(initial.map(heading), read(ids))];
+
+  expect(joined([undefined, undefined], ["a", "b"])).toEqual([
+    ["a", 0],
+    ["b", 1],
+  ]);
+  expect(joined(["first", undefined], ["a", "b"])).toEqual([["b", 1]]);
+  expect(joined([undefined, "a"], ["a", "b"])).toEqual([]);
+  expect(joined([undefined, undefined, undefined], ["a", undefined])).toEqual([["a", 0]]);
+});
+
+test("a timer's progress goes from 0 to 1 between its start and its end, up or down, and is 0 or 1 where there is nothing to count", () => {
+  const up = { countdown: false, start: 1000, target: 5000, interval: 1000 };
+  const down = { countdown: true, start: 8000, target: undefined, interval: 1000 };
+  expect([1000, 2000, 5000, 9000, 0].map((shown) => progressOf(shown, up))).toEqual([
+    0, 0.25, 1, 1, 0,
+  ]);
+  expect([8000, 6000, 0].map((shown) => progressOf(shown, down))).toEqual([0, 0.25, 1]);
+  expect([countedAt(3000, up), countedAt(3000, down)]).toEqual([2000, 5000]);
+  expect(progressOf(1000, { ...up, target: 1000 })).toBe(1);
+  expect(progressOf(1000, { ...up, target: undefined })).toBe(0);
+  expect([leftAt(3000, up), leftAt(3000, down)]).toEqual([2000, 3000]);
+});
+
+test("a countdown that starts below its target has not reached it from above, so it is over", () => {
+  const over = { countdown: true, start: 1000, target: 5000, interval: 1000 };
+  expect(progressOf(1000, over)).toBe(1);
+  expect(progressOf(6000, over)).toBe(0);
+});
+
+test("a timer that does not run is idle, and a tick that comes late leaves it as it is", () => {
+  const settings = { countdown: false, start: 1000, target: undefined, interval: 1000 };
+  const idle = idleTimer(settings);
+  expect(idle).toEqual({ phase: "idle", at: 1000, shown: 1000 });
+  expect(ticked(idle, 5000, settings)).toBe(idle);
 });

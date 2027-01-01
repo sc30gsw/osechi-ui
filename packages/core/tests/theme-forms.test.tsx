@@ -334,3 +334,14 @@ test("a Container's vars sit over its own --container-size, and its size from th
   expect(root && valuesOf(root, "data-size")).toEqual(["xs"]);
   expect(root && styleOf(root)["--container-size"]).toBe("calc(2 * xs)");
 });
+
+test("a size that the theme adds to one scale names a token of that scale and of no other", () => {
+  const [root] = rendered(
+    within({ spacing: { huge: "9rem" } }, box({ p: "huge", fz: "huge" })),
+  ).filter((element) => valuesOf(element, "style").length > 0);
+  if (root === undefined) throw new Error("the Box has no style.");
+  const written = Object.values(styleOf(root));
+  expect(written).toContain("var(--osechi-spacing-huge)");
+  expect(written).toContain("huge");
+  expect(written).not.toContain("var(--osechi-font-size-huge)");
+});

@@ -1,4 +1,4 @@
-import { createSignal, Errored, flush, Show } from "solid-js";
+import { createMemo, createSignal, Errored, flush, Loading, onCleanup, Show } from "solid-js";
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { TooltipProps } from "#/src/index.ts";
@@ -857,4 +857,197 @@ test.each([
   const colourOf = (name: string) => getComputedStyle(page.get(name)).color;
   expect(colourOf("link")).toBe(colourOf("tooltip"));
   expect(colourOf("link on paper")).toBe(colourOf("paper"));
+});
+
+test.for<[name: string, shift: NonNullable<TooltipProps["middlewares"]>["shift"], left: number]>([
+  ["nothing given", undefined, 8],
+  ["true", true, 8],
+  ["another setting", { crossAxis: true }, 8],
+  ["a padding", { padding: 20 }, 20],
+])(
+  "a tooltip slides back from the edge of the window as far as shift says, with %s",
+  async ([, shift, left]) => {
+    using page = tooltipPage(
+      { opened: true, label: "Saves the page and all it holds", middlewares: { shift } },
+      { left: 0, top: 200 },
+    );
+    await page.opens();
+    await atRest();
+    expect(boxOf(page.get("tooltip")).left).toBeCloseTo(left, 0);
+  },
+);
+
+test.for([false, { mainAxis: false }] as const)(
+  "a tooltip with shift %o stays at the middle of its target, over the edge of the window",
+  async (shift) => {
+    using page = tooltipPage(
+      { opened: true, label: "Saves the page and all it holds", middlewares: { shift } },
+      { left: 0, top: 200 },
+    );
+    await page.opens();
+    await atRest();
+    const { left, width } = boxOf(page.get("tooltip"));
+    expect(left).toBeLessThan(0);
+    expect(left + width / 2).toBeCloseTo(50, 0);
+  },
+);
+
+test("a shown tooltip flips as the page scrolls its side out of room, and flips back once there is room again", async () => {
+  using page = tooltipPage({ opened: true }, { left: 150, top: 1500 });
+  page.host.style.height = "4000px";
+  onTestFinished(() => window.scrollTo(0, 0));
+  const side = () => page.get("tooltip").dataset.position;
+  window.scrollTo(0, 1400);
+  await page.opens();
+  await atRest();
+  expect(side()).toBe("top");
+  window.scrollTo(0, 1495);
+  await expect.poll(side).toBe("bottom");
+  window.scrollTo(0, 1400);
+  await expect.poll(side).toBe("top");
+});
+
+test("the target is described by the id the app gives the tooltip", async () => {
+  using page = tooltipPage({ id: "tip", opened: true });
+  await page.opens();
+  expect(page.get("tooltip").id).toBe("tip");
+  expect(page.get("target").getAttribute("aria-describedby")).toBe("tip");
+});
+
+test("multiline text wraps at 320 pixels, or at the width the app gives", async () => {
+  const label = "Saves the page and all it holds. ".repeat(10);
+  using page = tooltipPage({ label, multiline: true, opened: true });
+  await page.opens();
+  const width = () => page.get("tooltip").offsetWidth;
+  const widest = Math.min(320, document.documentElement.clientWidth - 16);
+  expect(width()).toBe(widest);
+  page.setProps({ maw: 200 });
+  expect(width()).toBe(200);
+  page.setProps({ maw: undefined, w: 240 });
+  expect(width()).toBe(240);
+});
+
+test("a target that gets the focus as another part of the page leaves shows its tooltip", async () => {
+  const [dialog, setDialog] = createSignal(true);
+  const Dialog = () => {
+    onCleanup(() =>
+      document
+        .querySelector<HTMLElement>('[data-testid="target"]')
+        ?.focus({ focusVisible: true } as FocusOptions),
+    );
+    return <p>Dialog</p>;
+  };
+  using page = shown(() => (
+    <>
+      <Tooltip label="Tip" data-testid="tooltip">
+        <button data-testid="target" type="button">
+          Target
+        </button>
+      </Tooltip>
+      <Show when={dialog()}>
+        <Dialog />
+      </Show>
+    </>
+  ));
+  setDialog(false);
+  flush();
+  await stateOf(page.find).opens();
+});
+
+test("a pointer that comes back after it left in time waits the whole openDelay, and moves on the target do not start it again", async () => {
+  timersByHand();
+  using page = tooltipPage({ openDelay: 60_000 });
+  await pointerRestsOn(page.get("target"));
+  passes(40_000);
+  await pointerRestsAway();
+  passes(10_000);
+  await pointerRestsOn(page.get("target"));
+  passes(30_000);
+  expect(page.isOpen()).toBe(false);
+  page.get("target").dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+  passes(30_000);
+  await page.opens();
+});
+
+test("a pointer that reaches a tooltip about to close keeps it, also with the focus on its target", async () => {
+  timersByHand();
+  using page = tooltipPage({ closeDelay: 60_000 });
+  await tabToTheTarget(page);
+  await page.opens();
+  await pointerRestsOn(page.get("target"));
+  await pointerRestsAway();
+  passes(30_000);
+  await pointerRestsOn(page.get("tooltip"));
+  passes(60_000);
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+});
+
+test("a window that loses the focus keeps the tooltip, and shows none as it comes back", async () => {
+  using page = tooltipPage();
+  await tabToTheTarget(page);
+  await page.opens();
+  const target = page.get("target");
+  target.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+  page.get("after").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  await page.closes();
+  target.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+  await atRest();
+  expect(page.isOpen()).toBe(false);
+});
+
+test("a controlled tooltip opens once the load of its page ends, and closes at once however long one takes", async () => {
+  const load = Promise.withResolvers<string>();
+  const [user, setUser] = createSignal<Promise<string>>(Promise.resolve("Aya"));
+  const [opened, setOpened] = createSignal(false);
+  const Page = () => {
+    const name = createMemo(() => user());
+    return (
+      <>
+        <p data-testid="page">{name()}</p>
+        <Tooltip label="Tip" data-testid="tooltip" opened={opened()}>
+          <button type="button">Target</button>
+        </Tooltip>
+      </>
+    );
+  };
+  using page = shown(() => (
+    <Loading fallback="...">
+      <Page />
+    </Loading>
+  ));
+  const { isOpen, opens, closes } = stateOf(page.find);
+  await expect.poll(() => page.find("page")?.textContent).toBe("Aya");
+  setOpened(true);
+  void setUser(() => load.promise);
+  await atRest();
+  expect(isOpen()).toBe(false);
+  load.resolve("Bea");
+  await opens();
+  setOpened(false);
+  void setUser(() => new Promise<string>(() => undefined));
+  await closes();
+  expect(page.get("page").textContent).toBe("Bea");
+});
+
+test("a tooltip whose target leaves the page and comes back stays hidden until the pointer comes again", async () => {
+  const target = document.createElement("button");
+  target.id = "comes-back";
+  target.textContent = "Target";
+  document.body.append(target);
+  onTestFinished(() => target.remove());
+  using page = shown(() => (
+    <Tooltip target="#comes-back" label="Tip" data-testid="tooltip" defaultOpened />
+  ));
+  const { isOpen, opens, closes } = stateOf(page.find);
+  await opens();
+  target.remove();
+  await closes();
+  document.body.append(target);
+  await atRest();
+  expect(isOpen()).toBe(false);
+  await pointerRestsOn(target);
+  await opens();
 });

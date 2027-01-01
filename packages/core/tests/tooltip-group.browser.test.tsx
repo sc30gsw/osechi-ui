@@ -1,6 +1,6 @@
-import { createSignal, flush } from "solid-js";
+import { createSignal, flush, Show } from "solid-js";
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
-import type { OsechiTheme, TooltipGroupProps } from "#/src/index.ts";
+import type { OsechiTheme, TooltipGroupProps, TooltipProps } from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
 import {
   library,
@@ -105,7 +105,7 @@ test("a tooltip that still waits as another of its group opens does not take its
   expect(page.bold.isOpen()).toBe(false);
 });
 
-function nestedTargets(openDelay = 500) {
+function nestedTargets(openDelay = 500, inner: Partial<TooltipProps> = {}) {
   const page = shown(() => (
     <Tooltip.Group openDelay={openDelay}>
       <Tooltip label="Third" data-testid="third-tooltip">
@@ -118,7 +118,7 @@ function nestedTargets(openDelay = 500) {
           aria-label="Card"
           style={{ width: "300px", height: "300px" }}
         >
-          <Tooltip label="Button" data-testid="button-tooltip">
+          <Tooltip label="Button" data-testid="button-tooltip" {...inner}>
             {target("button", 60)}
           </Tooltip>
         </div>
@@ -255,3 +255,136 @@ test("a tooltip that starts shown closes as another one of its group shows", asy
   await stateOf(page.find, "italic-tooltip").opens();
   await stateOf(page.find, "bold-tooltip").closes();
 });
+
+test("a tooltip that leaves the page while it waits is none of its group: the next one waits too", async () => {
+  const [kept, setKept] = createSignal(true);
+  using page = shown(() => (
+    <Tooltip.Group openDelay={60_000}>
+      <Show when={kept()}>
+        <Tooltip label="Bold" data-testid="bold-tooltip">
+          {target("bold", 60)}
+        </Tooltip>
+      </Show>
+      <Tooltip label="Italic" data-testid="italic-tooltip">
+        {target("italic", 220)}
+      </Tooltip>
+    </Tooltip.Group>
+  ));
+  await pointerRestsOn(page.get("bold"));
+  passes(30_000);
+  setKept(false);
+  flush();
+  passes(40_000);
+  await pointerRestsOn(page.get("italic"));
+  passes(30_000);
+  const italic = stateOf(page.find, "italic-tooltip");
+  expect(italic.isOpen()).toBe(false);
+  passes(30_000);
+  await italic.opens();
+});
+
+test("a shown tooltip that leaves the page is none of its group: the next one waits", async () => {
+  const [kept, setKept] = createSignal(true);
+  using page = shown(() => (
+    <Tooltip.Group openDelay={60_000}>
+      <Show when={kept()}>
+        <Tooltip label="Bold" data-testid="bold-tooltip" defaultOpened>
+          {target("bold", 60)}
+        </Tooltip>
+      </Show>
+      <Tooltip label="Italic" data-testid="italic-tooltip">
+        {target("italic", 220)}
+      </Tooltip>
+    </Tooltip.Group>
+  ));
+  await stateOf(page.find, "bold-tooltip").opens();
+  setKept(false);
+  flush();
+  passes(1);
+  await pointerRestsOn(page.get("italic"));
+  passes(30_000);
+  expect(stateOf(page.find, "italic-tooltip").isOpen()).toBe(false);
+});
+
+test("a tooltip that comes to the page shown ends the wait of another one of its group", async () => {
+  const [added, setAdded] = createSignal(false);
+  using page = shown(() => (
+    <Tooltip.Group openDelay={60_000}>
+      <Tooltip label="Bold" data-testid="bold-tooltip">
+        {target("bold", 60)}
+      </Tooltip>
+      <Show when={added()}>
+        <Tooltip label="Italic" data-testid="italic-tooltip" defaultOpened>
+          {target("italic", 220)}
+        </Tooltip>
+      </Show>
+    </Tooltip.Group>
+  ));
+  const italic = stateOf(page.find, "italic-tooltip");
+  await pointerRestsOn(page.get("bold"));
+  setAdded(true);
+  flush();
+  await italic.opens();
+  passes(60_000);
+  await atRest();
+  expect(italic.isOpen()).toBe(true);
+  expect(stateOf(page.find, "bold-tooltip").isOpen()).toBe(false);
+});
+
+test("a tooltip moves at full length as it opens and closes by itself, and in 10 milliseconds as it takes over from another one or gives way to it", async () => {
+  using page = shown(() => (
+    <>
+      <Tooltip.Group closeDelay={60_000}>
+        <Tooltip label="Bold" data-testid="bold-tooltip" keepMounted>
+          {target("bold", 60)}
+        </Tooltip>
+        <Tooltip label="Italic" data-testid="italic-tooltip" keepMounted>
+          {target("italic", 220)}
+        </Tooltip>
+      </Tooltip.Group>
+      <Tooltip label="Alone" data-testid="alone-tooltip" keepMounted>
+        {target("alone", 380)}
+      </Tooltip>
+    </>
+  ));
+  const lengths = (name: "bold" | "italic" | "alone") =>
+    (["enter", "exit"] as const).map((way) =>
+      page.get(`${name}-tooltip`).style.getPropertyValue(`--layer-${way}-duration`),
+    );
+  await pointerRestsOn(page.get("bold"));
+  await stateOf(page.find, "bold-tooltip").opens();
+  page.get("bold").dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+  flush();
+  expect(lengths("bold")).toEqual(["150ms", "100ms"]);
+  await pointerRestsOn(page.get("italic"));
+  await stateOf(page.find, "italic-tooltip").opens();
+  expect(lengths("bold")).toEqual(["10ms", "10ms"]);
+  expect(lengths("italic")).toEqual(["10ms", "10ms"]);
+  await pointerRestsAway();
+  passes(60_000);
+  await stateOf(page.find, "italic-tooltip").closes();
+  expect(lengths("italic")).toEqual(["150ms", "100ms"]);
+  await pointerRestsOn(page.get("alone"));
+  await stateOf(page.find, "alone-tooltip").opens();
+  expect(lengths("alone")).toEqual(["150ms", "100ms"]);
+});
+
+test.for<[name: string, given: Partial<TooltipProps>]>([
+  ["is disabled", { disabled: true }],
+  ["its app holds closed", { opened: false }],
+  ["does not hear the pointer", { events: { hover: false } }],
+])(
+  "a pointer that moves on a target whose tooltip %s shows the tooltip of the target around it",
+  async ([, given]) => {
+    using page = nestedTargets(0, given);
+    await pointerRestsOn(page.get("button"));
+    passes(0);
+    await page.card.opens();
+    page.get("third").focus({ focusVisible: true });
+    await page.third.opens();
+    await page.card.closes();
+    page.get("button").dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+    passes(0);
+    await page.card.opens();
+  },
+);

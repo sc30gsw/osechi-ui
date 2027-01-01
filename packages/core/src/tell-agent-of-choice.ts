@@ -5,8 +5,6 @@ import { createBehaviour, createChange, definePrimitive } from "#/src/headless.t
 
 type Choice = string | readonly string[];
 
-const isSelect = (element: Element | null | undefined) => element instanceof HTMLSelectElement;
-
 const isOption = (value: unknown) => typeof value === "string" || typeof value === "number";
 
 function choiceIn(select: HTMLSelectElement, asked: unknown): Choice | undefined {
@@ -21,9 +19,12 @@ function shownIn(select: HTMLSelectElement): Choice {
     : select.value;
 }
 
-function isSameChoice(one: Choice, other: Choice): boolean {
-  if (typeof one === "string" || typeof other === "string") return one === other;
-  return new Set(one).symmetricDifference(new Set(other)).size === 0;
+function isSameList(one: Choice, other: Choice): boolean {
+  return (
+    typeof one !== "string" &&
+    typeof other !== "string" &&
+    new Set(one).symmetricDifference(new Set(other)).size === 0
+  );
 }
 
 function choose(select: HTMLSelectElement, choice: Choice): void {
@@ -35,18 +36,14 @@ function choose(select: HTMLSelectElement, choice: Choice): void {
 
 const nativeSelect = definePrimitive({
   name: "native-select",
-  options: {},
+  options: { select: "value" },
   formField: true,
-  state: (_options: object): { value: Choice } => ({ value: "" }),
+  state: (_options: { readonly select: HTMLSelectElement }): { value: Choice } => ({ value: "" }),
   api: (context) => {
     const change = createChange(context);
-    const drawn = () => {
-      const element = context.element("root");
-      return isSelect(element) ? element : undefined;
-    };
-    const tell = (select: HTMLSelectElement, chosenBy?: Event) => {
-      const shown = shownIn(select);
-      if (isSameChoice(shown, context.store.get().value)) return;
+    const tell = (chosenBy?: Event) => {
+      const shown = shownIn(context.options().select);
+      if (isSameList(shown, context.store.get().value)) return;
       const details = chosenBy
         ? { reason: "input-change", event: chosenBy }
         : { reason: "reset", source: "programmatic" as const };
@@ -54,16 +51,16 @@ const nativeSelect = definePrimitive({
     };
     return {
       setValue: (asked: unknown) => {
-        const select = drawn();
-        const choice = select && choiceIn(select, asked);
-        if (select === undefined || choice === undefined) return false;
-        tell(select);
-        if (!change("value", choice, { reason: "imperative" })) return false;
-        if (!isSameChoice(choice, shownIn(select))) choose(select, choice);
-        return true;
+        const { select } = context.options();
+        const choice = choiceIn(select, asked);
+        if (choice === undefined) return false;
+        tell();
+        const changes = change("value", choice, { reason: "imperative" });
+        if (changes && !isSameList(choice, shownIn(select))) choose(select, choice);
+        return changes;
       },
       optionsShown: () =>
-        Array.from(drawn()?.options ?? [], (option) => ({
+        Array.from(context.options().select.options, (option) => ({
           value: option.value,
           label: option.label,
           disabled: option.matches(":disabled"),
@@ -74,17 +71,10 @@ const nativeSelect = definePrimitive({
   slots: (slot) => ({
     root: slot({
       bind: (element, { api }) => {
-        if (!isSelect(element)) return;
-        const afterChange = (event: Event) => api.tell(element, event);
-        const afterReset = (event: Event) => {
-          if (event.target === element.form) setTimeout(() => api.tell(element));
-        };
-        element.addEventListener("change", afterChange);
+        const afterReset = () => setTimeout(() => api.tell());
+        element.addEventListener("change", api.tell);
         document.addEventListener("reset", afterReset, true);
-        return () => {
-          element.removeEventListener("change", afterChange);
-          document.removeEventListener("reset", afterReset, true);
-        };
+        return () => document.removeEventListener("reset", afterReset, true);
       },
     }),
   }),
@@ -92,10 +82,10 @@ const nativeSelect = definePrimitive({
 });
 
 export function tellAgentOfChoice(select: HTMLSelectElement, { onTold }: ChoiceFieldHooks): void {
-  const behaviour = createBehaviour(nativeSelect, () => ({}));
+  const behaviour = createBehaviour(nativeSelect, () => ({ select }));
   const tellTheSdk = behaviour.refOf("root");
   if (!isServer) tellTheSdk(select);
-  const tellWhatIsShown = () => behaviour.api.tell(select);
+  const tellWhatIsShown = () => behaviour.api.tell();
   onTold(tellWhatIsShown);
   onSettled(tellWhatIsShown);
 }

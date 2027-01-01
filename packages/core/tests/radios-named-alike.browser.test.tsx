@@ -68,3 +68,13 @@ test("an arrow key on a card its group does not know yet moves nothing when ever
   expect(pressed).toEqual([]);
   expect(document.activeElement).toBe(card);
 });
+
+test.each(["<input type='checkbox'>", "<input type='checkbox' checked>"])(
+  "undoing a press on %s puts the checkbox back as the page drew it",
+  (html) => {
+    const [pressed] = page(html).querySelectorAll("input");
+    pressed.checked = !pressed.defaultChecked;
+    undoEarlyPress(pressed);
+    expect(pressed.checked).toBe(pressed.defaultChecked);
+  },
+);

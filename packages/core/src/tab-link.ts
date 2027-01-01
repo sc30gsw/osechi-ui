@@ -1,7 +1,7 @@
 import { flush } from "solid-js";
 import { holdsAModifier } from "#/src/modifier-keys.ts";
 
-export function isLink(tab: Element): boolean {
+export function isLink(tab: Element): tab is HTMLAnchorElement {
   return tab.matches("a[href]");
 }
 
@@ -15,46 +15,22 @@ export function opensElsewhere(event: MouseEvent & { currentTarget: Element }): 
   return holdsAModifier(event) || leavesTheWindow(event.currentTarget);
 }
 
-function returnFocusOnceTheHashChanges(giveBack: () => void): void {
-  const waiting = new AbortController();
-  const { signal } = waiting;
-  const stop = () => waiting.abort();
-  window.addEventListener("focusin", stop, { signal });
-  window.addEventListener("pointerdown", stop, { signal, capture: true });
-  window.addEventListener(
-    "hashchange",
-    () => {
-      stop();
-      giveBack();
-    },
-    { signal },
-  );
-}
-
-export function followLink(tab: HTMLElement): void {
-  let followed = false;
-  const showThePanel = (event: MouseEvent) => {
-    followed = !event.defaultPrevented && !leavesTheWindow(tab);
-    flush();
-  };
+export function followLink(tab: HTMLAnchorElement): void {
+  const showThePanel = () => flush();
   window.addEventListener("click", showThePanel);
   try {
     tab.click();
   } finally {
     window.removeEventListener("click", showThePanel);
   }
-  const keepFocus = () => {
-    const { activeElement, body } = tab.ownerDocument;
-    if (activeElement === null || activeElement === body) tab.focus({ preventScroll: true });
-  };
-  keepFocus();
-  if (followed && tab instanceof HTMLAnchorElement && tab.hash !== location.hash) {
-    returnFocusOnceTheHashChanges(keepFocus);
-  }
+  const { activeElement, body } = tab.ownerDocument;
+  if (activeElement === body) tab.focus({ preventScroll: true });
 }
 
-export function pressesALink(event: KeyboardEvent & { currentTarget: HTMLElement }): boolean {
+export function linkPressedBy(
+  event: KeyboardEvent & { currentTarget: HTMLElement },
+): HTMLAnchorElement | undefined {
   const { key, target, currentTarget, defaultPrevented } = event;
   const presses = (key === " " || key === "Enter") && !holdsAModifier(event) && !defaultPrevented;
-  return presses && target === currentTarget && isLink(currentTarget);
+  return presses && target === currentTarget && isLink(currentTarget) ? currentTarget : undefined;
 }

@@ -1,6 +1,6 @@
-import { createIntersection } from "@osechi/primitives";
 import { createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 import { callEach } from "#/src/call-each.ts";
+import { isOutOfView } from "#/src/is-out-of-view.ts";
 import {
   applyOf,
   type FloatingMiddlewares,
@@ -133,7 +133,24 @@ export function createFloating(input: FloatingInput): Floating {
     ownedWrite: true,
   });
   const [moved, setMoved] = createSignal<Placed | undefined>(undefined, { ownedWrite: true });
-  const intersection = createIntersection();
+  const [seenOutOfView, setSeenOutOfView] = createSignal<boolean | undefined>(undefined, {
+    ownedWrite: true,
+  });
+  const watched = createMemo(() => {
+    const pointer = point();
+    return input.opened() &&
+      input.hidesDetached() &&
+      pointer === undefined &&
+      typeof IntersectionObserver !== "undefined"
+      ? target()
+      : undefined;
+  });
+  const detached = createMemo(() => {
+    const element = watched();
+    return (
+      element !== undefined && (seenOutOfView() ?? (element.isConnected && isOutOfView(element)))
+    );
+  });
   const wanted = createMemo(() => {
     const { flip, shift, inline = false, size } = input.middlewares() ?? {};
     const arrow = input.arrow();
@@ -275,18 +292,30 @@ export function createFloating(input: FloatingInput): Floating {
     if (isPointOfAnOldOpening) queueMicrotask(forgetAnOldPoint);
   });
 
-  const setTarget = (element: HTMLElement) => {
-    setTargetElement(element);
-    intersection.ref(element);
-  };
+  createEffect(watched, (element) => {
+    if (element === undefined) return;
+    let isWatched = true;
+    queueMicrotask(() => {
+      if (isWatched) setSeenOutOfView(isOutOfView(element));
+    });
+    const observer = new IntersectionObserver((entries) => {
+      setSeenOutOfView(entries.at(-1)?.isIntersecting === false);
+    });
+    observer.observe(element);
+    return () => {
+      isWatched = false;
+      observer.disconnect();
+      setSeenOutOfView(undefined);
+    };
+  });
 
   return {
     target,
     area,
     dropdown,
-    setTarget,
+    setTarget: setTargetElement,
     setTargetWithoutTrigger: (element) => {
-      setTarget(element);
+      setTargetElement(element);
       setAnchor(element);
     },
     addArea: (element) => {
@@ -304,15 +333,7 @@ export function createFloating(input: FloatingInput): Floating {
     position: () => placed().position,
     room: () => placed().room,
     rightToLeft: () => placed().rightToLeft,
-    detached: () => {
-      const pointer = point();
-      return (
-        input.opened() &&
-        input.hidesDetached() &&
-        pointer === undefined &&
-        intersection.entry()?.isIntersecting === false
-      );
-    },
+    detached,
     contentProps: () => ({
       get anchor() {
         const pointer = point();

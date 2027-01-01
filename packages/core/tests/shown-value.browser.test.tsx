@@ -25,6 +25,7 @@ import {
   type Held,
   holding,
   press,
+  valueOf,
 } from "#/tests/shown-value-case.ts";
 
 const { createShownValue } = await import("#/dist/authoring.js");
@@ -101,7 +102,6 @@ type ValueHolder =
   | "TimeGrid";
 
 const shownPopover = () => document.querySelector(":popover-open") !== null;
-const valueOf = (target: HTMLElement) => (target as HTMLInputElement).value;
 
 const typed = (view: (held: Held<string>) => JSX.Element): Case => ({
   view: holding<string>("", view),
@@ -205,6 +205,26 @@ const menubarOf = (barOf: (held: Held<number | null>) => Library.MenubarProps): 
     open: shownPopover(),
   }),
 });
+
+const inAnOpenMenu = (children: () => JSX.Element) => (
+  <Menu defaultOpened transitionProps={{ duration: 0 }} withinPortal={false}>
+    <Menu.Target>
+      <button type="button">Open</button>
+    </Menu.Target>
+    <Menu.Dropdown data-testid="target">{children()}</Menu.Dropdown>
+  </Menu>
+);
+
+const checkedOf: Pick<Case, "act" | "state"> = {
+  act: (target, round) => {
+    const items = target.querySelectorAll<HTMLElement>("[data-menu-item]");
+    return userEvent.click(items[round % items.length]);
+  },
+  state: (target) =>
+    [...target.querySelectorAll("[data-menu-item]")].map((each) =>
+      each.getAttribute("aria-checked"),
+    ),
+};
 
 type HeldDropdown = Pick<Library.ComboboxStoreOptions, "opened" | "onOpenedChange">;
 
@@ -717,6 +737,44 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
         );
       }),
       ...chosenOf(":checked"),
+    },
+  },
+  MenuCheckboxGroup: {
+    "of two items": {
+      view: holding<readonly string[]>([], ({ given, changed }) =>
+        inAnOpenMenu(() => (
+          <Menu.CheckboxGroup value={given()} onChange={changed}>
+            <Menu.CheckboxItem value="a">A</Menu.CheckboxItem>
+            <Menu.CheckboxItem value="b">B</Menu.CheckboxItem>
+          </Menu.CheckboxGroup>
+        )),
+      ),
+      ...checkedOf,
+    },
+  },
+  MenuCheckboxItem: {
+    alone: {
+      view: holding(false, ({ given, changed }) =>
+        inAnOpenMenu(() => (
+          <Menu.CheckboxItem checked={given()} onChange={changed}>
+            A
+          </Menu.CheckboxItem>
+        )),
+      ),
+      ...checkedOf,
+    },
+  },
+  MenuRadioGroup: {
+    "of two items": {
+      view: holding<string | null>(null, ({ given, changed }) =>
+        inAnOpenMenu(() => (
+          <Menu.RadioGroup value={given()} onChange={changed}>
+            <Menu.RadioItem value="a">A</Menu.RadioItem>
+            <Menu.RadioItem value="b">B</Menu.RadioItem>
+          </Menu.RadioGroup>
+        )),
+      ),
+      ...checkedOf,
     },
   },
   RadioGroup: {

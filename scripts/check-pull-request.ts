@@ -72,18 +72,18 @@ function planFrom(cwd: string, branchedAt: string) {
   for (const file of e2eLeftToTheDailyRun(facts))
     say(`related e2e: ${file} is reached and does not run here. The daily run on main plays it.`);
   const checks = checksFor(facts);
-  const plays = checks.some(
-    ({ id, files }) =>
-      id === "related tests" &&
-      files.some((file) => isPlayedByComponent(readFileSync(join(cwd, file), "utf8"))),
-  );
-  const unreachedComponents = plays ? unreachedIn(cwd, branchedAt, changed) : [];
+  const sharesItsComponents = ({ id, files }: Check) =>
+    (id === "node tests" || id === "related tests") &&
+    files.some((file) => isPlayedByComponent(readFileSync(join(cwd, file), "utf8")));
+  const unreachedComponents = checks.some(sharesItsComponents)
+    ? unreachedIn(cwd, branchedAt, changed)
+    : [];
   if (unreachedComponents.length === 0) return { changed, plan: checks };
-  say(`related tests: ${unreachedComponents.length} components are not reached.`);
+  say(`${unreachedComponents.length} components are not reached.`);
   return {
     changed,
     plan: checks.map((check) =>
-      check.id === "related tests" ? { ...check, unreachedComponents } : check,
+      sharesItsComponents(check) ? { ...check, unreachedComponents } : check,
     ),
   };
 }
@@ -96,10 +96,18 @@ function stillPassed(cwd: string, earlier: Earlier, head: string): PassedFiles {
       narrowed.has(id) ? files.filter((file) => !reached.has(file)) : [],
     ]),
   );
-  const judged = passed["story spec"] ?? [];
-  const stories = judged.filter((file) => file !== storySpec);
+  const played = (["changed stories", "story spec"] as const).map(
+    (id) => [id, passed[id] ?? []] as const,
+  );
+  const stories = [...new Set(played.flatMap(([, files]) => files))].filter(
+    (file) => file !== storySpec,
+  );
   const recorded = keepOnlyStoryRecords(cwd, { from: earlier.head, to: head }, stories);
-  return { ...passed, "story spec": recorded.length === stories.length ? judged : recorded };
+  const withRecords = played.map(([id, files]) => {
+    const own = files.filter((file) => recorded.includes(file));
+    return [id, own.length === files.filter((file) => file !== storySpec).length ? files : own];
+  });
+  return { ...passed, ...Object.fromEntries(withRecords) };
 }
 
 function reusing(execute: Execute, cwd: string): Execute {
@@ -113,10 +121,16 @@ function reusing(execute: Execute, cwd: string): Execute {
   let passed = before;
   keepPassed(cwd, head, passed);
   return async (check) => {
-    const kept = (before[check.id] ?? []).filter((file) => check.files.includes(file));
+    const playedEarly =
+      check.id === "story spec"
+        ? (passed["changed stories"] ?? []).filter((file) => file !== storySpec)
+        : [];
+    const kept = [...new Set([...(before[check.id] ?? []), ...playedEarly])].filter((file) =>
+      check.files.includes(file),
+    );
     const files = check.files.filter((file) => !kept.includes(file));
     if (kept.length > 0)
-      say(`${check.id}: ${kept.length} files passed before and are not reached.`);
+      say(`${check.id}: ${kept.length} files passed already and do not run again.`);
     if (kept.length > 0 && files.length === 0)
       return { check, exit: 0, tests: [], passedBefore: kept };
     const ended = await execute({ ...check, files });

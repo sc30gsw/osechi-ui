@@ -127,10 +127,12 @@ export { Loader, type LoaderProps } from "#/src/Loader.tsx";
 export { LoadingOverlay, type LoadingOverlayProps } from "#/src/LoadingOverlay.tsx";
 export { Mark, type MarkProps } from "#/src/Mark.tsx";
 export { MaskInput, type MaskInputProps } from "#/src/MaskInput.tsx";
+export { MenuCheckboxItem, type MenuCheckboxItemProps } from "#/src/MenuCheckboxItem.tsx";
 export { MenuDivider, type MenuDividerProps } from "#/src/MenuDivider.tsx";
 export { MenuDropdown, type MenuDropdownProps } from "#/src/MenuDropdown.tsx";
 export { MenuItem, type MenuItemProps } from "#/src/MenuItem.tsx";
 export { MenuLabel, type MenuLabelProps } from "#/src/MenuLabel.tsx";
+export { MenuRadioItem, type MenuRadioItemProps } from "#/src/MenuRadioItem.tsx";
 export { Menubar, type MenubarProps } from "#/src/Menubar.tsx";
 export { MenubarDropdown, type MenubarDropdownProps } from "#/src/MenubarDropdown.tsx";
 export { MenubarTarget, type MenubarTargetProps } from "#/src/MenubarTarget.tsx";
@@ -147,6 +149,7 @@ export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { NavLink, type NavLinkProps } from "#/src/NavLink.tsx";
 export { Notification, type NotificationProps } from "#/src/Notification.tsx";
 export { NumberFormatter, type NumberFormatterProps } from "#/src/NumberFormatter.tsx";
+export { NumberInput, type NumberInputProps } from "#/src/NumberInput.tsx";
 export { OverflowList, type OverflowListProps } from "#/src/OverflowList.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Pagination, type PaginationProps } from "#/src/Pagination.tsx";
@@ -380,6 +383,11 @@ export {
   type MultiSelectStore,
   type MultiSelectStoreOptions,
 } from "#/src/create-multi-select.ts";
+export {
+  type NumberInputChange,
+  type NumberInputHandlers,
+  type NumberInputValues,
+} from "#/src/create-number-field.ts";
 export { type PillReorderProps } from "#/src/create-pills-reorder.ts";
 export {
   createPinInput,
@@ -488,6 +496,8 @@ export {
   type MaskInputTokens,
 } from "#/src/mask-types.ts";
 export { Menu, type MenuProps } from "#/src/menu.tsx";
+export { MenuCheckboxGroup, type MenuCheckboxGroupProps } from "#/src/menu-checkbox-group.tsx";
+export { MenuRadioGroup, type MenuRadioGroupProps } from "#/src/menu-radio-group.tsx";
 export { MenuTarget, type MenuTargetChildProps, type MenuTargetProps } from "#/src/menu-target.tsx";
 export { MenubarMenu, type MenubarMenuProps } from "#/src/menubar-menu.tsx";
 export { type MenubarOpenSource } from "#/src/menubar-states.ts";

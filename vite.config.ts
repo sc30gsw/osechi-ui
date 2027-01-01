@@ -69,7 +69,7 @@ if (seedNoticeText !== undefined && process.env[seedNoticeShown] === undefined) 
   process.stderr.write(`${seedNoticeText}\n`);
 }
 
-const sequenceGroup = { browser: 1, fullscreen: 2, others: 3, storySpec: 4 } as const;
+const sequenceGroup = { browser: 1, fullscreen: 2, node: 3, others: 4, storySpec: 5 } as const;
 const timeouts = { testTimeout: 30_000, hookTimeout: 30_000 } as const;
 
 function inGroup(groupOrder: number) {
@@ -195,30 +195,30 @@ const projects = [
       leftToTheLinkedBuild: allowedRuntimeDependencyNames(),
     }),
   ),
-  ...[
-    {
-      extends: true,
-      plugins: [storyControls()],
-      test: {
-        name: "node",
-        environment: "node",
-        include: [...nodeTestFiles],
-        exclude: [
-          "**/node_modules/**",
-          browserTests,
-          configuratorTests,
-          specTests,
-          ...ruleFixtures,
-          ...rulesTests,
-          storySpec,
-        ],
-        globalSetup: ["tests/support/global-setup.ts"],
-        setupFiles: [
-          "apps/playground/tests/support/console-check.ts",
-          "tests/support/solid-diagnostics-check.ts",
-        ],
-      },
+  inGroup(sequenceGroup.node)({
+    extends: true,
+    plugins: [storyControls()],
+    test: {
+      name: "node",
+      environment: "node",
+      include: [...nodeTestFiles],
+      exclude: [
+        "**/node_modules/**",
+        browserTests,
+        configuratorTests,
+        specTests,
+        ...ruleFixtures,
+        ...rulesTests,
+        storySpec,
+      ],
+      globalSetup: ["tests/support/global-setup.ts"],
+      setupFiles: [
+        "apps/playground/tests/support/console-check.ts",
+        "tests/support/solid-diagnostics-check.ts",
+      ],
     },
+  }),
+  ...[
     withoutRefresh(
       inEveryEngine({
         name: "component spec",

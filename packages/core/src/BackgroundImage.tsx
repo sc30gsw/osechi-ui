@@ -17,7 +17,7 @@ import { pressable } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { baseKey } from "#/src/style-prop-table.ts";
 import type { VariableProp } from "#/src/style-props.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
+import { shrinks } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const nativeControl = ":is(:enabled, :disabled)";
@@ -51,8 +51,9 @@ const styles = stylex.create({
     },
     outlineWidth: focusRing.width,
     textDecoration: "none",
-    transform: { default: null, [pressed]: "scale(0.985)" },
-    transformOrigin: statuses.pressOrigin,
+    transform: { default: null, [pressed]: shrinks.to985 },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: "300ms",
     transitionProperty: {
       default: "none",
@@ -95,7 +96,6 @@ export function BackgroundImage<T extends ValidComponent = "div">(
 ) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(backgroundImageVariables, styles, props, {
-    shrinks: ["root"],
     isPressable: () => isLinkOrButton(props),
     keep: ["src"],
     variables: { "background-image-radius": "radius" },

@@ -13,7 +13,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
+import { shrinks, statuses } from "#/src/statuses.stylex.ts";
 import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -50,9 +50,10 @@ const styles = stylex.create({
     padding: "var(--combobox-option-padding, 0.375rem 0.625rem)",
     transform: {
       default: null,
-      [`${enabled}:active`]: "scale(0.98)",
+      [`${enabled}:active`]: shrinks.to98,
     },
-    transformOrigin: statuses.pressOrigin,
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: "250ms",
     transitionProperty: {
       default: "transform",
@@ -95,7 +96,6 @@ export function ComboboxOption(rawProps: ComboboxOptionProps) {
     };
   });
   const { root } = createParts("ComboboxOption", styles, props, {
-    shrinks: ["root"],
     keep: ["active", "children", "disabled", "selected", "value"],
     mod: () => [
       "combobox-option",

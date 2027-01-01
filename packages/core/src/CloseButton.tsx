@@ -25,7 +25,7 @@ import {
 import { raised } from "#/src/raised.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
+import { shrinks, statuses } from "#/src/statuses.stylex.ts";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { finger, targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -117,9 +117,10 @@ const styles = stylex.create({
     width: { default: "var(--cb-size)", [withText]: "auto" },
     transform: {
       default: null,
-      ":active:not(:disabled, [data-disabled])": "scale(0.93)",
+      ":active:not(:disabled, [data-disabled])": shrinks.to93,
     },
-    transformOrigin: statuses.pressOrigin,
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     "::after": {
       content: '""',
       inset: {
@@ -171,7 +172,6 @@ export function CloseButton(rawProps: CloseButtonProps) {
   }));
   const { root } = behaviour.bind(
     createParts(closeButtonVariables, styles, props, {
-      shrinks: ["root"],
       owns,
       keep: ["variant", "size", "icon", "iconSize", "disabled", "children"],
       variables: {

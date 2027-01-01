@@ -26,7 +26,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
+import { shrinks, statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { toggleVariables } from "#/src/Toggle.variables.ts";
@@ -112,11 +112,12 @@ const styles = stylex.create({
     textDecorationLine: "none",
     transform: {
       default: null,
-      ":active:not([data-disabled])": "scale(0.97)",
-      '[data-size="xs"]:active:not([data-disabled])': "scale(0.98)",
-      '[data-size="md"]:active:not([data-disabled])': "scale(0.96)",
+      ":active:not([data-disabled])": shrinks.to97,
+      '[data-size="xs"]:active:not([data-disabled])': shrinks.to98,
+      '[data-size="md"]:active:not([data-disabled])': shrinks.to96,
     },
-    transformOrigin: statuses.pressOrigin,
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {
       default: "transform, background-color, box-shadow",
@@ -223,7 +224,6 @@ export function Toggle(rawProps: ToggleProps) {
   };
   const { root } = behaviour.bind(
     createParts(toggleVariables, styles, props, {
-      shrinks: ["root"],
       owns: (key) => stateKeys.has(key),
       keep: [
         "active",

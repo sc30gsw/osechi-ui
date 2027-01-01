@@ -24,6 +24,9 @@ const shownColor = "--osechic-swatch-color";
 const canPress = `:is(${pressable.elements}):not(${pressable.locked})`;
 const hoveredNotPressed = `${canPress}:hover:not(:active)`;
 const pressed = `${canPress}:active`;
+const hoveredScale = 1.1;
+const pressedScale = 0.97;
+const edgeLeftByThePress = `calc(-50% * (${hoveredScale} / ${pressedScale} - 1))`;
 
 const styles = stylex.create({
   root: {
@@ -59,9 +62,9 @@ const styles = stylex.create({
       default: null,
       [hoveredNotPressed]: {
         default: null,
-        "@media (hover: hover)": "scale(1.1)",
+        "@media (hover: hover)": `scale(${hoveredScale})`,
       },
-      [pressed]: "scale(0.97)",
+      [pressed]: `scale(${pressedScale})`,
     },
     transitionDuration: tokens["--osechi-duration-fast"],
     transitionProperty: {
@@ -77,7 +80,7 @@ const styles = stylex.create({
     "::after": {
       borderRadius: "inherit",
       content: { default: null, [pressed]: '""' },
-      inset: "-7%",
+      inset: edgeLeftByThePress,
       position: "absolute",
     },
   },

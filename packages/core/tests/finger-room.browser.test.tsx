@@ -5,7 +5,7 @@ import { library } from "#/tests/font-family.ts";
 import { atRest } from "#/tests/moments.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { Checkbox, CloseButton, Radio } = library;
+const { Checkbox, CloseButton, Pill, Radio } = library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -29,31 +29,41 @@ async function pageWith(view: () => JSX.Element) {
 const atLeast40 = expect.toSatisfy((size: number) => size >= 40, "40px or more");
 const sizes = ["xs", "sm", "md", "lg", "xl"] as const;
 
-const controls = sizes.flatMap((size) => [
-  [`CloseButton of size ${size}`, () => <CloseButton aria-label="Close" size={size} />, "button"],
-  [`Checkbox of size ${size}`, () => <Checkbox aria-label="Tea" size={size} />, "input"],
-  [`Radio of size ${size}`, () => <Radio aria-label="Tea" size={size} />, "input"],
-]) as readonly (readonly [string, () => JSX.Element, string])[];
+test.for(sizes)(
+  "on a touch screen a finger has 40px or more for a CloseButton of size %s",
+  async (size) => {
+    const page = await pageWith(() => <CloseButton aria-label="Close" size={size} />);
 
-test.for(controls)(
-  "on a touch screen a finger has 40px or more for a %s",
-  async ([, view, pressable]) => {
-    expect(await commands.pressAreaOnATouchScreen(await pageWith(view), pressable)).toEqual({
+    expect(await commands.pressAreaOnATouchScreen(page, "button")).toEqual({
       width: atLeast40,
       height: atLeast40,
     });
   },
 );
 
+test("on a touch screen the remove button of a Pill takes no press from the pill in the next row", async () => {
+  const page = await pageWith(() => (
+    <Pill.Group size="xs" w={60}>
+      {["Tea", "Rye", "Oat"].map((name) => (
+        <Pill withRemoveButton>{name}</Pill>
+      ))}
+    </Pill.Group>
+  ));
+
+  expect(await commands.pressAreaOnATouchScreen(page, "button")).toMatchObject({ height: 24 });
+});
+
 const rows = [
-  ["labelled box", (label: string) => <Checkbox label={label} />],
-  ["labelled circle", (label: string) => <Radio label={label} />],
+  ["labelled box", Checkbox],
+  ["labelled circle", Radio],
 ] as const;
 
 test.for(rows)(
   "on a touch screen a %s in a column is exactly 40px high for a finger, so none takes a press from its neighbour",
-  async ([, row]) => {
-    const page = await pageWith(() => ["Tea", "Coffee", "Water"].map(row));
+  async ([, Row]) => {
+    const page = await pageWith(() =>
+      ["Tea", "Coffee", "Water"].map((label) => <Row label={label} />),
+    );
     const row40 = expect.objectContaining({ height: 40 });
 
     expect(await commands.pressAreaOnATouchScreen(page, "label")).toEqual(row40);
@@ -64,5 +74,32 @@ test.for(rows)(
       width: 24,
       height: 40,
     });
+  },
+);
+
+test.for(rows)(
+  "on a touch screen a %s without its label takes no press from the one below it",
+  async ([, Row]) => {
+    const page = await pageWith(() => ["Tea", "Rye"].map((name) => <Row aria-label={name} />));
+
+    expect(await commands.pressAreaOnATouchScreen(page, "input")).toEqual({
+      width: 24,
+      height: 24,
+    });
+  },
+);
+
+test.for(rows)(
+  "on a touch screen a disabled %s leaves the whole of a link in its description to a finger",
+  async ([, Row]) => {
+    const linkAreaWhen = async (disabled: boolean) =>
+      commands.pressAreaOnATouchScreen(
+        await pageWith(() => (
+          <Row disabled={disabled} label="Tea" description={<a href="#terms">terms</a>} />
+        )),
+        "a",
+      );
+
+    expect(await linkAreaWhen(true)).toEqual(await linkAreaWhen(false));
   },
 );

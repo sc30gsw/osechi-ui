@@ -19,7 +19,7 @@ import { isLinkOrButton } from "#/src/is-link-or-button.ts";
 import { pressable } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
+import { shrinks } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
@@ -102,8 +102,9 @@ const styles = stylex.create({
       "[data-circle]": 0,
     },
     textDecoration: "none",
-    transform: { default: null, [pressed]: "scale(0.97)" },
-    transformOrigin: statuses.pressOrigin,
+    transform: { default: null, [pressed]: shrinks.to97 },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: tokens["--osechi-duration-fast"],
     transitionProperty: {
       default: "none",
@@ -189,7 +190,6 @@ export function Badge(rawProps: BadgeProps) {
   const hasLeftSection = () => rendersSomething(left());
   const hasRightSection = () => rendersSomething(right());
   const { root, part } = createParts(badgeVariables, styles, props, {
-    shrinks: ["root"],
     keep: ["size", "circle", "radius", "fullWidth", "leftSection", "rightSection", "children"],
     variables: {
       "badge-fz": () => badgeSizeLengths(props.size).fontSize,

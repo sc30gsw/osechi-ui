@@ -118,20 +118,14 @@ const own = stylex.create({
       default: "0px",
       [finger.media]: `max(0px, calc((${targetSize.finger} - var(--radio-line-height)) / 2))`,
     },
-    "--radio-target-width": {
+    "--radio-target-height": {
       default: targetSize.minimum,
-      [finger.media]: {
-        default: targetSize.finger,
-        [hasALabel]: targetSize.minimum,
-      },
+      [hasALabel]: { default: null, [finger.media]: targetSize.finger },
     },
     display: "flex",
     paddingBlock: {
       default: `max(0px, calc((${targetSize.minimum} - var(--radio-line-height)) / 2))`,
-      [hasALabel]: {
-        default: null,
-        [finger.media]: "var(--radio-label-room)",
-      },
+      [hasALabel]: { default: null, [finger.media]: "var(--radio-label-room)" },
     },
   },
   inner: {
@@ -208,11 +202,8 @@ const own = stylex.create({
     width: "var(--radio-size)",
     "::after": {
       content: '""',
-      insetBlock: {
-        default: `calc((${targetSize.minimum} - var(--radio-size)) / -2 - ${inlineControlLengths.border})`,
-        [finger.media]: `calc((${targetSize.finger} - var(--radio-size)) / -2 - ${inlineControlLengths.border})`,
-      },
-      insetInline: `calc((var(--radio-target-width) - var(--radio-size)) / -2 - ${inlineControlLengths.border})`,
+      insetBlock: `calc((var(--radio-target-height) - var(--radio-size)) / -2 - ${inlineControlLengths.border})`,
+      insetInline: `calc((${targetSize.minimum} - var(--radio-size)) / -2 - ${inlineControlLengths.border})`,
       position: "absolute",
     },
   },
@@ -236,11 +227,11 @@ const own = stylex.create({
   },
   label: {
     cursor: "var(--radio-cursor)",
-    marginBlock: "calc(var(--radio-label-room) * -1)",
+    marginBlock: { default: "calc(var(--radio-label-room) * -1)", "[data-disabled]": 0 },
     marginInlineEnd: "calc(var(--radio-gap-end) * -1)",
     marginInlineStart: "calc(var(--radio-gap-start) * -1)",
     opacity: "var(--radio-opacity)",
-    paddingBlock: "var(--radio-label-room)",
+    paddingBlock: { default: "var(--radio-label-room)", "[data-disabled]": 0 },
     paddingInlineEnd: "var(--radio-gap-end)",
     paddingInlineStart: "var(--radio-gap-start)",
   },

@@ -55,7 +55,6 @@ export function RadioCard(rawProps: RadioCardProps) {
   const name = () => props.name || group?.name();
   const place = group?.join();
   const { root } = createParts(radioCardVariables, styles, props, {
-    shrinks: ["root"],
     keep: ["checked", "children", "name", "type", "value", "withBorder"],
     ring: inlineCardRings,
     variables: { "card-radius": "radius" },

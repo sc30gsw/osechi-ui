@@ -197,7 +197,6 @@ export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const selects = createLevelSelects();
   const { root, part } = createParts(calendarHeaderVariables, styles, props, {
-    shrinks: ["calendarHeaderControl", "calendarHeaderLevel"],
     keep: [
       "label",
       "levelControlAriaLabel",

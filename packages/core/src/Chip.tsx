@@ -186,7 +186,6 @@ const styles = stylex.create({
       "[data-with-icon]": "var(--chip-checked-padding)",
     },
     transform: "var(--chip-press)",
-    transformOrigin: statuses.pressOrigin,
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {
       default: "transform, background-color, border-color",
@@ -275,7 +274,6 @@ export function Chip(rawProps: ChipProps) {
   const iconShown = () => (shown() ? iconOf(icon()) : "none");
   const flag = (given: boolean | undefined) => (given ? "" : undefined);
   const { root, part } = createParts(chipVariables, styles, props, {
-    shrinks: ["root"],
     control: "input",
     keep: [
       "checked",

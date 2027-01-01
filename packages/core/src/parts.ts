@@ -57,7 +57,7 @@ import {
   styleOf,
   withConsumerStyle,
 } from "#/src/styles-api.ts";
-import { shrinksTowardsThePointer } from "#/src/press-origin.ts";
+import { shrinksTowardsThePointer, shrinksWhilePressed } from "#/src/press-origin.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import type { ContainerQueries, Used } from "#/src/query-container.ts";
 import {
@@ -146,7 +146,6 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly carried?: CarriedStyling;
   readonly hiddenByStyle?: () => boolean;
   readonly isPressable?: () => boolean;
-  readonly shrinks?: readonly (keyof Styles & string)[];
   readonly ring?: Interaction["ring"];
   readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
@@ -405,9 +404,8 @@ export function createParts(
   const control = options?.control;
   const forwards = options?.forwards;
   const fallback = Object.entries(options?.fallback ?? {});
-  const shrinks = (name: string) => options?.shrinks?.includes(name) === true;
   const heldWherePressed = (name: string, given: Part): Part =>
-    shrinks(name)
+    shrinksWhilePressed(compiled[name])
       ? merge(given, {
           onPointerDown: shrinksTowardsThePointer(() => Reflect.get(given, "onPointerDown")),
         })

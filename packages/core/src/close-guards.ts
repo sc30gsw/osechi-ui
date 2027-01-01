@@ -17,29 +17,32 @@ export function createCloseGuards(): CloseGuards {
   let guards: readonly Guard[] = [];
   let open = false;
   let asked: Question | undefined;
+  let waits = false;
   return {
     add: (allows) => {
       const guard = { allows };
       guards = [...guards, guard];
       return () => {
         guards = guards.filter((each) => each !== guard);
-        if (asked?.guard === guard) asked = undefined;
+        if (asked?.guard === guard) waits = false;
       };
     },
     ask: (close) => {
-      if (!open || asked !== undefined) return;
+      if (!open || waits) return;
       const allowed = new Set<Guard>();
+      const unasked = () => guards.filter((each) => !allowed.has(each));
       const askNext = (): void => {
-        const guard = guards.find((each) => !allowed.has(each));
+        const [guard] = unasked();
         const question = { guard };
         asked = question;
+        waits = true;
         const answered = (allows: boolean): void => {
           if (guard !== undefined) allowed.add(guard);
-          const waiting = guards.filter((each) => !allowed.has(each)).length;
-          const after = afterAnswer(asked === question, allows, waiting);
+          const after = afterAnswer(asked === question, allows, unasked().length);
           if (after === "nothing") return;
           if (after === "asks-the-next") return askNext();
           asked = undefined;
+          waits = false;
           if (after === "closes") close();
         };
         const refused = () => answered(false);
@@ -59,6 +62,7 @@ export function createCloseGuards(): CloseGuards {
       return () => {
         open = false;
         asked = undefined;
+        waits = false;
       };
     },
   };

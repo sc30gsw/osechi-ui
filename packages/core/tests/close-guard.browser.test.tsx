@@ -1,6 +1,6 @@
 import { createComponent, type JSX, render } from "@solidjs/web";
 import { createSignal, flush, Show } from "solid-js";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { pullOn } from "#/spec/drawer-actions.ts";
@@ -187,6 +187,32 @@ test("guards are asked in order up to the first that says no, and one that left 
   expect(page.onClose).toHaveBeenCalledTimes(1);
 });
 
+test("a guard that comes to the page while another is asked is asked too", async () => {
+  const [modal] = layers;
+  const [there, setThere] = createSignal(false);
+  const { promise, resolve } = Promise.withResolvers<boolean>();
+  const second = vi.fn(() => false);
+  using page = layerOnPage(modal, () => [
+    createComponent(
+      guarded(modal, () => promise, "First"),
+      {},
+    ),
+    createComponent(Show, {
+      get when() {
+        return there();
+      },
+      children: () => createComponent(guarded(modal, second, "Second"), {}),
+    }),
+  ]);
+  press("Close");
+  setThere(true);
+  flush();
+  resolve(true);
+  await settled();
+  expect(second).toHaveBeenCalledTimes(1);
+  expect(page.onClose).not.toHaveBeenCalled();
+});
+
 test("a guard that leaves the page while another is asked is not asked", async () => {
   const [modal] = layers;
   const [there, setThere] = createSignal(true);
@@ -211,6 +237,27 @@ test("a guard that leaves the page while another is asked is not asked", async (
   await settled();
   expect(second).not.toHaveBeenCalled();
   expect(page.onClose).toHaveBeenCalledTimes(1);
+});
+
+test("a guard whose own work takes it off the page still closes the Modal when it allows it", async () => {
+  const [modal] = layers;
+  const [dirty, setDirty] = createSignal(true);
+  const saves = async () => {
+    await settled();
+    setDirty(false);
+    return true;
+  };
+  using page = layerOnPage(modal, () =>
+    createComponent(Show, {
+      get when() {
+        return dirty();
+      },
+      children: () => createComponent(guarded(modal, saves), {}),
+    }),
+  );
+  press("Close");
+  await expect.poll(() => page.onClose.mock.calls.length).toBe(1);
+  expect(named("Done"), "the guard's own button").toBeUndefined();
 });
 
 test("a guard that throws keeps the Modal open and lets it be asked again", () => {
@@ -268,6 +315,7 @@ test("a pull that a guard refuses, or that throws, leaves the Drawer at its plac
     event.stopImmediatePropagation();
   };
   window.addEventListener("error", heard, { capture: true });
+  onTestFinished(() => window.removeEventListener("error", heard, { capture: true }));
   for (const guard of [
     () => false,
     () => {
@@ -292,7 +340,6 @@ test("a pull that a guard refuses, or that throws, leaves the Drawer at its plac
     expect(content.hasAttribute("data-dragging")).toBe(false);
     await expect.poll(() => Math.round(content.getBoundingClientRect().left)).toBe(0);
   }
-  window.removeEventListener("error", heard, { capture: true });
   expect(thrown).toEqual([broken]);
 });
 

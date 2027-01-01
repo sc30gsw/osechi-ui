@@ -53,7 +53,7 @@ export default skillChecks({
       name: "a second request asks again while a guard waits",
       why: "Two presses of Escape must not open the question twice.",
       edits: [
-        { file: guards, replace: "      if (!open || asked !== undefined) return;\n", with: "      if (!open) return;\n" },
+        { file: guards, replace: "      if (!open || waits) return;\n", with: "      if (!open) return;\n" },
       ],
       steps: [pageRun],
     },
@@ -63,7 +63,7 @@ export default skillChecks({
       edits: [
         {
           file: guards,
-          replace: "        open = false;\n        asked = undefined;\n",
+          replace: "        open = false;\n        asked = undefined;\n        waits = false;\n",
           with: "        open = false;\n",
         },
       ],
@@ -75,7 +75,7 @@ export default skillChecks({
       edits: [
         {
           file: guards,
-          replace: "        if (asked?.guard === guard) asked = undefined;\n",
+          replace: "        if (asked?.guard === guard) waits = false;\n",
           with: "",
         },
       ],
@@ -87,8 +87,8 @@ export default skillChecks({
       edits: [
         {
           file: guards,
-          replace: "if (!open || asked !== undefined) return;",
-          with: "if (asked !== undefined) return;",
+          replace: "if (!open || waits) return;",
+          with: "if (waits) return;",
         },
       ],
       steps: [pageRun],

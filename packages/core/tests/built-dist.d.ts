@@ -13,3 +13,11 @@ declare module "#/dist/index.js" {
 declare module "#/dist/css-syntax.js" {
   export * from "#/src/css-syntax.ts";
 }
+
+declare module "#/dist/after-transitions.js" {
+  export * from "#/src/after-transitions.ts";
+}
+
+declare module "#/dist/breadcrumbs-rows.js" {
+  export * from "#/src/breadcrumbs-rows.ts";
+}

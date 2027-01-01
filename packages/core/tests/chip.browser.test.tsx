@@ -193,3 +193,17 @@ test("a checked and a group's value that arrive later turn the chips on, with no
   await inTheNextTask();
   for (const spy of warned) expect(spy.mock.calls).toEqual([]);
 });
+
+test("a group of several that holds null has nothing chosen, and a press chooses that chip alone", async () => {
+  const asked = vi.fn();
+  const [several] = createSignal(true);
+  const host = mounted(() => (
+    <Chip.Group aria-label="Sides" multiple={several()} value={null} onChange={asked}>
+      <Chip value="rice">Rice</Chip>
+      <Chip value="soup">Soup</Chip>
+    </Chip.Group>
+  ));
+  expect(shownIn(host)).toEqual([]);
+  await userEvent.click(inputsIn(host)[0]);
+  expect(asked.mock.calls).toEqual([[["rice"]]]);
+});

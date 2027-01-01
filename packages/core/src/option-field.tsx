@@ -135,7 +135,7 @@ export function dropdownClasses(component: string): DropdownParts {
 export const ownStyle = (style: unknown) =>
   typeof style === "object" && style !== null ? (style as JSX.CSSProperties) : {};
 
-const opensQuickly = { duration: 150 } as const;
+export const opensQuickly = { duration: 150 } as const;
 
 const roomForTheClearButton: Readonly<Record<string, string>> = {
   xs: "0.75rem",

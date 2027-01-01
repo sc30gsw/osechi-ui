@@ -12,8 +12,8 @@ import { ComboboxOption } from "#/src/ComboboxOption.tsx";
 import { ComboboxOptions } from "#/src/ComboboxOptions.tsx";
 import { ComboboxSearch } from "#/src/ComboboxSearch.tsx";
 import { createComboboxTargetProps } from "#/src/create-combobox-target-props.ts";
-import { ownStyle } from "#/src/option-field.tsx";
-import { createMarkOnOpening } from "#/src/option-marks.ts";
+import { opensQuickly, ownStyle } from "#/src/option-field.tsx";
+import { createMarkOnceChanged, createMarkOnOpening } from "#/src/option-marks.ts";
 import {
   besideTheSearch,
   roomForAFinger,
@@ -178,6 +178,7 @@ export function WithCountries(props: WithCountriesProps) {
       styles={{ dropdown: ownStyle(dropdown().style), search: ownStyle(search().style) }}
       attributes={props.of.attributes}
       unstyled={props.of.unstyled}
+      transitionProps={opensQuickly}
       {...props.of.comboboxProps}
       store={store}
       readOnly={props.readOnly}
@@ -204,6 +205,7 @@ function CountryDropdown(props: CountriesProps) {
     others: searchedCountries(props.offered.others, search(), props.of.getCountryLabel),
   }));
   createMarkOnOpening({ store, selectsFirstOnOpen: () => false, isSearching: () => false });
+  createMarkOnceChanged(() => props.offered, { store, isSearching: () => search() !== "" });
   createEffect(
     search,
     () => {
@@ -232,9 +234,11 @@ function CountryDropdown(props: CountriesProps) {
       )}
     </For>
   );
+  const isEmpty = () => found().preferred.length + found().others.length === 0;
+  const isBlank = () => isEmpty() && !props.of.searchable && !rendersSomething(message());
   return (
     <ComboboxDropdown
-      hidden={props.readOnly}
+      hidden={props.readOnly || isBlank()}
       class={props.of.searchable ? besideTheSearch(props.of.unstyled) : undefined}
       onMouseDown={(event) => {
         if (event.target !== untrack(store.searchInput)) event.preventDefault();
@@ -259,10 +263,8 @@ function CountryDropdown(props: CountriesProps) {
           </Show>
           {options(() => found().others)}
         </ComboboxOptions>
-        <Show when={found().preferred.length + found().others.length === 0}>
-          <Show when={rendersSomething(message())}>
-            <ComboboxEmpty>{message()}</ComboboxEmpty>
-          </Show>
+        <Show when={isEmpty() && rendersSomething(message())}>
+          <ComboboxEmpty>{message()}</ComboboxEmpty>
         </Show>
       </OptionsScrollArea>
     </ComboboxDropdown>

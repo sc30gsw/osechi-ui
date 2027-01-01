@@ -330,3 +330,37 @@ test("the browser fills in a national number, whose prefix goes", async () => {
   await atRest();
   expect(input.value).toBe("+44 7911 123456");
 });
+
+test("Enter chooses the country that is marked, also when another one came before it while the list is open", async () => {
+  const onCountryChange = vi.fn<NonNullable<Library.PhoneInputProps["onCountryChange"]>>();
+  const [preferred, setPreferred] = createSignal<string[]>([]);
+  const { button } = mounted(() => (
+    <PhoneInput
+      label="Phone"
+      defaultCountry="us"
+      onlyCountries={["jp", "us", "vn"]}
+      preferredCountries={preferred()}
+      onCountryChange={onCountryChange}
+      comboboxProps={still}
+    />
+  ));
+  await userEvent.click(button);
+  await atRest();
+  setPreferred(["vn"]);
+  flush();
+  await atRest();
+  await userEvent.keyboard("{Enter}");
+  await atRest();
+  expect(button.textContent).toBe("US");
+  expect(onCountryChange).not.toHaveBeenCalled();
+});
+
+test("a list with no country, no search and no message shows no empty box", async () => {
+  const { button } = mounted(() => (
+    <PhoneInput label="Phone" onlyCountries={["xx"]} searchable={false} comboboxProps={still} />
+  ));
+  await userEvent.click(button);
+  await atRest();
+  const dropdown = document.querySelector<HTMLElement>(".osechi-PhoneInput-dropdown");
+  expect(dropdown?.checkVisibility() ?? false).toBe(false);
+});

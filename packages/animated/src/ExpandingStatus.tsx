@@ -68,8 +68,10 @@ const styles = stylex.create({
   root: {
     "--expanding-status-color": "initial",
     "--expanding-status-duration": tokens["--osechi-duration-normal"],
+    "--expanding-status-ground": `var(--expanding-status-color, ${tokens["--osechi-color-overlay"]})`,
     "--expanding-status-height": tokens["--osechi-control-height-sm"],
     "--expanding-status-radius": "initial",
+    "--expanding-status-surface": "var(--expanding-status-ground)",
     "--expanding-status-text-color": "initial",
     bottom: {
       default: null,
@@ -99,10 +101,11 @@ const styles = stylex.create({
     },
   },
   surface: {
-    backgroundColor: {
-      default: expandingStatusLook.ground,
-      [pressed]: `color-mix(in oklab, ${expandingStatusLook.ground} 92%, ${ink})`,
+    "--expanding-status-surface": {
+      default: null,
+      [pressed]: `color-mix(in oklab, var(--expanding-status-ground) 92%, ${ink})`,
     },
+    backgroundColor: "var(--expanding-status-surface)",
     borderRadius: {
       default: `min(var(--expanding-status-radius, 999rem), var(--expanding-status-closed-height, 4rem) / 2)`,
       [opened]: expandingStatusLook.cardRadius,
@@ -110,7 +113,7 @@ const styles = stylex.create({
     bottom: { default: null, [`${measured}${atTheBottom}`]: 0 },
     boxShadow: { default: tokens["--osechi-shadow-sm"], [opened]: tokens["--osechi-shadow-md"] },
     boxSizing: "border-box",
-    color: ink,
+    color: `var(--expanding-status-text-color, ${tokens["--osechi-color-text"]})`,
     fontFamily: tokens["--osechi-font-family"],
     fontSize: {
       default: tokens["--osechi-font-size-sm"],
@@ -123,12 +126,9 @@ const styles = stylex.create({
     left: { default: null, [measured]: "calc(50% + var(--expanding-status-shift, 0px))" },
     lineHeight: tokens["--osechi-line-height-sm"],
     marginInline: "auto",
-    outlineColor: {
-      default: focusRing.color,
-      [forcedColors]: { default: "CanvasText", [focused]: "Highlight" },
-    },
+    outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
-    outlineStyle: { default: "none", [focused]: "solid", [forcedColors]: "solid" },
+    outlineStyle: { default: "none", [focused]: "solid" },
     outlineWidth: focusRing.width,
     overflow: { default: null, [`${measured}${raised}`]: "clip" },
     position: { default: "relative", [measured]: "absolute" },
@@ -148,6 +148,15 @@ const styles = stylex.create({
     },
     translate: { default: null, [measured]: "-50%" },
     width: { default: "fit-content", [measured]: "var(--expanding-status-shown-width)" },
+    "::after": {
+      borderRadius: "inherit",
+      borderStyle: "solid",
+      borderWidth: "0.0625rem",
+      content: { default: null, [forcedColors]: '""' },
+      inset: 0,
+      pointerEvents: "none",
+      position: "absolute",
+    },
   },
 });
 

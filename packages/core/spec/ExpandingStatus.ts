@@ -315,6 +315,37 @@ const own: readonly Entry[] = [
     },
     status: "holds",
   },
+  {
+    id: "ExpandingStatus.motion.reduced",
+    says: "with reduced motion the short content fades in the theme's fast duration, however long transitionDuration is",
+    about: "prop transitionDuration",
+    fixture: status({ transitionDuration: 2000 }),
+    media: { reducedMotion: true },
+    assert: async (rendered) => {
+      const { at } = rendered;
+      const summary = at({ part: "summary" });
+      await expect.poll(() => surfaceOf(rendered).hasAttribute("data-measured")).toBe(true);
+      at({ part: "target" }).click();
+      await expect.poll(() => summary.getAttribute("data-summary")).toBe("fades");
+      expect(computed(summary, "transition-duration")).toBe("0.1s");
+    },
+    status: "holds",
+  },
+  {
+    id: "ExpandingStatus.surface.forced-colors",
+    says: "with forced colours, which drop its shadow, the surface has a line as its edge, and the focus ring of every part around it",
+    about: "part surface",
+    fixture: status(),
+    media: { forcedColors: true },
+    assert: (rendered) => {
+      const surface = surfaceOf(rendered);
+      expect(getComputedStyle(surface, "::after").borderTopStyle, "the edge").toBe("solid");
+      expect(computed(surface, "outline-style"), "without the focus").toBe("none");
+      rendered.at({ part: "target" }).focus({ focusVisible: true });
+      expect(computed(surface, "outline-style"), "with the focus").toBe("solid");
+    },
+    status: "holds",
+  },
   ...(
     [
       ["duration", "transitionDuration", 450, "450ms"],

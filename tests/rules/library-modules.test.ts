@@ -1092,11 +1092,9 @@ const otherwiseOutlined: readonly OtherOutline[] = [
   {
     file: "packages/animated/src/ExpandingStatus.tsx",
     property: "outlineStyle",
-    value: '{default:"none",[focused]:"solid",[forcedColors]:"solid"}',
-    color: '{default:focusRing.color,[forcedColors]:{default:"CanvasText",[focused]:"Highlight"}}',
+    value: '{default:"none",[focused]:"solid"}',
     alone: false,
-    reason:
-      "the surface grows around its target and takes the ring for it, and forced colours drop its shadow, so a line of the text colour is its edge there",
+    reason: "the surface grows around its target and takes the ring for it",
   },
   {
     file: "packages/animated/src/ExpandingStatusTarget.tsx",

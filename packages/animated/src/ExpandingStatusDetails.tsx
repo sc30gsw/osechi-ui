@@ -28,7 +28,7 @@ const safeArea = "(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0
 
 const styles = stylex.create({
   root: {
-    backgroundColor: { default: null, [beforeItIsMeasured]: expandingStatusLook.ground },
+    backgroundColor: { default: null, [beforeItIsMeasured]: "var(--expanding-status-ground)" },
     borderRadius: { default: null, [beforeItIsMeasured]: expandingStatusLook.cardRadius },
     bottom: { default: null, [atTheBottom]: 0 },
     boxShadow: { default: null, [beforeItIsMeasured]: tokens["--osechi-shadow-md"] },

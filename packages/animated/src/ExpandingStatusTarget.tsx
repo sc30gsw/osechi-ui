@@ -78,7 +78,10 @@ const styles = stylex.create({
     },
     transitionDuration: {
       default: "var(--expanding-status-duration)",
-      [fading]: "calc(var(--expanding-status-duration) * 0.4)",
+      [fading]: {
+        default: "calc(var(--expanding-status-duration) * 0.4)",
+        [reducedMotion]: tokens["--osechi-duration-fast"],
+      },
       [reducedMotion]: tokens["--osechi-duration-fast"],
     },
     transitionProperty: { default: "opacity", [gone]: "none" },

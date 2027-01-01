@@ -199,9 +199,9 @@ export const ReadyForAPress: Story = {
     await expect(button.offsetWidth).toBeLessThan(300);
     await userEvent.click(button);
     await waitFor(() => expect(phaseOf(button)).toBe("settled"));
-    await waitFor(() =>
-      userEvent.click(button).then(() => expect(args.onAct).toHaveBeenCalledTimes(2)),
-    );
+    await waitFor(() => expect(phaseOf(button)).toBe("idle"), { timeout: 3000 });
+    await userEvent.click(button);
+    await expect(args.onAct).toHaveBeenCalledTimes(2);
   },
 };
 

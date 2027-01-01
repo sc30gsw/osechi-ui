@@ -11,6 +11,7 @@ import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { settled } from "#/tests/support/settled.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { still, toTheMiddle } from "#/tests/support/still.ts";
 
@@ -77,6 +78,7 @@ describe("the multi-selects of the playground", () => {
     await option("Corn").click();
     await expect.poll(pills).toEqual(["Nori", "Menma (sold out)", "Negi", "Corn"]);
     expect(await field.getAttribute("aria-expanded")).toBe("true");
+    await settled(playwrightPage(hydrated));
     await caption(
       browser,
       component,
@@ -85,6 +87,7 @@ describe("the multi-selects of the playground", () => {
     );
     await option("Negi").click();
     await expect.poll(pills).toEqual(["Nori", "Menma (sold out)", "Corn"]);
+    await settled(playwrightPage(hydrated));
     await caption(
       browser,
       component,
@@ -141,6 +144,7 @@ describe("the multi-selects of the playground", () => {
 
     await press("Allow three toppings at most");
     await field.click();
+    await settled(playwrightPage(hydrated));
     await caption(
       browser,
       component,
@@ -149,6 +153,7 @@ describe("the multi-selects of the playground", () => {
     );
     await option("Negi").click();
     await expect.poll(() => option("Chashu").getAttribute("aria-disabled")).toBe("true");
+    await settled(playwrightPage(hydrated));
     await caption(
       browser,
       component,
@@ -164,12 +169,14 @@ describe("the multi-selects of the playground", () => {
     await toTheMiddle();
     const hiding = still("hides-what-is-chosen", box, list.getByRole("listbox"));
     await field.click();
+    await settled(playwrightPage(hydrated));
     await caption(browser, component, "設定がオフ：選んだ候補も一覧に並ぶ。", hiding);
     await shut();
     await press("Hide what is chosen");
     await toTheMiddle();
     await field.click();
     await expect.poll(names).toEqual(["Corn", "Chashu"]);
+    await settled(playwrightPage(hydrated));
     await caption(
       browser,
       component,
@@ -248,6 +255,7 @@ describe("the multi-selects of the playground", () => {
     await caption(browser, component, "打つ前：料理の欄に文字はない。", typing);
     await field.pressSequentially("kar");
     await expect.poll(names).toEqual(["Karaage"]);
+    await settled(playwrightPage(hydrated));
     await caption(
       browser,
       component,
@@ -258,6 +266,7 @@ describe("the multi-selects of the playground", () => {
     await page.keyboard.press("Enter");
     await expect.poll(pills).toEqual(["Gyoza", "Kimchi", "Karaage"]);
     expect(await field.inputValue()).toBe("");
+    await settled(playwrightPage(hydrated));
     await caption(
       browser,
       component,
@@ -300,21 +309,25 @@ describe("the multi-selects of the playground", () => {
     await field.fill("a");
     await expect.poll(names).toEqual(["Gyoza", "Karaage", "Edamame"]);
     await expect.poll(ticks).toBe(1);
+    await settled(playwrightPage(hydrated));
     await caption(browser, component, "文字を残す設定で、Karaage を押す前。", keeping);
     await option("Karaage").click();
     await expect.poll(ticks).toBe(2);
     expect(await field.inputValue()).toBe("a");
+    await settled(playwrightPage(hydrated));
     await caption(browser, component, "Karaage を押した後：a が残り、印は右に並ぶ。", keeping);
     await press("Take the ticks away");
     await field.click();
     await expect.poll(ticks).toBe(0);
     await toTheMiddle();
     const writing = still("draws-its-own-options", dishes);
+    await settled(playwrightPage(hydrated));
     await caption(browser, component, "設定がオフ：候補は名前だけ。", writing);
     await press("Write the dishes in my way");
     await toTheMiddle();
     await field.click();
     await expect.poll(names).toContain("Karaage, ordered");
+    await settled(playwrightPage(hydrated));
     await caption(
       browser,
       component,
@@ -326,12 +339,14 @@ describe("the multi-selects of the playground", () => {
     await toTheMiddle();
     await field.fill("");
     const finding = still("finds-by-first-letters", box, dishes);
+    await settled(playwrightPage(hydrated));
     await caption(browser, component, "最初の文字で探す設定で、打つ前。", finding);
     await field.fill("k");
     await expect
       .poll(() => list.locator("[data-combobox-selected]").allTextContents())
       .toEqual(["Karaage, ordered"]);
     expect(await names()).toHaveLength(2);
+    await settled(playwrightPage(hydrated));
     await caption(browser, component, "k と打った後：k で始まる 2 つだけが残る。", finding);
     await shut();
     await press("Stay shut on the focus");
@@ -364,11 +379,13 @@ describe("the multi-selects of the playground", () => {
       "reaches-the-last-option",
       long.list.locator(".osechi-MultiSelect-dropdown"),
     );
+    await settled(playwrightPage(hydrated));
     await caption(browser, component, "上矢印を押す前：長い一覧の先頭が見える。", reaching);
     await long.page.keyboard.press("ArrowUp");
     const last = long.option("Table 40");
     await expect.poll(() => last.getAttribute("data-combobox-selected")).not.toBeNull();
     await expect.poll(() => last.isVisible()).toBe(true);
+    await settled(playwrightPage(hydrated));
     await caption(browser, component, "上矢印を押した後：最後の候補まで動いた。", reaching);
   });
 });

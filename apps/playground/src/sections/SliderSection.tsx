@@ -11,7 +11,7 @@ import {
 } from "#/src/sections/slider-setups.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
-const toggles = ["restrictToMarks", "inverted", "disabled"] as const;
+const toggles = ["thin", "restrictToMarks", "inverted", "disabled"] as const;
 const grams = (weight: number) => `${weight} g`;
 
 export function SliderSection() {
@@ -36,6 +36,7 @@ export function SliderSection() {
           value={water()}
           onChange={(degrees) => setWater(degrees)}
           onChangeEnd={(degrees) => setTold(`Chosen: ${degrees} °C`)}
+          look={has("thin") ? "thin" : "thick"}
           restrictToMarks={has("restrictToMarks")}
           inverted={has("inverted")}
           disabled={has("disabled")}

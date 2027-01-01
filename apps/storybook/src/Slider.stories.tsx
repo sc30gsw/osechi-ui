@@ -285,6 +285,41 @@ export const EveryColor: Story = {
   ),
 };
 
+export const Thin: Story = {
+  args: {
+    look: "thin",
+    marks: [
+      { value: 20, label: "20%" },
+      { value: 50, label: "50%" },
+      { value: 80, label: "80%" },
+    ],
+  },
+  play: async ({ canvas }) => {
+    const { width, height } = thumbIn(canvas).getBoundingClientRect();
+    await expect(width).toBe(height);
+  },
+};
+
+export const ThinInEverySize: Story = {
+  render: (args) => (
+    <Stack>
+      <For each={sizes}>
+        {(size) => <Slider {...args} look="thin" thumbLabel={size} size={size} />}
+      </For>
+    </Stack>
+  ),
+};
+
+export const ThinInEveryVariant: Story = {
+  render: (args) => (
+    <Stack>
+      <For each={["default", "filled", "white"] as const}>
+        {(variant) => <Slider {...args} look="thin" thumbLabel={variant} variant={variant} />}
+      </For>
+    </Stack>
+  ),
+};
+
 export const LightContrast: Story = {
   args: { color: "yellow", variant: "filled", autoContrast: false, thumbChildren: "♪" },
   play: async ({ canvas }) => {

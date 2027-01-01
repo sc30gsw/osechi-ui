@@ -7,6 +7,7 @@ A `Slider` lets a user choose a number on a track. The section holds a water tem
 - `slider-drag`: a drag moves the thumb and its label, stops where the reach ends, and tells the app once at the release.
 - `slider-keys`: the arrow keys, Page Up, Page Down, Home and End move the thumb.
 - `slider-settings`: only the marks, the bar on the other side, and a slider that is switched off.
+- `slider-thin`: the thin look keeps the value, and a drag and a key move its round thumb.
 - `slider-scale`: the label, assistive technology and the form get the scaled value.
 
 ## How to get to it (user POV)
@@ -22,6 +23,7 @@ Preconditions:
 - **Drag.** Press the thumb of the water temperature, move and release. `apps/playground/tests/slider.e2e.ts` drives "a drag moves the thumb with its label, stops where the reach ends, and tells the app once at the release".
 - **Keys.** The same file drives "the keys move the thumb by a step, ten steps and to either end".
 - **Settings.** The same file drives "the settings hold it to its marks, fill the other side, and switch it off".
+- **Thin.** The same file drives "the thin look keeps the value, and a drag and a key move its thumb".
 - **Scale.** The same file drives "a scaled value is what the label, assistive technology and the form get".
 
 ## Gotchas

@@ -121,6 +121,38 @@ describe("the slider on a freshly hydrated page", () => {
     await caption(browser, component, "Disabled: a drag moves nothing.");
   });
 
+  test("the thin look keeps the value, and a drag and a key move its thumb", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sliderSectionId, component);
+    const { keys, middleOf, mouse, slider, toggle, valueOf } = partsOf(playwrightPage(hydrated));
+    const now = valueOf(sliderNames.water);
+    const look = { image: "thin", parts: [slider(sliderNames.water)] };
+
+    await caption(browser, component, "切り替える前：太い見た目で、80 °C。", look);
+    await toggle("thin").click();
+    await expect
+      .poll(async () => {
+        const box = await slider(sliderNames.water).boundingBox();
+        return box === null ? undefined : box.width / box.height;
+      })
+      .toBeCloseTo(1);
+    expect(await now()).toBe(String(firstWater));
+    await caption(browser, component, "切り替えた後：細い線と丸いつまみで、80 °C のまま。", look);
+
+    const { x, y } = await middleOf(sliderNames.water);
+    await mouse.move(x, y);
+    await mouse.down();
+    await mouse.move(x - 60, y, { steps: 6 });
+    await expect.poll(now).toBe("70");
+    await caption(browser, component, "ドラッグの途中：70 °C。つまみのまわりが光る。", look);
+    await mouse.up();
+    await keys.press("ArrowRight");
+    await expect.poll(now).toBe("75");
+    await caption(browser, component, "→ を押した後：75 °C。", look);
+  });
+
   test("a scaled value is what the label, assistive technology and the form get", async ({
     browser,
     hydrated,

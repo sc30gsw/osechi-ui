@@ -166,6 +166,41 @@ describe("the range slider on a freshly hydrated page", () => {
     );
   });
 
+  test("the thin look keeps both values, and a drag moves one thumb", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, rangeSliderSectionId, component);
+    const { middleOf, mouse, pairOf, thumb, toggle } = partsOf(playwrightPage(hydrated));
+    const prices = pairOf(cheapest, dearest);
+    const look = { image: "thin", parts: [thumb(cheapest), thumb(dearest)] };
+
+    await caption(
+      browser,
+      component,
+      "切り替える前：太い見た目で、4000 円から 12000 円まで。",
+      look,
+    );
+    await toggle("thin").click();
+    await expect
+      .poll(async () => {
+        const box = await thumb(cheapest).boundingBox();
+        return box === null ? undefined : box.width / box.height;
+      })
+      .toBeCloseTo(1);
+    expect(await prices()).toEqual(["40", "120"]);
+    await caption(browser, component, "切り替えた後：細い線と丸いつまみで、値は同じ。", look);
+
+    const lower = await middleOf(cheapest);
+    const upper = await middleOf(dearest);
+    await mouse.move(lower.x, lower.y);
+    await mouse.down();
+    await mouse.move((lower.x + upper.x) / 2, lower.y, { steps: 6 });
+    await mouse.up();
+    await expect.poll(prices).toEqual(["80", "120"]);
+    await caption(browser, component, "引いた後：下のつまみだけが 8000 円へ動く。", look);
+  });
+
   test("two thumbs on one value come apart either way, and the form gets both values", async ({
     browser,
     hydrated,

@@ -477,6 +477,11 @@ test.for([
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
+    file: "packages/core/src/app-shell-handle.tsx",
+    reason:
+      "it reads how large the section is, its scale and its writing direction at each press, move and key, and tells its size again at each change of the section's box",
+  },
+  {
     file: "packages/carousel/src/internal-carousel-jump.ts",
     reason:
       "it reads where the next slide rests as autoplay shows it, so that the slides are there before the behaviour would scroll to it",
@@ -1161,6 +1166,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     alone: true,
     reason:
       "a tooltip takes no focus, and forced colours drop its shadow, so a line of the text colour is its only edge there",
+  },
+  {
+    file: "packages/data-grid/src/DataGridSelectionBar.tsx",
+    property: "outline",
+    value: '{default:null,[floats]:{default:null,[forcedColors]:"0.0625remsolidCanvasText"}}',
+    alone: true,
+    reason:
+      "the bar takes no focus, and forced colours drop the shadow of a floating one, so a line of the text colour is its only edge there",
   },
   {
     file: "packages/dates/src/TimePicker.tsx",

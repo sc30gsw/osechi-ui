@@ -4,6 +4,11 @@ import type { RegistryRows } from "#/spec/registry.ts";
 
 export const dataGridRows = {
   DataGrid: { function: { written: dataGridSpec }, look: { written: dataGridLook } },
+  DataGridToolbar: { coveredBy: "DataGrid" },
+  DataGridGlobalFilter: { coveredBy: "DataGrid" },
+  DataGridRowCount: { coveredBy: "DataGrid" },
+  DataGridSelectionBar: { coveredBy: "DataGrid" },
+  DataGridClearSelection: { coveredBy: "DataGrid" },
 } as const satisfies RegistryRows;
 
 type Own = typeof dataGridRows;

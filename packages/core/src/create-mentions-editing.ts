@@ -33,7 +33,7 @@ export function createMentionsEditing(
   const onInput = (event: On<InputEvent>) => {
     callHandler(of.onInput, event);
     const field = event.currentTarget;
-    const { text, selection } = content.edited();
+    const { text, selection } = content.beforeTheEdit();
     const typed = withPlainNewlines(field.value, singleLine());
     const { range, inserted } = changeIn(
       text.plain,

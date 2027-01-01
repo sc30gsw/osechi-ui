@@ -500,6 +500,52 @@ test("a name chosen while its letters are composed puts the caret after it", asy
   expect(field.selectionStart).toBe(15);
 });
 
+test("a name chosen just as its letters are composed stays a mention", async () => {
+  const [told, tell] = createSignal("");
+  const at = page(() => (
+    <Mentions aria-label="Comment" onChange={(change) => tell(change.value)}>
+      <Mentions.Mention data={people} />
+    </Mentions>
+  ));
+  const field = at.field();
+  await caretAt(field, 0);
+  composing(field, "compositionstart");
+  typed(field, 0, 0, "@wal");
+  await vi.waitFor(() => expect(options()).toEqual(["Walter White"]));
+  composing(field, "compositionend");
+  document.querySelector<HTMLElement>('[role="option"]')?.click();
+  await vi.waitFor(() => expect(field.value).toBe("Walter White"));
+  await settled();
+  typed(field, 12, 12, "x");
+  await atRest();
+  typed(field, 0, 0, "y");
+  await atRest();
+  expect(told()).toBe("y@[Walter White](walter)x");
+});
+
+test("a composition that is refused from its second letter keeps the caret after the first", async () => {
+  const [value, setValue] = createSignal("ab");
+  const at = page(() => (
+    <Mentions
+      aria-label="Comment"
+      value={value()}
+      onChange={(change) => {
+        if (change.plainTextValue.length <= 3) setValue(change.value);
+      }}
+    />
+  ));
+  const field = at.field();
+  await caretAt(field, 2);
+  composing(field, "compositionstart");
+  typed(field, 2, 2, "k");
+  await atRest();
+  typed(field, 2, 3, "kn");
+  await atRest();
+  composing(field, "compositionend");
+  await vi.waitFor(() => expect(field.value).toBe("abk"));
+  expect(field.selectionStart).toBe(3);
+});
+
 test("an app that cuts the text keeps the mentions after letters that are composed", async () => {
   const [value, setValue] = createSignal("xy @[Walter](w) see you!");
   const at = page(() => (

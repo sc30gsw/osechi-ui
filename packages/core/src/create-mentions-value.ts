@@ -72,6 +72,8 @@ const isSame = (one: Range, other: Range) => one.start === other.start && one.en
 
 type Edit = { readonly text: MentionText; readonly selection: Range };
 
+type Composition = Edit & { readonly caretTaken: number };
+
 export type MentionsValue = {
   readonly text: Accessor<MentionText>;
   readonly textNow: () => MentionText;
@@ -80,7 +82,7 @@ export type MentionsValue = {
   readonly select: (selection: Range) => boolean;
   readonly change: (next: Edited, reason: MentionsChangeReason, mentionId?: string) => void;
   readonly step: (way: "undo" | "redo") => boolean;
-  readonly edited: () => Edit;
+  readonly beforeTheEdit: () => Edit;
   readonly shown: () => string;
   readonly startComposing: () => void;
   readonly endComposing: () => void;
@@ -133,7 +135,8 @@ export function createMentionsValue(
     return history;
   };
 
-  let composedFrom: Edit | undefined;
+  let composedFrom: Composition | undefined;
+  let endingComposition: ReturnType<typeof setTimeout> | undefined;
   let caretToRestore: number | undefined;
   const settle = () => {
     const field = control();
@@ -155,7 +158,7 @@ export function createMentionsValue(
     mentionId?: string,
   ) => {
     const previousValue = held.now();
-    const caretBefore = composedFrom?.selection.end ?? selectedNow.end;
+    const caretBefore = composedFrom?.caretTaken ?? selectedNow.end;
     const isInTheField = reason.nativeEvent?.type === "input";
     const now = read(plainly(next.value));
     tell = () =>
@@ -172,17 +175,18 @@ export function createMentionsValue(
     select({ start: next.caret, end: next.caret }, now);
     queueMicrotask(() => {
       const answer = textNow();
-      const isComposedText = composedFrom !== undefined && isInTheField;
+      const composition = isInTheField ? composedFrom : undefined;
       if (answer.value !== now.value && answer.value === previousValue) {
         caretToRestore = caretBefore;
       } else {
         const caret = caretIn(answer.plain, now.plain, next.caret);
         history = onceTaken(answer.value, caret);
-        caretToRestore = isComposedText && answer.plain === now.plain ? undefined : caret;
+        caretToRestore = composition && answer.plain === now.plain ? undefined : caret;
+        if (composition) composedFrom = { ...composition, caretTaken: caret };
       }
-      if (isComposedText) return;
+      if (composition) return;
+      composedFrom = undefined;
       settle();
-      if (composedFrom !== undefined) composedFrom = { text: textNow(), selection: selectedNow };
     });
   };
 
@@ -217,20 +221,22 @@ export function createMentionsValue(
         mentionId,
       );
     },
-    edited: () => composedFrom ?? { text: textNow(), selection: selectedNow },
+    beforeTheEdit: () => composedFrom ?? { text: textNow(), selection: selectedNow },
     shown: () => {
       const { plain } = text();
       return composedFrom === undefined ? plain : (control()?.value ?? plain);
     },
     startComposing: () => {
-      composedFrom = composedFrom
-        ? { ...composedFrom }
-        : { text: textNow(), selection: selectedNow };
+      clearTimeout(endingComposition);
+      composedFrom ??= {
+        text: textNow(),
+        selection: selectedNow,
+        caretTaken: selectedNow.end,
+      };
     },
     endComposing: () => {
-      const ended = composedFrom;
-      setTimeout(() => {
-        if (composedFrom !== ended) return;
+      clearTimeout(endingComposition);
+      endingComposition = setTimeout(() => {
         composedFrom = undefined;
         settle();
       });

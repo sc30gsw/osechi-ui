@@ -2,7 +2,7 @@ import { access } from "#/src/internal-access.ts";
 import { createElementValue } from "#/src/internal-browser-value.ts";
 import { lookUp } from "#/src/internal-browser-api.ts";
 import { observe } from "#/src/internal-dom-observer.ts";
-import { viewOf } from "#/src/internal-node.ts";
+import { type BrowserWindow, viewOf } from "#/src/internal-node.ts";
 import type { BrowserValue, MaybeAccessor, ObserverRect, RefSetter } from "#/src/types.ts";
 
 export type ResizeObserverReturn<E extends Element> = [
@@ -65,9 +65,9 @@ function rectOf(entry: ResizeObserverEntry, box: ResizeObserverBoxOptions | unde
   );
 }
 
-function watchesBox(element: Element, box: ResizeObserverBoxOptions | undefined): boolean {
+function watchesBox(view: BrowserWindow, box: ResizeObserverBoxOptions | undefined): boolean {
   if (box !== devicePixels) return true;
-  const entryClass = lookUp(viewOf(element), "ResizeObserverEntry");
+  const entryClass = lookUp(view, "ResizeObserverEntry");
   return entryClass !== undefined && Reflect.has(entryClass.prototype, "devicePixelContentBoxSize");
 }
 
@@ -76,8 +76,8 @@ function watchSize(
   box: ResizeObserverBoxOptions | undefined,
   deliver: (rect: ObserverRect) => void,
 ): () => void {
-  const view = viewOf(element);
-  if (view === null || !watchesBox(element, box)) return () => undefined;
+  const view = viewOf(element) ?? window;
+  if (!watchesBox(view, box)) return () => undefined;
   const frame = { pending: 0 };
   const stop = observe(
     "ResizeObserver",
@@ -92,6 +92,7 @@ function watchSize(
         if (rect) deliver(rect);
       });
     },
+    view,
   );
   return () => {
     view.cancelAnimationFrame(frame.pending);

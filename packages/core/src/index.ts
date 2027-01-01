@@ -6,6 +6,13 @@ export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.t
 export { Affix, type AffixProps } from "#/src/Affix.tsx";
 export { Alert, type AlertProps } from "#/src/Alert.tsx";
 export { AlphaSlider, type AlphaSliderProps } from "#/src/AlphaSlider.tsx";
+export { AppShell, type AppShellProps } from "#/src/AppShell.tsx";
+export { AppShellAside, type AppShellAsideProps } from "#/src/AppShellAside.tsx";
+export { AppShellFooter, type AppShellFooterProps } from "#/src/AppShellFooter.tsx";
+export { AppShellHeader, type AppShellHeaderProps } from "#/src/AppShellHeader.tsx";
+export { AppShellMain, type AppShellMainProps } from "#/src/AppShellMain.tsx";
+export { AppShellNavbar, type AppShellNavbarProps } from "#/src/AppShellNavbar.tsx";
+export { AppShellSection, type AppShellSectionProps } from "#/src/AppShellSection.tsx";
 export { AspectRatio, type AspectRatioProps } from "#/src/AspectRatio.tsx";
 export { Autocomplete, type AutocompleteProps } from "#/src/Autocomplete.tsx";
 export { Avatar, type AvatarProps } from "#/src/Avatar.tsx";
@@ -74,6 +81,14 @@ export {
   type EditableSubmitTriggerProps,
 } from "#/src/EditableSubmitTrigger.tsx";
 export { EditableTextarea, type EditableTextareaProps } from "#/src/EditableTextarea.tsx";
+export { EmptyState, type EmptyStateProps } from "#/src/EmptyState.tsx";
+export { EmptyStateActions, type EmptyStateActionsProps } from "#/src/EmptyStateActions.tsx";
+export {
+  EmptyStateDescription,
+  type EmptyStateDescriptionProps,
+} from "#/src/EmptyStateDescription.tsx";
+export { EmptyStateIndicator, type EmptyStateIndicatorProps } from "#/src/EmptyStateIndicator.tsx";
+export { EmptyStateTitle, type EmptyStateTitleProps } from "#/src/EmptyStateTitle.tsx";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
 export { FileInput, type FileInputProps } from "#/src/FileInput.tsx";
 export { FlatTreeNode, type FlatTreeNodeProps } from "#/src/FlatTreeNode.tsx";
@@ -137,6 +152,7 @@ export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { NavLink, type NavLinkProps } from "#/src/NavLink.tsx";
 export { Notification, type NotificationProps } from "#/src/Notification.tsx";
 export { NumberFormatter, type NumberFormatterProps } from "#/src/NumberFormatter.tsx";
+export { NumberInput, type NumberInputProps } from "#/src/NumberInput.tsx";
 export { OverflowList, type OverflowListProps } from "#/src/OverflowList.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Pagination, type PaginationProps } from "#/src/Pagination.tsx";
@@ -232,6 +248,7 @@ export {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
+export { type AppShellResizeSizes } from "#/src/app-shell-resize-states.ts";
 export { camelToKebabCase } from "#/src/camel-to-kebab-case.ts";
 export { type CascaderFormatValueInput, type CascaderOption } from "#/src/cascader-data.ts";
 export { type CascaderSafeAreaPolygonOptions } from "#/src/cascader-hover.ts";
@@ -325,6 +342,13 @@ export {
   createAccordion,
 } from "#/src/create-accordion.ts";
 export {
+  type AppShellResizeController,
+  type AppShellResizeOptions,
+  type AppShellResizeSection,
+  type AppShellResizeSectionController,
+  createAppShellResize,
+} from "#/src/create-app-shell-resize.ts";
+export {
   type AutocompleteStore,
   type AutocompleteStoreOptions,
   createAutocomplete,
@@ -358,6 +382,11 @@ export {
   type MultiSelectStore,
   type MultiSelectStoreOptions,
 } from "#/src/create-multi-select.ts";
+export {
+  type NumberInputChange,
+  type NumberInputHandlers,
+  type NumberInputValues,
+} from "#/src/create-number-field.ts";
 export { type PillReorderProps } from "#/src/create-pills-reorder.ts";
 export {
   createPinInput,

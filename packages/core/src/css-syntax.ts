@@ -6,7 +6,7 @@ export function declarable<V>(value: V | null | undefined): V | undefined {
   return value.trim() === "" || endsADeclaration(value) ? undefined : value;
 }
 
-export function booleanAttribute(value: boolean | "" | null | undefined): boolean {
+export function booleanAttribute(value: unknown): boolean {
   return value === true || value === "";
 }
 

@@ -1,1 +1,1 @@
-export const HoldConfirm = { children: "Delete project", hint: "Hold to delete" };
+export const HoldConfirm = { hint: "Hold to delete" };

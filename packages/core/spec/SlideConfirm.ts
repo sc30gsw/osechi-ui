@@ -111,7 +111,9 @@ async function withHands(root: HTMLElement, use: (hands: Hands) => Promise<void>
         return pass(0);
       },
       progress: () =>
-        Number(partOf(root, "track").style.getPropertyValue("--slide-confirm-progress")),
+        Number(
+          getComputedStyle(partOf(root, "track")).getPropertyValue("--slide-confirm-progress"),
+        ),
     });
   } finally {
     vi.useRealTimers();
@@ -573,12 +575,37 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    says: "the end is the whole way while the handle still moves back from the slide before",
+    about: "prop confirmThreshold",
+    fixture: button({ confirmThreshold: 1 }),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      await handed(rendered, {}, async ({ pass, pointer, progress, way }) => {
+        for (let frame = 0; frame < 6; frame += 1) {
+          pointer("pointerdown");
+          pointer("pointermove", way);
+          await pass(0);
+          expect(progress(), `frame ${frame}`).toBe(1);
+          pointer("pointercancel");
+          await pass(0);
+          for (const motion of partOf(root, "rail").getAnimations()) {
+            motion.currentTime = 20 + 13 * frame;
+          }
+        }
+      });
+    },
+    status: "holds",
+  },
+  {
     says: "icon takes the place of the arrow until the action runs",
     about: "prop icon",
     fixture: button({ icon: "★" }),
     assert: ({ root, update }) => {
-      expect(partOf(root, "handle").textContent).toBe("★");
-      update({ status: "pending" });
+      const handle = partOf(root, "handle");
+      expect(handle.textContent).toBe("★");
+      update({ icon: false });
+      expect(handle.querySelector("svg"), "an arrow for false").not.toBeNull();
+      update({ icon: "★", status: "pending" });
       expect(partOf(root, "handle").textContent).toBe("");
     },
     status: "holds",

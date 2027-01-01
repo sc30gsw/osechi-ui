@@ -17,7 +17,7 @@ const statuses: Readonly<Record<string, string>> = {
 const slides: Readonly<Record<string, string>> = {
   pressed: "A finger is on the handle",
   sliding: "The handle is on its way",
-  awaitsItsClick: "The slide was given up, and the handle is back",
+  ignoresAPointerClick: "The slide was given up, and the handle is back",
 };
 
 const asking = "The button asks for a second press";
@@ -70,7 +70,8 @@ function settled(verb: keyof typeof ends, before: Vars, after: Vars): string {
 const asks = (vars: Vars) => state(vars) === asking;
 
 const isDown = ({ finger }: Vars) => stringIn(finger, where) === "down";
-const isGivenUp = (vars: Vars) => isDown(vars) && stringIn(vars.slide, where) === "awaitsItsClick";
+const isGivenUp = (vars: Vars) =>
+  isDown(vars) && stringIn(vars.slide, where) === "ignoresAPointerClick";
 const letsGo = (verb: string) => verb === "letGo" || verb === "letGoOffTheButton";
 
 const leavesAnEarlierPressWaiting = (before: Vars, after: Vars) =>

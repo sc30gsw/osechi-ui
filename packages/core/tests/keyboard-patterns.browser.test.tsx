@@ -262,8 +262,14 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
     "vertical Tabs": { builtBy: ["packages/core/src/Tabs.tsx"], view: tabs("vertical") },
   },
   toolbar: {
-    Toolbar: { builtBy: ["packages/core/src/Toolbar.tsx"], view: toolbar("horizontal") },
-    "vertical Toolbar": { builtBy: ["packages/core/src/Toolbar.tsx"], view: toolbar("vertical") },
+    Toolbar: {
+      builtBy: ["packages/core/src/Toolbar.tsx", "packages/core/src/toolbar-fieldset.ts"],
+      view: toolbar("horizontal"),
+    },
+    "vertical Toolbar": {
+      builtBy: ["packages/core/src/Toolbar.tsx", "packages/core/src/toolbar-fieldset.ts"],
+      view: toolbar("vertical"),
+    },
   },
   tree: {
     "Tree of files": {

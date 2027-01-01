@@ -53,7 +53,19 @@ export default skillChecks({
           with: "return false;",
         },
       ],
-      steps: [modelRun("theLastPressWins"), pageRun(page, pressAgain), pageRun(replay, everyStep)],
+      steps: [modelRun("theLastPressWins"), pageRun(page, pressAgain)],
+    },
+    {
+      name: "a change does not tell that a picture will cover the button",
+      why: "The component would not listen for the presses on the picture.",
+      edits: [
+        {
+          file: changer,
+          replace: "    presses.cover(button);\n",
+          with: "",
+        },
+      ],
+      steps: [pageRun(replay, everyStep)],
     },
     {
       name: "a press that is held when the circle ends is heard no more",

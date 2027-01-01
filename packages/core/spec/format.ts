@@ -63,7 +63,7 @@ type Described<C extends ComponentPath> = {
   readonly children?: Children;
 };
 
-type Unbuilt<C extends ComponentPath> = Described<C> & {
+export type Unbuilt<C extends ComponentPath> = Described<C> & {
   readonly unbuilt: Props;
   readonly props?: never;
 };
@@ -210,6 +210,7 @@ export const lookProperties = {
   color: "colour",
   "column-gap": "text",
   cursor: "text",
+  fill: "colour",
   "flex-grow": "text",
   "font-size": "text",
   "font-weight": "text",

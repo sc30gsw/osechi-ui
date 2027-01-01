@@ -13,13 +13,15 @@ const instrumentedPrefix = "\0instrumented:";
 const recorder = join(import.meta.dirname, "story-records.ts");
 const testMode = "test";
 
-function takesALiteralAndNoElement({ kinds }: ComponentProp): boolean {
-  return kinds.has("literal") && !kinds.has("function");
+function takesALiteralAndNoElement({ kinds, values }: ComponentProp): boolean {
+  return values !== undefined || (kinds.has("literal") && !kinds.has("function"));
 }
 
-function takesAnElement({ kinds }: ComponentProp): boolean {
+function takesAnElement({ kinds, values }: ComponentProp): boolean {
   return (
-    kinds.has("function") && [...kinds].some((kind) => kind !== "function" && kind !== "absent")
+    values === undefined &&
+    kinds.has("function") &&
+    [...kinds].some((kind) => kind !== "function" && kind !== "absent")
   );
 }
 

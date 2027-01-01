@@ -8,6 +8,7 @@ import { files } from "#/tests/tree-pages.tsx";
 
 const {
   Accordion,
+  Cascader,
   Checkbox,
   Chip,
   Combobox,
@@ -220,6 +221,19 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
         "packages/core/src/create-combobox-target-props.ts",
       ],
       view: combobox("button"),
+    },
+    Cascader: {
+      builtBy: ["packages/core/src/cascader-columns.tsx"],
+      view: () => (
+        <Cascader
+          aria-label="Page"
+          data={[
+            { value: "one", label: "one", children: [{ value: "four", label: "four" }] },
+            { value: "two", label: "two", disabled: true },
+            { value: "three", label: "three" },
+          ]}
+        />
+      ),
     },
   },
   dialog: {

@@ -10,6 +10,7 @@ export const monthFixtures = {
     elementProps: {},
     props: { month: "2027-02-15", withWeekNumbers: true },
     rendersWith: ["month"],
+    drawsLeastWith: { month: "no date" },
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };
 

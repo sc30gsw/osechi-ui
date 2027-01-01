@@ -158,6 +158,6 @@ export const GivenGradient: Story = {
   play: async ({ canvas }) => {
     await expect(
       getComputedStyle(canvas.getByRole("button", { name: "Dark mode" })).backgroundImage,
-    ).toContain("linear-gradient(90deg");
+    ).toBe("linear-gradient(90deg, rgb(134, 46, 156), rgb(166, 30, 77))");
   },
 };

@@ -7,17 +7,20 @@ import {
   noCoveredPress,
 } from "#/src/internal-covered-press.ts";
 
+const wholePixelAsInAClick = Math.floor;
+
 function isOver(element: Element, event: MouseEvent): boolean {
   const { left, right, top, bottom } = element.getBoundingClientRect();
   return (
-    event.clientX >= Math.floor(left) &&
+    event.clientX >= wholePixelAsInAClick(left) &&
     event.clientX < right &&
-    event.clientY >= Math.floor(top) &&
+    event.clientY >= wholePixelAsInAClick(top) &&
     event.clientY < bottom
   );
 }
 
 const isOnTheCover = (event: Event) => event.target === document.documentElement;
+const makesWebKitClickOnATap = () => undefined;
 const isFromAPointer = (click: MouseEvent) => click.detail > 0;
 
 function isOnTop(button: HTMLElement): boolean {
@@ -77,7 +80,7 @@ export function createCoveredPresses() {
       if (isOnTheButton) button.click();
     };
     window.addEventListener("click", handOn, options);
-    document.documentElement.addEventListener("click", handOn, options);
+    document.documentElement.addEventListener("click", makesWebKitClickOnATap, options);
   };
   return {
     cover: (button: HTMLElement, click: MouseEvent) => {

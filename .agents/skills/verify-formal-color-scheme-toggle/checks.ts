@@ -15,6 +15,10 @@ const spreads =
   "a press spreads the new scheme from the middle of the button for as long as transitionDuration says";
 const heldAndLetGoBeside =
   "a press that is held until the circle has ended and let go beside the button changes nothing";
+const rightButton =
+  "a click of the right button of the mouse on the picture over the button is not held";
+const middleOffThePage =
+  "a click on the part of the button that is seen counts while the circle grows, when its middle is off the page";
 const atRestAgain = "once the circle has ended, a press on the button captures no pointer";
 const secondCircle = "a click counts while a second circle grows that replaced the first";
 const draggedOn =
@@ -163,6 +167,30 @@ export default skillChecks({
         },
       ],
       steps: [pageRun(page, coveredByAnother)],
+    },
+    {
+      name: "the right button of the mouse is held",
+      why: "It makes no click, so the component would go on listening to the page.",
+      edits: [
+        {
+          file: covered,
+          replace: "event.button === 0 && ",
+          with: "",
+        },
+      ],
+      steps: [pageRun(page, rightButton)],
+    },
+    {
+      name: "a click is asked what lies at the middle of the button",
+      why: "The middle can be off the page while the user clicks the part that is seen.",
+      edits: [
+        {
+          file: covered,
+          replace: "isFromAPointer(click) || isOnTop(button)",
+          with: "isOnTop(button)",
+        },
+      ],
+      steps: [pageRun(page, middleOffThePage)],
     },
     {
       name: "the page hears the press that is handed on",

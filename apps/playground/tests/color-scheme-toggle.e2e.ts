@@ -52,9 +52,15 @@ async function onATouchScreen(page: Page, run: (touched: Page) => Promise<void>)
   if (context === undefined) throw new Error("the browser of this test is gone.");
   try {
     const touched = await context.newPage();
+    const problems: string[] = [];
+    touched.on("pageerror", ({ message }) => problems.push(message));
+    touched.on("console", (said) => {
+      if (["error", "warning"].includes(said.type())) problems.push(said.text());
+    });
     await touched.goto(page.url());
     await touched.locator(`html[${hydratedMark}]`).waitFor({ state: "attached" });
     await run(touched);
+    expect(problems).toEqual([]);
   } finally {
     await context.close();
   }
@@ -143,6 +149,7 @@ describe("the button that turns the dark scheme on and off", () => {
       await touched.tapWhereTheButtonIs();
       await expect.poll(touched.isDark).toBe(false);
       await expect.poll(touched.isStill).toBe(true);
+      expect(await touched.saved()).toBe("light");
     });
   });
 

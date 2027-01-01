@@ -106,7 +106,7 @@ function representativeOf(
   return group.find((member) => member.checked) ?? (backwards ? group.at(-1) : group[0]);
 }
 
-function tabStops(container: Element, backwards: boolean, from?: Element): Focusable[] {
+export function tabStops(container: Element, backwards: boolean, from?: Element): Focusable[] {
   const stops = navigationOrder(container, from).filter(isTabStop);
   const groupLeft = from === undefined ? [] : radioGroupOf(from, stops);
   const kept = stops.filter((element) => {

@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { createMemo, For, untrack } from "solid-js";
+import { createMemo, For } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { usePagination } from "#/src/pagination-context.ts";
 import { keepFocusWithin } from "#/src/pagination-focus.ts";
@@ -66,12 +66,9 @@ export function PaginationItems(rawProps: PaginationItemsProps) {
   return (
     <div
       {...root}
-      ref={[
-        (element: HTMLElement) => {
-          list = element;
-        },
-        untrack(() => root.ref) ?? [],
-      ]}
+      ref={(element: HTMLElement) => {
+        list = element;
+      }}
     >
       <For each={context.range()}>
         {(item) =>

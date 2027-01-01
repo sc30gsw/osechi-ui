@@ -16,6 +16,7 @@ import {
 } from "#/scripts/component-props.ts";
 import { withSharedLook } from "#/packages/core/src/shared-look.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
+import { drawingModules } from "#/tests/support/drawing-modules.ts";
 import { sharedLookCall } from "#/tests/support/shared-look-call.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import {
@@ -210,6 +211,8 @@ function rootOfFragment(fragment: ts.JsxFragment): JsxTag[] {
 
 const placements = [
   "AroundAField",
+  "InSlot",
+  "InTheGrid",
   "OptionalPortal",
   "Panel",
   "PlacedInPersona",
@@ -234,15 +237,18 @@ function hasFallback({ attributes }: JsxTag): boolean {
 
 const anchoredLayer = "Popover";
 
+function drawnByACallback(child: ts.JsxChild): ts.Node | undefined {
+  const drawn = ts.isJsxExpression(child) ? child.expression : undefined;
+  if (drawn === undefined || !ts.isArrowFunction(drawn)) return undefined;
+  return ts.isParenthesizedExpression(drawn.body) ? unwrapped(drawn.body) : drawn.body;
+}
+
 function drawnInTheTarget(children: readonly ts.JsxChild[]): ts.Node | undefined {
   const [target] = rendered(children)
     .filter(ts.isJsxElement)
     .filter((child) => child.openingElement.tagName.getText() === `${anchoredLayer}.Target`);
   const [draws, ...others] = target === undefined ? [] : rendered(target.children);
-  if (draws === undefined || others.length > 0 || !ts.isJsxExpression(draws)) return undefined;
-  const drawn = draws.expression;
-  if (drawn === undefined || !ts.isArrowFunction(drawn)) return undefined;
-  return ts.isParenthesizedExpression(drawn.body) ? unwrapped(drawn.body) : drawn.body;
+  return draws === undefined || others.length > 0 ? undefined : drawnByACallback(draws);
 }
 
 const targetCall = "target()";
@@ -267,7 +273,9 @@ function inItsPlacement(returned: ts.Node): ts.Node {
   }
   if (hasFallback(returned.openingElement)) return returned;
   const [only, ...others] = rendered(returned.children);
-  return only === undefined || others.length > 0 ? returned : inItsPlacement(only);
+  return only === undefined || others.length > 0
+    ? returned
+    : inItsPlacement(drawnByACallback(only) ?? only);
 }
 
 function isInACallbackOfFor(returned: ts.Node): boolean {
@@ -1106,6 +1114,25 @@ function handSetProblems(fn: ts.FunctionDeclaration): string[] {
     );
 }
 
+const drawingModuleFiles = drawingModules.map(({ module, ...drawing }) => ({
+  ...drawing,
+  file: `packages/core/src/${module}.tsx`,
+}));
+
+type Drawing = { readonly source: ts.SourceFile; readonly fn: ts.FunctionDeclaration };
+
+function drawingModuleOf(name: string): Drawing | undefined {
+  const listed = drawingModuleFiles.find(({ component }) => component === name);
+  if (listed === undefined) return undefined;
+  const source = typedSource(join(repositoryRoot, listed.file));
+  const fn = source.statements.find(
+    (statement): statement is ts.FunctionDeclaration =>
+      ts.isFunctionDeclaration(statement) && statement.name?.text === listed.draws,
+  );
+  if (fn === undefined) throw new Error(`${listed.file}: declare the function ${listed.draws}.`);
+  return { source, fn };
+}
+
 function componentProblems(name: string, source: ts.SourceFile): string[] {
   const propsType = `${name}Props`;
   const declarations = source.statements.filter(
@@ -1133,11 +1160,12 @@ function componentProblems(name: string, source: ts.SourceFile): string[] {
       `declare \`export type ${propsType}\` as ${polymorphicPropsType}<T, ${stylesApiTypeArgument}, OwnProps> for a root that \`component\` picks, or as ${elementPropsType}<"element", ${stylesApiTypeArgument}, OwnProps> for a root that is always one element, both from ${partsHelperFile}.`,
     ];
   }
-  const styled = [...typed, ...stylesProblems(source, shape)];
-  const calls = callsOf(fn, partsHelper);
+  const drawing = drawingModuleOf(name) ?? { source, fn };
+  const styled = [...typed, ...stylesProblems(drawing.source, shape)];
+  const calls = callsOf(drawing.fn, partsHelper);
   const [call] = calls;
   const binding = behaviourBindingOf(call);
-  if (!callsPartsOnce(name, fn, calls, binding)) {
+  if (!callsPartsOnce(name, drawing.fn, calls, binding)) {
     return [
       ...styled,
       `call ${partsHelper} once, in a statement of the component's own body, as \`const { ${rootBinding}, ${partBinding} } = ${partsHelper}(<"${name}", or the variables ${variablesDefiner}("${name}", ...) gives in ${variablesFileOf(name)} when that file exists>, ${stylesVariable}, props, ...keptOffRoot)\` from ${partsHelperFile}, or as \`const { ${rootBinding}, ${partBinding} } = behaviour.${behaviourBinder}(${partsHelper}(...), { ... })\` with a behaviour from ${seams.join(" or ")}, so each bound part takes its slot there and none inline in JSX.`,
@@ -1145,21 +1173,21 @@ function componentProblems(name: string, source: ts.SourceFile): string[] {
   }
   return [
     ...styled,
-    ...strayBinderProblems(source, binding),
+    ...strayBinderProblems(drawing.source, binding),
     ...overloadProblems(
       name,
       fn,
       declarations.filter((declaration) => declaration !== fn),
       shape,
     ),
-    ...keptOffRootProblems(name, fn, call, shape),
-    ...rootProblems(name, fn, shape, call),
-    ...partProblems(fn, {
+    ...keptOffRootProblems(name, drawing.fn, call, shape),
+    ...rootProblems(name, drawing.fn, shape, call),
+    ...partProblems(drawing.fn, {
       control: partNamedBy(call, controlOption),
       carried: partNamedBy(call, "forwards"),
       placed: partsBoundAtEachCall(binding),
     }),
-    ...handSetProblems(fn),
+    ...handSetProblems(drawing.fn),
   ];
 }
 
@@ -1202,6 +1230,7 @@ const styledOutsideAComponent: readonly { file: string; reason: string }[] = [
     reason:
       "it renders the exported Overlay under the part name of Popover, and it is no component that an app writes",
   },
+  ...drawingModuleFiles,
 ];
 
 const filesOf = (listed: readonly { readonly file: string }[]) => listed.map(({ file }) => file);

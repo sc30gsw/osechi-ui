@@ -32,6 +32,7 @@ import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
+import { shrinks } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
@@ -99,10 +100,12 @@ const own = stylex.create({
     paddingInline: "var(--button-padding-x)",
     transform: {
       default: null,
-      ":active:not(:disabled, [data-disabled])": "scale(0.97)",
-      '[data-size="xs"]:active:not(:disabled, [data-disabled])': "scale(0.98)",
-      '[data-size="md"]:active:not(:disabled, [data-disabled])': "scale(0.96)",
+      ":active:not(:disabled, [data-disabled])": shrinks.to97,
+      '[data-size="xs"]:active:not(:disabled, [data-disabled])': shrinks.to98,
+      '[data-size="md"]:active:not(:disabled, [data-disabled])': shrinks.to96,
     },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     width: {
       default: null,
       "[data-block]": "100%",

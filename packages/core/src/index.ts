@@ -171,6 +171,7 @@ export { Progress, type ProgressProps } from "#/src/Progress.tsx";
 export { ProgressLabel, type ProgressLabelProps } from "#/src/ProgressLabel.tsx";
 export { ProgressRoot, type ProgressRootProps } from "#/src/ProgressRoot.tsx";
 export { ProgressSection, type ProgressSectionProps } from "#/src/ProgressSection.tsx";
+export { QRCode, type QRCodeProps } from "#/src/QRCode.tsx";
 export { Radio, type RadioProps } from "#/src/Radio.tsx";
 export { RadioCard, type RadioCardProps } from "#/src/RadioCard.tsx";
 export { RadioGroup, type RadioGroupProps } from "#/src/RadioGroup.tsx";
@@ -190,6 +191,8 @@ export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Splitter, type SplitterProps } from "#/src/Splitter.tsx";
 export { SplitterPane, type SplitterPaneProps } from "#/src/SplitterPane.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
+export { Stepper, type StepperProps } from "#/src/Stepper.tsx";
+export { StepperStep, type StepperStepProps } from "#/src/StepperStep.tsx";
 export { Switch, type SwitchProps } from "#/src/Switch.tsx";
 export { SwitchGroup, type SwitchGroupProps } from "#/src/SwitchGroup.tsx";
 export { Table, type TableProps } from "#/src/Table.tsx";
@@ -377,6 +380,11 @@ export {
 } from "#/src/create-pin-input.ts";
 export { createSelect, type SelectStore, type SelectStoreOptions } from "#/src/create-select.ts";
 export {
+  createStepper,
+  type StepperController,
+  type StepperControllerOptions,
+} from "#/src/create-stepper.ts";
+export {
   createTheme,
   type OsechiTheme,
   type OsechiThemedComponents,
@@ -419,6 +427,7 @@ export {
   type EditableActivationMode,
   type EditableSubmitMode,
 } from "#/src/editable-focus-states.ts";
+export { encodeQR, type EncodeQROptions, type EncodeQRResult } from "#/src/encode-qr.ts";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
 export { type ClearSectionMode } from "#/src/field-right-section.tsx";
 export { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
@@ -503,6 +512,7 @@ export {
   type PopoverTargetProps,
 } from "#/src/popover-target.tsx";
 export { Portal, type PortalProps } from "#/src/portal.tsx";
+export { type QRCodeErrorCorrectionLevel } from "#/src/qr-versions.ts";
 export { RadioIcon, type RadioIconProps } from "#/src/radio-icon.tsx";
 export {
   type RadioIconComponent,
@@ -522,6 +532,8 @@ export {
   type SplitterRedistribute,
   type SplitterRedistributeInput,
 } from "#/src/splitter-types.ts";
+export { StepperCompleted, type StepperCompletedProps } from "#/src/stepper-completed.tsx";
+export { type StepperFragment } from "#/src/stepper-context.ts";
 export { type OsechiBreakpoints } from "#/src/style-prop-table.ts";
 export { type SwitchSize, type SwitchValue, type SwitchVariant } from "#/src/switch-types.ts";
 export {
@@ -543,6 +555,7 @@ export {
   type OsechiVirtualColor,
   virtualColor,
 } from "#/src/theme-palettes.ts";
+export { type OsechiSurfaces, type OsechiThemeSurfaces } from "#/src/theme-surfaces.ts";
 export {
   formatTimerValue,
   getTimerValue,

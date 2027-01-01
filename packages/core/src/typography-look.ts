@@ -91,7 +91,7 @@ export const typographyStyles: readonly (readonly [
   [
     ":where(code)",
     {
-      "background-color": "var(--osechi-color-default)",
+      "background-color": "var(--osechi-color-surface-muted, var(--osechi-color-default))",
       "border-radius": "var(--osechi-radius-md)",
       color: "var(--osechi-color-text)",
       "font-family": "var(--osechi-font-family-monospace)",
@@ -103,7 +103,7 @@ export const typographyStyles: readonly (readonly [
   [
     ":where(pre)",
     {
-      "background-color": "var(--osechi-color-default)",
+      "background-color": "var(--osechi-color-surface-muted, var(--osechi-color-default))",
       "border-radius": "var(--osechi-radius-xl)",
       "font-family": "var(--osechi-font-family-monospace)",
       "font-size": "var(--osechi-font-size-sm)",

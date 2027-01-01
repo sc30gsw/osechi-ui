@@ -4,13 +4,14 @@ import { afterEach, beforeAll, beforeEach, expect, test } from "vite-plus/test";
 import { commands, userEvent } from "vite-plus/test/browser";
 import type { InputProps } from "#/src/index.ts";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
-import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
+import { merged, tablesIn } from "#/spec/collected.ts";
+import { library } from "#/tests/font-family.ts";
+import { type FieldsInTheirOwnFiles, named, type TakesAnError } from "#/tests/input-status.ts";
+import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
-
-const library = await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
 
@@ -129,16 +130,6 @@ test.for(
   },
 );
 
-type TakesAnError = {
-  [Name in keyof LibraryExports]: LibraryExports[Name] extends (props: infer Props) => JSX.Element
-    ? "error" extends keyof Props
-      ? Name
-      : never
-    : never;
-}[keyof LibraryExports];
-
-const named = { "aria-label": "Field" } as const;
-
 const fields = {
   Autocomplete: () =>
     createComponent(library.Autocomplete, { ...named, data: ["a"], error: "Wrong" }),
@@ -156,8 +147,6 @@ const fields = {
   Input: () => createComponent(library.Input, { ...named, error: true }),
   InputBase: () => createComponent(library.InputBase, { ...named, error: "Wrong" }),
   MaskInput: () => createComponent(library.MaskInput, { ...named, error: "Wrong", mask: "999" }),
-  MultiSelect: () =>
-    createComponent(library.MultiSelect, { ...named, data: ["a"], error: "Wrong" }),
   NativeSelect: () => createComponent(library.NativeSelect, { ...named, data: ["a"], error: true }),
   PillsInput: () =>
     createComponent(library.PillsInput, {
@@ -185,6 +174,7 @@ const fields = {
       | "RadioGroup"
       | "Switch"
       | "SwitchGroup"
+      | keyof FieldsInTheirOwnFiles
     >
       ? Name
       : never
@@ -193,7 +183,16 @@ const fields = {
 
 const clear = "rgba(0, 0, 0, 0)";
 
-test.for(Object.entries(fields))(
+const everyField = merged<() => JSX.Element>([
+  ["packages/core/tests/input-status.browser.test.tsx", fields],
+  ...tablesIn<Readonly<Record<string, () => JSX.Element>>>(
+    "packages/core/tests/input-status",
+    "InputStatus",
+    import.meta.glob("./input-status/*.ts", { eager: true }),
+  ),
+]);
+
+test.for(Object.entries(everyField))(
   "%s with an error has one line, in the error colour, which the focus makes thicker",
   async ([, field]) => {
     const host = document.createElement("div");

@@ -1725,11 +1725,18 @@ const wideAroundAFocusedField = classesOfRule(
   /\.([\w-]+)\[data-field-box\]:has\(:is\(input,\s?select\):focus-visible\)\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
 );
 
-const passesTheFocusOn = classesOfRule(
-  /\.([\w-]+):has\((?:> :focus-visible\)\{--(?:chip|rating|sc)|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
+const outlinesOfRule = (
+  rule: RegExp,
+): readonly Readonly<Record<"className" | "outline", string>>[] =>
+  libraryOutputs.flatMap(({ stylesheet }) =>
+    [...stylesheet.matchAll(rule)].map(([, className, outline]) => ({ className, outline })),
+  );
+
+const passesTheFocusOn = outlinesOfRule(
+  /\.([\w-]+):has\((?:> \* )?> :focus-visible\)\{(--[\w-]+-outline):solid\}/g,
 );
-const takesTheFocus = classesOfRule(
-  /\.([\w-]+)(?:::after)?\{outline-style:var\(--(?:chip|rating|sc|switch)-outline\)\}/g,
+const takesTheFocus = outlinesOfRule(
+  /\.([\w-]+)(?:::after)?\{outline-style:var\((--[\w-]+-outline)\)\}/g,
 );
 
 const rowRingOnFocus = classesOfRule(
@@ -1746,10 +1753,15 @@ const drawsTheRing = (element: Element, next: Element | undefined) =>
     valuesOf(element, "role").includes("treeitem") &&
     carries(next, rowRingOnFocus));
 
-const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
-  [passesTheFocusOn, takesTheFocus].every((rule) =>
-    elements.some((element) => carries(element, rule)),
-  );
+const outlinesCarried = (elements: readonly Element[], rules: typeof takesTheFocus) => {
+  const carried = new Set(elements.flatMap(classesOf));
+  return rules.flatMap(({ className, outline }) => (carried.has(className) ? [outline] : []));
+};
+
+const drawsTheRingOfItsInput = (elements: readonly Element[]) => {
+  const passed = outlinesCarried(elements, passesTheFocusOn);
+  return outlinesCarried(elements, takesTheFocus).some((outline) => passed.includes(outline));
+};
 
 const isDisplayNone = ([property, value]: readonly [string, string]) =>
   property === "display" && value === "none";

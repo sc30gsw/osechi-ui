@@ -20,7 +20,7 @@ const styles = stylex.create({
   root: {
     alignItems: "center",
     color: {
-      default: tokens["--osechi-color-gray-8"],
+      default: tokens["--osechi-color-text"],
       ":has(> [data-dots])": tokens["--osechi-color-muted"],
     },
     display: "flex",

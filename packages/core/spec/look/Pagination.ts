@@ -13,10 +13,6 @@ const activePage = fixture("Pagination.Root", { total: 10, defaultValue: 1 }, [
 ]);
 
 const page = { at: { of: "Pagination.Control", part: "root" } } as const;
-const written = {
-  light: "oklch(0.274 0.006 286.03)",
-  dark: "oklch(0.871 0.006 286.29)",
-};
 const dots = { at: { of: "Pagination.Dots", part: "root" } } as const;
 const hover = { light: "oklch(0.9108 0.0012 286.28)", dark: "oklch(0.3027 0.0058 286.03)" };
 
@@ -68,7 +64,10 @@ export const paginationLook: LookSpec = [
       state: "pressed",
     }),
     looks(pagination(), "color", visualReference[scheme].muted, undefined, { ...dots, scheme }),
-    looks(pagination({ dotsIcon: "…" }), "color", written[scheme], undefined, { ...dots, scheme }),
+    looks(pagination({ dotsIcon: "…" }), "color", visualReference[scheme].foreground, undefined, {
+      ...dots,
+      scheme,
+    }),
     looks(composed(), "outline-width", statuses.focusRingWidth, undefined, {
       ...page,
       scheme,

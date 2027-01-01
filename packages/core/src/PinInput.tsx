@@ -216,6 +216,7 @@ export function PinInput(rawProps: PinInputProps) {
       role="group"
       id={id()}
       dir="ltr"
+      data-agent-secret={tellAgent && ""}
     >
       <Repeat count={count()}>
         {(index) => (

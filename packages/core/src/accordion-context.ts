@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createContext } from "solid-js";
+import type { AccordionState } from "#/src/create-accordion-state.ts";
 import type { accordion, Behaviour } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import type { Carrier } from "#/src/carried-styling.ts";
@@ -26,6 +27,7 @@ export type AccordionCarriedPart =
 
 type AccordionContextValue = {
   behaviour: Behaviour<typeof accordion>;
+  state: () => AccordionState;
   isOpen: (value: string) => boolean;
   baseId: () => string | undefined;
   variant: () => AccordionVariant;

@@ -6,19 +6,12 @@ import {
   rootOf,
 } from "#/tests/support/contrast-parts.ts";
 
-const markOf = (item: "MenuItem" | "MenuCheckboxItem" | "MenuRadioItem") => [
-  componentPart(item, "indicator", "default"),
-  componentPart(item, "indicator", '[data-variant="filled"]'),
-];
-
 const mutedText = [
   rootOf("MenuLabel"),
-  ...markOf("MenuItem"),
-  ...markOf("MenuCheckboxItem"),
-  ...markOf("MenuRadioItem"),
+  componentPart("MenuItem", "indicator", "default"),
+  componentPart("MenuCheckboxItem", "indicator", "default"),
+  componentPart("MenuRadioItem", "indicator", "default"),
   componentPart("MenuItem", "description", "default"),
-  componentPart("MenuItem", "description", '[data-variant="filled"]'),
-  componentPart("MenuItem", "description", '[data-variant="subtle"][data-with-color]'),
 ];
 
 export const menuContrast: PartContrast = {

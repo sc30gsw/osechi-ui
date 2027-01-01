@@ -1,6 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 import { isServer, type JSX } from "@solidjs/web";
-import { children, createEffect, createUniqueId, Show, untrack } from "solid-js";
+import {
+  children,
+  createEffect,
+  createSignal,
+  createUniqueId,
+  latest,
+  Show,
+  untrack,
+} from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ParsedComboboxData } from "#/src/combobox-data.ts";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
@@ -18,6 +26,7 @@ import {
   FieldRightSection,
 } from "#/src/field-right-section.tsx";
 import type { InputBaseProps } from "#/src/InputBase.tsx";
+import { madeInInput } from "#/src/input-context.ts";
 import type { InputBaseOwnProps } from "#/src/input-field-props.ts";
 import { type OptionLook, OptionsDropdown } from "#/src/options-dropdown.tsx";
 import { compiledClass } from "#/src/part-sources.ts";
@@ -171,10 +180,11 @@ type OptionFieldSetup = {
   readonly text: () => string;
   readonly takesText: () => boolean;
   readonly isSearching: () => boolean;
+  readonly withChevron: boolean;
   readonly hasValue: () => boolean;
-  readonly onEdited: (event: Edited) => void;
+  readonly onEdited: (event: Edited) => boolean;
   readonly onEmptied: () => void;
-  readonly onLeft: () => void;
+  readonly onLeft?: () => void;
 };
 
 type OptionField = {
@@ -203,8 +213,9 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     });
     return () => clearTimeout(selecting);
   });
+  const [edits, setEdits] = createSignal(0);
   createEffect(
-    setup.text,
+    () => [setup.text(), latest(edits)],
     () => {
       if (!untrack(() => of.selectFirstOptionOnChange) || !store.isDropdownOpened()) return;
       if (untrack(setup.isSearching)) store.selectFirstOption();
@@ -222,10 +233,12 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     return textId(of.labelProps?.id) ?? `${textId(of.wrapperProps?.id) ?? id()}-label`;
   };
   const error = children(() => of.error);
+  const ownSection = madeInInput({ size: () => of.size }, () => children(() => of.rightSection));
   const clears = () => of.clearable === true && setup.hasValue() && canInteract();
   const rightSectionWidth = () => {
     if (of.rightSectionWidth !== undefined) return of.rightSectionWidth;
-    if (!clears() || of.clearSectionMode !== "both") return undefined;
+    const isBesideAnother = setup.withChevron || rendersSomething(ownSection());
+    if (!clears() || !isBesideAnother || of.clearSectionMode !== "both") return undefined;
     return scaled(
       `calc(var(--input-height) + ${roomForTheClearButton[String(of.size)] ?? "1rem"})`,
     );
@@ -265,19 +278,21 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     get rightSection() {
       return (
         <FieldRightSection
-          given={of.rightSection}
+          given={ownSection()}
           clearable={clears()}
           mode={of.clearSectionMode}
           unstyled={of.unstyled}
           chevron={
-            <ComboboxChevron
-              size={of.size ?? undefined}
-              error={given(error())}
-              color={of.chevronColor}
-              unstyled={of.unstyled}
-              mod={{ opened: store.dropdownOpened() }}
-              class={of.unstyled ? undefined : compiledClass(chevronStyles.turns)}
-            />
+            setup.withChevron ? (
+              <ComboboxChevron
+                size={of.size ?? undefined}
+                error={given(error())}
+                color={of.chevronColor}
+                unstyled={of.unstyled}
+                mod={{ opened: store.dropdownOpened() }}
+                class={of.unstyled ? undefined : compiledClass(chevronStyles.turns)}
+              />
+            ) : undefined
           }
           clearButton={
             <ComboboxClearButton
@@ -293,7 +308,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
       );
     },
     onInput: (event: Edited) => {
-      setup.onEdited(event);
+      if (setup.onEdited(event)) setEdits((count) => count + 1);
       callHandler(of.onInput, event);
     },
     onFocus: (event: FocusEvent) => {
@@ -308,7 +323,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
         isLeaving = false;
       }
       store.closeDropdown();
-      setup.onLeft();
+      setup.onLeft?.();
       callHandler(of.onBlur, event);
     },
     onClick: (event: MouseEvent) => {
@@ -330,10 +345,10 @@ type WithOptionsProps<Value extends ComboboxOptionValue> = {
   };
   readonly data: ParsedComboboxData<Value, JSX.Element>;
   readonly look: OptionLook<Value>;
-  readonly isChecked: (value: Value) => boolean;
-  readonly nothingFoundMessage: JSX.Element;
+  readonly isChecked?: (value: Value) => boolean;
+  readonly nothingFoundMessage?: JSX.Element;
   readonly onSubmitted: (value: Value, isLeaving: boolean) => void;
-  readonly hiddenInput: JSX.Element;
+  readonly hiddenInput?: JSX.Element;
   readonly children: JSX.Element;
 };
 

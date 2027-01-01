@@ -1,6 +1,6 @@
 import { playwright } from "vite-plus/test/browser-playwright";
 import type { BrowserInstanceOption } from "vite-plus/test/node";
-import { enginesToVerify } from "#/scripts/browser-engines.mjs";
+import { enginesToVerify } from "#/scripts/browser-engines.ts";
 
 export function browserInEveryEngine(
   settingsOf: (engine: string) => Pick<BrowserInstanceOption, "isolate"> = () => ({}),

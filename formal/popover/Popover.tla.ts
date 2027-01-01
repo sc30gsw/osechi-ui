@@ -91,6 +91,15 @@ export const escapeElsewhere = () => {
 
 export const back = () => leaveByKey("back");
 
+export const pressContextMenu = () => {
+  const wasOpened = opened;
+  answer("context-press");
+  const opens = !disabled && !wasOpened;
+  if (dismissed || !(opens ? isAskedToBe(true, wasOpened) : isLeft(wasOpened))) {
+    throw new Error("aContextMenuPressNeverCloses");
+  }
+};
+
 const answerAgent = (ask: "agent-open" | "agent-close", wanted: boolean) => {
   const wasOpened = opened;
   answer(ask);

@@ -43,23 +43,21 @@ function firstOf(text: string): Opened | undefined {
   return first;
 }
 
+function openOnSource(cwd: string, branch: string, fields: string, shape: string): string {
+  const repository = repositoryAt(cwd, "source");
+  const list = ["pr", "list", "-R", repository, "--head", branch, "--json", fields, "--jq", shape];
+  return outputOf(cwd, ["src", ...list]);
+}
+
+export function headOnSource(cwd: string, branch: string): string | undefined {
+  return openOnSource(cwd, branch, "headRefOid", ".[0].headRefOid // empty") || undefined;
+}
+
 export const source: Forge = {
   remote: "source",
   openOn: (cwd, branch) =>
     firstOf(
-      outputOf(cwd, [
-        "src",
-        "pr",
-        "list",
-        "-R",
-        repositoryAt(cwd, "source"),
-        "--head",
-        branch,
-        "--json",
-        "number,baseRefName",
-        "--jq",
-        "[.[] | { number, base: .baseRefName }]",
-      ]),
+      openOnSource(cwd, branch, "number,baseRefName", "[.[] | { number, base: .baseRefName }]"),
     ),
   create: (cwd, { branch, base, title, bodyFile }) => [
     "src",

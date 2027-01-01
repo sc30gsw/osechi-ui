@@ -3,17 +3,20 @@ import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import {
+  chromiumStoryRuns,
   everyStoryRuns,
   firefoxStoryRuns,
+  mostStoryFilesInOneChromium,
   mostStoryFilesInOneFirefox,
   mostStoryFilesInOneWebkit,
   partsOf,
   storyFiles,
   storyFilesOf,
+  storyNameOf,
   trackedFilesIn,
   webkitStoryRuns,
 } from "#/scripts/story-files.ts";
-import { repositoryRoot } from "#/scripts/repository.ts";
+import { repositoryRoot, storiesOfTheSharedProps } from "#/scripts/repository.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -85,6 +88,11 @@ test(
 );
 
 test.each([
+  {
+    engine: "Chromium",
+    runs: chromiumStoryRuns.map(({ playedStories }) => ({ files: playedStories })),
+    most: mostStoryFilesInOneChromium,
+  },
   { engine: "WebKit", runs: webkitStoryRuns, most: mostStoryFilesInOneWebkit },
   { engine: "Firefox", runs: firefoxStoryRuns, most: mostStoryFilesInOneFirefox },
 ])(
@@ -94,6 +102,20 @@ test.each([
     const parts = runs.map(({ files }) => files);
     expect(parts.flat().sort()).toEqual(storyFiles);
     expect(Math.max(...parts.map(({ length }) => length))).toBeLessThanOrEqual(most);
+  },
+);
+
+test(
+  "each run of the light stories in Chromium plays the files it judges, and each component and the props that all share are judged in one run",
+  { tags: ["rule:check-skills-run-every-story"] },
+  () => {
+    const judged = chromiumStoryRuns.map(({ files, playedStories, unreachedComponents }) => {
+      expect(files).toEqual([...playedStories, "apps/storybook/tests/story-spec.test.ts"]);
+      return storyFiles.map(storyNameOf).filter((name) => !unreachedComponents.includes(name));
+    });
+
+    expect(judged.flat().sort()).toEqual(storyFiles.map(storyNameOf).sort());
+    expect(storyFiles).toContain(storiesOfTheSharedProps);
   },
 );
 

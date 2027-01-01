@@ -5,6 +5,7 @@ import {
   elementRoot,
   paletteNames,
   radiusLengths,
+  settled,
   staticOf,
   testColours,
 } from "#/spec/fixtures.ts";
@@ -100,8 +101,10 @@ const shown = ({ all }: Rendered) => {
     : { src: picture.getAttribute("src"), ...(stand === undefined ? {} : { both: true }) };
 };
 
-const becomes = (rendered: Rendered, expected: ReturnType<typeof shown>) =>
-  expect.poll(() => shown(rendered), { message: "what is shown" }).toEqual(expected);
+const becomes = async (rendered: Rendered, expected: ReturnType<typeof shown>) => {
+  await settled(rendered.all(image)[0]);
+  await expect.poll(() => shown(rendered), { message: "what is shown" }).toEqual(expected);
+};
 
 const holdsTheIcon = ({ at }: Rendered) => {
   const [only, ...others] = at(placeholder).children;

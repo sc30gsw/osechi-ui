@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { computed, exportedFunction, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, exportedFunction, settled, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type {
   Children,
   ComponentName,
@@ -93,8 +93,12 @@ const thumbOf = ({ at }: Pick<Rendered, "at">) => {
   return thumb;
 };
 
-const measured = async ({ at }: Pick<Rendered, "at">) =>
-  vi.waitFor(() => expect(at(overlay).getBoundingClientRect().width, "the window").not.toBe(0));
+const measured = async ({ at }: Pick<Rendered, "at">) => {
+  await settled(at(image));
+  await vi.waitFor(() =>
+    expect(at(overlay).getBoundingClientRect().width, "the window").not.toBe(0),
+  );
+};
 
 const windowSize = ({ at }: Rendered) => {
   const { width, height } = at(overlay).getBoundingClientRect();

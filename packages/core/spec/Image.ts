@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, elementRoot, fixture, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
+import { computed, elementRoot, fixture, unbuilt, pixelsInRem, settled } from "#/spec/fixtures.ts";
 import { type FunctionSpec, linkRoot, type PropsOf, type Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -39,15 +39,18 @@ const shown = (root: HTMLElement) => ({
   fallback: root.hasAttribute("data-fallback"),
 });
 
-const becomes = async (root: HTMLElement, src: string | null, fallback: boolean) =>
-  expect.poll(() => shown(root), { message: "the image shown" }).toEqual({ src, fallback });
+const becomes = async (root: HTMLElement, src: string | null, fallback: boolean) => {
+  await settled(root);
+  await expect.poll(() => shown(root), { message: "the image shown" }).toEqual({ src, fallback });
+};
 
-const loaded = async (root: HTMLElement) =>
-  expect
-    .poll(() => root instanceof HTMLImageElement && root.complete && root.naturalWidth, {
-      message: "the width of the loaded image",
-    })
-    .toBe(40);
+const loaded = async (root: HTMLElement) => {
+  await settled(root);
+  expect(
+    root instanceof HTMLImageElement && root.naturalWidth,
+    "the width of the loaded image",
+  ).toBe(40);
+};
 
 const failures = () => {
   const events: Event[] = [];
@@ -267,6 +270,7 @@ export const imageSpec: FunctionSpec<typeof reference> = {
       about: "prop fallbackSrc",
       fixture: image({ src: broken, onError: noFallback.onError }),
       assert: async ({ root, update }) => {
+        await settled(root);
         await expect.poll(() => noFallback.events.length, { message: "calls of onError" }).toBe(1);
         expect(shown(root), "no fallbackSrc").toEqual({ src: broken, fallback: false });
         update({ fallbackSrc: spare });
@@ -286,6 +290,8 @@ export const imageSpec: FunctionSpec<typeof reference> = {
         onError: failingFallback.onError,
       }),
       assert: async ({ root }) => {
+        await settled(root);
+        await settled(root);
         await expect
           .poll(() => failingFallback.events.length, { message: "calls of onError" })
           .toBe(2);

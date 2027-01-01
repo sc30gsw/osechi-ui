@@ -13,6 +13,7 @@ import {
 } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
+import { settled } from "#/spec/fixtures.ts";
 import type * as Library from "#/src/index.ts";
 import {
   openSolidDiagnosticsGate,
@@ -100,10 +101,12 @@ function mounted(view: () => JSX.Element, width = 200) {
 
 type Page = ReturnType<typeof mounted>;
 
-const isMeasured = (page: Page) =>
-  vi.waitFor(() => expect(page.overlay().getBoundingClientRect().width).toBeGreaterThan(0), {
+const isMeasured = async (page: Page) => {
+  await settled(page.image());
+  await vi.waitFor(() => expect(page.overlay().getBoundingClientRect().width).toBeGreaterThan(0), {
     interval: 5,
   });
+};
 
 async function cropper(props: Props = {}, width?: number) {
   const page = mounted(() => <ImageCropper src={wide} {...props} />, width);

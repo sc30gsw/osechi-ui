@@ -28,6 +28,7 @@ const specNodeModules = [
   "input-members",
   "calendar-lists",
   "calendar-pages",
+  "picker-input-members",
   "picker-members",
   "field-members",
   "button-members",
@@ -98,6 +99,7 @@ const functionSpecDocumentImports = [
     "input-members",
     "calendar-lists",
     "calendar-pages",
+    "picker-input-members",
     "picker-members",
     "field-members",
     "button-members",
@@ -131,6 +133,7 @@ const lookSpecDocumentImports = [
   "\\#/spec/look/button-family.ts",
   "\\#/spec/look/color-slider.ts",
   "\\#/spec/look/picker-presets.ts",
+  "\\#/spec/look/picker-input-looks.ts",
   "\\#/spec/look/inline-card.ts",
 ];
 const specBrowserModules = [

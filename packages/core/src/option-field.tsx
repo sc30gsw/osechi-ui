@@ -6,6 +6,7 @@ import {
   createSignal,
   createUniqueId,
   latest,
+  merge,
   Show,
   untrack,
 } from "solid-js";
@@ -13,7 +14,7 @@ import { callHandler } from "#/src/call-handler.ts";
 import type { ParsedComboboxData } from "#/src/combobox-data.ts";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
 import type { ComboboxStore } from "#/src/combobox-store.ts";
-import { ComboboxTarget } from "#/src/combobox-targets.tsx";
+import { ComboboxEventsTarget, ComboboxTarget } from "#/src/combobox-targets.tsx";
 import { Combobox, type ComboboxProps } from "#/src/combobox.tsx";
 import { ComboboxChevron } from "#/src/ComboboxChevron.tsx";
 import { ComboboxClearButton, type ComboboxClearButtonProps } from "#/src/ComboboxClearButton.tsx";
@@ -33,6 +34,8 @@ import {
   type OptionsDropdownOwnProps,
 } from "#/src/options-dropdown-props.ts";
 import { compiledClass } from "#/src/part-sources.ts";
+import type { PillsInputProps } from "#/src/PillsInput.tsx";
+import type { PillsInputFieldProps } from "#/src/PillsInputField.tsx";
 import { given, rendersSomething } from "#/src/renders-something.ts";
 import { scaled } from "#/src/scale.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -85,7 +88,6 @@ export const optionFieldDefaults = {
 } as const;
 
 export const optionFieldKeys = [
-  "autoSelectOnBlur",
   "autocomplete",
   "children",
   "clearButtonProps",
@@ -167,6 +169,7 @@ type OptionFieldSetup = {
   readonly takesText: () => boolean;
   readonly isSearching: () => boolean;
   readonly withChevron: boolean;
+  readonly isInABox?: boolean;
   readonly hasValue: () => boolean;
   readonly onEdited: (event: Edited) => boolean;
   readonly onEmptied: () => void;
@@ -174,12 +177,14 @@ type OptionFieldSetup = {
   readonly onKeyDown?: (event: KeyboardEvent) => void;
 };
 
-type OptionField = {
+export type OptionField = {
   readonly setup: OptionFieldSetup;
   readonly canInteract: () => boolean;
   readonly isLeaving: () => boolean;
   readonly labelId: () => string | undefined;
   readonly input: Partial<InputBaseProps>;
+  readonly around: Partial<PillsInputProps>;
+  readonly control: Partial<PillsInputFieldProps>;
 };
 
 export function createOptionField(setup: OptionFieldSetup): OptionField {
@@ -220,7 +225,44 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     );
   };
   let isLeaving = false;
-  const input: Partial<InputBaseProps> = {
+  const press = () => {
+    if (!canInteract()) return;
+    if (setup.takesText()) store.openDropdown("mouse");
+    else store.toggleDropdown("mouse");
+  };
+  const rightSection = madeInInput({ size: () => of.size }, () =>
+    children(() => (
+      <FieldRightSection
+        given={ownSection()}
+        clearable={clears()}
+        mode={of.clearSectionMode}
+        unstyled={of.unstyled}
+        chevron={
+          setup.withChevron ? (
+            <ComboboxChevron
+              size={of.size ?? undefined}
+              error={given(error())}
+              color={of.chevronColor}
+              unstyled={of.unstyled}
+              mod={{ opened: store.dropdownOpened() }}
+              class={of.unstyled ? undefined : compiledClass(chevronStyles.turns)}
+            />
+          ) : undefined
+        }
+        clearButton={
+          <ComboboxClearButton
+            {...of.clearButtonProps}
+            class={[of.unstyled ? undefined : clearButtonTarget, of.clearButtonProps?.class]}
+            onClear={() => {
+              setup.onEmptied();
+              of.onClear?.();
+            }}
+          />
+        }
+      />
+    )),
+  );
+  const around = {
     get id() {
       return id();
     },
@@ -239,6 +281,21 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     get pointer() {
       return !setup.takesText();
     },
+    get rightSectionWidth() {
+      return rightSectionWidth();
+    },
+    get rightSection() {
+      return rightSection();
+    },
+    onClick: (event: MouseEvent) => {
+      press();
+      callHandler(of.onClick, event);
+    },
+  };
+  const control = {
+    get pointer() {
+      return !setup.takesText();
+    },
     get readonly() {
       return of.readOnly || !setup.takesText();
     },
@@ -247,41 +304,6 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     },
     get value() {
       return setup.text();
-    },
-    get rightSectionWidth() {
-      return rightSectionWidth();
-    },
-    get rightSection() {
-      return (
-        <FieldRightSection
-          given={ownSection()}
-          clearable={clears()}
-          mode={of.clearSectionMode}
-          unstyled={of.unstyled}
-          chevron={
-            setup.withChevron ? (
-              <ComboboxChevron
-                size={of.size ?? undefined}
-                error={given(error())}
-                color={of.chevronColor}
-                unstyled={of.unstyled}
-                mod={{ opened: store.dropdownOpened() }}
-                class={of.unstyled ? undefined : compiledClass(chevronStyles.turns)}
-              />
-            ) : undefined
-          }
-          clearButton={
-            <ComboboxClearButton
-              {...of.clearButtonProps}
-              class={[of.unstyled ? undefined : clearButtonTarget, of.clearButtonProps?.class]}
-              onClear={() => {
-                setup.onEmptied();
-                of.onClear?.();
-              }}
-            />
-          }
-        />
-      );
     },
     onInput: (event: Edited) => {
       if (setup.onEdited(event)) setEdits((count) => count + 1);
@@ -302,15 +324,17 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
       setup.onLeft?.();
       callHandler(of.onBlur, event);
     },
-    onClick: (event: MouseEvent) => {
-      if (canInteract()) {
-        if (setup.takesText()) store.openDropdown("mouse");
-        else store.toggleDropdown("mouse");
-      }
-      callHandler(of.onClick, event);
-    },
   };
-  return { setup, canInteract, isLeaving: () => isLeaving, labelId, input };
+  const input = merge(around, control);
+  return {
+    setup,
+    canInteract,
+    isLeaving: () => isLeaving,
+    labelId,
+    input,
+    around,
+    control,
+  };
 }
 
 type WithOptionsProps<Value extends ComboboxOptionValue> = {
@@ -322,6 +346,9 @@ type WithOptionsProps<Value extends ComboboxOptionValue> = {
   readonly data: ParsedComboboxData<Value, JSX.Element>;
   readonly look: OptionLook<Value>;
   readonly isChecked?: (value: Value) => boolean;
+  readonly isRefused?: (value: Value) => boolean;
+  readonly onRefused?: (value: Value) => void;
+  readonly multiple?: boolean;
   readonly nothingFoundMessage?: JSX.Element;
   readonly onSubmitted: (value: Value, isLeaving: boolean) => void;
   readonly hiddenInput?: JSX.Element;
@@ -329,6 +356,23 @@ type WithOptionsProps<Value extends ComboboxOptionValue> = {
   readonly layout?: Pick<ComboboxProps, "width" | "position">;
   readonly children: JSX.Element;
 };
+
+export function OptionFieldTarget(props: {
+  readonly field: OptionField;
+  readonly children: JSX.Element;
+}): JSX.Element {
+  const { setup } = untrack(() => props.field);
+  const Target = setup.isInABox ? ComboboxEventsTarget : ComboboxTarget;
+  return (
+    <Target
+      targetType={setup.takesText() ? "input" : "button"}
+      onKeyDown={setup.onKeyDown}
+      autocomplete={typeof setup.of.autocomplete === "string" ? setup.of.autocomplete : undefined}
+    >
+      {props.children}
+    </Target>
+  );
+}
 
 export function WithOptions<Value extends ComboboxOptionValue>(
   props: WithOptionsProps<Value>,
@@ -358,19 +402,21 @@ export function WithOptions<Value extends ComboboxOptionValue>(
           of.comboboxProps?.onOptionSubmit?.(value, option);
         }}
       >
-        <ComboboxTarget
-          targetType={setup.takesText() ? "input" : "button"}
-          onKeyDown={setup.onKeyDown}
-          autocomplete={typeof of.autocomplete === "string" ? of.autocomplete : undefined}
+        <Show
+          when={setup.isInABox}
+          fallback={<OptionFieldTarget field={props.field}>{props.children}</OptionFieldTarget>}
         >
           {props.children}
-        </ComboboxTarget>
+        </Show>
         <Show when={props.data}>
           <OptionsDropdown
             data={props.data}
             look={props.look}
             body={props.body}
             isChecked={props.isChecked}
+            isRefused={props.isRefused}
+            onRefused={props.onRefused}
+            multiple={props.multiple}
             hidden={!canInteract()}
             nothingFoundMessage={props.nothingFoundMessage}
             labelledBy={labelId()}

@@ -236,6 +236,18 @@ const followed: {
     unset: true,
     shows: (child) => child?.hasAttribute("aria-expanded") === true,
   },
+  ComboboxPopover: {
+    prop: "aria-label",
+    unset: false,
+    themed: (on) => (on ? "Fruit" : undefined),
+    given: { defaultDropdownOpened: true, data: ["Apple"] },
+    shows: () => document.querySelector('[role="listbox"][aria-label="Fruit"]') !== null,
+  },
+  ComboboxPopoverTarget: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
+  },
   ComboboxTarget: {
     prop: "withExpandedAttribute",
     unset: true,

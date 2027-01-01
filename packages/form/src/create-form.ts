@@ -1,18 +1,17 @@
 import { createEffect, getOwner, onCleanup } from "solid-js";
 import { checkFormName, listenForActions } from "#/src/internal-actions.ts";
+import { type Follow, followRows, placesOf } from "#/src/internal-follow.ts";
 import { createFieldWrites } from "#/src/internal-form-field.ts";
 import { boundInput, createInputNodes, plainOf } from "#/src/internal-input.ts";
 import {
-  changeListAt,
-  type Follow,
-  followRows,
   landedErrors,
   type ListOperation,
   moveListKeys,
   slotsAfter,
   unjudgedRow,
 } from "#/src/internal-lists.ts";
-import { childOf, getPath, hasPath, isAtOrUnder, setPath } from "#/src/internal-paths.ts";
+import { isAtOrUnder } from "#/src/internal-path-text.ts";
+import { changeListAt, childOf, getPath, hasPath, setPath } from "#/src/internal-paths.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import {
   changedDirty,
@@ -25,7 +24,7 @@ import {
   updatedDirty,
 } from "#/src/internal-status.ts";
 import { isThenable, thenOrNow } from "#/src/internal-outcome.ts";
-import { createRuns } from "#/src/internal-runs.ts";
+import { createRuns, timingReset } from "#/src/internal-runs.ts";
 import { createAnswers, createSubmissions } from "#/src/internal-submissions.ts";
 import {
   createResumes,
@@ -34,7 +33,7 @@ import {
   submitterOf,
   wouldSubmit,
 } from "#/src/internal-submit.ts";
-import { idleTiming, type Timing, timingAfter } from "#/src/internal-timing.ts";
+import { idleTiming, type Timing } from "#/src/internal-timing.ts";
 import {
   shouldValidateOnChange,
   ruleForPath,
@@ -344,7 +343,8 @@ export function createForm<Values extends object, TransformedValues>(
         start: (signal) =>
           validateValues(options.validate, values, options.resolveValidationError, signal),
         current: (result, follow, unjudged) => {
-          setErrors(landedErrors(state().errors, result.errors, follow, unjudged));
+          const places = placesOf(Object.keys(result.errors), follow);
+          setErrors(landedErrors(state().errors, result.errors, places, unjudged));
           return { result, values };
         },
         superseded: (result) => ({ result, values }),
@@ -466,7 +466,7 @@ export function createForm<Values extends object, TransformedValues>(
       errors: {},
       dirty: givenDirty({}),
       touched: {},
-      timing: timingAfter(state().timing, { kind: "reset" }).timing,
+      timing: timingReset(state().timing),
     });
     valuesChanged(previous);
     watchers.notifyChanged(previous, snapshot);
@@ -501,6 +501,7 @@ export function createForm<Values extends object, TransformedValues>(
     if (values === previous) return;
     const list = getPath(path, previous);
     const length = Array.isArray(list) ? list.length : 0;
+    const slots = Array.from({ length }, (_row, index) => index);
     const { errors, touched, dirty, snapshot } = state();
     const validates =
       ruleForPath(path, options.validate, values) !== undefined &&
@@ -512,7 +513,7 @@ export function createForm<Values extends object, TransformedValues>(
         touched: moveListKeys(path, operation, touched, length),
         dirty: updatedDirty(dirty, path, values, snapshot),
       },
-      { at: ["values", ...path.split(".")], slots: slotsAfter(operation, length) },
+      { at: ["values", ...path.split(".")], slots: slotsAfter(operation, slots) },
     );
     const follow = followRows(path, operation, length);
     const running: Follow = (key) => (isAtOrUnder(path, key) ? undefined : follow(key));

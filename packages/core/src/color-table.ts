@@ -10,6 +10,7 @@ import type { tokens } from "#/src/tokens.stylex.ts";
 
 export const palettes = [
   "dark",
+  "monochrome",
   "gray",
   "red",
   "pink",
@@ -120,6 +121,28 @@ export const textColours = {
   dimmed: `var(${mutedToken})`,
   bright: perScheme(blackOrWhiteText("black"), blackOrWhiteText("white")),
 } as const;
+
+export const monochromePalette = "monochrome" satisfies TokenPalette;
+
+const monochromeShares: Partial<
+  Record<Shade, Readonly<Record<keyof typeof schemeToggles, number>>>
+> = {
+  "0": { light: 8, dark: 12 },
+  "1": { light: 8, dark: 12 },
+  "2": { light: 12, dark: 18 },
+  "7": { light: 85, dark: 85 },
+};
+
+export function monochromeValue(shade: Shade): string {
+  if (shade === contrastShade) {
+    return perScheme(blackOrWhiteText("white"), blackOrWhiteText("black"));
+  }
+  const share = monochromeShares[shade];
+  if (share === undefined) return textColours.bright;
+  const onThePage = (percent: number) =>
+    `color-mix(in srgb,${textColours.bright} ${percent}%,var(--osechi-color-body))`;
+  return perScheme(onThePage(share.light), onThePage(share.dark));
+}
 
 export type TextColour = keyof typeof textColours;
 

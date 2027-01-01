@@ -32,6 +32,7 @@ describe("an image in a DeviceFrame", () => {
         const { width, height } = frame.getBoundingClientRect();
         return {
           frame: [Math.round(width), Math.round(height)],
+          corner: Math.round(Number.parseFloat(getComputedStyle(frame).borderTopLeftRadius)),
           covers:
             image.clientWidth === screen.clientWidth && image.clientHeight === screen.clientHeight,
           scheme: getComputedStyle(screen).colorScheme,
@@ -42,17 +43,27 @@ describe("an image in a DeviceFrame", () => {
       image: string,
       [before, after]: readonly [string, string],
       expected: readonly [width: number, height: number],
+      corner?: number,
     ) => {
       const button = section.getByRole("button", { name, exact: true });
       const shown = { image, parts: [button, section.locator(".osechi-DeviceFrame-root")] };
       await caption(browser, component, before, shown);
       await button.click();
-      expect(await facts()).toMatchObject({ frame: expected, covers: true });
+      expect(await facts()).toMatchObject({
+        frame: expected,
+        covers: true,
+        ...(corner === undefined ? {} : { corner }),
+      });
       await caption(browser, component, after, shown);
       await button.click();
     };
 
-    expect(await facts()).toEqual({ frame: [197, 415], covers: true, scheme: "light" });
+    expect(await facts()).toEqual({
+      frame: [197, 415],
+      corner: 33,
+      covers: true,
+      scheme: "light",
+    });
     await step(
       "Android",
       "device-frame-android",
@@ -61,6 +72,7 @@ describe("an image in a DeviceFrame", () => {
         "「Android」を押した後：ボタンが右だけになり、角と縁が小さくなった。",
       ],
       [197, 415],
+      20,
     );
     await step(
       "Landscape",

@@ -255,7 +255,7 @@ export type DeviceFrameProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** What is drawn around the content. `android` is a phone with every button at one edge, tighter corners and a thinner edge around its screen. The frame and its buttons fill the width they are given, and its corners and edges scale with that width. Only the width sizes it, not `h`. Give it `w` in a parent that is as wide as its content. */
+    /** What is drawn around the content. `android` is a phone with every button on one side, tighter corners and a thinner edge around its screen. The frame and its buttons fill the width they are given, and its corners and edges scale with that width. Only the width sizes it, not `h`. Give it `w` in a parent that is as wide as its content. */
     device?: "phone" | "android" | "tablet" | "browser";
     /** How a phone or a tablet is held. A browser window has one shape. */
     orientation?: "portrait" | "landscape";

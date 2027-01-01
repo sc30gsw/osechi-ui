@@ -6,25 +6,53 @@ import { targetSize } from "#/src/target-size.stylex.ts";
 import { thumbEdge } from "#/src/thumb-edge.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
+const thin = '[data-look="thin"]';
+const finger = "@media (pointer: coarse)";
 const afterAnotherColorSlider = ":is([data-hue], [data-alpha]) + *";
 
 export const colorSliderLook = stylex.create({
   root: {
-    "--color-slider-cap": "calc(var(--cp-thumb-size) / 2 + 0.125rem)",
+    "--color-slider-cap": {
+      default: "calc(var(--cp-thumb-size) / 2 + 0.125rem)",
+      [thin]: "calc(var(--cp-thumb-size) / 2)",
+    },
     "--color-slider-outline": { default: "none", ":focus-visible": "solid" },
+    "--color-slider-track": {
+      default: "100%",
+      [thin]: "calc(var(--cp-thumb-size) * 4 / 9)",
+      [`${thin}[data-size="xs"]`]: "0.25rem",
+      [`${thin}[data-size="sm"]`]: "0.375rem",
+      [`${thin}[data-size="lg"]`]: "0.625rem",
+      [`${thin}[data-size="xl"]`]: "0.75rem",
+    },
     "--cp-thumb-size": {
       default: "1rem",
       '[data-size="xs"]': "0.5rem",
       '[data-size="sm"]': "0.75rem",
       '[data-size="lg"]': "1.25rem",
       '[data-size="xl"]': "1.375rem",
+      [thin]: "1.125rem",
+      [`${thin}[data-size="xs"]`]: "0.875rem",
+      [`${thin}[data-size="sm"]`]: "1rem",
+      [`${thin}[data-size="lg"]`]: "1.375rem",
+      [`${thin}[data-size="xl"]`]: "1.625rem",
     },
     WebkitTapHighlightColor: "transparent",
     cursor: tokens["--osechi-cursor-type"],
-    height: "calc(var(--cp-thumb-size) + 0.25rem)",
+    height: {
+      default: "calc(var(--cp-thumb-size) + 0.25rem)",
+      [thin]: {
+        default: "var(--cp-thumb-size)",
+        [finger]: "max(2.75rem, var(--cp-thumb-size))",
+      },
+    },
     marginBlockStart: {
       default: 0,
       [`:is(${afterAnotherColorSlider})`]: "max(0.375rem, 1.25rem - var(--cp-thumb-size))",
+      [`${thin}:is(${afterAnotherColorSlider})`]: {
+        default: `max(0.375rem, ${targetSize.minimum} - var(--cp-thumb-size))`,
+        [finger]: "0.375rem",
+      },
     },
     marginInline: "var(--color-slider-cap)",
     outlineStyle: "none",
@@ -46,12 +74,17 @@ export const colorSliderLook = stylex.create({
     borderRadius: `var(--cp-radius, var(${defaultRadius.property}, 9999px))`,
     boxShadow: "var(--color-slider-line, none)",
     forcedColorAdjust: "none",
-    insetBlock: 0,
+    insetBlock: "calc((100% - var(--color-slider-track)) / 2)",
     insetInline: "calc(var(--color-slider-cap) * -1)",
     position: "absolute",
   },
   thumb: {
     "--color-slider-border": "min(0.1875rem, var(--cp-thumb-size) * 0.1875)",
+    backgroundClip: "padding-box",
+    backgroundColor: { default: null, [thin]: "white" },
+    backgroundImage: { default: null, [thin]: "var(--color-slider-thumb-image, none)" },
+    backgroundPosition: checkerboard.position,
+    backgroundSize: "auto, 0.5rem 0.5rem",
     borderColor: "white",
     borderRadius: "50%",
     borderStyle: "solid",

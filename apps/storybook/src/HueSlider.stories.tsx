@@ -88,6 +88,27 @@ export const Sizes: Story = {
   },
 };
 
+export const Thin: Story = {
+  args: { look: "thin" },
+  play: async ({ canvas }) => {
+    await dragTo(canvas, 0.75);
+    await expect(sliderIn(canvas)).toHaveAttribute("data-look", "thin");
+  },
+};
+
+export const ThinSizes: Story = {
+  render: (props) => (
+    <Stack gap="lg">
+      <HueSlider {...props} look="thin" aria-label="Extra small" size="xs" />
+      <HueSlider {...props} look="thin" aria-label="Small" size="sm" />
+      <HueSlider {...props} look="thin" aria-label="Medium" size="md" />
+      <HueSlider {...props} look="thin" aria-label="Large" size="lg" />
+      <HueSlider {...props} look="thin" aria-label="Extra large" size="xl" />
+      <HueSlider {...props} look="thin" aria-label="32 pixels" size={32} />
+    </Stack>
+  ),
+};
+
 export const OutOfTheTabOrder: Story = {
   args: { focusable: false },
   play: async ({ canvas }) => {

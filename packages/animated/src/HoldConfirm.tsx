@@ -48,7 +48,7 @@ const inTheTextsHue = (lightness: number) =>
   `oklch(from ${variantColors.color} ${lightness} min(c, 0.17) h)`;
 const fillUnderTheText = `var(--osechic-in-dark, ${inTheTextsHue(0.65)}) var(--osechic-in-light, ${inTheTextsHue(0.5)})`;
 
-const onlyOnDarkAndLight = "clamp(0, max(l - 0.8, 0.4 - l) * 1000, 1)";
+const onlyOnDarkAndLight = "clamp(0, max(l - 0.8, 0.4 - l) * 1000000, 1)";
 const towardTheMiddle = `oklch(from ${variantColors.background} calc(0.54 + clamp(0, (l - 0.6) * 1000, 1) * 0.11) min(c, 0.17) h / ${onlyOnDarkAndLight})`;
 
 const styles = stylex.create({

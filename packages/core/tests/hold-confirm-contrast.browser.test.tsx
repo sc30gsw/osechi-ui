@@ -28,6 +28,8 @@ const writtenColours = [
   "#14532d",
   "#444",
   "#1e40af",
+  "#870f0f",
+  "#0fd2ff",
   "#ffd43b",
 ] as const;
 

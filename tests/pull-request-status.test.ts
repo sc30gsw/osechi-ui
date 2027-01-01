@@ -12,6 +12,7 @@ import {
   parsePullRequest,
   statusOf,
 } from "#/scripts/pull-request-status.ts";
+import { git } from "#/scripts/git.ts";
 import { parseRequiredChecks } from "#/scripts/github-api.ts";
 import { callsOf } from "#/tests/support/shims.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -55,13 +56,16 @@ function statusFor(overrides: {
   pull?: PullRequest;
   runs?: CheckRun[];
   owners?: OwningPullRequest[];
+  sourceHead?: string | undefined;
 }) {
+  const pull = overrides.pull ?? mainPull;
   return statusOf({
-    pull: overrides.pull ?? mainPull,
+    pull,
     defaultBranch: "main",
     owners: overrides.owners ?? [],
     required,
     runs: overrides.runs ?? passing,
+    sourceHead: "sourceHead" in overrides ? overrides.sourceHead : pull.headSha,
   });
 }
 
@@ -178,6 +182,7 @@ describe("statusOf", () => {
         owners: [],
         required: [],
         runs: [],
+        sourceHead: mainPull.headSha,
       });
       const skipped = passing.map((run) => ({ ...run, conclusion: "skipped" }));
       const neutral = passing.map((run) => ({ ...run, conclusion: "neutral" }));
@@ -319,6 +324,36 @@ describe("statusOf", () => {
   );
 });
 
+describe("the copy on TanStack Source", () => {
+  const pull = { ...mainPull, headSha: "9385db16bc107921fbe30232b3e56833395398f9" };
+
+  test(
+    "of #901, which still held an older commit after a push to GitHub, leaves only GitHub to merge on",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const status = statusFor({ pull, sourceHead: "7b46cdde08f5a17dd1fe70fe2760b76b0c47d95c" });
+
+      expect(status.lines).toContain(
+        "note: TanStack Source holds 7b46cdd and GitHub holds 9385db1, so a merge on Source is refused. Give the person who merges the link to GitHub.",
+      );
+      expect(describeStatus(status).split("\n").at(-1)).toBe(
+        "CAN MERGE on 9385db1, but only on GitHub.",
+      );
+    },
+  );
+
+  test(
+    "that is not there leaves only GitHub to merge on, and never hides a blocker",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      expect(statusFor({ pull, sourceHead: undefined }).verdict).toBe("can merge on GitHub only");
+      expect(
+        statusFor({ pull: { ...pull, mergeableState: "dirty" }, sourceHead: undefined }).verdict,
+      ).toBe("blocked");
+    },
+  );
+});
+
 const ghStandIn = (answers: string, log: string) => `#!${process.execPath}
 const { appendFileSync, readFileSync } = require("node:fs");
 const endpoint = process.argv.slice(2).join(" ");
@@ -332,14 +367,29 @@ if (answer === undefined) {
 process.stdout.write(JSON.stringify(answer));
 `;
 
-async function checked(answers: Record<string, unknown>, args = ["233"]) {
+const srcStandIn = (head: string) => `#!${process.execPath}
+const wanted = "pr list -R owner/repo --head claude/p3-13b-transitions --json headRefOid";
+if (!process.argv.slice(2).join(" ").startsWith(wanted)) process.exit(1);
+process.stdout.write(${JSON.stringify(head)});
+`;
+
+async function checked(
+  answers: Record<string, unknown>,
+  args = ["233"],
+  sourceHead: string = pullOnMain.head.sha,
+) {
   return inTemporaryTree({ answers: JSON.stringify(answers), "bin/.keep": "" }, (root) => {
     const gh = join(root, "bin/gh");
     writeFileSync(gh, ghStandIn(join(root, "answers"), `${gh}.calls`));
     chmodSync(gh, 0o755);
+    const src = join(root, "bin/src");
+    writeFileSync(src, srcStandIn(sourceHead));
+    chmodSync(src, 0o755);
+    git(["init", "--quiet"], { cwd: root });
+    git(["remote", "add", "source", "https://source.example/@owner/repo.git"], { cwd: root });
     const env = { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` };
     return {
-      ...spawnSync(process.execPath, [check, ...args], { encoding: "utf8", env }),
+      ...spawnSync(process.execPath, [check, ...args], { cwd: root, encoding: "utf8", env }),
       calls: callsOf(gh),
     };
   });
@@ -371,6 +421,18 @@ function answersFor(runs: unknown): Record<string, unknown> {
   };
 }
 
+function passedAnswers(): Record<string, unknown> {
+  return answersFor({
+    check_runs: parseCheckRuns([fixture("check-runs-verify-failed.json")]).map((entry) => ({
+      id: entry.id,
+      name: entry.name,
+      status: "completed",
+      conclusion: "success",
+      app: { id: entry.appId },
+    })),
+  });
+}
+
 describe("the pull request status check", () => {
   test(
     "exits 1 on the head of #233 whose verify failed, printing the blocker and the head",
@@ -394,20 +456,24 @@ describe("the pull request status check", () => {
     "exits 0 and prints the verdict once both required checks passed on the head",
     { tags: ["rule:pull-request-status-names-blockers"] },
     async () => {
-      const run = await checked(
-        answersFor({
-          check_runs: parseCheckRuns([fixture("check-runs-verify-failed.json")]).map((entry) => ({
-            id: entry.id,
-            name: entry.name,
-            status: "completed",
-            conclusion: "success",
-            app: { id: entry.appId },
-          })),
-        }),
-      );
+      const run = await checked(passedAnswers());
 
       expect(run.status).toBe(0);
       expect(run.stdout).toContain("CAN MERGE on b6838e9.");
+    },
+  );
+
+  test.each([
+    { case: "holds another commit", sourceHead: "7b46cdde08f5a17dd1fe70fe2760b76b0c47d95c" },
+    { case: "has no pull request of the branch", sourceHead: "" },
+  ])(
+    "exits 0 and sends the merge to GitHub when TanStack Source $case",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    async ({ sourceHead }) => {
+      const run = await checked(passedAnswers(), ["233"], sourceHead);
+
+      expect(run.status).toBe(0);
+      expect(run.stdout).toContain("CAN MERGE on b6838e9, but only on GitHub.");
     },
   );
 

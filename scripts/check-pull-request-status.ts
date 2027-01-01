@@ -1,4 +1,5 @@
 import { field, ghApiJson, ghApiPages, parseRequiredChecks } from "#/scripts/github-api.ts";
+import { headOnSource } from "#/scripts/pull-request-check/forge.ts";
 import {
   describeStatus,
   parseCheckRuns,
@@ -40,11 +41,13 @@ function main(args: readonly string[]): number {
       runs: parseCheckRuns(
         ghApiPages(`repos/{owner}/{repo}/commits/${pull.headSha}/check-runs?per_page=100`),
       ),
+      sourceHead: headOnSource(process.cwd(), pull.headRef),
     });
     const text = describeStatus(status);
-    if (status.verdict === "can merge") console.log(text);
+    const canMerge = status.verdict.startsWith("can merge");
+    if (canMerge) console.log(text);
     else console.error(text);
-    return status.verdict === "can merge" ? 0 : 1;
+    return canMerge ? 0 : 1;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     return 2;

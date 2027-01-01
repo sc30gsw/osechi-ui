@@ -8,6 +8,7 @@ export type PullRequest = {
   draft: boolean;
   mergeableState: string;
   baseRef: string;
+  headRef: string;
   headSha: string;
 };
 
@@ -25,7 +26,7 @@ export type CheckRun = {
   appId: number | undefined;
 };
 
-type Verdict = "can merge" | "pending" | "blocked";
+type Verdict = "can merge" | "can merge on GitHub only" | "pending" | "blocked";
 
 type Status = { verdict: Verdict; head: string; lines: string[] };
 
@@ -147,14 +148,29 @@ function checkReading(
   return reading;
 }
 
+function sourceReading(pull: PullRequest, sourceHead: string | undefined): Reading {
+  if (pull.state !== "open" || sourceHead === pull.headSha)
+    return { blockers: [], pending: [], notes: [] };
+  const found =
+    sourceHead === undefined
+      ? "TanStack Source showed no open pull request of this branch"
+      : `TanStack Source holds ${sha7(sourceHead)} and GitHub holds ${sha7(pull.headSha)}, so a merge on Source is refused`;
+  return {
+    blockers: [],
+    pending: [],
+    notes: [`${found}. Give the person who merges the link to GitHub.`],
+  };
+}
+
 export function statusOf(input: {
   pull: PullRequest;
   defaultBranch: string;
   owners: readonly OwningPullRequest[];
   required: readonly RequiredCheck[];
   runs: readonly CheckRun[];
+  sourceHead: string | undefined;
 }): Status {
-  const { pull, defaultBranch, owners, required, runs } = input;
+  const { pull, defaultBranch, owners, required, runs, sourceHead } = input;
   const head = sha7(pull.headSha);
   const own: Reading = {
     blockers: [
@@ -169,11 +185,13 @@ export function statusOf(input: {
     own,
     pull.state === "open" ? mergeabilityReading(pull) : { blockers: [], pending: [], notes: [] },
     checkReading(head, required, runs),
+    sourceReading(pull, sourceHead),
   ];
   const blockers = readings.flatMap((reading) => reading.blockers);
   const pending = readings.flatMap((reading) => reading.pending);
+  const mergeable = sourceHead === pull.headSha ? "can merge" : "can merge on GitHub only";
   const verdict: Verdict =
-    blockers.length > 0 ? "blocked" : pending.length > 0 ? "pending" : "can merge";
+    blockers.length > 0 ? "blocked" : pending.length > 0 ? "pending" : mergeable;
   return {
     verdict,
     head,
@@ -188,6 +206,7 @@ export function statusOf(input: {
 export function describeStatus({ verdict, head, lines }: Status): string {
   const closing = {
     "can merge": `CAN MERGE on ${head}.`,
+    "can merge on GitHub only": `CAN MERGE on ${head}, but only on GitHub.`,
     pending: `PENDING on ${head}: this is not a verdict, run it again once the checks report.`,
     blocked: `BLOCKED on ${head}.`,
   }[verdict];
@@ -208,6 +227,7 @@ export function parsePullRequest(pull: unknown): PullRequest {
     draft: draft === true,
     mergeableState: textOf(field(pull, "mergeable_state"), "the pull request's mergeable_state"),
     baseRef: textOf(field(field(pull, "base"), "ref"), "the pull request's base ref"),
+    headRef: textOf(field(field(pull, "head"), "ref"), "the pull request's head ref"),
     headSha: textOf(field(field(pull, "head"), "sha"), "the pull request's head sha"),
   };
 }

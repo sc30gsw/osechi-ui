@@ -8,9 +8,25 @@ export const installedVp = join(repositoryRoot, "node_modules/.bin/vp");
 export const keptStoryRecords = "OSECHI_STORY_RECORDS";
 export const unreachedComponentsVariable = "OSECHI_UNREACHED_COMPONENTS";
 export const playedStoriesVariable = "OSECHI_PLAYED_STORIES";
+export const storiesOfTheSharedProps = "apps/storybook/src/CommonProps.stories.tsx";
 
 export function onlyTheStories(files: readonly string[]): string {
   return files.length === 0 ? "none" : files.join(" ");
+}
+
+export type StoriesJudged = {
+  readonly playedStories?: readonly string[];
+  readonly unreachedComponents?: readonly string[];
+};
+
+export function environmentJudging({
+  playedStories,
+  unreachedComponents,
+}: StoriesJudged): NodeJS.ProcessEnv {
+  return {
+    ...(playedStories && { [playedStoriesVariable]: onlyTheStories(playedStories) }),
+    ...(unreachedComponents && { [unreachedComponentsVariable]: unreachedComponents.join(" ") }),
+  };
 }
 
 export function recordsOfStoryFile(directory: string, file: string): string {

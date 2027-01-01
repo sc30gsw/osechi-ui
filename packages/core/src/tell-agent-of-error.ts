@@ -88,9 +88,17 @@ const whatChangesARefusal = {
 
 const hiddenFromAgents = "data-agent-hidden";
 
-const isSeen = (element: Element) =>
-  element.checkVisibility({ visibilityProperty: true }) &&
-  !element.closest(`[aria-hidden=true], [${hiddenFromAgents}]`);
+const keptBack = `[hidden], [aria-hidden=true], [${hiddenFromAgents}]`;
+
+function isShownIn(region: Element, message: Element, isMarkedByUs: boolean): boolean {
+  let each: Element | null = message;
+  while (each && each !== region) {
+    if (getComputedStyle(each).display === "none") return false;
+    if (each.matches(keptBack) && !(isMarkedByUs && each === message)) return false;
+    each = each.parentElement;
+  }
+  return true;
+}
 
 function createRefusal() {
   const { api, refOf } = createBehaviour(refusedField, () => ({}));
@@ -101,6 +109,7 @@ function createRefusal() {
 export function tellAgentOfError(field: ErrorHooks | undefined) {
   let message: HTMLElement | undefined;
   let isHiddenByUs = false;
+  let isGone = false;
   const [region, setRegion] = createSignal<Element | null>(null);
   const open = createRefusal();
   const redacted = createRefusal();
@@ -109,29 +118,32 @@ export function tellAgentOfError(field: ErrorHooks | undefined) {
     isHiddenByUs = hides;
     shown.toggleAttribute(hiddenFromAgents, hides);
   };
-  const isTold = (shown: HTMLElement) =>
-    isSeen(isHiddenByUs ? (shown.parentElement ?? shown) : shown) && shown.checkVisibility();
   const read = (shown: HTMLElement) => {
     const text = readableText(shown);
     const name = field ? nameOfField(shown, field) : "";
     const secret = field !== undefined && isOfASecretField(shown, field);
-    const tellsThatItIsRefused = secret && text !== "" && isTold(shown);
+    const tellsThatItIsRefused =
+      secret && text !== "" && isShownIn(regionOf(shown, field), shown, isHiddenByUs);
     if (isHiddenByUs || !shown.hasAttribute(hiddenFromAgents)) hideFromTheRest(shown, secret);
     open.tell(secret ? nothingRefused : refusalOf(text, name));
     redacted.tell(tellsThatItIsRefused ? refusalOf("[redacted]", name) : nothingRefused);
   };
   const tell = () => {
     const shown = message;
-    if (shown) untrack(() => read(shown));
+    if (shown && !isGone) untrack(() => read(shown));
   };
   createMutationObserverTarget(tell, whatChangesARefusal, region);
   onSettled(() => {
     const shown = message;
     if (shown === undefined) return;
     tell();
+    queueMicrotask(tell);
     const around = field ? untrack(() => regionOf(shown, field)) : shown;
     redacted.showIn(around);
     setRegion(around);
+  });
+  onCleanup(() => {
+    isGone = true;
   });
   return (element: HTMLElement) => {
     message = element;

@@ -315,6 +315,41 @@ for (const [name, view] of keptBack) {
   }
 }
 
+test("an error tells nothing of a password that is shown as it is refused", async () => {
+  const [type, setType] = createSignal("password");
+  const [error, setError] = createSignal<string>();
+  const probe = await mount(() => (
+    <Input.Wrapper label="Secret" error={error()}>
+      <Input type={type()} />
+    </Input.Wrapper>
+  ));
+  setType("text");
+  setError("hunter2 is known");
+  flush();
+  await settled();
+  expect(probe.refusals()).toMatchObject([{ value: "Secret: [redacted]" }]);
+});
+
+for (const [type, error] of [
+  ["text", "Required"],
+  ["password", "[redacted]"],
+] as const) {
+  test(`the error of a ${type} field is told once the closed part it is in opens, and not when it closes`, async () => {
+    const [opened, setOpened] = createSignal(false);
+    const probe = await mount(() => (
+      <Collapse expanded={opened()} keepMounted transitionDuration={0}>
+        <TextInput label="Name" type={type} error="Required" />
+      </Collapse>
+    ));
+    await settled();
+    expect(probe.refusals()).toEqual([]);
+    setOpened(true);
+    await expect.poll(probe.refusals).toMatchObject([{ value: `Name: ${error}` }]);
+    setOpened(false);
+    await expect.poll(probe.refusals).toEqual([]);
+  });
+}
+
 test("an error that the app marks as secret is told as redacted", async () => {
   const probe = await mount(() => (
     <TextInput label="Name" error="Kept" errorProps={{ "data-agent-secret": "" }} />

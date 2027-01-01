@@ -12,9 +12,9 @@ function warnings() {
 
 type Given = Pick<Library.TabsProps, "color" | "autoContrast">;
 
-function rootOf(component: "Tabs" | "Slider", given: Given) {
+function rootOf(part: "tab list" | "track", given: Given) {
   using page = shown(() =>
-    component === "Tabs" ? (
+    part === "tab list" ? (
       <Tabs data-testid="root" defaultValue="tea" {...given}>
         <Tabs.List>
           <Tabs.Tab value="tea">Tea</Tabs.Tab>
@@ -25,33 +25,34 @@ function rootOf(component: "Tabs" | "Slider", given: Given) {
     ),
   );
   const { style, className } = page.get("root");
-  const names = component === "Tabs" ? ["color", "text-color"] : ["color", "contrast-color"];
+  const names =
+    part === "tab list"
+      ? ["--tabs-color", "--tabs-text-color"]
+      : ["--slider-color", "--slider-contrast-color"];
   return {
-    colors: names.map((name) =>
-      style.getPropertyValue(`--${component.toLowerCase()}-${name}`).trim(),
-    ),
+    colors: names.map((name) => style.getPropertyValue(name)),
     className,
   };
 }
 
-test.each(["Tabs", "Slider"] as const)(
-  "a color of %s gives its filled shade, and the text that is read on it",
-  (component) => {
+test.each(["tab list", "track"] as const)(
+  "the color of a %s gives its filled shade, and the text that is read on it",
+  (part) => {
     for (const color of ["red", "red.4", "#123456"] as const) {
-      const { colors } = rootOf(component, { color });
+      const { colors } = rootOf(part, { color });
       expect(colors, color).toEqual([
         expect.stringMatching(/^var\(--.+-filled\)$/),
         expect.stringMatching(/^var\(--.+-contrast\)$/),
       ]);
     }
-    expect(rootOf(component, {}).colors).toEqual(["", ""]);
+    expect(rootOf(part, {}).colors).toEqual(["", ""]);
   },
 );
 
-test.each(["Tabs", "Slider"] as const)(
-  "autoContrast={false} of %s changes the text on its color and keeps the palette",
-  (component) => {
-    const classes = (given: Given) => rootOf(component, given).className.split(" ");
+test.each(["tab list", "track"] as const)(
+  "autoContrast={false} of a %s changes the text on its color and keeps the palette",
+  (part) => {
+    const classes = (given: Given) => rootOf(part, given).className.split(" ");
     const usual = classes({ color: "red" });
     const white = classes({ color: "red", autoContrast: false });
     expect(white).toEqual(expect.arrayContaining(usual));
@@ -62,17 +63,17 @@ test.each(["Tabs", "Slider"] as const)(
 test("a color that is none is told once, with what the component does instead", () => {
   const said = warnings();
   const color = "rde" as never;
-  rootOf("Tabs", {});
-  rootOf("Slider", {});
-  rootOf("Tabs", { color: "red" });
+  rootOf("tab list", {});
+  rootOf("track", {});
+  rootOf("tab list", { color: "red" });
   expect(said()).toEqual([]);
-  expect(rootOf("Tabs", { color }).colors).toEqual(["", ""]);
+  expect(rootOf("tab list", { color }).colors).toEqual(["", ""]);
   expect(said().length).toBeGreaterThan(0);
   for (const each of said()) {
     expect(each).toMatch(/color="rde" is neither a palette.+The component writes no colour\./);
   }
   const before = said().length;
-  rootOf("Slider", { color });
+  rootOf("track", { color });
   expect(said().length).toBeGreaterThan(before);
   for (const each of said().slice(before)) {
     expect(each).toMatch(/color="rde" is neither a palette.+The component takes the .+ palette\./);

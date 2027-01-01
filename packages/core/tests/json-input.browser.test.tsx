@@ -15,7 +15,15 @@ afterEach(() => {
 
 function mounted(view: () => JSX.Element) {
   const host = document.body.appendChild(document.createElement("div"));
-  const dispose = render(view, host);
+  const dispose = render(
+    () => (
+      <>
+        {view()}
+        <button type="button">Next</button>
+      </>
+    ),
+    host,
+  );
   cleanups.push(() => {
     dispose();
     host.remove();
@@ -244,15 +252,12 @@ test("a field that is laid out while its form is being reset is checked by the t
 
 test("text that the app's onBlur writes into the field is the text that is checked", async () => {
   const { area, isMarked } = mounted(() => (
-    <>
-      <JsonInput
-        label="Settings"
-        onBlur={(event) => {
-          event.currentTarget.value = event.currentTarget.value.replace("a", '"a"');
-        }}
-      />
-      <button type="button">Next</button>
-    </>
+    <JsonInput
+      label="Settings"
+      onBlur={(event) => {
+        event.currentTarget.value = event.currentTarget.value.replace("a", '"a"');
+      }}
+    />
   ));
   await written(area(), "[a]");
   expect(area().value).toBe('["a"]');

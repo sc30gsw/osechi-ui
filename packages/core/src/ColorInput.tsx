@@ -1,13 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 import { createEyeDropper } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
-import { children, createEffect, createMemo, onCleanup, Show, untrack } from "solid-js";
+import { createEffect, createMemo, onCleanup, Show, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { convertHsvaTo, isColorOrEmpty, isColorValid, parseColor } from "#/src/color-values.ts";
 import { colorInputVariables } from "#/src/ColorInput.variables.ts";
 import { ColorPicker, type ColorPickerProps } from "#/src/ColorPicker.tsx";
 import { ColorSwatch } from "#/src/ColorSwatch.tsx";
 import { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
+import { GivenOr } from "#/src/given-or.tsx";
 import { InlineIcon } from "#/src/inline-icon.tsx";
 import { InputBase } from "#/src/InputBase.tsx";
 import { type InputBaseOwnProps, inputFamily } from "#/src/input-field-props.ts";
@@ -24,7 +25,6 @@ import {
 } from "#/src/parts.ts";
 import { usePopover } from "#/src/popover-context.ts";
 import { Popover, type PopoverProps } from "#/src/popover.tsx";
-import { rendersSomething } from "#/src/renders-something.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 import { SoleTarget } from "#/src/sole-target.tsx";
 import { stableClass, stableClassesLike } from "#/src/stable-class.ts";
@@ -166,17 +166,6 @@ const defaults = defaultsOf<ColorInputProps>(
 type Edited = InputEvent & { readonly currentTarget: HTMLInputElement };
 
 type PartLook = { readonly class?: JSX.ClassValue; readonly style?: unknown };
-
-type GivenOrElse = { readonly given: JSX.Element; readonly children: JSX.Element };
-
-function GivenOr(props: GivenOrElse): JSX.Element {
-  const given = children(() => props.given);
-  return (
-    <Show when={rendersSomething(given())} fallback={props.children}>
-      {given()}
-    </Show>
-  );
-}
 
 function PlacesTheDropdown(props: { readonly children: JSX.Element }): JSX.Element {
   const { floating } = usePopover("ColorInput");

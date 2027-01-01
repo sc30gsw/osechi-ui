@@ -387,12 +387,12 @@ const styles = stylex.create({
   resizeHandle: {
     "--data-grid-resize-bar-color": {
       default: tokens["--osechi-color-muted"],
-      [forcedColors]: "CanvasText",
-      ":hover": {
-        default: null,
-        [canHover]: { default: tokens["--osechi-color-text"], [forcedColors]: "CanvasText" },
-      },
-      "[data-resizing]": { default: focusRing.color, [forcedColors]: "Highlight" },
+      ":hover": { default: null, [canHover]: tokens["--osechi-color-text"] },
+      "[data-resizing]": focusRing.color,
+    },
+    "--data-grid-resize-bar-system-color": {
+      default: "CanvasText",
+      "[data-resizing]": "Highlight",
     },
     WebkitTapHighlightColor: "transparent",
     WebkitUserSelect: "none",
@@ -409,7 +409,10 @@ const styles = stylex.create({
     width: "var(--data-grid-resize-width)",
     zIndex: 2,
     "::before": {
-      backgroundColor: "var(--data-grid-resize-bar-color)",
+      backgroundColor: {
+        default: "var(--data-grid-resize-bar-color)",
+        [forcedColors]: "var(--data-grid-resize-bar-system-color)",
+      },
       borderRadius: "0.125rem",
       content: '""',
       height: "min(1.5rem, 50%)",

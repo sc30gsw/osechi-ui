@@ -69,7 +69,7 @@ export function takeOfferedProps(own: () => AnyProps): OfferedProps {
     chained.set(name, made);
     return made;
   };
-  const attributes = omit(given, "class");
+  const attributes = omit(given, "class", "id", "onClick", "ref");
   const suitsTheField = (name: string) =>
     name !== offersCompletion || (own().readonly ?? false) === false;
   const offeredNow = () =>

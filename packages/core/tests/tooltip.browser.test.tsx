@@ -1,15 +1,15 @@
-import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, Errored, flush, Loading, onCleanup, Show } from "solid-js";
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import type { TooltipProps } from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
 import {
+  boxOf,
   library,
   pointerRestsAway,
   pointerRestsOn,
   shown,
   stateOf,
+  tabToTheTarget,
   tooltipPage,
 } from "#/tests/tooltip-pages.tsx";
 import {
@@ -52,14 +52,6 @@ function errorsThrown(): readonly string[] {
   return thrown;
 }
 
-const boxOf = (element: Element) => element.getBoundingClientRect();
-
-async function tabToTheTarget(page: ReturnType<typeof tooltipPage>) {
-  page.get("before").focus();
-  await userEvent.keyboard("{Tab}");
-  expect(document.activeElement).toBe(page.get("target"));
-}
-
 test("the pointer shows the tooltip above its target, which it describes, and hides it as it leaves", async () => {
   using page = tooltipPage();
   expect(page.find("tooltip")).toBeNull();
@@ -84,16 +76,6 @@ test("focus from the keyboard shows the tooltip at once, whatever openDelay is, 
   await page.opens();
   await userEvent.keyboard("{Tab}");
   await page.closes();
-});
-
-test("focus from a press shows nothing, and neither does focus with events.focus false", async () => {
-  using page = tooltipPage({ events: { hover: false } });
-  await userEvent.click(page.get("target"));
-  expect(page.isOpen()).toBe(false);
-  await pointerRestsAway();
-  page.setProps({ events: { focus: false } });
-  await tabToTheTarget(page);
-  expect(page.isOpen()).toBe(false);
 });
 
 test("Escape hides the tooltip without moving the pointer or the focus, wherever the focus is", async () => {
@@ -121,21 +103,6 @@ test("closeOnEscape false keeps it shown at Escape", async () => {
   await userEvent.keyboard("{Escape}");
   passes(2000);
   expect(page.isOpen()).toBe(true);
-});
-
-test("a press outside hides it, one on the target or in it does not, and closeOnClickOutside false keeps it", async () => {
-  using page = tooltipPage({ defaultOpened: true });
-  await page.opens();
-  await userEvent.click(page.get("target"));
-  await userEvent.click(page.get("tooltip"));
-  expect(page.isOpen()).toBe(true);
-  page.get("after").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-  await page.closes();
-  using kept = tooltipPage({ defaultOpened: true, closeOnClickOutside: false });
-  await kept.opens();
-  kept.get("after").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-  flush();
-  expect(kept.isOpen()).toBe(true);
 });
 
 test.for(["top", "right", "bottom", "left"] as const)(
@@ -220,72 +187,6 @@ test("openDelay and closeDelay wait, and a pointer that comes back or leaves in 
   await page.closes();
 });
 
-test("events.click makes a press show and hide it, by mouse, Enter and Space, and the pointer and the focus do nothing", async () => {
-  using page = tooltipPage({ events: { click: true, hover: true, focus: true } });
-  await userEvent.hover(page.get("target"));
-  await tabToTheTarget(page);
-  expect(page.isOpen()).toBe(false);
-  await userEvent.click(page.get("target"));
-  await page.opens();
-  await pointerRestsAway();
-  expect(page.isOpen()).toBe(true);
-  await userEvent.click(page.get("target"));
-  await page.closes();
-  await userEvent.keyboard("{Enter}");
-  await page.opens();
-  await userEvent.keyboard(" ");
-  await page.closes();
-});
-
-test("events.click hears Enter and Space on a target that is no button, once for each press", async () => {
-  using page = shown(() => (
-    <Tooltip label="More" data-testid="tooltip" events={{ click: true }}>
-      <span data-testid="target" role="button" tabindex={0}>
-        More
-      </span>
-    </Tooltip>
-  ));
-  const state = stateOf(page.find);
-  page.get("target").focus();
-  await userEvent.keyboard("{Enter}");
-  await state.opens();
-  await userEvent.keyboard(" ");
-  await state.closes();
-});
-
-test("a mouse that leaves the target after a touch on it closes the tooltip", async () => {
-  using page = tooltipPage({ interactive: false });
-  const target = page.get("target");
-  await pointerRestsOn(target);
-  await page.opens();
-  target.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch" }));
-  await pointerRestsAway();
-  await page.closes();
-});
-
-test("a mouse that leaves the target after a touch on it still waits for closeDelay", async () => {
-  using page = tooltipPage({ interactive: false, closeDelay: 600_000 });
-  const target = page.get("target");
-  await pointerRestsOn(target);
-  await page.opens();
-  target.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch" }));
-  await pointerRestsAway();
-  await atRest();
-  expect(page.isOpen()).toBe(true);
-});
-
-test("a mouse that moves off after taps on the target and elsewhere closes the tooltip", async () => {
-  using page = tooltipPage({ closeOnClickOutside: false });
-  const target = page.get("target");
-  await pointerRestsOn(target);
-  await page.opens();
-  for (const name of ["pointerenter", "pointerdown", "pointerleave"]) {
-    target.dispatchEvent(new PointerEvent(name, { pointerType: "touch" }));
-  }
-  target.dispatchEvent(new MouseEvent("mouseleave"));
-  await page.closes();
-});
-
 test("a tooltip that starts shown is at its full look before the page draws a frame, and moves when it opens again", async () => {
   const drawsNoFrame = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(0);
   onTestFinished(() => drawsNoFrame.mockRestore());
@@ -336,83 +237,11 @@ test("a tooltip with the focus on something in it stays as a mouse passes over i
   expect(page.isOpen()).toBe(true);
 });
 
-test("a tooltip that starts shown stays as a tap on it is over, when presses outside do not close it", async () => {
-  using page = tooltipPage({ defaultOpened: true, closeOnClickOutside: false });
-  await page.opens();
-  const tooltip = page.get("tooltip");
-  for (const name of ["pointerenter", "pointerdown", "pointerleave"]) {
-    tooltip.dispatchEvent(new PointerEvent(name, { pointerType: "touch" }));
-  }
-  tooltip.dispatchEvent(new MouseEvent("mouseenter"));
-  document.body.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
-  await atRest();
-  expect(page.isOpen()).toBe(true);
-});
-
 test("a tooltip that starts shown closes as a mouse that was there before leaves its target", async () => {
   using page = tooltipPage({ defaultOpened: true });
   await page.opens();
   page.get("target").dispatchEvent(new MouseEvent("mouseleave"));
   await page.closes();
-});
-
-test("a mouse that came back to the tooltip as it closes, and then to a tapped target, closes it as it leaves", async () => {
-  using page = tooltipPage({ closeDelay: 600_000, closeOnClickOutside: false });
-  const target = page.get("target");
-  await pointerRestsOn(target);
-  await page.opens();
-  await pointerRestsAway();
-  await pointerRestsOn(page.get("tooltip"));
-  target.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch" }));
-  target.dispatchEvent(new MouseEvent("mouseenter"));
-  target.dispatchEvent(new MouseEvent("mouseleave"));
-  await page.closes();
-});
-
-test("a tooltip that starts shown stays as a tap comes and goes, when presses outside do not close it", async () => {
-  using page = tooltipPage({ defaultOpened: true, closeOnClickOutside: false });
-  const target = page.get("target");
-  await page.opens();
-  for (const name of ["pointerenter", "pointerdown", "pointerleave"]) {
-    target.dispatchEvent(new PointerEvent(name, { pointerType: "touch" }));
-  }
-  for (const name of ["mouseenter", "mousemove", "mouseleave"]) {
-    target.dispatchEvent(new MouseEvent(name));
-  }
-  await atRest();
-  expect(page.isOpen()).toBe(true);
-});
-
-test("a tooltip the mouse rests on stays as a touch lands on its target", async () => {
-  using page = tooltipPage({});
-  const target = page.get("target");
-  await pointerRestsOn(target);
-  await page.opens();
-  await pointerRestsOn(page.get("tooltip"));
-  const { left, top } = target.getBoundingClientRect();
-  const over = { bubbles: true, clientX: left + 50, clientY: top + 20 };
-  target.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "touch" }));
-  target.dispatchEvent(new MouseEvent("mouseenter", { ...over, bubbles: false }));
-  target.dispatchEvent(new MouseEvent("mousemove", over));
-  await atRest();
-  expect(page.isOpen()).toBe(true);
-});
-
-test("a touch shows nothing, and with events.touch it shows the tooltip at once", async () => {
-  using page = tooltipPage({ openDelay: 600_000 });
-  const tap = () => {
-    const target = page.get("target");
-    target.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "touch" }));
-    target.dispatchEvent(new MouseEvent("mouseenter"));
-    target.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
-    flush();
-  };
-  tap();
-  await atRest();
-  expect(page.isOpen()).toBe(false);
-  page.setProps({ events: { touch: true } });
-  tap();
-  await page.opens();
 });
 
 test("a controlled tooltip changes only with opened", async () => {
@@ -468,109 +297,6 @@ test("keepMounted keeps the closed tooltip in the document, hidden", async () =>
   await page.closes();
   await atRest();
   expect(getComputedStyle(page.get("tooltip")).display).toBe("none");
-});
-
-test("target names the element by a selector, an element or a function, and children are not rendered", async () => {
-  const [target, setTarget] = createSignal<TooltipProps["target"]>("#first");
-  using page = shown(() => (
-    <>
-      <button id="first" data-testid="first" aria-describedby="hint" type="button">
-        First
-      </button>
-      <button data-testid="second" type="button">
-        Second
-      </button>
-      <Tooltip label="Tip" data-testid="tooltip" target={target()}>
-        <button data-testid="child" type="button">
-          Child
-        </button>
-      </Tooltip>
-    </>
-  ));
-  const state = stateOf(page.find);
-  expect(page.find("child")).toBeNull();
-  await userEvent.hover(page.get("first"));
-  await state.opens();
-  expect(page.get("first").getAttribute("aria-describedby")).toBe(`hint ${page.get("tooltip").id}`);
-  await pointerRestsAway();
-  await state.closes();
-  expect(page.get("first").getAttribute("aria-describedby")).toBe("hint");
-  setTarget(() => () => page.get("second"));
-  flush();
-  await userEvent.hover(page.get("first"));
-  expect(state.isOpen()).toBe(false);
-  await userEvent.hover(page.get("second"));
-  await state.opens();
-  await pointerRestsAway();
-  setTarget(null);
-  flush();
-  expect(page.find("child")).not.toBeNull();
-});
-
-test("a selector finds an element that comes later", async () => {
-  const [ready, setReady] = createSignal(false);
-  using page = shown(() => (
-    <>
-      <Tooltip label="Tip" data-testid="tooltip" target="#late" />
-      <Show when={ready()}>
-        <button id="late" data-testid="late" type="button">
-          Late
-        </button>
-      </Show>
-    </>
-  ));
-  const state = stateOf(page.find);
-  setReady(true);
-  flush();
-  await atRest();
-  await userEvent.hover(page.get("late"));
-  await state.opens();
-});
-
-test("a shown tooltip hides as its target leaves the page, and the next target does not show it by itself", async () => {
-  const [ready, setReady] = createSignal(true);
-  using page = shown(() => (
-    <>
-      <Tooltip label="Tip" data-testid="tooltip" defaultOpened target="#goes" />
-      <Show when={ready()}>
-        <button id="goes" data-testid="goes" type="button">
-          Goes
-        </button>
-      </Show>
-    </>
-  ));
-  const state = stateOf(page.find);
-  await state.opens();
-  setReady(false);
-  flush();
-  await state.closes();
-  setReady(true);
-  flush();
-  await atRest();
-  expect(state.isOpen()).toBe(false);
-  await userEvent.hover(page.get("goes"));
-  await state.opens();
-});
-
-test("a function finds an element whose ref comes after the tooltip", async () => {
-  let late: HTMLElement | undefined;
-  using page = shown(() => (
-    <>
-      <Tooltip label="Tip" data-testid="tooltip" target={() => late} />
-      <button
-        data-testid="late"
-        type="button"
-        ref={(element) => {
-          late = element;
-        }}
-      >
-        Late
-      </button>
-    </>
-  ));
-  await atRest();
-  await userEvent.hover(page.get("late"));
-  await stateOf(page.find).opens();
 });
 
 test("a tooltip whose props come from a Show leaves with it, shown or not", async () => {
@@ -821,29 +547,6 @@ test("in the test environment it renders in place and moves at once", async () =
   expect(page.get("here").contains(page.get("tooltip"))).toBe(true);
 });
 
-test("the arrow points at the target from the side the tooltip is on", async () => {
-  using page = tooltipPage({ withArrow: true, arrowSize: 10, position: "bottom", opened: true });
-  await page.opens();
-  await atRest();
-  const target = boxOf(page.get("target"));
-  const tooltip = boxOf(page.get("tooltip"));
-  const arrow = page.get("tooltip").querySelector('[role="presentation"]');
-  if (arrow === null) throw new Error("the tooltip has no arrow.");
-  expect(tooltip.top - target.bottom).toBeCloseTo(10, 0);
-  expect(boxOf(arrow).left + boxOf(arrow).width / 2).toBeCloseTo(target.left + 50, 0);
-});
-
-test("it flips to the side with room and tells onPositionChange", async () => {
-  const told: string[] = [];
-  using page = tooltipPage(
-    { opened: true, onPositionChange: (position) => void told.push(position) },
-    { left: 150, top: 0 },
-  );
-  await page.opens();
-  await expect.poll(() => told).toEqual(["bottom"]);
-  expect(page.get("tooltip").dataset.position).toBe("bottom");
-});
-
 test.each([
   ["its own colours", {}],
   ["a color", { color: "blue.9" }],
@@ -865,54 +568,6 @@ test.each([
   const colourOf = (name: string) => getComputedStyle(page.get(name)).color;
   expect(colourOf("link")).toBe(colourOf("tooltip"));
   expect(colourOf("link on paper")).toBe(colourOf("paper"));
-});
-
-test.for<[name: string, shift: NonNullable<TooltipProps["middlewares"]>["shift"], left: number]>([
-  ["nothing given", undefined, 8],
-  ["true", true, 8],
-  ["another setting", { crossAxis: true }, 8],
-  ["a padding", { padding: 20 }, 20],
-])(
-  "a tooltip slides back from the edge of the window as far as shift says, with %s",
-  async ([, shift, left]) => {
-    using page = tooltipPage(
-      { opened: true, label: "Saves the page and all it holds", middlewares: { shift } },
-      { left: 0, top: 200 },
-    );
-    await page.opens();
-    await atRest();
-    expect(boxOf(page.get("tooltip")).left).toBeCloseTo(left, 0);
-  },
-);
-
-test.for([false, { mainAxis: false }] as const)(
-  "a tooltip with shift %o stays at the middle of its target, over the edge of the window",
-  async (shift) => {
-    using page = tooltipPage(
-      { opened: true, label: "Saves the page and all it holds", middlewares: { shift } },
-      { left: 0, top: 200 },
-    );
-    await page.opens();
-    await atRest();
-    const { left, width } = boxOf(page.get("tooltip"));
-    expect(left).toBeLessThan(0);
-    expect(left + width / 2).toBeCloseTo(50, 0);
-  },
-);
-
-test("a shown tooltip flips as the page scrolls its side out of room, and flips back once there is room again", async () => {
-  using page = tooltipPage({ opened: true }, { left: 150, top: 1500 });
-  page.host.style.height = "4000px";
-  onTestFinished(() => window.scrollTo(0, 0));
-  const side = () => page.get("tooltip").dataset.position;
-  window.scrollTo(0, 1400);
-  await page.opens();
-  await atRest();
-  expect(side()).toBe("top");
-  window.scrollTo(0, 1495);
-  await expect.poll(side).toBe("bottom");
-  window.scrollTo(0, 1400);
-  await expect.poll(side).toBe("top");
 });
 
 test("the target is described by the id the app gives the tooltip", async () => {
@@ -1040,116 +695,6 @@ test("a controlled tooltip opens once the load of its page ends, and closes at o
   expect(page.get("page").textContent).toBe("Bea");
 });
 
-test("a tooltip whose target leaves the page and comes back stays hidden until the pointer comes again", async () => {
-  const target = document.createElement("button");
-  target.id = "comes-back";
-  target.textContent = "Target";
-  document.body.append(target);
-  onTestFinished(() => target.remove());
-  using page = shown(() => (
-    <Tooltip target="#comes-back" label="Tip" data-testid="tooltip" defaultOpened />
-  ));
-  const { isOpen, opens, closes } = stateOf(page.find);
-  await opens();
-  target.remove();
-  await closes();
-  document.body.append(target);
-  await atRest();
-  expect(isOpen()).toBe(false);
-  await pointerRestsOn(target);
-  await opens();
-});
-
-function plainTarget(given: Partial<TooltipProps> = {}, inside: () => JSX.Element = () => "More") {
-  const [props, setProps] = createSignal(given);
-  const page = shown(() => (
-    <Tooltip label="Tip" data-testid="tooltip" {...props()}>
-      <span data-testid="target" role="button" tabindex={0}>
-        {inside()}
-      </span>
-    </Tooltip>
-  ));
-  const press = (type: "keydown" | "keyup", key: string) => {
-    const event = new KeyboardEvent(type, { key, bubbles: true, cancelable: true });
-    page.get("target").dispatchEvent(event);
-    flush();
-    return event;
-  };
-  return {
-    ...page,
-    ...stateOf(page.find),
-    press,
-    setProps: (next: Partial<TooltipProps>) => {
-      setProps(() => next);
-      flush();
-    },
-    [Symbol.dispose]: page[Symbol.dispose],
-  };
-}
-
-const onPress = { events: { click: true } } as const;
-
-test("with events.click a target that is no button opens as Space comes up after it went down there, whatever other key comes up", async () => {
-  using page = plainTarget(onPress);
-  page.press("keyup", " ");
-  expect(page.isOpen(), "down elsewhere").toBe(false);
-  page.press("keydown", " ");
-  page.press("keyup", "Shift");
-  expect(page.isOpen(), "still down").toBe(false);
-  page.press("keyup", " ");
-  await page.opens();
-  page.press("keyup", " ");
-  expect(page.isOpen(), "up once more").toBe(true);
-});
-
-test("Space on a plain target scrolls the page unless events.click takes it, and no other key is taken", () => {
-  using page = plainTarget();
-  const isTaken = (key: string) => page.press("keydown", key).defaultPrevented;
-  expect(isTaken(" ")).toBe(false);
-  page.setProps(onPress);
-  expect([isTaken(" "), isTaken("ArrowDown"), isTaken("Tab")]).toEqual([true, false, false]);
-});
-
-test("with events.click a key the page keeps to itself does nothing, going down or coming up", () => {
-  using page = plainTarget(onPress);
-  const target = page.get("target");
-  const keeps = (event: Event) => event.preventDefault();
-  target.addEventListener("keydown", keeps, true);
-  page.press("keydown", "Enter");
-  target.removeEventListener("keydown", keeps, true);
-  target.addEventListener("keyup", keeps, true);
-  page.press("keydown", " ");
-  page.press("keyup", " ");
-  expect(page.isOpen()).toBe(false);
-});
-
-test("with events.click a press by Enter on a button in the target counts once", async () => {
-  using page = plainTarget(onPress, () => (
-    <button data-testid="inside" type="button">
-      More
-    </button>
-  ));
-  page.get("inside").focus();
-  await userEvent.keyboard("{Enter}");
-  await page.opens();
-  await atRest();
-  expect(page.isOpen()).toBe(true);
-});
-
-test("events.click that goes and comes back still hears each press once", async () => {
-  using page = plainTarget(onPress);
-  page.setProps({ events: {} });
-  page.press("keydown", "Enter");
-  page.get("target").click();
-  flush();
-  expect(page.isOpen()).toBe(false);
-  page.setProps(onPress);
-  page.press("keydown", "Enter");
-  await page.opens();
-  page.get("target").click();
-  await page.closes();
-});
-
 test("the focus can go on into a tooltip, which stays until the focus leaves it", async () => {
   using page = shown(() => (
     <>
@@ -1180,78 +725,6 @@ test("the focus can go on into a tooltip, which stays until the focus leaves it"
   page.get("after").focus();
   await closes();
 });
-
-test("a press in a tooltip the focus shows holds it until the mouse leaves, and the focus shows and hides it as before", async () => {
-  using page = tooltipPage();
-  await tabToTheTarget(page);
-  await page.opens();
-  await pointerRestsOn(page.get("tooltip"));
-  await userEvent.click(page.get("tooltip"));
-  await atRest();
-  expect(page.isOpen()).toBe(true);
-  await pointerRestsAway();
-  await page.closes();
-  await tabToTheTarget(page);
-  await page.opens();
-  page.get("after").focus();
-  await page.closes();
-});
-
-test("a tooltip that goes to another target leaves the one before alone", async () => {
-  const [target, setTarget] = createSignal<TooltipProps["target"]>("#one");
-  using page = shown(() => (
-    <>
-      <button id="one" data-testid="one" type="button">
-        One
-      </button>
-      <button id="two" data-testid="two" type="button">
-        Two
-      </button>
-      <Tooltip label="Tip" data-testid="tooltip" target={target()} />
-    </>
-  ));
-  const { isOpen, opens, closes } = stateOf(page.find);
-  const showsFor = async (name: string) => {
-    page.get(name).focus({ focusVisible: true });
-    await opens();
-    page.get(name).blur();
-    await closes();
-  };
-  await atRest();
-  await showsFor("one");
-  setTarget("#two");
-  flush();
-  await showsFor("two");
-  page.get("one").focus({ focusVisible: true });
-  await atRest();
-  expect(isOpen()).toBe(false);
-  page.get("one").blur();
-  setTarget(() => page.get("one"));
-  flush();
-  await showsFor("one");
-});
-
-test.for([
-  ["an id", "#named", "id"],
-  ["a class", ".named", "class"],
-] as const)(
-  "a selector of %s finds an element that is given it later",
-  async ([, target, name]) => {
-    using page = shown(() => (
-      <>
-        <button data-testid="late" type="button">
-          Late
-        </button>
-        <Tooltip label="Tip" data-testid="tooltip" target={target} />
-      </>
-    ));
-    await atRest();
-    page.get("late").setAttribute(name, "named");
-    await atRest();
-    page.get("late").focus({ focusVisible: true });
-    await stateOf(page.find).opens();
-  },
-);
 
 test("Escape in a Modal closes a shown tooltip and the Modal", async () => {
   const [opened, setOpened] = createSignal(true);
@@ -1335,23 +808,6 @@ test("the pointer that leaves the window from the gap hides the tooltip, and is 
   await pointerRestsAway();
   await page.closes();
   await isShownByTheFocus();
-});
-
-test("a tooltip the focus shows stays as a tap on its target is over, also after a mouse was there", async () => {
-  using page = tooltipPage();
-  const target = page.get("target");
-  await pointerRestsOn(target);
-  await page.opens();
-  await pointerRestsAway();
-  await page.closes();
-  await tabToTheTarget(page);
-  await page.opens();
-  for (const name of ["pointerenter", "pointerdown", "pointerleave"]) {
-    target.dispatchEvent(new PointerEvent(name, { pointerType: "touch" }));
-  }
-  target.dispatchEvent(new MouseEvent("mouseleave"));
-  await atRest();
-  expect(page.isOpen()).toBe(true);
 });
 
 test("with interactive false the pointer on a part of the tooltip that takes it changes nothing", async () => {

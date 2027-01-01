@@ -9,17 +9,27 @@ const roundedAway = 1;
 
 type FacingEdges = { readonly target: Edge; readonly panel: Edge };
 
-function facingEdges(target: Rect, panel: Rect, side: FloatingSide): FacingEdges {
-  const across = (box: Rect, at: number): Edge => ({ at, from: box.x, to: box.x + box.width });
-  const along = (box: Rect, at: number): Edge => ({ at, from: box.y, to: box.y + box.height });
-  const edges: Readonly<Record<FloatingSide, FacingEdges>> = {
-    top: { target: across(target, target.y), panel: across(panel, panel.y + panel.height) },
-    bottom: { target: across(target, target.y + target.height), panel: across(panel, panel.y) },
-    left: { target: along(target, target.x), panel: along(panel, panel.x + panel.width) },
-    right: { target: along(target, target.x + target.width), panel: along(panel, panel.x) },
-  };
-  return edges[side];
-}
+const across = (box: Rect, at: number): Edge => ({ at, from: box.x, to: box.x + box.width });
+const along = (box: Rect, at: number): Edge => ({ at, from: box.y, to: box.y + box.height });
+
+const facingEdges: Readonly<Record<FloatingSide, (target: Rect, panel: Rect) => FacingEdges>> = {
+  top: (target, panel) => ({
+    target: across(target, target.y),
+    panel: across(panel, panel.y + panel.height),
+  }),
+  bottom: (target, panel) => ({
+    target: across(target, target.y + target.height),
+    panel: across(panel, panel.y),
+  }),
+  left: (target, panel) => ({
+    target: along(target, target.x),
+    panel: along(panel, panel.x + panel.width),
+  }),
+  right: (target, panel) => ({
+    target: along(target, target.x + target.width),
+    panel: along(panel, panel.x),
+  }),
+};
 
 const isWithin = (value: number, from: number, to: number) =>
   value >= Math.min(from, to) - roundedAway && value <= Math.max(from, to) + roundedAway;
@@ -31,7 +41,7 @@ function isOver(point: Point, box: Rect): boolean {
 }
 
 function isBetween(point: Point, target: Rect, panel: Rect, side: FloatingSide): boolean {
-  const edges = facingEdges(target, panel, side);
+  const edges = facingEdges[side](target, panel);
   const isAcross = side === "top" || side === "bottom";
   const depth = isAcross ? point.y : point.x;
   const place = isAcross ? point.x : point.y;

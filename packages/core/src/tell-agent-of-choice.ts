@@ -19,12 +19,9 @@ function shownIn(select: HTMLSelectElement): Choice {
     : select.value;
 }
 
-function isSameList(one: Choice, other: Choice): boolean {
-  return (
-    typeof one !== "string" &&
-    typeof other !== "string" &&
-    new Set(one).symmetricDifference(new Set(other)).size === 0
-  );
+function isSameChoice(one: Choice, other: Choice): boolean {
+  if (typeof one === "string" || typeof other === "string") return one === other;
+  return new Set(one).symmetricDifference(new Set(other)).size === 0;
 }
 
 function choose(select: HTMLSelectElement, choice: Choice): void {
@@ -43,7 +40,7 @@ const nativeSelect = definePrimitive({
     const change = createChange(context);
     const tell = (chosenBy?: Event) => {
       const shown = shownIn(context.options().select);
-      if (isSameList(shown, context.store.get().value)) return;
+      if (isSameChoice(shown, context.store.get().value)) return;
       const details = chosenBy
         ? { reason: "input-change", event: chosenBy }
         : { reason: "reset", source: "programmatic" as const };
@@ -56,7 +53,7 @@ const nativeSelect = definePrimitive({
         if (choice === undefined) return false;
         tell();
         const changes = change("value", choice, { reason: "imperative" });
-        if (changes && !isSameList(choice, shownIn(select))) choose(select, choice);
+        if (changes && !isSameChoice(choice, shownIn(select))) choose(select, choice);
         return changes;
       },
       optionsShown: () =>

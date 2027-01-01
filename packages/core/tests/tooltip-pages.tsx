@@ -79,3 +79,11 @@ export async function pointerRestsOn(element: Element): Promise<void> {
   await userEvent.hover(element);
   await framesDrawn();
 }
+
+export const boxOf = (element: Element) => element.getBoundingClientRect();
+
+export async function tabToTheTarget(page: ReturnType<typeof tooltipPage>) {
+  page.get("before").focus();
+  await userEvent.keyboard("{Tab}");
+  expect(document.activeElement).toBe(page.get("target"));
+}

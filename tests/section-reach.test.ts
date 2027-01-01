@@ -29,7 +29,7 @@ const files: Record<string, string> = {
     dependencies: { "@x/lib": "workspace:*" },
   }),
   "apps/web/src/App.tsx":
-    'import { createTheme } from "@x/lib";\nimport "@x/lib/styles.css";\nimport.meta.glob("./sections/*Section.tsx");',
+    'import { createTheme } from "@x/lib";\nimport { ask } from "@x/lib/agent";\nimport "@x/lib/styles.css";\nimport.meta.glob("./sections/*Section.tsx");',
   "apps/web/src/sections/RiceSection.tsx": 'import { Rice, type RiceProps } from "@x/lib";',
   "apps/web/src/sections/SoupSection.tsx":
     'import { Soup } from "@x/lib";\nimport { bowls } from "#/src/sections/soup-setups.ts";',
@@ -41,15 +41,24 @@ const files: Record<string, string> = {
   "apps/web/tests/misnamed.e2e.ts": 'base.extend(showsOnly("../src/sections/GoneSection.tsx"));',
   [byConstant]: 'base.extend(showsOnly("../src/sections/RiceSection.tsx", soupSection));',
   "apps/web/tests/whole.e2e.ts": "export {};",
-  "packages/lib/package.json": JSON.stringify({ name: "@x/lib" }),
+  "packages/lib/package.json": JSON.stringify({
+    name: "@x/lib",
+    exports: {
+      ".": { source: "./src/index.ts", default: "./dist/index.js" },
+      "./agent": { source: "./src/agent.ts", default: "./dist/agent.js" },
+    },
+  }),
   "packages/lib/README.md": "",
-  "packages/lib/build.ts": 'const rules = await built("rules.js");',
+  "packages/lib/build.ts":
+    'const rules = await built("rules.js");\nconst entry = await read("index.js");',
   "packages/lib/spec/Rice.ts": "export {};",
   "packages/lib/src/index.ts": `${barrel.join("\n")}\n`,
   "packages/lib/src/Rice.tsx": 'import { grain } from "#/src/grain.ts";',
   "packages/lib/src/Soup.tsx": 'import { size } from "#/src/size.ts";',
   "packages/lib/src/grain.ts": 'import { size } from "#/src/size.ts";',
   "packages/lib/src/size.ts": "export const size = 1;",
+  "packages/lib/src/agent.ts": 'import { ask } from "#/src/ask.ts";',
+  "packages/lib/src/ask.ts": "export const ask = 1;",
   "packages/lib/src/rules.ts": "export const rules = [];",
   "packages/lib/src/create-theme.ts":
     'import type * as Library from "#/src/index.ts";\nimport { tone } from "#/src/tone.ts";',
@@ -146,6 +155,7 @@ test.for<[what: string, edits: Edits, kept: string[]]>([
   ],
   ["a module two components import", edited("packages/lib/src/size.ts"), testFiles],
   ["a module the frame of the page imports", edited("packages/lib/src/tone.ts"), testFiles],
+  ["a module behind another entry of the package", edited("packages/lib/src/ask.ts"), testFiles],
   [
     "a module the build of the package reads by name",
     edited("packages/lib/src/rules.ts"),

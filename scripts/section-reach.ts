@@ -3,7 +3,7 @@ import { dirname, extname, join, relative, resolve } from "node:path";
 import { directoriesBuiltInto, everyRunReads, workspaceAt } from "#/scripts/apps-reached.ts";
 import { gitRun } from "#/scripts/git.ts";
 import { closuresWith, onceFor, withoutTypeImports } from "#/scripts/import-closure.ts";
-import { type Manifest, scriptFilesIn } from "#/scripts/repository.ts";
+import { type ExportTarget, type Manifest, scriptFilesIn } from "#/scripts/repository.ts";
 import { fileNamedBy, insideOf, posix } from "#/scripts/subpath.ts";
 
 const importStatement =
@@ -81,6 +81,16 @@ function onlyAddsExports(before: Entry, after: Entry): boolean {
   );
 }
 
+export function onlyGainsExports(projectRoot: string, base: string, file: string): boolean {
+  const before = gitRun(["show", `${base}:${file}`], { cwd: projectRoot });
+  const after = join(projectRoot, file);
+  return (
+    before.status === 0 &&
+    existsSync(after) &&
+    onlyAddsExports(entryIn(before.stdout), entryIn(read(after)))
+  );
+}
+
 function read(file: string): string {
   return readFileSync(file, "utf8");
 }
@@ -95,6 +105,19 @@ function sectionsNamedIn(text: string): string | undefined {
   return injected.length > 0 && injected.length === [...text.matchAll(pageInjected)].length
     ? injected.join(",")
     : onlySections.exec(text)?.[1];
+}
+
+function sourceIn(target: ExportTarget | undefined): string | undefined {
+  if (typeof target === "string") return target.startsWith("./src/") ? target : undefined;
+  return Object.values(target ?? {})
+    .map(sourceIn)
+    .find((source) => source !== undefined);
+}
+
+function sourceBehind({ name, exports }: Manifest, specifier: string): string | undefined {
+  if (name === undefined || specifier === name) return undefined;
+  if (typeof exports !== "object" || exports === null || Array.isArray(exports)) return undefined;
+  return sourceIn(exports[`.${specifier.slice(name.length)}`]);
 }
 
 export type TestReach = {
@@ -123,7 +146,8 @@ export function sectionReachOf({
     const manifest = workspace.get(directory);
     return directory === app || manifest === undefined ? [] : [{ directory, manifest }];
   });
-  const entryOf = ({ directory }: Package) => join(projectRoot, directory, "src/index.ts");
+  const entryOf = ({ directory }: Pick<Package, "directory">) =>
+    join(projectRoot, directory, "src/index.ts");
   const sourcesIn = (directory: string) =>
     scriptFilesIn(join(projectRoot, directory)).map((file) => join(projectRoot, directory, file));
 
@@ -133,6 +157,8 @@ export function sectionReachOf({
     );
     if (owner === undefined || specifier.endsWith(".css")) return [];
     const entry = entryOf(owner);
+    const behind = sourceBehind(owner.manifest, specifier);
+    if (behind !== undefined) return [join(projectRoot, owner.directory, behind)];
     if (specifier !== owner.manifest.name || names === "all" || !existsSync(entry))
       return sourcesIn(join(owner.directory, "src"));
     const { moduleOf } = entryIn(read(entry));
@@ -182,7 +208,7 @@ export function sectionReachOf({
       .flatMap(([, name = ""]) =>
         sourceExtensions.map((extension) => join(root, "src", `${name}${extension}`)),
       )
-      .filter((file) => existsSync(file));
+      .filter((file) => existsSync(file) && file !== entryOf({ directory }));
     return [...scripts, ...builtByName];
   });
   const everyTestReads = new Set([
@@ -206,15 +232,7 @@ export function sectionReachOf({
     if (owner === undefined) return false;
     const path = posix(relative(owner.directory, file));
     if (path.startsWith("src/") && !existsSync(join(projectRoot, file))) return true;
-    if (path === "src/index.ts") {
-      const before = gitRun(["show", `${base}:${file}`], { cwd: projectRoot });
-      const after = join(projectRoot, file);
-      return (
-        before.status !== 0 ||
-        !existsSync(after) ||
-        !onlyAddsExports(entryIn(before.stdout), entryIn(read(after)))
-      );
-    }
+    if (path === "src/index.ts") return !onlyGainsExports(projectRoot, base, file);
     return !path.startsWith("src/") && !notBuilt.test(path);
   };
 

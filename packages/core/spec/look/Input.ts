@@ -28,6 +28,7 @@ const successLines = schemes.flatMap((scheme) => [
 ]);
 
 const at = { part: "input" };
+const asterisk = { of: "Input.Label", part: "required" } as const;
 const mouse = { at, state: "hover" } as const;
 
 const surfaces = schemes.flatMap((scheme) => {
@@ -56,17 +57,17 @@ const surfaces = schemes.flatMap((scheme) => {
       at: { of: "Input.Description", part: "root" },
       scheme,
     }),
-    ...(
-      [
-        [wrapper({ error: "Wrong" }), { of: "Input.Error", part: "root" }],
-        [wrapper({ label: "Mail", required: true }), { of: "Input.Label", part: "required" }],
-      ] as const
-    ).map(([shown, at]) =>
-      looks(shown, "color", mix(danger, softDanger[0], foreground, softDanger[1]), undefined, {
-        at,
-        scheme,
-      }),
+    looks(
+      wrapper({ error: "Wrong" }),
+      "color",
+      mix(danger, softDanger[0], foreground, softDanger[1]),
+      undefined,
+      { at: { of: "Input.Error", part: "root" }, scheme },
     ),
+    ...[
+      wrapper({ label: "Mail", required: true }),
+      wrapper({ error: "Wrong", label: "Mail", required: true }),
+    ].map((shown) => looks(shown, "color", danger, undefined, { at: asterisk, scheme })),
   ];
 });
 

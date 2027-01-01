@@ -262,6 +262,7 @@ const withoutAKeyboardPattern = {
   "packages/core/src/Rating.tsx":
     "its arrow keys only show the next rating, and Space or Enter chooses it, while the radio pattern wants an arrow key to choose",
   "packages/core/src/rating-radio.tsx": "it is a radio of Rating, whose arrow keys do not choose",
+  "packages/core/src/RingProgress.tsx": "a progress bar takes no focus",
   "packages/core/src/ScrollArea.tsx": "the browser scrolls it, and the SDK has no pattern for it",
   "packages/core/src/SemiCircleProgress.tsx": "a progress bar takes no focus",
   "packages/core/src/TabsIndicator.tsx": "it is a mark beside the tabs, which Tabs checks",
@@ -269,6 +270,7 @@ const withoutAKeyboardPattern = {
     "a button that stays pressed is one control, and the SDK has no pattern for it",
   "packages/core/src/button-behaviour.ts":
     "a button is one control, and the SDK has no pattern for it",
+  "packages/core/src/ring-section.tsx": "a progress bar takes no focus",
   "packages/core/src/tell-agent-of-text.ts":
     "it tells an agent of a field that the browser draws, and adds no key",
   "packages/core/src/tooltip-base.ts":
@@ -484,6 +486,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/after-transitions.ts",
     reason:
       "it reads the element's style when a change has settled, so the engine has started the transitions it then waits for or cancels",
+  },
+  {
+    file: "packages/core/src/create-cropper-gesture.ts",
+    reason:
+      "it reads where the viewport is at each pinch and tap, so that the place under the fingers is the one on the page then",
   },
   {
     file: "packages/core/src/create-floating.ts",

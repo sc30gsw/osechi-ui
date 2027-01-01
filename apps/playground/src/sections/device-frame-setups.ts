@@ -8,6 +8,7 @@ export const deviceFrameAddress = "example.com/hills";
 
 export const deviceFrameSetups = {
   Browser: { device: "browser", address: deviceFrameAddress },
+  Android: { device: "android" },
   Landscape: { orientation: "landscape" },
   "Wide camera": { camera: "pill" },
   "Dark frame": { colorScheme: "dark" },

@@ -57,3 +57,4 @@ packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", ho
 packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => "" (2 of 3)
 packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => "" (3 of 3)
 packages/dates/src/internal-values.ts: const cycles = Math.floor((Number(year) - 2000) / yearsOfACycle); | Number(year) - 2000 => Number(year) + 2000
+packages/dates/src/internal-values.ts: year.length === lengthOfANearYear | year.length === lengthOfANearYear => false

@@ -8,7 +8,8 @@ import {
 } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { createMemo, createSignal, Loading } from "solid-js";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent } from "storybook/test";
+import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { closedPanelDisplay, expectLook } from "#/story-plays.ts";
@@ -306,7 +307,7 @@ export const RemovesClosedPanels: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.queryByText("Returns panel")).toBeNull();
     await userEvent.click(control(canvas, "Returns"));
-    await waitFor(() => expect(canvas.getByText("Returns panel")).toBeVisible());
+    await drawnIn(await canvas.findByText("Returns panel"));
   },
 };
 
@@ -380,11 +381,11 @@ export const PressedAgainAfterACancel: Story = {
     );
   },
   play: async ({ canvas }) => {
-    await waitFor(() => expect(canvas.getByText("Page: home")).toBeVisible(), { timeout: 4000 });
+    await drawnIn(await canvas.findByText("Page: home", {}, { timeout: 4000 }));
     await userEvent.click(control(canvas, "Returns"));
     await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
     await userEvent.click(control(canvas, "Returns"));
-    await waitFor(() => expect(canvas.getByText("Page: returns")).toBeVisible(), { timeout: 4000 });
+    await drawnIn(await canvas.findByText("Page: returns", {}, { timeout: 4000 }));
     await openIs(canvas, "Returns", true);
   },
 };

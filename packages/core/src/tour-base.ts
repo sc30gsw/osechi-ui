@@ -23,21 +23,18 @@ import { openStepOf, reportOf, stepAfter, stepBefore, type TourMode } from "#/sr
 import type { tourRootVariables } from "#/src/TourRoot.variables.ts";
 import type { TransitionProps } from "#/src/transition.tsx";
 
-export const tourParts = [
-  "overlay",
-  "spotlight",
-  "tooltip",
-  "title",
-  "body",
-  "navigation",
-  "navigationButton",
-  "stepCounter",
-  "closeButton",
-  "beacon",
-  "beaconPulse",
-] as const;
-
-export type TourPart = (typeof tourParts)[number];
+export type TourPart =
+  | "overlay"
+  | "spotlight"
+  | "tooltip"
+  | "title"
+  | "body"
+  | "navigation"
+  | "navigationButton"
+  | "stepCounter"
+  | "closeButton"
+  | "beacon"
+  | "beaconPulse";
 
 /** @public */
 export type TourTransitionProps = Partial<

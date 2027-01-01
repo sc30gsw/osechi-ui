@@ -59,7 +59,7 @@ function onTopOf(element: HTMLElement): Element | null {
   return document.elementFromPoint(left + width / 2, top + height / 2);
 }
 
-export const target = (canvas: Canvas) => canvas.getByRole("button", { name: "Save" });
+const target = (canvas: Canvas) => canvas.getByRole("button", { name: "Save" });
 
 type Told = Readonly<
   Partial<Record<"onClose" | "onStepChange" | "onStepOpen" | "onStepClose", unknown>>

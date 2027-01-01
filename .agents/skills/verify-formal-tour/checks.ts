@@ -83,6 +83,7 @@ export default skillChecks({
       "onStepChange tells a change.",
       "if (next === heldStep()) return;",
       "",
+      "a guided tour takes every step of its model, its step held by app, keepsActive false",
     ),
     componentBreak(
       "a tour that ends keeps its step",

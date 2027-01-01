@@ -20,7 +20,7 @@ const atPart = (part: string, property: LookProperty, value: string) =>
 
 export const tourLook: LookSpec = [
   ...schemes.flatMap((scheme) => {
-    const { background: body, overlay, foreground, muted, overlayShadow } = visualReference[scheme];
+    const { overlay, foreground, muted, overlayShadow } = visualReference[scheme];
     const inScheme = (part: string, property: LookProperty, value: string) =>
       looks(tour(), property, value, undefined, { at: { part }, scheme });
     return [
@@ -30,10 +30,6 @@ export const tourLook: LookSpec = [
       inScheme("body", "color", muted),
       inScheme("stepCounter", "color", muted),
       inScheme("closeButton", "background-color", "transparent"),
-      looks(tour({ mode: "beacon" }), "box-shadow", `0 0 0 0.125rem ${body}`, undefined, {
-        at: { part: "beacon" },
-        scheme,
-      }),
     ];
   }),
   atPart("tooltip", "border-top-left-radius", "1.5rem"),
@@ -45,6 +41,13 @@ export const tourLook: LookSpec = [
   atPart("body", "line-height", "1.25rem"),
   atPart("stepCounter", "font-size", "0.875rem"),
   looks(tour({ mode: "beacon" }), "width", "0.75rem", undefined, { at: { part: "beacon" } }),
+  looks(
+    tour({ mode: "beacon" }),
+    "box-shadow",
+    `0 0 0 0.125rem ${visualReference.light.background}`,
+    undefined,
+    { at: { part: "beacon" } },
+  ),
   looks(tour({ mode: "beacon" }), "animation-duration", "1.5s", undefined, {
     at: { part: "beaconPulse" },
   }),

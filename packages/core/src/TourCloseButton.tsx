@@ -12,6 +12,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { useTour } from "#/src/tour-context.ts";
@@ -47,7 +48,8 @@ export function TourCloseButton(rawProps: TourCloseButtonProps): JSX.Element {
   const tour = useTour("Tour.CloseButton");
   const carried = tour.carried({ root: "closeButton" });
   const content = children(() => props.children);
-  const isNamedByItsText = () => ["string", "number"].includes(typeof content());
+  const isNamedByItsText = () =>
+    rendersSomething(content()) && ["string", "number"].includes(typeof content());
   const { root } = createParts("TourCloseButton", styles, props, {
     keep: ["children", "size", "variant"],
     own: {

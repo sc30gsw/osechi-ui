@@ -166,6 +166,16 @@ const scenes: Readonly<Record<string, () => JSX.Element>> = {
       ]}
     />
   ),
+  "an input in the toolbar of a DataGrid": () => (
+    <DataGrid
+      data={[{ name: "Ada" }]}
+      columns={[{ id: "name", accessorKey: "name", header: "Name" }]}
+    >
+      <DataGrid.Toolbar>
+        <Input aria-label="Search" data-seen="" />
+      </DataGrid.Toolbar>
+    </DataGrid>
+  ),
   "an input in a striped row of a transparent Table": () => (
     <Table variant="transparent" striped highlightOnHover>
       <Table.Tbody>

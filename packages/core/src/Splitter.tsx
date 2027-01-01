@@ -107,8 +107,8 @@ const styles = stylex.create({
   thumb: {
     "--splitter-reach": {
       default: "-0.375rem",
-      [touch]: "-1.0625rem",
-      [bar]: { default: "-0.625rem", [touch]: "-1.25rem" },
+      [bar]: "-0.625rem",
+      [touch]: { default: "-1.0625rem", [bar]: "-1.25rem" },
     },
     "--splitter-reach-along": { default: "0", [bar]: "-1.0625rem" },
     alignItems: "center",

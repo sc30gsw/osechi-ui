@@ -282,9 +282,9 @@ test("splitterRef can read the sizes and change them as it is called", () => {
   expect(page.get("files").getBoundingClientRect().width).toBe(100);
 });
 
-const twoPanes = () =>
+const twoPanes = (props: SplitterProps = {}) =>
   shown(() => (
-    <Splitter w={401} h={200}>
+    <Splitter w={401} h={200} {...props}>
       <Splitter.Pane defaultSize={50} aria-label="Files">
         Files
       </Splitter.Pane>
@@ -328,4 +328,14 @@ test("with forced colours the line keeps the system's colour for text under the 
   } finally {
     await commands.emulateForcedColors(false);
   }
+});
+
+test.for<[NonNullable<SplitterProps["orientation"]>, number, number]>([
+  ["horizontal", 8, 48],
+  ["vertical", 48, 8],
+])("the bar of a %s splitter grows with the theme's scale", ([orientation, width, height]) => {
+  using page = twoPanes({ orientation });
+  page.host.style.setProperty("--osechi-scale", "2");
+
+  expect(page.host.querySelector("svg")?.getBoundingClientRect()).toMatchObject({ width, height });
 });

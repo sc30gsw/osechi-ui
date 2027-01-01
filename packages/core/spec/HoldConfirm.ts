@@ -584,6 +584,25 @@ const fillEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    says: "second in a Button.Group of either orientation the fill still covers the whole button",
+    about: "part root",
+    fixture: fixture("Button.Group", { "aria-label": "Actions" }, [
+      fixture("Button", {}, "Keep"),
+      button({ status: "done" }),
+    ]),
+    assert: ({ root, update }) => {
+      const held = root.querySelectorAll("button")[1];
+      for (const orientation of ["horizontal", "vertical"] as const) {
+        update({ orientation });
+        const { width, height, opacity } = fillOf(held);
+        expect(Number.parseFloat(width), orientation).toBeGreaterThanOrEqual(held.clientWidth);
+        expect(Number.parseFloat(height), orientation).toBeGreaterThanOrEqual(held.clientHeight);
+        expect(opacity, orientation).toBe("1");
+      }
+    },
+    status: "holds",
+  },
+  {
     says: "the fill keeps its time beside a style the app gives as text, also after the button has changed",
     about: "prop holdDuration",
     fixture: unbuiltButton({ style: "margin-top: 1rem", holdDuration: 700 }),

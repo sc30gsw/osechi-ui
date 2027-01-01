@@ -59,13 +59,12 @@ const sources: Record<string, string> = {
   "e2e.config.ts": "",
   "tests/support/project-setups.ts": `export const first = "tests/support/first.ts";`,
   "tests/support/first.ts": "",
-  "formal/card/Card.tla": "",
-  "formal/card/Card.cfg": "one",
+  "formal/card/Card.tla.ts": "",
   "notes.json": "{}",
   "tests/support/listed/one.ts": "export const one = 1;",
   "tests/support/listed.ts": `const folder = join(import.meta.dirname, "listed");\nmodulesIn(folder);`,
   "tests/listed.test.ts": `import "#/tests/support/listed.ts";`,
-  "tests/names.test.ts": `const named = ["formal/card/Card.tla", "notes.json", ".vite-hooks/pre-push"];`,
+  "tests/names.test.ts": `const named = ["formal/card/Card.tla.ts", "notes.json", ".vite-hooks/pre-push"];`,
 };
 const changedCard = {
   "packages/sample/src/Card.ts": "export const Card = 2;",
@@ -299,16 +298,16 @@ describe("the check of a pull request", () => {
         return await relatedFiles();
       };
       expect(
-        await readAfter({ "formal/hold/Hold.chart.ts": "", "formal/hold/Hold.tla": "" }),
+        await readAfter({ "formal/hold/Hold.chart.ts": "", "formal/hold/Hold.tla.ts": "" }),
       ).toEqual([charts, everywhere, tracked]);
       git("reset", "--quiet", "--hard", start);
       commitOnBase("main", "origin", {
         "formal/hold/Hold.chart.ts": "",
-        "formal/hold/Hold.tla": "one",
+        "formal/hold/Hold.tla.ts": "one",
       });
       git("merge", "--quiet", "main");
-      commit({ "formal/hold/Hold.tla": "two" });
-      expect(await relatedFiles()).toEqual([charts, tracked]);
+      commit({ "formal/hold/Hold.tla.ts": "two" });
+      expect(await relatedFiles()).toEqual([charts, everywhere, tracked]);
       expect(await readAfter({ "packages/sample/scenes/Card.ts": "" })).toEqual([
         ownFiles,
         everywhere,
@@ -904,11 +903,7 @@ describe("the check of a pull request", () => {
       { "tests/support/listed/one.ts": "export const one = 2;" },
       ["tests/listed.test.ts"],
     ],
-    [
-      "the settings beside a model that a test names",
-      { "formal/card/Card.cfg": "two" },
-      ["tests/names.test.ts"],
-    ],
+    ["a model that a test names", { "formal/card/Card.tla.ts": "two" }, ["tests/names.test.ts"]],
   ] as const)(
     "a change of %s runs the tests that read it",
     { tags: ["rule:pull-request-record-repeated"] },

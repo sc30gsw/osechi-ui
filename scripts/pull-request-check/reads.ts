@@ -177,13 +177,7 @@ function filesNamedIn(text: string, file: string, root: string): string[] {
       .map((folder) => sourceFileOf(root, resolve(folder, name)))
       .filter((target) => target !== undefined)
       .map((target) => join(root, target))
-      .filter((target) => existsSync(target))
-      .flatMap((target) => {
-        const folder = dirname(target);
-        return extname(target) === ".tla"
-          ? globSync("*.{tla,cfg}", { cwd: folder }).map((beside) => join(folder, beside))
-          : [target];
-      });
+      .filter((target) => existsSync(target));
   });
 }
 

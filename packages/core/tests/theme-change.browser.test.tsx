@@ -15,7 +15,7 @@ import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { heldOpen } from "#/spec/combobox-reference.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
-import { fixtures } from "#/tests/fixtures.ts";
+import { fixtures, neededToRender } from "#/tests/fixtures.ts";
 import { framesDrawn } from "#/tests/moments.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
@@ -45,13 +45,6 @@ function carrierPropsOf(name: string): Readonly<Record<string, unknown>> {
   if (!Object.hasOwn(fixtures, name)) return {};
   return fixtures[name as keyof typeof fixtures].carrierProps ?? {};
 }
-
-const neededToRender = (name: string): Record<string, unknown> => {
-  if (!Object.hasOwn(fixtures, name)) return {};
-  const { props, rendersWith = [] }: { props: object; rendersWith?: readonly PropertyKey[] } =
-    fixtures[name as keyof typeof fixtures];
-  return Object.fromEntries(rendersWith.map((prop) => [prop, Reflect.get(props, prop)]));
-};
 
 const takesAFunction = (name: string) =>
   name === "CopyButton" ||
@@ -242,6 +235,18 @@ const followed: {
     prop: "withExpandedAttribute",
     unset: true,
     shows: (child) => child?.hasAttribute("aria-expanded") === true,
+  },
+  ComboboxPopover: {
+    prop: "aria-label",
+    unset: false,
+    themed: (on) => (on ? "Fruit" : undefined),
+    given: { defaultDropdownOpened: true, data: ["Apple"] },
+    shows: () => document.querySelector('[role="listbox"][aria-label="Fruit"]') !== null,
+  },
+  ComboboxPopoverTarget: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
   },
   ComboboxTarget: {
     prop: "withExpandedAttribute",

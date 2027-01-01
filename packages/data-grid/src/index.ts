@@ -1,8 +1,14 @@
 export { DataGrid, type DataGridProps } from "#/src/DataGrid.tsx";
+export { autosizeColumns, type AutosizeColumnsOptions } from "#/src/autosize-columns.ts";
 export { booleanOperators, numberOperators, stringOperators } from "#/src/constants.ts";
+export { type ClipboardCopyOptions, copyToClipboard } from "#/src/copy-to-clipboard.ts";
 export { createDataGrid } from "#/src/create-data-grid.ts";
 export { createDataGridColumnHelper } from "#/src/create-data-grid-column-helper.ts";
 export { createOperatorFilterFn } from "#/src/create-operator-filter-fn.ts";
+export { exportToCsv } from "#/src/export-to-csv.ts";
+export { type ExportExcelOptions, exportToExcel } from "#/src/export-to-excel.ts";
+export { type ExportPrintOptions, exportToPrint } from "#/src/export-to-print.ts";
+export { type ExportCsvOptions, formatCsv } from "#/src/format-csv.ts";
 export { fuzzyFilter } from "#/src/fuzzy-filter.ts";
 export { fuzzySort } from "#/src/fuzzy-sort.ts";
 export { numberFilterFn } from "#/src/number-filter-fn.ts";
@@ -16,6 +22,9 @@ export {
   type DataGridColumnFilters,
   type DataGridColumnHelper,
   type DataGridColumnMeta,
+  type DataGridColumnResizeDirection,
+  type DataGridColumnResizeMode,
+  type DataGridColumnSizing,
   type DataGridEmptyStatePayload,
   type DataGridFacetedValue,
   type DataGridFeatures,
@@ -34,6 +43,9 @@ export {
   type DataGridStore,
   type DataGridTable,
   type DataGridTableOptions,
+  type ExportColumnScope,
+  type ExportOptions,
+  type ExportRowScope,
   type FilterOperator,
   type OperatorFilterValue,
 } from "#/src/types.ts";

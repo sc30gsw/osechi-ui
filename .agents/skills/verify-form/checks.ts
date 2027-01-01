@@ -136,7 +136,7 @@ export default skillChecks({
       edits: [
         {
           file: "packages/form/src/create-field.ts",
-          replace: '      timing: timingAfter(state().timing, { kind: "reset" }).timing,\n',
+          replace: '      timing: timingReset(state().timing),\n',
           with: "",
         },
       ],

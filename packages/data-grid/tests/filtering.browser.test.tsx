@@ -271,6 +271,66 @@ test("a new filter or search goes back to the first page, and the same one again
   expect(pageAfter({ ...chosen("y"), manualFiltering: true })).toBe(0);
 });
 
+test("filters turned on with none set leave the page, and so do equal dates made again", () => {
+  const pages = { pageSize: 2, onPaginationChange: undefined } as const;
+  const { give, grid } = gridOf({ ...pages, withFiltering: false, withGlobalFilter: false });
+  grid.table.setPageIndex(1);
+  flush();
+  give({ ...pages, withFiltering: true, withGlobalFilter: true });
+  flush();
+  expect(grid.pagination.pageIndex).toBe(1);
+  const since = () => [{ id: "age", value: [new Date(0)] }];
+  const passes = { ...pages, manualFiltering: true, autoResetPageIndex: true };
+  give({ ...passes, columnFilters: since() });
+  flush();
+  grid.table.setPageIndex(1);
+  flush();
+  give({ ...passes, columnFilters: since() });
+  flush();
+  expect(grid.pagination.pageIndex).toBe(1);
+});
+
+test("an operator of the app takes the place of a built-in one with its id", () => {
+  const near = createOperatorFilterFn([
+    ...numberOperators,
+    {
+      label: "≈",
+      value: "eq",
+      filterFn: (row, id, value: number) => Math.abs(row.getValue<number>(id) - value) < 3,
+    },
+  ]);
+  const { grid } = gridOf({ columns: [{ accessorKey: "age", filterFn: near }] });
+  expect(filteredBy(grid, "age", { operator: "eq", value: 27 })).toBe("bd");
+});
+
+test("a filter function of the app can call those of the grid with the filter itself", () => {
+  const { grid } = gridOf({
+    columns: [
+      {
+        accessorKey: "name",
+        filterFn: (row, id, value: string) =>
+          textFilterFn(row, id, { operator: "contains", value }) &&
+          selectFilterFn(row, "team", "x"),
+      },
+      {
+        accessorKey: "age",
+        filterFn: (row, id, value: number) => !numberFilterFn(row, id, { operator: "gt", value }),
+      },
+    ],
+  });
+  expect(filteredBy(grid, "name", "a")).toBe("ac");
+  expect(filteredBy(grid, "age", 30)).toBe("a");
+});
+
+test("the store tells which ways to filter are on", () => {
+  const tells = (options: Partial<DataGridOptions<Person>>) => {
+    const { withFaceting, withFiltering, withGlobalFilter } = gridOf(options).grid;
+    return [withFiltering, withGlobalFilter, withFaceting];
+  };
+  expect(tells({ columns: [{ accessorKey: "name" }] })).toEqual([false, false, false]);
+  expect(tells({ globalFilter: "", withFaceting: true })).toEqual([true, true, true]);
+});
+
 test("the counts tell the rows that the filters leave", () => {
   const { grid } = gridOf();
   filteredBy(grid, "team", "x");

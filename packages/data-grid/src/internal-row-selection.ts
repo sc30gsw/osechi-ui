@@ -8,15 +8,10 @@ export function createHeldRowSelection<Data extends RowData>(
   return createMemo(() => options.rowSelection && { rowSelection: { ...options.rowSelection } });
 }
 
-function isShown<Data extends RowData>(row: DataGridRow<Data>): boolean {
-  return row.table.getRowsInDisplayOrder()[row.getDisplayIndex()]?.id === row.id;
-}
-
 function anchorOf<Data extends RowData>(row: DataGridRow<Data>): string | null {
-  const last = row.table
-    .getRowsInDisplayOrder()
-    .find(({ id }) => id === row.table._lastSelectedRowId);
-  return (last ?? row.table.getSelectedRowModel().rows.findLast(isShown))?.id ?? null;
+  const shown = row.table.getRowsInDisplayOrder();
+  const last = shown.find(({ id }) => id === row.table._lastSelectedRowId);
+  return (last ?? shown.findLast((each) => each.getIsSelected()))?.id ?? null;
 }
 
 function withItsChildren<Data extends RowData>(row: DataGridRow<Data>): DataGridRow<Data>[] {

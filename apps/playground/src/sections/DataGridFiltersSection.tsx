@@ -5,9 +5,10 @@ import {
   DataGrid,
   fuzzyFilter,
   numberOperators,
+  type OperatorFilterValue,
   selectFilterFn,
 } from "@osechi/data-grid";
-import { createSignal, For } from "solid-js";
+import { createMemo, createSignal, For } from "solid-js";
 import { Readout } from "#/src/Readout.tsx";
 import { placeOnPage } from "#/src/section-order.ts";
 import { peopleOf, type Person } from "#/src/sections/data-grid-component-setups.ts";
@@ -51,14 +52,20 @@ export function DataGridFiltersSection() {
       return fuzzy() ? fuzzyFilter : undefined;
     },
   });
+  const city = () => store.getColumnFilterValue("city");
+  const cities = createMemo(() => {
+    const offered = store.getFacetedUniqueValues("city").map(({ value }) => value);
+    return [...new Set([...offered, ...[city() ?? []].flat().map(String)])].toSorted();
+  });
+  const balance = () => store.getColumnFilterValue("balance") as OperatorFilterValue | undefined;
   const counts = () => store.getRowCounts();
 
   return (
     <section id={dataGridFiltersId} aria-label="Data grid filters">
       <h2>Data grid filters</h2>
       <p>
-        Search every column, choose a city or give a least balance. The first page comes back when
-        the matches change.
+        Search every column, choose a city or give a least balance. The first page comes back when a
+        filter changes.
       </p>
       <p>
         <label>
@@ -73,8 +80,12 @@ export function DataGridFiltersSection() {
           {dataGridFiltersNames.city}{" "}
           <select onChange={(event) => store.setColumnFilter("city", event.currentTarget.value)}>
             <option value="">{dataGridFiltersNames.everyCity}</option>
-            <For each={store.getFacetedUniqueValues("city")} keyed={({ value }) => value}>
-              {(city) => <option value={city().value}>{city().label}</option>}
+            <For each={cities()}>
+              {(each) => (
+                <option value={each} selected={each === city()}>
+                  {each}
+                </option>
+              )}
             </For>
           </select>
         </label>{" "}
@@ -82,6 +93,7 @@ export function DataGridFiltersSection() {
           {dataGridFiltersNames.least}{" "}
           <input
             type="number"
+            value={balance()?.operator === "gte" ? String(balance()?.value) : ""}
             onInput={(event) =>
               store.setColumnFilter("balance", {
                 operator: "gte",
@@ -93,6 +105,7 @@ export function DataGridFiltersSection() {
         <label>
           <input
             type="checkbox"
+            checked={balance()?.operator === "even"}
             onChange={(event) =>
               store.setColumnFilter(
                 "balance",

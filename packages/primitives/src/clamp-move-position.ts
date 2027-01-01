@@ -1,4 +1,4 @@
-import { clamped } from "#/src/internal-number.ts";
+import { clamp } from "#/src/clamp.ts";
 
 /** A place in an element, as a share of its size: `0` to `1` from its start and from its top. */
 export type MovePosition = { x: number; y: number };
@@ -12,5 +12,5 @@ export type MovePosition = { x: number; y: number };
  * ```
  */
 export function clampMovePosition(position: MovePosition): MovePosition {
-  return { x: clamped(position.x, 0, 1), y: clamped(position.y, 0, 1) };
+  return { x: clamp(position.x, 0, 1), y: clamp(position.y, 0, 1) };
 }

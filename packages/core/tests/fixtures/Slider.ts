@@ -7,6 +7,7 @@ export const sliderFixtures = {
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
+    paintsAColor: true,
     elementProps: { label: "removable", thumbChildren: true },
     namesAPart: ["aria-label", "aria-labelledby", "aria-describedby"],
     behaviourWrites: {

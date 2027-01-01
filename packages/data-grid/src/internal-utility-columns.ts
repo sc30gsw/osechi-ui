@@ -42,6 +42,7 @@ export function utilityColumns<Data extends RowData>(
       id,
       enableHiding: false,
       enablePinning: false,
+      enableResizing: false,
       enableSorting: false,
       size: widths[name].px,
     }));

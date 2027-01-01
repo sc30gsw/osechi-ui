@@ -26,11 +26,16 @@ function isPlain(value: unknown): value is Record<string, unknown> {
   );
 }
 
+function isDate(value: unknown): value is Date {
+  return Object.prototype.toString.call(value) === "[object Date]";
+}
+
 function isAlike(one: unknown, other: unknown): boolean {
   if (Object.is(one, other)) return true;
   if (Array.isArray(one) && Array.isArray(other)) {
     return one.length === other.length && one.every((item, index) => isAlike(item, other[index]));
   }
+  if (isDate(one) && isDate(other)) return one.getTime() === other.getTime();
   if (!isPlain(one) || !isPlain(other)) return false;
   const keys = Object.keys(one);
   return (
@@ -95,8 +100,7 @@ export function withFilter(
 }
 
 export function isFiltered<Data extends RowData>(table: DataGridTable<Data>): boolean {
-  const { columnFilters = [], globalFilter } = filtersThatAreOn(table);
-  return columnFilters.length > 0 || !isBlank(globalFilter);
+  return Object.values(filtersThatAreOn(table)).some((filter) => filter !== undefined);
 }
 
 export function facetedValuesOf<Data extends RowData>(
@@ -112,8 +116,12 @@ export function facetedValuesOf<Data extends RowData>(
 }
 
 export function filtersThatAreOn<Data extends RowData>(table: DataGridTable<Data>) {
+  const columnFilters = table.atoms.columnFilters.get();
+  const globalFilter = table.atoms.globalFilter.get();
   return {
-    columnFilters: table.options.enableColumnFilters ? table.atoms.columnFilters.get() : undefined,
-    globalFilter: table.options.enableGlobalFilter ? table.atoms.globalFilter.get() : undefined,
+    columnFilters:
+      table.options.enableColumnFilters && columnFilters.length > 0 ? columnFilters : undefined,
+    globalFilter:
+      table.options.enableGlobalFilter && !isBlank(globalFilter) ? globalFilter : undefined,
   };
 }

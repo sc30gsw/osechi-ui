@@ -4,6 +4,9 @@ import type {
   ColumnFiltersState,
   ColumnHelper,
   FilterFn,
+  ColumnResizeDirection,
+  ColumnResizeMode,
+  ColumnSizingState,
   Header,
   OnChangeFn,
   Row,
@@ -29,6 +32,8 @@ export type DataGridColumnMeta = {
   label?: string;
   /** The side that the header and the cells of the column stand on. Default: `start`. */
   align?: DataGridAlign;
+  /** Leaves the column out of every export. */
+  disableExport?: boolean;
 };
 
 export type DataGridAlign = "start" | "center" | "end";
@@ -93,6 +98,15 @@ export type DataGridFacetedValue = { readonly value: string; readonly label: str
 /** The page on show, from 0, and the most rows of a page. */
 export type DataGridPagination = PaginationState;
 
+/** The widths of the columns that the user or the app changed, keyed by column id. */
+export type DataGridColumnSizing = ColumnSizingState;
+
+/** When a drag on a column edge changes its width: on release or while dragging. */
+export type DataGridColumnResizeMode = ColumnResizeMode;
+
+/** The direction in which dragging a column edge grows the column. */
+export type DataGridColumnResizeDirection = ColumnResizeDirection;
+
 /** The ids of the selected rows, each with the value `true`. */
 export type DataGridRowSelection = RowSelectionState;
 
@@ -123,11 +137,14 @@ export type DataGridTableOptions<Data extends RowData> = Partial<
     TableOptions<DataGridFeatures, Data>,
     | "atoms"
     | "autoResetPageIndex"
+    | "columnResizeDirection"
+    | "columnResizeMode"
     | "columns"
     | "data"
     | "enableColumnFilters"
     | "enableFilters"
     | "enableGlobalFilter"
+    | "enableColumnResizing"
     | "enableMultiRowSelection"
     | "enableMultiSort"
     | "enableRowSelection"
@@ -146,6 +163,7 @@ export type DataGridTableOptions<Data extends RowData> = Partial<
     | "mergeOptions"
     | "onColumnFiltersChange"
     | "onGlobalFilterChange"
+    | "onColumnSizingChange"
     | "onPaginationChange"
     | "onRowSelectionChange"
     | "onSortingChange"
@@ -162,6 +180,16 @@ export type DataGridOptions<Data extends RowData> = {
   columns: readonly DataGridColumnDef<Data>[] | Accessor<readonly DataGridColumnDef<Data>[]>;
   /** Gives a record the id its row keeps while records move. Default: its index, after its parent's id. */
   getRowId?: ((record: Data, index: number, parent?: DataGridRow<Data>) => string) | undefined;
+  /** Lets the user resize columns by dragging their edges. Default: `true` when `columnSizing`, `onColumnSizingChange` or `columnResizeMode` is given. */
+  withColumnResizing?: boolean | undefined;
+  /** When a drag changes the column width: `onEnd` draws a guide and commits on release, `onChange` resizes as you drag. Default: `onEnd`. */
+  columnResizeMode?: DataGridColumnResizeMode | undefined;
+  /** The direction in which dragging a column edge grows the column. Default: the nearest `DirectionProvider` direction. */
+  columnResizeDirection?: DataGridColumnResizeDirection | undefined;
+  /** The widths of the columns, when the app holds them. */
+  columnSizing?: DataGridColumnSizing | undefined;
+  /** Receives each change of the column widths, as a new value or as a function of the old one. Give `columnSizing` too, or a drag changes nothing. */
+  onColumnSizingChange?: OnChangeFn<DataGridColumnSizing> | undefined;
   /** Turns sorting off with `false`. A column sorts the rows only when it, or `tableOptions.defaultColumn`, has `enableSorting: true`. */
   withSorting?: boolean | undefined;
   /** The columns to sort by, when the app holds them. */
@@ -238,6 +266,12 @@ export type DataGridStore<Data extends RowData> = {
   /** The table: its rows, columns, state and the functions that change it. */
   readonly table: DataGridTable<Data>;
   readonly size: DataGridSize;
+  /** Whether the columns can be filtered. */
+  readonly withFiltering: boolean;
+  /** Whether the rows can be searched. */
+  readonly withGlobalFilter: boolean;
+  /** Whether the store tells the values of a column. */
+  readonly withFaceting: boolean;
   /** The filters of the columns. Reads of it are tracked. */
   readonly columnFilters: DataGridColumnFilters;
   /** The value to search for. Reads of it are tracked. */
@@ -250,6 +284,10 @@ export type DataGridStore<Data extends RowData> = {
   readonly getFacetedUniqueValues: (columnId: string) => DataGridFacetedValue[];
   /** Filters by a column. `undefined`, `null` and `""` take its filter away. */
   readonly setColumnFilter: (columnId: string, value: unknown) => void;
+  /** Whether column resizing is enabled. */
+  readonly withColumnResizing: boolean;
+  /** The column widths that differ from the column definitions. Reads of it are tracked. */
+  readonly columnSizing: DataGridColumnSizing;
   /** Whether the rows are shown in pages. */
   readonly withPagination: boolean;
   /** The page on show and its size. Reads of it are tracked. */
@@ -286,4 +324,26 @@ export type DataGridEmptyStatePayload<Data extends RowData> = {
   /** Whether a filter or a search is on. */
   isFiltered: boolean;
   table: DataGridTable<Data>;
+};
+
+/**
+ * Which rows go out: `all` of them, those that the filters leave (`filtered`), the `selected` ones,
+ * or those of the `page` on show. They keep the order of the sorting.
+ */
+export type ExportRowScope = "all" | "filtered" | "selected" | "page";
+
+/**
+ * Which columns go out: the `visible` ones, `all` of them, or those with the given ids in the given
+ * order. The boxes, the row numbers and a column with `meta.disableExport` stay out.
+ */
+export type ExportColumnScope = "visible" | "all" | readonly string[];
+
+/** What every export of a data grid takes. */
+export type ExportOptions = {
+  /** The rows that go out. Default `all`. */
+  rows?: ExportRowScope | undefined;
+  /** The columns that go out. Default `visible`. */
+  columns?: ExportColumnScope | undefined;
+  /** The text of a value, in place of `String(value)`. */
+  valueFormatter?: ((value: unknown, columnId: string) => string) | undefined;
 };

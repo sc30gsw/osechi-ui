@@ -21,7 +21,7 @@ export function fuzzyFilter<Data extends RowData>(
   text: string,
   addMeta?: (meta: { itemRank: RankingInfo }) => void,
 ): boolean {
-  const itemRank = rankItem(row.getValue(columnId), text);
+  const itemRank = rankItem(row.getValue(columnId) ?? "", text);
   addMeta?.({ itemRank });
   return itemRank.passed;
 }

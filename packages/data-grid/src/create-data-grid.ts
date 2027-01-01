@@ -1,6 +1,7 @@
 import type { RowData } from "#/src/internal-table-core.ts";
 import { createEffect, createMemo, merge, untrack } from "solid-js";
 import { createFilteringOptions, facetedValuesOf, withFilter } from "#/src/internal-filtering.ts";
+import { createColumnSizing } from "#/src/internal-column-sizing.ts";
 import { createPlainRecords } from "#/src/internal-records.ts";
 import { createPages, followPages, rowCountsOf } from "#/src/internal-pagination.ts";
 import { createHeldRowSelection } from "#/src/internal-row-selection.ts";
@@ -68,6 +69,7 @@ export function createDataGrid<Data extends RowData>(
     ...utilities(),
     ...withSortingDecided(written(), defaultColumn()?.enableSorting ?? false),
   ]);
+  const columnSizing = createColumnSizing(options);
   const sorting = createSortingOptions(options);
   const filtering = createFilteringOptions(options, written);
   const pages = createPages(options);
@@ -75,6 +77,7 @@ export function createDataGrid<Data extends RowData>(
   const state = createMemo(() =>
     merge(
       options.tableOptions?.state ?? {},
+      columnSizing.options.state,
       sorting.state,
       filtering.state,
       pages.options.state,
@@ -101,7 +104,7 @@ export function createDataGrid<Data extends RowData>(
     },
   };
   const table = createLiveTable<Data>(
-    merge(sorting, filtering, pages.options, given),
+    merge(columnSizing.options, sorting, filtering, pages.options, given),
     options,
     () => options.tableOptions,
     pages.initial,
@@ -123,6 +126,15 @@ export function createDataGrid<Data extends RowData>(
     get globalFilter() {
       return table.atoms.globalFilter.get();
     },
+    get withFiltering() {
+      return Boolean(table.options.enableColumnFilters);
+    },
+    get withGlobalFilter() {
+      return Boolean(table.options.enableGlobalFilter);
+    },
+    get withFaceting() {
+      return Boolean(options.withFaceting);
+    },
     getColumnFilterValue: (columnId) => table.getColumn(columnId)?.getFilterValue(),
     getFacetedMinMaxValues: (columnId) =>
       facetsOf(() => table.getColumn(columnId)?.getFacetedMinMaxValues()),
@@ -133,6 +145,12 @@ export function createDataGrid<Data extends RowData>(
     },
     get size() {
       return size();
+    },
+    get withColumnResizing() {
+      return columnSizing.isResizable();
+    },
+    get columnSizing() {
+      return table.atoms.columnSizing.get();
     },
     get withPagination() {
       return pages.isPaged();

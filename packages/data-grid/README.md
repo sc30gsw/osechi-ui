@@ -105,6 +105,22 @@ store.setColumnFilter("stock", { operator: "lt", value: 10 });
 
 With `withFaceting: true`, `getFacetedUniqueValues` and `getFacetedMinMaxValues` of the store tell the values of a column, for a select or a slider.
 
+## Files, print and copy
+
+`exportToCsv`, `exportToExcel`, `exportToPrint` and `copyToClipboard` take the table of the store. The rows go out in the order of the sorting, without the boxes and the row numbers.
+
+```tsx
+<button onClick={() => exportToCsv(store.table, { fileName: "parts", rows: "selected" })}>
+  Save the selected parts
+</button>
+```
+
+- `rows` is `all`, `filtered`, `selected` or `page`, and `columns` is `visible`, `all` or a list of ids.
+- `valueFormatter` writes a value as text. A value goes out as the column reads it, not as its cell shows it.
+- `meta: { disableExport: true }` keeps a column out.
+- `formatCsv` gives the text without a file.
+- A spreadsheet runs a text that starts with `=`, `+`, `-` or `@` as a formula. When other people wrote the text, put `'` before it in `valueFormatter`.
+
 ## Rows by keyboard
 
 Tab enters the rows at one of them: the row that had focus last, or the first. A key works while a row itself has focus, not a control in it.

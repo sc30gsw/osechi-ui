@@ -42,8 +42,8 @@ describe("a row of teas wider than its card", () => {
     await caption(browser, component, "押した後：200px 進み、左にも矢印が出た。", pressed);
 
     const dragged = { image: "drag", parts: [root] };
-    const box = await root.boundingBox();
-    if (box === null) throw new Error("the scroller is not drawn");
+    const box = await button("Hojicha").boundingBox();
+    if (box === null) throw new Error("the button is not drawn");
     const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await caption(browser, component, "引く前：200px の所にある。", dragged);
     await page.mouse.move(middle.x, middle.y);
@@ -54,7 +54,7 @@ describe("a row of teas wider than its card", () => {
     await caption(browser, component, "左へ引いた後：中身が付いて 120px 進んだ。", dragged);
     expect(await section.getByText("Chosen: none", { exact: true }).count()).toBe(1);
 
-    const back = { image: "keyboard", parts: [root, button("Sencha")] };
+    const back = { image: "keyboard", parts: [root] };
     await caption(browser, component, "キーで移る前：先頭は隠れている。", back);
     await start.focus();
     await page.keyboard.press("Tab");

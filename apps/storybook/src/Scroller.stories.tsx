@@ -136,7 +136,12 @@ export const WithTabs: Story = {
     </Tabs>
   ),
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("tab", { name: "Gyokuro" }));
-    await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Gyokuro is a tea.");
+    const last = canvas.getByRole("tab", { name: "Konacha" });
+    await expect(canvas.queryByRole("button", { name: "Scroll left" })).toBeNull();
+    last.focus();
+    const earlier = await canvas.findByRole("button", { name: "Scroll left" });
+    await waitFor(() => expect(earlier).toBeVisible());
+    await userEvent.click(last);
+    await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Konacha is a tea.");
   },
 };

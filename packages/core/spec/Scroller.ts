@@ -80,6 +80,11 @@ const mouse = (target: EventTarget, type: string, clientX: number) =>
     }),
   );
 
+const turnsOf = ({ all }: Found) =>
+  all({ part: "chevron" }).map((chevron) =>
+    Math.round(new DOMMatrix(computed(chevron, "transform")).b),
+  );
+
 const heard: string[] = [];
 
 const widths = { xs: "30px", sm: "40px", md: "50px", lg: "60px", xl: "70px" } as const;
@@ -143,6 +148,36 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: "Scroller.controls.turned",
+    says: "a scroller that turns right to left later names its controls after their new sides",
+    about: "part control",
+    fixture: scroller(),
+    assert: async (found) => {
+      const { start, end } = controlsOf(found);
+      const names = () => [start.getAttribute("aria-label"), end.getAttribute("aria-label")];
+      expect(names()).toEqual(["Scroll left", "Scroll right"]);
+      found.update({ dir: "rtl" });
+      await expect.poll(names).toEqual(["Scroll right", "Scroll left"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Scroller.controls.props-without-a-value",
+    says: "a prop of a control that is given no value leaves its type, its name and its place in the tab order",
+    about: "prop startControlProps",
+    fixture: scroller({
+      startControlProps: { "aria-label": undefined, tabindex: undefined, type: undefined },
+    }),
+    assert: async (found) => {
+      await showing(found, ["end"]);
+      const { start } = controlsOf(found);
+      expect(start.getAttribute("type")).toBe("button");
+      expect(start.getAttribute("aria-label")).toBe("Scroll left");
+      expect(start.tabIndex, "its tab stop while hidden").toBe(-1);
+    },
+    status: "holds",
+  },
+  {
     id: "Scroller.controls.right-to-left",
     says: "in a right-to-left scroller the start is on the right, its control is named after that side and the end scrolls left",
     about: "part control",
@@ -152,6 +187,8 @@ const entries: readonly Entry[] = [
       const { start, end } = controlsOf(found);
       await expect.poll(() => start.getAttribute("aria-label")).toBe("Scroll right");
       expect(end.getAttribute("aria-label")).toBe("Scroll left");
+      expect(turnsOf(found), "the chevrons").toEqual([-1, 1]);
+      expect(computed(start, "background-image"), "the fade").toContain("to left");
       expect(start.getBoundingClientRect().right, "the start").toBe(
         found.root.getBoundingClientRect().right,
       );
@@ -231,6 +268,7 @@ const entries: readonly Entry[] = [
       const content = found.at(container);
       expect(content.hasAttribute("data-draggable")).toBe(true);
       expect(computed(content, "cursor"), "at rest").toBe("grab");
+      expect(computed(content, "-webkit-user-select"), "its text").toBe("none");
       mouse(content, "mousedown", 200);
       mouse(document, "mousemove", 80);
       await expect.poll(() => content.hasAttribute("data-dragging")).toBe(true);
@@ -254,7 +292,7 @@ const entries: readonly Entry[] = [
       expect(place(found), "the content").toBe(0);
       mouse(document, "mouseup", 80);
       expect(content.hasAttribute("data-draggable")).toBe(false);
-      expect(computed(content, "user-select") || "auto", "its text").toBe("auto");
+      expect(computed(content, "-webkit-user-select"), "its text").not.toBe("none");
     },
     status: "holds",
   },
@@ -287,6 +325,8 @@ const entries: readonly Entry[] = [
       const { start, end } = controlsOf(found);
       expect(computed(start, "background-image")).toContain(testColours.salmon);
       expect(computed(end, "background-image")).toContain(testColours.salmon);
+      expect(computed(end, "background-image"), "from the edge").toContain("to left");
+      expect(computed(start, "background-image"), "the other edge").not.toContain("to left");
     },
     status: "holds",
   },
@@ -358,11 +398,7 @@ const entries: readonly Entry[] = [
     about: "prop endControlIcon",
     fixture: scroller(),
     assert: (found) => {
-      const turns = found.all({ part: "chevron" }).map((chevron) => {
-        const { b } = new DOMMatrix(computed(chevron, "transform"));
-        return Math.round(b);
-      });
-      expect(turns, "a chevron points down before it is turned").toEqual([1, -1]);
+      expect(turnsOf(found), "a chevron points down before it is turned").toEqual([1, -1]);
     },
     status: "holds",
   },

@@ -1,7 +1,7 @@
 import { createScroller } from "@osechi/primitives";
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, onSettled, Show, untrack } from "solid-js";
+import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { createDirection } from "#/src/direction.tsx";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
@@ -25,7 +25,6 @@ import { writingDirection } from "#/src/writing-direction.stylex.ts";
 const end = '[data-position="end"]';
 const rightToLeft = `:where(${writingDirection.rightToLeft})`;
 const mouse = "@media (hover: hover)";
-const forcedColors = "@media (forced-colors: active)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
 const styles = stylex.create({
@@ -61,6 +60,7 @@ const styles = stylex.create({
     overflowX: "auto",
     overflowY: "hidden",
     scrollbarWidth: "none",
+    WebkitUserSelect: { default: null, "[data-draggable]": "none" },
     userSelect: { default: null, "[data-draggable]": "none" },
     "::-webkit-scrollbar": { display: "none" },
   },
@@ -95,7 +95,6 @@ const styles = stylex.create({
       default: tokens["--osechi-color-muted"],
       ":hover": { default: null, [mouse]: tokens["--osechi-color-text"] },
       ":active": tokens["--osechi-color-text"],
-      [forcedColors]: "ButtonText",
     },
     cursor: tokens["--osechi-cursor-type"],
     display: "flex",
@@ -136,11 +135,11 @@ export type ScrollerProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** The content, on one line. Where nothing in it takes focus, give `attributes={{ container: { tabindex: 0 } }}`, or not every browser scrolls it with the keyboard. */
+    /** The content, whose text stays on one line. Give a row that wraps, such as `Group`, `wrap="nowrap"`. Where nothing in it takes focus, give `attributes={{ container: { tabindex: 0 } }}`, or not every browser scrolls it with the keyboard. */
     children?: JSX.Element;
     /** How many pixels a press of a control scrolls, 200 unless given. */
     scrollAmount?: number;
-    /** The width of the controls and their fades: a step, a number of pixels or any CSS length. */
+    /** The width of the controls and their fades, `md` unless given: `xs` to `xl`, a number of pixels or any CSS length. */
     controlSize?: VariableProp<
       typeof scrollerVariables,
       "scroller-control-size",
@@ -181,6 +180,7 @@ export function Scroller(rawProps: ScrollerProps) {
   const { root, part } = createParts(scrollerVariables, styles, props, {
     keep: [
       "children",
+      "controlSize",
       "draggable",
       "endControlIcon",
       "endControlProps",
@@ -191,6 +191,7 @@ export function Scroller(rawProps: ScrollerProps) {
       "startControlProps",
       "withControls",
     ],
+    drawnByComponents: ["chevron"],
     variables: {
       "scroller-background-color": "edgeGradientColor",
       "scroller-control-size": () =>
@@ -204,15 +205,12 @@ export function Scroller(rawProps: ScrollerProps) {
   });
   const elements: { root?: HTMLDivElement; start?: HTMLButtonElement; end?: HTMLButtonElement } =
     {};
-  const [settled, setSettled] = createSignal<HTMLDivElement>();
-  onSettled(() => {
-    setSettled(() => elements.root);
-  });
-  const isRightToLeft = createMemo(() => {
-    const provided = dir() === "rtl";
-    const element = settled();
-    return element === undefined ? provided : getComputedStyle(element).direction === "rtl";
-  });
+  const [isRightToLeft, setRightToLeft] = createSignal(untrack(dir) === "rtl");
+  const measureDirection = () => {
+    if (elements.root === undefined) return;
+    setRightToLeft(getComputedStyle(elements.root).direction === "rtl");
+  };
+  createEffect(() => props.dir ?? dir(), measureDirection);
   const showsStart = () => props.showStartControl === true || scroller.canScrollStart();
   const showsEnd = () => props.showEndControl === true || scroller.canScrollEnd();
 
@@ -261,6 +259,7 @@ export function Scroller(rawProps: ScrollerProps) {
           given={props.startControlProps}
           icon={props.startControlIcon}
           part={part}
+          unstyled={props.unstyled}
           onElement={(element) => {
             elements.start = element;
           }}
@@ -286,6 +285,7 @@ export function Scroller(rawProps: ScrollerProps) {
           given={props.endControlProps}
           icon={props.endControlIcon}
           part={part}
+          unstyled={props.unstyled}
           onElement={(element) => {
             elements.end = element;
           }}

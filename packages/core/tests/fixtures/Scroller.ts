@@ -7,8 +7,15 @@ export const scrollerFixtures = {
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
+    containerInsideRoot: true,
+    drawnBy: { chevron: "AccordionChevron" },
     elementProps: { children: true, endControlIcon: true, startControlIcon: true },
-    props: { children: "Content" },
+    props: {
+      children: "Content",
+      controlSize: "xl",
+      endControlIcon: undefined,
+      startControlIcon: "<",
+    },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

@@ -10,11 +10,13 @@ import { files } from "#/tests/tree-pages.tsx";
 
 const {
   Accordion,
+  AlphaSlider,
   Cascader,
   Checkbox,
   Chip,
   Combobox,
   createCombobox,
+  HueSlider,
   Menu,
   Modal,
   Popover,
@@ -142,6 +144,23 @@ const menu = () => (
     </Menu.Dropdown>
   </Menu>
 );
+
+const hueSlider = () => {
+  const [value, setValue] = createSignal(180);
+  return <HueSlider aria-label="Hue" value={value()} onChange={(hue) => setValue(hue)} />;
+};
+
+const alphaSlider = () => {
+  const [value, setValue] = createSignal(0.5);
+  return (
+    <AlphaSlider
+      aria-label="Opacity"
+      color="red"
+      value={value()}
+      onChange={(alpha) => setValue(alpha)}
+    />
+  );
+};
 
 const radios = () => (
   <Radio.Group defaultValue="one" label="Way">
@@ -284,6 +303,8 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
       builtBy: ["packages/core/src/slider-thumb.tsx"],
       view: () => <Slider defaultValue={40} orientation="vertical" thumbLabel="Volume" />,
     },
+    HueSlider: { builtBy: ["packages/core/src/color-slider.tsx"], view: hueSlider },
+    AlphaSlider: { builtBy: ["packages/core/src/color-slider.tsx"], view: alphaSlider },
   },
   switch: {
     "Switch with a label": {

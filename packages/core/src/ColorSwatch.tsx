@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
+import { checkerboard } from "#/src/checkerboard.stylex.ts";
 import { colorSwatchVariables } from "#/src/ColorSwatch.variables.ts";
 import { isWritableValue } from "#/src/css-syntax.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
@@ -77,12 +78,12 @@ const styles = stylex.create({
   },
   alphaOverlay: {
     backgroundImage: {
-      default: "repeating-conic-gradient(#efefef 0% 25%, #f7f7f7 0% 50%)",
+      default: checkerboard.image,
       "@media (forced-colors: active)":
         "repeating-conic-gradient(color-mix(in srgb, Canvas 85%, CanvasText) 0% 25%, Canvas 0% 50%)",
     },
-    backgroundPosition: "50%",
-    backgroundSize: "1rem 1rem",
+    backgroundPosition: checkerboard.position,
+    backgroundSize: checkerboard.size,
     borderRadius: "var(--cs-radius)",
     forcedColorAdjust: "none",
     inset: 0,

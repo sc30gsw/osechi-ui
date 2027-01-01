@@ -91,7 +91,6 @@ const defaults = defaultsOf<RadioIndicatorProps>(radioIndicatorVariables)({
   variant: unlistedVariant,
 });
 
-/** The circle of a `Radio` with no input: it only shows a state, and assistive technology hears nothing of it. */
 const rootVariables = rootVariablesOf(radioIndicatorVariables, defaults, {
   variables: {
     "radio-indicator-icon-color": "iconColor",
@@ -105,6 +104,7 @@ const rootVariables = rootVariablesOf(radioIndicatorVariables, defaults, {
   } satisfies ColorOption,
 });
 
+/** The circle of a `Radio` with no input: it only shows a state, and assistive technology hears nothing of it. */
 export function RadioIndicator(rawProps: RadioIndicatorProps) {
   const props = withDefaults(defaults, rawProps);
   const card = useRadioCard();

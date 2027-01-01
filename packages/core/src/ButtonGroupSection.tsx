@@ -57,7 +57,7 @@ const rootVariables = rootVariablesOf(buttonGroupSectionVariables, defaults, {
   color: {
     variants: variantsOfButton,
     default: unlistedVariant,
-    paints: { "--section-bg": "background", "--section-color": "color" },
+    paints: { "--section-bg": "background", "--section-color": "color", "--section-bd": "line" },
     paintsWhenGiven: true,
   } satisfies ColorOption,
 });

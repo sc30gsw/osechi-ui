@@ -85,7 +85,11 @@ export function Group(rawProps: GroupProps) {
   const present = () => resolved.toArray().filter(rendersSomething);
   const childWidth = () => `calc((100% + ${drawnGap}) / ${present().length} - ${drawnGap})`;
   const { root } = createParts(groupVariables, styles, props, {
-    context: () => ({ childWidth: childWidth() }),
+    context: () => ({
+      get childWidth() {
+        return childWidth();
+      },
+    }),
     ...rootVariables,
     keep: ["children", "grow", "preventGrowOverflow", "wrap"],
     mod: () => ({ grow: props.grow ? "true" : undefined }),

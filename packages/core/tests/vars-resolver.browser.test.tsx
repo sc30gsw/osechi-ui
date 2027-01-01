@@ -39,7 +39,17 @@ const painted = Object.entries(library as Record<string, unknown>).flatMap(([nam
   return Object.values(root).some((value) => value.includes("-color-red-")) ? [name] : [];
 });
 
-const colors = [undefined, "red", "red.3", "gold", "#123456", "black", "brand", "monochrome"];
+const colors = [
+  undefined,
+  "red",
+  "red.3",
+  "gold",
+  "#123456",
+  "black",
+  "brand",
+  "monochrome",
+  "bright",
+];
 const variants = [
   undefined,
   "filled",
@@ -64,7 +74,10 @@ const themes = {
     autoContrast: false,
     white: "#fffdf5",
   },
+  "its own white": { white: "#ffe0e0", black: "#201000" },
 } as Record<string, Library.OsechiTheme>;
+
+const isALine = (value: string) => value.includes(" solid ");
 
 function inOneColorSpace(color: string, probe: HTMLElement): string {
   probe.style.backgroundColor = `color-mix(in oklab, ${color}, ${color})`;
@@ -125,7 +138,7 @@ test.each(painted.flatMap((component) => cases.map((given) => ({ component, ...g
       const resolved = part.varsResolver(theme, given[at] ?? {}, undefined)["root"] ?? {};
       expect(Object.values(resolved).filter((value) => internalProperty.test(value))).toEqual([]);
       return Object.entries(resolved).map(([property, value]) => {
-        const isLine = value.startsWith("0.0625rem solid");
+        const isLine = isALine(value);
         return {
           given: given[at],
           property,
@@ -138,5 +151,70 @@ test.each(painted.flatMap((component) => cases.map((given) => ({ component, ...g
     const different = shown.flat().filter(({ drawn, resolved }) => drawn !== resolved);
     expect(different.slice(0, 5)).toEqual([]);
     expect(shown.flat().length).toBeGreaterThan(given.length / 2);
+  },
+);
+
+const withAResolver = Object.entries(fixtures).filter(([name]) =>
+  Object.hasOwn(Object(Reflect.get(library, name)), "varsResolver"),
+);
+
+const isAColor = (value: string) => CSS.supports("color", value) || isALine(value);
+
+test.runIf("computedStyleMap" in document.body).each(withAResolver)(
+  "the varsResolver of %s leaves out no colour that its root writes: with the ones for red, a blue one is red",
+  (name, { props: needed }) => {
+    const part = (library as Record<string, unknown>)[name] as WithResolver;
+    const host = document.createElement("div");
+    document.body.append(host);
+    const inRed = (variant: string | undefined) =>
+      part.varsResolver({}, { color: "red", variant }, {})["root"];
+    const dispose = render(
+      () => (
+        <library.OsechiProvider>
+          {variants.map((variant) => (
+            <>
+              <div data-case>{createComponent(part, { ...needed, color: "red", variant })}</div>
+              <div data-case>
+                {createComponent(part, {
+                  ...needed,
+                  color: "#123456",
+                  variant,
+                  vars: () => ({ root: inRed(variant) }),
+                })}
+              </div>
+            </>
+          ))}
+        </library.OsechiProvider>
+      ),
+      host,
+    );
+    onTestFinished(() => {
+      dispose();
+      host.remove();
+    });
+
+    const colorsOf = (row: Element | undefined) => {
+      const root = row?.querySelector<HTMLElement>(`.osechi-${name}-root`);
+      if (root === null || root === undefined) throw new Error(`${name} drew no root`);
+      const computed = getComputedStyle(root);
+      return Object.fromEntries(
+        [...root.computedStyleMap().keys()].flatMap((property) => {
+          const value = computed.getPropertyValue(property);
+          return property.startsWith("--") && !/^--(?:osechi|sx-)/.test(property) && isAColor(value)
+            ? [[property, value]]
+            : [];
+        }),
+      );
+    };
+    const rows = [...host.querySelectorAll("[data-case]")];
+    for (const at of variants.keys()) {
+      const red = colorsOf(rows[at * 2]);
+      const repainted = colorsOf(rows[at * 2 + 1]);
+      const left = Object.entries(red).filter(([property, value]) => {
+        const isLine = isALine(value);
+        return shownIn(host, value, isLine) !== shownIn(host, repainted[property] ?? "", isLine);
+      });
+      expect(left, variants[at]).toEqual([]);
+    }
   },
 );

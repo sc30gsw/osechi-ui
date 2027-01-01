@@ -3,18 +3,22 @@ import type { ColorOption, FilledColorOption } from "#/src/colors.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { type Defaults, filledWith, type WithDefaults } from "#/src/defaults.ts";
 import type { ContextOf } from "#/src/part-props.ts";
-import { type Painted, paintValues } from "#/src/paint-values.ts";
-import { stylePropClassPrefix } from "#/src/style-prop-table.ts";
-import { resolveVariables, type VariableSource, givenValues } from "#/src/style-props.ts";
+import { isGiven } from "#/src/is-given.ts";
+import { type Painted, type Paints, paintValues } from "#/src/paint-values.ts";
+import { baseVariables, type VariableSource, givenValues } from "#/src/style-props.ts";
 import { shadeCountsOf } from "#/src/theme-palettes.ts";
 import type { CustomProperties } from "#/src/styles-api.ts";
 import type { Variables } from "#/src/variables.ts";
+
+type PaintedColor =
+  | (ColorOption & { readonly paints: Paints })
+  | Omit<FilledColorOption, "color" | "autoContrast">;
 
 type RootVariables<Rows, Props, Context> = {
   readonly variables: {
     readonly [Variable in keyof Rows & string]: VariableSource<Props, Context>;
   };
-  readonly color?: ColorOption | FilledColorOption;
+  readonly color?: PaintedColor;
 };
 
 export function rootVariablesOf<
@@ -32,12 +36,8 @@ export type VarsResolver<Props, Context = undefined, Part extends string = "root
   context: Context,
 ) => { readonly [Name in Part]: CustomProperties };
 
-const noRowLeftOut = () => false;
-
-const isNamed = (value: unknown) => value !== undefined && value !== null;
-
 function colorsOf(
-  option: ColorOption | FilledColorOption | undefined,
+  option: PaintedColor | undefined,
   props: Readonly<Record<string, unknown>>,
   given: Painted,
   theme: OsechiTheme,
@@ -56,8 +56,7 @@ function colorsOf(
     );
   }
   const painted: Painted = option.painted?.(props as never) ?? props;
-  if (option.paints === undefined) return {};
-  if (option.paintsWhenGiven === true && !isNamed(given.color) && !isNamed(given.variant)) {
+  if (option.paintsWhenGiven === true && !isGiven(given.color) && !isGiven(given.variant)) {
     return {};
   }
   const variant = option.variants.find((each) => each === painted.variant) ?? option.default;
@@ -78,15 +77,9 @@ export function varsResolverOf<
   return (theme, given, context) => {
     const props = filledWith(defaults, given);
     const values = givenValues(variables, props, theme, () => context);
-    const { properties } = resolveVariables(rows, values, undefined, noRowLeftOut, theme);
     const own: CustomProperties = {
       ...colorsOf(color, props, given as Painted, theme),
-      ...Object.fromEntries(
-        Object.keys(rows.rows).flatMap((name) => {
-          const value = properties[`--${stylePropClassPrefix}-${name}`];
-          return value === undefined ? [] : [[`--${name}`, value]];
-        }),
-      ),
+      ...baseVariables(rows, values, theme),
     };
     return { [part ?? "root"]: own } as { readonly [Name in Part]: CustomProperties };
   };

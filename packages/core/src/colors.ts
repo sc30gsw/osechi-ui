@@ -127,7 +127,7 @@ function classesOf(parsed: ParsedColor | undefined): Omit<Resolved, "mod"> {
   };
 }
 
-function withoutContrast(autoContrast: unknown, theme: OsechiTheme): boolean {
+export function withoutContrast(autoContrast: unknown, theme: OsechiTheme): boolean {
   return (autoContrast ?? theme.autoContrast) === false;
 }
 
@@ -187,7 +187,7 @@ function resolveFilled(
   };
 }
 
-export function resolveColorOption(
+function resolveColorOption(
   option: ColorOption | FilledColorOption,
   props: Readonly<Record<string, unknown>>,
   theme: OsechiTheme,

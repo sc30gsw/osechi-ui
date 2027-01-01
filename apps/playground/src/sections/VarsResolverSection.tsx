@@ -44,7 +44,7 @@ export function VarsResolverSection() {
             "font-size": "var(--button-fz)",
             "border-radius": "var(--button-radius)",
             border: "2px dashed var(--button-color)",
-            "background-color": "var(--button-bg)",
+            background: "var(--button-bg)",
             color: "var(--button-color)",
           }}
         >

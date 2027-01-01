@@ -132,7 +132,6 @@ const defaults = defaultsOf<CheckboxIndicatorProps>(checkboxIndicatorVariables)(
   variant: unlistedVariant,
 });
 
-/** The box of a `Checkbox` with no input: it only shows a state, and assistive technology hears nothing of it. */
 const rootVariables = rootVariablesOf(checkboxIndicatorVariables, defaults, {
   variables: {
     "checkbox-indicator-icon-color": "iconColor",
@@ -146,6 +145,7 @@ const rootVariables = rootVariablesOf(checkboxIndicatorVariables, defaults, {
   } satisfies ColorOption,
 });
 
+/** The box of a `Checkbox` with no input: it only shows a state, and assistive technology hears nothing of it. */
 export function CheckboxIndicator(rawProps: CheckboxIndicatorProps) {
   const props = withDefaults(defaults, rawProps);
   const card = useCheckboxCard();

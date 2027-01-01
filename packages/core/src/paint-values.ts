@@ -2,6 +2,7 @@ import {
   colorProperty,
   colorVariantTable,
   type ColorVariant,
+  type ParsedColor,
   parseColor,
   primaryName,
   type ColourToken,
@@ -18,8 +19,9 @@ import {
   paletteDeclarations,
   slotValue,
 } from "#/src/color-rules.ts";
-import type { ColorPropKey, OsechiGradient } from "#/src/colors.ts";
+import { type ColorPropKey, type OsechiGradient, withoutContrast } from "#/src/colors.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
+import { remOf } from "#/src/scale.ts";
 import { shadeCountsOf } from "#/src/theme-palettes.ts";
 
 const slots = {
@@ -41,12 +43,15 @@ export type Painted = Readonly<Partial<Record<ColorPropKey, unknown>>>;
 
 const readsAProperty = /var\((--osechic-[\w-]+)\)/g;
 
-function shadesOf({ color, autoContrast }: Painted, theme: OsechiTheme): readonly Declaration[] {
-  const parsed = parseColor(color, shadeCountsOf(theme));
+function shadesOf(
+  parsed: ParsedColor | undefined,
+  { color, autoContrast }: Painted,
+  theme: OsechiTheme,
+): readonly Declaration[] {
   const contrast: Declaration = [
     "--osechic-shade-contrast",
     getContrastColor({
-      color,
+      color: parsed === undefined ? undefined : color,
       theme,
       autoContrast: typeof autoContrast === "boolean" ? autoContrast : undefined,
     }),
@@ -63,7 +68,7 @@ function shadesOf({ color, autoContrast }: Painted, theme: OsechiTheme): readonl
     ...colorDeclarations(parsed.kind === "shade" ? parsed.palette : undefined),
     [slots.solid, parsed.value],
     [colorProperty, parsed.value],
-    contrast,
+    ...(withoutContrast(autoContrast, theme) ? [contrast] : []),
   ];
 }
 
@@ -75,16 +80,13 @@ export function paintValues(
   painted: Painted,
   theme: OsechiTheme,
 ): Readonly<Record<`--${string}`, string>> {
+  const parsed = parseColor(painted.color, shadeCountsOf(theme));
   const row =
     colorVariantTable[variant][
-      ["shade", "colour", "black or white"].includes(
-        parseColor(painted.color, shadeCountsOf(theme))?.kind ?? "",
-      )
-        ? "color"
-        : "palette"
+      parsed === undefined || parsed.kind === "palette" ? "palette" : "color"
     ];
   const declared = new Map<string, string>([
-    ...shadesOf(painted, theme),
+    ...shadesOf(parsed, painted, theme),
     ...Object.entries(row).map(([slot, value]): Declaration => [slot, slotValue(value)]),
   ]);
   const resolved = (value: string): string =>
@@ -94,7 +96,7 @@ export function paintValues(
     });
   const written = (paint: Paint): string => {
     if (paint === "transparent") return paint;
-    if (paint === "line") return `0.0625rem solid ${written("border")}`;
+    if (paint === "line") return `${remOf(1)} solid ${written("border")}`;
     if (paint === "accent") return written(accents[variant] ?? "background");
     if (paint === "background" && variant === "gradient") {
       return getGradient(painted.gradient as OsechiGradient | undefined, theme);

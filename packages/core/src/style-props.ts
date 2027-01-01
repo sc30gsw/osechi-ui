@@ -439,6 +439,24 @@ export function resolveVariables(
   return { ...declared, mod: {}, used };
 }
 
+export function baseVariables(
+  variables: Variables,
+  values: Readonly<Record<string, unknown>>,
+  theme: OsechiTheme,
+): Readonly<Record<`--${string}`, string>> {
+  return Object.fromEntries(
+    Object.entries(variables.rows).flatMap(([name, row]) => {
+      const value = values[name];
+      const [first] = keyedEntries(isVariableValue(value) ? value : undefined, []);
+      if (first === undefined) return [];
+      const [, written] = first;
+      const css = variableValue(row, written, theme);
+      const keyword = row.property === undefined ? undefined : cssWideKeywordOf(css);
+      return keyword === undefined ? [[`--${name}`, css]] : [];
+    }),
+  );
+}
+
 export function givenValues<Props, Context>(
   from: Readonly<Record<string, VariableSource<Props, Context>>>,
   props: Props,

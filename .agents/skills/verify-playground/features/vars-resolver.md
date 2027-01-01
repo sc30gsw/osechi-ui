@@ -1,6 +1,6 @@
 # Variables of a component
 
-`Button.varsResolver(theme, props, context)` gives the CSS variables that a `Button` with those props writes. An app puts them on an element of its own. Each component that has CSS variables of its own has the same function.
+`Button.varsResolver(theme, props, context)` gives the CSS variables that a `Button` with those props writes. An app puts them on an element of its own. Most components that have CSS variables of their own have the same function; `awaitsVarsResolver` in `packages/core/spec/shared.ts` names the ones that do not yet. The function fills an unset prop with the library's default, and not with the theme's `defaultProps`.
 
 ## Sub-features
 
@@ -21,4 +21,5 @@ Preconditions:
 ## Gotchas
 
 - `packages/core/tests/vars-resolver.test.ts` holds each function to the variables its component writes.
+- With `variant="gradient"` the background variable holds the gradient itself, so an app reads it in `background` and not in `background-color`.
 - `packages/core/tests/vars-resolver.browser.test.tsx` holds the colours that each function gives to the colours that its component paints, in two themes and both schemes.

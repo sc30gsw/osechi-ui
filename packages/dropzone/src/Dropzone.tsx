@@ -122,8 +122,6 @@ const defaults = defaultsOf<DropzoneProps>(dropzoneVariables)({
   useFsAccessApi: false,
 });
 
-const paint = { variants: ["filled", "light"], default: "light" } as const;
-
 const rootVariables = rootVariablesOf(dropzoneVariables, defaults, {
   variables: { "dropzone-radius": "radius" },
 });
@@ -151,7 +149,8 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
   const { root, part } = createParts(dropzoneVariables, styles, props, {
     ...rootVariables,
     color: {
-      ...paint,
+      variants: ["filled", "light"],
+      default: "light",
       painted: () =>
         shown() === "reject"
           ? { color: props.rejectColor, variant: props.variant }
@@ -260,13 +259,7 @@ Dropzone.classes = {
   progressWrapper: stableClass("Dropzone", "progressWrapper"),
   progress: stableClass("Dropzone", "progress"),
 };
-Dropzone.varsResolver = varsResolverOf(dropzoneVariables, defaults, {
-  ...rootVariables,
-  color: {
-    ...paint,
-    painted: ({ acceptColor, variant }: DropzoneProps) => ({ color: acceptColor, variant }),
-  },
-});
+Dropzone.varsResolver = varsResolverOf(dropzoneVariables, defaults, rootVariables);
 Dropzone.extend = extend<DropzoneProps>;
 Dropzone.withProps = withProps(Dropzone);
 

@@ -51,3 +51,37 @@ test.each(
     }
   },
 );
+
+const withAResolver = builtComponents.filter((name) => resolverOf(name) !== undefined);
+
+test.each(withAResolver)(
+  "%s.varsResolver reads neither the children nor the label it is given",
+  (name) => {
+    const read: string[] = [];
+    const props = {
+      get children() {
+        read.push("children");
+        return "Beans";
+      },
+      get label() {
+        read.push("label");
+        return "Beans";
+      },
+    };
+
+    const parts = resolverOf(name)?.({}, props, {});
+
+    expect(parts).toBeDefined();
+    expect(read).toEqual([]);
+  },
+);
+
+test("a theme with breakpoints of its own keeps the variables of a prop that takes them", () => {
+  const resolve = resolverOf("Grid");
+  const props = { gap: "md", align: "center" };
+
+  expect(resolve?.({ breakpoints: { sm: "30em" } }, props, undefined)).toEqual(
+    resolve?.({}, props, undefined),
+  );
+  expect(resolve?.({}, props, undefined)["root"]).toHaveProperty("--grid-gap");
+});

@@ -83,7 +83,11 @@ export function FloatingIndicator(rawProps: FloatingIndicatorProps) {
       untrack(() => (call === "start" ? props.onTransitionStart : props.onTransitionEnd))?.(),
   });
   const { root } = createParts(floatingIndicatorVariables, styles, props, {
-    context: () => ({ shouldReduceMotion: indicator.reducedMotion() }),
+    context: () => ({
+      get shouldReduceMotion() {
+        return indicator.reducedMotion();
+      },
+    }),
     variables: {
       "transition-duration": (given) =>
         env() === "test" ? "0ms" : rootVariables.variables["transition-duration"](given),

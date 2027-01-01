@@ -36,7 +36,7 @@ const picked = (canvas: Canvas) =>
 
 export const Configurator: Story = configuratorOf(meta);
 
-export const Default: Story = {
+export const Default = {
   args: {
     type: "default",
     size: "sm",
@@ -53,26 +53,26 @@ export const Default: Story = {
     await userEvent.click(week(canvas, 12));
     await expect(picked(canvas)).toEqual(["12"]);
   },
-};
+} satisfies Story;
 
-export const Deselects: Story = {
+export const Deselects = {
   args: { allowDeselect: true, defaultValue: "2026-03-12" },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(week(canvas, 11));
     await expect(picked(canvas)).toEqual([]);
   },
-};
+} satisfies Story;
 
-export const SeveralWeeks: Story = {
+export const SeveralWeeks = {
   args: { type: "multiple", defaultValue: ["2026-03-10"] },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(week(canvas, 13));
     await userEvent.click(week(canvas, 12));
     await expect(picked(canvas)).toEqual(["11", "12", "13"]);
   },
-};
+} satisfies Story;
 
-export const RangeOfWeeks: Story = {
+export const RangeOfWeeks = {
   args: { type: "range", numberOfColumns: 2 },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "4 March 2026" }));
@@ -83,9 +83,9 @@ export const RangeOfWeeks: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "18 March 2026" }));
     await expect(picked(canvas)).toEqual(["10", "12"]);
   },
-};
+} satisfies Story;
 
-export const RangeOfOneWeek: Story = {
+export const RangeOfOneWeek = {
   args: { type: "range", allowSingleDateInRange: true, defaultValue: ["2026-03-12", null] },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(week(canvas, 11));
@@ -93,18 +93,18 @@ export const RangeOfOneWeek: Story = {
       "data-last-in-range",
     );
   },
-};
+} satisfies Story;
 
-export const FromSunday: Story = {
+export const FromSunday = {
   args: { firstDayOfWeek: 0, defaultValue: "2026-03-15" },
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("button", { name: "12, 15 March 2026 – 21 March 2026", pressed: true }),
     ).toBeVisible();
   },
-};
+} satisfies Story;
 
-export const Presets: Story = {
+export const Presets = {
   args: {
     presets: [
       { value: "2026-03-14", label: "This week" },
@@ -117,7 +117,7 @@ export const Presets: Story = {
     await expect(canvas.getByRole("button", { name: "April 2026" })).toBeVisible();
     await expect(picked(canvas)).toEqual(["16"]);
   },
-};
+} satisfies Story;
 
 export const HeldByTheApp: Story = {
   render: (args) => {
@@ -136,7 +136,7 @@ export const HeldByTheApp: Story = {
   },
 };
 
-export const WeeksThatAreOff: Story = {
+export const WeeksThatAreOff = {
   args: {
     minDate: "2026-03-04",
     maxDate: "2026-03-29",
@@ -150,22 +150,22 @@ export const WeeksThatAreOff: Story = {
     await userEvent.keyboard("{ArrowDown}");
     await expect(week(canvas, 13)).toHaveFocus();
   },
-};
+} satisfies Story;
 
-export const Large: Story = {
+export const Large = {
   args: { size: "lg", defaultValue: "2026-03-14" },
   play: async ({ canvas }) => {
     await expect(week(canvas, 11)).toHaveStyle({ height: "48px" });
   },
-};
+} satisfies Story;
 
-export const RangeNotOfOne: Story = {
+export const RangeNotOfOne = {
   args: { type: "range", allowSingleDateInRange: false, defaultValue: ["2026-03-12", null] },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(week(canvas, 11));
     await expect(picked(canvas)).toEqual([]);
   },
-};
+} satisfies Story;
 
 export const ControlledFromOutside: Story = {
   args: { defaultDate: undefined },

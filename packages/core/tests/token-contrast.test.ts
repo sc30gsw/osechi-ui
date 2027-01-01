@@ -17,6 +17,7 @@ import {
   variantAttribute,
 } from "#/src/color-table.ts";
 import { stableClass, stableClassPrefix } from "#/src/stable-class.ts";
+import { componentDrawnIn } from "../../../tests/support/drawing-modules.ts";
 import { typographyStyles } from "#/src/typography-look.ts";
 import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import { colorContrastRule, partContrasts } from "../../../tests/support/contrast-exceptions.ts";
@@ -29,6 +30,7 @@ import {
   rootOf,
   variantPart,
 } from "../../../tests/support/contrast-parts.ts";
+import { colorContrastRuleOf } from "../../../tests/support/contrast-rule.ts";
 import { ruleReadFromDisk } from "../../../tests/support/contrast-rule-on-disk.ts";
 import {
   contrastOn,
@@ -87,6 +89,9 @@ const drawsAnIconAlone = (component: string, name: string, condition: string) =>
   ((component === "CloseButton" &&
     condition.startsWith('[data-variant="subtle"]') &&
     !condition.includes(":has(> :nth-child(2))")) ||
+    (component === "InputClearButton" &&
+      condition.startsWith("[data-default-look]") &&
+      !condition.includes(":has(> :nth-child(2))")) ||
     (component === "PaginationDots" && condition === ":has(> [data-dots])"));
 
 const repositoryRoot = join(import.meta.dirname, "../../..");
@@ -470,7 +475,7 @@ function colourWrittenIn(value: ts.Expression): ts.Expression | undefined {
   if (!value.head.text.startsWith("color-mix(")) return undefined;
   const [share, rest] = value.templateSpans;
   return share !== undefined &&
-    /^ (?:var\(--[\w-]+, 0%\)|calc\(var\(--[\w-]+, 0%\) \/ \d+\)), $/.test(share.literal.text) &&
+    /^ (?:var\(--[\w-]+, 0%\)|calc\(var\(--[\w-]+, 0%\) [*/] \d+\)), $/.test(share.literal.text) &&
     rest?.literal.text === ")"
     ? rest?.expression
     : undefined;
@@ -496,8 +501,28 @@ const shadeReads: ReadonlyMap<string, Shade> = new Map(
   ),
 );
 
+const lookSetByTheRootOf = Object.entries({ "stepper-look.stylex.ts": "Stepper" }).map(
+  ([look, component]) => ({
+    look: join(repositoryRoot, sourceDirectory, look),
+    root: stylexBlocks(parse(join(repositoryRoot, sourceDirectory, `${component}.tsx`))).find(
+      ({ name }) => name === "root",
+    ),
+  }),
+);
+
+function shadeThroughALook(value: ts.Expression): Shade | undefined {
+  for (const { look, root } of lookSetByTheRootOf) {
+    const inherited = constantReadBy(value, look);
+    if (inherited === undefined) continue;
+    const given = root?.properties.get(inherited)?.get("default");
+    return given === undefined ? shadeReads.get(`var(${inherited})`) : shadeReferencedBy(given);
+  }
+  return undefined;
+}
+
 function shadeReferencedBy(value: ts.Expression | undefined): Shade | undefined {
-  return value && ts.isStringLiteral(value) ? shadeReads.get(value.text) : undefined;
+  if (value === undefined) return undefined;
+  return ts.isStringLiteral(value) ? shadeReads.get(value.text) : shadeThroughALook(value);
 }
 
 function isInherit(value: ts.Expression | undefined): boolean {
@@ -781,7 +806,7 @@ function pairingsIn(
   file: string,
   source: ts.SourceFile = parse(join(repositoryRoot, file)),
 ): Pairing[] {
-  const component = basename(file, ".tsx");
+  const component = componentDrawnIn(basename(file, ".tsx"));
   const blocks = stylexBlocks(source);
   const taken = variantsTakenIn(source);
   const ownRoot = blocks.find(({ name }) => name === "root");
@@ -1201,6 +1226,22 @@ test("a part's own background under a condition wins over the root's under anoth
 
 test("the end-to-end tests, which read the exceptions files from the disk, give axe the rule that every other test gives it", () => {
   expect(ruleReadFromDisk).toEqual(colorContrastRule);
+});
+
+test("axe compares an element with the exceptions of a class only when the element has that class", () => {
+  const exceptions = (
+    ["[data-dark] .a[data-x]", ".b > .a:not(.c .d)", "cite", ".b.c"] as const
+  ).map((drawnIn) => ({
+    foreground: "red",
+    background: "white",
+    scheme: "light" as const,
+    kind: "text" as const,
+    drawnIn,
+  }));
+
+  expect(colorContrastRuleOf([{ exceptions, labels: ["l", "m"] }]).selector).toBe(
+    "*:not(:is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)), :is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)) :is(.l, .m))",
+  );
 });
 
 test("an exceptions file excuses only what its own component or a part of it draws, and only the file of the palettes excuses a whole variant", () => {

@@ -1,4 +1,5 @@
 import type { LibraryExports } from "../../../../scripts/library-exports.ts";
+import { twoSelected } from "#/tests/two-selected.ts";
 import type { FixtureOf } from "#/tests/fixtures.ts";
 
 const columns = [
@@ -6,6 +7,14 @@ const columns = [
   { id: "__rowNumber__" },
   { id: "name", accessorKey: "name", header: "Name", enableSorting: true },
 ] as never;
+
+const aMember = {
+  booleanAttribute: "hidden",
+  takesDisplay: true,
+  polymorphic: false,
+  carrier: "DataGrid",
+  carrierProps: { store: twoSelected },
+} as const;
 
 export const dataGridFixtures = {
   DataGrid: {
@@ -18,10 +27,45 @@ export const dataGridFixtures = {
       "selectionCheckbox",
       "resizeHandle",
       "resizeGuide",
+      "toolbar",
+      "globalFilter",
+      "rowCount",
+      "selectionBar",
+      "selectionBarCount",
+      "selectionBarClose",
+      "clearSelection",
     ],
     drawnBy: { selectionControl: { component: "Checkbox", part: "input" } },
-    elementProps: { emptyState: true },
-    props: { data: [], columns, emptyState: "Nobody", tableLayout: "auto", withScrollArea: false },
+    elementProps: { children: true, emptyState: true },
+    props: {
+      data: [],
+      columns,
+      children: "Content",
+      emptyState: "Nobody",
+      tableLayout: "auto",
+      withScrollArea: false,
+    },
+  },
+  DataGridClearSelection: {
+    ...aMember,
+    tag: "button",
+    elementProps: { children: true },
+    props: { children: "Content" },
+  },
+  DataGridGlobalFilter: { ...aMember, tag: "div", elementProps: {}, props: {} },
+  DataGridRowCount: { ...aMember, tag: "span", elementProps: {}, props: {} },
+  DataGridSelectionBar: {
+    ...aMember,
+    tag: "div",
+    elementProps: { children: true },
+    props: { children: "Content" },
+    drawnBy: { selectionBarClose: "CloseButton" },
+  },
+  DataGridToolbar: {
+    ...aMember,
+    tag: "div",
+    elementProps: { children: true },
+    props: { children: "Content" },
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };
 

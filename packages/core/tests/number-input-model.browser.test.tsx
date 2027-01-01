@@ -112,7 +112,7 @@ for (const start of graph.initial) {
       using field = modelledField(start.vars);
       const taken: string[] = [];
       await takeEveryStepAfterReset(graph, start, {
-        resets: owner === "refusingApp" ? [] : ["told", "asked", "reached"],
+        resets: owner === "refusingApp" ? [] : ["told", "asked"],
         take: async (edge) => {
           const after = varsOf(graph, edge.to);
           taken.push(edge.label);

@@ -476,7 +476,7 @@ const stylePropGroups: readonly (readonly [
       ["lh", "21px", ["line-height"], "21px"],
       ["fs", "italic", ["font-style"], "italic"],
       ["tt", "uppercase", ["text-transform"], "uppercase"],
-      ["td", "underline", ["text-decoration-line"], "underline"],
+      ["td", "line-through", ["text-decoration-line"], "line-through"],
     ],
   ],
   [

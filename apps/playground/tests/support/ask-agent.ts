@@ -20,6 +20,24 @@ export function asksToCheck(page: Page, label: string, checked: boolean) {
   return acts(page, label, "setChecked", [checked]);
 }
 
+export function answerTo(page: Page, label: string, value: string) {
+  return page.evaluate(
+    async ([module, ref, asked]) => {
+      const { createAgent }: { createAgent: typeof CreateAgent } = await import(module);
+      const agent = await createAgent();
+      const { ok, values } = await agent.act({
+        steps: [{ ref, action: "setValue", args: [asked] }],
+      });
+      const errors = agent
+        .snapshot()
+        .filter((entry) => entry.label === ref && entry.offPage !== true)
+        .flatMap((entry) => entry.errors ?? []);
+      return { ok, told: Object.values(values), errors };
+    },
+    [headless, label, value] as const,
+  );
+}
+
 function acts(
   page: Page,
   label: string,

@@ -11,6 +11,7 @@ A user types in a text input that has the library's look, sees the error line on
 - `input-disabled` makes a disabled input look disabled and refuse typing.
 - `input-scripts-off` keeps the library's background with scripts off.
 - `input-agent` lets an agent of UI SDK fill the input it finds by its label, and not a disabled one.
+- `input-agent-error` tells an agent of UI SDK why the app refuses a value, until it gives one the app takes.
 
 ## How to get to it (user POV)
 
@@ -32,6 +33,7 @@ Preconditions:
 - **Disabled.** Try to type into the disabled input. `apps/playground/tests/text-input.e2e.ts` drives "looks disabled and cannot be typed in when disabled".
 - **Scripts off.** `apps/playground/tests/text-input.test.ts` drives "a text input has the library's background with scripts turned off". It stays in Vitest, because e2e's `web()` takes no `javaScriptEnabled`.
 - **Agent.** On the development page, whose sections `AgentFields` holds, ask an agent to fill `Email`, then `Disabled input`. `apps/playground/tests/dev/agent-text-inputs.e2e.ts` drives "fills the text input it finds by its label, and cannot fill the disabled one".
+- **Agent's error.** On the same page, ask an agent to fill `Team name` with two letters, with two others, then with a longer name. `apps/playground/tests/dev/agent-errors.e2e.ts` drives "is told why the app refuses each name, until it gives one the app takes".
 
 ## Gotchas
 

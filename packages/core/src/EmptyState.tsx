@@ -25,6 +25,8 @@ import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
+type EmptyStateSize = "xs" | "sm" | "md" | "lg" | "xl" | (string & {});
+
 const xs = '[data-size="xs"]';
 const sm = '[data-size="sm"]';
 const lg = '[data-size="lg"]';
@@ -95,7 +97,7 @@ export type EmptyStateProps = ElementProps<
   typeof styles,
   {
     /** The size of the icon, the gaps, and the text of the title and the description. An icon sized in `em` follows it. `md` unless given. Any other value looks like `md`. */
-    size?: "xs" | "sm" | "md" | "lg" | "xl" | (string & {});
+    size?: EmptyStateSize;
     /** `center` stacks everything in the middle. `left` and `right` put the icon on that side, with the text beside it, and swap sides in a right-to-left page. */
     align?: "left" | "center" | "right";
     /** Paints a round background in `color` behind the icon. Without it the icon is grey. */

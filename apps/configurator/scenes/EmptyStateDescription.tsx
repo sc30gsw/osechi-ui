@@ -4,7 +4,7 @@ export function Demo(props: EmptyStateDescriptionProps) {
   return (
     <EmptyState w="100%">
       <EmptyState.Title>No orders</EmptyState.Title>
-      <EmptyState.Description {...props} />
+      <EmptyState.Description {...props}>Your orders appear here.</EmptyState.Description>
     </EmptyState>
   );
 }

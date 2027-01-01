@@ -7,6 +7,7 @@ The components of Osechi UI, a component library for Solid 2.0. The components a
 The package exports each component below with its props type, such as `AccordionProps`. Each member a component carries, such as `Accordion.Item`, is exported under its own name too, such as `AccordionItem`.
 
 - `Accordion`, with `AccordionProps`, carries `Accordion.Item`, `Accordion.Control`, `Accordion.Panel`, `Accordion.Chevron`
+- `ActionBar`, with `ActionBarProps`, carries `ActionBar.Divider`, `ActionBar.CloseButton`
 - `Affix`, with `AffixProps`
 - `Alert`, with `AlertProps`
 - `AspectRatio`, with `AspectRatioProps`

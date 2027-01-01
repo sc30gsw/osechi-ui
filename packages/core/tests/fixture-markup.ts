@@ -98,6 +98,10 @@ export function render(name: string, props: ConsumerProps = {}): string {
   return html;
 }
 
+export function renderWithItsSurroundings(name: string, props: ConsumerProps = {}): string {
+  return renderBuilt(name, { ...fixturePropsOf(name), ...props });
+}
+
 export function propsThatShow(name: string, prop: string): Readonly<Record<string, unknown>> {
   const shownWith: object = fixtures[name as keyof typeof fixtures]?.shownWith ?? {};
   return { ...Object(new Map(Object.entries(shownWith)).get(prop)) };

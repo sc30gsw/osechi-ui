@@ -1,0 +1,169 @@
+import { describe } from "@e2e-dev/web";
+import { expect } from "e2e";
+import { caption, focusOn } from "#/tests/support/captions.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
+
+const component = "ActionBar";
+const test = base.extend(showsOnly("../src/sections/ActionBarSection.tsx"));
+
+type Page = ReturnType<typeof playwrightPage>;
+
+const partsOf = (page: Page) => {
+  const section = inSection(page, "action-bar");
+  const portal = inSection(page, "action-bar-portal");
+  const bar = portal.getByTestId("orders-bar");
+  return {
+    section,
+    drafts: section.getByRole("group", { name: "Chosen drafts", exact: true }),
+    bar,
+    toggle: (name: string) => section.getByRole("button", { name, exact: true }).click(),
+    choose: (order: string) => section.getByRole("checkbox", { name: order, exact: true }).click(),
+    chosen: () => section.getByRole("checkbox", { checked: true }).count(),
+    said: () => portal.getByRole("status").textContent(),
+    note: bar.getByRole("textbox", { name: "Note", exact: true }),
+    clear: bar.getByRole("button", { name: "Clear the choice", exact: true }),
+    remove: bar.getByRole("button", { name: "Delete", exact: true }),
+    gaps: () =>
+      bar.evaluate((root) => {
+        const { left, right, bottom } = root.getBoundingClientRect();
+        const { clientWidth, clientHeight } = document.documentElement;
+        return {
+          left: Math.round(left),
+          right: Math.round(clientWidth - right),
+          bottom: Math.round(clientHeight - bottom),
+        };
+      }),
+  };
+};
+
+describe("the bar of the chosen orders", () => {
+  test("comes in at the first choice, tells the number, and its close button clears the choice", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "action-bar", component);
+    const { bar, choose, chosen, said, clear, gaps } = partsOf(playwrightPage(hydrated));
+
+    await caption(browser, component, "選ぶ前：バーは出ていない。");
+    expect(await bar.count()).toBe(0);
+    expect(await said()).toBe("");
+
+    await choose("Tea");
+    await bar.waitFor();
+    await caption(browser, component, "選んだ後：下の中央にバーが出た。");
+    expect(await said()).toBe("1 chosen");
+    await expect.poll(async () => (await gaps()).bottom).toBe(30);
+    const { left, right } = await gaps();
+    expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
+
+    await choose("Rice");
+    await expect.poll(said).toBe("2 chosen");
+    await caption(browser, component, "もう一つ選んだ後：バーの数が 2 になった。");
+
+    await clear.click();
+    await expect.poll(() => bar.count()).toBe(0);
+    await caption(browser, component, "閉じるボタンを押した後：バーが消え、選択も外れた。");
+    expect(await chosen()).toBe(0);
+    expect(await said()).toBe("");
+  });
+
+  test("closes on Escape only with that setting, and leaves the key to an open dialog", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "action-bar", component);
+    const page = playwrightPage(hydrated);
+    const { bar, choose, toggle, remove } = partsOf(page);
+    const dialog = inSection(page, "action-bar-question").getByRole("dialog", {
+      name: "Delete the orders?",
+      exact: true,
+    });
+
+    await choose("Tea");
+    await bar.waitFor();
+    await caption(browser, component, "Escape を押す前：設定はオフで、バーが出ている。");
+    await page.keyboard.press("Escape");
+    await caption(browser, component, "Escape を押した後：バーは残っている。");
+    expect(await bar.isVisible()).toBe(true);
+
+    await toggle("Close on Escape");
+    await remove.click();
+    await dialog.waitFor();
+    await caption(browser, component, "設定をオンにして確認を開いた。Escape を押す前。");
+    await page.keyboard.press("Escape");
+    await expect.poll(() => dialog.isVisible()).toBe(false);
+    await caption(browser, component, "Escape を押した後：確認だけが閉じ、バーは残っている。");
+    expect(await bar.isVisible()).toBe(true);
+
+    await page.keyboard.press("Escape");
+    await expect.poll(() => bar.count()).toBe(0);
+    await caption(browser, component, "もう一度 Escape を押した後：バーも閉じた。");
+  });
+
+  test("goes to the left, takes a line around it, slides up, and keeps its note while it is closed", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "action-bar", component);
+    const { bar, choose, toggle, gaps, note, clear } = partsOf(playwrightPage(hydrated));
+    const border = () => bar.evaluate((root) => getComputedStyle(root).borderTopWidth);
+
+    await choose("Tea");
+    await bar.waitFor();
+    await caption(browser, component, "At the left を押す前：バーは中央にある。");
+    await toggle("At the left");
+    await expect.poll(gaps).toMatchObject({ bottom: 20, left: 20 });
+    await caption(browser, component, "押した後：バーが左下へ移った。");
+
+    expect(await border()).toBe("0px");
+    await toggle("With a line around");
+    await expect.poll(border).toBe("1px");
+    await caption(browser, component, "With a line around を押した後：バーに枠線が出た。");
+
+    await toggle("Slide up");
+    await note.fill("Call first");
+    await clear.click();
+    await expect.poll(() => bar.count()).toBe(0);
+    await choose("Tea");
+    await bar.waitFor();
+    await caption(browser, component, "閉じて開き直した後：書いたメモは消えた。");
+    expect(await note.inputValue()).toBe("");
+
+    await toggle("Keep the note");
+    await note.fill("Call first");
+    await clear.click();
+    await expect.poll(() => bar.isVisible()).toBe(false);
+    expect(await bar.count()).toBe(1);
+    await choose("Tea");
+    await bar.waitFor();
+    await caption(browser, component, "Keep the note をオンにして開き直した後：メモが残っている。");
+    expect(await note.inputValue()).toBe("Call first");
+  });
+
+  test("one placed in a card closes, unless its button is held, and comes back with the next choice", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "action-bar", component);
+    const { drafts, toggle, section } = partsOf(playwrightPage(hydrated));
+    const close = drafts.getByRole("button", { name: "Close", exact: true });
+    const again = section.getByRole("button", { name: "Choose the drafts again", exact: true });
+
+    await drafts.scrollIntoViewIfNeeded();
+    await toggle("Hold the drafts");
+    await expect.poll(() => close.isDisabled()).toBe(true);
+    await caption(browser, component, "Hold the drafts を押した後：閉じるボタンは押せない。");
+    await toggle("Hold the drafts");
+    await expect.poll(() => close.isDisabled()).toBe(false);
+    await caption(browser, component, "もう一度押した後：閉じるボタンを押せる。");
+    await close.click();
+    await expect.poll(() => drafts.count()).toBe(0);
+    await caption(browser, component, "閉じるボタンを押した後：カードのバーが消えた。");
+    await again.click();
+    await drafts.waitFor();
+    await caption(browser, component, "選び直した後：カードの下にバーが戻った。");
+  });
+});

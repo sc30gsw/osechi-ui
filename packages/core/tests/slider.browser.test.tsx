@@ -1,6 +1,6 @@
 import { type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { afterAll, afterEach, beforeAll, expect, test } from "vite-plus/test";
+import { afterAll, afterEach, beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { commands, userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
@@ -291,7 +291,7 @@ test("the label shows on hover and on focus, and leaves again", async () => {
 
 test("the thumb of a thin slider glows under the mouse, more during a drag, and not while it is switched off", async () => {
   await commands.emulateReducedMotion(true);
-  cleanups.push(() => void commands.emulateReducedMotion(false));
+  onTestFinished(() => commands.emulateReducedMotion(false));
   const [isOff, setIsOff] = createSignal(false);
   const [isFieldsetOff, setIsFieldsetOff] = createSignal(false);
   const { press, release, thumb } = mounted(() => (

@@ -173,7 +173,7 @@ describe("the range slider on a freshly hydrated page", () => {
     await focusOn(browser, rangeSliderSectionId, component);
     const { middleOf, mouse, pairOf, thumb, toggle } = partsOf(playwrightPage(hydrated));
     const prices = pairOf(cheapest, dearest);
-    const look = { image: "thin", parts: [thumb(cheapest), thumb(dearest)] };
+    const look = { image: "thin-pair", parts: [thumb(cheapest), thumb(dearest)] };
 
     await caption(
       browser,

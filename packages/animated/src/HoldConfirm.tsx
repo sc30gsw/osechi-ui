@@ -126,8 +126,8 @@ export type HoldConfirmProps = ElementProps<
     onConfirm: () => unknown;
     /** How long the button must be held, in milliseconds. */
     holdDuration?: number;
-    /** Tells how to confirm. It describes the button to assistive technology, and takes the place of the label for 3 seconds after a short press. Keep it short: the longest text sets the width of the button. */
-    hint: string;
+    /** Tells how to confirm. It describes the button to assistive technology, and takes the place of the label for 3 seconds after a short press. Give it text, which is what is read, and keep it short: the widest message sets the width of the button. */
+    hint: JSX.Element;
     /** Shown beside a loader while the action runs, and read out. Without it only the loader shows. */
     pendingLabel?: JSX.Element;
     /** Shown beside a tick once the action is done, and read out. Without it only the tick shows. */

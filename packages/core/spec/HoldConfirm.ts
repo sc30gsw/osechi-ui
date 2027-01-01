@@ -1,6 +1,6 @@
 import { expect, vi } from "vite-plus/test";
 import { handedOnEntriesOf } from "#/spec/button-members.ts";
-import { atRest, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, fixture, inTheBrowser, unbuilt } from "#/spec/fixtures.ts";
 import type {
   FunctionEntry,
   FunctionSpec,
@@ -301,6 +301,25 @@ const pressEntries: HoldConfirmEntry[] = [
         await press();
         await pass(600);
         expect([shownText(rendered.root), spoken()]).toEqual(["Not deleted", "Not deleted"]);
+      });
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.hint.element",
+    says: "hint takes an element, whose text describes the button and is read out after a short press",
+    about: "prop hint",
+    fixture: button({
+      hint: inTheBrowser(() => Object.assign(document.createElement("em"), { textContent: hint })),
+    }),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      expect(descriptionOf(root)).toBe(hint);
+      await handed(rendered, {}, async ({ pass, press }) => {
+        await press();
+        expect(root.querySelector("[data-shown] em")?.textContent).toBe(hint);
+        await pass(200);
+        expect(spoken()).toContain(hint);
       });
     },
     status: "holds",

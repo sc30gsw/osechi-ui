@@ -36,7 +36,7 @@ const styles = stylex.create({
       default: "var(--popover-scroll-area-padding)",
       "[data-bar-at-start]": "0px",
     },
-    marginInlineEnd: { default: `calc(${gutterWidth} * -1)`, "[data-bar-at-start]": null },
+    marginInlineEnd: { default: `calc(${gutterWidth} * -1)`, "[data-bar-at-start]": "0px" },
     marginInlineStart: { default: null, "[data-bar-at-start]": `calc(${gutterWidth} * -1)` },
   },
   content: {

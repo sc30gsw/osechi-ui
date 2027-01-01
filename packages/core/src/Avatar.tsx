@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { createMemo, createSignal, onSettled, Show, untrack, useContext } from "solid-js";
+import { createMemo, createSignal, onSettled, Show, useContext } from "solid-js";
 import { paintedAvatar, variantsOfAvatar } from "#/src/avatar-colors.ts";
 import { AvatarGroupContext } from "#/src/avatar-group-context.ts";
 import { AvatarPlaceholder } from "#/src/avatar-placeholder.tsx";
@@ -187,10 +187,7 @@ export function Avatar(rawProps: AvatarProps) {
       >
         <img
           {...picture}
-          ref={[
-            (element: HTMLImageElement) => (image = element),
-            untrack(() => props.imageProps?.ref) ?? [],
-          ]}
+          ref={(element) => (image = element)}
           src={src() ?? undefined}
           onError={(event: Event) => {
             const isOfAReplacedPicture = event.currentTarget !== image;

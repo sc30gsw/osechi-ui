@@ -207,6 +207,89 @@ const entries: readonly Entry[] = [
       expect(areOpen(rendered), "the app opens Cem").toEqual([true, false]);
     },
   }),
+  entry({
+    id: "SwipeActions.row.value-with-opened",
+    says: "a row is open when it takes the name that opened gets at the same time",
+    about: "prop value",
+    fixture: inbox({ opened: opensOn("Ann") }),
+    assert: async (rendered) => {
+      rendered.update({ opened: opensOn("Cem") });
+      rendered.update({ value: "Cem" }, 1);
+      await vi.waitFor(() => expect(areOpen(rendered)).toEqual([true, false]));
+    },
+  }),
+  entry({
+    id: "SwipeActions.row.value-of-objects",
+    says: "a row may take a name that every object has, such as constructor",
+    about: "prop value",
+    fixture: inbox({}, { SwipeActionsRow: { value: "constructor" } }),
+    assert: (rendered) => {
+      expect(movedBy(rendered)).toBe(0);
+    },
+  }),
+  entry({
+    id: "SwipeActions.list.hidden-at-first",
+    says: "a list that is hidden at first shows its open row when it appears",
+    about: "prop opened",
+    fixture: inbox({ opened: opensOn("Ann"), display: "none" }),
+    assert: async (rendered) => {
+      rendered.update({ display: undefined });
+      await vi.waitFor(() => expect(areOpen(rendered)).toEqual([true, false]));
+    },
+  }),
+  entry({
+    id: "SwipeActions.action.label-change",
+    says: "an open row follows the width of its actions",
+    about: "prop label",
+    fixture: inbox({ defaultOpened: opensOn("Ann") }),
+    assert: async (rendered) => {
+      const actions = nth(rendered, "SwipeActionsActions", 0);
+      const before = actions.offsetWidth;
+      rendered.update({ label: "Mute this conversation" }, 5);
+      expect(actions.offsetWidth).toBeGreaterThan(before);
+      await vi.waitFor(() => expect(movedBy(rendered)).toBe(-actions.offsetWidth));
+    },
+  }),
+  entry({
+    id: "SwipeActions.pull.second-finger",
+    says: "a second finger on another row changes nothing for the row that is pulled",
+    about: "prop onFullSwipe",
+    fixture: inbox({}, { SwipeActionsRow: { onFullSwipe: runs } }),
+    media: { reducedMotion: true },
+    assert: (rendered) => {
+      const finger = fingerOn(rendered);
+      nth(rendered, "SwipeActionsContent", 1).dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          cancelable: true,
+          isPrimary: false,
+          pointerId: 2,
+          pointerType: "touch",
+        }),
+      );
+      finger.to(-300);
+      finger.letGo();
+      expect(runs.mock.calls).toEqual([["end"]]);
+    },
+  }),
+  entry({
+    id: "SwipeActions.content.native-drag",
+    says: "a link in a row that can be pulled is not dragged out of it, unless the app makes it draggable or the row is switched off",
+    about: "part content",
+    fixture: inbox(),
+    assert: (rendered) => {
+      const link = nth(rendered, "SwipeActionsContent", 0).querySelector("a");
+      const starts = (type: string) =>
+        link?.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
+      expect(starts("dragstart"), "a drag").toBe(false);
+      expect(starts("selectstart"), "a selection").toBe(false);
+      link?.setAttribute("draggable", "true");
+      expect(starts("dragstart"), "the app's own").toBe(true);
+      link?.removeAttribute("draggable");
+      rendered.update({ disabled: true }, 1);
+      expect(starts("dragstart"), "switched off").toBe(true);
+    },
+  }),
   ...members.map((name) =>
     entry({
       id: `SwipeActions.${nameOf[name].toLowerCase()}.export` as ContractId,
@@ -274,7 +357,10 @@ const entries: readonly Entry[] = [
     id: "SwipeActions.row.full-swipe",
     says: "a pull past most of the row takes it out of the list, then calls onFullSwipe with its side, and a row the app keeps comes back",
     about: "prop onFullSwipe",
-    fixture: inbox({}, { SwipeActionsRow: { onFullSwipe: runs } }),
+    fixture: inbox(
+      {},
+      { SwipeActionsRow: { onFullSwipe: runs }, SwipeActionsContent: { p: "md" } },
+    ),
     assert: async (rendered) => {
       const first = nth(rendered, "SwipeActionsRow", 0);
       const height = first.offsetHeight;

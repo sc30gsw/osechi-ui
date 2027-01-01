@@ -6,7 +6,12 @@ import type { SwipeActionsOpened } from "../../animated/src/index.ts";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
-import { booleanIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
+import {
+  booleanIn,
+  stringIn,
+  type TlaValue,
+  type Vars,
+} from "../../../scripts/formal/tla-value.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import {
   openSolidDiagnosticsGate,
@@ -47,13 +52,18 @@ const drawn = (list: HTMLElement) => {
   }
 };
 
+type ModelRow = { readonly name: string };
+
+const rowNamed = (name: string): ModelRow => ({ name });
+
 function modelledRows(refuses: boolean) {
-  const [there, setThere] = createSignal<readonly string[]>(everyRow);
+  const [there, setThere] = createSignal<readonly ModelRow[]>(everyRow.map(rowNamed));
   const [opened, setOpened] = createSignal<SwipeActionsOpened | null>(null);
   let asked = "nothing";
   let heard = "nothing";
   let isKept = false;
-  const takesOut = (row: string) => void setThere((rows) => rows.filter((each) => each !== row));
+  const takesOut = (row: string) =>
+    void setThere((rows) => rows.filter(({ name }) => name !== row));
   const page = shown(() => (
     <SwipeActions
       data-testid="list"
@@ -67,7 +77,7 @@ function modelledRows(refuses: boolean) {
       }}
     >
       <For each={there()}>
-        {(row) => (
+        {({ name: row }) => (
           <SwipeActions.Row
             value={row}
             data-testid={`row ${row}`}
@@ -112,7 +122,7 @@ function modelledRows(refuses: boolean) {
     );
   };
   const isOpen = (row: string) => find(`actions ${row}`)?.inert === false;
-  const steps: Readonly<Record<string, (row: string, parameter: unknown) => void>> = {
+  const steps: Readonly<Record<string, (row: string, parameter: TlaValue) => void>> = {
     press: (row) => {
       pullOn(get(`content ${row}`)).letGo();
       clicks(`button ${row}`);
@@ -121,7 +131,7 @@ function modelledRows(refuses: boolean) {
     pullShut: (row) => pulls(row, 60),
     pullAllTheWay: (row) => pulls(row, -350),
     gapCloses: (row, kept) => {
-      isKept = booleanIn(kept as never, where);
+      isKept = booleanIn(kept, where);
       for (const animation of get(`row ${row}`).getAnimations()) animation.finish();
     },
     pressAction: (row) => void clicks(`action ${row}`),
@@ -132,7 +142,15 @@ function modelledRows(refuses: boolean) {
     appHolds: (row) => void setOpened(row === "none" ? null : { value: row, side: "end" }),
     appRemoves: takesOut,
     appBringsBack: (row) =>
-      void setThere((rows) => everyRow.filter((each) => each === row || rows.includes(each))),
+      void setThere((rows) =>
+        everyRow.flatMap((each) =>
+          each === row ? [rowNamed(each)] : rows.filter(({ name }) => name === each),
+        ),
+      ),
+    appRemakes: (row) => {
+      isKept = true;
+      setThere((rows) => rows.map((each) => (each.name === row ? rowNamed(row) : each)));
+    },
   };
   const focused = () => {
     const name = (document.activeElement as HTMLElement | null)?.dataset.testid;

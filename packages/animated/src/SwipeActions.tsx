@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import {
+  afterTransitions,
   carrierOf,
   createBehaviour,
   createHeldValue,
@@ -11,6 +12,7 @@ import {
   type OpenRow,
   stableClass,
   swipeRows,
+  type SwipeSide,
   useTheme,
   withDefaults,
   withProps,
@@ -86,6 +88,7 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const rows = new Set<JoinedRow>();
+  const unfinished = new Map<string, SwipeSide>();
   let list: HTMLUListElement | undefined;
   const rowOf = (key: string) => [...rows].find((row) => row.key() === key);
   const [opened, setOpened] = createHeldValue<SwipeActionsOpened | null>({
@@ -102,10 +105,19 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
     ask,
     isOff: (key) => rowOf(key)?.isOff() ?? true,
     takesFullSwipe: (key) => rowOf(key)?.takesFullSwipe() ?? false,
-    onLeave: (key, side) => rowOf(key)?.onLeave(side),
+    onLeave: (key, side) => {
+      const row = rowOf(key);
+      if (row === undefined) return;
+      unfinished.set(key, side);
+      flush();
+      finishes(row, key);
+    },
     regainFocus: (key) => {
       const row = rowOf(key);
       if (row) takeFocus([row.element(), ...othersAfter(row)]);
+    },
+    onResize: (key) => {
+      if (held()?.key === key) settle();
     },
   }));
   const close = () => {
@@ -129,9 +141,21 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
     behaviour.api.comesBack(key);
     settle();
   };
+  const finishes = (row: JoinedRow, key: string) => {
+    afterTransitions(row.element(), () => {
+      const side = unfinished.get(key);
+      if (!rows.has(row) || side === undefined) return;
+      unfinished.delete(key);
+      row.runFullSwipe(side);
+      flush();
+      if (rowOf(key)) comesBack(key);
+    });
+  };
   const join = (row: JoinedRow) => {
     rows.add(row);
-    settle();
+    const joinedAs = row.key();
+    if (held()?.key === joinedAs) settle();
+    if (unfinished.has(joinedAs)) queueMicrotask(() => finishes(row, joinedAs));
     return () => {
       const element = row.element();
       const hadFocus = element?.contains(document.activeElement) ?? false;
@@ -140,10 +164,11 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
       rows.delete(row);
       queueMicrotask(() => {
         if (rowOf(key) === undefined) {
+          unfinished.delete(key);
           comesBack(key);
           if (held()?.key === key) ask(null);
         }
-        if (hadFocus && !element?.isConnected) takeFocus(next);
+        if (hadFocus && !element?.isConnected) takeFocus([rowOf(key)?.element(), ...next]);
       });
     };
   };
@@ -159,7 +184,6 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
           description: () => props.rowDescription,
           close,
           settle,
-          comesBack,
           join,
           carried: carrierOf<SwipeActionsCarriedPart>("SwipeActions", props, theme, {
             passesUnstyled: true,

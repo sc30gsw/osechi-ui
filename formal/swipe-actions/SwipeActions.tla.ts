@@ -177,6 +177,17 @@ export const appBringsBack = (row: Row) => {
   put(row, "here");
 };
 
+export const appRemakes = (row: Row) => {
+  if (placeOf(row) === "gone") return;
+  begin();
+  if (placeOf(row) === "leaving") {
+    heard = "full pull";
+    put(row, "here");
+  }
+  if (isIn(row)) focus = `row ${row}`;
+  if (!isThere(row)) throw new Error("aRowThatTheAppMakesAgainIsThere");
+};
+
 export const focusIsNeverOnARowThatIsGone = () =>
   (placeA !== "gone" || !isIn("a")) && (placeB !== "gone" || !isIn("b"));
 

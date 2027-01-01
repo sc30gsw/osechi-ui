@@ -1,5 +1,6 @@
 import { createSwipeActions, definePrimitive } from "#/src/headless.ts";
 import {
+  awayOf,
   isLeaving,
   leaves,
   type Leaving,
@@ -21,6 +22,7 @@ type Options = {
   readonly takesFullSwipe: (key: string) => boolean;
   readonly onLeave: (key: string, side: SwipeSide) => void;
   readonly regainFocus: (key: string) => void;
+  readonly onResize: (key: string) => void;
 };
 
 type RowProps = { value: string };
@@ -31,6 +33,16 @@ const isSameRow = (one: OpenRow | null, other: OpenRow | null) =>
 
 const mark = (on: boolean) => (on ? "" : undefined);
 
+type Observers = Partial<Pick<typeof globalThis, "ResizeObserver">>;
+
+function watchSizes(onResize: (resized: readonly HTMLElement[]) => void) {
+  const { ResizeObserver }: Observers = globalThis;
+  if (ResizeObserver === undefined) return undefined;
+  return new ResizeObserver((entries) =>
+    onResize(entries.map(({ target }) => target).filter((target) => target instanceof HTMLElement)),
+  );
+}
+
 export const swipeRows = definePrimitive({
   name: "swipe-actions",
   options: {
@@ -39,6 +51,7 @@ export const swipeRows = definePrimitive({
     takesFullSwipe: "callback",
     onLeave: "callback",
     regainFocus: "callback",
+    onResize: "callback",
   },
   state: (_options: Options): State => ({ open: null, swiping: null, leaving: nothingLeaves }),
   api: (context) => {
@@ -48,6 +61,14 @@ export const swipeRows = definePrimitive({
     const shelves = new Map<HTMLElement, OpenRow>();
     const shelfOf = (target: EventTarget | null) =>
       [...shelves.keys()].find((shelf) => target instanceof Node && shelf.contains(target));
+    const sizes = watchSizes((resized) => {
+      if (store.get().swiping !== null) return;
+      for (const shelf of resized) {
+        const at = shelves.get(shelf);
+        if (at) options().onResize(at.key);
+      }
+    });
+    context.onDestroy(() => sizes?.disconnect());
     const leaveHiddenActions = () => {
       const hidden = [...shelves].filter(([, at]) => !isSameRow(at, store.get().open));
       const left = hidden.find(([shelf]) => shelf.contains(document.activeElement));
@@ -104,7 +125,7 @@ export const swipeRows = definePrimitive({
       swipe,
       place,
       onPointerDown: (event: PointerEvent, key: string, element: HTMLElement) => {
-        pressed = key;
+        if (event.isPrimary) pressed = key;
         swipe.pointerdown(event, key, element);
       },
       onKeyDown: (event: KeyboardEvent, key: string, row: HTMLElement) => {
@@ -114,8 +135,10 @@ export const swipeRows = definePrimitive({
       },
       bindActions: (shelf: HTMLElement, key: string, side: SwipeSide) => {
         shelves.set(shelf, { key, side });
+        sizes?.observe(shelf, { box: "border-box" });
         const unbind = swipe.bindActions(shelf, key, side);
         return () => {
+          sizes?.unobserve(shelf);
           shelves.delete(shelf);
           unbind();
         };
@@ -124,6 +147,8 @@ export const swipeRows = definePrimitive({
         store.set({ leaving: returns(store.get(), key) });
       },
       onlyCloses: (key: string) => onlyCloses(store.get(), key),
+      canMove: (key: string) =>
+        !options().isOff(key) && [...shelves.values()].some((at) => at.key === key),
     };
   },
   slots: (slot) => ({
@@ -143,7 +168,7 @@ export const swipeRows = definePrimitive({
     content: slot<RowProps>({
       props: { value: "string" },
       attrs: (state, { api, key }) => {
-        const away = state.leaving[key];
+        const away = awayOf(state, key);
         const { style, ...moved } = api.swipe.contentAttrs(state, key);
         if (away) return { ...moved, style: `--swipe-x:${away.toTheRight ? "100%" : "-100%"}` };
         return { ...moved, style: moved["data-swipe"] === undefined ? undefined : style };
@@ -152,7 +177,7 @@ export const swipeRows = definePrimitive({
     actions: slot<ActionsProps>({
       props: { value: "string", row: "string", side: "string" },
       attrs: (state, { api, props: { row, side } }) => {
-        const away = state.leaving[row];
+        const away = awayOf(state, row);
         const moved = api.swipe.contentAttrs(state, row);
         const shown = away?.side ?? moved["data-swipe"];
         return {

@@ -41,10 +41,10 @@ describe("SwipeActions in a freshly hydrated page", () => {
       image,
       parts,
     });
-    const press = async (name: Name) => {
+    const press = async (name: Name, at = 0.8) => {
       const box = await row(name).boundingBox();
       if (box === null) throw new Error(`the row of ${name} is not shown.`);
-      const from = { x: box.x + box.width * 0.8, y: box.y + box.height / 2 };
+      const from = { x: box.x + box.width * at, y: box.y + box.height / 2 };
       await page.mouse.move(from.x, from.y);
       await page.mouse.down();
       return {
@@ -55,12 +55,24 @@ describe("SwipeActions in a freshly hydrated page", () => {
         letGo: () => page.mouse.up(),
       };
     };
-    const pull = async (name: Name, x: number) => {
-      const finger = await press(name);
+    const pull = async (name: Name, x: number, at?: number) => {
+      const finger = await press(name, at);
       await finger.to(x);
       await finger.letGo();
     };
     const toggle = (name: SwipeActionsToggle) => button(name).click();
+
+    const opened = section.getByRole("listitem").filter({ hasText: "A row that is open at first" });
+    await button("Pin").waitFor();
+    await caption(
+      browser,
+      component,
+      "最初から開いている行：サーバーで描いたページでも、操作が見えています。",
+      still("open-at-first", opened, button("Pin")),
+    );
+    await button("Pin").click();
+    await section.getByText("Pinned Eve", { exact: true }).waitFor();
+    await expect.poll(() => button("Pin").count()).toBe(0);
 
     await caption(
       browser,
@@ -69,7 +81,8 @@ describe("SwipeActions in a freshly hydrated page", () => {
       still("pull-open", row("Ann")),
     );
     expect(await button("Delete").count()).toBe(0);
-    await pull("Ann", -120);
+    const onItsLink = 0.2;
+    await pull("Ann", -120, onItsLink);
     await button("Delete").waitFor();
     await caption(
       browser,

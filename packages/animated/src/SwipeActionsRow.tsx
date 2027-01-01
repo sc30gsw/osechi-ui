@@ -1,6 +1,5 @@
 import type { JSX } from "@solidjs/web";
 import {
-  afterTransitions,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -13,7 +12,7 @@ import {
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { createEffect, createUniqueId, flush, onCleanup, onSettled } from "solid-js";
+import { createEffect, createUniqueId, onSettled, untrack } from "solid-js";
 import { SwipeRowContext, useSwipeActions } from "#/src/internal-swipe-context.ts";
 
 declare module "@osechi/core" {
@@ -29,7 +28,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     display: "grid",
     gridTemplateColumns: "minmax(0, 1fr)",
-    gridTemplateRows: { default: "1fr", "[data-leaving]": "0fr" },
+    gridTemplateRows: { default: "minmax(0, 1fr)", "[data-leaving]": "minmax(0, 0fr)" },
     minHeight: { default: "2.75rem", "[data-leaving]": 0 },
     overflow: "clip",
     pointerEvents: { default: null, "[data-leaving]": "none" },
@@ -76,31 +75,25 @@ export function SwipeActionsRow(rawProps: SwipeActionsRowProps) {
   const list = useSwipeActions("SwipeActions.Row");
   const descriptionId = createUniqueId();
   let element: HTMLLIElement | undefined;
-  let isGone = false;
-  const onLeave = (side: SwipeSide) => {
-    const left = props.value;
-    flush();
-    afterTransitions(element, () => {
-      if (isGone) return;
-      props.onFullSwipe?.(side);
-      flush();
-      if (!isGone) list.comesBack(left);
-    });
-  };
   const key = () => props.value;
+  let joinedAs = untrack(key);
   onSettled(() =>
     list.join({
-      key,
+      key: () => joinedAs,
       element: () => element,
       isOff: () => props.disabled === true,
       takesFullSwipe: () => props.onFullSwipe !== undefined,
-      onLeave,
+      runFullSwipe: (side) => props.onFullSwipe?.(side),
     }),
   );
-  createEffect(() => [props.disabled, props.value], list.settle, { defer: true });
-  onCleanup(() => {
-    isGone = true;
-  });
+  createEffect(
+    () => ({ isOff: props.disabled, value: props.value }),
+    ({ value }) => {
+      joinedAs = value;
+      list.settle();
+    },
+    { defer: true },
+  );
   const { root } = list.behaviour.bind(
     createParts("SwipeActionsRow", styles, props, {
       keep: ["children", "value", "onFullSwipe", "disabled"],

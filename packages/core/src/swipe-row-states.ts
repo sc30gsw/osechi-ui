@@ -10,7 +10,10 @@ export type Rows = { readonly open: OpenRow | null; readonly leaving: Leaving };
 
 export const nothingLeaves: Leaving = {};
 
-export const isLeaving = (rows: Rows, key: string) => Object.hasOwn(rows.leaving, key);
+export const awayOf = (rows: Rows, key: string): Away | undefined =>
+  Object.hasOwn(rows.leaving, key) ? rows.leaving[key] : undefined;
+
+export const isLeaving = (rows: Rows, key: string) => awayOf(rows, key) !== undefined;
 
 export function leaves(rows: Rows, key: string, away: Away): Leaving {
   return { ...rows.leaving, [key]: away };

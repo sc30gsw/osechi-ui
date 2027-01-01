@@ -12,6 +12,7 @@ import {
   withProps,
 } from "@osechi/core/authoring";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
+import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { children, Show } from "solid-js";
@@ -35,6 +36,7 @@ const pastTheRow = "100vw";
 const styles = stylex.create({
   root: {
     "--swipe-action-color": "var(--osechic-shade-filled)",
+    "--swipe-action-strength": { default: "1", ":disabled": statuses.disabledOpacity },
     "--swipe-action-text": "var(--osechic-shade-contrast)",
     WebkitTapHighlightColor: "transparent",
     alignItems: "center",
@@ -92,7 +94,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     gap: "0.125rem",
-    opacity: { default: 1, ":active": 0.6 },
+    opacity: { default: "var(--swipe-action-strength)", ":active": 0.6 },
     transform: `scale(calc(1 + 0.15 * ${armed}))`,
     transitionDuration: tokens["--osechi-duration-fast"],
     transitionProperty: { default: "opacity, transform", [reducedMotion]: "none" },

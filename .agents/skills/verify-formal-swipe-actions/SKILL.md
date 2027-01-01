@@ -1,13 +1,13 @@
 ---
 name: verify-formal-swipe-actions
-description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/swipe-row-states.ts, which of two rows of a SwipeActions is open, which one leaves or is gone, where the focus is and what the app is asked, as rows are pulled, pressed and reached by keys, and as the app takes or refuses a request, opens, removes and brings back rows, and replays every step of the model's state graph against the built SwipeActions in the browser project. Use when a change edits SwipeActions, SwipeActions.Row, SwipeActions.Content, SwipeActions.Actions, SwipeActions.Action, packages/core/src/swipe-rows.ts, packages/core/src/swipe-row-states.ts, formal/swipe-actions or packages/core/tests/swipe-actions-model.browser.test.tsx.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/swipe-row-states.ts, which of two rows of a SwipeActions is open, which one leaves or is gone, where the focus is and what the app is asked, as rows are pulled, pressed and reached by keys, and as the app takes or refuses a request, opens, removes, makes again and brings back rows, and replays every step of the model's state graph against the built SwipeActions in the browser project. Use when a change edits SwipeActions, SwipeActions.Row, SwipeActions.Content, SwipeActions.Actions, SwipeActions.Action, packages/core/src/swipe-rows.ts, packages/core/src/swipe-row-states.ts, formal/swipe-actions or packages/core/tests/swipe-actions-model.browser.test.tsx.
 ---
 
 # Verify formal swipe actions
 
 ## The promise
 
-One row at most is open. A press on the open row only closes it, and a press on any other row reaches its content. A full pull takes the row away, and then the app runs its main action: a row that the app removes is gone, and a row that it keeps comes back. The focus is never on a row that is gone or on an action that is hidden. An app that refuses a request keeps what it holds.
+One row at most is open. A press on the open row only closes it, and a press on any other row reaches its content. A full pull takes the row away, and then the app runs its main action: a row that the app removes is gone, and a row that it keeps or makes again from new data comes back. The focus is never on a row that is gone or on an action that is hidden. An app that refuses a request keeps what it holds.
 
 `formal/swipe-actions/SwipeActions.tla.ts` is the model of that behaviour, and tla-ts checks its rules. It calls the kernel in `packages/core/src/swipe-row-states.ts`, so it cannot say one thing while the code does another. `packages/core/tests/swipe-actions-model.browser.test.tsx` ties the model to the built component: it takes every step from every state on a real page, and compares the open row, the rows that leave, the focus, the last request and what the app heard.
 
@@ -17,8 +17,8 @@ One row at most is open. A press on the open row only closes it, and a press on 
 | --- | --- |
 | `packages/core/src/swipe-row-states.ts` | The pure kernel: which row may be open, which one leaves, which press only closes, and where the focus goes from a row that is gone. |
 | `packages/core/src/swipe-rows.ts`: `swipeRows` | The primitive that asks the app before a row opens or closes, which the browser replay drives through `SwipeActions`. |
-| `packages/animated/src/SwipeActions.tsx`: `SwipeActions` | The held value, and the focus after a row goes. |
-| `packages/animated/src/SwipeActionsRow.tsx`: `SwipeActionsRow` | The end of a full pull: the app runs the action, and a row that is still there comes back. |
+| `packages/animated/src/SwipeActions.tsx`: `SwipeActions` | The held value, the end of a full pull, and the focus after a row goes. |
+| `packages/animated/src/SwipeActionsRow.tsx`: `SwipeActionsRow` | The row that joins the list under its value, and leaves it. |
 | `packages/animated/src/SwipeActionsContent.tsx`: `SwipeActionsContent` | The press that only closes. |
 | `packages/animated/src/SwipeActionsAction.tsx`: `SwipeActionsAction` | The press on an action, which closes the row. |
 | `formal/swipe-actions` | The model `SwipeActions.tla.ts`, its chart setup `SwipeActions.chart.ts` and its view `SwipeActions.view.ts`. |

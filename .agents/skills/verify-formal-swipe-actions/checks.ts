@@ -68,6 +68,19 @@ export default skillChecks({
       steps: [pageRun(refuses)],
     },
     {
+      name: "a row that the app makes again while it leaves never ends its pull",
+      why: "An app that fetches its data again replaces the row that leaves, and the new row must run the action and come back.",
+      edits: [
+        {
+          file: list,
+          replace:
+            "    if (unfinished.has(joinedAs)) queueMicrotask(() => finishes(row, joinedAs));\n",
+          with: "",
+        },
+      ],
+      steps: [pageRun(takes, refuses)],
+    },
+    {
       name: "a row that the app puts back after a full pull still leaves",
       why: "An app that undoes a full pull puts the row back under the same value, and it must be there again.",
       edits: [

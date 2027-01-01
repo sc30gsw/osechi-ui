@@ -43,12 +43,17 @@ export type SwipeActionsContentProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** What the row shows. Its links and buttons work as usual while the row is closed. A press on an open row only closes it. */
+    /** What the row shows. Its links and buttons work as usual while the row is closed. A press on an open row only closes it. A drag across it pulls the row, so it selects no text. */
     children?: JSX.Element;
   }
 >;
 
 const defaults = defaultsOf<SwipeActionsContentProps>("SwipeActionsContent")({});
+
+const takesDragsItself = '[draggable="true"], input, textarea, [contenteditable]';
+
+const staysNative = (event: Event) =>
+  event.composedPath().some((node) => node instanceof Element && node.matches(takesDragsItself));
 
 export function SwipeActionsContent(rawProps: SwipeActionsContentProps) {
   const props = withDefaults(defaults, rawProps);
@@ -76,6 +81,15 @@ export function SwipeActionsContent(rawProps: SwipeActionsContentProps) {
       },
       options,
     );
+    for (const type of ["dragstart", "selectstart"]) {
+      element?.addEventListener(
+        type,
+        (event) => {
+          if (!staysNative(event) && list.behaviour.api.canMove(row.key())) event.preventDefault();
+        },
+        options,
+      );
+    }
     return () => controller.abort();
   });
   const { root } = list.behaviour.bind(

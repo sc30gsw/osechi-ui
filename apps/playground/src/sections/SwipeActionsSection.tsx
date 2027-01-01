@@ -106,6 +106,19 @@ export function SwipeActionsSection() {
             </For>
           </SwipeActions>
         </Box>
+        <Box maw={420}>
+          <SwipeActions
+            rowDescription={swipeActionsDescription}
+            defaultOpened={{ value: "Eve", side: "end" }}
+          >
+            <SwipeActions.Row value="Eve">
+              <SwipeActions.Content p="md">A row that is open at first</SwipeActions.Content>
+              <SwipeActions.Actions side="end">
+                <SwipeActions.Action label="Pin" onClick={() => setTold("Pinned Eve")} />
+              </SwipeActions.Actions>
+            </SwipeActions.Row>
+          </SwipeActions>
+        </Box>
         <Text>{told()}</Text>
         <Group>
           <Button onClick={() => setNames(swipeActionsMessages)}>Bring them back</Button>

@@ -14,7 +14,7 @@ export type JoinedRow = {
   readonly element: () => HTMLElement | undefined;
   readonly isOff: () => boolean;
   readonly takesFullSwipe: () => boolean;
-  readonly onLeave: (side: SwipeSide) => void;
+  readonly runFullSwipe: (side: SwipeSide) => void;
 };
 
 type SwipeActionsContextValue = {
@@ -22,7 +22,6 @@ type SwipeActionsContextValue = {
   readonly description: Accessor<string>;
   readonly close: () => void;
   readonly settle: () => void;
-  readonly comesBack: (key: string) => void;
   readonly join: (row: JoinedRow) => () => void;
   readonly carried: Carrier<SwipeActionsCarriedPart>;
 };

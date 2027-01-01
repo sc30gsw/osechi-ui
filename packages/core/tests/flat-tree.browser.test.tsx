@@ -115,3 +115,20 @@ test("a line of a row takes the class that the app gives to lines", async () => 
   const line = page.get("src/components").querySelector("[data-line]");
   expect(line?.classList.contains("own-line")).toBe(true);
 });
+
+test("a row without the focus that goes with the tab stop leaves it to the first row", async () => {
+  using page = flatPage({ store: { initialExpandedState: { src: true } } });
+  page.get("src/components").focus();
+  page.get("src/components").blur();
+  await page.settled();
+  expect(page.tabStops()).toEqual(["src/components"]);
+  page.store.collapse("src");
+  await page.settled();
+  expect(page.tabStops()).toEqual(["src"]);
+});
+
+test("the label of a row takes the class that the app gives to labels", async () => {
+  using page = flatPage({ node: { classes: { label: "own-label" } } });
+  await page.settled();
+  expect(page.labelOf("src").classList.contains("own-label")).toBe(true);
+});

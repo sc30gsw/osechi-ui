@@ -51,3 +51,63 @@ test.each(["content-box", "border-box"])(
     expect(plain?.left).toBeCloseTo(2000, 0);
   },
 );
+
+test("a target that a press makes smaller keeps its place while the page around its parent is scrolled and scaled", () => {
+  const page = document.body.appendChild(document.createElement("div"));
+  onTestFinished(() => page.remove());
+  page.style.cssText = "overflow: scroll; width: 300px; height: 100px; scale: 0.5";
+  page.innerHTML = `<div style="position: relative; width: 600px; height: 400px">${button("margin-left: 50.5px; scale: 0.5")}</div>`;
+  page.scrollTo({ left: 40, top: 20 });
+  const parent = page.firstElementChild as HTMLElement;
+  const target = page.querySelector("button") as HTMLElement;
+  expect(placeOver(target, parent)).toEqual({ top: 0, left: 51, width: 80, height: 30 });
+  target.style.scale = "none";
+  expect(placeOver(target, parent)).toEqual({ top: 0, left: 50.5, width: 80, height: 30 });
+});
+
+test.each([
+  ["of no height", "width: 400px"],
+  ["of no width", "height: 200px; width: 0"],
+])("a target placed over a parent %s keeps the fraction of its place", (_what, parentStyle) => {
+  const { plain } = placesOf(
+    button("position: absolute; top: 10.25px; left: 20.25px"),
+    parentStyle,
+  );
+  expect(plain).toEqual({ top: 10.25, left: 20.25, width: 80, height: 30 });
+});
+
+test.each(["0 1", "1 0", "0 0"])(
+  "a target in a parent drawn at the scale %s has the place it is laid out at",
+  (scale) => {
+    const { plain } = placesOf(
+      button("margin-left: 50px"),
+      `width: 400px; height: 200px; scale: ${scale}`,
+    );
+    expect(plain).toEqual({ top: 0, left: 50, width: 80, height: 30 });
+  },
+);
+
+test("a target in a parent drawn smaller has the place it is laid out at", () => {
+  const { pressed } = placesOf(
+    button("margin-left: 50px"),
+    "width: 400px; height: 200px; margin: 30px; scale: 0.5",
+  );
+  expect(pressed).toEqual({ top: 0, left: 50, width: 80, height: 30 });
+});
+
+test("a target fixed to the screen that a press makes smaller has the box it is drawn with", () => {
+  const { plain, pressed } = placesOf(
+    button("position: fixed; top: 60px; left: 100px"),
+    "position: fixed; top: 0; left: 0; width: 400px; height: 200px",
+  );
+  expect(plain).toEqual({ top: 60, left: 100, width: 80, height: 30 });
+  expect(pressed).toEqual({ top: 67.5, left: 120, width: 40, height: 15 });
+});
+
+test("a target in a parent that flows with the text has a place", () => {
+  const { plain } = placesOf(
+    `<span style="display: inline-block; width: 50px"></span>${button("display: inline-block")}`,
+    "display: inline",
+  );
+  expect(plain).toMatchObject({ left: 50, width: 80, height: 30 });
+});

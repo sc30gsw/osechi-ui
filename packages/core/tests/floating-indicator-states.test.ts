@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { callAfter, settledBy, stillAt } from "#/src/floating-indicator-states.ts";
+import { callAfter, indicatorAfter, settledBy, stillAt } from "#/src/floating-indicator-states.ts";
 
 const place = { top: 0, left: 0, width: 10, height: 10 };
 const sliding = { place, sliding: true };
@@ -16,4 +16,22 @@ test("a slide tells its start once, and its end unless its target is gone", () =
   expect(callAfter(sliding, stillAt(place))).toBe("end");
   expect(callAfter(sliding, stillAt(undefined))).toBeUndefined();
   expect(callAfter(stillAt(place), stillAt(place))).toBeUndefined();
+});
+
+test("a target that only moved down slides for a new order and jumps for a new box", () => {
+  const lower = { ...place, top: 40 };
+  expect(indicatorAfter(stillAt(place), "order", lower, false)).toEqual({
+    place: lower,
+    sliding: true,
+  });
+  expect(indicatorAfter(stillAt(place), "box", lower, false)).toEqual(stillAt(lower));
+});
+
+test("a target that moved and grew taller jumps for a new order", () => {
+  const taller = { ...place, left: 40, height: 20 };
+  expect(indicatorAfter(stillAt(place), "order", taller, false)).toEqual(stillAt(taller));
+});
+
+test("another target at the same place starts a slide", () => {
+  expect(indicatorAfter(stillAt(place), "target", { ...place }, false)).toEqual(sliding);
 });

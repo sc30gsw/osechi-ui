@@ -80,7 +80,7 @@ export async function runTimeWrites(page: Page): Promise<RunTimeWrites> {
         ].sort(),
         htmlStyle: document.documentElement.getAttribute("style") ?? "",
         inert: document.querySelectorAll(
-          '[inert]:not([data-slot="carousel-item"], [data-testid$="collapse-panel"], .osechi-SwipeActionsActions-root:not([data-shown]))',
+          '[inert]:not([data-slot="carousel-item"], [data-testid$="collapse-panel"], .osechi-ExpandingStatusDetails-root, .osechi-SwipeActionsActions-root:not([data-shown]))',
         ).length,
         foreign: parts.filter((part) => [...part.classList].some((name) => !ours.test(name)))
           .length,

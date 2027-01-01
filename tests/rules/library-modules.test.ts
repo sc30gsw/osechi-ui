@@ -257,6 +257,7 @@ test(
 
 const keyboardPatternTest = "packages/core/tests/keyboard-patterns.browser.test.tsx";
 const withoutAKeyboardPattern = {
+  "packages/animated/src/StatusIcon.tsx": "a progress bar takes no focus",
   "packages/carousel/src/Carousel.tsx":
     "its indicators are tabs whose slides have the role group, and the tabs pattern wants a tabpanel",
   "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",
@@ -475,6 +476,26 @@ test.for([
 });
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
+  {
+    file: "packages/animated/src/internal-circle.ts",
+    reason:
+      "it reads at each press where the button is and how large the window is, so that the circle starts at the button and covers the page",
+  },
+  {
+    file: "packages/animated/src/internal-covered-presses.ts",
+    reason:
+      "it reads at each press whether the pointer is over the button, which the browser's picture of the page covers",
+  },
+  {
+    file: "packages/animated/src/internal-expanding-status-place.ts",
+    reason:
+      "it reads the size of the screen and the width of the status before any zoom each time the observer tells where the status of an open card stands, so that the card stays inside the screen",
+  },
+  {
+    file: "packages/core/src/app-shell-handle.tsx",
+    reason:
+      "it reads how large the section is, its scale and its writing direction at each press, move and key, and tells its size again at each change of the section's box",
+  },
   {
     file: "packages/carousel/src/internal-carousel-jump.ts",
     reason:
@@ -1018,6 +1039,20 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "its input lies unseen over the label, so the label takes the ring while the input has the focus of the keyboard",
   },
   {
+    file: "packages/core/src/color-slider-look.ts",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the root has the focus and its thumb draws the ring, where the value is",
+  },
+  {
+    file: "packages/core/src/color-slider-look.ts",
+    property: "outlineStyle",
+    value: '"var(--color-slider-outline)"',
+    alone: false,
+    reason: "the thumb takes the ring while the root has the focus of the keyboard",
+  },
+  {
     file: "packages/core/src/PillsInputField.tsx",
     property: "outlineStyle",
     value: '"none"',
@@ -1138,6 +1173,20 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     value: '{default:"none",[dropInside]:"solid"}',
     alone: true,
     reason: "a theme shows no ring, but the node that a drop goes into keeps its mark",
+  },
+  {
+    file: "packages/animated/src/ExpandingStatus.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[focused]:"solid"}',
+    alone: false,
+    reason: "the surface grows around its target and takes the ring for it",
+  },
+  {
+    file: "packages/animated/src/ExpandingStatusTarget.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the surface around it, which clips what is in it as it moves, draws the ring",
   },
   {
     file: "packages/core/src/tooltip-look.ts",

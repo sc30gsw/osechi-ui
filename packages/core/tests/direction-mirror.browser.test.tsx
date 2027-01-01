@@ -168,16 +168,24 @@ async function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName)
     .filter((part) => part.getClientRects().length > 0)
     .map((part) => {
       const box = part.getBoundingClientRect();
+      const { placedFromTheLeft = [] } = fixtures[name];
+      const isFromTheLeft = placedFromTheLeft.some((own) =>
+        part.classList.contains(`osechi-${name}-${own}`),
+      );
+      const inline =
+        isFromTheLeft && part.parentElement !== null
+          ? fromTheInlineStart("ltr", box, part.parentElement.getBoundingClientRect())
+          : fromTheInlineStart(dir, box, around);
       const block = [box.top - around.top, box.height].map(Math.round).map(unsignedZero);
       return {
         part: [...part.classList].find((name) => name.startsWith("osechi-")),
-        box: [...fromTheInlineStart(dir, box, around), ...block],
+        box: [...inline, ...block],
       };
     });
 }
 
 for (const name of named) {
-  test(`every shown part of ${name} lies on a dir="rtl" page at the mirror image of its place on a dir="ltr" page`, async () => {
+  test(`every shown part of ${name} lies on a dir="rtl" page at the mirror image of its place on a dir="ltr" page, or as far from the left of its parent where its fixture says so`, async () => {
     const shown = await shownPartsFromTheInlineStart("ltr", name);
     expect(shown.length > 0).toBe(!drawsNoBox(name));
     expect(await shownPartsFromTheInlineStart("rtl", name)).toEqual(shown);

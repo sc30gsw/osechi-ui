@@ -4,3 +4,5 @@ export type SwipeActionsOpened = {
   /** The side whose actions show. */
   readonly side: "start" | "end";
 };
+
+export type WorkStatus = "waiting" | "running" | "done" | "failed" | "cancelled";

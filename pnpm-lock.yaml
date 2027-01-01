@@ -631,6 +631,9 @@ importers:
       '@osechi/core':
         specifier: workspace:*
         version: link:../core
+      '@osechi/primitives':
+        specifier: workspace:*
+        version: link:../primitives
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.6(solid-js@2.0.6)

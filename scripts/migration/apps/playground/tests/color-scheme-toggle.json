@@ -1,0 +1,6 @@
+[
+  {
+    "status": "stays",
+    "note": "It opens a page with a touch screen, and `web()` has no `hasTouch`; apps/playground/tests/color-scheme-toggle.e2e.ts drives the presses of a mouse"
+  }
+]

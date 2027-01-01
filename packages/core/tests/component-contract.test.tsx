@@ -1648,7 +1648,7 @@ function ownAttributesByPart(name: string): Record<string, OwnAttributes[]> {
     const own: Record<string, string | true> = {};
     for (const [key, value] of element.attributes) {
       const lower = key.toLowerCase();
-      if (ownKeySet.has(lower)) own[lower] = value;
+      if (ownKeySet.has(lower) && lower !== fixtureOf(name)?.namedBy) own[lower] = value;
     }
     ownByPart[part] = [...(ownByPart[part] ?? []), own];
   }
@@ -1725,8 +1725,18 @@ const wideAroundAFocusedField = classesOfRule(
   /\.([\w-]+)\[data-field-box\]:has\(:is\(input,\s?select\):focus-visible\)\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
 );
 
+const ringAroundAFocusedButton = classesOfRule(
+  /\.([\w-]+):has\(> button:focus-visible\)\{outline-style:solid\}/g,
+);
+
 const passesTheFocusOn = classesOfRule(
   /\.([\w-]+):has\((?:> :focus-visible\)\{--(?:chip|rating|sc)|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
+);
+const givesItsFocusToItsThumb = classesOfRule(
+  /\.([\w-]+):focus-visible\{--color-slider-outline:solid\}/g,
+);
+const takesTheFocusOfItsRoot = classesOfRule(
+  /\.([\w-]+)::?after\{outline-style:var\(--color-slider-outline\)\}/g,
 );
 const takesTheFocus = classesOfRule(
   /\.([\w-]+)(?:::after)?\{outline-style:var\(--(?:chip|rating|sc|switch)-outline\)\}/g,
@@ -1780,13 +1790,19 @@ test.each(playedComponents)(
     const ringed =
       drawsTheRingOfItsInput(elements) ||
       (ringDrawnBy !== undefined && elementsOf(render(ringDrawnBy)).some(drawsTheRingAroundIt));
+    const buttonRinged =
+      ringDrawnBy !== undefined &&
+      elementsOf(render(ringDrawnBy)).some((element) => carries(element, ringAroundAFocusedButton));
+    const thumbIsRinged = elements.some((element) => carries(element, takesTheFocusOfItsRoot));
     const withoutARing = elements
       .filter(
         (element, at) =>
           tabReaches(element) &&
           !drawsTheRing(element, elements[at + 1]) &&
-          !(ringed && element.tag === "input"),
+          !(ringed && element.tag === "input") &&
+          !(buttonRinged && element.tag === "button"),
       )
+      .filter((element) => !(carries(element, givesItsFocusToItsThumb) && thumbIsRinged))
       .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 
     expect(

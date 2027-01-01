@@ -11,9 +11,25 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+
+const ownLook = '[data-default-look][data-variant="transparent"]';
 
 const styles = stylex.create({
-  root: {},
+  root: {
+    backgroundColor: {
+      [ownLook]: "transparent",
+      [`${ownLook}:hover:not(:disabled, [data-disabled])`]: {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-default-hover"],
+      },
+      [`${ownLook}:active:not(:disabled, [data-disabled])`]: tokens["--osechi-color-default-hover"],
+    },
+    color: {
+      [ownLook]: tokens["--osechi-color-muted"],
+      [`${ownLook}:has(> :nth-child(2))`]: tokens["--osechi-color-text"],
+    },
+  },
 });
 
 export type InputClearButtonProps<T extends ValidComponent = "button"> = PolymorphicProps<
@@ -21,14 +37,15 @@ export type InputClearButtonProps<T extends ValidComponent = "button"> = Polymor
   typeof styles,
   {
     size?: CloseButtonProps["size"];
+    /** Another look. Without one, a muted cross takes a grey circle under the pointer and while pressed. */
     variant?: CloseButtonProps["variant"];
     disabled?: boolean;
   }
 >;
 
-const defaults = defaultsOf<InputClearButtonProps>("InputClearButton")({
-  variant: "transparent",
-});
+const underItsOwnLook: Pick<CloseButtonProps, "variant"> = { variant: "transparent" };
+
+const defaults = defaultsOf<InputClearButtonProps>("InputClearButton")({});
 
 export function InputClearButton<T extends ValidComponent = "button">(
   props: InputClearButtonProps<T>,
@@ -40,6 +57,7 @@ export function InputClearButton(rawProps: InputClearButtonProps) {
   const { root } = createParts("InputClearButton", styles, props, {
     keep: ["disabled", "size", "variant"],
     keptStyle: () => ({ "pointer-events": "all" }),
+    mod: () => ({ "default-look": props.variant === undefined }),
     wraps: [],
   });
   return (
@@ -48,7 +66,7 @@ export function InputClearButton(rawProps: InputClearButtonProps) {
       component={props.component}
       renderRoot={props.renderRoot}
       size={props.size ?? input?.size() ?? "sm"}
-      variant={props.variant}
+      variant={props.variant ?? underItsOwnLook.variant}
       disabled={props.disabled}
     />
   );

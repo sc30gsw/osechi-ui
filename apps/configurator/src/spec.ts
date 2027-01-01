@@ -16,6 +16,18 @@ export type Entry = {
 
 export type Entries = Readonly<Record<string, Entry>>;
 
+export type Shape =
+  | { readonly kind: "one-of"; readonly literals: readonly (Literal | null)[] }
+  | { readonly kind: "text" | "number" }
+  | { readonly kind: "list"; readonly of: Shape }
+  | {
+      readonly kind: "object";
+      readonly required: readonly string[];
+      readonly members: Readonly<Record<string, Shape>>;
+      readonly rest?: Shape;
+    }
+  | { readonly kind: "either"; readonly shapes: readonly Shape[] };
+
 export type PropSpec = {
   readonly name: string;
   readonly group: string;
@@ -31,6 +43,7 @@ export type PropSpec = {
   readonly scale?: string;
   readonly color?: { readonly palettes: readonly string[]; readonly shades: readonly string[] };
   readonly entries?: Entries;
+  readonly shape?: Shape;
 };
 
 export type ControlKind =

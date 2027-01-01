@@ -13,11 +13,12 @@ import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-p
 type Field =
   | "Autocomplete"
   | "Cascader"
-  | "TextInput"
   | "InputBase"
   | "JsonInput"
+  | "MaskInput"
   | "NativeSelect"
   | "Select"
+  | "TextInput"
   | "Textarea"
   | "TimeInput";
 
@@ -547,9 +548,10 @@ export function entriesOverInputBase(
   component:
     | "Autocomplete"
     | "Cascader"
-    | "TextInput"
+    | "MaskInput"
     | "NativeSelect"
     | "Select"
+    | "TextInput"
     | "TimeInput"
     | "TimePicker",
   id: IdOf,

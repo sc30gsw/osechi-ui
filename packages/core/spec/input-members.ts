@@ -322,6 +322,7 @@ export function fieldPartProps(
     | "Input"
     | "InputBase"
     | "JsonInput"
+    | "MaskInput"
     | "NativeSelect"
     | "Select"
     | "TextInput"

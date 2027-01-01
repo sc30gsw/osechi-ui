@@ -12,7 +12,7 @@ const testFolder = /(^|\/)tests\//;
 const writesAStatechart = /["'`]stateDiagram/;
 
 test(
-  "no module outside the tests and the vendored skills writes a statechart, so pstack's statechart plugin draws every chart",
+  "no module outside the tests and the vendored skills writes a statechart, so the tla skill draws every chart",
   { tags: ["rule:model-chart-drawn-pstack"] },
   () => {
     const listed = git([
@@ -32,7 +32,7 @@ test(
       .filter((path) => writesAStatechart.test(readFileSync(join(repositoryRoot, path), "utf8")))
       .map(
         (path) =>
-          `${path} writes a Mermaid statechart. Delete it: pstack's statechart plugin draws each model's chart, through scripts/chart-model.ts and the Statechart step of open-pull-request.`,
+          `${path} writes a Mermaid statechart. Delete it: the tla skill draws each model's chart, through scripts/chart-model.ts and the Statechart step of open-pull-request.`,
       );
 
     expect(drawing).toEqual([]);
@@ -57,7 +57,7 @@ test(
       .flatMap((path) =>
         [...new Set(read(path).match(chartScript))].map(
           (script) =>
-            `${path} names ${script}. Say only that pstack's statechart skill reads the result, and leave how a model is charted to the Statechart step of ${openPullRequest}.`,
+            `${path} names ${script}. Say only that the tla skill reads the result, and leave how a model is charted to the Statechart step of ${openPullRequest}.`,
         ),
       );
 

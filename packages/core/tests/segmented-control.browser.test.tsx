@@ -226,9 +226,9 @@ test("the segments keep their elements, their value and the focus when the app g
   setData(["Night", "Morning"]);
   flush();
   await atRest();
-  expect([view.chosen(), view.all("indicator").length], "its segment is gone").toEqual([
-    undefined,
-    0,
+  expect(view.chosen(), "its segment is gone").toBeUndefined();
+  expect(view.all("indicator").map((mark) => getComputedStyle(mark).visibility)).toEqual([
+    "hidden",
   ]);
 });
 

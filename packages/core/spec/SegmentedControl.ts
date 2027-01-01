@@ -105,7 +105,7 @@ const valueEntries: readonly Entry[] = [
       expect(chosenIn(rendered)).toBe("Month");
       rendered.update({ value: "Year" });
       expect(chosenIn(rendered)).toBeUndefined();
-      expect(rendered.all(part("indicator")), "no mark").toHaveLength(0);
+      expect(computed(rendered.at(part("indicator")), "visibility"), "no mark").toBe("hidden");
     },
   },
   {

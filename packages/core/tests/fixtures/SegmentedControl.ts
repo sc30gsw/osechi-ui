@@ -8,7 +8,7 @@ export const segmentedControlFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: {},
-    behaviourWrites: { indicator: ["height", "transform", "width"] },
+    behaviourWrites: { indicator: ["height", "transform", "visibility", "width"] },
     props: { data: ["Day", "Week"] },
     rendersWith: ["data"],
   },

@@ -313,9 +313,7 @@ export function SegmentedControl<Value extends SegmentedControlValue = string>(
         ref={[untrack(() => props.ref) ?? [], control.adopt]}
       >
         <FormReset />
-        <Show when={control.indicator.followed()}>
-          <span {...indicator} ref={control.indicator.ref} />
-        </Show>
+        <span {...indicator} ref={control.indicator.ref} />
         <For each={items()} keyed={({ value }) => value}>
           {(item, index) => (
             <SegmentedControlSegment

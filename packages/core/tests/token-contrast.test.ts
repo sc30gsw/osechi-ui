@@ -57,6 +57,7 @@ type Side = {
   token: string | undefined;
   written: string;
   transparent?: boolean;
+  system?: string;
   slot?: string;
   shade?: Shade;
 };
@@ -346,8 +347,14 @@ function nearestWithin(values: Conditional, condition: string): string | undefin
     .sort((one, other) => (other.selectors?.length ?? 0) - (one.selectors?.length ?? 0))[0]?.key;
 }
 
+const mediaBefore = /^@media \([^()]*\)(?=.)/;
+
 function valueUnder(values: Conditional, condition: string): ts.Expression | undefined {
-  return values.get(condition) ?? values.get(nearestWithin(values, condition) ?? "default");
+  return (
+    values.get(condition) ??
+    values.get(nearestWithin(values, condition) ?? mediaBefore.exec(condition)?.[0] ?? "default") ??
+    values.get("default")
+  );
 }
 
 const variableAlone = /^var\((--[\w-]+)\)$/;
@@ -498,6 +505,31 @@ function shadeReferencedBy(value: ts.Expression | undefined): Shade | undefined 
   return value && ts.isStringLiteral(value) ? shadeReads.get(value.text) : undefined;
 }
 
+const systemColours = new Set([
+  "ButtonText",
+  "Canvas",
+  "CanvasText",
+  "GrayText",
+  "Highlight",
+  "HighlightText",
+]);
+
+function systemColourIn(value: ts.Expression | undefined): string | undefined {
+  return value && ts.isStringLiteral(value) && systemColours.has(value.text)
+    ? value.text
+    : undefined;
+}
+
+function theUserChose({ where, foreground, background }: Pairing): boolean {
+  const behind = background.token === pageBackground ? "Canvas" : background.system;
+  return (
+    where.includes("@media (forced-colors: active)") &&
+    foreground.system !== undefined &&
+    behind !== undefined &&
+    foreground.system !== behind
+  );
+}
+
 function isInherit(value: ts.Expression | undefined): boolean {
   return value !== undefined && ts.isStringLiteral(value) && value.text === "inherit";
 }
@@ -515,6 +547,7 @@ function side(
     slot: slotReferencedBy(resolved),
     shade: shadeReferencedBy(resolved),
     token: tokenReferencedBy(resolved, property),
+    system: systemColourIn(resolved),
     transparent:
       resolved !== undefined &&
       ts.isStringLiteral(resolved) &&
@@ -987,7 +1020,9 @@ const excepted = new Set(
   ),
 );
 
-function measured({ where, part, foreground, background, minimum }: Pairing): string[] {
+function measured(pairing: Pairing): string[] {
+  if (theUserChose(pairing)) return [];
+  const { where, part, foreground, background, minimum } = pairing;
   const front = foreground.token;
   const back = background.token;
   if (front === undefined || back === undefined) {
@@ -1105,6 +1140,16 @@ test("each graphic the contrast check compares with the part under it names that
 
 test("the contrast check leaves out a border colour null by default, which is the browser's", () => {
   expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);
+});
+
+test("the contrast check leaves out two different colours of the system in forced colors, which the user chose", () => {
+  const forced = (border: string, background: string, media = "(forced-colors: active)") =>
+    violationsOf(
+      `borderColor: { default: ${text}, "@media ${media}": "${border}" }, backgroundColor: { default: ${body}, "@media ${media}": "${background}" }`,
+    );
+  expect(forced("CanvasText", "Canvas")).toEqual([]);
+  expect(forced("Canvas", "Canvas")).not.toEqual([]);
+  expect(forced("CanvasText", "Canvas", "(hover: hover)")).not.toEqual([]);
 });
 
 test.each([

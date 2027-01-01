@@ -88,15 +88,11 @@ export function PaginationRoot(rawProps: PaginationRootProps) {
   const tellAgent = agentRef("entry", {
     component: "pagination",
     value: () => String(position().active),
-    limits: () => ({ min: position().first, max: position().last }),
-    isOff: () => Boolean(props.disabled),
-    enter: (text) => {
-      const page = Number(text);
-      const { first, last } = untrack(position);
-      if (!Number.isInteger(page) || page < first || page > last) return false;
-      pages().setPage(page);
-      return true;
+    limits: () => {
+      const { startValue, total } = pages();
+      return { min: startValue(), max: lastPage(total(), startValue()) };
     },
+    isOff: () => Boolean(props.disabled),
   });
   const goToEdge: Record<PaginationEdge, () => void> = {
     first: () => {

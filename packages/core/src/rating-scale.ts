@@ -15,7 +15,6 @@ export function ratingText(rating: number): string {
   return String(Number(rating.toFixed(shownDigits)));
 }
 
-/** The rating that a text names, or `undefined` when the scale has no such rating. */
 export function ratingOfText(text: string, scale: RatingScale): number | undefined {
   const asked = text.trim() === "" ? Number.NaN : Number(text);
   const rating = roundedRating(asked, scale);

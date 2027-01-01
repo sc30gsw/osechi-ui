@@ -71,15 +71,16 @@ export function createButtonBehaviour(
   props: ButtonRootProps,
   interaction: () => Pick<ButtonInteraction, "disabled" | "loading">,
 ) {
+  const isOff = () => interaction().disabled || interaction().loading;
   const behaviour = createBehaviour(
     button,
     () => ({
-      disabled: interaction().disabled || interaction().loading,
+      disabled: isOff(),
       focusableWhenDisabled: interaction().loading && !interaction().disabled,
     }),
     () => isNativeButton(props),
   );
-  const tell = agentRef("button");
+  const tell = agentRef("button", { isOff });
   const ref =
     tell &&
     ((element: HTMLElement) => {

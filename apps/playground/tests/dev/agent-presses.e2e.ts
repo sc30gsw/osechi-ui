@@ -51,31 +51,20 @@ describe("an agent on the development playground", () => {
     await caption(browser, component, "1 番目の段を頼んだ後：そこへ戻った。", still);
   });
 
-  test("turns a Pagination to a page, and is told that a page past the last one is none", async ({
-    browser,
-    hydrated,
-  }) => {
+  test("turns a Pagination with the button of the page", async ({ browser, hydrated }) => {
     const component = "Pagination";
     await focusOn(browser, "pagination", component);
     const page = playwrightPage(hydrated);
-    const label = "Search results";
     const pages = inSection(page, "pagination").getByRole("navigation", {
-      name: label,
+      name: "Search results",
       exact: true,
     });
-    const current = pages.locator('[aria-current="page"]');
     const turned = { image: "agent-turns-page", parts: [pages] };
     await caption(browser, component, "エージェントに頼む前：1 ページ目。", turned);
-    expect(await asks(page, label, 12)).toEqual({ ok: true, value: "12" });
-    expect(await current.textContent()).toBe("12");
+    expect(await asksToPress(page, "5")).toBe(true);
+    expect(await pages.locator('[aria-current="page"]').textContent()).toBe("5");
     await settled(page);
-    await caption(browser, component, "12 ページ目を頼んだ後：1 回でそこへ移った。", turned);
-
-    const past = { image: "agent-page-past-last", parts: [pages] };
-    await caption(browser, component, "全 20 ページで、21 を頼む前：12 ページ目。", past);
-    expect(await asks(page, label, 21)).toEqual({ ok: false, value: "12" });
-    expect(await current.textContent()).toBe("12");
-    await caption(browser, component, "21 を頼んだ後：変わらず、失敗と伝わる。", past);
+    await caption(browser, component, "5 を押すよう頼んだ後：5 ページ目へ移った。", turned);
   });
 
   test("rates, and is told that a disabled Rating takes none", async ({ browser, hydrated }) => {

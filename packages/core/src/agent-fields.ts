@@ -15,7 +15,7 @@ export type EntryFieldHooks = {
   readonly value: () => string;
   readonly isOff: () => boolean;
   readonly reads?: (text: string) => string | null;
-  readonly enter: (text: string) => boolean;
+  readonly enter?: (text: string) => boolean;
   readonly limits?: () => { readonly min: number; readonly max: number };
 };
 
@@ -49,8 +49,10 @@ export type AgentOption = {
   readonly disabled: boolean;
 };
 
+export type ButtonHooks = { readonly isOff?: () => boolean };
+
 type AgentRefs = {
-  button: [hooks: undefined, element: HTMLElement];
+  button: [hooks: ButtonHooks, element: HTMLElement];
   check: [hooks: CheckFieldHooks, element: HTMLElement];
   radios: [hooks: RadiosFieldHooks, element: HTMLElement];
   entry: [hooks: EntryFieldHooks, element: HTMLElement];
@@ -59,17 +61,13 @@ type AgentRefs = {
 
 type HooksOf<Field extends unknown[]> = Field extends [unknown, ...infer Hooks] ? Hooks : never;
 
-type HooksOfRef<Kind extends keyof AgentRefs> = AgentRefs[Kind][0] extends undefined
-  ? []
-  : [hooks: AgentRefs[Kind][0]];
-
 type TellFields = {
   readonly [Kind in keyof AgentFields]: (...field: AgentFields[Kind]) => void;
 };
 
 type TellRefs = {
   readonly [Kind in keyof AgentRefs]: (
-    ...hooks: HooksOfRef<Kind>
+    hooks: AgentRefs[Kind][0],
   ) => (element: AgentRefs[Kind][1]) => void;
 };
 
@@ -90,8 +88,8 @@ export function agentField<Kind extends keyof AgentFields>(
 
 export function agentRef<Kind extends keyof AgentRefs>(
   kind: Kind,
-  ...hooks: HooksOfRef<Kind>
+  hooks: AgentRefs[Kind][0],
 ): ((element: AgentRefs[Kind][1]) => void) | undefined {
   const tell: TellRefs | null = useContext(TellAgentContext);
-  return tell?.[kind](...hooks);
+  return tell?.[kind](hooks);
 }

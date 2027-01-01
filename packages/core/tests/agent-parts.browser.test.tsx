@@ -1,5 +1,5 @@
 import { type createComponent, render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createMemo, createSignal, flush, Loading } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
@@ -92,6 +92,30 @@ test("an agent presses no button that is disabled", async () => {
   expect(pressed).toBe(0);
 });
 
+test("an agent presses no Button that is a link and is disabled", async () => {
+  let pressed = 0;
+  const [disabled, setDisabled] = createSignal(true);
+  const probe = await mount(() => (
+    <Button
+      component="a"
+      href="#agent"
+      disabled={disabled()}
+      onClick={() => {
+        pressed += 1;
+      }}
+    >
+      Go
+    </Button>
+  ));
+  expect(probe.seen("Go")).toMatchObject({ disabled: true });
+  expect((await probe.act("Go", "press")).ok).toBe(false);
+  expect(pressed).toBe(0);
+  setDisabled(false);
+  flush();
+  expect((await probe.act("Go", "press")).ok).toBe(true);
+  expect(pressed).toBe(1);
+});
+
 test("a Button that becomes a link is still one button for an agent", async () => {
   const [component, setComponent] = createSignal<"a" | "button">("button");
   const probe = await mount(() => (
@@ -123,41 +147,73 @@ test("an agent goes to a step of a Stepper, the first one included", async () =>
 
 const currentPage = (host: Element) => host.querySelector("[aria-current=page]")?.textContent;
 
-test("a Pagination is one field of page numbers for an agent", async () => {
+test("an agent reads the page of a Pagination and turns it with the buttons a person has", async () => {
   const heard: number[] = [];
+  let jumped = 0;
   const probe = await mount(() => (
-    <Pagination aria-label="Pages" total={9} onChange={(page) => heard.push(page)} />
+    <>
+      <Pagination aria-label="Pages" total={9} onChange={(page) => heard.push(page)} />
+      <Pagination aria-label="Off" total={9} defaultValue={7} siblings={0} disabled />
+      <Pagination.Root aria-label="Own" total={2}>
+        <Pagination.Control
+          onClick={() => {
+            jumped += 1;
+          }}
+        >
+          Jump
+        </Pagination.Control>
+      </Pagination.Root>
+    </>
   ));
   expect(probe.seen("Pages")).toMatchObject({
     component: "pagination",
     value: "1",
     min: 1,
     max: 9,
-    actions: ["setValue"],
+    actions: [],
   });
-  expect(probe.seen("4"), "its buttons are not told one by one").toBeUndefined();
-
-  expect((await probe.act("Pages", "setValue", 4)).ok).toBe(true);
+  expect((await probe.act("4", "press")).ok).toBe(true);
   expect(currentPage(probe.host)).toBe("4");
   expect(probe.seen("Pages")).toMatchObject({ value: "4" });
-  for (const refused of [0, 10, 2.5, "", "last"]) {
-    expect((await probe.act("Pages", "setValue", refused)).ok, String(refused)).toBe(false);
-  }
-  expect(currentPage(probe.host)).toBe("4");
   expect(heard).toEqual([4]);
+  expect(probe.seen("Off")).toMatchObject({ disabled: true });
+  expect((await probe.act("7", "press")).ok, "a button of the one that is off").toBe(false);
+  expect((await probe.act("Jump", "press")).ok).toBe(true);
+  expect(jumped).toBe(1);
 });
 
-test("an agent is told when the app keeps its page, and turns none of a disabled Pagination", async () => {
+test("an agent follows the links that a Pagination is made of", async () => {
+  const followed: (string | null)[] = [];
   const probe = await mount(() => (
-    <>
-      <Pagination aria-label="Kept" total={5} value={2} />
-      <Pagination aria-label="Off" total={5} disabled />
-    </>
+    <div
+      onClick={(event) => {
+        event.preventDefault();
+        followed.push((event.target as Element).closest("a")?.getAttribute("href") ?? null);
+      }}
+    >
+      <Pagination total={5} getItemProps={(page) => ({ component: "a", href: `#page-${page}` })} />
+    </div>
   ));
-  expect((await probe.act("Kept", "setValue", 3)).ok).toBe(false);
-  expect(probe.seen("Kept")).toMatchObject({ value: "2" });
-  expect((await probe.act("Off", "setValue", 3)).ok).toBe(false);
-  expect(probe.seen("Off")).toMatchObject({ disabled: true });
+  expect((await probe.act("3", "press")).ok).toBe(true);
+  expect(followed).toEqual(["#page-3"]);
+  expect(currentPage(probe.host)).toBe("3");
+});
+
+test("a Pagination whose page is still loading waits inside AgentFields too", async () => {
+  const { promise, resolve } = Promise.withResolvers<number>();
+  const Loaded = () => {
+    const page = createMemo(() => promise);
+    return <Pagination aria-label="Pages" total={9} value={page()} />;
+  };
+  const probe = await mount(() => (
+    <Loading fallback="loading">
+      <Loaded />
+    </Loading>
+  ));
+  expect(probe.host.textContent).toBe("loading");
+  resolve(4);
+  await expect.poll(() => currentPage(probe.host)).toBe("4");
+  expect(probe.seen("Pages")).toMatchObject({ value: "4", max: 9 });
 });
 
 test("an agent rates, in the steps that the Rating has", async () => {
@@ -190,6 +246,9 @@ test("an agent clears a Rating that allows it, and is told what the app refuses"
       <Rating aria-label="Kept" value={2} />
       <Rating aria-label="Read" defaultValue={4} readOnly />
       <Rating aria-label="Off" defaultValue={4} disabled />
+      <fieldset disabled>
+        <Rating aria-label="In a fieldset" defaultValue={4} />
+      </fieldset>
     </>
   ));
   expect((await probe.act("Clears", "setValue", 0)).ok).toBe(true);
@@ -198,6 +257,7 @@ test("an agent clears a Rating that allows it, and is told what the app refuses"
     ["Kept", "2"],
     ["Read", "4"],
     ["Off", "4"],
+    ["In a fieldset", "4"],
   ] as const) {
     expect((await probe.act(name, "setValue", 1)).ok, name).toBe(false);
     expect(probe.seen(name)?.value, name).toBe(value);

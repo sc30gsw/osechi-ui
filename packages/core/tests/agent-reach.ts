@@ -17,7 +17,15 @@ const controlsOf = [
 
 const pressed = 'a[href], button, [role="button"], [role^="menuitem"]';
 
-const holdOthers = new Set(["accordion", "carousel", "collapsible", "dialog", "popover", "tabs"]);
+const holdOthers = new Set([
+  "accordion",
+  "carousel",
+  "collapsible",
+  "dialog",
+  "pagination",
+  "popover",
+  "tabs",
+]);
 
 const isForAPerson = (control: Element) =>
   control.checkVisibility({ visibilityProperty: true }) &&
@@ -27,7 +35,6 @@ const reaches = ({ component, element }: Seen, control: Element) =>
   element === control ||
   (element.contains(control) && (!holdOthers.has(component) || control.matches(pressed)));
 
-/** The controls in `root` that `agent` cannot see. `elementOf` is the SDK's own. */
 export function controlsOutOfReach(
   agent: Agent,
   elementOf: (ref: string) => Element,

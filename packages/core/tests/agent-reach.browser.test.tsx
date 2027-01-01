@@ -74,15 +74,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test.for(fixtureNames)("an agent sees every control of %s", async (name) => {
-  vi.stubGlobal("__UI_SDK_STRICT__", false);
-  const agent = await createAgent();
-  inThePage(() => <AgentFields>{fixtureView(name, {})}</AgentFields>);
-  await atRest();
-  const missed = controlsOutOfReach(agent, elementOf, document.body);
-  if (reasonOf(name)) {
-    expect(missed, `${name} is in reach now: take it out of the list`).not.toEqual([]);
-  } else {
-    expect(missed, "tell the agent of it, or write in the list why not").toEqual([]);
-  }
-});
+test.for(fixtureNames)(
+  "an agent sees every control of %s, or the list says why not",
+  async (name) => {
+    vi.stubGlobal("__UI_SDK_STRICT__", false);
+    const agent = await createAgent();
+    inThePage(() => <AgentFields>{fixtureView(name, {})}</AgentFields>);
+    await atRest();
+    const missed = controlsOutOfReach(agent, elementOf, document.body);
+    if (reasonOf(name)) {
+      expect(missed, `${name} is in reach now: take it out of the list`).not.toEqual([]);
+    } else {
+      expect(missed, "tell the agent of it, or write in the list why not").toEqual([]);
+    }
+  },
+);

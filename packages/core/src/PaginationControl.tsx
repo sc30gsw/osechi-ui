@@ -1,7 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX, ValidComponent } from "@solidjs/web";
 import { untrack } from "solid-js";
-import { TellAgentContext } from "#/src/agent-fields.ts";
 import { disabledMark, isNativeButton } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { isWrapped } from "#/src/carried-styling.ts";
@@ -155,20 +154,18 @@ export function PaginationControl(rawProps: PaginationControlProps) {
     if (!disabled()) callHandler(props.onClick, event);
   };
   return (
-    <TellAgentContext value={null}>
-      <UnstyledButton
-        {...root}
-        ref={ref}
-        component={props.component}
-        renderRoot={props.renderRoot}
-        disabled={isNativeButton(props) && disabled()}
-        aria-disabled={!isNativeButton(props) && disabled() ? "true" : root["aria-disabled"]}
-        onClick={onClick}
-        unstyled={isUnstyled(props, carried)}
-      >
-        {props.children}
-      </UnstyledButton>
-    </TellAgentContext>
+    <UnstyledButton
+      {...root}
+      ref={ref}
+      component={props.component}
+      renderRoot={props.renderRoot}
+      disabled={isNativeButton(props) && disabled()}
+      aria-disabled={!isNativeButton(props) && disabled() ? "true" : root["aria-disabled"]}
+      onClick={onClick}
+      unstyled={isUnstyled(props, carried)}
+    >
+      {props.children}
+    </UnstyledButton>
   );
 }
 

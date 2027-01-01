@@ -81,7 +81,8 @@ export function createRating(props: RatingState) {
     isOff: () => Boolean(props.disabled || props.readOnly),
     enter: (text) => {
       const asked = ratingOfText(text, untrack(scale));
-      if (asked === undefined) return false;
+      const isTurnedOff = radios().every((radio) => radio.matches(":disabled"));
+      if (asked === undefined || isTurnedOff) return false;
       if (asked === untrack(value)) return true;
       if (asked === unrated && !props.allowClear) return false;
       ask(asked);

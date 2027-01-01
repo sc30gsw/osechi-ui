@@ -11,7 +11,7 @@ type Options = Pick<EntryFieldHooks, "enter"> & {
 
 const withoutSpaces = (text: string) => text.replace(/\s/g, "");
 
-const entryOf = ({ component, reads = withoutSpaces, limits }: EntryFieldHooks) =>
+const entryOf = ({ component, reads = withoutSpaces, enter, limits }: EntryFieldHooks) =>
   definePrimitive({
     name: component,
     options: {
@@ -26,7 +26,7 @@ const entryOf = ({ component, reads = withoutSpaces, limits }: EntryFieldHooks) 
     api: (context) => {
       const change = createChange(context);
       const enter = (text: string) => {
-        if (!context.options().enter(text)) throw new Error("The value did not go in.");
+        if (!context.options().enter?.(text)) throw new Error("The value did not go in.");
         flush();
         return true;
       };
@@ -44,7 +44,10 @@ const entryOf = ({ component, reads = withoutSpaces, limits }: EntryFieldHooks) 
     },
     slots: (slot) => ({ root: slot({}) }),
     agent: {
-      actions: limits === undefined ? ["setValue", "clear"] : ["setValue"],
+      actions: [
+        ...(enter === undefined ? [] : ["setValue"]),
+        ...(enter === undefined || limits !== undefined ? [] : ["clear"]),
+      ],
       secret: component === "pin-input",
     },
   });

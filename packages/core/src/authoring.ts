@@ -6,7 +6,7 @@ export { createConsumerValue } from "#/src/consumer-value.ts";
 export { type Behaviour, bindSlot, carousel, createBehaviour } from "#/src/headless.ts";
 export { type InputBaseOwnProps, inputFamily } from "#/src/input-field-props.ts";
 export { isNamedSize } from "#/src/named-size.ts";
-export { besideTheTheme } from "#/src/part-attributes.ts";
+export { besideTheTheme, givenUnder } from "#/src/part-attributes.ts";
 export {
   carrierOf,
   type CompiledPart,
@@ -15,7 +15,6 @@ export {
   defaultsOf,
   type ElementProps,
   extend,
-  givenUnder,
   type PolymorphicProps,
   withDefaults,
   withProps,

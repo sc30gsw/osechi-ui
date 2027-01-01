@@ -27,6 +27,26 @@ const successLines = schemes.flatMap((scheme) => [
   }),
 ]);
 
+const clearButton = (props: PropsOf<"InputClearButton"> = {}) =>
+  fixture("Input.ClearButton", { "aria-label": "Clear", ...props });
+
+const clearButtonLooks = schemes.flatMap((scheme) => {
+  const { foreground, muted, neutral, neutralForeground } = visualReference[scheme];
+  const hover = mix(neutral, 96, neutralForeground, 4);
+  const reached = ["hover", "pressed"] as const;
+  return [
+    looks(clearButton(), "background-color", "transparent", undefined, { scheme }),
+    looks(clearButton(), "color", muted, undefined, { scheme }),
+    ...reached.flatMap((state) => [
+      looks(clearButton(), "background-color", hover, undefined, { scheme, state }),
+      ...[clearButton({ disabled: true }), clearButton({ variant: "transparent" })].map((still) =>
+        looks(still, "background-color", "transparent", undefined, { scheme, state }),
+      ),
+    ]),
+    looks(clearButton({ variant: "transparent" }), "color", foreground, undefined, { scheme }),
+  ];
+});
+
 const at = { part: "input" };
 const asterisk = { of: "Input.Label", part: "required" } as const;
 const mouse = { at, state: "hover" } as const;
@@ -73,6 +93,9 @@ const surfaces = schemes.flatMap((scheme) => {
 
 export const inputLook: LookSpec = [
   ...surfaces,
+  ...clearButtonLooks,
+  looks(clearButton(), "border-top-left-radius", "9999px"),
+  looks(clearButton(), "transform", "scale(0.93)", undefined, { state: "pressed" }),
   looks(input(), "border-top-left-radius", fieldReference.radius, undefined, { at }),
   looks(input({ variant: "filled" }), "box-shadow", "none", undefined, { at }),
   looks(input(), "outline-width", "0px", undefined, { at }),

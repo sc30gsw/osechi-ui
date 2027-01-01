@@ -1,9 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
+import { fieldOnASurface } from "#/src/field-ground.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { treeLines } from "#/src/tree-lines.stylex.ts";
 
 export const treeRowLook = stylex.create({
   label: {
+    "--osechi-input-grey-ground": fieldOnASurface.onGrey,
     alignItems: "center",
     borderRadius: tokens["--osechi-radius-2xl"],
     boxSizing: "border-box",

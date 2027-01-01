@@ -1,9 +1,10 @@
 import { randomInt } from "node:crypto";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdtempSync } from "node:fs";
+import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.ts";
 import { storySpec } from "#/scripts/fails-first.ts";
+import { checkedGraph } from "#/scripts/formal/tlc.ts";
 import { git } from "#/scripts/git.ts";
 import { environmentJudging, keptStoryRecords } from "#/scripts/repository.ts";
 import type { Run } from "#/scripts/skill-checks.ts";
@@ -16,7 +17,7 @@ import {
   withTheTreesOwnBin,
 } from "#/scripts/worktree-run.ts";
 import { mainRef } from "#/scripts/pull-request-check/base.ts";
-import type { Check, CheckId } from "#/scripts/pull-request-check/plan.ts";
+import { type Check, type CheckId, playsStories } from "#/scripts/pull-request-check/plan.ts";
 import { configOf } from "#/scripts/pull-request-check/reads.ts";
 import type { KnownRed, Seen } from "#/scripts/pull-request-check/record.ts";
 import { whyIn } from "#/scripts/pull-request-check/why.ts";
@@ -27,10 +28,12 @@ export type FailedOnBase = (
   failed: readonly string[],
 ) => Promise<readonly KnownRed[]>;
 
+const recordsOnBase = "node_modules/.cache/story-records";
 const playgroundConfig = "e2e.config.ts";
 const seedOfThisCommand = randomInt(2 ** 31);
 const minute = 60_000;
 const longest = 60 * minute;
+const modelsAtOnce = Math.max(1, availableParallelism() - 1);
 type Command = readonly [string, ...string[]];
 
 const commandsAgainst = (base: string): Partial<Record<CheckId, readonly Command[]>> => ({
@@ -53,12 +56,13 @@ const commandsAgainst = (base: string): Partial<Record<CheckId, readonly Command
 const engines: Partial<Record<CheckId, string>> = {
   "related tests": "chromium",
   "related e2e": "chromium",
+  "changed stories": "chromium",
   "story spec": "chromium",
   "shared code": "webkit",
 };
 
 function runsOf({ id, files }: Check, storyRecords: string | undefined): Run[] {
-  if (id === "story spec")
+  if (playsStories(id))
     return [
       {
         tool: "vitest",
@@ -88,7 +92,7 @@ function runsOf({ id, files }: Check, storyRecords: string | undefined): Run[] {
 
 function environmentOf(check: Check, root: string, storyRecords: string | undefined) {
   const { playedStories, unreachedComponents } = check;
-  const recorded = storyRecords !== undefined && check.id === "story spec";
+  const recorded = storyRecords !== undefined && playsStories(check.id);
   return withTheTreesOwnBin(
     {
       ...cleanEnvironment(seedOfThisCommand),
@@ -101,9 +105,33 @@ function environmentOf(check: Check, root: string, storyRecords: string | undefi
   );
 }
 
+async function checkModels(root: string, check: Check): Promise<Seen> {
+  const waiting = [...check.files];
+  const tests: Seen["tests"][number][] = [];
+  const checkNext = async (): Promise<void> => {
+    const file = waiting.shift();
+    if (file === undefined) return;
+    const started = Date.now();
+    const seen = { file, name: "its state graph" };
+    try {
+      await checkedGraph(file, { root, timeoutMs: longest });
+      tests.push({ ...seen, state: "passed" });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      process.stdout.write(`failed ${file}\n${message.slice(0, 1500)}\n`);
+      tests.push({ ...seen, state: "failed", why: whyIn([message], root) });
+    }
+    process.stdout.write(`took ${check.id} ${file}: ${Date.now() - started} ms\n`);
+    await checkNext();
+  };
+  await Promise.all(Array.from({ length: modelsAtOnce }, checkNext));
+  return { check, exit: tests.some(({ state }) => state === "failed") ? 1 : 0, tests };
+}
+
 export function executeIn(root: string, base: string, storyRecords?: string): Execute {
   const commands = commandsAgainst(base);
   return async (check) => {
+    if (check.id === "models") return checkModels(root, check);
     const env = environmentOf(check, root, storyRecords);
     const steps = [
       ...(commands[check.id] ?? []).map(([command, ...args]) => async () => ({
@@ -146,7 +174,10 @@ export function failedOnBaseIn(root: string, base: string): FailedOnBase {
     git(["worktree", "add", "--quiet", "--detach", tree, base], { cwd: root });
     try {
       installIfNeeded(tree);
-      const { tests } = await executeIn(tree, base)({ ...check, files: failed });
+      const files = playsStories(check.id)
+        ? check.files.filter((file) => existsSync(join(tree, file)))
+        : failed;
+      const { tests } = await executeIn(tree, base, join(tree, recordsOnBase))({ ...check, files });
       return tests.flatMap((test) =>
         test.state === "failed" && failed.includes(test.file)
           ? [{ check: check.id, file: test.file, name: test.name, why: test.why }]

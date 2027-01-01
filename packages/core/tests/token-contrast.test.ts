@@ -475,7 +475,7 @@ function colourWrittenIn(value: ts.Expression): ts.Expression | undefined {
   if (!value.head.text.startsWith("color-mix(")) return undefined;
   const [share, rest] = value.templateSpans;
   return share !== undefined &&
-    /^ (?:var\(--[\w-]+, 0%\)|calc\(var\(--[\w-]+, 0%\) \/ \d+\)), $/.test(share.literal.text) &&
+    /^ (?:var\(--[\w-]+, 0%\)|calc\(var\(--[\w-]+, 0%\) [*/] \d+\)), $/.test(share.literal.text) &&
     rest?.literal.text === ")"
     ? rest?.expression
     : undefined;
@@ -779,7 +779,13 @@ const partsOfAWhole: readonly {
   readonly component: string;
   readonly whole: string;
   readonly over?: Readonly<Record<string, string>>;
+  readonly neverAlone?: readonly string[];
 }[] = [
+  {
+    component: "EmptyStateIndicator",
+    whole: "EmptyState",
+    neverAlone: ["[data-variant]"],
+  },
   { component: "TableTd", whole: "Table" },
   {
     component: "TableTh",
@@ -810,7 +816,11 @@ function pairingsIn(
   const blocks = stylexBlocks(source);
   const taken = variantsTakenIn(source);
   const ownRoot = blocks.find(({ name }) => name === "root");
-  const { whole, over: behind } = partsOfAWhole.find((each) => each.component === component) ?? {};
+  const {
+    whole,
+    over: behind,
+    neverAlone = [],
+  } = partsOfAWhole.find((each) => each.component === component) ?? {};
   const root = whole === undefined ? ownRoot : withVariablesOf(whole, ownRoot);
   return blocks.flatMap(({ name, properties: written }) => {
     const variant = variantFixedOn(source, name);
@@ -859,6 +869,7 @@ function pairingsIn(
     const isThrough = (part: string, condition: string) =>
       part === "root" && behind !== undefined && condition in behind;
     return [...conditions]
+      .filter((condition) => !neverAlone.includes(condition))
       .filter(
         (condition) =>
           over.length === 0 || over.some(({ shownIn }) => condition.startsWith(shownIn)),

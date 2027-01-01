@@ -1,31 +1,32 @@
-import { createEffect } from "solid-js";
+import { createEffect, untrack } from "solid-js";
 import type { Floating } from "#/src/create-floating.ts";
+import { isInEither } from "#/src/tooltip-focus.ts";
 
-const signsOfUse = ["keydown", "keyup", "mouseup"] as const;
-
-export function createHoverCardFocus(floating: Floating): { readonly isTheUsers: () => boolean } {
-  let isTheUsers = false;
-  let pageLostFocus = false;
-
-  const isOurs = (node: EventTarget | null) =>
-    node instanceof Node &&
-    [floating.target(), floating.dropdown()].some((part) => part?.contains(node));
+export function createHoverCardFocus(
+  floating: Floating,
+  shown: () => boolean,
+): { readonly isTheUsers: () => boolean } {
+  let focus: "elsewhere" | "moved-here" | "the-users" = "elsewhere";
 
   const uses = () => {
-    isTheUsers = true;
+    focus = "the-users";
   };
-  const focusOut = ({ target }: FocusEvent) => {
-    pageLostFocus = target === document.activeElement;
+  const focusOut = ({ relatedTarget }: FocusEvent) => {
+    if (relatedTarget !== null && !isInEither(floating, relatedTarget)) focus = "elsewhere";
   };
 
+  createEffect(shown, (isShown) => {
+    const isHere = untrack(() => isInEither(floating, document.activeElement));
+    if (isShown && !isHere) focus = "elsewhere";
+  });
   createEffect(floating.target, (target) => {
     if (target === undefined) return;
     const heard = new AbortController();
     target.addEventListener(
       "focusin",
       ({ target: focused }) => {
-        pageLostFocus = false;
-        isTheUsers = focused instanceof Element && focused.matches(":focus-visible");
+        const isSeen = focused instanceof Element && focused.matches(":focus-visible");
+        focus = isSeen ? "the-users" : "moved-here";
       },
       heard,
     );
@@ -38,21 +39,26 @@ export function createHoverCardFocus(floating: Floating): { readonly isTheUsers:
     const heard = new AbortController();
     card.addEventListener(
       "focusin",
-      ({ relatedTarget }) => {
-        if (!pageLostFocus && !isOurs(relatedTarget)) isTheUsers = false;
-        pageLostFocus = false;
+      ({ target, relatedTarget }) => {
+        const fellBackToTheCard = target === card && relatedTarget === null;
+        if (focus === "elsewhere" || fellBackToTheCard) focus = "moved-here";
       },
       heard,
     );
     card.addEventListener("focusout", focusOut, heard);
-    for (const sign of signsOfUse) card.addEventListener(sign, uses, heard);
+    card.addEventListener("keydown", uses, heard);
+    card.addEventListener("mouseup", uses, heard);
     return () => heard.abort();
   });
 
   return {
     isTheUsers: () => {
       const focused = document.activeElement;
-      return isTheUsers && isOurs(focused) && focused?.matches(":focus-visible") === true;
+      return (
+        focus === "the-users" &&
+        isInEither(floating, focused) &&
+        focused?.matches(":focus-visible") === true
+      );
     },
   };
 }

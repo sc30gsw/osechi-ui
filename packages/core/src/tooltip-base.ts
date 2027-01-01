@@ -190,7 +190,7 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
   const keepsNothing = () => isOff() || controlled();
 
   const opener = createHoverOpener({
-    startsOpen: untrack(() => props.defaultOpened && !props.disabled),
+    startsOpen: untrack(() => props.defaultOpened && !keepsNothing()),
     group,
     openDelay: () => props.openDelay,
     closeDelay: () => props.closeDelay,
@@ -246,9 +246,6 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
     positionChanged: (position) => untrack(() => props.onPositionChange)?.(position),
   });
 
-  createEffect(keepsNothing, (rests) => {
-    if (rests) opener.rest();
-  });
   createEffect(floating.target, (target, before) => {
     if (before !== undefined && before !== target) ask("target-goes");
   });

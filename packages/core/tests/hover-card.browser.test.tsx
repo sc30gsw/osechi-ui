@@ -702,6 +702,66 @@ test("a target of a disabled card leaves the open card of its group as it is and
   expect(page.get("ren").hasAttribute("aria-controls")).toBe(false);
 });
 
+test("a disabled card that starts open leaves its group alone, and takes the place of the open one once it is enabled", async () => {
+  timersByHand();
+  const [disabled, setDisabled] = createSignal(true);
+  using page = shown(() => (
+    <HoverCard.Group openDelay={60_000} closeDelay={40_000}>
+      <HoverCard {...atOnce} initiallyOpened>
+        <HoverCard.Target>
+          <button data-testid="hana" type="button">
+            Hana
+          </button>
+        </HoverCard.Target>
+        <HoverCard.Dropdown data-testid="hana-card">Hana</HoverCard.Dropdown>
+      </HoverCard>
+      <HoverCard {...atOnce} disabled={disabled()} initiallyOpened>
+        <HoverCard.Target>
+          <button data-testid="ren" type="button">
+            Ren
+          </button>
+        </HoverCard.Target>
+        <HoverCard.Dropdown data-testid="ren-card">Ren</HoverCard.Dropdown>
+      </HoverCard>
+    </HoverCard.Group>
+  ));
+  const hana = stateOf(page.find, "hana-card");
+  const ren = stateOf(page.find, "ren-card");
+  await hana.opens();
+  await framesDrawn();
+  expect(hana.isOpen()).toBe(true);
+  expect(ren.isOpen()).toBe(false);
+  setDisabled(false);
+  flush();
+  await ren.opens();
+  await hana.closes();
+});
+
+test("a disabled card that starts open does not take away the openDelay of its group", async () => {
+  timersByHand();
+  using page = shown(() => (
+    <HoverCard.Group openDelay={60_000}>
+      {(["hana", "ren"] as const).map((name) => (
+        <HoverCard {...atOnce} disabled={name === "ren"} initiallyOpened={name === "ren"}>
+          <HoverCard.Target>
+            <button data-testid={name} type="button">
+              {name}
+            </button>
+          </HoverCard.Target>
+          <HoverCard.Dropdown data-testid={`${name}-card`}>{name}</HoverCard.Dropdown>
+        </HoverCard>
+      ))}
+    </HoverCard.Group>
+  ));
+  const hana = stateOf(page.find, "hana-card");
+  await pointerRestsOn(page.get("hana"));
+  passes(30_000);
+  await framesDrawn();
+  expect(hana.isOpen()).toBe(false);
+  passes(30_000);
+  await hana.opens();
+});
+
 test("a card that is disabled while it is open closes, and stays closed once it is enabled", async () => {
   using page = cardPage();
   await pointerRestsOn(page.get("target"));

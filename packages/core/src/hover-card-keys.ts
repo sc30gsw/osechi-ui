@@ -5,11 +5,17 @@ import type { Floating } from "#/src/create-floating.ts";
 const isTab = (event: KeyboardEvent) =>
   event.key === "Tab" && !event.defaultPrevented && !event.ctrlKey && !event.metaKey;
 
-const passOverInThisPress = (card: HTMLElement) => {
-  card.inert = true;
-  setTimeout(() => {
-    card.inert = false;
-  });
+const focusedNow = () => {
+  let focused = document.activeElement;
+  while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
+  return focused;
+};
+
+const standOnInThisPress = (target: HTMLElement) => {
+  if (target.hasAttribute("tabindex")) return;
+  target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+  setTimeout(() => target.removeAttribute("tabindex"));
 };
 
 type HoverCardKeysInput = {
@@ -21,10 +27,19 @@ type HoverCardKeysInput = {
 export function createHoverCardKeys({ floating, shown, trapsFocus }: HoverCardKeysInput): void {
   let cameFrom: HTMLElement | undefined;
 
+  const passOverInThisPress = (card: HTMLElement) => {
+    card.inert = true;
+    setTimeout(() => {
+      if (untrack(shown)) card.inert = false;
+    });
+  };
+
   const goBackTo = (target: HTMLElement) => {
     const before = cameFrom?.isConnected && target.contains(cameFrom) ? cameFrom : target;
     before.focus({ preventScroll: true });
-    return before.contains(document.activeElement);
+    const isThere = before.contains(document.activeElement);
+    if (!isThere) standOnInThisPress(target);
+    return isThere;
   };
 
   const pressedOnTheTarget = (event: KeyboardEvent) => {
@@ -41,15 +56,15 @@ export function createHoverCardKeys({ floating, shown, trapsFocus }: HoverCardKe
     const [target, card] = untrack(() => [floating.target(), floating.dropdown()] as const);
     if (!isTab(event) || target === undefined || card === undefined) return;
     if (untrack(trapsFocus)) return;
-    const [focused] = event.composedPath();
-    const [last] = tabStopsIn(card, {
-      from: focused instanceof Element ? focused : undefined,
+    const focused = focusedNow();
+    const [edge] = tabStopsIn(card, {
+      from: focused ?? undefined,
       backwards: !event.shiftKey,
     });
     if (event.shiftKey) {
-      if (focused !== card && focused !== last) return;
+      if (focused !== card && focused !== edge) return;
       if (goBackTo(target)) event.preventDefault();
-    } else if (focused === last) {
+    } else if (focused === edge) {
       goBackTo(target);
       passOverInThisPress(card);
     }

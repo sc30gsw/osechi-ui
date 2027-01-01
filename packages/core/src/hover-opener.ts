@@ -1,4 +1,4 @@
-import { onCleanup, onSettled, untrack } from "solid-js";
+import { createEffect, onCleanup, untrack } from "solid-js";
 import type { DelayGroup } from "#/src/delay-group.ts";
 import {
   restingTooltip,
@@ -21,8 +21,6 @@ type HoverOpener = {
   readonly now: () => TooltipState;
   readonly ask: (what: TooltipAsk, touch?: boolean) => void;
   readonly moved: (touch: boolean, event: MouseEvent) => void;
-  readonly staysClosed: () => void;
-  readonly rest: () => void;
 };
 
 export function createHoverOpener({
@@ -88,15 +86,14 @@ export function createHoverOpener({
     clearTimeout(waiting);
     group?.closed(member);
   });
-  onSettled(() => {
-    if (now.opened) group?.opened(member, false);
-  });
+  createEffect(
+    () => settings().disabled || settings().controlled,
+    (rests, rested) => {
+      if (rests === rested) return;
+      if (rests && rested !== undefined) land(restingTooltip);
+      else if (!rests && now.opened) group?.opened(member, false);
+    },
+  );
 
-  return {
-    now: () => now,
-    ask,
-    moved,
-    staysClosed: () => land({ ...now, dismissed: true }),
-    rest: () => land(restingTooltip),
-  };
+  return { now: () => now, ask, moved };
 }

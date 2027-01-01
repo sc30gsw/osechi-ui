@@ -193,12 +193,10 @@ test("a card whose content itself loads waits in the Loading around it, and show
       <Page />
     </Loading>
   ));
-  const target = page.find("target");
-  if (target !== null) await pointerRestsOn(target);
-  load.resolve("Designer");
-  await expect.poll(() => page.find("target")).not.toBeNull();
-  await pointerRestsAway();
+  expect(page.find("target")).not.toBeNull();
+  expect(page.find("waiting")).toBeNull();
   await pointerRestsOn(page.get("target"));
+  load.resolve("Designer");
   await stateOf(page.find, "card").opens();
   await expect.poll(() => page.get("card").textContent).toBe("Designer");
 });

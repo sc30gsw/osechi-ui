@@ -1,7 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type { Locator, Page } from "playwright";
-import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { playgroundColorSchemeKey } from "#/src/sections/color-scheme-setups.ts";
 import {
   colorSchemeToggleName,
@@ -11,6 +10,7 @@ import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { styleOf } from "#/tests/support/style-of.ts";
 
@@ -52,15 +52,9 @@ async function onATouchScreen(page: Page, run: (touched: Page) => Promise<void>)
   if (context === undefined) throw new Error("the browser of this test is gone.");
   try {
     const touched = await context.newPage();
-    const problems: string[] = [];
-    touched.on("pageerror", ({ message }) => problems.push(message));
-    touched.on("console", (said) => {
-      if (["error", "warning"].includes(said.type())) problems.push(said.text());
-    });
-    await touched.goto(page.url());
-    await touched.locator(`html[${hydratedMark}]`).waitFor({ state: "attached" });
+    await opened(touched, page.url(), "hydrated");
     await run(touched);
-    expect(problems).toEqual([]);
+    expect(consoleProblemsSinceLastAsked()).toEqual([]);
   } finally {
     await context.close();
   }

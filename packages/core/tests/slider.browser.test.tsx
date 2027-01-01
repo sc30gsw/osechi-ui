@@ -311,3 +311,15 @@ test("a slider with no thumbProps and no marks takes a click on its thumb and dr
   expect(errors).toEqual([]);
   expect(host.querySelectorAll(".osechi-Slider-markWrapper").length).toBe(0);
 });
+
+test("the thumb's own ref gets the thumb, and a key on the slider around it moves the value and the focus to the thumb", async () => {
+  const given: Element[] = [];
+  const { thumb, now, one } = mounted(() => (
+    <Slider defaultValue={20} thumbProps={{ ref: (element) => void given.push(element) }} />
+  ));
+  expect(given).toEqual([thumb]);
+  one(".osechi-Slider-root").focus();
+  await userEvent.keyboard("{ArrowRight}");
+  flush();
+  expect([now(), document.activeElement]).toEqual(["21", thumb]);
+});

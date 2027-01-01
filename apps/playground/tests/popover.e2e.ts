@@ -473,12 +473,13 @@ describe("Popover in a freshly hydrated page", () => {
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, "popover", name, ["[data-osechi-shared-portal-node]"]);
+    await focusOn(browser, "popover", name, ["#popover-album-portal"]);
     const page = playwrightPage(hydrated);
     const section = inSection(page, "popover");
     const opener = section.getByRole("button", { name: "Open the album", exact: true });
-    const modal = section.getByRole("dialog", { name: "Album", exact: true });
-    const dropdown = section.getByRole("dialog", { name: "Details of the album", exact: true });
+    const portal = inSection(page, "popover-album-portal");
+    const modal = portal.getByRole("dialog", { name: "Album", exact: true });
+    const dropdown = portal.getByRole("dialog", { name: "Details of the album", exact: true });
     const field = dropdown.getByRole("textbox", { name: "Album name", exact: true });
     const still = { image: "escape-in-a-modal", parts: [modal, dropdown] };
 

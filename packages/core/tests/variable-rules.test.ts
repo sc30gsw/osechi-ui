@@ -4,6 +4,7 @@ import {
   breakpointRules,
   breakpointWidths,
   classesOfVariable,
+  stylePropRules,
   variableRules,
 } from "#/src/style-prop-table.ts";
 import { defineVariables } from "#/src/variables.ts";
@@ -73,6 +74,64 @@ test("the rules of a theme's breakpoints hold each responsive variable and no ot
   expect(rules).toContain("card-gap");
   expect(rules).not.toContain("card-size");
   expect(rules).not.toMatch(/\}\s*[^\s@.}]/);
+});
+
+const hidden = (name: string, query: string) =>
+  `@media ${query}{\n.sx-${name}{--sx-hidden:none;display:var(--sx-hidden)}\n}`;
+
+test("a theme's own breakpoints number their classes from the narrowest, for a variable and for what is hidden from or visible from a width", () => {
+  const variables = defineVariables("Card", { "card-gap": { ...plain, responsive: true } });
+  const rules = breakpointRules([variables], {
+    id: "own",
+    widths: [
+      ["narrow", "10em"],
+      ["wide", "100em"],
+    ],
+  });
+  for (const name of ["card-gap-own-0", "card-gap-own-1", "card-gap-own-2"]) {
+    expect(rules).toContain(registered(name) + "@property");
+    expect(rules).toContain(read(name, "--card-gap"));
+  }
+  expect(rules).not.toContain("narrow");
+  expect(
+    rules.endsWith(
+      [
+        hidden("hidden-from-own-1", "(min-width: 10em)"),
+        hidden("hidden-from-own-2", "(min-width: 100em)"),
+        hidden("visible-from-own-1", "(width < 10em)"),
+        hidden("visible-from-own-2", "(width < 100em)"),
+      ].join(""),
+    ),
+  ).toBe(true);
+});
+
+test("the rules of the style props end with those that hide by the width of the page, each on lines of its own", () => {
+  const widths = Object.entries(breakpointWidths);
+  expect(
+    stylePropRules([]).endsWith(
+      [
+        "",
+        registered("hidden"),
+        ...widths.map(([name, width]) => hidden(`hidden-from-${name}`, `(min-width: ${width})`)),
+        ...widths.map(([name, width]) => hidden(`visible-from-${name}`, `(width < ${width})`)),
+      ].join("\n"),
+    ),
+  ).toBe(true);
+});
+
+test("each style prop is read once at a width, and after every rule of a shorthand that holds it", () => {
+  const rules = stylePropRules([]);
+  for (const [shorthand, longhand] of [
+    ["p", "py"],
+    ["py", "pt"],
+    ["inset", "top"],
+  ]) {
+    expect(rules.split(`.sx-${longhand}{`)).toHaveLength(2);
+    expect(rules.lastIndexOf(`.sx-${shorthand}-xl-`)).toBeGreaterThan(-1);
+    expect(rules.indexOf(`.sx-${longhand}{`)).toBeGreaterThan(
+      rules.lastIndexOf(`.sx-${shorthand}-xl-`),
+    );
+  }
 });
 
 test("the rules of a longhand come after the ones of every shorthand, so the longhand wins", () => {

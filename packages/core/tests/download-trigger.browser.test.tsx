@@ -1,6 +1,6 @@
 import { type JSX, render } from "@solidjs/web";
 import { createMemo, flush, Loading } from "solid-js";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { errorsOfThePage } from "#/tests/errors-of-the-page.ts";
 
@@ -179,4 +179,28 @@ test("a press while the data itself is still loading tells no error", async () =
   flush();
   mounted.control().click();
   expect(click).toHaveBeenCalledTimes(1);
+});
+
+test("a text becomes a file of its type and a Blob is saved as it is, from an address that is given up a second later, and no link stays on the page", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  onTestFinished(() => void vi.useRealTimers());
+  using _click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+  using made = vi.spyOn(URL, "createObjectURL");
+  using givenUp = vi.spyOn(URL, "revokeObjectURL");
+  const picture = new Blob(["<svg/>"], { type: "image/svg+xml" });
+  for (const data of ["box,price", picture]) {
+    using mounted = mount(() => (
+      <DownloadTrigger data={data} mimeType="text/csv">
+        {control}
+      </DownloadTrigger>
+    ));
+    mounted.control().click();
+  }
+  const [[text], [blob]] = made.mock.calls as [Blob][];
+  expect([await text.text(), text.type]).toEqual(["box,price", "text/csv"]);
+  expect(blob).toBe(picture);
+  expect(document.querySelectorAll("a[download]").length).toBe(0);
+  expect(givenUp).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1000);
+  expect(givenUp.mock.calls).toEqual(made.mock.results.map(({ value }) => [value]));
 });

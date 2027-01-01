@@ -319,6 +319,7 @@ export function fieldPartProps(
   component:
     | "Autocomplete"
     | "ColorInput"
+    | "Cascader"
     | "Input"
     | "InputBase"
     | "JsonInput"

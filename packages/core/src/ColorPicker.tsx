@@ -110,12 +110,12 @@ const own = stylex.create({
   },
   swatch: {
     aspectRatio: "1",
-    color: "var(--color-picker-tick)",
+    color: "var(--color-picker-tick, inherit)",
     flex: "0 0 calc(var(--cp-swatch-size) - 0.25rem)",
     margin: "0.125rem",
     scale: { default: null, [isChosen]: "0.77" },
     "::after": {
-      borderColor: "var(--color-picker-swatch)",
+      borderColor: `var(--color-picker-swatch, ${tokens["--osechi-color-text"]})`,
       borderRadius: "calc(var(--cs-radius) + 15%)",
       borderStyle: "solid",
       borderWidth: "0.15rem",

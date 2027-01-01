@@ -142,6 +142,8 @@ const named = { "aria-label": "Field" } as const;
 const fields = {
   Autocomplete: () =>
     createComponent(library.Autocomplete, { ...named, data: ["a"], error: "Wrong" }),
+  Cascader: () =>
+    createComponent(library.Cascader, { ...named, data: [{ value: "a" }], error: "Wrong" }),
   Checkbox: () => createComponent(library.Checkbox, { ...named, error: true }),
   ColorInput: () => createComponent(library.ColorInput, { ...named, error: "Wrong" }),
   ComboboxSearch: () =>

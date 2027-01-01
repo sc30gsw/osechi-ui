@@ -1,6 +1,6 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookSpec, PropsOf } from "#/spec/format.ts";
-import { motion } from "#/spec/look/reference.ts";
+import { motion, visualReference } from "#/spec/look/reference.ts";
 
 const button = (props: Partial<PropsOf<"HoldConfirm">> = {}) =>
   fixture(
@@ -11,6 +11,10 @@ const button = (props: Partial<PropsOf<"HoldConfirm">> = {}) =>
 
 const narrow = { media: { width: "narrow" } } as const;
 const fill = { pseudo: "::before" } as const;
+const heldOutline = button({ variant: "outline", color: "#c00000", "data-holding": "" } as Partial<
+  PropsOf<"HoldConfirm">
+>);
+const overTheFill = `color-mix(in srgb, #c00000 70%, ${visualReference.light.foreground})`;
 const message = { at: { part: "message" } } as const;
 
 export const holdConfirmLook: LookSpec = [
@@ -25,4 +29,7 @@ export const holdConfirmLook: LookSpec = [
   looks(button(), "transition-property", "clip-path", undefined, fill),
   looks(button(), "transition-timing-function", motion.out, undefined, fill),
   looks(button(), "opacity", "1", undefined, message),
+  looks(heldOutline, "color", overTheFill),
+  looks(heldOutline, "color", overTheFill, undefined, { state: "hover" }),
+  looks(heldOutline, "color", overTheFill, undefined, { state: "pressed" }),
 ];

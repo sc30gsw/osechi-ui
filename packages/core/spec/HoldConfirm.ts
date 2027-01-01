@@ -591,7 +591,7 @@ const fillOf = (root: HTMLElement) => getComputedStyle(root, "::before");
 const fillEntries: HoldConfirmEntry[] = [
   {
     id: "HoldConfirm.children.label",
-    says: "children is the label at rest, and the name",
+    says: "children is the label at rest",
     about: "prop children",
     fixture: button(),
     assert: ({ root }) => {
@@ -653,9 +653,19 @@ const fillEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
-    id: "HoldConfirm.loaderProps.unstyled",
-    says: "unstyled takes the library's look off the loader too",
+    id: "HoldConfirm.loaderProps.reaches",
+    says: "loaderProps reaches the loader of the pending button",
     about: "prop loaderProps",
+    fixture: button({ loaderProps: { type: "dots" }, status: "pending" }),
+    assert: ({ root }) => {
+      expect(root.querySelector("[data-builtin]")?.getAttribute("data-builtin")).toBe("dots");
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.status.unstyled-loader",
+    says: "unstyled takes the library's look off the loader too",
+    about: "prop status",
     fixture: button({ unstyled: true, status: "pending" }),
     assert: ({ root }) => {
       const classes = [...(root.querySelector("[data-builtin]")?.classList ?? ["no loader"])];

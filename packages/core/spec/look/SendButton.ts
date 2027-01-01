@@ -29,6 +29,9 @@ export const sendButtonLook: LookSpec = [
   looks(button({ status: "pending" }), "background-color", clear),
   looks(button({ variant: "outline", status: "pending" }), "border-top-color", clear),
   looks(button({ status: "pending" }), "transform", "none", undefined, { state: "pressed" }),
+  looks(button({ variant: "transparent", status: "done" }), "opacity", "1", undefined, {
+    state: "hover",
+  }),
   looks(button({ status: "pending" }), "opacity", "1", undefined, shape),
   looks(button(), "transition-property", "width", undefined, shape),
   looks(button(), "transition-timing-function", motion.out, undefined, shape),

@@ -31,6 +31,7 @@ const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
 
 const isPending = '[data-status="pending"]';
 const isDone = '[data-status="done"]';
+const isBusy = `:is(${isPending}, ${isDone}):not(:disabled, [data-disabled])`;
 const takesAPointer = '[data-status="failed"]:hover:not(:disabled, [data-disabled])';
 const isUnseen = "[data-unseen]";
 const isTheFlier = ':is([data-flight="on-its-way"], [data-flight="landed"])';
@@ -64,6 +65,7 @@ const styles = stylex.create({
     boxShadow: { default: null, [isAway]: "none" },
     cursor: { default: null, [isPending]: "default", [isDone]: "default" },
     isolation: "isolate",
+    opacity: { default: null, [isBusy]: 1 },
     outlineStyle: { default: null, [isAway]: "none" },
     transform: { default: null, [isPending]: "none", [isDone]: "none" },
     "::before": {
@@ -268,7 +270,7 @@ export function SendButton(rawProps: SendButtonProps): JSX.Element {
       "loaderProps",
       "radius",
     ],
-    mod: () => ({ status: action.status() }),
+    mod: () => ({ status: action.status(), fills: true }),
     wraps: Object.keys(drawnClasses),
   });
   const action = createAction({

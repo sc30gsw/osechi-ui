@@ -435,6 +435,25 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    says: "second in a Button.Group of either orientation the shape still covers the whole button once it failed",
+    about: "part root",
+    fixture: fixture("Button.Group", { "aria-label": "Actions" }, [
+      fixture("Button", {}, "Save"),
+      button({ status: "failed" }),
+    ]),
+    assert: ({ root, update }) => {
+      const sender = root.querySelectorAll("button")[1];
+      for (const orientation of ["horizontal", "vertical"] as const) {
+        update({ orientation });
+        const { width, height, opacity } = getComputedStyle(sender, "::before");
+        expect(Number.parseFloat(width), orientation).toBeGreaterThanOrEqual(sender.clientWidth);
+        expect(Number.parseFloat(height), orientation).toBeGreaterThanOrEqual(sender.clientHeight);
+        expect(opacity, orientation).toBe("1");
+      }
+    },
+    status: "holds",
+  },
+  {
     says: "in a Button.Group the group draws the shadow of the default variant, and the shape adds none",
     about: "prop variant",
     fixture: fixture("Button.Group", { "aria-label": "Actions" }, [

@@ -14,7 +14,7 @@ import { computed, unbuilt } from "#/spec/fixtures.ts";
 import type { Props, Rendered } from "#/spec/format.ts";
 import type { IdOf, MemberEntry } from "#/spec/system-props.ts";
 
-type OptionField = "Autocomplete" | "Select";
+type OptionField = "Autocomplete" | "MultiSelect" | "Select";
 
 type OpenedField = OptionField | "Cascader";
 
@@ -33,7 +33,6 @@ type Entry = MemberEntry<
   | "prop filter"
   | "prop selectFirstOptionOnChange"
   | "prop selectFirstOptionOnDropdownOpen"
-  | "prop autoSelectOnBlur"
   | "prop comboboxProps"
   | "prop scrollAreaProps"
   | "prop withScrollArea"
@@ -45,7 +44,7 @@ type Entry = MemberEntry<
   | "prop label"
 >;
 
-const holds = <About extends (Entry | OpeningEntry)["about"]>(
+const holds = <About extends (Entry | OpeningEntry)["about"] | "prop autoSelectOnBlur">(
   entry: Omit<MemberEntry<About>, "status">,
 ): MemberEntry<About> => ({ ...entry, status: "holds" });
 
@@ -64,13 +63,21 @@ export function optionField(component: OpenedField) {
   return { field, opened };
 }
 
-export const fieldOf = ({ at }: Pick<Rendered, "at">) => at({ part: "input" }) as HTMLInputElement;
+export function fieldOf({ at }: Pick<Rendered, "at">): HTMLInputElement {
+  const input = at({ part: "input" });
+  const field = input instanceof HTMLInputElement ? input : input.querySelector("input");
+  if (field === null) throw new Error("The fixture holds no field to type in.");
+  return field;
+}
 
 export const labelsOf = (rendered: Pick<Rendered, "all">) =>
   optionsOf(rendered).map((option) => option.textContent);
 
 export const clearOf = ({ all }: Pick<Rendered, "all">) =>
   all({ of: "InputClearButton", part: "root" })[0];
+
+export const pillsOf = ({ all }: Pick<Rendered, "all">) =>
+  all({ part: "pill" }).map((pill) => pill.textContent);
 
 const scrolledHeight = (rendered: Pick<Rendered, "at">) =>
   listOf(rendered).closest<HTMLElement>("[data-scrollarea-viewport]")?.offsetHeight;
@@ -156,7 +163,7 @@ export function openingEntries(component: OpenedField, id: IdOf): readonly Openi
       assert: async (rendered) => {
         await shows(rendered);
         const sizes = () => ({
-          field: fieldOf(rendered).offsetHeight,
+          field: rendered.at({ part: "input" }).offsetHeight,
           option: Number.parseFloat(computed(optionAt(rendered, 0), "font-size")),
         });
         const small = sizes();
@@ -185,7 +192,11 @@ export function optionFieldEntries(
   id: IdOf,
 ): readonly (Entry | OpeningEntry)[] {
   const { field, opened } = optionField(component);
-  const takingText = component === "Select" ? { searchable: true } : {};
+  const takingText = component === "Autocomplete" ? {} : { searchable: true };
+  const takesSeveral = component === "MultiSelect";
+  const chosen = takesSeveral ? ["Tokyo"] : "Tokyo";
+  const chosenIn = (rendered: Rendered) =>
+    takesSeveral ? pillsOf(rendered) : fieldOf(rendered).value;
   return [
     ...openingEntries(component, id),
     holds({
@@ -270,20 +281,6 @@ export function optionFieldEntries(
       },
     }),
     holds({
-      id: id("dropdown.blur"),
-      says: "autoSelectOnBlur chooses the option the keys have selected when the focus leaves",
-      about: "prop autoSelectOnBlur",
-      fixture: field({ autoSelectOnBlur: true }),
-      assert: async (rendered) => {
-        fieldOf(rendered).focus();
-        fieldOf(rendered).click();
-        await shows(rendered);
-        key(fieldOf(rendered), "ArrowDown");
-        fieldOf(rendered).blur();
-        await soon(() => expect(fieldOf(rendered).value).toBe("Tokyo"));
-      },
-    }),
-    holds({
       id: id("dropdown.combobox-props"),
       says: "comboboxProps reach the Combobox, and its onOptionSubmit runs beside the component's own",
       about: "prop comboboxProps",
@@ -296,7 +293,7 @@ export function optionFieldEntries(
         expect(computed(dropdownOf(rendered), "padding-top"), "dropdownPadding").toBe("20px");
         optionAt(rendered, 0).click();
         expect(heard.length, "onOptionSubmit").toBe(1);
-        await soon(() => expect(fieldOf(rendered).value, "the choice").toBe("Tokyo"));
+        await soon(() => expect(chosenIn(rendered), "the choice").toEqual(chosen));
       },
     }),
     holds({
@@ -370,7 +367,7 @@ export function optionFieldEntries(
       about: "prop clearButtonProps",
       fixture: field({
         clearable: true,
-        defaultValue: "Tokyo",
+        defaultValue: chosen,
         clearButtonProps: { "aria-label": "Clear the city" },
       }),
       assert: (rendered) => {
@@ -407,7 +404,7 @@ export function optionFieldEntries(
       fixture: opened({
         "aria-label": undefined,
         label: "City",
-        defaultValue: "Tokyo",
+        defaultValue: chosen,
         data: ["Tokyo", { group: "Kansai", items: ["Osaka", "Kyoto"] }],
       }),
       assert: async (rendered) => {
@@ -419,4 +416,25 @@ export function optionFieldEntries(
       },
     }),
   ];
+}
+
+export function blurEntry(
+  component: Exclude<OptionField, "MultiSelect">,
+  id: IdOf,
+): MemberEntry<"prop autoSelectOnBlur"> {
+  const { field } = optionField(component);
+  return holds({
+    id: id("dropdown.blur"),
+    says: "autoSelectOnBlur chooses the option the keys have selected when the focus leaves",
+    about: "prop autoSelectOnBlur",
+    fixture: field({ autoSelectOnBlur: true }),
+    assert: async (rendered) => {
+      fieldOf(rendered).focus();
+      fieldOf(rendered).click();
+      await shows(rendered);
+      key(fieldOf(rendered), "ArrowDown");
+      fieldOf(rendered).blur();
+      await soon(() => expect(fieldOf(rendered).value).toBe("Tokyo"));
+    },
+  });
 }

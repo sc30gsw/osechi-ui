@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, expect, onTestFinished, test } from "vite-plus/test";
 import { files, flatPage, treePage } from "#/tests/tree-pages.tsx";
 import { library } from "#/tests/popover-pages.tsx";
 import type * as Library from "#/src/index.ts";
@@ -234,7 +234,10 @@ test("rows of FlatTreeNode move the focus among each other, open, close and sele
   await page.settled();
   expect(page.values()).toEqual(["src", "package.json", "readme.md"]);
   expect(page.tabStops()).toEqual(["src"]);
+  expect(page.get("src").getAttribute("aria-expanded")).toBe("false");
+  expect(page.get("readme.md").hasAttribute("aria-expanded")).toBe(false);
   await page.click("src");
+  expect(page.get("src").getAttribute("aria-expanded")).toBe("true");
   expect(page.values()).toEqual([
     "src",
     "src/components",
@@ -271,6 +274,41 @@ test("a key that moves to a row that is not rendered asks for it, and the row ta
   expect(page.values()).toEqual(["package.json", "readme.md"]);
   expect(page.focused()).toBe("readme.md");
   expect(page.tabStops()).toEqual(["readme.md"]);
+});
+
+test("with no onScrollToIndex a key that moves to a row that is not rendered leaves the focus", async () => {
+  const errors: string[] = [];
+  const told = (event: ErrorEvent) => {
+    event.preventDefault();
+    errors.push(event.message);
+  };
+  window.addEventListener("error", told);
+  onTestFinished(() => window.removeEventListener("error", told));
+  using page = flatPage({ window: 2, node: { onScrollToIndex: undefined } });
+  page.get("src").focus();
+  await page.press("End");
+  expect(page.focused()).toBe("src");
+  expect(errors).toEqual([]);
+});
+
+test("a key whose default the app prevents moves nothing in a FlatTreeNode", async () => {
+  using page = flatPage({ node: { onKeyDown: (event) => event.preventDefault() } });
+  page.get("src").focus();
+  await page.press("End");
+  expect(page.focused()).toBe("src");
+});
+
+test("a FlatTreeNode is busy while its children load", async () => {
+  const load = Promise.withResolvers<void>();
+  using page = flatPage({
+    data: [{ value: "remote", label: "remote", hasChildren: true }],
+    store: { onLoadChildren: () => load.promise },
+  });
+  await page.click("remote");
+  expect(page.get("remote").getAttribute("aria-busy")).toBe("true");
+  load.resolve();
+  await page.settled();
+  expect(page.get("remote").hasAttribute("aria-busy")).toBe(false);
 });
 
 test("a tree of the same nodes given again keeps what is open", async () => {

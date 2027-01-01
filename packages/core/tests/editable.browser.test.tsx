@@ -1,4 +1,4 @@
-import { createEffect, createSignal, Show } from "solid-js";
+import { createEffect, createSignal, flush, Show } from "solid-js";
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -238,3 +238,65 @@ test("once the app has refused a text, a cancel does not give it back, though an
   made[0].cancel();
   expect(reverted).toEqual(["Tea"]);
 });
+
+const preview = () => document.querySelector<HTMLElement>("[class*=Editable-preview]");
+
+test.each(["Enter", " "])(
+  "the key %j on the preview starts the edit and does nothing else, such as a scroll",
+  (key) => {
+    using _page = shown(() => <Editable aria-label="Drink" defaultValue="Tea" />);
+    const press = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    preview()?.dispatchEvent(press);
+    flush();
+    expect(press.defaultPrevented).toBe(true);
+    expect(field()?.value).toBe("Tea");
+  },
+);
+
+test("another key on the preview keeps its default and starts no edit", () => {
+  using _page = shown(() => <Editable aria-label="Drink" defaultValue="Tea" />);
+  const press = new KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true });
+  preview()?.dispatchEvent(press);
+  flush();
+  expect(press.defaultPrevented).toBe(false);
+  expect(field()).toBeNull();
+});
+
+test("the name of an empty preview with no placeholder is the label alone", () => {
+  using _page = shown(() => <Editable aria-label="Drink" />);
+  expect(preview()?.getAttribute("aria-label")).toBe("Drink");
+});
+
+test.each([
+  [undefined, ""],
+  [3, null],
+])("an autosize textarea with maxRows %s has data-no-overflow %j", (maxRows, mark) => {
+  using _page = shown(() => (
+    <Editable aria-label="Note" autosize defaultEditing maxRows={maxRows} multiline />
+  ));
+  expect(document.querySelector("textarea")?.getAttribute("data-no-overflow")).toBe(mark);
+});
+
+test.each([
+  ["default", /px$/],
+  ["test", /^$/],
+] as const)(
+  "in the environment %s the height of an autosize textarea is %s",
+  async (env, height) => {
+    const supports = CSS.supports.bind(CSS);
+    vi.spyOn(CSS, "supports").mockImplementation((...query: [string, string?]) =>
+      query[0].includes("field-sizing") ? false : supports(...(query as [string])),
+    );
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+    });
+    using _page = shown(() => (
+      <library.OsechiProvider env={env}>
+        <Editable aria-label="Note" autosize defaultEditing defaultValue={"a\nb"} multiline />
+      </library.OsechiProvider>
+    ));
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    expect(document.querySelector("textarea")?.style.height).toMatch(height);
+  },
+);

@@ -9,6 +9,7 @@ export const flexFixtures = {
     polymorphic: true,
     elementProps: { children: true },
     props: { children: "Content" },
+    keptOff: { wrap: "wrap" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

@@ -58,12 +58,12 @@ export type SwipeActionsProps = ElementProps<
     children?: JSX.Element;
     /** What a screen reader says after the text of each row, such as `"Press the left or the right arrow for actions"`. It is not shown. */
     rowDescription: string;
-    /** The row whose actions show and their side, or `null` for none. Give it with `onOpenedChange` to hold it yourself. */
+    /** The row whose actions show and their side, or `null` for none. Give it with `onChange` to hold it yourself. */
     opened?: SwipeActionsOpened | null;
     /** The row that is open at first, when `opened` is not given. */
     defaultOpened?: SwipeActionsOpened | null;
     /** Called when a swipe, a key or a press asks for another open row, or for none. */
-    onOpenedChange?: (opened: SwipeActionsOpened | null) => void;
+    onChange?: (opened: SwipeActionsOpened | null) => void;
   },
   SwipeActionsCarriedPart
 >;
@@ -95,7 +95,7 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
     value: () => props.opened,
     defaultValue: () => props.defaultOpened,
     finalValue: null,
-    onChange: (next) => props.onOpenedChange?.(next),
+    onChange: (next) => props.onChange?.(next),
   });
   const ask = (next: OpenRow | null) => {
     setOpened(named(next));
@@ -176,7 +176,7 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
     };
   };
   const { root } = createParts("SwipeActions", styles, props, {
-    keep: ["children", "rowDescription", "opened", "defaultOpened", "onOpenedChange"],
+    keep: ["children", "rowDescription", "opened", "defaultOpened", "onChange"],
     own: { role: "list", tabindex: -1 },
   });
   return (

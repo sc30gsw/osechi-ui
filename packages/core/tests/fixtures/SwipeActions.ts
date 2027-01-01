@@ -14,7 +14,7 @@ const row = (() =>
         createComponent(animated.SwipeActionsActions, {
           side: "end",
           get children() {
-            return createComponent(animated.SwipeActionsAction, { label: "Delete" });
+            return createComponent(animated.SwipeActionsAction, { children: "Delete" });
           },
         }),
       ];
@@ -61,8 +61,8 @@ export const swipeActionsFixtures = {
     booleanAttribute: "disabled",
     takesDisplay: true,
     polymorphic: false,
-    elementProps: { children: true },
-    props: { label: "Delete", children: "×" },
+    elementProps: { leftSection: true, children: true },
+    props: { leftSection: "×", children: "Delete" },
     within: "SwipeActionsActions",
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };

@@ -19,12 +19,16 @@ function Inbox(props: SwipeActionsProps) {
         {(name) => (
           <SwipeActions.Row value={name} onFullSwipe={() => remove(name)}>
             <SwipeActions.Actions side="start">
-              <SwipeActions.Action label="Archive" color="green.9" onClick={() => remove(name)} />
+              <SwipeActions.Action color="green.9" onClick={() => remove(name)}>
+                Archive
+              </SwipeActions.Action>
             </SwipeActions.Actions>
             <SwipeActions.Content p="md">{`A message from ${name}`}</SwipeActions.Content>
             <SwipeActions.Actions side="end">
-              <SwipeActions.Action label="Mute" color="gray" />
-              <SwipeActions.Action label="Delete" color="red" onClick={() => remove(name)} />
+              <SwipeActions.Action color="gray">Mute</SwipeActions.Action>
+              <SwipeActions.Action color="red" onClick={() => remove(name)}>
+                Delete
+              </SwipeActions.Action>
             </SwipeActions.Actions>
           </SwipeActions.Row>
         )}
@@ -71,11 +75,11 @@ export const OpenAtItsStart: Story = {
 };
 
 export const HeldOpenByTheApp: Story = {
-  args: { opened: { value: "Ann", side: "end" }, onOpenedChange: fn() },
+  args: { opened: { value: "Ann", side: "end" }, onChange: fn() },
   play: async ({ args, canvas }) => {
     await showsItsActions(canvas.getByRole("button", { name: "Delete" }), true);
     await userEvent.click(canvas.getByText("A message from Ann"));
-    await expect(args.onOpenedChange).toHaveBeenCalledWith(null);
+    await expect(args.onChange).toHaveBeenCalledWith(null);
     await expect(
       canvas.getByRole("button", { name: "Delete" }).closest("[data-shown]"),
     ).toBeVisible();
@@ -83,10 +87,10 @@ export const HeldOpenByTheApp: Story = {
 };
 
 export const PulledOpen: Story = {
-  args: { onOpenedChange: fn() },
+  args: { onChange: fn() },
   play: async ({ args, canvas }) => {
     await pullRow(canvas.getByText("A message from Ben"), -140);
-    await expect(args.onOpenedChange).toHaveBeenCalledWith({ value: "Ben", side: "end" });
+    await expect(args.onChange).toHaveBeenCalledWith({ value: "Ben", side: "end" });
     await showsItsActions(canvas.getByRole("button", { name: "Delete" }), true);
   },
 };
@@ -111,7 +115,7 @@ export const ByTheKeyboard: Story = {
 };
 
 export const WithAMenuAsASecondWay: Story = {
-  args: { onOpenedChange: fn() },
+  args: { onChange: fn() },
   render: (args) => (
     <SwipeActions aria-label="Inbox" {...args}>
       <SwipeActions.Row value="ann">
@@ -132,8 +136,8 @@ export const WithAMenuAsASecondWay: Story = {
           </Group>
         </SwipeActions.Content>
         <SwipeActions.Actions side="end">
-          <SwipeActions.Action label="Mute" color="gray" />
-          <SwipeActions.Action label="Delete" color="red" />
+          <SwipeActions.Action color="gray">Mute</SwipeActions.Action>
+          <SwipeActions.Action color="red">Delete</SwipeActions.Action>
         </SwipeActions.Actions>
       </SwipeActions.Row>
     </SwipeActions>
@@ -141,7 +145,7 @@ export const WithAMenuAsASecondWay: Story = {
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "More for Ann" }));
     await drawnIn(await screen.findByRole("menuitem", { name: "Delete" }));
-    await expect(args.onOpenedChange).not.toHaveBeenCalled();
+    await expect(args.onChange).not.toHaveBeenCalled();
     await userEvent.keyboard("{Escape}");
   },
 };

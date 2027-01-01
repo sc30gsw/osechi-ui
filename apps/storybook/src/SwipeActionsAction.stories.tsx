@@ -1,4 +1,3 @@
-import { Text } from "@osechi/core";
 import { SwipeActions } from "@osechi/animated";
 import { expect, fn, userEvent } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
@@ -9,7 +8,7 @@ import { showsItsActions } from "#/swipe-actions-plays.ts";
 const meta = {
   component: SwipeActions.Action,
   argTypes: argTypesOf(SwipeActions.Action),
-  args: { label: "Delete", color: "red" },
+  args: { children: "Delete", color: "red" },
   render: (args) => (
     <SwipeActions
       aria-label="Inbox"
@@ -48,15 +47,22 @@ export const WithAnIcon: Story = {
   render: (args) =>
     meta.render({
       ...args,
+      get leftSection() {
+        return <span aria-hidden="true">✕</span>;
+      },
+    }),
+  play: async ({ canvas }) => {
+    await showsItsActions(canvas.getByRole("button", { name: "Delete" }), true);
+  },
+};
+
+export const IconAlone: Story = {
+  args: { "aria-label": "Delete" },
+  render: (args) =>
+    meta.render({
+      ...args,
       get children() {
-        return (
-          <>
-            <span aria-hidden="true">✕</span>
-            <Text span size="xs">
-              Delete
-            </Text>
-          </>
-        );
+        return <span aria-hidden="true">✕</span>;
       },
     }),
   play: async ({ canvas }) => {
@@ -65,14 +71,14 @@ export const WithAnIcon: Story = {
 };
 
 export const PrimaryColour: Story = {
-  args: { label: "Archive", color: undefined },
+  args: { children: "Archive", color: undefined },
   play: async ({ canvas }) => {
     await showsItsActions(canvas.getByRole("button", { name: "Archive" }), true);
   },
 };
 
 export const ColourOfItsOwn: Story = {
-  args: { label: "Flag", color: "#7c3aed" },
+  args: { children: "Flag", color: "#7c3aed" },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Flag" })).toHaveStyle({
       backgroundColor: "rgb(124, 58, 237)",

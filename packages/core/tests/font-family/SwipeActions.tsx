@@ -27,7 +27,7 @@ export const swipeActionsFontFamily: FontFamilySection = {
       <SwipeActions.Row value="ann" data-testid="SwipeActionsRow">
         <SwipeActions.Content data-testid="SwipeActionsContent">Ann</SwipeActions.Content>
         <SwipeActions.Actions side="end" data-testid="SwipeActionsActions">
-          <SwipeActions.Action label="Delete" data-testid="SwipeActionsAction" />
+          <SwipeActions.Action data-testid="SwipeActionsAction">Delete</SwipeActions.Action>
         </SwipeActions.Actions>
       </SwipeActions.Row>
     </SwipeActions>

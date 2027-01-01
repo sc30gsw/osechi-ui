@@ -71,7 +71,7 @@ function modelledRows(refuses: boolean) {
       w={400}
       style={{ "--osechi-duration-normal": untilFinishedByHand }}
       opened={opened()}
-      onOpenedChange={(next) => {
+      onChange={(next) => {
         asked = next?.value ?? "none";
         if (!refuses) setOpened(next);
       }}
@@ -98,7 +98,7 @@ function modelledRows(refuses: boolean) {
               </button>
             </SwipeActions.Content>
             <SwipeActions.Actions side="end" data-testid={`actions ${row}`}>
-              <SwipeActions.Action label="Delete" data-testid={`action ${row}`} />
+              <SwipeActions.Action data-testid={`action ${row}`}>Delete</SwipeActions.Action>
             </SwipeActions.Actions>
           </SwipeActions.Row>
         )}

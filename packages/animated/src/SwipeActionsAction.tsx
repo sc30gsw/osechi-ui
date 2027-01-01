@@ -89,11 +89,10 @@ const styles = stylex.create({
       zIndex: -1,
     },
   },
-  label: {
+  inner: {
     alignItems: "center",
     display: "flex",
-    flexDirection: "column",
-    gap: "0.125rem",
+    gap: tokens["--osechi-spacing-xs"],
     opacity: { default: "var(--swipe-action-strength)", ":active": 0.6 },
     transform: `scale(calc(1 + 0.15 * ${armed}))`,
     transitionDuration: tokens["--osechi-duration-fast"],
@@ -101,16 +100,18 @@ const styles = stylex.create({
     transitionTimingFunction: tokens["--osechi-ease-out"],
     whiteSpace: "nowrap",
   },
+  section: { alignItems: "center", display: "flex", flexShrink: 0 },
+  label: {},
 });
 
 export type SwipeActionsActionProps = ElementProps<
   "button",
   typeof styles,
   {
-    /** The name of the action. It is the text on the button, unless `children` are given. */
-    label: string;
-    /** What the button shows in place of `label`, such as an icon. A screen reader still reads `label`. */
+    /** The label. Give `aria-label` too when the button shows an icon alone. */
     children?: JSX.Element;
+    /** What stands before the label, such as an icon. */
+    leftSection?: JSX.Element;
     /** A palette, a palette's shade or any CSS colour. The primary palette unless given. */
     color?: OsechiColor;
     type?: never;
@@ -123,20 +124,15 @@ export function SwipeActionsAction(rawProps: SwipeActionsActionProps) {
   const props = withDefaults(defaults, rawProps);
   const list = useSwipeActions("SwipeActions.Action");
   const { side } = useSwipeSide("SwipeActions.Action");
-  const shown = children(() => props.children);
-  const isDrawn = () => rendersSomething(shown());
+  const left = children(() => props.leftSection);
+  const label = children(() => props.children);
   const { root, part } = createParts("SwipeActionsAction", styles, props, {
-    keep: ["children", "label", "color", "type"],
+    keep: ["children", "leftSection", "color", "type"],
     color: {
       filled: { color: "--swipe-action-color", text: "--swipe-action-text" },
       orPrimary: true,
     },
     mod: () => ({ side: side() }),
-    own: {
-      get "aria-label"() {
-        return isDrawn() ? props.label : undefined;
-      },
-    },
     carried: list.carried({ root: "action" }),
   });
   return (
@@ -148,9 +144,14 @@ export function SwipeActionsAction(rawProps: SwipeActionsActionProps) {
         if (!event.defaultPrevented) list.close();
       }}
     >
-      <span {...part("label")}>
-        <Show when={isDrawn()} fallback={props.label}>
-          {shown()}
+      <span {...part("inner")}>
+        <Show when={rendersSomething(left())}>
+          <span {...part("section")} data-position="left">
+            {left()}
+          </span>
+        </Show>
+        <Show when={rendersSomething(label())}>
+          <span {...part("label")}>{label()}</span>
         </Show>
       </span>
     </button>
@@ -159,6 +160,8 @@ export function SwipeActionsAction(rawProps: SwipeActionsActionProps) {
 
 SwipeActionsAction.classes = {
   root: stableClass("SwipeActionsAction", "root"),
+  inner: stableClass("SwipeActionsAction", "inner"),
+  section: stableClass("SwipeActionsAction", "section"),
   label: stableClass("SwipeActionsAction", "label"),
 };
 SwipeActionsAction.extend = extend<SwipeActionsActionProps>;

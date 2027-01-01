@@ -6,7 +6,7 @@ export function Demo(props: SwipeActionsRowProps) {
       <SwipeActions.Row {...props}>
         <SwipeActions.Content p="md">A message from Ann</SwipeActions.Content>
         <SwipeActions.Actions side="end">
-          <SwipeActions.Action label="Delete" color="red" />
+          <SwipeActions.Action color="red">Delete</SwipeActions.Action>
         </SwipeActions.Actions>
       </SwipeActions.Row>
     </SwipeActions>

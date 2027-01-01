@@ -38,7 +38,7 @@ function Row(props: { id: string; onFullSwipe?: () => void }) {
     >
       <SwipeActions.Content data-testid={`content ${props.id}`}>{props.id}</SwipeActions.Content>
       <SwipeActions.Actions side="end" data-testid={`actions ${props.id}`}>
-        <SwipeActions.Action label="Read" />
+        <SwipeActions.Action>Read</SwipeActions.Action>
       </SwipeActions.Actions>
     </SwipeActions.Row>
   );
@@ -157,7 +157,7 @@ test("a row leaves with the value its Show held, and the rows that are left stil
       rowDescription="Arrows show the actions"
       w={400}
       opened={opened()}
-      onOpenedChange={(next) => setOpened(next)}
+      onChange={(next) => setOpened(next)}
     >
       <Show when={last()}>{(each) => <Row id={each().id} />}</Show>
       <Row id="a" />
@@ -179,7 +179,7 @@ test("a list that leaves the page asks for nothing", async () => {
       <SwipeActions
         rowDescription="Arrows show the actions"
         opened={open("a")}
-        onOpenedChange={(next) => asked.push(next)}
+        onChange={(next) => asked.push(next)}
       >
         <Row id="a" />
       </SwipeActions>
@@ -202,7 +202,7 @@ test("the ref of every part is called once, with the element of that part", () =
       <SwipeActions.Row value="ann" ref={calledAs("row")}>
         <SwipeActions.Content ref={calledAs("content")}>Ann</SwipeActions.Content>
         <SwipeActions.Actions side="end" ref={calledAs("actions")}>
-          <SwipeActions.Action label="Read" ref={calledAs("action")} />
+          <SwipeActions.Action ref={calledAs("action")}>Read</SwipeActions.Action>
         </SwipeActions.Actions>
       </SwipeActions.Row>
     </SwipeActions>

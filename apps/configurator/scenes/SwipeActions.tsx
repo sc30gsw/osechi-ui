@@ -6,14 +6,14 @@ export function Demo(props: SwipeActionsProps) {
       <SwipeActions.Row value="ann">
         <SwipeActions.Content p="md">A message from Ann</SwipeActions.Content>
         <SwipeActions.Actions side="end">
-          <SwipeActions.Action label="Mute" color="gray" />
-          <SwipeActions.Action label="Delete" color="red" />
+          <SwipeActions.Action color="gray">Mute</SwipeActions.Action>
+          <SwipeActions.Action color="red">Delete</SwipeActions.Action>
         </SwipeActions.Actions>
       </SwipeActions.Row>
       <SwipeActions.Row value="ben">
         <SwipeActions.Content p="md">A message from Ben</SwipeActions.Content>
         <SwipeActions.Actions side="end">
-          <SwipeActions.Action label="Delete" color="red" />
+          <SwipeActions.Action color="red">Delete</SwipeActions.Action>
         </SwipeActions.Actions>
       </SwipeActions.Row>
     </SwipeActions>

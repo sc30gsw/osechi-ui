@@ -19,8 +19,8 @@ const meta = {
       <SwipeActions.Row value="ann">
         <SwipeActions.Content p="md">A message from Ann</SwipeActions.Content>
         <SwipeActions.Actions {...args}>
-          <SwipeActions.Action label="Mute" color="gray" />
-          <SwipeActions.Action label="Delete" color="red" />
+          <SwipeActions.Action color="gray">Mute</SwipeActions.Action>
+          <SwipeActions.Action color="red">Delete</SwipeActions.Action>
         </SwipeActions.Actions>
       </SwipeActions.Row>
     </SwipeActions>

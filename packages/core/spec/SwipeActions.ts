@@ -17,13 +17,13 @@ const reference = {
   props: [
     "opened",
     "defaultOpened",
-    "onOpenedChange",
+    "onChange",
     "rowDescription",
     "value",
     "onFullSwipe",
     "disabled",
     "side",
-    "label",
+    "leftSection",
     "color",
   ],
   parts: ["root", "row", "content", "actions", "action"],
@@ -66,8 +66,8 @@ const row = (value: string, given: Given = {}) =>
       unbuilt("Link", { href: "#read" }, value),
     ]),
     unbuilt("SwipeActionsActions", { side: "end", ...given.SwipeActionsActions }, [
-      unbuilt("SwipeActionsAction", { label: "Mute", ...given.SwipeActionsAction }),
-      unbuilt("SwipeActionsAction", { label: "Delete" }),
+      unbuilt("SwipeActionsAction", { children: "Mute", ...given.SwipeActionsAction }),
+      unbuilt("SwipeActionsAction", {}, "Delete"),
     ]),
   ]);
 
@@ -76,7 +76,7 @@ const listOf = (props: Props, given: Given = {}): Fixture =>
     unbuilt("SwipeActionsRow", { value: "Ann", ...given.SwipeActionsRow }, [
       unbuilt("SwipeActionsContent", given.SwipeActionsContent ?? {}, "Ann"),
       unbuilt("SwipeActionsActions", { side: "end", ...given.SwipeActionsActions }, [
-        unbuilt("SwipeActionsAction", { label: "Delete", ...given.SwipeActionsAction }),
+        unbuilt("SwipeActionsAction", given.SwipeActionsAction ?? {}, "Delete"),
       ]),
     ]),
   ]);
@@ -183,7 +183,7 @@ const entries: readonly Entry[] = [
     id: "SwipeActions.list.opened",
     says: "opened holds the open row, and a pull only asks for another one",
     about: "prop opened",
-    fixture: inbox({ opened: null, onOpenedChange: asks }),
+    fixture: inbox({ opened: null, onChange: asks }),
     assert: (rendered) => {
       pulls(rendered, -120);
       expect(asks.mock.calls).toEqual([[opensOn("Ann")]]);
@@ -240,12 +240,12 @@ const entries: readonly Entry[] = [
   entry({
     id: "SwipeActions.action.label-change",
     says: "an open row follows the width of its actions",
-    about: "prop label",
+    about: "part action",
     fixture: inbox({ defaultOpened: opensOn("Ann") }),
     assert: async (rendered) => {
       const actions = nth(rendered, "SwipeActionsActions", 0);
       const before = actions.offsetWidth;
-      rendered.update({ label: "Mute this conversation" }, 5);
+      rendered.update({ children: "Mute this conversation" }, 5);
       expect(actions.offsetWidth).toBeGreaterThan(before);
       await vi.waitFor(() =>
         expect(Math.abs(movedBy(rendered) + actions.offsetWidth)).toBeLessThanOrEqual(1),
@@ -306,9 +306,9 @@ const entries: readonly Entry[] = [
   ),
   entry({
     id: "SwipeActions.list.one-open",
-    says: "onOpenedChange hears of the row and the side a pull opens, and a pull of another row closes the first",
-    about: "prop onOpenedChange",
-    fixture: inbox({ onOpenedChange: asks }),
+    says: "onChange hears of the row and the side a pull opens, and a pull of another row closes the first",
+    about: "prop onChange",
+    fixture: inbox({ onChange: asks }),
     assert: (rendered) => {
       pulls(rendered, -120);
       expect(areOpen(rendered)).toEqual([true, false]);
@@ -321,7 +321,7 @@ const entries: readonly Entry[] = [
     id: "SwipeActions.pull.short",
     says: "a pull by less than half of the actions lets the row go back, and a pull up or down moves nothing",
     about: "part content",
-    fixture: inbox({ onOpenedChange: asks }),
+    fixture: inbox({ onChange: asks }),
     assert: (rendered) => {
       pulls(rendered, -40);
       const finger = fingerOn(rendered);
@@ -507,20 +507,20 @@ const entries: readonly Entry[] = [
     },
   }),
   entry({
-    id: "SwipeActions.action.label",
-    says: "label is the text of the button, and its name alone when children are given",
-    about: "prop label",
+    id: "SwipeActions.action.sections",
+    says: "leftSection stands before the children, and aria-label names an action that shows an icon alone",
+    about: "prop leftSection",
     fixture: unbuilt("SwipeActions", { rowDescription, defaultOpened: opensOn("Ann") }, [
       unbuilt("SwipeActionsRow", { value: "Ann" }, [
         unbuilt("SwipeActionsActions", { side: "end" }, [
-          unbuilt("SwipeActionsAction", { label: "Mute" }),
-          unbuilt("SwipeActionsAction", { label: "Delete" }, "×"),
+          unbuilt("SwipeActionsAction", { leftSection: "×" }, "Mute"),
+          unbuilt("SwipeActionsAction", { "aria-label": "Delete" }, "×"),
         ]),
       ]),
     ]),
     assert: (rendered) => {
       const [mute, remove] = [0, 1].map((index) => nth(rendered, "SwipeActionsAction", index));
-      expect(mute?.textContent).toBe("Mute");
+      expect(mute?.textContent).toBe("×Mute");
       expect(mute?.ariaLabel).toBeNull();
       expect(remove?.textContent).toBe("×");
       expect(remove?.ariaLabel).toBe("Delete");
@@ -619,7 +619,7 @@ const referenceOf = {
   SwipeActionsRow: { ...memberReference, stateFromTheSdk: true },
   SwipeActionsContent: { ...memberReference, stateFromTheSdk: true },
   SwipeActionsActions: { ...memberReference, stateFromTheSdk: true },
-  SwipeActionsAction: { ...memberReference, parts: ["root", "label"] },
+  SwipeActionsAction: { ...memberReference, parts: ["root", "inner", "section", "label"] },
 } as const satisfies Record<Member, Reference>;
 
 const whole = memberSuite({
@@ -635,7 +635,11 @@ const memberSuites = members.flatMap((name): MemberEntry[] => [
     component: name,
     id: (area) => `SwipeActions.${nameOf[name].toLowerCase()}-${area}` as ContractId,
     reference: referenceOf[name],
-    fixture: (props) => listOf({}, { [name]: props }),
+    fixture: (props) =>
+      listOf(
+        {},
+        { [name]: name === "SwipeActionsAction" ? { leftSection: "×", ...props } : props },
+      ),
     statuses: name === "SwipeActionsAction" ? memberStatuses : sdkStatuses,
   }).map((each) => onMember(name, members, each)),
   outsideItsRoot(

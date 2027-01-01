@@ -7,7 +7,7 @@ const rows = (action: Props = {}) =>
     unbuilt("SwipeActions.Row", { value: "ann" }, [
       unbuilt("SwipeActions.Content", {}, "Ann"),
       unbuilt("SwipeActions.Actions", { side: "end" }, [
-        unbuilt("SwipeActions.Action", { label: "Delete", ...action }),
+        unbuilt("SwipeActions.Action", action, "Delete"),
       ]),
     ]),
   ]);
@@ -15,7 +15,7 @@ const rows = (action: Props = {}) =>
 const row = { at: { of: "SwipeActionsRow", part: "root" } } as const;
 const content = { at: { of: "SwipeActionsContent", part: "root" } } as const;
 const action = { at: { of: "SwipeActionsAction", part: "root" } } as const;
-const label = { at: { of: "SwipeActionsAction", part: "label" } } as const;
+const inner = { at: { of: "SwipeActionsAction", part: "inner" } } as const;
 const reduced = { media: { reducedMotion: true } } as const;
 
 export const swipeActionsLook: LookSpec = [
@@ -32,8 +32,8 @@ export const swipeActionsLook: LookSpec = [
   looks(rows(), "font-weight", "500", undefined, action),
   looks(rows(), "transition-duration", "250ms", undefined, row),
   looks(rows(), "transition-duration", "250ms", undefined, content),
-  looks(rows(), "transition-duration", "100ms", undefined, label),
+  looks(rows(), "transition-duration", "100ms", undefined, inner),
   looks(rows(), "transition-property", "none", undefined, { ...row, ...reduced }),
   looks(rows(), "transition-property", "none", undefined, { ...content, ...reduced }),
-  looks(rows(), "transition-property", "none", undefined, { ...label, ...reduced }),
+  looks(rows(), "transition-property", "none", undefined, { ...inner, ...reduced }),
 ];

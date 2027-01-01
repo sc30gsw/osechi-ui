@@ -32,7 +32,7 @@ export function SwipeActionsSection() {
             ref={refOf("SwipeActions")}
             rowDescription={swipeActionsDescription}
             defaultOpened={null}
-            {...(has("Hold the open row") && { opened: opened(), onOpenedChange: setOpened })}
+            {...(has("Hold the open row") && { opened: opened(), onChange: setOpened })}
           >
             <For each={names()}>
               {(name, index) => (
@@ -54,10 +54,11 @@ export function SwipeActionsSection() {
                       ref={(element: Element) => {
                         if (index() === 0) refOf("SwipeActionsAction")(element);
                       }}
-                      label="Save"
                       color="green"
                       onClick={() => remove("Saved", name)}
-                    />
+                    >
+                      Save
+                    </SwipeActions.Action>
                   </SwipeActions.Actions>
                   <SwipeActions.Content
                     ref={(element: Element) => {
@@ -90,16 +91,12 @@ export function SwipeActionsSection() {
                     </Group>
                   </SwipeActions.Content>
                   <SwipeActions.Actions side="end">
-                    <SwipeActions.Action
-                      label="Mute"
-                      color="gray"
-                      onClick={() => setTold(`Muted ${name}`)}
-                    />
-                    <SwipeActions.Action
-                      label="Delete"
-                      color="red"
-                      onClick={() => remove("Deleted", name)}
-                    />
+                    <SwipeActions.Action color="gray" onClick={() => setTold(`Muted ${name}`)}>
+                      Mute
+                    </SwipeActions.Action>
+                    <SwipeActions.Action color="red" onClick={() => remove("Deleted", name)}>
+                      Delete
+                    </SwipeActions.Action>
                   </SwipeActions.Actions>
                 </SwipeActions.Row>
               )}
@@ -116,7 +113,7 @@ export function SwipeActionsSection() {
                 <Text>A row that is open at first</Text>
               </SwipeActions.Content>
               <SwipeActions.Actions side="end">
-                <SwipeActions.Action label="Pin" onClick={() => setTold("Pinned Eve")} />
+                <SwipeActions.Action onClick={() => setTold("Pinned Eve")}>Pin</SwipeActions.Action>
               </SwipeActions.Actions>
             </SwipeActions.Row>
           </SwipeActions>

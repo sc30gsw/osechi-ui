@@ -1,1 +1,1 @@
-export const SwipeActionsAction = { label: "Delete", color: "red" };
+export const SwipeActionsAction = { children: "Delete", color: "red" };

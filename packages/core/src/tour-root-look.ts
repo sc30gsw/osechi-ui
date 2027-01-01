@@ -28,3 +28,15 @@ export const tourRootLook = stylex.create({
     zIndex: "var(--tour-z-index)",
   },
 });
+
+export const tourRootParts = {
+  color: { filled: { color: "--tour-color" }, orPrimary: true },
+  variables: {
+    "tour-z-index": "zIndex",
+    "tour-overlay-color": "overlayColor",
+    "tour-tooltip-radius": () => undefined,
+    "tour-tooltip-shadow": "tooltipShadow",
+    "tour-beacon-size": () => undefined,
+    "tour-beacon-color": () => undefined,
+  },
+} as const;

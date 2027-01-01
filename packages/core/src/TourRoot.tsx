@@ -22,8 +22,8 @@ import {
   type TourSharedProps,
   type TourTransitionProps,
 } from "#/src/tour-base.ts";
-import { TourContext } from "#/src/tour-context.ts";
-import { tourRootLook } from "#/src/tour-root-look.ts";
+import { stageOfTheApp, TourContext } from "#/src/tour-context.ts";
+import { tourRootLook, tourRootParts } from "#/src/tour-root-look.ts";
 import { createTopLayer } from "#/src/tour-top-layer.ts";
 import { tourRootVariables } from "#/src/TourRoot.variables.ts";
 
@@ -55,20 +55,12 @@ export function TourRoot(rawProps: TourRootProps) {
   const base = createTourBase(props, { mode: () => "guided", stepsCount: () => props.stepsCount });
   const setRoot = createTopLayer({
     isShown: () => props.active,
-    target: base.target,
+    targets: base.targets,
     tooltip: base.tooltip,
   });
   const { root } = createParts(tourRootVariables, styles, props, {
     keep: ["children", "ref", "stepsCount", "transitionProps", ...tourSharedPropNames],
-    color: { filled: { color: "--tour-color" }, orPrimary: true },
-    variables: {
-      "tour-z-index": "zIndex",
-      "tour-overlay-color": "overlayColor",
-      "tour-tooltip-radius": () => undefined,
-      "tour-tooltip-shadow": "tooltipShadow",
-      "tour-beacon-size": () => undefined,
-      "tour-beacon-color": () => undefined,
-    },
+    ...tourRootParts,
   });
   return (
     <Show when={props.active}>
@@ -77,6 +69,7 @@ export function TourRoot(rawProps: TourRootProps) {
           <TourContext
             value={{
               ...base,
+              stage: stageOfTheApp,
               carried: carrierOf("TourRoot", props, theme, { passesUnstyled: true }),
             }}
           >

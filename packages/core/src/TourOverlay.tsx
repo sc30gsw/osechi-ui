@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createUniqueId, Show } from "solid-js";
+import { createUniqueId, merge, Show } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { declarable } from "#/src/css-syntax.ts";
 import {
@@ -55,15 +55,13 @@ export function TourOverlay(rawProps: TourOverlayProps): JSX.Element {
     const { padding, radius } = tour.hole();
     return props.targetRect ? holeAround(props.targetRect, padding, radius) : undefined;
   };
-  const fade = createTransition({
-    transition: "fade",
-    get duration() {
-      return tour.stage?.fade() ?? 0;
-    },
-    get mounted() {
-      return tour.stage === undefined || tour.isOpen();
-    },
-  });
+  const fade = createTransition(
+    merge({ transition: "fade" } as const, () => tour.stage.timing(), {
+      get mounted() {
+        return tour.stage.placedBy === "app" || tour.isOpen();
+      },
+    }),
+  );
   const persistentLayer = createPersistentLayer();
   const { root, part } = createParts("TourOverlay", styles, props, {
     keep: ["targetRect", "color", "withInteraction", "ref"],
@@ -73,7 +71,7 @@ export function TourOverlay(rawProps: TourOverlayProps): JSX.Element {
     winningStyle: () => ({ ...fade.style(), fill: declarable(props.color) }),
   });
   const spotlight = part("spotlight", () => {
-    const slides = tour.stage?.slides();
+    const slides = tour.stage.slides();
     return slides === undefined ? undefined : { style: { transition: "all 150ms ease" } };
   });
   return (

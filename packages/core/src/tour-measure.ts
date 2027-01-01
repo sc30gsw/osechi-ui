@@ -1,6 +1,6 @@
 import { type Accessor, createEffect, createMemo, createSignal } from "solid-js";
 import { transitionsOf } from "#/src/after-transitions.ts";
-import type { Rect, Size } from "#/src/floating-placement.ts";
+import type { Rect } from "#/src/floating-placement.ts";
 
 type Measured = Readonly<Record<string, number | string | undefined>>;
 
@@ -46,8 +46,3 @@ export function restingBoxOf(element: HTMLElement): () => Rect {
     return resting;
   };
 }
-
-export const sizeOf = (element: HTMLElement): Size => ({
-  width: element.offsetWidth,
-  height: element.offsetHeight,
-});

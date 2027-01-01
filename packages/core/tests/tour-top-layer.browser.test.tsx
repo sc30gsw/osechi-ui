@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -189,4 +190,71 @@ test("a Tour.Root that ends starts again on top of the page, and over a Modal", 
   const tooltip = document.querySelector<HTMLElement>(".osechi-TourRoot-tooltip");
   if (tooltip === null) throw new Error("the tour has no tooltip.");
   expect(isOnTop(tooltip)).toBe(true);
+});
+
+function besideAModalThatOpensLater(steps: () => JSX.Element, tour: Partial<TourProps> = {}) {
+  const [opened, setOpened] = createSignal(false);
+  const page = shown(() => (
+    <>
+      <Modal {...still} label="Settings" onClose={() => setOpened(false)} opened={opened()}>
+        <button data-testid="save" type="button">
+          Save
+        </button>
+      </Modal>
+      <Tour {...still} active {...tour}>
+        {steps()}
+      </Tour>
+    </>
+  ));
+  return {
+    ...page,
+    open: async () => {
+      setOpened(true);
+      flush();
+      await framesDrawn(5);
+    },
+  };
+}
+
+test("a step without a target goes over a Modal that opens later", async () => {
+  using page = besideAModalThatOpensLater(() => [
+    <Tour.Step title="Welcome" />,
+    <Tour.Step title="Done" />,
+  ]);
+  await framesDrawn();
+  await page.open();
+  const next = buttonOf("Next");
+  expect(next !== undefined && isOnTop(next)).toBe(true);
+  await focusIsOn(() => document.querySelector(".osechi-Tour-tooltip"));
+});
+
+test("a beacon at a target in a Modal that stays on the page goes over it each time it opens, and the focus stays in the Modal", async () => {
+  const [opened, setOpened] = createSignal(false);
+  using _page = shown(() => (
+    <>
+      <Modal
+        {...still}
+        keepMounted
+        label="Settings"
+        onClose={() => setOpened(false)}
+        opened={opened()}
+      >
+        <button data-testid="save" type="button">
+          Save
+        </button>
+      </Modal>
+      <Tour {...still} active mode="beacon">
+        <Tour.Step target='[data-testid="save"]' title="Save" />
+      </Tour>
+    </>
+  ));
+  const beacon = () => document.querySelector<HTMLElement>(".osechi-Tour-beacon");
+  for (const isOpen of [true, false, true]) {
+    setOpened(isOpen);
+    flush();
+    await framesDrawn(5);
+  }
+  const shownBeacon = beacon();
+  expect(shownBeacon !== null && isOnTop(shownBeacon)).toBe(true);
+  await expect.poll(() => document.activeElement?.closest("[role=dialog]")).not.toBeNull();
 });

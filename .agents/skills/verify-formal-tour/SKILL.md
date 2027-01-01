@@ -1,6 +1,6 @@
 ---
 name: verify-formal-tour
-description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/tour-states.ts, which step a Tour shows, when it shows beacons and which of onStepChange, onStepClose, onStepOpen and onClose it calls, as the tour starts and stops, its buttons, the arrow keys, Escape and its beacons are used, the app writes the step, refuses one or keeps the tour active, a target comes and goes and the last step leaves and comes back, and replays every step of the model's state graph against the built Tour in the browser project. Use when a change edits Tour, Tour.Root, createTour, packages/core/src/Tour.tsx, packages/core/src/tour-base.ts, packages/core/src/tour-states.ts, packages/core/src/tour-step.tsx, formal/tour, packages/core/tests/tour-model.browser.test.tsx, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernel in packages/core/src/tour-states.ts, which step a Tour shows, when it shows beacons and which of onStepChange, onStepClose, onStepOpen and onClose it calls, as the tour starts and stops, its buttons, the arrow keys, Escape and its beacons are used, the app writes the step, refuses one or keeps the tour active, a target comes and goes and the last step leaves and comes back, and replays every step of the model's state graph against the built Tour in the browser project. Use when a change edits Tour, Tour.Root, createTour, packages/core/src/Tour.tsx, packages/core/src/tour-base.ts, packages/core/src/tour-states.ts, packages/core/src/tour-steps.tsx, packages/core/src/tour-step.tsx, formal/tour, packages/core/tests/tour-model.browser.test.tsx, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal tour
@@ -19,7 +19,7 @@ When this breaks, an app counts a step twice or never, a tour skips a step or en
 | --- | --- |
 | `packages/core/src/tour-states.ts`: `openStepOf`, `stepAfter`, `stepBefore`, `reportOf`, `showsBeacons` | The pure kernel that says which step is open, where a move leads, what to report and whether beacons show. |
 | `packages/core/src/tour-base.ts`: `createTourBase` | It holds the step and the pressed beacon, hears the keys, and calls the callbacks. Only the browser replay covers it. |
-| `packages/core/src/Tour.tsx`, `packages/core/src/tour-step.tsx` | They read the steps, find their targets and draw. Only the browser replay covers them. |
+| `packages/core/src/Tour.tsx`, `packages/core/src/tour-steps.tsx`, `packages/core/src/tour-step.tsx` | They read the steps, find their targets and draw. Only the browser replay covers them. |
 | `formal/tour` | The model `Tour.tla.ts`, its chart setup and its view. |
 | `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/tour-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay: every step of the graph from every state, against the built library. |

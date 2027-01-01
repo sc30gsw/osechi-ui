@@ -9,6 +9,7 @@ import {
   onCleanup,
   untrack,
 } from "solid-js";
+import { createAskedValue } from "#/src/asked-value.ts";
 import { callEach } from "#/src/call-each.ts";
 import type { OsechiColor } from "#/src/colors.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
@@ -18,6 +19,7 @@ import { answerEscape, isEscapeAnswered } from "#/src/modal-escape.ts";
 import type { PortalProps } from "#/src/portal.tsx";
 import { createHeldValue, landUserPress } from "#/src/shown-value.ts";
 import type { ScaleKey, VariableProp } from "#/src/style-props.ts";
+import { createHeld } from "#/src/tour-held.ts";
 import { defaultTourLabels, type TourLabels } from "#/src/tour-labels.ts";
 import { openStepOf, reportOf, stepAfter, stepBefore, type TourMode } from "#/src/tour-states.ts";
 import type { tourRootVariables } from "#/src/TourRoot.variables.ts";
@@ -56,13 +58,13 @@ export type TourTransitionProps = Partial<
 export type TourSharedProps = {
   /** Whether the tour is on. The app's `active` stays the source of truth: `onClose` asks for `false`. */
   active?: boolean;
-  /** Called when the user ends the tour: by Skip, by Close on the last step, by the close button, by Escape, by the arrow key past the last step or by a press on the overlay with `closeOnOverlayClick`. A change the app makes to `active` does not call it. */
+  /** Called when the user ends the tour: by Skip, by Close on the last step, by the close button, by Escape, by the arrow key past the last step, by a press on the overlay with `closeOnOverlayClick` or by `close` of `createTour`. A change the app makes to `active` does not call it. */
   onClose?: () => void;
-  /** The index of the step the tour is on, from 0. Giving it makes the step controlled. */
+  /** The index of the step the tour is on, from 0. Giving it makes the step controlled. In `mode="beacon"` only the beacon that is pressed opens a step. */
   step?: number;
   /** The step an uncontrolled tour starts at, 0 unless given. It goes back there when it ends. */
   defaultStep?: number;
-  /** Called with the step that a button, a key, a beacon or `createTour` asks for. */
+  /** Called with the step that a button, a key, a beacon or `createTour` asks for when it is not the one the tour is on, and with `defaultStep` when an uncontrolled tour that ended goes back there. */
   onStepChange?: (step: number) => void;
   /** Called with each step that opens. */
   onStepOpen?: (step: number) => void;
@@ -74,7 +76,7 @@ export type TourSharedProps = {
   withOverlayInteraction?: boolean;
   /** On unless `false`: the tooltip has a close button. */
   withCloseButton?: boolean;
-  /** On unless `false`: the right arrow key goes to the next step and the left one to the step before, the other way around in a right-to-left `DirectionProvider`. A key pressed in the target, in a field or in editable text does not. */
+  /** On unless `false`: the right arrow key goes to the next step and the left one to the step before, the other way around in a right-to-left `DirectionProvider`. A key pressed in the target, in a field or in editable text does not, nor any key in `mode="beacon"`. */
   withKeyboardNavigation?: boolean;
   /** The pixels between the target and the edge of the hole in the overlay, 8 unless given. */
   spotlightPadding?: number;
@@ -92,7 +94,7 @@ export type TourSharedProps = {
   portalProps?: Omit<PortalProps, "children">;
   /** `--tour-z-index` on the root, 10000 unless given. The tour is in the top layer, over the page whatever its `z-index`. */
   zIndex?: VariableProp<typeof tourRootVariables, "tour-z-index", number | string>;
-  /** The colour of the overlay: any CSS colour. */
+  /** The colour of the overlay: any CSS colour, `--osechi-color-backdrop` unless given. */
   overlayColor?: string;
   /** The colour of the beacons and of the button that goes on: a palette, a palette's shade or any CSS colour, the primary palette unless given. */
   color?: OsechiColor;
@@ -164,21 +166,16 @@ type Named = {
 };
 
 function createNamed(): Named {
-  const [name, setName] = createSignal<Accessor<string> | undefined>(undefined, {
-    ownedWrite: true,
-  });
+  const names = createHeld<Accessor<string>>();
   return {
-    current: () => name()?.(),
+    current: () => names.last()?.(),
     add: (given) => {
       const fallback = createUniqueId();
       const id = () => {
         const own = given();
         return typeof own === "string" ? own : fallback;
       };
-      if (!isServer) {
-        setName(() => id);
-        onCleanup(() => setName((held) => (held === id ? undefined : held)));
-      }
+      if (!isServer) onCleanup(names.add(id));
       return id;
     },
   };
@@ -205,12 +202,12 @@ export function createTourBase(props: TourBaseInput, tour: Tour) {
       props.onStepChange?.(next);
     },
   });
+  const askedStep = createAskedValue(heldStep, setHeldStep);
   const [beacon, setBeacon] = createSignal<number | undefined>((pressed) =>
     props.active ? pressed : undefined,
   );
-  const [target, setTarget] = createSignal<HTMLElement | undefined>(undefined, {
-    ownedWrite: true,
-  });
+  const tooltipTargets = createHeld<HTMLElement | undefined>();
+  const beaconTargets = createHeld<HTMLElement>();
   const [tooltip, setTooltip] = createSignal<HTMLElement | undefined>(undefined, {
     ownedWrite: true,
   });
@@ -261,10 +258,10 @@ export function createTourBase(props: TourBaseInput, tour: Tour) {
   });
 
   const ask = (next: number) => {
-    if (next === heldStep()) return;
+    if (next === askedStep.now()) return;
     isAsking = true;
     try {
-      setHeldStep(next);
+      askedStep.ask(next);
     } finally {
       isAsking = false;
       if (reportsAfterTheAnswer) {
@@ -286,7 +283,7 @@ export function createTourBase(props: TourBaseInput, tour: Tour) {
 
   const move =
     (to: (step: number, count: number) => number | "close") => (event: KeyboardEvent) => {
-      if (event.target instanceof Node && target()?.contains(event.target)) return;
+      if (event.target instanceof Node && tooltipTargets.last()?.contains(event.target)) return;
       event.preventDefault();
       const next = to(heldStep(), tour.stepsCount());
       if (next === "close") close();
@@ -322,6 +319,7 @@ export function createTourBase(props: TourBaseInput, tour: Tour) {
   createFocusReturn({ opened: () => props.active, surface: tooltip });
 
   return {
+    mode: tour.mode,
     step,
     openStep,
     isOpen,
@@ -333,8 +331,9 @@ export function createTourBase(props: TourBaseInput, tour: Tour) {
       setBeacon(index);
       ask(index);
     },
-    target,
-    setTarget,
+    addTooltipTarget: tooltipTargets.add,
+    addBeaconTarget: beaconTargets.add,
+    targets: () => [...tooltipTargets.all(), ...beaconTargets.all()],
     tooltip,
     setTooltip,
     title: createNamed(),

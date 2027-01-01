@@ -14,7 +14,7 @@ import { isUnstyled } from "#/src/part-sources.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { useTour } from "#/src/tour-context.ts";
-import { stepAfter } from "#/src/tour-states.ts";
+import { stepAfter, stepBefore } from "#/src/tour-states.ts";
 
 const styles = stylex.create({
   root: {
@@ -79,7 +79,7 @@ export function TourNavigation(rawProps: TourNavigationProps): JSX.Element {
           size="compact-sm"
           unstyled={unstyled()}
           {...part("navigationButton")}
-          onClick={() => tour.setStep(tour.step() - 1)}
+          onClick={() => tour.setStep(stepBefore(tour.step()))}
         >
           {tour.labels().back}
         </Button>

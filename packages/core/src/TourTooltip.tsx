@@ -2,6 +2,8 @@ import * as stylex from "@stylexjs/stylex";
 import { createFocusTrap } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, merge, Show } from "solid-js";
+import { sizeOf } from "#/src/create-floating.ts";
+import { layerTransitionWith } from "#/src/create-layer-motion.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { createDirection } from "#/src/direction.tsx";
 import type { FloatingPosition } from "#/src/floating-position.ts";
@@ -17,7 +19,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { defaultTourTransition, type TourTransitionProps } from "#/src/tour-base.ts";
 import { useTour } from "#/src/tour-context.ts";
-import { createMeasured, restingBoxOf, sizeOf } from "#/src/tour-measure.ts";
+import { createMeasured, restingBoxOf } from "#/src/tour-measure.ts";
 import { tooltipPlaceOf } from "#/src/tour-placement.ts";
 import { createPersistentLayer } from "#/src/tour-top-layer.ts";
 import { createTransition } from "#/src/transition.tsx";
@@ -90,19 +92,18 @@ export function TourTooltip(rawProps: TourTooltipProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const tour = useTour("Tour.Tooltip");
   const direction = createDirection().dir;
-  const [panel, setPanel] = createSignal<HTMLElement | undefined>(undefined, { ownedWrite: true });
+  const [drawn, setDrawn] = createSignal<HTMLElement | undefined>(undefined, { ownedWrite: true });
   const target = () => props.targetElement ?? undefined;
 
-  createEffect(target, (element) => {
-    tour.setTarget(element);
-    return () => tour.setTarget(undefined);
-  });
+  const isMounted = createMemo(() => props.mounted);
+  createEffect(
+    () => ({ mounted: isMounted(), element: target() }),
+    ({ mounted, element }) => (mounted ? tour.addTooltipTarget(element) : undefined),
+  );
 
   const transition = createTransition(
     merge(
-      defaultTourTransition,
-      () => tour.transition() ?? {},
-      () => props.transitionProps ?? {},
+      () => layerTransitionWith(defaultTourTransition, tour.transition(), props.transitionProps),
       {
         get mounted() {
           return props.mounted;
@@ -111,7 +112,10 @@ export function TourTooltip(rawProps: TourTooltipProps): JSX.Element {
     ),
   );
 
-  const holdsFocus = () => props.mounted && tour.withOverlay() && !tour.withInteraction();
+  const panel = () => (transition.isMounted() ? drawn() : undefined);
+
+  const holdsFocus = () =>
+    props.mounted && tour.mode() === "guided" && tour.withOverlay() && !tour.withInteraction();
   const trap = createFocusTrap(holdsFocus);
   createEffect(
     createMemo(() => (props.mounted && !holdsFocus() ? panel() : undefined)),
@@ -139,7 +143,7 @@ export function TourTooltip(rawProps: TourTooltipProps): JSX.Element {
     if (element === undefined) return undefined;
     const about = target();
     const boxOfTarget = about && restingBoxOf(about);
-    const position = tour.stage?.position() ?? props.position;
+    const position = tour.stage.position() ?? props.position;
     const towards = direction();
     return () =>
       tooltipPlaceOf({
@@ -167,7 +171,7 @@ export function TourTooltip(rawProps: TourTooltipProps): JSX.Element {
     },
     carried: tour.carried({ root: "tooltip" }),
     winningStyle: () => {
-      const slides = tour.stage?.slides();
+      const slides = tour.stage.slides();
       const style = transition.style();
       const placed = place();
       if (placed === undefined) return style;
@@ -185,7 +189,7 @@ export function TourTooltip(rawProps: TourTooltipProps): JSX.Element {
       <div
         tabindex={-1}
         {...root}
-        ref={[props.ref, trap, persistentLayer, setPanel, tour.setTooltip]}
+        ref={[props.ref, trap, persistentLayer, setDrawn, tour.setTooltip]}
       >
         {props.children}
       </div>

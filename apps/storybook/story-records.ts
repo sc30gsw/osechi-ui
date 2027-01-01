@@ -225,12 +225,10 @@ function writes(canvas: Element, text: string): boolean {
   return false;
 }
 
-const describedToItsParent: ReadonlyMap<string, string> = new Map([
-  ["TourStep", "the Tour around it reads its props and draws them in its own tooltip and beacon"],
-]);
+const readByItsParentOnceShown: ReadonlySet<string> = new Set(["TourStep"]);
 
 function shownIn(canvas: Element, { component, readByIt, returned }: Live): boolean {
-  if (describedToItsParent.has(component)) return readByIt.size > 0;
+  if (readByItsParentOnceShown.has(component)) return readByIt.size > 0;
   return nodesOf(returned).some((node) =>
     typeof node === "string"
       ? node !== "" && writes(canvas, node)

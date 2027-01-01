@@ -1,6 +1,6 @@
 /** @public */
 export type TourLabels = {
-  /** The button that ends the tour before its last step. */
+  /** The button that ends the tour. It is there on every step, the last one too. */
   skip: string;
   back: string;
   next: string;

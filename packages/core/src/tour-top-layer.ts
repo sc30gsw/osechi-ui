@@ -13,13 +13,21 @@ function showAgain(root: HTMLElement): void {
 const isInTheTopLayer = (element: Element) =>
   element.closest(":popover-open, dialog:modal") !== null;
 
+const modal = "[data-modal-content]";
+
+const holdsAModal = (element: Element) =>
+  element.matches(modal) || element.querySelector(modal) !== null;
+
+const isAModalOpen = () =>
+  [...document.querySelectorAll(modal)].some((element) => isInTheTopLayer(element));
+
 type TopLayer = {
   readonly isShown: Accessor<boolean>;
-  readonly target: Accessor<Element | undefined>;
+  readonly targets: Accessor<readonly (Element | undefined)[]>;
   readonly tooltip: Accessor<HTMLElement | undefined>;
 };
 
-export function createTopLayer({ isShown, target, tooltip }: TopLayer) {
+export function createTopLayer({ isShown, targets, tooltip }: TopLayer) {
   const [root, setRoot] = createSignal<HTMLElement | undefined>(undefined, { ownedWrite: true });
   const shown = createMemo(() => (isShown() ? root() : undefined));
   createEffect(shown, (element) => {
@@ -29,12 +37,13 @@ export function createTopLayer({ isShown, target, tooltip }: TopLayer) {
       if (element.isConnected) element.hidePopover();
     };
   });
-  const about = createMemo(target);
   createEffect(
-    () => ({ element: shown(), about: about() }),
+    () => ({ element: shown(), about: targets() }),
     ({ element, about }) => {
-      if (element?.isConnected !== true || about === undefined) return;
-      if (isInTheTopLayer(about)) showAgain(element);
+      if (element?.isConnected !== true || about.length === 0) return;
+      const isUnder = (target: Element | undefined) =>
+        target === undefined ? isAModalOpen() : isInTheTopLayer(target);
+      if (about.some(isUnder)) showAgain(element);
       const heard = new AbortController();
       let focusing: ReturnType<typeof setTimeout> | undefined;
       document.addEventListener(
@@ -42,7 +51,9 @@ export function createTopLayer({ isShown, target, tooltip }: TopLayer) {
         (event) => {
           const opened = event.target;
           if (event.newState !== "open" || !(opened instanceof Element)) return;
-          if (!opened.contains(about)) return;
+          const isCovering = (target: Element | undefined) =>
+            target === undefined ? holdsAModal(opened) : opened.contains(target);
+          if (!about.some(isCovering)) return;
           showAgain(element);
           clearTimeout(focusing);
           focusing = setTimeout(() => untrack(tooltip)?.focus({ preventScroll: true }));

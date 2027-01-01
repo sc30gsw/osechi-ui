@@ -1,7 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createSignal, Show } from "solid-js";
+import { createEffect, createSignal, Show } from "solid-js";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
+import { sizeOf } from "#/src/create-floating.ts";
 import { createDirection } from "#/src/direction.tsx";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import {
@@ -15,7 +16,7 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { useTour } from "#/src/tour-context.ts";
-import { createMeasured, restingBoxOf, sizeOf } from "#/src/tour-measure.ts";
+import { createMeasured, restingBoxOf } from "#/src/tour-measure.ts";
 import { beaconPlaceOf } from "#/src/tour-placement.ts";
 import { createTargetElement, type TourTarget } from "#/src/tour-target.ts";
 import { createPersistentLayer } from "#/src/tour-top-layer.ts";
@@ -118,6 +119,7 @@ export function TourBeacon(rawProps: TourBeaconProps): JSX.Element {
   const tour = useTour("Tour.Beacon");
   const direction = createDirection().dir;
   const target = createTargetElement(() => props.target);
+  createEffect(target, (element) => element && tour.addBeaconTarget(element));
   const [button, setButton] = createSignal<HTMLElement | undefined>(undefined, {
     ownedWrite: true,
   });
@@ -126,7 +128,7 @@ export function TourBeacon(rawProps: TourBeaconProps): JSX.Element {
     if (element === undefined || about === undefined) return undefined;
     const boxOfTarget = restingBoxOf(about);
     return () =>
-      beaconPlaceOf(tour.stage === undefined ? besideTheTarget : onTheCorner, {
+      beaconPlaceOf(tour.stage.placedBy === "app" ? besideTheTarget : onTheCorner, {
         anchor: boxOfTarget(),
         size: sizeOf(element),
         direction: towards,

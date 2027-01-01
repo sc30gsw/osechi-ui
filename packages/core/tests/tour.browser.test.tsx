@@ -1,7 +1,7 @@
-import { flush, For, Show } from "solid-js";
+import { createSignal, flush, For, Show } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { framesDrawn } from "#/tests/moments.ts";
+import { atRest, framesDrawn } from "#/tests/moments.ts";
 import { library, logged, shown } from "#/tests/popover-pages.tsx";
 import { places, threeSteps, tourPage } from "#/tests/tour-pages.tsx";
 import {
@@ -620,3 +620,293 @@ test("Tour.Root draws the parts the app places in it, and createTour reads and m
   document.querySelector<HTMLElement>("[aria-label=Close]")?.click();
   expect(closed).toHaveBeenCalledTimes(1);
 });
+
+test("createTour works in the title and in the content of a Tour.Step", () => {
+  const Where = (props: { readonly part: string }) => {
+    const tour = createTour();
+    return (
+      <button data-testid={props.part} onClick={() => tour.setStep(1)} type="button">
+        {tour.step()} of {tour.stepsCount()}
+      </button>
+    );
+  };
+  using page = shown(() => (
+    <Tour active transitionProps={{ duration: 0 }}>
+      <Tour.Step title={<Where part="title" />}>
+        <Where part="body" />
+      </Tour.Step>
+      <Tour.Step title="Second" />
+    </Tour>
+  ));
+  expect([page.get("title").textContent, page.get("body").textContent]).toEqual([
+    "0 of 2",
+    "0 of 2",
+  ]);
+  page.get("body").click();
+  flush();
+  expect(document.querySelector(".osechi-Tour-title")?.textContent).toBe("Second");
+});
+
+test("a step that comes or goes leaves the text and the focus of a field in the open step", async () => {
+  const [more, setMore] = createSignal(false);
+  using page = shown(() => (
+    <Tour active transitionProps={{ duration: 0 }}>
+      <Tour.Step title="Name">
+        <input data-testid="name" />
+      </Tour.Step>
+      <Show when={more()}>
+        <Tour.Step title="More" />
+      </Show>
+    </Tour>
+  ));
+  await framesDrawn();
+  const field = page.get("name");
+  field.focus();
+  await userEvent.keyboard("Ada");
+  for (const count of [2, 1]) {
+    setMore(count === 2);
+    flush();
+    expect(document.querySelector(".osechi-Tour-stepCounter")?.textContent).toBe(`1 of ${count}`);
+    expect(page.get("name")).toBe(field);
+    expect(field).toHaveProperty("value", "Ada");
+    expect(document.activeElement).toBe(field);
+  }
+});
+
+test("a step that comes leaves the focus on the beacon of another", async () => {
+  const [more, setMore] = createSignal(false);
+  using _page = shown(() => (
+    <Tour active mode="beacon">
+      <Tour.Step target="body" title="First" />
+      <Show when={more()}>
+        <Tour.Step target="body" title="More" />
+      </Show>
+    </Tour>
+  ));
+  const beacons = () => [...document.querySelectorAll<HTMLElement>(".osechi-Tour-beacon")];
+  await expect.poll(beacons).toHaveLength(1);
+  const [first] = beacons();
+  first.focus();
+  setMore(true);
+  flush();
+  await expect.poll(beacons).toHaveLength(2);
+  expect(document.activeElement).toBe(first);
+});
+
+async function framesAskedFor(): Promise<number> {
+  const spy = vi.spyOn(window, "requestAnimationFrame");
+  const own = 5;
+  await framesDrawn(own);
+  const { length } = spy.mock.calls;
+  spy.mockRestore();
+  return length - own;
+}
+
+test("a tour follows its target in each frame while a step shows, and asks for no frame once it is over", async () => {
+  using page = tourPage();
+  page.start();
+  await framesDrawn();
+  expect(await framesAskedFor()).toBeGreaterThan(0);
+  page.stop();
+  await expect.poll(() => page.part("tooltip")).toBeNull();
+  expect(await framesAskedFor()).toBe(0);
+});
+
+test("a tour that ends before it is drawn calls onExited, leaves the top layer and asks for no frame", async () => {
+  const entered = vi.fn<() => void>();
+  const exited = vi.fn<() => void>();
+  using page = tourPage({
+    tour: { transitionProps: { duration: 100, onEnter: entered, onExited: exited } },
+  });
+  page.start();
+  page.stop();
+  await framesDrawn();
+  expect(entered).not.toHaveBeenCalled();
+  expect(exited).toHaveBeenCalledTimes(1);
+  expect(page.get("tour").matches(":popover-open")).toBe(false);
+  expect(await framesAskedFor()).toBe(0);
+});
+
+test("a tour that is on from the start calls onExited once, after it has left", async () => {
+  const exited = vi.fn<() => void>();
+  const [active, setActive] = createSignal(true);
+  using _page = shown(() => (
+    <Tour active={active()} transitionProps={{ duration: 100, onExited: exited }}>
+      <Tour.Step title="On" />
+    </Tour>
+  ));
+  await framesDrawn();
+  setActive(false);
+  flush();
+  await framesDrawn();
+  expect(exited).not.toHaveBeenCalled();
+  expect(document.querySelector(".osechi-Tour-title")?.textContent).toBe("On");
+  await expect.poll(() => document.querySelector(".osechi-Tour-tooltip")).toBeNull();
+  expect(exited).toHaveBeenCalledTimes(1);
+});
+
+test("the arrow keys heed the target of the Tour.Tooltip that is mounted, not of one that is not", async () => {
+  const changed = vi.fn<(step: number) => void>();
+  const [targets, setTargets] = createSignal<readonly HTMLElement[]>([]);
+  const [first, setFirst] = createSignal(true);
+  using page = shown(() => (
+    <>
+      <button data-testid="one" type="button">
+        One
+      </button>
+      <button data-testid="two" type="button">
+        Two
+      </button>
+      <Tour.Root active onStepChange={changed} step={0} stepsCount={3} withOverlayInteraction>
+        <Tour.Tooltip
+          mounted={first()}
+          targetElement={targets()[0]}
+          transitionProps={{ duration: 0 }}
+        />
+        <Tour.Tooltip
+          mounted={!first()}
+          targetElement={targets()[1]}
+          transitionProps={{ duration: 0 }}
+        />
+      </Tour.Root>
+    </>
+  ));
+  setTargets([page.get("one"), page.get("two")]);
+  flush();
+  await framesDrawn();
+  const movesFrom = async (name: string) => {
+    changed.mockClear();
+    page.get(name).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    return changed.mock.calls.length;
+  };
+  expect([await movesFrom("one"), await movesFrom("two")]).toEqual([0, 1]);
+  setFirst(false);
+  flush();
+  await framesDrawn();
+  expect([await movesFrom("one"), await movesFrom("two")]).toEqual([1, 0]);
+});
+
+test("a step opened from its beacon starts with the focus and lets Tab leave it", async () => {
+  using page = tourPage({ tour: { mode: "beacon" } });
+  page.start();
+  await expect.poll(() => page.beacons()).toHaveLength(3);
+  await userEvent.click(page.beacons()[0]);
+  await focusIsOn(() => page.part("tooltip"));
+  await userEvent.tab({ shift: true });
+  expect(page.partOf("tooltip").contains(document.activeElement)).toBe(false);
+});
+
+test("a value of transitionProps given as undefined stays at its default", async () => {
+  using page = tourPage({
+    tour: { transitionProps: { transition: undefined, duration: undefined } },
+  });
+  page.start();
+  await expect.poll(() => page.part("tooltip")?.style.transitionDuration).toBe("200ms");
+  expect(page.partOf("tooltip").style.transitionProperty).toContain("transform");
+  expect(page.partOf("overlay").style.transitionDuration).toBe("200ms");
+});
+
+test("the overlay leaves for as long as the tooltip, by exitDuration", async () => {
+  const entered = vi.fn<() => void>();
+  using page = tourPage({
+    tour: { transitionProps: { duration: 20, exitDuration: 400, onEntered: entered } },
+  });
+  page.start();
+  await expect.poll(() => entered.mock.calls).toHaveLength(1);
+  await atRest();
+  page.stop();
+  await expect.poll(() => page.part("tooltip")?.style.transitionDuration).toContain("400ms");
+  expect(page.partOf("overlay").style.transitionDuration).toBe("400ms");
+});
+
+test("a step about the same target as the one before brings it into view again", async () => {
+  using scrolled = scrolls();
+  const scrollToHandler = vi.fn<(element: HTMLElement) => void>();
+  using page = tourPage({
+    steps: [{ target: "#target-1" }, { target: "#target-1" }],
+    targets: [{ left: 0, top: 3000 }],
+  });
+  page.start();
+  await framesDrawn();
+  expect(scrolled.spy).toHaveBeenCalledTimes(1);
+  page.press("Next");
+  await framesDrawn();
+  expect(scrolled.spy).toHaveBeenCalledTimes(2);
+  page.setTour({ scrollToHandler });
+  page.press("Back");
+  await framesDrawn();
+  expect(scrollToHandler).toHaveBeenCalledTimes(1);
+});
+
+test("a dialog with two Tour.Title keeps a name when either one goes", () => {
+  const [given, setGiven] = createSignal(["First", "Later"]);
+  using _page = shown(() => (
+    <Tour.Root active stepsCount={2}>
+      <Tour.Tooltip mounted transitionProps={{ duration: 0 }}>
+        <For each={given()}>{(title) => <Tour.Title>{title}</Tour.Title>}</For>
+      </Tour.Tooltip>
+    </Tour.Root>
+  ));
+  const name = () => {
+    const id = document.querySelector("[role=dialog]")?.getAttribute("aria-labelledby");
+    return id ? document.getElementById(id)?.textContent : undefined;
+  };
+  const nameWith = (titles: string[]) => {
+    setGiven(titles);
+    flush();
+    return name();
+  };
+  expect(["First", "Later"]).toContain(name());
+  expect(nameWith(["First"])).toBe("First");
+  expect(nameWith(["First", "Later"])).toBeDefined();
+  expect(nameWith(["Later"])).toBe("Later");
+  expect(nameWith([])).toBeUndefined();
+});
+
+test("in beacon mode the title of a step is made once, and is the one its tooltip shows", async () => {
+  const made: HTMLElement[] = [];
+  using _page = shown(() => (
+    <Tour active mode="beacon" transitionProps={{ duration: 0 }}>
+      <Tour.Step target="body" title={<b ref={(element) => void made.push(element)}>Bold</b>} />
+    </Tour>
+  ));
+  const beacon = () => document.querySelector<HTMLElement>(".osechi-Tour-beacon");
+  await expect.poll(beacon).not.toBeNull();
+  beacon()?.click();
+  flush();
+  expect(made).toHaveLength(1);
+  expect(document.querySelector(".osechi-Tour-title")?.contains(made[0])).toBe(true);
+});
+
+test.each([
+  ["its own step", undefined],
+  ["a step the app keeps", 0],
+])(
+  "with %s a tour is told of each step asked for in one callback, and ends on the last",
+  (_name, step) => {
+    const changed = vi.fn<(step: number) => void>();
+    const There = () => {
+      const tour = createTour();
+      const goThereAndBack = () => {
+        tour.setStep(2);
+        tour.setStep(0);
+        tour.setStep(0);
+      };
+      return (
+        <button data-testid="there" onClick={goThereAndBack} type="button">
+          {tour.step()}
+        </button>
+      );
+    };
+    using page = shown(() => (
+      <Tour.Root active onStepChange={changed} step={step} stepsCount={3}>
+        <There />
+      </Tour.Root>
+    ));
+    page.get("there").click();
+    flush();
+    expect(page.get("there").textContent).toBe("0");
+    expect(changed.mock.calls).toEqual([[2], [0]]);
+  },
+);

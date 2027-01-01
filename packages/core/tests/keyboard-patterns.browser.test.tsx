@@ -13,6 +13,7 @@ const {
   Combobox,
   createCombobox,
   Menu,
+  Menubar,
   Modal,
   Popover,
   Radio,
@@ -138,6 +139,21 @@ const menu = () => (
   </Menu>
 );
 
+const menubar = () => (
+  <Menubar aria-label="Document">
+    <For each={names}>
+      {(name) => (
+        <Menubar.Menu transitionProps={{ duration: 0 }}>
+          <Menubar.Target disabled={name === "two"}>{name}</Menubar.Target>
+          <Menubar.Dropdown>
+            <Menu.Item>{name}</Menu.Item>
+          </Menubar.Dropdown>
+        </Menubar.Menu>
+      )}
+    </For>
+  </Menubar>
+);
+
 const radios = () => (
   <Radio.Group defaultValue="one" label="Way">
     <For each={names}>
@@ -217,7 +233,9 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
   disclosure: { Popover: { builtBy: ["packages/core/src/popover-base.ts"], view: popover(false) } },
   listbox: noComponentYet,
   menu: { Menu: { builtBy: ["packages/core/src/MenuDropdown.tsx"], view: menu, opensFirst: true } },
-  menubar: noComponentYet,
+  menubar: {
+    "Menubar with a disabled menu": { builtBy: ["packages/core/src/Menubar.tsx"], view: menubar },
+  },
   "radio-group": {
     "Radio.Group": {
       builtBy: ["packages/core/src/Radio.tsx", "packages/core/src/RadioGroup.tsx"],

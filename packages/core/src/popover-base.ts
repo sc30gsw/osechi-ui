@@ -311,10 +311,14 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     const outer = toldAfterTheRequest;
     const later = outer ?? [];
     toldAfterTheRequest = later;
+    const focused = document.activeElement;
+    const returnFocus = () => {
+      if (document.activeElement === focused || isFocusLost()) giveFocusBack();
+    };
     callEach([
       () => setOpened(asksFor),
       dismisses ? untrack(() => props.onDismiss) : undefined,
-      returnsFocus ? giveFocusBack : undefined,
+      returnsFocus ? returnFocus : undefined,
       () => {
         toldAfterTheRequest = outer;
         if (outer === undefined) callEach(later);

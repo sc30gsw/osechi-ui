@@ -503,6 +503,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it measures the text at each change of the field, its text, its width or the fonts, in an engine whose stylesheet cannot size a field to its text or its placeholder",
   },
   {
+    file: "packages/core/src/Menubar.tsx",
+    reason:
+      "it reads at each key which way the bar runs, so that the left and the right arrow go the way they point",
+  },
+  {
     file: "packages/core/src/drawer-gesture-target.ts",
     reason:
       "it reads at each press what is under the finger, how far it is scrolled and where the Drawer is, so that the pull starts from there",

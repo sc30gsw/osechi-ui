@@ -74,9 +74,17 @@ const required = (name: string) => ({
 
 const accordionItem = library.AccordionItem as unknown as Untyped;
 
-const itemOf = new Map<unknown, Untyped>([
-  [library.AccordionControl, accordionItem],
-  [library.AccordionPanel, accordionItem],
+const inAnAccordion = [accordionItem, { value: "first" }] as const;
+const inAMenubar = [
+  library.MenubarMenu as unknown as Untyped,
+  { keepMounted: true, withinPortal: false },
+] as const;
+
+const itemOf = new Map<unknown, readonly [item: Untyped, props: Record<string, unknown>]>([
+  [library.AccordionControl, inAnAccordion],
+  [library.AccordionPanel, inAnAccordion],
+  [library.MenubarDropdown, inAMenubar],
+  [library.MenubarTarget, inAMenubar],
 ]);
 
 function standsAlone(component: Untyped, props: Record<string, unknown>): boolean {
@@ -123,8 +131,8 @@ function mount(
   const created = () =>
     item === undefined
       ? member()
-      : createComponent(item, {
-          value: "first",
+      : createComponent(item[0], {
+          ...item[1],
           get children() {
             return member();
           },
@@ -222,10 +230,13 @@ type WithoutParts = {
     : never;
 }[keyof LibraryExports];
 
-const followedInItsOwnTest = "TooltipGroup";
+const followedInTheirOwnTest = ["MenubarMenu", "TooltipGroup"] as const;
+
+const isFollowedInItsOwnTest = (name: string) =>
+  followedInTheirOwnTest.some((each) => each === name);
 
 const followed: {
-  readonly [Name in Exclude<WithoutParts, typeof followedInItsOwnTest>]: Followed;
+  readonly [Name in Exclude<WithoutParts, (typeof followedInTheirOwnTest)[number]>]: Followed;
 } = {
   Combobox: {
     prop: "withOverlay",
@@ -332,7 +343,7 @@ const followed: {
   },
 };
 
-test.for(themed.filter((name) => !Object.hasOwn(followed, name) && name !== followedInItsOwnTest))(
+test.for(themed.filter((name) => !Object.hasOwn(followed, name) && !isFollowedInItsOwnTest(name)))(
   "%s writes a default the provider's theme adds or changes after the first render, and drops one it removes",
   (name) => {
     const [theme, setTheme] = createSignal(firstTheme(name));

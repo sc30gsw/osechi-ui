@@ -65,6 +65,7 @@ The package exports each component below with its props type, such as `Accordion
 - `MenuDropdown`, with `MenuDropdownProps`
 - `MenuItem`, with `MenuItemProps`
 - `MenuLabel`, with `MenuLabelProps`
+- `Menubar`, with `MenubarProps`, carries `Menubar.Menu`, `Menubar.Target`, `Menubar.Dropdown`
 - `Modal`, with `ModalProps`, carries `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton`, `Modal.Body`, `Modal.Stack`
 - `NativeSelect`, with `NativeSelectProps`
 - `NavLink`, with `NavLinkProps`

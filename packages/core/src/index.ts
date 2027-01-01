@@ -109,6 +109,9 @@ export { MenuDivider, type MenuDividerProps } from "#/src/MenuDivider.tsx";
 export { MenuDropdown, type MenuDropdownProps } from "#/src/MenuDropdown.tsx";
 export { MenuItem, type MenuItemProps } from "#/src/MenuItem.tsx";
 export { MenuLabel, type MenuLabelProps } from "#/src/MenuLabel.tsx";
+export { Menubar, type MenubarProps } from "#/src/Menubar.tsx";
+export { MenubarDropdown, type MenubarDropdownProps } from "#/src/MenubarDropdown.tsx";
+export { MenubarTarget, type MenubarTargetProps } from "#/src/MenubarTarget.tsx";
 export { Modal, type ModalProps } from "#/src/Modal.tsx";
 export { ModalBody, type ModalBodyProps } from "#/src/ModalBody.tsx";
 export { ModalCloseButton, type ModalCloseButtonProps } from "#/src/ModalCloseButton.tsx";
@@ -302,6 +305,11 @@ export {
 } from "#/src/create-editable.ts";
 export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
+export {
+  createMenubar,
+  type MenubarController,
+  type MenubarOptions,
+} from "#/src/create-menubar.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
 export {
   createPinInput,
@@ -386,6 +394,8 @@ export {
 export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 export { Menu, type MenuProps } from "#/src/menu.tsx";
 export { MenuTarget, type MenuTargetChildProps, type MenuTargetProps } from "#/src/menu-target.tsx";
+export { MenubarMenu, type MenubarMenuProps } from "#/src/menubar-menu.tsx";
+export { type MenubarOpenSource } from "#/src/menubar-states.ts";
 export { mergeThemes } from "#/src/merge-themes.ts";
 export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx";
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";

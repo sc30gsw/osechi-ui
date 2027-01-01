@@ -109,6 +109,7 @@ const functionSpecDocumentImports = [
   "\\#/spec/accordion-*.ts",
   "\\#/spec/radio-*.ts",
   "\\#/spec/menu-*.ts",
+  "\\#/spec/menubar-*.ts",
   "\\#/spec/modal-*.ts",
   "\\#/spec/dialog-members.ts",
   "\\#/spec/drawer-*.ts",

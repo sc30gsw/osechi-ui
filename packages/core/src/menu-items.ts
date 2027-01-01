@@ -1,4 +1,4 @@
-import { createTypeahead, isTypeaheadKey } from "#/src/headless.ts";
+import { createLetterSearch } from "#/src/letter-search.ts";
 import { holdsAModifier } from "#/src/modifier-keys.ts";
 import { isShown, stepOverDisabled } from "#/src/step-over-disabled.ts";
 
@@ -6,7 +6,6 @@ const dropdownMark = "[data-menu-dropdown]";
 const itemMark = "[data-menu-item]";
 const passedByTheArrows = ":disabled, [disabled]";
 const passedByLetters = "[data-disabled]";
-const takesText = "input, textarea, select, [contenteditable]:not([contenteditable=false])";
 
 const arrowEntersAt: Readonly<Record<string, number>> = { ArrowDown: 0, ArrowUp: 0 };
 const entersAt: Readonly<Record<string, number>> = { ...arrowEntersAt, Home: 0, End: -1 };
@@ -22,14 +21,19 @@ function textOf(item: HTMLElement): string {
   return (label.textContent ?? "").trim();
 }
 
+export function endItemOf(dropdown: HTMLElement, end: "first" | "last"): HTMLElement | undefined {
+  return itemsOf(dropdown)
+    .filter((item) => !item.matches(passedByLetters))
+    .at(end === "first" ? 0 : -1);
+}
+
 type MenuKeys = {
   readonly onKeyDown: (event: KeyboardEvent & { currentTarget: HTMLElement }) => void;
   readonly forget: () => void;
 };
 
 export function createMenuKeys(loop: () => boolean): MenuKeys {
-  const typeahead = createTypeahead();
-  let typed = "";
+  const letters = createLetterSearch();
   const list = stepOverDisabled({
     items: itemMark,
     itemsOf,
@@ -39,13 +43,8 @@ export function createMenuKeys(loop: () => boolean): MenuKeys {
     claims: () => "everyMove",
   });
   const findByLetters = (event: KeyboardEvent, dropdown: HTMLElement) => {
-    if (!isTypeaheadKey(event) || event.key === " ") return;
-    if (event.target instanceof Element && event.target.matches(takesText)) return;
     const items = itemsOf(dropdown).filter((item) => !item.matches(passedByLetters));
-    typed = (typeahead.active() ? typed : "") + event.key.toLowerCase();
-    const isOneLetter = new Set(typed).size === 1;
-    const focused = items.findIndex((item) => item === document.activeElement);
-    const found = items[typeahead(event.key, items.map(textOf), isOneLetter ? focused : -1)];
+    const found = letters.find(event, items, textOf);
     if (found === undefined) return;
     event.preventDefault();
     found.focus();
@@ -65,6 +64,6 @@ export function createMenuKeys(loop: () => boolean): MenuKeys {
         .at(at)
         ?.focus();
     },
-    forget: typeahead.reset,
+    forget: letters.forget,
   };
 }

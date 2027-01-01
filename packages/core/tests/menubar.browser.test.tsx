@@ -1,0 +1,379 @@
+import { createSignal, For, flush, Show } from "solid-js";
+import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { page as screen, userEvent } from "vite-plus/test/browser";
+import type { MenubarController, MenubarProps } from "#/src/index.ts";
+import { atRest } from "#/tests/moments.ts";
+import { library, logged, shown } from "#/tests/popover-pages.tsx";
+import {
+  openSolidDiagnosticsGate,
+  type SolidDiagnosticsGate,
+} from "../../../tests/support/solid-diagnostics.ts";
+
+const { createMenubar, DirectionProvider, Menu, Menubar, Modal, OsechiProvider } = library;
+
+let gate: SolidDiagnosticsGate;
+
+beforeEach(() => {
+  gate = openSolidDiagnosticsGate({ exclusive: true });
+});
+
+afterEach(() => {
+  for (const node of document.querySelectorAll("[data-osechi-shared-portal-node]")) node.remove();
+  expect(gate.finishDescribed()).toEqual([]);
+});
+
+const names = ["File", "Edit", "View"] as const;
+
+const itemsOf: Readonly<Record<string, readonly string[]>> = {
+  File: ["New", "Open", "Close"],
+  Edit: ["Undo", "Redo"],
+  View: ["Zoom in", "Zoom out"],
+};
+
+function Names(props: { readonly off?: string; readonly names?: readonly string[] }) {
+  return (
+    <For each={props.names ?? names}>
+      {(name) => (
+        <Menubar.Menu>
+          <Menubar.Target disabled={props.off === name}>{name}</Menubar.Target>
+          <Menubar.Dropdown data-testid={`${name} list`}>
+            <For each={itemsOf[name]}>{(item) => <Menu.Item>{item}</Menu.Item>}</For>
+          </Menubar.Dropdown>
+        </Menubar.Menu>
+      )}
+    </For>
+  );
+}
+
+const target = (name: string) =>
+  screen.getByRole("menuitem", { name, exact: true }).element() as HTMLElement;
+
+const openLists = () =>
+  [...document.querySelectorAll<HTMLElement>('[role="menu"]:popover-open')].map((list) =>
+    list.dataset.testid?.replace(" list", ""),
+  );
+
+const focused = () => document.activeElement?.textContent;
+
+const tabStops = () =>
+  [...document.querySelectorAll<HTMLElement>("[data-menubar-target]")]
+    .filter((each) => each.tabIndex === 0)
+    .map(({ textContent }) => textContent);
+
+function bar(props: MenubarProps = {}, off?: string) {
+  const log = logged();
+  const page = shown(() => (
+    <>
+      <button type="button">Before</button>
+      <Menubar
+        aria-label="Document"
+        onOpenChange={(index) => log.said.push(String(index))}
+        {...props}
+      >
+        <Names off={off} />
+      </Menubar>
+      <button type="button">After</button>
+    </>
+  ));
+  return { ...page, log };
+}
+
+const shows = (...lists: string[]) => expect.poll(openLists).toEqual(lists);
+const focuses = (name: string) => expect.poll(focused).toBe(name);
+
+test("a press opens a menu and the next closes it, and the pointer on another target opens that one instead", async () => {
+  using page = bar();
+  await userEvent.hover(target("Edit"));
+  await shows();
+  await userEvent.click(target("File"));
+  await shows("File");
+  await userEvent.hover(target("Edit"));
+  await shows("Edit");
+  await focuses("Edit");
+  await userEvent.click(target("Edit"));
+  await shows();
+  expect(page.log.said).toEqual(["0", "1", "null"]);
+});
+
+test("the arrow keys, Home and End go from target to target, pass over a disabled one, and take the open menu along", async () => {
+  using page = bar({}, "Edit");
+  target("File").focus();
+  await userEvent.keyboard("{ArrowRight}");
+  await focuses("View");
+  await userEvent.keyboard("{ArrowRight}");
+  await focuses("File");
+  await userEvent.keyboard("{End}");
+  await focuses("View");
+  await userEvent.keyboard("{Home}");
+  await focuses("File");
+  await shows();
+  await userEvent.click(target("File"));
+  await shows("File");
+  await userEvent.keyboard("{ArrowLeft}");
+  await shows("View");
+  await focuses("View");
+  expect(tabStops()).toEqual(["View"]);
+  expect(page.log.said).toEqual(["0", "2"]);
+});
+
+test("ArrowDown, Enter and Space open a menu at its first item and ArrowUp at its last", async () => {
+  using _ = bar();
+  for (const [key, item] of [
+    ["{ArrowDown}", "New"],
+    ["{Enter}", "New"],
+    ["[Space]", "New"],
+    ["{ArrowUp}", "Close"],
+  ]) {
+    target("File").focus();
+    await userEvent.keyboard(key);
+    await focuses(item);
+    await shows("File");
+    await userEvent.keyboard("{Escape}");
+    await focuses("File");
+    await shows();
+  }
+});
+
+test("in an open menu the arrow keys to the side open the next menu at its first item, Escape goes back to its target, and Tab leaves the bar", async () => {
+  using _ = bar();
+  target("File").focus();
+  await userEvent.keyboard("{ArrowDown}{ArrowRight}");
+  await focuses("Undo");
+  await shows("Edit");
+  await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+  await focuses("Zoom in");
+  await userEvent.keyboard("{Escape}");
+  await focuses("View");
+  await shows();
+  await userEvent.keyboard("{ArrowDown}");
+  await focuses("Zoom in");
+  await userEvent.keyboard("{Tab}");
+  await focuses("After");
+  await shows();
+  await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+  await focuses("View");
+});
+
+test("a letter goes to the next target that starts with it, and takes the open menu along", async () => {
+  using _ = bar();
+  target("File").focus();
+  await userEvent.keyboard("v");
+  await focuses("View");
+  await userEvent.click(target("View"));
+  await userEvent.keyboard("e");
+  await focuses("Edit");
+  await shows("Edit");
+});
+
+test("an item that is pressed closes the menu, and the focus goes to its target when the list had it", async () => {
+  using _ = bar();
+  target("File").focus();
+  await userEvent.keyboard("{ArrowDown}");
+  await focuses("New");
+  await userEvent.keyboard("{Enter}");
+  await focuses("File");
+  await shows();
+});
+
+test("with trigger hover the pointer opens a menu, a press keeps it, and it closes soon after the pointer has left", async () => {
+  using page = bar({ trigger: "hover" });
+  await userEvent.hover(screen.getByText("Before"));
+  await atRest();
+  await shows();
+  page.log.said.length = 0;
+  await userEvent.hover(target("File"));
+  await shows("File");
+  expect(focused()).not.toBe("File");
+  await userEvent.click(target("File"));
+  await shows("File");
+  await userEvent.hover(screen.getByText("New", { exact: true }));
+  await atRest();
+  await shows("File");
+  await userEvent.hover(screen.getByText("Before"));
+  await shows();
+  expect(page.log.said).toEqual(["0", "null"]);
+});
+
+test("from right to left ArrowLeft goes to the next menu", async () => {
+  using _ = shown(() => (
+    <DirectionProvider initialDirection="rtl">
+      <div dir="rtl">
+        <Menubar>
+          <Names />
+        </Menubar>
+      </div>
+    </DirectionProvider>
+  ));
+  target("File").focus();
+  await userEvent.keyboard("{ArrowLeft}");
+  await focuses("Edit");
+  await userEvent.keyboard("{ArrowDown}{ArrowLeft}");
+  await focuses("Zoom in");
+});
+
+test("a Menubar that the app holds asks, and moves only when the app does", async () => {
+  const [open, setOpen] = createSignal<number | null>(null);
+  using page = bar({
+    get openIndex() {
+      return open();
+    },
+  });
+  await userEvent.click(target("File"));
+  await shows();
+  expect(page.log.said).toEqual(["0"]);
+  setOpen(1);
+  flush();
+  await shows("Edit");
+  expect(tabStops()).toEqual(["Edit"]);
+  setOpen(null);
+  flush();
+  await shows();
+  expect(tabStops()).toEqual(["Edit"]);
+});
+
+test("menus that come, go and change places keep their order on the page", async () => {
+  const [order, setOrder] = createSignal<readonly string[]>(["Edit", "View"]);
+  using _ = shown(() => (
+    <Menubar defaultOpenIndex={0}>
+      <Show when={order().length === 3}>
+        <Names names={["File"]} />
+      </Show>
+      <Names names={order().filter((name) => name !== "File")} />
+    </Menubar>
+  ));
+  await shows("Edit");
+  setOrder(["File", "View", "Edit"]);
+  flush();
+  await shows("File");
+  target("File").focus();
+  await userEvent.keyboard("{ArrowRight}");
+  await focuses("View");
+});
+
+test("a menu that the app closes or replaces gives the focus in its list to its own target, and Escape closes the one that the app opened", async () => {
+  const [openIndex, setOpenIndex] = createSignal<number | null>(null);
+  using _ = shown(() => (
+    <Menubar openIndex={openIndex()} onOpenChange={(index) => setOpenIndex(index)}>
+      <Names />
+    </Menubar>
+  ));
+  target("File").focus();
+  await userEvent.keyboard("{ArrowDown}");
+  await focuses("New");
+  setOpenIndex(2);
+  await shows("View");
+  await focuses("File");
+  await userEvent.keyboard("{Escape}");
+  await shows();
+  await userEvent.keyboard("{ArrowDown}");
+  await focuses("New");
+  setOpenIndex(null);
+  await shows();
+  await focuses("File");
+});
+
+test("a controller given later takes the menus over from the Menubar's own state, and the Menubar shows its open menu", async () => {
+  const made: MenubarController[] = [];
+  const [isGiven, setGiven] = createSignal(false);
+  using page = shown(() => {
+    const controller = createMenubar();
+    made.push(controller);
+    return (
+      <Menubar openIndex={1} controller={isGiven() ? controller : undefined}>
+        <Names />
+      </Menubar>
+    );
+  });
+  await shows("Edit");
+  setGiven(true);
+  await shows();
+  made[0].openMenu(2);
+  await shows("View");
+  expect(page.get("View list").getAttribute("role")).toBe("menu");
+});
+
+test("Menubar.Menu follows a default that the provider's theme changes", async () => {
+  const [width, setWidth] = createSignal(200);
+  using page = shown(() => (
+    <OsechiProvider
+      theme={{
+        components: { MenubarMenu: Menubar.Menu.extend({ defaultProps: { width: width() } }) },
+      }}
+    >
+      <Menubar defaultOpenIndex={0}>
+        <Names />
+      </Menubar>
+    </OsechiProvider>
+  ));
+  const shownWidth = () => getComputedStyle(page.get("File list")).width;
+  await shows("File");
+  await expect.poll(shownWidth).toBe("200px");
+  setWidth(260);
+  await expect.poll(shownWidth).toBe("260px");
+});
+
+test("createMenubar opens, closes and focuses the menus from outside, and tells each at the call", async () => {
+  const made: MenubarController[] = [];
+  const told: (number | null)[] = [];
+  using _ = shown(() => {
+    const controller = createMenubar({
+      loop: false,
+      onOpenChange: (index) => void told.push(index),
+    });
+    made.push(controller);
+    return (
+      <Menubar controller={controller}>
+        <Names off="Edit" />
+      </Menubar>
+    );
+  });
+  const [menus] = made;
+  flush();
+  expect([menus.getMenuCount(), menus.getEnabledIndexes()]).toEqual([3, [0, 2]]);
+  menus.openMenu(2);
+  menus.focusMenuItem(2, "last");
+  expect([menus.getOpenIndex(), menus.getActiveIndex(), menus.getOpenSource()]).toEqual([
+    2,
+    2,
+    "click",
+  ]);
+  await shows("View");
+  await focuses("Zoom out");
+  menus.focusNextMenu();
+  await focuses("View");
+  menus.focusPreviousMenu();
+  await shows("File");
+  menus.focusLastMenu();
+  menus.focusFirstMenu();
+  await focuses("File");
+  await shows("File");
+  menus.toggleMenu(0);
+  await shows();
+  menus.toggleMenu(0, "hover");
+  expect(menus.getOpenSource()).toBe("hover");
+  menus.setOpenIndex(null);
+  menus.setActiveIndex(2);
+  flush();
+  expect([menus.activeIndex(), menus.openIndex(), menus.isMenuOpen(0)]).toEqual([2, null, false]);
+  expect(tabStops()).toEqual(["View"]);
+  expect(told).toEqual([2, 0, 2, 0, null, 0, null]);
+});
+
+test("Escape on the target of an open menu closes the menu and not the modal around it", async () => {
+  const closed: string[] = [];
+  using _ = shown(() => (
+    <Modal opened onClose={() => closed.push("modal")}>
+      <Menubar>
+        <Names />
+      </Menubar>
+    </Modal>
+  ));
+  await userEvent.click(target("File"));
+  await shows("File");
+  target("File").focus();
+  await userEvent.keyboard("{Escape}");
+  await shows();
+  expect(closed).toEqual([]);
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(() => closed).toEqual(["modal"]);
+});

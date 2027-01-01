@@ -5,7 +5,10 @@ import { library, shown } from "#/tests/popover-pages.tsx";
 
 const { createSelect, Select } = library;
 
-function cityOnPage(options: Library.SelectStoreOptions, cities = ["Tokyo", "Osaka"]) {
+function cityOnPage(
+  options: Library.SelectStoreOptions,
+  cities: Library.SelectProps["data"] = ["Tokyo", "Osaka"],
+) {
   const [data, setData] = createSignal(cities);
   let store!: Library.SelectStore;
   const Page = () => {
@@ -53,4 +56,17 @@ test("setSearch tells a new text once, and resetSearch brings the label of the v
   store.resetSearch();
   flush();
   expect(text()).toBe("Tokyo");
+});
+
+test("a new label of the value takes the place of a typed text, also while the dropdown is open", () => {
+  const named = (label: string) => [{ value: "13", label }];
+  using page = cityOnPage({ defaultValue: "13" }, named("Tokyo"));
+  const { store, setData, text } = page;
+  store.openDropdown();
+  store.setSearch("Osa");
+  flush();
+  expect([store.dropdownOpened(), text()]).toEqual([true, "Osa"]);
+  setData(named("東京"));
+  flush();
+  expect([store.dropdownOpened(), text()]).toEqual([true, "東京"]);
 });

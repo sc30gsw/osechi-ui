@@ -4,6 +4,7 @@ import { basic, library, shown } from "#/tests/popover-pages.tsx";
 const { Popover } = library;
 
 const open = { defaultOpened: true, transitionProps: { duration: 0 } };
+
 function tallPage() {
   const spacer = document.createElement("div");
   spacer.style.height = "3000px";
@@ -168,12 +169,14 @@ test("a Popover with a right-click area alone, opened by the app, lies beside th
   await expect.poll(() => page.find("dropdown")?.matches(":popover-open")).toBe(true);
   const area = page.get("area").getBoundingClientRect();
   await expect
-    .poll(() => middleOf(page.get("dropdown").getBoundingClientRect()))
-    .toBeCloseTo(middleOf(area), 0);
-  expect(page.get("dropdown").getBoundingClientRect().top).toBeCloseTo(area.bottom + 8, 0);
+    .poll(() => {
+      const box = page.get("dropdown").getBoundingClientRect();
+      return [middleOf(box), box.top].map(Math.round);
+    })
+    .toEqual([middleOf(area), area.bottom + 8]);
 });
 
-test("a dropdown in right-to-left text moves off the left edge of the window", async () => {
+test("a dropdown in right-to-left text with no room to the left starts at the left edge of its target", async () => {
   using page = shown(() => (
     <div dir="rtl" style={{ position: "absolute", left: "20px", top: "200px" }}>
       <Popover {...open} position="bottom-start" withinPortal={false}>
@@ -189,10 +192,11 @@ test("a dropdown in right-to-left text moves off the left edge of the window", a
     </div>
   ));
   await expect.poll(() => page.find("dropdown")?.matches(":popover-open")).toBe(true);
-  await expect.poll(() => page.get("dropdown").getBoundingClientRect().left).toBeGreaterThan(0);
+  const { left } = page.get("target").getBoundingClientRect();
+  await expect.poll(() => page.get("dropdown").getBoundingClientRect().left).toBeCloseTo(left, 0);
 });
 
-test("a menu opened by a right click near the edge of the window stays inside it", async () => {
+test("a menu opened by a right click near the edge of the window stays inside it, also with inline", async () => {
   using page = shown(() => (
     <Popover transitionProps={{ duration: 0 }} middlewares={{ inline: true }}>
       <Popover.ContextMenu>
@@ -226,7 +230,7 @@ test("a dropdown opened from its target turns over by the room of the target, no
         <button
           type="button"
           data-testid="target"
-          style={{ position: "fixed", left: "100px", bottom: "10px" }}
+          style={{ position: "fixed", left: "100px", bottom: "10px", height: "40px" }}
         >
           Target
         </button>

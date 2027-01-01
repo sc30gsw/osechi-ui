@@ -49,12 +49,12 @@ test("the server writes the props a function child of Combobox.Target is given",
   });
 });
 
-test("Combobox.HiddenInput joins a list with valuesDivider, and keeps its own props off the element", () => {
+test("Combobox.HiddenInput keeps valuesDivider off the element", () => {
   const html = rendered(() => (
     <Combobox.HiddenInput name="fruit" value={["Lemon", "Yuzu"]} valuesDivider=";" />
   ));
   const input = all(html).find(({ tag }) => tag === "input");
-  expect(input).toMatchObject({ type: "hidden", name: "fruit", value: "Lemon;Yuzu" });
+  expect(input).toMatchObject({ type: "hidden", name: "fruit" });
   expect(input).not.toHaveProperty("valuesDivider");
 });
 

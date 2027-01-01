@@ -5,12 +5,7 @@ import { join } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.ts";
 import { storySpec } from "#/scripts/fails-first.ts";
 import { git } from "#/scripts/git.ts";
-import {
-  keptStoryRecords,
-  onlyTheStories,
-  playedStoriesVariable,
-  unreachedComponentsVariable,
-} from "#/scripts/repository.ts";
+import { environmentJudging, keptStoryRecords } from "#/scripts/repository.ts";
 import type { Run } from "#/scripts/skill-checks.ts";
 import {
   cleanEnvironment,
@@ -92,22 +87,15 @@ function runsOf({ id, files }: Check, storyRecords: string | undefined): Run[] {
 }
 
 function environmentOf(check: Check, root: string, storyRecords: string | undefined) {
+  const { playedStories, unreachedComponents } = check;
+  const recorded = storyRecords !== undefined && check.id === "story spec";
   return withTheTreesOwnBin(
     {
       ...cleanEnvironment(seedOfThisCommand),
       CI: "1",
       OSECHI_ENGINES: engines[check.id] ?? engineNames.join(" "),
-      ...(storyRecords === undefined || check.id !== "story spec"
-        ? {}
-        : {
-            [keptStoryRecords]: storyRecords,
-            ...(check.playedStories === undefined
-              ? {}
-              : { [playedStoriesVariable]: onlyTheStories(check.playedStories) }),
-          }),
-      ...(check.unreachedComponents === undefined
-        ? {}
-        : { [unreachedComponentsVariable]: check.unreachedComponents.join(" ") }),
+      ...(recorded && { [keptStoryRecords]: storyRecords }),
+      ...environmentJudging({ unreachedComponents, ...(recorded && { playedStories }) }),
     },
     root,
   );

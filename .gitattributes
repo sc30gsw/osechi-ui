@@ -1,4 +1,8 @@
 # Auto detect text files and perform LF normalization
 * text=auto
-packages/*/src/index.ts merge=union
-packages/*/src/functions.ts merge=union
+packages/carousel/src/index.ts merge=union
+packages/core/src/index.ts merge=union
+packages/data-grid/src/index.ts merge=union
+packages/dates/src/functions.ts merge=union
+packages/dates/src/index.ts merge=union
+packages/dropzone/src/index.ts merge=union

@@ -16,7 +16,6 @@ export type Case = {
 
 export type Cases = Readonly<Record<string, Case>>;
 
-/** The components whose cases are in a file of their own, which adds its name here, so that two new components never edit the same lines. */
 export interface CasesInTheirOwnFiles {}
 
 export function holding<Value>(

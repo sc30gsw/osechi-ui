@@ -3,6 +3,7 @@ import { createEffect, createMemo, createSignal, flush, For, Loading, Show } fro
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { merged, tablesIn } from "#/spec/collected.ts";
 import { pullOn } from "#/spec/drawer-actions.ts";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
@@ -835,11 +836,18 @@ const frames = async (count: number) => {
   for (let frame = 0; frame < count; frame += 1) await new Promise(requestAnimationFrame);
 };
 
-const inTheirOwnFiles = Object.entries(
-  import.meta.glob<Cases>("./shown-value/*.tsx", { eager: true, import: "cases" }),
-).map(([path, ways]) => [path.slice("./shown-value/".length, -".tsx".length), ways] as const);
+const inTheirOwnFiles = tablesIn<Readonly<Record<string, Cases>>>(
+  "packages/core/tests/shown-value",
+  "ShownValue",
+  import.meta.glob<Readonly<Record<string, Readonly<Record<string, Cases>>>>>(
+    "./shown-value/*.tsx",
+    { eager: true },
+  ),
+);
 
-const everyCase = [...Object.entries(cases), ...inTheirOwnFiles].flatMap(([name, ways]) =>
+const everyCase = Object.entries(
+  merged<Cases>([["packages/core/tests/shown-value.browser.test.tsx", cases], ...inTheirOwnFiles]),
+).flatMap(([name, ways]) =>
   Object.entries(ways).flatMap(([way, held]) =>
     [false, true].map((controlled) => ({
       label: `${name}, ${way}, ${controlled ? "held by an app that starts the load with onFlush" : "uncontrolled"}`,

@@ -182,7 +182,7 @@ describe("SlideConfirm in a freshly hydrated page", () => {
     const settings = [
       [
         "Icon of the app",
-        "icon",
+        "own-icon",
         "つまみの矢印が ¥ になった。",
         async () => (await handleOf(main).textContent()) ?? "",
       ],

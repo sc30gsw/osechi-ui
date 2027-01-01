@@ -50,6 +50,7 @@ const styles = stylex.create({
       "[data-disabled]": statuses.disabledOpacity,
       [isInADisabledFieldset]: statuses.disabledOpacity,
     },
+    maxWidth: { default: null, [finger]: "100%" },
     touchAction: "manipulation",
     userSelect: "none",
     width: "max-content",
@@ -69,6 +70,7 @@ const styles = stylex.create({
     alignItems: "center",
     borderRadius: tokens["--osechi-radius-sm"],
     display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr)",
     justifyItems: "center",
     minHeight: {
       default: targetSize.minimum,
@@ -76,9 +78,17 @@ const styles = stylex.create({
     },
     minWidth: {
       default: targetSize.minimum,
-      [takesAPress]: { default: null, [finger]: "2.25rem" },
+      [takesAPress]: {
+        default: null,
+        [finger]: `max(${targetSize.minimum}, var(--rating-size))`,
+      },
     },
     position: "relative",
+    "::before": {
+      content: { default: null, [takesAPress]: { default: null, [finger]: "''" } },
+      gridArea: "1 / 1",
+      width: "2.25rem",
+    },
     "::after": {
       borderRadius: "inherit",
       content: "''",

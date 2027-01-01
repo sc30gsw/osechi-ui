@@ -1,6 +1,16 @@
 import { execFileSync } from "node:child_process";
-import { globSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import {
+  globSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, join, relative, resolve } from "node:path";
 import { withConstantCallbacks } from "#/scripts/wrapped-callbacks.ts";
 
 const checkout = resolve("../..");
@@ -9,12 +19,20 @@ if (basename(resolve("..")) !== ".stryker-tmp") {
     "This script rewrites the folder it runs in. Run `vp run test:mutation` instead.",
   );
 }
+const ownScope = "@osechi";
 const mutated = `packages/${process.env.OSECHI_MUTATED_PACKAGE}`;
 
 for (const modules of globSync(["node_modules", "{apps,packages}/*/node_modules"], {
   cwd: checkout,
 })) {
-  symlinkSync(join(checkout, modules), modules);
+  mkdirSync(modules);
+  for (const module of readdirSync(join(checkout, modules))) {
+    if (module !== ownScope) symlinkSync(join(checkout, modules, module), join(modules, module));
+  }
+  for (const own of globSync(`${modules}/${ownScope}/*`, { cwd: checkout })) {
+    mkdirSync(join(modules, ownScope), { recursive: true });
+    symlinkSync(resolve(relative(checkout, realpathSync(join(checkout, own)))), own);
+  }
 }
 
 const modelsOfTheUnmutatedCode = join(checkout, "formal");

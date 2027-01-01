@@ -27,7 +27,7 @@ import type { ScaleValue } from "#/src/style-props.ts";
 import { textId } from "#/src/text-id.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
-const own = stylex.create({ root: {} });
+const own = stylex.create({ root: {}, childrenWrapper: { minWidth: 0 } });
 
 const styles = withSharedLook(labelledFieldLook, own);
 
@@ -39,6 +39,8 @@ export type InputWrapperProps = ElementProps<
     id?: string;
     /** The size of the label and the messages, those written inside as `Input.Label`, `Input.Description`, `Input.Error` and `Input.Success` among them. A `size` on one of those wins. */
     size?: ScaleValue<"font-size">;
+    /** Puts the content, with what `inputContainer` puts around it, in one `<div>`, the part `childrenWrapper`, as far from the messages as an `Input` is. For content that is no `Input`, such as a group of buttons. */
+    withBlockChildren?: boolean;
     children?: JSX.Element;
   },
   InputWrapperPart
@@ -54,13 +56,16 @@ export function InputWrapper(rawProps: InputWrapperProps) {
   const description = children(() => props.description);
   const error = children(() => props.error);
   const success = children(() => props.success);
-  const { root } = createParts("InputWrapper", styles, props, {
-    keep: [...inputWrapperKeys, "children", "id", "size"],
+  const { root, part } = createParts("InputWrapper", styles, props, {
+    keep: [...inputWrapperKeys, "children", "id", "size", "withBlockChildren"],
     mod: () => [
       sizeMod(props.size),
       { success: given(success()) && !given(error()), error: given(error()) },
     ],
   });
+  const inOneBlock = (content: () => JSX.Element) => (
+    <div {...part("childrenWrapper")}>{content()}</div>
+  );
   return (
     <div {...root}>
       <InputWrapperContent
@@ -69,6 +74,7 @@ export function InputWrapper(rawProps: InputWrapperProps) {
           field: () => undefined,
         }}
         wrapper={ownWrapperProps(props)}
+        inOneBlock={props.withBlockChildren ? inOneBlock : undefined}
         id={textId(props.id)}
         generatedId={generatedId}
         label={label()}
@@ -87,6 +93,7 @@ export function InputWrapper(rawProps: InputWrapperProps) {
 
 InputWrapper.classes = {
   root: stableClass("InputWrapper", "root"),
+  childrenWrapper: stableClass("InputWrapper", "childrenWrapper"),
   label: stableClass("InputWrapper", "label"),
   required: stableClass("InputWrapper", "required"),
   description: stableClass("InputWrapper", "description"),

@@ -548,3 +548,19 @@ test("an aria-label names the target and the list in place of the text", async (
     expect(element.hasAttribute("aria-labelledby")).toBe(false);
   }
 });
+
+test("with unstyled the dropdown that holds a search field has none of the library's looks", async () => {
+  const page = pageOf(() => (
+    <ComboboxPopover
+      unstyled
+      searchable
+      data={fruit}
+      comboboxProps={{ floatingHeight: "viewport" }}
+    >
+      {target()}
+    </ComboboxPopover>
+  ));
+  await userEvent.click(page.button());
+  const dropdown = found(page.list().closest("[data-floating-height]"));
+  expect(getComputedStyle(dropdown).display).toBe("block");
+});

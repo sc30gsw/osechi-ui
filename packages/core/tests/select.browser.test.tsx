@@ -132,6 +132,46 @@ test("leaving the field chooses the option the keys have selected, when autoSele
   expect(page.field().value).toBe("Banana");
 });
 
+test("leaving the field chooses nothing of its own accord", async () => {
+  const onChange = vi.fn();
+  const page = optionFieldPage(() => <Select data={fruit} onChange={onChange} />);
+  await userEvent.click(page.field());
+  await userEvent.keyboard("{ArrowDown}");
+  expect(page.selected()).toBe("Apple");
+  page.field().blur();
+  await atRest();
+  expect([page.field().value, onChange.mock.calls]).toEqual(["", []]);
+});
+
+test("the space bar opens a Select, and writes a space in one that is searchable", async () => {
+  const page = optionFieldPage(() => <Select data={fruit} />);
+  page.field().focus();
+  await userEvent.keyboard(" ");
+  expect(page.isOpen()).toBe(true);
+  const searchable = optionFieldPage(() => <Select searchable data={fruit} />);
+  searchable.field().focus();
+  await userEvent.keyboard(" ");
+  expect(searchable.field().value).toBe(" ");
+});
+
+test("the list opens over 150 milliseconds, and closes at once under a field that is typed in", () => {
+  const timesOf = (searchable: boolean) => {
+    const page = optionFieldPage(() => (
+      <Select searchable={searchable} data={fruit} defaultDropdownOpened />
+    ));
+    const dropdown = found(
+      document
+        .getElementById(String(page.field().getAttribute("aria-controls")))
+        ?.closest<HTMLElement>(".osechi-Select-dropdown"),
+    );
+    return ["enter", "exit"].map((way) =>
+      dropdown.style.getPropertyValue(`--layer-${way}-duration`),
+    );
+  };
+  expect(timesOf(true)).toEqual(["150ms", "0ms"]);
+  expect(timesOf(false)).toEqual(["150ms", "150ms"]);
+});
+
 test("the option that leaving the field chose can be taken back by a press on it", async () => {
   const onChange = vi.fn();
   const page = optionFieldPage(() => <Select autoSelectOnBlur data={fruit} onChange={onChange} />);
@@ -837,8 +877,10 @@ test("the options of a group stay the same elements when data is made again", as
   expect(before.length).toBe(3);
   setData(made());
   await atRest();
-  expect(page.options()).toEqual(before);
   expect(page.options().every((option, index) => option === before[index])).toBe(true);
+  setData([{ group: "Fruit", items: fruit.slice(1) }]);
+  await atRest();
+  expect(page.options().map((option) => before.indexOf(option))).toEqual([1, 2]);
 });
 
 test("with floatingHeight viewport a long list ends inside the view and scrolls", async () => {

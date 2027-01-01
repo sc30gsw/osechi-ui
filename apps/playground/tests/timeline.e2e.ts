@@ -19,7 +19,7 @@ const steps = [
 
 function everyTextOnThe(side: "left" | "right") {
   return steps.map(({ title, time }) =>
-    side === "left" ? `${title} | ${time}` : `${time} | ${title}`,
+    side === "left" ? `${title} ● ${time}` : `${time} ● ${title}`,
   );
 }
 
@@ -44,15 +44,15 @@ describe("the way of an order", () => {
     const sides = () =>
       list.evaluate((root) =>
         [...root.querySelectorAll("[role=listitem]")].map((item) =>
-          ["itemTitle", "itemOpposite"]
+          ["itemTitle", "itemBullet", "itemOpposite"]
             .flatMap((part) => [...item.querySelectorAll(`.osechi-TimelineItem-${part}`)])
             .map((element) => ({
-              text: element.textContent,
+              text: element.matches(".osechi-TimelineItem-itemBullet") ? "●" : element.textContent,
               left: element.getBoundingClientRect().left,
             }))
             .sort((one, other) => one.left - other.left)
             .map(({ text }) => text)
-            .join(" | "),
+            .join(" "),
         ),
       );
     const bulletWidths = () =>
@@ -97,11 +97,11 @@ describe("the way of an order", () => {
     await expect
       .poll(sides)
       .toEqual([
-        "9:00 | Ordered",
-        "Paid | 9:05",
-        "12:00 | Packed",
-        "On its way | 15:20",
-        "17:30 | Delivered",
+        "9:00 ● Ordered",
+        "Paid ● 9:05",
+        "12:00 ● Packed",
+        "On its way ● 15:20",
+        "17:30 ● Delivered",
       ]);
     await caption(
       browser,
@@ -126,7 +126,7 @@ describe("the way of an order", () => {
     await expect.poll(bulletWidths).toEqual(steps.map(() => "32px"));
     await caption(browser, component, "押した後：5 つの点が大きくなり、星が入った。", bullets);
     await press("Large bullets");
-    await expect.poll(bulletWidths).not.toContain("32px");
+    await expect.poll(bulletWidths).toEqual(steps.map(() => "20px"));
 
     const end = { image: "from-the-end", parts: [list, button("From the end")] };
     await caption(browser, component, "押す前：前の 2 つに色が付いている。", end);

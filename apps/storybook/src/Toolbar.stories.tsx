@@ -90,7 +90,10 @@ export const Filled: Story = {
 export const Light: Story = {
   args: { variant: "light" },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("toolbar")).toHaveAttribute("data-variant", "light");
+    await expectLook(canvas.getByRole("button", { name: "Bold" }), {
+      "background-color": "var(--osechi-color-primary-1)",
+      color: "var(--osechi-color-primary-9)",
+    });
   },
 };
 
@@ -125,8 +128,11 @@ export const Radii: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    const toolbar = canvas.getByRole("toolbar", { name: "xs" });
-    await expect(getComputedStyle(toolbar).borderTopLeftRadius).toBe("2px");
+    for (const radius of steps) {
+      await expectLook(canvas.getByRole("toolbar", { name: radius }), {
+        "border-top-left-radius": `var(--osechi-radius-${radius})`,
+      });
+    }
   },
 };
 

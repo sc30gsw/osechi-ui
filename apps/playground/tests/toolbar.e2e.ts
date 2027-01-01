@@ -131,7 +131,11 @@ describe("Toolbar in a freshly hydrated page", () => {
       Promise.all(["50%", "100%", "800%"].map((name) => item(name).getAttribute("aria-pressed")));
 
     expect((await sizeOf(item("50%"))).height).toBe(32);
-    expect(await zoom.evaluate((root) => getComputedStyle(root).borderTopWidth)).toBe("0px");
+    const look = await zoom.evaluate((root) => {
+      const { borderTopLeftRadius, borderTopWidth } = getComputedStyle(root);
+      return { borderTopLeftRadius, borderTopWidth };
+    });
+    expect(look).toEqual({ borderTopLeftRadius: "6px", borderTopWidth: "0px" });
     expect(await pressed()).toEqual(["false", "true", "false"]);
     await caption(browser, component, "前：下の小さいバーは枠線なしで、「100%」が選ばれている。");
     await item("50%").click();

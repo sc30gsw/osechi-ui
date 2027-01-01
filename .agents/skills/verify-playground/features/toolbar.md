@@ -29,7 +29,7 @@ Preconditions:
 
 - **Disabled.** Press "No Undo" and "Lock alignment", click "Center", and press the right arrow on "Bold". `apps/playground/tests/toolbar.e2e.ts` drives "a disabled toggle and a disabled group take no press and no key".
 
-- **Size.** Read the height and the corners of the "Zoom" toolbar beside the first one, and press "50%" and the disabled "800%". `apps/playground/tests/toolbar.e2e.ts` drives "a smaller toolbar with no border keeps its own value, and its disabled item takes no press".
+- **Size.** Read the height of a toggle of the "Zoom" toolbar and the corners and the border of the bar, and press "50%" and the disabled "800%". `apps/playground/tests/toolbar.e2e.ts` drives "a smaller toolbar with no border keeps its own value, and its disabled item takes no press".
 
 - **Variant.** Read the background of "Left", press "Tinted", and read it again. `apps/playground/tests/toolbar.e2e.ts` drives "the light variant tints the toggles that are on".
 

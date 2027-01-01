@@ -41,7 +41,22 @@ type Story = ComponentStory<typeof meta>;
 
 export const Configurator: Story = configuratorOf(meta);
 
-export const Default: Story = {};
+export const Default: Story = {
+  args: { withThumbIndicator: true, disabled: false },
+  play: async ({ canvas }) => {
+    await expect(thumbIn(canvas)).not.toHaveAttribute("data-hidden");
+    await expect(thumbIn(canvas)).toHaveAttribute("aria-valuetext", "45°");
+    await userEvent.tab();
+    await expect(thumbIn(canvas)).toHaveFocus();
+  },
+};
+
+export const NamedHue: Story = {
+  args: { "aria-valuetext": "Orange" },
+  play: async ({ canvas }) => {
+    await expect(thumbIn(canvas)).toHaveAttribute("aria-valuetext", "Orange");
+  },
+};
 
 export const Dragged: Story = {
   args: { onChange: fn(), onChangeEnd: fn(), onScrubStart: fn(), onScrubEnd: fn() },
@@ -99,6 +114,7 @@ export const SoftColors: Story = { args: { saturation: 60, lightness: 75 } };
 export const NoThumb: Story = {
   args: { withThumbIndicator: false },
   play: async ({ canvas }) => {
+    await expect(thumbIn(canvas)).toHaveAttribute("data-hidden");
     await userEvent.tab();
     await expect(thumbIn(canvas)).toHaveFocus();
   },

@@ -59,7 +59,7 @@ export type SpoilerProps = ElementProps<
     maxHeight?: number;
     /** What the control says while the content is collapsed. A theme's `defaultProps` and `withProps` take it only as text or `false`. */
     showLabel: JSX.Element;
-    /** What the control says while the content is expanded. With `null`, expanded content shows no control, so a press by the keyboard leaves the focus on the page. A theme's `defaultProps` and `withProps` take it only as text or `false`. */
+    /** What the control says while the content is expanded. With `false`, or with `null` where no theme or `withProps` gives one, expanded content shows no control, so a press by the keyboard leaves the focus on the page. A theme's `defaultProps` and `withProps` take it only as text or `false`. */
     hideLabel: JSX.Element;
     /** Takes the control's `button`. */
     controlRef?: ComponentProps<"button">["ref"];

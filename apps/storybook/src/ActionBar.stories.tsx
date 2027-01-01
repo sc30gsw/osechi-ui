@@ -4,6 +4,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { calledIn, drawnUntil } from "#/popover-plays.ts";
 
 const actions = (count: number) => (
   <>
@@ -43,7 +44,10 @@ type Story = ComponentStory<typeof meta>;
 const bar = () => screen.getByRole("group", { name: "Selected rows" });
 
 const atRest = () =>
-  waitFor(() => expect(getComputedStyle(bar()).transform).toMatch(/none|1, 0, 0, 1/));
+  drawnUntil(
+    () => /none|1, 0, 0, 1/.test(getComputedStyle(bar()).transform),
+    "the bar still moves",
+  );
 
 async function gaps() {
   await atRest();
@@ -185,7 +189,7 @@ export const SlidesUp: Story = {
   },
   play: async ({ args }) => {
     await userEvent.click(screen.getByRole("button", { name: "Choose three" }));
-    await waitFor(() => expect(args.transitionProps?.onEntered).toHaveBeenCalledOnce());
+    await calledIn(args.transitionProps?.onEntered);
     await expect(bar()).toBeVisible();
   },
 };

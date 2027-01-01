@@ -391,10 +391,16 @@ export function createParts(
       ...givenOf(rootPart),
     },
   });
-  const drawnInTheWrapped =
-    <Given>(read: (styling: PartStyling, name: string) => Given) =>
-    (_theme: OsechiTheme, _props: object, context: unknown) =>
-      readWhenAsked(wrappedParts, (name) => read({ ...styling, context: () => context }, name));
+  const drawnInTheWrapped = <Given>(read: (styling: PartStyling, name: string) => Given) => {
+    const drawnWith = (context: unknown) => (name: string) =>
+      read({ ...styling, context: () => context }, name);
+    const withoutContext = createMemo(
+      () => Object.fromEntries(wrappedParts.map((name) => [name, drawnWith(undefined)(name)])),
+      { lazy: true },
+    );
+    return (_theme: OsechiTheme, _props: object, context: unknown) =>
+      context === undefined ? withoutContext() : readWhenAsked(wrappedParts, drawnWith(context));
+  };
   const stylesApi = merge(
     omit(rest, (key) => !isPassedToAComponentRoot(key)),
     wraps === undefined

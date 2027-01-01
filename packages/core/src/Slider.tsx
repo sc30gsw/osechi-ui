@@ -147,7 +147,10 @@ const styles = stylex.create({
       '[data-variant="white"]': "black",
     },
     "--slider-radius": tokens["--osechi-radius-xl"],
-    "--slider-rest": { default: tokens["--osechi-color-default"], [forcedColors]: "Canvas" },
+    "--slider-rest": {
+      default: `var(--osechi-color-track, ${tokens["--osechi-color-default"]})`,
+      [forcedColors]: "Canvas",
+    },
     "--slider-ring": {
       default: "var(--slider-color)",
       '[data-variant="filled"]': "var(--slider-contrast-color)",

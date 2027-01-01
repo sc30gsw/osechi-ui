@@ -15,10 +15,12 @@ import {
   OsechiProvider,
   type OsechiProviderProps,
   type OsechiTheme,
+  Paper,
   px,
   rem,
   SimpleGrid,
   Text,
+  TextInput,
   useTheme,
   virtualColor,
 } from "@osechi/core";
@@ -191,6 +193,36 @@ export const VirtualColourOverAnother: Story = {
         color,
       });
     }
+  },
+};
+
+const ownSurfaces = { page: "rgb(255, 243, 220)", panel: "rgb(255, 250, 240)" };
+
+export const ThemeSurfaces: Story = {
+  args: {
+    theme: createTheme({
+      surfaces: {
+        light: { ...ownSurfaces, input: "#e6f5ea" },
+        dark: { page: "#1b1410", panel: "#2b211a", input: "#17301f" },
+      },
+    }),
+  },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <Box data-osechi-color-scheme="light" bg="surface-page" p="md" data-testid="page">
+        <Paper p="md">
+          <TextInput label="Dish" />
+        </Paper>
+      </Box>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const page = canvas.getByTestId("page");
+    await expect(page).toHaveStyle({ backgroundColor: ownSurfaces.page });
+    await expect(page.firstElementChild).toHaveStyle({ backgroundColor: ownSurfaces.panel });
+    await expect(canvas.getByRole("textbox")).toHaveStyle({
+      backgroundColor: "rgb(230, 245, 234)",
+    });
   },
 };
 

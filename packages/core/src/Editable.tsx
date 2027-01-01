@@ -1,4 +1,4 @@
-import { children, createMemo, Show, untrack } from "solid-js";
+import { children, createMemo, Show } from "solid-js";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import { callHandler } from "#/src/call-handler.ts";
@@ -224,7 +224,7 @@ export function Editable(rawProps: EditableProps) {
   return (
     <div
       {...root}
-      ref={[untrack(() => root.ref) ?? [], focus.setRoot]}
+      ref={focus.setRoot}
       onFocusIn={(event) => {
         focus.rootFocused();
         callHandler(props.onFocusIn, event);

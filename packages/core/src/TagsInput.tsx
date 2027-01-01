@@ -210,6 +210,7 @@ export function TagsInput(rawProps: TagsInputProps) {
       const isFilled = edit === "filled" && !isCorrected;
       if (isFilled || (!event.isComposing && store.endsATag(text, before))) {
         split(text);
+        event.currentTarget.value = store.getSearch();
         return true;
       }
       store.setSearch(text);

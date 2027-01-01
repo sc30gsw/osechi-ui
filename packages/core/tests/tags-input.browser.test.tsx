@@ -78,6 +78,14 @@ test("a paste adds each tag it holds, with the text around the caret, and an app
   expect(pills()).toHaveLength(6);
 });
 
+test("a tag and its comma typed in one edit leave the field empty at once", () => {
+  const page = optionFieldPage(() => <TagsInput />);
+  page.field().focus();
+  page.field().value = "red,";
+  page.field().dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText" }));
+  expect(page.field().value).toBe("");
+});
+
 test("a tag that is there already is not added, unless the app allows or tells otherwise", async () => {
   const onDuplicate = vi.fn();
   const [allows, setAllows] = createSignal(false);

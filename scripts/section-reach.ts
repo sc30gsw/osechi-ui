@@ -114,6 +114,12 @@ function sourceIn(target: ExportTarget | undefined): string | undefined {
     .find((source) => source !== undefined);
 }
 
+function sourceBehind({ name, exports }: Manifest, specifier: string): string | undefined {
+  if (name === undefined || specifier === name) return undefined;
+  if (typeof exports !== "object" || exports === null || Array.isArray(exports)) return undefined;
+  return sourceIn(exports[`.${specifier.slice(name.length)}`]);
+}
+
 export type TestReach = {
   readonly reachingEveryTest: (changed: readonly string[]) => string | undefined;
   readonly reaches: (testFile: string, changed: readonly string[]) => boolean;
@@ -151,11 +157,8 @@ export function sectionReachOf({
     );
     if (owner === undefined || specifier.endsWith(".css")) return [];
     const entry = entryOf(owner);
-    const behind = sourceIn(
-      Object(owner.manifest.exports)[`.${specifier.slice(owner.manifest.name?.length)}`],
-    );
-    if (specifier !== owner.manifest.name && behind !== undefined)
-      return [join(projectRoot, owner.directory, behind)];
+    const behind = sourceBehind(owner.manifest, specifier);
+    if (behind !== undefined) return [join(projectRoot, owner.directory, behind)];
     if (specifier !== owner.manifest.name || names === "all" || !existsSync(entry))
       return sourcesIn(join(owner.directory, "src"));
     const { moduleOf } = entryIn(read(entry));

@@ -1357,7 +1357,7 @@ describe("the check of a pull request", () => {
   );
 
   test(
-    "the scene and the contrast exceptions of a new part play no story of another part, and an edit of those of an old part plays every story",
+    "the scene and the contrast exceptions of a new part play no story of another part, and those of an old part, added or edited, play every story",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       const exceptions = (name: string) => `tests/support/contrast-exceptions/${name}.ts`;
@@ -1368,6 +1368,7 @@ describe("the check of a pull request", () => {
         [otherStory]: "",
         [exceptions("Other")]: "export const other = 1;",
         [scene("Other")]: "export const other = 1;",
+        "packages/sample/src/Old.tsx": "export const Old = 1;",
         [`${storybook}/.storybook/preview.ts`]: `import.meta.glob("../../../tests/support/contrast-exceptions/*.ts");\nimport.meta.glob("../../configurator/scenes/*.tsx");`,
       });
       git("merge", "--quiet", "--no-edit", "main");
@@ -1384,9 +1385,10 @@ describe("the check of a pull request", () => {
         [addedStory]: "",
         [exceptions("Added")]: "export const added = 1;",
         [scene("Added")]: "export const added = 1;",
+        "packages/sample/src/Added.tsx": "export const Added = 1;",
       };
       expect(await played(added)).toEqual([addedStory, storySpec]);
-      for (const old of [exceptions("Other"), scene("Other")])
+      for (const old of [exceptions("Other"), scene("Other"), exceptions("Old"), scene("Old")])
         expect(await played({ ...added, [old]: "export const other = 2;" })).toEqual([
           addedStory,
           cardStory,

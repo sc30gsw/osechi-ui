@@ -232,6 +232,52 @@ const valueEntries: readonly Entry[] = [
   },
   {
     ...holds,
+    id: "ColorPicker.value.hue-of-grey",
+    says: "the hue slider moves on a picker that starts grey, and the area then goes to that hue",
+    about: "part slider",
+    fixture: picker({ defaultValue: "#808080" }),
+    assert: async (rendered) => {
+      const slider = nth(slidersOf(rendered), 0);
+      await press(slider, "End");
+      expect(slider.getAttribute("aria-valuenow"), "on grey").toBe("360");
+      await press(slider, "ArrowLeft");
+      expect(slider.getAttribute("aria-valuenow"), "back").toBe("342");
+      await press(areaOf(rendered), "End");
+      expect(slider.getAttribute("aria-valuenow"), "with a saturation").toBe("342");
+    },
+  },
+  {
+    ...holds,
+    id: "ColorPicker.value.hue-kept-hsl",
+    says: "the hue stays in an app that keeps an hsl() text made from the hex text it is told",
+    about: "prop value",
+    fixture: picker({ value: "hsl(240, 100%, 50%)" }),
+    assert: async (rendered) => {
+      const slider = nth(slidersOf(rendered), 0);
+      await press(areaOf(rendered), "Home");
+      rendered.update({ value: "hsl(0, 0%, 100%)" });
+      expect(slider.getAttribute("aria-valuenow"), "white").toBe("240");
+      await press(slider, "Home");
+      expect(slider.getAttribute("aria-valuenow"), "its hue moves").toBe("0");
+    },
+  },
+  {
+    ...holds,
+    id: "ColorPicker.value.hue-kept-late",
+    says: "the hue stays in an app that answers two changes late, one after the other",
+    about: "prop value",
+    fixture: picker({ value: "#0000ff" }),
+    assert: async (rendered) => {
+      const slider = nth(slidersOf(rendered), 0);
+      await press(areaOf(rendered), "ArrowDown");
+      await press(areaOf(rendered), "Home");
+      rendered.update({ value: "#0000f2" });
+      rendered.update({ value: "#ffffff" });
+      expect(slider.getAttribute("aria-valuenow")).toBe("240");
+    },
+  },
+  {
+    ...holds,
     id: "ColorPicker.value.hue-refused",
     says: "a hue the app does not take is undone, also on a grey",
     about: "prop value",

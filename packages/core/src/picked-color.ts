@@ -13,14 +13,12 @@ import { createShownValue } from "#/src/shown-value.ts";
 type Change = {
   readonly color: HsvaColor;
   readonly text: string;
-  readonly showsInTheText: boolean;
 };
 
 type Shown = {
   readonly value: string;
   readonly color: HsvaColor;
-  readonly change: Change | undefined;
-  readonly isSettled: boolean;
+  readonly taken: Change | undefined;
 };
 
 type PickedColorOptions = {
@@ -42,39 +40,40 @@ export function isSameColor(one: HsvaColor, other: HsvaColor): boolean {
   return convertHsvaTo("hexa", one) === convertHsvaTo("hexa", other);
 }
 
-function writes(value: string, color: HsvaColor): boolean {
-  const read = readColor(value);
+function isOfTheHue(value: string, { h }: HsvaColor): boolean {
   const hue = statedHue(value);
-  const isOfTheHue = hue === undefined || Math.round(hue) % 360 === Math.round(color.h) % 360;
-  return read !== undefined && isSameColor(read, color) && isOfTheHue;
+  return hue === undefined || Math.round(hue) % 360 === Math.round(h) % 360;
 }
 
-function isTaken({ color, text, showsInTheText }: Change, value: string, hasMoved: boolean) {
-  return value === text || ((hasMoved || !showsInTheText) && writes(value, color));
+function isOfTheColor(value: string, color: HsvaColor): boolean {
+  const read = readColor(value);
+  return read !== undefined && isSameColor(read, color);
+}
+
+function isTaken({ color, text }: Change, value: string): boolean {
+  if (value === text) return true;
+  const toldTheHue = statedHue(text) !== undefined;
+  return isOfTheColor(value, color) && (!toldTheHue || isOfTheHue(value, color));
 }
 
 function shownAfter(shown: Shown, value: string, change: Change | undefined): Shown {
-  const hasMoved = value !== shown.value;
-  const isPending = change !== undefined && (change !== shown.change || !shown.isSettled);
-  if (isPending && isTaken(change, value, hasMoved)) {
-    return { value, color: change.color, change, isSettled: true };
+  const { color, taken } = shown;
+  if (change !== undefined && change !== taken && isTaken(change, value)) {
+    return { value, color: change.color, taken: change };
   }
-  const color = writes(value, shown.color) ? shown.color : (readColor(value) ?? shown.color);
-  return { value, color, change, isSettled: hasMoved || !isPending };
+  const isStill = value === shown.value || (isOfTheColor(value, color) && isOfTheHue(value, color));
+  return { value, color: isStill ? color : (readColor(value) ?? color), taken };
+}
+
+function firstShown(value: string): Shown {
+  return { value, color: readColor(value) ?? parseColor("#FFFFFF"), taken: undefined };
 }
 
 export function createPickedColor(options: PickedColorOptions): PickedColor {
   const [value, setValue] = createShownValue<string>({ ...options, finalValue: "#FFFFFF" });
   const [asked, setAsked] = createSignal<Change>();
   const shown = createMemo<Shown>((last) =>
-    last === undefined
-      ? {
-          value: value(),
-          color: readColor(value()) ?? parseColor("#FFFFFF"),
-          change: undefined,
-          isSettled: true,
-        }
-      : shownAfter(last, value(), asked()),
+    shownAfter(last ?? firstShown(value()), value(), asked()),
   );
   const color = () => shown().color;
   const textOf = (change: Partial<HsvaColor>) =>
@@ -82,11 +81,7 @@ export function createPickedColor(options: PickedColorOptions): PickedColor {
   const change = (given: Partial<HsvaColor>) => {
     const text = textOf(given);
     const opacity = hasOpacity(options.format()) ? {} : { a: 1 };
-    setAsked({
-      color: { ...color(), ...given, ...opacity },
-      text,
-      showsInTheText: text !== textOf({}),
-    });
+    setAsked({ color: { ...color(), ...given, ...opacity }, text });
     setValue(text);
   };
   createEffect(options.format, () => untrack(() => change({})), { defer: true });

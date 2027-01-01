@@ -1,8 +1,11 @@
-import { Badge, Button, Group, Stack } from "@osechi/core";
+import { Badge, Button, DirectionProvider, Group, Stack } from "@osechi/core";
 import {
+  autosizeColumns,
   createDataGrid,
   createDataGridColumnHelper,
   DataGrid,
+  type DataGridColumnDef,
+  type DataGridColumnSizing,
   type DataGridOptions,
   type DataGridPagination,
   type DataGridProps,
@@ -862,4 +865,165 @@ export const SelectsTheRowsOfAPage: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Previous" }));
     await expect(every()).toBeChecked();
   },
+};
+
+const resizableGrid = (
+  args: DataGridProps,
+  options: Partial<DataGridOptions<Person>> = {},
+  own: DataGridProps<Person> = {},
+) => {
+  const store = createDataGrid<Person>(
+    merge({ data: people, columns, withColumnResizing: true } as DataGridOptions<Person>, options),
+  );
+  return <DataGrid<Person> {...(args as DataGridProps<Person>)} store={store} {...own} />;
+};
+
+export const ColumnResizing: Story = {
+  args: { withLastColumnResizing: false },
+  render: (args) => resizableGrid(args),
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll(".osechi-DataGrid-resizeHandle")).toHaveLength(3);
+  },
+};
+
+export const ResizeHandles: Story = {
+  render: (args) => {
+    let root: HTMLDivElement | undefined;
+    const store = createDataGrid<Person>({ data: people, columns, withColumnResizing: true });
+    return (
+      <Stack gap="sm">
+        <Group>
+          <Button
+            size="xs"
+            onClick={() => {
+              if (root) autosizeColumns(store.table, root);
+            }}
+          >
+            Auto-size columns
+          </Button>
+        </Group>
+        <DataGrid<Person>
+          {...(args as DataGridProps<Person>)}
+          ref={(element) => {
+            root = element;
+          }}
+          store={store}
+          withLastColumnResizing
+        />
+      </Stack>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvasElement.querySelectorAll(".osechi-DataGrid-resizeHandle")).toHaveLength(4);
+    await expect(canvasElement.querySelectorAll("colgroup col")).toHaveLength(5);
+    await userEvent.click(canvas.getByRole("button", { name: "Auto-size columns" }));
+    await expect(canvasElement.querySelectorAll("table")).toHaveLength(1);
+  },
+};
+
+export const ColumnResizeMode: Story = {
+  render: (args) => (
+    <Stack gap="lg">
+      {resizableGrid(args, { columnResizeMode: "onEnd" })}
+      {resizableGrid(args, { columnResizeMode: "onChange" })}
+    </Stack>
+  ),
+};
+
+const minMaxColumns: readonly DataGridColumnDef<Person>[] = column.columns([
+  column.accessor("name", { header: "Name", size: 160, minSize: 100, maxSize: 220 }),
+  column.accessor("role", { header: "Role", size: 120, minSize: 80, maxSize: 180 }),
+  column.accessor("city", { header: "City", size: 110 }),
+  column.accessor("balance", { header: "Balance", size: 110, meta: { align: "end" } }),
+]);
+
+export const ColumnSizingMinMax: Story = {
+  render: (args) => resizableGrid(args, { columns: minMaxColumns }),
+};
+
+export const ColumnSizingControlled: Story = {
+  render: (args) => {
+    const [sizing, setSizing] = createSignal<DataGridColumnSizing>({ name: 200, role: 140 });
+    return (
+      <Stack gap="sm">
+        <Group>
+          <Button size="xs" onClick={() => setSizing({ name: 260, role: 120 })}>
+            Widen name
+          </Button>
+          <Button size="xs" onClick={() => setSizing({})}>
+            Reset widths
+          </Button>
+        </Group>
+        {resizableGrid(args, {
+          get columnSizing() {
+            return sizing();
+          },
+          onColumnSizingChange: setSizing,
+        })}
+      </Stack>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const firstWidth = () =>
+      (canvasElement.querySelector("colgroup col") as HTMLElement | null)?.style.width;
+    await expect(firstWidth()).toBe("200px");
+    await userEvent.click(canvas.getByRole("button", { name: "Widen name" }));
+    await expect(firstWidth()).toBe("260px");
+    await userEvent.click(canvas.getByRole("button", { name: "Reset widths" }));
+    await expect(firstWidth()).toBe("160px");
+  },
+};
+
+const mixedResizableColumns: readonly DataGridColumnDef<Person>[] = column.columns([
+  column.accessor("name", { header: "Name", size: 160 }),
+  column.accessor("role", { header: "Role", size: 120, enableResizing: false }),
+  column.accessor("city", { header: "City", size: 110 }),
+  column.accessor("balance", { header: "Balance", size: 110, meta: { align: "end" } }),
+]);
+
+export const DisableColumnResizing: Story = {
+  render: (args) =>
+    resizableGrid(args, {
+      columns: mixedResizableColumns,
+      withRowSelection: true,
+      withRowNumbers: true,
+    }),
+  play: async ({ canvasElement }) => {
+    const handles = [...canvasElement.querySelectorAll("thead th")].map((header) =>
+      Boolean(header.querySelector(".osechi-DataGrid-resizeHandle")),
+    );
+    await expect(handles).toEqual([false, false, true, false, true, false]);
+  },
+};
+
+const groupedResizableColumns: readonly DataGridColumnDef<Person>[] = column.columns([
+  column.accessor("name", { header: "Name", size: 150 }),
+  column.group({
+    id: "details",
+    header: "Details",
+    columns: column.columns([
+      column.accessor("role", { header: "Role", size: 120 }),
+      column.accessor("city", { header: "City", size: 120 }),
+    ]),
+  }),
+  column.accessor("balance", { header: "Balance", size: 110, meta: { align: "end" } }),
+]);
+
+export const ResizeHeaderGroup: Story = {
+  render: (args) => resizableGrid(args, { columns: groupedResizableColumns }),
+  play: async ({ canvasElement }) => {
+    await expect(
+      canvasElement
+        .querySelector("th[data-header-group]")
+        ?.querySelector(".osechi-DataGrid-resizeHandle"),
+    ).not.toBeNull();
+  },
+};
+
+export const ColumnResizingRtl: Story = {
+  render: (args) => (
+    <DirectionProvider initialDirection="rtl" detectDirection={false}>
+      {resizableGrid(args)}
+    </DirectionProvider>
+  ),
 };

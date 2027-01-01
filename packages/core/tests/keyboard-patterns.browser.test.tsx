@@ -17,6 +17,7 @@ const {
   Popover,
   Radio,
   Slider,
+  Spoiler,
   Switch,
   Tabs,
   Tree,
@@ -214,7 +215,17 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
       opensFirst: true,
     },
   },
-  disclosure: { Popover: { builtBy: ["packages/core/src/popover-base.ts"], view: popover(false) } },
+  disclosure: {
+    Popover: { builtBy: ["packages/core/src/popover-base.ts"], view: popover(false) },
+    Spoiler: {
+      builtBy: ["packages/core/src/Spoiler.tsx"],
+      view: () => (
+        <Spoiler maxHeight={40} showLabel="Show more" hideLabel="Show less" transitionDuration={0}>
+          <div style={{ height: "120px" }}>Notes</div>
+        </Spoiler>
+      ),
+    },
+  },
   listbox: noComponentYet,
   menu: { Menu: { builtBy: ["packages/core/src/MenuDropdown.tsx"], view: menu, opensFirst: true } },
   menubar: noComponentYet,

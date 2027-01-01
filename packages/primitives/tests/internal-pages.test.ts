@@ -13,6 +13,7 @@ test("pagesAround shows every page when they fit, and dots on the side or sides 
   const ten = { start: 1, end: 10, siblings: 1, boundaries: 1 };
 
   expect(pagesAround(1, { ...ten, end: 7 })).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  expect(pagesAround(1, { ...ten, end: 8 })).toEqual([1, 2, 3, 4, 5, "dots", 8]);
   expect(pagesAround(1, ten)).toEqual([1, 2, 3, 4, 5, "dots", 10]);
   expect(pagesAround(5, ten)).toEqual([1, "dots", 4, 5, 6, "dots", 10]);
   expect(pagesAround(7, ten)).toEqual([1, "dots", 6, 7, 8, 9, 10]);

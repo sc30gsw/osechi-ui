@@ -548,6 +548,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the height of its content once, as the content is added, so that the control is there in the first frame, and hears of each later height from the observer",
   },
   {
+    file: "packages/core/src/scroll-aim.ts",
+    reason:
+      "it reads where the view and its end are at each scroll, as a scroll ends and around each measuring of a row, to tell whether to go to the end or to the row again",
+  },
+  {
     file: "packages/core/src/step-over-disabled.ts",
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
   },
@@ -565,6 +570,16 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/TooltipFloating.tsx",
     reason:
       "it reads the size of the tooltip and of the page each time the pointer moves, to keep the tooltip in view",
+  },
+  {
+    file: "packages/data-grid/src/autosize-columns.ts",
+    reason:
+      "it reads how wide the content of the columns is when the app or a double press asks to fit them",
+  },
+  {
+    file: "packages/data-grid/src/internal-column-resize.ts",
+    reason:
+      "it reads where the edge of the header is at each step of a drag, after the page has the new width, so that the guide stands on it",
   },
 ];
 

@@ -1,4 +1,5 @@
 import * as fc from "fast-check";
+import { createEffect } from "solid-js";
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { keyOf, numberIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
@@ -160,4 +161,23 @@ test("for every generated sequence of copies, results in any order, waits, reset
       unmount();
     }),
   );
+});
+
+test("a reset with nothing copied reads copied and error no second time", () => {
+  let reads = 0;
+  const { reset } = mount(() => {
+    const clipboard = createClipboard();
+    createEffect(
+      () => {
+        reads += 1;
+        return [clipboard.copied(), clipboard.error()];
+      },
+      () => undefined,
+    );
+    return clipboard;
+  });
+
+  reset();
+  flush();
+  expect(reads).toBe(1);
 });

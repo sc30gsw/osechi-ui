@@ -8,9 +8,18 @@ import {
   type TimeSettings,
   writeTimeFields,
 } from "#/src/internal-time-fields.ts";
+import { isPresetOutside } from "#/src/internal-time-limits.ts";
 import type { TimePickerPasteSplit } from "#/src/types.ts";
 
 export type TimeStep = { readonly fields: TimeFields; readonly tells?: string };
+
+export function timeWithin(text: string, settings: TimeSettings): string | null {
+  if (text === "") return "";
+  const isPastTheDay = settings.type === "time" && Number.parseInt(text, 10) > 23;
+  const fields = readTimeFields(text, settings);
+  const time = writeTimeFields({ ...fields, seconds: fields.seconds ?? 0 }, settings);
+  return isPastTheDay || time === "" || isPresetOutside(time, settings) ? null : time;
+}
 
 export function isHoldingAny(fields: TimeFields): boolean {
   return Object.values(fields).some((field) => field !== null);

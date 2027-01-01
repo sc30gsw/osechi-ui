@@ -16,11 +16,14 @@ export type MonthPart =
   | "monthTbody"
   | "monthRow"
   | "monthCell"
-  | "weekNumber";
+  | "weekNumber"
+  | "weekControl";
 
 type ListPart<List extends string> = List | `${List}${"Row" | "Cell" | "Control"}`;
 
 export type MonthsListPart = ListPart<"monthsList">;
+
+export type QuartersListPart = ListPart<"quartersList">;
 
 export type YearsPart = "levelsGroup" | "calendarHeaderSelect" | HeaderPart | ListPart<"yearsList">;
 

@@ -28,7 +28,7 @@ export const Configurator: Story = configuratorOf(meta);
 const shownIn = (button: HTMLElement) => button.querySelector("[data-shown]");
 
 export const Default: Story = {
-  args: { disabled: false },
+  args: { disabled: false, type: "button" },
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Send" });
     await userEvent.click(button);
@@ -190,5 +190,13 @@ export const LargeAndSquare: Story = {
     await expect(button.offsetWidth).toBeLessThan(button.parentElement?.clientWidth ?? 0);
     const { borderTopLeftRadius, fontSize } = getComputedStyle(button);
     await expect([borderTopLeftRadius, fontSize]).toEqual(["0px", "18px"]);
+  },
+};
+
+export const FullWidth: Story = {
+  args: { fullWidth: true },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button");
+    await expect(button.offsetWidth).toBe(button.parentElement?.clientWidth);
   },
 };

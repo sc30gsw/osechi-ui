@@ -1,6 +1,6 @@
 export { modAttributes, sizeMod } from "#/src/box-mod.ts";
 export { callHandler } from "#/src/call-handler.ts";
-export { agentField } from "#/src/agent-fields.ts";
+export { agentField, agentRef } from "#/src/agent-fields.ts";
 export type { CarriedStyling, Carrier } from "#/src/carried-styling.ts";
 export { createConsumerValue } from "#/src/consumer-value.ts";
 export { type Behaviour, bindSlot, carousel, createBehaviour } from "#/src/headless.ts";
@@ -26,6 +26,7 @@ export type { ThemeComponent } from "#/src/create-theme.ts";
 export { requiredContext } from "#/src/parent-context.ts";
 export { containerKeysOf, createQueryContainer, themeWidthsOf } from "#/src/query-container.ts";
 export { rendersSomething } from "#/src/renders-something.ts";
+export { createReorderItems, type ReorderMessage } from "#/src/reorder-items.ts";
 export { createRovingItems } from "#/src/roving-items.ts";
 export { pixelsInRem } from "#/src/scale.ts";
 export { saveFile } from "#/src/save-file.ts";

@@ -16,16 +16,16 @@ import {
   type SettingsOfAPicker,
   wrappedByAPicker,
 } from "#/src/internal-picker.tsx";
-import { presetStyles } from "#/src/internal-picker-presets.tsx";
+import { pickerStyles } from "#/src/internal-picker-styles.tsx";
 import { monthsParts, pickerClasses, yearsParts } from "#/src/internal-picker-classes.ts";
 import type { MonthsSettings, PickerSettings } from "#/src/internal-picker-settings.ts";
 import type { DatePickerType } from "#/src/types.ts";
 
 const styles = {
-  root: presetStyles.root,
-  monthPickerRoot: presetStyles.box,
-  presetsList: presetStyles.presetsList,
-  presetButton: presetStyles.presetButton,
+  root: pickerStyles.root,
+  monthPickerRoot: pickerStyles.box,
+  presetsList: pickerStyles.presetsList,
+  presetButton: pickerStyles.presetButton,
 };
 
 export type MonthPickerProps<Type extends DatePickerType = "default"> = ElementProps<

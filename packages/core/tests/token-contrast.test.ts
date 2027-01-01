@@ -95,6 +95,7 @@ const variantBorderFile = join(repositoryRoot, sourceDirectory, "variant-border.
 const primaryColorsFile = join(repositoryRoot, sourceDirectory, "primary-colors.stylex.ts");
 const focusRingFile = join(repositoryRoot, sourceDirectory, "focus-ring.stylex.ts");
 const tabsColorsFile = join(repositoryRoot, sourceDirectory, "tabs-colors.stylex.ts");
+const rangeColorsFile = join(repositoryRoot, "packages/dates/src/internal-range.stylex.ts");
 
 const remLength = /^\d+(?:\.\d+)?rem$/;
 const schemes = ["light", "dark"] as const;
@@ -118,7 +119,23 @@ const shadowLength = String.raw`(?:0|-?${cssNumber}rem)`;
 const oneShadow = new RegExp(`^(?:inset )?(?:${shadowLength} ){2,4}${oklchText}$`);
 const commaOutsideBrackets = /,\s*(?![^(]*\))/;
 
+const fillPerScheme =
+  /^var\(--osechic-in-dark, var\((?<light>--[\w-]+)\)\) var\(--osechic-in-light, oklch\(from var\((?<dark>--[\w-]+)\) (?<lightness>[\d.]+) min\(c, (?<chroma>[\d.]+)\) h\)\)$/;
+const betweenTheEnds = "the fill between the ends of a range";
+
+function fillBetweenTheEnds(): string {
+  const written = tokenValues(relative(repositoryRoot, rangeColorsFile))["between"] ?? "";
+  const { light = "", dark = "", lightness, chroma } = fillPerScheme.exec(written)?.groups ?? {};
+  const inLight = schemeValues(tokens[light])?.light;
+  const inDark = parsedOklch(schemeValues(tokens[dark])?.dark ?? "");
+  if (inLight === undefined || inDark === undefined) {
+    throw new Error(`rangeColors.between is "${written}", which this test cannot measure.`);
+  }
+  return `light-dark(${inLight}, oklch(${lightness} ${Math.min(inDark.chroma, Number(chroma))} ${inDark.hue}))`;
+}
+
 const namedColours: Readonly<Record<string, string>> = {
+  [betweenTheEnds]: fillBetweenTheEnds(),
   black: "light-dark(oklch(0 0 0), oklch(0 0 0))",
   white: "light-dark(oklch(1 0 0), oklch(1 0 0))",
 };
@@ -426,6 +443,9 @@ function tokenReferencedBy(
   if (ts.isTemplateExpression(value) && value.head.text === givenLinkColourElse) {
     return tokenReferencedBy(value.templateSpans[0]?.expression, property);
   }
+  if (keyOf(value) === "between" && constantValue(value, rangeColorsFile) !== undefined) {
+    return betweenTheEnds;
+  }
   const read = [primaryColorsFile, focusRingFile, tabsColorsFile]
     .map((file) => constantReadBy(value, file))
     .find((name) => name !== undefined);
@@ -722,6 +742,7 @@ const partsOfAWhole: readonly {
     whole: "Table",
     over: { ":is(thead > tr > *, tfoot > tr > *)": "--osechi-color-surface-secondary" },
   },
+  { component: "TimelineItem", whole: "Timeline" },
 ];
 
 function withVariablesOf(whole: string, own: Block | undefined): Block {

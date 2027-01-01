@@ -318,9 +318,11 @@ const sectionPresses: string[] = [];
 export function fieldPartProps(
   component:
     | "Autocomplete"
+    | "Cascader"
     | "Input"
     | "InputBase"
     | "JsonInput"
+    | "MaskInput"
     | "NativeSelect"
     | "Select"
     | "TextInput"

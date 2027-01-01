@@ -7,9 +7,11 @@ export const monthFixtures = {
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
+    partsMissingFromServerMarkup: ["weekControl"],
     elementProps: {},
-    props: { month: "2026-01-15", withWeekNumbers: true },
+    props: { month: "2027-02-15", withWeekNumbers: true },
     rendersWith: ["month"],
+    drawsLeastWith: { month: "no date" },
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };
 

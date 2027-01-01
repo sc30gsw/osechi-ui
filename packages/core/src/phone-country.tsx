@@ -14,7 +14,12 @@ import { ComboboxSearch } from "#/src/ComboboxSearch.tsx";
 import { createComboboxTargetProps } from "#/src/create-combobox-target-props.ts";
 import { ownStyle } from "#/src/option-field.tsx";
 import { createMarkOnOpening } from "#/src/option-marks.ts";
-import { besideTheSearch, OptionsScrollArea, roomForAFinger } from "#/src/options-scroll-area.tsx";
+import {
+  besideTheSearch,
+  roomForAFinger,
+  scrollbarAtTheEdge,
+} from "#/src/options-dropdown-look.ts";
+import { OptionsScrollArea } from "#/src/options-scroll-area.tsx";
 import { compiledClass } from "#/src/part-sources.ts";
 import { type PhoneInputCountryData, searchedCountries } from "#/src/phone-countries.ts";
 import { usePopover } from "#/src/popover-context.ts";
@@ -245,7 +250,7 @@ function CountryDropdown(props: CountriesProps) {
       </Show>
       <OptionsScrollArea
         maxDropdownHeight={props.of.maxDropdownHeight}
-        unstyled={props.of.unstyled}
+        class={scrollbarAtTheEdge(props.of.unstyled)}
       >
         <ComboboxOptions aria-label={props.of.selectCountryLabel}>
           {options(() => found().preferred)}

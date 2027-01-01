@@ -55,7 +55,7 @@ const styles = stylex.create({
     },
     "--ni-control-color": {
       default: tokens["--osechi-color-text"],
-      "[data-error]": tokens["--osechi-color-error"],
+      "[data-error]": tokens["--osechi-color-red-9"],
     },
     "--ni-section-width": {
       default: null,

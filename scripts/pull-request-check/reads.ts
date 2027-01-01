@@ -3,6 +3,7 @@ import { basename, dirname, extname, join, posix as posixPath, relative, resolve
 import { storySpec } from "#/scripts/fails-first.ts";
 import { everyRunReads, reachOf, workspaceAt } from "#/scripts/apps-reached.ts";
 import { globsIn, importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
+import { modelFilePatterns } from "#/scripts/formal-verification.ts";
 import { opensThePage, runsThePlayground, sectionReachOf } from "#/scripts/section-reach.ts";
 import { sharedPropTypes } from "#/scripts/component-props.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
@@ -46,7 +47,7 @@ const runnerSettings = /^(?:vite|e2e(?:\.\w+)?)\.config\.ts$/;
 const testSettings = "vite.config.ts";
 const everySheet = /["'`]\.\/styles\.css["'`]\]/;
 const listsFiles = /\b(?:readdirSync|globSync)\(/;
-const sourceFolder = /["'`](?:packages\/[^"'`\s]*\/|\*\/)?src(?:["'`]|\/[^"'`\s]*\*)/;
+const sourceFolder = /["'`](?:\.\.\/)*(?:packages\/[^"'`\s]*\/|\*\/)?src(?:["'`]|\/[^"'`\s]*\*)/;
 const listsTrackedFiles = /\btrackedFiles\(\)/;
 const walksItsFolder = /\breaddirSync\([^]*\brecursive: true/;
 const itsFolder = /new URL\("\.\/", import\.meta\.url\)/;
@@ -177,13 +178,7 @@ function filesNamedIn(text: string, file: string, root: string): string[] {
       .map((folder) => sourceFileOf(root, resolve(folder, name)))
       .filter((target) => target !== undefined)
       .map((target) => join(root, target))
-      .filter((target) => existsSync(target))
-      .flatMap((target) => {
-        const folder = dirname(target);
-        return extname(target) === ".tla"
-          ? globSync("*.{tla,cfg}", { cwd: folder }).map((beside) => join(folder, beside))
-          : [target];
-      });
+      .filter((target) => existsSync(target));
   });
 }
 
@@ -478,6 +473,19 @@ function importGraphOf(
   };
 }
 
+function modelsReachedIn(root: string, changed: readonly string[]): readonly string[] {
+  return globSync(modelFilePatterns, {
+    cwd: root,
+    exclude: (entry) => notTests.has(basename(entry)),
+  })
+    .map(posix)
+    .filter((model) =>
+      importClosure([join(root, model)]).some((file) =>
+        changed.includes(posix(relative(root, file))),
+      ),
+    );
+}
+
 const storybookSetupFiles = "apps/storybook/{*.{ts,tsx},.storybook/*.ts}";
 const storybookConfig = "e2e.storybook.config.ts";
 const readsTheStories = /\b(?:storyIndex|indexedStoryFiles)\(|\bstoryFiles\b|"build-storybook"/;
@@ -664,6 +672,7 @@ export function factsOf(root: string, base: string, changed: readonly string[]):
       ]),
     ),
     e2e,
+    modelsReached: modelsReachedIn(root, changed),
     reachedByBuild: reachedByBuild(
       root,
       base,

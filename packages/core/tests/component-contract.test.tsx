@@ -76,6 +76,7 @@ import {
   propsThatShow,
   readsInOneRender,
   render,
+  renderCarrier,
   renderTwiceOnOnePage,
   renderUnderTheme,
 } from "#/tests/fixture-markup.ts";
@@ -93,6 +94,7 @@ import {
   type Element,
   elementsOf,
   elementCarrying,
+  memberMarkupOf,
   rootElementOf,
   rulesOf,
   topLevelMarkup,
@@ -112,6 +114,11 @@ import {
 import { isReached } from "../../../tests/support/reached-components.ts";
 
 const generatedRuns = 300;
+const drawsOfAHalf = generatedRuns / 2;
+const halves = [
+  { half: "first", draws: { numRuns: drawsOfAHalf, path: "0" } },
+  { half: "second", draws: { numRuns: drawsOfAHalf, path: `${drawsOfAHalf}` } },
+];
 const isOfThisFile = (name: string) => contractFileOf(name) === playedFile();
 const isPlayedHere = (name: string) => isReached(name) && isOfThisFile(name);
 const playedComponents = components.filter(([name]) => isPlayedHere(name));
@@ -131,6 +138,7 @@ const everyMotionClass = new Set(
 );
 const servedComponents = playedComponents.filter(([name]) => !browserOnlyComponents.includes(name));
 const servedNames = playedBuiltComponents.filter((name) => !browserOnlyComponents.includes(name));
+const servedHalves = servedNames.flatMap((name) => halves.map((each) => ({ name, ...each })));
 const compiled: Record<string, Record<string, string[]>> = Object.fromEntries(
   builtComponents.map((name) => [name, compiledClassesOf(name)]),
 );
@@ -229,14 +237,15 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
-function keptStyleOfTheComponentOn(name: string, element: Element): [string, string][] {
+function keptStylesOfTheComponentsOn(name: string, element: Element): [string, string][] {
   const ofTheTag = fixtureOf(name)?.keptStylesOutsideParts?.[element.tag];
   if (ofTheTag !== undefined) return Object.entries(ofTheTag);
   const classes = classesOf(element);
-  const drawn = Object.keys(compiled).find((each) =>
-    classes.includes(builtStableClass(each, builtRootPart)),
+  return Object.entries(compiled).flatMap(([each, parts]) =>
+    Object.keys(parts)
+      .filter((part) => classes.includes(builtStableClass(each, part)))
+      .flatMap((part) => keptStyleOf(each, part)),
   );
-  return drawn === undefined ? [] : keptStyleOf(drawn);
 }
 
 function behaviourWrites(name: string, element: Element, unstyled: boolean): readonly string[] {
@@ -245,12 +254,17 @@ function behaviourWrites(name: string, element: Element, unstyled: boolean): rea
   const alsoWritten: Readonly<Record<string, readonly string[]>> =
     (unstyled ? fixture?.behaviourWritesUnstyled : undefined) ?? {};
   const wrapped = wrappedBy(name);
+  const drawers = Object.keys(fixture?.drawnBy ?? {}).flatMap(
+    (part) => drawerOf(name, part)?.component ?? [],
+  );
   return [
     ...partsOn(name, element).flatMap((part) => [
       ...(written[part] ?? []),
       ...(alsoWritten[part] ?? []),
     ]),
-    ...(wrapped === undefined ? [] : behaviourWrites(wrapped, element, unstyled)),
+    ...[...(wrapped === undefined ? [] : [wrapped]), ...drawers].flatMap((component) =>
+      behaviourWrites(component, element, unstyled),
+    ),
   ];
 }
 
@@ -336,6 +350,19 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
   ).toEqual(library);
 }
 
+test("the markup of a member keeps a stray element around it, and leaves out the list item its carrier draws", () => {
+  const member = '<li class="osechi-ListItem-root">One</li>';
+  const within = (wrapped: string) =>
+    memberMarkupOf(
+      `<ul class="osechi-List-root">${wrapped}</ul>`,
+      "osechi-List-",
+      "osechi-ListItem-",
+    );
+
+  expect(within(`<div>${member}</div>`)).toBe(`<div>${member}</div>`);
+  expect(within(`<div role="listitem">${member}</div>`)).toBe(member);
+});
+
 test(
   "every component the library exports is held to the root contract",
   { tags: ["rule:check-covers-component-reads"] },
@@ -381,6 +408,7 @@ test.for(servedComponents)(
       context,
       fc.property(classTokens, stringAttributes, fc.boolean(), (tokens, attributes, flag) => {
         const html = render(name, {
+          ...component.drawsLeastWith,
           class: classValueFrom(tokens),
           ...attributes,
           [component.booleanAttribute]: flag,
@@ -426,7 +454,7 @@ test.for(servedComponents)(
 
 test.for(servedComponents)(
   "%s, under a theme whose components entry is keyed by its export name, takes the entry's defaultProps for the props it is not given and puts the entry's root class and styles on its root, each under the consumer's",
-  async ([name], context) => {
+  async ([name, { drawsLeastWith }], context) => {
     await assertProperty(
       context,
       fc.property(
@@ -443,6 +471,7 @@ test.for(servedComponents)(
             },
           };
           const html = renderUnderTheme(name, theme, {
+            ...drawsLeastWith,
             class: given,
             "data-kept": kept,
             style: { color: "blue" },
@@ -522,20 +551,25 @@ test(
 
 test.each(servedComponents)(
   "%s reads each prop of its type that takes an element once in a server render of its fixture, so an element a consumer passes is created once",
-  (name, { elementProps, props }) => {
+  (name, { elementProps, hiddenBy, props }) => {
     const rendered = Object.keys(elementProps);
+    const hides = new Map(Object.entries(hiddenBy ?? {}));
 
     expect(Object.keys(props), "the fixture gives each such prop").toEqual(
       expect.arrayContaining(rendered),
     );
-    for (const prop of rendered) expect(readsInOneRender(name, prop), prop).toBe(1);
+    for (const prop of rendered) {
+      const hiding = hides.get(prop);
+      const shown = hiding === undefined ? {} : { [String(hiding)]: undefined };
+      expect(readsInOneRender(name, prop, shown), prop).toBe(1);
+    }
   },
 );
 
 const valuesThePlatformRendersNothingFor = [null, undefined, false, true, "", []];
 
 function expectNothingFrom(
-  kind: true | "flag" | "state" | "removable",
+  kind: true | "flag" | "state" | "removable" | "membersOnly",
   prop: string,
   renderedWith: (value: unknown) => string,
 ): void {
@@ -554,11 +588,12 @@ function expectNothingFrom(
 }
 
 test.each(servedComponents)(
-  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
+  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, or nothing for a prop that takes only its members, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
   { tags: ["rule:exported-component-reads-prop"] },
-  (name, { elementProps, hiddenBy, props, refusesAs }) => {
+  (name, { drawnInTheCarrier = [], elementProps, hiddenBy, props, refusesAs }) => {
     const rendered = Object.keys(elementProps);
     const hides = new Map(Object.entries(hiddenBy ?? {}));
+    const inTheCarrier: readonly string[] = drawnInTheCarrier;
     for (const [prop, kind] of Object.entries(elementProps)) {
       if (kind === "sole") {
         for (const other of [0, "plain words", ...valuesThePlatformRendersNothingFor]) {
@@ -574,18 +609,21 @@ test.each(servedComponents)(
         ...(hiding === undefined ? {} : { [String(hiding)]: undefined }),
         ...propsThatShow(name, prop),
       };
-      const without = render(name, { ...shown, [prop]: undefined });
+      const drawn = inTheCarrier.includes(prop) ? renderCarrier : render;
+      const without = drawn(name, { ...shown, [prop]: undefined });
 
-      const zero = render(name, { ...shown, [prop]: 0 });
+      const zero = drawn(name, { ...shown, [prop]: 0 });
       if (kind === "state") {
         expect(zero, `${prop}={0} sets the state`).not.toBe(without);
         const set = render(name, { ...shown, [prop]: true });
         expect(zero, `${prop}={0} as true`).toBe(set);
         expect(render(name, { ...shown, [prop]: "Text" }), `${prop}="Text" as true`).toBe(set);
+      } else if (kind === "membersOnly") {
+        expect(zero, `${prop}={0} is no member`).toBe(without);
       } else {
         expect(zero, `${prop}={0}`).toContain(">0<");
       }
-      expectNothingFrom(kind, prop, (value) => render(name, { ...shown, [prop]: value }));
+      expectNothingFrom(kind, prop, (value) => drawn(name, { ...shown, [prop]: value }));
     }
     expect(Object.keys(props)).toEqual(expect.arrayContaining(rendered));
   },
@@ -625,24 +663,24 @@ function expectClassesOnTheirParts(name: string, html: string, tokens: PartClass
   }
 }
 
-test.for(servedNames)(
-  "%s puts a class that classes names for a part on exactly that part's element, after the library's classes and the stable class, and the class prop after classes.root",
-  async (name, context) => {
+test.for(servedHalves)(
+  "$name puts a class that classes names for a part on exactly that part's element, after the library's classes and the stable class, and the class prop after classes.root, in the $half half of the draws",
+  async ({ name, draws }, context) => {
     const parts = partsOf(name);
     await assertProperty(
       context,
       fc.property(partClassTokens(parts), (tokens) => {
         expectClassesOnTheirParts(name, render(name, classesPropsFrom(parts, tokens)), tokens);
       }),
-      { numRuns: generatedRuns },
+      draws,
     );
   },
 );
 
-test.for(servedNames)(
-  "%s puts the declarations styles names for a part in exactly that part's style, beside the custom property of each of its own variables, leaves out an undefined or null one, and puts the consumer's style after styles.root, where an undefined or null one replaces nothing",
+test.for(servedHalves)(
+  "$name puts the declarations styles names for a part in exactly that part's style, beside the custom property of each of its own variables, leaves out an undefined or null one, and puts the consumer's style after styles.root, where an undefined or null one replaces nothing, in the $half half of the draws",
   { tags: ["rule:exported-component-puts-consumer"] },
-  async (name, context) => {
+  async ({ name, draws }, context) => {
     await assertProperty(
       context,
       fc.property(
@@ -666,7 +704,7 @@ test.for(servedNames)(
             const [part] = partsOn(name, element);
             const wanted = [
               ...(part === undefined
-                ? keptStyleOfTheComponentOn(name, element)
+                ? keptStylesOfTheComponentsOn(name, element)
                 : keptStyleOf(name, part)),
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
@@ -688,13 +726,13 @@ test.for(servedNames)(
                 ),
               ),
               part === undefined
-                ? `<${element.tag}>, which is no part, has no style but what the component it is the root of keeps`
+                ? `<${element.tag}>, which is no part, has no style but what the component it is a part of keeps`
                 : `the ${part} part's style holds styles.${part} without its undefined and null values${part === builtRootPart ? ", and then the consumer's style without its undefined and null values, which wins" : ""}`,
             ).toEqual(Object.fromEntries(wanted));
           }
         },
       ),
-      { numRuns: generatedRuns },
+      draws,
     );
   },
 );
@@ -718,9 +756,9 @@ function compiledClassesFor(name: string, element: Element, every: string[]): st
   return ofAMember ? [] : every;
 }
 
-test.for(servedNames)(
-  "%s with unstyled drops every class of its compiled styles from every part, a member it carries, but a Grid's column, keeping its own, and keeps every stable part class, every consumer class and, on the root of a component whose fixture says so, exactly the classes of its panel's motion",
-  async (name, context) => {
+test.for(servedHalves)(
+  "$name with unstyled drops every class of its compiled styles from every part, a member it carries, but a Grid's column, keeping its own, and keeps every stable part class, every consumer class and, on the root of a component whose fixture says so, exactly the classes of its panel's motion, in the $half half of the draws",
+  async ({ name, draws }, context) => {
     const parts = partsOf(name);
     const everyCompiledClass = Object.values(compiled[name]).flat();
     const marked = elementsOf(render(name)).flatMap((element) => partsOn(name, element));
@@ -749,7 +787,7 @@ test.for(servedNames)(
         ).toEqual(motionClassesOf(name, builtRootPart));
         expectClassesOnTheirParts(name, html, tokens);
       }),
-      { numRuns: generatedRuns },
+      draws,
     );
   },
 );
@@ -1711,10 +1749,16 @@ const wideAroundAFocusedField = classesOfRule(
 );
 
 const passesTheFocusOn = classesOfRule(
-  /\.([\w-]+):has\((?:> :focus-visible\)\{--chip|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
+  /\.([\w-]+):has\((?:> :focus-visible\)\{--(?:chip|rating|sc)|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
+);
+const givesItsFocusToItsThumb = classesOfRule(
+  /\.([\w-]+):focus-visible\{--color-slider-outline:solid\}/g,
+);
+const takesTheFocusOfItsRoot = classesOfRule(
+  /\.([\w-]+)::?after\{outline-style:var\(--color-slider-outline\)\}/g,
 );
 const takesTheFocus = classesOfRule(
-  /\.([\w-]+)\{outline-style:var\(--(?:chip|switch)-outline\)\}/g,
+  /\.([\w-]+)(?:::after)?\{outline-style:var\(--(?:chip|rating|sc|switch)-outline\)\}/g,
 );
 
 const rowRingOnFocus = classesOfRule(
@@ -1765,6 +1809,7 @@ test.each(playedComponents)(
     const ringed =
       drawsTheRingOfItsInput(elements) ||
       (ringDrawnBy !== undefined && elementsOf(render(ringDrawnBy)).some(drawsTheRingAroundIt));
+    const thumbIsRinged = elements.some((element) => carries(element, takesTheFocusOfItsRoot));
     const withoutARing = elements
       .filter(
         (element, at) =>
@@ -1772,6 +1817,7 @@ test.each(playedComponents)(
           !drawsTheRing(element, elements[at + 1]) &&
           !(ringed && element.tag === "input"),
       )
+      .filter((element) => !(carries(element, givesItsFocusToItsThumb) && thumbIsRinged))
       .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 
     expect(

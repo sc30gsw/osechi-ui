@@ -15,7 +15,14 @@ export const dataGridContrast: PartContrast = {
       ["light"],
       componentPart("DataGrid", "th", "default"),
     ),
-    ...["root", "th"].flatMap((part) =>
+    ...excused(
+      "text",
+      "--osechi-color-muted",
+      "--osechi-color-surface-secondary",
+      ["light"],
+      componentPart("DataGrid", "dragHandle", "default"),
+    ),
+    ...["root", "frame", "th"].flatMap((part) =>
       excused(
         "edge",
         "--osechi-color-separator",
@@ -48,6 +55,20 @@ export const dataGridContrast: PartContrast = {
       "--osechi-color-body",
       bothSchemes,
       componentPart("DataGrid", "tr::after", "default"),
+    ),
+    ...excused(
+      "edge",
+      "--osechi-color-separator",
+      "--osechi-color-body",
+      bothSchemes,
+      componentPart("DataGrid", "root", "[data-floating-bar]"),
+    ),
+    ...excused(
+      "text",
+      "--osechi-color-muted",
+      "--osechi-color-body",
+      ["light"],
+      componentPart("DataGrid", "dragHandle", "[data-floating-bar]"),
     ),
   ],
   labels: [stableClass("DataGrid", "headerLabel")],

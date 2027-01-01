@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isModelFile } from "#/scripts/formal-verification.ts";
+import type { StoriesJudged } from "#/scripts/repository.ts";
 
 type ReplaceEdit = {
   readonly file: string;
@@ -15,7 +16,7 @@ type CopyEdit = {
 
 export type Edit = ReplaceEdit | CopyEdit;
 
-type VitestRun = {
+type VitestRun = StoriesJudged & {
   readonly tool: "vitest";
   readonly files: readonly string[];
   readonly projects?: readonly string[];
@@ -168,8 +169,8 @@ function tlcRunProblems(prefix: string, run: TlcRun, tree: CheckTree): string[] 
   if (!tree.isTracked(run.model)) {
     problems.push(`${prefix}: TLC model \`${run.model}\` is not tracked.`);
   }
-  if (!isModelFile(run.model) || run.model.endsWith(".cfg")) {
-    problems.push(`${prefix}: \`${run.model}\` is not a .tla or .tla.ts model.`);
+  if (!isModelFile(run.model)) {
+    problems.push(`${prefix}: \`${run.model}\` is not a .tla.ts model.`);
   }
   return problems;
 }

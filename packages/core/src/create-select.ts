@@ -76,6 +76,13 @@ export type SelectStore<Value extends ComboboxOptionValue = string> = ComboboxSt
 export function createSelect<Value extends ComboboxOptionValue = string>(
   options: SelectStoreOptions<Value> = {},
 ): SelectStore<Value> {
+  return createSelectStore(options, { keepsTypedWhileOpen: false });
+}
+
+export function createSelectStore<Value extends ComboboxOptionValue>(
+  options: SelectStoreOptions<Value>,
+  { keepsTypedWhileOpen }: { readonly keepsTypedWhileOpen: boolean },
+): SelectStore<Value> {
   const combobox = createDropdownStore(options);
 
   const registered = createKept<OptionsLookup<Value>>(new Map());
@@ -107,6 +114,7 @@ export function createSelect<Value extends ComboboxOptionValue = string>(
         ...untrack(chosen),
       },
       chosen(),
+      keepsTypedWhileOpen && untrack(() => latest(combobox.dropdownOpened)),
     ),
   );
   const givenSearch = () => access(options.searchValue);

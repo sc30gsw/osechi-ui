@@ -1,6 +1,11 @@
 import { createMemo } from "solid-js";
 import type { RowData } from "#/src/internal-table-core.ts";
-import type { DataGridOptions, DataGridRow, DataGridRowSelection } from "#/src/types.ts";
+import type {
+  DataGridOptions,
+  DataGridRow,
+  DataGridRowSelection,
+  DataGridTable,
+} from "#/src/types.ts";
 
 export function createHeldRowSelection<Data extends RowData>(
   options: DataGridOptions<Data>,
@@ -8,14 +13,15 @@ export function createHeldRowSelection<Data extends RowData>(
   return createMemo(() => options.rowSelection && { rowSelection: { ...options.rowSelection } });
 }
 
-function isShown<Data extends RowData>(row: DataGridRow<Data>): boolean {
-  return row.table.getRowsInDisplayOrder()[row.getDisplayIndex()]?.id === row.id;
+export function selectedCountOf<Data extends RowData>(table: DataGridTable<Data>): number {
+  return Object.values(table.atoms.rowSelection.get()).filter(Boolean).length;
 }
 
 function anchorOf<Data extends RowData>(row: DataGridRow<Data>): string | null {
-  const last = row.table
-    .getRowsInDisplayOrder()
-    .find(({ id }) => id === row.table._lastSelectedRowId);
+  const shown = row.table.getRowsInDisplayOrder();
+  const last = shown.find(({ id }) => id === row.table._lastSelectedRowId);
+  const shownIds = new Set(shown.map(({ id }) => id));
+  const isShown = ({ id }: DataGridRow<Data>) => shownIds.has(id);
   return (last ?? row.table.getSelectedRowModel().rows.findLast(isShown))?.id ?? null;
 }
 

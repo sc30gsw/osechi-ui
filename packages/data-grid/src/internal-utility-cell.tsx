@@ -1,7 +1,10 @@
 import { Checkbox, type CheckboxProps, Radio } from "@osechi/core";
 import { besideTheTheme } from "@osechi/core/authoring";
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { createMemo, omit, Show } from "solid-js";
+import { createMemo, Match, omit, Show, Switch } from "solid-js";
+import { labelOf } from "#/src/internal-labels.ts";
+import { RowHandle } from "#/src/internal-row-handle.tsx";
+import type { RowOrder } from "#/src/internal-row-order.ts";
 import { selectRow } from "#/src/internal-row-selection.ts";
 import {
   row_getIsSomeSelected,
@@ -16,6 +19,7 @@ export type UtilityLook = {
   readonly labels: Partial<DataGridLabels> | undefined;
   readonly part: (
     name:
+      | "dragHandle"
       | "headerLabel"
       | "rowNumber"
       | "selectAllCheckbox"
@@ -34,6 +38,7 @@ type UtilityCellProps<Data extends RowData> = UtilityLook & {
   readonly name: UtilityColumn;
   readonly row: DataGridRow<Data>;
   readonly number: number;
+  readonly order: RowOrder<Data>;
 };
 
 const controlSize = "var(--data-grid-control-size)";
@@ -62,7 +67,7 @@ function SelectAllBox<Data extends RowData>(props: UtilityHeaderProps<Data>): JS
     <div {...props.part("selectAllCheckbox")}>
       <Checkbox
         {...besideTheTheme({ input: control.attributes })}
-        aria-label={props.labels?.selectAll ?? "Select all rows"}
+        aria-label={labelOf(props.labels, "selectAll")}
         checked={isAll()}
         classes={{ input: control.class }}
         indeterminate={!isAll() && props.table.getIsSomePageRowsSelected()}
@@ -81,7 +86,7 @@ function SelectRowBox<Data extends RowData>(props: UtilityCellProps<Data>): JSX.
   let withShift = false;
   const box = {
     get "aria-label"() {
-      return props.labels?.selectRow ?? "Select row";
+      return labelOf(props.labels, "selectRow");
     },
     get checked() {
       return isSelected();
@@ -129,28 +134,36 @@ function SelectRowBox<Data extends RowData>(props: UtilityCellProps<Data>): JSX.
 
 export function UtilityHeader<Data extends RowData>(props: UtilityHeaderProps<Data>): JSX.Element {
   return (
-    <Show
-      when={props.name === "select"}
-      fallback={
+    <Switch>
+      <Match when={props.name === "rowNumber"}>
         <div {...props.part("rowNumber")}>
-          <span {...props.part("headerLabel")}>{props.labels?.rowNumber ?? "#"}</span>
+          <span {...props.part("headerLabel")}>{labelOf(props.labels, "rowNumber")}</span>
         </div>
-      }
-    >
-      <Show when={selectsSeveral(props.table)}>
+      </Match>
+      <Match when={props.name === "select" && selectsSeveral(props.table)}>
         <SelectAllBox {...props} />
-      </Show>
-    </Show>
+      </Match>
+    </Switch>
   );
 }
 
 export function UtilityCell<Data extends RowData>(props: UtilityCellProps<Data>): JSX.Element {
   return (
-    <Show
-      when={props.name === "select"}
-      fallback={<div {...props.part("rowNumber")}>{props.number}</div>}
-    >
-      <SelectRowBox {...props} />
-    </Show>
+    <Switch>
+      <Match when={props.name === "rowNumber"}>
+        <div {...props.part("rowNumber")}>{props.number}</div>
+      </Match>
+      <Match when={props.name === "select"}>
+        <SelectRowBox {...props} />
+      </Match>
+      <Match when={props.name === "reorder"}>
+        <RowHandle
+          id={props.row.id}
+          label={labelOf(props.labels, "dragToReorder")}
+          order={props.order}
+          part={props.part}
+        />
+      </Match>
+    </Switch>
   );
 }

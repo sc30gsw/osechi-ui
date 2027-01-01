@@ -140,6 +140,14 @@ export const dayReference = {
   radius: "1.5rem",
 } as const;
 
+export const betweenTheEnds = {
+  light: {
+    fill: `color-mix(in oklab, ${accent} ${visualReference.light.soft}%, transparent)`,
+    weekend: "oklch(0.444 0.177 26.9)",
+  },
+  dark: { fill: "oklch(0.32 0.08 253.83)", weekend: "oklch(0.808 0.1091 19.57)" },
+} as const satisfies Record<Scheme, { fill: string; weekend: string }>;
+
 export const pickerControlReference = {
   height: "2.25rem",
   fontSize: "0.875rem",
@@ -217,3 +225,25 @@ export function mix(one: string, percent: number, other: string, otherPercent?: 
   const second = otherPercent === undefined ? other : `${other} ${otherPercent}%`;
   return `color-mix(in oklab, ${one} ${percent}%, ${second})`;
 }
+
+export function fieldOnASurface(scheme: keyof typeof visualReference) {
+  const { fill, foreground, neutral, surface } = visualReference[scheme];
+  const raised = `color-mix(in oklch, ${neutral} 50%, ${surface})`;
+  const lineOnGrey = `inset 0 0 0 1px ${mix(foreground, 14, "transparent")}`;
+  return scheme === "light"
+    ? {
+        background: `color-mix(in srgb, ${foreground} ${fill}%, ${surface})`,
+        onGrey: surface,
+        line: `inset 0 0 0 1px ${mix(surface, 100, surface)}`,
+        lineOnGrey,
+      }
+    : {
+        background: raised,
+        onGrey: raised,
+        line: lineOnGrey,
+        lineOnGrey,
+      };
+}
+
+export const edgedThumbShadow = (scheme: (typeof schemes)[number]) =>
+  `0 0 0 1px rgb(0 0 0 / 0.6), ${visualReference[scheme].overlayShadow}`;

@@ -212,7 +212,7 @@ async function untilHydrated(
   { deadline, timeout, said }: { deadline: number; timeout: number; said: readonly string[] },
 ): Promise<void> {
   await page
-    .waitForFunction((mark) => document.documentElement.hasAttribute(mark), hydratedMark, {
+    .waitForFunction((mark) => document.querySelector(`:root[${mark}]`) !== null, hydratedMark, {
       timeout: Math.max(1, deadline - Date.now()),
     })
     .catch((cause: unknown) => {

@@ -38,7 +38,7 @@ function movedPoint(integer: string, fraction: string, places: number): Omit<Dec
 }
 
 export function parsedDecimal(text: string): Decimal | undefined {
-  const [matched, sign, integer = "", fraction, exponent] = decimalText.exec(text) ?? [];
+  const [matched, sign, integer, fraction, exponent] = decimalText.exec(text) ?? [];
   if (matched === undefined) return undefined;
   const negative = sign === "-";
   return exponent === undefined
@@ -69,13 +69,13 @@ export function readFrom(
   const end = suffix !== "" && unsigned.endsWith(suffix) ? -suffix.length : undefined;
   const body = unsigned.slice(start, end);
   if (!/\d/.test(body)) return undefined;
-  const [integer = "", ...rest] = body.split(decimalSeparator);
+  const [integer, ...rest] = body.split(decimalSeparator);
   const minuses = (isSigned ? "-" : "") + body.replaceAll(/[^-]/g, "");
   const digitsOf = (part: string) => part.replaceAll(/\D/g, "");
   return {
     negative: minuses === "-",
     integer: digitsOf(integer),
-    fraction: rest.length === 0 ? undefined : digitsOf(rest.join("")),
+    fraction: rest.length === 0 ? undefined : rest.map(digitsOf).join(""),
   };
 }
 
@@ -116,10 +116,10 @@ export function separatorOf(given: string | boolean): string {
 }
 
 export function decimalOf(value: number, layout: DecimalLayout): Decimal {
-  const decimal = parsedDecimal(String(value));
-  return decimal === undefined
-    ? { negative: false, integer: "0", fraction: undefined }
-    : withinScale(decimal, layout);
+  const [digits, exponent = 0] = String(Math.abs(value)).split("e");
+  const [integer, fraction = ""] = digits.split(".");
+  const negative = String(value).startsWith("-");
+  return withinScale({ negative, ...movedPoint(integer, fraction, Number(exponent)) }, layout);
 }
 
 export function writtenDecimal(decimal: Decimal, layout: NumberLayout): string {

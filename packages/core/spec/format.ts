@@ -210,6 +210,7 @@ export const lookProperties = {
   color: "colour",
   "column-gap": "text",
   cursor: "text",
+  fill: "colour",
   "flex-grow": "text",
   "font-size": "text",
   "font-weight": "text",
@@ -299,7 +300,17 @@ function described(fixture: LookFixture): string {
     return shown === undefined ? [] : [`${name}=${shown}`];
   });
   const within = fixture.provider === undefined ? [] : ["in a provider"];
-  return [fixture.component, ...props, ...within].join(" ");
+  return [fixture.component, ...props, ...within, ...between(fixture)].join(" ");
+}
+
+function nodesIn({ children }: AnyNode): readonly AnyNode[] {
+  return Array.isArray(children) ? children : [];
+}
+
+function between(fixture: AnyNode): string[] {
+  return nodesIn(fixture)
+    .filter((child) => nodesIn(child).length > 0)
+    .map((child) => `around ${described(child)}`);
 }
 
 export function describeLook(entry: LookEntry): string {

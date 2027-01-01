@@ -23,7 +23,7 @@ const browserHosts = [
 
 const testShards = [1, 2, 3, 4, 5, 6];
 
-const webkitStoryShards = [1, 2, 3, 4, 5, 6];
+const webkitStoryShards = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const vitePlus = action("voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76", {
   with: { version: "1.12.0", "node-version-file": "package.json", cache: true },

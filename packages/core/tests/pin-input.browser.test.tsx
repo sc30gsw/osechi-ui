@@ -1,67 +1,18 @@
-import { type JSX, render } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, flush, Loading, onSettled, Show } from "solid-js";
-import { afterEach, expect, test } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import {
+  cleanups,
+  click,
+  composeIn,
+  keyboard,
+  mounted,
+  settled,
+} from "#/tests/pin-input-pages.tsx";
 import { createForm } from "../../form/src/index.ts";
 
 const { createPinInput, Input, PinInput } = (await import("#/dist/index.js")) as typeof Library;
-
-const cleanups: (() => void)[] = [];
-
-afterEach(() => {
-  for (const cleanup of cleanups.splice(0)) cleanup();
-});
-
-const settled = () => new Promise((resolve) => setTimeout(resolve));
-
-const heldDown = />\}$/;
-
-async function untilHeard(type: "click" | "keyup", times: number, send: () => Promise<void>) {
-  let left = times;
-  let done = () => {};
-  const all = new Promise<void>((resolve) => {
-    done = resolve;
-  });
-  const hear = () => {
-    left -= 1;
-    if (left === 0) done();
-  };
-  window.addEventListener(type, hear, true);
-  await send();
-  await all;
-  window.removeEventListener(type, hear, true);
-}
-
-const click = (element: Element, options?: Parameters<typeof userEvent.click>[1]) =>
-  untilHeard("click", 1, () => userEvent.click(element, options));
-
-const keyboard = (keys: string) =>
-  untilHeard(
-    "keyup",
-    (keys.match(/\{[^}]+\}|./g) ?? []).filter((key) => !heldDown.test(key)).length,
-    () => userEvent.keyboard(keys),
-  );
-
-function mounted(view: () => JSX.Element) {
-  const host = document.body.appendChild(document.createElement("div"));
-  const dispose = render(view, host);
-  cleanups.push(() => {
-    dispose();
-    host.remove();
-  });
-  flush();
-  const cells = () => [...host.querySelectorAll<HTMLInputElement>('input:not([type="hidden"])')];
-  return {
-    host,
-    cells,
-    shown: () =>
-      cells()
-        .map(({ value }) => value || "_")
-        .join(""),
-    focused: () => cells().findIndex((cell) => cell === document.activeElement),
-  };
-}
 
 test("real keys type a code across the cells, correct it and leave by Tab", async () => {
   const heard: string[] = [];
@@ -319,6 +270,17 @@ test("a PinInput that goes away in the middle of a change raises nothing", async
   expect(errors).toEqual([]);
 });
 
+test("a PinInput with autoFocus leaves the focus where a character typed right after it mounts moved it", async () => {
+  const { cells, focused } = mounted(() => <PinInput autoFocus />);
+  const [first] = cells();
+  first.focus();
+  first.value = "1";
+  first.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  expect(focused()).toBe(1);
+  await settled();
+  expect(focused()).toBe(1);
+});
+
 test("a filler that writes each cell in one go fills them all", async () => {
   const heard: string[] = [];
   const { cells, shown } = mounted(() => <PinInput onComplete={(code) => heard.push(code)} />);
@@ -518,6 +480,93 @@ test("a composed character the app refuses is asked for once", async () => {
   expect(shown()).toBe("1___");
 });
 
+test.for([
+  {
+    name: "a word composed in the first cell fills the cells after it",
+    given: "",
+    index: 0,
+    composing: { texts: ["a", "abc"], end: "abc" },
+    shown: "abc_",
+    heard: ["a", "abc"],
+  },
+  {
+    name: "a word that only the end of a composition brings takes the first cell's place",
+    given: "z",
+    index: 0,
+    composing: { texts: [], end: "abc" },
+    shown: "abc_",
+    heard: ["abc"],
+  },
+  {
+    name: "a character composed before the one the last cell shows takes its place",
+    given: "abcd",
+    index: 3,
+    composing: { texts: ["ed"], end: "ed" },
+    shown: "abce",
+    heard: ["abce"],
+  },
+  {
+    name: "a composition that ends in the character the cell shows changes nothing",
+    given: "ab",
+    index: 1,
+    composing: { texts: [], end: "b" },
+    shown: "ab__",
+    heard: [],
+  },
+])("$name", async ({ given, index, composing, shown, heard }) => {
+  const errors: string[] = [];
+  const hear = (event: ErrorEvent) => void errors.push(event.message);
+  window.addEventListener("error", hear);
+  cleanups.push(() => window.removeEventListener("error", hear));
+  const told: string[] = [];
+  const page = mounted(() => (
+    <PinInput defaultValue={given} onChange={(code) => told.push(code)} />
+  ));
+  await click(page.cells()[index]);
+  composeIn(page.cells()[index], composing);
+  await settled();
+  expect({ shown: page.shown(), heard: told, errors }).toEqual({ shown, heard, errors: [] });
+});
+
+test("a key of a composition leaves the code alone", async () => {
+  const { cells, shown } = mounted(() => <PinInput defaultValue="ab" />);
+  await click(cells()[1]);
+  const goesOn = cells()[1].dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key: "Backspace",
+      isComposing: true,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+  await settled();
+  expect({ goesOn, shown: shown() }).toEqual({ goesOn: true, shown: "ab__" });
+});
+
+test("the character that a composition brought is taken again when it is typed over itself without a key", async () => {
+  const heard: string[] = [];
+  const { cells, focused } = mounted(() => <PinInput onChange={(code) => heard.push(code)} />);
+  const [first] = cells();
+  await click(first);
+  composeIn(first, { texts: ["a"], end: "a" });
+  await settled();
+  await click(first);
+  first.value = "a";
+  first.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  await settled();
+  expect({ heard, focused: focused() }).toEqual({ heard: ["a", "a"], focused: 1 });
+});
+
+test("autoFocus takes the focus from what had it as the PinInput comes on the page", async () => {
+  const other = document.body.appendChild(document.createElement("button"));
+  other.focus();
+  const { focused } = mounted(() => <PinInput autoFocus />);
+  await settled();
+  await settled();
+  expect(focused()).toBe(0);
+  other.remove();
+});
+
 test("text composed on in the last cell changes that cell alone", async () => {
   const { cells, shown } = mounted(() => <PinInput defaultValue="abc" />);
   const last = cells()[3];
@@ -713,7 +762,13 @@ test("text composed on in the last cell on the page changes that cell alone whil
 });
 
 test("a cell that a new length removes tells the app nothing while that length loads", async () => {
-  for (const controlled of [false, true]) {
+  const refused = { type: "number", composing: { texts: ["12 3"], end: "12 3" } } as const;
+  const onlyItsEnd = { type: /^.+$/, composing: { texts: [], end: "123" } } as const;
+  for (const { controlled, type, composing, keys } of [
+    { ...refused, controlled: false, keys: ["5", "{Delete}"] },
+    { ...refused, controlled: true, keys: ["5", "{Delete}"] },
+    { ...onlyItsEnd, controlled: false, keys: [] },
+  ]) {
     const heard: string[] = [];
     const [asked, setAsked] = createSignal(6);
     const loads: (() => void)[] = [];
@@ -727,7 +782,7 @@ test("a cell that a new length removes tells the app nothing while that length l
         <Loading fallback="Waiting">
           <PinInput
             length={asked()}
-            type="number"
+            type={type}
             {...(controlled ? { value: "1234" } : { defaultValue: "1234" })}
             onChange={(code) => heard.push(`changed ${code}`)}
             onComplete={(code) => heard.push(`complete ${code}`)}
@@ -741,16 +796,16 @@ test("a cell that a new length removes tells the app nothing while that length l
     await click(fifth);
     setAsked(4);
     await settled();
-    fifth.value = "12 3";
-    fifth.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
-    fifth.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+    composeIn(fifth, composing);
     await settled();
-    await keyboard("5");
-    await keyboard("{Delete}");
+    for (const key of keys) await keyboard(key);
     await settled();
     for (const land of loads) land();
     await expect.poll(() => page.cells().length).toBe(4);
-    expect({ heard, shown: page.shown() }, controlled ? "controlled" : "uncontrolled").toEqual({
+    expect(
+      { heard, shown: page.shown() },
+      `${controlled ? "controlled" : "uncontrolled"} ${type}`,
+    ).toEqual({
       heard: [],
       shown: "1234",
     });

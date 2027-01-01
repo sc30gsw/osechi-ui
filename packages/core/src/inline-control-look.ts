@@ -6,7 +6,7 @@ import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inlineControlLengths, inlineControlMotion } from "#/src/inline-control.stylex.ts";
 import { noRing, type RingStyles, themeRings } from "#/src/interaction-classes.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
+import { shrinks, statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
@@ -98,7 +98,7 @@ export const inlineCardLook = stylex.create({
   root: {
     "--card-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`,
     "--osechi-field-fill": "100%",
-    "--osechi-field-shadow": "none",
+    "--osechi-field-shadow": fieldGround.shadowOnGrey,
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
     backgroundColor: {
@@ -146,10 +146,12 @@ export const inlineCardLook = stylex.create({
     transform: {
       default: null,
       ":active:not(:disabled)": {
-        default: "scale(0.985)",
+        default: shrinks.to985,
         "@media (prefers-reduced-motion: reduce)": "none",
       },
     },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: `${inlineControlMotion.duration}, ${inlineControlMotion.duration}, ${inlineControlMotion.pressDuration}`,
     transitionProperty: {
       default: "background-color, border-color, transform",

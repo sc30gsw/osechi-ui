@@ -1,26 +1,13 @@
 import { action, createSignal, flush, onSettled, Show } from "solid-js";
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 import { page as screen, userEvent } from "vite-plus/test/browser";
 import type { MenuProps } from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
-import { library, logged, shown } from "#/tests/popover-pages.tsx";
-import {
-  openSolidDiagnosticsGate,
-  type SolidDiagnosticsGate,
-} from "../../../tests/support/solid-diagnostics.ts";
+import { library, logged, refusesDiagnosticsInEveryTest, shown } from "#/tests/popover-pages.tsx";
 
 const { Menu } = library;
 
-let gate: SolidDiagnosticsGate;
-
-beforeEach(() => {
-  gate = openSolidDiagnosticsGate({ exclusive: true });
-});
-
-afterEach(() => {
-  for (const node of document.querySelectorAll("[data-osechi-shared-portal-node]")) node.remove();
-  expect(gate.finishDescribed()).toEqual([]);
-});
+refusesDiagnosticsInEveryTest();
 
 const still = { duration: 0 } as const;
 
@@ -453,3 +440,22 @@ test.each([true, false])(
     expect(scrollY).toBe(before);
   },
 );
+
+test("the app hears the pointer come to and leave the target of a Menu", async () => {
+  const heard: string[] = [];
+  using _ = shown(() => (
+    <Menu>
+      <Menu.Target
+        onMouseEnter={() => heard.push("enter")}
+        onMouseLeave={() => heard.push("leave")}
+      >
+        <button type="button">File</button>
+      </Menu.Target>
+      <Menu.Dropdown />
+    </Menu>
+  ));
+  const target = document.querySelector("button");
+  target?.dispatchEvent(new MouseEvent("mouseenter"));
+  target?.dispatchEvent(new MouseEvent("mouseleave"));
+  expect(heard).toEqual(["enter", "leave"]);
+});

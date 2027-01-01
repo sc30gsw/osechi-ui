@@ -127,8 +127,8 @@ type LoaderShapeProps = {
 export function LoaderShape(props: LoaderShapeProps) {
   const drawing = useContext(LoaderDrawingContext);
   const sizedByRoot = () => {
-    const { rootClass } = drawing();
-    return rootClass !== undefined && carriesTheRootClass(props.root.class, rootClass);
+    const { unstyled, rootClass } = drawing();
+    return !unstyled && rootClass !== undefined && carriesTheRootClass(props.root.class, rootClass);
   };
   const shape = () => shapes[props.shape];
   const lookClass = (look: CompiledPart | undefined) =>

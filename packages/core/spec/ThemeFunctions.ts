@@ -117,7 +117,7 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
     }),
     functionEntry({
       id: "ThemeFunctions.mergeThemes.unusable",
-      says: "mergeThemes leaves out a scale, a font, a weight, a white, a threshold, a focus ring, a switch, a class, a component's entry and a gradient's stop that the library refuses",
+      says: "mergeThemes leaves out a scale, a font, a weight, a white, a radius, a threshold, a focus ring, a switch, a class, a component's entry and a gradient's stop that the library refuses",
       about: "export mergeThemes",
       assert: (rendered) => {
         const { mergeThemes } = libraryOf(rendered);

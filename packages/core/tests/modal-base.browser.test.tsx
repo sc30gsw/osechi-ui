@@ -1,27 +1,15 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, flush, Show } from "solid-js";
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { ModalRootProps } from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
-import { library, shown } from "#/tests/popover-pages.tsx";
-import {
-  openSolidDiagnosticsGate,
-  type SolidDiagnosticsGate,
-} from "../../../tests/support/solid-diagnostics.ts";
+import { found } from "#/tests/option-field-page.tsx";
+import { library, refusesDiagnosticsInEveryTest, shown } from "#/tests/popover-pages.tsx";
 
 const { Modal } = library;
 
-let gate: SolidDiagnosticsGate;
-
-beforeEach(() => {
-  gate = openSolidDiagnosticsGate({ exclusive: true });
-});
-
-afterEach(() => {
-  for (const node of document.querySelectorAll("[data-osechi-shared-portal-node]")) node.remove();
-  expect(gate.finishDescribed()).toEqual([]);
-});
+refusesDiagnosticsInEveryTest();
 
 function open(children: () => JSX.Element, given: Partial<ModalRootProps> = {}) {
   return shown(() => (
@@ -56,7 +44,7 @@ test("the first Modal.Title names the dialog, and the next one does once it goes
 });
 
 test("a Modal that leaves the page to scroll keeps the focus inside it", async () => {
-  using page = shown(() => (
+  using _ = shown(() => (
     <>
       <button type="button">Before</button>
       <Modal.Root opened lockScroll={false} onClose={() => undefined}>
@@ -69,7 +57,6 @@ test("a Modal that leaves the page to scroll keeps the focus inside it", async (
     </>
   ));
   await atRest();
-  expect(page.host).not.toBeNull();
   for (let presses = 0; presses < 4; presses += 1) {
     await userEvent.tab();
     expect(dialog().contains(document.activeElement)).toBe(true);
@@ -80,8 +67,9 @@ test("a Modal whose app keeps it open stays open after a press on its overlay", 
   const asked: string[] = [];
   using _ = open(() => "Body", { onClose: () => asked.push("close") });
   await atRest();
-  const overlay = document.querySelector(".osechi-Modal-overlay, .osechi-ModalRoot-overlay");
-  await userEvent.click(overlay ?? document.body, { position: { x: 2, y: 2 } });
+  await userEvent.click(found(document.querySelector("[data-slot=dialog-backdrop]")), {
+    position: { x: 2, y: 2 },
+  });
   await atRest();
   expect(asked).toEqual(["close"]);
   expect(dialog().checkVisibility()).toBe(true);
@@ -91,8 +79,8 @@ test("the overlay of a Modal with a stackId and no Modal.Stack takes the time it
   const timingOf = async (stackId?: string) => {
     using _ = open(() => "Body", { stackId });
     await atRest();
-    const before = dialog().closest("[data-osechi-shared-portal-node]") ?? document;
-    return [...before.querySelectorAll<HTMLElement>("[class*=overlay]")].map(
+    const portal = found(dialog().closest("[data-osechi-shared-portal-node]"));
+    return [...portal.querySelectorAll<HTMLElement>("[class*=overlay]")].map(
       ({ style }) => style.cssText,
     );
   };

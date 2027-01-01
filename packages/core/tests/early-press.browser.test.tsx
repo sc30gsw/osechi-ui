@@ -1,7 +1,6 @@
 import { expect, test } from "vite-plus/test";
+import { settled } from "#/tests/pin-input-pages.tsx";
 import { serverPage } from "#/tests/server-page.ts";
-
-const settled = () => new Promise((resolve) => setTimeout(resolve));
 
 test.each(["Checkbox", "Switch", "Radio"])(
   "a press on a %s before the page hydrates stays, and a read-only one takes it back",

@@ -1,7 +1,11 @@
 import { type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { expect } from "vite-plus/test";
+import { afterEach, beforeEach, expect } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import {
+  openSolidDiagnosticsGate,
+  type SolidDiagnosticsGate,
+} from "../../../tests/support/solid-diagnostics.ts";
 
 export const library = (await import("#/dist/index.js")) as typeof Library;
 
@@ -15,6 +19,17 @@ await new Promise((loaded, failed) => {
   stylesheet.addEventListener("error", () => failed(new Error(`${stylesheet.href} did not load.`)));
   document.head.append(stylesheet);
 });
+
+export function refusesDiagnosticsInEveryTest(): void {
+  let gate: SolidDiagnosticsGate;
+  beforeEach(() => {
+    gate = openSolidDiagnosticsGate({ exclusive: true });
+  });
+  afterEach(() => {
+    for (const node of document.querySelectorAll("[data-osechi-shared-portal-node]")) node.remove();
+    expect(gate.finishDescribed()).toEqual([]);
+  });
+}
 
 export type Log = { readonly said: string[]; readonly say: (what: string) => () => void };
 

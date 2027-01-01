@@ -1,25 +1,12 @@
 import type { JSX } from "@solidjs/web";
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 import type { MenuDropdownProps } from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
-import { library, shown } from "#/tests/popover-pages.tsx";
-import {
-  openSolidDiagnosticsGate,
-  type SolidDiagnosticsGate,
-} from "../../../tests/support/solid-diagnostics.ts";
+import { library, refusesDiagnosticsInEveryTest, shown } from "#/tests/popover-pages.tsx";
 
 const { Menu } = library;
 
-let gate: SolidDiagnosticsGate;
-
-beforeEach(() => {
-  gate = openSolidDiagnosticsGate({ exclusive: true });
-});
-
-afterEach(() => {
-  for (const node of document.querySelectorAll("[data-osechi-shared-portal-node]")) node.remove();
-  expect(gate.finishDescribed()).toEqual([]);
-});
+refusesDiagnosticsInEveryTest();
 
 async function menuOf(items: () => JSX.Element, dropdown: Partial<MenuDropdownProps> = {}) {
   const page = shown(() => (
@@ -65,6 +52,20 @@ test("letters typed one after another search again from the first item, whatever
   expect(menu.focused()).toBe("Save");
   menu.press("m");
   expect(menu.focused()).toBe("Sample");
+});
+
+test("a second letter searches from the first item though the first letter stepped past it", async () => {
+  using menu = await menuOf(() => (
+    <>
+      <Menu.Item>Copy</Menu.Item>
+      <Menu.Item>Copy link</Menu.Item>
+    </>
+  ));
+  menu.focus("Copy");
+  menu.press("c");
+  expect(menu.focused()).toBe("Copy link");
+  menu.press("o");
+  expect(menu.focused()).toBe("Copy");
 });
 
 test("a letter that finds an item is taken from the page, and one that finds none or comes with Control is not", async () => {
@@ -135,37 +136,4 @@ test("a key that the app's onKeyDown prevents moves nothing", async () => {
   menu.press("ArrowDown");
   menu.press("s");
   expect(document.activeElement?.getAttribute("role")).toBe("menu");
-});
-
-test("the app hears the pointer come to and leave the target of a Menu", async () => {
-  const heard: string[] = [];
-  using _ = shown(() => (
-    <Menu>
-      <Menu.Target
-        onMouseEnter={() => heard.push("enter")}
-        onMouseLeave={() => heard.push("leave")}
-      >
-        <button type="button">File</button>
-      </Menu.Target>
-      <Menu.Dropdown />
-    </Menu>
-  ));
-  const target = document.querySelector("button");
-  target?.dispatchEvent(new MouseEvent("mouseenter"));
-  target?.dispatchEvent(new MouseEvent("mouseleave"));
-  expect(heard).toEqual(["enter", "leave"]);
-});
-
-test("a second letter searches from the first item though the first letter stepped past it", async () => {
-  using menu = await menuOf(() => (
-    <>
-      <Menu.Item>Copy</Menu.Item>
-      <Menu.Item>Copy link</Menu.Item>
-    </>
-  ));
-  menu.focus("Copy");
-  menu.press("c");
-  expect(menu.focused()).toBe("Copy link");
-  menu.press("o");
-  expect(menu.focused()).toBe("Copy");
 });

@@ -304,6 +304,6 @@ test(
     expect(
       trackedFiles().filter((file) => /^formal\/.+\.tla\.ts$/.test(file) && !named.has(file)),
     ).toEqual([]);
-    expect(files).not.toContain("tests/formal-typescript-models.test.ts");
+    expect(files).not.toContain("tests/chart-views.test.ts");
   },
 );

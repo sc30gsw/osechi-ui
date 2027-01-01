@@ -256,7 +256,9 @@ function behaviourWrites(name: string, element: Element, unstyled: boolean): rea
       ...(written[part] ?? []),
       ...(alsoWritten[part] ?? []),
     ]),
-    ...(wrapped === undefined ? [] : behaviourWrites(wrapped, element, unstyled)),
+    ...[...(wrapped === undefined ? [] : [wrapped]), ...drawers].flatMap((component) =>
+      behaviourWrites(component, element, unstyled),
+    ),
   ];
 }
 
@@ -324,7 +326,11 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
   const classes = classesOf(element).filter(
     (found) =>
       (drawer === undefined ||
-        !(writesItsVariable(drawer.component, found) || stylePropClasses.has(found))) &&
+        !(
+          writesItsVariable(drawer.component, found) ||
+          stylePropClasses.has(found) ||
+          paintsItsColour(drawer.component, found)
+        )) &&
       (wrapped === undefined ||
         !(
           writesItsVariable(wrapped, found) ||

@@ -17,7 +17,7 @@ type DatesByType<Value, Missing = never> = {
 
 export type SelectedDates = DatesByType<DateStringValue>;
 
-type WriteDate = (date: NonNullable<DateValue>) => DateStringValue;
+export type WriteDate = (date: NonNullable<DateValue>) => DateStringValue;
 
 function writtenDate(date: DateValue | undefined, write: WriteDate): DateStringValue | null {
   if (date === null || date === undefined || date === "") return null;

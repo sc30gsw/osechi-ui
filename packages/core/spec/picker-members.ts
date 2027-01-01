@@ -3,7 +3,7 @@ import { computed, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, Props, Rendered } from "#/spec/format.ts";
 import { still } from "#/spec/shared.ts";
 
-type PickerName = "DatePicker" | "MonthPicker" | "YearPicker";
+type PickerName = "DatePicker" | "MonthPicker" | "QuarterPicker" | "WeekPicker" | "YearPicker";
 
 export const pickerProps = [
   "type",
@@ -42,10 +42,25 @@ export const monthsListParts = [
   "monthsListControl",
 ] as const;
 
+export const quartersListParts = [
+  "quartersList",
+  "quartersListRow",
+  "quartersListCell",
+  "quartersListControl",
+] as const;
+
 type Shown = Pick<Rendered, "root">;
 
-const markedIn = ({ root }: Shown, mark: string) =>
-  [...root.querySelectorAll(`[data-${mark}]`)].map(({ textContent }) => textContent);
+type NameOf = (control: HTMLElement) => string;
+
+const ownText: NameOf = ({ textContent }) => textContent;
+
+export const textOfTheWeek: NameOf = (control) =>
+  control.closest("tr")?.cells.item(0)?.textContent ?? "";
+
+const namesOf = ({ root }: Shown, selector: string, nameOf: NameOf) => [
+  ...new Set([...root.querySelectorAll<HTMLElement>(selector)].map(nameOf)),
+];
 
 const asked: unknown[] = [];
 const onChange = (value: unknown) => {
@@ -90,9 +105,14 @@ type FourInARow = readonly [string, string, string, string];
 
 export function pickerEntries(
   component: PickerName,
-  { names, dates }: { readonly names: FourInARow; readonly dates: FourInARow },
+  {
+    names,
+    dates,
+    nameOf = ownText,
+  }: { readonly names: FourInARow; readonly dates: FourInARow; readonly nameOf?: NameOf },
 ): readonly FunctionEntry[] {
   const node = pickerOf(component);
+  const markedIn = (shown: Shown, mark: string) => namesOf(shown, `[data-${mark}]`, nameOf);
   const presets = [
     { label: "First", value: dates[0] },
     { label: "Last", value: dates[3] },
@@ -124,12 +144,10 @@ export function pickerEntries(
       assert: (rendered) => {
         expect(markedIn(rendered, "selected"), "selected").toEqual([names[0], names[2]]);
         expect(markedIn(rendered, "in-range"), "in a range").toEqual([]);
-        expect(
-          [...rendered.root.querySelectorAll('[aria-pressed="true"]')].map(
-            ({ textContent }) => textContent,
-          ),
-          "pressed",
-        ).toEqual([names[0], names[2]]);
+        expect(namesOf(rendered, '[aria-pressed="true"]', nameOf), "pressed").toEqual([
+          names[0],
+          names[2],
+        ]);
         rendered.update({ value: [] });
         expect(markedIn(rendered, "selected"), "an empty list").toEqual([]);
       },

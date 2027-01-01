@@ -17,7 +17,7 @@ export type OsechiSurfaces = {
   panel2?: string | null;
   /** What holds a raised part, as the list of a `pills` or `contained` `Tabs`, a `filled` `Fieldset`, and the stripes of `Table` and `DataGrid`. */
   sunken?: string | null;
-  /** `Code` and `Pill`. */
+  /** `Code`, `Pill`, and the code in a `Typography`. */
   muted?: string | null;
   /** The fields, `Checkbox`, `Radio` and `Dropzone`. A `filled` field stays grey. Without it a field has the colour of the `panel`, or grey in a `Fieldset`, a `Checkbox.Card` or a `Radio.Card`, and a `Radio` has the colour of the `page`. */
   input?: string | null;

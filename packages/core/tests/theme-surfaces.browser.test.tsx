@@ -34,6 +34,7 @@ const {
   RingProgress,
   Switch,
   TextInput,
+  Typography,
 } = library;
 
 type Scheme = "light" | "dark";
@@ -48,6 +49,10 @@ function Parts(props: { scheme: Scheme }) {
       <Box data-part="sunken" bg="surface-sunken" />
       <Box data-part="muted" bg="surface-muted" />
       <Code data-part="code">rice</Code>
+      <Typography>
+        <code data-part="written code">rice</code>
+        <pre data-part="written block">rice</pre>
+      </Typography>
       <Pill data-part="pill">Rice</Pill>
       <Box data-part="input" bg="surface-input" />
       <TextInput data-part="field" aria-label="Dish" />
@@ -143,7 +148,7 @@ const readers = {
   panel: ["paper", "panel", "input", "field", "checkbox"],
   panel2: ["panel-2"],
   sunken: ["sunken"],
-  muted: ["muted", "code", "pill"],
+  muted: ["muted", "code", "written code", "written block", "pill"],
   input: ["input", "field", "checkbox", "radio"],
 } as const;
 

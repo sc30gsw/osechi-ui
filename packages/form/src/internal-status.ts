@@ -1,4 +1,5 @@
-import { getPath, isAtOrUnder, isNestedUnder } from "#/src/internal-paths.ts";
+import { isAtOrUnder, isNestedUnder } from "#/src/internal-path-text.ts";
+import { getPath } from "#/src/internal-paths.ts";
 import { isDeepEqual } from "#/src/internal-values.ts";
 import { type FormError, type FormErrors, type FormStatus, type RuleResult } from "#/src/types.ts";
 

@@ -1,4 +1,4 @@
-import { isAtOrUnder } from "#/src/internal-paths.ts";
+import { isAtOrUnder } from "#/src/internal-path-text.ts";
 
 type Listener = (value: unknown) => void;
 

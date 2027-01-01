@@ -61,17 +61,23 @@ test("one ref on a Pagination.Root and on its pages is called once for each, wit
   expect(given.map(({ tagName }) => tagName).sort()).toEqual(["DIV", "NAV"]);
 });
 
-test("one ref on a Menubar, on its target and on its menu is called once for each, with its own element", () => {
-  const { Menubar } = library;
-  const { given } = refCalls((ref) => (
-    <Menubar ref={ref}>
-      <Menubar.Menu keepMounted withinPortal={false}>
-        <Menubar.Target ref={ref}>File</Menubar.Target>
-        <Menubar.Dropdown ref={ref} />
-      </Menubar.Menu>
-    </Menubar>
-  ));
-  expect(given.map(({ role }) => String(role)).sort()).toEqual(["menu", "menubar", "menuitem"]);
+test("one ref on an AppShell and on the sections a user can resize is called once for each, with its own element", () => {
+  const { AppShell, createAppShellResize } = library;
+  const { given } = refCalls((ref) => {
+    const resize = createAppShellResize({ navbar: { min: 100 }, header: { min: 40 } });
+    return (
+      <AppShell
+        ref={ref}
+        header={{ height: 60 }}
+        navbar={{ width: 200, breakpoint: "sm" }}
+        resize={resize}
+      >
+        <AppShell.Header ref={ref} />
+        <AppShell.Navbar ref={ref} />
+      </AppShell>
+    );
+  });
+  expect(given.map(({ tagName }) => tagName).sort()).toEqual(["DIV", "HEADER", "NAV"]);
 });
 
 test("each of two refs on a Tilt and on the OverflowList in it is called once for each element", () => {

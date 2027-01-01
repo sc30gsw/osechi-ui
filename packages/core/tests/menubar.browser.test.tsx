@@ -155,6 +155,20 @@ test("in an open menu the arrow keys to the side open the next menu at its first
   await focuses("View");
 });
 
+test("one ref on a Menubar, on its target and on its menu is called once for each, with its own element", () => {
+  const given: Element[] = [];
+  const ref = (element: Element) => given.push(element);
+  using _ = shown(() => (
+    <Menubar ref={ref}>
+      <Menubar.Menu keepMounted withinPortal={false}>
+        <Menubar.Target ref={ref}>File</Menubar.Target>
+        <Menubar.Dropdown ref={ref} />
+      </Menubar.Menu>
+    </Menubar>
+  ));
+  expect(given.map(({ role }) => String(role)).sort()).toEqual(["menu", "menubar", "menuitem"]);
+});
+
 test("a press held near the edge of a wide target opens its menu", async () => {
   using _ = bar();
   target("File").style.minWidth = "300px";

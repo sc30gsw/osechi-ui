@@ -43,46 +43,50 @@ type AskedDates = {
 const lengthOfADate = "2026-04-12".length;
 const dateOrItsStart = /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/;
 
-const datesIn = ({ value }: SelectedDates): DateStringValue[] =>
-  [value].flat().filter((date) => date !== null);
+const datesIn = (dates: SelectedDates): DateStringValue[] =>
+  [dates.value].flat().filter((date) => date !== null);
 
 const isSameList = (one: readonly string[], other: readonly string[]) =>
   one.length === other.length && one.every((date, index) => date === other[index]);
 
-function createRules({ settings, period, firstDayOfWeek, held }: AskedDates) {
+function createRules(asked: AskedDates) {
   const controlsOf = {
-    month: () => settings.getMonthControlProps,
-    quarter: () => settings.getQuarterControlProps,
-    year: () => settings.getYearControlProps,
+    month: () => asked.settings.getMonthControlProps,
+    quarter: () => asked.settings.getQuarterControlProps,
+    year: () => asked.settings.getYearControlProps,
   } as const;
   const isOff = (date: DateStringValue) => {
     const bounds = {
-      minDate: toDateString(settings.minDate),
-      maxDate: toDateString(settings.maxDate),
+      minDate: toDateString(asked.settings.minDate),
+      maxDate: toDateString(asked.settings.maxDate),
     };
     const isDayOff = (day: DateStringValue) =>
-      isDayDisabled(day, { ...bounds, excludeDate: settings.excludeDate });
-    if (period === "day") {
-      const day = givenDay(date, isDayOff(date), settings.getDayProps);
+      isDayDisabled(day, { ...bounds, excludeDate: asked.settings.excludeDate });
+    if (asked.period === "day") {
+      const day = givenDay(date, isDayOff(date), asked.settings.getDayProps);
       return Boolean(day.disabled || day.hidden);
     }
-    if (period === "week") {
+    if (asked.period === "week") {
       return (
-        Boolean(settings.getWeekControlProps?.(date)?.disabled) ||
-        weekFrom(date, firstDayOfWeek()).every(isDayOff)
+        Boolean(asked.settings.getWeekControlProps?.(date)?.disabled) ||
+        weekFrom(date, asked.firstDayOfWeek()).every(isDayOff)
       );
     }
-    return Boolean(givenListControl(date, period, bounds, controlsOf[period]()).disabled);
+    return Boolean(
+      givenListControl(date, asked.period, bounds, controlsOf[asked.period]()).disabled,
+    );
   };
   const startOf = (date: DateStringValue) =>
-    period === "week" ? startOfWeek(date, firstDayOfWeek()) : periodStart(date, period);
+    asked.period === "week"
+      ? startOfWeek(date, asked.firstDayOfWeek())
+      : periodStart(date, asked.period);
   const read = (text: string): DateStringValue | null => {
-    const isPicked = period === "day" || period === "week";
+    const isPicked = asked.period === "day" || asked.period === "week";
     if (!dateOrItsStart.test(text) || (isPicked && text.length < lengthOfADate)) return null;
     const date = `${text}-01-01`.slice(0, lengthOfADate);
     if (toDateString(date) !== date) return null;
     const start = startOf(date);
-    const keptDates = datesIn(latest(held));
+    const keptDates = datesIn(latest(asked.held));
     if (keptDates.includes(date)) return date;
     return keptDates.find((kept) => startOf(kept) === start) ?? start;
   };
@@ -110,23 +114,25 @@ function asSelected(
 
 export function agentOfDates(component: DatesFieldHooks["component"], asked: AskedDates) {
   const { isOff, read } = createRules(asked);
-  const { settings } = asked;
   const shown = (dates: SelectedDates) =>
     dates.type === "default" ? (dates.value ?? "") : datesIn(dates);
   const readAll = (texts: readonly string[]): SelectedDates | null => {
     const dates = texts.map(read);
     if (!dates.every((date) => date !== null)) return null;
-    return asSelected(settings.type, dates, settings.allowSingleDateInRange);
+    return asSelected(asked.settings.type, dates, asked.settings.allowSingleDateInRange);
   };
   const held = () => datesIn(latest(asked.held));
   const canEmpty = () => {
     if (asked.hasClearButton?.()) return true;
-    if (settings.type === "range") return !settings.allowSingleDateInRange;
-    return !held().some(isOff) && (settings.type === "multiple" || Boolean(settings.allowDeselect));
+    if (asked.settings.type === "range") return !asked.settings.allowSingleDateInRange;
+    return (
+      !held().some(isOff) &&
+      (asked.settings.type === "multiple" || Boolean(asked.settings.allowDeselect))
+    );
   };
   const canPick = (dates: readonly DateStringValue[]) => {
     if (dates.length === 0) return canEmpty();
-    if (settings.type !== "multiple") return !dates.some(isOff);
+    if (asked.settings.type !== "multiple") return !dates.some(isOff);
     const before = held();
     return (
       dates.every((date) => before.includes(date) || !isOff(date)) &&

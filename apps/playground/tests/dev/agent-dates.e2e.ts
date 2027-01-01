@@ -72,17 +72,17 @@ describe("an agent on the development playground", () => {
     const label = pickerInputNames.stay;
     const input = section.getByRole("button", { name: new RegExp(`^${label}( |$)`) });
     const told = section.getByRole("status", { name: toldName, exact: true });
-    const ends = ["2026-03-14", "2026-03-20"] as const;
+    const ends = ["2026-03-15", "2026-03-20"] as const;
 
     const filled = { image: "agent-fills-range", parts: [input, told] };
     await caption(browser, component, "前：エージェントに頼む前。期間は空。", filled);
     expect(await asks(page, label, ends)).toEqual({ ok: true, value: [...ends] });
-    expect(await input.textContent()).toContain("2026/03/14 to 2026/03/20");
+    expect(await input.textContent()).toContain("2026/03/15 to 2026/03/20");
     await settled(page);
     await caption(browser, component, "後：始まりと終わりを頼むと、期間が入る。", filled);
 
     const half = { image: "agent-half-range", parts: [input, told] };
-    await caption(browser, component, "前：14 日から 20 日まで入っている。", half);
+    await caption(browser, component, "前：15 日から 20 日まで入っている。", half);
     expect(await asks(page, label, [ends[0]])).toEqual({ ok: false, value: [...ends] });
     await caption(browser, component, "後：片方だけを頼むと変わらず、失敗と伝わる。", half);
   });

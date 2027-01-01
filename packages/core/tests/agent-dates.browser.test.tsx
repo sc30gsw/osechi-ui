@@ -115,16 +115,14 @@ test("the calendar that an input opens does not tell of itself again", async () 
   expect(probe.value()).toBe("2026-04-12");
 });
 
-const periods = {
-  WeekPicker: [WeekPicker, WeekPickerInput, "2026-04-15", "2026-04-13"],
-  MonthPicker: [MonthPicker, MonthPickerInput, "2026-04", "2026-04-01"],
-  QuarterPicker: [QuarterPicker, QuarterPickerInput, "2026-05-20", "2026-04-01"],
-  YearPicker: [YearPicker, YearPickerInput, "2026", "2026-01-01"],
-} as const;
-
-test.each(Object.entries(periods))(
-  "an agent picks with a %s and its input by a date of the period",
-  async (_, [Picker, Input, asked, held]) => {
+test.each([
+  ["week", WeekPicker, WeekPickerInput, "2026-04-15", "2026-04-13"],
+  ["month", MonthPicker, MonthPickerInput, "2026-04", "2026-04-01"],
+  ["quarter", QuarterPicker, QuarterPickerInput, "2026-05-20", "2026-04-01"],
+  ["year", YearPicker, YearPickerInput, "2026", "2026-01-01"],
+] as const)(
+  "an agent picks a %s in a calendar and in an input by a date of it",
+  async (_, Picker, Input, asked, held) => {
     const alone = await mount(() => <Picker role="group" aria-label="Plan" />);
     expect(await alone.fill("Plan", asked)).toBe(true);
     expect(alone.value()).toBe(held);

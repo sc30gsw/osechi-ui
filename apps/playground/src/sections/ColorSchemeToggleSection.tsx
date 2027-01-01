@@ -21,7 +21,7 @@ export function ColorSchemeToggleSection() {
         lightIcon={has("Own icons") ? "☀" : undefined}
         darkIcon={has("Own icons") ? "☾" : undefined}
         variant={
-          has("From indigo to cyan") ? "gradient" : has("Grey surface") ? "default" : undefined
+          has("From indigo to cyan") ? "gradient" : has("Plain surface") ? "default" : undefined
         }
         gradient={{ from: "indigo", to: "cyan", deg: 90 }}
         autoContrast={has("From indigo to cyan")}

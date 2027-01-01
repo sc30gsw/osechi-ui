@@ -5,7 +5,7 @@ A `ColorSchemeToggle` turns the dark scheme of the playground on and off, and th
 ## Sub-features
 
 - `color-scheme-toggle-press`: a press draws the other scheme in a growing circle, turns `aria-pressed`, and stores the scheme under the playground's key. A press while the circle grows counts too.
-- `color-scheme-toggle-settings`: each switch, `Change at once`, `Grow slowly`, `Own icons`, `Grey surface`, `Large, square and red`, `From indigo to cyan`, `Show a loader` and `Turn the button off`, changes one prop of the button, or the few that its name lists.
+- `color-scheme-toggle-settings`: each switch, `Change at once`, `Grow slowly`, `Own icons`, `Plain surface`, `Large, square and red`, `From indigo to cyan`, `Show a loader` and `Turn the button off`, changes one prop of the button, or the few that its name lists.
 
 ## How to get to it (user POV)
 

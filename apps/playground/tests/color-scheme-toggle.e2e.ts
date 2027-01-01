@@ -112,7 +112,7 @@ describe("the button that turns the dark scheme on and off", () => {
     const shownIcon = () => button.innerText();
     const atOnce = { image: "at-once", parts: [button] };
     const icons = { image: "own-icons", parts: [button] };
-    const surface = { image: "grey-surface", parts: [button] };
+    const surface = { image: "plain-surface", parts: [button] };
     const off = { image: "turned-off", parts: [button] };
 
     await flip("Change at once");
@@ -143,10 +143,10 @@ describe("the button that turns the dark scheme on and off", () => {
 
     const plain = await styleOf(button, "background-color");
     await caption(browser, component, "variant を変える前：青い面。", surface);
-    await flip("Grey surface");
+    await flip("Plain surface");
     await expect.poll(() => styleOf(button, "background-color")).not.toBe(plain);
-    await caption(browser, component, "variant が default：灰色の面。", surface);
-    await flip("Grey surface");
+    await caption(browser, component, "variant が default：白い面。", surface);
+    await flip("Plain surface");
 
     const looks = { image: "looks", parts: [button] };
     const width = async () => (await button.boundingBox())?.width ?? 0;

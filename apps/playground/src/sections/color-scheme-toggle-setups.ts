@@ -3,7 +3,7 @@ export const colorSchemeToggleToggles = [
   "Change at once",
   "Grow slowly",
   "Own icons",
-  "Grey surface",
+  "Plain surface",
   "Large, square and red",
   "From indigo to cyan",
   "Show a loader",

@@ -408,3 +408,15 @@ test("after a search that was given up, ArrowDown marks the chosen country again
   expect(button.textContent).toBe("US");
   expect(onCountryChange).not.toHaveBeenCalled();
 });
+
+test("a letter on the closed country button goes to the next country after the chosen one", async () => {
+  const { button } = mounted(() => (
+    <PhoneInput label="Phone" defaultCountry="us" onlyCountries={["ua", "us", "uy"]} />
+  ));
+  button.focus();
+  await userEvent.keyboard("u");
+  await vi.waitFor(() => expect(document.activeElement).toHaveAttribute("placeholder"));
+  await atRest();
+  const marked = document.activeElement?.getAttribute("aria-activedescendant") ?? "";
+  expect(document.getElementById(marked)?.textContent).toBe("Uruguay+598");
+});

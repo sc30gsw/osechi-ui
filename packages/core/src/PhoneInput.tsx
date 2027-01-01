@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, flush } from "solid-js";
+import { children } from "solid-js";
 import { agentField } from "#/src/agent-fields.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ComboboxProps } from "#/src/combobox.tsx";
@@ -28,6 +28,7 @@ import type { PhoneInputCountryData } from "#/src/phone-countries.ts";
 import { PhoneCountryButton, WithCountries } from "#/src/phone-country.tsx";
 import type { PhoneInputChangeDetails } from "#/src/phone-value.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
+import { landUserPress } from "#/src/shown-value.ts";
 import { stableClass, stableClassesLike } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -263,7 +264,7 @@ export function PhoneInput(rawProps: PhoneInputProps) {
     onDropdownOpen: () => {
       if (props.searchable) store.focusSearchInput();
       props.onDropdownOpen?.();
-      flush();
+      landUserPress();
     },
     onDropdownClose: (eventSource) => {
       if (eventSource === "keyboard") store.focusTarget();

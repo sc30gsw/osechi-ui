@@ -23,5 +23,5 @@ Preconditions:
 
 ## Gotchas
 
-- Every shape is always in the page, and its opacity says whether it shows. Read the opacity.
+- Every shape is always in the page, and its `stroke-opacity` says whether it shows, or its `fill-opacity` for the disc. Read those, not `opacity`.
 - The arc of a mark that does not run keeps its animation paused, so that it fades at the angle it had. `getAnimations` still lists it.

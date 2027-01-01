@@ -118,6 +118,10 @@ const own = stylex.create({
       default: "0px",
       [finger.media]: `max(0px, calc((${targetSize.finger} - var(--radio-line-height)) / 2))`,
     },
+    "--radio-label-reach": {
+      default: "var(--radio-label-room)",
+      [holdsADisabledInput]: "0px",
+    },
     "--radio-target-height": {
       default: targetSize.minimum,
       [hasALabel]: { default: null, [finger.media]: targetSize.finger },
@@ -227,11 +231,11 @@ const own = stylex.create({
   },
   label: {
     cursor: "var(--radio-cursor)",
-    marginBlock: { default: "calc(var(--radio-label-room) * -1)", "[data-disabled]": 0 },
+    marginBlock: "calc(var(--radio-label-reach) * -1)",
     marginInlineEnd: "calc(var(--radio-gap-end) * -1)",
     marginInlineStart: "calc(var(--radio-gap-start) * -1)",
     opacity: "var(--radio-opacity)",
-    paddingBlock: { default: "var(--radio-label-room)", "[data-disabled]": 0 },
+    paddingBlock: "var(--radio-label-reach)",
     paddingInlineEnd: "var(--radio-gap-end)",
     paddingInlineStart: "var(--radio-gap-start)",
   },

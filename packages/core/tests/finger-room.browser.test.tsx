@@ -92,14 +92,17 @@ test.for(rows)(
 test.for(rows)(
   "on a touch screen a disabled %s leaves the whole of a link in its description to a finger",
   async ([, Row]) => {
-    const linkAreaWhen = async (disabled: boolean) =>
-      commands.pressAreaOnATouchScreen(
-        await pageWith(() => (
-          <Row disabled={disabled} label="Tea" description={<a href="#terms">terms</a>} />
-        )),
-        "a",
-      );
+    const described = (disabled: boolean) => (
+      <Row disabled={disabled} label="Tea" description={<a href="#terms">terms</a>} />
+    );
+    const linkArea = async (view: () => JSX.Element) =>
+      commands.pressAreaOnATouchScreen(await pageWith(view), "a");
+    const whole = await linkArea(() => described(false));
 
-    expect(await linkAreaWhen(true)).toEqual(await linkAreaWhen(false));
+    expect(await linkArea(() => described(true)), "by its own prop").toEqual(whole);
+    expect(
+      await linkArea(() => <fieldset disabled>{described(false)}</fieldset>),
+      "by a fieldset",
+    ).toEqual(whole);
   },
 );

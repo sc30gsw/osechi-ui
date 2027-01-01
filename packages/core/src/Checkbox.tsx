@@ -120,6 +120,10 @@ const own = stylex.create({
       default: "0px",
       [finger.media]: `max(0px, calc((${targetSize.finger} - var(--checkbox-line-height)) / 2))`,
     },
+    "--checkbox-label-reach": {
+      default: "var(--checkbox-label-room)",
+      [holdsADisabledInput]: "0px",
+    },
     "--checkbox-target-height": {
       default: targetSize.minimum,
       [hasALabel]: { default: null, [finger.media]: targetSize.finger },
@@ -288,11 +292,11 @@ const own = stylex.create({
   },
   label: {
     cursor: "var(--checkbox-cursor)",
-    marginBlock: { default: "calc(var(--checkbox-label-room) * -1)", "[data-disabled]": 0 },
+    marginBlock: "calc(var(--checkbox-label-reach) * -1)",
     marginInlineEnd: "calc(var(--checkbox-gap-end) * -1)",
     marginInlineStart: "calc(var(--checkbox-gap-start) * -1)",
     opacity: "var(--checkbox-opacity)",
-    paddingBlock: { default: "var(--checkbox-label-room)", "[data-disabled]": 0 },
+    paddingBlock: "var(--checkbox-label-reach)",
     paddingInlineEnd: "var(--checkbox-gap-end)",
     paddingInlineStart: "var(--checkbox-gap-start)",
   },

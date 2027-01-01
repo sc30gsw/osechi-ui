@@ -130,6 +130,7 @@ const styles = stylex.create({
   remove: {
     display: { default: null, ":is(:disabled, [data-disabled])": "none" },
     "::after": {
+      insetBlock: `calc((${targetSize.minimum} - var(--cb-size)) / -2)`,
       insetInlineStart: `calc(-1 * ${overhangOnTheText})`,
       insetInlineEnd: `calc(${overhangOnTheText} - ${targetOverhang})`,
     },

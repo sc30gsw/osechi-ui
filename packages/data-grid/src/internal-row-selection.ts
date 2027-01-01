@@ -14,7 +14,7 @@ export function createHeldRowSelection<Data extends RowData>(
 }
 
 export function selectedCountOf<Data extends RowData>(table: DataGridTable<Data>): number {
-  return Object.keys(table.atoms.rowSelection.get()).length;
+  return Object.values(table.atoms.rowSelection.get()).filter(Boolean).length;
 }
 
 function anchorOf<Data extends RowData>(row: DataGridRow<Data>): string | null {

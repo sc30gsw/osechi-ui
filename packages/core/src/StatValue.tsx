@@ -23,13 +23,12 @@ const affix = {
 const styles = stylex.create({
   root: {
     alignItems: "baseline",
-    columnGap: "0.2em",
     color: tokens["--osechi-color-text"],
     display: "inline-flex",
-    flexWrap: "wrap",
     fontSize: "var(--stat-value-fz)",
     fontVariantNumeric: "tabular-nums",
     fontWeight: tokens["--osechi-font-weight-bold"],
+    gap: "0.2em",
     lineHeight: 1.15,
     maxWidth: "100%",
   },

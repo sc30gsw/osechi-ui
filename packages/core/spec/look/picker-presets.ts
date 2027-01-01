@@ -6,7 +6,7 @@ const list = { part: "presetsList" } as const;
 const button = { part: "presetButton" } as const;
 
 export function pickerPresetsLook(
-  component: "DatePicker" | "MonthPicker" | "YearPicker",
+  component: "DatePicker" | "MonthPicker" | "QuarterPicker" | "WeekPicker" | "YearPicker",
 ): LookSpec {
   const picker = fixture(component, {
     defaultDate: "2022-04-11",

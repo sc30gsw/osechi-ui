@@ -22,12 +22,8 @@ import type { OsechiTheme } from "#/src/create-theme.ts";
 import { shadeCountsOf } from "#/src/theme-palettes.ts";
 import type { CssColorFunction, CssColorKeyword, HexDigit } from "#/src/css-colors.ts";
 import { shown, warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
-import {
-  createResolved,
-  nothingResolved,
-  type Resolved,
-  type Resolver,
-} from "#/src/style-props.ts";
+import { createResolved, nothingResolved } from "#/src/headless-look.ts";
+import type { Resolved, Resolver } from "#/src/style-props.ts";
 
 type ShadeOf = {
   [Name in Palette]: Name extends LibraryPalette

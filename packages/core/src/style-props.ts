@@ -38,7 +38,7 @@ import { type VariableRow, type Variables } from "#/src/variables.ts";
 import { isTextColour, parseColor, textColours } from "#/src/color-table.ts";
 import { getThemeColor } from "#/src/color-functions.ts";
 import type { Style } from "#/src/styles-api.ts";
-import { isHeadlessLook } from "#/src/headless-look.ts";
+import { createResolved, isHeadlessLook } from "#/src/headless-look.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { ownValueOf } from "#/src/own-value.ts";
 import { covers, overlaps } from "#/src/property-overlap.ts";
@@ -141,18 +141,6 @@ export type Resolved = {
   readonly properties: Readonly<Record<`--${string}`, string>>;
   readonly mod: BoxMod;
 };
-
-export const nothingResolved: Resolved = { classes: [], properties: {}, mod: {} };
-
-const withoutLook = <Found extends Resolved>(found: Found): Found => ({
-  ...found,
-  classes: nothingResolved.classes,
-  properties: nothingResolved.properties,
-});
-
-export function createResolved<Found extends Resolved>(resolve: () => Found): () => Found {
-  return createMemo(isHeadlessLook() ? () => withoutLook(resolve()) : resolve);
-}
 
 type Written = Omit<Resolved, "properties"> & { readonly properties: JSX.CSSProperties };
 

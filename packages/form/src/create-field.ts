@@ -1,10 +1,10 @@
 import { getOwner, onCleanup } from "solid-js";
 import { createFieldWrites } from "#/src/internal-form-field.ts";
 import { boundInput, plainOf } from "#/src/internal-input.ts";
-import { createRuns } from "#/src/internal-runs.ts";
+import { createRuns, timingReset } from "#/src/internal-runs.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import { isError } from "#/src/internal-status.ts";
-import { idleTiming, type Timing, timingAfter } from "#/src/internal-timing.ts";
+import { idleTiming, type Timing } from "#/src/internal-timing.ts";
 import { messageOf, runRule } from "#/src/internal-validate.ts";
 import {
   type CreateFieldInput,
@@ -90,7 +90,7 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
     forget();
     staged.write({
       ...patch,
-      timing: timingAfter(state().timing, { kind: "reset" }).timing,
+      timing: timingReset(state().timing),
     });
   };
 

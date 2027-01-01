@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, onSettled } from "solid-js";
 
-const oneLine = "calc(var(--data-grid-toolbar-control-height) + 1rem)";
+const oneLine = "var(--data-grid-dock-height)";
 
 export function DockRoom(): JSX.Element {
   const [height, setHeight] = createSignal(oneLine);
@@ -21,9 +21,7 @@ export function DockRoom(): JSX.Element {
       ref={(element) => {
         room = element;
       }}
-      style={{
-        height: `calc(${height()} + 0.5rem + max(0.5rem, env(safe-area-inset-bottom, 0px)))`,
-      }}
+      style={{ height: `calc(${height()} + var(--data-grid-dock-gap))` }}
     />
   );
 }

@@ -37,7 +37,14 @@ export const dataGridFixtures = {
     ],
     drawnBy: { selectionControl: { component: "Checkbox", part: "input" } },
     elementProps: { children: true, emptyState: true },
-    props: { data: [], columns, emptyState: "Nobody", tableLayout: "auto", withScrollArea: false },
+    props: {
+      data: [],
+      columns,
+      children: "Content",
+      emptyState: "Nobody",
+      tableLayout: "auto",
+      withScrollArea: false,
+    },
   },
   DataGridClearSelection: {
     ...aMember,

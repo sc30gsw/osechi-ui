@@ -99,6 +99,7 @@ export function DataGridSelectionBar(rawProps: DataGridSelectionBarProps) {
   const floating = () => (props.floating ? props.floatingPosition : undefined);
   const { root, part } = createParts("DataGridSelectionBar", styles, props, {
     keep: ["children", "closeButtonProps", "floating", "floatingPosition", "withCloseButton"],
+    drawnByComponents: ["selectionBarClose"],
     mod: () => ({ floating: floating() }),
     carried: grid.carried({
       root: "selectionBar",

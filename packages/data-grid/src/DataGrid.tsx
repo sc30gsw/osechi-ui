@@ -188,6 +188,8 @@ const styles = stylex.create({
       '[data-size="lg"]': "2.75rem",
       '[data-size="xl"]': "3.25rem",
     },
+    "--data-grid-dock-gap": "calc(0.5rem + max(0.5rem, env(safe-area-inset-bottom, 0px)))",
+    "--data-grid-dock-height": "calc(var(--data-grid-toolbar-control-height) + 1rem)",
     "--data-grid-row-number-width": {
       default: "2.25rem",
       '[data-size="xs"]': "2rem",

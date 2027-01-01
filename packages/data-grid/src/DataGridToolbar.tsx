@@ -3,6 +3,7 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
+  rendersSomething,
   stableClass,
   withDefaults,
   withProps,
@@ -48,15 +49,11 @@ export function DataGridToolbar(rawProps: DataGridToolbarProps) {
     carried: grid.carried({ root: "toolbar" }),
   });
   const given = createMemo(() => props.children);
-  const isEmpty = () => {
-    const held = given();
-    return held === undefined || held === null;
-  };
   return (
     <InSlot slot={{ holds: "toolbar" }}>
       <div {...root}>
         <Show
-          when={!isEmpty()}
+          when={rendersSomething(given())}
           fallback={
             <Show when={grid.searches}>
               <DataGridGlobalFilter />

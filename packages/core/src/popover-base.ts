@@ -20,7 +20,7 @@ import {
   createOpenSinceMount,
   enterFromWhereItIs,
   layerTransitionWith,
-  whenSettled,
+  createSettled,
 } from "#/src/create-layer-motion.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
 import { createDirection } from "#/src/direction.tsx";
@@ -375,7 +375,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     ownedWrite: true,
   });
 
-  const ended = whenSettled(shown, (open) => {
+  const ended = createSettled(shown, (open) => {
     const isAwaited = awaitsTheEndOf === open;
     awaitsTheEndOf = undefined;
     if (isAwaited) callEach(transitionEnds(open));

@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, untrack } from "solid-js";
+import { createEffect, createMemo, onCleanup, untrack } from "solid-js";
 import { isGiven } from "#/src/is-given.ts";
 import { layerMotion } from "#/src/layer-motion.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -32,14 +32,19 @@ export function layerTransitionWith<Defaults extends object, Given extends objec
   return { ...defaults, ...exitsWithDuration, ...named } as LayerTransitionOf<Defaults, Given>;
 }
 
-export function whenSettled(
+export function createSettled(
   shown: () => boolean,
   settled: (shown: boolean) => void,
 ): (shown: boolean) => void {
-  return (nowShown) =>
+  let isRemoved = false;
+  onCleanup(() => {
+    isRemoved = true;
+  });
+  const tell = (nowShown: boolean) =>
     untrack(() => {
-      if (nowShown === shown()) settled(nowShown);
+      if (!isRemoved && nowShown === shown()) settled(nowShown);
     });
+  return (nowShown) => (nowShown ? tell(true) : queueMicrotask(() => tell(false)));
 }
 
 export function createLayerTiming(

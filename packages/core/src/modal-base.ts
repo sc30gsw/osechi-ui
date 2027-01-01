@@ -18,7 +18,7 @@ import {
   createLayerMotion,
   createOpenSinceMount,
   layerTransitionWith,
-  whenSettled,
+  createSettled,
 } from "#/src/create-layer-motion.ts";
 import type { ModalPartTransitionProps, ModalTransitionProps } from "#/src/modal-motion.ts";
 import { addOpenModal, escapeOpenModals } from "#/src/modal-escape.ts";
@@ -297,22 +297,23 @@ export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBa
   const openSinceMount = createOpenSinceMount(opened);
   const contentTransitionWith = (part?: ModalPartTransitionProps) =>
     layerTransitionWith(look.content(), props.transitionProps, part);
+  const settled = createSettled(
+    () => props.opened,
+    (open) => {
+      if (open) {
+        props.onEnterTransitionEnd?.();
+        props.transitionProps?.onEntered?.();
+        return;
+      }
+      props.onExitTransitionEnd?.();
+      props.transitionProps?.onExited?.();
+    },
+  );
   const behaviour = createBehaviour(dialog, () => ({
     open: opened(),
     modal: modal(),
     closeOnOutsidePress: props.closeOnClickOutside,
-    onOpenChangeComplete: whenSettled(
-      () => props.opened,
-      (open) => {
-        if (open) {
-          props.onEnterTransitionEnd?.();
-          props.transitionProps?.onEntered?.();
-          return;
-        }
-        props.onExitTransitionEnd?.();
-        props.transitionProps?.onExited?.();
-      },
-    ),
+    onOpenChangeComplete: settled,
     onOpenChange: (open, details) => {
       if (open) return;
       details.cancel();

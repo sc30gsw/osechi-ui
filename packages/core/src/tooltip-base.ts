@@ -12,7 +12,7 @@ import {
 } from "solid-js";
 import { callEach } from "#/src/call-each.ts";
 import { createFloating, type Floating } from "#/src/create-floating.ts";
-import { enterFromWhereItIs, whenSettled } from "#/src/create-layer-motion.ts";
+import { enterFromWhereItIs, createSettled } from "#/src/create-layer-motion.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
 import { createDirection } from "#/src/direction.tsx";
 import {
@@ -353,7 +353,7 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
   describeWhile(shown, floating.target, panelId);
 
   const reopening = enterFromWhereItIs(shown, floating.dropdown);
-  const settled = whenSettled(shown, (open) => {
+  const settled = createSettled(shown, (open) => {
     const ended = open ? props.transitionProps?.onEntered : props.transitionProps?.onExited;
     callEach([open ? undefined : () => setLingers(false), ended]);
   });
@@ -363,7 +363,7 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
     type: "description" as const,
     onOpenChangeComplete: (open) => {
       if (!open) reopening.hasLeft();
-      if (!disposed) settled(open);
+      settled(open);
     },
     onOpenChange: (open, details) => {
       details.cancel();

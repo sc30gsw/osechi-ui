@@ -22,12 +22,18 @@ import { stableClass } from "#/src/stable-class.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { textId } from "#/src/text-id.ts";
 
+const cutAway = "[data-cut]:not(:focus-within)";
+
 const styles = stylex.create({
   root: { position: "relative" },
   content: {
     display: "flex",
     flexDirection: "column",
     flexShrink: 0,
+    maskImage: {
+      default: null,
+      [cutAway]: "linear-gradient(#000 calc(100% - min(1.5rem, 25%)), transparent)",
+    },
     overflow: "hidden",
     transitionDuration: "var(--spoiler-transition-duration, 200ms)",
     transitionProperty: {
@@ -91,7 +97,8 @@ export function Spoiler(rawProps: SpoilerProps) {
   });
   const [contentRef, height] = createContentHeight();
   const label = children(() => (expanded() ? props.hideLabel : props.showLabel));
-  const hasControl = () => height() > props.maxHeight && rendersSomething(label());
+  const isTaller = () => height() > props.maxHeight;
+  const hasControl = () => isTaller() && rendersSomething(label());
   const shownHeight = () => {
     if (!expanded()) return `${props.maxHeight}px`;
     return height() === 0 ? undefined : `${height()}px`;
@@ -127,6 +134,7 @@ export function Spoiler(rawProps: SpoilerProps) {
       },
       mod: () => ({ "has-spoiler": hasControl() }),
       attributesOf: {
+        content: () => ({ "data-cut": !expanded() && isTaller() ? "" : undefined }),
         control: () => ({
           "aria-controls": contentId(),
           "aria-label": expanded() ? props.hideAriaLabel : props.showAriaLabel,
@@ -152,6 +160,10 @@ export function Spoiler(rawProps: SpoilerProps) {
         <div
           {...part("content", () => ({ style: { "max-height": shownHeight() } }))}
           id={contentId()}
+          onFocusOut={({ currentTarget, relatedTarget }) => {
+            if (!(relatedTarget instanceof Node && currentTarget.contains(relatedTarget)))
+              currentTarget.scrollTop = 0;
+          }}
         >
           <div ref={contentRef}>{props.children}</div>
         </div>

@@ -354,6 +354,51 @@ export const spoilerSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Spoiler.content.fade",
+      says: "the cut edge of collapsed content fades, and content that fits or is expanded has no fade",
+      about: "part content",
+      fixture: tall(),
+      assert: ({ root, update }) => {
+        const fade = () => computed(contentOf(root), "mask-image");
+        expect(fade(), "collapsed").toContain("linear-gradient");
+        update({ maxHeight: 120 });
+        expect(fade(), "exactly as tall").toBe("none");
+        update({ maxHeight: 40, expanded: true });
+        expect(fade(), "expanded").toBe("none");
+      },
+      status: "holds",
+    },
+    {
+      id: "Spoiler.content.focus",
+      says: "a link in the cut part shows while it has the focus, without the fade of the cut edge, and the start of the content comes back once the focus leaves it",
+      about: "part content",
+      fixture: unbuilt("Spoiler", { ...labels, maxHeight: 40, transitionDuration: 0 }, [
+        unbuilt("Box", { h: 120 }, "Content"),
+        unbuilt("Link", { href: "#rice", display: "block" }, "Rice"),
+        unbuilt("Link", { href: "#tea", display: "block" }, "Tea"),
+      ]),
+      assert: async ({ root }) => {
+        const content = contentOf(root);
+        const [rice, tea] = root.querySelectorAll("a");
+        if (rice === undefined || tea === undefined) throw new Error("the links are not drawn");
+        const isShown = (link: HTMLElement) =>
+          link.getBoundingClientRect().bottom <= content.getBoundingClientRect().bottom + 1;
+        const fade = () => computed(content, "mask-image");
+        expect(isShown(rice), "before").toBe(false);
+        expect(fade(), "before").toContain("linear-gradient");
+        for (const link of [rice, tea]) {
+          link.focus();
+          await drawnUntil(() => isShown(link), `${link.textContent} stays cut`);
+          expect(content.scrollTop, `${link.textContent} is scrolled to`).toBeGreaterThan(0);
+          expect(fade(), `at ${link.textContent}`).toBe("none");
+        }
+        controlOf(root).focus();
+        expect(content.scrollTop, "the start").toBe(0);
+        expect(fade(), "after").toContain("linear-gradient");
+      },
+      status: "holds",
+    },
+    {
       id: "Spoiler.content.no-landmark",
       says: "the content is no region landmark",
       about: "part content",

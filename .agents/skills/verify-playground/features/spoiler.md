@@ -1,6 +1,6 @@
 # Spoiler
 
-A `Spoiler` cuts content that is taller than `maxHeight` and draws a control below it that shows the rest and hides it again.
+A `Spoiler` cuts content that is taller than `maxHeight`, fades the cut edge while it is collapsed, and draws a control below it that shows the rest and hides it again.
 
 ## Sub-features
 

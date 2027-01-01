@@ -80,6 +80,28 @@ test("a prop's control is a select only for a closed union of literals or litera
   expect(callable.handler).toBe(true);
 });
 
+const genericProbe = `import type { JSX } from "@solidjs/web";
+
+type Held<Many extends boolean, Value extends string> = Many extends true ? readonly Value[] : Value | null;
+
+function Probe<Many extends boolean = false, Value extends string = string>(props: {
+  value?: Held<Many, Value>;
+  shape?: Many extends true ? { width: number } : { height: number };
+}): JSX.Element {
+  return <div>{String(props.value)}</div>;
+}
+
+export { Probe };
+`;
+
+test("a prop whose type depends on a type parameter has the control of what it can be, so a value that is a text or a list is a text", () => {
+  const [props] = Object.values(componentPropsOf([virtualFile(genericProbe, ".tsx")]));
+  expect(Object.fromEntries(props.map(({ name, control }) => [name, control]))).toEqual({
+    value: { type: "text" },
+    shape: { type: "object" },
+  });
+});
+
 const sharedPropTypes = join(repositoryRoot, "packages/core/src/part-props.ts");
 const sharedDefaults = join(repositoryRoot, "packages/core/src/defaults.ts");
 const librarySource = join(repositoryRoot, "packages/core/src");

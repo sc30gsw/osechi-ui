@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { createSignal, flush, Show } from "solid-js";
+import { createRoot, createSignal, flush, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { ModalProps } from "#/src/Modal.tsx";
@@ -370,30 +370,36 @@ test.for(["the input", "the app"])(
   },
 );
 
-test("a pick that takes the input off the page still tells that the calendar closed", async () => {
-  const told: boolean[] = [];
-  const [row, setRow] = createSignal<{ readonly name: string } | null>({ name: "Visit" });
-  const popoverProps = {
-    transitionProps: { duration: 0 },
-    onChange: (opened: boolean) => told.push(opened),
-  };
-  using page = mounted(() => (
-    <Show when={row()}>
-      {(shown) => (
-        <DatePickerInput
-          aria-label={shown().name}
-          defaultDate="2026-04-01"
-          popoverProps={popoverProps}
-          onChange={() => setRow(null)}
-        />
-      )}
-    </Show>
-  ));
-  await page.open();
-  await page.pick("10 April 2026");
-  await expect.poll(() => page.host.textContent).toBe("");
-  expect(told).toEqual([true, false]);
-});
+test.for(["the input", "the app"])(
+  "a pick that takes the input off the page still closes the calendar, when %s holds it",
+  async (holder) => {
+    const told: boolean[] = [];
+    const tell = (opened: boolean) => told.push(opened);
+    const controller = createRoot(() =>
+      createDatePickerInput({ defaultDate: "2026-04-01", onDropdownOpenedChange: tell }),
+    );
+    const [row, setRow] = createSignal<{ readonly held: typeof controller } | null>({
+      held: controller,
+    });
+    using page = mounted(() => (
+      <Show when={row()}>
+        {(shown) => (
+          <DatePickerInput
+            aria-label="Visit"
+            controller={holder === "the app" ? shown().held : undefined}
+            defaultDate="2026-04-01"
+            popoverProps={{ transitionProps: { duration: 0 }, onChange: tell }}
+            onChange={() => setRow(null)}
+          />
+        )}
+      </Show>
+    ));
+    await page.open();
+    await page.pick("10 April 2026");
+    await expect.poll(() => page.host.textContent).toBe("");
+    expect(told).toEqual([true, false]);
+  },
+);
 
 test("a preset whose page takes the input off the page is still told", async () => {
   const told: unknown[] = [];

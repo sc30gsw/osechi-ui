@@ -3,7 +3,10 @@ import { onCleanup, untrack } from "solid-js";
 
 type Staged<T> = { readonly over: T; readonly value: T };
 
-type Press = { readonly landsAfterEachStep: () => boolean; beforeTheFirstStepIsTold?: () => void };
+type Press = {
+  readonly landsAfterEachStep: () => boolean;
+  readonly beforeTheFirstStepIsTold: () => void;
+};
 
 const underWay: (Press | undefined)[] = [];
 
@@ -16,16 +19,14 @@ function during(press: Press | undefined, run: () => void): void {
   }
 }
 
-function tellFirst(press: Press): void {
-  const tell = press.beforeTheFirstStepIsTold;
-  delete press.beforeTheFirstStepIsTold;
-  tell?.();
-}
-
 export function inOnePress(ask: () => void, options: Partial<Press> = {}): void {
-  const press: Press = { landsAfterEachStep: () => true, ...options };
-  during(press, ask);
-  during(undefined, () => tellFirst(press));
+  let isFirst = true;
+  const beforeTheFirstStepIsTold = () => {
+    if (isFirst) options.beforeTheFirstStepIsTold?.();
+    isFirst = false;
+  };
+  during({ landsAfterEachStep: () => true, ...options, beforeTheFirstStepIsTold }, ask);
+  during(undefined, beforeTheFirstStepIsTold);
 }
 
 export function createStagedValue<T>(options: Parameters<typeof createHeldValue<T>>[0]) {
@@ -44,7 +45,7 @@ export function createStagedValue<T>(options: Parameters<typeof createHeldValue<
     }
     during(undefined, () => {
       if (!controlled()) landUserPress();
-      tellFirst(press);
+      press.beforeTheFirstStepIsTold();
       if (change === changes) options.onChange?.(next);
       if (press.landsAfterEachStep()) landUserPress();
     });
@@ -61,7 +62,7 @@ export function createStagedValue<T>(options: Parameters<typeof createHeldValue<
     latest,
     ask: (next: T) => {
       if (isGone) {
-        if (latest() !== next) tell(next);
+        if (underWay.at(-1) !== undefined && latest() !== next) tell(next);
         return;
       }
       staged = untrack(controlled) ? undefined : { over: untrack(value), value: next };

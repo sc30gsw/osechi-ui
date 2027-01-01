@@ -48,6 +48,15 @@ export const treeFixtures = {
     props: { data: [node], keepMounted: true },
     rendersWith: ["data"],
     behaviourWrites: { node: ["--tree-level"], label: ["--tree-level"] },
+    keptOff: {
+      store: library.createTree(),
+      expandOnClick: true,
+      checkOnSpace: true,
+      selectOnClick: true,
+      allowRangeSelection: true,
+      withLines: true,
+      labels: { dragDropInstructions: "Move" },
+    },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

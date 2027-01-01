@@ -42,7 +42,7 @@ const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**
 const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const storyRecordsSetup = "apps/storybook/story-records-command.ts";
 const browserTests =
-  "packages/{carousel,data-grid,dropzone,form,modals,primitives}/tests/**/*.browser.test.{ts,tsx}";
+  "packages/{animated,carousel,data-grid,dropzone,form,modals,primitives}/tests/**/*.browser.test.{ts,tsx}";
 const fullscreenTests = "packages/primitives/tests/create-fullscreen-*.browser.test.ts";
 const configuratorTests = "apps/configurator/tests/**/*.browser.test.{ts,tsx}";
 const specRoot = join(import.meta.dirname, "packages/core");

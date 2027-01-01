@@ -1,6 +1,6 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { createRoot, createSignal, flush } from "solid-js";
+import { createRoot, createSignal, flush, Show } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
@@ -416,4 +416,21 @@ test("a controller holds the page and the level, with presets too", async () => 
   await userEvent.click(page.preset("Preset"));
   expect(calendar.getDate()).toBe("2030-02-10");
   expect(calendar.getLevel()).toBe("month");
+});
+
+test("a day whose own onClick takes the calendar off the page is still told", async () => {
+  const onChange = vi.fn();
+  const [isHere, setIsHere] = createSignal(true);
+  using page = mounted(() => (
+    <Show when={isHere()}>
+      <DatePicker
+        {...april}
+        getDayProps={() => ({ onClick: () => setIsHere(false) })}
+        onChange={onChange}
+      />
+    </Show>
+  ));
+  await page.press("2022-04-12");
+  await expect.poll(() => page.host.textContent).toBe("");
+  expect(onChange.mock.calls).toEqual([["2022-04-12"]]);
 });

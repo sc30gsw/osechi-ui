@@ -78,9 +78,8 @@ const styles = stylex.create({
       [forcedColors]: { default: "CanvasText", [pressed]: "Highlight" },
     },
     cursor: {
-      default: "col-resize",
-      [vertical]: { default: "row-resize", "[data-disabled]": "default" },
-      "[data-disabled]": "default",
+      default: "default",
+      [usable]: { default: "col-resize", [vertical]: "row-resize" },
     },
     display: "flex",
     flexBasis: lineSize,

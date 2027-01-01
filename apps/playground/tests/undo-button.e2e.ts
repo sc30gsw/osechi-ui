@@ -30,6 +30,12 @@ function shown(page: Page, name: keyof typeof undoButtonNames) {
     button,
     told: group.locator("output"),
     phase: () => button.getAttribute("data-phase"),
+    labelIsStill: () =>
+      button.evaluate((root) =>
+        root
+          .getAnimations({ subtree: true })
+          .every((animation) => !(animation instanceof CSSTransition)),
+      ),
   };
 }
 
@@ -39,7 +45,7 @@ describe("the UndoButton section in a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, undoButtonSectionId, component);
-    const { group, button, told } = shown(playwrightPage(hydrated), "letter");
+    const { group, button, told, labelIsStill } = shown(playwrightPage(hydrated), "letter");
     const still = { image: "act-and-undo", parts: [button, told] };
 
     await caption(browser, component, "押す前：ボタンは Archive。手紙は受信箱にある。", still);
@@ -48,6 +54,7 @@ describe("the UndoButton section in a freshly hydrated page", () => {
 
     await button.click();
     await expect.poll(() => told.textContent()).toBe("The letter is about to be archived.");
+    await expect.poll(labelIsStill).toBe(true);
     await caption(
       browser,
       component,
@@ -65,6 +72,7 @@ describe("the UndoButton section in a freshly hydrated page", () => {
         return await told.textContent();
       })
       .toBe("The letter is in the inbox.");
+    await expect.poll(labelIsStill).toBe(true);
     await caption(browser, component, "もう一度押した後：手紙は受信箱に戻った。", still);
   });
 
@@ -73,13 +81,14 @@ describe("the UndoButton section in a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, undoButtonSectionId, component);
-    const { button, told, phase } = shown(playwrightPage(hydrated), "invoice");
+    const { button, told, phase, labelIsStill } = shown(playwrightPage(hydrated), "invoice");
     const still = { image: "time-runs-out", parts: [button, told] };
 
     await caption(browser, component, "押す前：請求書は下書き。", still);
     await button.press("Enter");
     await expect.poll(phase).toBe("undoable");
     await expect.poll(phase).toBe("settled");
+    await expect.poll(labelIsStill).toBe(true);
     await caption(
       browser,
       component,
@@ -100,7 +109,7 @@ describe("the UndoButton section in a freshly hydrated page", () => {
   }) => {
     const page = playwrightPage(hydrated);
     await focusOn(browser, undoButtonSectionId, component);
-    const { button, told } = shown(page, "letter");
+    const { button, told, labelIsStill } = shown(page, "letter");
     const arc = button.locator(`.${stableClass("UndoButton", "arc")}`);
     const runs = () => arc.evaluate((ring) => ring.hasAttribute("data-running"));
     const still = { image: "the-pointer-comes-back", parts: [button] };
@@ -108,11 +117,13 @@ describe("the UndoButton section in a freshly hydrated page", () => {
     await button.click();
     await page.mouse.move(0, 0);
     await expect.poll(runs).toBe(true);
+    await expect.poll(labelIsStill).toBe(true);
     await caption(browser, component, "ポインターを戻す前：輪が減っていく。", still);
 
     await button.hover();
     await expect.poll(runs).toBe(false);
     const left = await button.textContent();
+    await expect.poll(labelIsStill).toBe(true);
     await caption(browser, component, "ポインターを戻した後：輪と秒数が止まった。", still);
     expect(await button.textContent(), "the seconds stand still").toBe(left);
 
@@ -128,7 +139,7 @@ describe("the UndoButton section in a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, undoButtonSectionId, component);
-    const { button, group, phase } = shown(playwrightPage(hydrated), "post");
+    const { button, group, phase, labelIsStill } = shown(playwrightPage(hydrated), "post");
     const post = group.getByText("Our shop is closed on Monday.", { exact: true });
     const still = { image: "no-time-limit", parts: [button] };
 
@@ -136,6 +147,7 @@ describe("the UndoButton section in a freshly hydrated page", () => {
     expect(await post.isVisible()).toBe(true);
     await button.click();
     await expect.poll(() => post.isVisible()).toBe(false);
+    await expect.poll(labelIsStill).toBe(true);
     await caption(
       browser,
       component,
@@ -159,14 +171,16 @@ describe("the UndoButton section in a freshly hydrated page", () => {
   }) => {
     const page = playwrightPage(hydrated);
     await focusOn(browser, undoButtonSectionId, component);
-    const { button } = shown(page, "letter");
+    const { button, labelIsStill } = shown(page, "letter");
     const still = { image: "less-motion", parts: [button] };
     const ring = button.locator("svg");
 
     await button.click();
+    await expect.poll(labelIsStill).toBe(true);
     await caption(browser, component, "動きを減らす前：輪と秒数が出る。", still);
     await expect.poll(() => ring.isVisible()).toBe(true);
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(labelIsStill).toBe(true);
     await caption(browser, component, "動きを減らした後：輪が消え、秒数だけが残る。", still);
     expect(await ring.isVisible()).toBe(false);
     expect(await button.getByText(/^\d$/u).isVisible()).toBe(true);
@@ -177,11 +191,12 @@ describe("the UndoButton section in a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, undoButtonSectionId, component);
-    const { button } = shown(playwrightPage(hydrated), "rightToLeft");
+    const { button, labelIsStill } = shown(playwrightPage(hydrated), "rightToLeft");
     const still = { image: "right-to-left", parts: [button] };
 
     await caption(browser, component, "押す前：右から左に書くページのボタン。", still);
     await button.click();
+    await expect.poll(labelIsStill).toBe(true);
     await caption(browser, component, "押した後：輪と秒数は文字の左に出る。", still);
     const ring = await button.locator("svg").boundingBox();
     const box = await button.boundingBox();

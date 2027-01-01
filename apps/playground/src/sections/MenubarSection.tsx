@@ -53,10 +53,7 @@ function DocumentBar() {
               >
                 {name}
               </Menubar.Target>
-              <Menubar.Dropdown
-                ref={[index() === 0 ? refOf("MenubarDropdown") : undefined]}
-                data-testid={`menubar-list-${name}`}
-              >
+              <Menubar.Dropdown data-testid={`menubar-list-${name}`}>
                 <For each={items}>
                   {(item) => <Menu.Item onClick={() => setPicked(item)}>{item}</Menu.Item>}
                 </For>
@@ -80,9 +77,12 @@ function HoverBar() {
       <Menubar aria-label="Calendar" defaultOpenIndex={null} trigger="hover">
         <For each={["Day", "Week", "Month"]}>
           {(name) => (
-            <Menubar.Menu disabled={name === "Month"} withinPortal={false}>
+            <Menubar.Menu disabled={name === "Month"} keepMounted withinPortal={false}>
               <Menubar.Target>{name}</Menubar.Target>
-              <Menubar.Dropdown data-testid={`menubar-list-${name}`}>
+              <Menubar.Dropdown
+                ref={[name === "Day" ? refOf("MenubarDropdown") : undefined]}
+                data-testid={`menubar-list-${name}`}
+              >
                 <Menu.Item>{`This ${name.toLowerCase()}`}</Menu.Item>
                 <Menu.Item>{`Next ${name.toLowerCase()}`}</Menu.Item>
               </Menubar.Dropdown>

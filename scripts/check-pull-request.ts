@@ -79,7 +79,7 @@ function planFrom(cwd: string, branchedAt: string) {
     ? unreachedIn(cwd, branchedAt, changed)
     : [];
   if (unreachedComponents.length === 0) return { changed, plan: checks };
-  say(`related tests: ${unreachedComponents.length} components are not reached.`);
+  say(`${unreachedComponents.length} components are not reached.`);
   return {
     changed,
     plan: checks.map((check) =>
@@ -130,7 +130,7 @@ function reusing(execute: Execute, cwd: string): Execute {
     );
     const files = check.files.filter((file) => !kept.includes(file));
     if (kept.length > 0)
-      say(`${check.id}: ${kept.length} files passed before and are not reached.`);
+      say(`${check.id}: ${kept.length} files passed already and do not run again.`);
     if (kept.length > 0 && files.length === 0)
       return { check, exit: 0, tests: [], passedBefore: kept };
     const ended = await execute({ ...check, files });

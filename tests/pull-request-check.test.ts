@@ -1044,6 +1044,26 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "a model that the branch takes away is not checked, though a test reads the list of models",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const model = "formal/card/Card.tla.ts";
+      const lists = "tests/models.test.ts";
+      commitOnBase("main", "origin", {
+        [model]: "export const next = 1;",
+        [lists]: 'import { globSync } from "node:fs"; globSync("formal/**/*.tla.ts");',
+      });
+      git("merge", "--quiet", "--no-edit", "main");
+      git("rm", "--quiet", model);
+      commit(changedCard);
+      const { files, execute } = running();
+      expect(await related("main", execute)).toEqual([]);
+      expect(files["related tests"]).toContain(lists);
+      expect(files.models).toBeUndefined();
+    },
+  );
+
+  test(
     "the stories of the branch play once, judged for their own components first, and the story spec then judges all of them",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
@@ -1695,17 +1715,30 @@ echo '{}'`;
   );
 
   test.for([
-    { paid: "nothing more", overageEnabled: false, creditsBalance: 0, starts: false },
-    { paid: "what goes over", overageEnabled: true, creditsBalance: 0, starts: true },
-    { paid: "credits", overageEnabled: false, creditsBalance: 5, starts: true },
+    { still: "nothing", more: {}, starts: false },
+    { still: "an overage", more: { overageEnabled: true }, starts: true },
+    { still: "credits", more: { creditsBalance: 5 }, starts: true },
+    {
+      still: "free minutes for a public repository",
+      more: { publicCi: { usedMilli: 4, freeMilli: 5 } },
+      starts: true,
+    },
+    { still: "an answer without minutes", more: { left: undefined }, starts: true },
   ])(
-    "once the minutes of Source are spent and $paid is paid for, a run there starts: $starts",
+    "once the paid minutes of Source are spent and $still is left, a run there starts: $starts",
     { tags: ["rule:pull-request-opens-checked"] },
-    ({ overageEnabled, creditsBalance, starts }) => {
+    ({ more, starts }) => {
       commit(changedCard);
       const period = { end: Date.UTC(2027, 0, 24) };
-      const left = { ciMilli: 0 };
-      const spent = { enabled: true, left, overageEnabled, creditsBalance, period };
+      const spent = {
+        enabled: true,
+        left: { ciMilli: 0 },
+        publicCi: { usedMilli: 5, freeMilli: 5 },
+        overageEnabled: false,
+        creditsBalance: 0,
+        period,
+        ...more,
+      };
       standInForSrc([{ number: 7, base: "main" }], "pass", [], spent);
       const run = script("open-checked-pull-request.ts", []);
       expect(run.status).toBe(0);

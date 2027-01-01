@@ -1,7 +1,5 @@
-import { basename } from "node:path";
 import { storySpec } from "#/scripts/fails-first.ts";
-import { isModelFile } from "#/scripts/formal-verification.ts";
-import type { StoriesJudged } from "#/scripts/repository.ts";
+import { type StoriesJudged, storyNameOf } from "#/scripts/repository.ts";
 
 export type CheckId =
   | "static"
@@ -51,7 +49,6 @@ const librarySource = /^packages\/[^/]+\/src\//;
 const isStory = (file: string) => file.endsWith(".stories.tsx");
 const isNodeTest = (file: string) =>
   /^(?:tests|packages)\//.test(file) && !/\.browser\.test\.tsx?$/.test(file);
-const storyNameOf = (file: string) => basename(file, ".stories.tsx");
 const libraryBrowserTest = /^packages\/.*\.browser\.test\.tsx?$/;
 
 const repeatedOnSource: ReadonlySet<CheckId> = new Set([
@@ -200,12 +197,10 @@ export function checksFor(facts: Facts): readonly Check[] {
       !stories.files.includes(file) &&
       readsAChange(file),
   );
-  const planned = tests.filter((file) => isChanged(file) || related.includes(file));
-  const modelsRead = planned.flatMap((file) => [...(vitest.get(file) ?? [])].filter(isModelFile));
   const withFiles: readonly Check[] = [
     { id: "rules", files: tests.filter((file) => rulesTest.test(file)) },
     { id: "structure", files: tests.filter((file) => structureTest.test(file)) },
-    { id: "models", files: [...new Set([...facts.modelsReached, ...modelsRead])].toSorted() },
+    { id: "models", files: facts.modelsReached },
     { id: "node tests", files: related.filter(isNodeTest) },
     changedStoriesOf(facts, stories),
     {

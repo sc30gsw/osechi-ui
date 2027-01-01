@@ -1,7 +1,7 @@
 import { globSync } from "node:fs";
 import { basename } from "node:path";
-import { repositoryRoot } from "#/scripts/repository.ts";
-import { partsOf, storyFiles, storyNameOf } from "#/scripts/story-files.ts";
+import { repositoryRoot, storyNameOf } from "#/scripts/repository.ts";
+import { partsOf, storyFiles } from "#/scripts/story-files.ts";
 
 export const storyNames = storyFiles.map(storyNameOf);
 

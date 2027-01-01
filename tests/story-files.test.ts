@@ -12,11 +12,10 @@ import {
   partsOf,
   storyFiles,
   storyFilesOf,
-  storyNameOf,
   trackedFilesIn,
   webkitStoryRuns,
 } from "#/scripts/story-files.ts";
-import { repositoryRoot, storiesOfTheSharedProps } from "#/scripts/repository.ts";
+import { repositoryRoot, storiesOfTheSharedProps, storyNameOf } from "#/scripts/repository.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";

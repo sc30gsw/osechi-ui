@@ -1,7 +1,7 @@
-import { basename, join, matchesGlob, relative } from "node:path";
+import { join, matchesGlob, relative } from "node:path";
 import storybook from "#/apps/storybook/.storybook/main.ts";
 import { git, pathsIn } from "#/scripts/git.ts";
-import { repositoryRoot, type StoriesJudged } from "#/scripts/repository.ts";
+import { repositoryRoot, type StoriesJudged, storyNameOf } from "#/scripts/repository.ts";
 
 const configDirectory = join(repositoryRoot, "apps/storybook/.storybook");
 const unreadStories =
@@ -53,10 +53,6 @@ export const webkitStoryRuns = partsOf(storyFiles).map((files) =>
 export const firefoxStoryRuns = partsOf(storyFiles, mostStoryFilesInOneFirefox).map((files) =>
   storyRunOf(files, ["stories*(firefox)"]),
 );
-
-export function storyNameOf(file: string): string {
-  return basename(file, ".stories.tsx");
-}
 
 function judgingOnly(played: readonly string[]): Required<StoriesJudged> {
   return {

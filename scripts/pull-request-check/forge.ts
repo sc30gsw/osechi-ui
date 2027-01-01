@@ -151,6 +151,7 @@ export async function keepBodyOnGithub(
 }
 
 type Billing = {
+  readonly publicCi: { readonly usedMilli: number; readonly freeMilli: number };
   readonly enabled: boolean;
   readonly left: { readonly ciMilli: number };
   readonly overageEnabled: boolean;
@@ -159,17 +160,18 @@ type Billing = {
 };
 
 export function minutesSpentUntil(cwd: string): string | undefined {
-  const asked = ["enabled", "left", "overageEnabled", "creditsBalance", "period"].join(",");
-  let billing: Billing;
+  const asked = "enabled,left,publicCi,overageEnabled,creditsBalance,period";
   try {
-    billing = JSON.parse(outputOf(cwd, ["src", "billing", "view", "--json", asked]));
+    const { enabled, left, publicCi, overageEnabled, creditsBalance, period }: Billing = JSON.parse(
+      outputOf(cwd, ["src", "billing", "view", "--json", asked]),
+    );
+    const spent = left.ciMilli <= 0 && publicCi.usedMilli >= publicCi.freeMilli;
+    return enabled && spent && !overageEnabled && creditsBalance <= 0
+      ? new Date(period.end).toISOString().slice(0, 10)
+      : undefined;
   } catch {
     return undefined;
   }
-  const { enabled, left, overageEnabled, creditsBalance, period } = billing;
-  return enabled && left.ciMilli <= 0 && !overageEnabled && creditsBalance <= 0
-    ? new Date(period.end).toISOString().slice(0, 10)
-    : undefined;
 }
 
 type Run = { readonly id: string; readonly headSha: string; readonly status: string };

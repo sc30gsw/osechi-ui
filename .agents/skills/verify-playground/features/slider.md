@@ -1,10 +1,11 @@
 # Slider
 
-A `Slider` lets a user choose a number on a track. The section holds a water temperature that the app keeps, a taste that starts from the middle, a strength from the bottom up, and a tin size in a form.
+A `Slider` lets a user choose a number on a track. The section holds a water temperature that the app keeps, a taste that starts from the middle, a strength from the bottom up, the water in a pot, and a tin size in a form.
 
 ## Sub-features
 
 - `slider-drag`: a drag moves the thumb and its label, stops where the reach ends, and tells the app once at the release.
+- `slider-ends`: the water in the pot goes in whole litres between 0.5 L and 3.4 L, and a drag to either end stops at exactly that end.
 - `slider-keys`: the arrow keys, Page Up, Page Down, Home and End move the thumb.
 - `slider-settings`: only the marks, the bar on the other side, and a slider that is switched off.
 - `slider-scale`: the label, assistive technology and the form get the scaled value.
@@ -20,6 +21,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Drag.** Press the thumb of the water temperature, move and release. `apps/playground/tests/slider.e2e.ts` drives "a drag moves the thumb with its label, stops where the reach ends, and tells the app once at the release".
+- **Exact ends.** Drag the thumb of the water in the pot past each end. The same file drives "a drag to either end stops at exactly the least and the most, also when precision has no place for their decimals".
 - **Keys.** The same file drives "the keys move the thumb by a step, ten steps and to either end".
 - **Settings.** The same file drives "the settings hold it to its marks, fill the other side, and switch it off".
 - **Scale.** The same file drives "a scaled value is what the label, assistive technology and the form get".

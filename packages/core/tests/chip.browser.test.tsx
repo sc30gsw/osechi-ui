@@ -146,6 +146,13 @@ test("a press on the chip that is on turns it off when its onClick says so", asy
   await expect.poll(() => shownIn(host)).toEqual(["Tea"]);
 });
 
+test("a chip looks chosen by the flush of the press that chose it", () => {
+  const host = mounted(() => <Chip>Tokyo</Chip>);
+  host.querySelector("input")?.click();
+  flush();
+  expect(host.querySelector("label")?.dataset.checked).toBe("");
+});
+
 test("a space between the text of a chip and an element in it is kept", () => {
   const host = mounted(() => (
     <Chip>
@@ -185,4 +192,20 @@ test("a checked and a group's value that arrive later turn the chips on, with no
   await expect.poll(() => shownIn(host)).toEqual(["Held", "Own", "Tea", "Rice"]);
   await inTheNextTask();
   for (const spy of warned) expect(spy.mock.calls).toEqual([]);
+});
+
+test("a group that turns to several while it holds null has nothing chosen, and a press chooses that chip alone", async () => {
+  const asked = vi.fn();
+  const [several, setSeveral] = createSignal(false);
+  const host = mounted(() => (
+    <Chip.Group aria-label="Sides" multiple={several()} value={null} onChange={asked}>
+      <Chip value="rice">Rice</Chip>
+      <Chip value="soup">Soup</Chip>
+    </Chip.Group>
+  ));
+  setSeveral(true);
+  flush();
+  expect(shownIn(host)).toEqual([]);
+  await userEvent.click(inputsIn(host)[0]);
+  expect(asked.mock.calls).toEqual([[["rice"]]]);
 });

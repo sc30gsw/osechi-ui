@@ -26,7 +26,7 @@ const stroke = "var(--rp-curve-color, var(--rp-root-color))";
 const styles = stylex.create({
   root: {
     "--rp-label-offset": "1.5rem",
-    "--rp-root-color": tokens["--osechi-color-default"],
+    "--rp-root-color": `var(--osechi-color-track, ${tokens["--osechi-color-default"]})`,
     "--rp-size": "7.5rem",
     "--rp-start-angle": "270deg",
     "--rp-transition-duration": "300ms",

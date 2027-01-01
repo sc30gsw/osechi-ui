@@ -326,6 +326,40 @@ export type DataGridLabels = {
   rowMoved: (message: ReorderMessage) => string;
   /** The header of the column that counts the rows, `#` unless given. */
   rowNumber: string;
+  /** The text of the empty search field and its name, `Search...` unless given. */
+  globalFilterPlaceholder: string;
+  /** The number of selected rows, `{count} selected` unless given. */
+  selectionBarSelected: string;
+  /** The name of what selects no row any more, `Clear selection` unless given. */
+  selectionBarClear: string;
+  /** An option of the page size, `{count} / page` unless given. */
+  pageSize: string;
+  /** The name of the page size field, `Rows per page` unless given. */
+  pageSizeLabel: string;
+  /** The rows on show, `{from}–{to} of {total}` unless given. */
+  footerRange: string;
+  /** The rows on show with `statusFormat="long"`, `Showing {from}–{to} of {total}` unless given. */
+  footerRangeLong: string;
+  /** The number of rows in the footer while one page holds them all, `{count} rows` unless given. */
+  footerRows: string;
+  /** The same for one row, `{count} row` unless given. */
+  footerRowsOne: string;
+  /** The number of selected rows with `statusFormat="long"`, `{count} selected` unless given. */
+  footerSelected: string;
+  /** The page on show, `Page {page} of {total}` unless given. */
+  footerPage: string;
+  /** The page on show while the number of pages is not known, `Page {page}` unless given. */
+  footerPageUnknownTotal: string;
+  /** The name of the button to the page before, `Previous page` unless given. */
+  paginationPrevious: string;
+  /** The name of the button to the next page, `Next page` unless given. */
+  paginationNext: string;
+  /** The number of rows, `{count} rows` unless given. */
+  rowCount: string;
+  /** The number of rows when it is one, `{count} row` unless given. */
+  rowCountOne: string;
+  /** The number of rows while filters leave some out, `{filtered} of {count} rows` unless given. */
+  rowCountFiltered: string;
 };
 
 /** What a function given as `emptyState` receives. */

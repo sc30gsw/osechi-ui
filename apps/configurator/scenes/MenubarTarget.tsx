@@ -4,10 +4,10 @@ export function Demo(props: MenubarTargetProps) {
   return (
     <Menubar aria-label="Document">
       <Menubar.Menu>
-        <Menubar.Target {...props}>Share</Menubar.Target>
+        <Menubar.Target {...props}>File</Menubar.Target>
         <Menubar.Dropdown>
-          <Menu.Item>Copy link</Menu.Item>
-          <Menu.Item>Send by mail</Menu.Item>
+          <Menu.Item>Save</Menu.Item>
+          <Menu.Item>Print</Menu.Item>
         </Menubar.Dropdown>
       </Menubar.Menu>
       <Menubar.Menu>

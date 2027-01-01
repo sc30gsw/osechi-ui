@@ -1,1 +1,1 @@
-export const MenubarTarget = { children: "Share" };
+export const MenubarTarget = { children: "File" };

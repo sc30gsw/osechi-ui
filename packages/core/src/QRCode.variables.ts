@@ -7,14 +7,11 @@ export const qrCodeVariables = defineVariables("QRCode", {
     responsive: false,
     children: [
       {
-        path: ["* :is([src],[srcset]):not(audio,embed,iframe,input,script,source,track,video)"],
-        set: (own) => ({ display: "block", "object-fit": own, height: "100%", width: "100%" }),
-      },
-      {
         path: [
-          "* :has(:is([src],[srcset]):not(audio,embed,iframe,input,script,source,track,video))",
+          "[data-logo]",
+          "*:is([src],[srcset]):not(audio,embed,iframe,input,script,source,track,video)",
         ],
-        set: () => ({ height: "100%", width: "100%" }),
+        set: (own) => ({ display: "block", "object-fit": own, height: "100%", width: "100%" }),
       },
     ],
   },

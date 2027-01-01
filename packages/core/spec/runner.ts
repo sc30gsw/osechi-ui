@@ -6,6 +6,7 @@ import {
   render,
   spread,
 } from "@solidjs/web";
+import axe from "axe-core";
 import {
   createEffect,
   createMemo,
@@ -66,11 +67,14 @@ import { orderTiesIn } from "#/spec/order-ties.ts";
 import type { Named } from "#/spec/registry.ts";
 import { madeValue } from "#/spec/fixtures.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
-import { violationsIn } from "../../../tests/support/axe-with-our-rules.ts";
+import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
+import { accessibilityRules } from "../../../tests/support/accessibility-rules.ts";
 import {
   openSolidDiagnosticsGate,
   solidDevelopmentBuildLoaded,
 } from "../../../tests/support/solid-diagnostics.ts";
+
+axe.configure({ rules: accessibilityRules });
 
 type Cleanup = () => void | Promise<void>;
 
@@ -420,7 +424,7 @@ function shownIn(
 
 function holdsALayer({ path, children }: Resolved): boolean {
   return (
-    /^(Combobox|Drawer|Menu|Modal|Popover|Tooltip)/.test(path) ||
+    /^(Combobox|Drawer|Menu|Modal|Popover|Tooltip)|PickerInput/.test(path) ||
     (Array.isArray(children) && children.some(holdsALayer))
   );
 }
@@ -510,7 +514,12 @@ export function mount(
       host.append(place);
       return shownIn(scope, place, resolvedBeside, other.provider);
     },
-    axe: async () => (await violationsIn(host)).map(({ id }) => id),
+    axe: async () => {
+      const { violations } = await axe.run(host, {
+        runOnly: { type: "tag", values: wcag2AAndAATags },
+      });
+      return violations.map(({ id }) => id);
+    },
     inside: (run) => {
       const owner = innermost();
       if (owner === null) {

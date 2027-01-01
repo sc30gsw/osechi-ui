@@ -293,3 +293,20 @@ for (const [from, startedBy] of [
     expect(diagnostics.finish()).toEqual([]);
   });
 }
+
+test("the app hears last the date that its own effect put in place of the one pressed", async () => {
+  const told: string[] = [];
+  using view = mounted(() => {
+    const controller = createCalendar({
+      defaultDate: "2026-05-15",
+      onDateChange: (date) => told.push(date),
+    });
+    createEffect(controller.getDate, (date) => {
+      if (date !== null && date > "2026-05-31") controller.setDate("2026-05-31");
+    });
+    return <Calendar controller={controller} nextLabel="Next month" />;
+  });
+  await userEvent.click(view.host.querySelector('[aria-label="Next month"]') as HTMLElement);
+  await expect.poll(view.labels).toEqual(["May 2026"]);
+  expect(told.at(-1)).toBe("2026-05-31");
+});

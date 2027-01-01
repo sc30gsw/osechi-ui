@@ -1,8 +1,10 @@
+import axe from "axe-core";
 import { expect, test } from "vite-plus/test";
 import { configuredComponents } from "#/tests/support/inputs.ts";
 import { mountsOfEachTest } from "#/tests/support/each-test.ts";
 import { groupsAreOpen, openEveryGroup } from "#/tests/support/mount.tsx";
-import { violationsIn } from "../../../../tests/support/axe-with-our-rules.ts";
+import { wcag2AAndAATags } from "../../../../tests/support/browser-gates.ts";
+import { accessibilityRules } from "../../../../tests/support/accessibility-rules.ts";
 
 export function everyConfiguratorPassesAxeIn(
   scheme: "light" | "dark",
@@ -16,15 +18,22 @@ export function everyConfiguratorPassesAxeIn(
 
   for (const name of components) {
     test(`axe finds no violation of WCAG 2 A or AA in the configurator of ${name}, every group open, in the ${scheme} scheme`, async () => {
-      const host = mount(name, scheme);
-      openEveryGroup(host);
-      await groupsAreOpen(host);
-      const violations = await violationsIn(host);
-      expect(
-        violations.map(
-          ({ id, nodes }) => `${id} at ${nodes.map(({ target }) => target.join(" ")).join(", ")}`,
-        ),
-      ).toEqual([]);
+      axe.configure({ rules: accessibilityRules });
+      try {
+        const host = mount(name, scheme);
+        openEveryGroup(host);
+        await groupsAreOpen(host);
+        const { violations } = await axe.run(host, {
+          runOnly: { type: "tag", values: wcag2AAndAATags },
+        });
+        expect(
+          violations.map(
+            ({ id, nodes }) => `${id} at ${nodes.map(({ target }) => target.join(" ")).join(", ")}`,
+          ),
+        ).toEqual([]);
+      } finally {
+        axe.reset();
+      }
     });
   }
 }

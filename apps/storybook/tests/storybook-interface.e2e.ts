@@ -20,9 +20,8 @@ const playFunctionTag = "play-fn";
 const storyWithATextArg = "button--default";
 const textArg = "children";
 const typedArg = "Saved again";
-const typedInThePanel = "Undo";
 const namingArg = "value";
-const componentsThatDrawNoValue = ["ComboboxOption", "CopyButton", "MenuRadioItem"];
+const componentsThatDrawNoValue = ["ComboboxOption", "CopyButton"];
 const typedNamingArg = "elsewhere";
 const typedInTheFormOfTheFirst: readonly (readonly [form: RegExp, typed: string])[] = [
   [/^\d{4}-\d{2}-\d{2}$/, "2031-07-09"],
@@ -124,11 +123,7 @@ async function axeViolationsInTheFrame(
     throw new Error("The docs page has no preview frame.");
   }
   const { axe } = frame.contentWindow as unknown as AxeOnThePage;
-  const leftOut = "data-left-out-of-contrast";
-  for (const element of frame.contentDocument.querySelectorAll("*")) {
-    element.toggleAttribute(leftOut, !element.matches(colorContrast.selector));
-  }
-  axe.configure({ rules: [{ id: colorContrast.id, selector: `*:not([${leftOut}])` }] });
+  axe.configure({ rules: [colorContrast] });
   const results = await axe.run(frame.contentDocument, {
     runOnly: { type: "tag", values: tags },
   });
@@ -410,37 +405,21 @@ for (const mode of interfaceModes) {
 
         const control = browser.locator(`#control-${textArg}`);
         await control.fill("");
-        await control.pressSequentially(typedInThePanel);
+        await control.pressSequentially(typedArg);
 
         await expect
           .poll(() => canvas.getByRole("group", "Preview", { exact: true }).textContent(), {
             timeout: panelTimeout,
           })
-          .toBe(typedInThePanel);
+          .toBe(typedArg);
         await expect
           .poll(() => code.textContent(), { timeout: panelTimeout })
-          .toContain(`>${typedInThePanel}</Button>`);
+          .toContain(`>${typedArg}</Button>`);
         await expect
           .poll(() => canvas.getByRole("textbox", textArg, { exact: true }).inputValue(), {
             timeout: panelTimeout,
           })
-          .toBe(typedInThePanel);
-      },
-    );
-
-    test(
-      "a text emptied and typed again in the configurator's canvas reaches its code and the Controls panel",
-      { tags: ["rule:component-story-index-shared"], timeout: 90_000 },
-      async ({ app, browser, screen }) => {
-        await openInterface(app, browser, {
-          path: storybookPath(`/story/${configuratorStory}`),
-          waitUntil: "networkidle",
-          withoutIdleCallbacks: mode.withoutIdleCallbacks,
-        });
-        await screen.getByRole("tab", /controls/i).click();
-        const canvas = browser.frameLocator(previewFrame);
-        const code = canvas.locator('section[aria-label="Code"] pre');
-        await canvas.getByRole("switch", switchedArg, { exact: true }).click();
+          .toBe(typedArg);
 
         const field = canvas.getByRole("textbox", textArg, { exact: true });
         await field.click();
@@ -458,19 +437,10 @@ for (const mode of interfaceModes) {
         await expect
           .poll(() => code.textContent(), { timeout: panelTimeout })
           .toContain(`>${typedAfterEmptying}</Button>`);
-      },
-    );
 
-    test(
-      "a slider moved in the configurator's canvas to the default leaves the code without the prop, and Reset puts the story's value back",
-      { tags: ["rule:component-story-index-shared"], timeout: 90_000 },
-      async ({ app, browser }) => {
-        await openInterface(app, browser, {
-          path: storybookPath("/story/grid--configurator"),
+        await browser.goto(`${app.baseUrl}${storybookPath("/story/grid--configurator")}`, {
           waitUntil: "networkidle",
-          withoutIdleCallbacks: mode.withoutIdleCallbacks,
         });
-        const canvas = browser.frameLocator(previewFrame);
         const gridCode = canvas.locator('section[aria-label="Code"] pre');
         const gap = canvas.getByRole("slider", "gap", { exact: true });
         await gap.waitFor({ timeout: panelTimeout });

@@ -1,6 +1,7 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookProperty, LookSpec, PropsOf } from "#/spec/format.ts";
 import {
+  betweenTheEnds,
   mix,
   motion,
   pickerControlReference,
@@ -45,8 +46,8 @@ export const pickerControlLook: LookSpec = [
     corners.flatMap((side, at) => side.map((corner) => looks(ranged, corner, radii[at]))),
   ),
   ...schemes.flatMap((scheme) => {
-    const { accent, accentForeground, foreground, neutral, soft } = visualReference[scheme];
-    const softBackground = mix(accent, soft, "transparent");
+    const { accent, accentForeground, foreground, neutral } = visualReference[scheme];
+    const rangeBackground = mix(accent, betweenTheEnds[scheme].share, "transparent");
     return [
       looks(control(), "background-color", "transparent", undefined, { scheme }),
       looks(control(), "color", foreground, undefined, { scheme }),
@@ -68,8 +69,8 @@ export const pickerControlLook: LookSpec = [
         undefined,
         { scheme, state: "hover" },
       ),
-      looks(control({ inRange: true }), "background-color", softBackground, undefined, { scheme }),
-      looks(control({ inRange: true }), "background-color", softBackground, undefined, {
+      looks(control({ inRange: true }), "background-color", rangeBackground, undefined, { scheme }),
+      looks(control({ inRange: true }), "background-color", rangeBackground, undefined, {
         scheme,
         state: "hover",
       }),

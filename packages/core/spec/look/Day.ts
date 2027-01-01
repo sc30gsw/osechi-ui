@@ -1,6 +1,7 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookProperty, LookSpec, PropsOf } from "#/spec/format.ts";
 import {
+  betweenTheEnds,
   dayReference,
   mix,
   motion,
@@ -91,7 +92,20 @@ export const dayLook: LookSpec = [
         state: "hover",
       }),
       looks(today({ selected: true }), "background-color", accent, undefined, { scheme }),
-      looks(day({ inRange: true }), "background-color", softBackground, undefined, { scheme }),
+      looks(
+        day({ inRange: true }),
+        "background-color",
+        mix(accent, betweenTheEnds[scheme].share, "transparent"),
+        undefined,
+        { scheme },
+      ),
+      looks(
+        day({ inRange: true, weekend: true }),
+        "color",
+        betweenTheEnds[scheme].weekend,
+        undefined,
+        { scheme },
+      ),
       looks(day({ outside: true }), "color", muted, undefined, { scheme }),
       looks(day({ outside: true }), "color", muted, undefined, { scheme, state: "hover" }),
       looks(day({ outside: true, inRange: true }), "color", muted, undefined, { scheme }),

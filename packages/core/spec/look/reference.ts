@@ -140,6 +140,11 @@ export const dayReference = {
   radius: "1.5rem",
 } as const;
 
+export const betweenTheEnds = {
+  light: { share: visualReference.light.soft, weekend: "oklch(0.4921 0.1478 24.92)" },
+  dark: { share: 30, weekend: "oklch(0.808 0.1091 19.57)" },
+} as const satisfies Record<Scheme, { share: number; weekend: string }>;
+
 export const pickerControlReference = {
   height: "2.25rem",
   fontSize: "0.875rem",

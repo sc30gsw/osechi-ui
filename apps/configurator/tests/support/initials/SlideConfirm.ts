@@ -1,1 +1,7 @@
-export const SlideConfirm = { label: "Slide to pay", hint: "Press again to pay" };
+export const SlideConfirm = {
+  doneLabel: "Paid",
+  failedLabel: "Not paid",
+  hint: "Press again to pay",
+  label: "Slide to pay",
+  pendingLabel: "Paying",
+};

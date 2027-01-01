@@ -501,7 +501,6 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
             }}
             data-slides={slides() ? "" : undefined}
             data-sliding={slidingMark()}
-            data-status={action.status()}
             data-shakes={change().status === "failed" && !change().isTheFirst ? "" : undefined}
           >
             <Switch fallback={<SlideArrow />}>

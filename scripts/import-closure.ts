@@ -1,5 +1,5 @@
-import { existsSync, globSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, extname, join, matchesGlob, resolve } from "node:path";
+import { existsSync, globSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, matchesGlob, resolve } from "node:path";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 
 const moduleSpecifier = /(?:\bimport\s*\(\s*|\bfrom\s*|\bimport\s+)(["'])([^"']+)\1/g;
@@ -8,9 +8,6 @@ const folderFromTheRoot =
   /\bglobSync\(\s*(["'])([^"'$*]+\/\*\.\w+)\1\s*,\s*\{\s*cwd:\s*repositoryRoot\b/g;
 const builtOutput = "/dist/";
 const fileLiteral = /(["'`])([^"'`\s${}\\]+\.[A-Za-z][A-Za-z0-9]*)\1/g;
-
-const modelExtension = ".tla";
-const modelFiles = new Set([modelExtension, ".cfg"]);
 
 interface Options {
   readonly onMissing?: (file: string) => void;
@@ -49,13 +46,7 @@ function filesNamedBy(file: string, source: string, root: string): string[] {
   const named: string[] = [];
   for (const [, , literal] of source.matchAll(fileLiteral)) {
     const target = [join(root, literal), resolve(dirname(file), literal)].find(isFile);
-    if (target === undefined) continue;
-    named.push(target);
-    if (extname(target) === modelExtension) {
-      for (const sibling of readdirSync(dirname(target))) {
-        if (modelFiles.has(extname(sibling))) named.push(join(dirname(target), sibling));
-      }
-    }
+    if (target !== undefined) named.push(target);
   }
   return named;
 }

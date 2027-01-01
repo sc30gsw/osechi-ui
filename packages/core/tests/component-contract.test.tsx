@@ -301,6 +301,10 @@ function paintsItsColour(component: string, className: string): boolean {
   return className === colorClass || className.startsWith(`${colorClass}-`);
 }
 
+function writtenByItsProps(component: string, className: string): boolean {
+  return writesItsVariable(component, className) || paintsItsColour(component, className);
+}
+
 function writtenByItsCarrier(component: string, className: string): boolean {
   const carrier = fixtureOf(component)?.carrier;
   const carried: unknown =
@@ -316,17 +320,9 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
   const classes = classesOf(element).filter(
     (found) =>
       (drawer === undefined ||
-        !(
-          writesItsVariable(drawer.component, found) ||
-          paintsItsColour(drawer.component, found) ||
-          stylePropClasses.has(found)
-        )) &&
+        !(writtenByItsProps(drawer.component, found) || stylePropClasses.has(found))) &&
       (wrapped === undefined ||
-        !(
-          writesItsVariable(wrapped, found) ||
-          writtenByItsCarrier(wrapped, found) ||
-          paintsItsColour(wrapped, found)
-        )),
+        !(writtenByItsProps(wrapped, found) || writtenByItsCarrier(wrapped, found))),
   );
   expect(
     classes.slice(0, library.length),

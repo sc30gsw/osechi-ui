@@ -5,6 +5,7 @@ import { expect, fn, userEvent } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { expectLook } from "#/story-plays.ts";
 
 function CheckIcon() {
   return (
@@ -300,10 +301,10 @@ export const DangerAction: Story = {
   },
   render: (args) => <Notification {...args} icon="!" />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Cancel it" })).toHaveAttribute(
-      "data-variant",
-      "light",
-    );
+    await expectLook(canvas.getByRole("button", { name: "Cancel it" }), {
+      "background-color": "var(--osechi-color-red-1)",
+      color: "var(--osechi-color-red-9)",
+    });
   },
 };
 

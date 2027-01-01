@@ -118,3 +118,10 @@ const everyVariant = everyValueOf(meta, "variant", {
 });
 
 export const EveryVariant: Story = { ...everyVariant, play: everyVariant.play };
+
+const everyIndicatorBackground = everyValueOf(meta, "withIndicatorBackground");
+
+export const EveryWithIndicatorBackground: Story = {
+  ...everyIndicatorBackground,
+  play: everyIndicatorBackground.play,
+};

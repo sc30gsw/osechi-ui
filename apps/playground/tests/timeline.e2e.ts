@@ -14,7 +14,7 @@ const steps = [
   { title: "Paid", time: "9:05" },
   { title: "Packed", time: "12:00" },
   { title: "On its way", time: "15:20" },
-  { title: "Delivered", time: "17:30" },
+  { title: "Delivered", time: "18:40" },
 ] as const;
 
 function everyTextOnThe(side: "left" | "right") {
@@ -101,7 +101,7 @@ describe("the way of an order", () => {
         "Paid ● 9:05",
         "12:00 ● Packed",
         "On its way ● 15:20",
-        "17:30 ● Delivered",
+        "18:40 ● Delivered",
       ]);
     await caption(
       browser,

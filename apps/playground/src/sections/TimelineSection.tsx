@@ -9,7 +9,7 @@ const settings = ["Times", "Every other side", "Right", "From the end", "Large b
 const steps = [
   { title: "Packed", time: "12:00", text: "Three boxes of tea" },
   { title: "On its way", time: "15:20", text: "With the bicycle courier" },
-  { title: "Delivered", time: "17:30", text: "To the door" },
+  { title: "Delivered", time: "18:40", text: "To the door" },
 ] as const;
 
 export function TimelineSection() {

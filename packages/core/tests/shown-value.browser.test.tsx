@@ -1,21 +1,22 @@
 import type { JSX } from "@solidjs/web";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  flush,
-  For,
-  Loading,
-  onFlush,
-  Show,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, flush, For, Loading, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { merged, tablesIn } from "#/spec/collected.ts";
 import { pullOn } from "#/spec/drawer-actions.ts";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
+import {
+  attribute,
+  type Case,
+  type Cases,
+  type CasesInTheirOwnFiles,
+  type Held,
+  holding,
+  press,
+} from "#/tests/shown-value-case.ts";
 
 const { createAgent } = await import("#/dist/headless.js");
 const {
@@ -40,7 +41,6 @@ const {
   Menu,
   JsonInput,
   NativeSelect,
-  NavLink,
   createPinInput,
   PinInput,
   Pagination,
@@ -78,36 +78,10 @@ type NotPressed =
   | "createTheme"
   | "mergeThemes";
 type HeldByEditable = "EditableInput" | "EditableTextarea" | "createEditable";
-type ValueHolder = Exclude<ExportWithADefault, NotPressed | HeldByEditable> | "TimeGrid";
+type ValueHolder =
+  | Exclude<ExportWithADefault, NotPressed | HeldByEditable | keyof CasesInTheirOwnFiles>
+  | "TimeGrid";
 
-type Held<Value> = {
-  readonly given: () => Value | undefined;
-  readonly changed: (to: Value) => void;
-};
-
-type Case = {
-  readonly view: (controlled: boolean, ask: () => void) => JSX.Element;
-  readonly act: (target: HTMLElement, round: number) => Promise<void>;
-  readonly state: (target: HTMLElement) => unknown;
-  readonly last?: unknown;
-};
-
-function holding<Value>(first: Value, view: (held: Held<Value>) => JSX.Element): Case["view"] {
-  return (controlled, ask) => {
-    const [value, setValue] = createSignal<{ readonly now: Value }>({ now: first });
-    return view({
-      given: () => (controlled ? value().now : undefined),
-      changed: (now) => {
-        setValue({ now });
-        if (controlled) onFlush(ask);
-        else ask();
-      },
-    });
-  };
-}
-
-const press = (target: HTMLElement) => userEvent.click(target);
-const attribute = (name: string) => (target: HTMLElement) => target.getAttribute(name);
 const shownPopover = () => document.querySelector(":popover-open") !== null;
 const valueOf = (target: HTMLElement) => (target as HTMLInputElement).value;
 
@@ -308,7 +282,7 @@ const pinInputOf = (view: Case["view"]): Case => ({
   },
 });
 
-const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
+const cases: Readonly<Record<ValueHolder, Cases>> = {
   Accordion: {
     "one item": accordionOf(
       holding<string | null>(null, ({ given, changed }) => (
@@ -550,17 +524,6 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       act: (target, round) => userEvent.selectOptions(target, round % 2 === 1 ? "b" : "a"),
       state: valueOf,
-    },
-  },
-  NavLink: {
-    "with nested links": {
-      view: holding(false, ({ given, changed }) => (
-        <NavLink data-testid="target" label="Reports" opened={given()} onChange={changed}>
-          <NavLink href="#monthly" label="Monthly" />
-        </NavLink>
-      )),
-      act: press,
-      state: attribute("aria-expanded"),
     },
   },
   PillsInputField: {
@@ -940,7 +903,18 @@ const frames = async (count: number) => {
   for (let frame = 0; frame < count; frame += 1) await new Promise(requestAnimationFrame);
 };
 
-const everyCase = Object.entries(cases).flatMap(([name, ways]) =>
+const inTheirOwnFiles = tablesIn<Readonly<Record<string, Cases>>>(
+  "packages/core/tests/shown-value",
+  "ShownValue",
+  import.meta.glob<Readonly<Record<string, Readonly<Record<string, Cases>>>>>(
+    "./shown-value/*.tsx",
+    { eager: true },
+  ),
+);
+
+const everyCase = Object.entries(
+  merged<Cases>([["packages/core/tests/shown-value.browser.test.tsx", cases], ...inTheirOwnFiles]),
+).flatMap(([name, ways]) =>
   Object.entries(ways).flatMap(([way, held]) =>
     [false, true].map((controlled) => ({
       label: `${name}, ${way}, ${controlled ? "held by an app that starts the load with onFlush" : "uncontrolled"}`,

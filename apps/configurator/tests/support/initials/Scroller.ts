@@ -1,1 +1,1 @@
-export const Scroller = { maw: 320 };
+export const Scroller = { maw: 400 };

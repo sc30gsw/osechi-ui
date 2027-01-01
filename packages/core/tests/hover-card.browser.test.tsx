@@ -420,6 +420,17 @@ test("returnFocus gives the focus back only while events.focus is off", async ()
   await expect.poll(() => document.activeElement).toBe(page.get("target"));
 });
 
+test("returnFocus leaves the focus where it is while focus opens the card, which stays closed", async () => {
+  using page = cardPage({ returnFocus: true, trapFocus: true });
+  await tabFromBefore(page);
+  await expect.poll(() => page.get("card").contains(document.activeElement)).toBe(true);
+  page.get("before").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  await page.closes();
+  await atRest();
+  expect(document.activeElement).not.toBe(page.get("target"));
+  expect(page.isOpen()).toBe(false);
+});
+
 test("a card with trapFocus opened from the keyboard stays open as the focus goes in, and Tab stays inside", async () => {
   using page = cardPage({ trapFocus: true });
   await tabFromBefore(page);
@@ -488,6 +499,43 @@ test("the first card of a group waits its openDelay, the next one opens at once 
   expect(page.ren.isOpen()).toBe(true);
   passes(20_000);
   await page.ren.closes();
+});
+
+test("of two targets of a group inside each other, the inner one keeps its card as the pointer moves", async () => {
+  using page = shown(() => (
+    <HoverCard.Group>
+      <HoverCard {...atOnce}>
+        <HoverCard.Target>
+          <div
+            data-testid="team"
+            role="group"
+            aria-label="Team"
+            style={{ width: "300px", height: "300px" }}
+          >
+            <HoverCard {...atOnce}>
+              <HoverCard.Target>
+                <button data-testid="hana" type="button">
+                  Hana
+                </button>
+              </HoverCard.Target>
+              <HoverCard.Dropdown data-testid="hana-card">Hana</HoverCard.Dropdown>
+            </HoverCard>
+          </div>
+        </HoverCard.Target>
+        <HoverCard.Dropdown data-testid="team-card">Team</HoverCard.Dropdown>
+      </HoverCard>
+    </HoverCard.Group>
+  ));
+  const hana = stateOf(page.find, "hana-card");
+  const team = stateOf(page.find, "team-card");
+  await pointerRestsOn(page.get("hana"));
+  await hana.opens();
+  page.get("hana").dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+  await atRest();
+  expect(hana.isOpen()).toBe(true);
+  expect(team.isOpen()).toBe(false);
+  page.get("team").dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+  await team.opens();
 });
 
 test("a group follows the delay that the provider's theme gives and removes", async () => {

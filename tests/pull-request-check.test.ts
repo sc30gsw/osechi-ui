@@ -217,6 +217,19 @@ function withCheck(id: CheckId, change: object): PullRequestRecord {
   };
 }
 
+const keysWith = (...keys: string[]) => {
+  const all = [...keys, "label"];
+  return [
+    "export type Key =",
+    ...all.map((key) => `  | "${key}"`),
+    "  | never;",
+    "export const unfilled = {",
+    ...all.map((key) => `  ${key}: true,`),
+    "};",
+    "",
+  ].join("\n");
+};
+
 describe("the check of a pull request", () => {
   test(
     "Source repeats the static, structure and changed checks of a passed record",
@@ -406,7 +419,8 @@ describe("the check of a pull request", () => {
         [`${core}/src/index.ts`]: `export { Alone } from "#/src/Alone.tsx";`,
         [`${core}/src/Alone.tsx`]: "export const Alone = 1;",
         [`${core}/src/Inner.tsx`]: `import "#/src/size.ts";`,
-        [`${core}/src/Outer.tsx`]: "export const Outer = 1;",
+        [`${core}/src/Outer.tsx`]: `import "#/src/defaults.ts";\nexport const Outer = 1;`,
+        [`${core}/src/defaults.ts`]: keysWith(),
         [`${core}/src/Unused.tsx`]: `import "#/src/size.ts";\nimport { Alone } from "#/src/index.ts";`,
         [`${core}/src/size.ts`]: "export const size = 1;",
         [`${core}/src/unread.ts`]: "export const unread = 1;",
@@ -453,7 +467,8 @@ describe("the check of a pull request", () => {
       const entry = `${core}/src/index.ts`;
       commit({
         [entry]: `${files[entry]}\nexport { Added } from "#/src/Added.tsx";`,
-        [`${core}/src/Added.tsx`]: "export const Added = 1;",
+        [`${core}/src/Added.tsx`]: "export const Added = { logo: 1 };",
+        [`${core}/src/defaults.ts`]: keysWith("logo"),
         "tests/support/contrast-exceptions/Added.ts": `export const addedContrast = rootOf("Added");`,
       });
       expect(await leftOut()).toEqual(["Alone", "Inner", "Outer", "Unused"]);
@@ -1359,28 +1374,33 @@ describe("the check of a pull request", () => {
   test.for([
     {
       what: "gains a key that only files of the branch name",
-      key: "logo",
-      gone: false,
+      after: keysWith("logo"),
       all: false,
     },
-    { what: "gains a key that another file names", key: "icon", gone: false, all: true },
-    { what: "loses a key", key: "logo", gone: true, all: true },
+    { what: "gains a key that another file names", after: keysWith("icon"), all: true },
+    { what: "loses a key", after: keysWith("logo").replaceAll(/.*label.*\n/g, ""), all: true },
+    {
+      what: "gains a statement too",
+      after: `${keysWith("logo")}throw new Error("broken");\n`,
+      all: true,
+    },
+    { what: "gains a line of one shape only", after: `${keysWith()}  logo: true,\n`, all: true },
   ])(
     "a list of element keys that $what makes every reader of the library run: $all",
     { tags: ["rule:pull-request-record-repeated"] },
-    async ({ key, gone, all }) => {
+    async ({ after, all }) => {
       const keys = "packages/core/src/defaults.ts";
       const reader = "tests/reads-the-keys.test.ts";
       const added = "tests/reads-the-new-part.test.ts";
       commitOnBase("main", "origin", {
-        [keys]: 'export type Key =\n  | "label";\nexport const unfilled = {\n  label: true,\n};\n',
+        [keys]: keysWith(),
         [reader]: `import "../${keys}";`,
         "packages/core/src/Shown.ts": "export const shown = { icon: 1 };",
       });
       git("merge", "--quiet", "--no-edit", "main");
       commit({
-        [keys]: `export type Key =\n  | "${key}"${gone ? "" : '\n  | "label"'};\nexport const unfilled = {\n  label: true,\n  ${key}: true,\n};\n`,
-        "packages/core/src/Added.ts": `import "#/src/defaults.ts";\nexport const added = { ${key}: 1 };`,
+        [keys]: after,
+        "packages/core/src/Added.ts": `import "#/src/defaults.ts";\nexport const added = { logo: 1, icon: 1 };`,
         [added]: 'import "../packages/core/src/Added.ts";',
       });
       const { files, execute } = running();

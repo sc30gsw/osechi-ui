@@ -12,7 +12,7 @@ import {
 } from "#/scripts/section-reach.ts";
 import { sharedPropTypes } from "#/scripts/component-props.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { git, gitRun } from "#/scripts/git.ts";
+import { gitRun } from "#/scripts/git.ts";
 import { fileNamedBy, posix } from "#/scripts/subpath.ts";
 import { descendants, importsOf as importsIn, parseText, ts } from "#/scripts/syntax.ts";
 import {
@@ -572,19 +572,23 @@ function reachedByBuild(
 
 const contrastExceptions = "tests/support/contrast-exceptions";
 const elementKeys = "packages/core/src/defaults.ts";
-const keyLine = /^\+\s+(?:\| "(\w+)";?|(\w+): (?:true|"text"),)$/;
+const keyLine = /^\s+(?:\| "(\w+)"|(\w+): (?:true|"text"),)$/;
 const gainsOnly = new Set(["package.json", "pnpm-lock.yaml"]);
 
-function losesLines(root: string, base: string, file: string): boolean {
+function linesGained(root: string, base: string, file: string): string[] | undefined {
   const before = gitRun(["show", `${base}:${file}`], { cwd: root });
   const path = join(root, file);
-  if (before.status !== 0 || !existsSync(path)) return true;
-  const now = readFileSync(path, "utf8").split("\n");
-  let at = -1;
-  return !before.stdout.split("\n").every((line) => {
-    at = now.indexOf(line, at + 1);
-    return at !== -1;
-  });
+  if (before.status !== 0 || !existsSync(path)) return undefined;
+  const kept = before.stdout.split("\n");
+  let at = 0;
+  const gained = readFileSync(path, "utf8")
+    .split("\n")
+    .filter((line) => {
+      if (at === kept.length || line !== kept[at]) return true;
+      at += 1;
+      return false;
+    });
+  return at === kept.length ? gained : undefined;
 }
 
 function statementsIn(text: string): string[] {
@@ -616,32 +620,36 @@ function changesAStatement(root: string, base: string, file: string): boolean {
 
 function readByEveryTestIn(root: string, base: string, changed: readonly string[]): string[] {
   return [...everyRunReads, testSettings, ...setupsAt(root)].filter(
-    (file) => !(gainsOnly.has(file) && changed.includes(file) && !losesLines(root, base, file)),
+    (file) =>
+      !(
+        gainsOnly.has(file) &&
+        changed.includes(file) &&
+        linesGained(root, base, file) !== undefined
+      ),
   );
 }
 
 function onlyGainsUnusedKeys(root: string, base: string, changed: readonly string[]): boolean {
-  if (losesLines(root, base, elementKeys)) return false;
-  const diff = git(["diff", "--unified=0", base, "--", elementKeys], { cwd: root });
-  const added = diff.split("\n").filter((line) => /^\+(?!\+\+ )/.test(line));
-  const keys = added.map((line) => keyLine.exec(line)?.slice(1).find(Boolean));
-  return keys.every(
-    (key) =>
-      key !== undefined &&
-      gitRun(
-        [
-          "grep",
-          "--quiet",
-          "--word-regexp",
-          "--fixed-strings",
-          key,
-          "--",
-          "*.ts",
-          "*.tsx",
-          ...changed.map((file) => `:!${file}`),
-        ],
-        { cwd: root },
-      ).status === 1,
+  const gained = linesGained(root, base, elementKeys);
+  if (gained === undefined) return false;
+  const keys = new Set(gained.map((line) => keyLine.exec(line)?.slice(1).find(Boolean)));
+  return (
+    !keys.has(undefined) &&
+    gained.length === 2 * keys.size &&
+    gitRun(
+      [
+        "grep",
+        "--quiet",
+        "--word-regexp",
+        "--fixed-strings",
+        ...[...keys].flatMap((key) => ["-e", String(key)]),
+        "--",
+        "*.ts",
+        "*.tsx",
+        ...changed.map((file) => `:(exclude,literal)${file}`),
+      ],
+      { cwd: root },
+    ).status === 1
   );
 }
 

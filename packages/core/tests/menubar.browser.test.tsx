@@ -1,6 +1,6 @@
 import { createSignal, For, flush, Show } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
-import { page as screen, userEvent } from "vite-plus/test/browser";
+import { commands, page as screen, userEvent } from "vite-plus/test/browser";
 import type { MenubarController, MenubarProps } from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
 import { library, logged, shown } from "#/tests/popover-pages.tsx";
@@ -153,6 +153,16 @@ test("in an open menu the arrow keys to the side open the next menu at its first
   await shows();
   await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
   await focuses("View");
+});
+
+test("a press held near the edge of a wide target opens its menu", async () => {
+  using _ = bar();
+  target("File").style.minWidth = "300px";
+  target("File").dataset.pressedHere = "";
+  await atRest();
+  await commands.holdNearTheEdge("[data-pressed-here]");
+  await commands.releasePress();
+  await shows("File");
 });
 
 test("a letter goes to the next target that starts with it, and takes the open menu along", async () => {

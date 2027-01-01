@@ -39,7 +39,7 @@ const partsOf = (page: ReturnType<typeof playwrightPage>) => {
 };
 
 describe("ColorWheel on a freshly hydrated page", () => {
-  test("a drag round the ring changes the hue, and tells the app once at the release", async ({
+  test("a drag round the ring changes the hue, and tells the app at the release", async ({
     browser,
     hydrated,
   }) => {

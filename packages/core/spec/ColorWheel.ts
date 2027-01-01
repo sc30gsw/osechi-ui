@@ -285,6 +285,11 @@ const valueEntries: readonly Entry[] = [
       await press(rendered, "ArrowUp");
       expect(heard).toEqual([]);
       expect(computed(thumbOf(rendered), "visibility"), "Tab passes it").toBe("hidden");
+      const drawn = getComputedStyle(thumbOf(rendered), "::before");
+      expect(
+        [drawn.content, drawn.visibility, drawn.backgroundColor],
+        "the thumb is still drawn",
+      ).toEqual(['""', "visible", "rgb(255, 0, 0)"]);
       fieldset.before(root);
       fieldset.remove();
       expect(container.contains(root)).toBe(true);
@@ -330,6 +335,30 @@ const shownEntries: readonly Entry[] = [
     fixture: wheel({ "aria-valuetext": "red" }),
     assert: (rendered) => {
       expect(aria(rendered, "valuetext")).toBe("red");
+      rendered.update({ "aria-valuetext": undefined, value: 450 });
+      expect([aria(rendered, "valuetext"), aria(rendered, "valuenow")], "past a turn").toEqual([
+        "90°",
+        "90",
+      ]);
+    },
+  },
+  {
+    ...holds,
+    id: "ColorWheel.thumb.attributes",
+    says: "the thumb keeps the name, the text and the tab order its attributes give, unless a prop does",
+    about: "part thumb",
+    fixture: unbuilt("ColorWheel", {
+      attributes: { thumb: { "aria-label": "Tint", "aria-valuetext": "red", tabindex: 3 } },
+    }),
+    assert: (rendered) => {
+      const read = () => [
+        aria(rendered, "label"),
+        aria(rendered, "valuetext"),
+        thumbOf(rendered).tabIndex,
+      ];
+      expect(read(), "the attributes").toEqual(["Tint", "red", 3]);
+      rendered.update({ "aria-label": "Hue", "aria-valuetext": "crimson", tabindex: 0 });
+      expect(read(), "the props").toEqual(["Hue", "crimson", 0]);
     },
   },
   {
@@ -341,7 +370,8 @@ const shownEntries: readonly Entry[] = [
     assert: (rendered) => {
       const drawn = () => computed(thumbOf(rendered), "background-color");
       expect([drawn(), thumbOf(rendered).tabIndex], "false").toEqual(["rgba(0, 0, 0, 0)", 0]);
-      expect(computed(thumbOf(rendered), "opacity"), "the ring can show").toBe("1");
+      thumbOf(rendered).focus({ focusVisible: true } as FocusOptions);
+      expect(computed(thumbOf(rendered), "outline-style"), "its ring").toBe("solid");
       rendered.update({ withThumbIndicator: true });
       expect(drawn(), "true").toBe("rgb(255, 0, 0)");
     },

@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { withinATurn } from "#/src/angle-values.ts";
 import { colorWheelVariables } from "#/src/ColorWheel.variables.ts";
 import { createDial, dialKeys } from "#/src/dial.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
@@ -19,6 +20,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const inAnOffFieldset =
   ":is(fieldset:disabled > :not(legend:first-of-type), fieldset:disabled > :not(legend:first-of-type) *)";
+const forcedColors = "@media (forced-colors: active)";
 const inside = "calc(100% - var(--cw-thickness))";
 const hole = `radial-gradient(circle farthest-side, transparent calc(${inside} - 0.5px), #000 calc(${inside} + 0.5px))`;
 const outerLine =
@@ -82,7 +84,7 @@ const styles = stylex.create({
     forcedColorAdjust: "none",
     height: "var(--cw-thumb-size)",
     left: "calc(50% - var(--cw-thumb-size) / 2)",
-    outlineColor: focusRing.color,
+    outlineColor: { default: focusRing.color, [forcedColors]: "Highlight" },
     outlineOffset: focusRing.outside,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
     outlineWidth: focusRing.width,
@@ -93,6 +95,18 @@ const styles = stylex.create({
       "rotate(var(--color-wheel-at)) translateY(calc((var(--cw-thickness) - var(--cw-size)) / 2))",
     visibility: { default: "visible", [inAnOffFieldset]: "hidden" },
     width: "var(--cw-thumb-size)",
+    "::before": {
+      backgroundColor: "inherit",
+      borderColor: "inherit",
+      borderRadius: "inherit",
+      borderStyle: "inherit",
+      borderWidth: "inherit",
+      boxShadow: "inherit",
+      content: { default: "none", [inAnOffFieldset]: '""' },
+      inset: "calc(var(--color-wheel-border) * -1)",
+      position: "absolute",
+      visibility: "visible",
+    },
   },
 });
 
@@ -113,7 +127,7 @@ export type ColorWheelProps = ElementProps<
     onScrubStart?: () => void;
     /** Called when a drag is over, after `onChangeEnd`. */
     onScrubEnd?: () => void;
-    /** The degrees between two values, for a drag and an arrow key. */
+    /** The degrees between two values, for a drag and an arrow key. Page Up, Page Down and an arrow key with Shift move by ten of them. */
     step?: number;
     /** The diameter, a number of pixels or any CSS length, 180 pixels unless given. */
     size?: VariableProp<typeof colorWheelVariables, "cw-size">;
@@ -121,9 +135,9 @@ export type ColorWheelProps = ElementProps<
     thickness?: VariableProp<typeof colorWheelVariables, "cw-thickness">;
     /** The diameter of the thumb, 4 pixels less than `thickness` unless given. */
     thumbSize?: VariableProp<typeof colorWheelVariables, "cw-thumb-size">;
-    /** The saturation the ring is drawn with, from 0 to 100. */
+    /** The saturation the ring and the thumb are drawn with, from 0 to 100. */
     saturation?: number;
-    /** The lightness the ring is drawn with, from 0 to 100. */
+    /** The lightness the ring and the thumb are drawn with, from 0 to 100. */
     lightness?: number;
     /** `false` hides the thumb. It stays in the tab order, and its focus ring still shows where it is. */
     withThumbIndicator?: boolean;
@@ -162,16 +176,19 @@ export function ColorWheel(rawProps: ColorWheelProps) {
     mod: () => [sizeMod(props.size), { disabled: props.disabled }],
   });
   const dial = createDial(props);
-  const thumb = part("thumb", () => ({
-    style: { "--color-wheel-at": `${dial.value()}deg`, "--color-wheel-tone": tone() },
-  }));
+  const thumb = dial.thumbOver(
+    part("thumb", () => ({
+      style: { "--color-wheel-at": `${dial.value()}deg`, "--color-wheel-tone": tone() },
+    })),
+  );
   return (
     <div tabindex={-1} {...root} ref={dial.ref} onKeyDown={dial.onKeyDown}>
       <div
         {...thumb}
-        {...dial.thumb}
         ref={dial.thumbRef}
-        aria-valuetext={props["aria-valuetext"] ?? `${dial.value()}°`}
+        aria-valuetext={
+          props["aria-valuetext"] ?? thumb["aria-valuetext"] ?? `${withinATurn(dial.value())}°`
+        }
         data-hidden={props.withThumbIndicator ? undefined : ""}
       />
       <input type="hidden" name={props.name} value={dial.value()} {...props.hiddenInputProps} />

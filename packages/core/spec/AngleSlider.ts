@@ -400,6 +400,21 @@ const shownEntries: readonly Entry[] = [
   },
   {
     ...holds,
+    id: "AngleSlider.thumb.attributes",
+    says: "the thumb keeps the name and the tab order its attributes give, unless a prop does",
+    about: "part thumb",
+    fixture: unbuilt("AngleSlider", {
+      attributes: { thumb: { "aria-label": "Turn", tabindex: 3 } },
+    }),
+    assert: (rendered) => {
+      const read = () => [aria(rendered, "label"), thumbOf(rendered).tabIndex];
+      expect(read(), "the attributes").toEqual(["Turn", 3]);
+      rendered.update({ "aria-label": "Angle", tabindex: 0 });
+      expect(read(), "the props").toEqual(["Angle", 0]);
+    },
+  },
+  {
+    ...holds,
     id: "AngleSlider.keys.no-step",
     says: "step={0} counts as 1 for the keys too",
     about: "prop step",

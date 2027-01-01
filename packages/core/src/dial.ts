@@ -1,6 +1,6 @@
 import { createRadialMove } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
-import { untrack } from "solid-js";
+import { merge, untrack } from "solid-js";
 import { angleAfter, lastStep, nearestStop, withinATurn } from "#/src/angle-values.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { createShownValue } from "#/src/shown-value.ts";
@@ -59,6 +59,7 @@ type ThumbAttributes = Pick<
   | "aria-valuemax"
   | "aria-valuemin"
   | "aria-valuenow"
+  | "aria-valuetext"
   | "role"
   | "tabindex"
 > & { readonly "data-dragging"?: string };
@@ -69,7 +70,7 @@ type Dial = {
   readonly onKeyDown: (
     event: KeyboardEvent & { currentTarget: HTMLDivElement; target: Element },
   ) => void;
-  readonly thumb: ThumbAttributes;
+  readonly thumbOver: <Given extends object>(given: Given) => Given & ThumbAttributes;
   readonly thumbRef: (element: HTMLDivElement) => void;
 };
 
@@ -142,20 +143,39 @@ export function createDial(props: DialProps, stops?: () => readonly number[] | u
     thumbRef: (element: HTMLDivElement) => {
       elements.thumb = element;
     },
-    get thumb() {
-      return {
+    thumbOver: <Given extends object>(given: Given) => {
+      const ofThePart = given as ThumbAttributes;
+      return merge(given, {
         role: "slider",
-        tabindex: props.tabindex ?? (props.disabled ? -1 : 0),
-        "aria-label": props["aria-label"],
-        "aria-labelledby": props["aria-labelledby"],
-        "aria-describedby": props["aria-describedby"],
         "aria-valuemin": 0,
-        "aria-valuemax": Math.max(lastStep(step()), withinATurn(value())),
-        "aria-valuenow": withinATurn(value()),
-        "aria-disabled": props.disabled ? "true" : undefined,
-        "aria-readonly": props.readOnly ? "true" : undefined,
-        "data-dragging": active() ? "" : undefined,
-      } as const;
+        get tabindex() {
+          return props.tabindex ?? (props.disabled ? -1 : (ofThePart.tabindex ?? 0));
+        },
+        get "aria-label"() {
+          return props["aria-label"] ?? ofThePart["aria-label"];
+        },
+        get "aria-labelledby"() {
+          return props["aria-labelledby"] ?? ofThePart["aria-labelledby"];
+        },
+        get "aria-describedby"() {
+          return props["aria-describedby"] ?? ofThePart["aria-describedby"];
+        },
+        get "aria-valuemax"() {
+          return Math.max(lastStep(step()), withinATurn(value()));
+        },
+        get "aria-valuenow"() {
+          return withinATurn(value());
+        },
+        get "aria-disabled"() {
+          return props.disabled ? "true" : ofThePart["aria-disabled"];
+        },
+        get "aria-readonly"() {
+          return props.readOnly ? "true" : ofThePart["aria-readonly"];
+        },
+        get "data-dragging"() {
+          return active() ? "" : undefined;
+        },
+      }) as Given & ThumbAttributes;
     },
   };
 }

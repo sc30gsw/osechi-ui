@@ -15,7 +15,6 @@ const kernelReplays = trackedFiles().filter((file) =>
 const uncalledKernel = "tests/fixtures/formal-kernels/never-called.ts";
 const takesAType = "tests/fixtures/formal-kernels/takes-a-type.ts";
 const constKernel = "tests/fixtures/formal-kernels/exports-a-const.ts";
-const waitsForItsCaller = ["packages/dates/src/internal-selection.ts"];
 const takesTheBarrel = "tests/fixtures/formal-kernels/takes-the-barrel.ts";
 const takesARelativeSource =
   "apps/playground/tests/fixtures/formal-kernels/takes-a-relative-source.ts";
@@ -216,8 +215,8 @@ test(
     ]);
     expect(
       kernelModules.filter((kernel) => callers(kernel).length === 0),
-      "kernel modules no source of their library calls. Take one off waitsForItsCaller once a source calls it.",
-    ).toEqual(waitsForItsCaller);
+      "kernel modules no source of their library calls",
+    ).toEqual([]);
   },
 );
 

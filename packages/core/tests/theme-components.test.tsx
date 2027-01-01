@@ -2,8 +2,13 @@ import { createComponent, type JSX, renderToString } from "@solidjs/web";
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import type { ButtonProps, OsechiTheme, TabsProps } from "#/src/index.ts";
-import { builtNamed, library } from "#/tests/built-library.ts";
-import { labelledInputComponents, neededToRender } from "#/tests/fixtures.ts";
+import { builtComponents, builtNamed, carriedComponents, library } from "#/tests/built-library.ts";
+import { renderUnderTheme } from "#/tests/fixture-markup.ts";
+import {
+  labelledInputComponents,
+  neededToRender,
+  polymorphicComponents,
+} from "#/tests/fixtures.ts";
 import {
   classesOf,
   declarationsIn,
@@ -716,11 +721,15 @@ test("the theme's styles for CloseButton reach the one that removes a Pill", () 
   );
 });
 
-test.each(["Indicator", "Blockquote"])(
-  "a theme's activeClassName changes nothing on a %s, which takes no press",
-  (name) => {
-    const drawn = (theme: OsechiTheme) =>
-      under([theme], () => createComponent(builtNamed(name), { children: "Tea" }));
-    expect(drawn({ activeClassName: "own-active" })).toBe(drawn({}));
-  },
-);
+test("a theme's activeClassName changes nothing on a component that takes no press and is always the same element", () => {
+  const fixed = builtComponents.filter(
+    (name) =>
+      !polymorphicComponents.includes(name) &&
+      !polymorphicComponents.includes(carriedComponents[name]?.carrier ?? name),
+  );
+  const changed = fixed.filter((name) => {
+    const pressed = renderUnderTheme(name, { activeClassName: "own-active" }, {});
+    return !pressed.includes("own-active") && pressed !== renderUnderTheme(name, {}, {});
+  });
+  expect(changed).toEqual([]);
+});

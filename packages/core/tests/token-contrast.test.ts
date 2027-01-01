@@ -407,9 +407,11 @@ function constantReadBy(value: ts.Expression, file: string): string | undefined 
   return readProperty.exec(constantValue(value, file) ?? "")?.[1];
 }
 
+const takesTheTextColour = /^(?:currentColor|inherit|var\(--[\w-]+, inherit\))$/;
+
 function tokenForAWord(word: string, property: string | undefined): string | undefined {
   if (property === "backgroundColor" && word === "transparent") return pageBackground;
-  if (property === "color" && word === "inherit") return "--osechi-color-text";
+  if (property === "color" && takesTheTextColour.test(word)) return "--osechi-color-text";
   return Object.hasOwn(namedColours, word) ? word : undefined;
 }
 
@@ -1108,9 +1110,12 @@ test("an exceptions file excuses only what its own component or a part of it dra
     module.replace(/(?:^|-)([a-z])/g, (_, first: string) => first.toUpperCase());
   const strangers = partContrasts.flatMap(([file, part]) => {
     const { exceptions = [], drawnOverAPart = [] } = part;
-    const classes = [part.labels, part.labelsWhenFilled, part.inactiveText].flatMap(
-      (each) => each ?? [],
-    );
+    const classes = [
+      part.labels,
+      part.labelsWhenFilled,
+      part.labelsUnder?.labels,
+      part.inactiveText,
+    ].flatMap((each) => each ?? []);
     const drawings = [
       ...exceptions.map(({ drawnIn }) => drawnIn),
       ...classes.map((each) => (each.startsWith(".") ? each : `.${each}`)),

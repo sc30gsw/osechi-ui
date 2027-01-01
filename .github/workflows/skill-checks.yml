@@ -122,7 +122,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.plan.outputs.sha }}
       - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
         with:
           version: "1.12.0"
@@ -134,10 +134,12 @@ jobs:
           path: receipts
           merge-multiple: true
       - shell: bash
-        run: node scripts/skill-checks-ci.ts merge receipts | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node scripts/skill-checks-ci.ts merge receipts "$PLANNED" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          PLANNED: ${{ needs.plan.outputs.planned }}
   rerun-receipts-fresh:
-    needs: receipts
-    if: ${{ !cancelled() && needs.receipts.result == 'success' && github.event_name != 'schedule' }}
+    needs: [plan, receipts]
+    if: ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.count != '0' && github.event_name != 'schedule' }}
     timeout-minutes: 5
     runs-on: ubuntu-latest
     permissions:

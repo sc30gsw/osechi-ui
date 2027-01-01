@@ -67,7 +67,7 @@ export default skillChecks({
     pressBreak(
       "a double press confirms",
       "The second half of a double press is no second thought.",
-      '!takesAPress || arm === "fresh"',
+      '!takesAPress || arm === "tooSoon"',
       "!takesAPress",
       "aDoublePressDoesNotStartTheWaitAgain",
     ),

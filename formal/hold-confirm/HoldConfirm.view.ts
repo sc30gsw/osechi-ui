@@ -15,7 +15,7 @@ const rests: Readonly<Record<string, string>> = {
 };
 
 const hints: Readonly<Record<string, string>> = {
-  fresh: "It shows the hint, and a press so soon after does nothing",
+  tooSoon: "It shows the hint, and a press so soon after does nothing",
   ready: "It shows the hint, and a second press confirms",
 };
 

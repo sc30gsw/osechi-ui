@@ -338,6 +338,21 @@ export const statusIconSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "StatusIcon.ref.once",
+      says: "a ref hears of the icon once, and not again when the icon becomes a progressbar or an image",
+      about: "every part",
+      fixture: icon({ status: "waiting", value: 40 }),
+      assert: ({ beside }) => {
+        const heard: unknown[] = [];
+        const { update } = beside(
+          icon({ status: "waiting", value: 40, ref: (element: unknown) => heard.push(element) }),
+        );
+        for (const status of ["running", "done", "running", "failed"]) update({ status });
+        expect(heard).toHaveLength(1);
+      },
+      status: "holds",
+    },
+    {
       id: "StatusIcon.label.silent",
       says: "a change of status is not announced: the icon is no live region and holds no text",
       about: "prop label",

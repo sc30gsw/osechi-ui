@@ -364,6 +364,20 @@ function giveTheSdkThePageNonce(nonce: string | undefined): void {
   document.head.append(meta);
 }
 
+function withRefsHeardOnce<Given extends AnyProps | ComponentProps>(given: Given): Given {
+  const refs = [untrack(() => given.ref)]
+    .flat(Number.POSITIVE_INFINITY)
+    .filter((ref) => typeof ref === "function");
+  if (refs.length === 0) return given;
+  let heard: Element | undefined;
+  const ref = (element: Element) => {
+    if (element === heard) return;
+    heard = element;
+    for (const each of refs) each(element);
+  };
+  return merge(given, { ref }) as Given;
+}
+
 export function createBehaviour<P extends Primitive>(
   primitive: P,
   options: () => OptionsOf<P>,
@@ -372,9 +386,11 @@ export function createBehaviour<P extends Primitive>(
   giveTheSdkThePageNonce(untrack(useContext(PageNonceContext)));
   const handle = usePrimitive(primitive, options);
   const bindTo = (
-    styled: AnyProps,
-    { slot, props, own = nothingOfItsOwn, measures, block, ...rules }: Bound<P>,
+    look: AnyProps,
+    { slot, props, own: given = nothingOfItsOwn, measures, block, ...rules }: Bound<P>,
   ): AnyProps => {
+    const styled = withRefsHeardOnce(look);
+    const own = withRefsHeardOnce(given);
     const behaved = bindSlot(
       styled,
       own,

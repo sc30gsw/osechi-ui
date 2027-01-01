@@ -28,6 +28,7 @@ export function headerAttributes<Data extends RowData>(header: DataGridHeader<Da
     "data-column-id": isGroup(header) || header.isPlaceholder ? undefined : header.column.id,
     "data-header-group": isGroup(header) && !header.isPlaceholder ? "" : undefined,
     "data-placeholder": header.isPlaceholder ? "" : undefined,
+    "data-resizing": !header.isPlaceholder && header.column.getIsResizing() ? "" : undefined,
     "data-sort-asc": sort === "asc" ? "" : undefined,
     "data-sort-desc": sort === "desc" ? "" : undefined,
     "data-sortable": sort && "",

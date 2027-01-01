@@ -325,6 +325,21 @@ const pressEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.hint.empty",
+    says: "a hint that says nothing describes nothing, and a short press leaves the label",
+    about: "prop hint",
+    fixture: button({ hint: undefined }),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      expect(root.getAttribute("aria-describedby")).toBeNull();
+      await handed(rendered, {}, async ({ press }) => {
+        await press();
+        expect(shownText(root)).toBe(label);
+      });
+    },
+    status: "holds",
+  },
+  {
     id: "HoldConfirm.hint.description",
     says: "the button is described by the hint beside the app's own description, but not while the hint is its name",
     about: "prop hint",

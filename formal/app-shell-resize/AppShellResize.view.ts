@@ -1,4 +1,5 @@
 import { recordIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords } from "#/scripts/formal/view-words.ts";
 
 const where = "the app shell resize view";
 
@@ -42,9 +43,7 @@ export function state(vars: Vars): string {
 }
 
 export function step(action: string, _: Vars, { resized, ended, collapse }: Vars): string {
-  const [name] = action.split("(");
-  const said = steps[name];
-  if (said === undefined) throw new Error(`${action} is no action of the app shell resize model.`);
+  const said = stepWords(steps, action, where);
   const told = (value: TlaValue) => typeof value === "number" || stringIn(value, where) !== "none";
   const calls = [
     told(resized) && "onResize",

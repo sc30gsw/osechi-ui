@@ -90,6 +90,16 @@ test.each([
   },
 );
 
+test("toggle opens a closed Modal of the stack and closes an open one", async () => {
+  using page = stackOnPage();
+  page.stack.toggle("b");
+  flush();
+  await expect.poll(() => openIn(page.host)).toEqual(["b"]);
+  page.stack.toggle("b");
+  flush();
+  await expect.poll(() => openIn(page.host)).toEqual([]);
+});
+
 test("a Modal that is opened again keeps its place, and one that closes under the top leaves the top where it is", async () => {
   using page = stackOnPage();
   await opened(page, "a", "b", "c");

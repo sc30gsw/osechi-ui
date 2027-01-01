@@ -183,7 +183,7 @@ export type RatingProps = ElementProps<
     disabled?: boolean;
     /** The colour of a filled star. */
     color?: OsechiColor;
-    /** The width and the height of a star: a step, a number of pixels or any CSS length. */
+    /** The width and the height of a star: a step, a number of pixels or any CSS length. An own symbol wider than a star needs its width here, so that the symbols of a full row stay apart on a touch screen. */
     size?: VariableProp<typeof ratingVariables, "rating-size", RatingSize | number | (string & {})>;
   }
 >;

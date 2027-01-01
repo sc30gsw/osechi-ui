@@ -1,4 +1,5 @@
 import { numberIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stepWords } from "#/scripts/formal/view-words.ts";
 
 export const title =
   "The nodes src, index and theme in it, and docs, moved with the keyboard where every place is allowed";
@@ -23,8 +24,6 @@ const steps: Readonly<Record<string, string>> = {
   enter: "you press Enter",
 };
 
-export function step(action: string): string {
-  const told = steps[action.split("_")[0]];
-  if (told === undefined) throw new Error(`${action} is no action of the TreeMove model.`);
-  return told;
+export function step(label: string): string {
+  return stepWords(steps, label, where);
 }

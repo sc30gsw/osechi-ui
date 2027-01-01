@@ -109,6 +109,7 @@ export type PartContrast = {
   readonly exceptions?: readonly ContrastException[];
   readonly labels?: readonly string[];
   readonly labelsWhenFilled?: readonly string[];
+  readonly labelsUnder?: { readonly condition: string; readonly labels: readonly string[] };
   readonly inactiveText?: readonly string[];
   readonly drawnOverAPart?: readonly {
     readonly component: string;

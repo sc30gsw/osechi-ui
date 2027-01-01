@@ -1,5 +1,6 @@
 import { getOwner, onCleanup } from "solid-js";
-import { getPath, isNestedUnder } from "#/src/internal-paths.ts";
+import { isNestedUnder } from "#/src/internal-path-text.ts";
+import { getPath } from "#/src/internal-paths.ts";
 import { type FormFieldSubscriber } from "#/src/types.ts";
 
 type Subscriber = FormFieldSubscriber<unknown>;

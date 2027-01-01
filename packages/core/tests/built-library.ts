@@ -319,6 +319,47 @@ function classesIn(entry: ts.ObjectLiteralElementLike, where: string): string[] 
   return entry.initializer.text.split(/\s+/).filter((found) => found !== "");
 }
 
+function sharedStyle(
+  shared: ts.PropertyAccessExpression,
+  file: string,
+): ts.ObjectLiteralExpression | undefined {
+  const module = parse(file)
+    .statements.filter(ts.isImportDeclaration)
+    .find(({ importClause }) => {
+      const named = importClause?.namedBindings;
+      return (
+        named !== undefined &&
+        ts.isNamedImports(named) &&
+        named.elements.some(({ name }) => name.text === shared.expression.getText())
+      );
+    });
+  if (module === undefined || !ts.isStringLiteral(module.moduleSpecifier)) return undefined;
+  const from = join(dirname(file), module.moduleSpecifier.text);
+  const where = relative(repositoryRoot, from);
+  const style = compiledStylesIn(parse(from), compiledStylesVariable, where)
+    .flatMap(({ properties }) => [...properties])
+    .find((property) => keyOf(property, where) === shared.name.text);
+  return style !== undefined &&
+    ts.isPropertyAssignment(style) &&
+    ts.isObjectLiteralExpression(style.initializer)
+    ? style.initializer
+    : undefined;
+}
+
+function styleOf(
+  part: ts.ObjectLiteralElementLike,
+  file: string,
+  where: string,
+): ts.ObjectLiteralExpression {
+  const given = ts.isPropertyAssignment(part) ? part.initializer : undefined;
+  const style =
+    given !== undefined && ts.isPropertyAccessExpression(given) ? sharedStyle(given, file) : given;
+  if (style === undefined || !ts.isObjectLiteralExpression(style)) {
+    throw new Error(`${where}: compile ${part.getText()} to an object of class names.`);
+  }
+  return style;
+}
+
 export function compiledClassesOf(name: string): Record<string, string[]> {
   const file = join(dirname(builtFileOf(name)), `${drawingFileOf(name)}.jsx`);
   const where = relative(repositoryRoot, file);
@@ -327,13 +368,10 @@ export function compiledClassesOf(name: string): Record<string, string[]> {
   const classes = new Map<string, string[]>();
   for (const styles of written) {
     for (const part of styles.properties.filter((each) => drawn.includes(keyOf(each, where)))) {
-      if (!ts.isPropertyAssignment(part) || !ts.isObjectLiteralExpression(part.initializer)) {
-        throw new Error(`${where}: compile ${part.getText()} to an object of class names.`);
-      }
       const key = keyOf(part, where);
       classes.set(key, [
         ...(classes.get(key) ?? []),
-        ...part.initializer.properties.flatMap((entry) => classesIn(entry, where)),
+        ...styleOf(part, file, where).properties.flatMap((entry) => classesIn(entry, where)),
       ]);
     }
   }

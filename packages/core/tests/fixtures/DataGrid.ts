@@ -18,6 +18,7 @@ const aMember = {
 
 export const dataGridFixtures = {
   DataGrid: {
+    outOfAnAgentsReach: "a button of the data grid",
     tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: true,
@@ -47,6 +48,7 @@ export const dataGridFixtures = {
     },
   },
   DataGridClearSelection: {
+    outOfAnAgentsReach: "a button of the data grid",
     ...aMember,
     tag: "button",
     elementProps: { children: true },

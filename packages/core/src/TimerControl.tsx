@@ -56,6 +56,7 @@ export function TimerControl(rawProps: TimerControlProps) {
   });
   return (
     <button
+      {...root}
       {...pressedByAgent(root)}
       {...buttonAttributes({ component: "button" }, undefined)}
       onClick={(event) => {

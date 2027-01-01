@@ -65,7 +65,7 @@ export function UnstyledButton<T extends ValidComponent = "button">(
     const given = type();
     return given === undefined ? {} : { type: given };
   });
-  return <Root {...pressedByAgent(root)} {...own()} />;
+  return <Root {...root} {...pressedByAgent(root)} {...own()} />;
 }
 
 UnstyledButton.classes = { root: stableClass("UnstyledButton", "root") };

@@ -42,6 +42,17 @@ type OtherPartOf<Props> = Props extends { classes?: infer Classes }
   ? Exclude<keyof Exclude<NonNullable<Classes>, (...args: never[]) => unknown>, "root">
   : never;
 
+type OutOfAnAgentsReach =
+  | "told by its parent"
+  | "a button that the fixture writes"
+  | "a list that opens"
+  | "a date"
+  | "a text that turns into a field"
+  | "a slider"
+  | "a choice"
+  | "a file"
+  | "a button of the data grid";
+
 type Fixture<Component> = {
   tag: string;
   booleanAttribute: string;
@@ -67,6 +78,7 @@ type Fixture<Component> = {
   carrierProps?: Readonly<Record<string, unknown>>;
   controlPart?: string;
   rootTakesNoId?: true;
+  outOfAnAgentsReach?: OutOfAnAgentsReach;
   namesAPart?: readonly string[];
   controlOwner?: ComponentName;
   wraps?: string;

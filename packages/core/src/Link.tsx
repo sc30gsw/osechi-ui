@@ -85,6 +85,7 @@ export function Link(rawProps: LinkProps) {
   });
   return (
     <Text
+      {...root}
       {...pressedByAgent(root)}
       component={props.component}
       renderRoot={props.renderRoot}

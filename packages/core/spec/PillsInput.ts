@@ -245,6 +245,19 @@ export const pillsInputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: id("field-wiring.busy"),
+      says: "the field is aria-busy while the PillsInput is loading",
+      about: "every part",
+      fixture: pillsInput({ loading: true }),
+      assert: ({ at, update }) => {
+        const busy = () => at(fieldPart).getAttribute("aria-busy");
+        expect(busy(), "loading").toBe("true");
+        update({ loading: false });
+        expect(busy(), "loaded").toBeNull();
+      },
+      status: "holds",
+    },
+    {
       id: fieldId("aria.consumer"),
       says: "an aria-describedby and an aria-invalid given to the field are kept",
       about: "every part",

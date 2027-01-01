@@ -166,6 +166,48 @@ test(
   },
 );
 
+const speeds = [
+  "let speed!: 1 | 2 | 3;",
+  "export const slow_down = () => { if (speed === 3) speed = 2; };",
+].join("\n");
+
+test("a TypeScript model asked for its graph from some of its starts gives the part of the whole graph that those starts reach", async () => {
+  await inTemporaryTree(treeOf(speeds), async (root) => {
+    const whole = await checkedGraph(model, { root });
+    const reachedFrom = async (...starts: number[]) => {
+      const { states, edges } = await checkedGraph(model, {
+        root,
+        from: starts.map((speed) => ({ speed, light: "red" })),
+      });
+      const startsAt = [...states.values()].filter(({ initial }) => initial);
+      return {
+        starts: new Set(startsAt.map(({ vars }) => vars.speed)),
+        speeds: new Set([...states.values()].map(({ vars }) => vars.speed)),
+        states: states.size,
+        edges: edges.length,
+      };
+    };
+    const edgesAt = (...held: number[]) =>
+      whole.edges.filter(({ from }) => held.includes(Number(whole.states.get(from)?.vars.speed)))
+        .length;
+
+    expect(whole.states.size).toBe(12);
+    expect(await reachedFrom(1)).toEqual({
+      starts: new Set([1]),
+      speeds: new Set([1]),
+      states: 4,
+      edges: edgesAt(1),
+    });
+    expect(await reachedFrom(1, 3)).toEqual({
+      starts: new Set([1, 3]),
+      speeds: new Set([1, 2, 3]),
+      states: 12,
+      edges: edgesAt(1, 2, 3),
+    });
+    await expect(reachedFrom(4)).rejects.toThrow("has no start that matches");
+  });
+});
+
 const turnsGreen =
   'const isGreen = () => light === "green";\nexport const isRed = TLA.leadsTo(() => !isGreen(), isGreen);';
 const fairly = (...steps: string[]) =>
@@ -181,6 +223,9 @@ test("a TypeScript model with a rule that leads to another state gives its whole
   });
   await inTemporaryTree({ ...treeOf(""), [model]: waitsFairly }, async (root) => {
     await expect(checkedGraph(model, { root })).rejects.toThrow("isRed broke");
+    await expect(checkedGraph(model, { root, from: [{ light: "red" }] })).rejects.toThrow(
+      "isRed broke",
+    );
   });
 });
 

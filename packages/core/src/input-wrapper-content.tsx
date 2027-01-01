@@ -2,11 +2,13 @@ import type { JSX, ValidComponent } from "@solidjs/web";
 import { children, For, Show, untrack } from "solid-js";
 import type { Ticket } from "#/src/field-box.ts";
 import { createFieldClaims } from "#/src/field-claims.ts";
+import { inputOffsets } from "#/src/input-offsets.ts";
 import { inputWiring, wrapperMessage } from "#/src/input-states.ts";
 import {
   type ClaimingInput,
   type InputCarriers,
   InputMessagesContext,
+  InputOffsetsContext,
   InputWrapperContext,
 } from "#/src/input-wrapper-context.ts";
 import type { InputWrapperOwnProps } from "#/src/input-field-props.ts";
@@ -46,6 +48,7 @@ type InputWrapperContentProps = {
   readonly size: ScaleValue<"font-size"> | null | undefined;
   readonly variant: string | undefined;
   readonly box?: Ticket;
+  readonly inOneBlock?: (content: () => JSX.Element) => JSX.Element;
   readonly children: JSX.Element;
 };
 
@@ -62,9 +65,10 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
     error: () => textId(props.wrapper.errorProps?.id) ?? `${inputId()}-error`,
     success: () => textId(props.wrapper.successProps?.id) ?? `${inputId()}-success`,
   };
+  const labelElement = () => props.wrapper.labelProps?.labelElement ?? props.wrapper.labelElement;
   const labelIsDiv = () =>
     isGiven(props.wrapper.labelProps?.renderRoot) ||
-    (props.wrapper.labelProps?.component ?? props.wrapper.labelElement) !== "label";
+    (props.wrapper.labelProps?.component ?? labelElement()) !== "label";
   const order = () => props.wrapper.inputWrapperOrder ?? defaultOrder;
   const placed = (item: InputWrapperOrderItem) => order().includes(item);
   const message = () => wrapperMessage({ error: props.error, success: props.success });
@@ -81,6 +85,11 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
         label: labelShown(),
         description: rendersSomething(props.description) && placed("description"),
       },
+    });
+  const offsets = () =>
+    inputOffsets(order(), {
+      description: rendersSomething(props.description),
+      error: wrapperMessage(props) !== undefined,
     });
   const field = {
     id: inputId,
@@ -104,13 +113,16 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
       }}
     >
       <InputMessagesContext value={{ carry: props.carriers.messages, size: () => props.size }}>
-        <InputWrapperLayout
-          content={props}
-          inputId={inputId}
-          ids={ids}
-          asterisk={() => wiring().asterisk}
-          message={message}
-        />
+        <InputOffsetsContext value={offsets}>
+          <InputWrapperLayout
+            content={props}
+            inputId={inputId}
+            ids={ids}
+            asterisk={() => wiring().asterisk}
+            labelElement={labelElement}
+            message={message}
+          />
+        </InputOffsetsContext>
       </InputMessagesContext>
     </InputWrapperContext>
   );
@@ -121,11 +133,14 @@ type InputWrapperLayoutProps = {
   readonly content: InputWrapperContentProps;
   readonly inputId: () => string;
   readonly asterisk: () => boolean;
+  readonly labelElement: () => "label" | "div";
   readonly message: () => ReturnType<typeof wrapperMessage>;
 };
 
 function InputWrapperLayout(props: InputWrapperLayoutProps): JSX.Element {
   const field = children(() => props.content.children);
+  const contained = () =>
+    props.content.wrapper.inputContainer ? props.content.wrapper.inputContainer(field()) : field();
   const order = () => props.content.wrapper.inputWrapperOrder ?? defaultOrder;
   const messageProps = (message: "description" | "error" | "success") => {
     const given = () => props.content.wrapper[`${message}Props`];
@@ -147,9 +162,7 @@ function InputWrapperLayout(props: InputWrapperLayoutProps): JSX.Element {
             <Show when={item === "label" && rendersSomething(props.content.label)}>
               <InputLabel<ValidComponent>
                 {...props.content.wrapper.labelProps}
-                component={
-                  props.content.wrapper.labelProps?.component ?? props.content.wrapper.labelElement
-                }
+                labelElement={props.labelElement()}
                 id={props.ids.label()}
                 for={props.content.wrapper.labelProps?.for || props.inputId()}
                 required={props.content.wrapper.labelProps?.required ?? props.asterisk()}
@@ -167,9 +180,7 @@ function InputWrapperLayout(props: InputWrapperLayoutProps): JSX.Element {
               </InputDescription>
             </Show>
             <Show when={item === "input"}>
-              {props.content.wrapper.inputContainer
-                ? props.content.wrapper.inputContainer(field())
-                : field()}
+              {props.content.inOneBlock ? props.content.inOneBlock(contained) : contained()}
             </Show>
             <Show when={item === "error" && props.message() === "error"}>
               <InputError<ValidComponent>

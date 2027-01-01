@@ -194,3 +194,15 @@ test("for every generated sequence of toggles and flushes, it agrees with a mode
     ),
   );
 });
+
+test("with no options a toggle asks no function for the next one", () => {
+  const asked: unknown[] = [];
+  const [value, toggle] = mount(() => createToggle<string>([]));
+
+  toggle((current) => {
+    asked.push(current);
+    return "a";
+  });
+  flush();
+  expect([value(), asked]).toEqual([undefined, []]);
+});

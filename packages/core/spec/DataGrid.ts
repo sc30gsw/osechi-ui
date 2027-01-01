@@ -1,4 +1,5 @@
 import { expect } from "vite-plus/test";
+import { rowOrderEntries } from "#/spec/data-grid-row-order.ts";
 import {
   computed,
   fixture,
@@ -50,6 +51,7 @@ const reference = {
     "textOverflow",
     "unsortedIcon",
     "withColumnBorders",
+    "withLastColumnResizing",
     "withRowBorders",
     "withScrollArea",
     "withTableBorder",
@@ -65,10 +67,13 @@ const reference = {
     "headerCell",
     "headerLabel",
     "sortIcon",
+    "resizeHandle",
+    "resizeGuide",
     "td",
     "selectAllCheckbox",
     "selectionCheckbox",
     "selectionControl",
+    "dragHandle",
     "rowNumber",
     "emptyState",
   ],
@@ -966,6 +971,40 @@ const layoutEntries: GridEntry[] = [
   },
 ];
 
+const resizeEntries: GridEntry[] = [
+  {
+    id: "DataGrid.resize.last-column",
+    says: "withLastColumnResizing adds no fill column or handle when column resizing is off",
+    about: "prop withLastColumnResizing",
+    fixture: grid({ withLastColumnResizing: true }),
+    assert: ({ root, container }) => {
+      expect(root.hasAttribute("data-last-column-resize-buffer")).toBe(false);
+      expect(container.querySelectorAll(".osechi-DataGrid-resizeHandle")).toHaveLength(0);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.resize.handle-part",
+    says: "resizeHandle is absent while column resizing is off",
+    about: "part resizeHandle",
+    fixture: grid(),
+    assert: ({ container, classOf }) => {
+      expect(container.querySelectorAll(`.${classOf({ part: "resizeHandle" })}`)).toHaveLength(0);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.resize.guide-part",
+    says: "resizeGuide is absent while no column is being resized",
+    about: "part resizeGuide",
+    fixture: grid(),
+    assert: ({ container }) => {
+      expect(container.querySelector(".osechi-DataGrid-resizeGuide")).toBeNull();
+    },
+    status: "holds",
+  },
+];
+
 export const dataGridSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
@@ -974,6 +1013,7 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
       reference,
       fixture: untyped,
       otherPartsWith: { data: records },
+      partsElsewhere: ["resizeHandle", "resizeGuide", "dragHandle"],
       statuses: { ...layoutStatuses, "static classes": "holds" },
     }),
     ...rootPromises<typeof reference>("DataGrid", untyped),
@@ -985,5 +1025,7 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
     ...sortEntries,
     ...selectionEntries,
     ...layoutEntries,
+    ...resizeEntries,
+    ...rowOrderEntries,
   ],
 };

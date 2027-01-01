@@ -199,3 +199,47 @@ test("a scroll of the page that still runs when its component goes ends there, a
   frames.restore();
   target.remove();
 });
+
+for (const options of [undefined, { duration: 800 }]) {
+  test(`with ${options ? "a duration alone" : "no options"} a scroll runs to its end, and a wheel stops it`, () => {
+    const frames = heldFrames(replaced);
+    const target = box("target");
+    target.style.marginTop = "4000px";
+    const { targetRef, scrollIntoView, scrolling } = mount(() => createScrollIntoView(options));
+    targetRef(target);
+    flush();
+    const shows = () => (flush(), scrolling());
+
+    scrollIntoView();
+    expect(shows()).toBe(true);
+    wheel();
+    frames.pass(frameMs);
+    expect(shows()).toBe(false);
+    scrollIntoView();
+    expect(shows()).toBe(true);
+    frames.pass(60_000);
+    expect(shows()).toBe(false);
+
+    frames.restore();
+    target.remove();
+  });
+}
+
+test("a scroll of the page starts from where the page is", () => {
+  const above = box("");
+  above.style.height = "3000px";
+  const target = box("");
+  const frames = heldFrames(replaced);
+  try {
+    window.scrollTo(0, 100);
+    const hook = mount(() => createScrollIntoView<HTMLElement>({ duration }));
+    hook.targetRef(target);
+    flush();
+    hook.scrollIntoView();
+    expect(window.scrollY).toBe(100);
+  } finally {
+    unmount();
+    frames.restore();
+    window.scrollTo(0, 0);
+  }
+});

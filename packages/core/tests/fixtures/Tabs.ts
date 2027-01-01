@@ -33,6 +33,7 @@ export const tabsFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { value: "first", children: "Content" },
+    keptOff: { keepMounted: true },
   },
   TabsTab: {
     tag: "button",
@@ -41,6 +42,7 @@ export const tabsFixtures = {
     polymorphic: true,
     elementProps: { children: true, leftSection: true, rightSection: true },
     props: { value: "first", leftSection: "Left", rightSection: "Right", children: "Label" },
+    keptOff: { variant: "pills", color: "red" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

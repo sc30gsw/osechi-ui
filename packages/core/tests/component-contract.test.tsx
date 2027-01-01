@@ -550,8 +550,8 @@ test(
 );
 
 test.each(servedComponents)(
-  "%s reads each prop of its type that takes an element once in a server render of its fixture, so an element a consumer passes is created once",
-  (name, { elementProps, hiddenBy, props }) => {
+  "%s reads each prop of its type that takes an element once for each part that shows it in a server render of its fixture, so an element a consumer passes is created once for each",
+  (name, { elementProps, hiddenBy, props, partsShowingEachProp = 1 }) => {
     const rendered = Object.keys(elementProps);
     const hides = new Map(Object.entries(hiddenBy ?? {}));
 
@@ -561,7 +561,7 @@ test.each(servedComponents)(
     for (const prop of rendered) {
       const hiding = hides.get(prop);
       const shown = hiding === undefined ? {} : { [String(hiding)]: undefined };
-      expect(readsInOneRender(name, prop, shown), prop).toBe(1);
+      expect(readsInOneRender(name, prop, shown), prop).toBe(partsShowingEachProp);
     }
   },
 );

@@ -742,6 +742,7 @@ const partsOfAWhole: readonly {
     whole: "Table",
     over: { ":is(thead > tr > *, tfoot > tr > *)": "--osechi-color-surface-secondary" },
   },
+  { component: "TimelineItem", whole: "Timeline" },
 ];
 
 function withVariablesOf(whole: string, own: Block | undefined): Block {

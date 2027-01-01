@@ -157,7 +157,12 @@ onEveryTemporal(() => {
     expect(
       move("2022-04-11", "ArrowDown", { isDisabled: (first) => first === "2022-04-18" })?.date,
     ).toBe("2022-04-25");
-    expect(move("2022-03-28", "ArrowUp", { minDate: "2022-03-23" })).toBeUndefined();
+    expect(move("2022-03-28", "ArrowUp", { minDate: "2022-03-23" })).toEqual({
+      date: "2022-03-21",
+      column: 0,
+      turn: previousMonth,
+    });
+    expect(move("2022-03-28", "ArrowUp", { minDate: "2022-03-28" })).toBeUndefined();
   });
 
   test("an arrow takes the first enabled day on its way, on the pages shown or the next", async (context) => {

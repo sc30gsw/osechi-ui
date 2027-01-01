@@ -228,6 +228,11 @@ const stateEntries: readonly Entry[] = [
       expect([chosenIn(rendered), heard]).toEqual(["Day", []]);
       expect(rendered.root.getAttribute("aria-readonly")).toBe("true");
       expect(rendered.all(part("label")).every((label) => has(label, "data-read-only"))).toBe(true);
+      const cursor = () => computed(rendered.all(part("label"))[1] as Element, "cursor");
+      expect(cursor()).toBe("default");
+      rendered.update({ disabled: true });
+      expect(cursor(), "disabled too").toBe("not-allowed");
+      rendered.update({ disabled: false });
       rendered.update({ readOnly: false });
       radioOf(rendered, "Week").click();
       expect(heard).toEqual(["Week"]);

@@ -28,6 +28,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 type SegmentedControlSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 const inARow = ':is([data-orientation="horizontal"] > *)';
+const innerPadding = "0.25rem";
 const finger = "@media (pointer: coarse)";
 const vertical = '[data-orientation="vertical"]';
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
@@ -77,9 +78,9 @@ const styles = stylex.create({
     opacity: { default: null, [isWhollyDisabled]: statuses.disabledOpacity },
     overflowX: "auto",
     overflowY: "hidden",
-    padding: "0.25rem",
+    padding: innerPadding,
     position: "relative",
-    scrollPadding: "0.25rem",
+    scrollPadding: innerPadding,
     scrollbarWidth: "none",
     touchAction: "manipulation",
     width: { default: "auto", [vertical]: { default: "max-content", "[data-full-width]": "auto" } },
@@ -102,6 +103,11 @@ const styles = stylex.create({
     zIndex: 0,
   },
   control: {
+    "--sc-cursor": {
+      default: tokens["--osechi-cursor-type"],
+      ":has(> [data-read-only])": "default",
+      [isDisabled]: "not-allowed",
+    },
     "--sc-outline": { default: "none", ":has(> :focus-visible)": "solid" },
     "--sc-separator": { default: 0, "[data-separated]": 1 },
     "--sc-text-opacity": {
@@ -144,8 +150,14 @@ const styles = stylex.create({
     },
   },
   input: {
-    height: { default: "100%", [inARow]: { default: null, [finger]: "calc(100% + 0.5rem)" } },
-    insetBlockStart: { default: 0, [inARow]: { default: null, [finger]: "-0.25rem" } },
+    height: {
+      default: "100%",
+      [inARow]: { default: null, [finger]: `calc(100% + 2 * ${innerPadding})` },
+    },
+    insetBlockStart: {
+      default: 0,
+      [inARow]: { default: null, [finger]: `calc(-1 * ${innerPadding})` },
+    },
     insetInlineStart: 0,
     margin: 0,
     opacity: 0,
@@ -160,11 +172,7 @@ const styles = stylex.create({
       default: `var(--sc-label-color, ${tokens["--osechi-color-segment-foreground"]})`,
       ":not([data-active])": tokens["--osechi-color-muted"],
     },
-    cursor: {
-      default: tokens["--osechi-cursor-type"],
-      "[data-read-only]:not(:disabled ~ *)": "default",
-      ":is(:disabled ~ *)": "not-allowed",
-    },
+    cursor: "var(--sc-cursor)",
     display: "block",
     fontSize: "var(--sc-font-size)",
     fontWeight: tokens["--osechi-font-weight-medium"],

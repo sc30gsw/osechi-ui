@@ -51,11 +51,12 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
       if (element.defaultValue !== cell) element.defaultValue = cell;
     }
   };
+  const focusedCell = () => inputs.findIndex((element) => element === document.activeElement);
   const readTypedEarly = () => {
     hearsFrom = performance.now();
     code.onTypedEarly(
       inputs.map(({ value: text, defaultValue: given }) => ({ text, given })),
-      inputs.findIndex((element) => element === document.activeElement),
+      focusedCell(),
     );
   };
   const readEarly = () => {
@@ -74,7 +75,8 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
     setTimeout(() => {
       if (left) return;
       if (hearsFrom === untilTheTextIsRead) readTypedEarly();
-      else if (props.autoFocus && hearsFrom === beforeAnyEvent) inputs[0]?.focus();
+      else if (props.autoFocus && hearsFrom === beforeAnyEvent && focusedCell() === -1)
+        inputs[0]?.focus();
     });
   });
   return {

@@ -150,14 +150,14 @@ export default skillChecks({
         {
           file: "packages/core/src/parts.ts",
           replace:
-            "consumerClasses(styling, name),",
-          with: "themeClasses(styling, name), consumerClasses(styling, name),",
+            "consumerClasses(drawn, name),",
+          with: "themeClasses(drawn, name), consumerClasses(drawn, name),",
         },
         {
           file: "packages/core/src/parts.ts",
           replace:
-            "ofEachWrappedPart((name) => consumerStyle(styling, name)),",
-          with: "ofEachWrappedPart((name) => partStyle(styling, name)),",
+            "styles: () => drawnInTheWrapped(consumerStyle),",
+          with: "styles: () => drawnInTheWrapped(partStyle),",
         },
       ],
       steps: [

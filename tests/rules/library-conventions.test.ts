@@ -1175,6 +1175,11 @@ const bindsWithoutParts: readonly { file: string; reason: string }[] = [
       "it renders no element of its own: it puts the behaviour's props on the element the app gives, which keeps its own look",
   },
   {
+    file: "packages/core/src/ring-section.tsx",
+    reason:
+      "RingProgress reads out each section by itself, so each binds the ring's curve to its own value as it is drawn",
+  },
+  {
     file: "packages/core/src/scroll-area-bar.tsx",
     reason:
       "ScrollArea draws a scrollbar for each axis and takes one away while it lives, so each binds its parts as it is drawn, and the behaviour lets go of them with it",

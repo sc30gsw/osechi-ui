@@ -433,3 +433,21 @@ test.for(["the input", "the app"])(
     expect(told).toEqual(["2026-06-10"]);
   },
 );
+
+test("a pick that swaps the controller closes the calendar of the one that was open", async () => {
+  const held = () => createRoot(() => createDatePickerInput({ defaultDate: "2026-04-01" }));
+  const [first, second] = [held(), held()];
+  const [controller, setController] = createSignal<{ readonly now: typeof first }>({ now: first });
+  using page = mounted(() => (
+    <DatePickerInput
+      aria-label="Visit"
+      controller={controller().now}
+      popoverProps={{ transitionProps: { duration: 0 } }}
+      onChange={() => setController({ now: second })}
+    />
+  ));
+  await page.open();
+  await page.pick("10 April 2026");
+  await page.closed();
+  expect(first.isDropdownOpened()).toBe(false);
+});

@@ -26,7 +26,7 @@ export type AvatarOwnProps = {
   imageProps?: ComponentProps<"img">;
   /** Whose picture it is. The placeholder shows the initials, and with `color="initials"` its colour comes from the name too. */
   name?: string;
-  /** The colours `color="initials"` picks from: each of the library's palettes but `dark`, `gray` and `yellow` when unset. */
+  /** The colours `color="initials"` picks from: each of the library's palettes but `dark`, `gray`, `monochrome` and `yellow` when unset. */
   allowedInitialsColors?: readonly OsechiColor[];
   /** What the placeholder shows in place of the initials of `name`. With neither, it shows an icon of a person. */
   children?: JSX.Element;

@@ -110,6 +110,7 @@ export const paletteNames = [
   "green",
   "indigo",
   "lime",
+  "monochrome",
   "orange",
   "pink",
   "red",

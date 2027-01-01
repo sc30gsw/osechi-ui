@@ -137,6 +137,7 @@ const handed = (
 
 const slideEntries: SlideConfirmEntry[] = [
   {
+    id: "SlideConfirm.slide.end",
     says: "a handle that is let go at the end calls onConfirm once, and not before it is let go; one that is let go at 94% goes back and calls nothing",
     about: "prop confirmThreshold",
     fixture: button(),
@@ -158,6 +159,7 @@ const slideEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.confirm-threshold.end",
     says: "confirmThreshold sets how far counts as the end, and the handle then goes all the way",
     about: "prop confirmThreshold",
     fixture: button({ confirmThreshold: 0.6 }),
@@ -173,6 +175,7 @@ const slideEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.handle.follows",
     says: "the handle follows the pointer and stays in the track",
     about: "part handle",
     fixture: button(),
@@ -193,6 +196,7 @@ const slideEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.slide.given-up",
     says: "Escape, a second finger and a press that turns into a scroll each send the handle back, and letting go at the end then calls nothing",
     about: "prop onConfirm",
     fixture: button(),
@@ -229,6 +233,7 @@ const slideEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.slide.without-a-click",
     says: "after a slide whose click reaches another element, the next press that no pointer makes counts",
     about: "part handle",
     fixture: button(),
@@ -249,6 +254,7 @@ const slideEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.slide.stopped-by-the-app",
     says: "an app that disables the button or takes the status in the middle of a slide ends the slide",
     about: "part handle",
     fixture: button(),
@@ -276,6 +282,7 @@ const slideEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.handle.right-to-left",
     says: "from right to left the handle starts at the right and slides to the left",
     about: "part handle",
     fixture: { ...button(), pageDir: "rtl" },
@@ -297,6 +304,7 @@ const slideEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.hint.second-press",
     says: "a short press shows the hint and reads it out, and a second one between 500 ms and 3000 ms later confirms",
     about: "prop hint",
     fixture: button({ resetAfter: Infinity }),
@@ -321,6 +329,7 @@ const slideEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.label.name",
     says: "it is a button named by its label and described by the hint, and never a submit button",
     about: "prop label",
     fixture: button(),
@@ -337,6 +346,7 @@ const slideEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.disabled.nothing",
     says: "a disabled button takes no slide and no short press",
     about: "prop disabled",
     fixture: button({ disabled: true }),
@@ -352,6 +362,7 @@ const slideEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.disabled.data",
     says: "data-disabled takes no slide and no short press either, and the app's own handlers still run",
     about: "prop disabled",
     fixture: button({ "data-disabled": "" }),
@@ -371,6 +382,7 @@ const slideEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.key.repeats",
     says: "the repeats of a key that is held down press nothing, and the app's own onKeyDown hears them",
     about: "prop onConfirm",
     fixture: button(),
@@ -387,6 +399,7 @@ const slideEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.handle.press-area",
     says: "the handle can be grabbed on 44 by 44 pixels, and a finger that moves up or down on it scrolls the page",
     about: "part handle",
     fixture: button({ size: "xs" }),
@@ -408,6 +421,7 @@ const labelled = {
 
 const statusEntries: SlideConfirmEntry[] = [
   {
+    id: "SlideConfirm.reset-after.default",
     says: "while the promise of onConfirm is on its way the button is pending, busy and disabled, and takes no slide; once it lands it is done for 2000 ms, then the handle goes back",
     about: "prop resetAfter",
     fixture: button(labelled),
@@ -441,6 +455,7 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.reset-after.infinity",
     says: "resetAfter Infinity keeps the button done",
     about: "prop resetAfter",
     fixture: button({ resetAfter: Infinity }),
@@ -453,6 +468,7 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.on-error.both",
     says: "an error that onConfirm throws, or that its promise is refused with, reaches onError; the handle goes back, and failedLabel stays until the next try",
     about: "prop onError",
     fixture: button(labelled),
@@ -482,6 +498,7 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.done-label.none",
     says: "without words for a status an icon stands for it, nothing is read out, and the button keeps its name",
     about: "prop doneLabel",
     fixture: button(),
@@ -503,6 +520,7 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.failed-label.once",
     says: "a failure is read out once: when the hint of a later short press goes, failedLabel shows again and is not read again",
     about: "prop failedLabel",
     fixture: button(labelled),
@@ -527,6 +545,7 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.failed-label.from-the-app",
     says: "a failure that the app gives while the hint shows is read out",
     about: "prop failedLabel",
     fixture: button({ ...labelled, status: "idle" }),
@@ -544,6 +563,7 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.status.held",
     says: "where the app holds status, the button shows it, and the promise of onConfirm moves nothing",
     about: "prop status",
     fixture: button({ status: "idle", ...labelled }),
@@ -565,6 +585,7 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.handle.unstyled",
     says: "unstyled takes the library's look off the loader too",
     about: "part handle",
     fixture: button({ unstyled: true, status: "pending" }),
@@ -575,6 +596,7 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.confirm-threshold.while-it-moves",
     says: "the end is the whole way while the handle still moves back from the slide before",
     about: "prop confirmThreshold",
     fixture: button({ confirmThreshold: 1 }),
@@ -597,6 +619,7 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.icon.arrow",
     says: "icon takes the place of the arrow until the action runs",
     about: "prop icon",
     fixture: button({ icon: "★" }),
@@ -611,6 +634,7 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.status.accessible",
     says: "no status breaks an accessibility rule",
     about: "prop status",
     fixture: button(labelled),
@@ -624,6 +648,7 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.rail.reduced-motion",
     says: "under reduced motion nothing moves by itself",
     about: "part rail",
     fixture: button(),
@@ -637,6 +662,7 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.handle.forced-colors",
     says: "under forced colours the handle keeps a colour of the system that stands out from the track",
     about: "part handle",
     fixture: button(),
@@ -645,6 +671,122 @@ const statusEntries: SlideConfirmEntry[] = [
       const handle = getComputedStyle(partOf(root, "handle"));
       expect(handle.backgroundColor).not.toBe(getComputedStyle(root).backgroundColor);
       expect(handle.backgroundColor).not.toBe(handle.color);
+    },
+    status: "holds",
+  },
+];
+
+const propEntries: readonly SlideConfirmEntry[] = [
+  {
+    id: "SlideConfirm.pending-label.words",
+    says: "pendingLabel shows while the action runs, and is read out",
+    about: "prop pendingLabel",
+    fixture: button({ pendingLabel: "Paying" }),
+    assert: async ({ root, update }) => {
+      update({ status: "pending" });
+      expect(shownText(root)).toBe("Paying");
+      await vi.waitFor(() => expect(spoken()).toBe("Paying"));
+    },
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.on-click.not-taken",
+    says: "an onClick given past the types is not called, because a click alone confirms nothing",
+    about: "prop onClick",
+    fixture: unbuiltButton({ onClick: () => undefined }),
+    assert: ({ root, update }) => {
+      const onClick = vi.fn<() => void>();
+      update({ onClick });
+      root.click();
+      expect(onClick).not.toHaveBeenCalled();
+    },
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.children.not-taken",
+    says: "children given past the types do not show",
+    about: "prop children",
+    fixture: unbuiltButton({ children: "Something else" }),
+    assert: ({ root }) => {
+      expect(root.textContent).not.toContain("Something else");
+      expect(shownText(root)).toBe(label);
+    },
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.color.both-parts",
+    says: "color paints the track, and the handle shows its icon in the colour of the track",
+    about: "prop color",
+    fixture: button({ color: "red" }),
+    assert: async ({ root, update }) => {
+      const colours = () => ({
+        track: getComputedStyle(root).backgroundColor,
+        icon: getComputedStyle(partOf(root, "handle")).color,
+      });
+      const red = colours();
+      expect(red.icon).toBe(red.track);
+      update({ color: "green" });
+      await vi.waitFor(() => {
+        expect(colours().track).not.toBe(red.track);
+        expect(colours().icon).toBe(colours().track);
+      });
+    },
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.auto-contrast.handle",
+    says: "autoContrast gives a light colour dark words and a dark handle",
+    about: "prop autoContrast",
+    fixture: button({ color: "#ffff00", autoContrast: false }),
+    assert: ({ root, update }) => {
+      const colours = () => [
+        getComputedStyle(root).color,
+        getComputedStyle(partOf(root, "handle")).backgroundColor,
+      ];
+      const [words, handle] = colours();
+      expect(handle).toBe(words);
+      update({ autoContrast: true });
+      expect(colours()[0]).not.toBe(words);
+      expect(colours()[1]).toBe(colours()[0]);
+    },
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.full-width.way",
+    says: "fullWidth makes the track as wide as the block around it, and the way of the handle grows with it",
+    about: "prop fullWidth",
+    fixture: button({ fullWidth: true }),
+    assert: ({ root, update }) => {
+      const way = partOf(root, "rail").offsetWidth;
+      const width = root.offsetWidth;
+      update({ fullWidth: false });
+      expect(width - root.offsetWidth).toBe(way - partOf(root, "rail").offsetWidth);
+      expect(width).toBeGreaterThan(root.offsetWidth);
+    },
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.radius.inside",
+    says: "radius rounds the track, and the handle by the gap around it less",
+    about: "prop radius",
+    fixture: button({ radius: 12 }),
+    assert: ({ root }) => {
+      expect(getComputedStyle(root).borderTopLeftRadius).toBe("12px");
+      expect(getComputedStyle(partOf(root, "handle")).borderTopLeftRadius).toBe("8px");
+    },
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.size.handle",
+    says: "size sets the height of the track, and the handle fills it but for the gap around it",
+    about: "prop size",
+    fixture: button({ size: "xs" }),
+    assert: ({ root, update }) => {
+      const gaps = () => root.offsetHeight - partOf(root, "handle").offsetHeight;
+      const small = { height: root.offsetHeight, gaps: gaps() };
+      update({ size: "xl" });
+      expect(root.offsetHeight).toBeGreaterThan(small.height);
+      expect(gaps()).toBe(small.gaps);
     },
     status: "holds",
   },
@@ -662,5 +804,6 @@ export const slideConfirmSpec: FunctionSpec<typeof reference> = {
     ...rootPromises<typeof reference>("SlideConfirm", unbuiltButton),
     ...slideEntries,
     ...statusEntries,
+    ...propEntries,
   ],
 };

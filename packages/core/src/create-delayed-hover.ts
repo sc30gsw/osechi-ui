@@ -38,10 +38,7 @@ export type DelayedHoverHandlers = {
 export function createDelayedHover(options: DelayedHoverOptions): DelayedHoverHandlers {
   const waiting: { timer: ReturnType<typeof setTimeout> | undefined } = { timer: undefined };
   const owner = { live: true };
-  const run = (request: HoverRequest) => {
-    if (request === "open") options.open();
-    else options.close();
-  };
+  const run = (request: HoverRequest) => options[request]();
   const ask = (request: HoverRequest, delayNow: () => number | undefined) => {
     if (!owner.live) return;
     clearTimeout(waiting.timer);

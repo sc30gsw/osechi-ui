@@ -1,3 +1,5 @@
+import { ownValueOf } from "#/src/own-value.ts";
+
 type PillLengths = {
   readonly height: number;
   readonly fontSize: number;
@@ -15,14 +17,9 @@ const pillSizes = {
 /** @public */
 export type PillSize = keyof typeof pillSizes | number | (string & {});
 
-function isNamedSize(size: PillSize): size is keyof typeof pillSizes {
-  return Object.hasOwn(pillSizes, size);
-}
-
 export function pillLength(
   size: PillSize | null | undefined,
   length: keyof PillLengths,
-): string | number | undefined {
-  if (size === null || size === undefined) return undefined;
-  return isNamedSize(size) ? pillSizes[size][length] : size;
+): string | number | null | undefined {
+  return ownValueOf<PillLengths>(pillSizes, String(size))?.[length] ?? size;
 }

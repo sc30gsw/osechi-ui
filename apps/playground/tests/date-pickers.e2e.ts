@@ -112,9 +112,10 @@ describe("the date pickers section in a freshly hydrated page", () => {
     const fillOf = (day: string) =>
       button(day).evaluate((element) => getComputedStyle(element).backgroundColor);
     const between = "oklch(0.32 0.08 253.83)";
-    const days = [group.getByRole("grid").first()];
-    const preview = { image: "dark-range-preview", parts: days };
-    const picked = { image: "dark-range-picked", parts: days };
+    const march = group.getByRole("grid").first();
+    await march.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    const preview = { image: "dark-range-preview", parts: [march] };
+    const picked = { image: "dark-range-picked", parts: [march] };
     await caption(browser, component, "操作の前：暗い配色で、まだ何も選んでいません。", preview);
     await press("15 March 2026");
     await button("18 March 2026").hover();

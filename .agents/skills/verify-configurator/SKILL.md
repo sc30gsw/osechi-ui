@@ -65,7 +65,7 @@ No model checker runs on a Solid component, so this is not a proof. The printer'
 - `runsPerComponent` generated sets of values per component in the round trip, in Chromium and on the server, every kind of control among them.
 - Generated elements read back through the TypeScript parser, and checked token by token, in `apps/configurator/tests/print-element.test.ts`.
 - The keyboard per kind on `Button` and `Tabs`.
-- The round trip's own helpers: `normalised` numbers each per-instance scope by where it first appears and tells two apart, and 300,000 generated keys never name `toString` or a key Solid reads as a function, and every object generated for a prop that takes any JSON can be turned into text.
+- The round trip's own helpers: `normalised` numbers each per-instance scope by where it first appears and tells two apart, and 300,000 generated keys never name `toString` or a key Solid reads as a function, and every object generated for a prop that takes any JSON can be turned into text. The value generated for a prop that takes an object of the library's own, such as the labels of a part, comes from the prop's type.
 - A configurator disposed while a custom colour is chosen and not yet typed raises no Solid diagnostic.
 
 ## What a pass does not cover

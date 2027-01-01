@@ -9,6 +9,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Accordion`, with `AccordionProps`, carries `Accordion.Item`, `Accordion.Control`, `Accordion.Panel`, `Accordion.Chevron`
 - `Affix`, with `AffixProps`
 - `Alert`, with `AlertProps`
+- `AlphaSlider`, with `AlphaSliderProps`
 - `AspectRatio`, with `AspectRatioProps`
 - `Autocomplete`, with `AutocompleteProps`
 - `Avatar`, with `AvatarProps`, carries `Avatar.Group`
@@ -51,6 +52,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Grid`, with `GridProps`, carries `Grid.Col`
 - `Group`, with `GroupProps`
 - `Highlight`, with `HighlightProps`
+- `HueSlider`, with `HueSliderProps`
 - `IconButton`, with `IconButtonProps`, carries `IconButton.Group`, `IconButton.GroupSection`
 - `Image`, with `ImageProps`
 - `ImageCropper`, with `ImageCropperProps`, carries `ImageCropper.Viewport`, `ImageCropper.Image`, `ImageCropper.Controls`
@@ -85,6 +87,7 @@ The package exports each component below with its props type, such as `Accordion
 - `PinInput`, with `PinInputProps`
 - `PopoverDropdown`, with `PopoverDropdownProps`
 - `Progress`, with `ProgressProps`, carries `Progress.Root`, `Progress.Section`, `Progress.Label`
+- `QRCode`, with `QRCodeProps`
 - `Radio`, with `RadioProps`, carries `Radio.Group`, `Radio.Card`, `Radio.Indicator`
 - `Rating`, with `RatingProps`
 - `RingProgress`, with `RingProgressProps`
@@ -99,6 +102,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Space`, with `SpaceProps`
 - `Splitter`, with `SplitterProps`, carries `Splitter.Pane`
 - `Stack`, with `StackProps`
+- `Stepper`, with `StepperProps`, carries `Stepper.Step`, `Stepper.Completed`
 - `Switch`, with `SwitchProps`, carries `Switch.Group`
 - `Table`, with `TableProps`, carries `Table.Thead`, `Table.Tbody`, `Table.Tfoot`, `Table.Tr`, `Table.Th`, `Table.Td`, `Table.Caption`, `Table.ScrollContainer`, `Table.DataRenderer`
 - `TableOfContents`, with `TableOfContentsProps`

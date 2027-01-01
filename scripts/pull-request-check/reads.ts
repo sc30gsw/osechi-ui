@@ -4,7 +4,12 @@ import { storySpec } from "#/scripts/fails-first.ts";
 import { everyRunReads, reachOf, workspaceAt } from "#/scripts/apps-reached.ts";
 import { globsIn, importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
 import { modelFilePatterns } from "#/scripts/formal-verification.ts";
-import { opensThePage, runsThePlayground, sectionReachOf } from "#/scripts/section-reach.ts";
+import {
+  onlyGainsExports,
+  opensThePage,
+  runsThePlayground,
+  sectionReachOf,
+} from "#/scripts/section-reach.ts";
 import { sharedPropTypes } from "#/scripts/component-props.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { gitRun } from "#/scripts/git.ts";
@@ -565,6 +570,7 @@ function reachedByBuild(
   });
 }
 
+const contrastExceptions = "tests/support/contrast-exceptions";
 const gainsOnly = new Set(["package.json", "pnpm-lock.yaml"]);
 
 function losesLines(root: string, base: string, file: string): boolean {
@@ -612,6 +618,28 @@ function readByEveryTestIn(root: string, base: string, changed: readonly string[
   );
 }
 
+function ofNewPartsIn(root: string, base: string, changed: readonly string[]) {
+  const isAdded = (file: string) =>
+    existsSync(join(root, file)) &&
+    gitRun(["cat-file", "-e", `${base}:${file}`], { cwd: root }).status !== 0;
+  const added = new Set(
+    changed.flatMap((file) => {
+      const name = componentModule.exec(file)?.[1];
+      return name !== undefined && isAdded(file) ? [name] : [];
+    }),
+  );
+  const ofOnePart = (folder: string) =>
+    new Set(
+      changed.filter(
+        (file) =>
+          posixPath.dirname(file) === folder &&
+          added.has(basename(file, extname(file))) &&
+          isAdded(file),
+      ),
+    );
+  return { scenes: ofOnePart(scenes), contrast: ofOnePart(contrastExceptions) };
+}
+
 function testsAt(root: string): string[] {
   return globSync(testFiles, {
     cwd: root,
@@ -629,7 +657,12 @@ export function unreachedIn(
     readByAll.includes(file) ||
     libraryEntry.test(file) ||
     (isCase(file) && !existsSync(join(root, file)));
-  if (changed.some(isReadByAll)) return [];
+  const { contrast } = ofNewPartsIn(root, base, changed);
+  const reaching = changed.filter(
+    (file) =>
+      !(libraryEntry.test(file) && onlyGainsExports(root, base, file)) && !contrast.has(file),
+  );
+  if (reaching.some(isReadByAll)) return [];
   const graph = importGraphOf(root, base, changed);
   const graphWithTypes = importGraphOf(root, base, changed, "and of types");
   const cases = globSync(caseFiles, { cwd: root }).map(posix);
@@ -643,7 +676,7 @@ export function unreachedIn(
       cases,
       playedByComponent,
     },
-    changed,
+    reaching,
   );
 }
 
@@ -653,6 +686,7 @@ export function factsOf(root: string, base: string, changed: readonly string[]):
   const files = testsAt(root);
   const e2e = files.filter((file) => file.endsWith(".e2e.ts"));
   const others = files.filter((file) => !file.endsWith(".e2e.ts"));
+  const ofNewParts = ofNewPartsIn(root, base, changed);
   const storybookSetup = globSync(storybookSetupFiles, { cwd: root }).map(posix);
   return {
     changed,
@@ -664,7 +698,12 @@ export function factsOf(root: string, base: string, changed: readonly string[]):
     declaresSharedProps: graphWithTypes.closureOf(sharedProps),
     readByEveryStory: storybookSetup
       .flatMap((file) => [...graph.closureOf(file)])
-      .filter((file) => !librarySource.test(file)),
+      .filter(
+        (file) =>
+          !librarySource.test(file) &&
+          !ofNewParts.scenes.has(file) &&
+          !ofNewParts.contrast.has(file),
+      ),
     vitest: new Map(
       others.map((file) => [
         file,

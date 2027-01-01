@@ -23,6 +23,7 @@ import * as stylex from "@stylexjs/stylex";
 import {
   children,
   createEffect,
+  createMemo,
   createSignal,
   createUniqueId,
   Match,
@@ -46,25 +47,59 @@ const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
 
 const gap = "0.25rem";
 const handleSize = `calc(var(--button-height) - 2 * ${gap})`;
+const trackRadius = `var(--button-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`;
+const handleRadius = `calc(${trackRadius} - ${gap})`;
 const progress = "--slide-confirm-progress";
+
+const rebound =
+  "linear(0, 0.03, 0.11, 0.25, 0.44, 0.69, 1, 0.97, 0.95, 0.945, 0.95, 0.97, 1, 0.99, 0.985, 0.99, 1)";
+const there = "calc(6 * var(--slide-confirm-onward))";
+const back = "calc(-3 * var(--slide-confirm-onward))";
+const shake = stylex.keyframes({
+  "0%, 100%": { translate: "0" },
+  "20%, 60%": { translate: there },
+  "40%, 80%": { translate: back },
+});
+const shakeAgain = stylex.keyframes({
+  from: { translate: "0" },
+  "20%, 60%": { translate: there },
+  "40%, 80%": { translate: back },
+  to: { translate: "0" },
+});
 
 const styles = stylex.create({
   root: {
+    "--button-color": {
+      default: null,
+      '[data-status="done"]': tokens["--osechi-color-green-contrast"],
+    },
     "--slide-confirm-progress": {
       default: "0",
       '[data-status="pending"]': "1",
       '[data-status="done"]': "1",
     },
-    "--slide-confirm-handle": {
+    "--slide-confirm-rim": {
       default: tokens["--osechi-color-text"],
       '[data-variant="filled"]': variantColors.color,
       '[data-variant="gradient"]': variantColors.color,
     },
-    "--slide-confirm-symbol": {
+    "--slide-confirm-rim-width": { default: "0rem", '[data-status="failed"]': "0.125rem" },
+    "--slide-confirm-handle": {
+      default: "var(--slide-confirm-rim)",
+      '[data-status="done"]': tokens["--osechi-color-green-6"],
+      '[data-status="failed"]': tokens["--osechi-color-red-6"],
+    },
+    "--slide-confirm-arrow": {
       default: tokens["--osechi-color-body"],
       '[data-variant="filled"]': variantColors.background,
       '[data-variant="gradient"]': variantColors.background,
     },
+    "--slide-confirm-symbol": {
+      default: "var(--slide-confirm-arrow)",
+      '[data-status="done"]': tokens["--osechi-color-green-contrast"],
+      '[data-status="failed"]': tokens["--osechi-color-red-contrast"],
+    },
+    isolation: "isolate",
     maxWidth: "100%",
     paddingInline: "calc(var(--button-height) + 0.25rem)",
     pointerEvents: {
@@ -73,6 +108,28 @@ const styles = stylex.create({
       '[data-status="done"]': "none",
     },
     transform: "none",
+    "::before": {
+      backgroundColor: tokens["--osechi-color-green-6"],
+      borderRadius: "inherit",
+      clipPath: {
+        default: `inset(${gap} ${gap} ${gap} calc(100% - ${handleSize} - ${gap}) round ${handleRadius})`,
+        [onRightToLeft]: `inset(${gap} calc(100% - ${handleSize} - ${gap}) ${gap} ${gap} round ${handleRadius})`,
+        '[data-status="done"]': `inset(calc(-1 * ${trackRadius}) round ${trackRadius})`,
+      },
+      content: '""',
+      display: { default: null, [forcedColors]: "none" },
+      inset: "calc(-1 * var(--button-border-width, 0.0625rem))",
+      pointerEvents: "none",
+      position: "absolute",
+      transitionDuration: tokens["--osechi-duration-normal"],
+      transitionProperty: {
+        default: "none",
+        '[data-status="done"]': { default: "clip-path", [reducedMotion]: "none" },
+      },
+      transitionTimingFunction: tokens["--osechi-ease-out"],
+      visibility: { default: "hidden", '[data-status="done"]': "visible" },
+      zIndex: -1,
+    },
   },
   track: {
     display: "contents",
@@ -87,18 +144,38 @@ const styles = stylex.create({
       default: `translateX(calc(var(${progress}) * 100%))`,
       [onRightToLeft]: `translateX(calc(var(${progress}) * -100%))`,
     },
-    transitionDuration: tokens["--osechi-duration-normal"],
+    transitionDuration: {
+      default: "500ms",
+      '[data-status="pending"]': tokens["--osechi-duration-normal"],
+      '[data-status="done"]': tokens["--osechi-duration-normal"],
+    },
     transitionProperty: {
       default: "transform",
       "[data-sliding]": "none",
       [reducedMotion]: "none",
     },
-    transitionTimingFunction: tokens["--osechi-ease-out"],
+    transitionTimingFunction: {
+      default: rebound,
+      '[data-status="pending"]': tokens["--osechi-ease-out"],
+      '[data-status="done"]': tokens["--osechi-ease-out"],
+    },
   },
   handle: {
+    "--slide-confirm-onward": { default: "1px", [onRightToLeft]: "-1px" },
     alignItems: "center",
+    animationDelay: "250ms",
+    animationDuration: "400ms",
+    animationName: {
+      default: null,
+      '[data-shakes="odd"]': { default: shake, [reducedMotion]: "none" },
+      '[data-shakes="even"]': { default: shakeAgain, [reducedMotion]: "none" },
+    },
     backgroundColor: { default: "var(--slide-confirm-handle)", [forcedColors]: "ButtonText" },
-    borderRadius: `calc(var(--button-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})) - ${gap})`,
+    borderRadius: handleRadius,
+    boxShadow: {
+      default: "inset 0 0 0 var(--slide-confirm-rim-width) var(--slide-confirm-rim)",
+      [forcedColors]: "none",
+    },
     color: { default: "var(--slide-confirm-symbol)", [forcedColors]: "ButtonFace" },
     cursor: { default: null, "[data-slides]": "grab", "[data-sliding]": "grabbing" },
     display: "flex",
@@ -138,6 +215,11 @@ const styles = stylex.create({
     transitionDuration: tokens["--osechi-duration-normal"],
     transitionProperty: {
       default: "opacity, visibility",
+      "[data-shown]": {
+        default: "opacity",
+        "[data-sliding]": "none",
+        [reducedMotion]: "none",
+      },
       "[data-sliding]": "none",
       [reducedMotion]: "none",
     },
@@ -168,7 +250,7 @@ export type SlideConfirmProps = ElementProps<
     icon?: JSX.Element;
     /** Shown while the action runs, and read out. Without it only the loader in the handle shows. */
     pendingLabel?: JSX.Element;
-    /** Shown once the action is done, and read out. Without it only the tick in the handle shows. */
+    /** Shown once the action is done, and read out. Without it the green track and the tick stand alone. */
     doneLabel?: JSX.Element;
     /** Shown beside a cross once the action has failed, and read out. Without it the cross stands beside `label`. */
     failedLabel?: JSX.Element;
@@ -197,6 +279,14 @@ const defaults = defaultsOf<SlideConfirmProps>("SlideConfirm")({
   resetAfter: 2000,
   size: "md",
 });
+
+type Outcome = { readonly status: ActionStatus; readonly failures: number };
+
+function outcomeAfter(before: Outcome | undefined, status: ActionStatus): Outcome {
+  if (before === undefined) return { status, failures: 0 };
+  if (before.status === status) return before;
+  return { status, failures: before.failures + (status === "failed" ? 1 : 0) };
+}
 
 const loaderColor: LoaderProps["color"] = "currentColor";
 
@@ -237,7 +327,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
       "fullWidth",
       "radius",
     ],
-    mod: () => ({ status: action.status() }),
+    mod: () => ({ status: action.status(), fills: true }),
     wraps: Object.keys(classesOfTheButton),
   });
   const action = createAction({
@@ -324,6 +414,12 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
   const hintId = createUniqueId();
   const description = () =>
     [props["aria-describedby"], shown() === "hint" ? undefined : hintId].filter(Boolean).join(" ");
+  const outcome = createMemo<Outcome>((before) => outcomeAfter(before, action.status()));
+  const shakes = () => {
+    const { status, failures } = outcome();
+    if (status !== "failed" || failures === 0) return undefined;
+    return failures % 2 === 1 ? "odd" : "even";
+  };
   const slidingMark = () => (isSliding() ? "" : undefined);
 
   const drawn = (message: Message, content: () => JSX.Element) => (
@@ -402,6 +498,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
             elements.rail = element;
           }}
           data-sliding={slidingMark()}
+          data-status={action.status()}
           aria-hidden="true"
         >
           <span
@@ -412,6 +509,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
             }}
             data-slides={slides() ? "" : undefined}
             data-sliding={slidingMark()}
+            data-shakes={shakes()}
           >
             <Switch fallback={<SlideArrow />}>
               <Match when={action.status() === "pending"}>

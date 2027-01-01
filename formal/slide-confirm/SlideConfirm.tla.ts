@@ -54,7 +54,7 @@ const confirm = () => {
 const pressShortly = () => {
   const answer: ShortPress = shortPressOn(arm, takesAPress(status));
   if (answer === "confirms") confirm();
-  else if (answer === "arms") arm = "fresh";
+  else if (answer === "arms") arm = "tooSoon";
 };
 
 const take = (event: SlideEvent) => {
@@ -77,7 +77,7 @@ const expectAnswer = (earlier: Earlier, confirms: boolean, arms: boolean, waits:
   if (calls() !== (confirms ? earlier.asked + 1 : earlier.asked)) {
     throw new Error("aSlideToTheEndOrASecondPressConfirms");
   }
-  if (!confirms && arm !== (arms ? "fresh" : earlier.arm)) {
+  if (!confirms && arm !== (arms ? "tooSoon" : earlier.arm)) {
     throw new Error("onlyAShortPressAsksForASecondOne");
   }
   if (slide !== (waits ? "ignoresAPointerClick" : "resting")) {
@@ -169,7 +169,7 @@ export const clickWithoutAPointer = () => {
 };
 
 export const waitPastADoublePress = () => {
-  if (arm !== "fresh") return;
+  if (arm !== "tooSoon") return;
   arm = "ready";
 };
 
@@ -222,5 +222,5 @@ export const aSlideThatIsLetGoEarlyAsksForNothing = TLA.always(
   (before: Before) =>
     before.slide !== "sliding" ||
     before.place === "end" ||
-    (asked(promises) === asked(before.promises) && (arm === before.arm || arm !== "fresh")),
+    (asked(promises) === asked(before.promises) && (arm === before.arm || arm !== "tooSoon")),
 );

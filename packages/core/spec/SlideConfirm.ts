@@ -651,6 +651,20 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.status.named-at-once",
+    says: "the message of a new status is there for assistive technology at once, so the button is never without a name",
+    about: "prop status",
+    fixture: button(labelled),
+    assert: ({ root, update }) => {
+      for (const status of ["pending", "done", "failed", "idle"] as const) {
+        update({ status });
+        const shown = root.querySelector("[data-shown]");
+        expect(shown && getComputedStyle(shown).visibility, status).toBe("visible");
+      }
+    },
+    status: "holds",
+  },
+  {
     id: "SlideConfirm.status.accessible",
     says: "no status breaks an accessibility rule",
     about: "prop status",
@@ -770,6 +784,124 @@ const propEntries: readonly SlideConfirmEntry[] = [
     },
     status: "holds",
   })),
+  ...(["filled", "light", "outline"] as const).flatMap((variant) =>
+    (["done", "failed"] as const).map((status): SlideConfirmEntry => ({
+      id: `SlideConfirm.status.colours-${status}-${variant}`,
+      says: `with the variant ${variant} a handle that is ${status} keeps a contrast of 3 with its icon and has the same colour as in any other variant`,
+      about: "prop status",
+      fixture: {
+        ...button({ status }),
+        provider: {
+          unbuilt: { theme: { components: { Button: { defaultProps: { variant } } } } },
+        },
+      },
+      assert: ({ root }) => {
+        const { backgroundColor, color } = getComputedStyle(partOf(root, "handle"));
+        const under = luminanceOf([backgroundColor]);
+        const icon = luminanceOf([backgroundColor, color]);
+        const contrast = (Math.max(icon, under) + 0.05) / (Math.min(icon, under) + 0.05);
+        expect(contrast).toBeGreaterThan(3);
+        expect(backgroundColor).toMatch(
+          status === "done" ? /^oklch\(0\.7329 0\.1935 150\.8/ : /^oklch\(0\.6532 0\.2328 25\.7/,
+        );
+      },
+      status: "holds",
+    })),
+  ),
+  {
+    id: "SlideConfirm.status.done-covers",
+    says: "once the action is done the colour of the handle covers the whole track, and not before",
+    about: "prop status",
+    fixture: button({ status: "pending" }),
+    assert: async ({ root, update }) => {
+      const cover = () => getComputedStyle(root, "::before");
+      expect(cover().visibility).toBe("hidden");
+      update({ status: "done" });
+      await atRest();
+      expect(cover().visibility).toBe("visible");
+      const reach = Number.parseFloat(/^inset\(([^ )]+)/.exec(cover().clipPath)?.[1] ?? "0");
+      expect(-reach).toBeGreaterThanOrEqual(
+        Number.parseFloat(getComputedStyle(root).borderTopLeftRadius),
+      );
+      expect(cover().backgroundColor).toBe(
+        getComputedStyle(partOf(root, "handle")).backgroundColor,
+      );
+    },
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.slide.rebound",
+    says: "a handle that goes back rebounds from the edge of the track and never passes it",
+    about: "part rail",
+    fixture: button(),
+    assert: ({ root }) => {
+      const timing = getComputedStyle(partOf(root, "rail")).transitionTimingFunction;
+      const places = [...timing.matchAll(/[(,] *(-?[\d.]+)/g)].map(([, place]) => Number(place));
+      const landed = places.indexOf(1);
+      expect(Math.max(...places)).toBe(1);
+      expect(Math.min(...places.slice(landed))).toBeLessThan(1);
+      expect(places.at(-1)).toBe(1);
+    },
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.status.failed-shakes-again",
+    says: "the handle shakes each time an action that refuses at once is asked again",
+    about: "prop status",
+    fixture: button({ onConfirm: () => Promise.reject(new Error("no")), onError: () => undefined }),
+    assert: ({ root }) =>
+      withHands(root, async ({ slide }) => {
+        const shakes = new Set<Animation>();
+        for (const _ of ["first", "second", "third"]) {
+          await slide(1);
+          expect(statusOf(root)).toBe("failed");
+          for (const shaking of partOf(root, "handle").getAnimations()) shakes.add(shaking);
+        }
+        expect(shakes.size).toBe(3);
+      }),
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.status.done-in-a-group",
+    says: "second in a Button.Group of either orientation the colour of done follows the corners and the border the group gives the button",
+    about: "prop status",
+    fixture: fixture("Button.Group", { "aria-label": "Actions", borderWidth: 4 }, [
+      fixture("Button", {}, "Keep"),
+      button({ status: "done" }),
+      fixture("Button", {}, "More"),
+    ]),
+    assert: ({ root, update }) => {
+      const held = root.querySelectorAll("button")[1];
+      for (const orientation of ["horizontal", "vertical"] as const) {
+        update({ orientation });
+        const cover = getComputedStyle(held, "::before");
+        expect(cover.visibility, orientation).toBe("visible");
+        expect(cover.borderRadius, orientation).toBe(getComputedStyle(held).borderRadius);
+        expect(Number.parseFloat(cover.width), orientation).toBeGreaterThanOrEqual(
+          held.offsetWidth,
+        );
+      }
+    },
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.status.failed-shakes",
+    says: "the handle shakes once each time the action fails, and not when the button first shows a failure",
+    about: "prop status",
+    fixture: button({ status: "failed" }),
+    assert: ({ root, update }) => {
+      const shaking = () => getComputedStyle(partOf(root, "handle")).animationName !== "none";
+      expect(shaking()).toBe(false);
+      for (const _ of ["first", "second"]) {
+        update({ status: "pending" });
+        expect(shaking()).toBe(false);
+        update({ status: "failed" });
+        expect(shaking()).toBe(true);
+        expect(getComputedStyle(partOf(root, "handle")).animationIterationCount).toBe("1");
+      }
+    },
+    status: "holds",
+  },
   {
     id: "SlideConfirm.auto-contrast.handle",
     says: "autoContrast gives a light colour dark words and a dark handle",

@@ -20,6 +20,7 @@ export const registeredLibraries = {
   "packages/core": "components",
   "packages/animated": "extension",
   "packages/carousel": "extension",
+  "packages/colors-generator": "logic",
   "packages/data-grid": "extension",
   "packages/dates": "extension",
   "packages/dropzone": "extension",

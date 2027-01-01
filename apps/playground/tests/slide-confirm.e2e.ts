@@ -99,7 +99,7 @@ describe("SlideConfirm in a freshly hydrated page", () => {
     await tellSettled("端で離した後：一度だけ実行し、実行中と示した。", "slide", handle, asked);
     await press("Bank agrees");
     await expect.poll(() => shownIn(main)).toBe(done);
-    await tellSettled("銀行が受け付けた後：完了と示した。", "slide", handle, asked);
+    await tellSettled("銀行が受け付けた後：帯が緑になり、完了と示した。", "slide", handle, asked);
   });
 
   test("Escape gives a slide up, two presses and the keyboard confirm too, and a refusal stays until the next try", async ({
@@ -138,7 +138,7 @@ describe("SlideConfirm in a freshly hydrated page", () => {
     await press("Bank refuses");
     await expect.poll(() => shownIn(main)).toBe(failed);
     await section.getByText(/Payments refused: 1/).waitFor();
-    await tellSettled("銀行が断った後：失敗と示し、つまみが戻った。", "refused", main, asked);
+    await tellSettled("銀行が断った後：赤いつまみが戻り、失敗と示した。", "refused", main, asked);
 
     await tell("キーで押す前：失敗のまま待っている。", "keyboard", main, asked);
     await main.focus();
@@ -241,7 +241,7 @@ describe("SlideConfirm in a freshly hydrated page", () => {
     await expect.poll(() => statusOf(door)).toBe("done");
     await section.getByText(/Times unlocked: 1/).waitFor();
     expect(await placeOf(door)).toBe(1);
-    await tellSettled("端で離した後：つまみの印だけで完了と示した。", "icon", door, unlocked);
+    await tellSettled("端で離した後：緑の帯と印だけで完了と示した。", "icon", door, unlocked);
 
     const published = textOf(section.getByText(/Requests to publish/));
     await publish.scrollIntoViewIfNeeded();

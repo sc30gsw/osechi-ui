@@ -109,6 +109,7 @@ const fixturesFile = "packages/core/tests/fixtures.ts";
 const collectedTableFolders = [
   "packages/core/tests/fixtures",
   "packages/core/tests/font-family",
+  "packages/core/tests/shown-value",
   "tests/rules/shown-defaults",
 ];
 const testDirectory = "tests";
@@ -119,6 +120,8 @@ const libraryTest = /^packages\/[^/]+\/tests\//;
 function isTestToolInATest(file: string, dependency: string, specifier: string): boolean {
   return libraryTest.test(file) && specifier === `${dependency}/testing`;
 }
+
+const typesOf = /^@types\//;
 
 function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
   return descendants(source).flatMap((node) => {
@@ -214,7 +217,7 @@ test(
           return (
             specifier !== undefined &&
             ts.isStringLiteralLikeNode(specifier) &&
-            loads(imported, specifier.text)
+            loads(imported.replace(typesOf, ""), specifier.text)
           );
         }),
         `${seam} imports ${imported}`,
@@ -254,6 +257,7 @@ test(
 
 const keyboardPatternTest = "packages/core/tests/keyboard-patterns.browser.test.tsx";
 const withoutAKeyboardPattern = {
+  "packages/animated/src/StatusIcon.tsx": "a progress bar takes no focus",
   "packages/carousel/src/Carousel.tsx":
     "its indicators are tabs whose slides have the role group, and the tabs pattern wants a tabpanel",
   "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",
@@ -298,7 +302,7 @@ const patternRoles = [
   "tree",
 ];
 
-const [{ dependency: sdk }] = importedThroughASeam;
+const sdk = importedThroughASeam.find(({ seam }) => seam === headlessSeam)?.dependency;
 const sdkPrimitives = typedSource(join(repositoryRoot, headlessSeam)).statements.flatMap(
   (statement) =>
     ts.isExportDeclaration(statement) &&
@@ -478,6 +482,16 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads at each step of a slide how long the way of the handle is and to which side it goes, so that the handle stays under the finger",
   },
   {
+    file: "packages/animated/src/internal-expanding-status-place.ts",
+    reason:
+      "it reads the size of the screen and the width of the status before any zoom each time the observer tells where the status of an open card stands, so that the card stays inside the screen",
+  },
+  {
+    file: "packages/core/src/app-shell-handle.tsx",
+    reason:
+      "it reads how large the section is, its scale and its writing direction at each press, move and key, and tells its size again at each change of the section's box",
+  },
+  {
     file: "packages/carousel/src/internal-carousel-jump.ts",
     reason:
       "it reads where the next slide rests as autoplay shows it, so that the slides are there before the behaviour would scroll to it",
@@ -523,6 +537,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it measures the text at each change of the field, its text, its width or the fonts, in an engine whose stylesheet cannot size a field to its text or its placeholder",
   },
   {
+    file: "packages/core/src/create-pills-reorder.ts",
+    reason:
+      "it reads which half of a pill the pointer is over each time a dragged pill moves on it, and the way the text runs at a drag and at an arrow key",
+  },
+  {
     file: "packages/core/src/drawer-gesture-target.ts",
     reason:
       "it reads at each press what is under the finger, how far it is scrolled and where the Drawer is, so that the pull starts from there",
@@ -541,6 +560,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/measured-style.ts",
     reason:
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
+  },
+  {
+    file: "packages/core/src/overflow-list-sizes.ts",
+    reason:
+      "it reads the width of the list and of each item when a resize or a change of the items asks how many fit",
   },
   {
     file: "packages/core/src/scroll-sideways.ts",
@@ -590,6 +614,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/TooltipFloating.tsx",
     reason:
       "it reads the size of the tooltip and of the page each time the pointer moves, to keep the tooltip in view",
+  },
+  {
+    file: "packages/core/src/reorder-items.ts",
+    reason:
+      "it reads where the items of a list are before and after each step of a move, to slide them, and as the page scrolls during a drag, to keep the item under the pointer",
   },
   {
     file: "packages/data-grid/src/autosize-columns.ts",
@@ -997,6 +1026,20 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "its input lies unseen over the label, so the label takes the ring while the input has the focus of the keyboard",
   },
   {
+    file: "packages/core/src/color-slider-look.ts",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the root has the focus and its thumb draws the ring, where the value is",
+  },
+  {
+    file: "packages/core/src/color-slider-look.ts",
+    property: "outlineStyle",
+    value: '"var(--color-slider-outline)"',
+    alone: false,
+    reason: "the thumb takes the ring while the root has the focus of the keyboard",
+  },
+  {
     file: "packages/core/src/PillsInputField.tsx",
     property: "outlineStyle",
     value: '"none"',
@@ -1032,6 +1075,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     value: '{default:"none",":has(>:focus-visible)":"solid"}',
     alone: false,
     reason: "the root draws the ring while its viewport holds the keyboard's focus",
+  },
+  {
+    file: "packages/core/src/SegmentedControl.tsx",
+    property: "outlineStyle",
+    value: '"var(--sc-outline)"',
+    alone: false,
+    reason:
+      "its input lies unseen behind the label, so the label takes the ring while the input has the focus of the keyboard",
   },
   {
     file: "packages/core/src/Slider.tsx",
@@ -1117,6 +1168,20 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     value: '{default:"none",[dropInside]:"solid"}',
     alone: true,
     reason: "a theme shows no ring, but the node that a drop goes into keeps its mark",
+  },
+  {
+    file: "packages/animated/src/ExpandingStatus.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[focused]:"solid"}',
+    alone: false,
+    reason: "the surface grows around its target and takes the ring for it",
+  },
+  {
+    file: "packages/animated/src/ExpandingStatusTarget.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the surface around it, which clips what is in it as it moves, draws the ring",
   },
   {
     file: "packages/core/src/tooltip-look.ts",

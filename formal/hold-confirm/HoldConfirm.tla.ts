@@ -49,8 +49,8 @@ const pressShortly = () => {
     confirm();
   } else if (answer === "arms") {
     if (arm !== "off") throw new Error("aDoublePressDoesNotStartTheWaitAgain");
-    arm = "fresh";
-  } else if (takesAPress(status) && arm !== "fresh") {
+    arm = "tooSoon";
+  } else if (takesAPress(status) && arm !== "tooSoon") {
     throw new Error("aShortPressOnAWaitingButtonIsAnswered");
   }
 };
@@ -84,7 +84,7 @@ export const clickWithoutAPress = () => {
 };
 
 export const waitPastADoublePress = () => {
-  if (arm !== "fresh") return;
+  if (arm !== "tooSoon") return;
   arm = "ready";
 };
 

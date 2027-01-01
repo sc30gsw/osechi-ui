@@ -198,6 +198,14 @@ export const WhiteTextOnAnyColour: Story = {
   },
 };
 
+export const AsWideAsItsParent: Story = {
+  args: { fullWidth: true },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button");
+    await expect(button.offsetWidth).toBe(button.parentElement?.clientWidth);
+  },
+};
+
 export const LargeAndSquare: Story = {
   args: { size: "xl", radius: 0, fullWidth: false },
   play: async ({ canvas }) => {

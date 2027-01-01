@@ -8,7 +8,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { PillGroupContext } from "#/src/pill-context.ts";
+import { PillGroupContext, type PillStylesContext } from "#/src/pill-context.ts";
 import { usePillsInput } from "#/src/pills-input-context.ts";
 import { pillLength, type PillSize } from "#/src/pill-sizes.ts";
 import { pillGroupVariables } from "#/src/PillGroup.variables.ts";
@@ -45,7 +45,9 @@ export type PillGroupProps = ElementProps<
     disabled?: boolean;
     /** Lets the pills go on to the next line, `true` unless given. `false` keeps them on one line: each is at least 3rem wide and shrinks no further, with an ellipsis in a text that is cut, and the group hides what still does not fit. */
     wrap?: boolean;
-  }
+  },
+  never,
+  PillStylesContext
 >;
 
 const defaults = defaultsOf<PillGroupProps>(pillGroupVariables)({});
@@ -55,6 +57,7 @@ export function PillGroup(rawProps: PillGroupProps) {
   const pillsInput = usePillsInput();
   const size = () => pillsInput?.size() ?? props.size;
   const { root } = createParts(pillGroupVariables, styles, props, {
+    context: () => ({ size: size() ?? undefined, withinInput: pillsInput !== null }),
     keep: ["children", "disabled", "gap", "size", "wrap"],
     variables: { "pg-gap": ({ gap }) => pillLength(gap ?? size(), "gap") },
     mod: () => [sizeMod(size()), { noWrap: props.wrap === false }],

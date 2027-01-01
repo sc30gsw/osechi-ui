@@ -1,0 +1,408 @@
+import { expect, vi } from "vite-plus/test";
+import { atRest, fixture, unbuilt } from "#/spec/fixtures.ts";
+import type {
+  FunctionEntry,
+  FunctionSpec,
+  Props,
+  PropsOf,
+  Reference,
+  Rendered,
+} from "#/spec/format.ts";
+import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import { rootPromises } from "#/spec/system-props.ts";
+
+const reference = {
+  props: [
+    "onSend",
+    "icon",
+    "pendingLabel",
+    "doneLabel",
+    "failedLabel",
+    "status",
+    "resetAfter",
+    "onError",
+    "onClick",
+    "type",
+    "children",
+    "autoContrast",
+    "color",
+    "disabled",
+    "fullWidth",
+    "gradient",
+    "loaderProps",
+    "radius",
+    "size",
+    "variant",
+  ],
+  parts: ["root", "inner", "label", "messages", "message", "icon", "loader", "words"],
+  variables: [],
+  exports: [],
+  polymorphic: false,
+} as const satisfies Reference;
+
+type SendButtonEntry = FunctionEntry<typeof reference>;
+type Given = PropsOf<"SendButton">;
+
+const {
+  renderRoot: _renderRoot,
+  vars: _vars,
+  "static varsResolver": _varsResolver,
+  ...sharedStatuses
+} = layoutStatuses;
+
+const label = "Send";
+const needed = {
+  pendingLabel: "Sending",
+  doneLabel: "Sent",
+  failedLabel: "Not sent",
+  onSend: () => undefined,
+} as const;
+
+const button = (props: Props = {}) =>
+  fixture("SendButton", { ...needed, ...props } as Given, label);
+
+const unbuiltButton = (props: Props) => unbuilt("SendButton", { ...needed, ...props }, label);
+
+type Hands = {
+  readonly pass: (ms: number) => Promise<unknown>;
+  readonly press: () => Promise<unknown>;
+};
+
+async function withHands(root: HTMLElement, use: (hands: Hands) => Promise<void>): Promise<void> {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+  const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+  try {
+    await use({
+      pass,
+      press: () => {
+        root.click();
+        return pass(0);
+      },
+    });
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+const shownText = (root: HTMLElement) => root.querySelector("[data-shown]")?.textContent;
+const statusOf = (root: HTMLElement) => root.dataset.status;
+const drawnWidth = (root: HTMLElement) =>
+  Number.parseFloat(getComputedStyle(root, "::before").width);
+
+const spoken = () =>
+  [...document.querySelectorAll("[aria-live]")].map(({ textContent }) => textContent).join("");
+
+const handed = (rendered: Rendered, props: Props, use: (hands: Hands) => Promise<void>) => {
+  rendered.update(props);
+  return withHands(rendered.root, use);
+};
+
+const inAForm = (root: HTMLElement) => {
+  const form = document.createElement("form");
+  const field = document.createElement("input");
+  const onSubmit = vi.fn<(event: Event) => void>((event) => event.preventDefault());
+  form.addEventListener("submit", onSubmit);
+  root.before(form);
+  form.append(field, root);
+  return { field, onSubmit };
+};
+
+const sendEntries: SendButtonEntry[] = [
+  {
+    says: "a press calls onSend at once and only once, and the button is pending, busy and takes no press until its promise settles; then it is done for 2000 ms",
+    about: "prop onSend",
+    fixture: button(),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      const call = Promise.withResolvers<void>();
+      const onSend = vi.fn<() => Promise<void>>(() => call.promise);
+      await handed(rendered, { onSend }, async ({ pass, press }) => {
+        await press();
+        await press();
+        expect(onSend).toHaveBeenCalledOnce();
+        expect([statusOf(root), root.ariaBusy, root.ariaDisabled]).toEqual([
+          "pending",
+          "true",
+          "true",
+        ]);
+        await pass(5000);
+        expect(statusOf(root), "on its way").toBe("pending");
+        call.resolve();
+        await pass(0);
+        expect([statusOf(root), root.ariaBusy, root.ariaDisabled]).toEqual(["done", null, "true"]);
+        await press();
+        await pass(1999);
+        expect([statusOf(root), onSend.mock.calls.length]).toEqual(["done", 1]);
+        await pass(1);
+        expect(statusOf(root)).toBe("idle");
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "sending that ends at once still shows as pending for 300 ms",
+    about: "prop onSend",
+    fixture: button(),
+    assert: ({ root }) =>
+      withHands(root, async ({ pass, press }) => {
+        await press();
+        await pass(299);
+        expect(statusOf(root), "299 ms").toBe("pending");
+        await pass(1);
+        expect(statusOf(root), "300 ms").toBe("done");
+      }),
+    status: "holds",
+  },
+  {
+    says: "an error that onSend throws, or that its promise is refused with, reaches onError, and failedLabel stays until a press tries again",
+    about: "prop failedLabel",
+    fixture: button(),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      const refused = new Error("no connection");
+      const onError = vi.fn<(error: unknown) => void>();
+      const onSend = vi
+        .fn<() => unknown>()
+        .mockImplementationOnce(() => {
+          throw refused;
+        })
+        .mockImplementationOnce(() => Promise.reject(refused));
+      await handed(rendered, { onSend, onError }, async ({ pass, press }) => {
+        for (const tries of [1, 2]) {
+          await press();
+          await pass(300);
+          expect([statusOf(root), shownText(root)]).toEqual(["failed", "Not sent"]);
+          expect(onError.mock.calls).toEqual(Array.from({ length: tries }, () => [refused]));
+        }
+        await pass(60_000);
+        expect(statusOf(root)).toBe("failed");
+        await press();
+        await pass(300);
+        expect(statusOf(root)).toBe("done");
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "each label names the button in its turn, and is read out once",
+    about: "prop pendingLabel",
+    fixture: button(),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      const call = Promise.withResolvers<void>();
+      await handed(rendered, { onSend: () => call.promise }, async ({ pass, press }) => {
+        expect(shownText(root)).toBe(label);
+        await press();
+        await pass(600);
+        expect([shownText(root), spoken()]).toEqual(["Sending", "Sending"]);
+        call.resolve();
+        await pass(200);
+        expect([shownText(root), spoken()]).toEqual(["Sent", "Sent"]);
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "resetAfter Infinity keeps the button done",
+    about: "prop resetAfter",
+    fixture: button({ resetAfter: Infinity }),
+    assert: ({ root }) =>
+      withHands(root, async ({ pass, press }) => {
+        await press();
+        await pass(60_000);
+        expect(statusOf(root)).toBe("done");
+      }),
+    status: "holds",
+  },
+  {
+    says: "where the app holds status, the button shows it, and the promise of onSend moves nothing",
+    about: "prop status",
+    fixture: button({ status: "idle" }),
+    assert: async (rendered) => {
+      const { root, update } = rendered;
+      const onSend = vi.fn<() => void>();
+      await handed(rendered, { onSend }, async ({ pass, press }) => {
+        await press();
+        await pass(300);
+        expect([statusOf(root), onSend.mock.calls.length]).toEqual(["idle", 1]);
+        update({ status: "done" });
+        await pass(60_000);
+        expect([statusOf(root), shownText(root)]).toEqual(["done", "Sent"]);
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "with type submit a press sends the form once, and not again while the app says that it is pending or done",
+    about: "prop type",
+    fixture: button({ type: "submit", status: "idle", onSend: undefined }),
+    assert: async ({ root, update }) => {
+      const { onSubmit } = inAForm(root);
+      root.click();
+      expect(onSubmit).toHaveBeenCalledOnce();
+      for (const status of ["pending", "done"] as const) {
+        update({ status });
+        root.click();
+        expect(onSubmit, status).toHaveBeenCalledOnce();
+      }
+      update({ status: "failed" });
+      root.click();
+      expect(onSubmit, "failed").toHaveBeenCalledTimes(2);
+    },
+    status: "holds",
+  },
+  {
+    says: "without type it does not send a form",
+    about: "prop type",
+    fixture: button(),
+    assert: async ({ root }) => {
+      const { onSubmit } = inAForm(root);
+      root.click();
+      await vi.waitFor(() => expect(statusOf(root)).toBe("pending"));
+      expect(onSubmit).not.toHaveBeenCalled();
+    },
+    status: "holds",
+  },
+  {
+    says: "a press of the pointer leaves the focus in a text field that has it, and takes it from anything else",
+    about: "prop onSend",
+    fixture: button(),
+    assert: ({ root }) => {
+      const { field } = inAForm(root);
+      const isPrevented = () =>
+        !root.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+      expect(isPrevented(), "nothing has the focus").toBe(false);
+      field.focus();
+      expect(isPrevented(), "a field has the focus").toBe(true);
+      field.readOnly = true;
+      expect(isPrevented(), "a field that takes no text has the focus").toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    says: "the repeats of Enter that is held down press nothing",
+    about: "prop onSend",
+    fixture: button(),
+    assert: ({ root }) => {
+      const isPrevented = (repeat: boolean) =>
+        !root.dispatchEvent(
+          new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter", repeat }),
+        );
+      expect([isPrevented(false), isPrevented(true)]).toEqual([false, true]);
+    },
+    status: "holds",
+  },
+  {
+    says: "disabled and data-disabled send nothing",
+    about: "prop disabled",
+    fixture: button({ disabled: true }),
+    assert: async (rendered) => {
+      const onSend = vi.fn<() => void>();
+      rendered.update({ onSend });
+      rendered.root.click();
+      rendered.update({ disabled: false, "data-disabled": true });
+      rendered.root.click();
+      await atRest();
+      expect(onSend).not.toHaveBeenCalled();
+    },
+    status: "holds",
+  },
+];
+
+const lookEntries: SendButtonEntry[] = [
+  {
+    says: "while it is pending the button is drawn as wide as it is high, in the middle of the box it had, and the box keeps its size in every status",
+    about: "part root",
+    fixture: button(),
+    assert: async ({ root, update }) => {
+      const box = root.getBoundingClientRect();
+      update({ status: "pending" });
+      await vi.waitFor(() => expect(drawnWidth(root)).toBeCloseTo(box.height, 0));
+      for (const status of ["pending", "done", "failed"] as const) {
+        update({ status });
+        const { width, height } = root.getBoundingClientRect();
+        expect([width, height], status).toEqual([box.width, box.height]);
+      }
+      await vi.waitFor(() => expect(drawnWidth(root)).toBeGreaterThanOrEqual(box.width - 1));
+    },
+    status: "holds",
+  },
+  {
+    says: "under reduced motion the button keeps its width, nothing flies, and a loader and pendingLabel show",
+    about: "part loader",
+    fixture: button({ status: "pending" }),
+    media: { reducedMotion: true },
+    assert: ({ root, all }) => {
+      const [, flying] = all({ part: "icon" });
+      const [loader] = all({ part: "loader" });
+      const [words] = all({ part: "words" });
+      expect(drawnWidth(root)).toBeGreaterThanOrEqual(root.offsetWidth - 1);
+      expect(getComputedStyle(flying).display).toBe("none");
+      expect(getComputedStyle(flying).animationName).toBe("none");
+      expect(getComputedStyle(loader).display).not.toBe("none");
+      expect(words.offsetWidth).toBeGreaterThan(20);
+    },
+    status: "holds",
+  },
+  {
+    says: "without reduced motion the icon flies, and pendingLabel is there for assistive technology only",
+    about: "part words",
+    fixture: button({ status: "pending" }),
+    assert: ({ all }) => {
+      const [, flying] = all({ part: "icon" });
+      const [words] = all({ part: "words" });
+      expect(getComputedStyle(flying).animationName).not.toBe("none");
+      expect(words.offsetWidth).toBe(1);
+    },
+    status: "holds",
+  },
+  {
+    says: "icon takes the place of the paper plane, before the label and in flight",
+    about: "prop icon",
+    fixture: button({ icon: "★" }),
+    assert: ({ all }) => {
+      const [resting, flying] = all({ part: "icon" });
+      expect([resting.textContent, flying.textContent]).toEqual(["★", "★"]);
+    },
+    status: "holds",
+  },
+  {
+    says: "unstyled takes the library's look off every part, and shows one icon and the words",
+    about: "part loader",
+    fixture: button({ unstyled: true, status: "pending" }),
+    assert: ({ root, all }) => {
+      const [loader] = all({ part: "loader" });
+      expect(loader.hidden).toBe(true);
+      expect(all({ part: "message" }).filter(({ hidden }) => !hidden)).toHaveLength(1);
+      expect(root.innerText).toContain("Sending");
+    },
+    status: "holds",
+  },
+  {
+    says: "no status breaks an accessibility rule",
+    about: "prop status",
+    fixture: button(),
+    assert: async ({ axe, update }) => {
+      for (const status of ["idle", "pending", "done", "failed"] as const) {
+        update({ status });
+        expect(await axe(), status).toEqual([]);
+      }
+    },
+    status: "holds",
+  },
+];
+
+export const sendButtonSpec: FunctionSpec<typeof reference> = {
+  reference,
+  entries: [
+    ...sharedSuite({
+      component: "SendButton",
+      reference,
+      fixture: unbuiltButton,
+      statuses: { ...sharedStatuses, "static classes": "holds" },
+    }),
+    ...rootPromises<typeof reference>("SendButton", unbuiltButton),
+    ...sendEntries,
+    ...lookEntries,
+  ],
+};

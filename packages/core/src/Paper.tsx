@@ -27,6 +27,8 @@ const styles = stylex.create({
   root: {
     "--paper-radius": "initial",
     "--paper-shadow": "initial",
+    "--osechi-input-fill": "100%",
+    "--osechi-input-shadow": "none",
     "--osechi-color-muted": {
       default: null,
       [hovered]: {

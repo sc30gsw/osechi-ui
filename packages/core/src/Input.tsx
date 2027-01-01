@@ -77,7 +77,7 @@ const styles = stylex.create({
     },
     "--input-fz": tokens["--osechi-font-size-sm"],
     "--input-grey": {
-      default: "var(--osechi-field-fill, 0%)",
+      default: "var(--osechi-input-fill, var(--osechi-field-fill, 0%))",
       [filled]: "100%",
       [unstyled]: "0%",
     },
@@ -148,7 +148,7 @@ const styles = stylex.create({
     },
     borderWidth: "var(--input-border-width)",
     boxShadow: {
-      default: fieldGround.shadow,
+      default: `var(--osechi-input-shadow, ${fieldGround.shadow})`,
       [filled]: "none",
       [unstyled]: "none",
     },

@@ -49,6 +49,8 @@ const styles = stylex.create({
       default: "100%",
       ':is([data-position="top"], [data-position="bottom"])[data-auto-size]': "auto",
     },
+    "--osechi-input-fill": "100%",
+    "--osechi-input-shadow": "none",
     backgroundColor: tokens["--osechi-color-overlay"],
     borderTopLeftRadius: {
       default: "var(--drawer-side-corner)",

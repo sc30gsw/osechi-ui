@@ -5,6 +5,8 @@ import { schemes, visualReference } from "#/spec/look/reference.ts";
 const drawer = (props: Partial<PropsOf<"Drawer">> = {}) =>
   fixture("Drawer", { label: "Dialog", opened: true, ...props }, "Body");
 
+const aroundAField = fixture("Drawer", { label: "Dialog", opened: true }, [fixture("Input")]);
+
 const content = { at: { part: "content" }, media: { width: "wide" } } as const;
 
 const atPart = (part: string, property: LookProperty, value: string) =>
@@ -17,10 +19,13 @@ export const drawerLook: LookSpec = [
   looks(drawer({ size: "lg" }), "width", "38.75rem", undefined, content),
   looks(drawer({ size: "xl" }), "width", "48.75rem", undefined, content),
   ...schemes.flatMap((scheme) => {
-    const { overlay, foreground, muted, overlayShadow } = visualReference[scheme];
+    const { overlay, foreground, muted, neutral, overlayShadow } = visualReference[scheme];
+    const field = { at: { of: "Input", part: "input" }, scheme } as const;
     const inScheme = (part: string, property: LookProperty, value: string) =>
       looks(drawer(), property, value, undefined, { at: { part }, scheme });
     return [
+      looks(aroundAField, "background-color", neutral, undefined, field),
+      looks(aroundAField, "box-shadow", "none", undefined, field),
       inScheme("content", "background-color", overlay),
       inScheme("content", "box-shadow", overlayShadow),
       inScheme("header", "background-color", overlay),

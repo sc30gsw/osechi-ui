@@ -4,6 +4,8 @@ import { treeLines } from "#/src/tree-lines.stylex.ts";
 
 export const treeRowLook = stylex.create({
   label: {
+    "--osechi-input-fill": "initial",
+    "--osechi-input-shadow": "initial",
     alignItems: "center",
     borderRadius: tokens["--osechi-radius-2xl"],
     boxSizing: "border-box",

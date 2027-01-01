@@ -31,6 +31,8 @@ const styles = stylex.create({
       [unstyled]: tokens["--osechi-spacing-sm"],
     },
     "--fieldset-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`,
+    "--osechi-input-fill": { default: null, [filled]: "initial" },
+    "--osechi-input-shadow": { default: null, [filled]: "initial" },
     "--osechi-field-fill": {
       default: null,
       [onTheCard]: "100%",

@@ -21,6 +21,8 @@ const styles = stylex.create({
   root: {
     "--modal-content-radius": "initial",
     "--modal-content-shadow": "initial",
+    "--osechi-input-fill": "100%",
+    "--osechi-input-shadow": "none",
     "--modal-corner": {
       default: `var(--modal-content-radius, var(--modal-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]}))))`,
       "[data-full-screen]": "0px",

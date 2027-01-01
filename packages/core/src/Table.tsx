@@ -42,6 +42,8 @@ const cutAtTheTop = `inset(0 round ${trayRadius} ${trayRadius} 0 0)`;
 
 const styles = stylex.create({
   root: {
+    "--osechi-input-fill": "initial",
+    "--osechi-input-shadow": "initial",
     "--table-body-background": {
       default: tokens["--osechi-color-surface"],
       [transparent]: "transparent",

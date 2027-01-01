@@ -32,6 +32,7 @@ const overhangOnTheText = `min(${targetOverhang} / 2, ${removeGap})`;
 const removeHovered = ":has(> button:enabled:hover)";
 const removePressed = ":has(> button:enabled:active)";
 const contrast = '[data-variant="contrast"]';
+const removeHeld = `color-mix(in oklch, ${tokens["--osechi-color-text"]} calc(var(--input-grey, 0%) * 0.08), ${tokens["--osechi-color-default-hover"]})`;
 const dropBefore = '[data-drag-over="before"]';
 const dropAfter = '[data-drag-over="after"]';
 
@@ -41,13 +42,13 @@ const styles = stylex.create({
     "--pill-height": "1.375rem",
     alignItems: "center",
     backgroundColor: {
-      default: tokens["--osechi-color-default"],
+      default: `color-mix(in oklch, ${tokens["--osechi-color-surface"]} var(--input-grey, 0%), ${tokens["--osechi-color-default"]})`,
       [contrast]: tokens["--osechi-color-surface"],
       [removeHovered]: {
         default: null,
-        "@media (hover: hover)": tokens["--osechi-color-default-hover"],
+        "@media (hover: hover)": removeHeld,
       },
-      [removePressed]: tokens["--osechi-color-default-hover"],
+      [removePressed]: removeHeld,
       [`${contrast}${removeHovered}`]: {
         default: null,
         "@media (hover: hover)": tokens["--osechi-color-surface-tertiary"],

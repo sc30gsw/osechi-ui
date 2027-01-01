@@ -71,10 +71,7 @@ test.for(["xs", "sm", "md", "lg", "xl"] as const)(
         Nested links
       </NavLink>
     ));
-    const { height } = await commands.pressAreaOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
-      "button",
-    );
+    const { height } = await commands.pressAreaOnATouchScreen(pageOf(host.innerHTML), "button");
 
     expect(height).toBeGreaterThanOrEqual(44);
   },

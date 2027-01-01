@@ -56,10 +56,6 @@ function renderGiven(name: string, given: ConsumerProps): string {
   return around === undefined ? renderBuilt(name, given) : renderBuiltWithin(around, name, given);
 }
 
-export function renderUnderTheme(name: string, theme: object, props: ConsumerProps): string {
-  return renderBuiltUnder(theme, name, { ...fixturePropsOf(name), ...props }, aroundOf(name));
-}
-
 export function renderTwiceOnOnePage(name: string): string {
   return renderBuiltTwice(name, fixturePropsOf(name), aroundOf(name));
 }
@@ -80,14 +76,14 @@ function withoutItsTarget(name: string, html: string): string {
   return html.replace(written[0], "");
 }
 
-export function render(name: string, props: ConsumerProps = {}): string {
-  const fixtureProps = fixturePropsOf(name);
-  const html = withoutItsTarget(name, renderGiven(name, { ...fixtureProps, ...props }));
+function expectPropsOffTheElements(name: string, html: string, props: ConsumerProps): void {
   const byThePart = givenToAPart(props);
   expect(
     attributesNamed(
       html,
-      Object.keys(fixtureProps).filter((prop) => prop !== childrenProp && !byThePart.has(prop)),
+      Object.keys(fixturePropsOf(name)).filter(
+        (prop) => prop !== childrenProp && !byThePart.has(prop),
+      ),
     ),
     `${name} keeps every prop its fixture gives, but children, off its elements`,
   ).toEqual([]);
@@ -95,6 +91,18 @@ export function render(name: string, props: ConsumerProps = {}): string {
     attributesNamed(html, handledOffEveryElement),
     "no prop that createParts handles, but class and style, reaches an element as an attribute",
   ).toEqual([]);
+}
+
+export function render(name: string, props: ConsumerProps = {}): string {
+  const html = withoutItsTarget(name, renderGiven(name, { ...fixturePropsOf(name), ...props }));
+  expectPropsOffTheElements(name, html, props);
+  return html;
+}
+
+export function renderUnderTheme(name: string, theme: object, props: ConsumerProps): string {
+  const given = { ...fixturePropsOf(name), ...props };
+  const html = renderBuiltUnder(theme, name, given, aroundOf(name));
+  expectPropsOffTheElements(name, withoutItsTarget(name, html), props);
   return html;
 }
 

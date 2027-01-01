@@ -301,3 +301,17 @@ test("an AppShell goes beside its content from the width the theme gives its bre
   expect(boxOf("nav").width).toBe(200);
   expect(boxOf("aside").width).toBe(window.innerWidth);
 });
+
+test("a handle tells the size of its section as soon as the page draws it", () => {
+  const resize = createAppShellResize({ navbar: {}, header: {} });
+  const host = shown(() => (
+    <AppShell header={{ height: 56 }} navbar={{ width: 200, breakpoint: 1 }} resize={resize}>
+      <AppShell.Header>Bar</AppShell.Header>
+      <AppShell.Navbar>Files</AppShell.Navbar>
+      <AppShell.Main>Text</AppShell.Main>
+    </AppShell>
+  ));
+
+  expect(handleIn(host).getAttribute("aria-valuenow")).toBe("200");
+  expect(handleIn(host, "header").getAttribute("aria-valuenow")).toBe("56");
+});

@@ -5,7 +5,7 @@ import {
   createWindowEvent,
 } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
-import { createUniqueId, onCleanup, Show, untrack } from "solid-js";
+import { createSignal, createUniqueId, onCleanup, onSettled, Show, untrack } from "solid-js";
 import type { AppShellContextValue } from "#/src/app-shell-context.ts";
 import type { AppShellSectionName } from "#/src/app-shell-sections.ts";
 import type { ResizeBoard } from "#/src/create-app-shell-resize.ts";
@@ -186,6 +186,10 @@ export function createSectionHandle(
   const id = () => textId(givenId()) ?? (isResizable() ? ownId : undefined);
   const box = createElementSize<HTMLElement>({ box: "border-box" });
   const held: { section?: HTMLElement } = {};
+  const [isDrawn, setDrawn] = createSignal(false);
+  onSettled(() => {
+    setDrawn((held.section?.getClientRects().length ?? 0) > 0);
+  });
   return {
     id,
     ref: (element) => {
@@ -199,7 +203,7 @@ export function createSectionHandle(
           section={section}
           controls={id()}
           element={() => held.section}
-          hasBox={box.width() + box.height() > 0}
+          hasBox={box.width() + box.height() > 0 || isDrawn()}
         />
       </Show>
     ),

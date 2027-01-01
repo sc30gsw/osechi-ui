@@ -1,5 +1,10 @@
 import { expect, test } from "vite-plus/test";
-import { assertDistinctValues, filteredByLabel, optionLabelled } from "#/src/options-filter.ts";
+import {
+  assertDistinctValues,
+  filteredByLabel,
+  optionLabelled,
+  withoutPicked,
+} from "#/src/options-filter.ts";
 
 const option = (value: string, label: string, disabled = false) => ({ value, label, disabled });
 
@@ -8,6 +13,15 @@ test("a group in which no label has the text is left out", () => {
   const roots = { group: "Roots", items: [option("c", "Carrot")] };
   expect(filteredByLabel({ options: [fruit, roots], search: " BAN ", limit: 5 })).toEqual([
     { group: "Fruit", items: [option("b", "Banana")] },
+  ]);
+});
+
+test("the chosen options are left out, those of a group from the group", () => {
+  const fruit = { group: "Fruit", items: [option("a", "Apple"), option("b", "Banana")] };
+  const carrot = option("c", "Carrot");
+  expect(withoutPicked([fruit, carrot, option("d", "Date")], ["a", "d"])).toEqual([
+    { group: "Fruit", items: [option("b", "Banana")] },
+    carrot,
   ]);
 });
 

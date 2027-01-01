@@ -24,7 +24,7 @@ export default skillChecks({
     {
       name: "Button's radius prop is disconnected",
       why: "The radius scale must reach the component's radius variable.",
-      edits: [{ file: "packages/core/src/Button.tsx", replace: '      "button-radius": "radius",\n', with: "" }],
+      edits: [{ file: "packages/core/src/Button.tsx", replace: '    "button-radius": "radius",\n', with: "" }],
       steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "border-top-left-radius: expected 0.5rem", test: "Button radius=lg, rest, light: border-top-left-radius is 0.5rem" }] } }],
     },
     {
@@ -33,8 +33,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/Button.tsx",
-          replace: '      "button-height": () => buttonSizeLengths(props.size).height,\n',
-          with: '      "button-height": () => undefined,\n',
+          replace: '    "button-height": (props) => buttonSizeLengths(props.size).height,\n',
+          with: '    "button-height": () => undefined,\n',
         },
       ],
       steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], test: "Button size=lg, rest, light, 414px wide: height is 3rem" }] } }],

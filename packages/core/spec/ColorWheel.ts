@@ -309,7 +309,7 @@ const shownEntries: readonly Entry[] = [
   {
     ...holds,
     id: "ColorWheel.thumb.slider",
-    says: "the thumb is a slider from 0 to 360, named by aria-label",
+    says: "the thumb is a slider from 0 to the last step under 360, named by aria-label",
     about: "part thumb",
     fixture: wheel({ step: 45 }),
     assert: (rendered) => {
@@ -317,7 +317,7 @@ const shownEntries: readonly Entry[] = [
       expect(["label", "valuemin", "valuemax"].map((name) => aria(rendered, name))).toEqual([
         "Hue",
         "0",
-        "360",
+        "315",
       ]);
       expect(rendered.root.hasAttribute("aria-label"), "on the root").toBe(false);
     },

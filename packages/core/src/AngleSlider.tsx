@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, For, Show } from "solid-js";
-import { lastStep, stopsOf } from "#/src/angle-values.ts";
+import { stopsOf } from "#/src/angle-values.ts";
 import { angleSliderVariables } from "#/src/AngleSlider.variables.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { createDial, dialKeys } from "#/src/dial.ts";
@@ -149,9 +149,9 @@ export type AngleSliderProps = ElementProps<
     value?: number;
     /** The angle at the start when no `value` is given, 0 unless given. */
     defaultValue?: number;
-    /** Called with the angle the user moves to. */
+    /** Called with the angle the user moves to. With `value` given, a drag or a key that comes to the angle it already has calls it too. */
     onChange?: (value: number) => void;
-    /** Called with the angle when a drag ends, after its last `onChange`, and at each key that moves the thumb. */
+    /** Called with the angle when a drag ends, after its last `onChange`, and at each key that moves the thumb, also when it is there already. */
     onChangeEnd?: (value: number) => void;
     /** Called when the user presses the slider, before the first `onChange` of the drag. */
     onScrubStart?: () => void;
@@ -206,7 +206,9 @@ export function AngleSlider(rawProps: AngleSliderProps) {
   );
   const { value } = dial;
 
-  const label = children(() => props.formatLabel?.(value()) ?? value());
+  const label = children(() =>
+    props.formatLabel === undefined ? value() : props.formatLabel(value()),
+  );
   const valueText = () => {
     const shown = label();
     return props.formatLabel !== undefined &&
@@ -230,15 +232,7 @@ export function AngleSlider(rawProps: AngleSliderProps) {
       <Show when={props.withLabel && rendersSomething(label())}>
         <div {...part("label")}>{label()}</div>
       </Show>
-      <div
-        {...thumb}
-        {...dial.thumb}
-        ref={dial.thumbRef}
-        aria-valuemin={0}
-        aria-valuemax={lastStep(props.step)}
-        aria-valuenow={Math.min(Math.max(value(), 0), lastStep(props.step))}
-        aria-valuetext={valueText()}
-      />
+      <div {...thumb} {...dial.thumb} ref={dial.thumbRef} aria-valuetext={valueText()} />
       <input type="hidden" name={props.name} value={value()} {...props.hiddenInputProps} />
     </div>
   );

@@ -279,6 +279,24 @@ const valueEntries: readonly Entry[] = [
   },
   {
     ...holds,
+    id: "AngleSlider.drag.marks-off-step",
+    says: "with restrictToMarks a drag reaches a mark that step does not land on",
+    about: "prop restrictToMarks",
+    fixture: slider({
+      step: 90,
+      restrictToMarks: true,
+      marks: [{ value: 0 }, { value: 30 }, { value: 60 }],
+      ...hears,
+    }),
+    assert: async ({ root }) => {
+      heard.length = 0;
+      await pressAround(root, 31);
+      await pressAround(root, 50);
+      expect(ends()).toEqual(["30", "60"]);
+    },
+  },
+  {
+    ...holds,
     id: "AngleSlider.drag.other-buttons",
     says: "a press of another button than the main one moves nothing",
     about: "prop onScrubEnd",
@@ -367,6 +385,34 @@ const shownEntries: readonly Entry[] = [
   },
   {
     ...holds,
+    id: "AngleSlider.thumb.any-angle",
+    says: "assistive technology reads the angle the thumb is at, also one that step does not reach or that is past a turn",
+    about: "prop value",
+    fixture: slider({ step: 45, value: 350 }),
+    assert: (rendered) => {
+      const read = () => [aria(rendered, "valuenow"), aria(rendered, "valuemax")];
+      expect(read(), "off the steps").toEqual(["350", "350"]);
+      rendered.update({ value: 400 });
+      expect(read(), "past a turn").toEqual(["40", "315"]);
+      rendered.update({ value: -90 });
+      expect(read(), "the other way").toEqual(["270", "315"]);
+    },
+  },
+  {
+    ...holds,
+    id: "AngleSlider.keys.no-step",
+    says: "step={0} counts as 1 for the keys too",
+    about: "prop step",
+    fixture: slider({ step: 0, defaultValue: 10, ...hears }),
+    assert: async (rendered) => {
+      heard.length = 0;
+      await press(rendered, "ArrowRight");
+      await press(rendered, "PageUp");
+      expect(ends()).toEqual(["11", "21"]);
+    },
+  },
+  {
+    ...holds,
     id: "AngleSlider.label.hidden",
     says: "withLabel={false} draws no label",
     about: "prop withLabel",
@@ -386,6 +432,9 @@ const shownEntries: readonly Entry[] = [
     assert: (rendered) => {
       expect(rendered.at(part("label")).textContent, "the label").toBe("90°");
       expect(aria(rendered, "valuetext"), "a text").toBe("90°");
+      rendered.update({ formatLabel: () => null });
+      expect(rendered.all(part("label")), "a label of nothing").toHaveLength(0);
+      expect(aria(rendered, "valuetext"), "no text").toBeNull();
       rendered.update({ formatLabel: undefined });
       expect(aria(rendered, "valuetext"), "none").toBeNull();
     },

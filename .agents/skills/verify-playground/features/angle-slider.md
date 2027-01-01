@@ -26,5 +26,4 @@ Preconditions:
 
 - 0° is at the top, and the angle grows clockwise.
 - A press moves focus to the root, and the next key moves it to the thumb.
-- A drag moves the thumb at the next frame, so poll the value.
 - `verify-component-spec` holds the parts and props.

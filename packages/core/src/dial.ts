@@ -1,7 +1,7 @@
 import { createRadialMove } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { untrack } from "solid-js";
-import { angleAfter, nearestStop } from "#/src/angle-values.ts";
+import { angleAfter, lastStep, nearestStop, withinATurn } from "#/src/angle-values.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 import { afterSignal, type SliderDrag, type SliderSignal } from "#/src/slider-states.ts";
@@ -20,6 +20,7 @@ type DialProps = OwnAttributes & {
   readonly defaultValue?: number;
   readonly step: number;
   readonly largeStep?: number;
+  readonly restrictToMarks?: boolean;
   readonly disabled?: boolean;
   readonly readOnly?: boolean;
   onChange?: (value: number) => void;
@@ -55,6 +56,9 @@ type ThumbAttributes = Pick<
   | "aria-label"
   | "aria-labelledby"
   | "aria-readonly"
+  | "aria-valuemax"
+  | "aria-valuemin"
+  | "aria-valuenow"
   | "role"
   | "tabindex"
 > & { readonly "data-dragging"?: string };
@@ -76,6 +80,7 @@ export function createDial(props: DialProps, stops?: () => readonly number[] | u
     finalValue: 0,
     onChange: (next) => props.onChange?.(next),
   });
+  const step = () => props.step || 1;
   const elements: { root?: HTMLDivElement; thumb?: HTMLDivElement } = {};
   const state: { drag: SliderDrag } = { drag: "resting" };
   const isOff = () =>
@@ -95,7 +100,7 @@ export function createDial(props: DialProps, stops?: () => readonly number[] | u
       if (to !== undefined) take({ name: "drag", to });
     },
     {
-      step: () => props.step,
+      step: () => (props.restrictToMarks ? undefined : step()),
       shouldStart: (event) => !isOff() && !("button" in event && event.button !== 0),
       onScrubStart: () => {
         elements.root?.focus({ preventScroll: true });
@@ -112,8 +117,8 @@ export function createDial(props: DialProps, stops?: () => readonly number[] | u
     const move = moveOf(event, false);
     if (move === undefined || event.defaultPrevented || isOff()) return;
     const to = angleAfter(value(), move, {
-      step: props.step,
-      largeStep: props.largeStep ?? props.step * 10,
+      step: step(),
+      largeStep: props.largeStep ?? step() * 10,
       stops: stops?.(),
     });
     if (to === undefined) return;
@@ -144,6 +149,9 @@ export function createDial(props: DialProps, stops?: () => readonly number[] | u
         "aria-label": props["aria-label"],
         "aria-labelledby": props["aria-labelledby"],
         "aria-describedby": props["aria-describedby"],
+        "aria-valuemin": 0,
+        "aria-valuemax": Math.max(lastStep(step()), withinATurn(value())),
+        "aria-valuenow": withinATurn(value()),
         "aria-disabled": props.disabled ? "true" : undefined,
         "aria-readonly": props.readOnly ? "true" : undefined,
         "data-dragging": active() ? "" : undefined,

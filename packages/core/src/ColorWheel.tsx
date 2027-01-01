@@ -105,9 +105,9 @@ export type ColorWheelProps = ElementProps<
     value?: number;
     /** The hue at the start when no `value` is given, 0 unless given. */
     defaultValue?: number;
-    /** Called with the hue the user moves to. */
+    /** Called with the hue the user moves to. With `value` given, a drag or a key that comes to the hue it already has calls it too. */
     onChange?: (value: number) => void;
-    /** Called with the hue when a drag ends, after its last `onChange`, and at each key that moves the thumb. */
+    /** Called with the hue when a drag ends, after its last `onChange`, and at each key that moves the thumb, also when it is there already. */
     onChangeEnd?: (value: number) => void;
     /** Called when the user presses the wheel, before the first `onChange` of the drag. */
     onScrubStart?: () => void;
@@ -171,9 +171,6 @@ export function ColorWheel(rawProps: ColorWheelProps) {
         {...thumb}
         {...dial.thumb}
         ref={dial.thumbRef}
-        aria-valuemin={0}
-        aria-valuemax={360}
-        aria-valuenow={Math.min(Math.max(dial.value(), 0), 360)}
         aria-valuetext={props["aria-valuetext"] ?? `${dial.value()}°`}
         data-hidden={props.withThumbIndicator ? undefined : ""}
       />

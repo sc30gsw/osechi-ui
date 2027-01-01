@@ -12,6 +12,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { KeptUntilHydrated } from "#/src/kept-until-hydrated.tsx";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { type RingArc, ringLayout } from "#/src/ring-arcs.ts";
 import { type RingProgressSection, RingSection, whatTheRingWrites } from "#/src/ring-section.tsx";
@@ -105,6 +106,10 @@ export function RingProgress(rawProps: RingProgressProps) {
   const thickness = () => Math.min(props.thickness, props.size / 4);
   const radius = () => (props.size * 0.9) / 2 - thickness();
   const sections = createMemo(() => props.sections);
+  const tooltips = () =>
+    sections()
+      .map(({ tooltip }) => tooltip)
+      .filter(rendersSomething);
   const layout = createMemo(() =>
     ringLayout({
       radius: radius(),
@@ -181,6 +186,9 @@ export function RingProgress(rawProps: RingProgressProps) {
       </svg>
       <Show when={rendersSomething(label())}>
         <div {...part("label")}>{label()}</div>
+      </Show>
+      <Show when={tooltips().length > 0}>
+        <KeptUntilHydrated>{tooltips()}</KeptUntilHydrated>
       </Show>
     </div>
   );

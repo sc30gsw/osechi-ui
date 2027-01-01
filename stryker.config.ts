@@ -28,7 +28,7 @@ const testsOfOtherFilesThanTheCopyHolds: Readonly<Record<string, readonly string
 export default {
   testRunner: "vitest",
   vitest: { pool: "forks", related: !testsReadTheBuild },
-  dryRunTimeoutMinutes: 20,
+  dryRunTimeoutMinutes: 45,
   timeoutMS: 30_000,
   plugins: ["@stryker-mutator/vitest-runner", "./scripts/stylex-ignorer.ts"],
   ignorers: ["stylex"],

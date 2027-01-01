@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { fieldOnASurface } from "#/src/field-ground.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { paperVariables } from "#/src/Paper.variables.ts";
 import {
@@ -28,6 +29,9 @@ const styles = stylex.create({
   root: {
     "--paper-radius": "initial",
     "--paper-shadow": "initial",
+    "--osechi-input-fill": fieldOnASurface.fill,
+    "--osechi-input-edge": fieldOnASurface.edge,
+    "--osechi-input-grey-ground": fieldOnASurface.grey,
     "--osechi-color-muted": {
       default: null,
       [hovered]: {

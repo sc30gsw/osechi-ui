@@ -7,8 +7,6 @@ type FileClearButtonProps = {
   readonly unstyled: boolean | undefined;
 };
 
-const own: Pick<InputClearButtonProps, "variant"> = { variant: "subtle" };
-
 export function FileClearButton(props: FileClearButtonProps) {
   return (
     <InputClearButton
@@ -18,7 +16,6 @@ export function FileClearButton(props: FileClearButtonProps) {
       {...props.given}
       class={[props.unstyled ? undefined : clearButtonTarget, props.given?.class]}
       aria-label={props.given?.["aria-label"] ?? "Clear"}
-      variant={props.given?.variant ?? own.variant}
       onClick={props.onClick}
     />
   );

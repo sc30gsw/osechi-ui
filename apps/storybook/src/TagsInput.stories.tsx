@@ -556,18 +556,14 @@ export const UnstyledVariant: Story = {
   play: box.UnstyledVariant.play,
 };
 
-export const Loading: Story = {
-  args: { loading: true, loadingPosition: "right", loaderProps: { size: "sm" } },
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector(".osechi-Loader-root")).not.toBeNull();
-  },
+export const LoadingOnTheRight: Story = {
+  ...input.LoadingOnTheRight,
+  play: input.LoadingOnTheRight.play,
 };
 
 export const LoadingOnTheLeft: Story = {
-  args: { loading: true, loadingPosition: "left" },
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('[data-position="left"]')).not.toBeNull();
-  },
+  ...input.LoadingOnTheLeft,
+  play: input.LoadingOnTheLeft.play,
 };
 
 export const NotLoading: Story = {

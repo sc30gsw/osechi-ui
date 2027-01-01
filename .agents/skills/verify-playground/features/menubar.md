@@ -5,7 +5,7 @@ A `Menubar` shows the menus of an app in a row. A press opens one, and from then
 ## Sub-features
 
 - `menubar-document`: four menus, of which `Share` is disabled. Each switch, `Share is off`, `Ends stop`, `Above`, `Escape keeps it open` and `Focus moves in`, changes one prop. The page writes the item picked and each call of `onOpenChange`.
-- `menubar-hover`: a Menubar whose menus the pointer opens without a press. `disabled` on its last `Menubar.Menu` keeps that one closed.
+- `menubar-hover`: a Menubar whose menus the pointer opens without a press. `disabled` on its last `Menubar.Menu` keeps that one closed. `keepMounted` leaves its other two lists on the page while they are closed, so a check there reads whether a list is visible, not how many there are.
 - `menubar-driven`: a Menubar that two buttons drive through `createMenubar`. The page writes the open menu and the one that Tab reaches.
 
 ## How to get to it (user POV)

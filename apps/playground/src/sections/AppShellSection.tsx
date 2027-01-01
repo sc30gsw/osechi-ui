@@ -23,11 +23,7 @@ const settings = {
   "Only the content": { disabled: true },
 } satisfies Readonly<Record<string, Partial<AppShellProps>>>;
 
-const barSettings = [
-  "Hide the header",
-  "Header over the content",
-  "Line under the header only",
-] as const;
+const barSettings = ["Hide the header", "Header over the content", "Only the header line"] as const;
 
 const withItsLine = { withBorder: true, zIndex: 120 } as const;
 const withoutItsLine = { withBorder: false, zIndex: 120 } as const;
@@ -44,7 +40,7 @@ export function AppShellSection() {
   const [kept, setKept] = createSignal<AppShellResizeSizes>({});
   const [page, setPage] = createSignal<(typeof pages)[number]>("Orders");
   const own = (look: typeof withItsLine | typeof withoutItsLine) =>
-    bars.has("Line under the header only") ? look : {};
+    bars.has("Only the header line") ? look : {};
   const resize = createAppShellResize({
     navbar: { min: 140, max: 320, collapseThreshold: 90 },
     aside: { min: 100, max: 240 },

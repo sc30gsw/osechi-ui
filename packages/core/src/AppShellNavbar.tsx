@@ -23,7 +23,7 @@ const withLine = "[data-with-border]";
 
 const own = stylex.create({
   root: {
-    "--app-shell-navbar-z-index": "calc(var(--app-shell-z-index) + 1)",
+    "--app-shell-navbar-z-index": "var(--app-shell-navbar-layer)",
     borderInlineEndWidth: { default: 0, [withLine]: appShellShape.border },
     display: "var(--app-shell-navbar-display)",
     gridColumn: { default: null, [inPage]: "1" },
@@ -45,7 +45,7 @@ export type AppShellNavbarProps = ElementProps<
   {
     /** Draws a line of one pixel on the edge that faces the content. The `withBorder` of the `AppShell` unless given. */
     withBorder?: boolean;
-    /** The `z-index` of the section. One above the `zIndex` of the `AppShell` unless given. */
+    /** The `z-index` of the section. Unless given, one above the `zIndex` of the `AppShell`, or one below it where the section scrolls under the header and the footer. */
     zIndex?: VariableProp<
       typeof appShellNavbarVariables,
       "app-shell-navbar-z-index",

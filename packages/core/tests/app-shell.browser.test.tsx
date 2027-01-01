@@ -254,39 +254,46 @@ test.for([
   },
 );
 
-test.for([
-  ["default", "navbar", "footer"],
-  ["default", "aside", "footer"],
-  ["alt", "navbar", "navbar"],
-] as const)(
-  "in a shell that scrolls with layout %s, where the %s meets the footer the user sees the %s",
-  ([layout, side, seen]) => {
-    const host = shown(() => (
-      <div style={{ height: "400px", width: "300px" }}>
-        <AppShell
-          mode="static"
-          layout={layout}
-          navbar={{ width: 80, breakpoint: 100 }}
-          aside={{ width: 80, breakpoint: 100 }}
-          footer={{ height: 50 }}
-        >
+function partAt(edge: "top" | "bottom", props: Library.AppShellProps) {
+  const host = shown(() => (
+    <div style={{ height: "400px", width: "300px" }}>
+      <AppShell mode="static" header={{ height: 50 }} footer={{ height: 50 }} {...props}>
+        <AppShell.Header data-part="header" />
+        <Show when={props.navbar}>
           <AppShell.Navbar data-part="navbar" />
-          <AppShell.Main h={2000}>Main</AppShell.Main>
+        </Show>
+        <AppShell.Main h={2000}>Main</AppShell.Main>
+        <Show when={props.aside}>
           <AppShell.Aside data-part="aside" />
-          <AppShell.Footer data-part="footer" />
-        </AppShell>
-      </div>
-    ));
-    const shell = host.querySelector(".osechi-AppShell-root");
-    if (shell === null) throw new Error("no shell");
-    const { left, right, bottom } = shell.getBoundingClientRect();
-    const middleOfTheSide = side === "navbar" ? left + 40 : right - 40;
-    expect(document.elementFromPoint(middleOfTheSide, bottom - 25)).toHaveAttribute(
-      "data-part",
-      seen,
-    );
-  },
-);
+        </Show>
+        <AppShell.Footer data-part="footer" />
+      </AppShell>
+    </div>
+  ));
+  const shell = host.querySelector(".osechi-AppShell-root");
+  if (shell === null) throw new Error("no shell");
+  shell.scrollTop = 200;
+  const { left, right, top, bottom } = shell.getBoundingClientRect();
+  return document
+    .elementFromPoint(props.aside ? right - 40 : left + 40, edge === "top" ? top + 25 : bottom - 25)
+    ?.getAttribute("data-part");
+}
+
+const beside = { width: 80, breakpoint: 100 };
+const overTheContent = { width: 80, breakpoint: 4000 };
+
+test.for([
+  ["the footer over the navbar", "footer", { navbar: beside }],
+  ["the footer over the aside", "footer", { aside: beside }],
+  ["the navbar down to the bottom in the alt layout", "navbar", { navbar: beside, layout: "alt" }],
+  ["an open navbar that covers the content", "navbar", { navbar: overTheContent }],
+] as const)("at the bottom of a shell that scrolls the user sees %s", ([, seen, props]) => {
+  expect(partAt("bottom", props)).toBe(seen);
+});
+
+test("the navbar scrolls under the header of a shell that scrolls", () => {
+  expect(partAt("top", { navbar: beside })).toBe("header");
+});
 
 test("with forced colours the line of a handle under the pointer is drawn in the system's colour", async () => {
   await commands.emulateForcedColors(true);

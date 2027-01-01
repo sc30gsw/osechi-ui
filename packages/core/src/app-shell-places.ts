@@ -43,6 +43,7 @@ type SidePlaces = {
   readonly position?: Placed;
   readonly display?: Placed;
   readonly height?: Placed;
+  readonly layer?: Placed;
 };
 
 type Sized = StyleProp<AppShellSize>;
@@ -116,6 +117,10 @@ export function placesOf(
     height: {
       base: layout === "alt" ? "100dvh" : appShellShape.betweenBars,
       [from]: "100%",
+    },
+    layer: {
+      base: appShellShape.overTheBars,
+      [from]: layout === "alt" ? appShellShape.overTheBars : appShellShape.underTheBars,
     },
   };
   const room =

@@ -68,7 +68,7 @@ describe("AppShell in the playground", () => {
     ) => {
       await settled(page);
       const before = await read();
-      const image = name.toLowerCase().replaceAll(" ", "-").slice(0, 24);
+      const image = name.toLowerCase().replaceAll(" ", "-");
       await tell(`${name} を入れる前：${off}`, image, ...framed);
       await press(name);
       await expect.poll(read).not.toEqual(before);
@@ -166,7 +166,7 @@ describe("AppShell in the playground", () => {
       footer,
     );
     await setting(
-      "Line under the header only",
+      "Only the header line",
       {
         off: "どの欄にも区切りの線がある。",
         on: "見出しの線だけが残った。",

@@ -23,7 +23,7 @@ const withLine = "[data-with-border]";
 
 const own = stylex.create({
   root: {
-    "--app-shell-aside-z-index": "calc(var(--app-shell-z-index) + 1)",
+    "--app-shell-aside-z-index": "var(--app-shell-aside-layer)",
     borderInlineStartWidth: { default: 0, [withLine]: appShellShape.border },
     display: "var(--app-shell-aside-display)",
     gridColumn: { default: null, [inPage]: "3" },
@@ -45,7 +45,7 @@ export type AppShellAsideProps = ElementProps<
   {
     /** Draws a line of one pixel on the edge that faces the content. The `withBorder` of the `AppShell` unless given. */
     withBorder?: boolean;
-    /** The `z-index` of the section. One above the `zIndex` of the `AppShell` unless given. */
+    /** The `z-index` of the section. Unless given, one above the `zIndex` of the `AppShell`, or one below it where the section scrolls under the header and the footer. */
     zIndex?: VariableProp<
       typeof appShellAsideVariables,
       "app-shell-aside-z-index",

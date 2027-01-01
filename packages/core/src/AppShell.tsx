@@ -66,6 +66,7 @@ const styles = stylex.create({
       [alt]: { default: "100dvh", [inPage]: "100%" },
       [inPage]: "100%",
     },
+    "--app-shell-aside-layer": appShellShape.overTheBars,
     "--app-shell-aside-offset": "0rem",
     "--app-shell-aside-position": "fixed",
     "--app-shell-aside-transform": "none",
@@ -97,6 +98,7 @@ const styles = stylex.create({
       [alt]: { default: "100dvh", [inPage]: "100%" },
       [inPage]: "100%",
     },
+    "--app-shell-navbar-layer": appShellShape.overTheBars,
     "--app-shell-navbar-offset": "0rem",
     "--app-shell-navbar-position": "fixed",
     "--app-shell-navbar-transform": "none",
@@ -226,7 +228,7 @@ export type AppShellProps = ElementProps<
     /** Milliseconds for a section to come and go, 200 unless given. Under `prefers-reduced-motion: reduce` it does so at once. */
     transitionDuration?: number;
     transitionTimingFunction?: JSX.CSSProperties["transition-timing-function"];
-    /** The `z-index` of the header and the footer, 100 unless given. The navbar and the aside are one above it. With `mode="static"` and `layout="default"` the footer is two above it, so it stays over them. */
+    /** The `z-index` of the header and the footer, 100 unless given. The navbar and the aside are one above it, or one below it beside the content with `mode="static"` and `layout="default"`, where they scroll under the header and the footer. */
     zIndex?: VariableProp<typeof appShellVariables, "app-shell-z-index", number | string>;
     /** Leaves out every section but `AppShell.Main`, and the room for them, at once. */
     disabled?: boolean;
@@ -321,6 +323,7 @@ export function AppShell(rawProps: AppShellProps) {
       "app-shell-aside-display": () => aside()?.display,
       "app-shell-aside-handle": () => aside()?.handle,
       "app-shell-aside-height": () => aside()?.height,
+      "app-shell-aside-layer": () => aside()?.layer,
       "app-shell-aside-offset": () => aside()?.offset,
       "app-shell-aside-position": () => aside()?.position,
       "app-shell-aside-transform": () => aside()?.transform,
@@ -337,6 +340,7 @@ export function AppShell(rawProps: AppShellProps) {
       "app-shell-navbar-display": () => navbar()?.display,
       "app-shell-navbar-handle": () => navbar()?.handle,
       "app-shell-navbar-height": () => navbar()?.height,
+      "app-shell-navbar-layer": () => navbar()?.layer,
       "app-shell-navbar-offset": () => navbar()?.offset,
       "app-shell-navbar-position": () => navbar()?.position,
       "app-shell-navbar-transform": () => navbar()?.transform,

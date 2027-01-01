@@ -473,7 +473,7 @@ const entries: readonly Entry[] = [
   {
     ...holds,
     id: "AppShell.z-index.sections",
-    says: "zIndex is the z-index of the header and the footer, and the navbar and the aside are one above it unless they have their own",
+    says: "in the fixed mode, zIndex is the z-index of the header and the footer, and the navbar and the aside are one above it unless they have their own",
     about: "prop zIndex",
     fixture: shell({}, [
       ...everySection().slice(0, 3),

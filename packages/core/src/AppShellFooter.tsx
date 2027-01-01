@@ -19,19 +19,12 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 
 const inPage = '[data-mode="static"]';
-const alt = '[data-layout="alt"]';
 const withLine = "[data-with-border]";
 
 const own = stylex.create({
   root: {
     "--app-shell-covered": "env(safe-area-inset-bottom, 0px)",
-    "--app-shell-footer-z-index": {
-      default: "var(--app-shell-z-index)",
-      [inPage]: {
-        default: "calc(var(--app-shell-z-index) + 2)",
-        [alt]: "var(--app-shell-z-index)",
-      },
-    },
+    "--app-shell-footer-z-index": "var(--app-shell-z-index)",
     borderBlockStartWidth: { default: 0, [withLine]: appShellShape.border },
     bottom: 0,
     gridRow: { default: null, [inPage]: "3" },
@@ -51,7 +44,7 @@ export type AppShellFooterProps = ElementProps<
   {
     /** Draws a line of one pixel on the edge that faces the content. The `withBorder` of the `AppShell` unless given. */
     withBorder?: boolean;
-    /** The `z-index` of the section. The `zIndex` of the `AppShell` unless given, or two above it with `mode="static"` and `layout="default"`, where the navbar and the aside go under the footer. */
+    /** The `z-index` of the section. The `zIndex` of the `AppShell` unless given. */
     zIndex?: VariableProp<
       typeof appShellFooterVariables,
       "app-shell-footer-z-index",

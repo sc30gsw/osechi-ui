@@ -2,6 +2,7 @@ import {
   type Behaviour,
   type Carrier,
   type collapsible,
+  type Namer,
   requiredContext,
   type sizeMod,
 } from "@osechi/core/authoring";
@@ -17,6 +18,7 @@ export type ExpandingStatusState = {
 };
 
 type ExpandingStatusContextValue = {
+  readonly depth: number;
   readonly behaviour: Behaviour<typeof collapsible>;
   readonly opened: () => boolean;
   readonly ask: (what: ExpandingStatusAsk) => boolean;
@@ -24,8 +26,7 @@ type ExpandingStatusContextValue = {
   readonly size: () => ReturnType<typeof sizeMod>;
   readonly state: () => ExpandingStatusState;
   readonly fadesTheSummary: () => boolean;
-  readonly targetId: () => string | undefined;
-  readonly nameTarget: (id: () => string) => void;
+  readonly target: Namer;
   readonly holdCard: () => void;
   readonly setSummary: (element: HTMLElement) => void;
   readonly setDetails: (element: HTMLElement) => void;

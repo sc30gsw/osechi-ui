@@ -11,10 +11,17 @@ export function isInside(event: Event, card: Element): boolean {
   return pathInside(event, card) !== undefined;
 }
 
+const isElement = (node: EventTarget): node is Element => "matches" in node;
+
+const isControl = (node: EventTarget) => isElement(node) && node.matches(controls);
+
 export function isPressOfAControl(event: Event, card: Element): boolean {
-  return (pathInside(event, card) ?? []).some(
-    (node) => "matches" in node && (node as Element).matches(controls),
-  );
+  return pathInside(event, card)?.some(isControl) ?? false;
+}
+
+export function isPressOfTheCardItself(event: Event, card: Element): boolean {
+  const path = pathInside(event, card);
+  return path !== undefined && !path.some(isControl);
 }
 
 export function selectsText(card: Element): boolean {

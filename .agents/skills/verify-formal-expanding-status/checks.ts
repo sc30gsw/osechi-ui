@@ -81,17 +81,17 @@ export default skillChecks({
     ),
     componentBreak(
       "packages/animated/src/ExpandingStatus.tsx",
-      "Escape on another control of the page reaches the card",
+      "Escape with the focus nowhere leaves the card open",
       "The page tells the kernel where the focus is when Escape is pressed.",
       'isNowhere(event.target) ? "escape-nowhere" : "escape-elsewhere"',
-      '"escape-nowhere"',
+      '"escape-elsewhere"',
     ),
     componentBreak(
-      "packages/animated/src/ExpandingStatusDetails.tsx",
+      "packages/animated/src/internal-pressed-control.ts",
       "a press of a control in the card closes it",
       "The press of a control is the control's own.",
-      "isPressOfAControl(event, card) ||",
-      "",
+      "isElement(node) && node.matches(controls)",
+      "isElement(node) && node.matches('nothing')",
     ),
     modelBreak(
       "the model's focus stays in the card that closes",

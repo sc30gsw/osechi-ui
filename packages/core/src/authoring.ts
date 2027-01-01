@@ -28,6 +28,9 @@ export {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+export { createPresence } from "#/src/presence.ts";
+export { hearKeysInnermostFirst } from "#/src/innermost-keys.ts";
+export { createNamer, type Namer } from "#/src/namer.ts";
 export { createPanelDuration } from "#/src/panel-duration.ts";
 export { pickProps } from "#/src/pick-props.ts";
 export { createSideDrag, type SideDragStep } from "#/src/create-side-drag.ts";

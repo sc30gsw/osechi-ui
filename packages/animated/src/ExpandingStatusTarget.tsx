@@ -12,7 +12,6 @@ import {
 import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { createUniqueId } from "solid-js";
 import { useExpandingStatus } from "#/src/internal-expanding-status-context.ts";
 
 declare module "@osechi/core" {
@@ -94,9 +93,7 @@ const defaults = defaultsOf<ExpandingStatusTargetProps>("ExpandingStatusTarget")
 export function ExpandingStatusTarget(rawProps: ExpandingStatusTargetProps) {
   const props = withDefaults(defaults, rawProps);
   const status = useExpandingStatus("ExpandingStatus.Target");
-  const generatedId = createUniqueId();
-  const id = () => textId(props.id) ?? `${generatedId}-target`;
-  status.nameTarget(id);
+  const id = status.target.add(() => textId(props.id));
   const { root, part } = status.behaviour.bind(
     createParts("ExpandingStatusTarget", styles, props, {
       keep: ["children"],

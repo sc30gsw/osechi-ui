@@ -18,7 +18,7 @@ When this breaks, a card cannot be put away, one Escape closes a dialog and the 
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/animated/src/internal-expanding-status-states.ts`: `askedFor` | The pure kernel that decides what a press or Escape asks for. |
-| `packages/animated/src/ExpandingStatus.tsx`, `packages/animated/src/ExpandingStatusTarget.tsx`, `packages/animated/src/ExpandingStatusDetails.tsx` | They tell the kernel what was pressed and where the focus is, and do what it says. Only the browser replay covers them. |
+| `packages/animated/src/ExpandingStatus.tsx`, `packages/animated/src/ExpandingStatusTarget.tsx`, `packages/animated/src/ExpandingStatusDetails.tsx`, `packages/core/src/innermost-keys.ts`, `packages/animated/src/internal-pressed-control.ts` | They tell the kernel what was pressed and where the focus is, and do what it says. Only the browser replay covers them. |
 | `packages/core/src/asked-value.ts`: `createAskedValue` | The state the next press starts from while the app has not answered. The model restates it, so only the browser replay covers it. |
 | `formal/expanding-status` | The model `ExpandingStatus.tla.ts`, its chart setup and its view. |
 | `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
@@ -43,5 +43,6 @@ A break of the browser replay names the steps to take on the page.
 ## What this does not check
 
 - A press by a real pointer or key: the browser replay sends events by script. The drive `apps/playground/tests/expanding-status.e2e.ts` presses with both.
+- One status inside another, and which of the two an Escape makes small, which `packages/animated/tests/expanding-status.browser.test.tsx` checks.
 - How the surface moves and where it stands on the screen, which `packages/animated/tests/expanding-status.browser.test.tsx` checks.
 - An app that changes `closeOnClickOutside` or `closeOnEscape` while the card is open.

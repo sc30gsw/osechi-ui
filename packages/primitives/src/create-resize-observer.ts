@@ -67,7 +67,7 @@ function rectOf(entry: ResizeObserverEntry, box: ResizeObserverBoxOptions | unde
 
 function watchesBox(element: Element, box: ResizeObserverBoxOptions | undefined): boolean {
   if (box !== devicePixels) return true;
-  const entryClass = lookUp(viewOf(element), "ResizeObserverEntry");
+  const entryClass = lookUp(viewOf(element) ?? window, "ResizeObserverEntry");
   return entryClass !== undefined && Reflect.has(entryClass.prototype, "devicePixelContentBoxSize");
 }
 
@@ -76,8 +76,8 @@ function watchSize(
   box: ResizeObserverBoxOptions | undefined,
   deliver: (rect: ObserverRect) => void,
 ): () => void {
-  const view = viewOf(element);
-  if (view === null || !watchesBox(element, box)) return () => undefined;
+  const view = viewOf(element) ?? window;
+  if (!watchesBox(element, box)) return () => undefined;
   const frame = { pending: 0 };
   const stop = observe(
     "ResizeObserver",
@@ -92,6 +92,7 @@ function watchSize(
         if (rect) deliver(rect);
       });
     },
+    view,
   );
   return () => {
     view.cancelAnimationFrame(frame.pending);

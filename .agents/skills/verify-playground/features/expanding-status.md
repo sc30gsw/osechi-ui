@@ -6,7 +6,7 @@ An `ExpandingStatus` is a small status, such as a call or an upload, that grows 
 
 - `expanding-status-press`: a press of the status grows it into the card, and the page below stays where it is. A control in the card works and leaves it open.
 - `expanding-status-close`: a press of the card beside its controls, a press outside and Escape make it small again. Escape gives the focus back to the status.
-- `expanding-status-settings`: `Green`, `Large` and `Square` change the look, and `Keep on outside press` and `Keep on Escape` each take one way to close it away.
+- `expanding-status-settings`: `Green`, `White text`, `Large` and `Square` change the look, `Slow` changes the time of the movement, and `Keep on outside press` and `Keep on Escape` each take one way to close it away.
 - `expanding-status-edge`: a status at the top or the bottom of the screen grows away from that edge.
 
 ## How to get to it (user POV)

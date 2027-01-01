@@ -104,7 +104,7 @@ describe("Toolbar in a freshly hydrated page", () => {
 
     expect(await button("Left").getAttribute("aria-pressed")).toBe("true");
     const held = {
-      image: "one-or-many",
+      image: "pick-and-mark",
       parts: [button("Left"), button("Right"), button("Underline"), button("Strike")],
     };
     await caption(browser, component, "前：配置は「Left」、印は 1 つもない。", held);

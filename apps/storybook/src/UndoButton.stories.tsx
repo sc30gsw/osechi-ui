@@ -3,6 +3,8 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { everyValueOf } from "#/every-value.tsx";
+import { eachVariantNamed, plainVariants } from "#/variant-plays.tsx";
 
 const meta = {
   component: UndoButton,
@@ -98,5 +100,132 @@ export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Archive" })).toBeDisabled();
+  },
+};
+
+const everyVariant = everyValueOf(meta, "variant", {
+  alike: [
+    {
+      values: ["subtle", "transparent"],
+      because: { kind: "design", reason: "subtle differs from transparent only while hovered" },
+    },
+  ],
+});
+export const EveryVariant: Story = { ...everyVariant, play: everyVariant.play };
+
+const taken = { onAct: () => {}, onUndo: () => {}, undoLabel: "Undo" };
+
+const namedVariants = eachVariantNamed(plainVariants, (variant) => (
+  <UndoButton {...taken} variant={variant}>
+    {variant}
+  </UndoButton>
+));
+export const EachVariantIsNamedOnTheRoot: Story = { ...namedVariants, play: namedVariants.play };
+
+const everyUnstyled = everyValueOf(meta, "unstyled");
+export const EveryUnstyled: Story = { ...everyUnstyled, play: everyUnstyled.play };
+
+const everyFullWidth = everyValueOf(meta, "fullWidth");
+export const EveryFullWidth: Story = { ...everyFullWidth, play: everyFullWidth.play };
+
+const everyDisabled = everyValueOf(meta, "disabled");
+export const EveryDisabled: Story = { ...everyDisabled, play: everyDisabled.play };
+
+const everyLoading = everyValueOf(meta, "loading");
+export const EveryLoading: Story = { ...everyLoading, play: everyLoading.play };
+
+export const GivenGradient: Story = {
+  args: { variant: "gradient", gradient: { from: "grape", to: "orange", deg: 135 } },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Archive" });
+    await expect(getComputedStyle(button).backgroundImage).toMatch(/^linear-gradient\(135deg, /);
+  },
+};
+
+export const GivenLoaderProps: Story = {
+  args: { loading: true, loaderProps: { type: "dots" } },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Archive" });
+    await expect(button.querySelector("[data-builtin]")).toHaveAttribute("data-builtin", "dots");
+  },
+};
+
+export const ContrastingText: Story = {
+  args: { color: "oklch(0.92 0.1 95)", autoContrast: true },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "Archive" })).color).not.toBe(
+      "rgb(255, 255, 255)",
+    );
+  },
+};
+
+export const WithoutAutoContrast: Story = {
+  args: { color: "#767676", autoContrast: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Archive" })).toHaveStyle({
+      color: "rgb(255, 255, 255)",
+    });
+  },
+};
+
+export const Justified: Story = {
+  args: {
+    justify: "space-between",
+    fullWidth: true,
+    radius: "xl",
+    leftSection: "L",
+    rightSection: "R",
+  },
+  play: async ({ canvas }) => {
+    const inner = canvas.getByRole("button", { name: /Archive/u }).firstElementChild;
+    await expect(inner).toHaveStyle({ justifyContent: "space-between" });
+  },
+};
+
+export const AsWideAsItsPlace: Story = {
+  args: { fullWidth: true },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Archive" });
+    await expect(button.offsetWidth).toBeGreaterThan(300);
+  },
+};
+
+export const ReadyForAPress: Story = {
+  args: { fullWidth: false, disabled: false, loading: false, once: false, undoDuration: 400 },
+  play: async ({ args, canvas }) => {
+    const button = canvas.getByRole("button", { name: "Archive" });
+    await expect(button).toBeEnabled();
+    await expect(button).not.toHaveAttribute("data-loading");
+    await expect(button.offsetWidth).toBeLessThan(300);
+    await userEvent.click(button);
+    await waitFor(() => expect(phaseOf(button)).toBe("settled"));
+    await waitFor(() =>
+      userEvent.click(button).then(() => expect(args.onAct).toHaveBeenCalledTimes(2)),
+    );
+  },
+};
+
+export const AsALink: Story = {
+  render: () => (
+    <UndoButton {...taken} component="a" href="#as-a-link">
+      Open
+    </UndoButton>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Open" })).toHaveAttribute("href", "#as-a-link");
+  },
+};
+
+export const RenderedAsALink: Story = {
+  render: () => (
+    <UndoButton {...taken} renderRoot={(root) => <a href="#rendered-as-a-link" {...root} />}>
+      Open
+    </UndoButton>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Open" })).toHaveAttribute(
+      "href",
+      "#rendered-as-a-link",
+    );
   },
 };

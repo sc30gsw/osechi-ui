@@ -178,10 +178,11 @@ export const BlackOnItsColour: Story = {
 };
 
 export const WhiteOnItsColour: Story = {
-  args: { color: "#1d4ed8", autoContrast: false },
+  args: { color: "#767676", autoContrast: false },
   play: async ({ canvasElement }) => {
-    const { color } = getComputedStyle(firstIn(canvasElement, "label"));
-    await expect(color).not.toBe(getComputedStyle(canvasElement).color);
+    await waitFor(() =>
+      expect(getComputedStyle(firstIn(canvasElement, "label")).color).toBe("rgb(255, 255, 255)"),
+    );
   },
 };
 
@@ -202,7 +203,7 @@ export const WithoutLines: Story = {
 export const Slowly: Story = {
   args: { transitionDuration: 500, transitionTimingFunction: "linear" },
   play: async ({ canvasElement }) => {
-    await waitFor(() => expect(partsIn(canvasElement, "indicator")).toHaveLength(1));
+    await waitFor(() => expect(firstIn(canvasElement, "root")).toHaveAttribute("data-initialized"));
     const { transitionTimingFunction } = getComputedStyle(firstIn(canvasElement, "indicator"));
     await expect(transitionTimingFunction).toBe("linear");
   },

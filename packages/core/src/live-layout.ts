@@ -1,4 +1,4 @@
-import { createClickOutside, createElementSize, createViewportSize } from "@osechi/primitives";
+import { createClickOutside, createElementSize } from "@osechi/primitives";
 import type { Accessor } from "solid-js";
 
 type BorderBox = {
@@ -10,11 +10,6 @@ type BorderBox = {
 export function createBorderBox(): BorderBox {
   const { ref, width, height } = createElementSize({ box: "border-box" });
   return { ref: (element) => ref(element), width: () => width(), height: () => height() };
-}
-
-export function createScreenWidth(): Accessor<number> {
-  const { width } = createViewportSize();
-  return () => width();
 }
 
 export function createPressOutside(

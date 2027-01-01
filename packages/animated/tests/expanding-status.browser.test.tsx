@@ -1,6 +1,7 @@
+import { Portal } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { server, userEvent } from "vite-plus/test/browser";
 import type { ExpandingStatusProps } from "#/src/ExpandingStatus.tsx";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
 import { drawn } from "#/tests/support/drawn.ts";
@@ -9,11 +10,12 @@ const { ExpandingStatus } = await import("#/dist/ExpandingStatus.jsx");
 
 await builtStylesheetLoaded();
 
-const named = (host: HTMLElement, part: string) => {
-  const found = host.querySelector<HTMLElement>(`.osechi-ExpandingStatus-${part}`);
-  if (found === null) throw new Error(`no ${part}.`);
+const theOne = (host: ParentNode, selector: string) => {
+  const found = host.querySelector<HTMLElement>(selector);
+  if (found === null) throw new Error(`no ${selector}.`);
   return found;
 };
+const named = (host: HTMLElement, part: string) => theOne(host, `.osechi-ExpandingStatus-${part}`);
 
 function mounted(props: ExpandingStatusProps = {}, start = "150px") {
   const hangUp = vi.fn();
@@ -45,12 +47,13 @@ function mounted(props: ExpandingStatusProps = {}, start = "150px") {
     target: named(host, "target"),
     summary: named(host, "summary"),
     details: named(host, "details"),
-    words: host.querySelector("p") as HTMLElement,
+    words: theOne(host, "p"),
     hang: byText("Hang up"),
     below: byText("Below"),
   };
 }
 
+const toTheNextControl = server.browser === "webkit" ? "{Alt>}{Tab}{/Alt}" : "{Tab}";
 const widthOf = (element: HTMLElement) => element.getBoundingClientRect().width;
 const isOpen = (target: HTMLElement) => target.getAttribute("aria-expanded") === "true";
 const opens = (target: HTMLElement) => vi.waitFor(() => expect(isOpen(target)).toBe(true));
@@ -114,7 +117,8 @@ test("Target keeps the focus as it opens, Tab goes on into the card, and Escape 
   await userEvent.keyboard("{Enter}");
   await opens(target);
   expect(document.activeElement).toBe(target);
-  hang.focus();
+  await userEvent.keyboard(toTheNextControl);
+  expect(document.activeElement).toBe(hang);
   await userEvent.keyboard("{Escape}");
   await closes(page);
   expect(document.activeElement).toBe(target);
@@ -200,13 +204,10 @@ test("the closed card takes no focus, and the open one is a region with the name
   expect(target.getAttribute("aria-controls")).toBe(details.id);
 });
 
-test.each([{ start: "0px" }, { start: "4000px" }])(
+test.each([{ start: "0px" }, { start: "calc(100vw - 110px)" }])(
   "a card whose status stands $start from the start lies inside the sides of the screen",
   async ({ start }) => {
-    const { surface } = mounted(
-      { defaultOpened: true },
-      start === "0px" ? start : "calc(100vw - 110px)",
-    );
+    const { surface } = mounted({ defaultOpened: true }, start);
     await vi.waitFor(() => expect(widthOf(surface)).toBeGreaterThan(200));
     await stands(surface);
     await vi.waitFor(() => {
@@ -261,4 +262,197 @@ test("the content that leaves is gone well before the surface has its new size, 
   target.click();
   flush();
   expect([fadeOf(summary), fadeOf(details)]).toEqual([1, 0.4]);
+});
+
+const isMeasured = (surface: HTMLElement) =>
+  vi.waitFor(() => expect(surface.hasAttribute("data-measured")).toBe(true));
+const leftOf = (element: HTMLElement) => element.getBoundingClientRect().left;
+
+test("the closed status stands where the page puts it, also at the side of the screen and in content that scrolls sideways", async () => {
+  const atTheSide = mounted({}, "0px");
+  await isMeasured(atTheSide.surface);
+  await atTheSide.surface.getAnimations()[0]?.finished;
+  expect(leftOf(atTheSide.surface)).toBeCloseTo(leftOf(atTheSide.status), 0);
+  const host = drawn(() => (
+    <div style={{ width: "200px", overflow: "auto" }}>
+      <div style={{ width: "4000px", "padding-inline-start": "3000px" }}>
+        <ExpandingStatus>
+          <ExpandingStatus.Target>Call</ExpandingStatus.Target>
+          <ExpandingStatus.Details>Details</ExpandingStatus.Details>
+        </ExpandingStatus>
+      </div>
+    </div>
+  ));
+  const surface = named(host, "surface");
+  await isMeasured(surface);
+  await stands(surface);
+  expect(leftOf(surface)).toBeCloseTo(leftOf(named(host, "root")), 0);
+});
+
+test("an open card follows its status when the page moves it, and stays inside the sides of the screen", async () => {
+  const [start, setStart] = createSignal("150px");
+  const host = drawn(() => (
+    <div style={{ "padding-inline-start": start() }}>
+      <ExpandingStatus transitionDuration={40} defaultOpened>
+        <ExpandingStatus.Target>Call 0:12</ExpandingStatus.Target>
+        <ExpandingStatus.Details>Calling the front desk about the delivery</ExpandingStatus.Details>
+      </ExpandingStatus>
+    </div>
+  ));
+  const surface = named(host, "surface");
+  const end = document.documentElement.clientWidth;
+  await isMeasured(surface);
+  for (const place of ["0px", `${end - 110}px`, "120px"]) {
+    setStart(place);
+    flush();
+    await vi.waitFor(() => {
+      const { left, right } = surface.getBoundingClientRect();
+      expect(left).toBeGreaterThanOrEqual(7);
+      expect(right).toBeLessThanOrEqual(end - 7);
+    });
+  }
+});
+
+test("a new style string from the app leaves the open card in its place inside the screen", async () => {
+  const [style, setStyle] = createSignal("margin-block: 0");
+  const host = drawn(() => (
+    <ExpandingStatus transitionDuration={0} defaultOpened style={style()}>
+      <ExpandingStatus.Target>Call 0:12</ExpandingStatus.Target>
+      <ExpandingStatus.Details>Calling the front desk about the delivery</ExpandingStatus.Details>
+    </ExpandingStatus>
+  ));
+  const surface = named(host, "surface");
+  await vi.waitFor(() => expect(leftOf(surface)).toBeCloseTo(8, 0));
+  setStyle("margin-block: 1px");
+  flush();
+  await new Promise(requestAnimationFrame);
+  await stands(surface);
+  expect(widthOf(surface)).toBeGreaterThan(200);
+  expect(leftOf(surface)).toBeCloseTo(8, 0);
+});
+
+test("a press and an Escape in a Portal that the card renders are not the card's", async () => {
+  const host = drawn(() => (
+    <ExpandingStatus defaultOpened closeOnClickOutside={false}>
+      <ExpandingStatus.Target>Call</ExpandingStatus.Target>
+      <ExpandingStatus.Details>
+        Details
+        <Portal>
+          <p id="in-a-portal" tabindex="-1">
+            Elsewhere
+          </p>
+        </Portal>
+      </ExpandingStatus.Details>
+    </ExpandingStatus>
+  ));
+  const elsewhere = theOne(document, "#in-a-portal");
+  elsewhere.click();
+  flush();
+  expect(isOpen(named(host, "target"))).toBe(true);
+  elsewhere.focus();
+  await userEvent.keyboard("{Escape}");
+  flush();
+  expect(isOpen(named(host, "target"))).toBe(true);
+});
+
+test("an open card lies above the statuses that come after it, until it is small again", async () => {
+  const host = drawn(() => (
+    <>
+      {["One", "Two"].map((name) => (
+        <div style={{ "padding-inline-start": "150px" }}>
+          <ExpandingStatus transitionDuration={300}>
+            <ExpandingStatus.Target>{name}</ExpandingStatus.Target>
+            <ExpandingStatus.Details>
+              <div style={{ width: "200px", height: "120px" }}>Details of {name}</div>
+            </ExpandingStatus.Details>
+          </ExpandingStatus>
+        </div>
+      ))}
+    </>
+  ));
+  const [first, second] = host.querySelectorAll<HTMLElement>(".osechi-ExpandingStatus-root");
+  if (first === undefined || second === undefined) throw new Error("no two statuses.");
+  const isCovered = () => {
+    const { left, right, top, bottom } = second.getBoundingClientRect();
+    const seen = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+    return first.contains(seen);
+  };
+  expect(isCovered()).toBe(false);
+  named(first, "target").click();
+  await opens(named(first, "target"));
+  await stands(named(first, "surface"));
+  expect(isCovered()).toBe(true);
+  named(first, "target").click();
+  flush();
+  expect(isCovered()).toBe(true);
+  await vi.waitFor(() => expect(isCovered()).toBe(false));
+});
+
+test("a card that is open at first is drawn open, with the page below where the closed status leaves it", async () => {
+  const closed = mounted();
+  await isMeasured(closed.surface);
+  const gapOf = ({ below, status }: ReturnType<typeof mounted>) =>
+    below.getBoundingClientRect().top - status.getBoundingClientRect().top;
+  const gap = gapOf(closed);
+  const page = mounted({ defaultOpened: true, transitionDuration: 2000 });
+  for (let frame = 0; frame < 6; frame += 1) {
+    expect(gapOf(page)).toBeCloseTo(gap, 0);
+    expect(widthOf(page.surface) < 200 && page.surface.hasAttribute("data-measured")).toBe(false);
+    await new Promise(requestAnimationFrame);
+  }
+  expect(widthOf(page.surface)).toBeCloseTo(widthOf(page.details), 0);
+});
+
+test("a press that starts on a control and is let go beside it leaves the card open", async () => {
+  const { target, hang, words, hangUp } = mounted({ defaultOpened: true });
+  hang.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  named(target.closest(".osechi-ExpandingStatus-surface") as HTMLElement, "details").click();
+  flush();
+  expect(hangUp).not.toHaveBeenCalled();
+  expect(isOpen(target)).toBe(true);
+  words.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  words.click();
+  flush();
+  expect(isOpen(target)).toBe(false);
+});
+
+test("a press in the card of a status inside another card closes the inner one only", () => {
+  const host = drawn(() => (
+    <ExpandingStatus defaultOpened>
+      <ExpandingStatus.Target>Outer</ExpandingStatus.Target>
+      <ExpandingStatus.Details id="outer">
+        <ExpandingStatus defaultOpened>
+          <ExpandingStatus.Target>Inner</ExpandingStatus.Target>
+          <ExpandingStatus.Details>
+            <p>Inner details</p>
+          </ExpandingStatus.Details>
+        </ExpandingStatus>
+      </ExpandingStatus.Details>
+    </ExpandingStatus>
+  ));
+  theOne(host, "p").click();
+  flush();
+  expect(
+    [...host.querySelectorAll("[aria-expanded]")].map((one) => isOpen(one as HTMLElement)),
+  ).toEqual([true, false]);
+});
+
+test("the app can keep the open card inert, and without a Target the card names nothing that is not there", async () => {
+  const host = drawn(() => (
+    <ExpandingStatus defaultOpened>
+      <ExpandingStatus.Details inert>Details</ExpandingStatus.Details>
+    </ExpandingStatus>
+  ));
+  const details = named(host, "details");
+  expect(details.inert).toBe(true);
+  expect(details.hasAttribute("aria-labelledby")).toBe(false);
+});
+
+test("without Details an open status keeps showing its short content", () => {
+  const host = drawn(() => (
+    <ExpandingStatus defaultOpened>
+      <ExpandingStatus.Target>Call</ExpandingStatus.Target>
+    </ExpandingStatus>
+  ));
+  expect(getComputedStyle(named(host, "summary")).opacity).toBe("1");
 });

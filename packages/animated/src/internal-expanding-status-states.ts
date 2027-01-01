@@ -1,10 +1,6 @@
-export type ExpandingStatusAsk =
-  | "target-press"
-  | "card-press"
-  | "outside-press"
-  | "escape-inside"
-  | "escape-nowhere"
-  | "escape-elsewhere";
+export type EscapePlace = "escape-inside" | "escape-nowhere" | "escape-elsewhere";
+
+export type ExpandingStatusAsk = "target-press" | "card-press" | "outside-press" | EscapePlace;
 
 export type ExpandingStatusSettings = {
   readonly closeOnClickOutside: boolean;

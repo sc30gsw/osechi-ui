@@ -82,9 +82,9 @@ export default skillChecks({
     componentBreak(
       "packages/animated/src/ExpandingStatus.tsx",
       "Escape on another control of the page reaches the card",
-      "The page tells the kernel of an Escape only while the focus is nowhere.",
-      "isNowhere(event.target) &&",
-      "",
+      "The page tells the kernel where the focus is when Escape is pressed.",
+      'isNowhere(event.target) ? "escape-nowhere" : "escape-elsewhere"',
+      '"escape-nowhere"',
     ),
     componentBreak(
       "packages/animated/src/ExpandingStatusDetails.tsx",

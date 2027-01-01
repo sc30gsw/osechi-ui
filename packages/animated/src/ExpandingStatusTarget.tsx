@@ -1,9 +1,9 @@
 import {
-  answerEscape,
   createParts,
   defaultsOf,
   type ElementProps,
   extend,
+  modAttributes,
   stableClass,
   textId,
   withDefaults,
@@ -12,6 +12,7 @@ import {
 import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { createUniqueId } from "solid-js";
 import { useExpandingStatus } from "#/src/internal-expanding-status-context.ts";
 
 declare module "@osechi/core" {
@@ -20,7 +21,7 @@ declare module "@osechi/core" {
   }
 }
 
-const filling = ":is([data-measured], [data-opened])";
+const measured = "[data-measured]";
 const finger = "@media (pointer: coarse)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
@@ -41,14 +42,14 @@ const styles = stylex.create({
     fontFamily: "inherit",
     fontSize: "inherit",
     fontWeight: tokens["--osechi-font-weight-medium"],
-    inset: { default: null, [filling]: 0 },
+    inset: { default: null, [measured]: 0 },
     justifyContent: "center",
     lineHeight: "inherit",
     margin: 0,
     opacity: { default: null, ":disabled": statuses.disabledOpacity },
     outlineStyle: "none",
     padding: 0,
-    position: { default: "relative", [filling]: "absolute" },
+    position: { default: "relative", [measured]: "absolute" },
     touchAction: "manipulation",
     userSelect: "none",
     "::after": {
@@ -85,7 +86,7 @@ const styles = stylex.create({
   },
 });
 
-/** The button. Its children are the short content, which also names it while the card is open. */
+/** The button. Its children are the short content, and name it unless it has an `aria-label`. */
 export type ExpandingStatusTargetProps = ElementProps<"button", typeof styles>;
 
 const defaults = defaultsOf<ExpandingStatusTargetProps>("ExpandingStatusTarget")({});
@@ -93,19 +94,20 @@ const defaults = defaultsOf<ExpandingStatusTargetProps>("ExpandingStatusTarget")
 export function ExpandingStatusTarget(rawProps: ExpandingStatusTargetProps) {
   const props = withDefaults(defaults, rawProps);
   const status = useExpandingStatus("ExpandingStatus.Target");
-  status.nameTarget(() => textId(props.id));
-  const shownOpened = () => (status.opened() ? "" : undefined);
+  const generatedId = createUniqueId();
+  const id = () => textId(props.id) ?? `${generatedId}-target`;
+  status.nameTarget(id);
   const { root, part } = status.behaviour.bind(
     createParts("ExpandingStatusTarget", styles, props, {
       keep: ["children"],
       own: {
         get id() {
-          return status.targetId();
+          return id();
         },
       },
-      mod: () => ({ ...status.state(), opened: status.opened() }),
+      mod: status.state,
       attributesOf: {
-        summary: () => ({ "data-opened": shownOpened(), "data-size": status.size() }),
+        summary: () => modAttributes([status.size(), { opened: status.fadesTheSummary() }]),
       },
       carried: status.carried({ root: "target", summary: "summary" }),
     }),
@@ -113,10 +115,7 @@ export function ExpandingStatusTarget(rawProps: ExpandingStatusTargetProps) {
       root: {
         slot: "trigger",
         own: {
-          onKeyDown: (event: KeyboardEvent) => {
-            if (event.key !== "Escape" || event.isComposing) return;
-            if (status.ask("escape-inside")) answerEscape(event);
-          },
+          onKeyDown: (event: KeyboardEvent) => status.answersEscape(event, "escape-inside"),
         },
       },
     },

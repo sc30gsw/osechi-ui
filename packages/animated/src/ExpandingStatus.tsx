@@ -1,5 +1,6 @@
-import { createEnv, type OsechiColor } from "@osechi/core";
+import type { OsechiColor } from "@osechi/core";
 import {
+  answerEscape,
   carrierOf,
   collapsible,
   createAskedValue,
@@ -7,13 +8,13 @@ import {
   createBorderBox,
   createParts,
   createPressOutside,
-  createScreenWidth,
+  createPanelDuration,
   createShownValue,
   defaultsOf,
   type ElementProps,
   extend,
   isEscapeAnswered,
-  isNamedSize,
+  modAttributes,
   sizeMod,
   stableClass,
   useTheme,
@@ -21,12 +22,12 @@ import {
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
-import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import { isServer, type JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
-import { createEffect, createSignal, createUniqueId, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
+import { expandingStatusLook } from "#/src/expanding-status-look.stylex.ts";
 import { expandingStatusVariables } from "#/src/ExpandingStatus.variables.ts";
 import { ExpandingStatusDetails } from "#/src/ExpandingStatusDetails.tsx";
 import { ExpandingStatusTarget } from "#/src/ExpandingStatusTarget.tsx";
@@ -35,8 +36,16 @@ import {
   type ExpandingStatusPart,
   type ExpandingStatusState,
 } from "#/src/internal-expanding-status-context.ts";
-import { shiftOf } from "#/src/internal-expanding-status-place.ts";
-import { askedFor, type ExpandingStatusAsk } from "#/src/internal-expanding-status-states.ts";
+import {
+  type PlaceOnScreen,
+  shiftOntoTheScreen,
+  watchPlaceOnScreen,
+} from "#/src/internal-expanding-status-place.ts";
+import {
+  askedFor,
+  type EscapePlace,
+  type ExpandingStatusAsk,
+} from "#/src/internal-expanding-status-states.ts";
 
 declare module "@osechi/core" {
   interface OsechiThemedComponents {
@@ -49,13 +58,13 @@ const atTheBottom = '[data-position="bottom"]';
 const atAnEdge = `:is(${atTheTop}, ${atTheBottom})`;
 const measured = "[data-measured]";
 const opened = "[data-opened]";
+const raised = "[data-holds-details]";
 const pressed = ":has(> button:enabled:active)";
 const focused = ":has(> button:focus-visible)";
 const forcedColors = "@media (forced-colors: active)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const spring =
   "linear(0, 0.054, 0.181, 0.339, 0.499, 0.644, 0.766, 0.862, 0.933, 0.982, 1.013, 1.03, 1.038, 1.038, 1.034, 1.029, 1.023, 1.017, 1.012, 1.007, 1)";
-const ground = `var(--expanding-status-color, ${tokens["--osechi-color-overlay"]})`;
 const ink = `var(--expanding-status-text-color, ${tokens["--osechi-color-text"]})`;
 
 const styles = stylex.create({
@@ -85,16 +94,21 @@ const styles = stylex.create({
       [atAnEdge]: "fit-content",
       [measured]: "var(--expanding-status-closed-width)",
     },
-    zIndex: { default: 1, [atAnEdge]: 200 },
+    zIndex: {
+      default: null,
+      [raised]: 100,
+      [atAnEdge]: 200,
+      [`${raised}${atAnEdge}`]: 201,
+    },
   },
   surface: {
     backgroundColor: {
-      default: ground,
-      [pressed]: `color-mix(in oklab, ${ground} 92%, ${ink})`,
+      default: expandingStatusLook.ground,
+      [pressed]: `color-mix(in oklab, ${expandingStatusLook.ground} 92%, ${ink})`,
     },
     borderRadius: {
       default: `min(var(--expanding-status-radius, 999rem), var(--expanding-status-closed-height, 4rem) / 2)`,
-      [opened]: `var(--expanding-status-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]})))`,
+      [opened]: expandingStatusLook.cardRadius,
     },
     bottom: { default: null, [`${measured}${atTheBottom}`]: 0 },
     boxShadow: { default: tokens["--osechi-shadow-sm"], [opened]: tokens["--osechi-shadow-md"] },
@@ -118,7 +132,7 @@ const styles = stylex.create({
     outlineOffset: focusRing.outside,
     outlineStyle: { default: "none", [focused]: "solid", [forcedColors]: "solid" },
     outlineWidth: focusRing.width,
-    overflow: { default: null, "[data-holds-details]": "clip" },
+    overflow: { default: null, [`${measured}${raised}`]: "clip" },
     position: { default: "relative", [measured]: "absolute" },
     scale: { default: null, [pressed]: "0.97" },
     top: { default: null, [`${measured}:not(${atTheBottom})`]: 0 },
@@ -158,13 +172,13 @@ export type ExpandingStatusProps = ElementProps<
     closeOnClickOutside?: boolean;
     /** On unless `false`: Escape closes the card while the focus is in the component or nowhere. */
     closeOnEscape?: boolean;
-    /** The milliseconds of each movement, those of `--osechi-duration-normal` unless given. Under `prefers-reduced-motion: reduce` nothing travels, and the content fades. */
+    /** The milliseconds in which it grows or shrinks, those of `--osechi-duration-normal` unless given. The content that leaves fades in two fifths of them. Under `prefers-reduced-motion: reduce` nothing travels, and the contents fade in `--osechi-duration-fast`. */
     transitionDuration?: number;
-    /** `static` leaves it where it is written. `top` and `bottom` fix it at that edge of the screen, inside the safe area. The open card covers the page and moves nothing. */
+    /** `static` leaves it where it is written. `top` and `bottom` fix it at that edge of the screen, inside the safe area. */
     position?: "static" | "top" | "bottom";
     /** The height while it is closed: a key of the `control-height` scale, `sm` unless given, or a length. A key sets the size of the text and the space beside it too. */
     size?: VariableProp<typeof expandingStatusVariables, "expanding-status-height">;
-    /** The corners of the card. Unless given they are the theme's default radius, or the `3xl` radius with none, and the closed status has round ends. */
+    /** The corners. Given, it rounds the closed status too, up to half its height. Unless given, the closed status has round ends, and the card has the theme's default radius or else the `3xl` radius, up to 2rem. */
     radius?: VariableProp<typeof expandingStatusVariables, "expanding-status-radius">;
     /** The background: a palette, a palette's shade or any CSS colour. Unless given it is that of an overlay. */
     color?: OsechiColor;
@@ -188,8 +202,7 @@ const pixels = (length: number) => `${length}px`;
 export function ExpandingStatus(rawProps: ExpandingStatusProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
-  const env = createEnv();
-  let status: HTMLElement | undefined;
+  const panelDuration = createPanelDuration();
 
   const [isOpened, setOpened] = createShownValue<boolean>({
     value: () => props.opened,
@@ -220,54 +233,66 @@ export function ExpandingStatus(rawProps: ExpandingStatusProps) {
     () => ask("outside-press"),
     () => isOpened() && props.closeOnClickOutside,
   );
+  const answersEscape = (event: KeyboardEvent, where: EscapePlace) => {
+    if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
+    if (!isEscapeAnswered(event) && ask(where)) answerEscape(event);
+  };
   createEffect(isOpened, (open) => {
     if (!open) return;
     const heard = new AbortController();
     document.addEventListener(
       "keydown",
-      (event) => {
-        if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
-        if (isNowhere(event.target) && !isEscapeAnswered(event)) ask("escape-nowhere");
-      },
+      (event) =>
+        answersEscape(event, isNowhere(event.target) ? "escape-nowhere" : "escape-elsewhere"),
       heard,
     );
     return () => heard.abort();
   });
 
-  const generatedId = createUniqueId();
-  let givenId: () => string | undefined = () => undefined;
+  let idOfTarget: (() => string) | undefined;
   const [targets, setTargets] = createSignal(0, { ownedWrite: true });
+  const nameTarget = (id: (() => string) | undefined) => {
+    idOfTarget = id;
+    if (!isServer) setTargets((count) => count + 1);
+  };
+  const [cards, setCards] = createSignal(0, { ownedWrite: true });
 
+  const [status, setStatus] = createSignal<HTMLElement | undefined>(undefined, {
+    ownedWrite: true,
+  });
+  const [place, setPlace] = createSignal<PlaceOnScreen | undefined>(undefined);
+  createEffect(
+    () => (isOpened() ? status() : undefined),
+    (element) => (element === undefined ? undefined : watchPlaceOnScreen(element, setPlace)),
+  );
   const closed = createBorderBox();
   const card = createBorderBox();
-  const screenWidth = createScreenWidth();
-  const isMeasured = () => closed.width() > 0;
+  const isMeasured = createMemo<boolean>((was) => {
+    const from = place();
+    const waitsForTheCard = isOpened() && cards() > 0 && (card.width() === 0 || from === undefined);
+    return closed.width() > 0 && (was === true || !waitsForTheCard);
+  });
   const shown = () => (isOpened() && card.width() > 0 ? card : closed);
+  const shift = () => {
+    const from = place();
+    return from === undefined || shown() === closed ? 0 : shiftOntoTheScreen(card.width(), from);
+  };
   const sizeStyle = (): JSX.CSSProperties =>
     isMeasured()
       ? {
           "--expanding-status-closed-height": pixels(closed.height()),
           "--expanding-status-closed-width": pixels(closed.width()),
+          "--expanding-status-shift": pixels(shift()),
           "--expanding-status-shown-height": pixels(shown().height()),
           "--expanding-status-shown-width": pixels(shown().width()),
         }
       : {};
-  createEffect(
-    () => ({
-      closedWidth: closed.width(),
-      position: props.position,
-      screenWidth: screenWidth(),
-      shownWidth: shown().width(),
-    }),
-    ({ shownWidth }) => {
-      status?.style.setProperty("--expanding-status-shift", pixels(shiftOf(status, shownWidth)));
-    },
-  );
   const state = (): ExpandingStatusState => ({
-    "data-measured": isMeasured() ? "" : undefined,
-    "data-position": props.position,
+    measured: isMeasured(),
+    opened: isOpened(),
+    position: props.position,
   });
-  const size = () => (isNamedSize(props.size) ? String(props.size) : undefined);
+  const size = () => sizeMod(props.size);
 
   const { root, part } = behaviour.bind(
     createParts(expandingStatusVariables, styles, props, {
@@ -287,22 +312,14 @@ export function ExpandingStatus(rawProps: ExpandingStatusProps) {
         filled: { color: "--expanding-status-color", text: "--expanding-status-text-color" },
       },
       variables: {
-        "expanding-status-duration": ({ transitionDuration }) => {
-          if (env() === "test") return "0ms";
-          return transitionDuration === undefined ? undefined : `${transitionDuration}ms`;
-        },
+        "expanding-status-duration": ({ transitionDuration }) => panelDuration(transitionDuration),
         "expanding-status-height": "size",
         "expanding-status-radius": "radius",
       },
-      mod: () => [sizeMod(props.size), { measured: isMeasured(), position: props.position }],
+      mod: () => [size(), state(), { "holds-details": holdsDetails() }],
       keptStyle: sizeStyle,
       attributesOf: {
-        surface: () => ({
-          ...state(),
-          "data-holds-details": holdsDetails() ? "" : undefined,
-          "data-opened": isOpened() ? "" : undefined,
-          "data-size": size(),
-        }),
+        surface: () => modAttributes([size(), state(), { "holds-details": holdsDetails() }]),
       },
     }),
     {
@@ -310,7 +327,7 @@ export function ExpandingStatus(rawProps: ExpandingStatusProps) {
         slot: "root",
         own: {
           ref: (element: HTMLElement) => {
-            status = element;
+            setStatus(element);
             outside(element);
           },
         },
@@ -328,13 +345,22 @@ export function ExpandingStatus(rawProps: ExpandingStatusProps) {
             ask,
             size,
             state,
+            answersEscape,
+            fadesTheSummary: () => isOpened() && cards() > 0,
             targetId: () => {
               targets();
-              return givenId() ?? `${generatedId}-target`;
+              return idOfTarget?.();
             },
-            nameTarget: (given) => {
-              givenId = given;
-              if (!isServer) setTargets((count) => count + 1);
+            nameTarget: (id) => {
+              nameTarget(id);
+              onCleanup(() => {
+                if (idOfTarget === id) nameTarget(undefined);
+              });
+            },
+            holdCard: () => {
+              if (isServer) return;
+              setCards((count) => count + 1);
+              onCleanup(() => setCards((count) => count - 1));
             },
             setSummary: closed.ref,
             setDetails: card.ref,

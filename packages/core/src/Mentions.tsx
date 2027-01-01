@@ -72,8 +72,8 @@ const styles = stylex.create({
   root: {},
   highlighter: {
     ...layer,
-    maxHeight: "calc(var(--mentions-max-rows) * 1lh)",
-    minHeight: "calc(var(--mentions-min-rows, 1) * 1lh)",
+    maxHeight: { default: "calc(var(--mentions-max-rows) * 1lh)", [oneLine]: null },
+    minHeight: { default: "calc(var(--mentions-min-rows, 1) * 1lh)", [oneLine]: "1lh" },
     position: { default: null, [interactive]: "relative" },
     zIndex: { default: null, [interactive]: 2 },
   },
@@ -148,7 +148,7 @@ export type MentionsProps = ElementProps<
     onSelectionChange?: (selection: Range, mentions: MentionOccurrence[]) => void;
     /** Shows an `<input>` of one line in place of a `<textarea>`. */
     singleLine?: boolean;
-    /** The least height of the field, in rows. */
+    /** The least height of the field, in rows. With `singleLine` the field stays one line high. */
     minRows?: number;
     /** The greatest height of the field, in rows, past which it scrolls. */
     maxRows?: number;

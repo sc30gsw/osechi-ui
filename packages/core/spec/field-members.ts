@@ -372,9 +372,10 @@ export function fieldEntries(
         const [loader] = all({ of: "Loader", part: "root" });
         expect(loader?.parentElement, "the loader").toBe(all({ part: "section" })[0]);
         expect(loader?.getAttribute("data-given"), "loaderProps").toBe("given");
-        expect(input.getAttribute("aria-busy"), "busy while loading").toBe("true");
+        const isBusy = () => at(controlIn(component)).getAttribute("aria-busy");
+        expect(isBusy(), "busy while loading").toBe("true");
         update({ loading: false });
-        expect(input.hasAttribute("aria-busy"), "busy after loading").toBe(false);
+        expect(isBusy(), "busy after loading").toBeNull();
         update({ disabled: true });
         expect(at(controlIn(component)).hasAttribute("disabled"), "disabled").toBe(true);
         update({ error: "Wrong" });

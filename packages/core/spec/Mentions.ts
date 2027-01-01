@@ -321,6 +321,18 @@ const valueEntries: readonly Entry[] = [
     },
   }),
   holds({
+    id: "Mentions.lines.single-min",
+    says: "with singleLine the field is one line high, whatever minRows is",
+    about: "prop singleLine",
+    fixture: mentions({ singleLine: true, minRows: 3 }, source()),
+    assert: (rendered) => {
+      const high = () => rendered.at({ part: "input" }).offsetHeight;
+      const given = high();
+      rendered.update({ minRows: undefined });
+      expect(given, "as high as without minRows").toBe(high());
+    },
+  }),
+  holds({
     id: "Mentions.lines.max",
     says: "the field grows with its text up to maxRows, and scrolls past it, its marks with it",
     about: "prop maxRows",

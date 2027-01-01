@@ -50,7 +50,12 @@ type FieldPart =
   | "inlineSuggestionPrefix"
   | "inlineSuggestionText";
 
-type AriaOfTheField = "aria-describedby" | "aria-invalid" | "aria-labelledby" | "aria-required";
+type AriaOfTheField =
+  | "aria-busy"
+  | "aria-describedby"
+  | "aria-invalid"
+  | "aria-labelledby"
+  | "aria-required";
 
 export type FieldFallback = {
   readonly [Name in AriaOfTheField]: () => MentionsProps[Name];
@@ -162,6 +167,7 @@ export function MentionsField(props: MentionsFieldProps): JSX.Element {
     const wrapperField = () => (claim?.held() ? claim : undefined);
     const isShown = () => store.dropdownOpened();
     const own = untrack(() => props.fieldPart)({
+      "aria-busy": () => (of.loading ? "true" : undefined),
       "aria-describedby": () => wrapperField()?.describedBy(),
       "aria-invalid": () => (given(error()) ? "true" : undefined),
       "aria-labelledby": () => wrapperField()?.labelledBy(),

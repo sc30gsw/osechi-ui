@@ -59,7 +59,8 @@ type Fixture<Component> = {
   drawnInTheCarrier?: readonly (keyof PropsOf<Component>)[];
   standalone?: true;
   ringDrawnBy?: ComponentName;
-  within?: ComponentName;
+  within?: keyof LibraryExports;
+  withinProps?: Readonly<Record<string, unknown>>;
   besideItsTarget?: string;
   refusesAs?: string;
   carrier?: keyof LibraryExports;

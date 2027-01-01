@@ -130,6 +130,9 @@ export { MenuDivider, type MenuDividerProps } from "#/src/MenuDivider.tsx";
 export { MenuDropdown, type MenuDropdownProps } from "#/src/MenuDropdown.tsx";
 export { MenuItem, type MenuItemProps } from "#/src/MenuItem.tsx";
 export { MenuLabel, type MenuLabelProps } from "#/src/MenuLabel.tsx";
+export { Menubar, type MenubarProps } from "#/src/Menubar.tsx";
+export { MenubarDropdown, type MenubarDropdownProps } from "#/src/MenubarDropdown.tsx";
+export { MenubarTarget, type MenubarTargetProps } from "#/src/MenubarTarget.tsx";
 export { Modal, type ModalProps } from "#/src/Modal.tsx";
 export { ModalBody, type ModalBodyProps } from "#/src/ModalBody.tsx";
 export { ModalCloseButton, type ModalCloseButtonProps } from "#/src/ModalCloseButton.tsx";
@@ -356,6 +359,11 @@ export {
   type ImageCropperControllerOptions,
 } from "#/src/create-image-cropper.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
+export {
+  createMenubar,
+  type MenubarController,
+  type MenubarOptions,
+} from "#/src/create-menubar.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
 export {
   createMultiSelect,
@@ -470,6 +478,8 @@ export {
 } from "#/src/mask-types.ts";
 export { Menu, type MenuProps } from "#/src/menu.tsx";
 export { MenuTarget, type MenuTargetChildProps, type MenuTargetProps } from "#/src/menu-target.tsx";
+export { MenubarMenu, type MenubarMenuProps } from "#/src/menubar-menu.tsx";
+export { type MenubarOpenSource } from "#/src/menubar-states.ts";
 export { mergeThemes } from "#/src/merge-themes.ts";
 export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx";
 export { deepMerge, type FilteredProps, filterProps, keys } from "#/src/object-functions.ts";

@@ -131,7 +131,7 @@ export type PopoverOwnProps = {
   closeOnEscape?: boolean;
   /** Moves focus into the open dropdown, to the element with `data-autofocus` or the first that takes it, and keeps Tab inside. */
   trapFocus?: boolean;
-  /** Gives focus back to where it was, each time the dropdown closes. */
+  /** Gives focus back to where it was when the dropdown closes. Focus that the user or a handler has moved to another element outside the dropdown stays there. */
   returnFocus?: boolean;
   /** Keeps the dropdown in the document while it is closed. */
   keepMounted?: boolean;
@@ -311,10 +311,14 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     const outer = toldAfterTheRequest;
     const later = outer ?? [];
     toldAfterTheRequest = later;
+    const focused = document.activeElement;
+    const returnFocus = () => {
+      if (document.activeElement === focused || isFocusLost()) giveFocusBack();
+    };
     callEach([
       () => setOpened(asksFor),
       dismisses ? untrack(() => props.onDismiss) : undefined,
-      returnsFocus ? giveFocusBack : undefined,
+      returnsFocus ? returnFocus : undefined,
       () => {
         toldAfterTheRequest = outer;
         if (outer === undefined) callEach(later);

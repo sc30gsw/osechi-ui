@@ -117,6 +117,19 @@ test("Escape closes from inside the dropdown and gives focus back, and leaves it
   expect(log.said).toEqual(["change:true", "open", "change:false", "dismiss", "close"]);
 });
 
+test("a handler that moves the focus as Escape closes the dropdown keeps it there", async () => {
+  const next = document.createElement("button");
+  document.body.append(next);
+  using page = basic({ onDismiss: () => next.focus() });
+  await userEvent.click(page.get("target"));
+  await page.opens();
+  page.get("input").focus();
+  await userEvent.keyboard("{Escape}");
+  await page.closes();
+  expect(document.activeElement).toBe(next);
+  next.remove();
+});
+
 test("Tab leaves the target for the page, and reaches a portaled dropdown last", async () => {
   using page = basic();
   await userEvent.click(page.get("target"));

@@ -16,6 +16,7 @@ const picker = (props: PropsOf<"ColorPicker"> = {}) =>
 const area = { at: { part: "saturationOverlay" } } as const;
 const thumb = { at: { part: "thumb" } } as const;
 const ring = { ...thumb, pseudo: "::after" } as const;
+const chosen = { at: { part: "swatch" }, pseudo: "::before" } as const;
 
 export const colorPickerLook: LookSpec = [
   looks(picker(), "background-color", "rgb(255, 0, 0)", undefined, area),
@@ -24,6 +25,13 @@ export const colorPickerLook: LookSpec = [
   looks(picker(), "border-top-width", "3px", undefined, thumb),
   looks(picker(), "width", "42px", undefined, { at: { part: "preview" } }),
   looks(picker(), "border-top-left-radius", "4px", undefined, { at: { part: "swatch" } }),
+  looks(
+    picker({ swatches: ["#ff0000"] }),
+    "border-top-left-radius",
+    "calc(15% + 4px)",
+    undefined,
+    chosen,
+  ),
   looks(picker(), "outline-width", statuses.focusRingWidth, undefined, ring),
   looks(picker(), "outline-offset", statuses.focusRingOffset, undefined, ring),
   ...schemes.flatMap((scheme) => [

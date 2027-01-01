@@ -114,7 +114,7 @@ const own = stylex.create({
     flex: "0 0 calc(var(--cp-swatch-size) - 0.25rem)",
     margin: "0.125rem",
     scale: { default: null, [isChosen]: "0.77" },
-    "::after": {
+    "::before": {
       borderColor: `var(--color-picker-swatch, ${tokens["--osechi-color-text"]})`,
       borderRadius: "calc(var(--cs-radius) + 15%)",
       borderStyle: "solid",

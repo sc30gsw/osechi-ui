@@ -13,7 +13,7 @@ export const deviceFrameContrast: PartContrast = {
       border,
       "--osechi-color-surface",
       bothSchemes,
-      componentPart("DeviceFrame", "frame", '[data-shape="browser"]'),
+      componentPart("DeviceFrame", "frame", '[data-device="browser"]'),
     ),
     ...excused(
       "edge",

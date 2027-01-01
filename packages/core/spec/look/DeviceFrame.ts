@@ -9,7 +9,7 @@ export const deviceFrameLook: LookSpec = schemes.flatMap((scheme) => {
   return [
     looks(browser, "border-top-color", border, undefined, { at: { part: "frame" }, scheme }),
     looks(browser, "background-color", surface, undefined, { at: { part: "bar" }, scheme }),
-    looks(browser, "color", foreground, undefined, { at: { part: "address" }, scheme }),
+    looks(browser, "color", foreground, undefined, { at: { part: "field" }, scheme }),
     looks(browser, "background-color", background, undefined, { at: { part: "screen" }, scheme }),
     looks(browser, "color", foreground, undefined, { at: { part: "screen" }, scheme }),
   ];

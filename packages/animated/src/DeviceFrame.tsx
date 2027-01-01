@@ -24,19 +24,19 @@ import {
 
 const shortSideHundredth = "min(1cqi, 1cqi / (var(--df-ratio)))";
 
-const buttonAcross = "linear-gradient(90deg, var(--df-line), var(--df-metal) 30%, var(--df-shade))";
-const buttonBack = "linear-gradient(-90deg, var(--df-line), var(--df-metal) 30%, var(--df-shade))";
-const buttonDown = "linear-gradient(var(--df-line), var(--df-metal) 30%, var(--df-shade))";
-const buttonUp = "linear-gradient(0deg, var(--df-line), var(--df-metal) 30%, var(--df-shade))";
+const startButton = "linear-gradient(90deg, var(--df-line), var(--df-metal) 30%, var(--df-shade))";
+const endButton = "linear-gradient(-90deg, var(--df-line), var(--df-metal) 30%, var(--df-shade))";
 const seam = "linear-gradient(var(--df-line), var(--df-line))";
-const glass = "linear-gradient(#050506, #050506)";
-const buttonDepth = "calc(0.8 * var(--df-unit))";
-const rimDepth = "calc(1.1 * var(--df-unit))";
+const reach = "0.85 * var(--df-unit)";
+const buttonDepth = `calc(${reach} + 0.0625rem)`;
+const seamLength = "calc(1.1 * var(--df-unit)) 0.42%";
+const frameWidth = "(100cqi - 2 * var(--df-reach-inline))";
 
 const lens =
   "#5b6fc4 0, #26305f calc(0.35 * var(--df-unit)), #0d1024 calc(0.8 * var(--df-unit)), #1b1c22 calc(1.5 * var(--df-unit)), #000 calc(1.7 * var(--df-unit))";
 const tabletLens =
   "#3d4b8c 0, #10142b calc(0.35 * var(--df-unit)), #1b1c22 calc(0.6 * var(--df-unit)), transparent calc(0.7 * var(--df-unit))";
+const turned = "scaleX(var(--df-flip)) rotate(var(--df-turn))";
 
 const styles = stylex.create({
   root: {
@@ -54,6 +54,23 @@ const styles = stylex.create({
       default: "13.5",
       '[data-device="tablet"]': "3",
     },
+    "--df-across": {
+      default: `calc(${frameWidth})`,
+      '[data-orientation="landscape"]': `calc(${frameWidth} / (var(--df-ratio)))`,
+    },
+    "--df-along": {
+      default: `calc(${frameWidth} / (var(--df-ratio)))`,
+      '[data-orientation="landscape"]': `calc(${frameWidth})`,
+    },
+    "--df-flip": { default: "1", [`:where(${writingDirection.rightToLeft})`]: "-1" },
+    "--df-reach-block": { default: "0px", '[data-orientation="landscape"]': `(${reach})` },
+    "--df-reach-inline": {
+      default: `(${reach})`,
+      '[data-orientation="landscape"]': "0px",
+      '[data-device="browser"]': "0px",
+    },
+    "--df-turn": { default: "0deg", '[data-orientation="landscape"]': "-90deg" },
+    "--df-unit": shortSideHundredth,
     containerType: "inline-size",
     width: "100%",
   },
@@ -61,25 +78,19 @@ const styles = stylex.create({
     "--df-line": `color-mix(in oklab, #4a4844 88%, ${tokens["--osechi-color-body"]})`,
     "--df-metal": `color-mix(in oklab, #b4b0a8 62%, ${tokens["--osechi-color-body"]})`,
     "--df-shade": `color-mix(in oklab, #6b6862 78%, ${tokens["--osechi-color-body"]})`,
-    "--df-unit": shortSideHundredth,
     aspectRatio: "var(--df-ratio)",
-    backgroundClip: "padding-box, padding-box, border-box",
+    backgroundClip: "padding-box, border-box",
     backgroundColor: {
       default: "var(--df-line)",
-      '[data-shape="browser"]': tokens["--osechi-color-surface"],
+      '[data-device="browser"]': tokens["--osechi-color-surface"],
     },
     backgroundImage: {
-      default: `none, ${glass}, none`,
-      '[data-shape="browser"]': "none",
-      '[data-shape="tablet"]': `radial-gradient(circle at 50% calc(2.3 * var(--df-unit)), ${tabletLens}), ${glass}, none`,
-      '[data-shape="tablet-landscape"]': {
-        default: `radial-gradient(circle at calc(2.3 * var(--df-unit)) 50%, ${tabletLens}), ${glass}, none`,
-        [`:where(${writingDirection.rightToLeft})`]: `radial-gradient(circle at calc(100% - 2.3 * var(--df-unit)) 50%, ${tabletLens}), ${glass}, none`,
-      },
+      default: "linear-gradient(#050506, #050506), none",
+      '[data-device="browser"]': "none",
     },
     borderColor: {
       default: "transparent",
-      '[data-shape="browser"]': tokens["--osechi-color-border"],
+      '[data-device="browser"]': tokens["--osechi-color-border"],
     },
     borderRadius: "calc(var(--df-corner) * var(--df-unit))",
     borderStyle: "solid",
@@ -87,7 +98,7 @@ const styles = stylex.create({
     boxShadow: {
       default:
         "inset 0 0 0 calc(0.22 * var(--df-unit)) var(--df-shade), inset 0 0 0 calc(0.75 * var(--df-unit)) var(--df-metal), inset 0 0 calc(0.5 * var(--df-unit)) calc(0.85 * var(--df-unit)) var(--df-shade), inset 0 0 0 calc(1.1 * var(--df-unit)) var(--df-line), 0 calc(2.5 * var(--df-unit)) calc(9 * var(--df-unit)) calc(-2 * var(--df-unit)) rgb(0 0 0 / 0.28)",
-      '[data-shape="browser"]':
+      '[data-device="browser"]':
         "0 calc(1.5 * var(--df-unit)) calc(6 * var(--df-unit)) calc(-2 * var(--df-unit)) rgb(0 0 0 / 0.2)",
     },
     boxSizing: "border-box",
@@ -100,105 +111,34 @@ const styles = stylex.create({
     outlineWidth: focusRing.width,
     padding: {
       default: "calc(var(--df-bezel) * var(--df-unit) - 0.0625rem)",
-      '[data-shape="browser"]': 0,
+      '[data-device="browser"]': 0,
     },
+    marginBlock: "calc(var(--df-reach-block))",
+    marginInline: "calc(var(--df-reach-inline))",
     position: "relative",
-    width: "100%",
+    width: "calc(100% - 2 * var(--df-reach-inline))",
     "::before": {
       backgroundImage: {
-        default: null,
-        '[data-shape="phone"]': `${buttonAcross}, ${buttonAcross}, ${buttonAcross}, ${seam}, ${seam}`,
-        '[data-shape="phone-landscape"]': `${buttonUp}, ${buttonUp}, ${buttonUp}, ${seam}, ${seam}`,
+        default: `${startButton}, ${startButton}, ${startButton}, ${seam}, ${seam}, ${endButton}, ${seam}, ${seam}`,
+        '[data-device="tablet"]': `radial-gradient(circle at 50% calc(2.3 * var(--df-unit)), ${tabletLens}), ${endButton}, ${endButton}`,
       },
       backgroundPosition: {
-        default: null,
-        '[data-shape="phone"]': "0 18%, 0 27.6%, 0 37.3%, 100% 10%, 100% 90%",
-        '[data-shape="phone-landscape"]': "18% 100%, 27.6% 100%, 37.3% 100%, 10% 0, 90% 0",
+        default: `0 18%, 0 27.6%, 0 37.3%, left calc(${reach}) top 10%, left calc(${reach}) top 90%, 100% 32.8%, right calc(${reach}) top 10%, right calc(${reach}) top 90%`,
+        '[data-device="tablet"]': "0 0, 100% 9%, 100% 15.5%",
       },
       backgroundRepeat: "no-repeat",
       backgroundSize: {
-        default: null,
-        '[data-shape="phone"]': `${buttonDepth} 3.8%, ${buttonDepth} 7.4%, ${buttonDepth} 7.4%, ${rimDepth} 0.42%, ${rimDepth} 0.42%`,
-        '[data-shape="phone-landscape"]': `3.8% ${buttonDepth}, 7.4% ${buttonDepth}, 7.4% ${buttonDepth}, 0.42% ${rimDepth}, 0.42% ${rimDepth}`,
+        default: `${buttonDepth} 3.8%, ${buttonDepth} 7.4%, ${buttonDepth} 7.4%, ${seamLength}, ${seamLength}, ${buttonDepth} 11.8%, ${seamLength}, ${seamLength}`,
+        '[data-device="tablet"]': `auto, ${buttonDepth} 5.2%, ${buttonDepth} 5.2%`,
       },
-      content: {
-        default: null,
-        '[data-shape="phone"]': '""',
-        '[data-shape="phone-landscape"]': '""',
-      },
-      height: { default: "auto", '[data-shape="phone-landscape"]': "calc(1.9 * var(--df-unit))" },
-      insetBlockEnd: {
-        default: "-0.0625rem",
-        '[data-shape="phone-landscape"]': "calc(-0.85 * var(--df-unit))",
-      },
-      insetBlockStart: { default: "-0.0625rem", '[data-shape="phone-landscape"]': "auto" },
-      insetInlineEnd: { default: "auto", '[data-shape="phone-landscape"]': "-0.0625rem" },
-      insetInlineStart: {
-        default: "calc(-0.85 * var(--df-unit))",
-        '[data-shape="phone-landscape"]': "-0.0625rem",
-      },
+      content: { default: '""', '[data-device="browser"]': "none" },
+      height: "var(--df-along)",
+      left: "50%",
       pointerEvents: "none",
       position: "absolute",
-      transform: { default: null, [`:where(${writingDirection.rightToLeft})`]: "scaleX(-1)" },
-      width: { default: "calc(1.9 * var(--df-unit))", '[data-shape="phone-landscape"]': "auto" },
-    },
-    "::after": {
-      backgroundImage: {
-        default: null,
-        '[data-shape="phone"]': `${buttonBack}, ${seam}, ${seam}`,
-        '[data-shape="phone-landscape"]': `${buttonDown}, ${seam}, ${seam}`,
-        '[data-shape="tablet"]': `${buttonBack}, ${buttonBack}`,
-        '[data-shape="tablet-landscape"]': `${buttonDown}, ${buttonDown}`,
-      },
-      backgroundPosition: {
-        default: null,
-        '[data-shape="phone"]': "100% 32.8%, 0 10%, 0 90%",
-        '[data-shape="phone-landscape"]': "32.8% 0, 10% 100%, 90% 100%",
-        '[data-shape="tablet"]': "100% 9%, 100% 15.5%",
-        '[data-shape="tablet-landscape"]': "9% 0, 15.5% 0",
-      },
-      backgroundRepeat: "no-repeat",
-      backgroundSize: {
-        default: null,
-        '[data-shape="phone"]': `${buttonDepth} 11.8%, ${rimDepth} 0.42%, ${rimDepth} 0.42%`,
-        '[data-shape="phone-landscape"]': `11.8% ${buttonDepth}, 0.42% ${rimDepth}, 0.42% ${rimDepth}`,
-        '[data-shape="tablet"]': `${buttonDepth} 5.2%`,
-        '[data-shape="tablet-landscape"]': `5.2% ${buttonDepth}`,
-      },
-      content: { default: '""', '[data-shape="browser"]': "none" },
-      height: {
-        default: "auto",
-        '[data-shape="phone-landscape"]': "calc(1.9 * var(--df-unit))",
-        '[data-shape="tablet-landscape"]': "calc(1.9 * var(--df-unit))",
-      },
-      insetBlockEnd: {
-        default: "-0.0625rem",
-        '[data-shape="phone-landscape"]': "auto",
-        '[data-shape="tablet-landscape"]': "auto",
-      },
-      insetBlockStart: {
-        default: "-0.0625rem",
-        '[data-shape="phone-landscape"]': "calc(-0.85 * var(--df-unit))",
-        '[data-shape="tablet-landscape"]': "calc(-0.85 * var(--df-unit))",
-      },
-      insetInlineEnd: {
-        default: "calc(-0.85 * var(--df-unit))",
-        '[data-shape="phone-landscape"]': "-0.0625rem",
-        '[data-shape="tablet-landscape"]': "-0.0625rem",
-      },
-      insetInlineStart: {
-        default: "auto",
-        '[data-shape="phone-landscape"]': "-0.0625rem",
-        '[data-shape="tablet-landscape"]': "-0.0625rem",
-      },
-      pointerEvents: "none",
-      position: "absolute",
-      transform: { default: null, [`:where(${writingDirection.rightToLeft})`]: "scaleX(-1)" },
-      width: {
-        default: "calc(1.9 * var(--df-unit))",
-        '[data-shape="phone-landscape"]': "auto",
-        '[data-shape="tablet-landscape"]': "auto",
-      },
+      top: "50%",
+      transform: `translate(-50%, -50%) ${turned}`,
+      width: `calc(var(--df-across) + 2 * ${reach})`,
     },
   },
   bar: {
@@ -214,12 +154,14 @@ const styles = stylex.create({
     flexShrink: 0,
     fontSize: "max(0.6875rem, 1.5cqi)",
     gap: "0.9em",
+    overflow: "hidden",
     paddingBlock: "0.6em",
     paddingInline: "1.1em",
   },
   tool: {
     display: {
       default: "flex",
+      '[data-room="some"]': { default: "none", "@container (width >= 14rem)": "flex" },
       '[data-room="wide"]': { default: "none", "@container (width >= 30rem)": "flex" },
     },
     flexShrink: 0,
@@ -228,19 +170,26 @@ const styles = stylex.create({
       "[data-turns]": { default: null, [`:where(${writingDirection.rightToLeft})`]: "scaleX(-1)" },
     },
   },
-  address: {
+  field: {
+    alignItems: "center",
     backgroundColor: tokens["--osechi-color-default"],
     borderRadius: "0.5em",
     color: tokens["--osechi-color-text"],
+    display: "flex",
     flexGrow: 1,
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "max(0.625rem, 0.7em)",
+    gap: "0.4em",
+    justifyContent: "center",
     lineHeight: 2.2,
     minHeight: "1lh",
     minWidth: 0,
     overflow: "hidden",
     paddingInline: "0.8em",
-    textAlign: "center",
+  },
+  address: {
+    minWidth: 0,
+    overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
@@ -248,7 +197,7 @@ const styles = stylex.create({
     backgroundColor: tokens["--osechi-color-body"],
     borderRadius: {
       default: "calc(var(--df-screen-corner) * var(--df-unit))",
-      '[data-shape="browser"]':
+      '[data-device="browser"]':
         "0 0 calc(var(--df-corner) * var(--df-unit)) calc(var(--df-corner) * var(--df-unit))",
     },
     color: tokens["--osechi-color-text"],
@@ -260,29 +209,17 @@ const styles = stylex.create({
     overflow: "auto",
   },
   camera: {
-    "--df-camera-length": {
-      default: "5",
-      '[data-camera="pill"]': "29",
-    },
-    "--df-camera-width": {
-      default: "5",
-      '[data-camera="pill"]': "8.5",
-    },
-    "--df-lens": {
-      default: "50%",
-      '[data-camera="pill"]': "calc(100% - 4.25 * var(--df-unit))",
-    },
+    "--df-camera-length": { default: "5", '[data-camera="pill"]': "29" },
+    "--df-camera-width": { default: "5", '[data-camera="pill"]': "8.5" },
+    "--df-lens": { default: "50%", '[data-camera="pill"]': "calc(100% - 4.25 * var(--df-unit))" },
     backgroundColor: "#000",
-    backgroundImage: {
-      default: `radial-gradient(circle at var(--df-lens) 50%, ${lens})`,
-      '[data-orientation="landscape"]': `radial-gradient(circle at 50% calc(100% - var(--df-lens)), ${lens})`,
-    },
+    backgroundImage: `radial-gradient(circle at var(--df-lens) 50%, ${lens})`,
+    borderColor: "transparent",
     borderRadius: "calc(4.25 * var(--df-unit))",
+    borderStyle: "solid",
+    borderWidth: "0.0625rem",
     boxSizing: "border-box",
-    height: {
-      default: "calc(var(--df-camera-width) * var(--df-unit))",
-      '[data-orientation="landscape"]': "calc(var(--df-camera-length) * var(--df-unit))",
-    },
+    height: "calc(var(--df-camera-width) * var(--df-unit))",
     insetBlockEnd: { default: null, '[data-orientation="landscape"]': 0 },
     insetBlockStart: {
       default: "calc(6.2 * var(--df-unit))",
@@ -291,15 +228,14 @@ const styles = stylex.create({
     insetInlineEnd: { default: 0, '[data-orientation="landscape"]': "auto" },
     insetInlineStart: {
       default: 0,
-      '[data-orientation="landscape"]': "calc(6.2 * var(--df-unit))",
+      '[data-orientation="landscape"]':
+        "calc((6.2 + (var(--df-camera-width) - var(--df-camera-length)) / 2) * var(--df-unit))",
     },
     margin: "auto",
     pointerEvents: "none",
     position: "absolute",
-    width: {
-      default: "calc(var(--df-camera-length) * var(--df-unit))",
-      '[data-orientation="landscape"]': "calc(var(--df-camera-width) * var(--df-unit))",
-    },
+    transform: turned,
+    width: "calc(var(--df-camera-length) * var(--df-unit))",
   },
 });
 
@@ -344,38 +280,39 @@ export function DeviceFrame(rawProps: DeviceFrameProps): JSX.Element {
   const { root, part } = createParts(deviceFrameVariables, styles, props, {
     keep: ["device", "orientation", "address", "camera", "colorScheme", "children"],
     variables: { "df-ratio": () => ratioOf(props.device, props.orientation) },
-    mod: () => ({ device: props.device }),
+    mod: () => ({
+      device: props.device,
+      orientation: props.device === "browser" ? undefined : props.orientation,
+    }),
   });
   const camera = part("camera");
-  const shape = () =>
-    props.device !== "browser" && props.orientation === "landscape"
-      ? `${props.device}-landscape`
-      : props.device;
   const drawTool = (tool: BrowserTool) => (
-    <span
-      data-room={tool.needsRoom ? "wide" : undefined}
-      data-turns={tool.turnsWithText ? "" : undefined}
-      {...part("tool")}
-    >
+    <span data-room={tool.room} data-turns={tool.turnsWithText ? "" : undefined} {...part("tool")}>
       <ToolIcon tool={tool} />
     </span>
   );
   return (
     <div {...root}>
-      <div data-osechi-color-scheme={props.colorScheme} data-shape={shape()} {...part("frame")}>
+      <div
+        data-osechi-color-scheme={props.colorScheme}
+        data-device={props.device}
+        {...part("frame")}
+      >
         <Show when={props.device === "browser"}>
           <div aria-hidden="true" {...part("bar")}>
             <For each={startTools}>{drawTool}</For>
-            <div {...part("address")}>
+            <div {...part("field")}>
               <Show when={props.address}>
                 <AddressLock />
-                {props.address}
               </Show>
+              <span dir="ltr" {...part("address")}>
+                {props.address}
+              </span>
             </div>
             <For each={endTools}>{drawTool}</For>
           </div>
         </Show>
-        <div data-shape={shape()} {...part("screen")}>
+        <div data-device={props.device} {...part("screen")}>
           {props.children}
         </div>
         <Show when={props.device === "phone" && props.camera !== "none"}>
@@ -396,6 +333,7 @@ DeviceFrame.classes = {
   frame: stableClass("DeviceFrame", "frame"),
   bar: stableClass("DeviceFrame", "bar"),
   tool: stableClass("DeviceFrame", "tool"),
+  field: stableClass("DeviceFrame", "field"),
   address: stableClass("DeviceFrame", "address"),
   screen: stableClass("DeviceFrame", "screen"),
   camera: stableClass("DeviceFrame", "camera"),

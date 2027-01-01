@@ -36,7 +36,7 @@ export const Configurator: Story = configuratorOf(meta);
 export const Default: Story = {
   args: { device: "phone", orientation: "portrait", camera: "dot" },
   play: async ({ canvas, canvasElement }) => {
-    await expect(sizeOf(frameIn(canvasElement))).toEqual([240, 507]);
+    await expect(sizeOf(frameIn(canvasElement))).toEqual([236, 498]);
     await expect(canvas.getByRole("img")).toHaveStyle({ objectFit: "cover" });
   },
 };
@@ -67,7 +67,7 @@ export const Landscape: Story = {
 export const Tablet: Story = {
   args: { device: "tablet", w: 360 },
   play: async ({ canvasElement }) => {
-    await expect(sizeOf(frameIn(canvasElement))).toEqual([360, 480]);
+    await expect(sizeOf(frameIn(canvasElement))).toEqual([354, 472]);
   },
 };
 

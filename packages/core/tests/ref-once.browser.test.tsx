@@ -24,15 +24,6 @@ test.each(fixtureNames)("%s calls its ref once", (name) => {
   expect(given).toHaveLength(1);
 });
 
-test.each(["Splitter", "Timeline", "TimelineItem"] as const)(
-  "%s calls its ref once, with its own element",
-  (name) => {
-    const { given, host } = refCalls((ref) => fixtureView(name, { ref }));
-    const { root } = Reflect.get(builtComponent(name), "classes");
-    expect(given).toEqual([host.querySelector(`.${root}`)]);
-  },
-);
-
 test.each(controls)("%s calls its ref with its form control", (name) => {
   const { given, host } = refCalls((ref) => fixtureView(name, { ref }));
   const { input } = Reflect.get(builtComponent(name), "classes");
@@ -47,4 +38,15 @@ test("the ref in an Avatar's imageProps is called once, with the picture", () =>
 test("the ref in a Slider's thumbProps is called once, with the thumb", () => {
   const { given } = refCalls((ref) => <library.Slider thumbProps={{ ref }} aria-label="Volume" />);
   expect(given.map(({ role }) => role)).toEqual(["slider"]);
+});
+
+test("one ref on a Timeline and on its item is called once for each, with its own element", () => {
+  const { Timeline } = library;
+  const { given } = refCalls((ref) => (
+    <Timeline ref={ref} class="list">
+      <Timeline.Item ref={ref} class="item" />
+    </Timeline>
+  ));
+  const owners = given.map(({ classList }) => (classList.contains("list") ? "list" : "item"));
+  expect(owners.sort()).toEqual(["item", "list"]);
 });

@@ -168,10 +168,10 @@ describe("the slider on a freshly hydrated page", () => {
     await focusOn(browser, sliderSectionId, component);
     const { keys, middleOf, mouse, slider, toggle, valueOf } = partsOf(playwrightPage(hydrated));
     const now = valueOf(sliderNames.water);
-    const look = { image: "thin", parts: [slider(sliderNames.water)] };
+    const look = { image: "look", parts: [slider(sliderNames.water)] };
 
     await caption(browser, component, "切り替える前：太い見た目で、80 °C。", look);
-    await toggle("thin").click();
+    await toggle(sliderNames.thin).click();
     await expect
       .poll(async () => {
         const box = await slider(sliderNames.water).boundingBox();

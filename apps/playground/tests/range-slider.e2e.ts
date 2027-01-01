@@ -173,7 +173,7 @@ describe("the range slider on a freshly hydrated page", () => {
     await focusOn(browser, rangeSliderSectionId, component);
     const { middleOf, mouse, pairOf, thumb, toggle } = partsOf(playwrightPage(hydrated));
     const prices = pairOf(cheapest, dearest);
-    const look = { image: "thin-pair", parts: [thumb(cheapest), thumb(dearest)] };
+    const look = { image: "look-pair", parts: [thumb(cheapest), thumb(dearest)] };
 
     await caption(
       browser,
@@ -181,7 +181,7 @@ describe("the range slider on a freshly hydrated page", () => {
       "切り替える前：太い見た目で、4000 円から 12000 円まで。",
       look,
     );
-    await toggle("thin").click();
+    await toggle(rangeSliderNames.thin).click();
     await expect
       .poll(async () => {
         const box = await thumb(cheapest).boundingBox();

@@ -10,7 +10,7 @@ import {
 } from "#/src/sections/range-slider-setups.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
-const toggles = ["thin", "pushOnOverlap", "inverted", "disabled"] as const;
+const toggles = [rangeSliderNames.thin, "pushOnOverlap", "inverted", "disabled"] as const;
 const yen = (hundreds: number) => `¥${hundreds * 100}`;
 const wide = { "max-width": "24rem", padding: "2.5rem 1rem 2rem" };
 
@@ -39,7 +39,7 @@ export function RangeSliderSection() {
           value={prices()}
           onChange={(pair) => setPrices(pair)}
           onChangeEnd={([from, to]) => setTold(`Chosen: ${yen(from)} to ${yen(to)}`)}
-          look={has("thin") ? "thin" : "thick"}
+          look={has(rangeSliderNames.thin) ? "thin" : "thick"}
           pushOnOverlap={has("pushOnOverlap")}
           inverted={has("inverted")}
           disabled={has("disabled")}

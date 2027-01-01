@@ -121,11 +121,11 @@ test(
 
     expect(outside).toContain("mermaid chart number 1 of the body does not parse");
     expect(outside).toContain("Error at line 11, column 3");
-    expect(outside).toContain("pstack statechart");
+    expect(outside).toContain("the statechart of the tla skill");
     expect(await problemsWith(chartNamed("regions-inside-a-state"))).toBe("");
     expect(await problemsWith("not a diagram")).toContain("does not parse");
     expect(brokenFlowchart).toContain("does not parse");
-    expect(brokenFlowchart).not.toContain("pstack statechart");
+    expect(brokenFlowchart).not.toContain("the statechart of the tla skill");
   },
 );
 

@@ -1,4 +1,5 @@
 export { DataGrid, type DataGridProps } from "#/src/DataGrid.tsx";
+export { autosizeColumns, type AutosizeColumnsOptions } from "#/src/autosize-columns.ts";
 export { type ClipboardCopyOptions, copyToClipboard } from "#/src/copy-to-clipboard.ts";
 export { createDataGrid } from "#/src/create-data-grid.ts";
 export { createDataGridColumnHelper } from "#/src/create-data-grid-column-helper.ts";
@@ -13,6 +14,9 @@ export {
   type DataGridColumnDef,
   type DataGridColumnHelper,
   type DataGridColumnMeta,
+  type DataGridColumnResizeDirection,
+  type DataGridColumnResizeMode,
+  type DataGridColumnSizing,
   type DataGridEmptyStatePayload,
   type DataGridFeatures,
   type DataGridHeader,

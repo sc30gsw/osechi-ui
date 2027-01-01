@@ -1,4 +1,4 @@
-import type { Follow } from "#/src/internal-lists.ts";
+import type { Places } from "#/src/internal-lists.ts";
 
 export type Timing = {
   readonly issued: number;
@@ -15,12 +15,11 @@ export type TimingEvent =
   | { readonly kind: "wait"; readonly path: string }
   | { readonly kind: "fire"; readonly path: string }
   | { readonly kind: "reset" }
-  | { readonly kind: "move"; readonly fields: Follow; readonly waiting: Follow }
   | { readonly kind: "submit" }
   | { readonly kind: "submitted" }
   | { readonly kind: "set-submitting"; readonly submitting: boolean };
 
-type TimingStep = { readonly timing: Timing; readonly current: boolean };
+type TimingStep = { readonly changes: Partial<Timing>; readonly current: boolean };
 
 export function idleTiming(): Timing {
   return {
@@ -33,107 +32,91 @@ export function idleTiming(): Timing {
   };
 }
 
-function timingWith(timing: Timing, changes: Partial<Timing>): Timing {
-  return {
-    issued: changes.issued ?? timing.issued,
-    form: changes.form ?? timing.form,
-    fields: changes.fields ?? timing.fields,
-    waiting: changes.waiting ?? timing.waiting,
-    submits: changes.submits ?? timing.submits,
-    submitting: changes.submitting ?? timing.submitting,
-  };
+function without<Value>(map: ReadonlyMap<string, Value>, key: string): ReadonlyMap<string, Value> {
+  return new Map([...map.entries()].filter(([each]) => each !== key));
 }
 
-function without<Key, Value>(map: ReadonlyMap<Key, Value>, key: Key): ReadonlyMap<Key, Value> {
-  const next = new Map(map);
-  next.delete(key);
-  return next;
+function withoutMember(set: ReadonlySet<string>, member: string): ReadonlySet<string> {
+  return new Set([...set.values()].filter((each) => each !== member));
 }
 
-function withoutMember<Value>(set: ReadonlySet<Value>, value: Value): ReadonlySet<Value> {
-  const next = new Set(set);
-  next.delete(value);
-  return next;
-}
-
-function started(timing: Timing, path: string | undefined): Timing {
+function started(timing: Timing, path: string | undefined): Partial<Timing> {
   const issued = timing.issued + 1;
   return path === undefined
-    ? timingWith(timing, { issued, form: issued })
-    : timingWith(timing, {
+    ? { issued, form: issued }
+    : {
         issued,
-        fields: new Map(timing.fields).set(path, issued),
+        fields: new Map([...timing.fields.entries(), [path, issued]]),
         waiting: withoutMember(timing.waiting, path),
-      });
+      };
 }
 
 function settled(timing: Timing, path: string | undefined, ticket: number): TimingStep {
   if (path === undefined) {
     return timing.form === ticket
-      ? { timing: timingWith(timing, { form: 0 }), current: true }
-      : { timing, current: false };
+      ? { changes: { form: 0 }, current: true }
+      : { changes: {}, current: false };
   }
   return timing.fields.get(path) === ticket
-    ? { timing: timingWith(timing, { fields: without(timing.fields, path) }), current: true }
-    : { timing, current: false };
+    ? { changes: { fields: without(timing.fields, path) }, current: true }
+    : { changes: {}, current: false };
 }
 
-function moved(timing: Timing, follow: Follow, followWaiting: Follow): Timing {
-  const fields = Array.from(timing.fields).flatMap(([path, ticket]): [string, number][] => {
-    const at = follow(path);
-    return at === undefined ? [] : [[at, ticket]];
-  });
-  const waiting = Array.from(timing.waiting).flatMap((path) => followWaiting(path) ?? []);
-  return timingWith(timing, { fields: new Map(fields), waiting: new Set(waiting) });
+export function timingMoved(
+  timing: Timing,
+  fieldPlaces: Places,
+  waitingPlaces: Places,
+): Partial<Timing> {
+  return {
+    fields: new Map(
+      [...fieldPlaces.entries()].flatMap(([path, at]): [string, number][] => {
+        const ticket = timing.fields.get(path);
+        return ticket === undefined ? [] : [[at, ticket]];
+      }),
+    ),
+    waiting: new Set(waitingPlaces.values()),
+  };
 }
 
-function submitted(timing: Timing): Timing {
+function submitted(timing: Timing): Partial<Timing> {
   const submits = Math.max(timing.submits - 1, 0);
-  return timingWith(timing, { submits, submitting: submits > 0 ? timing.submitting : false });
+  return { submits, submitting: submits > 0 ? timing.submitting : false };
 }
 
 export function timingAfter(timing: Timing, event: TimingEvent): TimingStep {
   switch (event.kind) {
     case "start":
-      return { timing: started(timing, event.path), current: true };
+      return { changes: started(timing, event.path), current: true };
     case "settle":
       return settled(timing, event.path, event.ticket);
     case "wait":
       return {
-        timing: timingWith(timing, {
+        changes: {
           fields: without(timing.fields, event.path),
-          waiting: new Set(timing.waiting).add(event.path),
-        }),
+          waiting: new Set([...timing.waiting.values(), event.path]),
+        },
         current: true,
       };
     case "fire":
       return timing.waiting.has(event.path)
-        ? {
-            timing: timingWith(timing, { waiting: withoutMember(timing.waiting, event.path) }),
-            current: true,
-          }
-        : { timing, current: false };
+        ? { changes: { waiting: withoutMember(timing.waiting, event.path) }, current: true }
+        : { changes: {}, current: false };
     case "reset":
       return {
-        timing: timingWith(timing, {
+        changes: {
           form: 0,
           fields: new Map(),
           waiting: new Set(),
           submits: 0,
           submitting: timing.submits > 0 ? false : timing.submitting,
-        }),
+        },
         current: true,
       };
-    case "move":
-      return { timing: moved(timing, event.fields, event.waiting), current: true };
     case "submit":
-      return {
-        timing: timingWith(timing, { submits: timing.submits + 1, submitting: true }),
-        current: true,
-      };
+      return { changes: { submits: timing.submits + 1, submitting: true }, current: true };
     case "submitted":
-      return { timing: submitted(timing), current: true };
+      return { changes: submitted(timing), current: true };
     case "set-submitting":
-      return { timing: timingWith(timing, { submitting: event.submitting }), current: true };
+      return { changes: { submitting: event.submitting }, current: true };
   }
 }

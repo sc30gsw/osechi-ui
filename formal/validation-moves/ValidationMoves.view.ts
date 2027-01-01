@@ -34,13 +34,18 @@ export function state(vars: MovesVars): string[] {
   return [waits ? "A debounce waits on a row" : "No debounce waits", out(vars)];
 }
 
-export function step(action: string, from: MovesVars): string {
-  const [verb, ticket] = action.split("_");
-  if (verb === "arrive") {
-    return runsOf(from.runs)[Number(ticket) - 1]?.phase === "current"
-      ? "a result arrives on the rows it judged"
-      : "a dropped result arrives and writes nothing";
-  }
+function arrivalWords(from: MovesVars, to: MovesVars): string {
+  const after = runsOf(to.runs);
+  const settled = runsOf(from.runs).find((run, at) => run.phase !== after[at].phase);
+  if (settled === undefined) throw new Error("A result arrives, but no run changes its phase.");
+  return settled.phase === "current"
+    ? "a result arrives on the rows it judged"
+    : "a dropped result arrives and writes nothing";
+}
+
+export function step(action: string, from: MovesVars, to: MovesVars): string {
+  const [verb] = action.split("(");
+  if (verb === "arrive") return arrivalWords(from, to);
   if (verb === "validate" || verb === "validateField") return "your code asks for a check";
   if (verb === "edit") return "you type in a row";
   if (verb === "fire") return "a debounce ends";

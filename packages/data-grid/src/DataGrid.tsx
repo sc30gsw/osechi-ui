@@ -230,10 +230,7 @@ const styles = stylex.create({
   thead: {},
   tbody: {
     backgroundColor: tokens["--osechi-color-surface"],
-    clipPath: {
-      default: `inset(0 round ${bodyRadius})`,
-      ":has(> [data-dragging])": "none",
-    },
+    clipPath: `inset(0 round ${bodyRadius})`,
   },
   tr: {
     "--data-grid-last-cell-border-width": {
@@ -248,7 +245,8 @@ const styles = stylex.create({
     boxShadow: { default: null, "[data-moving]": tokens["--osechi-shadow-lg"] },
     translate: {
       default: null,
-      "[data-dragging]": "0 calc(var(--drag-y, 0px) + var(--drag-scrolled, 0px))",
+      "[data-dragging]":
+        "0 clamp(var(--drag-min, 0px), var(--drag-y, 0px) + var(--drag-scrolled, 0px), var(--drag-max, 0px))",
     },
     zIndex: { default: null, "[data-moving]": 1 },
     backgroundImage: {

@@ -67,6 +67,15 @@ const reorderItems = definePrimitive({
 
 const gliding = "reorder-glide";
 const scrolledBy = "--drag-scrolled";
+const limits = ["--drag-min", "--drag-max"] as const;
+
+function keepInTheList(element: HTMLElement): void {
+  const list = element.parentElement ?? element;
+  const toTheTop = list.offsetTop - element.offsetTop;
+  const room = list.offsetHeight - element.offsetHeight;
+  element.style.setProperty(limits[0], `${toTheTop}px`);
+  element.style.setProperty(limits[1], `${toTheTop + room}px`);
+}
 
 type Change = { readonly isSameItems: boolean; readonly kept: HTMLElement | undefined };
 
@@ -125,7 +134,7 @@ function followScroll({ element, others, moveTo }: DraggedItem, press: Press): (
   return () => {
     ending.abort();
     edges.stop();
-    element.style.removeProperty(scrolledBy);
+    for (const name of [scrolledBy, ...limits]) element.style.removeProperty(name);
   };
 }
 
@@ -189,6 +198,8 @@ export function createReorderItems({ keys, onMove, label, message }: ReorderItem
         commit();
         flush();
         const after = untrack(draft);
+        const dragged = after?.pointer ? elements.get(after.keys[0] ?? "") : undefined;
+        if (dragged) keepInTheList(dragged);
         const member = after?.pointer === false ? after.key : isHeld ? before.key : undefined;
         return {
           isSameItems: untrack(held).round === round,
@@ -232,7 +243,7 @@ export function createReorderItems({ keys, onMove, label, message }: ReorderItem
     }),
     /** Whether the user has picked the item up. */
     isMoving,
-    /** Whether a pointer drags the item. Move its element by `--drag-y` and `--drag-scrolled` then. */
+    /** Whether a pointer drags the item. Move its element by `--drag-y` and `--drag-scrolled` then, between `--drag-min` and `--drag-max`. */
     isDragging: (key: string) => isMoving(key) && draft()?.pointer === true,
     /** Puts an item at another place at once. */
     move: (key: string, index: number) => {

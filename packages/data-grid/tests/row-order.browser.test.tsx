@@ -396,3 +396,18 @@ test("a step of a drag with a focused handle does not scroll the grid", async ()
   await point(handle, "pointerup", from + 80);
   scrolled.mockRestore();
 });
+
+test("a row that is dragged past the end stays in sight at the last place", async () => {
+  const { handleOf, rows } = renderSongs();
+  const handle = handleOf("Alba");
+  const from = middleOf(rows()[0]);
+  const last = middleOf(rows()[3]);
+  await point(handle, "pointerdown", from);
+  await point(handle, "pointermove", from + 20);
+  await point(handle, "pointermove", last + 300);
+  expect(rows()[3]?.textContent).toBe("Alba");
+  expect(middleOf(rows()[3])).toBeCloseTo(last, 0);
+  await point(handle, "pointermove", from - 300);
+  expect(middleOf(rows()[0])).toBeCloseTo(from, 0);
+  await point(handle, "pointerup", from - 300);
+});

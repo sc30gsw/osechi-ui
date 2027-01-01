@@ -33,7 +33,7 @@ const styles = stylex.create({
     overflowWrap: "break-word",
   },
   required: {
-    color: `var(--input-asterisk-color, ${tokens["--osechi-color-red-9"]})`,
+    color: `var(--input-asterisk-color, ${tokens["--osechi-color-error"]})`,
     marginInlineStart: "0.1875rem",
   },
 });

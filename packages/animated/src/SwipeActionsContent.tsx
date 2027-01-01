@@ -50,7 +50,8 @@ export type SwipeActionsContentProps = ElementProps<
 
 const defaults = defaultsOf<SwipeActionsContentProps>("SwipeActionsContent")({});
 
-const takesDragsItself = '[draggable="true"], input, textarea, [contenteditable]';
+const takesDragsItself =
+  '[draggable="true"], input, textarea, [contenteditable]:not([contenteditable=false])';
 
 const staysNative = (event: Event) =>
   event.composedPath().some((node) => node instanceof Element && node.matches(takesDragsItself));

@@ -106,11 +106,9 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
     isOff: (key) => rowOf(key)?.isOff() ?? true,
     takesFullSwipe: (key) => rowOf(key)?.takesFullSwipe() ?? false,
     onLeave: (key, side) => {
-      const row = rowOf(key);
-      if (row === undefined) return;
       unfinished.set(key, side);
       flush();
-      finishes(row, key);
+      finishes(key);
     },
     regainFocus: (key) => {
       const row = rowOf(key);
@@ -141,21 +139,26 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
     behaviour.api.comesBack(key);
     settle();
   };
-  const finishes = (row: JoinedRow, key: string) => {
-    afterTransitions(row.element(), () => {
+  const finishes = (key: string) => {
+    const row = rowOf(key);
+    afterTransitions(row?.element(), () => {
       const side = unfinished.get(key);
-      if (!rows.has(row) || side === undefined) return;
+      if (side === undefined) return;
+      const now = rowOf(key);
+      const isMadeAgain = now !== undefined && row !== undefined && !rows.has(row);
+      if (isMadeAgain) {
+        finishes(key);
+        return;
+      }
       unfinished.delete(key);
-      row.runFullSwipe(side);
+      if (now === row) row?.runFullSwipe(side);
       flush();
-      if (rowOf(key)) comesBack(key);
+      comesBack(key);
     });
   };
   const join = (row: JoinedRow) => {
     rows.add(row);
-    const joinedAs = row.key();
-    if (held()?.key === joinedAs) settle();
-    if (unfinished.has(joinedAs)) queueMicrotask(() => finishes(row, joinedAs));
+    if (held()?.key === row.key()) settle();
     return () => {
       const element = row.element();
       const hadFocus = element?.contains(document.activeElement) ?? false;

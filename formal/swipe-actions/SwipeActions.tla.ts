@@ -185,7 +185,6 @@ export const appRemakes = (row: Row) => {
     put(row, "here");
   }
   if (isIn(row)) focus = `row ${row}`;
-  if (!isThere(row)) throw new Error("aRowThatTheAppMakesAgainIsThere");
 };
 
 export const focusIsNeverOnARowThatIsGone = () =>

@@ -73,9 +73,8 @@ export default skillChecks({
       edits: [
         {
           file: list,
-          replace:
-            "    if (unfinished.has(joinedAs)) queueMicrotask(() => finishes(row, joinedAs));\n",
-          with: "",
+          replace: "        finishes(key);\n        return;",
+          with: "        return;"
         },
       ],
       steps: [pageRun(takes, refuses)],

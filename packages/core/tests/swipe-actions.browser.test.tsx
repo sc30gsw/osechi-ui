@@ -44,6 +44,20 @@ function Row(props: { id: string; onFullSwipe?: () => void }) {
   );
 }
 
+type Page = Pick<ReturnType<typeof shown>, "get">;
+
+const pullsAllTheWay = (page: Page, id: string) => {
+  const finger = pullOn(page.get(`content ${id}`));
+  finger.to(-350, 0);
+  finger.letGo();
+  flush();
+};
+
+const isBack = (page: Page, id: string) => () => {
+  const row = page.get(`row ${id}`);
+  return !row.hasAttribute("data-leaving") && row.offsetHeight >= 44;
+};
+
 function inbox(onFullSwipe: (id: string, readIt: () => void) => void) {
   const [messages, setMessages] = createSignal<readonly Message[]>(["a", "b"].map(message));
   const remake = (change: (each: Message) => Message) => {
@@ -66,17 +80,7 @@ function inbox(onFullSwipe: (id: string, readIt: () => void) => void) {
       </For>
     </SwipeActions>
   ));
-  const pullsAllTheWay = (id: string) => {
-    const finger = pullOn(page.get(`content ${id}`));
-    finger.to(-350, 0);
-    finger.letGo();
-    flush();
-  };
-  const isBack = (id: string) => () => {
-    const row = page.get(`row ${id}`);
-    return !row.hasAttribute("data-leaving") && row.offsetHeight >= 44;
-  };
-  return { page, remake, pullsAllTheWay, isBack, [Symbol.dispose]: () => page[Symbol.dispose]() };
+  return { page, remake, [Symbol.dispose]: () => page[Symbol.dispose]() };
 }
 
 test("a row that its own full pull changes comes back, also when the app makes its data again", async () => {
@@ -86,21 +90,56 @@ test("a row that its own full pull changes comes back, also when the app makes i
     readIt();
   });
   const before = list.page.get("row a");
-  list.pullsAllTheWay("a");
+  pullsAllTheWay(list.page, "a");
   await expect.poll(() => heard).toEqual(["a"]);
   expect(list.page.get("row a")).not.toBe(before);
-  await expect.poll(list.isBack("a")).toBe(true);
+  await expect.poll(isBack(list.page, "a")).toBe(true);
   expect(heard).toEqual(["a"]);
 });
 
 test("a full pull runs its action once when the app makes the rows again while the row leaves", async () => {
   const heard: string[] = [];
   using list = inbox((id) => void heard.push(id));
-  list.pullsAllTheWay("a");
+  pullsAllTheWay(list.page, "a");
   list.remake((each) => ({ ...each }));
   await expect.poll(() => heard).toEqual(["a"]);
-  await expect.poll(list.isBack("a")).toBe(true);
+  await expect.poll(isBack(list.page, "a")).toBe(true);
   expect(heard).toEqual(["a"]);
+});
+
+test("a full pull runs no action when its name goes to another row while it leaves, and that row comes back", async () => {
+  const [ids, setIds] = createSignal<readonly string[]>(["a", "b"]);
+  const heard: string[] = [];
+  using page = shown(() => (
+    <SwipeActions rowDescription="Arrows show the actions" w={400}>
+      <For each={ids()} keyed={false}>
+        {(id) => <Row id={id()} onFullSwipe={() => void heard.push(id())} />}
+      </For>
+    </SwipeActions>
+  ));
+  pullsAllTheWay(page, "a");
+  setIds(["new", "a", "b"]);
+  flush();
+  await expect.poll(isBack(page, "a")).toBe(true);
+  expect(heard).toEqual([]);
+});
+
+test("a name is free again when its row takes another one while it leaves", async () => {
+  const [ids, setIds] = createSignal<readonly string[]>(["a"]);
+  using page = shown(() => (
+    <SwipeActions rowDescription="Arrows show the actions" w={400}>
+      <For each={ids()} keyed={false}>
+        {(id) => <Row id={id()} onFullSwipe={() => {}} />}
+      </For>
+    </SwipeActions>
+  ));
+  pullsAllTheWay(page, "a");
+  setIds(["c"]);
+  flush();
+  await expect.poll(isBack(page, "c")).toBe(true);
+  setIds(["c", "a"]);
+  flush();
+  await expect.poll(isBack(page, "a")).toBe(true);
 });
 
 test("a row that the app makes again keeps the focus", async () => {

@@ -59,7 +59,7 @@ export type SwipeActionsRowProps = ElementProps<
   {
     /** One `SwipeActions.Content`, and a `SwipeActions.Actions` for each side that has actions. Put those of the start before the content and those of the end after it. */
     children?: JSX.Element;
-    /** Names the row in `opened`. */
+    /** Names the row in `opened`. Keep the name while the row shows the same data, as with the id of a message. A position in the list is no good name. */
     value: string;
     /** Runs the main action of a side, the one at the edge of the row, after a pull past 60% of the row. The row leaves and the list closes the gap first. Take the row out of your data here: a row that is still there comes back. Without it a long pull only opens the row. */
     onFullSwipe?: (side: SwipeSide) => void;

@@ -41,6 +41,19 @@ export const selectFixtures = {
     partsMissingFromServerMarkup: ["dropdown", "options", "option", "empty", "group", "groupLabel"],
     controlPart: "input",
     wraps: "InputBase",
+    keptOff: {
+      allowDeselect: true,
+      checkIconPosition: "left",
+      chevronColor: "red",
+      data: [],
+      defaultSearchValue: "a",
+      hiddenInputProps: {},
+      nothingFoundMessage: "Nothing",
+      searchValue: "a",
+      searchable: true,
+      withAlignedLabels: true,
+      withCheckIcon: true,
+    },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

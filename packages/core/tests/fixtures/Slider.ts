@@ -22,6 +22,23 @@ export const sliderFixtures = {
       thumbChildren: "♪",
       thumbLabel: "Volume",
     },
+    keptOff: {
+      autoContrast: true,
+      defaultValue: 1,
+      disabled: true,
+      domain: [0, 100],
+      hiddenInputProps: {},
+      inverted: true,
+      largeStep: 10,
+      max: 100,
+      min: 0,
+      orientation: "horizontal",
+      precision: 0,
+      restrictToMarks: true,
+      showLabelOnHover: true,
+      startPointValue: 1,
+      step: 1,
+    },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

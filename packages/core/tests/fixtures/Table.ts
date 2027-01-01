@@ -9,6 +9,18 @@ export const tableFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content" },
+    keptOff: {
+      data: {},
+      highlightOnHover: true,
+      highlightOnHoverColor: "red",
+      stickyHeader: true,
+      stickyHeaderOffset: 1,
+      striped: true,
+      stripedColor: "red",
+      tabularNums: true,
+      withColumnBorders: true,
+      withRowBorders: true,
+    },
   },
   TableCaption: {
     tag: "caption",
@@ -28,6 +40,7 @@ export const tableFixtures = {
     props: { children: "Content", minWidth: 100 },
     wraps: "ScrollArea",
     standalone: true,
+    keptOff: { maxHeight: 10, minWidth: 10, scrollAreaProps: {}, type: "native" },
   },
   TableTbody: {
     tag: "tbody",

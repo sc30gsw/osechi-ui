@@ -1,6 +1,6 @@
 import type { SlideConfirmProps } from "@osechi/animated";
 
-export const slideConfirmSectionId = "slide-confirm";
+export const slideConfirmSectionId = "button-to-slide";
 
 export const slideConfirmTexts = {
   label: "Slide to pay",

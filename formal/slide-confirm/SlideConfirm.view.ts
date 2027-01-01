@@ -8,44 +8,34 @@ export const title =
   "What a SlideConfirm does as its handle slides, as it is pressed, and as its action ends";
 
 const statuses: Readonly<Record<string, string>> = {
-  idle: "The button waits",
+  idle: "The button waits, or says that the last try failed",
   pending: "The action runs",
   done: "The action is done",
-  failed: "The action has failed",
+  failed: "The button waits, or says that the last try failed",
 };
 
 const slides: Readonly<Record<string, string>> = {
-  resting: "the handle is at rest",
-  pressed: "a finger is on the handle",
-  slid: "the slide was lost, and the finger is still down",
+  pressed: "A finger is on the handle",
+  sliding: "The handle is on its way",
+  slid: "The slide was given up, and the handle is back",
 };
 
-const places: Readonly<Record<string, string>> = {
-  start: "the handle slid back to the start",
-  "before the end": "the handle is on its way",
-  end: "the handle is at the end",
-};
-
-const arms: Readonly<Record<string, string>> = {
-  off: "",
-  fresh: ", and it was pressed a moment ago",
-  ready: ", and a second press confirms",
-};
+const asking = "The button asks for a second press";
 
 type Vars = Readonly<
   Record<"status" | "slide" | "place" | "arm" | "promises" | "runOf" | "run", TlaValue>
 >;
 
-export function state({ status, slide, place, arm }: Vars): string[] {
+export function state({ status, slide, place, arm }: Vars): string {
   const held = stringIn(slide, where);
-  const handle =
-    held === "sliding"
-      ? wordsFor(places, stringIn(place, where), where)
+  if (held !== "resting") {
+    return stringIn(place, where) === "end"
+      ? "The handle is at the end"
       : wordsFor(slides, held, where);
-  return [
-    wordsFor(statuses, stringIn(status, where), where),
-    `${handle}${wordsFor(arms, stringIn(arm, where), where)}`,
-  ];
+  }
+  return stringIn(arm, where) === "off"
+    ? wordsFor(statuses, stringIn(status, where), where)
+    : asking;
 }
 
 const steps: Readonly<Record<string, string>> = {
@@ -62,11 +52,32 @@ const steps: Readonly<Record<string, string>> = {
   waitUntilDoneEnds: "the time of done ends",
 };
 
-export function step(action: string, { runOf, run }: Vars): string {
+const ends = { land: "the action ends well", refuse: "the action fails" } as const;
+
+function settled(verb: keyof typeof ends, before: Vars, after: Vars): string {
+  const { promises, runOf, run } = before;
+  if (!Array.isArray(promises) || !Array.isArray(runOf) || !Array.isArray(after.promises)) {
+    throw new Error(`${where}: the model holds no list of promises.`);
+  }
+  const now = after.promises;
+  const call = promises.findIndex((promise, index) => promise !== now[index]);
+  const counts = numberIn(runOf[call], where) === numberIn(run, where);
+  return counts ? ends[verb] : "the promise of an earlier run settles";
+}
+
+const asks = (vars: Vars) => state(vars) === asking;
+
+/** Leaves out what follows a slide that was given up but the release of the finger, and a slide that leaves an earlier short press waiting. */
+function isLeftOut(verb: string, before: Vars, after: Vars): boolean {
+  const held = stringIn(before.slide, where);
+  if (held === "slid" && verb !== "letGo") return true;
+  return (held === "slid" || held === "sliding") && asks(after);
+}
+
+export function step(action: string, before: Vars, after: Vars): string | null {
   const { action: verb } = parseAction(action);
-  if (verb !== "land" && verb !== "refuse") return stepWords(steps, action, where);
-  const call = Number(action.match(/\d+/)?.[0]);
-  const counts = Array.isArray(runOf) && numberIn(runOf[call - 1], where) === numberIn(run, where);
-  const which = counts ? "the action" : "an action that no longer counts";
-  return verb === "land" ? `${which} ends well` : `${which} fails`;
+  if (isLeftOut(verb, before, after)) return null;
+  return verb === "land" || verb === "refuse"
+    ? settled(verb, before, after)
+    : stepWords(steps, action, where);
 }

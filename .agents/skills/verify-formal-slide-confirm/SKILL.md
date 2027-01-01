@@ -43,5 +43,6 @@ A break of the browser replay names the steps to take on the page.
 ## What this does not check
 
 - `confirmThreshold`, a track that runs from right to left, and an app that takes the status. The `SlideConfirm` entries of `verify-component-spec` check them.
+- A key that the browser repeats while it is down. `apps/playground/tests/slide-confirm.e2e.ts` holds Enter over the end of `done`.
 - A press by a real pointer or key: the browser replay sends events by script. The drive `apps/playground/tests/slide-confirm.e2e.ts` slides and presses with both.
 - What is read out, and how the track looks, which the `SlideConfirm` entries of `verify-component-spec` and `verify-visual-spec` check.

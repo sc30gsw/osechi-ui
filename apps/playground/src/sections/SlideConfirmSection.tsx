@@ -50,7 +50,7 @@ export function SlideConfirmSection() {
         </Button>
       </Group>
       <p>
-        The bank was asked {asked()} times and refused {refused()} times.
+        Payments sent: {asked()}. Payments refused: {refused()}.
       </p>
       <ToggleButtons names={toggles} has={has} flip={flip} />
       <h3>Without words for each status</h3>
@@ -61,7 +61,7 @@ export function SlideConfirmSection() {
         resetAfter={false}
         onConfirm={() => setUnlocked((count) => count + 1)}
       />
-      <p>The door was unlocked {unlocked()} times.</p>
+      <p>Times unlocked: {unlocked()}.</p>
       <h3>A status that the app holds</h3>
       <SlideConfirm
         label={slideConfirmTexts.held}
@@ -85,7 +85,7 @@ export function SlideConfirmSection() {
           )}
         </For>
       </Group>
-      <p>The app was asked to publish {published()} times.</p>
+      <p>Requests to publish: {published()}.</p>
     </section>
   );
 }

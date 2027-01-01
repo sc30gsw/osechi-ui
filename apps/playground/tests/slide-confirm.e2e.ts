@@ -28,7 +28,7 @@ function opened(browser: Browser, hydrated: Browser) {
     main: buttons.nth(0),
     door: buttons.nth(1),
     publish: buttons.nth(2),
-    asked: textOf(section.getByText(/The bank was asked/)),
+    asked: textOf(section.getByText(/Payments sent/)),
     press: (name: string) => section.getByRole("button", { name, exact: true }).click(),
     tell,
     tellSettled: async (...told: Parameters<typeof tell>) => {
@@ -83,7 +83,7 @@ describe("SlideConfirm in a freshly hydrated page", () => {
     await caption(browser, component, "途中までスライド：つまみが指に付いてくる。", letGoEarly);
     await page.mouse.up();
     await expect.poll(() => placeOf(main)).toBe(0);
-    await section.getByText(/asked 0 times/).waitFor();
+    await section.getByText(/Payments sent: 0/).waitFor();
     expect(await shownIn(main)).toBe(label);
     await settled(page);
     await caption(browser, component, "途中で離した後：元に戻り、何も実行しない。", letGoEarly);
@@ -91,11 +91,11 @@ describe("SlideConfirm in a freshly hydrated page", () => {
     await press("Stay done");
     await tellSettled("スライドする前：まだ何も頼んでいない。", "slide", handle, asked);
     await slideTo(page, main, 1);
-    await section.getByText(/asked 0 times/).waitFor();
+    await section.getByText(/Payments sent: 0/).waitFor();
     await tell("端までスライド：離すまでは実行しない。", "slide", handle, asked);
     await page.mouse.up();
     await expect.poll(() => shownIn(main)).toBe(pending);
-    await section.getByText(/asked 1 times/).waitFor();
+    await section.getByText(/Payments sent: 1/).waitFor();
     await tellSettled("端で離した後：一度だけ実行し、実行中と示した。", "slide", handle, asked);
     await press("Bank agrees");
     await expect.poll(() => shownIn(main)).toBe(done);
@@ -114,19 +114,19 @@ describe("SlideConfirm in a freshly hydrated page", () => {
     await page.keyboard.press("Escape");
     await expect.poll(() => placeOf(main)).toBe(0);
     await page.mouse.up();
-    await section.getByText(/asked 0 times/).waitFor();
+    await section.getByText(/Payments sent: 0/).waitFor();
     expect(await shownIn(main)).toBe(label);
     await tellSettled("Escape を押した後：元に戻り、何も実行しない。", "escape", handle, asked);
 
     await tell("押す前：スライドの案内が出ている。", "second-press", main, asked);
     await main.click();
     await expect.poll(() => shownIn(main)).toBe(hint);
-    await section.getByText(/asked 0 times/).waitFor();
+    await section.getByText(/Payments sent: 0/).waitFor();
     await tellSettled("一度押した後：もう一度押すよう案内した。", "second-press", main, asked);
     await page.waitForTimeout(600);
     await main.click();
     await expect.poll(() => shownIn(main)).toBe(pending);
-    await section.getByText(/asked 1 times/).waitFor();
+    await section.getByText(/Payments sent: 1/).waitFor();
     await tellSettled(
       "もう一度押した後：スライドできない人も実行できた。",
       "second-press",
@@ -137,7 +137,7 @@ describe("SlideConfirm in a freshly hydrated page", () => {
     await tell("銀行が断る前：実行中。", "refused", main, asked);
     await press("Bank refuses");
     await expect.poll(() => shownIn(main)).toBe(failed);
-    await section.getByText(/refused 1 times/).waitFor();
+    await section.getByText(/Payments refused: 1/).waitFor();
     await tellSettled("銀行が断った後：失敗と示し、つまみが戻った。", "refused", main, asked);
 
     await tell("キーで押す前：失敗のまま待っている。", "keyboard", main, asked);
@@ -148,13 +148,26 @@ describe("SlideConfirm in a freshly hydrated page", () => {
     await page.waitForTimeout(600);
     await page.keyboard.press("Enter");
     await expect.poll(() => shownIn(main)).toBe(pending);
-    await section.getByText(/asked 2 times/).waitFor();
+    await section.getByText(/Payments sent: 2/).waitFor();
     await tellSettled("Enter をもう一度押した後：実行した。", "keyboard", main, asked);
     await press("Bank agrees");
     await expect.poll(() => shownIn(main)).toBe(done);
     await expect.poll(() => statusOf(main)).toBe("idle");
     expect(await shownIn(main)).toBe(label);
     await tellSettled("完了から 2 秒後：元の表示に戻った。", "keyboard", main, asked);
+
+    await slideToTheEnd(page, main);
+    await section.getByText(/Payments sent: 3/).waitFor();
+    await press("Bank agrees");
+    await main.focus();
+    for (let repeat = 0; repeat < 35; repeat += 1) {
+      await page.keyboard.down("Enter");
+      await page.waitForTimeout(100);
+    }
+    await page.keyboard.up("Enter");
+    expect(await statusOf(main)).toBe("idle");
+    expect(await shownIn(main)).toBe(label);
+    await section.getByText(/Payments sent: 3/).waitFor();
   });
 
   test("each setting changes the button, and gives it back when it is switched off", async ({
@@ -196,12 +209,12 @@ describe("SlideConfirm in a freshly hydrated page", () => {
 
     await slideTo(page, main, 0.6);
     await page.mouse.up();
-    await section.getByText(/asked 0 times/).waitFor();
+    await section.getByText(/Payments sent: 0/).waitFor();
     await tellSettled("Ends at the half を入れる前：6 割で離すと戻る。", "threshold", main, asked);
     await press("Ends at the half");
     await slideTo(page, main, 0.6);
     await page.mouse.up();
-    await section.getByText(/asked 1 times/).waitFor();
+    await section.getByText(/Payments sent: 1/).waitFor();
     await tellSettled("入れた後：6 割で離すと実行した。", "threshold", main, asked);
   });
 
@@ -212,19 +225,19 @@ describe("SlideConfirm in a freshly hydrated page", () => {
     await focusOn(browser, slideConfirmSectionId, component);
     const { page, section, door, publish, press, tellSettled } = opened(browser, hydrated);
     await door.scrollIntoViewIfNeeded();
-    const unlocked = textOf(section.getByText(/The door was unlocked/));
+    const unlocked = textOf(section.getByText(/Times unlocked/));
     await tellSettled("スライドする前：言葉を渡していないボタン。", "icon", door, unlocked);
     await slideToTheEnd(page, door);
     await expect.poll(() => statusOf(door)).toBe("done");
-    await section.getByText(/unlocked 1 times/).waitFor();
+    await section.getByText(/Times unlocked: 1/).waitFor();
     expect(await placeOf(door)).toBe(1);
     await tellSettled("端で離した後：つまみの印だけで完了と示した。", "icon", door, unlocked);
 
-    const published = textOf(section.getByText(/asked to publish/));
+    const published = textOf(section.getByText(/Requests to publish/));
     await publish.scrollIntoViewIfNeeded();
     await tellSettled("スライドする前：アプリが状態を持つボタン。", "held", publish, published);
     await slideToTheEnd(page, publish);
-    await section.getByText(/asked to publish 1 times/).waitFor();
+    await section.getByText(/Requests to publish: 1/).waitFor();
     expect(await statusOf(publish)).toBe("idle");
     await tellSettled(
       "端で離した後：アプリに伝えた。表示はアプリが変えるまで同じ。",

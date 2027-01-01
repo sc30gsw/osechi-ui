@@ -44,7 +44,9 @@ const confirm = () => {
   arm = "off";
   if (!takesAPress(status)) return;
   const call = calls();
+  const earlier = run;
   if (takeAction({ kind: "start" }) !== "pending") throw new Error("aConfirmedActionRuns");
+  if (run !== earlier + 1) throw new Error("eachRunHasItsOwnNumber");
   promises = promises.with(call, "pending");
   runOf = runOf.with(call, run);
 };
@@ -65,16 +67,40 @@ const take = (event: SlideEvent) => {
   if (step.asks === "press") pressShortly();
 };
 
+const restsOrHasFailed = () => status === "idle" || status === "failed";
+
+const clickAfter = (isASlide: boolean, isAtTheEnd: boolean) => {
+  const asksAlready = arm;
+  const earlier = calls();
+  const counts = restsOrHasFailed();
+  if (finger === "down") take({ kind: "up", isAtTheEnd });
+  else take({ kind: "downBesideTheHandle" });
+  finger = "up";
+  place = "start";
+  take({ kind: "click" });
+  const confirms = counts && (isASlide ? isAtTheEnd : asksAlready === "ready");
+  if (calls() !== (confirms ? earlier + 1 : earlier)) {
+    throw new Error("aSlideToTheEndOrASecondPressConfirms");
+  }
+  const arms = counts && !isASlide && asksAlready === "off";
+  if (!confirms && arm !== (arms ? "fresh" : asksAlready)) {
+    throw new Error("onlyAShortPressAsksForASecondOne");
+  }
+  if (slide !== "resting") throw new Error("aHandleThatIsLetGoRests");
+};
+
 export const pressTheHandle = () => {
   if (finger !== "up" || !takesAPress(status)) return;
   finger = "down";
   take({ kind: "down" });
+  if (slide !== "pressed") throw new Error("aPressOnTheHandleHoldsIt");
 };
 
 const moveTo = (next: Place, distance: number) => {
   if (finger !== "down" || slide === "slid" || place === next) return;
   place = next;
   take({ kind: "move", distance });
+  if (slide !== "sliding") throw new Error("aHandleThatIsMovedSlides");
 };
 
 export const slideOnTheWay = () => moveTo("before the end", pressSlop);
@@ -85,10 +111,7 @@ export const slideBackToTheStart = () => {
 
 export const letGo = () => {
   if (finger !== "down" || calls() === 2) return;
-  finger = "up";
-  take({ kind: "up", isAtTheEnd: place === "end" });
-  place = "start";
-  take({ kind: "click" });
+  clickAfter(slide !== "pressed", slide === "sliding" && place === "end");
 };
 
 export const loseTheSlide = () => {
@@ -106,8 +129,7 @@ export const theBrowserTakesTheFinger = () => {
 
 export const clickWithoutAPointer = () => {
   if (finger !== "up" || calls() === 2) return;
-  take({ kind: "downBesideTheHandle" });
-  take({ kind: "click" });
+  clickAfter(false, false);
 };
 
 export const waitPastADoublePress = () => {
@@ -124,9 +146,11 @@ const settle = (call: Call, kind: "landed" | "refused", result: ActionStatus) =>
   if (promises[call - 1] !== "pending") return;
   const counts = runOf[call - 1] === run && status === "pending";
   const before = status;
+  const latest = run;
   takeAction({ kind, run: runOf[call - 1] });
   promises = promises.with(call - 1, "settled");
   if (status !== (counts ? result : before)) throw new Error("onlyTheLatestRunChangesTheStatus");
+  if (run !== latest) throw new Error("aPromiseStartsNoRun");
 };
 
 export const land = (call: Call) => settle(call, "landed", "done");
@@ -135,7 +159,9 @@ export const refuse = (call: Call) => settle(call, "refused", "failed");
 
 export const waitUntilDoneEnds = () => {
   if (status !== "done") return;
+  const latest = run;
   if (takeAction({ kind: "expire" }) !== "idle") throw new Error("doneEndsInIdle");
+  if (run !== latest) throw new Error("theEndOfDoneStartsNoRun");
 };
 
 export const aHandleThatSlidesIsHeld = () =>

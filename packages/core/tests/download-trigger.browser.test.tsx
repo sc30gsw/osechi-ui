@@ -119,3 +119,39 @@ test("a press while the name of the file is still loading saves nothing and rais
   mounted.control().click();
   expect(click).toHaveBeenCalledTimes(1);
 });
+
+test("the file is saved with no click that the page hears but the user's own, and keeps its name to the browser unless one is given", () => {
+  const files: string[] = [];
+  const heard: string[] = [];
+  using listening = {
+    controller: new AbortController(),
+    [Symbol.dispose]() {
+      this.controller.abort();
+    },
+  };
+  const { signal } = listening.controller;
+  window.addEventListener(
+    "click",
+    (event) => {
+      if (!(event.target instanceof HTMLAnchorElement)) return;
+      event.preventDefault();
+      files.push(event.target.download);
+    },
+    { capture: true, signal },
+  );
+  document.body.addEventListener(
+    "click",
+    ({ target }) => heard.push((target as HTMLElement).localName),
+    { signal },
+  );
+  for (const fileName of [undefined, "prices.csv"]) {
+    using mounted = mount(() => (
+      <DownloadTrigger data="box,price" fileName={fileName}>
+        {control}
+      </DownloadTrigger>
+    ));
+    mounted.control().click();
+  }
+  expect(files).toEqual(["", "prices.csv"]);
+  expect(heard).toEqual(["button", "button"]);
+});

@@ -2,10 +2,8 @@ import { createEnv } from "#/src/env.ts";
 
 export function createPanelDuration(): (duration: number | undefined) => string | undefined {
   const env = createEnv();
-  return (duration) => {
+  return (duration = Number.NaN) => {
     if (env() === "test") return "0ms";
-    return duration !== undefined && Number.isFinite(duration) && duration >= 0
-      ? `${duration}ms`
-      : undefined;
+    return Number.isFinite(duration) && duration >= 0 ? `${duration}ms` : undefined;
   };
 }

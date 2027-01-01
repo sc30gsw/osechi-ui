@@ -54,6 +54,7 @@ type Fixture<Component> = {
   props: PropsOf<Component>;
   rendersWith?: readonly (keyof PropsOf<Component>)[];
   drawings?: readonly PropsOf<Component>[];
+  keptOff?: Partial<PropsOf<Component>>;
   shownWith?: { readonly [Key in keyof PropsOf<Component>]?: PropsOf<Component> };
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
@@ -88,6 +89,7 @@ type Fixture<Component> = {
     readonly [Part in OtherPartOf<PropsOf<Component>> | "root"]?: readonly string[];
   };
   keptPartStyles?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  followedBy?: OtherPartOf<PropsOf<Component>>;
 };
 
 type MotionOf<Name> = Name extends MovingPanel

@@ -28,12 +28,14 @@ async function compiled(code: string): Promise<string> {
   return chunk.code;
 }
 
-const component = (value: string) => `import { Box } from "./box.js";
+const code = (markup: string) => `import { Box } from "./box.js";
 declare function stryMutAct_9(...ids: string[]): boolean;
 declare function stryCov_9(...ids: string[]): boolean;
 declare const given: object;
-export const Part = () => <Box when={${value}} />;
+declare const keep: (element: Element) => void;
+export const Part = (props: { ref?: (element: Element) => void }) => ${markup};
 `;
+const component = (value: string) => code(`<Box when={${value}} />`);
 
 test("a prop that StrykerJS put in a condition is compiled as the fixed value that it was", async () => {
   const wrapped = component(`stryMutAct_9("1") ? {} : (stryCov_9("1", "2"), { given })`);
@@ -41,6 +43,17 @@ test("a prop that StrykerJS put in a condition is compiled as the fixed value th
   expect(await compiled(wrapped)).toContain("get when()");
   expect(await compiled(component("{ given }"))).not.toContain("get when()");
   expect(await compiled(withQuestionsThatNeverChange(wrapped))).not.toContain("get when()");
+});
+
+test("a list of refs that StrykerJS put in a condition is still read where a change of it cannot matter", async () => {
+  const wrapped = code(
+    `<p ref={stryMutAct_9("1") ? [] : (stryCov_9("1"), [(element) => { keep(element); }, props.ref])} />`,
+  );
+  const readInTheComponent = /var _ref\$ =/;
+
+  expect(await compiled(wrapped)).toMatch(readInTheComponent);
+  expect(await compiled(code("<p ref={[keep, props.ref]} />"))).not.toMatch(readInTheComponent);
+  expect(await compiled(withQuestionsThatNeverChange(wrapped))).not.toMatch(readInTheComponent);
 });
 
 test("each question still reaches StrykerJS each time the code runs, and gets its answer", () => {

@@ -4,6 +4,7 @@ import { createPinFields, type TypedText } from "#/src/create-pin-fields.ts";
 import {
   keyStep,
   pasteStep,
+  pinCells,
   type PinRules,
   type PinStep,
   type PinType,
@@ -14,6 +15,7 @@ import { typedEarlyStep } from "#/src/typed-early-step.ts";
 type PinCellsProps = {
   readonly type: PinType;
   readonly manageFocus: boolean;
+  readonly disabled?: boolean;
   readonly readOnly?: boolean;
   readonly inputMode?: string;
   readonly ref?: unknown;
@@ -70,5 +72,14 @@ export function createPinCells(props: PinCellsProps, board: Accessor<PinBoard>) 
       onPasted: (text: string) => take(pasteStep(newest(), text, rules())),
     };
   };
-  return { adopt: fields.adopt, eventsOf };
+  const isOff = () => props.disabled === true || props.readOnly === true;
+  const enter = (text: string) => {
+    if (isOff() || board().inputs()[0]?.matches(":disabled")) return false;
+    if (text.length > cells().length) return false;
+    fields.catchUp();
+    const next = text === "" ? pinCells(cells().length) : pasteStep(newest(), text, rules()).cells;
+    if (next !== undefined) take({ cells: next });
+    return next !== undefined;
+  };
+  return { adopt: fields.adopt, eventsOf, isOff, enter };
 }

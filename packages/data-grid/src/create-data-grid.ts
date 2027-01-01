@@ -1,5 +1,6 @@
 import type { RowData } from "#/src/internal-table-core.ts";
 import { createEffect, createMemo, merge, untrack } from "solid-js";
+import { createColumnSizing } from "#/src/internal-column-sizing.ts";
 import { createPlainRecords } from "#/src/internal-records.ts";
 import { createPages, followPages, rowCountsOf } from "#/src/internal-pagination.ts";
 import { createHeldRowSelection } from "#/src/internal-row-selection.ts";
@@ -67,11 +68,18 @@ export function createDataGrid<Data extends RowData>(
     ...utilities(),
     ...withSortingDecided(written(), defaultColumn()?.enableSorting ?? false),
   ]);
+  const columnSizing = createColumnSizing(options);
   const sorting = createSortingOptions(options);
   const pages = createPages(options);
   const rowSelection = createHeldRowSelection(options);
   const state = createMemo(() =>
-    merge(options.tableOptions?.state ?? {}, sorting.state, pages.options.state, rowSelection()),
+    merge(
+      options.tableOptions?.state ?? {},
+      columnSizing.options.state,
+      sorting.state,
+      pages.options.state,
+      rowSelection(),
+    ),
   );
   const getRowId = createMemo(() => options.getRowId);
   const getSubRows = createMemo(() => options.tableOptions?.getSubRows);
@@ -93,7 +101,7 @@ export function createDataGrid<Data extends RowData>(
     },
   };
   const table = createLiveTable<Data>(
-    merge(sorting, pages.options, given),
+    merge(columnSizing.options, sorting, pages.options, given),
     options,
     () => options.tableOptions,
     pages.initial,
@@ -110,6 +118,12 @@ export function createDataGrid<Data extends RowData>(
     table,
     get size() {
       return size();
+    },
+    get withColumnResizing() {
+      return columnSizing.isResizable();
+    },
+    get columnSizing() {
+      return table.atoms.columnSizing.get();
     },
     get withPagination() {
       return pages.isPaged();

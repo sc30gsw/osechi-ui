@@ -11,6 +11,9 @@ export const fieldNames = {
   bare: "A field that describes itself",
   bareLabel: "Its wrapper does not name it",
   clear: "Clear the price",
+  sizes: "Sizes",
+  notes: "Notes",
+  noteCount: "Up to 200 characters",
 } as const;
 
 export const fieldSettings = [
@@ -30,6 +33,11 @@ export const fieldSettings = [
   "Show the success",
   "Enlarge the message",
   "Keep the message off the field",
+] as const;
+
+export const contentSettings = [
+  "Keep the sizes in one block",
+  "Let the note take the press",
 ] as const;
 
 export const clearButtonSettings = [

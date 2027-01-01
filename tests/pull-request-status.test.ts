@@ -484,7 +484,6 @@ describe("the pull request status check", () => {
   test.each([
     { case: "holds an older commit", source: { head: older }, says: "which is older than" },
     { case: "has no copy", source: { head: "" }, says: "has no open pull request" },
-    { case: "cannot be read", source: { head: undefined }, says: "could not be read" },
   ])(
     "exits 0 and sends the merge to GitHub when TanStack Source $case",
     { tags: ["rule:pull-request-status-names-blockers"] },
@@ -495,6 +494,17 @@ describe("the pull request status check", () => {
       expect(run.status).toBe(0);
       expect(run.stdout).toContain(says);
       expect(run.stdout).toContain("CAN MERGE on b6838e9, but only on GitHub.");
+    },
+  );
+
+  test(
+    "exits 2 when TanStack Source cannot be read, so that no commit it holds is left out unseen",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    async () => {
+      const run = await checked(passedAnswers(), ["233"], { head: undefined });
+
+      expect(run.status).toBe(2);
+      expect(run.stderr).toContain("src pr list ended with 1");
     },
   );
 

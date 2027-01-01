@@ -12,28 +12,19 @@ import {
 
 const usage = "usage: check-pull-request-status.ts <pull request number>";
 
-function sourceHeadOf({ headRef }: PullRequest): { headSha: string | undefined } | undefined {
+function holdsOnGithub(pull: PullRequest, commit: string): boolean {
   try {
-    return { headSha: headOnSource(process.cwd(), headRef) };
-  } catch (error) {
-    console.error(String(error));
-    return undefined;
-  }
-}
-
-function holdsOnGithub(pull: PullRequest, older: string): boolean {
-  try {
-    const compared = ghApiJson(`repos/{owner}/{repo}/compare/${older}...${pull.headSha}`);
+    const compared = ghApiJson(`repos/{owner}/{repo}/compare/${commit}...${pull.headSha}`);
     return field(compared, "status") === "ahead";
-  } catch {
+  } catch (error) {
+    if (!String(error).includes("HTTP 404")) throw error;
     return false;
   }
 }
 
 function sourceCopyOf(pull: PullRequest): SourceCopy {
-  const source = sourceHeadOf(pull);
-  if (source === undefined) return { kind: "unread" };
-  const { headSha } = source;
+  if (pull.state !== "open") return { kind: "absent" };
+  const headSha = headOnSource(process.cwd(), pull.headRef);
   if (headSha === undefined) return { kind: "absent" };
   if (headSha === pull.headSha) return { kind: "same" };
   return { kind: holdsOnGithub(pull, headSha) ? "behind" : "apart", headSha };

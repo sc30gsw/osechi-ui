@@ -29,7 +29,7 @@ export type CheckRun = {
 type Verdict = "can merge" | "pending" | "blocked";
 
 export type SourceCopy =
-  | { kind: "same" | "absent" | "unread" }
+  | { kind: "same" | "absent" }
   | { kind: "behind" | "apart"; headSha: string };
 
 type Status = { verdict: Verdict; onGithubOnly: boolean; head: string; lines: string[] };
@@ -159,8 +159,6 @@ function sourceReading(head: string, copy: SourceCopy): Reading {
       return { blockers: [], pending: [], notes: [] };
     case "absent":
       return noted("TanStack Source has no open pull request of this branch.");
-    case "unread":
-      return noted("TanStack Source could not be read, so the commit it holds is not known.");
     case "behind":
       return noted(
         `TanStack Source still holds ${sha7(copy.headSha)}, which is older than ${head}, so it refuses the merge.`,
@@ -220,7 +218,7 @@ export function statusOf(input: {
 export function describeStatus({ verdict, onGithubOnly, head, lines }: Status): string {
   const closing = {
     "can merge": `CAN MERGE on ${head}${onGithubOnly ? ", but only on GitHub" : ""}.`,
-    pending: `PENDING on ${head}: this is not a verdict, run it again once the checks report.`,
+    pending: `PENDING on ${head}: this is not a verdict, run it again once what is pending above has ended.`,
     blocked: `BLOCKED on ${head}.`,
   }[verdict];
   return [...lines, closing].join("\n");

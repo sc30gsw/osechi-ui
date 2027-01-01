@@ -205,3 +205,19 @@ test("a named chip of type checkbox that the app holds off is off again after a 
   await inTheNextTask();
   expect([tea.checked, shownIn(host)]).toEqual([false, []]);
 });
+
+test("a group that turns to several while it holds null has nothing chosen, and a press chooses that chip alone", async () => {
+  const asked = vi.fn();
+  const [several, setSeveral] = createSignal(false);
+  const host = mounted(() => (
+    <Chip.Group aria-label="Sides" multiple={several()} value={null} onChange={asked}>
+      <Chip value="rice">Rice</Chip>
+      <Chip value="soup">Soup</Chip>
+    </Chip.Group>
+  ));
+  setSeveral(true);
+  flush();
+  expect(shownIn(host)).toEqual([]);
+  await userEvent.click(inputsIn(host)[0]);
+  expect(asked.mock.calls).toEqual([[["rice"]]]);
+});

@@ -1,6 +1,6 @@
 import { fixture, looks, unbuilt } from "#/spec/fixtures.ts";
 import type { LookSpec, PropsOf } from "#/spec/format.ts";
-import { mix, schemes, visualReference } from "#/spec/look/reference.ts";
+import { fieldOnASurface, mix, schemes, visualReference } from "#/spec/look/reference.ts";
 
 const fieldset = (props: PropsOf<"Fieldset"> = {}) =>
   fixture("Fieldset", { legend: "Address", ...props }, "Fields");
@@ -13,23 +13,35 @@ const aroundAField = (props: PropsOf<"Fieldset">) =>
 const legend = { at: { part: "legend" } } as const;
 
 const groundsOfAField = (scheme: (typeof schemes)[number]): LookSpec => {
-  const { neutral: grey, surface: none } = visualReference[scheme];
+  const { surface: none } = visualReference[scheme];
+  const { background: raised, line, lineOnGrey, onGrey } = fieldOnASurface(scheme);
+  const edge = (around: Parameters<typeof looks>[0], value: string) =>
+    looks(around, "box-shadow", value, undefined, { ...input, scheme });
   const ground = (around: Parameters<typeof looks>[0], value: string) =>
     looks(around, "background-color", value, undefined, { ...input, scheme });
   return [
-    ground(aroundAField({}), grey),
+    ground(aroundAField({}), raised),
+    edge(aroundAField({}), line),
     ground(aroundAField({ variant: "filled" }), none),
     ground(aroundAField({ variant: "unstyled" }), none),
-    ground(fixture("Fieldset", {}, [aroundAField({ variant: "filled" })]), none),
-    ground(fixture("Fieldset", {}, [aroundAField({ variant: "unstyled" })]), grey),
-    looks(
-      fixture("Fieldset", {}, [
-        unbuilt("Box", { "data-osechi-color-scheme": scheme }, [fixture("Input")]),
-      ]),
-      "background-color",
-      grey,
-      undefined,
-      { ...input, scheme: scheme === "light" ? "dark" : "light" },
+    ground(fixture("Fieldset", {}, [aroundAField({ variant: "filled" })]), onGrey),
+    edge(fixture("Fieldset", {}, [aroundAField({ variant: "filled" })]), lineOnGrey),
+    ground(fixture("Fieldset", {}, [aroundAField({ variant: "unstyled" })]), raised),
+    ...(
+      [
+        ["background-color", raised],
+        ["box-shadow", line],
+      ] as const
+    ).map(([property, value]) =>
+      looks(
+        fixture("Fieldset", {}, [
+          unbuilt("Box", { "data-osechi-color-scheme": scheme }, [fixture("Input")]),
+        ]),
+        property,
+        value,
+        undefined,
+        { ...input, scheme: scheme === "light" ? "dark" : "light" },
+      ),
     ),
   ];
 };
@@ -45,7 +57,6 @@ export const fieldsetLook: LookSpec = [
   looks(fieldset({ variant: "unstyled" }), "background-color", "transparent"),
   looks(fieldset(), "font-size", "1rem", undefined, legend),
   looks(fieldset(), "font-weight", "500", undefined, legend),
-  looks(aroundAField({}), "box-shadow", "none", undefined, input),
   ...schemes.flatMap((scheme) => [
     ...groundsOfAField(scheme),
     looks(fieldset(), "background-color", visualReference[scheme].surface, undefined, { scheme }),

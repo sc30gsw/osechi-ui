@@ -37,3 +37,10 @@ test("unstyled takes the library's classes off the Loader of a Button, and unsty
   expect(loading(false)).toEqual(plain);
   expect(loading(true)).not.toEqual(plain);
 });
+
+test("Button writes data-disabled with the number or the text it is given", () => {
+  for (const given of [0, 2, "soon"]) {
+    const root = rootElementOf(renderToString(() => <Button data-disabled={given}>Save</Button>));
+    expect(valuesOf(root, "data-disabled")).toEqual([String(given)]);
+  }
+});

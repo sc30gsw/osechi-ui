@@ -336,3 +336,19 @@ test("createColorScheme and createComputedColorScheme outside an OsechiProvider 
     ).toThrow(name);
   }
 });
+
+test("ColorSchemeScript writes the attributes it is given on the script, and none of its own options", () => {
+  const html = renderToString(() =>
+    createComponent(library.ColorSchemeScript, {
+      defaultColorScheme: "auto",
+      forceColorScheme: "dark",
+      localStorageKey: "scheme",
+      id: "first",
+    }),
+  );
+  const [script] = elementsOf(html);
+  expect(script.attributes.map(([name]) => name).filter((name) => name !== "_hk")).toEqual([
+    "id",
+    "data-osechi-script",
+  ]);
+});

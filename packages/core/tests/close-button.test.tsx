@@ -1,6 +1,6 @@
 import { renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
-import { CloseButton, OsechiProvider } from "#/dist/index.js";
+import { CloseButton, CloseIcon, OsechiProvider } from "#/dist/index.js";
 import { elementsOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
 
 test("CloseButton keeps default type=button when given explicit type={undefined}", () => {
@@ -38,4 +38,10 @@ test("a theme's activeClassName is on a CloseButton, and on no disabled one", ()
     valuesOf(element, "class").some((given) => String(given).split(" ").includes("own-active")),
   );
   expect(pressable.flatMap((element) => valuesOf(element, "aria-label"))).toEqual(["Close"]);
+});
+
+test("CloseIcon takes its size as its width and height, and writes no attribute of that name", () => {
+  const icon = rootElementOf(renderToString(() => <CloseIcon size="20px" />));
+  expect(valuesOf(icon, "size")).toEqual([]);
+  expect(valuesOf(icon, "style")).toEqual([expect.stringMatching(/width:\s*20px.*height:\s*20px/)]);
 });

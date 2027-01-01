@@ -502,6 +502,40 @@ test("text that is being composed stays as the app's update lands", async () => 
   expect([page.shown(), page.focused()], "composed").toEqual(["1e__", 2]);
 });
 
+test("a handler the app gives a cell hears the end of a composition before the code changes", async () => {
+  const heard: string[] = [];
+  const { cells } = mounted(() => (
+    <PinInput
+      getInputProps={() => ({
+        onCompositionEnd: (event) => heard.push(`composed ${event.currentTarget.value}`),
+      })}
+      onChange={(code) => heard.push(code)}
+    />
+  ));
+  composeIn(cells()[0], { texts: [], end: "a" });
+  await settled();
+  expect(heard).toEqual(["composed a", "a"]);
+});
+
+test("a cell that takes the focus from a script selects its character", () => {
+  const { cells } = mounted(() => <PinInput defaultValue="12" />);
+  const second = cells()[1];
+  second.focus();
+  expect([second.selectionStart, second.selectionEnd]).toEqual([0, 1]);
+});
+
+test("a paste that brings no data leaves the code and raises no error", async () => {
+  const errors: unknown[] = [];
+  const failed = (event: ErrorEvent) => void errors.push(event.error);
+  window.addEventListener("error", failed);
+  cleanups.push(() => window.removeEventListener("error", failed));
+  const { cells, shown } = mounted(() => <PinInput defaultValue="12" type={/^.+$/} />);
+  cells()[2].dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true }));
+  await settled();
+  expect(errors).toEqual([]);
+  expect(shown()).toBe("12__");
+});
+
 test("a composed character the app refuses is asked for once", async () => {
   const heard: string[] = [];
   const { cells, shown } = mounted(() => (

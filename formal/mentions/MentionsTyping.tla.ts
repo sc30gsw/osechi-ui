@@ -158,7 +158,7 @@ const places = [0, 1, 2, 3, 4, 5, 6];
 export const aPlaceInAMentionStandsForTheWholeMention = () => {
   const shown = read(text);
   return places
-    .filter((place) => place <= shown.plain.length)
+    .filter((place) => place <= plainOf(text).length)
     .every((place) => {
       const range = rangeInValue(shown, { start: place, end: place });
       const edgeOf = (side: "start" | "end") =>

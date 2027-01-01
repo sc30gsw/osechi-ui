@@ -31,7 +31,7 @@ export function stepOverDisabled<Value>(options: {
   items: string;
   loop: () => boolean;
   activate?: (value: Value, event: KeyboardEvent, focusStays: boolean, item: HTMLElement) => void;
-  claims?: (items: readonly HTMLElement[]) => "exceptPlainMoves" | "everyMove";
+  claims: (items: readonly HTMLElement[]) => "exceptPlainMoves" | "everyMove";
   disabled?: string;
   itemsOf?: (currentTarget: HTMLElement) => HTMLElement[];
   layoutOf?: (container: HTMLElement) => ListLayout;
@@ -57,7 +57,7 @@ export function stepOverDisabled<Value>(options: {
       from,
       event.key,
       { ...(options.layoutOf ?? layoutByOrientation)(container), loop: options.loop() },
-      options.claims?.(items) ?? "exceptPlainMoves",
+      options.claims(items),
     );
     if (!step.handled) return;
     event.preventDefault();

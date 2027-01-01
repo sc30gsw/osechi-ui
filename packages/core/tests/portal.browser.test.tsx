@@ -1,6 +1,6 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { afterEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
@@ -65,6 +65,28 @@ test("a node of the portal's own goes with the portal", async () => {
   setShown(false);
   flush();
   await expect.poll(() => document.querySelectorAll(own).length).toBe(0);
+});
+
+test("an element given as target stays on the page when the portal goes", () => {
+  const target = document.body.appendChild(document.createElement("section"));
+  onTestFinished(() => target.remove());
+  {
+    using _page = mounted(() => <Portal target={target}>gone soon</Portal>);
+    expect(target.textContent).toBe("gone soon");
+  }
+  expect([target.isConnected, target.textContent]).toEqual([true, ""]);
+});
+
+test("a portal keeps its node while elements come and go beside the body", async () => {
+  using _page = mounted(() => <Portal reuseTargetNode={false}>here</Portal>);
+  await expect.poll(() => document.querySelectorAll(own).length).toBe(1);
+  const node = found(own);
+  const beside = document.documentElement.appendChild(document.createElement("div"));
+  await new Promise((resolve) => setTimeout(resolve));
+  beside.remove();
+  await new Promise((resolve) => setTimeout(resolve));
+  flush();
+  expect([...document.querySelectorAll(own)]).toEqual([node]);
 });
 
 test("a portal writes its class, style and id on the node it creates", async () => {

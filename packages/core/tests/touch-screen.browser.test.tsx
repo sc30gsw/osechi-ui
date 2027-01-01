@@ -10,7 +10,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Day, NavLink, Rating, SegmentedControl } = library;
+const { AlphaSlider, Day, HueSlider, NavLink, Rating, SegmentedControl } = library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -71,14 +71,25 @@ test.for(["xs", "sm", "md", "lg", "xl"] as const)(
         Nested links
       </NavLink>
     ));
-    const { height } = await commands.pressAreaOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
-      "button",
-    );
+    const { height } = await commands.pressAreaOnATouchScreen(pageOf(host.innerHTML), "button");
 
     expect(height).toBeGreaterThanOrEqual(44);
   },
 );
+
+test("on a touch screen, two thin colour sliders on one another each take a press over at least 44 pixels of height", async () => {
+  const host = mounted(() => (
+    <>
+      <HueSlider aria-label="Hue" value={120} look="thin" size="xs" />
+      <AlphaSlider aria-label="Opacity" value={0.5} color="red" look="thin" size="xs" />
+    </>
+  ));
+  for (const slider of ["[data-hue]", "[data-alpha]"]) {
+    const { height } = await commands.pressAreaOnATouchScreen(pageOf(host.innerHTML), slider);
+
+    expect(height, slider).toBeGreaterThanOrEqual(44);
+  }
+});
 
 test("on a touch screen, each star takes a press over 44 pixels of height and 36 of width, ten of them share a narrower page, and stars that only show keep their size", async () => {
   const shown = (props: Parameters<typeof Rating>[0]) =>
@@ -205,7 +216,7 @@ test.for(["xs", "sm", "md", "lg", "xl"] as const)(
   async (size) => {
     const host = mounted(() => <TableOfContents size={size} scrollSpyOptions={thisPage} />);
     const { atRest } = await commands.looksOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+      pageOf(host.innerHTML),
       "button",
       "button",
     );
@@ -221,7 +232,7 @@ test("on a touch screen, a control whose text takes three lines keeps its height
       <TableOfContents w={120} mah={mah} style={{ overflow: "auto" }} scrollSpyOptions={lines} />
     ));
     const { atRest } = await commands.looksOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+      pageOf(host.innerHTML),
       "button",
       "button",
     );

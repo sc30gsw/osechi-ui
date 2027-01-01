@@ -21,12 +21,10 @@ const styles = stylex.create({
 
 function showAgain(element: HTMLElement | undefined): void {
   if (element?.matches(":popover-open") !== true) return;
-  const focused = document.activeElement;
+  const focused = document.activeElement as (Element & HTMLOrSVGElement) | null;
   element.hidePopover();
   element.showPopover();
-  if (focused instanceof HTMLElement && focused !== document.activeElement) {
-    focused.focus({ preventScroll: true });
-  }
+  if (focused !== document.activeElement) focused?.focus({ preventScroll: true });
 }
 
 function showInTheTopLayer(overlay: HTMLElement, dropdown: () => HTMLElement | undefined): void {
@@ -47,7 +45,7 @@ function Shade(props: ShadeProps): JSX.Element {
   const popover = usePopover("The overlay of Popover");
   const carried = popover.carried({ root: "overlay" });
   const { root } = createParts("PopoverOverlay", styles, props, {
-    keep: ["children", "fade", "raised"],
+    keep: ["fade", "raised"],
     keptStyle: () => props.fade,
     carried,
     wraps: [],
@@ -57,11 +55,7 @@ function Shade(props: ShadeProps): JSX.Element {
       showInTheTopLayer(overlay, () => untrack(popover.floating.dropdown));
   };
   const ref = untrack(() => [root.ref, raise]);
-  return (
-    <Overlay fixed {...root} ref={ref} unstyled={isUnstyled(props, carried)}>
-      {props.children}
-    </Overlay>
-  );
+  return <Overlay fixed {...root} ref={ref} unstyled={isUnstyled(props, carried)} />;
 }
 
 export function PopoverOverlay(): JSX.Element {

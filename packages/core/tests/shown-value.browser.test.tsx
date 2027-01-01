@@ -33,6 +33,7 @@ const {
   Accordion,
   Autocomplete,
   Checkbox,
+  createStepper,
   Editable,
   Cascader,
   FileInput,
@@ -66,6 +67,7 @@ const {
   Select,
   MultiSelect,
   Slider,
+  Stepper,
   Switch,
   Tabs,
   Textarea,
@@ -282,6 +284,22 @@ const chosenOf = (selector: string): Pick<Case, "act" | "state"> => ({
   state: (target) =>
     [...target.querySelectorAll('[role="radio"], input')].map((each) => each.matches(selector)),
 });
+
+const stepShown: Pick<Case, "act" | "state" | "last"> = {
+  act: (target, round) => press(target.querySelectorAll("button")[round % 2]),
+  state: (target) => ({
+    said: target.querySelector('[aria-current="step"]')?.textContent,
+    content: target.lastElementChild?.textContent,
+  }),
+  last: { said: "1A", content: "Content A" },
+};
+
+const twoSteps = () => (
+  <>
+    <Stepper.Step label="A">Content A</Stepper.Step>
+    <Stepper.Step label="B">Content B</Stepper.Step>
+  </>
+);
 
 const item = () => (
   <Accordion.Item value="a">
@@ -720,6 +738,29 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
         await userEvent.keyboard("{ArrowRight}");
       },
       state: attribute("aria-valuenow"),
+    },
+  },
+  Stepper: {
+    "pressed on its steps": {
+      view: holding(0, ({ given, changed }) => (
+        <Stepper data-testid="target" active={given()} onActiveChange={changed}>
+          {twoSteps()}
+        </Stepper>
+      )),
+      ...stepShown,
+    },
+  },
+  createStepper: {
+    "pressed on the steps of its Stepper": {
+      view: holding(0, ({ given, changed }) => {
+        const controller = createStepper({ active: given, onActiveChange: changed });
+        return (
+          <Stepper data-testid="target" controller={controller}>
+            {twoSteps()}
+          </Stepper>
+        );
+      }),
+      ...stepShown,
     },
   },
   Rating: {

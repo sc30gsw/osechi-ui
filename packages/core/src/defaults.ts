@@ -37,6 +37,8 @@ export type ElementKey =
   | "bottomSection"
   | "bullet"
   | "children"
+  | "completedIcon"
+  | "progressIcon"
   | "chevron"
   | "cite"
   | "description"
@@ -74,6 +76,8 @@ const unfilled = {
   bottomSection: true,
   bullet: true,
   children: true,
+  completedIcon: true,
+  progressIcon: true,
   cite: "text",
   description: true,
   error: true,

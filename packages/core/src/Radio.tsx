@@ -53,7 +53,7 @@ import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
-import { targetSize } from "#/src/target-size.stylex.ts";
+import { finger, targetSize } from "#/src/target-size.stylex.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
@@ -64,6 +64,7 @@ const variant = {
   outline: '[data-variant="outline"]',
 } as const;
 const labelAtTheLeft = '[data-label-position="left"]';
+const hasALabel = ":has(> * > label)";
 const holdsADisabledInput = ":has(> * > :disabled)";
 
 const own = stylex.create({
@@ -114,8 +115,23 @@ const own = stylex.create({
       default: 1,
       [holdsADisabledInput]: statuses.disabledOpacity,
     },
+    "--radio-label-room": {
+      default: "0px",
+      [finger.media]: `max(0px, calc((${targetSize.finger} - var(--radio-line-height)) / 2))`,
+    },
+    "--radio-label-reach": {
+      default: "var(--radio-label-room)",
+      [holdsADisabledInput]: "0px",
+    },
+    "--radio-target-height": {
+      default: targetSize.minimum,
+      [hasALabel]: { default: null, [finger.media]: targetSize.finger },
+    },
     display: "flex",
-    paddingBlock: `max(0px, calc((${targetSize.minimum} - var(--radio-line-height)) / 2))`,
+    paddingBlock: {
+      default: `max(0px, calc((${targetSize.minimum} - var(--radio-line-height)) / 2))`,
+      [hasALabel]: { default: null, [finger.media]: "var(--radio-label-room)" },
+    },
   },
   inner: {
     "--radio-icon-opacity": {
@@ -191,7 +207,8 @@ const own = stylex.create({
     width: "var(--radio-size)",
     "::after": {
       content: '""',
-      inset: `calc((${targetSize.minimum} - var(--radio-size)) / -2 - ${inlineControlLengths.border})`,
+      insetBlock: `calc((var(--radio-target-height) - var(--radio-size)) / -2 - ${inlineControlLengths.border})`,
+      insetInline: `calc((${targetSize.minimum} - var(--radio-size)) / -2 - ${inlineControlLengths.border})`,
       position: "absolute",
     },
   },
@@ -215,9 +232,11 @@ const own = stylex.create({
   },
   label: {
     cursor: "var(--radio-cursor)",
+    marginBlock: "calc(var(--radio-label-reach) * -1)",
     marginInlineEnd: "calc(var(--radio-gap-end) * -1)",
     marginInlineStart: "calc(var(--radio-gap-start) * -1)",
     opacity: "var(--radio-opacity)",
+    paddingBlock: "var(--radio-label-reach)",
     paddingInlineEnd: "var(--radio-gap-end)",
     paddingInlineStart: "var(--radio-gap-start)",
   },

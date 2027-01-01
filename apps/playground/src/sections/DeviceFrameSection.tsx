@@ -16,10 +16,10 @@ export function DeviceFrameSection() {
   const { has, flip } = createToggles<(typeof names)[number]>([]);
   return (
     <Box component="section" id={deviceFrameSectionId} aria-label="Device frame">
-      <DeviceFrame ref={refOf("DeviceFrame")} w={320} mb="md" {...propsOf(deviceFrameSetups, has)}>
+      <ToggleButtons names={names} has={has} flip={flip} />
+      <DeviceFrame ref={refOf("DeviceFrame")} w={200} mt="md" {...propsOf(deviceFrameSetups, has)}>
         <img src={aspectRatioImage} alt={deviceFrameImageName} />
       </DeviceFrame>
-      <ToggleButtons names={names} has={has} flip={flip} />
     </Box>
   );
 }

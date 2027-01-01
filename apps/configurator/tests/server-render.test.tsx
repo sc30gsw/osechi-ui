@@ -25,6 +25,19 @@ test("a JSON control does not report its pending edit during a server render", (
   expect(html.replaceAll(markup, "")).toContain("breakpoints");
 });
 
+test.each([
+  ["radios", ["", "near"]],
+  ["a select", ["", "a value too long to fit", "beside the other radios"]],
+])("an empty value has a name of its own among %s", (_, options) => {
+  const input = inputOf("Divider");
+  const props = input.props.map((spec) =>
+    spec.name === "orientation" ? { ...spec, options } : spec,
+  );
+  const html = renderToString(() => <StandaloneConfigurator input={{ ...input, props }} />);
+
+  expect(html).not.toMatch(/<(label|option)[^>]*><\//);
+});
+
 test("the library exports components to configure", () => {
   expect(configuredComponents.length).toBeGreaterThan(0);
 });

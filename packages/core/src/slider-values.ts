@@ -39,7 +39,7 @@ export function pairWithin(
 }
 
 export function decimalsOf(value: number): number {
-  const [coefficient = "", exponent = "0"] = String(value).split("e");
+  const [coefficient, exponent = 0] = String(value).split("e");
   const written = coefficient.split(".")[1]?.length ?? 0;
   return Math.min(100, Math.max(0, written - Number(exponent)));
 }
@@ -68,10 +68,11 @@ export function rulerOf(options: RulerOptions): SliderRuler {
 
 export const canMove = ({ stops }: SliderRuler) => stops === undefined || stops.length > 0;
 
-const rounded = (value: number, { decimals, reached }: SliderRuler) =>
-  isWithin(value, reached)
-    ? clampTo(Number(value.toFixed(decimals)), reached)
-    : clampTo(value, reached);
+function rounded(value: number, { decimals, reached }: SliderRuler): number {
+  const held = clampTo(value, reached);
+  const isAtAnEnd = held === reached.from || held === reached.to;
+  return isAtAnEnd ? held : clampTo(Number(held.toFixed(decimals)), reached);
+}
 
 export function percentOf(value: number, { shown }: SliderRuler): number {
   if (shown.to === shown.from) return 0;

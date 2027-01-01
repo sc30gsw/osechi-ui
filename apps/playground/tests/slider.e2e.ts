@@ -62,6 +62,46 @@ describe("the slider on a freshly hydrated page", () => {
     await caption(browser, component, "After the release: the app is told once.");
   });
 
+  test("a drag to either end stops at exactly the least and the most, also when precision has no place for their decimals", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sliderSectionId, component);
+    const { middleOf, mouse, slider, valueOf } = partsOf(playwrightPage(hydrated));
+    const pot = slider(sliderNames.pot);
+    const now = valueOf(sliderNames.pot);
+    const still = { image: "slider-exact-ends", parts: [pot, pot.locator(".osechi-Slider-label")] };
+
+    await pot.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    await caption(
+      browser,
+      component,
+      "端までドラッグする前：つまみは 0.5 L と 3.4 L の間の 2 L にある。",
+      still,
+    );
+    const { x, y } = await middleOf(sliderNames.pot);
+    await mouse.move(x, y);
+    await mouse.down();
+    await mouse.move(x - 600, y, { steps: 6 });
+    await expect.poll(now).toBe("0.5");
+    await caption(
+      browser,
+      component,
+      "左の端までドラッグした後：つまみは端に着き、最小値の 0.5 L を示す。",
+      still,
+    );
+    await mouse.move(x + 600, y, { steps: 6 });
+    await expect.poll(now).toBe("3.4");
+    await caption(
+      browser,
+      component,
+      "右の端までドラッグした後：つまみは端に着き、最大値の 3.4 L を示す。",
+      still,
+    );
+    await mouse.up();
+    expect(await pot.textContent()).toBe("3.4 L");
+  });
+
   test("the keys move the thumb by a step, ten steps and to either end", async ({
     browser,
     hydrated,

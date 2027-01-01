@@ -340,3 +340,40 @@ test("the label and the messages of an Input.Wrapper name and describe the thumb
       .join(" ");
   expect([textOf("aria-labelledby"), textOf("aria-describedby")]).toEqual(["Volume", "In percent"]);
 });
+
+test("a click on the thumb reaches the thumb's own handler and nothing around the slider", async () => {
+  const heard: string[] = [];
+  const { thumb, host } = mounted(() => (
+    <div onClick={() => heard.push("around")}>
+      <Slider thumbProps={{ onClick: () => heard.push("thumb") }} />
+      <button type="button">Beside</button>
+    </div>
+  ));
+  await userEvent.click(thumb);
+  expect(heard).toEqual(["thumb"]);
+  await userEvent.click(host.querySelectorAll("button")[0]);
+  expect(heard).toEqual(["thumb", "around"]);
+});
+
+test("a slider with no thumbProps and no marks takes a click on its thumb and draws no mark", async () => {
+  const errors: unknown[] = [];
+  const failed = (event: ErrorEvent) => errors.push(event.error);
+  window.addEventListener("error", failed);
+  cleanups.push(() => window.removeEventListener("error", failed));
+  const { thumb, host } = mounted(() => <Slider />);
+  await userEvent.click(thumb);
+  expect(errors).toEqual([]);
+  expect(host.querySelectorAll(".osechi-Slider-markWrapper").length).toBe(0);
+});
+
+test("the thumb's own ref gets the thumb, and a key on the slider around it moves the value and the focus to the thumb", async () => {
+  const given: Element[] = [];
+  const { thumb, now, one } = mounted(() => (
+    <Slider defaultValue={20} thumbProps={{ ref: (element) => void given.push(element) }} />
+  ));
+  expect(given).toEqual([thumb]);
+  one(".osechi-Slider-root").focus();
+  await userEvent.keyboard("{ArrowRight}");
+  flush();
+  expect([now(), document.activeElement]).toEqual(["21", thumb]);
+});

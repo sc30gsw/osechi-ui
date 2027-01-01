@@ -143,6 +143,44 @@ test(
   },
 );
 
+test.for([
+  { name: "the component", again: 0 },
+  { name: "another one that keeps transitions", again: 1 },
+])(
+  "a change by $name a frame later keeps transitions off for a whole window after it, and a change after that opens a new one",
+  { tags: ["rule:colour-scheme-keep-transitions"] },
+  async ({ again }) => {
+    const controls: Controls[] = [];
+    function Probe(props: { keeps: boolean }) {
+      controls.push(createColorScheme({ keepTransitions: props.keeps }));
+      return null;
+    }
+    mounted(() => (
+      <OsechiProvider colorSchemeManager={inMemory()}>
+        <Probe keeps={false} />
+        <Probe keeps />
+      </OsechiProvider>
+    ));
+    const change = (by: number, scheme: "light" | "dark") => {
+      controls[by]?.setColorScheme(scheme);
+      flush();
+    };
+    const nextFrame = () => new Promise(requestAnimationFrame);
+    const isStopped = () => {
+      flush();
+      return document.querySelector(stopRule) !== null;
+    };
+    change(0, "dark");
+    await nextFrame();
+    change(again, "light");
+    await nextFrame();
+    expect(isStopped(), "a frame after the second change").toBe(true);
+    await expect.poll(isStopped).toBe(false);
+    change(0, "dark");
+    expect(isStopped(), "a later change").toBe(true);
+  },
+);
+
 test(
   "keepTransitions given as a function is read once for one change, not again when the scheme is written",
   { tags: ["rule:colour-scheme-keep-transitions"] },

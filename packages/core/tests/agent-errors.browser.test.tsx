@@ -4,21 +4,15 @@ import { createMemo, createSignal, flush, Loading, Show } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { serverPage } from "#/tests/server-page.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
 const { AgentFields } = await import("#/dist/agent.jsx");
 const { createAgent } = await import("#/dist/headless.js");
-const {
-  Checkbox,
-  Collapse,
-  Input,
-  Modal,
-  NativeSelect,
-  PinInput,
-  Radio,
-  Switch,
-  Textarea,
-  TextInput,
-} = (await import("#/dist/index.js")) as typeof Library;
+const { Collapse, Input, Modal, PinInput, TextInput } =
+  (await import("#/dist/index.js")) as typeof Library;
+
+const library = await builtLibraries<LibraryExports>();
 
 const open: (() => void)[] = [];
 
@@ -56,31 +50,45 @@ const settled = () => new Promise((resolve) => setTimeout(resolve));
 
 const told = (values: Readonly<Record<string, unknown>>) => Object.values(values);
 
-const refusedFields: readonly (readonly [string, () => JSX.Element])[] = [
-  ["TextInput", () => <TextInput label="Field" error="Not accepted" />],
-  ["Textarea", () => <Textarea label="Field" error="Not accepted" />],
-  ["NativeSelect", () => <NativeSelect label="Field" data={["a"]} error="Not accepted" />],
-  ["Checkbox", () => <Checkbox label="Field" error="Not accepted" />],
-  ["Switch", () => <Switch label="Field" error="Not accepted" />],
-  [
-    "Radio.Group",
-    () => (
-      <Radio.Group label="Field" error="Not accepted">
-        <Radio value="a" label="A" />
-      </Radio.Group>
-    ),
-  ],
-  [
-    "Input.Wrapper",
-    () => (
-      <Input.Wrapper label="Field" error="Not accepted">
-        <Input />
-      </Input.Wrapper>
-    ),
-  ],
-];
+type ShowsAnError = {
+  [Name in keyof LibraryExports]: LibraryExports[Name] extends (props: infer Props) => JSX.Element
+    ? "error" | "label" extends keyof Props
+      ? Name
+      : never
+    : never;
+}[keyof LibraryExports];
 
-for (const [name, view] of refusedFields) {
+const refused = { label: "Field", error: "Not accepted" } as const;
+
+const refusedFields = {
+  Autocomplete: () => <library.Autocomplete {...refused} data={["a"]} />,
+  Cascader: () => <library.Cascader {...refused} data={[{ value: "a" }]} />,
+  Checkbox: () => <library.Checkbox {...refused} />,
+  CheckboxGroup: () => <library.Checkbox.Group {...refused} />,
+  FileInput: () => <library.FileInput {...refused} />,
+  InputBase: () => <library.InputBase {...refused} />,
+  InputWrapper: () => <library.Input.Wrapper {...refused} />,
+  JsonInput: () => <library.JsonInput {...refused} />,
+  MaskInput: () => <library.MaskInput {...refused} mask="999" />,
+  MultiSelect: () => <library.MultiSelect {...refused} data={["a"]} />,
+  NativeSelect: () => <library.NativeSelect {...refused} data={["a"]} />,
+  PillsInput: () => <library.PillsInput {...refused} />,
+  Radio: () => <library.Radio {...refused} value="a" />,
+  RadioGroup: () => <library.Radio.Group {...refused} />,
+  Select: () => <library.Select {...refused} data={["a"]} />,
+  Switch: () => <library.Switch {...refused} />,
+  SwitchGroup: () => <library.Switch.Group {...refused} />,
+  TextInput: () => <library.TextInput {...refused} />,
+  Textarea: () => <library.Textarea {...refused} />,
+  TimeInput: () => <library.TimeInput {...refused} />,
+  TimePicker: () => <library.TimePicker {...refused} />,
+} satisfies {
+  readonly [
+    Name in keyof LibraryExports as Name extends ShowsAnError ? Name : never
+  ]: () => JSX.Element;
+};
+
+for (const [name, view] of Object.entries(refusedFields)) {
   test(`an agent reads the error of a ${name} with the label of its field`, async () => {
     const probe = await mount(view);
     await expect

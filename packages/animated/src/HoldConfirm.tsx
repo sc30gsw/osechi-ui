@@ -1,11 +1,4 @@
-import {
-  Button,
-  type ButtonProps,
-  CheckIcon,
-  CloseIcon,
-  Loader,
-  type LoaderProps,
-} from "@osechi/core";
+import { Button, type ButtonProps, CheckIcon, Loader, type LoaderProps } from "@osechi/core";
 import {
   bindHold,
   createParts,
@@ -24,6 +17,7 @@ import { writingDirection } from "@osechi/core/authoring/writing-direction.style
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import { createEffect, createSignal, createUniqueId, untrack } from "solid-js";
+import { CrossIcon } from "#/src/internal-cross-icon.tsx";
 import { createAction } from "#/src/internal-action.ts";
 import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
 import { createActionWords, type Message } from "#/src/internal-action-words.ts";
@@ -292,10 +286,10 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
           />
         ))}
         {withIcon("done", () => (
-          <CheckIcon size="0.875em" />
+          <CheckIcon height="0.875em" width="0.875em" />
         ))}
         {withIcon("failed", () => (
-          <CloseIcon size="1em" />
+          <CrossIcon />
         ))}
       </span>
     </Button>

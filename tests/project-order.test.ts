@@ -8,7 +8,7 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 import { allProjectSettings } from "#/tests/support/run-settings.ts";
 
 const checkerProject = "rules";
-const browserProject = "browser";
+const timedProjects = ["browser", "node"] as const;
 
 function isOf(name: string, project: string): boolean {
   return name === project || name.startsWith(`${project} (`);
@@ -61,27 +61,27 @@ test(
   },
 );
 
-test(
-  `the ${browserProject} project's instances run in a sequence group no other project shares, so no other project's engines load the machine while its timed properties run`,
+test.for(timedProjects)(
+  "the %s project runs in a sequence group no other project shares, so no other project's engines load the machine while its timed properties run",
   { tags: ["rule:rules-project-runs-test"] },
-  () => {
+  (timed) => {
     const settings = allProjectSettings(
-      `whether the ${browserProject} project's instances share a sequence group with another project`,
+      `whether the ${timed} project shares a sequence group with another project`,
     );
-    const isBrowser = (name: string) => isOf(name, browserProject);
-    const browserGroups = new Set(
+    const isTimed = (name: string) => isOf(name, timed);
+    const timedGroups = new Set(
       Object.entries(settings)
-        .filter(([name]) => isBrowser(name))
+        .filter(([name]) => isTimed(name))
         .map(([, { groupOrder }]) => groupOrder),
     );
     const sharing = Object.entries(settings)
-      .filter(([name, { groupOrder }]) => !isBrowser(name) && browserGroups.has(groupOrder))
+      .filter(([name, { groupOrder }]) => !isTimed(name) && timedGroups.has(groupOrder))
       .map(
         ([name, { groupOrder }]) =>
-          `${name}: it runs in sequence group ${groupOrder} beside the ${browserProject} project. Give the ${browserProject} project a group of its own in vite.config.ts.`,
+          `${name}: it runs in sequence group ${groupOrder} beside the ${timed} project. Give the ${timed} project a group of its own in vite.config.ts.`,
       );
 
-    expect(browserGroups.size).toBeGreaterThan(0);
+    expect(timedGroups.size).toBeGreaterThan(0);
     expect(sharing).toEqual([]);
   },
 );

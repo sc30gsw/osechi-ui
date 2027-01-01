@@ -24,7 +24,7 @@ The work comes in this order. Each step has a status: not started, in progress o
 9. **Navigation** (in progress): Breadcrumbs, Burger, NavLink, Pagination, Stepper, TableOfContents, FloatingIndicator.
    - Hooks: `createStepper`.
 10. **Feedback and data** (in progress): Alert, EmptyState, Progress, Skeleton, Table, ScrollArea, Scroller.
-11. **AppShell and Splitter** (not started): AppShell, Splitter.
+11. **AppShell and Splitter** (in progress): AppShell, Splitter.
     - Hooks: `createAppShellResize`.
 12. **More display and data** (in progress): AspectRatio, Blockquote, Kbd, Mark, Typography, ThemeIcon, ColorSwatch, DataList, Timeline, Tree, FlatTreeNode, Marquee, RollingNumber, OverflowList, RingProgress, SemiCircleProgress, Stat, QRCode, Tilt, CompareSlider, Timer.
     - Hooks: `createTimer` and `createTree`.

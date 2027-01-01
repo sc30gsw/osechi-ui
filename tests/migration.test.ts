@@ -25,14 +25,14 @@ import { assertProperty } from "#/tests/support/properties.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const sourceTests = "apps/*/tests/**/*.test.ts";
-function everyE2eListing(): E2eListing {
-  const listings = [
+async function everyE2eListing(): Promise<E2eListing> {
+  const listings = await Promise.all([
     e2eListing([]),
     e2eListing(["--config", "e2e.dev.config.ts"]),
     e2eListing(["--config", "e2e.agents.config.ts"]),
     e2eListing(["--config", "e2e.storybook.config.ts"]),
     e2eListing(["--config", "e2e.stylex.config.ts"]),
-  ];
+  ]);
   const refused = listings.flatMap((listing) => ("refused" in listing ? [listing.refused] : []));
   if (refused.length > 0) return { refused: refused.join("\n") };
   return {
@@ -40,9 +40,7 @@ function everyE2eListing(): E2eListing {
   };
 }
 
-function e2eTestsOfEachFile(
-  listing: E2eListing = everyE2eListing(),
-): Map<string, Record<string, number>> {
+function e2eTestsOfEachFile(listing: E2eListing): Map<string, Record<string, number>> {
   if ("refused" in listing) throw new Error(`e2e list failed: ${listing.refused}`);
   const counted = new Map<string, Record<string, number>>();
   for (const { file, target } of listing.pairs.filter(({ kind }) => kind === "test")) {
@@ -212,8 +210,8 @@ test(
   },
 );
 
-test("the migration ledger holds every source test file, each ported test only in e2e, and each ported row's e2e file with the same number of tests on every engine enginesToVerify gives, no fewer than the ported rows name, as e2e list gives them", () => {
-  const counted = e2eTestsOfEachFile();
+test("the migration ledger holds every source test file, each ported test only in e2e, and each ported row's e2e file with the same number of tests on every engine enginesToVerify gives, no fewer than the ported rows name, as e2e list gives them", async () => {
+  const counted = e2eTestsOfEachFile(await everyE2eListing());
   const { rows, problems } = readLedger();
 
   expect(counted.size).toBeGreaterThan(0);
@@ -323,7 +321,7 @@ test("the ledger counts every test e2e list gives for a file on each target, for
       fc.property(
         fc.array(fc.array(declared, { maxLength: 4 }), { minLength: 1, maxLength: 2 }),
         fc.integer({ min: 1, max: 3 }),
-        (files, targetCount) => {
+        async (files, targetCount) => {
           for (const entry of globSync("*", { cwd: folder })) rmSync(join(folder, entry));
           const targets = Array.from({ length: targetCount }, (_, index) => `t${index}`);
           writeFileSync(
@@ -350,7 +348,7 @@ test("the ledger counts every test e2e list gives for a file on each target, for
           );
           const args = ["--config", join(folder, "e2e.config.ts"), "--pass-with-no-tests"];
 
-          expect(e2eTestsOfEachFile(e2eListing(args))).toEqual(expected);
+          expect(e2eTestsOfEachFile(await e2eListing(args))).toEqual(expected);
           for (const nodes of files) countBranches(nodes, branches);
           if (files.length > 1) branches.twoFiles += 1;
           if (targetCount > 1) branches.twoTargets += 1;

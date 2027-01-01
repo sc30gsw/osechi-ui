@@ -30,6 +30,7 @@ import { TableTh } from "#/src/TableTh.tsx";
 import { TableThead } from "#/src/TableThead.tsx";
 import { TableTr } from "#/src/TableTr.tsx";
 import { useTheme } from "#/src/theme-context.ts";
+import { fieldOnASurface } from "#/src/field-ground.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const transparent = '[data-variant="transparent"]';
@@ -42,6 +43,7 @@ const cutAtTheTop = `inset(0 round ${trayRadius} ${trayRadius} 0 0)`;
 
 const styles = stylex.create({
   root: {
+    "--osechi-input-grey-ground": fieldOnASurface.onGrey,
     "--table-body-background": {
       default: tokens["--osechi-color-surface"],
       [transparent]: "transparent",

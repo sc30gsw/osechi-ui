@@ -448,3 +448,15 @@ test("an autosize Textarea hides nothing the user types under a bottom section",
     bottom - room - 1,
   );
 });
+
+test.each([
+  [{}, "none"],
+  [{ bottomSectionPointerEvents: "auto" }, "auto"],
+] as const)(
+  "a press on the bottom section of a Textarea given %o is taken as %s",
+  (props, taken) => {
+    const area = mounted(() => <Textarea aria-label="Notes" bottomSection="0/500" {...props} />);
+    const section = area.parentElement?.querySelector(".osechi-Textarea-bottomSection");
+    expect(section && getComputedStyle(section).pointerEvents).toBe(taken);
+  },
+);

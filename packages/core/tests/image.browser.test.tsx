@@ -2,6 +2,7 @@ import { render } from "@solidjs/web";
 import { action, createMemo, createOptimistic, createSignal, flush, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import { reloadIfFailedBeforeHydration } from "#/src/reload-if-failed-before-hydration.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
@@ -106,4 +107,37 @@ test("a guess that is taken back before it was shown leaves the fallback, and th
   flush();
   expect(page.shown()).toEqual({ src: spare, fallback: true });
   expect(failures).toBe(1);
+});
+
+test("an image that failed before the page listened fails once more for who listens now, and one with no address is left alone", async () => {
+  const failed = document.createElement("img");
+  await new Promise((resolve) => {
+    failed.addEventListener("error", resolve, { once: true });
+    failed.src = broken;
+  });
+  const again = new Promise((resolve) => failed.addEventListener("error", resolve));
+  reloadIfFailedBeforeHydration(failed);
+  await again;
+  expect(failed.getAttribute("src")).toBe(broken);
+
+  const empty = document.createElement("img");
+  reloadIfFailedBeforeHydration(empty);
+  expect(empty.hasAttribute("src")).toBe(false);
+});
+
+test("an image that is shown or still loads is not loaded again, and no image at all is no error", async () => {
+  const shown = document.createElement("img");
+  shown.src = photo;
+  await shown.decode();
+  const loading = document.createElement("img");
+  loading.src = drawn("plum");
+  expect(loading.complete).toBe(false);
+
+  const written = new MutationObserver(() => undefined);
+  for (const image of [shown, loading]) {
+    written.observe(image, { attributes: true });
+    reloadIfFailedBeforeHydration(image);
+  }
+  expect(written.takeRecords()).toEqual([]);
+  expect(() => reloadIfFailedBeforeHydration(undefined)).not.toThrow();
 });

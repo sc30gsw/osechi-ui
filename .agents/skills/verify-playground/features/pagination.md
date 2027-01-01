@@ -22,7 +22,7 @@ Preconditions:
 
 - **Move, then each setting off and on.** `apps/playground/tests/pagination.e2e.ts` drives "a press moves the page, focus goes to the active page at each end, and each setting changes the pagination": it hides the rest of the page, captions the state before and after each step, and reads the controls that show, the active page, focus and the look of a control.
 - **Controller and parts.** The same file drives "a controller moves two readers at once, and composed parts swap their pages for a label".
-- **Agent.** On the development page, whose sections `AgentFields` holds, ask an agent to press the page `5` of `Search results`. `apps/playground/tests/dev/agent-presses.e2e.ts` drives "turns a Pagination with the button of the page".
+- **Agent.** On the development page, whose sections `AgentFields` holds, ask an agent to press the page `4` of `Search results`. `apps/playground/tests/dev/agent-presses.e2e.ts` drives "turns a Pagination with the button of the page".
 
 ## Gotchas
 

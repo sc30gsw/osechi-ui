@@ -61,10 +61,10 @@ describe("an agent on the development playground", () => {
     });
     const turned = { image: "agent-turns-page", parts: [pages] };
     await caption(browser, component, "エージェントに頼む前：1 ページ目。", turned);
-    expect(await asksToPress(page, "5")).toBe(true);
-    expect(await pages.locator('[aria-current="page"]').textContent()).toBe("5");
+    expect(await asksToPress(page, "4")).toBe(true);
+    expect(await pages.locator('[aria-current="page"]').textContent()).toBe("4");
     await settled(page);
-    await caption(browser, component, "5 を押すよう頼んだ後：5 ページ目へ移った。", turned);
+    await caption(browser, component, "4 を押すよう頼んだ後：4 ページ目へ移った。", turned);
   });
 
   test("rates, and is told that a disabled Rating takes none", async ({ browser, hydrated }) => {

@@ -65,7 +65,9 @@ test("each shade that a variant reads is declared for a palette and for a colour
   const reads = (className: string) =>
     variants.filter((selector) => selector.startsWith(`${className}[`)).flatMap(readBy);
 
-  expect(variants).not.toEqual([]);
+  for (const className of [".osechic", ".osechic-shade"]) {
+    expect(reads(className), className).not.toEqual([]);
+  }
   expect(shadesOf(".osechic-blue")).toEqual(expect.arrayContaining(reads(".osechic")));
   expect(shadesOf(".osechic-shade", ".osechic-custom")).toEqual(
     expect.arrayContaining(reads(".osechic-shade")),

@@ -248,7 +248,7 @@ test("it slides back from the sides of the page when it stands above or below th
   expect(boxOf(page.get("tooltip")).left).toBe(5);
 });
 
-test("multiline is told on the tooltip, and autoContrast gives its text on a light colour a dark one", async () => {
+test("multiline is told on the tooltip, and autoContrast gives its text on a light colour one that is not white", async () => {
   using page = floatingPage({ multiline: true, color: "yellow", autoContrast: false });
   await pointAt(page.get("target"), 50, 50);
   await page.opens();
@@ -258,4 +258,19 @@ test("multiline is told on the tooltip, and autoContrast gives its text on a lig
   page.setProps({ multiline: false, autoContrast: true });
   await expect.poll(textColour).not.toBe("rgb(255, 255, 255)");
   expect(page.get("tooltip").hasAttribute("data-multiline")).toBe(false);
+});
+
+test("a label that changes by itself keeps the tooltip centred on the pointer", async () => {
+  const [text, setText] = createSignal("Short");
+  using page = floatingPage({
+    position: "bottom",
+    get label() {
+      return text();
+    },
+  });
+  const pointer = await pointAt(page.get("target"), 190, 60);
+  await page.opens();
+  setText("A longer label");
+  flush();
+  expect(centreOf(page.get("tooltip")) - pointer.x).toBeCloseTo(0, -0.01);
 });

@@ -72,7 +72,10 @@ const styles = stylex.create({
       default: `none, ${glass}, none`,
       '[data-shape="browser"]': "none",
       '[data-shape="tablet"]': `radial-gradient(circle at 50% calc(2.3 * var(--df-unit)), ${tabletLens}), ${glass}, none`,
-      '[data-shape="tablet-landscape"]': `radial-gradient(circle at calc(2.3 * var(--df-unit)) 50%, ${tabletLens}), ${glass}, none`,
+      '[data-shape="tablet-landscape"]': {
+        default: `radial-gradient(circle at calc(2.3 * var(--df-unit)) 50%, ${tabletLens}), ${glass}, none`,
+        [`:where(${writingDirection.rightToLeft})`]: `radial-gradient(circle at calc(100% - 2.3 * var(--df-unit)) 50%, ${tabletLens}), ${glass}, none`,
+      },
     },
     borderColor: {
       default: "transparent",

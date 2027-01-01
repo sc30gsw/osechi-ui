@@ -241,6 +241,20 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "DeviceFrame.tablet.lens",
+      says: "the lens of a tablet on its side is at the start edge, on the other side in right to left",
+      about: "part frame",
+      fixture: framed({ device: "tablet", orientation: "landscape" }),
+      assert: (rendered) => {
+        const drawing = () => computed(rendered.at({ part: "frame" }), "background-image");
+        const leftToRight = drawing();
+        expect(leftToRight, "left to right").not.toContain("100% -");
+        rendered.update({ dir: "rtl" });
+        expect(drawing(), "right to left").toContain("100% -");
+      },
+      status: "holds",
+    },
+    {
       id: "DeviceFrame.address.text",
       says: "address is the text of the bar, and a bar with none is as high",
       about: "prop address",

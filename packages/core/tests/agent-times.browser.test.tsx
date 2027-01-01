@@ -16,6 +16,8 @@ afterEach(() => {
 
 const inTheNextTask = () => new Promise((resolve) => setTimeout(resolve));
 
+const isDropdown = ({ component }: { readonly component: string }) => component === "popover";
+
 async function mount(view: () => ReturnType<typeof createComponent>) {
   const host = document.createElement("div");
   document.body.append(host);
@@ -33,9 +35,7 @@ async function mount(view: () => ReturnType<typeof createComponent>) {
     return ok;
   };
   const entries = () =>
-    agent
-      .snapshot()
-      .flatMap((each) => (each.offPage === true || each.component === "popover" ? [] : [each]));
+    agent.snapshot().flatMap((each) => (each.offPage === true || isDropdown(each) ? [] : [each]));
   return {
     host,
     entries,
@@ -58,7 +58,7 @@ const listener = () => {
   return { told, onChange: (value: string | null) => void told.push(value) };
 };
 
-test("an agent finds a TimePicker by its label as one field, fills it and clears it", async () => {
+test("an agent finds the fields of a TimePicker by its label, fills them and clears them", async () => {
   const { told, onChange } = listener();
   const probe = await mount(() => <TimePicker label="Start" onChange={onChange} />);
   expect(probe.entries()).toHaveLength(1);
@@ -85,9 +85,13 @@ test("an agent fills a TimePicker on the 12-hour clock, with seconds, and a leng
     </>
   ));
   for (const [label, asked, value] of [
+    ["Length", "9:05", "09:05"],
+    ["Length", "9:05", "09:05"],
     ["Half", "2:30 PM", "14:30"],
+    ["Half", "14:30:00", "14:30"],
     ["Half", "00:10", "00:10"],
     ["Exact", "14:30", "14:30:00"],
+    ["Exact", "2:30 PM", "14:30:00"],
     ["Exact", "14:30:15", "14:30:15"],
     ["Length", "36:20", "36:20"],
   ] as const) {
@@ -148,6 +152,18 @@ test("an agent sees and fills a TimePicker that an app moves by a controller", a
   expect(probe.seen("Start")).toMatchObject({ value: "10:00" });
   expect(await probe.fill("Start", "11:15")).toBe(true);
   expect(time.getValue()).toBe("11:15");
+});
+
+test("an agent empties a TimePicker that holds only its hours", async () => {
+  const time = createTimePicker({});
+  const probe = await mount(() => <TimePicker label="Start" controller={time} />);
+  for (const empty of [() => probe.clear("Start"), () => probe.fill("Start", "")]) {
+    time.setHours(9);
+    flush();
+    expect(fields(probe.host)).toEqual(["09", ""]);
+    expect(await empty()).toBe(true);
+    expect(fields(probe.host)).toEqual(["", ""]);
+  }
 });
 
 test("an agent reads the times of a TimeGrid and chooses one by its value or its label", async () => {

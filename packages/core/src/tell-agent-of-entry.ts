@@ -1,13 +1,22 @@
 import { createEffect } from "solid-js";
-import type { EntryComponent, EntryFieldHooks } from "#/src/agent-fields.ts";
+import type { EntryFieldHooks } from "#/src/agent-fields.ts";
 import { createBehaviour, createChange, definePrimitive } from "#/src/headless.ts";
 
-type Options = Pick<EntryFieldHooks, "enter"> & { readonly disabled: boolean };
+type Options = Pick<EntryFieldHooks, "enter"> & {
+  readonly disabled: boolean;
+  readonly value?: string;
+};
 
-const entryOf = (name: EntryComponent, secret: boolean, written = (text: string) => text) =>
+const withoutSpaces = (text: string) => text.replace(/\s/g, "");
+
+const entryOf = ({ component, reads = withoutSpaces }: EntryFieldHooks) =>
   definePrimitive({
-    name,
-    options: { disabled: "boolean", enter: "callback" },
+    name: component,
+    options: {
+      disabled: "boolean",
+      enter: "callback",
+      value: (text) => text && (reads(text) ?? text),
+    },
     state: ({ disabled }: Options) => ({ disabled, value: "" }),
     sync: ({ disabled }) => ({ disabled }),
     api: (context) => {
@@ -20,7 +29,7 @@ const entryOf = (name: EntryComponent, secret: boolean, written = (text: string)
         setValue: (asked: unknown) => {
           if (typeof asked !== "string" && typeof asked !== "number")
             throw new Error("The value is a text.");
-          return enter(written(String(asked)));
+          return enter(String(asked));
         },
         clear: () => enter(""),
         tell: (value: string) => {
@@ -29,16 +38,12 @@ const entryOf = (name: EntryComponent, secret: boolean, written = (text: string)
       };
     },
     slots: (slot) => ({ root: slot({}) }),
-    agent: { actions: ["setValue", "clear"], secret },
+    agent: { actions: ["setValue", "clear"], secret: component === "pin-input" },
   });
 
-const entries = {
-  "pin-input": entryOf("pin-input", true, (text) => text.replace(/\s/g, "")),
-  "time-picker": entryOf("time-picker", false),
-};
-
-export function tellAgentOfEntry({ component, value, isOff, enter }: EntryFieldHooks) {
-  const behaviour = createBehaviour(entries[component], () => ({ disabled: isOff(), enter }));
+export function tellAgentOfEntry(hooks: EntryFieldHooks) {
+  const { value, isOff, enter } = hooks;
+  const behaviour = createBehaviour(entryOf(hooks), () => ({ disabled: isOff(), enter }));
   createEffect(value, behaviour.api.tell);
   return behaviour.refOf("root");
 }

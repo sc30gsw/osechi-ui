@@ -21,7 +21,7 @@ const test = base.extend(
 );
 
 describe("an agent on the development playground", () => {
-  test("fills a TimePicker, and is told that a time past the limit did not go in", async ({
+  test("fills a TimePicker, is told that a time past the limit did not go in, and clears it", async ({
     browser,
     hydrated,
   }) => {

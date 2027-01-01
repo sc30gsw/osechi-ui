@@ -14,6 +14,7 @@ export type EntryFieldHooks = {
   readonly component: EntryComponent;
   readonly value: () => string;
   readonly isOff: () => boolean;
+  readonly reads?: (text: string) => string | null;
   readonly enter: (text: string) => boolean;
 };
 

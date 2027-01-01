@@ -452,11 +452,14 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
     component: "time-picker",
     value: () => time().getValue(),
     isOff: isFixed,
+    reads: (text) => untrack(() => timeWithin(text, settings())),
     enter: (text) =>
       untrack(() => {
         const asked = timeWithin(text, settings());
         if (isFixed() || elements.hours?.matches(":disabled") || asked === null) return false;
-        if (time().getValue() !== asked) change((shown) => shown.setValue(asked));
+        const shown = time();
+        const isHeld = asked ? shown.getValue() === asked : !shown.hasValue();
+        if (!isHeld) change((picker) => picker.setValue(asked));
         return time().getValue() === asked;
       }),
   });

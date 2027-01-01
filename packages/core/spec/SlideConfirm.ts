@@ -651,6 +651,20 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.status.named-at-once",
+    says: "the message of a new status is there for assistive technology at once, so the button is never without a name",
+    about: "prop status",
+    fixture: button(labelled),
+    assert: ({ root, update }) => {
+      for (const status of ["pending", "done", "failed", "idle"] as const) {
+        update({ status });
+        const shown = root.querySelector("[data-shown]");
+        expect(shown && getComputedStyle(shown).visibility, status).toBe("visible");
+      }
+    },
+    status: "holds",
+  },
+  {
     id: "SlideConfirm.status.accessible",
     says: "no status breaks an accessibility rule",
     about: "prop status",

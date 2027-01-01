@@ -138,6 +138,11 @@ const styles = stylex.create({
     transitionDuration: tokens["--osechi-duration-normal"],
     transitionProperty: {
       default: "opacity, visibility",
+      "[data-shown]": {
+        default: "opacity",
+        "[data-sliding]": "none",
+        [reducedMotion]: "none",
+      },
       "[data-sliding]": "none",
       [reducedMotion]: "none",
     },

@@ -148,3 +148,10 @@ export const labelledInputComponents = componentsWhere(
   ({ controlPart, elementProps }) =>
     controlPart === "input" && "leftSection" in elementProps && "label" in elementProps,
 );
+
+export const neededToRender = (name: string): Record<string, unknown> => {
+  if (!Object.hasOwn(fixtures, name)) return {};
+  const { props, rendersWith = [] }: { props: object; rendersWith?: readonly PropertyKey[] } =
+    fixtures[name as keyof typeof fixtures];
+  return Object.fromEntries(rendersWith.map((prop) => [prop, Reflect.get(props, prop)]));
+};

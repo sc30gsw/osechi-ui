@@ -4,7 +4,7 @@ export const colorWheelNames = {
   paint: "Hue of the paint",
   told: "What the paint app was told",
   soft: "Soft paint",
-  bare: "No thumb",
+  bare: "No colour in the thumb",
   thick: "Thick ring",
   disabled: "Disabled wheel",
   trim: "Hue of the trim",

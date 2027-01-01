@@ -23,6 +23,7 @@ declare module "vite-plus/test/browser" {
   interface BrowserCommands {
     pressOn: (selector: string) => Promise<void>;
     targetsOnATouchScreen: (html: string, pressable: string) => Promise<readonly Target[]>;
+    holdNearTheEdge: (selector: string) => Promise<void>;
     releasePress: () => Promise<void>;
     emulateReducedMotion: (reduce: boolean) => Promise<void>;
     emulateForcedColors: (force: boolean) => Promise<void>;
@@ -35,6 +36,21 @@ declare module "vite-plus/test/browser" {
 const pressOn: BrowserCommand<[selector: string]> = async ({ iframe, page }, selector) => {
   await iframe.locator(selector).hover();
   await page.mouse.down();
+};
+
+const holdNearTheEdge: BrowserCommand<[selector: string]> = async ({ iframe, page }, selector) => {
+  const element = iframe.locator(selector);
+  const settled = () =>
+    element.evaluate(async (moving) => {
+      await Promise.all(moving.getAnimations().map(({ finished }) => finished));
+    });
+  await element.hover();
+  await settled();
+  const box = await element.boundingBox();
+  if (box === null) throw new Error(`Nothing is drawn for ${selector}.`);
+  await page.mouse.move(box.x + 1, box.y + box.height / 2);
+  await page.mouse.down();
+  await settled();
 };
 
 const releasePress: BrowserCommand<[]> = async ({ page }) => {
@@ -137,6 +153,7 @@ const pressAreaOnATouchScreen: BrowserCommand<[html: string, pressable: string]>
 
 export const specCommands = {
   pressOn,
+  holdNearTheEdge,
   targetsOnATouchScreen,
   releasePress,
   emulateReducedMotion,

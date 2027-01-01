@@ -257,6 +257,7 @@ test(
 
 const keyboardPatternTest = "packages/core/tests/keyboard-patterns.browser.test.tsx";
 const withoutAKeyboardPattern = {
+  "packages/animated/src/StatusIcon.tsx": "a progress bar takes no focus",
   "packages/carousel/src/Carousel.tsx":
     "its indicators are tabs whose slides have the role group, and the tabs pattern wants a tabpanel",
   "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",
@@ -571,6 +572,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads where the tab that was selected stands as the selection leaves it, so that the mark starts to slide from there",
   },
   {
+    file: "packages/core/src/press-origin.ts",
+    reason:
+      "it reads where the part is as a pointer presses it, so that the part shrinks towards the pointer and stays under it",
+  },
+  {
     file: "packages/core/src/radio-arrows.ts",
     reason:
       "it reads the direction of the card at each arrow key, which decides the card beside it, and whether a card shows, which a group of cards also asks each time a card or its size changes",
@@ -868,7 +874,10 @@ const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
 };
 
 const errorColor = 'tokens["--osechi-color-error"]';
-const statusColors = [errorColor, 'tokens["--osechi-color-teal-8"]'];
+const statusColors = [
+  errorColor,
+  '`var(--osechi-color-success, ${tokens["--osechi-color-teal-8"]})`',
+];
 
 function valuesByCondition(node: ts.Expression | undefined): Readonly<Record<string, string>> {
   if (node === undefined || !ts.isObjectLiteralExpression(node)) return {};
@@ -1015,6 +1024,20 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "its input lies unseen over the label, so the label takes the ring while the input has the focus of the keyboard",
   },
   {
+    file: "packages/core/src/color-slider-look.ts",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the root has the focus and its thumb draws the ring, where the value is",
+  },
+  {
+    file: "packages/core/src/color-slider-look.ts",
+    property: "outlineStyle",
+    value: '"var(--color-slider-outline)"',
+    alone: false,
+    reason: "the thumb takes the ring while the root has the focus of the keyboard",
+  },
+  {
     file: "packages/core/src/PillsInputField.tsx",
     property: "outlineStyle",
     value: '"none"',
@@ -1145,6 +1168,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "a tooltip takes no focus, and forced colours drop its shadow, so a line of the text colour is its only edge there",
   },
   {
+    file: "packages/data-grid/src/DataGridSelectionBar.tsx",
+    property: "outline",
+    value: '{default:null,[floats]:{default:null,[forcedColors]:"0.0625remsolidCanvasText"}}',
+    alone: true,
+    reason:
+      "the bar takes no focus, and forced colours drop the shadow of a floating one, so a line of the text colour is its only edge there",
+  },
+  {
     file: "packages/dates/src/TimePicker.tsx",
     property: "outline",
     value: '"none"',
@@ -1219,7 +1250,7 @@ const theDateFieldLine = `outlineColor: {
     [\`\${focusedDatetime}:not(:user-invalid, [data-error])\`]: focusRing.color,
     ":user-invalid": tokens["--osechi-color-error"],
     "[data-error]": tokens["--osechi-color-error"],
-    "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
+    "[data-success]:not(:user-invalid)": \`var(--osechi-color-success, \${tokens["--osechi-color-teal-8"]})\`,
   }, outlineOffset: {
     default: focusRing.overTheLine,
     "@media (forced-colors: active)": focusRing.flush,

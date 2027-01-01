@@ -1,6 +1,7 @@
 import type { Accessor } from "solid-js";
 import type { PinBoard } from "#/src/create-pin-board.ts";
 import { createPinFields, type TypedText } from "#/src/create-pin-fields.ts";
+import { neverFocused } from "#/src/pin-focus-states.ts";
 import {
   keyStep,
   pasteStep,
@@ -17,7 +18,6 @@ type PinCellsProps = {
   readonly manageFocus: boolean;
   readonly disabled?: boolean;
   readonly readOnly?: boolean;
-  readonly autoFocus?: boolean;
   readonly inputMode?: string;
   readonly ref?: unknown;
 };
@@ -71,6 +71,8 @@ export function createPinCells(props: PinCellsProps, board: Accessor<PinBoard>) 
         take(step);
       },
       onPasted: (text: string) => take(pasteStep(newest(), text, rules())),
+      onFocused: (focused: boolean) => board().moved(focused ? index : neverFocused.now),
+      onElement: (element: HTMLInputElement) => fields.adopt(element, index),
     };
   };
   const isOff = () => props.disabled === true || props.readOnly === true;
@@ -82,5 +84,5 @@ export function createPinCells(props: PinCellsProps, board: Accessor<PinBoard>) 
     if (next !== undefined) take({ cells: next });
     return next !== undefined;
   };
-  return { adopt: fields.adopt, eventsOf, isOff, enter };
+  return { eventsOf, isOff, enter };
 }

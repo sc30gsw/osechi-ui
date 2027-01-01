@@ -96,7 +96,7 @@ export function ColorSchemeToggle(rawProps: ColorSchemeToggleProps): JSX.Element
         callHandler(props.onClick, event);
         if (event.defaultPrevented) return;
         if (isStill()) toggleColorScheme();
-        else changeInACircle(event.currentTarget, props.transitionDuration);
+        else changeInACircle(event.currentTarget, event, props.transitionDuration);
       }}
     >
       <SchemeIcon scheme="light" icon={props.lightIcon} unstyled={Boolean(props.unstyled)} />

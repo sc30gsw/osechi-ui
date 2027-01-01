@@ -142,7 +142,7 @@ export const inputComponents = componentsWhere(
 
 export const loadingButtonComponents = components
   .filter(
-    ([, { tag, polymorphic, props }]) => tag === "button" && polymorphic && "loading" in props,
+    ([, { tag, wraps, props }]) => tag === "button" && wraps === undefined && "loading" in props,
   )
   .map(([name]) => name);
 

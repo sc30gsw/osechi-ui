@@ -42,7 +42,9 @@ test("a press spreads the new scheme from the middle of the button for as long a
   const effect = circle() as KeyframeEffect;
   const [first, last] = effect.getKeyframes().map(({ clipPath }) => String(clipPath));
   expect(effect.getTiming().duration).toBe(aWhile);
-  expect(first).toBe(`circle(0px at ${x}px ${y}px)`);
+  const start = /^circle\(0px at ([\d.]+)px ([\d.]+)px\)$/.exec(String(first));
+  expect(Number(start?.[1])).toBeCloseTo(x, 3);
+  expect(Number(start?.[2])).toBeCloseTo(y, 3);
   const radius = Number.parseFloat(/circle\(([\d.]+)px/.exec(String(last))?.[1] ?? "0");
   expect(radius).toBeCloseTo(
     Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)),
@@ -146,6 +148,37 @@ test("a click counts while a second circle grows that replaced the first", async
   await expect.poll(scheme).toBe("dark");
   await pageIsStill();
   expect(saved).toEqual(["dark", "light", "dark"]);
+});
+
+test("a click on the part of the button that is seen counts while the circle grows, when its middle is off the page", async () => {
+  const { button, scheme } = mounted(() => (
+    <ColorSchemeToggle
+      aria-label={buttonName}
+      transitionDuration={aWhile}
+      style={{ position: "fixed", left: "-30px", top: "0px" }}
+    />
+  ));
+  const { right, top, height } = button.getBoundingClientRect();
+  const at = { x: right - 3, y: top + height / 2 };
+  await commands.holdPointerAt(at);
+  await commands.releasePointerAt(at);
+  await circleGrows();
+  await commands.holdPointerAt(at);
+  await commands.releasePointerAt(at);
+  await expect.poll(scheme).toBe("light");
+});
+
+test("a click of the right button of the mouse on the picture over the button is not held", async () => {
+  const { button } = mounted(() => (
+    <ColorSchemeToggle aria-label={buttonName} transitionDuration={aWhile} />
+  ));
+  const { x, y } = inTheMiddleOf(button);
+  button.click();
+  await circleGrows();
+  const capture = vi.spyOn(button, "setPointerCapture");
+  await userEvent.click(document.documentElement, { position: { x, y }, button: "right" });
+  await pageIsStill();
+  expect(capture).not.toHaveBeenCalled();
 });
 
 test("a click while the circle grows on something that lies over the button changes nothing", async () => {

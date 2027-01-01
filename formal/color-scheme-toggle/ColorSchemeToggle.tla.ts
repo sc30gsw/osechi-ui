@@ -67,16 +67,17 @@ export const capture = () => {
 };
 TLA.fair(capture);
 
-export const end = () => {
+export const circleEnds = () => {
   if (!pictured) return;
   pictured = false;
   take("uncover");
 };
-TLA.fair(end);
+TLA.fair(circleEnds);
 
 export const theLastPressWins = () => waiting > 0 || dark === wantsDark;
 export const theCoverIsKnown = () => covered === (waiting > 0 || pictured);
 export const onlyAPressOverTheButtonIsHeld = () => held === false || down === "over the button";
+export const aHeldPressIsHeard = () => !held || isHeard();
 export const atRestNothingIsHeard = () => waiting > 0 || pictured || down !== "up" || !isHeard();
 
 const isSettled = () => waiting === 0 && dark === wantsDark;

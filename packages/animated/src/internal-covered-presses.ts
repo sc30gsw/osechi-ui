@@ -1,3 +1,4 @@
+import { middleOf } from "#/src/internal-circle.ts";
 import {
   type CoveredPress,
   coveredPressAfter,
@@ -17,11 +18,11 @@ const isOnTheCover = (event: Event) => event.target === document.documentElement
 const isFromAPointer = (click: MouseEvent) => click.detail > 0;
 
 function isOnTop(button: HTMLElement): boolean {
-  const { left, top, width, height } = button.getBoundingClientRect();
+  const { x, y } = middleOf(button);
   const root = button.getRootNode();
   const hit =
     "elementFromPoint" in root && typeof root.elementFromPoint === "function"
-      ? root.elementFromPoint(left + width / 2, top + height / 2)
+      ? root.elementFromPoint(x, y)
       : null;
   return button.contains(hit);
 }
@@ -38,14 +39,16 @@ export function createCoveredPresses() {
   const listenFor = (button: HTMLElement) => {
     listening = new AbortController();
     const options = { capture: true, signal: listening.signal };
+    const isHeldOnTheCover = (event: Event) => press.held && isOnTheCover(event);
     const keepFromThePage = (event: Event) => {
-      if (press.held && isOnTheCover(event)) event.stopImmediatePropagation();
+      if (isHeldOnTheCover(event)) event.stopImmediatePropagation();
     };
     window.addEventListener(
       "pointerdown",
       (event) => {
         const isOnTheButton = isOnTheCover(event) || event.composedPath().includes(button);
-        take(isOnTheButton && isOver(button, event) ? "down" : "down elsewhere");
+        const isAPress = event.button === 0 && isOnTheButton && isOver(button, event);
+        take(isAPress ? "down" : "down elsewhere");
         if (press.held) button.setPointerCapture(event.pointerId);
         keepFromThePage(event);
       },
@@ -55,7 +58,7 @@ export function createCoveredPresses() {
     window.addEventListener(
       "mousedown",
       (event) => {
-        if (press.held && isOnTheCover(event)) event.preventDefault();
+        if (isHeldOnTheCover(event)) event.preventDefault();
         keepFromThePage(event);
       },
       options,
@@ -76,8 +79,9 @@ export function createCoveredPresses() {
     );
   };
   return {
-    cover: (button: HTMLElement) => {
-      if (!hearsPresses(press) && isOnTop(button)) listenFor(button);
+    cover: (button: HTMLElement, click: MouseEvent) => {
+      const isSeen = isFromAPointer(click) || isOnTop(button);
+      if (!hearsPresses(press) && isSeen) listenFor(button);
       take("cover");
     },
     uncover: () => take("uncover"),

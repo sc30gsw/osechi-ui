@@ -61,7 +61,7 @@ export default skillChecks({
       edits: [
         {
           file: changer,
-          replace: "    presses.cover(button);\n",
+          replace: "    presses.cover(button, click);\n",
           with: "",
         },
       ],
@@ -77,7 +77,7 @@ export default skillChecks({
           with: "return press.covered;",
         },
       ],
-      steps: [pageRun(page, heldAndLetGoBeside)],
+      steps: [modelRun("aHeldPressIsHeard"), pageRun(page, heldAndLetGoBeside)],
     },
     {
       name: "a circle that ended is taken to cover the page",
@@ -104,6 +104,18 @@ export default skillChecks({
       steps: [modelRun("onlyAPressOverTheButtonIsHeld"), pageRun(page, draggedOn)],
     },
     {
+      name: "the end of a circle is not told",
+      why: "The component would go on listening to the whole page, and capture the pointer.",
+      edits: [
+        {
+          file: changer,
+          replace: "      if (transition === newest) presses.uncover();\n",
+          with: "",
+        },
+      ],
+      steps: [pageRun(replay, everyStep)],
+    },
+    {
       name: "a circle that a newer one replaced ends the newer one",
       why: "A press while the newer circle grows would be lost.",
       edits: [
@@ -121,8 +133,8 @@ export default skillChecks({
       edits: [
         {
           file: covered,
-          replace: "isOnTheButton && isOver(button, event) ? ",
-          with: "isOnTheButton ? ",
+          replace: "isOnTheButton && isOver(button, event);",
+          with: "isOnTheButton;",
         },
       ],
       steps: [pageRun(page, draggedOn)],
@@ -145,8 +157,8 @@ export default skillChecks({
       edits: [
         {
           file: covered,
-          replace: "if (!hearsPresses(press) && isOnTop(button))",
-          with: "if (!hearsPresses(press))",
+          replace: "isFromAPointer(click) || isOnTop(button)",
+          with: "true",
         },
       ],
       steps: [pageRun(page, coveredByAnother)],
@@ -157,7 +169,7 @@ export default skillChecks({
       edits: [
         {
           file: covered,
-          replace: "if (press.held && isOnTheCover(event)) event.stopImmediatePropagation();",
+          replace: "if (isHeldOnTheCover(event)) event.stopImmediatePropagation();",
           with: "void event;",
         },
       ],

@@ -10,8 +10,8 @@ function pageOf({ waiting, pictured }: ToggleVars): string {
 }
 
 export function state(vars: ToggleVars): string {
-  if (vars.down === "up") return pageOf(vars);
-  return `${pageOf(vars)}, pointer down ${vars.down === "elsewhere" ? "elsewhere" : "over the button"}`;
+  if (vars.down !== "over the button") return pageOf(vars);
+  return `${pageOf(vars)}, the pointer is down over the button`;
 }
 
 export function step(action: string): string {
@@ -19,6 +19,6 @@ export function step(action: string): string {
   if (action === "pointerDown") return "the pointer goes down";
   if (action === "pointerUp") return "the pointer goes up";
   if (action === "capture") return "the browser has its picture of the page";
-  if (action === "end") return "the circle ends";
+  if (action === "circleEnds") return "the circle ends";
   throw new Error(`${action} is no action of the colour scheme toggle model.`);
 }

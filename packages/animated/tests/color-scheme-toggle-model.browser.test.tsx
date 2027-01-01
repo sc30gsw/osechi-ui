@@ -99,10 +99,11 @@ function modelledToggle() {
         const isOver = over === "true";
         const isWhereItWent = isCaptured || downOn === shownAt(isOver);
         const target = isWhereItWent ? downOn : document.documentElement;
+        isCaptured = false;
         pointAtTheMiddleOf(toggle.button, "click", target, isOver);
       }),
     capture: browser.capture,
-    end: browser.end,
+    circleEnds: browser.end,
   };
   return {
     act: async ({ action, label, parameters }: GraphEdge) => {
@@ -115,7 +116,7 @@ function modelledToggle() {
     shown: () => ({
       dark: toggle.scheme() === "dark",
       pressed: toggle.button.getAttribute("aria-pressed") === "true",
-      covered: browser.isCovered(),
+      held: isCaptured,
     }),
     leave: toggle.leave,
   };
@@ -131,9 +132,9 @@ test(
       queue.push(async () => {
         const toggle = modelledToggle();
         for (const step of steps) await toggle.act(step);
-        const { dark, pictured } = varsOf(graph, edge.to);
+        const { dark, held } = varsOf(graph, edge.to);
         const shown = JSON.stringify(toggle.shown());
-        if (shown !== JSON.stringify({ dark, pressed: dark, covered: pictured })) {
+        if (shown !== JSON.stringify({ dark, pressed: dark, held })) {
           wrong.push(`${steps.map(({ label }) => label).join(" ")}: ${shown}`);
         }
         toggle.leave();

@@ -9,7 +9,7 @@ export function canGrowACircle(): boolean {
   );
 }
 
-export type Point = { readonly x: number; readonly y: number };
+type Point = { readonly x: number; readonly y: number };
 
 export function middleOf(element: Element): Point {
   const { left, top, width, height } = element.getBoundingClientRect();

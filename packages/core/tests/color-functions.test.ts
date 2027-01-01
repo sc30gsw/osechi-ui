@@ -343,6 +343,32 @@ test.each(["pair", "top"])("the text on a shade of the virtual colour %s", (name
   ).toBe(whiteText);
 });
 
+test("the text on a virtual colour over the primary is that of the palette behind the primary in the scheme", () => {
+  const theme = { ...layered, primaryColor: "pair" } as unknown as OsechiTheme;
+  const over = { light: "primary", dark: "primary" };
+  expect(getVirtualColorContrast(over, theme, "dark")).toBe("var(--osechi-color-deep-contrast)");
+  expect(getVirtualColorContrast(over, theme, "dark", 3)).toBe(whiteText);
+  expect(getVirtualColorContrast(over, theme, "light", 3)).toBe(blackText);
+});
+
+test("the text on a shade of two library palettes that virtual colours put in each other's place is that of the library's own", () => {
+  const swapped = {
+    colors: {
+      blue: virtualColor({ name: "blue", light: "red", dark: "red" }),
+      red: virtualColor({ name: "red", light: "blue", dark: "blue" }),
+    },
+  } as OsechiTheme;
+  expect(getContrastColor({ color: "blue.3", theme: swapped })).toBe(
+    getContrastColor({ color: "blue.3", theme: {} }),
+  );
+});
+
+test("a colour that is no palette keeps its text whatever the shade", () => {
+  expect(getVirtualColorContrast({ light: "#ffffff", dark: "#000000" }, {}, "light", 3)).toBe(
+    blackText,
+  );
+});
+
 test("the text on a virtual colour over another is that of the palette at the end, and of the shade given", () => {
   const over = { light: "red", dark: "top" };
   expect(getVirtualColorContrast(over, layered, "dark")).toBe("var(--osechi-color-deep-contrast)");

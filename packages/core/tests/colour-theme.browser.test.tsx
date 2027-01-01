@@ -205,6 +205,12 @@ test(
     expect(
       paintedInside({ outer: theme, inner, props: { color: "top" }, scheme: null }, background),
     ).toBe(painted({ theme: {}, scheme: "light", props: { color: "red" } }, background));
+    expect(
+      paintedInside(
+        { outer: { ...theme, primaryColor: "top" }, inner, props: {}, scheme: null },
+        background,
+      ),
+    ).toBe(painted({ theme: {}, scheme: "light", props: { color: "red" } }, background));
   },
 );
 

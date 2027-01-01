@@ -33,6 +33,7 @@ import {
   type OsechiColorsTuple,
   primaryPaletteOf,
   type ThemePalette,
+  paletteBehind,
   themePalettesOf,
 } from "#/src/theme-palettes.ts";
 
@@ -369,7 +370,7 @@ function shadeAt(
     : `${getPrimaryShade(theme, colorScheme)}`;
 }
 
-function paletteValueOf(color: PaletteColor, shade: AnyShade): string {
+function paletteValueOf(color: Pick<PaletteColor, "palette" | "entry">, shade: AnyShade): string {
   const literal = color.entry?.kind === "shades" ? color.entry.shades[Number(shade)] : undefined;
   return literal ?? `var(${paletteToken(color.palette, shade)})`;
 }
@@ -458,19 +459,26 @@ function textOn(value: string, theme: OsechiTheme): string {
 }
 
 function textOnShade(
-  read: PaletteColor,
+  name: string,
   shade: AnyShade,
   theme: OsechiTheme,
   colorScheme: OsechiColorScheme | undefined,
 ): string {
-  const { entry } = read;
-  if (entry?.kind !== "virtual") return textOn(paletteValueOf(read, shade), theme);
-  const textIn = (scheme: "light" | "dark") =>
-    getContrastColor({ color: `${entry[scheme]}.${shade}`, theme, autoContrast: true });
+  const palettes = themePalettesOf(theme);
+  const textIn = (scheme: "light" | "dark") => {
+    const palette = paletteBehind(name, scheme, theme);
+    return textOn(paletteValueOf({ palette, entry: palettes.get(palette) }, shade), theme);
+  };
   return colorScheme === "light" || colorScheme === "dark"
     ? textIn(colorScheme)
     : perScheme(textIn("light"), textIn("dark"));
 }
+
+type ContrastColorInput = Omit<ThemeColorInput, "colorScheme"> & {
+  autoContrast?: boolean | null;
+  /** The scheme whose palette one shade of a virtual colour takes: each in its own scheme unless `light` or `dark` is given. Every other colour has one text for both. */
+  colorScheme?: OsechiColorScheme;
+};
 
 /**
  * The text on a colour, read as `parseThemeColor` reads it. With `autoContrast` off, given or the theme's, it is the white token. Otherwise a palette given without a shade takes its own `contrast` token in every scheme, the token a filled component of that palette reads, which the provider writes at the theme's `primaryShade`, or at shade 6 for the library's `monochrome`; a hex, `rgb()` or `hsl()` colour, a theme palette's shade among them, takes the black token when its luminance is above the theme's `luminanceThreshold` and the white token when it is not; and any other colour, an `oklch()` one and one held in a token included, takes the CSS that picks black or white for it in the browser. A virtual colour's shade takes the text of the palette behind it, in `colorScheme` when that is `light` or `dark`, and in each scheme otherwise.
@@ -481,7 +489,7 @@ export function getContrastColor({
   theme,
   autoContrast,
   colorScheme,
-}: ThemeColorInput & { autoContrast?: boolean | null }): string {
+}: ContrastColorInput): string {
   const auto = typeof autoContrast === "boolean" ? autoContrast : theme.autoContrast !== false;
   if (!auto) return whiteText;
   const read = themeColorOf(color, theme);
@@ -495,25 +503,26 @@ export function getContrastColor({
     default:
       return read.shade === undefined
         ? `var(${paletteToken(read.palette, contrastShade)})`
-        : textOnShade(read, read.shade, theme, colorScheme);
+        : textOnShade(read.palette, read.shade, theme, colorScheme);
   }
 }
 
 /**
- * `getContrastColor` of the palette a virtual colour takes in the scheme, with `autoContrast` on whatever the theme's: that palette's `contrast` token, or the text on the `shade` given. A palette that is itself a virtual colour gives the one it takes in the scheme.
+ * `getContrastColor` of the palette a virtual colour takes in the scheme, with `autoContrast` on whatever the theme's: that palette's `contrast` token, or the text on the `shade` given. A palette that is itself a virtual colour stands for the one it takes in the scheme.
  * @public
  */
 export function getVirtualColorContrast(
   value: { readonly light: string; readonly dark: string },
   theme: OsechiTheme,
   colorScheme: Exclude<OsechiColorScheme, "auto">,
-  shade?: number,
+  shade?: PrimaryShade,
 ): string {
-  const given = value[colorScheme];
-  const entry = themePalettesOf(theme).get(given);
-  const name = entry?.kind === "virtual" ? entry[colorScheme] : given;
-  const color = shade === undefined ? name : `${name}.${shade}`;
-  return getContrastColor({ color, theme, autoContrast: true });
+  const color = colorScheme === "dark" ? value.dark : value.light;
+  const read = themeColorOf(color, theme);
+  if (read.kind !== "palette") return getContrastColor({ color, theme, autoContrast: true });
+  return shade === undefined
+    ? `var(${paletteToken(paletteBehind(read.palette, colorScheme, theme), contrastShade)})`
+    : textOnShade(read.palette, `${shade}`, theme, colorScheme);
 }
 
 /**

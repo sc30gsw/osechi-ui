@@ -118,6 +118,12 @@ describe("the theme's colours in a freshly hydrated page", () => {
             );
           }
         }
+        const [light, dark] = await Promise.all(
+          [0, 1].map((at) =>
+            painted(button(at, themeColoursNames.actionShadeIn), "backgroundColor"),
+          ),
+        );
+        expect(light, "the lighter shade in each scheme").not.toBe(dark);
         return Promise.all(
           [0, 1].map((at) => painted(button(at, themeColoursNames.actionIn), "backgroundColor")),
         );
@@ -127,7 +133,7 @@ describe("the theme's colours in a freshly hydrated page", () => {
       await caption(
         browser,
         title,
-        "変える前：action は accent の上の色。明るい画面で teal、暗い画面で grape になる。",
+        "変える前：action は accent の上の色。明るい画面で teal、暗い画面で grape になる。隣は同じ色の 3 番目。",
         still,
       );
       await section.getByRole("button", { name: themeColoursNames.otherAccent }).click();

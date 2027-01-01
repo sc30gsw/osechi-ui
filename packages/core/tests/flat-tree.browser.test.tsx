@@ -105,3 +105,13 @@ test("rows that each stand in an element of their own are one tree with one tab 
   expect(page.focused()).toBe("readme.md");
   expect(page.tabStops()).toEqual(["readme.md"]);
 });
+
+test("a line of a row takes the class that the app gives to lines", async () => {
+  using page = flatPage({
+    store: { initialExpandedState: { src: true } },
+    node: { classes: { line: "own-line" } },
+  });
+  await page.settled();
+  const line = page.get("src/components").querySelector("[data-line]");
+  expect(line?.classList.contains("own-line")).toBe(true);
+});

@@ -1116,3 +1116,20 @@ test("a label element beside a group of radios still names the group", () => {
   expect(label?.id).toBeTruthy();
   expect(host.querySelector("[role=radiogroup]")?.getAttribute("aria-labelledby")).toBe(label?.id);
 });
+
+test("a group of radios is marked by its success until it has an error", () => {
+  const [error, setError] = createSignal<string>();
+  const host = mounted(() => (
+    <Radio.Group label="City" success="Fine" error={error()}>
+      <Radio label="A" value="a" />
+    </Radio.Group>
+  ));
+  const marks = () => {
+    const { success, error } = (host.firstElementChild as HTMLElement).dataset;
+    return { success, error };
+  };
+  expect(marks()).toEqual({ success: "", error: undefined });
+  setError("Missing");
+  flush();
+  expect(marks()).toEqual({ success: undefined, error: "" });
+});

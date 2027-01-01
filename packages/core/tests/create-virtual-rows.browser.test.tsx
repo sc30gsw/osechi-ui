@@ -334,6 +334,31 @@ test("showRow puts a row right under the sticky header, and does nothing for a k
   expect(view().scrollTop).toBe(before);
 });
 
+test("showRow shows a row whole at the end of a view whose sticky header stands above the rows", async () => {
+  const { host, view, settled, virtual } = mountedTable();
+  await settled();
+  virtual().showRow("2001", "end");
+  const overhang = () => {
+    const row = host.querySelector('[data-key="2001"]')?.getBoundingClientRect().bottom ?? 0;
+    return Math.round(row - view().getBoundingClientRect().bottom);
+  };
+  await expect.poll(overhang).toBeLessThanOrEqual(1);
+  await nextFrames();
+  expect(overhang()).toBeLessThanOrEqual(1);
+});
+
+test("a sort right after showRow leaves the view where it is, though the new rows are taller than the estimate", async () => {
+  const [keys, setKeys] = createSignal<readonly string[]>(numbers);
+  const { scroller, virtual } = plainList(keys, () => 90);
+  await nextFrames();
+  virtual.showRow("2000", "start");
+  const { scrollTop } = scroller;
+  setKeys(numbers.toReversed());
+  flush();
+  await nextFrames();
+  expect(Math.abs(scroller.scrollTop - scrollTop)).toBeLessThan(1000);
+});
+
 test("a sort moves the drawn rows with their heights, stripes and indexes, and a filter takes the rows away", async () => {
   const { drawn, inView, settled, setKeys, view } = mountedTable();
   await settled();

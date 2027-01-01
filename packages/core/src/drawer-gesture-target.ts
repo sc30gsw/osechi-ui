@@ -66,11 +66,7 @@ function pressedWithin(boundary: Element, press: Event): Element[] {
 
 function scrollsAlong(element: Element, axis: Axis): boolean {
   const { overflowX, overflowY } = getComputedStyle(element);
-  const [overflow, content, shown] =
-    axis === "y"
-      ? [overflowY, element.scrollHeight, element.clientHeight]
-      : [overflowX, element.scrollWidth, element.clientWidth];
-  return (overflow === "auto" || overflow === "scroll") && content > shown;
+  return ["auto", "scroll"].includes(axis === "y" ? overflowY : overflowX);
 }
 
 function isAtItsEdge(element: Element, edge: Edge): boolean {

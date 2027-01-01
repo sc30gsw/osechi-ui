@@ -114,6 +114,11 @@ import {
 import { isReached } from "../../../tests/support/reached-components.ts";
 
 const generatedRuns = 300;
+const drawsOfAHalf = generatedRuns / 2;
+const halves = [
+  { half: "first", draws: { numRuns: drawsOfAHalf, path: "0" } },
+  { half: "second", draws: { numRuns: drawsOfAHalf, path: `${drawsOfAHalf}` } },
+];
 const isOfThisFile = (name: string) => contractFileOf(name) === playedFile();
 const isPlayedHere = (name: string) => isReached(name) && isOfThisFile(name);
 const playedComponents = components.filter(([name]) => isPlayedHere(name));
@@ -133,6 +138,7 @@ const everyMotionClass = new Set(
 );
 const servedComponents = playedComponents.filter(([name]) => !browserOnlyComponents.includes(name));
 const servedNames = playedBuiltComponents.filter((name) => !browserOnlyComponents.includes(name));
+const servedHalves = servedNames.flatMap((name) => halves.map((each) => ({ name, ...each })));
 const compiled: Record<string, Record<string, string[]>> = Object.fromEntries(
   builtComponents.map((name) => [name, compiledClassesOf(name)]),
 );
@@ -246,12 +252,17 @@ function behaviourWrites(name: string, element: Element, unstyled: boolean): rea
   const alsoWritten: Readonly<Record<string, readonly string[]>> =
     (unstyled ? fixture?.behaviourWritesUnstyled : undefined) ?? {};
   const wrapped = wrappedBy(name);
+  const drawers = Object.keys(fixture?.drawnBy ?? {}).flatMap(
+    (part) => drawerOf(name, part)?.component ?? [],
+  );
   return [
     ...partsOn(name, element).flatMap((part) => [
       ...(written[part] ?? []),
       ...(alsoWritten[part] ?? []),
     ]),
-    ...(wrapped === undefined ? [] : behaviourWrites(wrapped, element, unstyled)),
+    ...[...(wrapped === undefined ? [] : [wrapped]), ...drawers].flatMap((component) =>
+      behaviourWrites(component, element, unstyled),
+    ),
   ];
 }
 
@@ -319,7 +330,11 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
   const classes = classesOf(element).filter(
     (found) =>
       (drawer === undefined ||
-        !(writesItsVariable(drawer.component, found) || stylePropClasses.has(found))) &&
+        !(
+          writesItsVariable(drawer.component, found) ||
+          stylePropClasses.has(found) ||
+          paintsItsColour(drawer.component, found)
+        )) &&
       (wrapped === undefined ||
         !(
           writesItsVariable(wrapped, found) ||
@@ -391,6 +406,7 @@ test.for(servedComponents)(
       context,
       fc.property(classTokens, stringAttributes, fc.boolean(), (tokens, attributes, flag) => {
         const html = render(name, {
+          ...component.drawsLeastWith,
           class: classValueFrom(tokens),
           ...attributes,
           [component.booleanAttribute]: flag,
@@ -436,7 +452,7 @@ test.for(servedComponents)(
 
 test.for(servedComponents)(
   "%s, under a theme whose components entry is keyed by its export name, takes the entry's defaultProps for the props it is not given and puts the entry's root class and styles on its root, each under the consumer's",
-  async ([name], context) => {
+  async ([name, { drawsLeastWith }], context) => {
     await assertProperty(
       context,
       fc.property(
@@ -453,6 +469,7 @@ test.for(servedComponents)(
             },
           };
           const html = renderUnderTheme(name, theme, {
+            ...drawsLeastWith,
             class: given,
             "data-kept": kept,
             style: { color: "blue" },
@@ -642,24 +659,24 @@ function expectClassesOnTheirParts(name: string, html: string, tokens: PartClass
   }
 }
 
-test.for(servedNames)(
-  "%s puts a class that classes names for a part on exactly that part's element, after the library's classes and the stable class, and the class prop after classes.root",
-  async (name, context) => {
+test.for(servedHalves)(
+  "$name puts a class that classes names for a part on exactly that part's element, after the library's classes and the stable class, and the class prop after classes.root, in the $half half of the draws",
+  async ({ name, draws }, context) => {
     const parts = partsOf(name);
     await assertProperty(
       context,
       fc.property(partClassTokens(parts), (tokens) => {
         expectClassesOnTheirParts(name, render(name, classesPropsFrom(parts, tokens)), tokens);
       }),
-      { numRuns: generatedRuns },
+      draws,
     );
   },
 );
 
-test.for(servedNames)(
-  "%s puts the declarations styles names for a part in exactly that part's style, beside the custom property of each of its own variables, leaves out an undefined or null one, and puts the consumer's style after styles.root, where an undefined or null one replaces nothing",
+test.for(servedHalves)(
+  "$name puts the declarations styles names for a part in exactly that part's style, beside the custom property of each of its own variables, leaves out an undefined or null one, and puts the consumer's style after styles.root, where an undefined or null one replaces nothing, in the $half half of the draws",
   { tags: ["rule:exported-component-puts-consumer"] },
-  async (name, context) => {
+  async ({ name, draws }, context) => {
     await assertProperty(
       context,
       fc.property(
@@ -711,7 +728,7 @@ test.for(servedNames)(
           }
         },
       ),
-      { numRuns: generatedRuns },
+      draws,
     );
   },
 );
@@ -735,9 +752,9 @@ function compiledClassesFor(name: string, element: Element, every: string[]): st
   return ofAMember ? [] : every;
 }
 
-test.for(servedNames)(
-  "%s with unstyled drops every class of its compiled styles from every part, a member it carries, but a Grid's column, keeping its own, and keeps every stable part class, every consumer class and, on the root of a component whose fixture says so, exactly the classes of its panel's motion",
-  async (name, context) => {
+test.for(servedHalves)(
+  "$name with unstyled drops every class of its compiled styles from every part, a member it carries, but a Grid's column, keeping its own, and keeps every stable part class, every consumer class and, on the root of a component whose fixture says so, exactly the classes of its panel's motion, in the $half half of the draws",
+  async ({ name, draws }, context) => {
     const parts = partsOf(name);
     const everyCompiledClass = Object.values(compiled[name]).flat();
     const marked = elementsOf(render(name)).flatMap((element) => partsOn(name, element));
@@ -766,7 +783,7 @@ test.for(servedNames)(
         ).toEqual(motionClassesOf(name, builtRootPart));
         expectClassesOnTheirParts(name, html, tokens);
       }),
-      { numRuns: generatedRuns },
+      draws,
     );
   },
 );
@@ -1728,10 +1745,10 @@ const wideAroundAFocusedField = classesOfRule(
 );
 
 const passesTheFocusOn = classesOfRule(
-  /\.([\w-]+):has\((?:> :focus-visible\)\{--chip|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
+  /\.([\w-]+):has\((?:> :focus-visible\)\{--(?:chip|rating)|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
 );
 const takesTheFocus = classesOfRule(
-  /\.([\w-]+)\{outline-style:var\(--(?:chip|switch)-outline\)\}/g,
+  /\.([\w-]+)(?:::after)?\{outline-style:var\(--(?:chip|rating|switch)-outline\)\}/g,
 );
 
 const rowRingOnFocus = classesOfRule(

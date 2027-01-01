@@ -24,16 +24,20 @@ const {
   Checkbox,
   createStepper,
   Editable,
+  Cascader,
   Combobox,
   ComboboxPopover,
   createAccordion,
   createAutocomplete,
   createCombobox,
+  createImageCropper,
   createSelect,
   createVirtualizedCombobox,
   Drawer,
+  ImageCropper,
   Input,
   InputBase,
+  MaskInput,
   Menu,
   JsonInput,
   NativeSelect,
@@ -44,6 +48,7 @@ const {
   Popover,
   Chip,
   Radio,
+  Rating,
   Select,
   Slider,
   Stepper,
@@ -292,6 +297,12 @@ const item = () => (
   </Accordion.Item>
 );
 
+const cropperOf = (view: Case["view"]): Case => ({
+  view,
+  act: (target) => press(target.querySelector("button") as HTMLElement),
+  state: (target) => getComputedStyle(target.querySelector("img") as HTMLElement).transform,
+});
+
 const pinInputOf = (view: Case["view"]): Case => ({
   view,
   act: (target, round) => userEvent.fill(target.querySelectorAll("input")[round - 1], `${round}`),
@@ -470,6 +481,26 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
     "pressed on its target": comboboxOf(virtualized, press),
     "opened and closed by the keys": comboboxOf(virtualized, arrowThenEscape),
   },
+  createImageCropper: {
+    "of a cropper": cropperOf(
+      holding(0, ({ given, changed }) => {
+        const controller = createImageCropper({ rotation: given, onRotationChange: changed });
+        return <ImageCropper controller={controller} data-testid="target" withControls />;
+      }),
+    ),
+  },
+  ImageCropper: {
+    "the rotation": cropperOf(
+      holding(0, ({ given, changed }) => (
+        <ImageCropper
+          data-testid="target"
+          onRotationChange={changed}
+          rotation={given()}
+          withControls
+        />
+      )),
+    ),
+  },
   Input: {
     alone: typed(({ given, changed }) => (
       <Input
@@ -489,6 +520,21 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         onInput={(event) => changed(event.currentTarget.value)}
       />
     )),
+  },
+  MaskInput: {
+    alone: {
+      view: holding("", ({ given, changed }) => (
+        <MaskInput
+          aria-label="MaskInput"
+          data-testid="target"
+          mask="99"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) => userEvent.fill(target, `${round}`),
+      state: valueOf,
+    },
   },
   Menu: {
     "pressed on its target": menuOf(press),
@@ -655,6 +701,19 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       ...stepShown,
     },
   },
+  Rating: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <Rating aria-label="Rating" data-testid="target" value={given()} onChange={changed} />
+      )),
+      act: async (target, round) => {
+        const radio = target.querySelector<HTMLElement>(`input[value="${round}"]`);
+        if (radio === null) throw new Error(`No radio stands for ${round}.`);
+        await userEvent.click(radio);
+      },
+      state: (target) => target.querySelector<HTMLInputElement>("input:checked")?.value,
+    },
+  },
   ComboboxPopover: {
     "its value": {
       view: holding<string | null>("a", ({ given, changed }) => (
@@ -668,6 +727,23 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       act: pressesAnOption,
       state: () => document.querySelector<HTMLInputElement>('input[type="hidden"]')?.value,
+    },
+  },
+  Cascader: {
+    "its value": {
+      view: holding<readonly string[] | null>(["a"], ({ given, changed }) => (
+        <Cascader
+          aria-label="Cascader"
+          closeOnSelect
+          data={[{ value: "a" }, { value: "b" }]}
+          data-testid="target"
+          defaultValue={["a"]}
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: pressesAnOption,
+      state: valueOf,
     },
   },
   Autocomplete: {

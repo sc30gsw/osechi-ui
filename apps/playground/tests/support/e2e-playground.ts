@@ -129,6 +129,7 @@ export async function committed(screen: Screen, field: Target, value: string): P
 
 export const test = base.extend<{
   pagePath: string;
+  today: string | undefined;
   hydrationLimit: number;
   reportsToTheConsole: ExpectedReport | undefined;
   hydrated: Browser;
@@ -141,6 +142,9 @@ export const test = base.extend<{
       "this test names no section of the playground, and the whole page takes Firefox longer to hydrate with each section it gains. Name the sections the test uses, as base.extend(showsOnly(...)) from apps/playground/tests/support/shows-only.ts, or open every section with inEveryPart from apps/playground/tests/support/e2e-playground.ts.",
     );
   },
+  today: async ({ platform: _platform }, use) => {
+    await use(undefined);
+  },
   hydrationLimit: async ({ platform: _platform }, use) => {
     await use(hydrationTimeout);
   },
@@ -148,8 +152,9 @@ export const test = base.extend<{
     await use(undefined);
   },
   hydrated: [
-    async ({ app, browser, hydrationLimit, pagePath, reportsToTheConsole }, use) => {
+    async ({ app, browser, hydrationLimit, pagePath, reportsToTheConsole, today }, use) => {
       takeStillsOf(app, browser);
+      if (today !== undefined) await browser.clock.setFixedTime(`${today}T12:00:00Z`);
       await openedHydrated(app, browser, pagePath, hydrationLimit);
       await use(browser);
       expect(
@@ -187,6 +192,18 @@ export const servedInDevelopment: HydrationLimit = {
     await use(developmentHydrationTimeout);
   },
 };
+
+type Today = {
+  today: (app: { app: App }, use: (today: string) => Promise<void>) => Promise<void>;
+};
+
+export function openedOn(today: string): Today {
+  return {
+    today: async ({ app: _app }, use) => {
+      await use(today);
+    },
+  };
+}
 
 export const manuallyOpenedTest = test.extend({
   hydrated: [

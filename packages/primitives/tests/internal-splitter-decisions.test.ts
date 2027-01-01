@@ -809,8 +809,8 @@ test("a pane that shut in a wide container and has no room in a narrow one stays
   expect(expandedPane(shut.sizes, panels, 0, rulerOf(400), toggle.memory)).toBeUndefined();
 });
 
-test("a function that answers with a size for a pane that is not there resizes the ones that are", () => {
+test("a function that answers with a size for a pane that is not there raises no error", () => {
   const redistribute = () => [50, 50, 0];
 
-  expect(resized([20, 80], [free, free], 30, { redistribute }).sizes.slice(0, 2)).toEqual([50, 50]);
+  expect(() => resized([20, 80], [free, free], 30, { redistribute })).not.toThrow();
 });

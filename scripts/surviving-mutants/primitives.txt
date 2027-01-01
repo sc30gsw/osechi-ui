@@ -286,7 +286,6 @@ packages/primitives/src/internal-splitter-decisions.ts: if (grip === undefined) 
 packages/primitives/src/internal-splitter-decisions.ts: if (next) return next; | next => true
 packages/primitives/src/internal-splitter-decisions.ts: if (receivers.length === 0 || !isHeld) return undefined; | receivers.length === 0 => false
 packages/primitives/src/internal-splitter-decisions.ts: if (size <= sizeTolerance || size < min - sizeTolerance) return undefined; | size < min - sizeTolerance => size <= min - sizeTolerance
-packages/primitives/src/internal-splitter-decisions.ts: if (size <= sizeTolerance || size < min - sizeTolerance) return undefined; | size <= sizeTolerance => false
 packages/primitives/src/internal-splitter-decisions.ts: if (size <= sizeTolerance || size < min - sizeTolerance) return undefined; | size <= sizeTolerance => size < sizeTolerance
 packages/primitives/src/internal-splitter-decisions.ts: if (strategy && both <= panes.panels[other].max + sizeTolerance) { | both <= panes.panels[other].max + sizeTolerance => both < panes.panels[other].max + sizeTolerance
 packages/primitives/src/internal-splitter-decisions.ts: if (total < before.min + after.min - sizeTolerance) return panes.sizes; | total < before.min + after.min - sizeTolerance => total <= before.min + after.min - sizeTolerance

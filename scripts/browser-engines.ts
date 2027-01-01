@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, realpathSync } from "node:fs";
+import { basename, join } from "node:path";
 import { type BrowserType, chromium, firefox, webkit } from "playwright";
 
 const engines = { chromium, firefox, webkit };
@@ -47,10 +48,25 @@ export function selectEngines({
   return present;
 }
 
+export function refuseLinkedBrowser(name: EngineName, executable: string): void {
+  const found = /^(.*)[\\/][^\\/]+(-\d+)[\\/]/.exec(executable);
+  if (found === null) return;
+  const [, browsers = "", revision = ""] = found;
+  for (const pinned of readdirSync(browsers).filter((folder) => folder.endsWith(revision))) {
+    const real = basename(realpathSync(join(browsers, pinned)));
+    if (real === pinned) continue;
+    throw new Error(
+      `${join(browsers, pinned)} is a link to ${real}, which is not the ${name} that Playwright pins, so its results say nothing about this project. Remove the link and run \`vp exec playwright install --with-deps ${name}\`.`,
+    );
+  }
+}
+
 export function enginesToVerify(): EngineName[] {
-  return selectEngines({
+  const wanted = selectEngines({
     named: (process.env.OSECHI_ENGINES ?? "").split(/\s+/).filter(Boolean),
     installed: installedEngines(),
     everyWantedEngineIsRequired: Boolean(process.env.CI),
   });
+  for (const name of wanted) refuseLinkedBrowser(name, browserType(name).executablePath());
+  return wanted;
 }

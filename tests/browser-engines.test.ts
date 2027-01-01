@@ -1,5 +1,13 @@
+import { rmSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test, vi } from "vite-plus/test";
-import { engineNames, enginesToVerify, selectEngines } from "#/scripts/browser-engines.ts";
+import {
+  engineNames,
+  enginesToVerify,
+  refuseLinkedBrowser,
+  selectEngines,
+} from "#/scripts/browser-engines.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
 const everyEngineInstalled = [...engineNames];
 
@@ -66,4 +74,37 @@ test("enginesToVerify reads the engines a job names from OSECHI_ENGINES, trimmed
   } finally {
     vi.unstubAllEnvs();
   }
+});
+
+test.for(["chromium", "chromium_headless_shell"])(
+  "a %s folder that links to another revision is refused with the install command",
+  async (folder) => {
+    const tree = {
+      [`shipped/${folder}-1243/linux/chrome`]: "",
+      "pinned/chromium-1260/linux/chrome": "",
+      "pinned/firefox-1589/firefox/firefox": "",
+    };
+    await inTemporaryTree(tree, (root) => {
+      const pinned = join(root, "pinned");
+      const check = () =>
+        refuseLinkedBrowser("chromium", join(pinned, "chromium-1260/linux/chrome"));
+      expect(check).not.toThrow();
+
+      const linked = join(pinned, `${folder}-1260`);
+      rmSync(linked, { recursive: true, force: true });
+      symlinkSync(join(root, `shipped/${folder}-1243`), linked);
+
+      expect(check).toThrow(`is a link to ${folder}-1243`);
+      expect(check).toThrow("vp exec playwright install --with-deps chromium");
+    });
+  },
+);
+
+test("a whole browsers folder that is a link keeps the pinned revisions", async () => {
+  await inTemporaryTree({ "real/chromium-1260/linux/chrome": "" }, (root) => {
+    symlinkSync(join(root, "real"), join(root, "browsers"));
+    expect(() =>
+      refuseLinkedBrowser("chromium", join(root, "browsers/chromium-1260/linux/chrome")),
+    ).not.toThrow();
+  });
 });

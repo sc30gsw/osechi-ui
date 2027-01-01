@@ -40,6 +40,21 @@ const partsOf = (page: Page) => {
   };
 };
 
+const comesToRest = async (part: ReturnType<typeof partsOf>["bar"]) => {
+  await part.waitFor();
+  await expect
+    .poll(() =>
+      part.evaluate((element) => {
+        let seen = document.getAnimations().length === 0;
+        for (let at: Element | null = element; at !== null; at = at.parentElement) {
+          seen &&= getComputedStyle(at).opacity === "1";
+        }
+        return seen;
+      }),
+    )
+    .toBe(true);
+};
+
 describe("the bar of the chosen orders", () => {
   test("comes in at the first choice, tells the number, and its close button clears the choice", async ({
     browser,
@@ -56,7 +71,7 @@ describe("the bar of the chosen orders", () => {
     expect(await said()).toBe("");
 
     await choose("Tea");
-    await bar.waitFor();
+    await comesToRest(bar);
     const chosenOnes = { image: "choose-and-clear", parts: [bar] };
     await caption(browser, component, "選んだ後：下の中央にバーが出た。", chosenOnes);
     expect(await said()).toBe("1 chosen");
@@ -91,7 +106,7 @@ describe("the bar of the chosen orders", () => {
     });
 
     await choose("Tea");
-    await bar.waitFor();
+    await comesToRest(bar);
     const ignored = { image: "escape-without-it", parts: [bar] };
     await caption(browser, component, "Escape を押す前：設定はオフで、バーが出ている。", ignored);
     await page.keyboard.press("Escape");
@@ -100,7 +115,7 @@ describe("the bar of the chosen orders", () => {
 
     await toggle("Close on Escape");
     await remove.click();
-    await dialog.waitFor();
+    await comesToRest(dialog);
     await caption(browser, component, "設定をオンにして確認を開いた。Escape を押す前。", {
       image: "escape-in-a-dialog",
       parts: [dialog],
@@ -130,7 +145,7 @@ describe("the bar of the chosen orders", () => {
     const border = () => bar.evaluate((root) => getComputedStyle(root).borderTopWidth);
 
     await choose("Tea");
-    await bar.waitFor();
+    await comesToRest(bar);
     const placed = { image: "place-and-line", parts: [bar] };
     await caption(browser, component, "At the left を押す前：バーは中央にある。", placed);
     await toggle("At the left");
@@ -149,7 +164,7 @@ describe("the bar of the chosen orders", () => {
     await clear.click();
     await expect.poll(() => bar.count()).toBe(0);
     await choose("Tea");
-    await bar.waitFor();
+    await comesToRest(bar);
     await caption(browser, component, "閉じて開き直した後：書いたメモは消えた。", noted);
     expect(await note.inputValue()).toBe("");
 
@@ -159,7 +174,7 @@ describe("the bar of the chosen orders", () => {
     await expect.poll(() => bar.isVisible()).toBe(false);
     expect(await bar.count()).toBe(1);
     await choose("Tea");
-    await bar.waitFor();
+    await comesToRest(bar);
     await caption(
       browser,
       component,
@@ -199,7 +214,7 @@ describe("the bar of the chosen orders", () => {
       parts: [again],
     });
     await again.click();
-    await drafts.waitFor();
+    await comesToRest(drafts);
     await caption(browser, component, "選び直した後：カードの下にバーが戻った。", carded);
   });
 });

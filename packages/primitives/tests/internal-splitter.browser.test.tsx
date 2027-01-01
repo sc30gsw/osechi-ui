@@ -4,9 +4,15 @@ import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { tellingCalls } from "#/spec/splitter-calls.ts";
 import { createSplitter, type SplitterPanel, type SplitterPaneSize } from "#/src/index.ts";
-import { flush, mount, record } from "#/tests/support/browser-harness.ts";
-import { attached, nextTask, settled } from "#/tests/support/dom.ts";
-import { halves, logged, pointerAt, pressed } from "#/tests/support/splitter-panes.tsx";
+import { flush, mount, record, unmount, watch } from "#/tests/support/browser-harness.ts";
+import { attached, box, nextTask, settled } from "#/tests/support/dom.ts";
+import {
+  halves,
+  logged,
+  pointerAt,
+  pressed,
+  renderedSplitter,
+} from "#/tests/support/splitter-panes.tsx";
 
 function handleIn(host: Element): Element {
   const handle = host.querySelector("[data-index]");
@@ -37,6 +43,149 @@ test("in pixels a key and a drag write each pane in its own unit", () => {
   pointerAt("pointerup", document, 150);
   flush();
   expect(splitter.sizes()).toEqual(["260px", 74]);
+});
+
+test("panes stacked vertically share the height that their handles and margins leave", () => {
+  const { container, handle, value } = logged({ panels: halves, orientation: "vertical" });
+  container.style.height = "500px";
+  handle().style.cssText = "height: 50px; margin: 10px 100px 20px 200px";
+
+  pointerAt("pointerdown", handle(), 0, { clientY: 100 });
+  pointerAt("pointerup", document, 0, { clientY: 142 });
+  flush();
+  expect(value()).toBe("60");
+});
+
+test("a handle that is out of the flow takes no room", () => {
+  for (const position of ["absolute", "fixed"]) {
+    const { container, handle, value } = logged({ panels: halves });
+    container.style.width = "200px";
+    handle().style.cssText = `position: ${position}; width: 100px; height: 50px`;
+
+    pointerAt("pointerdown", handle(), 100);
+    pointerAt("pointerup", document, 120);
+    flush();
+    expect(value()).toBe("60");
+  }
+});
+
+test("a size in rem follows the font size of the page", async () => {
+  document.documentElement.style.fontSize = "20px";
+  onTestFinished(() => void document.documentElement.style.removeProperty("font-size"));
+  const { value } = logged({ panels: [{ defaultSize: "10rem" }, { defaultSize: 100 }] });
+  await expect.poll(() => value()).toBe("200");
+});
+
+test("a step, a step with Shift or a size in pixels makes the splitter count in pixels", () => {
+  const inPixels = (options: Partial<Parameters<typeof renderedSplitter>[0]>) =>
+    renderedSplitter({ panels: halves, ...options }).splitter.pixelMode();
+  expect([
+    inPixels({}),
+    inPixels({ step: "10px" }),
+    inPixels({ shiftStep: "10px" }),
+    inPixels({ sizes: () => ["200px", 50] }),
+  ]).toEqual([false, true, true, true]);
+});
+
+test("sizes given in another number than the panes leave each pane its default size", () => {
+  const { splitter } = logged({ panels: halves, sizes: () => [20, 30, 50] });
+  expect(splitter.sizes()).toEqual([50, 50]);
+});
+
+test("in pixels another orientation reads the container again along its new axis", async () => {
+  const [orientation, setOrientation] = createSignal<"horizontal" | "vertical">("horizontal");
+  const { container, handle } = logged({
+    panels: [{ defaultSize: "200px" }, { defaultSize: 100 }],
+    orientation,
+  });
+  container.style.height = "500px";
+  const greatest = () => handle().getAttribute("aria-valuemax");
+  await expect.poll(greatest).toBe("1000");
+  setOrientation("vertical");
+  flush();
+  await expect.poll(greatest).toBe("500");
+});
+
+test("in pixels a container that is hidden keeps the sizes, and its handle asks for none", async () => {
+  const { splitter, container, handle, value, calls } = logged({
+    panels: [{ defaultSize: "200px", min: "100px" }, { defaultSize: 100 }],
+  });
+  await expect.poll(() => value()).toBe("200");
+  container.style.display = "none";
+  await settled();
+  await settled();
+  pressed(handle(), "ArrowRight");
+  expect(splitter.sizes()).toEqual(["200px", 100]);
+  expect(calls).toEqual([]);
+});
+
+test("in pixels a limit that changes during a drag holds for the rest of it", () => {
+  const [max, setMax] = createSignal<SplitterPaneSize>("800px");
+  const { splitter, handle } = logged({
+    panels: () => [{ defaultSize: "200px", max: max() }, { defaultSize: 100 }],
+  });
+
+  pointerAt("pointerdown", handle(), 100);
+  setMax("300px");
+  flush();
+  pointerAt("pointerup", document, 600);
+  flush();
+  expect(splitter.sizes()[0]).toBe("300px");
+});
+
+test("in pixels a handle that arrives later takes its room from the panes", async () => {
+  const [shown, setShown] = createSignal(false);
+  const host = attached(document.createElement("div"));
+  const Panes = () => {
+    const splitter = createSplitter<HTMLDivElement>({
+      panels: [{ defaultSize: "100px" }, { defaultSize: 50 }, { defaultSize: 50 }],
+    });
+    const style = { flex: "none", width: "100px" };
+    return (
+      <div ref={splitter.ref} style={{ display: "flex", width: "1000px" }}>
+        <div {...splitter.getHandleProps({ index: 0 })} style={style} />
+        <Show when={shown()}>
+          <div {...splitter.getHandleProps({ index: 1 })} style={style} />
+        </Show>
+      </div>
+    );
+  };
+  const dispose = render(() => <Panes />, host);
+  onTestFinished(dispose);
+  const greatest = () => handleIn(host).getAttribute("aria-valuemax");
+
+  await expect.poll(greatest).toBe("500");
+  setShown(true);
+  flush();
+  await expect.poll(greatest).toBe("450");
+  dispose();
+  flush();
+});
+
+test("a pointer that something in the handle loses leaves the drag going", () => {
+  const { handle, calls } = logged({ panels: halves });
+  const child = attached(document.createElement("span"), handle());
+
+  pointerAt("pointerdown", handle(), 500);
+  pointerAt("lostpointercapture", child, 500);
+  pointerAt("pointerup", document, 600);
+  expect(calls.map(([kind]) => kind)).toEqual(["start", "sizes", "end"]);
+});
+
+test("a second pointer that leaves the handle does not capture the one that pressed its child", async () => {
+  const { handle } = logged({ panels: halves });
+  handle().style.height = "80px";
+  const button = document.createElement("button");
+  button.style.cssText = "display: block; width: 60px; height: 40px";
+  handle().append(button);
+  const captured = record(handle(), "gotpointercapture");
+  const released = record(button, "pointerup");
+
+  await userEvent.pointer([{ target: button, keys: "[MouseLeft>]" }]);
+  pointerAt("pointerleave", handle(), 0, { pointerId: 99 });
+  await userEvent.pointer([{ target: button, keys: "[/MouseLeft]" }]);
+  await expect.poll(() => released.length).toBe(1);
+  expect(captured).toEqual([]);
 });
 
 test("another number of panes gives each its default size, and a drag across the change resizes nothing", () => {
@@ -471,4 +620,181 @@ test("a handle or a command used while a Show takes the splitter away reads no o
     ["sizes", 60, 40],
     ["end", 0, 60, 40],
   ]);
+});
+
+test("an effect on collapsed runs once over resizes that collapse nothing", () => {
+  const { splitter, handle } = logged({ panels: halves });
+  const { seen } = mount(() => ({ seen: watch(splitter.collapsed) }));
+
+  pressed(handle(), "ArrowRight");
+  pressed(handle(), "ArrowRight");
+  expect(splitter.sizes()).toEqual([52, 48]);
+  expect(seen).toEqual([[false, false]]);
+});
+
+test("a handle outside the container takes no room from the panes", () => {
+  const { splitter, container, handle, value } = logged({ panels: halves });
+  container.style.width = "200px";
+  const outside = box("outside");
+  outside.style.width = "100px";
+  mount(() => splitter.getHandleProps({ index: 1 }).ref(outside));
+
+  pointerAt("pointerdown", handle(), 100);
+  pointerAt("pointerup", document, 120);
+  flush();
+  expect(value()).toBe("60");
+});
+
+test("with no container on the page a pane in pixels is shown at 0, and one in percentages opens at its min", () => {
+  const inPixels = mount(() =>
+    createSplitter({ panels: [{ defaultSize: "200px" }, { defaultSize: 100 }] }),
+  );
+  const inShares = mount(() =>
+    createSplitter({
+      panels: [{ defaultSize: 0, min: 20, collapsible: true }, { defaultSize: 100 }],
+    }),
+  );
+  inShares.expand(0);
+  flush();
+
+  expect(inPixels.getHandleProps({ index: 0 })["aria-valuenow"]).toBe(0);
+  expect(inShares.sizes()).toEqual([20, 80]);
+});
+
+test("a size in rem counts 16 pixels where the page has no font size", async () => {
+  document.documentElement.style.fontSize = "0";
+  onTestFinished(() => void document.documentElement.style.removeProperty("font-size"));
+  const { value } = logged({ panels: [{ defaultSize: "10rem" }, { defaultSize: 100 }] });
+
+  await expect.poll(() => value()).toBe("160");
+});
+
+test("in pixels a key asks no function for sizes while the container is hidden", () => {
+  const asked: number[] = [];
+  const { container, handle } = logged({
+    panels: [{ defaultSize: "200px" }, { defaultSize: 100 }],
+    step: "10px",
+    redistribute: ({ sizes, delta }) => {
+      asked.push(delta);
+      return sizes;
+    },
+  });
+  container.style.display = "none";
+  asked.length = 0;
+
+  pressed(handle(), "ArrowRight");
+  expect(asked).toEqual([]);
+});
+
+test("a splitter that an onCollapseChange takes away tells no other pane", () => {
+  const told: number[] = [];
+  const side = { defaultSize: 40, collapsible: true };
+  const { handle } = renderedSplitter({
+    panels: [side, side, { defaultSize: 20 }],
+    redistribute: () => [0, 0, 100],
+    onCollapseChange: (index) => {
+      told.push(index);
+      unmount();
+    },
+  });
+
+  pressed(handle(), "ArrowRight");
+  expect(told).toEqual([0]);
+});
+
+test("a press that moves nothing does not ask again for sizes that the app refused", async () => {
+  const { handle, value, calls } = logged({
+    panels: [{ defaultSize: "200px", min: "100px" }, { defaultSize: 100 }],
+    sizes: () => ["50px", 100],
+  });
+  await expect.poll(() => value()).toBe("50");
+  await settled();
+  await settled();
+  calls.length = 0;
+
+  pointerAt("pointerdown", handle(), 100);
+  pointerAt("pointerup", document, 100);
+  flush();
+  expect(calls).toEqual([]);
+});
+
+test("a pane in pixels that opens once its container has gone counts in the width that container had", async () => {
+  const [shown, setShown] = createSignal(true);
+  const host = attached(document.createElement("div"));
+  const splitter = mount(() =>
+    createSplitter<HTMLDivElement>({
+      panels: [{ defaultSize: "200px", collapsible: true }, { defaultSize: 100 }],
+    }),
+  );
+  onTestFinished(
+    render(
+      () => (
+        <Show when={shown()}>
+          <div ref={splitter.ref} style={{ width: "1000px", height: "10px" }} />
+        </Show>
+      ),
+      host,
+    ),
+  );
+  flush();
+  await settled();
+  await settled();
+  splitter.collapse(0);
+  flush();
+  setShown(false);
+  flush();
+
+  splitter.expand(0);
+  flush();
+  expect(splitter.sizes()).toEqual(["200px", 80]);
+});
+
+test("moves of one frame ask a function for sizes once more, in the next frame", async () => {
+  const asked: number[] = [];
+  const { handle } = logged({
+    panels: halves,
+    redistribute: ({ sizes, delta }) => {
+      asked.push(delta);
+      return sizes;
+    },
+  });
+  pointerAt("pointerdown", handle(), 100);
+  for (const at of [110, 120, 130]) pointerAt("pointermove", document, at);
+  const before = asked.length;
+  await settled();
+  await settled();
+  pointerAt("pointercancel", document, 130);
+
+  expect(asked.length - before).toBe(1);
+});
+
+test("a handle that takes no room and arrives later asks for no sizes that the app refused before", async () => {
+  const { splitter, value, calls } = logged({
+    panels: [{ defaultSize: "200px", min: "100px" }, { defaultSize: 100 }],
+    sizes: () => ["50px", 100],
+  });
+  await expect.poll(() => value()).toBe("50");
+  await settled();
+  await settled();
+  calls.length = 0;
+  const later = box("later");
+  later.style.position = "absolute";
+
+  mount(() => splitter.getHandleProps({ index: 1 }).ref(later));
+  await settled();
+  expect(calls).toEqual([]);
+});
+
+test("in pixels a container whose sides differ is read again along the new axis once it has settled", async () => {
+  const [orientation, setOrientation] = createSignal<"horizontal" | "vertical">("horizontal");
+  const { container, handle } = logged({
+    panels: [{ defaultSize: "200px" }, { defaultSize: 100 }],
+    orientation,
+  });
+  container.style.height = "500px";
+  await settled();
+  await settled();
+  setOrientation("vertical");
+  flush();
+  await expect.poll(() => handle().getAttribute("aria-valuemax")).toBe("500");
 });

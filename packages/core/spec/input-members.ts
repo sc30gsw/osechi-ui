@@ -206,7 +206,7 @@ export function wrapperPartProps(
     {
       ...holds,
       id: id("part-props.label-element"),
-      says: "labelProps={{ component }} renders the label as that element with no for, over labelElement, and the input is then labelled by it",
+      says: "labelProps={{ component }} renders the label as that element with no for, over labelElement, and the input is then labelled by it, and labelProps={{ labelElement }} wins over the wrapper's",
       fixture: fixtureOf({ label: "Mail", labelProps: { component: "h2" } }),
       assert: ({ root, at, update }) => {
         const label = () => at({ part: "label" });
@@ -218,6 +218,9 @@ export function wrapperPartProps(
         expect(label().localName, "over labelElement").toBe("label");
         expect(label().getAttribute("for"), "for a label").toBe(input(root).id);
         expect(labelledBy(), "not labelled by").toBeNull();
+        update({ labelElement: "label", labelProps: { labelElement: "div" } });
+        expect(label().localName, "labelProps over the wrapper").toBe("div");
+        expect(labelledBy(), "labelled by the div").toBe(label().id);
       },
     },
     {
@@ -484,15 +487,73 @@ const wrapperEntries: readonly MemberEntry[] = [
       expect(field?.id, "with none the Input's own").toBe("own");
     },
   },
+  {
+    ...holds,
+    id: "Input.wrapper-block.children",
+    says: "withBlockChildren puts the content, and what inputContainer puts around it, in one block as far from the messages as an Input is, with its own class, style and attributes; without it the wrapper lays out each element of the content itself",
+    fixture: unbuilt(
+      "InputWrapper",
+      {
+        label: "Sizes",
+        description: "Pick one",
+        error: "Pick a size",
+        classes: { childrenWrapper: "listed" },
+        styles: { childrenWrapper: { color: olive } },
+        attributes: { childrenWrapper: { title: "Hint" } },
+      },
+      [unbuilt("Button", {}, "Small"), unbuilt("Button", {}, "Large")],
+    ),
+    assert: ({ root, at, all, update }) => {
+      const buttons = [...root.querySelectorAll("button")];
+      const tops = () => buttons.map((button) => button.getBoundingClientRect().top);
+      const gaps = (content: Element) => [
+        content.getBoundingClientRect().top -
+          at({ part: "description" }).getBoundingClientRect().bottom,
+        at({ part: "error" }).getBoundingClientRect().top - content.getBoundingClientRect().bottom,
+      ];
+      expect(all({ part: "childrenWrapper" }), "without it").toEqual([]);
+      expect(tops()[1], "one below the other").toBeGreaterThan(tops()[0]);
+      update({ withBlockChildren: true });
+      const block = at({ part: "childrenWrapper" });
+      expect([...block.children], "the same buttons").toEqual(buttons);
+      expect(tops()[1], "side by side").toBe(tops()[0]);
+      expect(block.classList.contains("listed"), "classes").toBe(true);
+      expect(computed(block, "color"), "styles").toBe(olive);
+      expect(block.getAttribute("title"), "attributes").toBe("Hint");
+      expect(gaps(block), "the space above and below").toEqual([4, 4]);
+      update({ inputContainer: () => "In a frame" });
+      expect(block.textContent, "what inputContainer returns").toBe("In a frame");
+      update({ inputContainer: undefined, withBlockChildren: false });
+      expect(buttons[0].parentElement, "taken away").toBe(root);
+    },
+  },
+  {
+    ...holds,
+    id: "Input.wrapper-block.width",
+    says: "the block of withBlockChildren is never wider than the wrapper, so content that scrolls sideways goes on scrolling",
+    fixture: unbuilt("InputWrapper", { label: "Sizes", w: 200, withBlockChildren: true }, [
+      unbuilt("Box", { "data-scrolls": true, style: { "overflow-x": "auto" } }, [
+        unbuilt("Box", { w: 600 }, "Small"),
+      ]),
+    ]),
+    assert: ({ root, at }) => {
+      const scroller = root.querySelector("[data-scrolls]");
+      expect(at({ part: "childrenWrapper" }).getBoundingClientRect().width, "the block").toBe(200);
+      expect(scroller?.clientWidth, "the content that scrolls").toBe(200);
+      expect(scroller?.scrollWidth, "what it holds").toBe(600);
+    },
+  },
   { ...successStylesApi(wrapper), id: "Input.wrapper-success.styles-api" },
   {
     ...holds,
     id: "Input.wrapper-statics.classes",
-    says: "InputWrapper.classes maps each part to its stable class, success among them",
+    says: "InputWrapper.classes maps each part to its stable class, success and childrenWrapper among them",
     fixture: wrapper(),
     assert: ({ exports, classOf }) => {
       expect(Reflect.get(Object(exports["InputWrapper"]), "classes"), "static classes").toEqual(
-        Object.fromEntries([...wrapperParts, "success"].map((part) => [part, classOf({ part })])),
+        Object.fromEntries(
+          [...wrapperParts, "success", "childrenWrapper"].map((part) => [part, classOf({ part })]),
+        ),
       );
     },
   },
@@ -617,7 +678,7 @@ const labelSuite = memberSuite({
   component: "InputLabel",
   id: (area) => `Input.label-${area}`,
   reference: {
-    props: [],
+    props: ["labelElement"],
     parts: ["root", "required"],
     variables: ["--input-label-size"],
     exports: [],
@@ -634,17 +695,24 @@ const pressed = (root: HTMLElement, detail: number) => {
 
 let presses = 0;
 
+const themedLabel = (defaultProps: object) =>
+  fixture("OsechiProvider", { theme: { components: { InputLabel: { defaultProps } } } }, [
+    unbuilt("InputLabel", {}, "Mail"),
+  ]);
+
 const labelEntries: readonly MemberEntry[] = [
   {
     ...holds,
     id: "Input.label-required.asterisk",
-    says: "required renders an asterisk hidden from assistive technology after the children, and sets data-required",
+    says: "required renders an asterisk hidden from assistive technology after the children, in the colour of --input-asterisk-color when it is set, and sets data-required",
     fixture: unbuilt("InputLabel", { required: true }, "Mail"),
     assert: ({ root, at, all, update }) => {
       expect(root.hasAttribute("data-required"), "data-required").toBe(true);
       expect(at({ part: "required" }).textContent, "the asterisk").toBe("*");
       expect(at({ part: "required" }).getAttribute("aria-hidden"), "aria-hidden").toBe("true");
       expect(root.lastElementChild, "after the children").toBe(at({ part: "required" }));
+      update({ style: { "--input-asterisk-color": "rgb(1, 2, 3)" } });
+      expect(computed(at({ part: "required" }), "color"), "its colour").toBe("rgb(1, 2, 3)");
       update({ required: false });
       expect(root.hasAttribute("data-required"), "no data-required").toBe(false);
       expect(all({ part: "required" }), "no asterisk").toEqual([]);
@@ -669,6 +737,48 @@ const labelEntries: readonly MemberEntry[] = [
     assert: ({ root }) => {
       expect(root.localName, "the element").toBe("div");
       expect(root.hasAttribute("for"), "no for on a div").toBe(false);
+    },
+  },
+  {
+    ...holds,
+    id: "Input.label-element.prop",
+    says: 'labelElement="div" makes the root a div, which takes no for',
+    fixture: unbuilt("InputLabel", { labelElement: "div", for: "target" }, "Mail"),
+    assert: ({ root }) => {
+      expect(root.localName, "the element").toBe("div");
+      expect(root.hasAttribute("for"), "no for on a div").toBe(false);
+    },
+  },
+  {
+    ...holds,
+    id: "Input.label-element.component-wins",
+    says: "component wins over labelElement",
+    fixture: unbuilt(
+      "InputLabel",
+      { component: "label", labelElement: "div", for: "target" },
+      "Mail",
+    ),
+    assert: ({ root }) => {
+      expect(root.localName, "the element").toBe("label");
+      expect(root.getAttribute("for"), "for").toBe("target");
+    },
+  },
+  {
+    ...holds,
+    id: "Input.label-element.theme",
+    says: "a theme's labelElement picks the element",
+    fixture: themedLabel({ labelElement: "div" }),
+    assert: ({ at }) => {
+      expect(at({ of: "InputLabel", part: "root" }).localName, "the element").toBe("div");
+    },
+  },
+  {
+    ...holds,
+    id: "Input.label-element.theme-component",
+    says: "a theme's component wins over its labelElement",
+    fixture: themedLabel({ component: "h2", labelElement: "div" }),
+    assert: ({ at }) => {
+      expect(at({ of: "InputLabel", part: "root" }).localName, "the element").toBe("h2");
     },
   },
   {

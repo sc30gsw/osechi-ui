@@ -12,14 +12,12 @@ import {
 import { callHandler } from "#/src/call-handler.ts";
 import type { ParsedComboboxData } from "#/src/combobox-data.ts";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
-import { noOption } from "#/src/combobox-states.ts";
 import type { ComboboxStore } from "#/src/combobox-store.ts";
 import { ComboboxTarget } from "#/src/combobox-targets.tsx";
 import { Combobox, type ComboboxProps } from "#/src/combobox.tsx";
 import { ComboboxChevron } from "#/src/ComboboxChevron.tsx";
 import { ComboboxClearButton, type ComboboxClearButtonProps } from "#/src/ComboboxClearButton.tsx";
 import type { OsechiColor } from "#/src/colors.ts";
-import type { DropdownStoreOptions } from "#/src/dropdown-store.ts";
 import {
   clearButtonTarget,
   type ClearSectionMode,
@@ -28,10 +26,14 @@ import {
 import type { InputBaseProps } from "#/src/InputBase.tsx";
 import { madeInInput } from "#/src/input-context.ts";
 import type { InputBaseOwnProps } from "#/src/input-field-props.ts";
+import { createMarkOnceChanged, createMarkOnOpening } from "#/src/option-marks.ts";
 import { type OptionLook, OptionsDropdown } from "#/src/options-dropdown.tsx";
+import {
+  optionsDropdownDefaults,
+  type OptionsDropdownOwnProps,
+} from "#/src/options-dropdown-props.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import { given, rendersSomething } from "#/src/renders-something.ts";
-import type { ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 import { scaled } from "#/src/scale.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { textId } from "#/src/text-id.ts";
@@ -48,7 +50,7 @@ const chevronStyles = stylex.create({
 });
 
 export type OptionFieldOwnProps = Omit<InputBaseOwnProps, "pointer"> &
-  Omit<DropdownStoreOptions, "dropdownOpened" | "scrollBehavior"> & {
+  OptionsDropdownOwnProps & {
     /** The most options to show at a time. A `filter` of your own is given it and has to keep to it. */
     limit?: number;
     /** Called when the clear button is pressed. */
@@ -59,43 +61,27 @@ export type OptionFieldOwnProps = Omit<InputBaseOwnProps, "pointer"> &
     clearSectionMode?: ClearSectionMode;
     /** Given to the clear button that `clearable` shows. For its press, use `onClear`. */
     clearButtonProps?: Omit<ComboboxClearButtonProps, "onClear">;
-    /** Whether the dropdown is open. While it is given, the app keeps it. */
-    dropdownOpened?: boolean;
     /** Chooses the option the keys have selected when the focus leaves the field. It never takes a choice back. */
     autoSelectOnBlur?: boolean;
     /** Opens the dropdown when a field that takes text takes the focus. */
     openOnFocus?: boolean;
     /** Selects the first option each time the text changes, so that Enter chooses it. */
     selectFirstOptionOnChange?: boolean;
-    /** Selects the first option when the dropdown opens, so that Enter chooses it. */
-    selectFirstOptionOnDropdownOpen?: boolean;
-    /** Puts the options in a `ScrollArea`, no higher than `maxDropdownHeight`. */
-    withScrollArea?: boolean;
-    /** The greatest height of the options, a number of pixels or any CSS length. */
-    maxDropdownHeight?: string | number;
-    /** The props of the `ScrollArea` around the options. */
-    scrollAreaProps?: Omit<ScrollAreaAutosizeProps, "children">;
     /** `viewport` lets the dropdown take the room it has on its side of the field, in place of `maxDropdownHeight`. */
     floatingHeight?: ComboboxProps["floatingHeight"];
-    /** How a selected option is scrolled into view, the chosen one as the dropdown opens included. `instant` unless given. */
-    scrollBehavior?: ScrollBehavior;
     /** The user can read the value and not change it. */
     readOnly?: boolean;
-    /** The props of the `Combobox` around the field and its dropdown. */
-    comboboxProps?: Omit<ComboboxProps, "children" | "store">;
   };
 
 export const optionFieldDefaults = {
+  ...optionsDropdownDefaults,
   autoSelectOnBlur: false,
   clearSectionMode: "both",
   clearable: false,
-  maxDropdownHeight: 220,
   openOnFocus: true,
   readOnly: false,
   selectFirstOptionOnChange: false,
-  selectFirstOptionOnDropdownOpen: false,
   size: "sm",
-  withScrollArea: true,
 } as const;
 
 export const optionFieldKeys = [
@@ -197,21 +183,10 @@ type OptionField = {
 
 export function createOptionField(setup: OptionFieldSetup): OptionField {
   const { of, store } = setup;
-  createEffect(store.dropdownOpened, (opened) => {
-    if (!opened) {
-      const resetting = setTimeout(() => store.resetSelectedOption());
-      return () => clearTimeout(resetting);
-    }
-    if (!untrack(() => of.selectFirstOptionOnDropdownOpen)) {
-      if (untrack(setup.isSearching)) return undefined;
-      store.updateSelectedOptionIndex("active", { scrollIntoView: true, skipIfPending: true });
-      return undefined;
-    }
-    const selecting = setTimeout(() => {
-      const selected = store.getSelectedOptionId();
-      if (selected === null) store.selectFirstOption();
-    });
-    return () => clearTimeout(selecting);
+  createMarkOnOpening({
+    store,
+    selectsFirstOnOpen: () => of.selectFirstOptionOnDropdownOpen,
+    isSearching: setup.isSearching,
   });
   const [edits, setEdits] = createSignal(0);
   createEffect(
@@ -357,17 +332,7 @@ export function WithOptions<Value extends ComboboxOptionValue>(
 ): JSX.Element {
   const { setup, canInteract, isLeaving, labelId } = untrack(() => props.field);
   const { of, store } = setup;
-  createEffect(
-    () => props.data,
-    () => {
-      if (!store.isDropdownOpened() || store.getSelectedOptionIndex() === noOption) return;
-      const marked = store.getSelectedOptionId();
-      if (marked !== null) store.updateSelectedOptionIndex("selected");
-      else if (untrack(setup.isSearching)) store.resetSelectedOption();
-      else store.updateSelectedOptionIndex("active", { skipIfPending: true });
-    },
-    { defer: true },
-  );
+  createMarkOnceChanged(() => props.data, { store, isSearching: setup.isSearching });
   const inTheDropdown = <Look,>(lookOf: (name: DropdownPart) => Look) =>
     Object.fromEntries(dropdownParts.map((name) => [name, lookOf(name)]));
   return (

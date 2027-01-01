@@ -73,6 +73,12 @@ describe("SwipeActions in a freshly hydrated page", () => {
     await button("Pin").click();
     await section.getByText("Pinned Eve", { exact: true }).waitFor();
     await expect.poll(() => button("Pin").count()).toBe(0);
+    await caption(
+      browser,
+      component,
+      "「Pin」を押した後：行が閉じ、操作が隠れました。",
+      still("open-at-first", opened),
+    );
 
     await caption(
       browser,

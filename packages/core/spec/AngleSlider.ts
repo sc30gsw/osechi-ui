@@ -411,6 +411,8 @@ const shownEntries: readonly Entry[] = [
       expect(read(), "the attributes").toEqual(["Turn", 3]);
       rendered.update({ "aria-label": "Angle", tabindex: 0 });
       expect(read(), "the props").toEqual(["Angle", 0]);
+      rendered.update({ disabled: true });
+      expect(thumbOf(rendered).tabIndex, "disabled").toBe(-1);
     },
   },
   {

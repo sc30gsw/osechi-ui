@@ -149,7 +149,7 @@ export function createDial(props: DialProps, stops?: () => readonly number[] | u
         role: "slider",
         "aria-valuemin": 0,
         get tabindex() {
-          return props.tabindex ?? (props.disabled ? -1 : (ofThePart.tabindex ?? 0));
+          return props.disabled ? -1 : (props.tabindex ?? ofThePart.tabindex ?? 0);
         },
         get "aria-label"() {
           return props["aria-label"] ?? ofThePart["aria-label"];

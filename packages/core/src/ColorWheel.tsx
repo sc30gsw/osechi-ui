@@ -20,7 +20,6 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const inAnOffFieldset =
   ":is(fieldset:disabled > :not(legend:first-of-type), fieldset:disabled > :not(legend:first-of-type) *)";
-const forcedColors = "@media (forced-colors: active)";
 const inside = "calc(100% - var(--cw-thickness))";
 const hole = `radial-gradient(circle farthest-side, transparent calc(${inside} - 0.5px), #000 calc(${inside} + 0.5px))`;
 const outerLine =
@@ -84,7 +83,7 @@ const styles = stylex.create({
     forcedColorAdjust: "none",
     height: "var(--cw-thumb-size)",
     left: "calc(50% - var(--cw-thumb-size) / 2)",
-    outlineColor: { default: focusRing.color, [forcedColors]: "Highlight" },
+    outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
     outlineWidth: focusRing.width,

@@ -359,6 +359,8 @@ const shownEntries: readonly Entry[] = [
       expect(read(), "the attributes").toEqual(["Tint", "red", 3]);
       rendered.update({ "aria-label": "Hue", "aria-valuetext": "crimson", tabindex: 0 });
       expect(read(), "the props").toEqual(["Hue", "crimson", 0]);
+      rendered.update({ disabled: true });
+      expect(thumbOf(rendered).tabIndex, "disabled").toBe(-1);
     },
   },
   {

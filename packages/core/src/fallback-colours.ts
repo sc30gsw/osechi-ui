@@ -1,4 +1,4 @@
-export const fallbackColours = {
+const fallbackColours = {
   "surface-page": "var(--osechi-color-body)",
   "surface-panel": "var(--osechi-color-surface)",
   "surface-panel-2": "var(--osechi-color-segment)",

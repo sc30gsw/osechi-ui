@@ -23,7 +23,7 @@ export type OsechiSurfaces = {
   input?: string | null;
 };
 
-export type SurfaceName = keyof OsechiSurfaces;
+type SurfaceName = keyof OsechiSurfaces;
 
 type Written = readonly [token: `--osechi-color-${string}`, value: (given: string) => string];
 

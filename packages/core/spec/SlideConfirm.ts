@@ -314,6 +314,41 @@ const slideEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    says: "data-disabled takes no slide and no short press either, and the app's own handlers still run",
+    about: "prop disabled",
+    fixture: button({ "data-disabled": "" }),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      const onPointerDown = vi.fn<() => void>();
+      await handed(rendered, { onConfirm, onPointerDown }, async ({ pass, press, slide }) => {
+        await slide(1);
+        await press();
+        await pass(600);
+        await press();
+        expect(onConfirm).not.toHaveBeenCalled();
+        expect(shownText(rendered.root)).toBe(label);
+        expect(onPointerDown).toHaveBeenCalledOnce();
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "the repeats of a key that is held down press nothing, and the app's own onKeyDown hears them",
+    about: "prop onConfirm",
+    fixture: button(),
+    assert: ({ root, update }) => {
+      const onKeyDown = vi.fn<() => void>();
+      update({ onKeyDown });
+      const pressed = (repeat: boolean) =>
+        root.dispatchEvent(
+          new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter", repeat }),
+        );
+      expect([pressed(false), pressed(true)], "goes on to press").toEqual([true, false]);
+      expect(onKeyDown).toHaveBeenCalledTimes(2);
+    },
+    status: "holds",
+  },
+  {
     says: "the handle can be grabbed on 44 by 44 pixels, and a finger that moves up or down on it scrolls the page",
     about: "part handle",
     fixture: button({ size: "xs" }),

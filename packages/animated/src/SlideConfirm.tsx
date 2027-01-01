@@ -7,6 +7,7 @@ import {
   type LoaderProps,
 } from "@osechi/core";
 import {
+  callHandler,
   createParts,
   createSideDrag,
   defaultsOf,
@@ -236,10 +237,10 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
     slide = step.slide;
     if (slide !== "sliding") setPulled(undefined);
     if (step.asks === "confirm") arm.confirm();
-    if (step.asks === "press") arm.press();
+    if (step.asks === "press" && isEnabled()) arm.press();
   };
-  const canSlide = () =>
-    action.takesAPress() && elements.button?.matches(":disabled, [data-disabled]") === false;
+  const isEnabled = () => elements.button?.matches(":disabled, [data-disabled]") === false;
+  const canSlide = () => action.takesAPress() && isEnabled();
   const progressAt = (right: number) => {
     const { rail } = elements;
     if (rail === undefined) return 0;
@@ -324,7 +325,12 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
       aria-busy={action.status() === "pending" ? "true" : props["aria-busy"]}
       aria-disabled={action.takesAPress() ? props["aria-disabled"] : "true"}
       aria-describedby={description()}
+      onKeyDown={(event: KeyboardEvent) => {
+        callHandler(props.onKeyDown, event);
+        if (event.repeat && event.key === "Enter") event.preventDefault();
+      }}
       onPointerDown={(event: PointerEvent) => {
+        callHandler(props.onPointerDown, event);
         const isOnTheHandle =
           event.target instanceof Node && elements.handle?.contains(event.target) === true;
         if (!isOnTheHandle) take({ kind: "downBesideTheHandle" });

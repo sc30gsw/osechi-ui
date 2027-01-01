@@ -17,7 +17,6 @@ import {
   inputFieldKeys,
   type InputFieldProps,
 } from "#/src/input-field-props.ts";
-import { fieldGround } from "#/src/field-ground.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
 import { useInputOffsets, useInputStyling, useInputWrapper } from "#/src/input-wrapper-context.ts";
@@ -62,7 +61,8 @@ const disabledField = 'input:disabled:not([type="hidden"])';
 const disabledInside = `${fieldBox}:has(${disabledField})`;
 
 const mouse = "@media (hover: hover)";
-const notInUse = `:hover:not(:focus, :disabled, [data-disabled], ${fieldBox}:has(:is(input, select):focus, ${disabledField}))`;
+const notInUse = `:hover:not(:focus, [data-pointer]:active, :disabled, [data-disabled], ${fieldBox}:has(:is(input, select):focus, ${disabledField}))`;
+const pressed = "[data-pointer]:active:not(:disabled, [data-disabled])";
 const filled = '[data-variant="filled"]';
 const unstyled = '[data-variant="unstyled"]';
 const phoneFontSize = "@media (max-width: 39.99rem)";
@@ -70,19 +70,25 @@ const fontSize = "var(--input-text-size, var(--input-fz))";
 
 const aboveABottomSection = "[data-with-bottom-section]:not([data-multiline])";
 
+const onASurface = {
+  rest: `color-mix(in oklab, ${tokens["--osechi-color-field-on-grey"]} var(--osechi-input-grey-ground, 0%), ${tokens["--osechi-color-field-on-surface"]})`,
+  hovered: `color-mix(in oklab, ${tokens["--osechi-color-field-on-grey-hover"]} var(--osechi-input-grey-ground, 0%), ${tokens["--osechi-color-field-on-surface-hover"]})`,
+  edge: `color-mix(in oklab, color-mix(in oklab, ${tokens["--osechi-color-text"]} 14%, transparent) var(--osechi-input-grey-ground, 0%), ${tokens["--osechi-color-field-edge"]})`,
+};
+
 const styles = stylex.create({
   root: {
     "--input-bottom-section-height": {
       default: "0px",
       "[data-multiline][data-with-bottom-section]": "1.75rem",
     },
+    "--input-edge": `var(--osechi-input-edge) 0 0 0 0.0625rem var(--osechi-color-surface-input-edge, ${onASurface.edge})`,
     "--input-fz": tokens["--osechi-font-size-sm"],
     "--input-grey": {
-      default: "var(--osechi-field-fill, 0%)",
+      default: "var(--osechi-input-fill, 0%)",
       [filled]: "100%",
       [unstyled]: "0%",
     },
-    "--input-ground": { default: "var(--osechi-color-surface-input)", [filled]: "initial" },
     "--input-height": tokens["--osechi-control-height-sm"],
     "--input-left-section-pointer-events": "none",
     "--input-left-section-width": "var(--input-height)",
@@ -132,12 +138,18 @@ const styles = stylex.create({
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
     backgroundColor: {
-      default: `var(--input-ground, ${`color-mix(in oklch, ${tokens["--osechi-color-default"]} var(--input-grey, 0%), ${tokens["--osechi-color-surface"]})` as const})`,
+      default: `var(--osechi-color-surface-input, ${`color-mix(in oklch, ${onASurface.rest} calc(var(--input-grey, 0%) * 2), ${tokens["--osechi-color-surface"]})` as const})`,
+      [filled]: tokens["--osechi-color-default"],
       [unstyled]: "transparent",
-      [`${notInUse}:not(${unstyled})`]: {
+      [`${notInUse}:not(${unstyled}, ${filled})`]: {
         default: null,
-        [mouse]: `var(--input-ground, ${`color-mix(in oklab, ${tokens["--osechi-color-default-hover"]} var(--input-grey, 0%), ${tokens["--osechi-color-field-hover"]})` as const})`,
+        [mouse]: `var(--osechi-color-surface-input, ${`color-mix(in oklab, ${onASurface.hovered} calc(var(--input-grey, 0%) * 2), ${tokens["--osechi-color-field-hover"]})` as const})`,
       },
+      [`${filled}${notInUse}`]: {
+        default: null,
+        [mouse]: tokens["--osechi-color-default-hover"],
+      },
+      [`${pressed}:not(${unstyled})`]: `color-mix(in oklab, ${tokens["--osechi-color-default-hover"]} var(--input-grey, 0%), ${tokens["--osechi-color-default"]})`,
     },
     borderColor: "transparent",
     borderRadius: {
@@ -150,7 +162,7 @@ const styles = stylex.create({
     },
     borderWidth: "var(--input-border-width)",
     boxShadow: {
-      default: fieldGround.shadow,
+      default: `var(--input-edge, ${tokens["--osechi-shadow-xs"]})`,
       [filled]: "none",
       [unstyled]: "none",
     },

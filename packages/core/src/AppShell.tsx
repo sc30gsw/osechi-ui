@@ -176,6 +176,7 @@ const styles = stylex.create({
     "::after": {
       backgroundColor: {
         default: tokens["--osechi-color-muted"],
+        [appShellShape.forcedColors]: "CanvasText",
         ":hover": {
           default: null,
           [mouse]: { default: primary, [appShellShape.forcedColors]: "Highlight" },
@@ -184,7 +185,6 @@ const styles = stylex.create({
           default: primary,
           [appShellShape.forcedColors]: "Highlight",
         },
-        [appShellShape.forcedColors]: "CanvasText",
       },
       borderRadius: barWidth,
       content: '""',

@@ -11,6 +11,7 @@ import type {
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { keyOn, pressPlace } from "#/spec/slider-gestures.ts";
 import { rootPromises } from "#/spec/system-props.ts";
+import { expectSeenOverEveryColour } from "#/spec/thumb-contrast.ts";
 
 const reference = {
   props: [
@@ -587,6 +588,14 @@ const lookEntries: readonly Entry[] = [
       update({ name: undefined });
       expect(input(), "no name").toBeNull();
     },
+  },
+  {
+    ...holds,
+    id: "ColorPicker.thumb.seen",
+    says: "the edge of the thumb has a contrast of 3 to 1 or more with what is next to it, over every colour",
+    about: "part thumb",
+    fixture: picker({ format: "hexa" }),
+    assert: ({ at }) => expectSeenOverEveryColour(at(part("thumb"))),
   },
   {
     ...holds,

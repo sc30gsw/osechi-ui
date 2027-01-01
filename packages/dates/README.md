@@ -60,14 +60,17 @@ The package exports each component below with its props type, such as `CalendarP
 
 - `Calendar`, with `CalendarProps`
 - `CalendarHeader`, with `CalendarHeaderProps`
+- `DatePicker`, with `DatePickerProps`
 - `Day`, with `DayProps`
 - `MiniCalendar`, with `MiniCalendarProps`
 - `Month`, with `MonthProps`
+- `MonthPicker`, with `MonthPickerProps`
 - `PickerControl`, with `PickerControlProps`
 - `TimeGrid`, with `TimeGridProps`
 - `TimeInput`, with `TimeInputProps`
 - `TimePicker`, with `TimePickerProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
+- `YearPicker`, with `YearPickerProps`
 
 ## Settings
 
@@ -87,9 +90,25 @@ import { DatesProvider, WeekdaysRow } from "@osechi/dates";
 
 A component of your own reads the same settings with `useDatesContext`. Read each one from the object it returns, such as `dates.locale`: a setting taken out of the object misses later changes.
 
+## Picking days, months and years
+
+`DatePicker`, `MonthPicker` and `YearPicker` are a `Calendar` that holds what is picked. `type` says how much: one date, several with `multiple`, or a `range`. Give `value` and `onChange` to hold it yourself, or `defaultValue` to start from.
+
+```tsx
+<DatePicker defaultValue="2026-03-14" onChange={(day) => save(day)} />;
+<MonthPicker type="multiple" />;
+<DatePicker
+  type="range"
+  numberOfColumns={2}
+  presets={[{ label: "This weekend", value: ["2026-03-14", "2026-03-15"] }]}
+/>;
+```
+
+A date comes back as `YYYY-MM-DD`, the first day of the month or year pressed. A preset comes back as you gave it, without its time. A range comes back with `null` as its end until the second press. Pressed in either order, its dates come back in date order.
+
 ## A calendar turned from outside
 
-`createCalendar` holds the date and the level of a `Calendar` outside it. Give what it returns to `controller`, and call its actions from anywhere.
+`createCalendar` holds the date and the level of a `Calendar`, or of a picker, outside it. Give what it returns to `controller`, and call its actions from anywhere.
 
 ```tsx
 const calendar = createCalendar({ defaultDate: "2026-06-15" });

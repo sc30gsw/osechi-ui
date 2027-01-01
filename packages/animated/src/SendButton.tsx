@@ -1,12 +1,6 @@
+import { Button, type ButtonProps, CheckIcon, Loader, type LoaderProps } from "@osechi/core";
 import {
-  Button,
-  type ButtonProps,
-  CheckIcon,
-  CloseIcon,
-  Loader,
-  type LoaderProps,
-} from "@osechi/core";
-import {
+  callHandler,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -23,25 +17,29 @@ import { variantColors } from "@osechi/core/authoring/variant-colors.stylex";
 import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
-import { createEffect, createSignal, untrack } from "solid-js";
 import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
 import { createActionWords, type Message } from "#/src/internal-action-words.ts";
+import { CrossIcon } from "#/src/internal-cross-icon.tsx";
 import { createAction } from "#/src/internal-action.ts";
 import { ignoreHeldEnter, isDisabled } from "#/src/internal-arm.ts";
 import { buttonClassesWithoutLoader } from "#/src/internal-button-classes.ts";
 
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const canHover = "@media (hover: hover)";
+const forcedColors = "@media (forced-colors: active)";
 const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
 
 const isPending = '[data-status="pending"]';
+const isDone = '[data-status="done"]';
+const takesAPointer = '[data-status="failed"]:hover:not(:disabled, [data-disabled])';
+const isUnseen = "[data-unseen]";
 const isAway = '[data-status]:not([data-status="idle"])';
 
 const wholeWidth = "calc(100% + 0.125rem)";
 const thinBorder = `0.0625rem solid ${variantColors.border}`;
-const arcOut = "translate(calc(1.1em * var(--send-direction)), -0.5em)";
-const arcIn = "translate(calc(-1.1em * var(--send-direction)), 0.35em)";
-const climbing = "rotate(calc(-18deg * var(--send-direction)))";
+const arcOut = "translate(calc(1.1em * var(--flight-direction)), -0.5em)";
+const arcIn = "translate(calc(-1.1em * var(--flight-direction)), 0.35em)";
+const climbing = "rotate(calc(-18deg * var(--flight-direction)))";
 
 const flight = stylex.keyframes({
   "0%": { opacity: 0, transform: `${arcIn} ${climbing}` },
@@ -56,29 +54,27 @@ const flight = stylex.keyframes({
 const styles = stylex.create({
   root: {
     "--send-direction": { default: "1", [onRightToLeft]: "-1" },
-    backgroundColor: {
-      default: null,
-      [isAway]: "transparent",
-    },
+    backgroundColor: { default: null, [isAway]: "transparent" },
     backgroundImage: { default: null, [isAway]: "none" },
-    borderColor: { default: null, [isAway]: "transparent" },
+    borderColor: {
+      default: null,
+      [isAway]: { default: "transparent", [forcedColors]: "Canvas" },
+    },
     boxShadow: { default: null, [isAway]: "none" },
+    cursor: { default: null, [isPending]: "default", [isDone]: "default" },
     isolation: "isolate",
     outlineStyle: { default: null, [isAway]: "none" },
-    pointerEvents: {
-      default: null,
-      '[data-status="pending"]': "none",
-      '[data-status="done"]': "none",
-    },
+    transform: { default: null, [isPending]: "none", [isDone]: "none" },
     "::before": {
       backgroundColor: {
         default: variantColors.background,
-        ":hover": { default: null, [canHover]: variantColors.hover },
+        [takesAPointer]: { default: null, [canHover]: variantColors.hover },
       },
       backgroundImage: variantColors.image,
       "border-block": thinBorder,
       "border-inline": thinBorder,
       borderRadius: "inherit",
+      boxShadow: "var(--joined-shadow, none)",
       boxSizing: "border-box",
       content: '""',
       insetBlock: "-0.0625rem",
@@ -116,23 +112,30 @@ const styles = stylex.create({
     transitionDuration: tokens["--osechi-duration-normal"],
     transitionProperty: { default: "opacity, visibility", [reducedMotion]: "none" },
     transitionTimingFunction: tokens["--osechi-ease-out"],
-    visibility: { default: "hidden", "[data-shown]": "visible" },
+    visibility: { default: "hidden", "[data-named]": "visible", "[data-shown]": "visible" },
   },
   icon: {
-    animationDelay: { default: null, '[data-flight="on-its-way"]': "150ms" },
-    animationDuration: { default: null, '[data-flight="on-its-way"]': "1.8s" },
-    animationFillMode: { default: null, '[data-flight="on-its-way"]': "both" },
-    animationIterationCount: { default: null, '[data-flight="on-its-way"]': "infinite" },
+    "--flight-direction": {
+      default: "var(--send-direction)",
+      "[data-mirrored]": "1",
+    },
+    animationDelay: "150ms",
+    animationDuration: "1.8s",
+    animationFillMode: "both",
+    animationIterationCount: "infinite",
     animationName: {
-      default: null,
+      default: "none",
       '[data-flight="on-its-way"]': { default: flight, [reducedMotion]: "none" },
     },
-    animationTimingFunction: { default: null, '[data-flight="on-its-way"]': "ease-in-out" },
+    animationTimingFunction: "ease-in-out",
     display: {
       default: "inline-flex",
       '[data-flight="on-its-way"]': { default: null, [reducedMotion]: "none" },
+      '[data-flight="landed"]': { default: null, [reducedMotion]: "none" },
     },
     flexShrink: 0,
+    opacity: { default: null, '[data-flight="landed"]': 0 },
+    scale: { default: null, "[data-mirrored]": "var(--send-direction) 1" },
     transform: {
       default: null,
       '[data-flight="leaving"]': {
@@ -146,17 +149,17 @@ const styles = stylex.create({
     },
     transitionProperty: { default: null, '[data-flight="leaving"]': "transform" },
   },
-  loader: {
+  spinner: {
     display: { default: "none", [reducedMotion]: "inline-flex" },
     flexShrink: 0,
   },
   words: {
-    clipPath: { default: "inset(50%)", [reducedMotion]: "none" },
-    height: { default: 1, [reducedMotion]: "auto" },
-    overflow: { default: "hidden", [reducedMotion]: "visible" },
-    position: { default: "absolute", [reducedMotion]: "static" },
+    clipPath: { default: null, [isUnseen]: { default: "inset(50%)", [reducedMotion]: "none" } },
+    height: { default: null, [isUnseen]: { default: 1, [reducedMotion]: "auto" } },
+    overflow: { default: null, [isUnseen]: { default: "hidden", [reducedMotion]: "visible" } },
+    position: { default: null, [isUnseen]: { default: "absolute", [reducedMotion]: "static" } },
     whiteSpace: "nowrap",
-    width: { default: 1, [reducedMotion]: "auto" },
+    width: { default: null, [isUnseen]: { default: 1, [reducedMotion]: "auto" } },
   },
 });
 
@@ -165,14 +168,21 @@ type Sends =
       /** `submit` leaves the sending to the form, and then takes the `status` of the app and no `onSend`. */
       type: "submit";
       onSend?: never;
+      onError?: never;
+      resetAfter?: never;
+      /** Where the sending of the form is, which the app knows. */
       status: ActionStatus;
     }
   | {
       type?: "button";
-      /** Runs on a press. The button is `pending` until its promise settles, for 300 ms at least. */
+      /** Runs on a press. The button is `pending` until its promise settles, for 300 ms at least. A text field that has the focus keeps it, so its `change` has not fired yet: read what its `input` gave. */
       onSend: () => unknown;
       /** Where the sending is, for an app that holds it. The promise of `onSend` and `resetAfter` then change nothing. */
       status?: ActionStatus;
+      /** How long `done` stays before the button can be used again, in milliseconds. `Infinity` keeps it for ever. Read when the sending ends. */
+      resetAfter?: number;
+      /** Called with what `onSend` threw, or what its promise was refused with. Without it the page reports the error. */
+      onError?: (error: unknown) => void;
     };
 
 export type SendButtonProps = Sends &
@@ -181,18 +191,14 @@ export type SendButtonProps = Sends &
       "button",
       typeof styles,
       {
-        /** Stands before the label, and flies off while the button sends. Without it a paper plane does. */
-        icon?: JSX.Element;
-        /** Names the button while only its icon shows, and is read out. */
+        /** Draws what stands before the label, and once more what flies off while the button sends. Without it a paper plane does. */
+        icon?: () => JSX.Element;
+        /** Names the button while it sends, and is read out. Shown only where the user asks for less motion. */
         pendingLabel: string;
         /** Shown beside a tick once it is sent, and read out. */
         doneLabel: JSX.Element;
         /** Shown beside a cross once it has failed, and read out. */
         failedLabel: JSX.Element;
-        /** How long `done` stays before the button can be used again, in milliseconds. `Infinity` keeps it for ever. Read when the sending ends. */
-        resetAfter?: number;
-        /** Called with what `onSend` threw, or what its promise was refused with. Without it the page reports the error. */
-        onError?: (error: unknown) => void;
         /** Not taken. Use `onSend`. */
         onClick?: never;
         autoContrast?: ButtonProps["autoContrast"];
@@ -208,7 +214,7 @@ export type SendButtonProps = Sends &
       },
       Exclude<keyof typeof buttonClassesWithoutLoader, "root" | "section">
     >,
-    "type"
+    "type" | "bd" | "bg"
   >;
 
 const defaults = defaultsOf<SendButtonProps>("SendButton")({ resetAfter: 2000 });
@@ -228,7 +234,6 @@ function PaperPlane(): JSX.Element {
       stroke-linecap="round"
       stroke-linejoin="round"
       stroke-width="1.5"
-      style={{ transform: "scaleX(var(--send-direction, 1))" }}
       viewBox="0 0 16 16"
       width="1.125em"
     >
@@ -238,8 +243,8 @@ function PaperPlane(): JSX.Element {
 }
 
 function leaveTheFocusInItsField(event: MouseEvent): void {
-  const focused = (event.currentTarget as Element).ownerDocument.activeElement;
-  if (focused?.matches(":read-write")) event.preventDefault();
+  const tree = (event.currentTarget as Element).getRootNode() as Document | ShadowRoot;
+  if (tree.activeElement?.matches(":read-write")) event.preventDefault();
 }
 
 export function SendButton(rawProps: SendButtonProps): JSX.Element {
@@ -281,17 +286,6 @@ export function SendButton(rawProps: SendButtonProps): JSX.Element {
     onError: () => props.onError,
   });
 
-  const [button, setButton] = createSignal<HTMLElement | undefined>(undefined);
-  createEffect(button, (element) => {
-    if (element === undefined) return undefined;
-    element.addEventListener("keydown", ignoreHeldEnter);
-    element.addEventListener("mousedown", leaveTheFocusInItsField);
-    return () => {
-      element.removeEventListener("keydown", ignoreHeldEnter);
-      element.removeEventListener("mousedown", leaveTheFocusInItsField);
-    };
-  });
-
   const send = (event: MouseEvent & { readonly currentTarget: Element }) => {
     if (isDisabled(event.currentTarget) || !action.canStart()) {
       event.preventDefault();
@@ -301,37 +295,49 @@ export function SendButton(rawProps: SendButtonProps): JSX.Element {
     if (props.type !== "submit") action.start();
   };
 
-  const { shown, given, keep } = createActionWords({
+  const { shown, given, hasWords, keep } = createActionWords({
     status: action.status,
     isArmed: () => false,
     pendingLabel: () => props.pendingLabel,
     doneLabel: () => props.doneLabel,
     failedLabel: () => props.failedLabel,
   });
-  const drawn = (message: Message, content: () => JSX.Element) => (
-    <span
-      {...part("message")}
-      ref={(element) => keep(message, element)}
-      data-message={message}
-      data-shown={shown() === message ? "" : undefined}
-      hidden={props.unstyled === true && shown() !== message}
-    >
-      {content()}
-    </span>
-  );
-  const withIcon = (
+  const isNamed = (message: Message) => message === "label" && !hasWords(shown());
+  const drawn = (
+    message: Message,
     icon: () => JSX.Element,
     words: () => JSX.Element,
-    flying?: () => "leaving" | "on-its-way" | undefined,
+    flight?: () => "leaving" | "on-its-way" | "landed" | undefined,
   ) => (
-    <>
-      <span {...part("icon")} aria-hidden="true" data-flight={flying?.()}>
+    <span
+      {...part("message")}
+      data-message={message}
+      data-named={isNamed(message) ? "" : undefined}
+      data-shown={shown() === message ? "" : undefined}
+      hidden={props.unstyled === true && shown() !== message && !isNamed(message)}
+    >
+      <span
+        {...part("icon")}
+        aria-hidden="true"
+        data-flight={flight?.()}
+        data-mirrored={flight !== undefined && props.icon === undefined ? "" : undefined}
+      >
         {icon()}
       </span>
       {words()}
-    </>
+    </span>
   );
-  const sentIcon = () => props.icon ?? <PaperPlane />;
+  const wordsOf = (message: Exclude<Message, "label" | "hint">) => (
+    <span
+      {...part("words")}
+      ref={(element) => keep(message, element)}
+      data-unseen={message === "pending" ? "" : undefined}
+    >
+      {given[message]()}
+    </span>
+  );
+  const sentIcon = () => (props.icon ?? PaperPlane)();
+  const isPendingNow = () => action.status() === "pending";
 
   return (
     <Button
@@ -344,40 +350,57 @@ export function SendButton(rawProps: SendButtonProps): JSX.Element {
       radius={props.radius}
       size={props.size}
       variant={props.variant}
-      ref={untrack(() => [props.ref ?? [], setButton].flat())}
-      aria-busy={action.status() === "pending" ? "true" : props["aria-busy"]}
+      aria-busy={isPendingNow() ? "true" : props["aria-busy"]}
       aria-disabled={takesAPress(action.status()) ? props["aria-disabled"] : "true"}
       onClick={send}
+      onKeyDown={(event: KeyboardEvent) => {
+        callHandler(props.onKeyDown, event);
+        ignoreHeldEnter(event);
+      }}
+      onMouseDown={(event: MouseEvent) => {
+        callHandler(props.onMouseDown, event);
+        leaveTheFocusInItsField(event);
+      }}
     >
       <span {...part("messages")}>
-        {drawn("label", () =>
-          withIcon(
-            sentIcon,
-            () => props.children,
-            () => (action.status() === "pending" ? "leaving" : undefined),
-          ),
+        {drawn(
+          "label",
+          sentIcon,
+          () => props.children,
+          () => (isPendingNow() ? "leaving" : undefined),
         )}
-        {drawn("pending", () =>
-          withIcon(
-            sentIcon,
-            () => (
-              <>
-                <span {...part("loader")} aria-hidden="true" hidden={props.unstyled}>
-                  <Loader
-                    color={loaderColor}
-                    size="1.25em"
-                    unstyled={props.unstyled}
-                    {...props.loaderProps}
-                  />
-                </span>
-                <span {...part("words")}>{given.pending()}</span>
-              </>
-            ),
-            () => "on-its-way",
+        {drawn(
+          "pending",
+          sentIcon,
+          () => (
+            <>
+              <span {...part("spinner")} aria-hidden="true" hidden={props.unstyled}>
+                <Loader
+                  color={loaderColor}
+                  size="1.25em"
+                  unstyled={props.unstyled}
+                  {...props.loaderProps}
+                />
+              </span>
+              {wordsOf("pending")}
+            </>
           ),
+          () => (isPendingNow() ? "on-its-way" : "landed"),
         )}
-        {drawn("done", () => withIcon(() => <CheckIcon size="0.875em" />, given.done))}
-        {drawn("failed", () => withIcon(() => <CloseIcon size="1em" />, given.failed))}
+        {drawn(
+          "done",
+          () => (
+            <CheckIcon height="0.875em" width="0.875em" />
+          ),
+          () => wordsOf("done"),
+        )}
+        {drawn(
+          "failed",
+          () => (
+            <CrossIcon />
+          ),
+          () => wordsOf("failed"),
+        )}
       </span>
     </Button>
   );
@@ -388,7 +411,7 @@ SendButton.classes = {
   messages: stableClass("SendButton", "messages"),
   message: stableClass("SendButton", "message"),
   icon: stableClass("SendButton", "icon"),
-  loader: stableClass("SendButton", "loader"),
+  spinner: stableClass("SendButton", "spinner"),
   words: stableClass("SendButton", "words"),
 };
 SendButton.extend = extend<SendButtonProps>;

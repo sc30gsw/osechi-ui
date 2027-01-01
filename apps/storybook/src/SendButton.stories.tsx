@@ -62,9 +62,10 @@ export const Refused: Story = {
 };
 
 export const Pending: Story = {
-  args: { status: "pending" },
+  args: { status: "pending", loaderProps: { type: "dots" } },
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: "Sending" });
+    await expect(button.querySelector("[data-builtin]")).toHaveAttribute("data-builtin", "dots");
     await expect(button).toHaveAttribute("aria-busy", "true");
     await expect(button).toHaveAttribute("aria-disabled", "true");
   },
@@ -110,7 +111,7 @@ export const InAForm: Story = {
 };
 
 export const IconOfTheApp: Story = {
-  args: { icon: "★", loaderProps: { type: "dots" } },
+  args: { icon: () => "★" },
   play: async ({ canvas }) => {
     await expect(shownIn(canvas.getByRole("button"))).toHaveTextContent("★");
   },
@@ -149,7 +150,9 @@ const namedVariants = eachVariantNamed(plainVariants, (variant) => (
 ));
 export const EachVariantIsNamedOnTheRoot: Story = { ...namedVariants, play: namedVariants.play };
 
-const everyUnstyled = everyValueOf(meta, "unstyled", { args: { c: "text", bg: "surface" } });
+const everyUnstyled = everyValueOf(meta, "unstyled", {
+  args: { c: "text", style: { "background-color": "var(--osechi-color-surface)" } },
+});
 export const EveryUnstyled: Story = { ...everyUnstyled, play: everyUnstyled.play };
 
 const everyFullWidth = everyValueOf(meta, "fullWidth");

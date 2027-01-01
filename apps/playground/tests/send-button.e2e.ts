@@ -148,13 +148,19 @@ describe("SendButton in a freshly hydrated page", () => {
     await main.click();
     await expect.poll(() => shownIn(main)).toBe(pending);
     expect(await drawnWidth(main)).toBeGreaterThan(width - 1);
-    await main.locator(".osechi-SendButton-loader:visible").waitFor();
+    await main.locator(".osechi-SendButton-spinner:visible").waitFor();
+    const loader = main.locator("[data-builtin]");
+    expect(await loader.getAttribute("data-builtin")).toBe("oval");
     await tell(
       "送信中：幅は同じで、輪と言葉が出る。紙飛行機は飛ばない。",
       "less-motion",
       main,
       counted,
     );
+    await tell("Dots for less motion を入れる前：輪が回る。", "dots", main);
+    await press("Dots for less motion");
+    await expect.poll(() => loader.getAttribute("data-builtin")).toBe("dots");
+    await tell("Dots for less motion を入れた後：点が動く。", "dots", main);
     await press("Message arrives");
     await expect.poll(() => shownIn(main)).toBe(done);
   });

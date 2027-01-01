@@ -7,7 +7,7 @@ export const sendButtonFixtures = {
     booleanAttribute: "disabled",
     takesDisplay: true,
     polymorphic: false,
-    elementProps: { children: true, icon: true, doneLabel: true, failedLabel: true },
+    elementProps: { children: true, doneLabel: true, failedLabel: true },
     props: {
       children: "Label",
       pendingLabel: "Sending",
@@ -15,6 +15,15 @@ export const sendButtonFixtures = {
       failedLabel: "Not sent",
       onSend: () => undefined,
     },
+    drawings: [
+      {
+        pendingLabel: "Sending",
+        doneLabel: "Sent",
+        failedLabel: "Not sent",
+        onSend: () => undefined,
+        status: "pending",
+      },
+    ],
     wraps: "Button",
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };

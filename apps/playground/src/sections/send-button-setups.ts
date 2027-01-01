@@ -29,7 +29,7 @@ type Setup = Partial<
 
 export const sendButtonSetups = {
   "Stay sent": { resetAfter: Infinity },
-  "Star for an icon": { icon: "★" },
+  "Star for an icon": { icon: () => "★" },
   "Light look": { variant: "light" },
   Gradient: { variant: "gradient", gradient: { from: "indigo", to: "cyan", deg: 90 } },
   "Yellow, text by contrast": { color: "yellow", autoContrast: true },

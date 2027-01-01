@@ -34,7 +34,7 @@ const reference = {
     "size",
     "variant",
   ],
-  parts: ["root", "inner", "label", "messages", "message", "icon", "loader", "words"],
+  parts: ["root", "inner", "label", "messages", "message", "icon", "spinner", "words"],
   variables: [],
   exports: [],
   polymorphic: false,
@@ -203,6 +203,36 @@ const sendEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    says: "an icon that holds text is not read out with the label",
+    about: "prop icon",
+    fixture: button({ icon: () => "★" }),
+    assert: async (rendered) => {
+      const call = Promise.withResolvers<void>();
+      await handed(rendered, { onSend: () => call.promise }, async ({ pass, press }) => {
+        await press();
+        await pass(600);
+        expect(spoken()).toBe("Sending");
+      });
+    },
+    status: "holds",
+  },
+  {
+    says: "a status whose label says nothing leaves the button the name it had",
+    about: "prop doneLabel",
+    fixture: button({ doneLabel: "", failedLabel: undefined, pendingLabel: "" }),
+    assert: ({ root, update }) => {
+      for (const status of ["pending", "done", "failed"] as const) {
+        update({ status });
+        const named = root.querySelector("[data-named]");
+        expect(named?.textContent, status).toBe(label);
+        expect(getComputedStyle(named as Element).visibility, status).toBe("visible");
+      }
+      update({ status: "done", doneLabel: "Sent" });
+      expect(root.querySelector("[data-named]")).toBeNull();
+    },
+    status: "holds",
+  },
+  {
     says: "resetAfter Infinity keeps the button done",
     about: "prop resetAfter",
     fixture: button({ resetAfter: Infinity }),
@@ -267,13 +297,17 @@ const sendEntries: SendButtonEntry[] = [
     says: "a press of the pointer leaves the focus in a text field that has it, and takes it from anything else",
     about: "prop onSend",
     fixture: button(),
-    assert: ({ root }) => {
+    assert: ({ root, update }) => {
       const { field } = inAForm(root);
       const isPrevented = () =>
         !root.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
       expect(isPrevented(), "nothing has the focus").toBe(false);
       field.focus();
-      expect(isPrevented(), "a field has the focus").toBe(true);
+      for (const status of ["idle", "pending", "done", "failed"] as const) {
+        update({ status });
+        expect(isPrevented(), `a field has the focus while ${status}`).toBe(true);
+        expect(getComputedStyle(root).pointerEvents, status).toBe("auto");
+      }
       field.readOnly = true;
       expect(isPrevented(), "a field that takes no text has the focus").toBe(false);
     },
@@ -329,12 +363,12 @@ const lookEntries: SendButtonEntry[] = [
   },
   {
     says: "under reduced motion the button keeps its width, nothing flies, and a loader and pendingLabel show",
-    about: "part loader",
+    about: "part spinner",
     fixture: button({ status: "pending" }),
     media: { reducedMotion: true },
     assert: ({ root, all }) => {
       const [, flying] = all({ part: "icon" });
-      const [loader] = all({ part: "loader" });
+      const [loader] = all({ part: "spinner" });
       const [words] = all({ part: "words" });
       expect(drawnWidth(root)).toBeGreaterThanOrEqual(root.offsetWidth - 1);
       expect(getComputedStyle(flying).display).toBe("none");
@@ -357,9 +391,53 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    says: "the icon sets off when the sending starts, not before, and is gone when it ends",
+    about: "part icon",
+    fixture: button(),
+    assert: ({ all, update }) => {
+      const [, flying] = all({ part: "icon" });
+      const flown = () => {
+        const { animationName, opacity } = getComputedStyle(flying);
+        return [animationName !== "none", opacity];
+      };
+      expect(flown()).toEqual([false, "0"]);
+      update({ status: "pending" });
+      expect(flown()[0]).toBe(true);
+      update({ status: "done" });
+      expect(flown()).toEqual([false, "0"]);
+    },
+    status: "holds",
+  },
+  {
+    says: "loaderProps reaches the loader that less motion shows",
+    about: "prop loaderProps",
+    fixture: button({ loaderProps: { type: "dots" } }),
+    assert: ({ all }) => {
+      const [loader] = all({ part: "spinner" });
+      expect(loader.querySelector("[data-builtin]")?.getAttribute("data-builtin")).toBe("dots");
+    },
+    status: "holds",
+  },
+  {
+    says: "the default variant keeps its shadow on the narrowed shape, which has no other edge",
+    about: "prop variant",
+    fixture: button({ variant: "default" }),
+    assert: async ({ root, update }) => {
+      const { boxShadow } = getComputedStyle(root);
+      expect(boxShadow).not.toBe("none");
+      for (const status of ["pending", "done", "failed"] as const) {
+        update({ status });
+        await atRest();
+        expect(getComputedStyle(root).boxShadow, status).toBe("none");
+        expect(getComputedStyle(root, "::before").boxShadow, status).toBe(boxShadow);
+      }
+    },
+    status: "holds",
+  },
+  {
     says: "icon takes the place of the paper plane, before the label and in flight",
     about: "prop icon",
-    fixture: button({ icon: "★" }),
+    fixture: button({ icon: () => "★" }),
     assert: ({ all }) => {
       const [resting, flying] = all({ part: "icon" });
       expect([resting.textContent, flying.textContent]).toEqual(["★", "★"]);
@@ -367,11 +445,11 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
-    says: "unstyled takes the library's look off every part, and shows one icon and the words",
-    about: "part loader",
+    says: "unstyled hides the loader and every message but one",
+    about: "part spinner",
     fixture: button({ unstyled: true, status: "pending" }),
     assert: ({ root, all }) => {
-      const [loader] = all({ part: "loader" });
+      const [loader] = all({ part: "spinner" });
       expect(loader.hidden).toBe(true);
       expect(all({ part: "message" }).filter(({ hidden }) => !hidden)).toHaveLength(1);
       expect(root.innerText).toContain("Sending");

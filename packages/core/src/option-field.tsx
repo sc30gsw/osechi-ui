@@ -27,7 +27,7 @@ import type { InputBaseProps } from "#/src/InputBase.tsx";
 import { madeInInput } from "#/src/input-context.ts";
 import type { InputBaseOwnProps } from "#/src/input-field-props.ts";
 import { createMarkOnceChanged, createMarkOnOpening } from "#/src/option-marks.ts";
-import { type OptionLook, OptionsDropdown } from "#/src/options-dropdown.tsx";
+import { type OptionLook, OptionsDropdown, type DropdownBody } from "#/src/options-dropdown.tsx";
 import {
   optionsDropdownDefaults,
   type OptionsDropdownOwnProps,
@@ -145,8 +145,8 @@ const roomForTheClearButton: Readonly<Record<string, string>> = {
 
 type Edited = InputEvent & { readonly currentTarget: HTMLInputElement };
 
-type FieldGiven = Omit<OptionFieldOwnProps, "maxDropdownHeight" | "withScrollArea"> &
-  Required<Pick<OptionFieldOwnProps, "maxDropdownHeight" | "withScrollArea">> & {
+type FieldGiven = Omit<OptionFieldOwnProps, "maxDropdownHeight"> &
+  Required<Pick<OptionFieldOwnProps, "maxDropdownHeight">> & {
     readonly chevronColor?: OsechiColor;
     readonly attributes?: ComboboxProps["attributes"];
     readonly autocomplete?: unknown;
@@ -171,6 +171,7 @@ type OptionFieldSetup = {
   readonly onEdited: (event: Edited) => boolean;
   readonly onEmptied: () => void;
   readonly onLeft?: () => void;
+  readonly onKeyDown?: (event: KeyboardEvent) => void;
 };
 
 type OptionField = {
@@ -324,6 +325,8 @@ type WithOptionsProps<Value extends ComboboxOptionValue> = {
   readonly nothingFoundMessage?: JSX.Element;
   readonly onSubmitted: (value: Value, isLeaving: boolean) => void;
   readonly hiddenInput?: JSX.Element;
+  readonly body?: DropdownBody | undefined;
+  readonly layout?: Pick<ComboboxProps, "width" | "position">;
   readonly children: JSX.Element;
 };
 
@@ -345,6 +348,8 @@ export function WithOptions<Value extends ComboboxOptionValue>(
         unstyled={of.unstyled}
         floatingHeight={of.floatingHeight}
         transitionProps={setup.takesText() ? { ...opensQuickly, exitDuration: 0 } : opensQuickly}
+        width="target"
+        {...props.layout}
         {...of.comboboxProps}
         store={store}
         readOnly={of.readOnly}
@@ -355,6 +360,7 @@ export function WithOptions<Value extends ComboboxOptionValue>(
       >
         <ComboboxTarget
           targetType={setup.takesText() ? "input" : "button"}
+          onKeyDown={setup.onKeyDown}
           autocomplete={typeof of.autocomplete === "string" ? of.autocomplete : undefined}
         >
           {props.children}
@@ -363,6 +369,7 @@ export function WithOptions<Value extends ComboboxOptionValue>(
           <OptionsDropdown
             data={props.data}
             look={props.look}
+            body={props.body}
             isChecked={props.isChecked}
             hidden={!canInteract()}
             nothingFoundMessage={props.nothingFoundMessage}

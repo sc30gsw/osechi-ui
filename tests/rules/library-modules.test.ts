@@ -259,6 +259,9 @@ const withoutAKeyboardPattern = {
   "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",
   "packages/core/src/Divider.tsx": "a separator takes no focus",
   "packages/core/src/ProgressSection.tsx": "a progress bar takes no focus",
+  "packages/core/src/Rating.tsx":
+    "its arrow keys only show the next rating, and Space or Enter chooses it, while the radio pattern wants an arrow key to choose",
+  "packages/core/src/rating-radio.tsx": "it is a radio of Rating, whose arrow keys do not choose",
   "packages/core/src/RingProgress.tsx": "a progress bar takes no focus",
   "packages/core/src/ScrollArea.tsx": "the browser scrolls it, and the SDK has no pattern for it",
   "packages/core/src/SemiCircleProgress.tsx": "a progress bar takes no focus",
@@ -485,6 +488,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the element's style when a change has settled, so the engine has started the transitions it then waits for or cancels",
   },
   {
+    file: "packages/core/src/cascader-hover.ts",
+    reason:
+      "it reads where the next column stands each time the pointer moves on its way to it, to keep that way open",
+  },
+  {
     file: "packages/core/src/create-cropper-gesture.ts",
     reason:
       "it reads where the viewport is at each pinch and tap, so that the place under the fingers is the one on the page then",
@@ -528,6 +536,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/measured-style.ts",
     reason:
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
+  },
+  {
+    file: "packages/core/src/scroll-sideways.ts",
+    reason:
+      "it reads where a column stands once it is shown, to bring it into view in a list too narrow for it",
   },
   {
     file: "packages/core/src/tree-item.ts",
@@ -992,6 +1005,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     alone: true,
     reason:
       "a dropdown is no control and no tab stop: a script moves focus to it when nothing inside takes it, and a ring around the whole surface would point at nothing a user can press. Forced colours drop its shadow, so a line of the text colour is its only edge there",
+  },
+  {
+    file: "packages/core/src/Rating.tsx",
+    property: "outlineStyle",
+    value: '"var(--rating-outline)"',
+    alone: false,
+    reason:
+      "its inputs lie unseen over the symbols, so the group of a symbol takes the ring while one of them has the focus of the keyboard",
   },
   {
     file: "packages/core/src/ScrollArea.tsx",

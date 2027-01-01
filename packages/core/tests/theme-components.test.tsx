@@ -721,15 +721,20 @@ test("the theme's styles for CloseButton reach the one that removes a Pill", () 
   );
 });
 
-test("a theme's activeClassName changes nothing on a component that takes no press and is always the same element", () => {
+test("among components that are always the same element, a theme's activeClassName is on buttons alone and changes nothing where it is on none", () => {
   const fixed = builtComponents.filter(
     (name) =>
       !polymorphicComponents.includes(name) &&
       !polymorphicComponents.includes(carriedComponents[name]?.carrier ?? name),
   );
   const changed = fixed.filter((name) => {
-    const pressed = renderUnderTheme(name, { activeClassName: "own-active" }, {});
-    return !pressed.includes("own-active") && pressed !== renderUnderTheme(name, {}, {});
+    const html = renderUnderTheme(name, { activeClassName: "own-active" }, {});
+    const pressable = elementsOf(html).filter((element) =>
+      classesOf(element).includes("own-active"),
+    );
+    return pressable.length === 0
+      ? html !== renderUnderTheme(name, {}, {})
+      : pressable.some(({ tag }) => tag !== "button");
   });
   expect(changed).toEqual([]);
 });

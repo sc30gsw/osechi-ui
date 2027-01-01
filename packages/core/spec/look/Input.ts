@@ -28,8 +28,8 @@ const successLines = schemes.flatMap((scheme) => [
   }),
 ]);
 
-const clearButton = (props: PropsOf<"InputClearButton"> = {}) =>
-  fixture("Input.ClearButton", { "aria-label": "Clear", ...props });
+const clearButton = (props: PropsOf<"InputClearButton"> = {}, text?: string) =>
+  fixture("Input.ClearButton", { "aria-label": "Clear", ...props }, text);
 
 const clearButtonLooks = schemes.flatMap((scheme) => {
   const { foreground, muted, neutral, neutralForeground } = visualReference[scheme];
@@ -46,6 +46,7 @@ const clearButtonLooks = schemes.flatMap((scheme) => {
       ),
     ]),
     looks(clearButton({ variant: "transparent" }), "color", foreground, undefined, { scheme }),
+    looks(clearButton({}, "Clear"), "color", foreground, undefined, { scheme }),
     looks(clearButton({ variant: "subtle" }), "background-color", surface.background, undefined, {
       scheme,
     }),

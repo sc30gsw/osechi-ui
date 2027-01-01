@@ -18,6 +18,7 @@ export function TimelineSection() {
   const { has, flip } = createToggles<(typeof settings)[number]>([]);
   const bullet = (text: string) => (has("Large bullets") ? text : undefined);
   const timeOf = (time: string) => (has("Times") ? time : undefined);
+  const isAcross = (place: number) => has("Every other side") && place % 2 === 1;
   return (
     <section id="timeline" aria-label="Timeline">
       <h2>Timeline</h2>
@@ -41,7 +42,12 @@ export function TimelineSection() {
             </Timeline.Item>
             <Show when={isPaid()}>
               <Box>
-                <Timeline.Item title="Paid" bullet={bullet("★")} opposite={timeOf("9:05")}>
+                <Timeline.Item
+                  title="Paid"
+                  bullet={bullet("★")}
+                  opposite={timeOf("9:05")}
+                  alternate={isAcross(1)}
+                >
                   By card
                 </Timeline.Item>
               </Box>
@@ -52,7 +58,7 @@ export function TimelineSection() {
                   title={title}
                   bullet={bullet("★")}
                   opposite={timeOf(time)}
-                  alternate={has("Every other side") && index() % 2 === 0}
+                  alternate={isAcross(index() + (isPaid() ? 2 : 1))}
                   lineVariant={index() === 1 ? "dashed" : undefined}
                 >
                   {text}

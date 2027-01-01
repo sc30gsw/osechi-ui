@@ -9,6 +9,20 @@ import { showsOnly } from "#/tests/support/shows-only.ts";
 const component = "Timeline";
 const test = base.extend(showsOnly("../src/sections/TimelineSection.tsx"));
 
+const steps = [
+  { title: "Ordered", time: "9:00" },
+  { title: "Paid", time: "9:05" },
+  { title: "Packed", time: "12:00" },
+  { title: "On its way", time: "15:20" },
+  { title: "Delivered", time: "17:30" },
+] as const;
+
+function everyTextOnThe(side: "left" | "right") {
+  return steps.map(({ title, time }) =>
+    side === "left" ? `${title} | ${time}` : `${time} | ${title}`,
+  );
+}
+
 describe("the way of an order", () => {
   test("moves on with each step, takes a step in between, and follows each setting", async ({
     browser,
@@ -26,6 +40,26 @@ describe("the way of an order", () => {
             .filter((item) => item.hasAttribute(name))
             .map((item) => item.querySelector(".osechi-TimelineItem-itemTitle")?.textContent),
         attribute,
+      );
+    const sides = () =>
+      list.evaluate((root) =>
+        [...root.querySelectorAll("[role=listitem]")].map((item) =>
+          ["itemTitle", "itemOpposite"]
+            .flatMap((part) => [...item.querySelectorAll(`.osechi-TimelineItem-${part}`)])
+            .map((element) => ({
+              text: element.textContent,
+              left: element.getBoundingClientRect().left,
+            }))
+            .sort((one, other) => one.left - other.left)
+            .map(({ text }) => text)
+            .join(" | "),
+        ),
+      );
+    const bulletWidths = () =>
+      list.evaluate((root) =>
+        [...root.querySelectorAll(".osechi-TimelineItem-itemBullet")].map(
+          (bullet) => getComputedStyle(bullet).width,
+        ),
       );
 
     await expect.poll(() => marked("data-active")).toEqual(["Ordered"]);
@@ -54,38 +88,45 @@ describe("the way of an order", () => {
     const times = { image: "times", parts: [list, button("Times")] };
     await caption(browser, component, "押す前：線は左の端にある。", times);
     await press("Times");
-    await expect.poll(() => section.getByText("9:05", { exact: true }).isVisible()).toBe(true);
+    await expect.poll(sides).toEqual(everyTextOnThe("right"));
     await caption(browser, component, "押した後：線が真ん中へ寄り、反対側に時刻が出た。", times);
 
-    const sides = { image: "every-other-side", parts: [list, button("Every other side")] };
-    await caption(browser, component, "押す前：文はどれも線の右にある。", sides);
+    const other = { image: "every-other-side", parts: [list, button("Every other side")] };
+    await caption(browser, component, "押す前：5 つの文は、どれも線の右にある。", other);
     await press("Every other side");
-    await expect.poll(() => marked("data-alternate")).toEqual(["Packed", "Delivered"]);
+    await expect
+      .poll(sides)
+      .toEqual([
+        "9:00 | Ordered",
+        "Paid | 9:05",
+        "12:00 | Packed",
+        "On its way | 15:20",
+        "17:30 | Delivered",
+      ]);
     await caption(
       browser,
       component,
-      "押した後：「Packed」と「Delivered」の左右が入れ替わった。",
-      sides,
+      "押した後：2 番目と 4 番目だけ、文が左、時刻が右に変わった。",
+      other,
     );
+    await press("Every other side");
+    await expect.poll(sides).toEqual(everyTextOnThe("right"));
+
+    const right = { image: "right", parts: [list, button("Right")] };
+    await caption(browser, component, "押す前：5 つとも、文が線の右、時刻が左にある。", right);
+    await press("Right");
+    await expect.poll(sides).toEqual(everyTextOnThe("left"));
+    await caption(browser, component, "押した後：5 つとも、文が左、時刻が右に変わった。", right);
+    await press("Right");
+    await expect.poll(sides).toEqual(everyTextOnThe("right"));
 
     const bullets = { image: "large-bullets", parts: [list, button("Large bullets")] };
     await caption(browser, component, "押す前：点は小さく、中は空。", bullets);
     await press("Large bullets");
-    await expect
-      .poll(() =>
-        list.evaluate((root) => {
-          const bullet = root.querySelector(".osechi-TimelineItem-itemBullet");
-          return bullet === null ? "" : getComputedStyle(bullet).width;
-        }),
-      )
-      .toBe("32px");
-    await caption(browser, component, "押した後：点が大きくなり、星が入った。", bullets);
-
-    const right = { image: "right", parts: [list, button("Right")] };
-    await caption(browser, component, "押す前：「Ordered」の文は線の右、時刻は左にある。", right);
-    await press("Right");
-    await expect.poll(() => list.evaluate((root) => root.getAttribute("data-align"))).toBe("right");
-    await caption(browser, component, "押した後：文と時刻の左右が入れ替わった。", right);
+    await expect.poll(bulletWidths).toEqual(steps.map(() => "32px"));
+    await caption(browser, component, "押した後：5 つの点が大きくなり、星が入った。", bullets);
+    await press("Large bullets");
+    await expect.poll(bulletWidths).not.toContain("32px");
 
     const end = { image: "from-the-end", parts: [list, button("From the end")] };
     await caption(browser, component, "押す前：前の 2 つに色が付いている。", end);

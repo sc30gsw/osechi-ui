@@ -161,50 +161,41 @@ describe("ExpandingStatus in a freshly hydrated page", () => {
     );
   });
 
-  test("a status at an edge of the screen stays there and grows away from it", async ({
-    browser,
-    hydrated,
-  }) => {
-    await focusOn(browser, "expanding-status", component);
-    const page = playwrightPage(hydrated);
-    const section = inSection(page, "expanding-status");
-    const upload = section.getByRole("button", { name: /3 of 8 photos/ });
-    const surface = section.locator(".osechi-ExpandingStatus-surface").last();
-    const move = section.getByRole("button", { name: /^Move the upload/ });
-    const small = section.getByRole("button", { name: "Make it small", exact: true });
-    const gap = (edge: "top" | "bottom") =>
-      surface.evaluate((element, at) => {
-        const box = element.getBoundingClientRect();
-        return Math.round(
-          at === "top" ? box.top : document.documentElement.clientHeight - box.bottom,
-        );
-      }, edge);
-    for (const [edge, name] of [
-      ["top", "上"],
-      ["bottom", "下"],
-    ] as const) {
-      await move.click();
+  for (const { edge, name, captionsAt, presses } of [
+    { edge: "top", name: "上", captionsAt: "bottom", presses: 1 },
+    { edge: "bottom", name: "下", captionsAt: "top", presses: 2 },
+  ] as const) {
+    test(`a status at the ${edge} of the screen stays there and grows away from it`, async ({
+      browser,
+      hydrated,
+    }) => {
+      await focusOn(browser, "expanding-status", component, [], captionsAt);
+      const page = playwrightPage(hydrated);
+      const section = inSection(page, "expanding-status");
+      const upload = section.getByRole("button", { name: /3 of 8 photos/ });
+      const surface = section.locator(".osechi-ExpandingStatus-surface").last();
+      const still = { image: `edge-${edge}`, parts: [surface] };
+      const gap = () =>
+        surface.evaluate((element, at) => {
+          const box = element.getBoundingClientRect();
+          return Math.round(
+            at === "top" ? box.top : document.documentElement.clientHeight - box.bottom,
+          );
+        }, edge);
+      for (let press = 0; press < presses; press += 1) {
+        await section.getByRole("button", { name: /^Move the upload/ }).click();
+      }
       await section
         .getByRole("button", { name: `Move the upload: ${edge}`, exact: true })
         .waitFor();
       await settled(page);
-      const before = await gap(edge);
-      const image = `edge-${edge}`;
-      await caption(browser, component, `押す前：画面の${name}端に小さく出ている。`, {
-        image,
-        parts: [surface],
-      });
+      const before = await gap();
+      await caption(browser, component, `押す前：画面の${name}端に小さく出ている。`, still);
       await upload.click();
-      await small.waitFor();
+      await section.getByRole("button", { name: "Make it small", exact: true }).waitFor();
       await settled(page);
-      expect(await gap(edge)).toBe(before);
-      await caption(browser, component, `押した後：${name}端から離れずに大きくなった。`, {
-        image,
-        parts: [surface],
-      });
-      await small.click();
-      await expect.poll(() => upload.getAttribute("aria-expanded")).toBe("false");
-      await settled(page);
-    }
-  });
+      expect(await gap()).toBe(before);
+      await caption(browser, component, `押した後：${name}端から離れずに大きくなった。`, still);
+    });
+  }
 });

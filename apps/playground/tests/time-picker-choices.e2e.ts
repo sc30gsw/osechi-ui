@@ -3,6 +3,7 @@ import { expect } from "e2e";
 import type { Locator, Page } from "playwright";
 import {
   timePickerActions,
+  timePickerBooking,
   timePickerChoices,
   timePickerChoicesPortal,
   timePickerChoicesSectionId,
@@ -269,5 +270,38 @@ describe("the choices of the time pickers", () => {
       topic,
       "After: the seconds step by ten, and the app hears the picker left.",
     );
+  });
+
+  test("one Escape closes the lists of a picker in a Modal, and the next one closes the Modal", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, timePickerChoicesSectionId, topic);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, timePickerChoicesSectionId);
+    const booking = inSection(page, timePickerChoicesPortal).getByRole("dialog", {
+      name: timePickerBooking.title,
+      exact: true,
+    });
+    const picker = booking.getByRole("group", { name: timePickerBooking.time, exact: true });
+    const lists = openDropdown(page);
+
+    await section.getByRole("button", { name: timePickerBooking.open, exact: true }).click();
+    await hoursOf(picker).click();
+    await expect.poll(() => lists.count()).toBe(1);
+    await caption(browser, topic, "前：モーダルの中で、時刻の一覧が開いています。", {
+      image: "escape-in-a-modal",
+      parts: [hoursOf(picker), lists],
+    });
+    await page.keyboard.press("Escape");
+    await expect.poll(() => lists.count()).toBe(0);
+    await page.waitForTimeout(300);
+    expect(await booking.isVisible()).toBe(true);
+    await caption(browser, topic, "後：Escape を 1 回押すと一覧だけが閉じ、モーダルは残ります。", {
+      image: "escape-in-a-modal",
+      parts: [hoursOf(picker)],
+    });
+    await page.keyboard.press("Escape");
+    await expect.poll(() => booking.count()).toBe(0);
   });
 });

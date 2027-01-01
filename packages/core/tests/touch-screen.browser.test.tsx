@@ -10,7 +10,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { AlphaSlider, Day, HueSlider, NavLink, Rating, SegmentedControl } = library;
+const { AlphaSlider, Day, HueSlider, NavLink, Rating, SegmentedControl, Slider } = library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -72,6 +72,19 @@ test.for(["xs", "sm", "md", "lg", "xl"] as const)(
       </NavLink>
     ));
     const { height } = await commands.pressAreaOnATouchScreen(pageOf(host.innerHTML), "button");
+
+    expect(height).toBeGreaterThanOrEqual(44);
+  },
+);
+
+test.for(["xs", "md", "xl"] as const)(
+  "on a touch screen, a thin Slider of size %s takes a press over at least 44 pixels of height",
+  async (size) => {
+    const host = mounted(() => <Slider aria-label="Volume" look="thin" size={size} />);
+    const { height } = await commands.pressAreaOnATouchScreen(
+      pageOf(host.innerHTML),
+      ".osechi-Slider-trackContainer",
+    );
 
     expect(height).toBeGreaterThanOrEqual(44);
   },

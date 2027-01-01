@@ -36,6 +36,9 @@ const isBusy = `:is(${isPending}, ${isDone}):not(:disabled, [data-disabled])`;
 const takesAPointer = '[data-status="failed"]:hover:not(:disabled, [data-disabled])';
 const isUnseen = "[data-unseen]";
 const isTheFlier = ':is([data-flight="on-its-way"], [data-flight="landed"])';
+const isTheTick = '[data-outcome="done"]';
+const isTheCross = '[data-outcome="failed"]';
+const isAnOutcome = "[data-outcome]";
 const isAway = '[data-status]:not([data-status="idle"])';
 
 const edge = "var(--joined-edge, 0.0625rem)";
@@ -126,6 +129,21 @@ const styles = stylex.create({
     visibility: { default: "hidden", "[data-named]": "visible", "[data-shown]": "visible" },
   },
   icon: {
+    alignItems: "center",
+    backgroundColor: {
+      default: null,
+      [isTheTick]: tokens["--osechi-color-green-6"],
+      [isTheCross]: tokens["--osechi-color-red-6"],
+    },
+    borderRadius: { default: null, [isAnOutcome]: "50%" },
+    color: {
+      default: null,
+      [isTheTick]: tokens["--osechi-color-green-contrast"],
+      [isTheCross]: tokens["--osechi-color-red-contrast"],
+    },
+    height: { default: null, [isAnOutcome]: "1.25em" },
+    justifyContent: "center",
+    width: { default: null, [isAnOutcome]: "1.25em" },
     "--flight-direction": {
       default: "var(--send-direction)",
       "[data-mirrored]": "1",
@@ -201,9 +219,9 @@ export type SendButtonProps = ElementProps<
     icon?: () => JSX.Element;
     /** Names the button while it sends, and is read out. Shown only where the user asks for less motion, and with `unstyled`. */
     pendingLabel: string;
-    /** Shown beside a tick once it is sent, and read out. */
+    /** Shown beside a tick on a green disc once it is sent, and read out. */
     doneLabel: JSX.Element;
-    /** Shown beside a cross once it has failed, and read out. */
+    /** Shown beside a cross on a red disc once it has failed, and read out. */
     failedLabel: JSX.Element;
     /** Not taken. Use `onSend`. */
     onClick?: never;
@@ -328,6 +346,7 @@ export function SendButton(rawProps: SendButtonProps): JSX.Element {
         {...part("icon")}
         aria-hidden="true"
         data-flight={flight?.()}
+        data-outcome={message === "done" || message === "failed" ? message : undefined}
         data-mirrored={flight !== undefined && props.icon === undefined ? "" : undefined}
       >
         {icon()}
@@ -398,7 +417,7 @@ export function SendButton(rawProps: SendButtonProps): JSX.Element {
         {drawn(
           "done",
           () => (
-            <CheckIcon height="0.875em" width="0.875em" />
+            <CheckIcon height="0.75em" width="0.75em" />
           ),
           () => wordsOf("done"),
         )}

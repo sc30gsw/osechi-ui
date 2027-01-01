@@ -564,6 +564,38 @@ const lookEntries: SendButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "SendButton.status.outcome-colour",
+    says: "on every variant the tick stands on a green disc and the cross on a red one, and the icon that is sent has no disc",
+    about: "prop status",
+    fixture: button(),
+    assert: ({ root, update }) => {
+      const disc = () => {
+        const icon = root.querySelector("[data-shown] > [aria-hidden]");
+        if (icon === null) throw new Error("No icon is shown.");
+        return getComputedStyle(icon).backgroundColor;
+      };
+      const hue = () => Number(/^oklch\(\S+ \S+ (\S+)\)$/.exec(disc())?.[1]);
+      for (const variant of [
+        "default",
+        "filled",
+        "light",
+        "outline",
+        "subtle",
+        "transparent",
+        "white",
+        "gradient",
+      ] as const) {
+        update({ variant, status: "idle" });
+        expect(disc(), variant).toBe("rgba(0, 0, 0, 0)");
+        update({ status: "done" });
+        expect(Math.round(hue() / 30), `${variant} done`).toBe(5);
+        update({ status: "failed" });
+        expect(Math.round(hue() / 30), `${variant} failed`).toBe(1);
+      }
+    },
+    status: "holds",
+  },
+  {
     id: "SendButton.icon.given",
     says: "icon takes the place of the paper plane, before the label and in flight",
     about: "prop icon",

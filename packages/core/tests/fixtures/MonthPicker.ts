@@ -1,0 +1,30 @@
+import type { LibraryExports } from "../../../../scripts/library-exports.ts";
+import type { FixtureOf } from "#/tests/fixtures.ts";
+
+export const monthPickerFixtures = {
+  MonthPicker: {
+    tag: "div",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    partsMissingFromServerMarkup: ["monthPickerRoot", "presetsList", "presetButton"],
+    drawnBy: { monthsListControl: "PickerControl", yearsListControl: "PickerControl" },
+    drawnWith: { yearsListControl: { level: "decade" } },
+    wraps: "Calendar",
+    drawsLeastWith: { level: "decade" },
+    elementProps: { nextIcon: true, previousIcon: true },
+    props: {
+      defaultDate: "2026-01-15",
+      nextIcon: "x",
+      nextLabel: "Turn the page",
+      previousIcon: undefined,
+      previousLabel: "Turn the page",
+    },
+  },
+} satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };
+
+type Own = typeof monthPickerFixtures;
+
+declare module "#/tests/fixtures.ts" {
+  interface Fixtures extends Own {}
+}

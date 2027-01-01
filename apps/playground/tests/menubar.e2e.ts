@@ -47,6 +47,10 @@ describe("Menubar in a freshly hydrated page", () => {
       image: "press-and-go-on",
       parts: [named(menubarNames.edit), list(menubarNames.edit)],
     });
+    await caption(browser, name, "動かす前：Share は無効で、文字が薄い。", {
+      image: "disabled",
+      parts: [named("Share"), list(menubarNames.edit)],
+    });
     await named("Share").hover({ force: true });
     await settled(page);
     await caption(browser, name, "無効な Share へ動かした後：開かず、Edit の一覧のまま。", {
@@ -126,6 +130,10 @@ describe("Menubar in a freshly hydrated page", () => {
       image: "keys-in-a-menu",
       parts: [named(menubarNames.edit)],
     });
+    await caption(browser, name, "打つ前：Edit にいる。", {
+      image: "letters",
+      parts: [named(menubarNames.edit)],
+    });
     await page.keyboard.type("v");
     await focuses(menubarNames.view);
     await caption(browser, name, "v と打った後：View へ移った。", {
@@ -135,6 +143,10 @@ describe("Menubar in a freshly hydrated page", () => {
 
     await card.getByRole("button", { name: "Ends stop", exact: true }).click();
     await named(menubarNames.view).focus();
+    await caption(browser, name, "押す前：Ends stop はオンで、最後の View にいる。", {
+      image: "loop",
+      parts: [named(menubarNames.view)],
+    });
     await pressKey(page, "ArrowRight");
     await focuses(menubarNames.view);
     await caption(
@@ -179,6 +191,10 @@ describe("Menubar in a freshly hydrated page", () => {
 
     await card.getByRole("button", { name: "Escape keeps it open", exact: true }).click();
     await card.getByRole("button", { name: "Focus moves in", exact: true }).click();
+    await caption(browser, name, "押す前：Focus moves in はオンで、一覧は閉じている。", {
+      image: "focus-moves-in",
+      parts: [file],
+    });
     await file.click();
     const firstItem = list.getByRole("menuitem", { name: menubarNames.firstOfFile, exact: true });
     await expect
@@ -198,6 +214,10 @@ describe("Menubar in a freshly hydrated page", () => {
         parts: [file, firstItem],
       },
     );
+    await caption(browser, name, "押す前：Escape keeps it open はオンで、一覧は開いている。", {
+      image: "escape-stays",
+      parts: [file, list],
+    });
     await pressKey(page, "Escape");
     await settled(page);
     await caption(browser, name, "Escape keeps it open がオン：Escape を押しても、開いたまま。", {
@@ -222,6 +242,10 @@ describe("Menubar in a freshly hydrated page", () => {
       parts: [day, days],
     });
     const month = section.getByRole("menuitem", { name: "Month", exact: true });
+    await caption(browser, name, "動かす前：Month は無効で、文字が薄い。", {
+      image: "disabled-menu",
+      parts: [month],
+    });
     await month.hover({ force: true });
     await settled(page);
     await caption(browser, name, "無効な Month へ動かした後：Month の一覧は開かない。", {
@@ -246,6 +270,7 @@ describe("Menubar in a freshly hydrated page", () => {
     const card = inSection(page, "menubar").getByTestId("menubar-driven");
     const list = card.getByTestId("menubar-list-Colour");
     const show = card.getByRole("button", { name: "Show the last colour", exact: true });
+    await show.evaluate((node) => node.scrollIntoView({ block: "center" }));
     await caption(browser, name, "押す前：メニューは閉じている。", {
       image: "create-menubar",
       parts: [show, card.getByTestId("menubar-open")],

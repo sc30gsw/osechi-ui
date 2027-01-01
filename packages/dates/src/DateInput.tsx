@@ -37,10 +37,12 @@ import {
 } from "#/src/internal-picker-classes.ts";
 import type { PickerPreset } from "#/src/internal-picker-settings.ts";
 import { dropdownStyles } from "#/src/internal-dropdown-styles.tsx";
+import { PresetChosenContext } from "#/src/internal-preset-chosen.tsx";
 import { attributesOfThePicker, presetsRootAs } from "#/src/internal-presets-root.ts";
 import { LeavesTabOrderContext } from "#/src/internal-tab-index.tsx";
 import { typedDate } from "#/src/internal-typed-date.ts";
 import { toDateString } from "#/src/to-date-string.ts";
+import { toDateTimeString } from "#/src/to-date-time-string.ts";
 import type { DateStringValue, DateValue } from "#/src/types.ts";
 
 const styles = { root: dropdownStyles.root, dropdownContent: dropdownStyles.dropdownContent };
@@ -74,7 +76,7 @@ export type DateInputProps = ElementProps<
       valueFormat?: string | ((date: DateStringValue) => string);
       /** Reads the typed text in place of `valueFormat`. `null` when it names no date. */
       dateParser?: (text: string) => DateValue | null;
-      /** Keeps the time of a typed date. For a `valueFormat` with a time. */
+      /** Keeps the time of a typed date and of a preset. For a `valueFormat` with a time. */
       withTime?: boolean;
       /** Writes the date in `valueFormat` in place of the typed text when the input loses focus. With `false` the text stays. */
       fixOnBlur?: boolean;
@@ -146,6 +148,9 @@ export function DateInput(rawProps: DateInputProps): JSX.Element {
     controller().isDropdownOpened() && !isOff() && !props.popoverProps?.disabled;
   const canEmpty = () => Boolean(props.allowDeselect || props.clearable);
   const { value, typed, take } = createDateInputValue(props, canEmpty, controller);
+  const choosePreset = (value: DateValue) => {
+    take({ kind: "choose", date: toDateTimeString(value) });
+  };
   const registered: RegisteredPickerInput = {
     get valueDate() {
       return toDateString(value());
@@ -268,19 +273,21 @@ export function DateInput(rawProps: DateInputProps): JSX.Element {
       >
         <div {...part("dropdownContent")} data-with-presets={props.presets ? "" : undefined}>
           <LeavesTabOrderContext value={true}>
-            <DatePicker
-              {...pickProps(props, calendarKeys)}
-              {...presetsRootAs("datePickerRoot", root)}
-              attributes={attributesOfThePicker("datePickerRoot", props.attributes)}
-              unstyled={props.unstyled}
-              size={props.size}
-              locale={locale()}
-              controller={controller()}
-              presets={props.presets}
-              allowDeselect={props.allowDeselect ?? props.clearable}
-              value={value()}
-              onChange={(date) => take({ kind: "choose", date })}
-            />
+            <PresetChosenContext value={choosePreset}>
+              <DatePicker
+                {...pickProps(props, calendarKeys)}
+                {...presetsRootAs("datePickerRoot", root)}
+                attributes={attributesOfThePicker("datePickerRoot", props.attributes)}
+                unstyled={props.unstyled}
+                size={props.size}
+                locale={locale()}
+                controller={controller()}
+                presets={props.presets}
+                allowDeselect={props.allowDeselect ?? props.clearable}
+                value={value()}
+                onChange={(date) => take({ kind: "choose", date })}
+              />
+            </PresetChosenContext>
           </LeavesTabOrderContext>
         </div>
       </Popover.Dropdown>

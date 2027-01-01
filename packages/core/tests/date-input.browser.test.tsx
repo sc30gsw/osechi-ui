@@ -298,6 +298,31 @@ test("a preset is written with its date, and the box around the presets has its 
   expect(shown.input().value).toBe("July 1, 2026");
 });
 
+test("with withTime, a preset gives its own time, and one with no time starts the day", async () => {
+  const told: unknown[] = [];
+  using shown = mounted(() => (
+    <DateInput
+      aria-label="Visit"
+      withTime
+      valueFormat="YYYY-MM-DD HH:mm"
+      defaultValue="2024-01-15 09:00:00"
+      presets={[
+        { value: "2027-02-03 14:15:45", label: "Appointment" },
+        { value: "2026-07-01", label: "Summer" },
+      ]}
+      onChange={(value) => told.push(value)}
+    />
+  ));
+  for (const name of ["Appointment", "Summer"]) {
+    await userEvent.click(shown.input());
+    await expect.poll(shown.dropdown).not.toBeNull();
+    await userEvent.click(shown.button(name));
+    await expect.poll(shown.dropdown).toBeNull();
+  }
+  expect(told).toEqual(["2027-02-03 14:15:45", "2026-07-01 00:00:00"]);
+  expect(shown.input().value).toBe("2026-07-01 00:00");
+});
+
 test("the presets are one tab stop, where the days and the arrows are none", async () => {
   using shown = mounted(() => (
     <DateInput

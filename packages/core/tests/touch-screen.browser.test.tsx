@@ -10,7 +10,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { AlphaSlider, Day, HueSlider, NavLink, Rating } = library;
+const { AlphaSlider, Day, HueSlider, NavLink, Rating, SegmentedControl } = library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -109,6 +109,20 @@ test("on a touch screen, each star takes a press over 44 pixels of height and 36
   expect(narrow.reduce((sum, { width }) => sum + width, 0)).toBeCloseTo(328, 0);
   expect(narrow.every(({ isReached }) => isReached)).toBe(true);
   expect(read.map(({ width, height }) => [width, height])).toEqual(Array(10).fill([24, 24]));
+});
+
+test("on a touch screen, a SegmentedControl in a row takes a press over its whole height, 40 pixels, and one in a column only where its segments are", async () => {
+  const shown = (orientation: "horizontal" | "vertical") =>
+    pageOf(
+      mounted(() => (
+        <SegmentedControl aria-label="View" data={["Day", "Week"]} orientation={orientation} />
+      )).innerHTML,
+    );
+  const row = await commands.targetsOnATouchScreen(shown("horizontal"), "input");
+  const column = await commands.targetsOnATouchScreen(shown("vertical"), "input");
+
+  expect(row.map(({ height }) => height)).toEqual([40, 40]);
+  expect(column.map(({ height }) => height)).toEqual([32, 32]);
 });
 
 test.for(casesOf("tap"))(

@@ -785,3 +785,17 @@ test("a Checkbox.Card in a Card keeps its own corner, whatever --card-radius is 
   expect(cornerOf(first.firstElementChild)).toBe(card);
   expect(cornerOf(second.firstElementChild)).toBe("5px");
 });
+
+test("the description and the error of a Checkbox are written in its own size", () => {
+  const { host } = mounted(() => (
+    <Checkbox label="Agree" size="xl" description="To the terms" error="Needed" />
+  ));
+  const sizeOf = (text: string) => {
+    const message = [...host.querySelectorAll("p")].find((found) => found.textContent === text);
+    return message && getComputedStyle(message).fontSize;
+  };
+  expect({ description: sizeOf("To the terms"), error: sizeOf("Needed") }).toEqual({
+    description: "18px",
+    error: "18px",
+  });
+});

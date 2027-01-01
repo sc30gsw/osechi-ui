@@ -155,3 +155,17 @@ test("the app hears the pointer come to and leave the target of a Menu", async (
   target?.dispatchEvent(new MouseEvent("mouseleave"));
   expect(heard).toEqual(["enter", "leave"]);
 });
+
+test("a second letter searches from the first item though the first letter stepped past it", async () => {
+  using menu = await menuOf(() => (
+    <>
+      <Menu.Item>Copy</Menu.Item>
+      <Menu.Item>Copy link</Menu.Item>
+    </>
+  ));
+  menu.focus("Copy");
+  menu.press("c");
+  expect(menu.focused()).toBe("Copy link");
+  menu.press("o");
+  expect(menu.focused()).toBe("Copy");
+});

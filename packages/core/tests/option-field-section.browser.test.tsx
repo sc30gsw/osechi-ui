@@ -33,3 +33,16 @@ test("a clearable Autocomplete is given a wider section only beside a section of
     ).getBoundingClientRect().width;
   expect(widthWith("R") - widthWith()).toBe(16);
 });
+
+test("the section of a Select is wider by the clear button of its size, and only while that stands beside the arrow", () => {
+  const widthOf = (props: Library.SelectProps) =>
+    found(
+      optionFieldPage(() => (
+        <Select defaultValue="Apple" data={["Apple"]} {...props} />
+      )).host.querySelector(".osechi-Input-section"),
+    ).getBoundingClientRect().width;
+  const roomAt = (size: string) => widthOf({ size, clearable: true }) - widthOf({ size });
+  expect(roomAt("xl")).toBe(38);
+  expect(roomAt("50px")).toBe(16);
+  expect(widthOf({ clearable: true, clearSectionMode: "clear" })).toBe(widthOf({}));
+});

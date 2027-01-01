@@ -827,3 +827,26 @@ test("the room for the clear button beside the arrow follows the theme's scale",
   await atRest();
   expect(room()).toBeCloseTo(before * 2, 1);
 });
+
+test("the options of a group stay the same elements when data is made again", async () => {
+  const made = () => [{ group: "Fruit", items: [...fruit] }];
+  const [data, setData] = createSignal(made());
+  const page = optionFieldPage(() => <Select data={data()} defaultDropdownOpened />);
+  await atRest();
+  const before = page.options();
+  expect(before.length).toBe(3);
+  setData(made());
+  await atRest();
+  expect(page.options()).toEqual(before);
+  expect(page.options().every((option, index) => option === before[index])).toBe(true);
+});
+
+test("with floatingHeight viewport a long list ends inside the view and scrolls", async () => {
+  const many = Array.from({ length: 200 }, (_, index) => `Option ${index}`);
+  optionFieldPage(() => <Select data={many} floatingHeight="viewport" defaultDropdownOpened />);
+  await atRest();
+  const list = found(document.querySelector('[role="listbox"]'));
+  const viewport = found(list.closest("[class*=ScrollArea-viewport]"));
+  expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight);
+  expect(viewport.getBoundingClientRect().bottom).toBeLessThanOrEqual(innerHeight);
+});

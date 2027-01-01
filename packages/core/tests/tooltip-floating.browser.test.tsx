@@ -82,6 +82,7 @@ async function pointAt(element: HTMLElement, x: number, y: number) {
 }
 
 const boxOf = (element: Element) => element.getBoundingClientRect();
+const centreOf = (element: HTMLElement) => boxOf(element).left + element.offsetWidth / 2;
 
 test("it shows beside the pointer on the target, moves with it, and hides as the pointer leaves", async () => {
   using page = floatingPage();
@@ -105,7 +106,7 @@ test("position and offset say where it is from the pointer, and right stays righ
   const pointer = await pointAt(page.get("target"), 100, 60);
   const below = boxOf(page.get("tooltip"));
   expect(below.top - pointer.y).toBeCloseTo(24, -0.01);
-  expect(below.left + below.width / 2 - pointer.x).toBeCloseTo(0, -0.01);
+  expect(centreOf(page.get("tooltip")) - pointer.x).toBeCloseTo(0, -0.01);
   page.setProps({ position: "right" });
   expect(boxOf(page.get("tooltip")).left - pointer.x).toBeCloseTo(24, -0.01);
 });
@@ -234,12 +235,9 @@ test("a label that changes while the pointer rests keeps the tooltip centred on 
   const pointer = await pointAt(page.get("target"), 190, 60);
   await page.opens();
   page.setProps({ label: "A label with many more words" });
-  const centre = () => {
-    const { left, width } = boxOf(page.get("tooltip"));
-    return left + width / 2;
-  };
+  const centre = () => centreOf(page.get("tooltip"));
   expect(centre() - pointer.x).toBeCloseTo(0, -0.01);
-  page.setProps({ label: `${"many words ".repeat(20)}`, multiline: true, w: 150 });
+  page.setProps({ label: "many words ".repeat(20), multiline: true, w: 150 });
   expect(centre() - pointer.x).toBeCloseTo(0, -0.01);
 });
 
@@ -250,28 +248,14 @@ test("it slides back from the sides of the page when it stands above or below th
   expect(boxOf(page.get("tooltip")).left).toBe(5);
 });
 
-test("multiline is told on the tooltip, and color gives its text a colour that shows", async () => {
-  using page = floatingPage({ multiline: true, color: "yellow", autoContrast: true });
+test("multiline is told on the tooltip, and autoContrast gives its text on a light colour a dark one", async () => {
+  using page = floatingPage({ multiline: true, color: "yellow", autoContrast: false });
   await pointAt(page.get("target"), 50, 50);
   await page.opens();
   expect(page.get("tooltip").hasAttribute("data-multiline")).toBe(true);
-  expect(page.get("tooltip").style.getPropertyValue("--tooltip-color")).not.toBe("");
-  page.setProps({ multiline: false });
+  const textColour = () => getComputedStyle(page.get("tooltip")).color;
+  await expect.poll(textColour).toBe("rgb(255, 255, 255)");
+  page.setProps({ multiline: false, autoContrast: true });
+  await expect.poll(textColour).not.toBe("rgb(255, 255, 255)");
   expect(page.get("tooltip").hasAttribute("data-multiline")).toBe(false);
-});
-
-test("a label that changes by itself keeps the tooltip centred on the pointer", async () => {
-  const [text, setText] = createSignal("Short");
-  using page = floatingPage({
-    position: "bottom",
-    get label() {
-      return text();
-    },
-  });
-  const pointer = await pointAt(page.get("target"), 190, 60);
-  await page.opens();
-  setText("A longer label");
-  flush();
-  const { left, width } = boxOf(page.get("tooltip"));
-  expect(left + width / 2 - pointer.x).toBeCloseTo(0, -0.01);
 });

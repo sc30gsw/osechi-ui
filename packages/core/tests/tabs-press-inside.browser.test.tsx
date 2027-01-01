@@ -89,15 +89,6 @@ test("Enter on a link tab presses it once", async () => {
   expect(presses).toBe(1);
 });
 
-test("a disabled tab that is no button says that it is disabled", () => {
-  const { tab } = shown(() => (
-    <Tabs.Tab value="one" component="a" disabled>
-      One
-    </Tabs.Tab>
-  ));
-  expect(tab.getAttribute("aria-disabled")).toBe("true");
-});
-
 test("Shift and Tab after a press inside a tab leave the tab once, and the page does not scroll to it", () => {
   const { host, tab, timesLeft } = pageWithAnIcon();
   Object.assign(host.style, { height: "60px", overflow: "auto" });

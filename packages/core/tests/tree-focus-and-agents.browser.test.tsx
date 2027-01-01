@@ -1,6 +1,5 @@
 import { flush } from "solid-js";
-import { afterEach, beforeEach, expect, onTestFinished, test } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { framesDrawn } from "#/tests/moments.ts";
 import { files, treePage } from "#/tests/tree-pages.tsx";
 import {
@@ -58,12 +57,13 @@ test("an agent opens and closes nodes, and each node that changes is told once",
 });
 
 test("an agent selects one node, or several with multiple, and clears them", async () => {
-  using one = treePage();
-  await agentDoes("setValue", "src");
-  expect(one.store.getSelectedState()).toEqual(["src"]);
-  await agentDoes("setValue", null);
-  expect(one.store.getSelectedState()).toEqual([]);
-  one[Symbol.dispose]();
+  {
+    using one = treePage();
+    await agentDoes("setValue", "src");
+    expect(one.store.getSelectedState()).toEqual(["src"]);
+    await agentDoes("setValue", null);
+    expect(one.store.getSelectedState()).toEqual([]);
+  }
   using several = treePage({ store: { multiple: true } });
   await agentDoes("setValue", ["src", "readme.md"]);
   expect(several.store.getSelectedState()).toEqual(["src", "readme.md"]);
@@ -109,15 +109,15 @@ test("letters typed on a node go to the node that starts with them, and none typ
       ),
     },
   });
+  const field = page.labelOf("src").querySelector("input") as HTMLInputElement;
+  field.focus();
+  await page.press("r");
+  expect(document.activeElement).toBe(field);
   page.get("src").focus();
   await page.press("r", { ctrlKey: true });
   expect(page.focused()).toBe("src");
   await page.press("r");
   expect(page.focused()).toBe("readme.md");
-  const field = page.labelOf("readme.md").querySelector("input") as HTMLInputElement;
-  field.focus();
-  await page.press("s");
-  expect(document.activeElement).toBe(field);
 });
 
 test("Space and Enter do nothing when the props leave them nothing to do", async () => {
@@ -187,7 +187,7 @@ test("a node that the pointer drags is marked with its row once the browser has 
   expect(page.labelOf("src").hasAttribute("data-dragging")).toBe(false);
 });
 
-test("a drop before or after a closed node leaves it closed, and one inside opens it", async () => {
+test("a drop before a closed node leaves it closed, and one inside opens it", async () => {
   using page = treePage({ tree: { onDragDrop: () => {} } });
   page.get("package.json").focus();
   await page.press("ArrowUp", { ctrlKey: true });
@@ -249,7 +249,8 @@ test("a node that the app moves is still found by the keys", async () => {
 });
 
 test("a node picked up before the app takes onDragDrop away drops nothing and throws nothing", async () => {
-  using page = treePage({ tree: { onDragDrop: () => {} } });
+  const dropped = vi.fn();
+  using page = treePage({ tree: { onDragDrop: dropped } });
   const row = page.labelOf("src");
   const transfer = () => ({
     bubbles: true,
@@ -264,6 +265,7 @@ test("a node picked up before the app takes onDragDrop away drops nothing and th
   await page.setProps({ onDragDrop: undefined });
   row.dispatchEvent(new DragEvent("drop", transfer()));
   await page.settled();
+  expect(dropped).not.toHaveBeenCalled();
   expect(thrown).toEqual([]);
 });
 
@@ -282,7 +284,7 @@ test("a tree that left the page is no longer the one its store scrolls", async (
 
 test("a press on a row gives its node the focus", async () => {
   using page = treePage();
-  await userEvent.click(page.labelOf("package.json"));
+  await page.click("package.json");
   expect(page.focused()).toBe("package.json");
 });
 

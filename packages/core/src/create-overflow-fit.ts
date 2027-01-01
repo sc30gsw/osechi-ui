@@ -19,6 +19,7 @@ export function createOverflowFit(props: {
   const standing = () => (overflow?.isConnected ? overflow : undefined);
   const [fitting, setFitting] = createSignal(Number.POSITIVE_INFINITY);
   const [measuring, setMeasuring] = createSignal(false);
+  const [settled, setSettled] = createSignal(Number.POSITIVE_INFINITY);
   const shown = () => Math.min(fitting(), props.most());
   const restWidths = new Map<number, number | undefined>();
   const fit = (element: HTMLElement) => {
@@ -50,22 +51,23 @@ export function createOverflowFit(props: {
     const widest = countWith(undefined);
     const noOtherFits = before !== undefined && countWith(before) === now && countWith(0) <= now;
     setMeasuring(false);
-    if (noOtherFits || remembered(widest) === now) flush();
-    else settle(widest);
+    if (!noOtherFits && remembered(widest) !== now) settle(widest);
+    setSettled(untrack(shown));
+    flush();
   };
   createEffect(props.changes, () => {
     const element = untrack(props.list);
     restWidths.clear();
     if (element === undefined || typeof ResizeObserver === "undefined") return undefined;
-    let settled: FitSizes | undefined;
+    let fitted: FitSizes | undefined;
     let nextFrame: number | undefined;
     let left = false;
     const fitAgain = () => {
       fit(element);
-      settled = readSizes(element, standing());
+      fitted = readSizes(element, standing());
     };
     const sizes = new ResizeObserver(() => {
-      if (settled !== undefined && sameSizes(settled, readSizes(element, standing()))) return;
+      if (fitted !== undefined && sameSizes(fitted, readSizes(element, standing()))) return;
       sizes.disconnect();
       fitAgain();
       nextFrame = requestAnimationFrame(watch);
@@ -96,6 +98,7 @@ export function createOverflowFit(props: {
   return {
     measuring,
     overflowRef: (element: HTMLElement) => (overflow = element),
+    settled: () => Math.min(settled(), props.most()),
     shown,
   };
 }

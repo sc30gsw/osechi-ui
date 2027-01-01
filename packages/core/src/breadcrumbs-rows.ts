@@ -12,7 +12,8 @@ const isTextOf = (node: Node | undefined, crumb: unknown): node is Text =>
   (typeof crumb === "string" || typeof crumb === "number") &&
   node.data === `${crumb}`;
 
-const parts = ":scope > [data-breadcrumb], :scope > [data-breadcrumbs-item] > [data-breadcrumb]";
+const parts =
+  ":scope > [data-breadcrumb], :scope > [data-breadcrumbs-line] > [data-breadcrumbs-item] > [data-breadcrumb]";
 
 export function createRows(root: () => Element | undefined) {
   const partOf = new Map<unknown, Element>();

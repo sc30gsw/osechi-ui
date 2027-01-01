@@ -180,6 +180,12 @@ test("an element that is kept and toggled comes back as it was, and one that a t
 
 const withinATurn = () => new Promise((done) => setTimeout(done));
 
+async function nextFrames(): Promise<void> {
+  for (let frame = 0; frame < 4; frame += 1) {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+}
+
 const openerOf = (host: HTMLElement) =>
   host.querySelector<HTMLButtonElement>('[aria-label="Show collapsed breadcrumbs"]');
 
@@ -397,4 +403,83 @@ test("the item with the focus keeps it while another link leaves or joins the op
   flush();
   await expect.poll(() => items().length).toBe(4);
   expect(document.activeElement).toBe(two);
+});
+
+test("a collapsed path without the library's look shows the breadcrumbs that fit", async () => {
+  const host = mounted(() => (
+    <div style={{ width: "1000px" }}>
+      <Breadcrumbs collapse unstyled>
+        <a href="#a">A</a>
+        <a href="#b">B</a>
+      </Breadcrumbs>
+    </div>
+  ));
+  await expect.poll(() => inThePath(host)).toEqual(["A", "B"]);
+  await nextFrames();
+  expect(inThePath(host)).toEqual(["A", "B"]);
+  expect(openerOf(host)).toBeNull();
+});
+
+test("the item with the focus keeps it at every width while the name of its link changes", async () => {
+  const [name, setName] = createSignal("Home");
+  const [width, setWidth] = createSignal(90);
+  const host = mounted(() => (
+    <div style={{ width: `${width()}px` }}>
+      <Breadcrumbs collapse menuProps={{ transitionProps: { duration: 0 } }}>
+        <a href="#home">{name()}</a>
+        <a href="#library">Library</a>
+        <a href="#reports">Reports</a>
+        <span>Year 2026</span>
+      </Breadcrumbs>
+    </div>
+  ));
+  const items = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  const lost: number[] = [];
+  for (let next = 90; next <= 210; next += 6) {
+    setWidth(next);
+    setName("Home");
+    flush();
+    await nextFrames();
+    if (openerOf(host) === null) continue;
+    openerOf(host)?.click();
+    await expect.poll(() => items().length).toBeGreaterThan(0);
+    const [first] = items();
+    first?.focus();
+    setName("Start");
+    flush();
+    await expect.poll(() => items().at(-1)?.textContent).toBe("Start");
+    await nextFrames();
+    if (document.activeElement !== first) lost.push(next);
+    openerOf(host)?.click();
+    await expect.poll(() => items().length).toBe(0);
+  }
+  expect(lost).toEqual([]);
+});
+
+test("a collapsed path inside a breadcrumb that is not drawn comes to rest", async () => {
+  const host = mounted(() => (
+    <div style={{ width: "60px" }}>
+      <Breadcrumbs collapse>
+        <Breadcrumbs collapse aria-label="Inner">
+          <a href="#a">A</a>
+          <a href="#b">B</a>
+        </Breadcrumbs>
+        <span>The page that is shown now</span>
+      </Breadcrumbs>
+    </div>
+  ));
+  await nextFrames();
+  let writes = 0;
+  const observer = new MutationObserver((records) => {
+    writes += records.length;
+    if (writes > 2000) host.remove();
+  });
+  observer.observe(host, { attributes: true, childList: true, subtree: true });
+  host.querySelector('[href="#a"]')?.setAttribute("title", "changed");
+  await nextFrames();
+  const first = writes;
+  await nextFrames();
+  observer.disconnect();
+  expect(writes).toBeLessThan(200);
+  expect(writes).toBe(first);
 });

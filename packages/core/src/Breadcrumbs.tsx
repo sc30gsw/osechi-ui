@@ -35,7 +35,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     display: "flex",
-    flexWrap: { default: "wrap", "[data-collapse]": "nowrap" },
+    flexWrap: "wrap",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-sm"],
     fontWeight: tokens["--osechi-font-weight-medium"],
@@ -151,7 +151,6 @@ export function Breadcrumbs(rawProps: BreadcrumbsProps) {
         }
       >
         <CollapsedPath
-          list={() => nav}
           path={path}
           settings={props}
           looks={() => [props.separator, props.separatorMargin]}

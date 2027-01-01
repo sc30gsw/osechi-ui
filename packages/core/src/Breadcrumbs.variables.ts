@@ -7,7 +7,10 @@ export const breadcrumbsVariables = defineVariables("Breadcrumbs", {
     responsive: false,
     children: [
       ...(
-        [["[data-breadcrumb]"], ["[data-breadcrumbs-item]", "[data-breadcrumb]"]] as const
+        [
+          ["[data-breadcrumb]"],
+          ["[data-breadcrumbs-line]", "[data-breadcrumbs-item]", "[data-breadcrumb]"],
+        ] as const
       ).flatMap(
         (breadcrumb) =>
           [
@@ -36,7 +39,7 @@ export const breadcrumbsVariables = defineVariables("Breadcrumbs", {
       ),
       {
         media: "(pointer: coarse)",
-        path: ["[data-breadcrumbs-rest]", "*"],
+        path: ["[data-breadcrumbs-line]", "[data-breadcrumbs-rest]", "*"],
         set: (own) => ({ "min-height": own, "min-width": own }),
       },
     ],

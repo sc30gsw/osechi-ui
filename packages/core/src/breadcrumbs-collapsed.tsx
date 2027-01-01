@@ -47,18 +47,24 @@ function HiddenLink(props: { readonly entry: CrumbLink }): JSX.Element {
   );
 }
 
-const isHiddenContent = ({ target }: MutationRecord) => {
+function isHiddenContent(line: HTMLElement, { target }: MutationRecord): boolean {
   const element = target instanceof Element ? target : target.parentElement;
-  return element?.closest("[data-breadcrumb]")?.getClientRects().length === 0;
-};
+  const breadcrumb = element?.closest<HTMLElement>("[data-breadcrumb]");
+  return (
+    element?.closest("[data-breadcrumbs-line]") === line &&
+    line.contains(breadcrumb ?? null) &&
+    breadcrumb?.getClientRects().length === 0
+  );
+}
 
-function createHiddenChanges(list: () => HTMLElement | undefined) {
+function createHiddenChanges(line: () => HTMLElement | undefined) {
   const [changes, setChanges] = createSignal(0);
   onSettled(() => {
-    const element = list();
+    const element = line();
     if (element === undefined) return undefined;
     const observer = new MutationObserver((records) => {
-      if (records.some(isHiddenContent)) setChanges((last) => last + 1);
+      if (records.some((record) => isHiddenContent(element, record)))
+        setChanges((last) => last + 1);
     });
     observer.observe(element, {
       attributes: true,
@@ -72,28 +78,29 @@ function createHiddenChanges(list: () => HTMLElement | undefined) {
 }
 
 export function CollapsedPath(props: {
-  readonly list: () => HTMLElement | undefined;
   readonly path: () => readonly Row[];
   readonly settings: CollapseProps;
   readonly looks: () => readonly unknown[];
   readonly breadcrumb: (row: () => Row) => JSX.Element;
   readonly separator: () => JSX.Element;
 }) {
+  let line: HTMLElement | undefined;
   const rows = createMemo(() => props.path());
   const total = () => rows().length;
   const fromStart = () => props.settings.collapseFrom === "start";
   const fewest = () => Math.min(total(), wholeItems(props.settings.minVisibleItems));
-  const hiddenChanges = createHiddenChanges(() => props.list());
-  const { measuring, overflowRef, shown } = createOverflowFit({
+  const hiddenChanges = createHiddenChanges(() => line);
+  const { measuring, overflowRef, settled, shown } = createOverflowFit({
     changes: () => [rows(), hiddenChanges(), fewest(), fromStart(), ...props.looks()],
-    list: () => props.list(),
+    list: () => line,
     fewest,
     most: total,
     rules: () => ({ collapseFrom: props.settings.collapseFrom, maxRows: 1, total: total() }),
   });
-  const isHidden = (index: number) => (fromStart() ? index < total() - shown() : index >= shown());
+  const isHidden = (index: number, count: number) =>
+    fromStart() ? index < total() - count : index >= count;
   const hidden = () => {
-    const left = rows().filter((_, index) => isHidden(index));
+    const left = rows().filter((_, index) => isHidden(index, settled()));
     return fromStart() ? left.reverse() : left;
   };
   const entries = () => {
@@ -135,7 +142,11 @@ export function CollapsedPath(props: {
     </Show>
   );
   return (
-    <>
+    <div
+      ref={(element) => (line = element)}
+      data-breadcrumbs-line=""
+      style={{ "align-items": "center", display: "flex", "min-width": "0", width: "100%" }}
+    >
       <Show when={fromStart()}>{rest()}</Show>
       <For each={rows()} keyed={(row) => row.key}>
         {(row, index) => (
@@ -143,7 +154,7 @@ export function CollapsedPath(props: {
             data-breadcrumbs-item=""
             style={{
               "align-items": "center",
-              display: isHidden(index()) && !measuring() ? "none" : "flex",
+              display: isHidden(index(), shown()) && !measuring() ? "none" : "flex",
               flex: "none",
             }}
           >
@@ -154,6 +165,6 @@ export function CollapsedPath(props: {
         )}
       </For>
       <Show when={!fromStart()}>{rest()}</Show>
-    </>
+    </div>
   );
 }

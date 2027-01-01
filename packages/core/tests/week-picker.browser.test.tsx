@@ -215,6 +215,25 @@ test("a picked week stays marked when the first day of the week changes, and a s
   expect(told).toEqual(["2022-04-11", null]);
 });
 
+test("a pointer that stays in one week asks getDayProps for nothing again", async () => {
+  let asked = 0;
+  using page = mounted(() => (
+    <WeekPicker
+      defaultDate="2022-04-11"
+      getDayProps={() => {
+        asked += 1;
+        return {};
+      }}
+    />
+  ));
+  await userEvent.hover(page.button("13 April 2022"));
+  flush();
+  asked = 0;
+  await userEvent.hover(page.button("14 April 2022"));
+  flush();
+  expect(asked).toBe(0);
+});
+
 test("the arrow up goes to a week of the month before that minDate cuts", async () => {
   using page = mounted(() => <WeekPicker defaultDate="2022-04-11" minDate="2022-03-23" />);
   page.button("13, 28 March 2022 – 3 April 2022").focus();

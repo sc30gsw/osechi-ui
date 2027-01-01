@@ -68,6 +68,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Modal`, with `ModalProps`, carries `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton`, `Modal.Body`, `Modal.Stack`
 - `NativeSelect`, with `NativeSelectProps`
 - `NavLink`, with `NavLinkProps`
+- `Notification`, with `NotificationProps`
 - `NumberFormatter`, with `NumberFormatterProps`
 - `Overlay`, with `OverlayProps`
 - `Paper`, with `PaperProps`
@@ -78,6 +79,7 @@ The package exports each component below with its props type, such as `Accordion
 - `PopoverDropdown`, with `PopoverDropdownProps`
 - `Progress`, with `ProgressProps`, carries `Progress.Root`, `Progress.Section`, `Progress.Label`
 - `Radio`, with `RadioProps`, carries `Radio.Group`, `Radio.Card`, `Radio.Indicator`
+- `RingProgress`, with `RingProgressProps`
 - `RollingNumber`, with `RollingNumberProps`
 - `ScrollArea`, with `ScrollAreaProps`, carries `ScrollArea.Autosize`
 - `Select`, with `SelectProps`

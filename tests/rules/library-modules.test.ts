@@ -266,6 +266,8 @@ const withoutAKeyboardPattern = {
     "a button that stays pressed is one control, and the SDK has no pattern for it",
   "packages/core/src/button-behaviour.ts":
     "a button is one control, and the SDK has no pattern for it",
+  "packages/core/src/color-area.ts":
+    "its thumb moves two values, and the slider pattern wants every arrow key to move one",
   "packages/core/src/tell-agent-of-text.ts":
     "it tells an agent of a field that the browser draws, and adds no key",
   "packages/core/src/tooltip-base.ts":

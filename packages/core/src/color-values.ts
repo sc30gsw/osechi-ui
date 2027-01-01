@@ -23,19 +23,25 @@ function rounded(value: number, digits = 0): number {
 }
 
 function hueOf({ r, g, b }: OsechiRgba, most: number, spread: number): number {
-  if (spread === 0) return 0;
   if (most === r) return ((g - b) / spread + 6) % 6;
   return most === g ? 2 + (b - r) / spread : 4 + (r - g) / spread;
 }
 
+const writtenHue = /^\s*hsla?\(\s*([-+]?(?:\d*\.)?\d+)/i;
+
+function hueAsWritten(color: string): number {
+  const degrees = Number(writtenHue.exec(color)?.[1] ?? 0);
+  return ((degrees % 360) + 360) % 360;
+}
+
 export function readColor(color: string): HsvaColor | undefined {
-  if (color.trim() === "transparent") return { ...black, a: 0 };
+  if (color.trim().toLowerCase() === "transparent") return { ...black, a: 0 };
   const read = readRgba(color);
   if (read === undefined) return undefined;
   const most = Math.max(read.r, read.g, read.b);
   const spread = most - Math.min(read.r, read.g, read.b);
   return {
-    h: rounded(hueOf(read, most, spread) * 60, 3),
+    h: rounded(spread === 0 ? hueAsWritten(color) : hueOf(read, most, spread) * 60, 3),
     s: rounded(most === 0 ? 0 : (spread / most) * 100, 3),
     v: rounded((most / 255) * 100, 3),
     a: rounded(read.a, 3),

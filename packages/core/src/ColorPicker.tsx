@@ -4,7 +4,7 @@ import { For, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { CheckIcon } from "#/src/check-icon.tsx";
-import { createColorArea } from "#/src/color-area.tsx";
+import { createColorArea } from "#/src/color-area.ts";
 import { luminance } from "#/src/color-functions.ts";
 import {
   alphaChannel,
@@ -18,6 +18,7 @@ import { colorSliderRings, ColorSliderTrack, createColorSlider } from "#/src/col
 import { type ColorFormat, convertHsvaTo, readColor } from "#/src/color-values.ts";
 import { colorPickerVariables } from "#/src/ColorPicker.variables.ts";
 import { ColorSwatch } from "#/src/ColorSwatch.tsx";
+import { isWritableValue } from "#/src/css-syntax.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import type { HiddenInputProps } from "#/src/input-field-props.ts";
@@ -55,13 +56,6 @@ const own = stylex.create({
       '[data-size="xl"]': "10rem",
     },
     "--cp-swatch-size": "10%",
-    "--cp-thumb-size": {
-      default: "1rem",
-      '[data-size="xs"]': "0.5rem",
-      '[data-size="sm"]': "0.75rem",
-      '[data-size="lg"]': "1.25rem",
-      '[data-size="xl"]': "1.375rem",
-    },
     "--cp-width": {
       default: "15rem",
       '[data-size="xs"]': "11.25rem",
@@ -144,19 +138,19 @@ export type ColorPickerProps = ElementProps<
     defaultValue?: string;
     /** Called with the colour the user moves to, in `format`, and with the text of a swatch as `swatches` gives it. */
     onChange?: (value: string) => void;
-    /** Called with the colour in `format` when a drag ends, at each key that moves a thumb and at a press of a swatch. */
+    /** Called with the colour in `format` when a drag ends, at each key a thumb takes, also one that leaves it at its end, and at a press of a swatch, whose text comes as it is when `parseColor` cannot read it. */
     onChangeEnd?: (value: string) => void;
-    /** How the colour is written. `hexa`, `rgba` and `hsla` add a slider for the opacity and a preview. A change writes the colour again and calls `onChange`. */
+    /** How the colour is written, `hex` unless given. `hexa`, `rgba` and `hsla` add a slider for the opacity and a preview. A change writes the colour again and calls `onChange`. */
     format?: ColorFormat;
     /** `false` leaves only the swatches. */
     withPicker?: boolean;
     /** Colours the user can choose with one press. */
     swatches?: readonly string[];
-    /** How many swatches a row holds. */
+    /** How many swatches a row holds, 10 unless given. */
     swatchesPerRow?: number;
-    /** Called with the colour in `format` when the user presses a swatch. */
+    /** Called with the colour in `format` when the user presses a swatch, or with its text when `parseColor` cannot read it. */
     onColorSwatchClick?: (color: string) => void;
-    /** The width, and the sizes of the area, the thumbs and the preview. */
+    /** The width, and the sizes of the area, the thumbs and the preview, `md` unless given. Any other text only sets `data-size`. */
     size?: "xs" | "sm" | "md" | "lg" | "xl" | (string & {});
     /** Takes the width of the parent. */
     fullWidth?: boolean;
@@ -335,7 +329,7 @@ export function ColorPicker(rawProps: ColorPickerProps): JSX.Element {
                 {...part("swatch", () => ({
                   ...buttonAttributes({ component: "button" }, undefined),
                   style: {
-                    "--color-picker-swatch": color(),
+                    "--color-picker-swatch": isWritableValue(color()) ? color() : undefined,
                     "--color-picker-tick": luminance(color()) < 0.5 ? "white" : "black",
                   },
                 }))}

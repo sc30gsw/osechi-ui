@@ -1,7 +1,6 @@
-import { createMove } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
+import { createColorDrag, isShortcut } from "#/src/color-drag.ts";
 import { convertHsvaTo, type HsvaColor } from "#/src/color-values.ts";
-import { afterSignal, type SliderDrag, type SliderSignal } from "#/src/slider-states.ts";
 import { clampTo } from "#/src/slider-values.ts";
 
 export type AreaPlace = Pick<HsvaColor, "s" | "v">;
@@ -44,30 +43,19 @@ const placeAfterKey = new Map<string, (place: AreaPlace) => AreaPlace>([
 const held = (share: number) => Math.round(clampTo(share, { from: 0, to: 100 }));
 
 export function createColorArea(given: AreaGiven): ColorArea {
-  const state: { drag: SliderDrag<AreaPlace> } = { drag: "resting" };
-  const take = (signal: SliderSignal<AreaPlace>) => {
-    const { drag, change, end } = afterSignal(state.drag, signal, false);
-    state.drag = drag;
-    if (change !== undefined) given.onChange(change);
-    if (end !== undefined) given.onChangeEnd(end);
-  };
-  const { ref, active } = createMove<HTMLDivElement>(
-    ({ x, y }) => take({ name: "drag", to: { s: held(x * 100), v: held((1 - y) * 100) } }),
-    {
-      shouldStart: (event) => !("button" in event && event.button !== 0),
-      onScrubStart: () => take({ name: "press" }),
-      onScrubEnd: () => take({ name: "release" }),
-    },
-  );
+  const { active, ref, moveByKey } = createColorDrag<AreaPlace>({
+    valueAt: ({ x, y }) => ({ s: held(x * 100), v: held((1 - y) * 100) }),
+    onChange: given.onChange,
+    onChangeEnd: given.onChangeEnd,
+  });
   return {
     active,
     ref,
     onKeyDown: (event) => {
       const move = placeAfterKey.get(event.key);
-      if (move === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
-      event.preventDefault();
+      if (move === undefined || isShortcut(event)) return;
       const { s, v } = move(given.color());
-      take({ name: "key", to: { s: held(s), v: held(v) } });
+      moveByKey(event, { s: held(s), v: held(v) });
     },
     get attributes() {
       return {

@@ -7,6 +7,14 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const afterAnotherColorSlider = ":is([data-hue], [data-alpha]) + *";
 
+const thumbSizes = {
+  default: "1rem",
+  '[data-size="xs"]': "0.5rem",
+  '[data-size="sm"]': "0.75rem",
+  '[data-size="lg"]': "1.25rem",
+  '[data-size="xl"]': "1.375rem",
+};
+
 const bar = {
   "--color-slider-cap": "calc(var(--cp-thumb-size) / 2 + 0.125rem)",
   "--color-slider-outline": { default: "none", ":focus-visible": "solid" },
@@ -72,18 +80,17 @@ const thumb = {
   },
 };
 
-export const nestedSliderLook = stylex.create({ slider: bar, sliderOverlay, thumb });
+export const nestedSliderLook = stylex.create({
+  root: { "--cp-thumb-size": thumbSizes },
+  slider: bar,
+  sliderOverlay,
+  thumb,
+});
 
 export const colorSliderLook = stylex.create({
   root: {
     ...bar,
-    "--cp-thumb-size": {
-      default: "1rem",
-      '[data-size="xs"]': "0.5rem",
-      '[data-size="sm"]': "0.75rem",
-      '[data-size="lg"]': "1.25rem",
-      '[data-size="xl"]': "1.375rem",
-    },
+    "--cp-thumb-size": thumbSizes,
   },
   sliderOverlay,
   thumb,

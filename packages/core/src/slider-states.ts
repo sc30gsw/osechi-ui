@@ -1,4 +1,4 @@
-type Asked = number | object;
+export type Asked = number | object;
 
 export type SliderDrag<Value extends Asked = number> = Value | "resting" | "pressed";
 

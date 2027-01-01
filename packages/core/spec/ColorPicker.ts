@@ -194,6 +194,56 @@ const valueEntries: readonly Entry[] = [
   },
   {
     ...holds,
+    id: "ColorPicker.value.hue-kept-rewritten",
+    says: "the hue stays in an app that writes the same colour in another way",
+    about: "prop value",
+    fixture: picker({ value: "#0000FF", ...hears }),
+    assert: async (rendered) => {
+      const pressAndTake = async (element: Element, key: string) => {
+        heard.length = 0;
+        await press(element, key);
+        rendered.update({ value: heard[0]?.replace("change ", "").toUpperCase() });
+      };
+      const slider = nth(slidersOf(rendered), 0);
+      await pressAndTake(areaOf(rendered), "Home");
+      expect([textOf(rendered), slider.getAttribute("aria-valuenow")]).toEqual([
+        "rgba(255, 255, 255, 1)",
+        "240",
+      ]);
+      await pressAndTake(slider, "Home");
+      expect(slider.getAttribute("aria-valuenow"), "white").toBe("0");
+      await pressAndTake(slider, "End");
+      await pressAndTake(areaOf(rendered), "End");
+      expect(slider.getAttribute("aria-valuenow"), "red").toBe("360");
+    },
+  },
+  {
+    ...holds,
+    id: "ColorPicker.format.opacity-left-out",
+    says: "a change in a format without an opacity gives an opaque colour",
+    about: "prop format",
+    fixture: picker({ defaultValue: "#ff000080", swatches: ["#ff0000"] }),
+    assert: async (rendered) => {
+      const ticks = () => rendered.at(part("swatch")).querySelectorAll("svg").length;
+      expect(ticks(), "before").toBe(0);
+      await press(areaOf(rendered), "End");
+      expect([textOf(rendered), ticks()]).toEqual(["rgba(255, 0, 0, 1)", 1]);
+    },
+  },
+  {
+    ...holds,
+    id: "ColorPicker.swatches.unwritable",
+    says: "a swatch whose text would end its declaration adds no style",
+    about: "prop swatches",
+    fixture: picker({ swatches: ["red;position:fixed;inset:0"] }),
+    assert: ({ at }) => {
+      const { style } = nth([at(part("swatch"))], 0);
+      expect(style.getPropertyValue("--color-picker-swatch")).toBe("");
+      expect(style.position).toBe("");
+    },
+  },
+  {
+    ...holds,
     id: "ColorPicker.value.refused",
     says: "a colour the app does not take is undone",
     about: "prop value",

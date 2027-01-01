@@ -29,13 +29,20 @@ export function isSameColor(one: HsvaColor, other: HsvaColor): boolean {
   return convertHsvaTo("hexa", one) === convertHsvaTo("hexa", other);
 }
 
+function isTheTextOf(last: Written, value: string, read: HsvaColor | undefined): boolean {
+  if (last.text === value) return true;
+  const written = readColor(last.text);
+  return written !== undefined && read !== undefined && isSameColor(written, read);
+}
+
 export function createPickedColor(options: PickedColorOptions): PickedColor {
   const [value, setValue] = createShownValue<string>({ ...options, finalValue: "#FFFFFF" });
   const [written, setWritten] = createSignal<Written>();
   const color = createMemo<HsvaColor>((shown) => {
     const last = written();
-    if (last !== undefined && last.text === value()) return last.color;
-    const read = readColor(value()) ?? shown ?? parseColor("#FFFFFF");
+    const given = readColor(value());
+    if (last !== undefined && isTheTextOf(last, value(), given)) return last.color;
+    const read = given ?? shown ?? parseColor("#FFFFFF");
     return shown !== undefined && isSameColor(shown, read) ? shown : read;
   });
   const textOf = (change: Partial<HsvaColor>) =>
@@ -54,7 +61,8 @@ export function createPickedColor(options: PickedColorOptions): PickedColor {
     textOf,
     change: (change) => {
       const text = textOf(change);
-      setWritten({ color: { ...color(), ...change }, text });
+      const opacity = options.format().endsWith("a") ? {} : { a: 1 };
+      setWritten({ color: { ...color(), ...change, ...opacity }, text });
       setValue(text);
     },
   };

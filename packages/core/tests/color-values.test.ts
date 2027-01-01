@@ -23,6 +23,10 @@ test("a colour reads as its hue, saturation, brightness and opacity", () => {
   expect(parseColor("rgba(51, 102, 153, 0.5)")).toEqual({ h: 210, s: 66.667, v: 60, a: 0.5 });
   expect(parseColor("hsl(120, 100%, 50%)")).toEqual({ h: 120, s: 100, v: 100, a: 1 });
   expect(parseColor("transparent").a).toBe(0);
+  expect(parseColor("TRANSPARENT").a).toBe(0);
+  expect(parseColor("hsl(240, 0%, 50%)").h).toBe(240);
+  expect(parseColor("hsl(-90, 0%, 50%)").h).toBe(270);
+  expect(parseColor("#808080").h).toBe(0);
   expect(parseColor("nothing")).toEqual({ h: 0, s: 0, v: 0, a: 1 });
 });
 

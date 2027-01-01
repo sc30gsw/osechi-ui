@@ -1,11 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
-import { createMove } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { For, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
+import { createColorDrag, isShortcut } from "#/src/color-drag.ts";
 import { noRing, type RingStyles } from "#/src/interaction-classes.ts";
 import type { GivenToPart } from "#/src/parts.ts";
-import { afterSignal, type SliderDrag, type SliderSignal } from "#/src/slider-states.ts";
 import { clampTo } from "#/src/slider-values.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import type { Variables } from "#/src/variables.ts";
@@ -102,33 +101,21 @@ export function createColorSlider(given: ColorSliderGiven): ColorSlider {
   const value = () => clampTo(given.props.value, { from: 0, to: given.max });
   const share = () => value() / given.max;
   const valueAt = (to: number) => given.rounded(clampTo(to, { from: 0, to: 1 }) * given.max);
-  const state: { drag: SliderDrag } = { drag: "resting" };
-  const take = (signal: SliderSignal) => {
-    const { drag, change, end } = afterSignal(state.drag, signal, false);
-    state.drag = drag;
-    if (change !== undefined) given.props.onChange?.(change);
-    if (end !== undefined) given.props.onChangeEnd?.(end);
-  };
-  const { ref: follow, active } = createMove<HTMLDivElement>(
-    ({ x }) => take({ name: "drag", to: valueAt(x) }),
-    {
-      shouldStart: (event) => !("button" in event && event.button !== 0),
-      onScrubStart: () => {
-        take({ name: "press" });
-        given.props.onScrubStart?.();
-      },
-      onScrubEnd: () => {
-        take({ name: "release" });
-        given.props.onScrubEnd?.();
-      },
-    },
-  );
+  const {
+    ref: follow,
+    active,
+    moveByKey,
+  } = createColorDrag<number>({
+    valueAt: ({ x }) => valueAt(x),
+    onChange: (to) => given.props.onChange?.(to),
+    onChangeEnd: (to) => given.props.onChangeEnd?.(to),
+    onScrubStart: () => given.props.onScrubStart?.(),
+    onScrubEnd: () => given.props.onScrubEnd?.(),
+  });
   const handleKey = (event: KeyboardEvent) => {
     const move = shareAfterKey.get(event.key);
-    const isShortcut = event.altKey || event.ctrlKey || event.metaKey;
-    if (move === undefined || isShortcut || event.defaultPrevented) return;
-    event.preventDefault();
-    take({ name: "key", to: valueAt(move(share())) });
+    if (move === undefined || isShortcut(event) || event.defaultPrevented) return;
+    moveByKey(event, valueAt(move(share())));
   };
   return {
     value,

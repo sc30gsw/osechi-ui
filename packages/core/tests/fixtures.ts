@@ -66,6 +66,7 @@ type Fixture<Component> = {
   controlPart?: string;
   rootTakesNoId?: true;
   namesAPart?: readonly string[];
+  namedBy?: keyof PropsOf<Component> & string;
   controlOwner?: ComponentName;
   wraps?: string;
   paintsAColor?: true;

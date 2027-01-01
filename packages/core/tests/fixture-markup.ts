@@ -84,12 +84,15 @@ export function render(name: string, props: ConsumerProps = {}): string {
   const fixtureProps = fixturePropsOf(name);
   const html = withoutItsTarget(name, renderGiven(name, { ...fixtureProps, ...props }));
   const byThePart = givenToAPart(props);
+  const namedBy = isComponentName(name) ? fixtures[name].namedBy : undefined;
   expect(
     attributesNamed(
       html,
-      Object.keys(fixtureProps).filter((prop) => prop !== childrenProp && !byThePart.has(prop)),
+      Object.keys(fixtureProps).filter(
+        (prop) => prop !== childrenProp && prop !== namedBy && !byThePart.has(prop),
+      ),
     ),
-    `${name} keeps every prop its fixture gives, but children, off its elements`,
+    `${name} keeps every prop its fixture gives, but children and its required name, off its elements`,
   ).toEqual([]);
   expect(
     attributesNamed(html, handledOffEveryElement),

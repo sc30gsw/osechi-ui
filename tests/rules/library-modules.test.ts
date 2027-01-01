@@ -468,6 +468,16 @@ test.for([
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
+    file: "packages/animated/src/internal-circle.ts",
+    reason:
+      "it reads at each press where the button is and how large the window is, so that the circle starts at the button and covers the page",
+  },
+  {
+    file: "packages/animated/src/internal-covered-presses.ts",
+    reason:
+      "it reads at each press whether the pointer is over the button, which the browser's picture of the page covers",
+  },
+  {
     file: "packages/carousel/src/internal-carousel-jump.ts",
     reason:
       "it reads where the next slide rests as autoplay shows it, so that the slides are there before the behaviour would scroll to it",

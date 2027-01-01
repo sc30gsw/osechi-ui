@@ -1,4 +1,5 @@
 import { expect, test } from "vite-plus/test";
+import { runTitleStartOf } from "#/scripts/receipts-fresh.ts";
 import { pinnedAction } from "#/tests/support/pinned-action.ts";
 import { catalogVitePlus, type Step, workflowAt } from "#/tests/support/workflows.ts";
 
@@ -7,7 +8,12 @@ const skillChecks = ".github/workflows/skill-checks.yml";
 const pullRequestTypes = ["opened", "edited", "synchronize", "reopened"];
 
 type PullRequestTrigger = { pull_request?: { types?: string[] } };
-type SkillChecksJob = { needs?: string; if?: string; permissions?: unknown; steps?: Step[] };
+type SkillChecksJob = {
+  needs?: string | string[];
+  if?: string;
+  permissions?: unknown;
+  steps?: Step[];
+};
 
 const setUp = {
   uses: pinnedAction("voidzero-dev/setup-vp"),
@@ -49,14 +55,17 @@ test(
 );
 
 test(
-  "the skill checks run, once a skill has its receipt, also beside a skill that failed, runs the branch's failed receipts-fresh run again in a job that holds actions: write and nothing else that writes",
+  "the skill checks run, once its receipts job has ended, passed, failed or cancelled, runs the branch's receipts-fresh run again in a job that holds actions: write and nothing else that writes",
   { tags: ["rule:pull-request-receipts-fresh"] },
   () => {
     const job = workflowAt(skillChecks).jobs?.["rerun-receipts-fresh"] as SkillChecksJob;
 
-    expect(job.needs).toBe("receipts");
+    expect(job.needs).toEqual(["plan", "receipts"]);
+    expect(workflowAt(skillChecks)["run-name"]).toContain(
+      runTitleStartOf("${{ inputs.ref || github.ref_name }}"),
+    );
     expect(job.if).toBe(
-      "${{ !cancelled() && needs.receipts.result == 'success' && github.event_name != 'schedule' }}",
+      "${{ always() && needs.plan.result == 'success' && needs.plan.outputs.count != '0' && github.event_name != 'schedule' }}",
     );
     expect(job.permissions).toEqual({ contents: "read", actions: "write" });
     expect(job.steps?.[0]).toEqual({

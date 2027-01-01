@@ -1,8 +1,9 @@
-import { Input, Stack, TextInput } from "@osechi/core";
+import { Button, Input, Stack, Textarea, TextInput } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { placeOnPage } from "#/src/section-order.ts";
 import {
   clearButtonSettings,
+  contentSettings,
   fieldDetailsSectionId,
   fieldNames,
   fieldSettings,
@@ -108,6 +109,30 @@ function ClearedField() {
   );
 }
 
+function FieldsOfOtherContent() {
+  const { has, flip } = createToggles<(typeof contentSettings)[number]>([]);
+  return (
+    <>
+      <Input.Wrapper
+        label={fieldNames.sizes}
+        labelElement="div"
+        description="Every size costs the same"
+        error="Pick a size"
+        withBlockChildren={has("Keep the sizes in one block")}
+      >
+        <Button variant="default">Small</Button>
+        <Button variant="default">Large</Button>
+      </Input.Wrapper>
+      <Textarea
+        label={fieldNames.notes}
+        bottomSection={fieldNames.noteCount}
+        bottomSectionPointerEvents={has("Let the note take the press") ? "all" : undefined}
+      />
+      <ToggleButtons names={contentSettings} has={has} flip={flip} />
+    </>
+  );
+}
+
 export function FieldDetailsSection() {
   return (
     <section id={fieldDetailsSectionId} aria-label="Details of a field">
@@ -115,6 +140,7 @@ export function FieldDetailsSection() {
       <Stack>
         <PriceField />
         <ClearedField />
+        <FieldsOfOtherContent />
       </Stack>
     </section>
   );

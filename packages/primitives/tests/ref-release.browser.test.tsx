@@ -15,6 +15,7 @@ import { expect, test } from "vite-plus/test";
 import {
   createClickOutside,
   createElementSize,
+  createFloatingWindow,
   createFocusTrap,
   createFocusWithin,
   createHover,
@@ -592,6 +593,47 @@ test.each([
   },
 );
 
+test("an Errored that recovered catches the next element that fails too", () => {
+  const [region, setRegion] = createSignal("first");
+  const caught: { reset?: () => void } = {};
+  function Owner(): JSX.Element {
+    const ref = createElementAttachment<HTMLElement, true>(
+      (element) => {
+        if (element.textContent.startsWith("broken")) throw new Error(element.textContent);
+        return () => undefined;
+      },
+      () => true,
+    );
+    return (
+      <Show when={region()} keyed>
+        {(name) => <p ref={ref}>{name}</p>}
+      </Show>
+    );
+  }
+  const host = rendered(() => (
+    <Errored
+      fallback={(error, reset) => {
+        caught.reset = reset;
+        return String(error());
+      }}
+    >
+      <Owner />
+    </Errored>
+  ));
+  const shownAfter = (name: string) => {
+    setRegion(name);
+    flush();
+    return host.textContent;
+  };
+
+  expect(shownAfter("broken once")).toBe("Error: broken once");
+  setRegion("second");
+  caught.reset?.();
+  flush();
+  expect(host.textContent).toBe("second");
+  expect(shownAfter("broken again")).toBe("Error: broken again");
+});
+
 test("when the detach of an element and the attach of the next both throw, the Errored gets the first, then the second after its reset, and recovers when the config changes", () => {
   const [region, setRegion] = createSignal("first");
   const [config, setConfig] = createSignal("broken");
@@ -674,4 +716,36 @@ test("when the config changes and one detach throws, createEachElementAttachment
   flush();
   expect(host.textContent).toBe("firstsecond");
   expect(calls.slice(4)).toEqual(["+first new", "+second new"]);
+});
+
+test("a floating window that takes the place of another keeps the edge that only its own styles give", async () => {
+  const own = { position: "fixed", margin: "0", top: "70px" } as const;
+  const [region, setRegion] = createSignal("first");
+  function Owner(): JSX.Element {
+    const floating = createFloatingWindow({ initialPosition: { left: 10 } });
+    onSettled(() => {
+      floating.setPosition({ left: 50, top: 200 });
+    });
+    return (
+      <Show when={region()} keyed>
+        {(name) => (
+          <p ref={floating.ref} data-region style={{ ...own, ...floating.style() }}>
+            {name}
+          </p>
+        )}
+      </Show>
+    );
+  }
+  const host = rendered(() => <Owner />);
+  const place = () => {
+    flush();
+    const { left, top } = first(host).getBoundingClientRect();
+    return [left, top];
+  };
+  expect(place()).toEqual([50, 200]);
+
+  setRegion("second");
+  flush();
+  await nextTask();
+  expect(place()).toEqual([10, 70]);
 });

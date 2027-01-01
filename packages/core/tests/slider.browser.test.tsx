@@ -346,3 +346,12 @@ test("the thumb's own ref gets the thumb, and a key on the slider around it move
   flush();
   expect([now(), document.activeElement]).toEqual(["21", thumb]);
 });
+
+test("a slider tells its own changes only, and not those of a field inside its thumb", () => {
+  const heard: unknown[] = [];
+  const { one } = mounted(() => (
+    <Slider thumbLabel="Volume" thumbChildren={<input />} onChange={(value) => heard.push(value)} />
+  ));
+  one('[role="slider"] input').dispatchEvent(new Event("change", { bubbles: true }));
+  expect(heard).toEqual([]);
+});

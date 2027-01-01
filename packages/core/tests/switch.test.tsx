@@ -57,8 +57,11 @@ test("the server writes the value of a switch as text, and none for a switch tha
 });
 
 test("a switch stays a checkbox with the role of a switch, whatever type and role the app gives", () => {
-  const input = inputOf({ type: "radio", role: "button" });
-  expect([valuesOf(input, "type"), valuesOf(input, "role")]).toEqual([["checkbox"], ["switch"]]);
+  const given = { type: "radio", role: "button" };
+  for (const props of [given, { attributes: { input: given } }]) {
+    const input = inputOf(props);
+    expect([valuesOf(input, "type"), valuesOf(input, "role")]).toEqual([["checkbox"], ["switch"]]);
+  }
 });
 
 test("Switch carries Group", () => {

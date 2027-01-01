@@ -20,6 +20,7 @@ export const tableFixtures = {
       tabularNums: true,
       withColumnBorders: true,
       withRowBorders: true,
+      withTableBorder: true,
     },
   },
   TableCaption: {

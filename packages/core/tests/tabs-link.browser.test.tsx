@@ -376,3 +376,13 @@ test("an arrow key follows a link that stands beside a button, and a press after
     { value: "one", reason: "item-press", source: "mouse" },
   ]);
 });
+
+test("Tabs tells its own changes only, and not those of a field inside it", () => {
+  const { heard, one } = shownTabs({}, () => (
+    <library.Tabs.Tab value="one" component="span">
+      <input />
+    </library.Tabs.Tab>
+  ));
+  one.querySelector("input")?.dispatchEvent(new Event("change", { bubbles: true }));
+  expect(heard).toEqual([]);
+});

@@ -15,6 +15,7 @@ import {
   rulerOf,
   valueAt,
 } from "#/src/slider-values.ts";
+import type { TrackLook } from "#/src/track-look.ts";
 
 type SliderAnswers<Value> = {
   readonly onPress?: (target: EventTarget | null, pointed: number | undefined) => void;
@@ -37,7 +38,7 @@ export type SliderControl = {
   readonly handleKey: (event: KeyboardEvent) => void;
   readonly flags: {
     readonly "data-disabled": "" | undefined;
-    readonly "data-look": "thick" | "thin";
+    readonly "data-look": TrackLook;
     readonly "data-orientation": "horizontal" | "vertical";
   };
   readonly rootHandlers: object;

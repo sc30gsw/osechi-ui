@@ -8,6 +8,7 @@ import type { SliderMark } from "#/src/slider-marks.tsx";
 import type { SliderLabelTransition } from "#/src/slider-thumb.tsx";
 import type { sliderVariables } from "#/src/Slider.variables.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import type { TrackLook } from "#/src/track-look.ts";
 
 type SliderSize = "xs" | "sm" | "md" | "lg" | "xl";
 
@@ -40,7 +41,7 @@ export type SliderSharedProps = {
   /** The theme's `autoContrast` unless given. On, the light part of the thumb is the one that meets its contrast on `color`: a palette's own text, or black or white for a shade or any other colour. `false` makes it the theme's white. */
   autoContrast?: boolean;
   /** `thick`, unless given, is a thick track with a long thumb inside it. `thin` is a thin track with a round thumb over it, and on a touch screen the area that takes a press is at least `2.75rem` thick. Every other prop works with both. */
-  look?: "thick" | "thin";
+  look?: TrackLook;
   /** The thumb: `default` is light with a ring in `color`, `filled` is `color` with a light ring, and `white` is white with no ring. With `look="thin"`, a thin grey line goes around `filled` and `white`. */
   variant?: "default" | "filled" | "white";
   /** The thickness of the track: a step, a number of pixels or any CSS length. */

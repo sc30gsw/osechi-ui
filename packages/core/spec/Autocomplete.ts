@@ -12,6 +12,7 @@ import { entriesOverInputBase, fieldEntries } from "#/spec/field-members.ts";
 import { computed } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Reference } from "#/spec/format.ts";
 import {
+  blurEntry,
   cities,
   clearOf,
   fieldOf,
@@ -296,6 +297,7 @@ export const autocompleteSpec: FunctionSpec<typeof reference> = {
     ...dropdownEntries,
     ...sectionEntries,
     ...optionFieldEntries("Autocomplete", (area) => `Autocomplete.${area}`),
+    blurEntry("Autocomplete", (area) => `Autocomplete.${area}`),
     ...entriesOverInputBase("Autocomplete", (area) => `Autocomplete.${area}`, { size: "sm" }),
     ...fieldEntries("Autocomplete", (area) => `Autocomplete.${area}`, "input", reference.parts),
   ],

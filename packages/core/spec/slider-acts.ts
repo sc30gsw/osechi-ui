@@ -1,4 +1,5 @@
 import type { Rendered } from "#/spec/format.ts";
+import { keyOn, pressAt } from "#/spec/slider-gestures.ts";
 
 export const part = (name: string) => ({ part: name });
 export const thumbOf = ({ at }: Pick<Rendered, "at">) => at(part("thumb"));
@@ -8,31 +9,14 @@ export const now = (rendered: Pick<Rendered, "at">) => Number(aria(rendered, "va
 
 const settled = () => new Promise((resolve) => setTimeout(resolve));
 
-export async function press(element: Element, key: string, modifiers: KeyboardEventInit = {}) {
-  const event = new KeyboardEvent("keydown", {
-    key,
-    bubbles: true,
-    cancelable: true,
-    ...modifiers,
-  });
-  element.dispatchEvent(event);
+export async function press(element: Element, key: string, modifiers?: KeyboardEventInit) {
+  const isTaken = keyOn(element, key, modifiers);
   await settled();
-  return event.defaultPrevented;
+  return isTaken;
 }
 
-const later = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
-
-export async function dragTo({ at }: Pick<Rendered, "at">, share: number, button = 0) {
-  const area = at(part("trackContainer"));
-  const { left, top, width, height } = area.getBoundingClientRect();
-  const place = { clientX: left + width * share, clientY: top + height / 2 };
-  area.dispatchEvent(
-    new MouseEvent("mousedown", { ...place, button, bubbles: true, cancelable: true }),
-  );
-  await later();
-  document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
-  await later();
-}
+export const dragTo = ({ at }: Pick<Rendered, "at">, share: number, button?: number) =>
+  pressAt(at(part("trackContainer")), share, button);
 
 export const middleOf = (element: Element) => {
   const { left, width } = element.getBoundingClientRect();

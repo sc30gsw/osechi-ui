@@ -231,6 +231,7 @@ test("every part has the class that is named for it", () => {
     selectAllCheckbox: 0,
     selectionCheckbox: 0,
     selectionControl: 0,
+    dragHandle: 0,
     rowNumber: 0,
     emptyState: 0,
   });

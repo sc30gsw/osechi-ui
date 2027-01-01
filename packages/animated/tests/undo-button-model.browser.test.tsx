@@ -1,11 +1,7 @@
 import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { booleanIn, recordIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
-import {
-  modelGraph,
-  takeEveryStepFromAStart,
-  varsOf,
-} from "../../primitives/tests/support/model-graph.ts";
+import { modelGraph, shortestRoutes, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import { clockByHand, pageVisibility, undoButton } from "#/tests/support/undo-button.tsx";
 
 const graph = await modelGraph("formal/undo-button/UndoButton.tla.ts");
@@ -21,7 +17,7 @@ function modelledButton(vars: Vars, passes: (ms: number) => void) {
       return disabled();
     },
   });
-  const steps: Readonly<Record<string, () => void>> = {
+  const steps: Readonly<Record<string, () => void | Promise<void>>> = {
     press: undo.press,
     aMomentPasses: () => passes(300),
     timeIsUp: () => {
@@ -58,29 +54,31 @@ test.each(
   "with once %s and an end %s a button takes every step of the undo model: what it shows, whether its time runs and the calls it makes are the model's",
   async (_once, _hasAnEnd, first) => {
     const passes = clockByHand();
-    const taken = await takeEveryStepFromAStart(
-      { ...graph, initial: [first] },
-      async ({ start, steps, edge }) => {
+    let taken = 0;
+    for (const [from, { start, path }] of shortestRoutes({ ...graph, initial: [first] })) {
+      for (const edge of graph.out.get(from) ?? []) {
+        const steps = [...path, edge];
+        taken++;
         const button = modelledButton(start.vars, passes);
-        for (const { label } of steps) button.steps[label]?.();
+        for (const { label } of steps) await button.steps[label]?.();
         const { state, isOnThePage } = varsOf(graph, edge.to);
         const { phase, holds } = recordIn(state, where);
         const walked = steps.map(({ label }) => label).join(", ");
         const calls = [...button.calls];
         const shown = [button.phase(), button.isCounting()];
         if (booleanIn(isOnThePage, where)) button.dispose();
-        pageVisibility("visible");
+        await pageVisibility("visible");
         expect(answersIn(calls), walked).toBe(true);
         expect(calls.length % 2, walked).toBe(phase === "undoable" ? 1 : 0);
-        if (!booleanIn(isOnThePage, where)) return;
+        if (!booleanIn(isOnThePage, where)) continue;
         expect(shown, walked).toEqual([
           stringIn(phase, where),
           booleanIn(start.vars.hasAnEnd, where) &&
             phase === "undoable" &&
             !Object.values(recordIn(holds, where)).includes(true),
         ]);
-      },
-    );
+      }
+    }
     expect(taken).toBeGreaterThan(300);
   },
 );

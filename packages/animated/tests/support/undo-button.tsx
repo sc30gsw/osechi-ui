@@ -17,6 +17,12 @@ export function clockByHand(): (ms: number) => void {
   };
 }
 
+async function itsFlushesRan(): Promise<void> {
+  await Promise.resolve();
+  await Promise.resolve();
+  flush();
+}
+
 export function undoButton(
   given: Partial<UndoButtonProps> = {},
   themed: Partial<UndoButtonProps> = {},
@@ -36,29 +42,28 @@ export function undoButton(
     </OsechiProvider>
   ));
   const button = the("button");
-  const send = (event: Event) => {
-    button.dispatchEvent(event);
-    flush();
+  const pointer = async (type: string) => {
+    button.dispatchEvent(new PointerEvent(type, { pointerType: "mouse" }));
+    await itsFlushesRan();
   };
-  const pointer = (type: string) => send(new PointerEvent(type, { pointerType: "mouse" }));
   return {
     button,
     host,
     calls,
     dispose,
-    press: () => {
+    press: async () => {
       button.click();
-      flush();
+      await itsFlushesRan();
     },
     pointerComes: () => pointer("pointerenter"),
     pointerLeaves: () => pointer("pointerleave"),
-    focusComes: () => {
+    focusComes: async () => {
       button.focus({ focusVisible: true });
-      flush();
+      await itsFlushesRan();
     },
-    focusLeaves: () => {
+    focusLeaves: async () => {
       button.blur();
-      flush();
+      await itsFlushesRan();
     },
     phase: () => button.dataset.phase,
     label: () =>
@@ -72,14 +77,14 @@ export function undoButton(
   };
 }
 
-export function pageVisibility(state: DocumentVisibilityState): void {
+export async function pageVisibility(state: DocumentVisibilityState): Promise<void> {
   const spy = vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
   onTestFinished(() => spy.mockRestore());
   document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
-  flush();
+  await itsFlushesRan();
 }
 
-export async function itsLook(): Promise<void> {
+export async function builtStylesheetLoaded(): Promise<void> {
   const stylesheet = document.createElement("link");
   stylesheet.rel = "stylesheet";
   stylesheet.href = new URL("../../dist/styles.css", import.meta.url).href;

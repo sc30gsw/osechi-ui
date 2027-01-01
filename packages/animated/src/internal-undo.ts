@@ -53,11 +53,15 @@ export function createUndo(options: UndoOptions): Undo {
     state: startOfUndo,
     changedAt: -Infinity,
   };
-  const duration = () => given() ?? options.duration();
+  const asked = () => {
+    const time = options.duration();
+    return time > 0 ? time : 0;
+  };
+  const duration = () => given() ?? asked();
   const hasAnEnd = () => duration() !== Infinity;
   const hasTime = () => duration() > 0;
   const countdown = createCountdown({
-    countStart: () => (hasAnEnd() ? duration() : 0),
+    countStart: duration,
     onComplete: () => take(settled(held.state)),
   });
   const label = createTimeout(() => show(rested(held.state, untrack(options.once))), settledFor);
@@ -67,8 +71,8 @@ export function createUndo(options: UndoOptions): Undo {
     setState(next);
   };
   const keepTime = () => {
-    if (!untrack(hasAnEnd) || !untrack(hasTime)) return;
-    if (timeRuns(held.state)) {
+    if (!untrack(hasAnEnd)) return;
+    if (untrack(hasTime) && timeRuns(held.state)) {
       countdown.start();
       return;
     }
@@ -79,26 +83,28 @@ export function createUndo(options: UndoOptions): Undo {
   };
   const take = ({ state: next, call }: UndoStep) => {
     if (call === undefined) return;
-    show(next);
     held.changedAt = performance.now();
     label.clear();
     if (call === "onAct") {
-      setGiven(untrack(options.duration));
+      setGiven(untrack(asked));
       flush();
       countdown.reset();
     }
+    show(next);
     if (call === "onSettle") label.start();
     keepTime();
     if (call !== "onAct") setGiven(undefined);
     flush();
     options.call(call);
-    if (call === "onAct" && !untrack(hasTime)) take(settled(held.state));
   };
   const hold = (name: UndoHold, isOn: boolean) => {
     const next = holding(held.state, name, isOn);
     if (next === held.state) return;
-    show(next);
-    keepTime();
+    held.state = next;
+    onFlush(() => {
+      show(held.state);
+      keepTime();
+    });
   };
 
   createWindowEvent("visibilitychange", () =>

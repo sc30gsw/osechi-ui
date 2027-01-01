@@ -49,7 +49,7 @@ export default skillChecks({
       "The press leaves the pointer on the button, and the time runs all the same.",
       "holds: { pointer: false, focus: false,",
       "holds: { pointer: state.holds.pointer, focus: false,",
-      "thePressThatActsStartsTheTime",
+      "thePressThatActsForgetsThePointerAndTheFocus",
     ),
     kernelBreak(
       "the end of the time says nothing",

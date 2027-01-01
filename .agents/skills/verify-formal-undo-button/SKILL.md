@@ -40,5 +40,5 @@ When the kernel or the model changes, run `node scripts/check-model-guards.ts fo
 
 ## What this does not check
 
-- The seconds shown, a changed `undoDuration`, a computer that slept and a held Enter key, which `packages/animated/tests/undo-button.browser.test.tsx` holds.
+- The seconds shown, a changed `undoDuration`, one of 0 or less, a computer that slept and a held Enter key, which `packages/animated/tests/undo-button.browser.test.tsx` holds.
 - The look, the names and the parts, which `verify-component-spec` and `verify-visual-spec` hold.

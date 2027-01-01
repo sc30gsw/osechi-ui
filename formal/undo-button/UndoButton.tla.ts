@@ -45,10 +45,10 @@ export const press = () => {
   } else if (before.phase === "undoable") {
     if (state.phase !== "idle") throw new Error("anUndoGivesTheButtonBack");
   } else {
-    if (!timeRuns(state)) throw new Error("thePressThatActsStartsTheTime");
     if (state.holds.pointer !== false || state.holds.focus !== false) {
       throw new Error("thePressThatActsForgetsThePointerAndTheFocus");
     }
+    if (!timeRuns(state)) throw new Error("thePressThatActsStartsTheTime");
   }
 };
 

@@ -482,6 +482,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the size of the screen and the width of the status before any zoom each time the observer tells where the status of an open card stands, so that the card stays inside the screen",
   },
   {
+    file: "packages/core/src/app-shell-handle.tsx",
+    reason:
+      "it reads how large the section is, its scale and its writing direction at each press, move and key, and tells its size again at each change of the section's box",
+  },
+  {
     file: "packages/carousel/src/internal-carousel-jump.ts",
     reason:
       "it reads where the next slide rests as autoplay shows it, so that the slides are there before the behaviour would scroll to it",

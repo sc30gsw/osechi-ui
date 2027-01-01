@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
@@ -135,6 +136,22 @@ test(
     ]);
     expect(partsOf(["a", "b", "c", "d", "e"], 2)).toEqual([["a", "d"], ["b", "e"], ["c"]]);
     expect(partsOf([], 2)).toEqual([]);
+  },
+);
+
+test(
+  "the daily run gets one WebKit machine for each part of the story files, from the script that its workflow runs",
+  { tags: ["rule:check-skills-run-every-story"] },
+  () => {
+    const { stdout } = spawnSync(process.execPath, ["scripts/webkit-story-shards.ts"], {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+    });
+    const shards: string[] = JSON.parse(stdout.replace(/^shards=/, ""));
+
+    expect(shards).toHaveLength(Math.ceil(storyFiles.length / mostStoryFilesInOneWebkit));
+    expect(shards[0]).toBe(`1/${shards.length}`);
+    expect(shards.at(-1)).toBe(`${shards.length}/${shards.length}`);
   },
 );
 

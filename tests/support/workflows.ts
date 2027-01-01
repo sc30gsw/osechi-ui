@@ -109,6 +109,8 @@ type GateJobOptions = {
   matrixProblems?: (matrix: unknown) => string[];
   skippedBy?: DecisionStep;
   onlyIf?: string;
+  gateId?: string;
+  wiring?: { readonly needs: string } | { readonly outputs: Record<string, string> };
 };
 
 type DecisionStep = {
@@ -196,12 +198,14 @@ function gateStepProblem(
   step: Step,
   command: string,
   env?: Record<string, unknown>,
+  id?: string,
 ): string | undefined {
-  const allowed = env ? [...keysOfTheGateStep, "env"] : keysOfTheGateStep;
+  const allowed = [...keysOfTheGateStep, ...(env ? ["env"] : []), ...(id ? ["id"] : [])];
   const beyond = keysBeyond(step, allowed);
   if (beyond.length > 0) return `sets ${beyond.join(", ")}`;
   const run = typeof step.run === "string" ? step.run.trim() : undefined;
   if (run !== command) return `runs ${run ?? "nothing"}, not ${command}`;
+  if (id !== undefined && step.id !== id) return `has id ${JSON.stringify(step.id)}, not ${id}`;
   if (env && !isDeepStrictEqual(step.env, env)) {
     return `has env ${JSON.stringify(step.env ?? {})}, not ${JSON.stringify(env)}`;
   }
@@ -278,7 +282,7 @@ function stepProblems(
           ? typeof runBefore === "string"
             ? gateStepProblem(step, runBefore)
             : gateStepProblem(step, runBefore.run, runBefore.env)
-          : gateStepProblem(step, command, options?.env);
+          : gateStepProblem(step, command, options?.env, options?.gateId);
     return problem === undefined
       ? []
       : [`step ${number} of the ${name} job ${problem}; ${exactly}`];
@@ -350,8 +354,14 @@ export function gateJobProblems(
       : [
           `the ${name} job has if ${JSON.stringify(job.if)}, not ${JSON.stringify(options.onlyIf)}.`,
         ]),
+    ...Object.entries(options?.wiring ?? {}).flatMap(([key, value]) =>
+      isDeepStrictEqual(job[key], value)
+        ? []
+        : [`the ${name} job has ${key} ${JSON.stringify(job[key])}, not ${JSON.stringify(value)}.`],
+    ),
     ...keysBeyond(job, [
       ...keysOfAGateJob,
+      ...Object.keys(options?.wiring ?? {}),
       ...(options?.matrixProblems ? ["strategy"] : []),
       ...(options?.onlyIf === undefined ? [] : ["if"]),
     ]).map(

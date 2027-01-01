@@ -20,11 +20,12 @@ import { isReached } from "../../../tests/support/reached-components.ts";
 import { compileErrorsOf } from "../../../scripts/syntax.ts";
 import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
-import type { ConfiguratorInput, Element, PropSpec } from "#/src/spec.ts";
+import type { ConfiguratorInput, Element, PropSpec, Values } from "#/src/spec.ts";
 
 const playedComponents = configuredComponents.filter(isReached);
 const isReadFromItsType = ({ entries, shape }: PropSpec) =>
   entries !== undefined || shape !== undefined;
+const givenBesideAnObject: Readonly<Record<string, Values>> = { Grid: { type: "container" } };
 const takesAnObject = (name: string) => inputOf(name).props.some(isReadFromItsType);
 const directory = join(import.meta.dirname, "..", snippetDirectory, "server");
 let count = 0;
@@ -164,7 +165,11 @@ test(
       await assertProperty(
         context,
         fc.property(valuesOf(objects), (values) => {
-          const element = elementOf(input, { ...input.initial, ...values });
+          const element = elementOf(input, {
+            ...input.initial,
+            ...givenBesideAnObject[name],
+            ...values,
+          });
           files.push(writeSnippet(name, codeOf(snippetTokens(input, element))));
         }),
         { numRuns: runsPerComponent },

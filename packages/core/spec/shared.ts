@@ -111,9 +111,7 @@ export function themeKeyOf(component: ComponentPath): string {
 
 const awaitsVarsResolver: ReadonlySet<string> = new Set([
   "AlphaSlider",
-  "DeviceFrame",
   "HueSlider",
-  "OverflowList",
   "PasswordInput",
   "Spoiler",
   "Stat",

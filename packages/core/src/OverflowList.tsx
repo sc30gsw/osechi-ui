@@ -14,6 +14,7 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -54,6 +55,10 @@ export type OverflowListProps<Item = unknown> = ElementProps<
 const defaults = defaultsOf<OverflowListProps>(overflowListVariables)({
   collapseFrom: "end",
   maxRows: 1,
+});
+
+const rootVariables = rootVariablesOf(overflowListVariables, defaults, {
+  variables: { "ol-gap": "gap" },
 });
 
 const wholeItems = (count: number | undefined) => Math.max(0, Math.floor(count ?? 0) || 0);
@@ -120,7 +125,7 @@ export function OverflowList<Item>(rawProps: OverflowListProps<Item>) {
       "renderItem",
       "renderOverflow",
     ],
-    variables: { "ol-gap": "gap" },
+    ...rootVariables,
   });
   const rest = () => (
     <Show when={left().length > 0}>
@@ -142,5 +147,6 @@ export function OverflowList<Item>(rawProps: OverflowListProps<Item>) {
 }
 
 OverflowList.classes = { root: stableClass("OverflowList", "root") };
+OverflowList.varsResolver = varsResolverOf(overflowListVariables, defaults, rootVariables);
 OverflowList.extend = extend<OverflowListProps>;
 OverflowList.withProps = withProps(OverflowList);

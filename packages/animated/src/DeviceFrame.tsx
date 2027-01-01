@@ -1,6 +1,8 @@
 import type { JSX } from "@solidjs/web";
 import {
   createParts,
+  rootVariablesOf,
+  varsResolverOf,
   defaultsOf,
   type ElementProps,
   extend,
@@ -163,11 +165,15 @@ function ratioOf(
   return orientation === "landscape" ? 1 / portraitRatios[device] : portraitRatios[device];
 }
 
+const rootVariables = rootVariablesOf(deviceFrameVariables, defaults, {
+  variables: { "df-ratio": (props) => ratioOf(props.device, props.orientation) },
+});
+
 export function DeviceFrame(rawProps: DeviceFrameProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts(deviceFrameVariables, styles, props, {
     keep: ["device", "orientation", "address", "camera", "colorScheme", "children"],
-    variables: { "df-ratio": () => ratioOf(props.device, props.orientation) },
+    ...rootVariables,
     mod: () => ({ device: props.device }),
   });
   const camera = part("camera");
@@ -201,6 +207,7 @@ DeviceFrame.classes = {
   screen: stableClass("DeviceFrame", "screen"),
   camera: stableClass("DeviceFrame", "camera"),
 };
+DeviceFrame.varsResolver = varsResolverOf(deviceFrameVariables, defaults, rootVariables);
 DeviceFrame.extend = extend<DeviceFrameProps>;
 DeviceFrame.withProps = withProps(DeviceFrame);
 

@@ -141,5 +141,6 @@ Pagination.Previous = PaginationPrevious;
 Pagination.Items = PaginationItems;
 Pagination.Label = PaginationLabel;
 Pagination.classes = stableClassesLike("Pagination", PaginationRoot.classes);
+Pagination.varsResolver = PaginationRoot.varsResolver;
 Pagination.extend = extend<PaginationProps>;
 Pagination.withProps = withProps(Pagination);

@@ -48,7 +48,16 @@ type Story = ComponentStory<typeof meta>;
 
 export const Configurator: Story = configuratorOf(meta);
 
-export const Default: Story = {};
+export const Default: Story = {
+  args: { withLabel: true, disabled: false, readOnly: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("45")).toBeVisible();
+    await userEvent.tab();
+    await expect(thumbIn(canvas)).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(valueIn(canvas)).toBe(46);
+  },
+};
 
 export const Dragged: Story = {
   args: { onChange: fn(), onChangeEnd: fn(), onScrubStart: fn(), onScrubEnd: fn() },
@@ -103,7 +112,7 @@ export const NoLabel: Story = {
 };
 
 export const Marks: Story = {
-  args: { marks: compass, size: 100 },
+  args: { marks: compass, size: 100, restrictToMarks: false },
   play: async ({ canvas }) => {
     await userEvent.tab();
     await userEvent.keyboard("{ArrowRight}");

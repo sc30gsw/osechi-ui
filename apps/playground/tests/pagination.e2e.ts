@@ -43,7 +43,7 @@ describe("Pagination in a freshly hydrated page", () => {
       await caption(browser, component, text, { image, parts });
     };
     const shownParts = textOf(results.locator(":scope > *"));
-    const heard = textOf(section.getByText(/^Page \d+, last arrow/));
+    const heard = textOf(section.getByText(/, last arrow: /));
     const drawn = () =>
       results.evaluate((nav) =>
         [...nav.querySelectorAll('button, a, [aria-hidden="true"]:not(svg)')]

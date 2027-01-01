@@ -57,9 +57,10 @@ function tabStopsWithoutTheFocusRing(shown: Element): string[] {
   return [...shown.querySelectorAll<HTMLElement>('[class*="osechi-"]')]
     .filter((element) => element.tabIndex >= 0 && element.checkVisibility())
     .flatMap((element) => {
+      const around = element.parentElement ?? element;
+      const aroundAtRest = outlineOf(around);
       element.focus({ focusVisible: true });
       if (document.activeElement !== element) return [];
-      const around = element.parentElement ?? element;
       const fieldBox = element.closest("[data-field-box]");
       for (const animation of (fieldBox ?? around).getAnimations({ subtree: true })) {
         if (animation instanceof CSSTransition) animation.finish();
@@ -71,7 +72,7 @@ function tabStopsWithoutTheFocusRing(shown: Element): string[] {
           : null;
       return [
         outlineOf(element),
-        outlineOf(around),
+        ...(aroundAtRest === "solid 2px" ? [] : [outlineOf(around)]),
         outlineOf(around, "::after"),
         ...(drawnFor === null ? [] : [outlineOf(drawnFor)]),
         ...(fieldBox === null ? [] : [outlineOf(fieldBox)]),

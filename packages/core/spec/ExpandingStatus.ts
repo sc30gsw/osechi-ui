@@ -333,13 +333,14 @@ const own: readonly Entry[] = [
   },
   {
     id: "ExpandingStatus.surface.forced-colors",
-    says: "with forced colours, which drop its shadow, the surface has a line as its edge, and the focus ring of every part around it",
+    says: "with forced colours, which drop its shadow, the surface has a line as its edge, and the focus ring around that while its target has the focus",
     about: "part surface",
     fixture: status(),
     media: { forcedColors: true },
     assert: (rendered) => {
       const surface = surfaceOf(rendered);
-      expect(getComputedStyle(surface, "::after").borderTopStyle, "the edge").toBe("solid");
+      const { borderTopStyle, borderTopWidth, content } = getComputedStyle(surface, "::after");
+      expect([content, borderTopStyle, borderTopWidth], "the edge").toEqual(['""', "solid", "1px"]);
       expect(computed(surface, "outline-style"), "without the focus").toBe("none");
       rendered.at({ part: "target" }).focus({ focusVisible: true });
       expect(computed(surface, "outline-style"), "with the focus").toBe("solid");

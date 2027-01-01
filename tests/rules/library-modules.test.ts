@@ -259,6 +259,9 @@ const withoutAKeyboardPattern = {
   "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",
   "packages/core/src/Divider.tsx": "a separator takes no focus",
   "packages/core/src/ProgressSection.tsx": "a progress bar takes no focus",
+  "packages/core/src/Rating.tsx":
+    "its arrow keys only show the next rating, and Space or Enter chooses it, while the radio pattern wants an arrow key to choose",
+  "packages/core/src/rating-radio.tsx": "it is a radio of Rating, whose arrow keys do not choose",
   "packages/core/src/RingProgress.tsx": "a progress bar takes no focus",
   "packages/core/src/ScrollArea.tsx": "the browser scrolls it, and the SDK has no pattern for it",
   "packages/core/src/SemiCircleProgress.tsx": "a progress bar takes no focus",
@@ -587,6 +590,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/TooltipFloating.tsx",
     reason:
       "it reads the size of the tooltip and of the page each time the pointer moves, to keep the tooltip in view",
+  },
+  {
+    file: "packages/core/src/reorder-items.ts",
+    reason:
+      "it reads where the items of a list are before and after each step of a move, to slide them, and as the page scrolls during a drag, to keep the item under the pointer",
   },
   {
     file: "packages/data-grid/src/autosize-columns.ts",
@@ -993,6 +1001,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     alone: true,
     reason:
       "a dropdown is no control and no tab stop: a script moves focus to it when nothing inside takes it, and a ring around the whole surface would point at nothing a user can press. Forced colours drop its shadow, so a line of the text colour is its only edge there",
+  },
+  {
+    file: "packages/core/src/Rating.tsx",
+    property: "outlineStyle",
+    value: '"var(--rating-outline)"',
+    alone: false,
+    reason:
+      "its inputs lie unseen over the symbols, so the group of a symbol takes the ring while one of them has the focus of the keyboard",
   },
   {
     file: "packages/core/src/ScrollArea.tsx",

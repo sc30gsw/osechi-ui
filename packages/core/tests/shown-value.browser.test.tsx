@@ -48,6 +48,7 @@ const {
   Popover,
   Chip,
   Radio,
+  Rating,
   Select,
   MultiSelect,
   Slider,
@@ -74,6 +75,7 @@ type NotPressed =
   | "ColorSchemeScript"
   | "ComboboxHiddenInput"
   | "OsechiProvider"
+  | "SplitterPane"
   | "createTheme"
   | "mergeThemes";
 type HeldByEditable = "EditableInput" | "EditableTextarea" | "createEditable";
@@ -667,6 +669,19 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         target.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
         return userEvent.keyboard("{ArrowDown}");
       },
+    },
+  },
+  Rating: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <Rating aria-label="Rating" data-testid="target" value={given()} onChange={changed} />
+      )),
+      act: async (target, round) => {
+        const radio = target.querySelector<HTMLElement>(`input[value="${round}"]`);
+        if (radio === null) throw new Error(`No radio stands for ${round}.`);
+        await userEvent.click(radio);
+      },
+      state: (target) => target.querySelector<HTMLInputElement>("input:checked")?.value,
     },
   },
   ComboboxPopover: {

@@ -55,6 +55,16 @@ const styles = stylex.create({
       '[data-status="pending"]': "1",
       '[data-status="done"]': "1",
     },
+    "--slide-confirm-handle": {
+      default: tokens["--osechi-color-text"],
+      '[data-variant="filled"]': variantColors.color,
+      '[data-variant="gradient"]': variantColors.color,
+    },
+    "--slide-confirm-symbol": {
+      default: tokens["--osechi-color-body"],
+      '[data-variant="filled"]': variantColors.background,
+      '[data-variant="gradient"]': variantColors.background,
+    },
     maxWidth: "100%",
     paddingInline: "calc(var(--button-height) + 0.25rem)",
     pointerEvents: {
@@ -87,9 +97,9 @@ const styles = stylex.create({
   },
   handle: {
     alignItems: "center",
-    backgroundColor: { default: variantColors.color, [forcedColors]: "ButtonText" },
+    backgroundColor: { default: "var(--slide-confirm-handle)", [forcedColors]: "ButtonText" },
     borderRadius: `calc(var(--button-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})) - ${gap})`,
-    color: { default: variantColors.background, [forcedColors]: "ButtonFace" },
+    color: { default: "var(--slide-confirm-symbol)", [forcedColors]: "ButtonFace" },
     cursor: { default: null, "[data-slides]": "grab", "[data-sliding]": "grabbing" },
     display: "flex",
     forcedColorAdjust: { default: null, [forcedColors]: "none" },

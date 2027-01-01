@@ -225,11 +225,13 @@ function writes(canvas: Element, text: string): boolean {
   return false;
 }
 
-function shownIn(canvas: Element, { returned }: Live): boolean {
+function shownIn(canvas: Element, { returned, readByIt }: Live): boolean {
   return nodesOf(returned).some((node) =>
     typeof node === "string"
       ? node !== "" && writes(canvas, node)
-      : node instanceof Node && node.isConnected && (canvas.contains(node) || inAPortal(node)),
+      : node instanceof Node
+        ? node.isConnected && (canvas.contains(node) || inAPortal(node))
+        : typeof node === "object" && node !== null && readByIt.size > 0,
   );
 }
 

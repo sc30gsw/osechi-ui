@@ -52,6 +52,8 @@ export const AnotherTrigger: Story = {
     await expect(options()).toEqual([]);
     await types(" /ma");
     await suggests("Matsu Ito");
+    await userEvent.keyboard("{Enter}");
+    await holds("@ Matsu Ito");
   },
 };
 

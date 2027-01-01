@@ -1,6 +1,6 @@
 import { type MentionProps, Mentions, type MentionsProps } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, spyOn, userEvent, waitFor } from "storybook/test";
 import { fieldStoriesOf, inAContainer, inputStories, pointerEventsOf } from "#/input-plays.ts";
 import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -95,6 +95,17 @@ export const NamesAPerson: Story = {
   },
 };
 
+export const HeldByTheApp: Story = {
+  args: { value: greeting, onChange: fn() },
+  play: async ({ args }) => {
+    await typesAtTheEnd("x");
+    await expect(args.onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ value: `${greeting}x` }),
+    );
+    await holds("Hey Ume Sato, ");
+  },
+};
+
 export const TwoTriggers: Story = {
   args: { defaultValue: greeting },
   play: async () => {
@@ -175,39 +186,47 @@ export const AlongTheField: Story = {
   },
 };
 
-const roomAround = (story: Story): Story => ({
-  ...story,
-  decorators: [
-    (Shown) => (
-      <div style={{ "padding-block": "12rem" }}>
-        <Shown />
-      </div>
-    ),
-  ],
-});
+const roomAround: Story["decorators"] = [
+  (Shown) => (
+    <div data-testid="room" style={{ "padding-block": "12rem" }}>
+      <Shown />
+    </div>
+  ),
+];
 
-const opensBelow = async () => {
-  await typesAtTheEnd("@");
-  await expect(topOf(await dropdown())).toBeGreaterThan(topOf(field()));
-};
+const isAbove = async () => expect(topOf(await dropdown())).toBeLessThan(topOf(field()));
+const isBelow = async () => expect(topOf(await dropdown())).toBeGreaterThan(topOf(field()));
 
-export const Below: Story = roomAround({
+export const Below: Story = {
   args: { suggestionsPlacement: "below" },
-  play: opensBelow,
-});
-
-export const Above: Story = roomAround({
-  args: { suggestionsPlacement: "above" },
+  decorators: roomAround,
   play: async () => {
     await typesAtTheEnd("@");
-    await expect(topOf(await dropdown())).toBeLessThan(topOf(field()));
+    await isBelow();
   },
-});
+};
 
-export const WhereThereIsRoom: Story = roomAround({
+export const Above: Story = {
+  args: { suggestionsPlacement: "above" },
+  decorators: roomAround,
+  play: async () => {
+    await typesAtTheEnd("@");
+    await isAbove();
+  },
+};
+
+export const WhereThereIsRoom: Story = {
   args: { suggestionsPlacement: "auto" },
-  play: opensBelow,
-});
+  decorators: roomAround,
+  play: async ({ canvas }) => {
+    await typesAtTheEnd("@");
+    await isBelow();
+    await userEvent.keyboard("{Escape}");
+    canvas.getByTestId("room").style.paddingBlock = "calc(100vh - 6rem) 0";
+    await typesAtTheEnd("{Backspace}@");
+    await isAbove();
+  },
+};
 
 export const PaleText: Story = {
   args: { suggestionsDisplay: "inline" },
@@ -296,11 +315,15 @@ export const DrawnMentions: Story = {
 
 const manyPeople = Array.from({ length: 30 }, (_, at) => ({ id: `Person ${at + 1}` }));
 
-const reachesTheLast = async () => {
+const reachesTheLast = async ({ args }: { readonly args: MentionsProps }) => {
   await typesAtTheEnd("@");
   await expect(heightOf(await dropdown())).toBeLessThan(140);
+  const scrolls = spyOn(Element.prototype, "scrollIntoView");
   await userEvent.keyboard("{ArrowUp}");
   const last = await option("Person 30");
+  await expect(scrolls).toHaveBeenLastCalledWith(
+    expect.objectContaining({ behavior: args.scrollBehavior }),
+  );
   await waitFor(() =>
     expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       (last.closest(".osechi-Mentions-dropdown")?.getBoundingClientRect().bottom ?? 0) + 1,
@@ -392,18 +415,18 @@ export const UnstyledVariant: Story = {
   play: box.UnstyledVariant.play,
 };
 
-export const Loading: Story = {
-  args: { loading: true, loadingPosition: "right", loaderProps: { size: "sm" } },
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector(".osechi-Loader-root")).not.toBeNull();
-  },
+export const Pointer: Story = { args: onTheBox(box.Pointer.args), play: box.Pointer.play };
+
+export const NotPointer: Story = { args: onTheBox(box.NotPointer.args), play: box.NotPointer.play };
+
+export const LoadingOnTheRight: Story = {
+  ...input.LoadingOnTheRight,
+  play: input.LoadingOnTheRight.play,
 };
 
 export const LoadingOnTheLeft: Story = {
-  args: { loading: true, loadingPosition: "left" },
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('[data-position="left"]')).not.toBeNull();
-  },
+  ...input.LoadingOnTheLeft,
+  play: input.LoadingOnTheLeft.play,
 };
 
 export const NotLoading: Story = {

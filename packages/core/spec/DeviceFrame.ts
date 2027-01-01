@@ -235,6 +235,36 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "DeviceFrame.bar.thumbnail",
+      says: "the bar of a browser shrinks with a thumbnail, so most of the window stays for the content",
+      about: "part bar",
+      fixture: framed({ device: "browser", address: "example.com" }),
+      assert: ({ at, update }) => {
+        for (const w of [48, 60, 120]) {
+          update({ w });
+          const { top, bottom, height } = at({ part: "frame" }).getBoundingClientRect();
+          const bar = at({ part: "bar" }).getBoundingClientRect().bottom;
+          expect(bar - top, `the bar at ${w}`).toBeLessThan(height / 2);
+          const screen = at({ part: "screen" }).getBoundingClientRect().bottom;
+          expect(screen, `the screen at ${w}`).toBeLessThanOrEqual(bottom);
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.frame.stretched",
+      says: "the frame keeps the shape of its device in a root that is a flex or a grid box with an `h`",
+      about: "part frame",
+      fixture: framed({ orientation: "landscape", h: 400 }),
+      assert: (rendered) => {
+        for (const display of ["flex", "grid"]) {
+          rendered.update({ display });
+          expect(frameSize(rendered), display).toEqual([320, 152]);
+        }
+      },
+      status: "holds",
+    },
+    {
       id: "DeviceFrame.root.no-overflow",
       says: "no device makes the element around it scroll, upright or on its side, in either direction of text",
       about: "part root",
@@ -243,15 +273,20 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
         const around = rendered.root.parentElement;
         if (around === null) throw new Error("the frame is in an element");
         around.style.overflow = "auto";
-        around.style.width = "300px";
-        for (const device of ["phone", "tablet", "browser"]) {
-          for (const orientation of ["portrait", "landscape"]) {
-            for (const dir of ["ltr", "rtl"]) {
-              rendered.update({ device, orientation, dir });
-              expect(
-                [around.scrollWidth, around.scrollHeight],
-                `${device}, ${orientation}, ${dir}`,
-              ).toEqual([around.clientWidth, around.clientHeight]);
+        const moved = () => {
+          around.scrollTo(-9, 9);
+          const left = around.scrollLeft;
+          around.scrollTo(9, 9);
+          return [left, around.scrollLeft, around.scrollTop];
+        };
+        for (const width of [111, 153, 301, 109.48, 574]) {
+          around.style.width = `${width}px`;
+          for (const device of ["phone", "tablet", "browser"]) {
+            for (const orientation of ["portrait", "landscape"]) {
+              for (const dir of ["ltr", "rtl"]) {
+                rendered.update({ device, orientation, dir });
+                expect(moved(), `${device}, ${orientation}, ${dir}, ${width}`).toEqual([0, 0, 0]);
+              }
             }
           }
         }

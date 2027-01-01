@@ -29,6 +29,7 @@ const endButton = "linear-gradient(-90deg, var(--df-line), var(--df-metal) 30%, 
 const seam = "linear-gradient(var(--df-line), var(--df-line))";
 const reach = "0.85 * var(--df-unit)";
 const buttonDepth = `calc(${reach} + 0.0625rem)`;
+const seamInset = "max(10%, calc(var(--df-corner) * var(--df-unit)))";
 const seamLength = "calc(1.1 * var(--df-unit)) 0.42%";
 const frameWidth = "(100cqi - 2 * var(--df-reach-inline))";
 
@@ -78,6 +79,7 @@ const styles = stylex.create({
     "--df-line": `color-mix(in oklab, #4a4844 88%, ${tokens["--osechi-color-body"]})`,
     "--df-metal": `color-mix(in oklab, #b4b0a8 62%, ${tokens["--osechi-color-body"]})`,
     "--df-shade": `color-mix(in oklab, #6b6862 78%, ${tokens["--osechi-color-body"]})`,
+    alignSelf: "start",
     aspectRatio: "var(--df-ratio)",
     backgroundClip: "padding-box, border-box",
     backgroundColor: {
@@ -105,6 +107,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     minHeight: 0,
+    overflow: { default: null, '[data-device="browser"]': "hidden" },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
     outlineStyle: { default: "none", ":has(> :focus-visible)": "solid" },
@@ -123,7 +126,7 @@ const styles = stylex.create({
         '[data-device="tablet"]': `radial-gradient(circle at 50% calc(2.3 * var(--df-unit)), ${tabletLens}), ${endButton}, ${endButton}`,
       },
       backgroundPosition: {
-        default: `0 18%, 0 27.6%, 0 37.3%, left calc(${reach}) top 10%, left calc(${reach}) top 90%, 100% 32.8%, right calc(${reach}) top 10%, right calc(${reach}) top 90%`,
+        default: `0 18%, 0 27.6%, 0 37.3%, left calc(${reach}) top ${seamInset}, left calc(${reach}) bottom ${seamInset}, 100% 32.8%, right calc(${reach}) top ${seamInset}, right calc(${reach}) bottom ${seamInset}`,
         '[data-device="tablet"]': "0 0, 100% 9%, 100% 15.5%",
       },
       backgroundRepeat: "no-repeat",
@@ -132,13 +135,13 @@ const styles = stylex.create({
         '[data-device="tablet"]': `auto, ${buttonDepth} 5.2%, ${buttonDepth} 5.2%`,
       },
       content: { default: '""', '[data-device="browser"]': "none" },
-      height: "var(--df-along)",
+      height: "calc(var(--df-along) - 0.0625rem)",
       left: "50%",
       pointerEvents: "none",
       position: "absolute",
       top: "50%",
       transform: `translate(-50%, -50%) ${turned}`,
-      width: `calc(var(--df-across) + 2 * ${reach})`,
+      width: `calc(var(--df-across) + 2 * ${reach} - 0.0625rem)`,
     },
   },
   bar: {
@@ -152,7 +155,7 @@ const styles = stylex.create({
     color: tokens["--osechi-color-muted"],
     display: "flex",
     flexShrink: 0,
-    fontSize: "max(0.6875rem, 1.5cqi)",
+    fontSize: "min(5cqi, max(0.6875rem, 1.5cqi))",
     gap: "0.9em",
     overflow: "hidden",
     paddingBlock: "0.6em",
@@ -178,7 +181,7 @@ const styles = stylex.create({
     display: "flex",
     flexGrow: 1,
     fontFamily: tokens["--osechi-font-family"],
-    fontSize: "max(0.625rem, 0.7em)",
+    fontSize: "min(0.91em, max(0.625rem, 0.7em))",
     gap: "0.4em",
     justifyContent: "center",
     lineHeight: 2.2,
@@ -243,7 +246,7 @@ export type DeviceFrameProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** What is drawn around the content. The frame fills the width it is given, and its corners and edges scale with that width. Only the width sizes it, not `h`. Give it `w` in a parent that is as wide as its content. */
+    /** What is drawn around the content. The frame and its buttons fill the width they are given, and its corners and edges scale with that width. Only the width sizes it, not `h`. Give it `w` in a parent that is as wide as its content. */
     device?: "phone" | "tablet" | "browser";
     /** How a phone or a tablet is held. A browser window has one shape. */
     orientation?: "portrait" | "landscape";

@@ -1,4 +1,4 @@
-import { numberIn, recordIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { recordIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
 const where = "the app shell resize view";
 
@@ -19,22 +19,26 @@ const steps: Readonly<Record<string, string>> = {
   dragTo: "the pointer asks for a size",
   release: "the user lets go",
   cancel: "Escape or the browser ends the drag",
+  drop: "the handle leaves the page",
   asideIsDraggedMeanwhile: "a second pointer drags the other section",
   key: "the user presses a key",
   set: "the app sets a size",
   reset: "a double click or the app resets the size",
 };
 
-function sizeOf({ held, initially }: Vars): string {
-  if (held === "configured") return "the configured size";
-  if (held !== undefined) return `size ${numberIn(held, where)}`;
-  return initially === 0 ? "the configured size" : `the first size, ${numberIn(initially, where)}`;
+const isAbsent = (value: TlaValue) => value === "Undefined";
+
+function isResized({ held, initially }: Vars): boolean {
+  return isAbsent(held) ? initially !== 0 : held !== "configured";
 }
 
 export function state(vars: Vars): string {
-  if (vars.drag === undefined) return `At rest at ${sizeOf(vars)}`;
+  if (isAbsent(vars.drag)) {
+    return isResized(vars) ? "At rest at a size of its own" : "At rest at its configured size";
+  }
   const { to } = recordIn(vars.drag, where);
-  return to === undefined ? `Pressed at ${sizeOf(vars)}` : `Dragged to size ${numberIn(to, where)}`;
+  if (isAbsent(to)) return "Pressed, not moved yet";
+  return "Dragged";
 }
 
 export function step(action: string, _: Vars, { resized, ended, collapse }: Vars): string {
@@ -47,5 +51,5 @@ export function step(action: string, _: Vars, { resized, ended, collapse }: Vars
     told(collapse) && "onCollapseChange",
     told(ended) && "onResizeEnd",
   ].filter(Boolean);
-  return calls.length === 0 ? said : `${said}, and ${calls.join(" and ")} run`;
+  return calls.length === 0 ? said : `${said} (calls ${calls.join(" and ")})`;
 }

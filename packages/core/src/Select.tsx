@@ -105,6 +105,7 @@ const defaults = defaultsOf<SelectProps>(
 
 const ownKeys = [
   ...optionFieldKeys,
+  "autoSelectOnBlur",
   "allowDeselect",
   "checkIconPosition",
   "chevronColor",

@@ -15,7 +15,8 @@ import {
 import { KeptUntilHydrated } from "#/src/kept-until-hydrated.tsx";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { type RingArc, ringLayout } from "#/src/ring-arcs.ts";
-import { type RingProgressSection, RingSection, whatTheRingWrites } from "#/src/ring-section.tsx";
+import { progressRoot } from "#/src/progress-root.ts";
+import { type RingProgressSection, RingSection } from "#/src/ring-section.tsx";
 import { ringProgressVariables } from "#/src/RingProgress.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -150,7 +151,7 @@ export function RingProgress(rawProps: RingProgressProps) {
       },
       mod: () => sizeMod(props.size),
     }),
-    { root: whatTheRingWrites },
+    { root: progressRoot },
   );
   const curve = part("curve");
   const drawnAs = ({ length, round, start }: RingArc) => ({

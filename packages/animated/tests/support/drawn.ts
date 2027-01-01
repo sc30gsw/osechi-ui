@@ -1,20 +1,29 @@
 import { type JSX, render } from "@solidjs/web";
 import { flush } from "solid-js";
-import { onTestFinished } from "vite-plus/test";
+import { afterEach } from "vite-plus/test";
 
-export function drawn(draw: () => JSX.Element) {
-  const host = document.body.appendChild(document.createElement("div"));
-  const unmount = render(draw, host);
+export function mountedOnPage(content: () => JSX.Element) {
+  const host = document.createElement("div");
+  host.style.width = "400px";
+  document.body.append(host);
+  const dispose = render(content, host);
   flush();
-  const dispose = () => {
-    unmount();
-    host.remove();
+  return {
+    host,
+    leave: () => {
+      dispose();
+      host.remove();
+    },
   };
-  onTestFinished(dispose);
-  const the = (selector: string) => {
-    const found = host.querySelector<HTMLElement>(selector);
-    if (found === null) throw new Error(`It has no ${selector}.`);
-    return found;
-  };
-  return { host, the, dispose };
+}
+
+const leaving: (() => void)[] = [];
+afterEach(() => {
+  for (const leave of leaving.splice(0)) leave();
+});
+
+export function drawn(content: () => JSX.Element): HTMLElement {
+  const { host, leave } = mountedOnPage(content);
+  leaving.push(leave);
+  return host;
 }

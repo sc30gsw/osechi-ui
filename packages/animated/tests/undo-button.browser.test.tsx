@@ -1,8 +1,8 @@
 import { action, createSignal, flush, onSettled, Show } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
-import { drawn } from "#/tests/support/drawn.ts";
 import {
   clockByHand,
+  drawnParts,
   builtStylesheetLoaded,
   itsFlushesRan,
   pageVisibility,
@@ -386,7 +386,7 @@ test("an onSettle that writes a signal keeps its write when the button leaves th
   clockByHand();
   const [isShown, setIsShown] = createSignal(true);
   const [state, setState] = createSignal("kept");
-  const { the } = drawn(() => (
+  const { the } = drawnParts(() => (
     <Show when={isShown()}>
       <UndoButton
         undoLabel="Undo"
@@ -410,7 +410,7 @@ test("a page can give the focus back to a button whose time runs", async () => {
   const passes = clockByHand();
   const [isOpen, setIsOpen] = createSignal(true);
   const undo = undoButton();
-  drawn(() => (
+  drawnParts(() => (
     <Show when={isOpen()}>
       {(() => {
         onSettled(() => () => undo.button.focus({ focusVisible: true }));

@@ -1,7 +1,8 @@
+import type { JSX } from "@solidjs/web";
 import { onTestFinished, vi } from "vite-plus/test";
 import { flush } from "solid-js";
 import type { UndoButtonProps } from "#/src/UndoButton.tsx";
-import { drawn } from "#/tests/support/drawn.ts";
+import { mountedOnPage } from "#/tests/support/drawn.ts";
 
 export const { UndoButton } = await import("#/dist/UndoButton.jsx");
 
@@ -16,6 +17,17 @@ export function clockByHand(): (ms: number) => void {
   };
 }
 
+export function drawnParts(draw: () => JSX.Element) {
+  const { host, leave } = mountedOnPage(draw);
+  onTestFinished(leave);
+  const the = (selector: string) => {
+    const found = host.querySelector<HTMLElement>(selector);
+    if (found === null) throw new Error(`It has no ${selector}.`);
+    return found;
+  };
+  return { host, the, dispose: leave };
+}
+
 export async function itsFlushesRan(): Promise<void> {
   await Promise.resolve();
   await Promise.resolve();
@@ -28,7 +40,7 @@ export function undoButton(
 ) {
   const Preset = UndoButton.withProps(preset);
   const calls: string[] = [];
-  const { host, the, dispose } = drawn(() => (
+  const { host, the, dispose } = drawnParts(() => (
     <Preset
       onAct={() => calls.push("act")}
       onUndo={() => calls.push("undo")}

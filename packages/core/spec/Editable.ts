@@ -145,6 +145,18 @@ const rowsHeld = (prop: "minRows" | "maxRows", says: string, value: string): Ent
   status: "holds",
 });
 
+const escapeKept = (id: string, what: string, multiline: boolean): Entry => ({
+  id: `Editable.cancel.kept-by-${id}`,
+  says: `${what} has data-osechi-stop-propagation="true", so a layer around it leaves the Escape to it`,
+  about: "prop multiline",
+  fixture: unbuilt("Editable", { defaultEditing: true, multiline }),
+  assert: ({ at }) => {
+    const mark = at(multiline ? lines : field).getAttribute("data-osechi-stop-propagation");
+    expect(mark, "the mark").toBe("true");
+  },
+  status: "holds",
+});
+
 const entries: readonly Entry[] = [
   {
     id: "Editable.preview.text",
@@ -380,6 +392,8 @@ const entries: readonly Entry[] = [
     },
     status: "holds",
   },
+  escapeKept("one-line", "a field of one line", false),
+  escapeKept("lines", "a field of several lines", true),
   {
     id: "Editable.keys.composing",
     says: "the Enter and the Escape of an input method neither submit nor cancel",

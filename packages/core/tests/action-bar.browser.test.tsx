@@ -10,8 +10,19 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { ActionBar, Autocomplete, Drawer, Editable, Menu, Modal, Popover, Select, Tooltip, Tree } =
-  library;
+const {
+  ActionBar,
+  Autocomplete,
+  Drawer,
+  Editable,
+  Menu,
+  Modal,
+  OsechiProvider,
+  Popover,
+  Select,
+  Tooltip,
+  Tree,
+} = library;
 
 let gate: SolidDiagnosticsGate;
 
@@ -208,22 +219,31 @@ test("Escape in a layer inside a shadow root leaves the bar open", async () => {
 });
 
 test.each([
-  ["Editable.Input", Editable.Input],
-  ["Editable.Textarea", Editable.Textarea],
-] as const)("Escape that cancels an edit in %s leaves the bar open", async (_, Field) => {
-  const page = besideTheBar(() => (
-    <Editable defaultValue="Tea" defaultEditing>
-      <Editable.Area>
-        <Editable.Preview />
-        <Field data-testid="name" aria-label="Name" />
-      </Editable.Area>
-    </Editable>
-  ));
+  ["Editable.Input", "named as usual", Editable.Input, {}],
+  ["Editable.Textarea", "named as usual", Editable.Textarea, {}],
+  ["Editable.Input", "under another prefix", Editable.Input, { classNamesPrefix: "app" }],
+  ["Editable.Textarea", "under another prefix", Editable.Textarea, { classNamesPrefix: "app" }],
+  ["Editable.Input", "without static classes", Editable.Input, { withStaticClasses: false }],
+  ["Editable.Textarea", "without static classes", Editable.Textarea, { withStaticClasses: false }],
+] as const)(
+  "Escape that cancels an edit in %s %s leaves the bar open",
+  async (_field, _setting, Field, given) => {
+    const page = besideTheBar(() => (
+      <OsechiProvider {...given}>
+        <Editable defaultValue="Tea" defaultEditing>
+          <Editable.Area>
+            <Editable.Preview />
+            <Field data-testid="name" aria-label="Name" />
+          </Editable.Area>
+        </Editable>
+      </OsechiProvider>
+    ));
 
-  expect(await page.escape("name")).toEqual([]);
-  expect(page.find("name"), "the edit is cancelled").toBeNull();
-  expect(await page.escape()).toEqual(["bar"]);
-});
+    expect(await page.escape("name")).toEqual([]);
+    expect(page.find("name"), "the edit is cancelled").toBeNull();
+    expect(await page.escape()).toEqual(["bar"]);
+  },
+);
 
 test("an Escape that the app prevents before the bar hears it leaves the bar open", async () => {
   const first = new AbortController();

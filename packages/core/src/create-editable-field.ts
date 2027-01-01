@@ -25,6 +25,7 @@ export const editableFieldNames = ({ names }: ReturnType<typeof useEditable>["fi
   "aria-label": () => names["aria-label"],
   "aria-labelledby": () => names["aria-labelledby"],
   "aria-describedby": () => names["aria-describedby"],
+  "data-osechi-stop-propagation": () => "true",
 });
 
 const composingKeyCode = 229;

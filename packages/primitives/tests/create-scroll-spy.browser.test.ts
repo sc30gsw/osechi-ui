@@ -69,3 +69,12 @@ test("a heading without an id keeps the one it was given when another comes befo
   expect(idsOf().slice(1)).toEqual(given);
   for (const heading of [first, second, before]) heading.remove();
 });
+
+test("getNode gives the heading that was read while it is on the page, also when another comes before it", () => {
+  const heading = headingAt(0);
+  const spy = mount(() => createScrollSpy({ selector: "h3" }));
+  flush();
+
+  heading.before(headingAt(50));
+  expect(spy.data()[0]?.getNode()).toBe(heading);
+});

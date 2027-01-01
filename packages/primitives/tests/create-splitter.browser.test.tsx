@@ -78,6 +78,7 @@ test("a handle shows its state and its limits, and a disabled one leaves the tab
     expect(pressed(handle(), name)).toBe(false);
   }
   pointerAt("pointerdown", handle(), 0);
+  pointerAt("pointerup", document, 100);
   handle().dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
   expect(calls).toEqual([]);
 });
@@ -121,12 +122,19 @@ test("a drag follows the axis and the direction", () => {
   pointerAt("pointerup", document, 200);
   flush();
   expect(mirrored.value()).toBe("40");
+
+  const both = logged({ panels: halves, dir: "rtl", orientation: "vertical" });
+  pointerAt("pointerdown", both.handle(), 0, { clientY: 100 });
+  pointerAt("pointerup", document, 0, { clientY: 200 });
+  flush();
+  expect(both.value()).toBe("60");
 });
 
 test("a second button and a second pointer start no drag, and neither disturbs the one going on", () => {
   const { handle, calls } = logged({ panels: halves });
 
   pointerAt("pointerdown", handle(), 500, { button: 2 });
+  pointerAt("pointerup", document, 600, { button: 2 });
   expect(calls).toEqual([]);
   pointerAt("pointerdown", handle(), 500);
   pointerAt("pointerdown", handle(), 900, { pointerId: 2 });

@@ -5,7 +5,7 @@ import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
 import { createClickOutside } from "#/src/index.ts";
 import { flush, mount, mountOn, record, unmount } from "#/tests/support/browser-harness.ts";
-import { box, button, pointer, press, witnessed } from "#/tests/support/dom.ts";
+import { box, button, nextTask, pointer, press, witnessed } from "#/tests/support/dom.ts";
 import { modelGraph, pathBetween, varsOf } from "#/tests/support/model-graph.ts";
 
 function region(label: string) {
@@ -229,6 +229,30 @@ test("a real press in a frame outside runs the handler with the window's blur, a
   await userEvent.click(outer);
   await expect.poll(() => calls).toEqual(["menu: blur"]);
   await witnessed(blurs, (seen) => seen.some(({ target }) => target === window), "a lost focus");
+});
+
+test("with nodes, a real press in a frame inside any of them does not run the handler", async () => {
+  const elsewhere = button("takes focus");
+  await userEvent.click(elsewhere);
+  await expect.poll(() => document.hasFocus()).toBe(true);
+  const [first, second] = [box("first"), box("second")];
+  const inner = document.createElement("iframe");
+  inner.title = "inside";
+  second.append(inner);
+  const calls: string[] = [];
+  mount(() =>
+    createClickOutside(
+      (event) => calls.push(event.type),
+      null,
+      () => [first, second],
+    ),
+  );
+  const blurs = record(window, "blur");
+  await userEvent.click(inner);
+  await expect.poll(() => document.activeElement).toBe(inner);
+  await witnessed(blurs, (seen) => seen.some(({ target }) => target === window), "a lost focus");
+  await nextTask();
+  expect(calls).toEqual([]);
 });
 
 test("a list of events tests each listed event on its own, whatever its default, and the handler gets that event", async () => {

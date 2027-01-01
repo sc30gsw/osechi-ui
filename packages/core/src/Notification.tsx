@@ -173,7 +173,7 @@ export type NotificationProps = ElementProps<
     onClose?: () => void;
     /** Without an `aria-label` here, or with a blank one, the button is named by the `aria-label` the theme gives `CloseButton`, or `Close`. */
     closeButtonProps?: CloseButtonProps;
-    /** The props of a `Button` beside the text, whose `children` is its label. Without a label there is no button. Its `onClick` does not call `onClose`, and the notification stays on the page until the app removes it. */
+    /** The props of the action, a `Button` after the text. Its label is `children`, and without one there is no button. A press does not call `onClose`, and the notification stays on the page until the app removes it. A theme's `defaultProps` and `withProps` take the label only as text. */
     actionProps?: ButtonProps;
     /** The `Loader` takes the notification's colour, except with `unstyled`, unless `color` is given here or in the theme's `defaultProps` of `Loader`. */
     loaderProps?: LoaderProps;
@@ -265,10 +265,10 @@ export function Notification(rawProps: NotificationProps) {
         </div>
         <Show when={hasAction()}>
           <Button
-            unstyled={props.unstyled}
-            variant="default"
-            size="sm"
             {...part("action", () => actionProps())}
+            unstyled={actionProps()?.unstyled ?? props.unstyled}
+            variant={actionProps()?.variant ?? "default"}
+            size={actionProps()?.size ?? "sm"}
           >
             {actionLabel()}
           </Button>

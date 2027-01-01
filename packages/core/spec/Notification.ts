@@ -604,6 +604,21 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Notification.action.not-given",
+      says: "a variant, a size or an unstyled of undefined in actionProps leaves the one the action has",
+      about: "prop actionProps",
+      fixture: withAction(
+        { variant: undefined, size: undefined, unstyled: undefined },
+        { unstyled: true },
+      ),
+      assert: ({ at }) => {
+        expect(at(action).getAttribute("data-variant"), "variant").toBe("default");
+        expect(at(action).getAttribute("data-size"), "size").toBe("sm");
+        expect(cornerOf(at(action)), "unstyled").toBe("0px");
+      },
+      status: "holds",
+    },
+    {
       id: "Notification.action.theme",
       says: "actionProps that a theme gives Notification draw the action",
       about: "prop actionProps",

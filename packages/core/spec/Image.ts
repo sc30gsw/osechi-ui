@@ -290,7 +290,7 @@ export const imageSpec: FunctionSpec<typeof reference> = {
         onError: failingFallback.onError,
       }),
       assert: async ({ root }) => {
-        await settled(root);
+        await becomes(root, nextBroken, true);
         await settled(root);
         await expect
           .poll(() => failingFallback.events.length, { message: "calls of onError" })

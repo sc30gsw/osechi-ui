@@ -840,6 +840,7 @@ test("an image that fails to load hides the window and gives no crop", async () 
   await isMeasured(page);
   setSrc("data:image/png;base64,AAAA");
   flush();
+  await settled(page.image());
   await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
   expect(page.overlay().style.display).toBe("none");
 });

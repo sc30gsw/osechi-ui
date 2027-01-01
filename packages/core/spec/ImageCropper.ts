@@ -426,6 +426,7 @@ const entries: readonly CropperEntry[] = [
       const onCropChange = vi.fn();
       rendered.update({ onCropChange });
       rendered.update({ src: photo });
+      await settled(rendered.at(image));
       await vi.waitFor(() =>
         expect(onCropChange.mock.calls, "measured").toEqual([
           [

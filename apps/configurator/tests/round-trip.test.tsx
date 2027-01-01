@@ -43,6 +43,7 @@ const propValueErrorCodes = {
   noCommonProperties: 2559,
   unknownObjectLiteralPropertyWithSuggestion: 2561,
   missingProperties: 2739,
+  missingMoreProperties: 2740,
   missingProperty: 2741,
   noMatchingOverload: 2769,
 } as const;

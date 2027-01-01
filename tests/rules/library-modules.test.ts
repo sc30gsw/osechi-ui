@@ -541,6 +541,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
   },
   {
+    file: "packages/core/src/overflow-list-sizes.ts",
+    reason:
+      "it reads the width of the list and of each item when a resize or a change of the items asks how many fit",
+  },
+  {
     file: "packages/core/src/scroll-sideways.ts",
     reason:
       "it reads where a column stands once it is shown, to bring it into view in a list too narrow for it",
@@ -978,6 +983,20 @@ type OtherOutline = {
 
 const otherwiseOutlined: readonly OtherOutline[] = [
   {
+    file: "packages/animated/src/DeviceFrame.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "what is in the screen would cover a ring on it",
+  },
+  {
+    file: "packages/animated/src/DeviceFrame.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",":has(>:focus-visible)":"solid"}',
+    alone: false,
+    reason: "the frame draws the ring while its screen holds the keyboard's focus",
+  },
+  {
     file: "packages/core/src/Chip.tsx",
     property: "outlineStyle",
     value: '"var(--chip-outline)"',
@@ -1021,6 +1040,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     value: '{default:"none",":has(>:focus-visible)":"solid"}',
     alone: false,
     reason: "the root draws the ring while its viewport holds the keyboard's focus",
+  },
+  {
+    file: "packages/core/src/SegmentedControl.tsx",
+    property: "outlineStyle",
+    value: '"var(--sc-outline)"',
+    alone: false,
+    reason:
+      "its input lies unseen behind the label, so the label takes the ring while the input has the focus of the keyboard",
   },
   {
     file: "packages/core/src/Slider.tsx",

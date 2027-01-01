@@ -105,8 +105,13 @@ function oncePerType<T>(read: (program: Program, type: Type) => T) {
   };
 }
 
+function isGeneric(type: Type): boolean {
+  if ((type.flags & (TypeFlags.TypeParameter | TypeFlags.Conditional)) !== 0) return true;
+  return type.isIntersectionType() && (type.getTypes() ?? []).some(isGeneric);
+}
+
 function constrained(program: Program, type: Type): Type {
-  if ((type.flags & (TypeFlags.TypeParameter | TypeFlags.Conditional)) === 0) return type;
+  if (!isGeneric(type)) return type;
   return program.checker.getBaseConstraintOfType(type) ?? type;
 }
 

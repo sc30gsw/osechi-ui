@@ -25,6 +25,7 @@ const {
   Checkbox,
   Editable,
   Cascader,
+  FileInput,
   Combobox,
   ComboboxPopover,
   createAccordion,
@@ -49,6 +50,7 @@ const {
   Chip,
   Radio,
   Rating,
+  SegmentedControl,
   Select,
   Slider,
   Switch,
@@ -488,6 +490,27 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
       />
     )),
   },
+  FileInput: {
+    alone: {
+      view: holding<File | null>(null, ({ given, changed }) => (
+        <FileInput
+          aria-label="FileInput"
+          data-testid="target"
+          placeholder="None"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        userEvent.upload(
+          target
+            .closest(".osechi-FileInput-root")
+            ?.querySelector('input[type="file"]') as HTMLInputElement,
+          new File(["a"], `${round}.png`),
+        ),
+      state: ({ textContent }) => textContent,
+    },
+  },
   MaskInput: {
     alone: {
       view: holding("", ({ given, changed }) => (
@@ -669,6 +692,22 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
         await userEvent.click(radio);
       },
       state: (target) => target.querySelector<HTMLInputElement>("input:checked")?.value,
+    },
+  },
+  SegmentedControl: {
+    alone: {
+      view: holding("a", ({ given, changed }) => (
+        <SegmentedControl
+          aria-label="SegmentedControl"
+          data={["a", "b"]}
+          data-testid="target"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        userEvent.click(target.querySelectorAll<HTMLElement>("label")[round % 2]),
+      state: chosenOf("input:checked").state,
     },
   },
   ComboboxPopover: {

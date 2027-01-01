@@ -3,6 +3,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { drawnUntil, isVisible } from "#/popover-plays.ts";
 
 const name = "Window seat";
 
@@ -22,6 +23,11 @@ const labelOf = (control: HTMLElement) =>
 const heightOf = (control: HTMLElement) => getComputedStyle(labelOf(control)).height;
 
 const tickOf = (control: HTMLElement) => labelOf(control).querySelector("svg");
+const tickDrawnIn = (control: HTMLElement) =>
+  drawnUntil(() => {
+    const tick = tickOf(control);
+    return tick !== null && isVisible(tick);
+  }, "the tick is still not visible");
 
 function looksAs(variant: "filled" | "outline" | "light"): NonNullable<Story["play"]> {
   return async ({ canvas }) => {
@@ -41,7 +47,7 @@ export const Default: Story = {
     await expect(tickOf(control)).toBeNull();
     await userEvent.click(control);
     await expect(control).toBeChecked();
-    await waitFor(() => expect(tickOf(control)).toBeVisible());
+    await tickDrawnIn(control);
     await expect(args.onChange).toHaveBeenCalledWith(true);
     await expect(args.onClick).toHaveBeenCalledOnce();
   },
@@ -219,7 +225,7 @@ export const OfTypeRadio: Story = {
   play: async ({ canvas }) => {
     const [first, second] = canvas.getAllByRole("radio");
     await userEvent.click(second);
-    await waitFor(() => expect(tickOf(second)).toBeVisible());
+    await tickDrawnIn(second);
     await expect(tickOf(first)).toBeNull();
     const form = canvas.getByTestId<HTMLFormElement>("form");
     await expect(new FormData(form).get("seat")).toBe("aisle");

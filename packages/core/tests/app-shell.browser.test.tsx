@@ -365,6 +365,32 @@ test.for([
   },
 );
 
+test.for(["Header", "Footer"] as const)(
+  "in a shell that scrolls, typing in a field of the %s leaves the content where it is",
+  async (bar) => {
+    const Bar = AppShell[bar];
+    const host = shown(() => (
+      <div style={{ height: "300px" }}>
+        <AppShell mode="static" header={{ height: 50 }} footer={{ height: 60 }}>
+          <Bar>
+            <input aria-label="Search" />
+          </Bar>
+          <AppShell.Main h={2000}>Main</AppShell.Main>
+        </AppShell>
+      </div>
+    ));
+    const [shell, field] = [
+      host.querySelector(".osechi-AppShell-root"),
+      host.querySelector("input"),
+    ];
+    if (shell === null || field === null) throw new Error("no field");
+    shell.scrollTop = 800;
+    field.focus();
+    await userEvent.keyboard("abc");
+    expect([field.value, shell.scrollTop]).toEqual(["abc", 800]);
+  },
+);
+
 test("with forced colours the line of a handle under the pointer is drawn in the system's colour", async () => {
   await commands.emulateForcedColors(true);
   try {

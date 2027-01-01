@@ -56,6 +56,7 @@ const overTheEdge = `calc(${handleSize} / -2)`;
 const beyondTheHandle = `min(0px, calc((${handleSize} - ${targetSize.minimum}) / 2))`;
 const inPage = '[data-mode="static"]';
 const alt = '[data-layout="alt"]';
+const focusInABar = ":has(> :is(header, footer):focus-within)";
 
 const styles = stylex.create({
   root: {
@@ -122,8 +123,14 @@ const styles = stylex.create({
     height: { default: null, [inPage]: "100%" },
     overflow: { default: null, [inPage]: "auto" },
     position: { default: null, [inPage]: "relative" },
-    scrollPaddingBlockEnd: { default: null, [inPage]: "var(--app-shell-footer-space)" },
-    scrollPaddingBlockStart: { default: null, [inPage]: "var(--app-shell-header-offset)" },
+    scrollPaddingBlockEnd: {
+      default: null,
+      [inPage]: { default: "var(--app-shell-footer-space)", [focusInABar]: 0 },
+    },
+    scrollPaddingBlockStart: {
+      default: null,
+      [inPage]: { default: "var(--app-shell-header-offset)", [focusInABar]: 0 },
+    },
   },
   resizeHandle: {
     WebkitTapHighlightColor: "transparent",

@@ -144,7 +144,7 @@ export type MentionsProps = ElementProps<
     defaultValue?: string;
     /** Called with each new value, the text it shows, its mentions and what made the change. */
     onChange?: (change: MentionsChangePayload) => void;
-    /** Called when the caret or the selection moves, and when an edit changes the value, with the mentions it touches. */
+    /** Called when the caret or the selection moves, when an edit changes the value, and at the next key or click after the app changes it, with the mentions it touches. */
     onSelectionChange?: (selection: Range, mentions: MentionOccurrence[]) => void;
     /** Shows an `<input>` of one line in place of a `<textarea>`. */
     singleLine?: boolean;

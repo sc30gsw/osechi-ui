@@ -64,10 +64,13 @@ export const selectionOf = ({ selectionStart, selectionEnd }: MentionsControl): 
 
 function caretIn(answer: string, asked: string, caret: number): number {
   if (answer.startsWith(asked.slice(0, caret))) return caret;
-  return Math.max(0, answer.length - asked.length + caret);
+  const rest = asked.slice(caret);
+  return answer.endsWith(rest) ? answer.length - rest.length : Math.min(caret, answer.length);
 }
 
 const isSame = (one: Range, other: Range) => one.start === other.start && one.end === other.end;
+
+type Edit = { readonly text: MentionText; readonly selection: Range };
 
 export type MentionsValue = {
   readonly text: Accessor<MentionText>;
@@ -77,10 +80,11 @@ export type MentionsValue = {
   readonly select: (selection: Range) => boolean;
   readonly change: (next: Edited, reason: MentionsChangeReason, mentionId?: string) => void;
   readonly step: (way: "undo" | "redo") => boolean;
-  readonly settle: () => void;
+  readonly edited: () => Edit;
   readonly shown: () => string;
   readonly startComposing: () => void;
   readonly endComposing: () => void;
+  readonly forgetComposing: () => void;
 };
 
 export function createMentionsValue(
@@ -129,7 +133,7 @@ export function createMentionsValue(
     return history;
   };
 
-  let composedFrom: number | undefined;
+  let composedFrom: Edit | undefined;
   let caretToRestore: number | undefined;
   const settle = () => {
     const field = control();
@@ -151,7 +155,7 @@ export function createMentionsValue(
     mentionId?: string,
   ) => {
     const previousValue = held.now();
-    const caretBefore = composedFrom ?? selectedNow.end;
+    const caretBefore = composedFrom?.selection.end ?? selectedNow.end;
     const isInTheField = reason.nativeEvent?.type === "input";
     const now = read(plainly(next.value));
     tell = () =>
@@ -176,7 +180,9 @@ export function createMentionsValue(
         history = onceTaken(answer.value, caret);
         caretToRestore = isComposedText && answer.plain === now.plain ? undefined : caret;
       }
-      if (!isComposedText) settle();
+      if (isComposedText) return;
+      settle();
+      if (composedFrom !== undefined) composedFrom = { text: textNow(), selection: selectedNow };
     });
   };
 
@@ -194,7 +200,7 @@ export function createMentionsValue(
       apply(to, { type: way }, (answer, caret) => ({
         at,
         entries: entries.map((entry, place) =>
-          place === at ? { ...entry, value: answer, caret } : entry,
+          place === at && answer !== entry.value ? { ...entry, value: answer, caret } : entry,
         ),
         typedAt: undefined,
       }));
@@ -211,15 +217,25 @@ export function createMentionsValue(
         mentionId,
       );
     },
-    settle,
+    edited: () => composedFrom ?? { text: textNow(), selection: selectedNow },
     shown: () => {
       const { plain } = text();
       return composedFrom === undefined ? plain : (control()?.value ?? plain);
     },
     startComposing: () => {
-      composedFrom = selectedNow.end;
+      composedFrom = composedFrom
+        ? { ...composedFrom }
+        : { text: textNow(), selection: selectedNow };
     },
     endComposing: () => {
+      const ended = composedFrom;
+      setTimeout(() => {
+        if (composedFrom !== ended) return;
+        composedFrom = undefined;
+        settle();
+      });
+    },
+    forgetComposing: () => {
       composedFrom = undefined;
     },
   };

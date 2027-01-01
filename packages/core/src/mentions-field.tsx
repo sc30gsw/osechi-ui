@@ -206,7 +206,7 @@ export function MentionsField(props: MentionsFieldProps): JSX.Element {
       },
       ref: (element: MentionsControl) => {
         control = element;
-        content.endComposing();
+        content.forgetComposing();
         props.controlRef(element);
         giveRef(
           untrack(() => own["ref"]),
@@ -222,7 +222,6 @@ export function MentionsField(props: MentionsFieldProps): JSX.Element {
       onCompositionEnd: (event: On<CompositionEvent>) => {
         content.endComposing();
         callHandler(of.onCompositionEnd, event);
-        setTimeout(content.settle);
       },
       onClick: (event: On<MouseEvent>) => {
         callHandler(of.onClick, event);

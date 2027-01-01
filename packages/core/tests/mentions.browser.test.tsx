@@ -499,3 +499,89 @@ test("a name chosen while its letters are composed puts the caret after it", asy
   await atRest();
   expect(field.selectionStart).toBe(15);
 });
+
+test("an app that cuts the text keeps the mentions after letters that are composed", async () => {
+  const [value, setValue] = createSignal("xy @[Walter](w) see you!");
+  const at = page(() => (
+    <Mentions
+      aria-label="Comment"
+      value={value()}
+      onChange={(change) => setValue(change.value.slice(0, 24))}
+    >
+      <Mentions.Mention data={people} />
+    </Mentions>
+  ));
+  const field = at.field();
+  await caretAt(field, 1);
+  composing(field, "compositionstart");
+  typed(field, 1, 1, "k");
+  await atRest();
+  typed(field, 1, 2, "kn");
+  await atRest();
+  composing(field, "compositionend");
+  await vi.waitFor(() => expect(field.value).toBe("xkny Walter see yo"));
+  expect(value()).toBe("xkny @[Walter](w) see yo");
+});
+
+test("a composition that starts as another ends is left alone", async () => {
+  const at = page(() => <Mentions aria-label="Comment" value="ab" />);
+  const field = at.field();
+  await caretAt(field, 2);
+  composing(field, "compositionstart");
+  typed(field, 2, 2, "한");
+  await atRest();
+  composing(field, "compositionend");
+  composing(field, "compositionstart");
+  typed(field, 3, 3, "글");
+  await settled();
+  await settled();
+  expect(field.value).toBe("ab한글");
+  composing(field, "compositionend");
+  await vi.waitFor(() => expect(field.value).toBe("ab"));
+  expect(field.selectionStart).toBe(2);
+});
+
+test("a refused composition told of once more after its end puts the caret back", async () => {
+  const at = page(() => <Mentions aria-label="Comment" value="abcdef" />);
+  const field = at.field();
+  await caretAt(field, 1);
+  composing(field, "compositionstart");
+  typed(field, 1, 1, "kn");
+  await atRest();
+  composing(field, "compositionend");
+  typed(field, 3, 3, "");
+  await vi.waitFor(() => expect(field.value).toBe("abcdef"));
+  expect(field.selectionStart).toBe(1);
+});
+
+test("an app that changes and cuts the text keeps the caret after what is typed", async () => {
+  const [value, setValue] = createSignal("ABCDEFGHIJ");
+  const at = page(() => (
+    <Mentions
+      aria-label="Comment"
+      value={value()}
+      onChange={(change) => setValue(change.value.toUpperCase().slice(0, 10))}
+    />
+  ));
+  await caretAt(at.field(), 2);
+  await userEvent.keyboard("xy");
+  await vi.waitFor(() => expect(at.field().value).toBe("ABXYCDEFGH"));
+  expect(at.field().selectionStart).toBe(4);
+});
+
+test("redo puts the caret after what it brings back", async () => {
+  const at = page(() => <Mentions aria-label="Comment" defaultValue="hello" />);
+  const field = at.field();
+  await caretAt(field, 5);
+  await userEvent.keyboard("a");
+  await caretAt(field, 0);
+  const clock = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 1000);
+  await userEvent.keyboard("b");
+  clock.mockRestore();
+  await vi.waitFor(() => expect(field.value).toBe("bhelloa"));
+  await userEvent.keyboard("{Control>}zz{/Control}");
+  await vi.waitFor(() => expect(field.value).toBe("hello"));
+  await userEvent.keyboard("{Control>}y{/Control}");
+  await vi.waitFor(() => expect(field.value).toBe("helloa"));
+  expect(field.selectionStart).toBe(6);
+});

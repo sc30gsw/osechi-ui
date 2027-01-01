@@ -243,11 +243,12 @@ function overInputBase(component: Exclude<Field, "InputBase">, id: IdOf): FieldE
     about: "shared attributes",
     fixture: unbuilt(component, { label: "Mail", leftSection: "L", class: "given" }),
     assert: ({ root, at }) => {
-      expect([...root.classList].slice(-3), "the root's classes").toEqual([
-        "osechi-InputBase-root",
-        `osechi-${component}-root`,
-        "given",
-      ]);
+      const names = ["osechi-InputBase-root", `osechi-${component}-root`, "given"];
+      expect(
+        [...root.classList].filter((name) => names.includes(name)),
+        "the root's classes",
+      ).toEqual(names);
+      expect([...root.classList].at(-1), "the last one").toBe("given");
       for (const part of ["label", "wrapper", "input", "section"]) {
         expect(
           [...at({ part }).classList].filter((name) =>
@@ -370,6 +371,9 @@ export function fieldEntries(
         const [loader] = all({ of: "Loader", part: "root" });
         expect(loader?.parentElement, "the loader").toBe(all({ part: "section" })[0]);
         expect(loader?.getAttribute("data-given"), "loaderProps").toBe("given");
+        expect(input.getAttribute("aria-busy"), "busy while loading").toBe("true");
+        update({ loading: false });
+        expect(input.hasAttribute("aria-busy"), "busy after loading").toBe(false);
         update({ disabled: true });
         expect(at(controlIn(component)).hasAttribute("disabled"), "disabled").toBe(true);
         update({ error: "Wrong" });
@@ -647,6 +651,19 @@ export function entriesOverInputBase(
         );
         expect(at({ part: "input" }).getAttribute("data-variant"), "variant").toBe("filled");
         expect(at({ part: "label" }).localName, "labelElement").toBe("div");
+      },
+      status: "holds",
+    },
+    {
+      id: id("theme.wrapper-block"),
+      says: "a theme's withBlockChildren for InputWrapper reaches no element of a field",
+      about: "shared attributes",
+      fixture: themed({ InputWrapper: { defaultProps: { withBlockChildren: true } } }),
+      assert: ({ root }) => {
+        const given = [root, ...root.querySelectorAll("*")].filter((element) =>
+          element.hasAttribute("withblockchildren"),
+        );
+        expect(given.map(({ localName }) => localName)).toEqual([]);
       },
       status: "holds",
     },

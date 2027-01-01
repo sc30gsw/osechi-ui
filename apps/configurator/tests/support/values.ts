@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { kindOf } from "#/src/kind-of.ts";
 import { anyRest } from "#/src/entries.ts";
-import type { ControlKind, Entries, Entry, PlainData, PropSpec, Value } from "#/src/spec.ts";
+import type { ControlKind, Entries, Entry, PlainData, PropSpec, Shape, Value } from "#/src/spec.ts";
 
 const runsItsText = "script";
 const hexDigit = fc.constantFrom(..."0123456789abcdef".split(""));
@@ -82,6 +82,44 @@ function entriesValue(entries: Entries): fc.Arbitrary<PlainData> {
     .map((given) => Object.fromEntries(given));
 }
 
+export function shapeValue(shape: Shape): fc.Arbitrary<Value | null> {
+  switch (shape.kind) {
+    case "one-of":
+      return fc.constantFrom(...shape.literals);
+    case "text":
+      return fc.string({ maxLength: 12 });
+    case "number":
+      return freeNumber;
+    case "list":
+      return fc.array(shapeValue(shape.of), { maxLength: 4 });
+    case "either":
+      return fc.oneof(...shape.shapes.map(shapeValue));
+    case "object": {
+      const named = fc.record(
+        Object.fromEntries(
+          Object.entries(shape.members).map(([name, member]) => [name, shapeValue(member)]),
+        ),
+        { requiredKeys: [...shape.required], noNullPrototype: true },
+      );
+      return shape.rest === undefined
+        ? named
+        : fc
+            .tuple(
+              fc.dictionary(word, shapeValue(shape.rest), { maxKeys: 3, noNullPrototype: true }),
+              named,
+            )
+            .map(([others, own]) => ({ ...others, ...own }));
+    }
+  }
+}
+
+function valueOfProp(spec: PropSpec, text: fc.Arbitrary<string>) {
+  const { shape } = spec;
+  return shape === undefined
+    ? controlValue(kindOf(spec), text)
+    : fc.option(shapeValue(shape), { nil: undefined });
+}
+
 export function controlValue(kind: ControlKind, text = fc.string({ maxLength: 24 })) {
   const given = ((): fc.Arbitrary<Value> => {
     switch (kind.kind) {
@@ -137,7 +175,7 @@ export function valuesOf(
     Object.fromEntries(
       specs.map((spec) => [
         spec.name,
-        costlyToDraw[spec.name] ?? controlValue(kindOf(spec), textOf(spec.name)),
+        costlyToDraw[spec.name] ?? valueOfProp(spec, textOf(spec.name)),
       ]),
     ),
     { requiredKeys: [] },

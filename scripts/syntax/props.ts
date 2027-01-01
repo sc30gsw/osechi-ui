@@ -4,6 +4,7 @@ import {
   TypeFlags,
   type Symbol as CheckerSymbol,
   type Type,
+  type TypeReference,
 } from "typescript/sync";
 import * as ts from "#/scripts/syntax/ast.ts";
 import {
@@ -45,6 +46,18 @@ type Entry = {
   readonly object: boolean;
 };
 
+export type Shape =
+  | { readonly kind: "one-of"; readonly literals: readonly (Option | null)[] }
+  | { readonly kind: "text" | "number" }
+  | { readonly kind: "list"; readonly of: Shape }
+  | {
+      readonly kind: "object";
+      readonly required: readonly string[];
+      readonly members: Readonly<Record<string, Shape>>;
+      readonly rest?: Shape;
+    }
+  | { readonly kind: "either"; readonly shapes: readonly Shape[] };
+
 type InstantiatedAlias = {
   readonly name: string;
   readonly declarations: readonly ts.Node[];
@@ -68,6 +81,7 @@ export type ComponentProp = {
   readonly defaultValue?: string;
   readonly substitute?: Substitute;
   readonly entries?: Readonly<Record<string, Entry>>;
+  readonly shape?: Shape;
 };
 
 type PropsOptions = {
@@ -85,6 +99,7 @@ type Chosen = { readonly control: Control; readonly values?: readonly Option[] }
 const whitespace = /\s+/;
 const maxCallbackDepth = 2;
 const maxAliasDepth = 4;
+const maxShapeDepth = 3;
 const literalTypes = TypeFlags.StringLiteral | TypeFlags.NumberLiteral | TypeFlags.BooleanLiteral;
 const anything = TypeFlags.Any | TypeFlags.Unknown;
 const elementProp = "ref";
@@ -378,6 +393,70 @@ const entriesOf = oncePerType((program, type): Record<string, Entry> | undefined
   );
 });
 
+function shapeOfObject(program: Program, type: Type, depth: number): Shape | undefined {
+  const { checker } = program;
+  if (checker.isArrayType(type)) {
+    const [item] = checker.getTypeArguments(type as TypeReference);
+    const of = item && shapeOf(program, item, depth + 1);
+    return of && { kind: "list", of };
+  }
+  const isOfAPackage = declarationsOfSymbol(type.getSymbol()).some(
+    (declaration) =>
+      !ts.isMappedTypeNode(declaration) && isPackageFile(declaration.getSourceFile().fileName),
+  );
+  const properties = checker.getPropertiesOfType(type);
+  const indexed = checker.getIndexInfosOfType(type);
+  const isNotPlainData =
+    isOfAPackage ||
+    checker.isTupleType(type) ||
+    isCallable(program, type) ||
+    (properties.length === 0 && indexed.length === 0);
+  if (isNotPlainData) return undefined;
+  const required: string[] = [];
+  const members: Record<string, Shape> = {};
+  for (const property of properties) {
+    const declared = checker.getTypeOfSymbol(property);
+    const shape = declared && shapeOf(program, declared, depth + 1);
+    const isRequired = (property.flags & SymbolFlags.Optional) === 0;
+    if (shape !== undefined) members[property.name] = shape;
+    else if (isRequired) return undefined;
+    if (isRequired) required.push(property.name);
+  }
+  if (properties.length > 0 && Object.keys(members).length === 0) return undefined;
+  const open = indexed.find(({ keyType }) => (keyType.flags & TypeFlags.String) !== 0);
+  const rest = open && shapeOf(program, open.valueType, depth + 1);
+  return { kind: "object", required, members, ...optional("rest", rest) };
+}
+
+function literalShapeOf(type: Type): Option | null | undefined {
+  if ((type.flags & TypeFlags.Null) !== 0) return null;
+  return type.isStringLiteralType() || type.isNumberLiteralType() || type.isBooleanLiteralType()
+    ? (type.value as Option)
+    : undefined;
+}
+
+function openShapeOf(program: Program, type: Type, depth: number): Shape | undefined {
+  const isText = (type.flags & (anything | TypeFlags.String)) !== 0 || isSuggestion(program, type);
+  if (isText) return { kind: "text" };
+  if ((type.flags & TypeFlags.Number) !== 0) return { kind: "number" };
+  return (type.flags & (TypeFlags.Object | TypeFlags.Intersection)) === 0
+    ? undefined
+    : shapeOfObject(program, type, depth);
+}
+
+function shapeOf(program: Program, type: Type, depth: number): Shape | undefined {
+  if (depth > maxShapeDepth) return undefined;
+  const parts = unionMembersOf(constrained(program, type));
+  const literals = parts.map(literalShapeOf).filter((literal) => literal !== undefined);
+  const open = parts
+    .map((part) => openShapeOf(program, part, depth))
+    .filter((shape) => shape !== undefined);
+  const shapes: Shape[] = literals.length === 0 ? open : [{ kind: "one-of", literals }, ...open];
+  return shapes.length > 1 ? { kind: "either", shapes } : shapes[0];
+}
+
+const wholeShapeOf = oncePerType((program, type) => shapeOf(program, type, 0));
+
 export function literalTypeAt(program: Program, node: ts.Node): string | undefined {
   const type = program.checker.getTypeAtLocation(node);
   return type && (type.flags & literalTypes) !== 0 ? program.checker.typeToString(type) : undefined;
@@ -492,6 +571,7 @@ function propOf(
     ...(defaultValue === undefined ? {} : { defaultValue }),
     ...optional("substitute", substituteOf(program, declared, members, values)),
     ...optional("entries", control.type === "object" ? entriesOf(program, present) : undefined),
+    ...optional("shape", control.type === "object" ? wholeShapeOf(program, present) : undefined),
   };
 }
 

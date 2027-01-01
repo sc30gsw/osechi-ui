@@ -114,7 +114,7 @@ describe("the colour sliders on a freshly hydrated page", () => {
   }) => {
     await focusOn(browser, colorSlidersSectionId, component);
     const { hue, mouse, opacity, placeOn, readOf, toggle } = partsOf(playwrightPage(hydrated));
-    const look = { image: "thin", parts: [hue, opacity] };
+    const look = { image: "look", parts: [hue, opacity] };
 
     await caption(browser, component, "切り替える前：つまみは線の中に収まる。", look);
     await toggle(colorSliderNames.thin).click();

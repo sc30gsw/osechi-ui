@@ -6,7 +6,6 @@ import {
   render,
   spread,
 } from "@solidjs/web";
-import axe from "axe-core";
 import {
   createEffect,
   createMemo,
@@ -65,14 +64,11 @@ import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { orderTiesIn } from "#/spec/order-ties.ts";
 import type { Named } from "#/spec/registry.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
-import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
-import { accessibilityRules } from "../../../tests/support/accessibility-rules.ts";
+import { violationsIn } from "../../../tests/support/axe-with-our-rules.ts";
 import {
   openSolidDiagnosticsGate,
   solidDevelopmentBuildLoaded,
 } from "../../../tests/support/solid-diagnostics.ts";
-
-axe.configure({ rules: accessibilityRules });
 
 type Cleanup = () => void | Promise<void>;
 
@@ -507,12 +503,7 @@ export function mount(
       host.append(place);
       return shownIn(scope, place, resolvedBeside, other.provider);
     },
-    axe: async () => {
-      const { violations } = await axe.run(host, {
-        runOnly: { type: "tag", values: wcag2AAndAATags },
-      });
-      return violations.map(({ id }) => id);
-    },
+    axe: async () => (await violationsIn(host)).map(({ id }) => id),
     inside: (run) => {
       const owner = innermost();
       if (owner === null) {

@@ -1,5 +1,6 @@
 import axe from "axe-core";
 import { afterEach, expect, test } from "vite-plus/test";
+import { violationsIn } from "../../../tests/support/axe-with-our-rules.ts";
 import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
 
 test.each(["label", "description", "section"])(
@@ -46,4 +47,18 @@ test.each([
 
   expect(incomplete).toEqual([]);
   expect(violations.flatMap(({ nodes }) => nodes.map(({ target }) => target))).toEqual([["p"]]);
+});
+
+test("the shared scan reports faint text, leaves out what a table excuses, and leaves the page as it was", async () => {
+  const link = (state: string) =>
+    `<a class="osechi-NavLink-root osechic-primary" data-variant="light" ${state} href="#"><span class="osechi-NavLink-label" style="color: #bbb">Faint</span></a>`;
+  document.body.innerHTML = `<main style="background: #fff">${link("")}${link("data-active")}</main>`;
+  const before = document.body.innerHTML;
+
+  const violations = await violationsIn(document.body);
+
+  expect(
+    violations.filter(({ id }) => id === colorContrastRule.id).flatMap(({ nodes }) => nodes),
+  ).toHaveLength(1);
+  expect(document.body.innerHTML).toBe(before);
 });

@@ -1,4 +1,4 @@
-export const themeSurfacesId = "theme-surfaces";
+export const themeSurfacesId = "surfaces-of-a-theme";
 
 export const themeSurfacesScope = "theme-surfaces-scope";
 
@@ -42,7 +42,7 @@ export const themeSurfacesNames = {
   code: "kuromame",
   soak: "Soak overnight",
   notify: "Tell me when it is done",
-  recipe: "Recipe",
+  recipe: "Method",
   shop: "Shopping",
 } as const;
 

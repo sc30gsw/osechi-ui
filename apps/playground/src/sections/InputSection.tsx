@@ -158,7 +158,7 @@ export function InputSection() {
       </Input.Wrapper>
       <InputElements />
       <InputPartProps />
-      <Input.Label ref={refOf("InputLabel")} component="div" required>
+      <Input.Label ref={refOf("InputLabel")} labelElement="div" required>
         A label on its own
       </Input.Label>
       <Input.Description ref={refOf("InputDescription")}>

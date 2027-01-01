@@ -33,7 +33,7 @@ function facingEdges(
 const isWithin = (value: number, from: number, to: number) =>
   value >= Math.min(from, to) - roundedAway && value <= Math.max(from, to) + roundedAway;
 
-function isOver(point: Point, box: Rect): boolean {
+export function isOver(point: Point, box: Rect): boolean {
   return (
     isWithin(point.x, box.x, box.x + box.width) && isWithin(point.y, box.y, box.y + box.height)
   );

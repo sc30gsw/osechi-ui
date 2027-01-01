@@ -1,12 +1,13 @@
 import { createEffect, onCleanup, untrack } from "solid-js";
 import type { Floating } from "#/src/create-floating.ts";
 import { sideOf } from "#/src/floating-position.ts";
-import { keepsTheTooltip } from "#/src/tooltip-reach.ts";
+import { isOver, keepsTheTooltip } from "#/src/tooltip-reach.ts";
 
 type HoverInput = {
   readonly floating: Floating;
   readonly shown: () => boolean;
   readonly interactive: () => boolean;
+  readonly holdsOnThePanel: () => boolean;
   readonly heedsTouch: () => boolean;
   readonly closesSoon: () => boolean;
   readonly entered: (touch: boolean) => void;
@@ -18,6 +19,7 @@ export function createTooltipHover({
   floating,
   shown,
   interactive,
+  holdsOnThePanel,
   heedsTouch,
   closesSoon,
   entered,
@@ -56,11 +58,13 @@ export function createTooltipHover({
   const staysOpenAt = ({ clientX, clientY }: MouseEvent) =>
     untrack(() => {
       const [target, panel] = [floating.target(), floating.dropdown()];
-      if (!shown() || !interactive() || target === undefined || panel === undefined) return false;
+      if (!shown() || target === undefined || panel === undefined) return false;
+      const [point, over] = [{ x: clientX, y: clientY }, panel.getBoundingClientRect()];
+      if (!interactive()) return holdsOnThePanel() && isOver(point, over);
       return keepsTheTooltip(
-        { x: clientX, y: clientY },
+        point,
         target.getBoundingClientRect(),
-        panel.getBoundingClientRect(),
+        over,
         sideOf(floating.position()),
       );
     });
@@ -103,7 +107,7 @@ export function createTooltipHover({
     const heard = new AbortController();
     const { signal } = heard;
     const holdFrom = (event: MouseEvent) => {
-      if (!untrack(interactive)) return;
+      if (!untrack(holdsOnThePanel)) return;
       holds = true;
       entered(touches);
       followFrom(event);

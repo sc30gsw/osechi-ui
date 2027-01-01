@@ -1,13 +1,14 @@
 import { createMove } from "@osechi/primitives";
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, Show, untrack } from "solid-js";
+import { untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
-import { booleanAttribute } from "#/src/css-syntax.ts";
+import { CompareSliderHandle } from "#/src/compare-slider-handle.tsx";
+import { CompareSliderLayer } from "#/src/compare-slider-layer.tsx";
+import { shareUnder } from "#/src/compare-slider-pointer.ts";
 import {
   type CompareOrientation,
   positionAfter,
-  spokenPosition,
   withinWhole,
 } from "#/src/compare-slider-values.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
@@ -16,12 +17,9 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
-  givenUnder,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { compiledClass } from "#/src/part-sources.ts";
-import { rendersSomething } from "#/src/renders-something.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
@@ -41,7 +39,7 @@ const duration = {
 
 const styles = stylex.create({
   root: {
-    "--compare-divider-color": "var(--osechi-color-white, #fff)",
+    "--compare-divider-color": "white",
     "--compare-divider-width": "0.125rem",
     "--compare-handle-size": "2.25rem",
     WebkitTapHighlightColor: "transparent",
@@ -51,7 +49,7 @@ const styles = stylex.create({
     outlineOffset: focusRing.outside,
     outlineStyle: {
       default: "none",
-      ':has([role="slider"][data-hidden]:focus-visible)': "solid",
+      ":has(>*>[data-hidden]:focus-visible)": "solid",
     },
     outlineWidth: focusRing.width,
     overflow: "hidden",
@@ -111,9 +109,9 @@ const styles = stylex.create({
     alignItems: "center",
     backgroundColor: {
       default: "transparent",
-      [roundHandle]: { default: "var(--compare-divider-color)", [forcedColors]: "Canvas" },
+      [roundHandle]: "var(--compare-divider-color)",
     },
-    borderColor: "CanvasText",
+    borderColor: "transparent",
     borderRadius: "9999px",
     borderStyle: "solid",
     borderWidth: {
@@ -127,7 +125,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: {
       default: "inherit",
-      [roundHandle]: { default: "var(--osechi-color-black, #000)", [forcedColors]: "CanvasText" },
+      [roundHandle]: "black",
     },
     cursor: { default: "grab", "[data-dragging]": "grabbing" },
     display: "flex",
@@ -137,7 +135,7 @@ const styles = stylex.create({
     opacity: {
       default: 1,
       [`${off}:not(${hiddenHandle})`]: statuses.disabledOpacity,
-      [hiddenHandle]: 0,
+      [`[data-orientation]${hiddenHandle}`]: 0,
     },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.inside,
@@ -154,8 +152,6 @@ const styles = stylex.create({
     width: { default: "var(--compare-handle-size)", [customHandle]: "auto" },
   },
 });
-
-const withinTheHandle = stylex.create({ box: { display: "contents" } });
 
 export type CompareSliderProps = ElementProps<
   "div",
@@ -201,11 +197,6 @@ const defaultTransition = 150;
 const controlInALayer =
   'a[href], button, input, select, textarea, label, summary, audio[controls], video[controls], [tabindex], [role="button"], [role="link"], [contenteditable]:not([contenteditable="false"])';
 
-const isInert = (layer: unknown) =>
-  booleanAttribute(givenUnder(layer, "inert") as boolean | "" | undefined);
-
-const flag = (given: boolean | undefined) => (given ? "" : undefined);
-
 export function CompareSlider(rawProps: CompareSliderProps) {
   const props = withDefaults(defaults, rawProps);
   const [held, setHeld] = createShownValue<number>({
@@ -238,9 +229,7 @@ export function CompareSlider(rawProps: CompareSliderProps) {
   );
   const followHover = (event: MouseEvent & { currentTarget: HTMLDivElement }) => {
     if (!props.changePositionOnHover || active() || !answers(event)) return;
-    const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
-    const share = isVertical() ? (event.clientY - top) / height : (event.clientX - left) / width;
-    setHeld(withinWhole(share * 100));
+    setHeld(withinWhole(shareUnder(event, props.orientation) * 100));
   };
   const followKey = (event: KeyboardEvent) => {
     if (props.disabled || event.defaultPrevented) return;
@@ -282,21 +271,6 @@ export function CompareSlider(rawProps: CompareSliderProps) {
       "--compare-transition-duration": `${slidesFor()}ms`,
     }),
   });
-  const flags = {
-    get "data-disabled"() {
-      return flag(props.disabled);
-    },
-    get "data-orientation"() {
-      return props.orientation;
-    },
-  };
-  const before = part("before");
-  const after = part("after");
-  const grip = part("handle");
-  const custom = children(() => props.handle);
-  const isCustom = () => rendersSomething(custom());
-  const named = (key: "aria-label" | "aria-labelledby" | "aria-describedby" | "aria-valuetext") =>
-    props[key] ?? (givenUnder(grip, key) as string | undefined);
   return (
     <div
       {...root}
@@ -318,77 +292,51 @@ export function CompareSlider(rawProps: CompareSliderProps) {
         }
       }}
     >
-      <div {...after} {...flags} inert={props.disabled || position() >= 100 || isInert(after)}>
+      <CompareSliderLayer
+        disabled={props.disabled}
+        isCovered={position() >= 100}
+        name="after"
+        orientation={props.orientation}
+        part={part}
+      >
         {props.after}
-      </div>
-      <div {...before} {...flags} inert={props.disabled || position() <= 0 || isInert(before)}>
+      </CompareSliderLayer>
+      <CompareSliderLayer
+        disabled={props.disabled}
+        isCovered={position() <= 0}
+        name="before"
+        orientation={props.orientation}
+        part={part}
+      >
         {props.before}
-      </div>
-      <div {...part("divider")} {...flags}>
-        <div
-          {...grip}
-          {...flags}
-          role="slider"
-          ref={(element: HTMLDivElement) => {
+      </CompareSliderLayer>
+      <div
+        {...part("divider")}
+        data-disabled={props.disabled ? "" : undefined}
+        data-orientation={props.orientation}
+      >
+        <CompareSliderHandle
+          aria-describedby={props["aria-describedby"]}
+          aria-label={props["aria-label"]}
+          aria-labelledby={props["aria-labelledby"]}
+          aria-valuetext={props["aria-valuetext"]}
+          disabled={props.disabled}
+          isDragged={active()}
+          isHidden={!props.withHandle}
+          keyboardStep={props.keyboardStep}
+          onElement={(element) => {
             elements.handle = element;
           }}
-          tabindex={
-            props.disabled
-              ? -1
-              : (props.tabindex ?? (givenUnder(grip, "tabindex") as number | undefined) ?? 0)
-          }
-          aria-label={named("aria-label")}
-          aria-labelledby={named("aria-labelledby")}
-          aria-describedby={named("aria-describedby")}
-          aria-valuetext={named("aria-valuetext") ?? spokenPosition(position(), props.keyboardStep)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={position()}
-          aria-orientation={props.orientation}
-          aria-disabled={
-            props.disabled
-              ? "true"
-              : (givenUnder(grip, "aria-disabled") as "true" | "false" | undefined)
-          }
-          data-custom={flag(isCustom())}
-          data-dragging={flag(active())}
-          data-hidden={flag(!props.withHandle)}
+          orientation={props.orientation}
+          part={part}
+          position={position()}
+          tabindex={props.tabindex}
+          unstyled={props.unstyled}
         >
-          <Show when={isCustom()} fallback={<Grip isVertical={isVertical()} />}>
-            <div
-              class={props.unstyled ? undefined : compiledClass(withinTheHandle.box)}
-              inert={props.disabled === true || !props.withHandle}
-            >
-              {custom()}
-            </div>
-          </Show>
-        </div>
+          {props.handle}
+        </CompareSliderHandle>
       </div>
     </div>
-  );
-}
-
-function Grip(props: { readonly isVertical: boolean }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      width="50%"
-      height="50%"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path
-        d={
-          props.isVertical
-            ? "M4.5 6 8 2.5 11.5 6M4.5 10 8 13.5 11.5 10"
-            : "M6 4.5 2.5 8 6 11.5M10 4.5 13.5 8 10 11.5"
-        }
-      />
-    </svg>
   );
 }
 

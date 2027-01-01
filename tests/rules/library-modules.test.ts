@@ -483,6 +483,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the element's style when a change has settled, so the engine has started the transitions it then waits for or cancels",
   },
   {
+    file: "packages/core/src/compare-slider-pointer.ts",
+    reason:
+      "it reads where the slider lies at each move of the mouse, so that the divider goes under the pointer",
+  },
+  {
     file: "packages/core/src/create-floating.ts",
     reason:
       "it reads the target, the panel and the page each time the behaviour places an open panel, which it does again on a scroll, a resize and a change of either box",
@@ -956,6 +961,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     alone: false,
     reason:
       "its input lies unseen over the label, so the label takes the ring while the input has the focus of the keyboard",
+  },
+  {
+    file: "packages/core/src/CompareSlider.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",":has(>*>[data-hidden]:focus-visible)":"solid"}',
+    alone: false,
+    reason:
+      "without its handle the divider has nothing to draw a ring around, so the whole slider takes it while the unseen handle has the focus of the keyboard",
   },
   {
     file: "packages/core/src/PillsInputField.tsx",

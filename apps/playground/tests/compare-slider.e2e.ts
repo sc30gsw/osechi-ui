@@ -18,7 +18,7 @@ describe("the same hills in spring and in autumn", () => {
     const page = playwrightPage(hydrated);
     const section = inSection(page, "compare-slider");
     const button = (name: string) => section.getByRole("button", { name, exact: true });
-    const root = section.locator('[class*="CompareSlider-root"]');
+    const root = section.locator('[class*="CompareSlider-root"]').first();
     const handle = section.getByRole("slider", { name: "Compare spring and autumn", exact: true });
     const now = async () => Math.round(Number(await handle.getAttribute("aria-valuenow")));
     const stands = () =>
@@ -62,9 +62,9 @@ describe("the same hills in spring and in autumn", () => {
     await caption(browser, component, "設定を入れた後：押さずにマウスに付いて動いた。", hovered);
     await button("Follows the mouse").click();
 
-    const upright = { image: "vertical", parts: [root, button("Vertical")] };
+    const upright = { image: "vertical", parts: [root, button("Up and down")] };
     await caption(browser, component, "押す前：境目は左右に動く。", upright);
-    await button("Vertical").click();
+    await button("Up and down").click();
     await expect.poll(() => handle.getAttribute("aria-orientation")).toBe("vertical");
     await caption(browser, component, "押した後：境目が上下に動く形になった。", upright);
 

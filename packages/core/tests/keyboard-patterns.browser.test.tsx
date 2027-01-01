@@ -235,7 +235,7 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
   },
   slider: {
     CompareSlider: {
-      builtBy: ["packages/core/src/CompareSlider.tsx"],
+      builtBy: ["packages/core/src/compare-slider-handle.tsx"],
       view: () => <CompareSlider aria-label="Spring and autumn" before="Spring" after="Autumn" />,
     },
     Slider: {

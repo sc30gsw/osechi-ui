@@ -1,11 +1,11 @@
-import { Card, CompareSlider, type CompareSliderProps, Stack, Text } from "@osechi/core";
+import { Badge, Card, CompareSlider, type CompareSliderProps, Stack, Text } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, namesOf, propsOf, ToggleButtons } from "#/src/toggles.tsx";
 
 const setups = {
-  Vertical: { orientation: "vertical" },
+  "Up and down": { orientation: "vertical" },
   "Follows the mouse": { changePositionOnHover: true },
   "Without a handle": { withHandle: false },
   "Slides slowly": { transition: 400, keyboardStep: 25 },
@@ -53,6 +53,16 @@ export function CompareSliderSection() {
             />
             <Text>Spring: {Math.round(position())}%</Text>
           </Stack>
+        </Card>
+        <Card maw={520}>
+          <CompareSlider
+            aria-label="Compare autumn and spring"
+            h={160}
+            before={<Hills season="autumn" />}
+            after={<Hills season="spring" />}
+            defaultPosition={30}
+            handle={<Badge>Drag</Badge>}
+          />
         </Card>
         <ToggleButtons names={namesOf(setups)} has={has} flip={flip} />
       </Stack>

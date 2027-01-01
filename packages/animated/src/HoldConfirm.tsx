@@ -35,12 +35,12 @@ const isTintedAndFull = `:not(${isFilled})${isFull}`;
 
 const shadeOppositeToTheText = "oklch(from currentColor calc((0.6 - l) * 1000) 0 0 / 0.25)";
 
+const textOverTheFill = `color-mix(in srgb, ${variantColors.color} 70%, ${tokens["--osechi-color-text"]})`;
+
 const styles = stylex.create({
   root: {
-    "--button-color": {
-      default: null,
-      [isTintedAndFull]: `color-mix(in srgb, ${variantColors.color} 70%, ${tokens["--osechi-color-text"]})`,
-    },
+    "--button-color": { default: null, [isTintedAndFull]: textOverTheFill },
+    "--button-hover-color": { default: null, [isTintedAndFull]: textOverTheFill },
     isolation: "isolate",
     pointerEvents: {
       default: null,

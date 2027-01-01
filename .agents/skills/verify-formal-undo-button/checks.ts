@@ -47,16 +47,16 @@ export default skillChecks({
     kernelBreak(
       "the pointer that pressed holds the time",
       "The press leaves the pointer on the button, and the time runs all the same.",
-      "holds: { pointer: false, focus: false,",
-      "holds: { pointer: state.holds.pointer, focus: false,",
-      "thePressThatActsForgetsThePointerAndTheFocus",
+      "return { phase, holds: { pointer: false, focus: false,",
+      "return { phase, holds: { pointer: state.holds.pointer, focus: false,",
+      "theTimeRunsUnlessTheUserIsBackOrThePageIsHidden",
     ),
     kernelBreak(
       "the end of the time says nothing",
       "An app that puts off the real work does it in onSettle.",
       ', call: "onSettle" }',
       " }",
-      "eachActHasOneAnswer",
+      "noActIsLeftWithoutAnAnswer",
     ),
     kernelBreak(
       "a hidden page lets the time run",

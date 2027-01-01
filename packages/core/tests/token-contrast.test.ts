@@ -93,6 +93,7 @@ const variantBorderFile = join(repositoryRoot, sourceDirectory, "variant-border.
 const primaryColorsFile = join(repositoryRoot, sourceDirectory, "primary-colors.stylex.ts");
 const focusRingFile = join(repositoryRoot, sourceDirectory, "focus-ring.stylex.ts");
 const tabsColorsFile = join(repositoryRoot, sourceDirectory, "tabs-colors.stylex.ts");
+const rangeColorsFile = join(repositoryRoot, "packages/dates/src/internal-range.stylex.ts");
 
 const remLength = /^\d+(?:\.\d+)?rem$/;
 const schemes = ["light", "dark"] as const;
@@ -116,7 +117,19 @@ const shadowLength = String.raw`(?:0|-?${cssNumber}rem)`;
 const oneShadow = new RegExp(`^(?:inset )?(?:${shadowLength} ){2,4}${oklchText}$`);
 const commaOutsideBrackets = /,\s*(?![^(]*\))/;
 
+const fillPerScheme =
+  /^var\(--osechic-in-dark, var\((?<light>--[\w-]+)\)\) var\(--osechic-in-light, color-mix\(in oklab, var\((?<dark>--[\w-]+)\) (?<share>\d+)%, transparent\)\)$/;
+const betweenTheEnds = "the fill between the ends of a range";
+
+function fillBetweenTheEnds(): string {
+  const written = tokenValues(relative(repositoryRoot, rangeColorsFile))["between"] ?? "";
+  const { light = "", dark = "", share } = fillPerScheme.exec(written)?.groups ?? {};
+  const [inLight, inDark] = [schemeValues(tokens[light])?.light, schemeValues(tokens[dark])?.dark];
+  return `light-dark(${inLight}, ${inDark?.replace(")", ` / ${Number(share) / 100})`)})`;
+}
+
 const namedColours: Readonly<Record<string, string>> = {
+  [betweenTheEnds]: fillBetweenTheEnds(),
   black: "light-dark(oklch(0 0 0), oklch(0 0 0))",
   white: "light-dark(oklch(1 0 0), oklch(1 0 0))",
 };
@@ -424,6 +437,7 @@ function tokenReferencedBy(
   if (ts.isTemplateExpression(value) && value.head.text === givenLinkColourElse) {
     return tokenReferencedBy(value.templateSpans[0]?.expression, property);
   }
+  if (constantValue(value, rangeColorsFile) !== undefined) return betweenTheEnds;
   const read = [primaryColorsFile, focusRingFile, tabsColorsFile]
     .map((file) => constantReadBy(value, file))
     .find((name) => name !== undefined);

@@ -80,7 +80,7 @@ const styles = stylex.create({
       "[data-selected]": primaryColors.contrast,
       [`[data-weekend]${coloured}`]: {
         default: tokens["--osechi-color-red-9"],
-        "[data-in-range]": rangeColors.weekend,
+        "[data-in-range]": tokens["--osechi-color-red-8"],
       },
     },
     cursor: {

@@ -141,7 +141,7 @@ export const dayReference = {
 } as const;
 
 export const betweenTheEnds = {
-  light: { share: visualReference.light.soft, weekend: "oklch(0.4921 0.1478 24.92)" },
+  light: { share: visualReference.light.soft, weekend: "oklch(0.444 0.177 26.9)" },
   dark: { share: 30, weekend: "oklch(0.808 0.1091 19.57)" },
 } as const satisfies Record<Scheme, { share: number; weekend: string }>;
 

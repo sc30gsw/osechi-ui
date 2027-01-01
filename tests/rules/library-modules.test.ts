@@ -129,9 +129,10 @@ function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
     if (!specifier || !ts.isStringLiteralLikeNode(specifier)) return [];
     return importedThroughASeam
       .filter(
-        ({ dependency, seam }) =>
+        ({ dependency, seam, handedOnBy }) =>
           loads(dependency, specifier.text) &&
           file !== seam &&
+          file !== handedOnBy &&
           !isTestToolInATest(file, dependency, specifier.text),
       )
       .map(
@@ -168,10 +169,20 @@ function resolvesOutsideTheSeam(file: string): string[] {
       ];
     }
     const resolvedFile = realpathSync(fileOf(resolved));
+    const entryForApps = importedThroughASeam.find(
+      ({ handedOnBy }) => handedOnBy === relativePath(resolvedFile),
+    );
+    if (entryForApps !== undefined) {
+      return [
+        `${where(node)} loads the entry that hands ${entryForApps.dependency} to apps. Take what you need from ${entryForApps.seam}.`,
+      ];
+    }
     return seamDependencies
       .filter(
-        ({ directory, seam }) =>
-          resolvedFile.startsWith(`${directory}/`) && relativePath(file) !== seam,
+        ({ directory, seam, handedOnBy }) =>
+          resolvedFile.startsWith(`${directory}/`) &&
+          relativePath(file) !== seam &&
+          relativePath(file) !== handedOnBy,
       )
       .map(
         ({ dependency, seam, directory }) =>
@@ -182,6 +193,23 @@ function resolvesOutsideTheSeam(file: string): string[] {
 
 test("every module a source of a library loads resolves to a file, no source but its seam loads one that resolves inside a runtime dependency the allow-list names with one, however the specifier is spelt, and no source of a library loads a module it names at run time", () => {
   expect(librarySourceFiles.flatMap(resolvesOutsideTheSeam)).toEqual([]);
+});
+
+test("a module that hands a runtime dependency to apps holds nothing but exports of other modules", () => {
+  const handedOn = importedThroughASeam.flatMap(({ handedOnBy }) => handedOnBy ?? []);
+  const own = handedOn.flatMap((file) =>
+    parse(join(repositoryRoot, file))
+      .statements.filter(
+        (statement) => !ts.isExportDeclaration(statement) || !statement.moduleSpecifier,
+      )
+      .map(
+        (statement) =>
+          `${file}: ${firstLine(statement)} is code of its own. Write it in the seam, and export it from here.`,
+      ),
+  );
+
+  expect(handedOn).not.toEqual([]);
+  expect(own).toEqual([]);
 });
 
 test(

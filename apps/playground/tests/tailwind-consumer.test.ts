@@ -3,9 +3,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import { promisify } from "node:util";
-import { createComponent, renderToString } from "@solidjs/web";
+import { createComponent, dynamic, renderToString } from "@solidjs/web";
 import type { Browser } from "playwright";
 import postcss from "postcss";
+import { merge } from "solid-js";
 import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test";
 import { builtStylesheet, library } from "../../../packages/core/tests/built-library";
 import {
@@ -25,6 +26,8 @@ const utility = "bg-[rgb(1,2,3)]";
 const utilityColour = "rgb(1, 2, 3)";
 const appsOwnColour = "rgb(4, 5, 6)";
 const librarysOwnRuleBeaten = "the library's own background";
+const whilePressed = "aria-pressed:bg-[rgb(7,8,9)]";
+const pressedColour = "rgb(7, 8, 9)";
 const plain = "rgba(0, 0, 0, 0)";
 
 type Position = "before" | "after";
@@ -39,7 +42,7 @@ function inputOf(position: Position, recipe: Recipe): string {
   const order = recipe === "declared" ? `@layer ${appsLayers};\n` : "";
   const library = `@import "@osechi/core/${recipe === "entry" ? "tailwind" : "styles"}.css";`;
   const imports = position === "before" ? [library, tailwindsImport] : [tailwindsImport, library];
-  return `${order}${imports.join("\n")}\n@source inline("${utility}");\n`;
+  return `${order}${imports.join("\n")}\n@source inline("${utility} ${whilePressed}");\n`;
 }
 
 let scratch = "";
@@ -75,6 +78,16 @@ function statementsBeforeBlocks(css: string): string[] {
   return statements;
 }
 
+const { createBehaviour, toggle } = await import("../../../packages/core/dist/ui-sdk.js");
+
+function PressedPart(props: { component: "button" | typeof library.Button; name: string }) {
+  const behaviour = createBehaviour(toggle, () => ({ defaultPressed: true }));
+  return createComponent(
+    dynamic(() => props.component),
+    merge(behaviour.slot("root", { own: { class: whilePressed } }), { children: props.name }),
+  );
+}
+
 const markup = renderToString(() =>
   createComponent(library.Box, {
     get children() {
@@ -82,6 +95,8 @@ const markup = renderToString(() =>
         createComponent(library.Button, { class: utility, children: "Utility" }),
         createComponent(library.Button, { class: "mine", children: "Own class" }),
         createComponent(library.Button, { children: librarysOwnRuleBeaten }),
+        createComponent(PressedPart, { component: "button", name: "Part on an element" }),
+        createComponent(PressedPart, { component: library.Button, name: "Part on a Button" }),
       ];
     },
   }),
@@ -94,7 +109,13 @@ function pageWith(css: string): string {
 const themedSpacing = "7px";
 const themedMarkup = halfColumnMarkup({ spacing: { md: themedSpacing } });
 
-type Looks = { utility: string; ownClass: string; library: string; libraryHeight: string };
+type Looks = {
+  parts: string[];
+  utility: string;
+  ownClass: string;
+  library: string;
+  libraryHeight: string;
+};
 
 async function looks(browser: Browser, css: string): Promise<Looks> {
   const context = await browser.newContext();
@@ -109,6 +130,10 @@ async function looks(browser: Browser, css: string): Promise<Looks> {
         .getByRole("button", { name })
         .evaluate((button, key) => getComputedStyle(button)[key], property);
     return {
+      parts: [
+        await read("Part on an element", "backgroundColor"),
+        await read("Part on a Button", "backgroundColor"),
+      ],
       utility: await read("Utility", "backgroundColor"),
       ownClass: await read("Own class", "backgroundColor"),
       library: await read(librarysOwnRuleBeaten, "backgroundColor"),
@@ -154,7 +179,7 @@ inEveryEngine((browser) => {
     })),
   ])("with $imported imported $position Tailwind's", ({ position, recipe }) => {
     test(
-      "a Tailwind utility and an unlayered class of the app beat the library's own background, which beats Tailwind's reset, so the library's Button still has it",
+      "a Tailwind utility, also one for the pressed state of a part made from the ui-sdk entry, and an unlayered class of the app beat the library's own background, which beats Tailwind's reset, so the library's Button still has it",
       { tags: ["rule:tailwind-layer-declaration"] },
       async () => {
         const found = await looks(browser(), await builtWith(position, recipe));
@@ -163,6 +188,7 @@ inEveryEngine((browser) => {
         expect(own).not.toBe(plain);
         expect(found.utility).toBe(utilityColour);
         expect(found.ownClass).toBe(appsOwnColour);
+        expect(found.parts).toEqual([pressedColour, pressedColour]);
         expect(found.library).toBe(own);
       },
     );

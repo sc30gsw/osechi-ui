@@ -338,8 +338,23 @@ type SlotsThatNeedNoProps<P extends Primitive> = {
   [Slot in SlotName<P>]: object extends PropsOf<P, Slot> ? Slot : never;
 }[SlotName<P>];
 
+type SlotAttributes = Omit<JSX.HTMLAttributes<Element>, "children" | "ref" | "style"> & {
+  ref?: ((element: Element) => void)[];
+  style?: JSX.CSSProperties;
+};
+
+type SlotGiven<P extends Primitive, Slot extends SlotName<P>> = {
+  own?: Omit<JSX.HTMLAttributes<never>, "children">;
+} & SlotPropsGetter<P, Slot>;
+
 export type Behaviour<P extends Primitive> = {
   readonly api: TypesOf<P>["api"];
+  slot: <Slot extends SlotName<P>>(
+    slot: Slot,
+    ...given: object extends PropsOf<P, Slot>
+      ? [given?: SlotGiven<P, Slot>]
+      : [given: SlotGiven<P, Slot>]
+  ) => SlotAttributes;
   present: <Slot extends SlotName<P>>(slot: Slot, props?: () => PropsOf<P, Slot>) => boolean;
   use: (feature: Feature<TypesOf<P>["api"]>) => void;
   subscribe: (listener: () => void) => () => void;
@@ -413,10 +428,13 @@ export function createBehaviour<P extends Primitive>(
       },
     };
   };
+  const slotOf = (slot: SlotName<P>, { own = {}, ...given }: { own?: AnyProps } = {}) =>
+    bindTo(own, { slot, ...given } as Bound<P>);
   return {
     get api() {
       return handle.api;
     },
+    slot: slotOf as Behaviour<P>["slot"],
     present: (slot, props) => handle.present(slot, props),
     use: (feature) => handle.instance.use(feature),
     subscribe: (listener) => handle.instance.subscribe(listener),

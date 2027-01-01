@@ -134,6 +134,104 @@ vp run -r build
 
 `build.ts` runs Babel with the StyleX plugin through `build-pipeline.ts` and writes `dist/*.jsx` (StyleX compiled away, JSX kept), the declarations `dist/*.d.ts` (`tsc` over the sources, rewritten by `build-declarations.ts` so they name no StyleX type and no `#/` path; a type error does not stop the build, since `vp check` reports it), and `dist/styles.css` (the layer order, the SDK's hidden rule inside `@layer ui-sdk`, then every other rule inside `@layer osechi`) and `dist/tailwind.css`, the entry for a Tailwind v4 app that the bullet on layers below describes. A consumer imports the components from `@osechi/core` and the stylesheet from `@osechi/core/styles.css`, or, in a Tailwind v4 app, `@osechi/core/tailwind.css`. An app that uses few components can load less CSS, as "Load the CSS of the components you use" says. The stylesheet sets no page font: the page's text keeps the app's font, and the library's own text takes `--osechi-font-family`, as the font bullet below says.
 
+## Build your own parts
+
+An app builds parts of its own on the same behaviour as this library, UI SDK, from `@osechi/core/ui-sdk`. It installs `@osechi/core` and nothing more.
+
+The entry holds `createBehaviour`, which is this library's, and every name of `@ui-sdk/core` but those of its `/testing` and `/renderer`. The SDK's guide works as it is written for the names and the options. Import each name from `@osechi/core/ui-sdk`, and read `createBehaviour` where the guide says `usePrimitive`.
+
+This dialog has the look of `Button` and `Paper`:
+
+```tsx
+import { Button, Paper } from "@osechi/core";
+import { createBehaviour, dialog } from "@osechi/core/ui-sdk";
+import { Portal } from "@solidjs/web";
+import { Show } from "solid-js";
+
+export function DeleteDialog(props: { onAsk: () => void }) {
+  const behaviour = createBehaviour(dialog, () => ({}));
+  return (
+    <>
+      <Button {...behaviour.slot("trigger", { own: { onClick: () => props.onAsk() } })}>
+        Delete
+      </Button>
+      <Show when={behaviour.present("content")}>
+        <Portal>
+          <Paper p="md" {...behaviour.slot("content")}>
+            <h2 {...behaviour.slot("title")}>Delete the file?</h2>
+            <Button {...behaviour.slot("close")}>Keep it</Button>
+          </Paper>
+        </Portal>
+      </Show>
+    </>
+  );
+}
+```
+
+- **`createBehaviour(primitive, options)`** makes one instance. `options` is a function, so a prop or a signal that it reads stays in step.
+- **`behaviour.slot(name, { props, own })`** gives the attributes, the handlers and the `ref` of one part. Spread them on an element or on a component of this library, such as `Tabs.Tab`.
+  - `props` is a function that gives what the slot asks for, such as the `value` of a tab. The types say which slot needs it.
+  - `own` holds your own handlers, `ref`, `class`, `style` and `id` for that element. Your handler runs first, and `event.preventDefault()` in it stops the SDK's. Give them in `own`, not beside the spread, where one of the two would replace the other. A value that changes, such as a class from a signal, is followed. On a plain element the change also calls your `ref` again.
+- **`behaviour.present(name)`** says whether the part is on the page now, for the `when` of a `Show`.
+- **`behaviour.api`** holds the methods of the instance.
+- **A behaviour that the SDK lacks** is one you write with `definePrimitive`, `createRovingFocus`, `createTypeahead` and its other helpers, and give to `createBehaviour`.
+- **A part with `classes`, `styles`, style props and default props from the theme** takes its props from `createParts` of `@osechi/core/authoring`, which `behaviour.bind` joins to the slots. Style it with plain CSS through its stable classes, such as `osechi-Star-root`. StyleX is not needed.
+
+```tsx
+import { createParts, type ElementProps } from "@osechi/core/authoring";
+import { createBehaviour, toggle } from "@osechi/core/ui-sdk";
+
+const parts = { root: {}, icon: {} };
+
+export function Star(props: ElementProps<"button", typeof parts, object>) {
+  const behaviour = createBehaviour(toggle, () => ({}));
+  const { root, part } = behaviour.bind(createParts("Star", parts, props, { keep: ["children"] }), {
+    root: { slot: "root" },
+  });
+  return (
+    <button {...root}>
+      <span {...part("icon")}>★</span>
+      {props.children}
+    </button>
+  );
+}
+```
+
+### Style them with your own CSS
+
+A part takes its look from your `class`, whichever tool writes it. The SDK brings no look. Its state is on the element, as `aria-pressed`, `data-open` and the like, so a style can follow it.
+
+With Tailwind CSS, in an app that imports `@osechi/core/tailwind.css`:
+
+```tsx
+<button
+  {...behaviour.slot("root", {
+    own: { class: "rounded-full px-3 aria-pressed:bg-amber-300" },
+  })}
+>
+  Favourite
+</button>
+```
+
+With StyleX, in an app that has the StyleX plugin in its own build:
+
+```tsx
+const styles = stylex.create({
+  star: {
+    backgroundColor: {
+      default: "white",
+      ":is([aria-pressed='true'])": "gold",
+    },
+  },
+});
+
+<button {...behaviour.slot("root", { own: stylex.attrs(styles.star) })}>Favourite</button>;
+```
+
+Both work the same on a component of this library: on `Button`, your class beats the library's own look.
+
+The names, options and slots from the SDK follow the SDK's version, which is a beta. A release of this library that moves to a newer SDK can change them. An app that uses only the components of this library is not affected, and its bundle holds nothing of this entry.
+
 ## Load the CSS of the components you use
 
 `@osechi/core/styles.css` holds the CSS of every component. An app that uses a few of them can import the base and one file for each component instead:

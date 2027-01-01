@@ -57,6 +57,7 @@ function tabStopsWithoutTheFocusRing(shown: Element): string[] {
   return [...shown.querySelectorAll<HTMLElement>('[class*="osechi-"]')]
     .filter((element) => element.tabIndex >= 0 && element.checkVisibility())
     .flatMap((element) => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       const around = element.parentElement ?? element;
       const aroundAtRest = outlineOf(around);
       element.focus({ focusVisible: true });

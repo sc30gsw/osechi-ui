@@ -282,6 +282,10 @@ test("a pull that a guard refuses, or that throws, leaves the Drawer at its plac
     pull.to(-20, 0);
     pull.to(-180, 0);
     pull.letGo();
+    const clicked = vi.fn();
+    content.addEventListener("click", clicked);
+    content.click();
+    expect(clicked, "the click that the pull leaves behind").not.toHaveBeenCalled();
     await settled();
     expect(asked).toHaveBeenCalledTimes(1);
     expect(page.onClose).not.toHaveBeenCalled();

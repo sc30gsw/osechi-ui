@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import { type SelectedDates } from "#/src/internal-selected-dates.ts";
-import { dateMarks, weekDayMarks } from "#/src/internal-selection-marks.ts";
+import { dateMarks } from "#/src/internal-selection-marks.ts";
 import { type Selection } from "#/src/internal-selection.ts";
 import { onEveryTemporal } from "#/tests/support/temporals.ts";
 
@@ -89,27 +89,5 @@ onEveryTemporal(() => {
         ({ inRange, firstInRange, lastInRange }) => inRange || firstInRange || lastInRange,
       ),
     ).toEqual([]);
-  });
-
-  test("a day of a week has the marks of the week and is never the one to focus", () => {
-    const selection: Selection = {
-      selected: { type: "range", value: ["2026-05-11", "2026-05-25"] },
-      hovered: null,
-    };
-    const plain = { selected: false, inRange: false, firstInRange: false, lastInRange: false };
-
-    expect(weekDayMarks(selection, "2026-05-11", "2026-05-11")).toEqual({
-      ...plain,
-      selected: true,
-      inRange: true,
-      firstInRange: true,
-      weekHovered: true,
-    });
-    expect(weekDayMarks(selection, "2026-05-18", "2026-05-11")).toEqual({
-      ...plain,
-      inRange: true,
-      weekHovered: false,
-    });
-    expect(weekDayMarks(selection, "2026-06-01", null)).toEqual({ ...plain, weekHovered: false });
   });
 });

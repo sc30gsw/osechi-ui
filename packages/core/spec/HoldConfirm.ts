@@ -1,6 +1,6 @@
 import { expect, vi } from "vite-plus/test";
 import { handedOnEntriesOf } from "#/spec/button-members.ts";
-import { fixture, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type {
   FunctionEntry,
   FunctionSpec,
@@ -610,6 +610,24 @@ const fillEntries: HoldConfirmEntry[] = [
     fixture: button(),
     assert: ({ root }) => {
       expect(root.innerText.trim()).toBe(label);
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.root.held-at-its-edge",
+    says: "a button held at its edge shrinks toward the press, so the edge stays under the pointer",
+    about: "part root",
+    fixture: button({ style: { "min-width": "300px" } }),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      const { left, width, top, height } = root.getBoundingClientRect();
+      await handed(rendered, {}, async ({ pointer }) => {
+        pointer("pointerdown", { clientX: left + 1, clientY: top + height / 2 });
+        await atRest();
+        const held = root.getBoundingClientRect();
+        expect(held.width).toBeLessThan(width);
+        expect(held.left).toBeLessThanOrEqual(left + 1);
+      });
     },
     status: "holds",
   },

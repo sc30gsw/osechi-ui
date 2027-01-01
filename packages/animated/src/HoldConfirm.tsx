@@ -13,6 +13,7 @@ import {
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
+import { shrinks } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import { variantColors } from "@osechi/core/authoring/variant-colors.stylex";
 import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
@@ -55,7 +56,7 @@ const styles = stylex.create({
       '[data-status="pending"]': "none",
       '[data-status="done"]': "none",
     },
-    transform: { default: null, "[data-holding]": "scale(0.97)" },
+    transform: { default: null, "[data-holding]": shrinks.to97 },
     "::before": {
       backgroundColor: {
         default: "color-mix(in srgb, currentColor 12%, transparent)",

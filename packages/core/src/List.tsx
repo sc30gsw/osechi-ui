@@ -19,6 +19,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -67,6 +68,10 @@ export type ListProps = ElementProps<
 
 const defaults = defaultsOf<ListProps>(listVariables)({ type: "unordered" });
 
+const rootVariables = rootVariablesOf(listVariables, defaults, {
+  variables: { "list-fz": "size", "list-lh": (props) => props.size, "list-spacing": "spacing" },
+});
+
 export function List(rawProps: ListProps) {
   const props = withDefaults(defaults, rawProps);
   const icon = createMemo(() => props.icon);
@@ -90,7 +95,7 @@ export function List(rawProps: ListProps) {
         return props.start;
       },
     },
-    variables: { "list-fz": "size", "list-lh": () => props.size, "list-spacing": "spacing" },
+    ...rootVariables,
     mod: () => [
       sizeMod(props.size),
       { type: hasIcon() ? "none" : props.listStyleType, withPadding: props.withPadding },
@@ -133,5 +138,6 @@ List.classes = {
   itemIcon: stableClass("List", "itemIcon"),
   itemLabel: stableClass("List", "itemLabel"),
 };
+List.varsResolver = varsResolverOf(listVariables, defaults, rootVariables);
 List.extend = extend<ListProps>;
 List.withProps = withProps(List);

@@ -22,6 +22,7 @@ import { compiledClass } from "#/src/part-sources.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -71,6 +72,13 @@ function colorOf(props: { color?: string; unstyled?: boolean }): string | undefi
   return declarable(props.color) ?? (props.unstyled === true ? undefined : primaryName);
 }
 
+const rootVariables = rootVariablesOf(loaderVariables, defaults, {
+  variables: {
+    "loader-size": "size",
+    "loader-color": colorOf,
+  },
+});
+
 export function Loader(rawProps: LoaderProps) {
   const props = withDefaults(defaults, rawProps);
   const resolved = children(() => props.children);
@@ -82,10 +90,7 @@ export function Loader(rawProps: LoaderProps) {
   const isPresentational = () => ["none", "presentation"].includes(String(given("role")));
   const { root } = createParts(loaderVariables, styles, props, {
     keep: ["color", "type", "loaders", "children", "variant"],
-    variables: {
-      "loader-size": "size",
-      "loader-color": colorOf,
-    },
+    ...rootVariables,
     mod: () => [
       { type: props.type },
       hasChildren() ? {} : [{ variant: props.variant }, sizeMod(props.size)],
@@ -116,5 +121,6 @@ export function Loader(rawProps: LoaderProps) {
 }
 
 Loader.defaultLoaders = defaultLoaders;
+Loader.varsResolver = varsResolverOf(loaderVariables, defaults, rootVariables);
 Loader.extend = extend<LoaderProps>;
 Loader.withProps = withProps(Loader);

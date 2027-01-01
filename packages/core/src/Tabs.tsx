@@ -37,6 +37,7 @@ import { tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import { tabsVariables } from "#/src/Tabs.variables.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const tab = '[role="tab"]';
 
@@ -110,6 +111,11 @@ function createMembers<Member>() {
 
 type KeyReason = Extract<TabsChangeReason, "list-navigation" | "item-press">;
 
+const rootVariables = rootVariablesOf(tabsVariables, defaults, {
+  variables: { "tabs-radius": "radius" },
+  color: { filled: { color: "--tabs-color", text: "--tabs-text-color" } },
+});
+
 export function Tabs(rawProps: TabsProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -181,8 +187,7 @@ export function Tabs(rawProps: TabsProps) {
   });
   const { root } = behaviour.bind(
     createParts(tabsVariables, styles, props, {
-      variables: { "tabs-radius": "radius" },
-      color: { filled: { color: "--tabs-color", text: "--tabs-text-color" } },
+      ...rootVariables,
       mod: () => lookAttributes(look()),
       keep: [
         "value",
@@ -242,5 +247,6 @@ Tabs.List = TabsList;
 Tabs.Tab = TabsTab;
 Tabs.Panel = TabsPanel;
 
+Tabs.varsResolver = varsResolverOf(tabsVariables, defaults, rootVariables);
 Tabs.extend = extend<TabsProps>;
 Tabs.withProps = withProps(Tabs);

@@ -19,6 +19,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const horizontalLine = '[data-orientation="horizontal"]:not([data-with-label])';
 const vertical = '[data-orientation="vertical"]';
@@ -88,6 +89,14 @@ export type DividerProps = ElementProps<
 
 const defaults = defaultsOf<DividerProps>(dividerVariables)({ orientation: "horizontal" });
 
+const rootVariables = rootVariablesOf(dividerVariables, defaults, {
+  variables: {
+    "divider-border-style": "variant",
+    "divider-color": "color",
+    "divider-size": "size",
+  },
+});
+
 export function Divider(rawProps: DividerProps) {
   const props = withDefaults(defaults, rawProps);
   const generatedId = createUniqueId();
@@ -106,11 +115,7 @@ export function Divider(rawProps: DividerProps) {
   const { root, part } = behaviour.bind(
     createParts(dividerVariables, styles, props, {
       keep: ["children", "label", "labelPosition", "orientation"],
-      variables: {
-        "divider-border-style": "variant",
-        "divider-color": "color",
-        "divider-size": "size",
-      },
+      ...rootVariables,
       mod: () => [
         { orientation: props.orientation, withLabel: withLabel(), variant: props.variant },
         sizeMod(props.size),
@@ -135,5 +140,6 @@ Divider.classes = {
   root: stableClass("Divider", "root"),
   label: stableClass("Divider", "label"),
 };
+Divider.varsResolver = varsResolverOf(dividerVariables, defaults, rootVariables);
 Divider.extend = extend<DividerProps>;
 Divider.withProps = withProps(Divider);

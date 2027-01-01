@@ -20,6 +20,7 @@ import { progressRootVariables } from "#/src/ProgressRoot.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const vertical =
   '[data-orientation="vertical"]' satisfies `[data-orientation="${ProgressOrientation}"]`;
@@ -57,16 +58,20 @@ export type ProgressRootProps = ElementProps<
 
 const defaults = defaultsOf<ProgressRootProps>(progressRootVariables)({});
 
+const rootVariables = rootVariablesOf(progressRootVariables, defaults, {
+  variables: {
+    "progress-radius": "radius",
+    "progress-size": "size",
+    "progress-transition-duration": ({ transitionDuration }) =>
+      transitionDuration === undefined ? undefined : `${transitionDuration}ms`,
+  },
+});
+
 export function ProgressRoot(rawProps: ProgressRootProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const { root } = createParts(progressRootVariables, styles, props, {
-    variables: {
-      "progress-radius": "radius",
-      "progress-size": "size",
-      "progress-transition-duration": ({ transitionDuration }) =>
-        transitionDuration === undefined ? undefined : `${transitionDuration}ms`,
-    },
+    ...rootVariables,
     keep: ["transitionDuration", "orientation", "autoContrast", "children"],
     mod: () => [sizeMod(props.size), { orientation: props.orientation }],
   });
@@ -90,5 +95,6 @@ ProgressRoot.classes = {
   section: stableClass("ProgressRoot", "section"),
   label: stableClass("ProgressRoot", "label"),
 };
+ProgressRoot.varsResolver = varsResolverOf(progressRootVariables, defaults, rootVariables);
 ProgressRoot.extend = extend<ProgressRootProps>;
 ProgressRoot.withProps = withProps(ProgressRoot);

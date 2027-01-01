@@ -21,6 +21,7 @@ import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { UnstyledButton } from "#/src/UnstyledButton.tsx";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const closedStates = ["x", "rightArrow", "leftArrow"] as const;
 
@@ -182,18 +183,22 @@ export type BurgerProps = ElementProps<
 
 const defaults = defaultsOf<BurgerProps>(burgerVariables)({ closedState: "x" });
 
+const rootVariables = rootVariablesOf(burgerVariables, defaults, {
+  variables: {
+    "burger-color": "color",
+    "burger-line-size": (props) => props.lineSize || undefined,
+    "burger-size": (props) => (isNamedSize(props.size) ? undefined : props.size),
+    "burger-transition-duration": (props) =>
+      typeof props.transitionDuration === "number" ? `${props.transitionDuration}ms` : undefined,
+    "burger-transition-timing-function": "transitionTimingFunction",
+  },
+});
+
 export function Burger(rawProps: BurgerProps) {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts(burgerVariables, styles, props, {
     keep: ["children", "closedState", "lineSize", "opened", "size", "transitionDuration"],
-    variables: {
-      "burger-color": "color",
-      "burger-line-size": () => props.lineSize || undefined,
-      "burger-size": () => (isNamedSize(props.size) ? undefined : props.size),
-      "burger-transition-duration": () =>
-        typeof props.transitionDuration === "number" ? `${props.transitionDuration}ms` : undefined,
-      "burger-transition-timing-function": "transitionTimingFunction",
-    },
+    ...rootVariables,
     mod: () => sizeMod(props.size),
     attributesOf: {
       burger: () => ({
@@ -229,5 +234,6 @@ Burger.classes = {
   root: stableClass("Burger", "root"),
   burger: stableClass("Burger", "burger"),
 };
+Burger.varsResolver = varsResolverOf(burgerVariables, defaults, rootVariables);
 Burger.extend = extend<BurgerProps>;
 Burger.withProps = withProps(Burger);

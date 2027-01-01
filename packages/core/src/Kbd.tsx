@@ -13,6 +13,7 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -55,16 +56,21 @@ export type KbdProps = ElementProps<
 
 const defaults = defaultsOf<KbdProps>(kbdVariables)({});
 
+const rootVariables = rootVariablesOf(kbdVariables, defaults, {
+  variables: { "kbd-fz": (props) => (isNamedSize(props.size) ? undefined : props.size) },
+});
+
 export function Kbd(rawProps: KbdProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(kbdVariables, styles, props, {
     keep: ["size"],
-    variables: { "kbd-fz": () => (isNamedSize(props.size) ? undefined : props.size) },
+    ...rootVariables,
     mod: () => sizeMod(props.size),
   });
   return <kbd {...root} />;
 }
 
 Kbd.classes = { root: stableClass("Kbd", "root") };
+Kbd.varsResolver = varsResolverOf(kbdVariables, defaults, rootVariables);
 Kbd.extend = extend<KbdProps>;
 Kbd.withProps = withProps(Kbd);

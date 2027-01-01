@@ -33,6 +33,7 @@ import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const own = stylex.create({
   root: {
@@ -135,6 +136,25 @@ const defaults = defaultsOf<IconButtonProps>(iconButtonVariables)({
   variant: unlistedVariant,
 });
 
+const rootVariables = rootVariablesOf(iconButtonVariables, defaults, {
+  variables: {
+    "ai-radius": "radius",
+    "ai-size": (props) => iconButtonSizeLengths(props.size).height,
+  },
+  color: {
+    variants: variantsOfButton,
+    default: unlistedVariant,
+    paints: {
+      "--ai-bg": "background",
+      "--ai-hover": "hover",
+      "--ai-color": "color",
+      "--ai-hover-color": "color",
+      "--ai-bd": "line",
+    },
+    paintsWhenGiven: true,
+  } satisfies ColorOption,
+});
+
 export function IconButton<T extends ValidComponent = "button">(
   props: IconButtonProps<T>,
 ): JSX.Element;
@@ -148,10 +168,7 @@ export function IconButton(rawProps: IconButtonProps) {
     createParts(iconButtonVariables, styles, props, {
       owns,
       keep: ["size", "disabled", "loading", "loaderProps", "children"],
-      variables: {
-        "ai-radius": "radius",
-        "ai-size": () => iconButtonSizeLengths(props.size).height,
-      },
+      ...rootVariables,
       mod: () => [
         sizeMod(props.size),
         {
@@ -162,7 +179,6 @@ export function IconButton(rawProps: IconButtonProps) {
         },
       ],
       isPressable: () => !disabledMark(props) && !props.loading,
-      color: { variants: variantsOfButton, default: unlistedVariant } satisfies ColorOption,
     }),
     { root: rootSlot },
   );
@@ -196,6 +212,7 @@ IconButton.classes = {
 };
 IconButton.Group = IconButtonGroup;
 IconButton.GroupSection = IconButtonGroupSection;
+IconButton.varsResolver = varsResolverOf(iconButtonVariables, defaults, rootVariables);
 IconButton.extend = extend<IconButtonProps>;
 const generic: <T extends ValidComponent = "button">(props: IconButtonProps<T>) => JSX.Element =
   IconButton;

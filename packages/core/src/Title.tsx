@@ -15,6 +15,7 @@ import type { TextWrap } from "#/src/text-wrap.ts";
 import { TitleRoot } from "#/src/title-root.tsx";
 import { titleVariables } from "#/src/Title.variables.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -49,21 +50,32 @@ export type TitleProps = ElementProps<
   }
 >;
 
+const headingIn = ({
+  size,
+  order,
+}: {
+  readonly size?: TitleProps["size"];
+  readonly order: HeadingOrder;
+}) => (isHeading(size) ? size : headingOf(order));
+
 const defaults = defaultsOf<TitleProps>(titleVariables)({ order: 1 });
+
+const rootVariables = rootVariablesOf(titleVariables, defaults, {
+  variables: {
+    "title-fw": (given) =>
+      `var(--osechi-font-weight-${headingIn(given)}, ${tokens["--osechi-font-weight-headings"]})`,
+    "title-lh": headingIn,
+    "title-fz": ({ size, order }) => size ?? headingOf(order),
+    "title-line-clamp": ({ lineClamp }) => lineClamp,
+    "title-text-wrap": "textWrap",
+  },
+});
 
 export function Title(rawProps: TitleProps) {
   const props = withDefaults(defaults, rawProps);
-  const heading = () => (isHeading(props.size) ? props.size : headingOf(props.order));
   const { root } = createParts(titleVariables, styles, props, {
     keep: ["lineClamp", "order", "size"],
-    variables: {
-      "title-fw": () =>
-        `var(--osechi-font-weight-${heading()}, ${tokens["--osechi-font-weight-headings"]})`,
-      "title-lh": heading,
-      "title-fz": () => props.size ?? headingOf(props.order),
-      "title-line-clamp": () => props.lineClamp,
-      "title-text-wrap": "textWrap",
-    },
+    ...rootVariables,
     mod: () => [
       sizeMod(props.size),
       { order: props.order, "line-clamp": typeof props.lineClamp === "number" },
@@ -73,5 +85,6 @@ export function Title(rawProps: TitleProps) {
 }
 
 Title.classes = { root: stableClass("Title", "root") };
+Title.varsResolver = varsResolverOf(titleVariables, defaults, rootVariables);
 Title.extend = extend<TitleProps>;
 Title.withProps = withProps(Title);

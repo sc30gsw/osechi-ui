@@ -16,6 +16,7 @@ import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { createTransition, type TransitionProps } from "#/src/transition.tsx";
 import { VisuallyHidden } from "#/src/VisuallyHidden.tsx";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -78,6 +79,10 @@ const defaultTransition = {
   exitDuration: 100,
 } as const satisfies LoadingOverlayProps["transitionProps"];
 
+const rootVariables = rootVariablesOf(loadingOverlayVariables, defaults, {
+  variables: { "lo-z-index": "zIndex" },
+});
+
 export function LoadingOverlay(rawProps: LoadingOverlayProps) {
   const props = withDefaults(defaults, rawProps);
   const transition = createTransition(
@@ -114,7 +119,7 @@ export function LoadingOverlay(rawProps: LoadingOverlayProps) {
     ],
     drawnByComponents: ["loader", "overlay"],
     own: { role: "status" },
-    variables: { "lo-z-index": "zIndex" },
+    ...rootVariables,
     hiddenByStyle: transition.isExited,
     winningStyle: transition.style,
   });
@@ -149,5 +154,6 @@ LoadingOverlay.classes = {
   loader: stableClass("LoadingOverlay", "loader"),
   overlay: stableClass("LoadingOverlay", "overlay"),
 };
+LoadingOverlay.varsResolver = varsResolverOf(loadingOverlayVariables, defaults, rootVariables);
 LoadingOverlay.extend = extend<LoadingOverlayProps>;
 LoadingOverlay.withProps = withProps(LoadingOverlay);

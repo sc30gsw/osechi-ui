@@ -16,6 +16,7 @@ import { pressable, pressedColors } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleKey, VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const nativeControl = ":is(:enabled, :disabled)";
 
@@ -103,6 +104,10 @@ export type PaperProps<T extends ValidComponent = "div"> = PolymorphicProps<
 
 const defaults = defaultsOf<PaperProps>(paperVariables)({ component: "div" });
 
+const rootVariables = rootVariablesOf(paperVariables, defaults, {
+  variables: { "paper-radius": "radius", "paper-shadow": "shadow" },
+});
+
 export function Paper<T extends ValidComponent = "div">(props: PaperProps<T>): JSX.Element;
 export function Paper(props: PaperProps): JSX.Element;
 export function Paper<T extends ValidComponent = "div">(rawProps: PaperProps<T>) {
@@ -110,7 +115,7 @@ export function Paper<T extends ValidComponent = "div">(rawProps: PaperProps<T>)
   const { root } = createParts(paperVariables, styles, props, {
     isPressable: () => isLinkOrButton(props),
     keep: ["withBorder"],
-    variables: { "paper-radius": "radius", "paper-shadow": "shadow" },
+    ...rootVariables,
     mod: () => ({ withBorder: props.withBorder }),
   });
   const Root = dynamic(() => props.renderRoot ?? props.component);
@@ -118,6 +123,7 @@ export function Paper<T extends ValidComponent = "div">(rawProps: PaperProps<T>)
 }
 
 Paper.classes = { root: stableClass("Paper", "root") };
+Paper.varsResolver = varsResolverOf(paperVariables, defaults, rootVariables);
 Paper.extend = extend<PaperProps>;
 const generic: <T extends ValidComponent = "div">(props: PaperProps<T>) => JSX.Element = Paper;
 Paper.withProps = withProps(generic);

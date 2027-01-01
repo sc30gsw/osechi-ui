@@ -15,6 +15,7 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -40,6 +41,10 @@ export type InputErrorProps<T extends ValidComponent = "p"> = PolymorphicProps<
 
 const defaults = defaultsOf<InputErrorProps>(inputErrorVariables)({ component: "p" });
 
+const rootVariables = rootVariablesOf(inputErrorVariables, defaults, {
+  variables: { "input-error-size": ({ size }, theme) => messageSize(size, theme) },
+});
+
 export function InputError<T extends ValidComponent = "p">(props: InputErrorProps<T>): JSX.Element;
 export function InputError(props: InputErrorProps): JSX.Element;
 export function InputError(rawProps: InputErrorProps) {
@@ -48,7 +53,7 @@ export function InputError(rawProps: InputErrorProps) {
   const { root } = createParts(inputErrorVariables, styles, props, {
     keep: ["children", "size"],
     own: { "aria-live": "polite", "aria-atomic": "true" },
-    variables: { "input-error-size": ({ size }, theme) => messageSize(size, theme) },
+    ...rootVariables,
     mod: () => sizeMod(props.size),
     carried: messages?.carry({ root: "error" }),
   });
@@ -57,6 +62,7 @@ export function InputError(rawProps: InputErrorProps) {
 }
 
 InputError.classes = { root: stableClass("InputError", "root") };
+InputError.varsResolver = varsResolverOf(inputErrorVariables, defaults, rootVariables);
 InputError.extend = extend<InputErrorProps>;
 const generic: <T extends ValidComponent = "p">(props: InputErrorProps<T>) => JSX.Element =
   InputError;

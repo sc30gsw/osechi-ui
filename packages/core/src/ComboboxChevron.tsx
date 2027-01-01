@@ -16,6 +16,7 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import { given } from "#/src/renders-something.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -50,15 +51,19 @@ export type ComboboxChevronProps = ElementProps<
 
 const defaults = defaultsOf<ComboboxChevronProps>(comboboxChevronVariables)({});
 
+const rootVariables = rootVariablesOf(comboboxChevronVariables, defaults, {
+  variables: {
+    "combobox-chevron-color": ({ color }) => color,
+    "combobox-chevron-size": ({ size }) => comboboxLength(size, "chevron"),
+  },
+});
+
 export function ComboboxChevron(rawProps: ComboboxChevronProps) {
   const props = withDefaults(defaults, rawProps);
   const error = children(() => props.error);
   const { root } = createParts(comboboxChevronVariables, styles, props, {
     keep: ["children", "color", "error", "size"],
-    variables: {
-      "combobox-chevron-color": ({ color }) => color,
-      "combobox-chevron-size": ({ size }) => comboboxLength(size, "chevron"),
-    },
+    ...rootVariables,
     fallback: { "aria-hidden": () => "true" },
     mod: () => ["combobox-chevron", { error: given(error()) }, sizeMod(props.size)],
   });
@@ -78,5 +83,6 @@ export function ComboboxChevron(rawProps: ComboboxChevronProps) {
 }
 
 ComboboxChevron.classes = { root: stableClass("ComboboxChevron", "root") };
+ComboboxChevron.varsResolver = varsResolverOf(comboboxChevronVariables, defaults, rootVariables);
 ComboboxChevron.extend = extend<ComboboxChevronProps>;
 ComboboxChevron.withProps = withProps(ComboboxChevron);

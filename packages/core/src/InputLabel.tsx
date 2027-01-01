@@ -19,6 +19,7 @@ import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { themeEntryOf } from "#/src/theme-entry.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -65,6 +66,10 @@ function elementOf(props: Pick<InputLabelProps, "labelElement">) {
   };
 }
 
+const rootVariables = rootVariablesOf(inputLabelVariables, defaults, {
+  variables: { "input-label-size": "size" },
+});
+
 export function InputLabel<T extends ValidComponent = "label">(
   props: InputLabelProps<T>,
 ): JSX.Element;
@@ -74,7 +79,7 @@ export function InputLabel<T extends ValidComponent = "label">(rawProps: InputLa
   const messages = useInputMessages();
   const { root, part } = createParts(inputLabelVariables, styles, props, {
     keep: ["children", "labelElement", "required", "size"],
-    variables: { "input-label-size": "size" },
+    ...rootVariables,
     mod: () => [sizeMod(props.size), { required: props.required }],
     carried: messages?.carry({ root: "label", required: "required" }),
   });
@@ -103,6 +108,7 @@ InputLabel.classes = {
   root: stableClass("InputLabel", "root"),
   required: stableClass("InputLabel", "required"),
 };
+InputLabel.varsResolver = varsResolverOf(inputLabelVariables, defaults, rootVariables);
 InputLabel.extend = extend<InputLabelProps>;
 const generic: <T extends ValidComponent = "label">(props: InputLabelProps<T>) => JSX.Element =
   InputLabel;

@@ -6,6 +6,8 @@ import {
   sizeMod,
   withDefaults,
   withProps,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { quarterPickerVariables } from "#/src/QuarterPicker.variables.ts";
 import type { YearsPart } from "#/src/internal-carrier-contexts.tsx";
@@ -51,6 +53,10 @@ const defaults = defaultsOf<QuarterPickerProps<DatePickerType>>("QuarterPicker")
   type: "default",
 });
 
+const rootVariables = rootVariablesOf(quarterPickerVariables, defaults, {
+  variables: { "picker-control-size": presetSizeOf },
+});
+
 export function QuarterPicker<Type extends DatePickerType = "default">(
   rawProps: QuarterPickerProps<Type>,
 ) {
@@ -60,7 +66,7 @@ export function QuarterPicker<Type extends DatePickerType = "default">(
     keep: keptOffThePicker<QuarterPickerProps<Type>>(),
     wraps: wrappedByAPicker,
     outerPart: () => (props.presets ? "quarterPickerRoot" : undefined),
-    variables: { "picker-control-size": presetSizeOf },
+    ...rootVariables,
     mod: () => sizeMod(props.size),
   });
   return (
@@ -78,6 +84,7 @@ QuarterPicker.classes = pickerClasses("QuarterPicker", [
   ...quartersParts,
   "quarterPickerRoot",
 ]);
+QuarterPicker.varsResolver = varsResolverOf(quarterPickerVariables, defaults, rootVariables);
 QuarterPicker.extend = extend<QuarterPickerProps<DatePickerType>>;
 QuarterPicker.withProps = withProps(QuarterPicker);
 

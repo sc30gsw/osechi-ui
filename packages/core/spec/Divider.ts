@@ -62,7 +62,7 @@ export const dividerSpec: FunctionSpec<typeof reference> = {
         "style as a list": "holds",
         "style as a function": "holds",
         "static classes": "holds",
-        "static varsResolver": "foundations 20",
+        "static varsResolver": "holds",
         "extend and withProps": "holds",
         "theme defaults": "holds",
         "theme classes": "holds",

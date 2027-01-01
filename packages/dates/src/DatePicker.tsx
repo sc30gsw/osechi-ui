@@ -6,6 +6,8 @@ import {
   sizeMod,
   withDefaults,
   withProps,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { datePickerVariables } from "#/src/DatePicker.variables.ts";
 import type { CalendarSettings } from "#/src/internal-calendar-settings.ts";
@@ -52,6 +54,10 @@ const defaults = defaultsOf<DatePickerProps<DatePickerType>>("DatePicker")({
   type: "default",
 });
 
+const rootVariables = rootVariablesOf(datePickerVariables, defaults, {
+  variables: { "picker-control-size": presetSizeOf },
+});
+
 export function DatePicker<Type extends DatePickerType = "default">(
   rawProps: DatePickerProps<Type>,
 ) {
@@ -60,7 +66,7 @@ export function DatePicker<Type extends DatePickerType = "default">(
     keep: keptOffThePicker<DatePickerProps<Type>>(),
     wraps: wrappedByAPicker,
     outerPart: () => (props.presets ? "datePickerRoot" : undefined),
-    variables: { "picker-control-size": presetSizeOf },
+    ...rootVariables,
     mod: () => sizeMod(props.size),
   });
   return <PickerRoot root={root} settings={props as SettingsOfAPicker} period="day" parts={part} />;
@@ -72,6 +78,7 @@ DatePicker.classes = pickerClasses("DatePicker", [
   ...daysParts,
   "datePickerRoot",
 ]);
+DatePicker.varsResolver = varsResolverOf(datePickerVariables, defaults, rootVariables);
 DatePicker.extend = extend<DatePickerProps<DatePickerType>>;
 DatePicker.withProps = withProps(DatePicker);
 

@@ -35,6 +35,7 @@ import { ScrollAreaAutosize } from "#/src/ScrollAreaAutosize.tsx";
 import { scrollAreaVariables } from "#/src/ScrollArea.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const vertical = '[data-orientation="vertical"]';
 const horizontal = '[data-orientation="horizontal"]';
@@ -244,6 +245,14 @@ function sameEdges(one: AxisPair<ScrollEdges>, other: AxisPair<ScrollEdges>): bo
   );
 }
 
+const rootVariables = rootVariablesOf(scrollAreaVariables, defaults, {
+  variables: {
+    "scrollarea-scrollbar-size": "scrollbarSize",
+    "scrollarea-fade-size": "scrollFadeSize",
+    "scrollarea-over-scroll-behavior": overscrollOf,
+  },
+});
+
 export function ScrollArea(rawProps: ScrollAreaProps) {
   const props = withDefaults(defaults, rawProps);
   const { dir } = createDirection();
@@ -315,11 +324,7 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
   const { root, part } = behaviour.bind(
     createParts(scrollAreaVariables, styles, props, {
       keep: [...scrollAreaKeys, "children"],
-      variables: {
-        "scrollarea-scrollbar-size": "scrollbarSize",
-        "scrollarea-fade-size": "scrollFadeSize",
-        "scrollarea-over-scroll-behavior": overscrollOf,
-      },
+      ...rootVariables,
     }),
     {
       root: {
@@ -425,5 +430,6 @@ ScrollArea.classes = {
   corner: stableClass("ScrollArea", "corner"),
 };
 
+ScrollArea.varsResolver = varsResolverOf(scrollAreaVariables, defaults, rootVariables);
 ScrollArea.extend = extend<ScrollAreaProps>;
 ScrollArea.withProps = withProps(ScrollArea);

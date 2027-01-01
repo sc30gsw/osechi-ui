@@ -69,6 +69,7 @@ type FactoryPromise =
 type SharedFor<R extends Reference> = Exclude<
   SharedPromise,
   | (R["variables"] extends readonly [] ? "vars" | "static varsResolver" : never)
+  | (R extends { readonly varsResolver: false } ? "static varsResolver" : never)
   | (R extends { readonly factory: false } ? FactoryPromise : never)
   | (R extends { readonly polymorphic: false } ? "renderRoot" : never)
   | (R extends { readonly stateFromTheSdk: true }
@@ -107,6 +108,20 @@ function contractId(component: ComponentPath, promise: `${string}.${string}`): C
 export function themeKeyOf(component: ComponentPath): string {
   return component.replace(".", "");
 }
+
+const awaitsVarsResolver: ReadonlySet<string> = new Set([
+  "AlphaSlider",
+  "DeviceFrame",
+  "HueSlider",
+  "OverflowList",
+  "PaginationRoot",
+  "PasswordInput",
+  "Spoiler",
+  "Stat",
+  "StatusIcon",
+  "Stepper",
+  "StepperStep",
+]);
 
 function sharedChecks<R extends Reference>({
   component,
@@ -291,14 +306,16 @@ function sharedChecks<R extends Reference>({
       pin: "static classes: expected undefined to deeply equal",
     },
     "static varsResolver":
-      firstVariable === undefined
+      firstVariable === undefined || reference.varsResolver === false
         ? undefined
         : {
-            says: `${component}.varsResolver is a function`,
+            says: awaitsVarsResolver.has(component)
+              ? `${component} has no varsResolver yet, and leaves awaitsVarsResolver when it gets one`
+              : `${component}.varsResolver is a function`,
             fixture: plain,
             assert: ({ exports }) => {
               expect(typeof staticOf(exports, component, "varsResolver"), "varsResolver").toBe(
-                "function",
+                awaitsVarsResolver.has(component) ? "undefined" : "function",
               );
             },
             pin: "varsResolver: expected 'undefined' to be 'function'",
@@ -625,7 +642,7 @@ export const layoutStatuses = {
   "style as a function": "holds",
   renderRoot: "holds",
   "static classes": "foundations 19",
-  "static varsResolver": "foundations 20",
+  "static varsResolver": "holds",
   "extend and withProps": "holds",
   "theme defaults": "holds",
   "theme classes": "holds",

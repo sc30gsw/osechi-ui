@@ -59,7 +59,7 @@ function declared(declarations: readonly (readonly [string, string])[]): string 
   return declarations.map(([property, value]) => `${property}:${value}`).join(";");
 }
 
-type Declaration = readonly [property: string, value: string];
+export type Declaration = readonly [property: string, value: string];
 
 export function paletteDeclarations(palette: string): readonly Declaration[] {
   return [
@@ -88,6 +88,17 @@ const whiteTextDeclarations: readonly Declaration[] = [
   [shadeProperty(contrastShade), textWithoutAPalette],
 ];
 
+const derivedDeclarations: readonly Declaration[] = Object.entries(derivedShades).map(
+  ([shade, mix]): Declaration => [shadeProperty(shade), mixed(mix)],
+);
+
+export function colorDeclarations(palette: string | undefined): readonly Declaration[] {
+  return [
+    ...(palette === undefined ? derivedDeclarations : paletteDeclarations(palette)),
+    ...shadeDeclarations,
+  ];
+}
+
 export const declaredBesideAPalette: readonly (readonly [
   className: string,
   properties: readonly string[],
@@ -96,7 +107,7 @@ export const declaredBesideAPalette: readonly (readonly [
   [whiteTextClass, whiteTextDeclarations.map(([property]) => property)],
 ];
 
-function slotValue(value: ColorSlotValue): string {
+export function slotValue(value: ColorSlotValue): string {
   if (typeof value !== "string") return mixed(value);
   if (value === "gradient") return gradientImage;
   if (value === "transparent" || value === "none") return value;
@@ -121,12 +132,7 @@ export function colorRules(): string {
       (palette) => `.${paletteClass(palette)}{${declared(paletteDeclarations(palette))}}`,
     ),
     `.${shadeClass}{${declared(shadeDeclarations)}}`,
-    `.${customColorClass}{${declared(
-      Object.entries(derivedShades).map(([shade, mix]): [string, string] => [
-        shadeProperty(shade),
-        mixed(mix),
-      ]),
-    )}}`,
+    `.${customColorClass}{${declared(derivedDeclarations)}}`,
     `.${whiteTextClass}{${declared(whiteTextDeclarations)}}`,
     `.${colorClass}{${declared(Object.entries(slotDefaults))}}`,
     ...variants.map(([variant, row]) =>

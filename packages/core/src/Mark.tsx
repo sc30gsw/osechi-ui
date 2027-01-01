@@ -11,8 +11,8 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -37,20 +37,24 @@ export type MarkProps = ElementProps<
 
 const defaults = defaultsOf<MarkProps>(markVariables)({ color: defaultMarkColor });
 
+const rootVariables = rootVariablesOf(markVariables, defaults, {
+  variables: {
+    "mark-bg-light": (props, theme) => markColorIn("light", props.color, theme),
+    "mark-bg-dark": (props, theme) => markColorIn("dark", props.color, theme),
+    "mark-text": () => markText,
+  },
+});
+
 export function Mark(rawProps: MarkProps) {
   const props = withDefaults(defaults, rawProps);
-  const theme = useTheme();
   const { root } = createParts(markVariables, styles, props, {
     keep: ["color"],
-    variables: {
-      "mark-bg-light": () => markColorIn("light", props.color, theme()),
-      "mark-bg-dark": () => markColorIn("dark", props.color, theme()),
-      "mark-text": () => markText,
-    },
+    ...rootVariables,
   });
   return <mark {...root} />;
 }
 
 Mark.classes = { root: stableClass("Mark", "root") };
+Mark.varsResolver = varsResolverOf(markVariables, defaults, rootVariables);
 Mark.extend = extend<MarkProps>;
 Mark.withProps = withProps(Mark);

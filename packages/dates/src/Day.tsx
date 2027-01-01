@@ -10,6 +10,8 @@ import {
   type VariableProp,
   withDefaults,
   withProps,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
@@ -175,6 +177,10 @@ export type DayProps = ElementProps<
 
 const defaults = defaultsOf<DayProps>(dayVariables)({ size: "sm" });
 
+const rootVariables = rootVariablesOf(dayVariables, defaults, {
+  variables: { "day-size": (props) => (isNamedSize(props.size) ? undefined : props.size) },
+});
+
 export function Day(rawProps: DayProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const date = createMemo(() => toDateString(props.date));
@@ -199,7 +205,7 @@ export function Day(rawProps: DayProps): JSX.Element {
       "disabled",
       "children",
     ],
-    variables: { "day-size": () => (isNamedSize(props.size) ? undefined : props.size) },
+    ...rootVariables,
     mod: () => [
       sizeMod(props.size),
       {
@@ -236,6 +242,7 @@ export function Day(rawProps: DayProps): JSX.Element {
 }
 
 Day.classes = { root: stableClass("Day", "root") };
+Day.varsResolver = varsResolverOf(dayVariables, defaults, rootVariables);
 Day.extend = extend<DayProps>;
 Day.withProps = withProps(Day);
 

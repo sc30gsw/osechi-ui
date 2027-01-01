@@ -17,6 +17,7 @@ import {
   variantAttribute,
   whiteTextClass,
 } from "#/src/color-table.ts";
+import type { Paints } from "#/src/paint-values.ts";
 import { gradientOf } from "#/src/color-functions.ts";
 import { createMemo } from "solid-js";
 import type { OsechiTheme } from "#/src/create-theme.ts";
@@ -64,8 +65,10 @@ export type ColorProps<Variant extends ColorVariant = ColorVariant> = {
 export type ColorOption<Variant extends ColorVariant = ColorVariant> = {
   readonly variants: readonly Variant[];
   readonly default: NoInfer<Variant>;
-  readonly painted?: () => Readonly<Partial<Record<ColorPropKey, unknown>>>;
+  readonly painted?: (props: never) => Readonly<Partial<Record<ColorPropKey, unknown>>>;
   readonly color?: never;
+  readonly paints?: Paints;
+  readonly paintsWhenGiven?: true;
 };
 
 export type FilledColorOption = {
@@ -184,19 +187,23 @@ function resolveFilled(
   };
 }
 
+export function resolveColorOption(
+  option: ColorOption | FilledColorOption,
+  props: Readonly<Record<string, unknown>>,
+  theme: OsechiTheme,
+): Resolved {
+  return "filled" in option
+    ? resolveFilled(option, props, theme)
+    : resolveColor(option, option.painted?.(props as never) ?? props, theme);
+}
+
 export function colorResolver(
   option: ColorOption | FilledColorOption,
   props: Readonly<Record<string, unknown>>,
   theme: () => OsechiTheme,
 ): Resolver {
-  if ("filled" in option) {
-    return {
-      keys: filledKeys,
-      resolved: createMemo(() => resolveFilled(option, props, theme())),
-    };
-  }
   return {
-    keys: colorPropKeys,
-    resolved: createMemo(() => resolveColor(option, option.painted?.() ?? props, theme())),
+    keys: "filled" in option ? filledKeys : colorPropKeys,
+    resolved: createMemo(() => resolveColorOption(option, props, theme())),
   };
 }

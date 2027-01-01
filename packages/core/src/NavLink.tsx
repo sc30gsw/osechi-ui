@@ -37,6 +37,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 import { UnstyledButton } from "#/src/UnstyledButton.tsx";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 import { writingDirection } from "#/src/writing-direction.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const active = ':is([data-active], [aria-current="page"])';
 const inactive = ':not([data-active], [aria-current="page"])';
@@ -294,6 +295,29 @@ function offsetOf(
   return cssValue({ kind: "length" }, length ?? childrenOffsets.sm);
 }
 
+const rootVariables = rootVariablesOf(navLinkVariables, defaults, {
+  variables: {
+    "nl-chevron-size": (props) => lengthOf(props.size),
+    "nl-description-fz": (props) => lengthOf(props.size),
+    "nl-fz": (props) => lengthOf(props.size),
+    "nl-padding-x": (props) => lengthOf(props.size),
+    "nl-padding-y": (props) => lengthOf(props.size),
+    "nl-radius": "radius",
+    "nl-section-gap": (props) => lengthOf(props.size),
+  },
+  color: {
+    variants: variantsOfNavLink,
+    default: defaultVariant,
+    paints: {
+      "--nl-bg": "background",
+      "--nl-hover": "hover",
+      "--nl-color": "color",
+      "--nl-rail-color": "solid",
+      "--nl-rail-icon-color": "deep",
+    },
+  } satisfies ColorOption,
+});
+
 export function NavLink<T extends ValidComponent = "a">(props: NavLinkProps<T>): JSX.Element;
 export function NavLink(props: NavLinkProps): JSX.Element;
 export function NavLink(rawProps: NavLinkProps) {
@@ -343,17 +367,8 @@ export function NavLink(rawProps: NavLinkProps) {
       "size",
       "withGuideline",
     ],
-    variables: {
-      "nl-chevron-size": () => lengthOf(props.size),
-      "nl-description-fz": () => lengthOf(props.size),
-      "nl-fz": () => lengthOf(props.size),
-      "nl-padding-x": () => lengthOf(props.size),
-      "nl-padding-y": () => lengthOf(props.size),
-      "nl-radius": "radius",
-      "nl-section-gap": () => lengthOf(props.size),
-    },
+    ...rootVariables,
     isPressable: () => !props.disabled,
-    color: { variants: variantsOfNavLink, default: defaultVariant } satisfies ColorOption,
     own: {
       get "aria-controls"() {
         return leftToAttributes("aria-controls") || !hasNested() ? undefined : collapseId();
@@ -476,6 +491,7 @@ NavLink.classes = {
   collapse: stableClass("NavLink", "collapse"),
   children: stableClass("NavLink", "children"),
 };
+NavLink.varsResolver = varsResolverOf(navLinkVariables, defaults, rootVariables);
 NavLink.extend = extend<NavLinkProps>;
 const generic: <T extends ValidComponent = "a">(props: NavLinkProps<T>) => JSX.Element = NavLink;
 NavLink.withProps = withProps(generic);

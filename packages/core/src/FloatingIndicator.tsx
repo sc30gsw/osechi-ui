@@ -14,6 +14,7 @@ import {
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -62,6 +63,15 @@ export type FloatingIndicatorProps = ElementProps<
 
 const defaults = defaultsOf<FloatingIndicatorProps>(floatingIndicatorVariables)({});
 
+const rootVariables = rootVariablesOf(floatingIndicatorVariables, defaults, {
+  variables: {
+    "transition-duration": ({ transitionDuration }) =>
+      typeof transitionDuration === "number"
+        ? `${transitionDuration}ms`
+        : transitionDuration || undefined,
+  },
+});
+
 export function FloatingIndicator(rawProps: FloatingIndicatorProps) {
   const props = withDefaults(defaults, rawProps);
   const env = createEnv();
@@ -75,12 +85,8 @@ export function FloatingIndicator(rawProps: FloatingIndicatorProps) {
   const { root } = createParts(floatingIndicatorVariables, styles, props, {
     context: () => ({ shouldReduceMotion: indicator.reducedMotion() }),
     variables: {
-      "transition-duration": ({ transitionDuration }) => {
-        if (env() === "test") return "0ms";
-        return typeof transitionDuration === "number"
-          ? `${transitionDuration}ms`
-          : transitionDuration || undefined;
-      },
+      "transition-duration": (given) =>
+        env() === "test" ? "0ms" : rootVariables.variables["transition-duration"](given),
     },
     keep: [
       "target",
@@ -106,5 +112,10 @@ export function FloatingIndicator(rawProps: FloatingIndicatorProps) {
 }
 
 FloatingIndicator.classes = { root: stableClass("FloatingIndicator", "root") };
+FloatingIndicator.varsResolver = varsResolverOf(
+  floatingIndicatorVariables,
+  defaults,
+  rootVariables,
+);
 FloatingIndicator.extend = extend<FloatingIndicatorProps>;
 FloatingIndicator.withProps = withProps(FloatingIndicator);

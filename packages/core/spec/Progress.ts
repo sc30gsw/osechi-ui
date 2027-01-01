@@ -906,7 +906,7 @@ const wholeParts = new Set(["statics.classes"]);
 const whole = memberSuite({
   component: "Progress",
   id: (area) => `Progress.${area}` as ContractId,
-  reference: reference,
+  reference: { ...reference, varsResolver: false },
   fixture: (props) => unbuilt("Progress", { value: 40, "aria-label": "Upload", ...props }),
   statuses,
 }).filter(({ id }) => !wholeParts.has(id.slice("Progress.".length)));

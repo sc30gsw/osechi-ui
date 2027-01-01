@@ -21,6 +21,7 @@ import { TooltipGroup } from "#/src/tooltip-group.tsx";
 import { type PlacedByTheTooltip, tooltipLook, wrappedWidth } from "#/src/tooltip-look.ts";
 import { tooltipVariables } from "#/src/Tooltip.variables.ts";
 import { TooltipFloating } from "#/src/TooltipFloating.tsx";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const forcedColors = "@media (forced-colors: active)";
 
@@ -100,14 +101,18 @@ const ownKeys = [
   ...heardOnTheTarget,
 ] as const satisfies readonly (keyof TooltipProps)[];
 
+const rootVariables = rootVariablesOf(tooltipVariables, defaults, {
+  variables: { "tooltip-radius": "radius" },
+  color: { filled: { color: "--tooltip-bg", text: "--tooltip-color" } },
+});
+
 export function Tooltip(rawProps: TooltipProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const base = createTooltipBase(props);
   const { root, part } = base.behaviour.bind(
     createParts(tooltipVariables, styles, props, {
       keep: ownKeys,
-      color: { filled: { color: "--tooltip-bg", text: "--tooltip-color" } },
-      variables: { "tooltip-radius": "radius" },
+      ...rootVariables,
       mod: () => ({
         position: base.floating.position(),
         multiline: props.multiline,
@@ -173,5 +178,6 @@ Tooltip.classes = {
   root: stableClass("Tooltip", "root"),
   arrow: stableClass("Tooltip", "arrow"),
 };
+Tooltip.varsResolver = varsResolverOf(tooltipVariables, defaults, rootVariables);
 Tooltip.extend = extend<TooltipProps>;
 Tooltip.withProps = withProps(Tooltip);

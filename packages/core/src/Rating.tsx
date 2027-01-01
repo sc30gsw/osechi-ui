@@ -24,6 +24,7 @@ import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { writingDirection } from "#/src/writing-direction.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 type RatingSize = "xs" | "sm" | "md" | "lg" | "xl";
 
@@ -195,6 +196,11 @@ const defaults = defaultsOf<RatingProps>(ratingVariables)({
   size: "sm",
 });
 
+const rootVariables = rootVariablesOf(ratingVariables, defaults, {
+  variables: { "rating-size": (props) => (isNamedSize(props.size) ? undefined : props.size) },
+  color: { filled: { color: "--rating-color" } },
+});
+
 export function Rating(rawProps: RatingProps) {
   const props = withDefaults(defaults, rawProps);
   const generatedName = createUniqueId();
@@ -220,9 +226,8 @@ export function Rating(rawProps: RatingProps) {
       "size",
       "value",
     ],
-    variables: { "rating-size": () => (isNamedSize(props.size) ? undefined : props.size) },
+    ...rootVariables,
     mod: () => [sizeMod(props.size), { disabled: props.disabled }],
-    color: { filled: { color: "--rating-color" } },
   });
   const { adopt, scale, value, shown, isActive, leave, eventsOf } = createRating(props);
   const labelOf = (rating: number) => props.getSymbolLabel?.(rating) ?? String(rating);
@@ -292,5 +297,6 @@ Rating.classes = {
   symbolBody: stableClass("Rating", "symbolBody"),
   starSymbol: stableClass("Rating", "starSymbol"),
 };
+Rating.varsResolver = varsResolverOf(ratingVariables, defaults, rootVariables);
 Rating.extend = extend<RatingProps>;
 Rating.withProps = withProps(Rating);

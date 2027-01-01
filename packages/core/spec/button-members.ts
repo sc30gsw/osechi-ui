@@ -192,7 +192,7 @@ function memberPromises<R extends Reference>(
     "style as a list": "holds",
     "style as a function": "holds",
     "static classes": "holds",
-    "static varsResolver": "Button 3",
+    "static varsResolver": "holds",
     "extend and withProps": "holds",
     "theme defaults": "holds",
     "theme classes": "holds",

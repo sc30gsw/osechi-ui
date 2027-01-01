@@ -13,6 +13,7 @@ import {
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { cssValue, type VariableProp } from "#/src/style-props.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -86,20 +87,24 @@ function filterOf(blur: number | string | undefined): string | undefined {
   return `blur(${cssValue({ kind: "length" }, given)})`;
 }
 
+const rootVariables = rootVariablesOf(overlayVariables, defaults, {
+  variables: {
+    "overlay-color": (props) => paintOf(props).color,
+    "overlay-gradient": (props) => paintOf(props).gradient,
+    "overlay-opacity": (props) => paintOf(props).opacity,
+    "overlay-filter": (props) => filterOf(props.blur),
+    "overlay-radius": "radius",
+    "overlay-z-index": "zIndex",
+  },
+});
+
 export function Overlay<T extends ValidComponent = "div">(props: OverlayProps<T>): JSX.Element;
 export function Overlay(props: OverlayProps): JSX.Element;
 export function Overlay<T extends ValidComponent = "div">(rawProps: OverlayProps<T>) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(overlayVariables, styles, props, {
     keep: ["backgroundOpacity", "blur", "center", "color", "fixed", "gradient", "children"],
-    variables: {
-      "overlay-color": () => paintOf(props).color,
-      "overlay-gradient": () => paintOf(props).gradient,
-      "overlay-opacity": () => paintOf(props).opacity,
-      "overlay-filter": () => filterOf(props.blur),
-      "overlay-radius": "radius",
-      "overlay-z-index": "zIndex",
-    },
+    ...rootVariables,
     mod: () => ({ fixed: props.fixed, center: props.center }),
   });
   const Root = dynamic(() => props.renderRoot ?? props.component);
@@ -107,6 +112,7 @@ export function Overlay<T extends ValidComponent = "div">(rawProps: OverlayProps
 }
 
 Overlay.classes = { root: stableClass("Overlay", "root") };
+Overlay.varsResolver = varsResolverOf(overlayVariables, defaults, rootVariables);
 Overlay.extend = extend<OverlayProps>;
 const generic: <T extends ValidComponent = "div">(props: OverlayProps<T>) => JSX.Element = Overlay;
 Overlay.withProps = withProps(generic);

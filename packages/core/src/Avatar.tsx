@@ -27,6 +27,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const nativeControl = ":is(:enabled, :disabled)";
 const canPress =
@@ -132,6 +133,20 @@ export type AvatarProps<T extends ValidComponent = "div"> = PolymorphicProps<
 
 const defaults = defaultsOf<AvatarProps>(avatarVariables)({ component: "div" });
 
+const rootVariables = rootVariablesOf(avatarVariables, defaults, {
+  variables: {
+    "avatar-placeholder-fz": ({ size }) => avatarSizeLengths(size).fontSize,
+    "avatar-radius": "radius",
+    "avatar-size": ({ size }) => avatarSizeLengths(size).size,
+  },
+  color: {
+    variants: variantsOfAvatar,
+    default: "light",
+    paints: { "--avatar-bg": "background", "--avatar-color": "color", "--avatar-bd": "line" },
+    painted: paintedAvatar,
+  } satisfies ColorOption,
+});
+
 export function Avatar<T extends ValidComponent = "div">(props: AvatarProps<T>): JSX.Element;
 export function Avatar(props: AvatarProps): JSX.Element;
 export function Avatar(rawProps: AvatarProps) {
@@ -154,19 +169,10 @@ export function Avatar(rawProps: AvatarProps) {
       "src",
       "variant",
     ],
-    variables: {
-      "avatar-placeholder-fz": () => avatarSizeLengths(props.size).fontSize,
-      "avatar-radius": "radius",
-      "avatar-size": () => avatarSizeLengths(props.size).size,
-    },
+    ...rootVariables,
     isPressable: () => isLinkOrButton(props),
     ring: groupedRings,
     mod: () => [sizeMod(props.size), { withinGroup }],
-    color: {
-      variants: variantsOfAvatar,
-      default: "light",
-      painted: () => paintedAvatar(props),
-    } satisfies ColorOption,
   });
   const picture = part("image", () => ({
     ...props.imageProps,
@@ -211,6 +217,7 @@ Avatar.classes = {
   image: stableClass("Avatar", "image"),
   placeholder: stableClass("Avatar", "placeholder"),
 };
+Avatar.varsResolver = varsResolverOf(avatarVariables, defaults, rootVariables);
 Avatar.extend = extend<AvatarProps>;
 const generic: <T extends ValidComponent = "div">(props: AvatarProps<T>) => JSX.Element = Avatar;
 Avatar.withProps = withProps(generic);

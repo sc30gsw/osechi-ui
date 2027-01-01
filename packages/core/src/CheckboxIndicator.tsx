@@ -34,6 +34,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const checked = "[data-checked]";
 
@@ -132,6 +133,19 @@ const defaults = defaultsOf<CheckboxIndicatorProps>(checkboxIndicatorVariables)(
 });
 
 /** The box of a `Checkbox` with no input: it only shows a state, and assistive technology hears nothing of it. */
+const rootVariables = rootVariablesOf(checkboxIndicatorVariables, defaults, {
+  variables: {
+    "checkbox-indicator-icon-color": "iconColor",
+    "checkbox-indicator-radius": "radius",
+    "checkbox-indicator-size": (props) => (isNamedSize(props.size) ? undefined : props.size),
+  },
+  color: {
+    variants: checkboxVariants,
+    default: unlistedVariant,
+    paints: { "--checkbox-indicator-icon-color": "color" },
+  } satisfies ColorOption,
+});
+
 export function CheckboxIndicator(rawProps: CheckboxIndicatorProps) {
   const props = withDefaults(defaults, rawProps);
   const card = useCheckboxCard();
@@ -142,13 +156,8 @@ export function CheckboxIndicator(rawProps: CheckboxIndicatorProps) {
       : card?.checked() === true || card?.indeterminate() === true;
   const { root, part } = createParts(checkboxIndicatorVariables, styles, props, {
     keep: ["checked", "children", "disabled", "icon", "indeterminate", "size"],
-    variables: {
-      "checkbox-indicator-icon-color": "iconColor",
-      "checkbox-indicator-radius": "radius",
-      "checkbox-indicator-size": () => (isNamedSize(props.size) ? undefined : props.size),
-    },
+    ...rootVariables,
     mod: () => [sizeMod(props.size), { checked: isChecked(), disabled: props.disabled }],
-    color: { variants: checkboxVariants, default: unlistedVariant } satisfies ColorOption,
   });
   return (
     <div {...root}>
@@ -163,5 +172,10 @@ CheckboxIndicator.classes = {
   root: stableClass("CheckboxIndicator", "root"),
   icon: stableClass("CheckboxIndicator", "icon"),
 };
+CheckboxIndicator.varsResolver = varsResolverOf(
+  checkboxIndicatorVariables,
+  defaults,
+  rootVariables,
+);
 CheckboxIndicator.extend = extend<CheckboxIndicatorProps>;
 CheckboxIndicator.withProps = withProps(CheckboxIndicator);

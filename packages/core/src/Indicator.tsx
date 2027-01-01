@@ -18,6 +18,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { writingDirection } from "#/src/writing-direction.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const pulse = stylex.keyframes({
   from: { opacity: 0.6, transform: "scale(0)" },
@@ -131,6 +132,24 @@ const defaults = defaultsOf<IndicatorProps>(indicatorVariables)({
   showZero: true,
 });
 
+const rootVariables = rootVariablesOf(indicatorVariables, defaults, {
+  variables: {
+    "indicator-size": "size",
+    "indicator-radius": "radius",
+    "indicator-z-index": "zIndex",
+    "indicator-top": ({ position, offset }) => placeOf(position, offset).top,
+    "indicator-bottom": ({ position, offset }) => placeOf(position, offset).bottom,
+    "indicator-left": ({ position, offset }) => placeOf(position, offset).left,
+    "indicator-right": ({ position, offset }) => placeOf(position, offset).right,
+    "indicator-translate-x": ({ position, offset }) => placeOf(position, offset).translateX,
+    "indicator-translate-y": ({ position, offset }) => placeOf(position, offset).translateY,
+  },
+  color: {
+    filled: { color: "--indicator-color", text: "--indicator-text-color" },
+    orPrimary: true,
+  },
+});
+
 export function Indicator(rawProps: IndicatorProps) {
   const props = withDefaults(defaults, rawProps);
   const label = children(() => props.label);
@@ -143,7 +162,6 @@ export function Indicator(rawProps: IndicatorProps) {
       ? `${highest}+`
       : value;
   };
-  const place = () => placeOf(props.position, props.offset);
   const { root, part } = createParts(indicatorVariables, styles, props, {
     keep: [
       "position",
@@ -160,21 +178,7 @@ export function Indicator(rawProps: IndicatorProps) {
       "showZero",
       "children",
     ],
-    variables: {
-      "indicator-size": "size",
-      "indicator-radius": "radius",
-      "indicator-z-index": "zIndex",
-      "indicator-top": () => place().top,
-      "indicator-bottom": () => place().bottom,
-      "indicator-left": () => place().left,
-      "indicator-right": () => place().right,
-      "indicator-translate-x": () => place().translateX,
-      "indicator-translate-y": () => place().translateY,
-    },
-    color: {
-      filled: { color: "--indicator-color", text: "--indicator-text-color" },
-      orPrimary: true,
-    },
+    ...rootVariables,
     mod: () => [
       sizeMod(props.size),
       { inline: Boolean(props.inline), "with-label": !props.disabled && withLabel() },
@@ -201,5 +205,6 @@ Indicator.classes = {
   root: stableClass("Indicator", "root"),
   indicator: stableClass("Indicator", "indicator"),
 };
+Indicator.varsResolver = varsResolverOf(indicatorVariables, defaults, rootVariables);
 Indicator.extend = extend<IndicatorProps>;
 Indicator.withProps = withProps(Indicator);

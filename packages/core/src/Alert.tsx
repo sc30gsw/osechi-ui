@@ -25,6 +25,7 @@ import { isLabel, labelFromTheme } from "#/src/theme-entry.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const closeButtonVariant = '[data-variant="transparent"]';
 
@@ -187,6 +188,20 @@ const defaults = defaultsOf<AlertProps>(alertVariables)({
   withCloseButton: false,
 });
 
+const rootVariables = rootVariablesOf(alertVariables, defaults, {
+  variables: { "alert-radius": "radius" },
+  color: {
+    variants: variantsOfAlert,
+    default: unlistedVariant,
+    paints: {
+      "--alert-bg": (variant) =>
+        variant === "default" || variant === "light" ? "--osechi-color-surface" : "background",
+      "--alert-color": "color",
+      "--alert-bd": "line",
+    },
+  } satisfies ColorOption,
+});
+
 export function Alert(rawProps: AlertProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -213,9 +228,8 @@ export function Alert(rawProps: AlertProps) {
       "withCloseButton",
     ],
     drawnByComponents: ["closeButton"],
-    variables: { "alert-radius": "radius" },
+    ...rootVariables,
     mod: () => sizeMod(props.size),
-    color: { variants: variantsOfAlert, default: unlistedVariant } satisfies ColorOption,
     own: {
       get id() {
         return id();
@@ -288,5 +302,6 @@ Alert.classes = {
   message: stableClass("Alert", "message"),
   closeButton: stableClass("Alert", "closeButton"),
 };
+Alert.varsResolver = varsResolverOf(alertVariables, defaults, rootVariables);
 Alert.extend = extend<AlertProps>;
 Alert.withProps = withProps(Alert);

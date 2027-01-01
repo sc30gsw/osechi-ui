@@ -1,5 +1,6 @@
 import { pressedMuted } from "#/src/pressable.stylex.ts";
 import {
+  hoverOf,
   blackAndWhite,
   colorClass,
   gradientProperties,
@@ -299,10 +300,6 @@ function primaryDeclarationsOf(
   }
   const pointed = primaryPaletteOf(merged.primaryColor, isPaletteName) ?? primaryPalette;
   return redeclared.has(pointed) ? pointersAt(pointed, merged) : [];
-}
-
-function hoverOf(shade: PrimaryShade): number {
-  return shade === 9 ? 8 : shade + 1;
 }
 
 function shadesPerScheme(pair: ShadePair, shadeOf: (shade: PrimaryShade) => number): string {

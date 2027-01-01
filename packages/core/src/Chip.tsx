@@ -29,6 +29,7 @@ import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const outline = '[data-variant="outline"]';
 const isOn = ":has(> :checked)";
@@ -254,6 +255,20 @@ function iconOf(given: unknown): "none" | "own" | "tick" {
   return rendersSomething(given) ? "own" : "tick";
 }
 
+const rootVariables = rootVariablesOf(chipVariables, defaults, {
+  variables: { "chip-radius": "radius" },
+  color: {
+    variants: chipVariants,
+    default: unlistedVariant,
+    paints: {
+      "--chip-bg": (variant) => (variant === "outline" ? "transparent" : "background"),
+      "--chip-hover": "hover",
+      "--chip-color": "color",
+      "--chip-bd": "border",
+    },
+  } satisfies ColorOption,
+});
+
 export function Chip(rawProps: ChipProps) {
   const props = withDefaults(defaults, rawProps);
   const group = useChipGroup();
@@ -290,9 +305,8 @@ export function Chip(rawProps: ChipProps) {
       "value",
       "wrapperProps",
     ],
-    variables: { "chip-radius": "radius" },
+    ...rootVariables,
     mod: () => [sizeMod(props.size)],
-    color: { variants: chipVariants, default: unlistedVariant } satisfies ColorOption,
   });
   const input = part("input");
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
@@ -357,5 +371,6 @@ Chip.classes = {
   iconWrapper: stableClass("Chip", "iconWrapper"),
   checkIcon: stableClass("Chip", "checkIcon"),
 };
+Chip.varsResolver = varsResolverOf(chipVariables, defaults, rootVariables);
 Chip.extend = extend<ChipProps>;
 Chip.withProps = withProps(Chip);

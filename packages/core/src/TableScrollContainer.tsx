@@ -12,6 +12,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { TableScroller } from "#/src/table-scroller.tsx";
 import { tableScrollContainerVariables } from "#/src/TableScrollContainer.variables.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -46,16 +47,20 @@ const defaults = defaultsOf<TableScrollContainerProps>(tableScrollContainerVaria
   type: "scrollarea",
 });
 
+const rootVariables = rootVariablesOf(tableScrollContainerVariables, defaults, {
+  variables: {
+    "table-max-height": "maxHeight",
+    "table-min-width": "minWidth",
+    "table-overflow": ({ type }) => (type === "native" ? "auto" : undefined),
+  },
+});
+
 export function TableScrollContainer(rawProps: TableScrollContainerProps) {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts(tableScrollContainerVariables, styles, props, {
     keep: ["children", "scrollAreaProps", "type"],
     drawnByComponents: ["root"],
-    variables: {
-      "table-max-height": "maxHeight",
-      "table-min-width": "minWidth",
-      "table-overflow": ({ type }) => (type === "native" ? "auto" : undefined),
-    },
+    ...rootVariables,
   });
   return (
     <TableScroller
@@ -75,5 +80,10 @@ TableScrollContainer.classes = {
   root: stableClass("TableScrollContainer", "root"),
   inner: stableClass("TableScrollContainer", "inner"),
 };
+TableScrollContainer.varsResolver = varsResolverOf(
+  tableScrollContainerVariables,
+  defaults,
+  rootVariables,
+);
 TableScrollContainer.extend = extend<TableScrollContainerProps>;
 TableScrollContainer.withProps = withProps(TableScrollContainer);

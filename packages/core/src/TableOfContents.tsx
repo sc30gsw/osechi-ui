@@ -29,6 +29,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 import { UnstyledButton } from "#/src/UnstyledButton.tsx";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 import { writingDirection } from "#/src/writing-direction.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const enabled = ":not(:disabled, [data-disabled])";
 const rail = '[data-variant="rail"]';
@@ -204,6 +205,19 @@ function levelOf(depth: number, minDepthToOffset: number): number {
   return Math.max(depth - minDepthToOffset - 1, 0) || 0;
 }
 
+const rootVariables = rootVariablesOf(tableOfContentsVariables, defaults, {
+  variables: {
+    "toc-depth-offset": "depthOffset",
+    "toc-radius": "radius",
+    "toc-size": (props) => (isNamedSize(props.size) ? undefined : props.size),
+  },
+  color: {
+    variants: variantsOfTableOfContents,
+    default: defaultVariant,
+    paints: { "--toc-bg": "background", "--toc-color": "color", "--toc-rail-color": "solid" },
+  } satisfies ColorOption,
+});
+
 export function TableOfContents(rawProps: TableOfContentsProps) {
   const props = withDefaults(defaults, rawProps);
   const { controls, reinitialize } = createHeadingControls(props);
@@ -219,12 +233,7 @@ export function TableOfContents(rawProps: TableOfContentsProps) {
       "size",
       "withGuideline",
     ],
-    variables: {
-      "toc-depth-offset": "depthOffset",
-      "toc-radius": "radius",
-      "toc-size": () => (isNamedSize(props.size) ? undefined : props.size),
-    },
-    color: { variants: variantsOfTableOfContents, default: defaultVariant } satisfies ColorOption,
+    ...rootVariables,
     mod: () => [
       sizeMod(props.size),
       { "with-guideline": props.withGuideline && props.variant === "rail" },
@@ -262,5 +271,6 @@ TableOfContents.classes = {
   root: stableClass("TableOfContents", "root"),
   control: stableClass("TableOfContents", "control"),
 };
+TableOfContents.varsResolver = varsResolverOf(tableOfContentsVariables, defaults, rootVariables);
 TableOfContents.extend = extend<TableOfContentsProps>;
 TableOfContents.withProps = withProps(TableOfContents);

@@ -25,6 +25,7 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const lineHeight = "calc(10 / 7)";
 
@@ -77,6 +78,13 @@ export type BreadcrumbsProps = ElementProps<
 
 const defaults = defaultsOf<BreadcrumbsProps>(breadcrumbsVariables)({});
 
+const rootVariables = rootVariablesOf(breadcrumbsVariables, defaults, {
+  variables: {
+    "bc-separator-margin": "separatorMargin",
+    "bc-target": () => 44,
+  },
+});
+
 export function Breadcrumbs(rawProps: BreadcrumbsProps) {
   const props = withDefaults(defaults, rawProps);
   const resolved = children(() => props.children);
@@ -89,10 +97,7 @@ export function Breadcrumbs(rawProps: BreadcrumbsProps) {
   });
   const rows = createRows(() => nav);
   const { root, part } = createParts(breadcrumbsVariables, styles, props, {
-    variables: {
-      "bc-separator-margin": "separatorMargin",
-      "bc-target": () => 44,
-    },
+    ...rootVariables,
     keep: ["children", "separator"],
     fallback: { "aria-label": () => "Breadcrumbs" },
   });
@@ -130,5 +135,6 @@ Breadcrumbs.classes = {
   breadcrumb: stableClass("Breadcrumbs", "breadcrumb"),
   separator: stableClass("Breadcrumbs", "separator"),
 };
+Breadcrumbs.varsResolver = varsResolverOf(breadcrumbsVariables, defaults, rootVariables);
 Breadcrumbs.extend = extend<BreadcrumbsProps>;
 Breadcrumbs.withProps = withProps(Breadcrumbs);

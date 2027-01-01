@@ -20,6 +20,7 @@ import { rollingNumberLook } from "#/src/rolling-number-look.ts";
 import { rollingNumberVariables } from "#/src/RollingNumber.variables.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const step = "1.125em";
 
@@ -130,6 +131,13 @@ const columnAt = (digit: string, { from, to }: Roll) => ({
   },
 });
 
+const rootVariables = rootVariablesOf(rollingNumberVariables, defaults, {
+  variables: {
+    "rn-duration": ({ animationDuration }) => `${animationDuration}ms`,
+    "rn-timing-function": "timingFunction",
+  },
+});
+
 export function RollingNumber(rawProps: RollingNumberProps) {
   const props = withDefaults(defaults, rawProps);
   const change = createMemo<ReturnType<typeof nextChange>>((last) =>
@@ -160,10 +168,7 @@ export function RollingNumber(rawProps: RollingNumberProps) {
       "value",
       "withLiveRegion",
     ],
-    variables: {
-      "rn-duration": ({ animationDuration }) => `${animationDuration}ms`,
-      "rn-timing-function": "timingFunction",
-    },
+    ...rootVariables,
     mod: () => ({ "tabular-numbers": props.tabularNumbers }),
     own: {
       get role() {
@@ -215,5 +220,6 @@ RollingNumber.classes = {
   digitColumn: stableClass("RollingNumber", "digitColumn"),
   char: stableClass("RollingNumber", "char"),
 };
+RollingNumber.varsResolver = varsResolverOf(rollingNumberVariables, defaults, rootVariables);
 RollingNumber.extend = extend<RollingNumberProps>;
 RollingNumber.withProps = withProps(RollingNumber);

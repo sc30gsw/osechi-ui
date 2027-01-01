@@ -13,6 +13,8 @@ import {
   withDefaults,
   withProps,
   withSharedLook,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
@@ -193,6 +195,10 @@ const defaults = defaultsOf<CalendarHeaderProps>(calendarHeaderVariables)({
   withPrevious: true,
 });
 
+const rootVariables = rootVariablesOf(calendarHeaderVariables, defaults, {
+  variables: { "dch-control-size": (props) => (isNamedSize(props.size) ? undefined : props.size) },
+});
+
 export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const selects = createLevelSelects();
@@ -217,7 +223,7 @@ export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
       "fullWidth",
       "children",
     ],
-    variables: { "dch-control-size": () => (isNamedSize(props.size) ? undefined : props.size) },
+    ...rootVariables,
     mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
     carried: useLevelCarrier()?.({
       root: "calendarHeader",
@@ -347,6 +353,7 @@ CalendarHeader.classes = {
   calendarHeaderLevel: stableClass("CalendarHeader", "calendarHeaderLevel"),
   calendarHeaderSelect: stableClass("CalendarHeader", "calendarHeaderSelect"),
 };
+CalendarHeader.varsResolver = varsResolverOf(calendarHeaderVariables, defaults, rootVariables);
 CalendarHeader.extend = extend<CalendarHeaderProps>;
 CalendarHeader.withProps = withProps(CalendarHeader);
 

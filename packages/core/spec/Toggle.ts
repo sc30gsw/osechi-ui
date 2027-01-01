@@ -846,7 +846,7 @@ export const toggleSpec: FunctionSpec<typeof reference> = {
         "style as a function": "holds",
         renderRoot: "holds",
         "static classes": "holds",
-        "static varsResolver": "foundations 20",
+        "static varsResolver": "holds",
         "extend and withProps": "holds",
         "theme defaults": "holds",
         "theme classes": "holds",

@@ -29,6 +29,7 @@ import {
   type TooltipState,
 } from "#/src/tooltip-states.ts";
 import { tooltipFloatingVariables } from "#/src/TooltipFloating.variables.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const own = stylex.create({
   root: {
@@ -98,6 +99,11 @@ const followsThePointer = {
   closeOnEscape: true,
   closeOnClickOutside: false,
 } as const;
+
+const rootVariables = rootVariablesOf(tooltipFloatingVariables, defaults, {
+  variables: { "tooltip-radius": "radius" },
+  color: { filled: { color: "--tooltip-bg", text: "--tooltip-color" } },
+});
 
 export function TooltipFloating(rawProps: TooltipFloatingProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
@@ -188,8 +194,7 @@ export function TooltipFloating(rawProps: TooltipFloatingProps): JSX.Element {
       "autoContrast",
       "ref",
     ],
-    color: { filled: { color: "--tooltip-bg", text: "--tooltip-color" } },
-    variables: { "tooltip-radius": "radius" },
+    ...rootVariables,
     mod: () => ({ multiline: props.multiline }),
     keptStyle: () => ({
       position: "fixed",
@@ -235,5 +240,6 @@ export function TooltipFloating(rawProps: TooltipFloatingProps): JSX.Element {
 }
 
 TooltipFloating.classes = { root: stableClass("TooltipFloating", "root") };
+TooltipFloating.varsResolver = varsResolverOf(tooltipFloatingVariables, defaults, rootVariables);
 TooltipFloating.extend = extend<TooltipFloatingProps>;
 TooltipFloating.withProps = withProps(TooltipFloating);

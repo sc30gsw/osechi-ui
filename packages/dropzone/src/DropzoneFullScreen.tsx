@@ -10,6 +10,8 @@ import {
   type VariableProp,
   withDefaults,
   withProps,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import type { JSX } from "@solidjs/web";
@@ -76,6 +78,10 @@ const hidden: JSX.CSSProperties = {
   visibility: "hidden",
 };
 
+const rootVariables = rootVariablesOf(dropzoneFullScreenVariables, defaults, {
+  variables: { "dropzone-full-screen-z-index": "zIndex" },
+});
+
 export function DropzoneFullScreen(rawProps: DropzoneFullScreenProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const shows = createFilesOverPage(() => props.active);
@@ -91,7 +97,7 @@ export function DropzoneFullScreen(rawProps: DropzoneFullScreenProps): JSX.Eleme
       "withinPortal",
       "portalProps",
     ],
-    variables: { "dropzone-full-screen-z-index": "zIndex" },
+    ...rootVariables,
     winningStyle: () => (shows() ? {} : hidden),
   });
   const carried = carrierOf("DropzoneFullScreen", props, theme, { passesUnstyled: true })({
@@ -127,6 +133,11 @@ DropzoneFullScreen.classes = {
   progressWrapper: stableClass("DropzoneFullScreen", "progressWrapper"),
   progress: stableClass("DropzoneFullScreen", "progress"),
 };
+DropzoneFullScreen.varsResolver = varsResolverOf(
+  dropzoneFullScreenVariables,
+  defaults,
+  rootVariables,
+);
 DropzoneFullScreen.extend = extend<DropzoneFullScreenProps>;
 DropzoneFullScreen.withProps = withProps(DropzoneFullScreen);
 

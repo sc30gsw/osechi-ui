@@ -6,6 +6,8 @@ import {
   sizeMod,
   withDefaults,
   withProps,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { weekPickerVariables } from "#/src/WeekPicker.variables.ts";
 import {
@@ -51,6 +53,10 @@ const defaults = defaultsOf<WeekPickerProps<DatePickerType>>("WeekPicker")({
   type: "default",
 });
 
+const rootVariables = rootVariablesOf(weekPickerVariables, defaults, {
+  variables: { "picker-control-size": presetSizeOf },
+});
+
 export function WeekPicker<Type extends DatePickerType = "default">(
   rawProps: WeekPickerProps<Type>,
 ) {
@@ -59,7 +65,7 @@ export function WeekPicker<Type extends DatePickerType = "default">(
     keep: keptOffThePicker<WeekPickerProps<Type>>(),
     wraps: wrappedByAPicker,
     outerPart: () => (props.presets ? "weekPickerRoot" : undefined),
-    variables: { "picker-control-size": presetSizeOf },
+    ...rootVariables,
     mod: () => sizeMod(props.size),
   });
   return (
@@ -73,6 +79,7 @@ WeekPicker.classes = pickerClasses("WeekPicker", [
   ...daysParts,
   "weekPickerRoot",
 ]);
+WeekPicker.varsResolver = varsResolverOf(weekPickerVariables, defaults, rootVariables);
 WeekPicker.extend = extend<WeekPickerProps<DatePickerType>>;
 WeekPicker.withProps = withProps(WeekPicker);
 

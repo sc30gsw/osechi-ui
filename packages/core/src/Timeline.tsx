@@ -19,6 +19,7 @@ import { createTimelinePlaces } from "#/src/timeline-places.ts";
 import { timelineVariables } from "#/src/Timeline.variables.ts";
 import { TimelineItem } from "#/src/TimelineItem.tsx";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const right = '[data-align="right"]';
 const hasOpposite = ":has(> * > [data-opposite], > * > * > [data-opposite])";
@@ -96,6 +97,15 @@ const defaults = defaultsOf<TimelineProps>(timelineVariables)({
   align: "left",
 });
 
+const rootVariables = rootVariablesOf(timelineVariables, defaults, {
+  variables: {
+    "tl-bullet-size": "bulletSize",
+    "tl-line-width": "lineWidth",
+    "tl-radius": "radius",
+  },
+  color: { filled: { color: "--tl-color", text: "--tl-contrast-color" }, orPrimary: true },
+});
+
 export function Timeline(rawProps: TimelineProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -103,12 +113,7 @@ export function Timeline(rawProps: TimelineProps) {
   const { root } = createParts(timelineVariables, styles, props, {
     keep: ["active", "align", "autoContrast", "children", "color", "reverseActive"],
     own: { role: "list" },
-    variables: {
-      "tl-bullet-size": "bulletSize",
-      "tl-line-width": "lineWidth",
-      "tl-radius": "radius",
-    },
-    color: { filled: { color: "--tl-color", text: "--tl-contrast-color" }, orPrimary: true },
+    ...rootVariables,
     mod: () => ({ align: props.align }),
   });
   const context = {
@@ -139,5 +144,6 @@ Timeline.classes = {
   itemOpposite: stableClass("Timeline", "itemOpposite"),
   itemTitle: stableClass("Timeline", "itemTitle"),
 };
+Timeline.varsResolver = varsResolverOf(timelineVariables, defaults, rootVariables);
 Timeline.extend = extend<TimelineProps>;
 Timeline.withProps = withProps(Timeline);

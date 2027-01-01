@@ -25,6 +25,8 @@ import {
   variablesResolver,
   withDefaults,
   withProps,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
@@ -304,10 +306,14 @@ function isInside(event: FocusEvent & { currentTarget: HTMLElement }): boolean {
   return event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget);
 }
 
+const rootVariables = rootVariablesOf(timePickerVariables, defaults, {
+  variables: { "control-font-size": "size" },
+});
+
 export function TimePicker(rawProps: TimePickerProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts(timePickerVariables, styles, props, {
-    variables: { "control-font-size": "size" },
+    ...rootVariables,
     fallback: { role: () => "group" as const, "aria-labelledby": () => namedBy() },
     keep: [
       "amPmInputLabel",
@@ -705,6 +711,7 @@ TimePicker.classes = {
   presetControl: stableClass("TimePicker", "presetControl"),
   scrollarea: stableClass("TimePicker", "scrollarea"),
 };
+TimePicker.varsResolver = varsResolverOf(timePickerVariables, defaults, rootVariables);
 TimePicker.extend = extend<TimePickerProps>;
 TimePicker.withProps = withProps(TimePicker);
 

@@ -18,6 +18,7 @@ import { pressable } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const shownColor = "--osechic-swatch-color";
 
@@ -131,6 +132,10 @@ const defaults = defaultsOf<ColorSwatchProps>(colorSwatchVariables)({
   withShadow: true,
 });
 
+const rootVariables = rootVariablesOf(colorSwatchVariables, defaults, {
+  variables: { "cs-radius": "radius", "cs-size": "size" },
+});
+
 export function ColorSwatch<T extends ValidComponent = "div">(
   props: ColorSwatchProps<T>,
 ): JSX.Element;
@@ -139,7 +144,7 @@ export function ColorSwatch<T extends ValidComponent = "div">(rawProps: ColorSwa
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts(colorSwatchVariables, styles, props, {
     keep: ["color", "withShadow", "children"],
-    variables: { "cs-radius": "radius", "cs-size": "size" },
+    ...rootVariables,
     isPressable: () => isLinkOrButton(props),
     mod: () => sizeMod(props.size),
   });
@@ -174,6 +179,7 @@ ColorSwatch.classes = {
   colorOverlay: stableClass("ColorSwatch", "colorOverlay"),
   childrenOverlay: stableClass("ColorSwatch", "childrenOverlay"),
 };
+ColorSwatch.varsResolver = varsResolverOf(colorSwatchVariables, defaults, rootVariables);
 ColorSwatch.extend = extend<ColorSwatchProps>;
 const generic: <T extends ValidComponent = "div">(props: ColorSwatchProps<T>) => JSX.Element =
   ColorSwatch;

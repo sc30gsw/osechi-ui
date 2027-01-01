@@ -11,6 +11,8 @@ import { PopoverOverlay } from "#/src/popover-overlay.tsx";
 import { PopoverTarget } from "#/src/popover-target.tsx";
 import { PopoverDropdown } from "#/src/PopoverDropdown.tsx";
 import { stableClass } from "#/src/stable-class.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
+import { popoverDropdownVariables } from "#/src/PopoverDropdown.variables.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
 /** @public */
@@ -59,5 +61,13 @@ Popover.classes = {
   arrow: stableClass("Popover", "arrow"),
   overlay: stableClass("Popover", "overlay"),
 };
+Popover.varsResolver = varsResolverOf(
+  popoverDropdownVariables,
+  defaults,
+  rootVariablesOf(popoverDropdownVariables, defaults, {
+    variables: { "popover-radius": "radius", "popover-shadow": "shadow" },
+  }),
+  "dropdown",
+);
 Popover.extend = extend<PopoverProps>;
 Popover.withProps = withProps(Popover);

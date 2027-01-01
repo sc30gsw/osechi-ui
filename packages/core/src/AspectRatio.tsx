@@ -10,6 +10,7 @@ import {
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -29,14 +30,19 @@ export type AspectRatioProps = ElementProps<
 
 const defaults = defaultsOf<AspectRatioProps>(aspectRatioVariables)({ ratio: 1 });
 
+const rootVariables = rootVariablesOf(aspectRatioVariables, defaults, {
+  variables: { "ar-ratio": "ratio" },
+});
+
 export function AspectRatio(rawProps: AspectRatioProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(aspectRatioVariables, styles, props, {
-    variables: { "ar-ratio": "ratio" },
+    ...rootVariables,
   });
   return <div {...root} />;
 }
 
 AspectRatio.classes = { root: stableClass("AspectRatio", "root") };
+AspectRatio.varsResolver = varsResolverOf(aspectRatioVariables, defaults, rootVariables);
 AspectRatio.extend = extend<AspectRatioProps>;
 AspectRatio.withProps = withProps(AspectRatio);

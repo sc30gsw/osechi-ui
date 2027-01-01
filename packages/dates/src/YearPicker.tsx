@@ -6,6 +6,8 @@ import {
   sizeMod,
   withDefaults,
   withProps,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { yearPickerVariables } from "#/src/YearPicker.variables.ts";
 import type { YearsPart } from "#/src/internal-carrier-contexts.tsx";
@@ -45,6 +47,10 @@ const defaults = defaultsOf<YearPickerProps<DatePickerType>>("YearPicker")({
   type: "default",
 });
 
+const rootVariables = rootVariablesOf(yearPickerVariables, defaults, {
+  variables: { "picker-control-size": presetSizeOf },
+});
+
 export function YearPicker<Type extends DatePickerType = "default">(
   rawProps: YearPickerProps<Type>,
 ) {
@@ -53,7 +59,7 @@ export function YearPicker<Type extends DatePickerType = "default">(
     keep: keptOffThePicker<YearPickerProps<Type>>(),
     wraps: wrappedByAPicker,
     outerPart: () => (props.presets ? "yearPickerRoot" : undefined),
-    variables: { "picker-control-size": presetSizeOf },
+    ...rootVariables,
     mod: () => sizeMod(props.size),
   });
   return (
@@ -62,6 +68,7 @@ export function YearPicker<Type extends DatePickerType = "default">(
 }
 
 YearPicker.classes = pickerClasses("YearPicker", [...yearsParts, "yearPickerRoot"]);
+YearPicker.varsResolver = varsResolverOf(yearPickerVariables, defaults, rootVariables);
 YearPicker.extend = extend<YearPickerProps<DatePickerType>>;
 YearPicker.withProps = withProps(YearPicker);
 

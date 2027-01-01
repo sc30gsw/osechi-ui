@@ -17,6 +17,7 @@ import { rendersSomething } from "#/src/renders-something.ts";
 import { semiCircleProgressVariables } from "#/src/SemiCircleProgress.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -119,11 +120,25 @@ const rotations = {
 
 const halfCircle = 100;
 
+const thicknessOf = ({ thickness, size }: { readonly thickness: number; readonly size: number }) =>
+  Math.min(thickness, size / 2);
+
+const rootVariables = rootVariablesOf(semiCircleProgressVariables, defaults, {
+  variables: {
+    "scp-filled-segment-color": "filledSegmentColor",
+    "scp-empty-segment-color": "emptySegmentColor",
+    "scp-rotation": (given) => rotations[given.orientation][given.fillDirection],
+    "scp-transition-duration": ({ transitionDuration }) =>
+      transitionDuration === undefined ? undefined : `${transitionDuration}ms`,
+    "scp-thickness": thicknessOf,
+  },
+});
+
 export function SemiCircleProgress(rawProps: SemiCircleProgressProps) {
   const props = withDefaults(defaults, rawProps);
   const label = children(() => props.label);
   const center = () => props.size / 2;
-  const thickness = () => Math.min(props.thickness, center());
+  const thickness = () => thicknessOf(props);
   const radius = () => center() - thickness();
   const filled = () => Math.min(Math.max(props.value, 0), 100);
   const circle = () => ({
@@ -154,14 +169,7 @@ export function SemiCircleProgress(rawProps: SemiCircleProgressProps) {
         "withAria",
         "children",
       ],
-      variables: {
-        "scp-filled-segment-color": "filledSegmentColor",
-        "scp-empty-segment-color": "emptySegmentColor",
-        "scp-rotation": () => rotations[props.orientation][props.fillDirection],
-        "scp-transition-duration": ({ transitionDuration }) =>
-          transitionDuration === undefined ? undefined : `${transitionDuration}ms`,
-        "scp-thickness": thickness,
-      },
+      ...rootVariables,
       mod: () => sizeMod(props.size),
     }),
     {
@@ -219,5 +227,10 @@ SemiCircleProgress.classes = {
   filledSegment: stableClass("SemiCircleProgress", "filledSegment"),
   label: stableClass("SemiCircleProgress", "label"),
 };
+SemiCircleProgress.varsResolver = varsResolverOf(
+  semiCircleProgressVariables,
+  defaults,
+  rootVariables,
+);
 SemiCircleProgress.extend = extend<SemiCircleProgressProps>;
 SemiCircleProgress.withProps = withProps(SemiCircleProgress);

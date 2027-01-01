@@ -12,6 +12,7 @@ import { skeletonVariables } from "#/src/Skeleton.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const sweep = stylex.keyframes({
   from: { transform: "translateX(-100%)" },
@@ -86,15 +87,19 @@ const defaults = defaultsOf<SkeletonProps>(skeletonVariables)({ visible: true, a
 
 const circleRadius = "1000px";
 
+const rootVariables = rootVariablesOf(skeletonVariables, defaults, {
+  variables: {
+    "skeleton-height": "height",
+    "skeleton-width": (given) => (given.circle ? given.height : given.width),
+    "skeleton-radius": (given) => (given.circle ? circleRadius : given.radius),
+  },
+});
+
 export function Skeleton(rawProps: SkeletonProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(skeletonVariables, styles, props, {
     keep: ["visible", "animate", "circle", "width", "radius"],
-    variables: {
-      "skeleton-height": "height",
-      "skeleton-width": (given) => (given.circle ? given.height : given.width),
-      "skeleton-radius": (given) => (given.circle ? circleRadius : given.radius),
-    },
+    ...rootVariables,
     mod: () => ({ visible: props.visible, animate: props.animate }),
     fallback: { "aria-busy": () => (props.visible ? ("true" as const) : undefined) },
   });
@@ -102,5 +107,6 @@ export function Skeleton(rawProps: SkeletonProps) {
 }
 
 Skeleton.classes = { root: stableClass("Skeleton", "root") };
+Skeleton.varsResolver = varsResolverOf(skeletonVariables, defaults, rootVariables);
 Skeleton.extend = extend<SkeletonProps>;
 Skeleton.withProps = withProps(Skeleton);

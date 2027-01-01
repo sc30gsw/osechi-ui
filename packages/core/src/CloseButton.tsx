@@ -29,6 +29,7 @@ import { statuses } from "#/src/statuses.stylex.ts";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const sharesOfTheButton = (iconSize: string | number | null | undefined) =>
   typeof iconSize === "string" && iconSize.includes("%")
@@ -149,6 +150,14 @@ const defaults = defaultsOf<CloseButtonProps>(closeButtonVariables)({
   size: "md",
 });
 
+const rootVariables = rootVariablesOf(closeButtonVariables, defaults, {
+  variables: {
+    "cb-icon-size": (props) => sharesOfTheButton(props.iconSize),
+    "cb-radius": "radius",
+    "cb-size": (props) => (isNamedSize(props.size) ? undefined : props.size),
+  },
+});
+
 export function CloseButton<T extends ValidComponent = "button">(
   props: CloseButtonProps<T>,
 ): JSX.Element;
@@ -169,11 +178,7 @@ export function CloseButton(rawProps: CloseButtonProps) {
     createParts(closeButtonVariables, styles, props, {
       owns,
       keep: ["variant", "size", "icon", "iconSize", "disabled", "children"],
-      variables: {
-        "cb-icon-size": () => sharesOfTheButton(props.iconSize),
-        "cb-radius": "radius",
-        "cb-size": () => (isNamedSize(props.size) ? undefined : props.size),
-      },
+      ...rootVariables,
       mod: () => [
         sizeMod(props.size),
         {
@@ -216,6 +221,7 @@ export function CloseButton(rawProps: CloseButtonProps) {
 }
 
 CloseButton.classes = { root: stableClass("CloseButton", "root") };
+CloseButton.varsResolver = varsResolverOf(closeButtonVariables, defaults, rootVariables);
 CloseButton.extend = extend<CloseButtonProps>;
 const generic: <T extends ValidComponent = "button">(props: CloseButtonProps<T>) => JSX.Element =
   CloseButton;

@@ -19,6 +19,7 @@ import { radioCardVariables } from "#/src/RadioCard.variables.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const own = stylex.create({
   root: {},
@@ -49,6 +50,10 @@ const defaults = defaultsOf<RadioCardProps>(radioCardVariables)({
   withBorder: true,
 });
 
+const rootVariables = rootVariablesOf(radioCardVariables, defaults, {
+  variables: { "card-radius": "radius" },
+});
+
 export function RadioCard(rawProps: RadioCardProps) {
   const props = withDefaults(defaults, rawProps);
   const group = useRadioGroup();
@@ -59,7 +64,7 @@ export function RadioCard(rawProps: RadioCardProps) {
   const { root } = createParts(radioCardVariables, styles, props, {
     keep: ["checked", "children", "name", "type", "value", "withBorder"],
     ring: inlineCardRings,
-    variables: { "card-radius": "radius" },
+    ...rootVariables,
     mod: () => ({
       checked: checked(),
       withBorder: props.withBorder,
@@ -92,5 +97,6 @@ export function RadioCard(rawProps: RadioCardProps) {
 }
 
 RadioCard.classes = { root: stableClass("RadioCard", "root") };
+RadioCard.varsResolver = varsResolverOf(radioCardVariables, defaults, rootVariables);
 RadioCard.extend = extend<RadioCardProps>;
 RadioCard.withProps = withProps(RadioCard);

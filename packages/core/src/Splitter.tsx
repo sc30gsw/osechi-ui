@@ -33,6 +33,7 @@ import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const vertical = '[data-orientation="vertical"]';
 const usable = ":not([data-disabled])";
@@ -209,6 +210,13 @@ const defaults = defaultsOf<SplitterProps>(splitterVariables)({
   resetOnDoubleClick: true,
 });
 
+const rootVariables = rootVariablesOf(splitterVariables, defaults, {
+  variables: {
+    "splitter-line-size": "lineSize",
+    "splitter-handle-color": "handleColor",
+  },
+});
+
 export function Splitter(rawProps: SplitterProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -259,10 +267,7 @@ export function Splitter(rawProps: SplitterProps) {
       "step",
       "withHandle",
     ],
-    variables: {
-      "splitter-line-size": "lineSize",
-      "splitter-handle-color": "handleColor",
-    },
+    ...rootVariables,
     mod: () => ({ orientation: props.orientation }),
   });
   const givesSplitter = untrack(() => props.splitterRef);
@@ -308,5 +313,6 @@ Splitter.classes = {
   handle: stableClass("Splitter", "handle"),
   thumb: stableClass("Splitter", "thumb"),
 };
+Splitter.varsResolver = varsResolverOf(splitterVariables, defaults, rootVariables);
 Splitter.extend = extend<SplitterProps>;
 Splitter.withProps = withProps(Splitter);

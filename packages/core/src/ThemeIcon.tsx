@@ -17,6 +17,7 @@ import { themeIconVariables } from "#/src/ThemeIcon.variables.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -89,17 +90,30 @@ export type ThemeIconProps = ElementProps<
 const defaultVariant = "filled";
 const defaults = defaultsOf<ThemeIconProps>(themeIconVariables)({ variant: defaultVariant });
 
+const rootVariables = rootVariablesOf(themeIconVariables, defaults, {
+  variables: { "ti-radius": "radius", "ti-size": (props) => lengthOf(props.size) },
+  color: {
+    variants: variantsOfThemeIcon,
+    default: defaultVariant,
+    paints: {
+      "--ti-bg": (variant) => (variant === "default" ? "--osechi-color-default" : "background"),
+      "--ti-color": "color",
+      "--ti-bd": "line",
+    },
+  } satisfies ColorOption,
+});
+
 export function ThemeIcon(rawProps: ThemeIconProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(themeIconVariables, styles, props, {
     keep: ["size", "children"],
-    variables: { "ti-radius": "radius", "ti-size": () => lengthOf(props.size) },
+    ...rootVariables,
     mod: () => sizeMod(props.size),
-    color: { variants: variantsOfThemeIcon, default: defaultVariant } satisfies ColorOption,
   });
   return <div {...root}>{props.children}</div>;
 }
 
 ThemeIcon.classes = { root: stableClass("ThemeIcon", "root") };
+ThemeIcon.varsResolver = varsResolverOf(themeIconVariables, defaults, rootVariables);
 ThemeIcon.extend = extend<ThemeIconProps>;
 ThemeIcon.withProps = withProps(ThemeIcon);

@@ -18,6 +18,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const vertical = '[data-orientation="vertical"]';
 const withDivider = "[data-with-divider]";
@@ -67,17 +68,21 @@ export type DataListProps = ElementProps<
 
 const defaults = defaultsOf<DataListProps>(dataListVariables)({ orientation: "horizontal" });
 
+const rootVariables = rootVariablesOf(dataListVariables, defaults, {
+  variables: {
+    "data-list-fz": "size",
+    "data-list-lh": (props) => props.size,
+    "data-list-gap": "gap",
+    "data-list-label-width": "labelWidth",
+  },
+});
+
 export function DataList(rawProps: DataListProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const { root } = createParts(dataListVariables, styles, props, {
     keep: ["children", "orientation", "withDivider"],
-    variables: {
-      "data-list-fz": "size",
-      "data-list-lh": () => props.size,
-      "data-list-gap": "gap",
-      "data-list-label-width": "labelWidth",
-    },
+    ...rootVariables,
     mod: () => [
       sizeMod(props.size),
       { orientation: props.orientation, withDivider: props.withDivider },
@@ -101,5 +106,6 @@ DataList.classes = {
   itemLabel: stableClass("DataList", "itemLabel"),
   itemValue: stableClass("DataList", "itemValue"),
 };
+DataList.varsResolver = varsResolverOf(dataListVariables, defaults, rootVariables);
 DataList.extend = extend<DataListProps>;
 DataList.withProps = withProps(DataList);

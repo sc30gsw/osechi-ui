@@ -10,6 +10,8 @@ import {
   type VariableProp,
   withDefaults,
   withProps,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
@@ -557,6 +559,18 @@ function isStriped(striped: DataGridProps["striped"], index: number): boolean {
   return (striped === "even") === (index % 2 === 1);
 }
 
+const rootVariables = rootVariablesOf(dataGridVariables, defaults, {
+  variables: {
+    "data-grid-border-color": "borderColor",
+    "data-grid-height": "height",
+    "data-grid-hover-color": "highlightOnHoverColor",
+    "data-grid-min-height": "minHeight",
+    "data-grid-radius": "radius",
+    "data-grid-selection-hit-area": "selectionHitArea",
+    "data-grid-striped-color": "stripedColor",
+  },
+});
+
 export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
   const props = withDefaults(defaults, rawProps);
   const own = props as DataGridProps<Data>;
@@ -645,15 +659,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       "withScrollArea",
       "withTableBorder",
     ],
-    variables: {
-      "data-grid-border-color": "borderColor",
-      "data-grid-height": "height",
-      "data-grid-hover-color": "highlightOnHoverColor",
-      "data-grid-min-height": "minHeight",
-      "data-grid-radius": "radius",
-      "data-grid-selection-hit-area": "selectionHitArea",
-      "data-grid-striped-color": "stripedColor",
-    },
+    ...rootVariables,
     mod: () => [
       sizeMod(size()),
       {
@@ -857,5 +863,6 @@ DataGrid.classes = {
   rowNumber: stableClass("DataGrid", "rowNumber"),
   emptyState: stableClass("DataGrid", "emptyState"),
 };
+DataGrid.varsResolver = varsResolverOf(dataGridVariables, defaults, rootVariables);
 DataGrid.extend = extend<DataGridProps>;
 DataGrid.withProps = withProps(DataGrid) as (fixed: FixedProps) => FixedDataGrid;

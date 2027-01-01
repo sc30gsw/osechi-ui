@@ -8,6 +8,8 @@ import {
   stableClass,
   withProps,
   withDefaults,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
@@ -120,6 +122,12 @@ const defaults = defaultsOf<DropzoneProps>(dropzoneVariables)({
   useFsAccessApi: false,
 });
 
+const paint = { variants: ["filled", "light"], default: "light" } as const;
+
+const rootVariables = rootVariablesOf(dropzoneVariables, defaults, {
+  variables: { "dropzone-radius": "radius" },
+});
+
 export function Dropzone(rawProps: DropzoneProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const upload = () => (typeof props.progress === "number" ? { value: props.progress } : undefined);
@@ -141,9 +149,9 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
   const givesOpen = untrack(() => props.openRef);
   if (!isServer) runWithOwner(null, () => givesOpen?.(zone.open));
   const { root, part } = createParts(dropzoneVariables, styles, props, {
+    ...rootVariables,
     color: {
-      variants: ["filled", "light"],
-      default: "light",
+      ...paint,
       painted: () =>
         shown() === "reject"
           ? { color: props.rejectColor, variant: props.variant }
@@ -152,7 +160,6 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
     carried: useContext(DropzoneCarrier) ?? undefined,
     keep: [...dropzoneOwnKeys, "autoFocus", "variant", "children"],
     drawnByComponents: ["progress"],
-    variables: { "dropzone-radius": "radius" },
     own: {
       get role() {
         return role();
@@ -253,6 +260,13 @@ Dropzone.classes = {
   progressWrapper: stableClass("Dropzone", "progressWrapper"),
   progress: stableClass("Dropzone", "progress"),
 };
+Dropzone.varsResolver = varsResolverOf(dropzoneVariables, defaults, {
+  ...rootVariables,
+  color: {
+    ...paint,
+    painted: ({ acceptColor, variant }: DropzoneProps) => ({ color: acceptColor, variant }),
+  },
+});
 Dropzone.extend = extend<DropzoneProps>;
 Dropzone.withProps = withProps(Dropzone);
 

@@ -15,6 +15,7 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -44,6 +45,10 @@ export type InputDescriptionProps<T extends ValidComponent = "p"> = PolymorphicP
 
 const defaults = defaultsOf<InputDescriptionProps>(inputDescriptionVariables)({ component: "p" });
 
+const rootVariables = rootVariablesOf(inputDescriptionVariables, defaults, {
+  variables: { "input-description-size": ({ size }, theme) => messageSize(size, theme) },
+});
+
 export function InputDescription<T extends ValidComponent = "p">(
   props: InputDescriptionProps<T>,
 ): JSX.Element;
@@ -53,7 +58,7 @@ export function InputDescription(rawProps: InputDescriptionProps) {
   const messages = useInputMessages();
   const { root } = createParts(inputDescriptionVariables, styles, props, {
     keep: ["children", "size"],
-    variables: { "input-description-size": ({ size }, theme) => messageSize(size, theme) },
+    ...rootVariables,
     mod: () => sizeMod(props.size),
     carried: messages?.carry({ root: "description" }),
   });
@@ -62,6 +67,7 @@ export function InputDescription(rawProps: InputDescriptionProps) {
 }
 
 InputDescription.classes = { root: stableClass("InputDescription", "root") };
+InputDescription.varsResolver = varsResolverOf(inputDescriptionVariables, defaults, rootVariables);
 InputDescription.extend = extend<InputDescriptionProps>;
 const generic: <T extends ValidComponent = "p">(props: InputDescriptionProps<T>) => JSX.Element =
   InputDescription;

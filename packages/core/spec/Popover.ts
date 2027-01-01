@@ -461,10 +461,7 @@ const statics: readonly PopoverEntry[] = [
         "function",
       );
     },
-    status: {
-      until: "foundations 20",
-      fails: "static varsResolver: expected 'undefined' to be 'function' // Object.is equality",
-    },
+    status: "holds",
   },
   holds({
     id: "Popover.children.rendered",

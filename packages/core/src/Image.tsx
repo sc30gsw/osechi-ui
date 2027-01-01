@@ -15,6 +15,7 @@ import {
 import { reloadIfFailedBeforeHydration } from "#/src/reload-if-failed-before-hydration.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -50,6 +51,10 @@ export type ImageProps<T extends ValidComponent = "img"> = PolymorphicProps<
 
 const defaults = defaultsOf<ImageProps>(imageVariables)({ component: "img" });
 
+const rootVariables = rootVariablesOf(imageVariables, defaults, {
+  variables: { "image-object-fit": "fit", "image-radius": "radius" },
+});
+
 export function Image<T extends ValidComponent = "img">(props: ImageProps<T>): JSX.Element;
 export function Image(props: ImageProps): JSX.Element;
 export function Image(rawProps: ImageProps) {
@@ -63,7 +68,7 @@ export function Image(rawProps: ImageProps) {
     Boolean(props.fallbackSrc) && (!attempt().src || failed() === attempt());
   const { root } = createParts(imageVariables, styles, props, {
     keep: ["children", "fallbackSrc", "onError", "src"],
-    variables: { "image-object-fit": "fit", "image-radius": "radius" },
+    ...rootVariables,
     mod: () => ({ fallback: showsFallback() }),
   });
   let image: unknown;
@@ -84,6 +89,7 @@ export function Image(rawProps: ImageProps) {
 }
 
 Image.classes = { root: stableClass("Image", "root") };
+Image.varsResolver = varsResolverOf(imageVariables, defaults, rootVariables);
 Image.extend = extend<ImageProps>;
 const generic: <T extends ValidComponent = "img">(props: ImageProps<T>) => JSX.Element = Image;
 Image.withProps = withProps(generic);

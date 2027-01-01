@@ -15,6 +15,7 @@ import { rendersSomething } from "#/src/renders-something.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const drawnGap = `var(--group-gap, ${tokens["--osechi-spacing-md"]})`;
 
@@ -65,6 +66,19 @@ export type GroupProps = ElementProps<
 
 const defaults = defaultsOf<GroupProps>(groupVariables)({ preventGrowOverflow: true });
 
+const rootVariables = rootVariablesOf(groupVariables, defaults, {
+  variables: {
+    "group-align": "align",
+    "group-child-width": (given, _theme, { childWidth }) => {
+      if (!given.grow) return undefined;
+      return given.preventGrowOverflow ? childWidth : "none";
+    },
+    "group-gap": "gap",
+    "group-justify": "justify",
+    "group-wrap": (given) => writtenWrap(given.wrap),
+  },
+});
+
 export function Group(rawProps: GroupProps) {
   const props = withDefaults(defaults, rawProps);
   const resolved = children(() => props.children);
@@ -72,21 +86,13 @@ export function Group(rawProps: GroupProps) {
   const childWidth = () => `calc((100% + ${drawnGap}) / ${present().length} - ${drawnGap})`;
   const { root } = createParts(groupVariables, styles, props, {
     context: () => ({ childWidth: childWidth() }),
-    variables: {
-      "group-align": "align",
-      "group-child-width": (given) => {
-        if (!given.grow) return undefined;
-        return given.preventGrowOverflow ? childWidth() : "none";
-      },
-      "group-gap": "gap",
-      "group-justify": "justify",
-      "group-wrap": (given) => writtenWrap(given.wrap),
-    },
+    ...rootVariables,
     keep: ["children", "grow", "preventGrowOverflow", "wrap"],
     mod: () => ({ grow: props.grow ? "true" : undefined }),
   });
   return <div {...root}>{present()}</div>;
 }
 
+Group.varsResolver = varsResolverOf(groupVariables, defaults, rootVariables);
 Group.extend = extend<GroupProps>;
 Group.withProps = withProps(Group);

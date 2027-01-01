@@ -41,6 +41,7 @@ import { TreeNodes } from "#/src/tree-node.tsx";
 import type { RenderTreeNode } from "#/src/tree-node-payload.ts";
 import { shapeOf } from "#/src/tree-shape.ts";
 import type { TreeStore } from "#/src/tree-store.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const nestedInLines = ':is([data-with-lines] *):not([data-level="1"], [data-dragging])';
 const lastInLines = `${nestedInLines}:last-child`;
@@ -194,6 +195,10 @@ function itemsOf(data: readonly TreeNodeData[]): Item[] {
   }));
 }
 
+const rootVariables = rootVariablesOf(treeVariables, defaults, {
+  variables: { "tree-level-offset": "levelOffset" },
+});
+
 export function Tree(rawProps: TreeProps) {
   const props = withDefaults(defaults, rawProps);
   const ownStore = createTree();
@@ -272,7 +277,7 @@ export function Tree(rawProps: TreeProps) {
 
   const { root, part } = behaviour.bind(
     createParts(treeVariables, styles, props, {
-      variables: { "tree-level-offset": "levelOffset" },
+      ...rootVariables,
       ring: rings,
       keep: [
         "data",
@@ -357,5 +362,6 @@ Tree.classes = {
   subtree: stableClass("Tree", "subtree"),
   label: stableClass("Tree", "label"),
 };
+Tree.varsResolver = varsResolverOf(treeVariables, defaults, rootVariables);
 Tree.extend = extend<TreeProps>;
 Tree.withProps = withProps(Tree);

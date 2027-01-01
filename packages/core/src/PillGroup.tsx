@@ -14,6 +14,7 @@ import { pillLength, type PillSize } from "#/src/pill-sizes.ts";
 import { pillGroupVariables } from "#/src/PillGroup.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const onOneLine = "[data-no-wrap]";
 
@@ -52,6 +53,10 @@ export type PillGroupProps = ElementProps<
 
 const defaults = defaultsOf<PillGroupProps>(pillGroupVariables)({});
 
+const rootVariables = rootVariablesOf(pillGroupVariables, defaults, {
+  variables: { "pg-gap": ({ gap }, _theme, { size }) => pillLength(gap ?? size, "gap") },
+});
+
 export function PillGroup(rawProps: PillGroupProps) {
   const props = withDefaults(defaults, rawProps);
   const pillsInput = usePillsInput();
@@ -59,7 +64,7 @@ export function PillGroup(rawProps: PillGroupProps) {
   const { root } = createParts(pillGroupVariables, styles, props, {
     context: () => ({ size: size() ?? undefined, withinInput: pillsInput !== null }),
     keep: ["children", "disabled", "gap", "size", "wrap"],
-    variables: { "pg-gap": ({ gap }) => pillLength(gap ?? size(), "gap") },
+    ...rootVariables,
     mod: () => [sizeMod(size()), { noWrap: props.wrap === false }],
   });
   return (
@@ -74,5 +79,6 @@ export function PillGroup(rawProps: PillGroupProps) {
 }
 
 PillGroup.classes = { root: stableClass("PillGroup", "root") };
+PillGroup.varsResolver = varsResolverOf(pillGroupVariables, defaults, rootVariables);
 PillGroup.extend = extend<PillGroupProps>;
 PillGroup.withProps = withProps(PillGroup);

@@ -32,6 +32,7 @@ import { targetSize } from "#/src/target-size.stylex.ts";
 import { toggleVariables } from "#/src/Toggle.variables.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -181,6 +182,22 @@ function suspendUntilLoaded(read: () => unknown): void {
   untrack(read);
 }
 
+const rootVariables = rootVariablesOf(toggleVariables, defaults, {
+  variables: {
+    "toggle-radius": "radius",
+    "toggle-size": "size",
+  },
+  color: {
+    variants: variantsOfToggle,
+    default: unlistedVariant,
+    paints: {
+      "--toggle-active-bg": "background",
+      "--toggle-active-hover": "hover",
+      "--toggle-active-color": "color",
+    },
+  } satisfies ColorOption,
+});
+
 export function Toggle<T extends ValidComponent = "button">(props: ToggleProps<T>): JSX.Element;
 export function Toggle(props: ToggleProps): JSX.Element;
 export function Toggle(rawProps: ToggleProps) {
@@ -232,10 +249,7 @@ export function Toggle(rawProps: ToggleProps) {
         "autoWidth",
         "children",
       ],
-      variables: {
-        "toggle-radius": "radius",
-        "toggle-size": "size",
-      },
+      ...rootVariables,
       mod: () => [
         sizeMod(props.size),
         {
@@ -245,7 +259,6 @@ export function Toggle(rawProps: ToggleProps) {
         },
       ],
       isPressable: () => !props.disabled,
-      color: { variants: variantsOfToggle, default: unlistedVariant } satisfies ColorOption,
     }),
     {
       root: {
@@ -283,6 +296,7 @@ export function Toggle(rawProps: ToggleProps) {
 }
 
 Toggle.classes = { root: stableClass("Toggle", "root") };
+Toggle.varsResolver = varsResolverOf(toggleVariables, defaults, rootVariables);
 Toggle.extend = extend<ToggleProps>;
 const generic: <T extends ValidComponent = "button">(props: ToggleProps<T>) => JSX.Element = Toggle;
 Toggle.withProps = withProps(generic);

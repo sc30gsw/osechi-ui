@@ -14,6 +14,7 @@ import {
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -56,19 +57,24 @@ export type CodeProps = ElementProps<
 
 const defaults = defaultsOf<CodeProps>(codeVariables)({});
 
+const rootVariables = rootVariablesOf(codeVariables, defaults, {
+  variables: {
+    "code-bg": "color",
+    "code-color": ({ color }, theme) => codeTextOn(color, theme),
+  },
+});
+
 export function Code(rawProps: CodeProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(codeVariables, styles, props, {
     keep: ["block"],
-    variables: {
-      "code-bg": "color",
-      "code-color": ({ color }, theme) => codeTextOn(color, theme),
-    },
+    ...rootVariables,
     mod: () => ({ block: props.block }),
   });
   return <CodeRoot block={props.block} root={root} />;
 }
 
 Code.classes = { root: stableClass("Code", "root") };
+Code.varsResolver = varsResolverOf(codeVariables, defaults, rootVariables);
 Code.extend = extend<CodeProps>;
 Code.withProps = withProps(Code);

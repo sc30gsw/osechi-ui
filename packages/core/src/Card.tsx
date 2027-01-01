@@ -17,6 +17,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleKey, VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -63,13 +64,17 @@ const defaults = defaultsOf<CardProps>(cardVariables)({
   orientation: "vertical",
 });
 
+const rootVariables = rootVariablesOf(cardVariables, defaults, {
+  variables: { "card-padding": "padding" },
+});
+
 export function Card<T extends ValidComponent = "div">(props: CardProps<T>): JSX.Element;
 export function Card(props: CardProps): JSX.Element;
 export function Card(rawProps: CardProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(cardVariables, styles, props, {
     keep: ["children", "orientation"],
-    variables: { "card-padding": "padding" },
+    ...rootVariables,
     mod: () => ({ card: true, orientation: props.orientation }),
     wraps: [],
   });
@@ -99,6 +104,7 @@ export function Card(rawProps: CardProps) {
 Card.Section = CardSection;
 
 Card.classes = { root: stableClass("Card", "root"), section: stableClass("Card", "section") };
+Card.varsResolver = varsResolverOf(cardVariables, defaults, rootVariables);
 Card.extend = extend<CardProps>;
 const generic: <T extends ValidComponent = "div">(props: CardProps<T>) => JSX.Element = Card;
 Card.withProps = withProps(generic);

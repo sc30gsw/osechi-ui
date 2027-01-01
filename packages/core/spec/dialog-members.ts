@@ -143,7 +143,7 @@ export function dialogMembers<Of extends Family>({
     ...memberSuite({
       component: family,
       id: idOf,
-      reference,
+      reference: { ...reference, varsResolver: false },
       fixture: whole,
       statuses,
     }),

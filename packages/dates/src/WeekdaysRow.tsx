@@ -10,6 +10,8 @@ import {
   type VariableProp,
   withDefaults,
   withProps,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -87,10 +89,15 @@ const defaults = defaultsOf<WeekdaysRowProps>(weekdaysRowVariables)({
   size: "sm",
 });
 
+const length = ({ size }: Pick<WeekdaysRowProps, "size">) => (isNamedSize(size) ? undefined : size);
+
+const rootVariables = rootVariablesOf(weekdaysRowVariables, defaults, {
+  variables: { "wr-fz": length, "wr-spacing": length },
+});
+
 export function WeekdaysRow(rawProps: WeekdaysRowProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const dates = useDatesContext();
-  const length = () => (isNamedSize(props.size) ? undefined : props.size);
   const { root, part } = createParts(weekdaysRowVariables, styles, props, {
     keep: [
       "size",
@@ -101,7 +108,7 @@ export function WeekdaysRow(rawProps: WeekdaysRowProps): JSX.Element {
       "withWeekNumbers",
       "children",
     ],
-    variables: { "wr-fz": length, "wr-spacing": length },
+    ...rootVariables,
     mod: () => sizeMod(props.size),
     carried: useMonthCarrier()?.({ root: "weekdaysRow", weekday: "weekday" }),
   });
@@ -137,6 +144,7 @@ WeekdaysRow.classes = {
   root: stableClass("WeekdaysRow", "root"),
   weekday: stableClass("WeekdaysRow", "weekday"),
 };
+WeekdaysRow.varsResolver = varsResolverOf(weekdaysRowVariables, defaults, rootVariables);
 WeekdaysRow.extend = extend<WeekdaysRowProps>;
 WeekdaysRow.withProps = withProps(WeekdaysRow);
 

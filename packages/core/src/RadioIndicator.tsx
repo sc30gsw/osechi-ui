@@ -30,6 +30,7 @@ import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const checked = "[data-checked]";
 
@@ -91,19 +92,27 @@ const defaults = defaultsOf<RadioIndicatorProps>(radioIndicatorVariables)({
 });
 
 /** The circle of a `Radio` with no input: it only shows a state, and assistive technology hears nothing of it. */
+const rootVariables = rootVariablesOf(radioIndicatorVariables, defaults, {
+  variables: {
+    "radio-indicator-icon-color": "iconColor",
+    "radio-indicator-radius": "radius",
+    "radio-indicator-size": (props) => (isNamedSize(props.size) ? undefined : props.size),
+  },
+  color: {
+    variants: radioVariants,
+    default: unlistedVariant,
+    paints: { "--radio-indicator-icon-color": "color" },
+  } satisfies ColorOption,
+});
+
 export function RadioIndicator(rawProps: RadioIndicatorProps) {
   const props = withDefaults(defaults, rawProps);
   const card = useRadioCard();
   const isChecked = () => props.checked ?? card?.checked() ?? false;
   const { root, part } = createParts(radioIndicatorVariables, styles, props, {
     keep: ["checked", "children", "disabled", "icon", "size"],
-    variables: {
-      "radio-indicator-icon-color": "iconColor",
-      "radio-indicator-radius": "radius",
-      "radio-indicator-size": () => (isNamedSize(props.size) ? undefined : props.size),
-    },
+    ...rootVariables,
     mod: () => [sizeMod(props.size), { checked: isChecked(), disabled: props.disabled }],
-    color: { variants: radioVariants, default: unlistedVariant } satisfies ColorOption,
   });
   return (
     <div {...root}>
@@ -118,5 +127,6 @@ RadioIndicator.classes = {
   root: stableClass("RadioIndicator", "root"),
   icon: stableClass("RadioIndicator", "icon"),
 };
+RadioIndicator.varsResolver = varsResolverOf(radioIndicatorVariables, defaults, rootVariables);
 RadioIndicator.extend = extend<RadioIndicatorProps>;
 RadioIndicator.withProps = withProps(RadioIndicator);

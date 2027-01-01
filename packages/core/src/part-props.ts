@@ -157,3 +157,9 @@ export type PolymorphicProps<
   Context,
   OwnProps
 >;
+
+export type ContextOf<Props> = Props extends { readonly vars?: infer Given }
+  ? NonNullable<Given> extends (theme: never, props: never, context: infer Context) => unknown
+    ? Context
+    : undefined
+  : undefined;

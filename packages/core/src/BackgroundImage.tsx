@@ -18,6 +18,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import { baseKey } from "#/src/style-prop-table.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const nativeControl = ":is(:enabled, :disabled)";
 
@@ -84,6 +85,10 @@ function hasOneBg(bg: BackgroundImageProps["bg"]) {
   return Object.keys(given).join() === baseKey && declarable(given.base) !== undefined;
 }
 
+const rootVariables = rootVariablesOf(backgroundImageVariables, defaults, {
+  variables: { "background-image-radius": "radius" },
+});
+
 export function BackgroundImage<T extends ValidComponent = "div">(
   props: BackgroundImageProps<T>,
 ): JSX.Element;
@@ -95,7 +100,7 @@ export function BackgroundImage<T extends ValidComponent = "div">(
   const { root } = createParts(backgroundImageVariables, styles, props, {
     isPressable: () => isLinkOrButton(props),
     keep: ["src"],
-    variables: { "background-image-radius": "radius" },
+    ...rootVariables,
     winningStyle: () =>
       isGiven(props.src) && !hasOneBg(props.bg) ? { "background-image": urlOf(props.src) } : {},
   });
@@ -104,6 +109,7 @@ export function BackgroundImage<T extends ValidComponent = "div">(
 }
 
 BackgroundImage.classes = { root: stableClass("BackgroundImage", "root") };
+BackgroundImage.varsResolver = varsResolverOf(backgroundImageVariables, defaults, rootVariables);
 BackgroundImage.extend = extend<BackgroundImageProps>;
 const generic: <T extends ValidComponent = "div">(props: BackgroundImageProps<T>) => JSX.Element =
   BackgroundImage;

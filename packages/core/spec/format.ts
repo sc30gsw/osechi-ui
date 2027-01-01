@@ -114,6 +114,7 @@ export type Reference = {
   readonly exports: readonly string[];
   readonly factory?: false;
   readonly polymorphic?: false;
+  readonly varsResolver?: false;
   readonly stateFromTheSdk?: true;
 };
 

@@ -16,6 +16,7 @@ import { stableClassesLike } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { textareaVariables } from "#/src/Textarea.variables.ts";
 import { TextareaControl } from "#/src/textarea-control.tsx";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {},
@@ -53,11 +54,15 @@ const defaults = defaultsOf<TextareaProps>(
   bottomSectionPointerEvents: "none",
 });
 
+const rootVariables = rootVariablesOf(textareaVariables, defaults, {
+  variables: { "textarea-bottom-section-pointer-events": "bottomSectionPointerEvents" },
+});
+
 export function Textarea(rawProps: TextareaProps) {
   const props = withDefaults(defaults, rawProps);
   const env = createEnv();
   const { root } = createParts(textareaVariables, styles, props, {
-    variables: { "textarea-bottom-section-pointer-events": "bottomSectionPointerEvents" },
+    ...rootVariables,
     keep: ["autosize", "minRows", "maxRows", "resize", "children"],
     wraps: Object.keys(InputBase.classes),
   });
@@ -84,5 +89,6 @@ export function Textarea(rawProps: TextareaProps) {
 }
 
 Textarea.classes = stableClassesLike("Textarea", InputBase.classes);
+Textarea.varsResolver = varsResolverOf(textareaVariables, defaults, rootVariables);
 Textarea.extend = extend<TextareaProps>;
 Textarea.withProps = withProps(Textarea);

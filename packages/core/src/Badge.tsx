@@ -1,3 +1,4 @@
+import type { ColorVariant } from "#/src/color-table.ts";
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, Show } from "solid-js";
@@ -22,6 +23,7 @@ import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const neutral = ':is([data-variant="default"], [data-variant="dot"])';
 const canPress = `:is(${pressable.elements}):not(${pressable.locked})`;
@@ -178,6 +180,27 @@ const defaults = defaultsOf<BadgeProps>(badgeVariables)({
   variant: unlistedVariant,
 });
 
+const isNeutral = (variant: ColorVariant) => variant === "default" || variant === "dot";
+
+const rootVariables = rootVariablesOf(badgeVariables, defaults, {
+  variables: {
+    "badge-fz": (props) => badgeSizeLengths(props.size).fontSize,
+    "badge-height": (props) => badgeSizeLengths(props.size).height,
+    "badge-padding-x": (props) => badgeSizeLengths(props.size).paddingX,
+    "badge-radius": (props) => (props.circle ? undefined : props.radius),
+  },
+  color: {
+    variants: variantsOfBadge,
+    default: unlistedVariant,
+    paints: {
+      "--badge-bg": (variant) => (isNeutral(variant) ? "--osechi-color-default" : "background"),
+      "--badge-color": "color",
+      "--badge-bd": (variant) => (isNeutral(variant) ? undefined : "line"),
+      "--badge-dot-color": (variant) => (variant === "dot" ? "solid" : undefined),
+    },
+  } satisfies ColorOption,
+});
+
 export function Badge<T extends ValidComponent = "div">(props: BadgeProps<T>): JSX.Element;
 export function Badge(props: BadgeProps): JSX.Element;
 export function Badge(rawProps: BadgeProps) {
@@ -188,12 +211,7 @@ export function Badge(rawProps: BadgeProps) {
   const hasRightSection = () => rendersSomething(right());
   const { root, part } = createParts(badgeVariables, styles, props, {
     keep: ["size", "circle", "radius", "fullWidth", "leftSection", "rightSection", "children"],
-    variables: {
-      "badge-fz": () => badgeSizeLengths(props.size).fontSize,
-      "badge-height": () => badgeSizeLengths(props.size).height,
-      "badge-padding-x": () => badgeSizeLengths(props.size).paddingX,
-      "badge-radius": () => (props.circle ? undefined : props.radius),
-    },
+    ...rootVariables,
     isPressable: () => isLinkOrButton(props),
     mod: () => [
       sizeMod(props.size),
@@ -204,7 +222,6 @@ export function Badge(rawProps: BadgeProps) {
         "with-right-section": hasRightSection(),
       },
     ],
-    color: { variants: variantsOfBadge, default: unlistedVariant } satisfies ColorOption,
   });
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
@@ -229,6 +246,7 @@ Badge.classes = {
   label: stableClass("Badge", "label"),
   section: stableClass("Badge", "section"),
 };
+Badge.varsResolver = varsResolverOf(badgeVariables, defaults, rootVariables);
 Badge.extend = extend<BadgeProps>;
 const generic: <T extends ValidComponent = "div">(props: BadgeProps<T>) => JSX.Element = Badge;
 Badge.withProps = withProps(generic);

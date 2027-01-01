@@ -100,7 +100,13 @@ function isPrimaryShade(value: unknown): value is PrimaryShade {
 
 export const schemeToggles = { light: "--osechic-in-light", dark: "--osechic-in-dark" } as const;
 
+const hoverShades = [1, 2, 3, 4, 5, 6, 7, 8, 9, 8] as const satisfies readonly PrimaryShade[];
+
 export type ShadePair = Readonly<Record<keyof typeof schemeToggles, PrimaryShade>>;
+
+export function hoverOf(shade: PrimaryShade): PrimaryShade {
+  return hoverShades[shade];
+}
 
 export function shadePairOf(given: unknown): ShadePair | undefined {
   if (isPrimaryShade(given)) return { light: given, dark: given };
@@ -162,7 +168,7 @@ export const gradientImage = `linear-gradient(${(["deg", "from", "to"] as const)
   .map((key) => `var(${gradientProperties[key]},${defaultGradient[key]})`)
   .join(",")})`;
 
-type ColourToken = `--osechi-color-${string}`;
+export type ColourToken = `--osechi-color-${string}`;
 type VariantSlot = keyof typeof slotDefaults;
 export const writtenColor = "color";
 

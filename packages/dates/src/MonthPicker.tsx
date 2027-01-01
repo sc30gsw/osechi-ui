@@ -6,6 +6,8 @@ import {
   sizeMod,
   withDefaults,
   withProps,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { monthPickerVariables } from "#/src/MonthPicker.variables.ts";
 import type { MonthsListPart, YearsPart } from "#/src/internal-carrier-contexts.tsx";
@@ -45,6 +47,10 @@ const defaults = defaultsOf<MonthPickerProps<DatePickerType>>("MonthPicker")({
   type: "default",
 });
 
+const rootVariables = rootVariablesOf(monthPickerVariables, defaults, {
+  variables: { "picker-control-size": presetSizeOf },
+});
+
 export function MonthPicker<Type extends DatePickerType = "default">(
   rawProps: MonthPickerProps<Type>,
 ) {
@@ -53,7 +59,7 @@ export function MonthPicker<Type extends DatePickerType = "default">(
     keep: keptOffThePicker<MonthPickerProps<Type>>(),
     wraps: wrappedByAPicker,
     outerPart: () => (props.presets ? "monthPickerRoot" : undefined),
-    variables: { "picker-control-size": presetSizeOf },
+    ...rootVariables,
     mod: () => sizeMod(props.size),
   });
   return (
@@ -66,6 +72,7 @@ MonthPicker.classes = pickerClasses("MonthPicker", [
   ...monthsParts,
   "monthPickerRoot",
 ]);
+MonthPicker.varsResolver = varsResolverOf(monthPickerVariables, defaults, rootVariables);
 MonthPicker.extend = extend<MonthPickerProps<DatePickerType>>;
 MonthPicker.withProps = withProps(MonthPicker);
 

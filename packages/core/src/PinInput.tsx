@@ -28,6 +28,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { textId } from "#/src/text-id.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -143,6 +144,13 @@ const defaults = defaultsOf<PinInputProps>(pinInputVariables, [
 const cellType = (props: Pick<PinInputProps, "mask" | "type">) =>
   props.mask ? "password" : props.type === "number" ? "tel" : "text";
 
+const rootVariables = rootVariablesOf(pinInputVariables, defaults, {
+  variables: {
+    "pin-input-gap": "gap",
+    "pin-input-size": (props) => (isNamedSize(props.size) ? undefined : props.size),
+  },
+});
+
 export function PinInput(rawProps: PinInputProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -188,10 +196,7 @@ export function PinInput(rawProps: PinInputProps) {
       "value",
       "variant",
     ],
-    variables: {
-      "pin-input-gap": "gap",
-      "pin-input-size": () => (isNamedSize(props.size) ? undefined : props.size),
-    },
+    ...rootVariables,
     mod: () => [sizeMod(props.size), { variant: props.variant }],
   });
   const carrier = carrierOf("PinInput", props, theme, { passesUnstyled: true });
@@ -261,5 +266,6 @@ PinInput.classes = {
   pinInput: stableClass("PinInput", "pinInput"),
   input: stableClass("PinInput", "input"),
 };
+PinInput.varsResolver = varsResolverOf(pinInputVariables, defaults, rootVariables);
 PinInput.extend = extend<PinInputProps>;
 PinInput.withProps = withProps(PinInput);

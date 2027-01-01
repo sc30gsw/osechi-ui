@@ -13,6 +13,8 @@ import {
   type VariableProp,
   withDefaults,
   withProps,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
@@ -182,6 +184,10 @@ export type MonthProps = ElementProps<
 
 const defaults = defaultsOf<MonthProps>(monthVariables)({ withCellSpacing: true });
 
+const rootVariables = rootVariablesOf(monthVariables, defaults, {
+  variables: { "wn-size": (props) => (isNamedSize(props.size) ? undefined : props.size) },
+});
+
 export function Month(rawProps: MonthProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -196,7 +202,7 @@ export function Month(rawProps: MonthProps): JSX.Element {
         return props.static ? undefined : "grid";
       },
     },
-    variables: { "wn-size": () => (isNamedSize(props.size) ? undefined : props.size) },
+    ...rootVariables,
     mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
     carried: level?.({
       root: "month",
@@ -372,6 +378,7 @@ Month.classes = {
   weekControl: stableClass("Month", "weekControl"),
   day: stableClass("Month", "day"),
 };
+Month.varsResolver = varsResolverOf(monthVariables, defaults, rootVariables);
 Month.extend = extend<MonthProps>;
 Month.withProps = withProps(Month);
 

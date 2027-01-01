@@ -23,6 +23,7 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -43,21 +44,25 @@ export type ModalRootProps = ElementProps<"div", typeof styles, ModalRootOwnProp
 
 const defaults = defaultsOf<ModalRootProps>(modalRootVariables)(modalRootDefaults);
 
+const rootVariables = rootVariablesOf(modalRootVariables, defaults, {
+  variables: {
+    "modal-size": (given) => (given.size === "auto" ? "fit-content" : given.size),
+    "modal-radius": "radius",
+    "mb-padding": "padding",
+    "mb-shadow": "shadow",
+    "mb-z-index": "zIndex",
+    "modal-y-offset": (given) =>
+      given.yOffset ?? (given.centered === false ? defaultYOffset : undefined),
+    "modal-x-offset": "xOffset",
+  },
+});
+
 export function ModalRoot(rawProps: ModalRootProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const base = createModalBase(props, modalLook(props));
   const { root } = createParts(modalRootVariables, styles, props, {
-    variables: {
-      "modal-size": (given) => (given.size === "auto" ? "fit-content" : given.size),
-      "modal-radius": "radius",
-      "mb-padding": "padding",
-      "mb-shadow": "shadow",
-      "mb-z-index": "zIndex",
-      "modal-y-offset": (given) =>
-        given.yOffset ?? (given.centered === false ? defaultYOffset : undefined),
-      "modal-x-offset": "xOffset",
-    },
+    ...rootVariables,
     mod: () => [sizeMod(props.size), base.layoutMod()],
     keep: ["children", ...modalRootPropNames],
     hiddenByStyle: base.hiddenByStyle,
@@ -88,5 +93,6 @@ ModalRoot.classes = {
   close: stableClass("ModalRoot", "close"),
   body: stableClass("ModalRoot", "body"),
 };
+ModalRoot.varsResolver = varsResolverOf(modalRootVariables, defaults, rootVariables);
 ModalRoot.extend = extend<ModalRootProps>;
 ModalRoot.withProps = withProps(ModalRoot);

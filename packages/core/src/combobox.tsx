@@ -28,6 +28,10 @@ import type { StylesApiProps } from "#/src/part-props.ts";
 import type { PopoverOwnProps } from "#/src/popover-base.ts";
 import { Popover } from "#/src/popover.tsx";
 import { stableClass } from "#/src/stable-class.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
+import { comboboxDropdownVariables } from "#/src/ComboboxDropdown.variables.ts";
+import { comboboxOptionsVariables } from "#/src/ComboboxOptions.variables.ts";
+import { comboboxLength } from "#/src/combobox-sizes.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
 type DecidedByTheStore =
@@ -83,6 +87,27 @@ const defaults = defaultsOf<ComboboxProps>("Combobox")({
   width: "target",
   withinPortal: true,
 });
+
+const optionVariables = rootVariablesOf(comboboxOptionsVariables, defaults, {
+  variables: {
+    "combobox-option-fz": "size",
+    "combobox-option-padding": ({ size }) => comboboxLength(size, "optionPadding"),
+  },
+});
+const resolveOptions = varsResolverOf(
+  comboboxOptionsVariables,
+  defaults,
+  optionVariables,
+  "options",
+);
+const resolveDropdown = varsResolverOf(
+  comboboxDropdownVariables,
+  defaults,
+  rootVariablesOf(comboboxDropdownVariables, defaults, {
+    variables: { ...optionVariables.variables, "combobox-padding": "dropdownPadding" },
+  }),
+  "dropdown",
+);
 
 const appearsAtOnce = { duration: 0, transition: "fade" } as const;
 
@@ -201,5 +226,9 @@ Combobox.classes = {
   group: stableClass("Combobox", "group"),
   groupLabel: stableClass("Combobox", "groupLabel"),
 };
+Combobox.varsResolver = (...given: Parameters<typeof resolveOptions>) => ({
+  ...resolveOptions(...given),
+  ...resolveDropdown(...given),
+});
 Combobox.extend = extend<ComboboxProps>;
 Combobox.withProps = withProps(Combobox);

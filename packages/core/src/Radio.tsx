@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { Show } from "solid-js";
+import { merge, Show } from "solid-js";
 import { agentRef } from "#/src/agent-fields.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -58,6 +58,7 @@ import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const variant = {
   light: '[data-variant="light"]',
@@ -273,18 +274,41 @@ const defaults = defaultsOf<RadioProps>(radioVariables)({
   withErrorStyles: true,
 });
 
+const rootVariables = rootVariablesOf(radioVariables, defaults, {
+  variables: {
+    "radio-icon-color": "iconColor",
+    "radio-label-size": "size",
+    "radio-radius": "radius",
+    "radio-size": ({ size }) => (isNamedSize(size) ? undefined : size),
+  },
+  color: {
+    variants: radioVariants,
+    default: unlistedVariant,
+    paints: {
+      "--radio-bg": "background",
+      "--radio-color": "accent",
+      "--radio-icon-color": "color",
+    },
+  } satisfies ColorOption,
+});
+
 export function Radio(rawProps: RadioProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const group = useRadioGroup();
   const field = createInlineField(props);
   const size = () => props.size ?? group?.size() ?? undefined;
+  const sized = merge(props, {
+    get size() {
+      return size();
+    },
+  });
   const groupValue = () => valueInAForm(props.value);
   const disabled = () => props.disabled === true || group?.disabled() === true;
   const held = () => group?.has(groupValue()) ?? props.checked ?? undefined;
   const { ref, showAfterTheEvent } = createHeldChecked(held, () => props.readOnly);
   const tellAgent = group ? undefined : agentRef("check", { component: "radio", held });
-  const { root, part } = createParts(radioVariables, styles, props, {
+  const { root, part } = createParts(radioVariables, styles, sized, {
     control: "radio",
     ring: inlineControlRings,
     owns: isTheType,
@@ -292,14 +316,8 @@ export function Radio(rawProps: RadioProps) {
       "aria-invalid": () => (field.isInvalid() ? ("true" as const) : undefined),
     },
     keep: [...inlineFieldKeys, "icon", "value", "withErrorStyles"],
-    variables: {
-      "radio-icon-color": "iconColor",
-      "radio-label-size": size,
-      "radio-radius": "radius",
-      "radio-size": () => (isNamedSize(size()) ? undefined : size()),
-    },
+    ...rootVariables,
     mod: () => [sizeMod(size()), { checked: held() === true, labelPosition: props.labelPosition }],
-    color: { variants: radioVariants, default: unlistedVariant } satisfies ColorOption,
   });
   const radio = part("radio");
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
@@ -370,5 +388,6 @@ Radio.classes = {
   description: stableClass("Radio", "description"),
   error: stableClass("Radio", "error"),
 };
+Radio.varsResolver = varsResolverOf(radioVariables, defaults, rootVariables);
 Radio.extend = extend<RadioProps>;
 Radio.withProps = withProps(Radio);

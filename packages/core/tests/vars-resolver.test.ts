@@ -1,0 +1,53 @@
+import { expect, test } from "vite-plus/test";
+import { stylePropClassPrefix } from "#/src/style-prop-table.ts";
+import type { VarsResolver } from "#/src/vars-resolver.ts";
+import { builtComponents, builtNamed, variableRows } from "#/tests/built-library.ts";
+import { render } from "#/tests/fixture-markup.ts";
+import { browserOnlyComponents } from "#/tests/fixtures.ts";
+import { declarationsIn, elementsOf, valuesOf } from "#/tests/markup.ts";
+
+type Resolve = VarsResolver<object, unknown, string>;
+
+const mark = "--given-by-the-test";
+
+const resolverOf = (name: string): Resolve | undefined =>
+  (builtNamed(name) as { readonly varsResolver?: Resolve }).varsResolver;
+
+const servedWithAResolver = builtComponents.filter(
+  (name) => !browserOnlyComponents.includes(name) && resolverOf(name) !== undefined,
+);
+
+test.each(
+  servedWithAResolver.flatMap((name) =>
+    [{}, { size: "xl", radius: "lg", color: "red" }].map((props) => ({ name, props })),
+  ),
+)(
+  "$name.varsResolver gives the variables that the component writes on its parts with $props",
+  ({ name, props }) => {
+    const resolve = resolverOf(name);
+    const resolved: Record<string, object>[] = [];
+    const html = render(name, {
+      type: undefined,
+      ...props,
+      vars: (...given: Parameters<Resolve>) => {
+        const parts = resolve?.(...given) ?? {};
+        resolved.push(parts);
+        return Object.fromEntries(Object.keys(parts).map((part) => [part, { [mark]: part }]));
+      },
+    });
+    const written = elementsOf(html).flatMap((element) => {
+      const declared = Object.fromEntries(declarationsIn(valuesOf(element, "style")[0]));
+      return mark in declared ? [declared] : [];
+    });
+
+    expect(written).not.toEqual([]);
+    for (const { [mark]: part, ...declared } of written) {
+      const expected = new Map(Object.entries(resolved[0]?.[part] ?? {}));
+      const own = variableRows.flatMap(({ of, name: row }) => {
+        const value = declared[`--${stylePropClassPrefix}-${row}`];
+        return of.component === name && value !== undefined ? [[`--${row}`, value] as const] : [];
+      });
+      expect(own.map(([property]) => [property, expected.get(property)])).toEqual(own);
+    }
+  },
+);

@@ -12,6 +12,7 @@ import {
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const own = stylex.create({
   root: {
@@ -35,13 +36,17 @@ const defaults = defaultsOf<IconButtonGroupProps>(iconButtonGroupVariables)({
   borderWidth: 1,
 });
 
+const rootVariables = rootVariablesOf(iconButtonGroupVariables, defaults, {
+  variables: {
+    "ai-border-width": "borderWidth",
+  },
+});
+
 export function IconButtonGroup(rawProps: IconButtonGroupProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(iconButtonGroupVariables, styles, props, {
     keep: ["orientation"],
-    variables: {
-      "ai-border-width": "borderWidth",
-    },
+    ...rootVariables,
     mod: () => [{ orientation: props.orientation }],
     own: { role: "group" },
   });
@@ -49,5 +54,6 @@ export function IconButtonGroup(rawProps: IconButtonGroupProps) {
 }
 
 IconButtonGroup.classes = { root: stableClass("IconButtonGroup", "root") };
+IconButtonGroup.varsResolver = varsResolverOf(iconButtonGroupVariables, defaults, rootVariables);
 IconButtonGroup.extend = extend<IconButtonGroupProps>;
 IconButtonGroup.withProps = withProps(IconButtonGroup);

@@ -17,6 +17,7 @@ import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -71,11 +72,15 @@ function ShownAvatars(props: AvatarGroupProps) {
   );
 }
 
+const rootVariables = rootVariablesOf(avatarGroupVariables, defaults, {
+  variables: { "ag-spacing": "spacing" },
+});
+
 export function AvatarGroup(rawProps: AvatarGroupProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(avatarGroupVariables, styles, props, {
     keep: ["children", "max", "total", "renderOverflow"],
-    variables: { "ag-spacing": "spacing" },
+    ...rootVariables,
   });
   return (
     <div {...root}>
@@ -87,5 +92,6 @@ export function AvatarGroup(rawProps: AvatarGroupProps) {
 }
 
 AvatarGroup.classes = { root: stableClass("AvatarGroup", "root") };
+AvatarGroup.varsResolver = varsResolverOf(avatarGroupVariables, defaults, rootVariables);
 AvatarGroup.extend = extend<AvatarGroupProps>;
 AvatarGroup.withProps = withProps(AvatarGroup);

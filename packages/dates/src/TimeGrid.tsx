@@ -12,6 +12,8 @@ import {
   type VariableProp,
   withDefaults,
   withProps,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
@@ -147,6 +149,10 @@ const defaults = defaultsOf<TimeGridProps>(timeGridVariables)({
 
 const defaultGrid: SimpleGridProps = { cols: 3, spacing: "xs" };
 
+const rootVariables = rootVariablesOf(timeGridVariables, defaults, {
+  variables: { "time-grid-fz": "size", "time-grid-radius": "radius" },
+});
+
 export function TimeGrid(rawProps: TimeGridProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts(timeGridVariables, styles, props, {
@@ -169,7 +175,7 @@ export function TimeGrid(rawProps: TimeGridProps): JSX.Element {
       "disabled",
       "children",
     ],
-    variables: { "time-grid-fz": "size", "time-grid-radius": "radius" },
+    ...rootVariables,
     mod: () => sizeMod(props.size),
   });
   const [value, setValue] = createConsumerValue<string | null>({
@@ -233,6 +239,7 @@ TimeGrid.classes = {
   simpleGrid: stableClass("TimeGrid", "simpleGrid"),
   control: stableClass("TimeGrid", "control"),
 };
+TimeGrid.varsResolver = varsResolverOf(timeGridVariables, defaults, rootVariables);
 TimeGrid.extend = extend<TimeGridProps>;
 TimeGrid.withProps = withProps(TimeGrid);
 

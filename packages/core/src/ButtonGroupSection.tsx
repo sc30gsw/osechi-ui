@@ -18,6 +18,7 @@ import type { VariableProp } from "#/src/style-props.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const own = stylex.create({
   root: {
@@ -46,17 +47,27 @@ const defaults = defaultsOf<ButtonGroupSectionProps>(buttonGroupSectionVariables
   variant: unlistedVariant,
 });
 
+const rootVariables = rootVariablesOf(buttonGroupSectionVariables, defaults, {
+  variables: {
+    "section-fz": (props) => buttonSizeLengths(props.size).fontSize,
+    "section-height": (props) => buttonSizeLengths(props.size).height,
+    "section-padding-x": (props) => buttonSizeLengths(props.size).paddingX,
+    "section-radius": "radius",
+  },
+  color: {
+    variants: variantsOfButton,
+    default: unlistedVariant,
+    paints: { "--section-bg": "background", "--section-color": "color" },
+    paintsWhenGiven: true,
+  } satisfies ColorOption,
+});
+
 export function ButtonGroupSection(rawProps: ButtonGroupSectionProps) {
   const props = withDefaults(defaults, rawProps);
   const isPainted = hasVariant(buttonGroupSectionVariables, rawProps);
   const { root } = createParts(buttonGroupSectionVariables, styles, props, {
     keep: ["size"],
-    variables: {
-      "section-fz": () => buttonSizeLengths(props.size).fontSize,
-      "section-height": () => buttonSizeLengths(props.size).height,
-      "section-padding-x": () => buttonSizeLengths(props.size).paddingX,
-      "section-radius": "radius",
-    },
+    ...rootVariables,
     mod: () => [
       sizeMod(props.size),
       {
@@ -64,14 +75,15 @@ export function ButtonGroupSection(rawProps: ButtonGroupSectionProps) {
         joins: true,
       },
     ],
-    color: {
-      variants: variantsOfButton,
-      default: unlistedVariant,
-    } satisfies ColorOption,
   });
   return <div {...root} />;
 }
 
 ButtonGroupSection.classes = { root: stableClass("ButtonGroupSection", "root") };
+ButtonGroupSection.varsResolver = varsResolverOf(
+  buttonGroupSectionVariables,
+  defaults,
+  rootVariables,
+);
 ButtonGroupSection.extend = extend<ButtonGroupSectionProps>;
 ButtonGroupSection.withProps = withProps(ButtonGroupSection);

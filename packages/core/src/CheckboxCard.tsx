@@ -19,6 +19,7 @@ import {
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const own = stylex.create({
   root: {},
@@ -52,6 +53,10 @@ const defaults = defaultsOf<CheckboxCardProps>(checkboxCardVariables)({
   withBorder: true,
 });
 
+const rootVariables = rootVariablesOf(checkboxCardVariables, defaults, {
+  variables: { "card-radius": "radius" },
+});
+
 export function CheckboxCard(rawProps: CheckboxCardProps) {
   const props = withDefaults(defaults, rawProps);
   const group = useCheckboxGroup();
@@ -79,7 +84,7 @@ export function CheckboxCard(rawProps: CheckboxCardProps) {
       "withBorder",
     ],
     ring: inlineCardRings,
-    variables: { "card-radius": "radius" },
+    ...rootVariables,
     mod: () => ({
       checked: checked(),
       indeterminate: props.indeterminate === true,
@@ -110,5 +115,6 @@ export function CheckboxCard(rawProps: CheckboxCardProps) {
 }
 
 CheckboxCard.classes = { root: stableClass("CheckboxCard", "root") };
+CheckboxCard.varsResolver = varsResolverOf(checkboxCardVariables, defaults, rootVariables);
 CheckboxCard.extend = extend<CheckboxCardProps>;
 CheckboxCard.withProps = withProps(CheckboxCard);

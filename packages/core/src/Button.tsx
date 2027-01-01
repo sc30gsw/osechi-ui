@@ -35,6 +35,7 @@ import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const own = stylex.create({
   root: {
@@ -168,6 +169,28 @@ const defaults = defaultsOf<ButtonProps>(buttonVariables)({
   variant: unlistedVariant,
 });
 
+const rootVariables = rootVariablesOf(buttonVariables, defaults, {
+  variables: {
+    "button-fz": (props) => buttonSizeLengths(props.size).fontSize,
+    "button-height": (props) => buttonSizeLengths(props.size).height,
+    "button-justify": "justify",
+    "button-padding-x": (props) => buttonSizeLengths(props.size).paddingX,
+    "button-radius": "radius",
+  },
+  color: {
+    variants: variantsOfButton,
+    default: unlistedVariant,
+    paints: {
+      "--button-bg": "background",
+      "--button-hover": "hover",
+      "--button-color": "color",
+      "--button-hover-color": "color",
+      "--button-bd": "line",
+    },
+    paintsWhenGiven: true,
+  } satisfies ColorOption,
+});
+
 export function Button<T extends ValidComponent = "button">(props: ButtonProps<T>): JSX.Element;
 export function Button(props: ButtonProps): JSX.Element;
 export function Button(rawProps: ButtonProps) {
@@ -192,13 +215,7 @@ export function Button(rawProps: ButtonProps) {
         "loaderProps",
         "children",
       ],
-      variables: {
-        "button-fz": () => buttonSizeLengths(props.size).fontSize,
-        "button-height": () => buttonSizeLengths(props.size).height,
-        "button-justify": "justify",
-        "button-padding-x": () => buttonSizeLengths(props.size).paddingX,
-        "button-radius": "radius",
-      },
+      ...rootVariables,
       mod: () => [
         sizeMod(props.size),
         {
@@ -212,7 +229,6 @@ export function Button(rawProps: ButtonProps) {
         },
       ],
       isPressable: () => !disabledMark(props) && !props.loading,
-      color: { variants: variantsOfButton, default: unlistedVariant } satisfies ColorOption,
     }),
     { root: rootSlot },
   );
@@ -260,6 +276,7 @@ Button.classes = {
 };
 Button.Group = ButtonGroup;
 Button.GroupSection = ButtonGroupSection;
+Button.varsResolver = varsResolverOf(buttonVariables, defaults, rootVariables);
 Button.extend = extend<ButtonProps>;
 const generic: <T extends ValidComponent = "button">(props: ButtonProps<T>) => JSX.Element = Button;
 Button.withProps = withProps(generic);

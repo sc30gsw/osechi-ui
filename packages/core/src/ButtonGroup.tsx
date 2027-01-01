@@ -12,6 +12,7 @@ import {
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const own = stylex.create({
   root: {
@@ -35,13 +36,17 @@ const defaults = defaultsOf<ButtonGroupProps>(buttonGroupVariables)({
   borderWidth: 1,
 });
 
+const rootVariables = rootVariablesOf(buttonGroupVariables, defaults, {
+  variables: {
+    "button-border-width": "borderWidth",
+  },
+});
+
 export function ButtonGroup(rawProps: ButtonGroupProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(buttonGroupVariables, styles, props, {
     keep: ["orientation"],
-    variables: {
-      "button-border-width": "borderWidth",
-    },
+    ...rootVariables,
     mod: () => [{ orientation: props.orientation }],
     own: { role: "group" },
   });
@@ -49,5 +54,6 @@ export function ButtonGroup(rawProps: ButtonGroupProps) {
 }
 
 ButtonGroup.classes = { root: stableClass("ButtonGroup", "root") };
+ButtonGroup.varsResolver = varsResolverOf(buttonGroupVariables, defaults, rootVariables);
 ButtonGroup.extend = extend<ButtonGroupProps>;
 ButtonGroup.withProps = withProps(ButtonGroup);

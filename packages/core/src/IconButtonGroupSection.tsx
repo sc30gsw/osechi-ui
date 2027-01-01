@@ -18,6 +18,7 @@ import type { VariableProp } from "#/src/style-props.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const own = stylex.create({
   root: {
@@ -46,17 +47,27 @@ const defaults = defaultsOf<IconButtonGroupSectionProps>(iconButtonGroupSectionV
   variant: unlistedVariant,
 });
 
+const rootVariables = rootVariablesOf(iconButtonGroupSectionVariables, defaults, {
+  variables: {
+    "section-fz": (props) => iconButtonSizeLengths(props.size).fontSize,
+    "section-height": (props) => iconButtonSizeLengths(props.size).height,
+    "section-padding-x": (props) => iconButtonSizeLengths(props.size).paddingX,
+    "section-radius": "radius",
+  },
+  color: {
+    variants: variantsOfButton,
+    default: unlistedVariant,
+    paints: { "--section-bg": "background", "--section-color": "color" },
+    paintsWhenGiven: true,
+  } satisfies ColorOption,
+});
+
 export function IconButtonGroupSection(rawProps: IconButtonGroupSectionProps) {
   const props = withDefaults(defaults, rawProps);
   const isPainted = hasVariant(iconButtonGroupSectionVariables, rawProps);
   const { root } = createParts(iconButtonGroupSectionVariables, styles, props, {
     keep: ["size"],
-    variables: {
-      "section-fz": () => iconButtonSizeLengths(props.size).fontSize,
-      "section-height": () => iconButtonSizeLengths(props.size).height,
-      "section-padding-x": () => iconButtonSizeLengths(props.size).paddingX,
-      "section-radius": "radius",
-    },
+    ...rootVariables,
     mod: () => [
       sizeMod(props.size),
       {
@@ -64,14 +75,15 @@ export function IconButtonGroupSection(rawProps: IconButtonGroupSectionProps) {
         joins: true,
       },
     ],
-    color: {
-      variants: variantsOfButton,
-      default: unlistedVariant,
-    } satisfies ColorOption,
   });
   return <div {...root} />;
 }
 
 IconButtonGroupSection.classes = { root: stableClass("IconButtonGroupSection", "root") };
+IconButtonGroupSection.varsResolver = varsResolverOf(
+  iconButtonGroupSectionVariables,
+  defaults,
+  rootVariables,
+);
 IconButtonGroupSection.extend = extend<IconButtonGroupSectionProps>;
 IconButtonGroupSection.withProps = withProps(IconButtonGroupSection);

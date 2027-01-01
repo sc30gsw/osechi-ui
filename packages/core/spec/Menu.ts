@@ -349,21 +349,6 @@ const itself: readonly MenuEntry[] = [
       expect(itemOf(rendered).getAttribute("tabindex"), "a fixed one").toBe("0");
     },
   }),
-  {
-    id: "Menu.statics.vars-resolver",
-    says: "Menu.varsResolver is a function",
-    about: "shared static varsResolver",
-    fixture: menu(),
-    assert: ({ exports }) => {
-      expect(typeof staticOf(exports, "Menu", "varsResolver"), "static varsResolver").toBe(
-        "function",
-      );
-    },
-    status: {
-      until: "foundations 20",
-      fails: "static varsResolver: expected 'undefined' to be 'function' // Object.is equality",
-    },
-  },
 ];
 
 export const menuSpec: FunctionSpec<typeof reference> = {

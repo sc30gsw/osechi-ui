@@ -20,6 +20,7 @@ import type { Breakpoint } from "#/src/style-prop-table.ts";
 import { containerBreakpointsOf, createQueryContainer } from "#/src/query-container.ts";
 import { type GapProps, type GridTypeProps, type VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   container: {
@@ -70,6 +71,17 @@ export type GridProps = ElementProps<
 
 const defaults = defaultsOf<GridProps>(gridVariables)({ columns: 12, grow: false });
 
+const rootVariables = rootVariablesOf(gridVariables, defaults, {
+  variables: {
+    "grid-align": "align",
+    "grid-column-gap": "columnGap",
+    "grid-gap": "gap",
+    "grid-justify": "justify",
+    "grid-overflow": "overflow",
+    "grid-row-gap": "rowGap",
+  },
+});
+
 export function Grid(rawProps: GridProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -88,14 +100,7 @@ export function Grid(rawProps: GridProps) {
     gridColVariables,
   );
   const { root, part } = createParts(gridVariables, styles, props, {
-    variables: {
-      "grid-align": "align",
-      "grid-column-gap": "columnGap",
-      "grid-gap": "gap",
-      "grid-justify": "justify",
-      "grid-overflow": "overflow",
-      "grid-row-gap": "rowGap",
-    },
+    ...rootVariables,
     queries: container.queries,
     report: container.report,
     keep: ["breakpoints", "children", "columns", "grow", "type"],
@@ -123,5 +128,6 @@ export function Grid(rawProps: GridProps) {
 
 Grid.Col = GridCol;
 
+Grid.varsResolver = varsResolverOf(gridVariables, defaults, rootVariables);
 Grid.extend = extend<GridProps>;
 Grid.withProps = withProps(Grid);

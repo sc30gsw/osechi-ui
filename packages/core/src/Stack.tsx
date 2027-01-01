@@ -11,6 +11,7 @@ import {
 import { stackVariables } from "#/src/Stack.variables.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -43,13 +44,18 @@ export type StackProps = ElementProps<
 
 const defaults = defaultsOf<StackProps>(stackVariables)({});
 
+const rootVariables = rootVariablesOf(stackVariables, defaults, {
+  variables: { "stack-align": "align", "stack-gap": "gap", "stack-justify": "justify" },
+});
+
 export function Stack(rawProps: StackProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(stackVariables, styles, props, {
-    variables: { "stack-align": "align", "stack-gap": "gap", "stack-justify": "justify" },
+    ...rootVariables,
   });
   return <div {...root} />;
 }
 
+Stack.varsResolver = varsResolverOf(stackVariables, defaults, rootVariables);
 Stack.extend = extend<StackProps>;
 Stack.withProps = withProps(Stack);

@@ -163,6 +163,12 @@ export function defaultsOf<P extends object>(component?: string | Variables, fam
   };
 }
 
+export function filledWith<P, D>(defaults: Defaults<P, D>, props: P): WithDefaults<P, D> {
+  const { values } = defaults as unknown as DefaultsGiven;
+  const given = Object.entries(props as Layer).filter(([, value]) => isGiven(value));
+  return { ...values, ...Object.fromEntries(given) } as WithDefaults<P, D>;
+}
+
 export type DefaultValues<T> = T extends Defaults<unknown, infer D> ? D : never;
 
 export type WithDefaults<P, D> = Omit<P, keyof D> & {

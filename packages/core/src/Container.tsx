@@ -11,6 +11,7 @@ import {
 import { containerVariables } from "#/src/Container.variables.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -52,12 +53,16 @@ export type ContainerProps = ElementProps<
 const fluidGridSize = "md";
 const defaults = defaultsOf<ContainerProps>(containerVariables)({ size: "md", strategy: "block" });
 
+const rootVariables = rootVariablesOf(containerVariables, defaults, {
+  variables: {
+    "container-size": (given) => (given.fluid ? fluidGridSize : given.size),
+  },
+});
+
 export function Container(rawProps: ContainerProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(containerVariables, styles, props, {
-    variables: {
-      "container-size": (given) => (given.fluid ? fluidGridSize : given.size),
-    },
+    ...rootVariables,
     keep: ["fluid", "size", "strategy"],
     mod: () => [
       { fluid: props.fluid ? "true" : undefined, strategy: props.strategy },
@@ -67,5 +72,6 @@ export function Container(rawProps: ContainerProps) {
   return <div {...root} />;
 }
 
+Container.varsResolver = varsResolverOf(containerVariables, defaults, rootVariables);
 Container.extend = extend<ContainerProps>;
 Container.withProps = withProps(Container);

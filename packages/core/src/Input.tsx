@@ -49,6 +49,7 @@ import { takeOfferedProps } from "#/src/target-field.ts";
 import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const focusedDatetime =
   ':focus:where([type="date"], [type="datetime-local"], [type="month"], [type="time"])';
@@ -349,6 +350,18 @@ const defaults = defaultsOf<InputProps>(inputVariables)({
   variant: "default",
 });
 
+const rootVariables = rootVariablesOf(inputVariables, defaults, {
+  variables: {
+    "input-fz": "size",
+    "input-height": "size",
+    "input-left-section-pointer-events": "leftSectionPointerEvents",
+    "input-left-section-width": "leftSectionWidth",
+    "input-radius": "radius",
+    "input-right-section-pointer-events": "rightSectionPointerEvents",
+    "input-right-section-width": "rightSectionWidth",
+  },
+});
+
 export function Input<T extends ValidComponent = "input">(props: InputProps<T>): JSX.Element;
 export function Input(props: InputProps): JSX.Element;
 export function Input(rawProps: InputProps) {
@@ -416,15 +429,7 @@ export function Input(rawProps: InputProps) {
         wiring().ariaRequired && takes("required") ? ("true" as const) : undefined,
     },
     keep: [...inputFieldKeys, "children", "defaultValue", "dir", "error", "success"],
-    variables: {
-      "input-fz": "size",
-      "input-height": "size",
-      "input-left-section-pointer-events": "leftSectionPointerEvents",
-      "input-left-section-width": "leftSectionWidth",
-      "input-radius": "radius",
-      "input-right-section-pointer-events": "rightSectionPointerEvents",
-      "input-right-section-width": "rightSectionWidth",
-    },
+    ...rootVariables,
     get carried() {
       return styling ?? (claim?.holdsAField || claim?.held() === true ? carried : undefined);
     },
@@ -523,6 +528,7 @@ Input.classes = {
   section: stableClass("Input", "section"),
   bottomSection: stableClass("Input", "bottomSection"),
 };
+Input.varsResolver = varsResolverOf(inputVariables, defaults, rootVariables);
 Input.extend = extend<InputProps>;
 const generic: <T extends ValidComponent = "input">(props: InputProps<T>) => JSX.Element = Input;
 Input.withProps = withProps(generic);

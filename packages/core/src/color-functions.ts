@@ -1,4 +1,5 @@
 import {
+  hoverOf,
   type AnyShade,
   blackAndWhite,
   blackOrWhiteText,
@@ -519,6 +520,17 @@ export function getThemeColor(color: string | null | undefined, theme: OsechiThe
       return perScheme(light, dark);
     }
   }
+}
+
+export function hoverColorOf(palette: string | undefined, theme: OsechiTheme): string {
+  const name = palette ?? primaryName;
+  const [light, dark] = (["light", "dark"] as const).map((scheme) => {
+    const shade = isMonochromeIn(scheme, name, theme)
+      ? Number(solidShade)
+      : getPrimaryShade(theme, scheme);
+    return `var(${paletteToken(name, `${hoverOf(shade as PrimaryShade)}`)})`;
+  });
+  return perScheme(light, dark);
 }
 
 /**

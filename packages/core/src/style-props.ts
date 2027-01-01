@@ -146,9 +146,9 @@ export type Resolver = {
   readonly resolved: () => Resolved;
 };
 
-export type VariableSource<Props> =
+export type VariableSource<Props, Context = undefined> =
   | Exclude<keyof Props & string, keyof StyleProps>
-  | ((props: Props, theme: OsechiTheme) => VariableValue);
+  | ((props: Props, theme: OsechiTheme, context: Context) => VariableValue);
 
 function keyedEntries(
   value: VariableValue,
@@ -439,23 +439,33 @@ export function resolveVariables(
   return { ...declared, mod: {}, used };
 }
 
-export function variablesResolver<Props extends Readonly<Record<string, unknown>>>(
+export function givenValues<Props, Context>(
+  from: Readonly<Record<string, VariableSource<Props, Context>>>,
+  props: Props,
+  theme: OsechiTheme,
+  context: () => Context,
+): Readonly<Record<string, unknown>> {
+  return Object.fromEntries(
+    Object.entries(from).map(([name, source]) => [
+      name,
+      typeof source === "string" ? props[source] : source(props, theme, context()),
+    ]),
+  );
+}
+
+export function variablesResolver<Props extends Readonly<Record<string, unknown>>, Context>(
   variables: Variables,
-  from: Readonly<Record<string, VariableSource<Props>>>,
+  from: Readonly<Record<string, VariableSource<Props, Context>>>,
   props: Props,
   theme: () => OsechiTheme,
   queries: (() => ContainerQueries | undefined) | undefined,
   report: ((used: () => readonly Used[]) => void) | undefined,
+  context?: () => Context,
 ): Resolver {
   const resolved = createMemo(() =>
     resolveVariables(
       variables,
-      Object.fromEntries(
-        Object.entries(from).map(([name, source]) => [
-          name,
-          typeof source === "string" ? props[source] : source(props, theme()),
-        ]),
-      ),
+      givenValues(from, props, theme(), () => context?.() as Context),
       queries?.(),
       (row) => props.unstyled === true && row.children !== undefined,
       theme(),

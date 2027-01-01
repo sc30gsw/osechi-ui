@@ -16,6 +16,7 @@ import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const padding = "1.5rem";
 const onTheCard = '[data-variant="default"]';
@@ -126,13 +127,17 @@ const defaults = defaultsOf<FieldsetProps>(fieldsetVariables)({
   variant: "default",
 });
 
+const rootVariables = rootVariablesOf(fieldsetVariables, defaults, {
+  variables: { "fieldset-radius": "radius" },
+});
+
 export function Fieldset(rawProps: FieldsetProps) {
   const props = withDefaults(defaults, rawProps);
   const legend = children(() => props.legend);
   const placement = () => (props.variant === "unstyled" ? "inside" : props.legendPlacement);
   const { root, part } = createParts(fieldsetVariables, styles, props, {
     keep: ["children", "legend", "legendPlacement", "variant"],
-    variables: { "fieldset-radius": "radius" },
+    ...rootVariables,
     mod: () => ({ "legend-placement": placement(), variant: props.variant }),
   });
   return (
@@ -151,5 +156,6 @@ Fieldset.classes = {
   root: stableClass("Fieldset", "root"),
   legend: stableClass("Fieldset", "legend"),
 };
+Fieldset.varsResolver = varsResolverOf(fieldsetVariables, defaults, rootVariables);
 Fieldset.extend = extend<FieldsetProps>;
 Fieldset.withProps = withProps(Fieldset);

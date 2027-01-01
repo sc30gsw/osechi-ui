@@ -24,6 +24,7 @@ import { useTheme } from "#/src/theme-context.ts";
 import { isLabel, labelFromTheme, themeEntryOf } from "#/src/theme-entry.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const transparent = '[data-variant="transparent"]';
 
@@ -159,6 +160,19 @@ const defaults = defaultsOf<NotificationProps>(notificationVariables)({
   withCloseButton: true,
 });
 
+const rootVariables = rootVariablesOf(notificationVariables, defaults, {
+  variables: { "notification-radius": "radius" },
+  color: {
+    variants: variantsOfNotification,
+    default: unlistedVariant,
+    paints: {
+      "--notification-color": "solid",
+      "--notification-icon-bg": "background",
+      "--notification-icon-color": "color",
+    },
+  } satisfies ColorOption,
+});
+
 export function Notification(rawProps: NotificationProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -188,8 +202,7 @@ export function Notification(rawProps: NotificationProps) {
       "loaderProps",
     ],
     drawnByComponents: ["loader", "closeButton"],
-    variables: { "notification-radius": "radius" },
-    color: { variants: variantsOfNotification, default: unlistedVariant } satisfies ColorOption,
+    ...rootVariables,
     mod: () => ({
       "with-icon": Boolean(props.loading) || hasIcon(),
       "with-border": props.withBorder,
@@ -257,5 +270,6 @@ Notification.classes = {
   description: stableClass("Notification", "description"),
   closeButton: stableClass("Notification", "closeButton"),
 };
+Notification.varsResolver = varsResolverOf(notificationVariables, defaults, rootVariables);
 Notification.extend = extend<NotificationProps>;
 Notification.withProps = withProps(Notification);

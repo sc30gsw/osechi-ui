@@ -24,6 +24,7 @@ import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const disabled = ":is([data-disabled], :has(button:disabled)):not([data-dragging])";
 const removeGap = "0.25rem";
@@ -163,6 +164,14 @@ export type PillProps = ElementProps<
 
 const defaults = defaultsOf<PillProps>(pillVariables)({ variant: "default" });
 
+const rootVariables = rootVariablesOf(pillVariables, defaults, {
+  variables: {
+    "pill-fz": (_props, _theme, { size }) => pillLength(size, "fontSize"),
+    "pill-height": (_props, _theme, { size }) => pillLength(size, "height"),
+    "pill-radius": "radius",
+  },
+});
+
 export function Pill(rawProps: PillProps) {
   const props = withDefaults(defaults, rawProps);
   const group = usePillGroup();
@@ -182,11 +191,7 @@ export function Pill(rawProps: PillProps) {
       "withRemoveButton",
     ],
     drawnByComponents: ["remove"],
-    variables: {
-      "pill-fz": () => pillLength(size(), "fontSize"),
-      "pill-height": () => pillLength(size(), "height"),
-      "pill-radius": "radius",
-    },
+    ...rootVariables,
     mod: () => [
       sizeMod(size()),
       {
@@ -238,5 +243,6 @@ Pill.classes = {
   remove: stableClass("Pill", "remove"),
 };
 Pill.Group = PillGroup;
+Pill.varsResolver = varsResolverOf(pillVariables, defaults, rootVariables);
 Pill.extend = extend<PillProps>;
 Pill.withProps = withProps(Pill);

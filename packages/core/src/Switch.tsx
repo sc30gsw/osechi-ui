@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, Show } from "solid-js";
+import { children, merge, Show } from "solid-js";
 import { agentRef } from "#/src/agent-fields.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -47,6 +47,7 @@ import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const labelAtTheLeft = '[data-label-position="left"]';
 const isOn = ":has(> * > :checked)";
@@ -367,12 +368,30 @@ const defaults = defaultsOf<SwitchProps>(switchVariables)({
   withThumbIndicator: false,
 });
 
+const rootVariables = rootVariablesOf(switchVariables, defaults, {
+  variables: {
+    "switch-height": ({ size }) => (isNamedSize(size) ? undefined : size),
+    "switch-radius": "radius",
+    "switch-text-size": "size",
+  },
+  color: {
+    variants: switchVariants,
+    default: unlistedVariant,
+    paints: { "--switch-color": "background", "--switch-on-color": "color" },
+  } satisfies ColorOption,
+});
+
 export function Switch(rawProps: SwitchProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const group = useSwitchGroup();
   const field = createInlineField(props);
   const size = () => props.size ?? group?.size() ?? undefined;
+  const sized = merge(props, {
+    get size() {
+      return size();
+    },
+  });
   const value = () => valueInAForm(props.value);
   const disabled = () => props.disabled === true || group?.locks(value()) === true;
   const held = () => group?.has(value()) ?? props.checked ?? undefined;
@@ -382,7 +401,7 @@ export function Switch(rawProps: SwitchProps) {
     () => props.readOnly,
   );
   const tellAgent = agentRef("check", { component: "switch", held });
-  const { root, part } = createParts(switchVariables, styles, props, {
+  const { root, part } = createParts(switchVariables, styles, sized, {
     control: "input",
     owns: isFixed,
     fallback: {
@@ -400,13 +419,8 @@ export function Switch(rawProps: SwitchProps) {
       "variant",
       "withThumbIndicator",
     ],
-    variables: {
-      "switch-height": () => (isNamedSize(size()) ? undefined : size()),
-      "switch-radius": "radius",
-      "switch-text-size": size,
-    },
+    ...rootVariables,
     mod: () => [sizeMod(size()), { checked: held() === true, labelPosition: props.labelPosition }],
-    color: { variants: switchVariants, default: unlistedVariant } satisfies ColorOption,
   });
   const input = part("input");
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
@@ -490,5 +504,6 @@ Switch.classes = {
   description: stableClass("Switch", "description"),
   error: stableClass("Switch", "error"),
 };
+Switch.varsResolver = varsResolverOf(switchVariables, defaults, rootVariables);
 Switch.extend = extend<SwitchProps>;
 Switch.withProps = withProps(Switch);

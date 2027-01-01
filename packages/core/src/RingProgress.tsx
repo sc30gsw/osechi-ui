@@ -19,6 +19,7 @@ import { type RingProgressSection, RingSection, whatTheRingWrites } from "#/src/
 import { ringProgressVariables } from "#/src/RingProgress.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const stroke = "var(--rp-curve-color, var(--rp-root-color))";
 
@@ -98,12 +99,26 @@ const defaults = defaultsOf<RingProgressProps>(ringProgressVariables)({
   withAria: true,
 });
 
+const drawnThickness = ({ size, thickness }: { size: number; thickness: number }) =>
+  Math.min(thickness, size / 4);
+
+const rootVariables = rootVariablesOf(ringProgressVariables, defaults, {
+  variables: {
+    "rp-label-offset": (props) => drawnThickness(props) * 2,
+    "rp-root-color": "rootColor",
+    "rp-size": "size",
+    "rp-start-angle": ({ startAngle }) => `${startAngle}deg`,
+    "rp-transition-duration": ({ transitionDuration }) =>
+      transitionDuration === undefined ? undefined : `${transitionDuration}ms`,
+  },
+});
+
 const percentText = (value: number | null) => `${Math.round(value ?? 0)}%`;
 
 export function RingProgress(rawProps: RingProgressProps) {
   const props = withDefaults(defaults, rawProps);
   const label = children(() => props.label);
-  const thickness = () => Math.min(props.thickness, props.size / 4);
+  const thickness = () => drawnThickness(props);
   const radius = () => (props.size * 0.9) / 2 - thickness();
   const sections = createMemo(() => props.sections);
   const tooltips = () =>
@@ -140,14 +155,7 @@ export function RingProgress(rawProps: RingProgressProps) {
         "transitionDuration",
         "withAria",
       ],
-      variables: {
-        "rp-label-offset": () => thickness() * 2,
-        "rp-root-color": "rootColor",
-        "rp-size": "size",
-        "rp-start-angle": ({ startAngle }) => `${startAngle}deg`,
-        "rp-transition-duration": ({ transitionDuration }) =>
-          transitionDuration === undefined ? undefined : `${transitionDuration}ms`,
-      },
+      ...rootVariables,
       mod: () => sizeMod(props.size),
     }),
     { root: whatTheRingWrites },
@@ -200,5 +208,6 @@ RingProgress.classes = {
   curve: stableClass("RingProgress", "curve"),
   label: stableClass("RingProgress", "label"),
 };
+RingProgress.varsResolver = varsResolverOf(ringProgressVariables, defaults, rootVariables);
 RingProgress.extend = extend<RingProgressProps>;
 RingProgress.withProps = withProps(RingProgress);

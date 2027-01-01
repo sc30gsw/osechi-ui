@@ -12,6 +12,7 @@ import type { FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/forma
 import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
 
 const reference = {
+  varsResolver: false,
   props: ["cols", "spacing", "verticalSpacing", "type", "minColWidth", "autoFlow", "autoRows"],
   parts: ["root", "container"],
   variables: [

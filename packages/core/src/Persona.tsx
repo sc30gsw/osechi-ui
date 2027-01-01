@@ -25,6 +25,7 @@ import { PersonaText } from "#/src/PersonaText.tsx";
 import { stableClass } from "#/src/stable-class.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const nativeControl = ":is(:enabled, :disabled)";
 const canPress =
@@ -134,6 +135,16 @@ const defaults = defaultsOf<PersonaProps>(personaVariables)({
   textAlignment: "start",
 });
 
+const rootVariables = rootVariablesOf(personaVariables, defaults, {
+  variables: {
+    "persona-gap": (props) => personaSizeLengths(props.size).gap,
+    "persona-presence-size": (props) => personaSizeLengths(props.size).presence,
+    "persona-primary-fz": (props) => personaSizeLengths(props.size).primary,
+    "persona-secondary-fz": (props) => personaSizeLengths(props.size).secondary,
+    "persona-radius": "radius",
+  },
+});
+
 export function Persona<T extends ValidComponent = "div">(props: PersonaProps<T>): JSX.Element;
 export function Persona(props: PersonaProps): JSX.Element;
 export function Persona(rawProps: PersonaProps) {
@@ -154,13 +165,7 @@ export function Persona(rawProps: PersonaProps) {
       "textAlignment",
       "textPosition",
     ],
-    variables: {
-      "persona-gap": () => personaSizeLengths(props.size).gap,
-      "persona-presence-size": () => personaSizeLengths(props.size).presence,
-      "persona-primary-fz": () => personaSizeLengths(props.size).primary,
-      "persona-secondary-fz": () => personaSizeLengths(props.size).secondary,
-      "persona-radius": "radius",
-    },
+    ...rootVariables,
     isPressable: () => isLinkOrButton(props),
     mod: () => [
       sizeMod(props.size),
@@ -208,6 +213,7 @@ Persona.classes = {
   presence: stableClass("Persona", "presence"),
   text: stableClass("Persona", "text"),
 };
+Persona.varsResolver = varsResolverOf(personaVariables, defaults, rootVariables);
 Persona.extend = extend<PersonaProps>;
 const generic: <T extends ValidComponent = "div">(props: PersonaProps<T>) => JSX.Element = Persona;
 Persona.withProps = withProps(generic);

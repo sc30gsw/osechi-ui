@@ -8,6 +8,10 @@ import {
   type InputWrapperOwnProps,
   ownWrapperProps,
 } from "#/src/input-field-props.ts";
+import { InputDescription } from "#/src/InputDescription.tsx";
+import { InputError } from "#/src/InputError.tsx";
+import { InputLabel } from "#/src/InputLabel.tsx";
+import { InputSuccess } from "#/src/InputSuccess.tsx";
 import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import { labelledFieldLook } from "#/src/labelled-field-look.ts";
@@ -25,6 +29,7 @@ import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleValue } from "#/src/style-props.ts";
 import { textId } from "#/src/text-id.ts";
+import type { OsechiTheme } from "#/src/create-theme.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
 const own = stylex.create({ root: {}, childrenWrapper: { minWidth: 0 } });
@@ -100,5 +105,11 @@ InputWrapper.classes = {
   error: stableClass("InputWrapper", "error"),
   success: stableClass("InputWrapper", "success"),
 };
+InputWrapper.varsResolver = (theme: OsechiTheme, { size }: Pick<InputWrapperProps, "size">) => ({
+  label: InputLabel.varsResolver(theme, { size }, undefined).root,
+  description: InputDescription.varsResolver(theme, { size }, undefined).root,
+  error: InputError.varsResolver(theme, { size }, undefined).root,
+  success: InputSuccess.varsResolver(theme, { size }, undefined).root,
+});
 InputWrapper.extend = extend<InputWrapperProps>;
 InputWrapper.withProps = withProps(InputWrapper);

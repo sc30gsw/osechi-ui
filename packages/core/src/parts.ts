@@ -42,6 +42,7 @@ import {
   themeStyle,
 } from "#/src/part-sources.ts";
 import {
+  type ContextOf,
   type HandledKey,
   isPassedToAComponentRoot,
   type OwnableKey,
@@ -120,7 +121,11 @@ type CarriedPartOf<Props, Styles> = Props extends { readonly attributes?: infer 
   : never;
 
 type VariablesOption<Of, Props> = [Of] extends [Variables<infer Rows>]
-  ? { readonly variables: { readonly [Variable in keyof Rows & string]: VariableSource<Props> } }
+  ? {
+      readonly variables: {
+        readonly [Variable in keyof Rows & string]: VariableSource<Props, ContextOf<Props>>;
+      };
+    }
   : { readonly variables?: never };
 
 type NameOf<Of> = Of extends { readonly component: infer Component } ? Component : Of;
@@ -134,12 +139,6 @@ export type OwnOnly<Options, Props> = {
     readonly [Key in keyof OwnGiven<Options>]: Key extends OwnKey<Props> ? Props[Key] : never;
   };
 };
-
-type ContextOf<Props> = Props extends { readonly vars?: infer Given }
-  ? NonNullable<Given> extends (theme: never, props: never, context: infer Context) => unknown
-    ? Context
-    : undefined
-  : undefined;
 
 export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props> & {
   readonly context?: () => ContextOf<Props>;
@@ -357,7 +356,15 @@ export function createParts(
     options?.color === undefined ? undefined : colorResolver(options.color, props, theme),
     typeof of === "string" || options?.variables === undefined
       ? undefined
-      : variablesResolver(of, options.variables, props, theme, options.queries, options.report),
+      : variablesResolver(
+          of,
+          options.variables,
+          props,
+          theme,
+          options.queries,
+          options.report,
+          () => styling.context() as never,
+        ),
   ].filter(isResolver);
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
   const resolvers = [...own, stylePropResolver(rest, theme)];

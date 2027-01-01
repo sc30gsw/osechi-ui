@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, Show } from "solid-js";
+import { children, merge, Show } from "solid-js";
 import { blockquoteVariables } from "#/src/Blockquote.variables.ts";
 import { getContrastColor, getThemeColor, parseThemeColor } from "#/src/color-functions.ts";
 import { primaryName } from "#/src/color-table.ts";
@@ -19,9 +19,9 @@ import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import type { TextWrap } from "#/src/text-wrap.ts";
-import { useTheme } from "#/src/theme-context.ts";
 import { hasShadesPerScheme } from "#/src/theme-palettes.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const iconPositions = ["start", "line", "top"] as const;
 const defaultIconPosition = "start";
@@ -147,26 +147,38 @@ function iconColor(color: OsechiColor, theme: OsechiTheme): string {
   return getThemeColor(readsAtNine ? `${palette}.9` : color, theme);
 }
 
+const iconPositionOf = ({ iconPosition }: BlockquoteProps) =>
+  iconPositions.find((position) => position === iconPosition) ?? defaultIconPosition;
+
+const isOnTheLine = (given: BlockquoteProps) =>
+  rendersSomething(given.icon) && iconPositionOf(given) === "line";
+
+const rootVariables = rootVariablesOf(blockquoteVariables, defaults, {
+  variables: {
+    "bq-bd": (given, theme) =>
+      isOnTheLine(given) ? lineColor(given.color, theme) : getThemeColor(given.color, theme),
+    "bq-icon-color": (given, theme) =>
+      isOnTheLine(given) ? getThemeColor(given.color, theme) : iconColor(given.color, theme),
+    "bq-icon-contrast": (given, theme) => getContrastColor({ color: given.color, theme: theme }),
+    "bq-icon-size": "iconSize",
+    "bq-text-wrap": "textWrap",
+  },
+});
+
 export function Blockquote(rawProps: BlockquoteProps) {
   const props = withDefaults(defaults, rawProps);
-  const theme = useTheme();
   const icon = children(() => props.icon);
   const hasIcon = () => rendersSomething(icon());
-  const iconPosition = () =>
-    iconPositions.find((position) => position === props.iconPosition) ?? defaultIconPosition;
-  const isOnTheLine = () => hasIcon() && iconPosition() === "line";
-  const cite = children(() => props.cite);
-  const { root, part } = createParts(blockquoteVariables, styles, props, {
-    keep: ["children", "cite", "color", "icon", "iconPosition"],
-    variables: {
-      "bq-bd": () =>
-        isOnTheLine() ? lineColor(props.color, theme()) : getThemeColor(props.color, theme()),
-      "bq-icon-color": () =>
-        isOnTheLine() ? getThemeColor(props.color, theme()) : iconColor(props.color, theme()),
-      "bq-icon-contrast": () => getContrastColor({ color: props.color, theme: theme() }),
-      "bq-icon-size": "iconSize",
-      "bq-text-wrap": "textWrap",
+  const drawn = merge(props, {
+    get icon() {
+      return icon();
     },
+  });
+  const iconPosition = () => iconPositionOf(props);
+  const cite = children(() => props.cite);
+  const { root, part } = createParts(blockquoteVariables, styles, drawn, {
+    keep: ["children", "cite", "color", "icon", "iconPosition"],
+    ...rootVariables,
     mod: () => ({ "icon-position": hasIcon() && iconPosition() }),
   });
   return (
@@ -189,5 +201,6 @@ Blockquote.classes = {
   icon: stableClass("Blockquote", "icon"),
   cite: stableClass("Blockquote", "cite"),
 };
+Blockquote.varsResolver = varsResolverOf(blockquoteVariables, defaults, rootVariables);
 Blockquote.extend = extend<BlockquoteProps>;
 Blockquote.withProps = withProps(Blockquote);

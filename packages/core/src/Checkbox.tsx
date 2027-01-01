@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, Show } from "solid-js";
+import { createEffect, createMemo, merge, Show } from "solid-js";
 import { agentRef } from "#/src/agent-fields.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -59,6 +59,7 @@ import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const variant = {
   light: '[data-variant="light"]',
@@ -332,12 +333,35 @@ const defaults = defaultsOf<CheckboxProps>(checkboxVariables)({
   withErrorStyles: true,
 });
 
+const rootVariables = rootVariablesOf(checkboxVariables, defaults, {
+  variables: {
+    "checkbox-icon-color": "iconColor",
+    "checkbox-label-size": "size",
+    "checkbox-radius": "radius",
+    "checkbox-size": ({ size }) => (isNamedSize(size) ? undefined : size),
+  },
+  color: {
+    variants: checkboxVariants,
+    default: unlistedVariant,
+    paints: {
+      "--checkbox-bg": "background",
+      "--checkbox-color": "accent",
+      "--checkbox-icon-color": "color",
+    },
+  } satisfies ColorOption,
+});
+
 export function Checkbox(rawProps: CheckboxProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const group = useCheckboxGroup();
   const field = createInlineField(props);
   const size = () => props.size ?? group?.size() ?? undefined;
+  const sized = merge(props, {
+    get size() {
+      return size();
+    },
+  });
   const groupValue = () => valueInAForm(props.value);
   const disabled = () => props.disabled === true || group?.locks(groupValue()) === true;
   const held = () => group?.has(groupValue()) ?? props.checked ?? undefined;
@@ -354,7 +378,7 @@ export function Checkbox(rawProps: CheckboxProps) {
     held,
     isPartly: () => props.indeterminate,
   });
-  const { root, part } = createParts(checkboxVariables, styles, props, {
+  const { root, part } = createParts(checkboxVariables, styles, sized, {
     control: "input",
     ring: inlineControlRings,
     owns: isTheType,
@@ -362,17 +386,11 @@ export function Checkbox(rawProps: CheckboxProps) {
       "aria-invalid": () => (field.isInvalid() ? ("true" as const) : undefined),
     },
     keep: [...inlineFieldKeys, "icon", "indeterminate", "withErrorStyles"],
-    variables: {
-      "checkbox-icon-color": "iconColor",
-      "checkbox-label-size": size,
-      "checkbox-radius": "radius",
-      "checkbox-size": () => (isNamedSize(size()) ? undefined : size()),
-    },
+    ...rootVariables,
     mod: () => [
       sizeMod(size()),
       { checked: held() === true || props.checked === true, labelPosition: props.labelPosition },
     ],
-    color: { variants: checkboxVariants, default: unlistedVariant } satisfies ColorOption,
   });
   const input = part("input");
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
@@ -440,5 +458,6 @@ Checkbox.classes = {
   description: stableClass("Checkbox", "description"),
   error: stableClass("Checkbox", "error"),
 };
+Checkbox.varsResolver = varsResolverOf(checkboxVariables, defaults, rootVariables);
 Checkbox.extend = extend<CheckboxProps>;
 Checkbox.withProps = withProps(Checkbox);

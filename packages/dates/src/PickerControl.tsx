@@ -10,6 +10,8 @@ import {
   type VariableProp,
   withDefaults,
   withProps,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
@@ -133,6 +135,10 @@ export type PickerControlProps = ElementProps<
 
 const defaults = defaultsOf<PickerControlProps>(pickerControlVariables)({ size: "sm" });
 
+const rootVariables = rootVariablesOf(pickerControlVariables, defaults, {
+  variables: { "dpc-size": (props) => (isNamedSize(props.size) ? undefined : props.size) },
+});
+
 export function PickerControl(rawProps: PickerControlProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(pickerControlVariables, styles, props, {
@@ -146,7 +152,7 @@ export function PickerControl(rawProps: PickerControlProps): JSX.Element {
       "fullWidth",
       "children",
     ],
-    variables: { "dpc-size": () => (isNamedSize(props.size) ? undefined : props.size) },
+    ...rootVariables,
     mod: () => {
       const marks = rangeMarks(props);
       return [
@@ -173,6 +179,7 @@ export function PickerControl(rawProps: PickerControlProps): JSX.Element {
 }
 
 PickerControl.classes = { root: stableClass("PickerControl", "root") };
+PickerControl.varsResolver = varsResolverOf(pickerControlVariables, defaults, rootVariables);
 PickerControl.extend = extend<PickerControlProps>;
 PickerControl.withProps = withProps(PickerControl);
 

@@ -16,9 +16,9 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { textVariables } from "#/src/Text.variables.ts";
 import type { TextWrap } from "#/src/text-wrap.ts";
-import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { writingDirection } from "#/src/writing-direction.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const gradient = '[data-variant="gradient"]';
 const cutAtTheStart = '[data-truncate="start"]';
@@ -93,21 +93,24 @@ export type TextProps<T extends ValidComponent = "p"> = PolymorphicProps<
 
 const defaults = defaultsOf<TextProps>(textVariables)({});
 
+const rootVariables = rootVariablesOf(textVariables, defaults, {
+  variables: {
+    "text-fz": "size",
+    "text-lh": (props) => props.size,
+    "text-gradient": (props, theme) =>
+      props.variant === "gradient" ? getGradient(props.gradient, theme) : undefined,
+    "text-line-clamp": (props) => props.lineClamp,
+    "text-text-wrap": "textWrap",
+  },
+});
+
 export function Text<T extends ValidComponent = "p">(props: TextProps<T>): JSX.Element;
 export function Text(props: TextProps): JSX.Element;
 export function Text<T extends ValidComponent = "p">(rawProps: TextProps<T>) {
   const props = withDefaults(defaults, rawProps);
-  const theme = useTheme();
   const { root } = createParts(textVariables, styles, props, {
     keep: ["gradient", "inherit", "inline", "lineClamp", "span", "truncate", "variant"],
-    variables: {
-      "text-fz": "size",
-      "text-lh": () => props.size,
-      "text-gradient": () =>
-        props.variant === "gradient" ? getGradient(props.gradient, theme()) : undefined,
-      "text-line-clamp": () => props.lineClamp,
-      "text-text-wrap": "textWrap",
-    },
+    ...rootVariables,
     mod: () => [
       sizeMod(props.size),
       {
@@ -124,6 +127,7 @@ export function Text<T extends ValidComponent = "p">(rawProps: TextProps<T>) {
 }
 
 Text.classes = { root: stableClass("Text", "root") };
+Text.varsResolver = varsResolverOf(textVariables, defaults, rootVariables);
 Text.extend = extend<TextProps>;
 const generic: <T extends ValidComponent = "p">(props: TextProps<T>) => JSX.Element = Text;
 Text.withProps = withProps(generic);

@@ -42,6 +42,7 @@ import { sliderVariables } from "#/src/Slider.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { textId } from "#/src/text-id.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 type SliderSize = "xs" | "sm" | "md" | "lg" | "xl";
 
@@ -350,6 +351,18 @@ const defaults = defaultsOf<SliderProps>(sliderVariables)({
 
 const flag = (given: boolean | undefined) => (given ? "" : undefined);
 
+const rootVariables = rootVariablesOf(sliderVariables, defaults, {
+  variables: {
+    "slider-radius": "radius",
+    "slider-size": ({ size }) => (isNamedSize(size) ? undefined : size),
+    "slider-thumb-size": "thumbSize",
+  },
+  color: {
+    filled: { color: "--slider-color", text: "--slider-contrast-color" },
+    orPrimary: true,
+  },
+});
+
 export function Slider(rawProps: SliderProps) {
   const props = withDefaults(defaults, rawProps);
   const { dir } = createDirection();
@@ -393,17 +406,8 @@ export function Slider(rawProps: SliderProps) {
       "value",
       "variant",
     ],
-    variables: {
-      "slider-radius": "radius",
-      "slider-size": () => (isNamedSize(props.size) ? undefined : props.size),
-      "slider-thumb-size": "thumbSize",
-    },
+    ...rootVariables,
     mod: () => [sizeMod(props.size), { orientation: props.orientation, variant: props.variant }],
-    color: {
-      filled: { color: "--slider-color", text: "--slider-contrast-color" },
-      orPrimary: true,
-      autoContrast: () => props.autoContrast,
-    },
   });
   const ruler = createMemo(() => rulerOf(props));
   const bounds = () => ({ from: props.min, to: props.max });
@@ -587,5 +591,6 @@ Slider.classes = {
   mark: stableClass("Slider", "mark"),
   markLabel: stableClass("Slider", "markLabel"),
 };
+Slider.varsResolver = varsResolverOf(sliderVariables, defaults, rootVariables);
 Slider.extend = extend<SliderProps>;
 Slider.withProps = withProps(Slider);

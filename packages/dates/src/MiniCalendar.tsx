@@ -14,6 +14,8 @@ import {
   withDefaults,
   withProps,
   withSharedLook,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
@@ -185,6 +187,10 @@ const chevronStyles = {
   root: { transform: "rotate(var(--mini-calendar-chevron-turn))" },
 } as const;
 
+const rootVariables = rootVariablesOf(miniCalendarVariables, defaults, {
+  variables: { "mini-calendar-font-size": "size" },
+});
+
 export function MiniCalendar(rawProps: MiniCalendarProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const dates = useDatesContext();
@@ -208,7 +214,7 @@ export function MiniCalendar(rawProps: MiniCalendarProps): JSX.Element {
       "locale",
       "children",
     ],
-    variables: { "mini-calendar-font-size": "size" },
+    ...rootVariables,
     mod: () => sizeMod(props.size),
   });
   const startingDay = untrack(() => toDateString(props.value)) || readToday();
@@ -343,6 +349,7 @@ MiniCalendar.classes = {
   dayMonth: stableClass("MiniCalendar", "dayMonth"),
   dayNumber: stableClass("MiniCalendar", "dayNumber"),
 };
+MiniCalendar.varsResolver = varsResolverOf(miniCalendarVariables, defaults, rootVariables);
 MiniCalendar.extend = extend<MiniCalendarProps>;
 MiniCalendar.withProps = withProps(MiniCalendar);
 

@@ -22,6 +22,7 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -39,19 +40,23 @@ export type DrawerRootProps = ElementProps<"div", typeof styles, DrawerRootOwnPr
 
 const defaults = defaultsOf<DrawerRootProps>(drawerRootVariables)(drawerRootDefaults);
 
+const rootVariables = rootVariablesOf(drawerRootVariables, defaults, {
+  variables: {
+    "drawer-size": (given) => (given.size === "auto" ? "fit-content" : given.size),
+    "drawer-offset": "offset",
+    "drawer-radius": "radius",
+    "mb-padding": "padding",
+    "mb-shadow": "shadow",
+    "mb-z-index": "zIndex",
+  },
+});
+
 export function DrawerRoot(rawProps: DrawerRootProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const base = createDrawerBase(props);
   const { root } = createParts(drawerRootVariables, styles, props, {
-    variables: {
-      "drawer-size": (given) => (given.size === "auto" ? "fit-content" : given.size),
-      "drawer-offset": "offset",
-      "drawer-radius": "radius",
-      "mb-padding": "padding",
-      "mb-shadow": "shadow",
-      "mb-z-index": "zIndex",
-    },
+    ...rootVariables,
     mod: () => [sizeMod(props.size), base.layoutMod()],
     keep: ["children", ...drawerRootPropNames],
     hiddenByStyle: base.hiddenByStyle,
@@ -85,5 +90,6 @@ DrawerRoot.classes = {
   body: stableClass("DrawerRoot", "body"),
   footer: stableClass("DrawerRoot", "footer"),
 };
+DrawerRoot.varsResolver = varsResolverOf(drawerRootVariables, defaults, rootVariables);
 DrawerRoot.extend = extend<DrawerRootProps>;
 DrawerRoot.withProps = withProps(DrawerRoot);

@@ -15,6 +15,7 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
@@ -44,6 +45,10 @@ export type InputSuccessProps<T extends ValidComponent = "p"> = PolymorphicProps
 
 const defaults = defaultsOf<InputSuccessProps>(inputSuccessVariables)({ component: "p" });
 
+const rootVariables = rootVariablesOf(inputSuccessVariables, defaults, {
+  variables: { "input-success-size": ({ size }, theme) => messageSize(size, theme) },
+});
+
 export function InputSuccess<T extends ValidComponent = "p">(
   props: InputSuccessProps<T>,
 ): JSX.Element;
@@ -53,7 +58,7 @@ export function InputSuccess(rawProps: InputSuccessProps) {
   const messages = useInputMessages();
   const { root } = createParts(inputSuccessVariables, styles, props, {
     keep: ["children", "size"],
-    variables: { "input-success-size": ({ size }, theme) => messageSize(size, theme) },
+    ...rootVariables,
     mod: () => sizeMod(props.size),
     carried: messages?.carry({ root: "success" }),
   });
@@ -62,6 +67,7 @@ export function InputSuccess(rawProps: InputSuccessProps) {
 }
 
 InputSuccess.classes = { root: stableClass("InputSuccess", "root") };
+InputSuccess.varsResolver = varsResolverOf(inputSuccessVariables, defaults, rootVariables);
 InputSuccess.extend = extend<InputSuccessProps>;
 const generic: <T extends ValidComponent = "p">(props: InputSuccessProps<T>) => JSX.Element =
   InputSuccess;

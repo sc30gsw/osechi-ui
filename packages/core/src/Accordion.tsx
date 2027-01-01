@@ -24,7 +24,7 @@ import { accordionVariables } from "#/src/Accordion.variables.ts";
 import { accordionRadius } from "#/src/accordion-shape.stylex.ts";
 import { accordion, createAccordionController, createBehaviour } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
-import { createPanelDuration } from "#/src/panel-duration.ts";
+import { createPanelDuration, writtenDuration } from "#/src/panel-duration.ts";
 import {
   carrierOf,
   createParts,
@@ -40,6 +40,7 @@ import { stepOverDisabled } from "#/src/step-over-disabled.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const contained = '[data-variant="contained"]';
 
@@ -141,6 +142,14 @@ function changedInNewest(
   return [...kept, ...opened];
 }
 
+const rootVariables = rootVariablesOf(accordionVariables, defaults, {
+  variables: {
+    "accordion-chevron-size": "chevronSize",
+    "accordion-radius": "radius",
+    "accordion-transition-duration": (given) => writtenDuration(given.transitionDuration),
+  },
+});
+
 export function Accordion(rawProps: AccordionProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -209,8 +218,7 @@ export function Accordion(rawProps: AccordionProps) {
   const { root } = behaviour.bind(
     createParts(accordionVariables, styles, props, {
       variables: {
-        "accordion-chevron-size": "chevronSize",
-        "accordion-radius": "radius",
+        ...rootVariables.variables,
         "accordion-transition-duration": (given) => panelDuration(given.transitionDuration),
       },
       mod: () => ({ accordion: true, variant: props.variant }),
@@ -277,6 +285,7 @@ Accordion.Control = AccordionControl;
 Accordion.Panel = AccordionPanel;
 Accordion.Chevron = AccordionChevron;
 
+Accordion.varsResolver = varsResolverOf(accordionVariables, defaults, rootVariables);
 Accordion.extend = extend<AccordionProps>;
 markChevronFill(Accordion);
 Accordion.withProps = withProps(Accordion);

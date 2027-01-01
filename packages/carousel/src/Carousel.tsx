@@ -21,6 +21,8 @@ import {
   withBase,
   withDefaults,
   withProps,
+  rootVariablesOf,
+  varsResolverOf,
 } from "@osechi/core/authoring";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { LibraryStyle } from "@osechi/core/authoring/library-style";
@@ -318,6 +320,16 @@ const hasModifier = (event: KeyboardEvent) =>
 
 const onTheContainer = () => undefined;
 
+const rootVariables = rootVariablesOf(carouselVariables, defaults, {
+  variables: {
+    "carousel-control-size": "controlSize",
+    "carousel-controls-offset": "controlsOffset",
+    "carousel-height": "height",
+    "carousel-slide-gap": onTheContainer,
+    "carousel-slide-size": onTheContainer,
+  },
+});
+
 export function Carousel(rawProps: CarouselProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -496,13 +508,7 @@ export function Carousel(rawProps: CarouselProps) {
 
   const { root, part } = behaviour.bind(
     createParts(carouselVariables, styles, props, {
-      variables: {
-        "carousel-control-size": "controlSize",
-        "carousel-controls-offset": "controlsOffset",
-        "carousel-height": "height",
-        "carousel-slide-gap": onTheContainer,
-        "carousel-slide-size": onTheContainer,
-      },
+      ...rootVariables,
       keep: [
         "autoplay",
         "children",
@@ -725,5 +731,6 @@ Carousel.classes = {
   indicators: stableClass("Carousel", "indicators"),
   indicator: stableClass("Carousel", "indicator"),
 };
+Carousel.varsResolver = varsResolverOf(carouselVariables, defaults, rootVariables);
 Carousel.extend = extend<CarouselProps>;
 Carousel.withProps = withProps(Carousel);

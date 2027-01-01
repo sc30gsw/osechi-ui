@@ -31,6 +31,7 @@ import { TableThead } from "#/src/TableThead.tsx";
 import { TableTr } from "#/src/TableTr.tsx";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const transparent = '[data-variant="transparent"]';
 const onATray = `:not(${transparent})`;
@@ -175,6 +176,21 @@ function colorWith(setting: unknown, color: OsechiColor | undefined): OsechiColo
   return color;
 }
 
+const rootVariables = rootVariablesOf(tableVariables, defaults, {
+  variables: {
+    "table-border-color": "borderColor",
+    "table-caption-side": "captionSide",
+    "table-highlight-on-hover-color": ({ highlightOnHover, highlightOnHoverColor }) =>
+      colorWith(highlightOnHover, highlightOnHoverColor),
+    "table-horizontal-spacing": "horizontalSpacing",
+    "table-layout": "layout",
+    "table-sticky-header-offset": ({ stickyHeader, stickyHeaderOffset }) =>
+      stickyHeader ? stickyHeaderOffset : undefined,
+    "table-striped-color": ({ striped, stripedColor }) => colorWith(striped, stripedColor),
+    "table-vertical-spacing": "verticalSpacing",
+  },
+});
+
 export function Table(rawProps: TableProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -194,18 +210,7 @@ export function Table(rawProps: TableProps) {
       "withRowBorders",
       "withTableBorder",
     ],
-    variables: {
-      "table-border-color": "borderColor",
-      "table-caption-side": "captionSide",
-      "table-highlight-on-hover-color": ({ highlightOnHover, highlightOnHoverColor }) =>
-        colorWith(highlightOnHover, highlightOnHoverColor),
-      "table-horizontal-spacing": "horizontalSpacing",
-      "table-layout": "layout",
-      "table-sticky-header-offset": ({ stickyHeader, stickyHeaderOffset }) =>
-        stickyHeader ? stickyHeaderOffset : undefined,
-      "table-striped-color": ({ striped, stripedColor }) => colorWith(striped, stripedColor),
-      "table-vertical-spacing": "verticalSpacing",
-    },
+    ...rootVariables,
     mod: () => ({
       tabularNums: props.tabularNums,
       variant: props.variant,
@@ -251,5 +256,6 @@ Table.classes = {
   td: stableClass("Table", "td"),
   caption: stableClass("Table", "caption"),
 };
+Table.varsResolver = varsResolverOf(tableVariables, defaults, rootVariables);
 Table.extend = extend<TableProps>;
 Table.withProps = withProps(Table);

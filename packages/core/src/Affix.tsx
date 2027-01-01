@@ -14,6 +14,7 @@ import type { PortalProps } from "#/src/portal.tsx";
 import { stableClass } from "#/src/stable-class.ts";
 import type { Spacing, VariableProp } from "#/src/style-props.ts";
 import { writingDirection } from "#/src/writing-direction.stylex.ts";
+import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const inSafeArea = "[data-with-safe-area]";
 
@@ -76,18 +77,21 @@ export type AffixProps = ElementProps<
 const defaults = defaultsOf<AffixProps>(affixVariables)({ withinPortal: true });
 const defaultPosition: AffixPosition = { bottom: 0, right: 0 };
 
+const rootVariables = rootVariablesOf(affixVariables, defaults, {
+  variables: {
+    "affix-z-index": "zIndex",
+    "affix-top": ({ position = defaultPosition }) => position.top,
+    "affix-left": ({ position = defaultPosition }) => position.left,
+    "affix-bottom": ({ position = defaultPosition }) => position.bottom,
+    "affix-right": ({ position = defaultPosition }) => position.right,
+  },
+});
+
 export function Affix(rawProps: AffixProps) {
   const props = withDefaults(defaults, rawProps);
-  const position = () => props.position ?? defaultPosition;
   const { root } = createParts(affixVariables, styles, props, {
     keep: ["children", "position", "portalProps", "withSafeArea", "withinPortal"],
-    variables: {
-      "affix-z-index": "zIndex",
-      "affix-top": () => position().top,
-      "affix-left": () => position().left,
-      "affix-bottom": () => position().bottom,
-      "affix-right": () => position().right,
-    },
+    ...rootVariables,
     mod: () => ({ withSafeArea: props.withSafeArea }),
   });
   return (
@@ -98,5 +102,6 @@ export function Affix(rawProps: AffixProps) {
 }
 
 Affix.classes = { root: stableClass("Affix", "root") };
+Affix.varsResolver = varsResolverOf(affixVariables, defaults, rootVariables);
 Affix.extend = extend<AffixProps>;
 Affix.withProps = withProps(Affix);

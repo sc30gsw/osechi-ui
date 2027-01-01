@@ -21,6 +21,7 @@ export { ButtonGroup, type ButtonGroupProps } from "#/src/ButtonGroup.tsx";
 export { ButtonGroupSection, type ButtonGroupSectionProps } from "#/src/ButtonGroupSection.tsx";
 export { Card, type CardProps } from "#/src/Card.tsx";
 export { CardSection, type CardSectionProps } from "#/src/CardSection.tsx";
+export { Cascader, type CascaderProps } from "#/src/Cascader.tsx";
 export { Center, type CenterProps } from "#/src/Center.tsx";
 export { Checkbox, type CheckboxProps } from "#/src/Checkbox.tsx";
 export { CheckboxCard, type CheckboxCardProps } from "#/src/CheckboxCard.tsx";
@@ -152,6 +153,7 @@ export { Radio, type RadioProps } from "#/src/Radio.tsx";
 export { RadioCard, type RadioCardProps } from "#/src/RadioCard.tsx";
 export { RadioGroup, type RadioGroupProps } from "#/src/RadioGroup.tsx";
 export { RadioIndicator, type RadioIndicatorProps } from "#/src/RadioIndicator.tsx";
+export { Rating, type RatingProps } from "#/src/Rating.tsx";
 export { RingProgress, type RingProgressProps } from "#/src/RingProgress.tsx";
 export { RollingNumber, type RollingNumberProps } from "#/src/RollingNumber.tsx";
 export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
@@ -205,6 +207,8 @@ export {
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
 export { camelToKebabCase } from "#/src/camel-to-kebab-case.ts";
+export { type CascaderFormatValueInput, type CascaderOption } from "#/src/cascader-data.ts";
+export { type CascaderSafeAreaPolygonOptions } from "#/src/cascader-hover.ts";
 export { CheckIcon, type CheckIconProps } from "#/src/check-icon.tsx";
 export {
   type CheckboxIconComponent,

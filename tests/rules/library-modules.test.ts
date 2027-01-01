@@ -109,6 +109,7 @@ const fixturesFile = "packages/core/tests/fixtures.ts";
 const collectedTableFolders = [
   "packages/core/tests/fixtures",
   "packages/core/tests/font-family",
+  "packages/core/tests/shown-value",
   "tests/rules/shown-defaults",
 ];
 const testDirectory = "tests";
@@ -119,6 +120,8 @@ const libraryTest = /^packages\/[^/]+\/tests\//;
 function isTestToolInATest(file: string, dependency: string, specifier: string): boolean {
   return libraryTest.test(file) && specifier === `${dependency}/testing`;
 }
+
+const typesOf = /^@types\//;
 
 function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
   return descendants(source).flatMap((node) => {
@@ -214,7 +217,7 @@ test(
           return (
             specifier !== undefined &&
             ts.isStringLiteralLikeNode(specifier) &&
-            loads(imported, specifier.text)
+            loads(imported.replace(typesOf, ""), specifier.text)
           );
         }),
         `${seam} imports ${imported}`,
@@ -298,7 +301,7 @@ const patternRoles = [
   "tree",
 ];
 
-const [{ dependency: sdk }] = importedThroughASeam;
+const sdk = importedThroughASeam.find(({ seam }) => seam === headlessSeam)?.dependency;
 const sdkPrimitives = typedSource(join(repositoryRoot, headlessSeam)).statements.flatMap(
   (statement) =>
     ts.isExportDeclaration(statement) &&

@@ -5,7 +5,7 @@ export function firstPageOf(startValue: number): number {
 }
 
 export function lastPageOf(total: number, start: number): number {
-  return Math.max(Math.trunc(total), start);
+  return Math.max(Math.trunc(total) || start, start);
 }
 
 export function pageWithin(page: number, start: number, end: number): number {

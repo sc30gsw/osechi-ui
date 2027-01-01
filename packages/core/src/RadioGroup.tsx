@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
+import { agentRef } from "#/src/agent-fields.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { createGroupTexts, groupDefaults, GroupField, groupKeys } from "#/src/group-field.tsx";
 import { type InputDivProps, type InputWrapperOwnProps } from "#/src/input-field-props.ts";
@@ -62,6 +63,7 @@ export function RadioGroup<Value extends RadioValue = string>(rawProps: RadioGro
   const theme = useTheme();
   const texts = createGroupTexts(props);
   const group = createRadioGroup(props as RadioGroupProps);
+  const tellAgent = agentRef("radios", { chosen: group.value, valueOfCard: group.valueOfCard });
   const { root } = createParts("RadioGroup", styles, props, {
     keep: groupKeys,
     mod: () => [sizeMod(props.size), texts.marks()],
@@ -78,7 +80,10 @@ export function RadioGroup<Value extends RadioValue = string>(rawProps: RadioGro
           invalid={texts.marks().error}
           required={props.required}
           readOnly={props.readOnly}
-          itemsRef={group.itemsRef}
+          itemsRef={(element) => {
+            group.itemsRef(element);
+            tellAgent?.(element);
+          }}
         />
       </RadioGroupContext>
     </div>

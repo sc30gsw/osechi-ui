@@ -548,6 +548,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads how far the viewport is scrolled at each scroll, each time the behaviour measures it and at each change of the direction of text, to tell which edges it is at",
   },
   {
+    file: "packages/core/src/scroll-aim.ts",
+    reason:
+      "it reads where the view and its end are at each scroll, as a scroll ends and around each measuring of a row, to tell whether to go to the end or to the row again",
+  },
+  {
     file: "packages/core/src/step-over-disabled.ts",
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
   },

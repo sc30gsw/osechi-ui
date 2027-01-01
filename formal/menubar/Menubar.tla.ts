@@ -38,6 +38,11 @@ const state = () => ({
 });
 
 const follow = (answer: MenubarAnswer, grants: boolean) => {
+  const was = open;
+  const reached = answer.focus?.menu as Menu | undefined;
+  if (reached !== undefined && !isOff(reached) && answer.active !== reached) {
+    throw new Error("theTabStopGoesWithTheFocus");
+  }
   const opens = (answer.open ?? -1) as -1 | Menu;
   const takes = !owned || grants || opens === open;
   open = takes ? opens : open;
@@ -56,6 +61,13 @@ const follow = (answer: MenubarAnswer, grants: boolean) => {
     focused = focus.menu as Menu;
   }
   if (place === "item" && open !== focused) place = "target";
+  if (owned && !grants && open !== was) throw new Error("onlyItsAppMovesAnOwnedMenu");
+};
+
+const checkOpenedToStay = (was: -1 | Menu, answer: MenubarAnswer) => {
+  if (answer.open !== null && answer.open !== was && answer.source !== "click") {
+    throw new Error("onlyThePointerOpensAMenuThatTheNextPressKeeps");
+  }
 };
 
 export const press = (menu: Menu, grants: boolean) => {
@@ -73,6 +85,9 @@ export const press = (menu: Menu, grants: boolean) => {
   if (was === menu && !wasHovered && answer.open !== null) {
     throw new Error("aPressOnAnOpenMenuClosesIt");
   }
+  if (answer.open === menu && (answer.source !== "click" || answer.active !== menu)) {
+    throw new Error("aPressHoldsItsMenuOpen");
+  }
   follow(answer, grants);
 };
 
@@ -86,6 +101,10 @@ export const enter = (menu: Menu, grants: boolean) => {
   leaves = false;
   follow(answer, grants);
   if (had === "nowhere" && place !== "nowhere") throw new Error("thePointerTakesNoFocusOfThePage");
+  const goesOn = trigger === "hover" || (was !== -1 && was !== menu);
+  if (goesOn && had !== "nowhere" && (place !== "target" || focused !== menu)) {
+    throw new Error("thePointerTakesTheFocusOfTheBarAlong");
+  }
 };
 
 export const leave = () => {
@@ -131,22 +150,30 @@ export const pressKey = (key: Key, grants: boolean) => {
       : key === "Escape"
         ? { ...menubarDismissal(from, state(), true), prevents: true }
         : menubarDropdownKey(from, key, state(), layout);
+  const isArrow = key === "ArrowLeft" || key === "ArrowRight";
   const moves = key === "ArrowLeft" || key === "ArrowRight" || key === "Home" || key === "End";
   if (key === "Tab" && answer.prevents) throw new Error("tabLeavesTheMenubar");
   if (moves && !answer.prevents) throw new Error("aKeyThatMovesNeverScrolls");
+  checkOpenedToStay(was, answer);
+  if (on === "item" && isArrow && answer.focus !== undefined) {
+    if (answer.focus.menu === from) throw new Error("anArrowAtTheEndStaysOnItsItem");
+    if (answer.focus.on !== "first") throw new Error("anArrowInAMenuGoesToTheFirstItemOfTheNext");
+  }
   follow(answer, grants);
   const isRefused = on === "item" && owned && !grants;
   if (moves && !isRefused) checkMove(key, from, was);
-  if (key === "ArrowDown" && (answer.open !== from || answer.focus?.on !== "first")) {
-    throw new Error("arrowDownOpensAtTheFirstItem");
-  }
-  if (key === "ArrowUp" && (answer.open !== from || answer.focus?.on !== "last")) {
-    throw new Error("arrowUpOpensAtTheLastItem");
+  if (key === "ArrowDown" || key === "ArrowUp") {
+    if (answer.open !== from || answer.source !== "click") throw new Error("aKeyHoldsItsMenuOpen");
+    const { focus } = answer;
+    if (focus?.menu !== from || focus.on !== (key === "ArrowDown" ? "first" : "last")) {
+      throw new Error("arrowDownGoesToTheFirstItemAndArrowUpToTheLast");
+    }
   }
   const closes = key === "Escape" || key === "Tab";
   if (closes && answer.open !== null) throw new Error("escapeAndTabCloseTheMenu");
   if (closes && focused !== from) throw new Error("escapeAndTabStayOnTheMenu");
-  if (closes && !owned && place === "item") throw new Error("aClosedMenuGivesItsFocusToItsTarget");
+  if (closes && on === "item" && answer.focus?.on !== "target")
+    throw new Error("aClosedMenuGivesItsFocusToItsTarget");
 };
 
 export const blur = () => {
@@ -162,35 +189,37 @@ export const write = (menu: -1 | Menu) => {
   if (place === "item") place = "target";
 };
 
-export const appOpens = (menu: Menu, grants: boolean) => {
-  if (isOff(menu) || (!owned && !grants)) return;
-  follow(menubarOpen(menu, trigger), grants);
-  if (!owned && (open !== menu || source !== trigger)) throw new Error("theAppOpensTheMenuItNames");
+export const appOpens = (menu: Menu) => {
+  if (isOff(menu)) return;
+  follow(menubarOpen(menu, trigger), true);
+  if (open !== menu || source !== trigger) throw new Error("theAppOpensTheMenuItNames");
 };
 
-export const appCloses = (grants: boolean) => {
-  if (!owned && !grants) return;
-  follow(menubarClose(state()), grants);
-  if (!owned && open !== -1) throw new Error("theAppClosesTheOpenMenu");
+export const appCloses = () => {
+  const before = stop;
+  follow(menubarClose(state()), true);
+  if (open !== -1) throw new Error("theAppClosesTheOpenMenu");
+  if (stop !== before) throw new Error("aClosedMenuKeepsTheTabStop");
 };
 
-export const appFocuses = (menu: Menu, grants: boolean) => {
-  if (isOff(menu) || (!owned && !grants)) return;
+export const appFocuses = (menu: Menu) => {
+  if (isOff(menu)) return;
   const was = open;
-  follow(menubarMove(menu, state()), grants);
+  const answer = menubarMove(menu, state());
+  checkOpenedToStay(was, answer);
+  follow(answer, true);
   if (place !== "target" || focused !== menu) throw new Error("theAppFocusesTheTargetItNames");
   if (was === -1 && open !== -1) throw new Error("aMoveOpensNothingByItself");
-  if (was !== -1 && !owned && open !== menu) throw new Error("anOpenMenuFollowsTheFocus");
+  if (was !== -1 && open !== menu) throw new Error("anOpenMenuFollowsTheFocus");
 };
 
-export const appSteps = (key: "ArrowLeft" | "ArrowRight", grants: boolean) => {
-  if (!owned && !grants) return;
+export const appSteps = (key: "ArrowLeft" | "ArrowRight") => {
   const from = stop;
   const was = open;
   const layout = { disabled: disabled(), loop, rightToLeft: false };
   const reached = menubarStep(from, key, layout);
   if (reached === undefined) throw new Error("aStepGoesSomewhere");
-  follow(menubarMove(reached, state()), grants);
+  follow(menubarMove(reached, state()), true);
   checkMove(key, from, was);
 };
 

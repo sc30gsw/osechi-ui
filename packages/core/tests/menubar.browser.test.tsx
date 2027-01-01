@@ -17,7 +17,8 @@ beforeEach(() => {
   gate = openSolidDiagnosticsGate({ exclusive: true });
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await userEvent.unhover(document.body);
   for (const node of document.querySelectorAll("[data-osechi-shared-portal-node]")) node.remove();
   expect(gate.finishDescribed()).toEqual([]);
 });

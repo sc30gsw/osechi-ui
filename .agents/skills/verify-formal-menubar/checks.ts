@@ -79,6 +79,13 @@ export default skillChecks({
       "return active;",
       "theTabStopIsEnabled",
     ),
+    kernelBreak(
+      "Tab in a menu leaves the focus in the list that it closes",
+      "The focus goes to the target, so that Tab goes on from there.",
+      'return { ...menubarClose(state), focus: { menu, on: "target" }, prevents: false };',
+      "return { ...menubarClose(state), prevents: false };",
+      "aClosedMenuGivesItsFocusToItsTarget",
+    ),
     pageBreak(
       "an app's refusal is taken for its answer",
       "A menu whose opening the app refuses is not the one that the pointer opened.",

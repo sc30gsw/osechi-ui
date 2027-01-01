@@ -5,7 +5,8 @@ import { commands, page } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CloseButton, IconButton, LoadingOverlay, OsechiProvider, Skeleton } =
+const { createAgent } = await import("#/dist/headless.js");
+const { Button, CloseButton, IconButton, LoadingOverlay, OsechiProvider, Skeleton, Toggle } =
   (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
@@ -69,6 +70,13 @@ test.for(groups)("a pressed %s shrinks, and in a group it keeps its size", async
 
   await expect.poll(() => host.querySelector("#joined:active")).not.toBeNull();
   expect(lookOf(host, "#joined").transform).toBe("none");
+});
+
+test("a pressed Toggle shrinks", async () => {
+  const host = mounted(() => <Toggle id="toggle">Bold</Toggle>);
+
+  await commands.pressOn("#toggle");
+  await expect.poll(() => lookOf(host, "#toggle").transform).toBe("matrix(0.97, 0, 0, 0.97, 0, 0)");
 });
 
 async function lightnessIn(element: HTMLElement) {
@@ -398,16 +406,35 @@ test.for(loadingButtons)(
       "opacity",
       "0.15s",
     ]);
-    for (const [next, shown] of [
-      [true, "0"],
-      [false, "1"],
-    ] as const) {
-      setBusy(next);
-      flush();
-      await expect.poll(() => moving()?.style.transitionProperty).toBe("opacity");
-      expect(moving()?.style.transform).toBe("");
-      await expect.poll(() => contentLook.opacity).toBe(shown);
+    for (const turn of ["first", "second"]) {
+      for (const [next, shown] of [
+        [true, "0"],
+        [false, "1"],
+      ] as const) {
+        setBusy(next);
+        flush();
+        await expect
+          .poll(() => moving()?.style.transitionProperty, { message: turn })
+          .toBe("opacity");
+        expect(moving()?.style.transform).toBe("");
+        await expect.poll(() => contentLook.opacity).toBe(shown);
+      }
+      await expect.poll(() => part("loader"), { message: turn }).toBeNull();
     }
-    await expect.poll(() => part("loader")).toBeNull();
   },
 );
+
+test("an agent can press a Button, and is told that a disabled or a loading one takes no press", async () => {
+  mounted(() => [
+    <Button>Save</Button>,
+    <Button disabled>Send</Button>,
+    <Button loading>Load</Button>,
+  ]);
+  const agent = await createAgent();
+  const seen = agent.snapshot().filter(({ component }) => component === "button");
+  expect(seen.map(({ label, disabled, actions }) => ({ label, disabled, actions }))).toEqual([
+    { label: "Save", disabled: undefined, actions: ["press"] },
+    { label: "Send", disabled: true, actions: [] },
+    { label: "Load", disabled: true, actions: [] },
+  ]);
+});

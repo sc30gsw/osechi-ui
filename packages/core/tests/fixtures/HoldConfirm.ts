@@ -9,6 +9,7 @@ export const holdConfirmFixtures = {
     polymorphic: false,
     elementProps: {
       children: true,
+      hint: true,
       leftSection: true,
       rightSection: true,
       pendingLabel: true,

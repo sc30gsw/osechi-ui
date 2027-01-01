@@ -1093,7 +1093,7 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "its input lies unseen behind the label, so the label takes the ring while the input has the focus of the keyboard",
   },
   {
-    file: "packages/core/src/Slider.tsx",
+    file: "packages/core/src/slider-look.ts",
     property: "outlineStyle",
     value: '"none"',
     alone: true,

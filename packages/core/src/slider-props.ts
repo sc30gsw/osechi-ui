@@ -39,15 +39,15 @@ export type SliderSharedProps = {
   color?: OsechiColor;
   /** The theme's `autoContrast` unless given. On, the light part of the thumb is the one that meets its contrast on `color`: a palette's own text, or black or white for a shade or any other colour. `false` makes it the theme's white. */
   autoContrast?: boolean;
-  /** `thick` fills the track under a thumb as thick as the track. `thin` is a thin track with a round thumb over it, and on a touch screen the area that takes a press is `2.75rem` thick. Every other prop works with both. */
+  /** `thick`, unless given, is a thick track with a long thumb inside it. `thin` is a thin track with a round thumb over it, and on a touch screen the area that takes a press is at least `2.75rem` thick. Every other prop works with both. */
   look?: "thick" | "thin";
-  /** The thumb: `default` is light with a ring in `color`, `filled` is `color` with a light ring, and `white` is white with no ring. */
+  /** The thumb: `default` is light with a ring in `color`, `filled` is `color` with a light ring, and `white` is white with no ring. With `look="thin"`, a thin grey line goes around `filled` and `white`. */
   variant?: "default" | "filled" | "white";
   /** The thickness of the track: a step, a number of pixels or any CSS length. */
   size?: VariableProp<typeof sliderVariables, "slider-size", SliderSize | number | (string & {})>;
   /** The corners of the track and the thumb, `xl` unless given, or a full circle with `look="thin"`. */
   radius?: VariableProp<typeof sliderVariables, "slider-radius">;
-  /** The thickness of the thumb, a number of pixels or any CSS length. Unless given, that of the track, or `0.625rem` more and up with `look="thin"`. The thumb is 1.4 times as long, and as long as it is thick with `look="thin"`. */
+  /** The thickness of the thumb, a number of pixels or any CSS length. Unless given, that of the track, or `0.625rem` to `0.875rem` more with `look="thin"`. The thumb is 1.4 times as long, and as long as it is thick with `look="thin"`. */
   thumbSize?: VariableProp<typeof sliderVariables, "slider-thumb-size">;
   /** What assistive technology reads as the value, or a function that makes it from the scaled value. */
   thumbValueText?: string | ((value: number) => string);

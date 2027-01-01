@@ -1,7 +1,7 @@
 import { type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { afterAll, afterEach, beforeAll, expect, test } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { commands, userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
 const { DirectionProvider, Input, Slider } = (await import("#/dist/index.js")) as typeof Library;
@@ -287,6 +287,39 @@ test("the label shows on hover and on focus, and leaves again", async () => {
   thumb.blur();
   flush();
   await expect.poll(label).toBeUndefined();
+});
+
+test("the thumb of a thin slider glows under the mouse, more during a drag, and not while it is switched off", async () => {
+  await commands.emulateReducedMotion(true);
+  cleanups.push(() => void commands.emulateReducedMotion(false));
+  const [isOff, setIsOff] = createSignal(false);
+  const [isFieldsetOff, setIsFieldsetOff] = createSignal(false);
+  const { press, release, thumb } = mounted(() => (
+    <fieldset disabled={isFieldsetOff()}>
+      <div>
+        <Slider aria-label="Volume" look="thin" defaultValue={50} disabled={isOff()} />
+      </div>
+    </fieldset>
+  ));
+  const glow = () => {
+    const shadow = getComputedStyle(thumb, "::before").boxShadow;
+    const [, around] = shadow.matchAll(/0px 0px 0px ([\d.]+)px/g);
+    return Number(around?.[1]);
+  };
+  expect(glow(), "at rest").toBe(0);
+  await userEvent.hover(thumb);
+  await expect.poll(glow, { message: "under the mouse" }).toBe(2);
+  await press(0.5);
+  await expect.poll(glow, { message: "during a drag" }).toBe(4);
+  await release();
+  await expect.poll(glow, { message: "after the drag" }).toBe(2);
+  setIsOff(true);
+  flush();
+  expect(glow(), "disabled").toBe(0);
+  setIsOff(false);
+  setIsFieldsetOff(true);
+  flush();
+  expect(glow(), "in a disabled fieldset").toBe(0);
 });
 
 test("a tabindex of the app stays on the root", () => {

@@ -146,7 +146,7 @@ export const sliderLook = stylex.create({
     backgroundColor: {
       default: "var(--slider-ring)",
       [thin]: "transparent",
-      [forcedColors]: "Canvas",
+      [forcedColors]: { default: "Canvas", [thin]: "transparent" },
     },
     borderRadius: "var(--slider-radius)",
     bottom: { default: "auto", [vertical]: "var(--slider-thumb-offset)" },
@@ -194,7 +194,10 @@ export const sliderLook = stylex.create({
       boxShadow: {
         default: tokens["--osechi-shadow-xs"],
         [thin]: halo("0rem", "0%"),
-        [`${thin}:hover`]: { default: null, [mouse]: halo("0.125rem", "20%") },
+        [`${thin}:hover:not([data-dragging]):not([data-disabled]):not(${inAnOffFieldset})`]: {
+          default: null,
+          [mouse]: halo("0.125rem", "20%"),
+        },
         [`${thin}[data-dragging]`]: halo("0.25rem", "30%"),
       },
       boxSizing: "border-box",

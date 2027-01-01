@@ -471,15 +471,26 @@ const swatchEntries: readonly Entry[] = [
   {
     ...holds,
     id: "ColorPicker.swatches.chosen",
-    says: "the swatch of the colour has a tick, however the colour is written",
+    says: "the swatch of the colour has a tick and a ring around it, however the colour is written",
     about: "prop swatches",
     fixture: picker({ value: "rgb(0, 255, 0)", swatches }),
     assert: ({ all, update }) => {
       const ticked = () => all(part("swatch")).map((one) => one.querySelector("svg") !== null);
+      const ringed = () =>
+        all(part("swatch")).map((one) => {
+          const { content, top } = getComputedStyle(one, "::before");
+          return content === "none" ? undefined : Number.parseFloat(top) / one.offsetWidth;
+        });
       expect(ticked()).toEqual([false, true, false]);
+      expect(ringed(), "the ring starts outside the swatch").toEqual([
+        undefined,
+        expect.closeTo(-0.15),
+        undefined,
+      ]);
       expect(all(part("swatch")).map((one) => one.getAttribute("aria-label"))).toEqual(swatches);
       update({ value: "#123456" });
       expect(ticked(), "none").toEqual([false, false, false]);
+      expect(ringed(), "no ring").toEqual([undefined, undefined, undefined]);
     },
   },
   {

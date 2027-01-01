@@ -5,6 +5,7 @@ import {
   carriedComponents,
   type ConsumerProps,
   renderBuilt,
+  renderBuiltCarrier,
   renderBuiltTwice,
   renderBuiltUnder,
   renderBuiltWithin,
@@ -54,6 +55,12 @@ function aroundOf(name: string): Around | undefined {
 function renderGiven(name: string, given: ConsumerProps): string {
   const around = aroundOf(name);
   return around === undefined ? renderBuilt(name, given) : renderBuiltWithin(around, name, given);
+}
+
+export function renderCarrier(name: string, props: ConsumerProps): string {
+  const around = aroundOf(name);
+  if (around === undefined) throw new Error(`${name}: no component carries it.`);
+  return renderBuiltCarrier(around, name, { ...fixturePropsOf(name), ...props });
 }
 
 export function renderTwiceOnOnePage(name: string): string {
@@ -111,8 +118,8 @@ export function propsThatShow(name: string, prop: string): Readonly<Record<strin
   return { ...Object(new Map(Object.entries(shownWith)).get(prop)) };
 }
 
-export function readsInOneRender(name: string, prop: string): number {
-  const props = { ...fixturePropsOf(name), ...propsThatShow(name, prop) };
+export function readsInOneRender(name: string, prop: string, given: ConsumerProps = {}): number {
+  const props = { ...fixturePropsOf(name), ...propsThatShow(name, prop), ...given };
   let reads = 0;
   renderGiven(
     name,

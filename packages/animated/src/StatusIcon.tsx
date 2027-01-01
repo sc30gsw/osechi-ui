@@ -49,16 +49,10 @@ const styles = stylex.create({
     "--status-icon-color": {
       default: "var(--osechic-shade-filled)",
       '[data-status="waiting"]': tokens["--osechi-color-muted"],
-      '[data-status="done"]': tokens["--osechi-color-green-6"],
-      '[data-status="failed"]': tokens["--osechi-color-red-6"],
       '[data-status="cancelled"]': tokens["--osechi-color-muted"],
     },
     "--status-icon-size": tokens["--osechi-loader-size-md"],
-    "--status-icon-symbol-color": {
-      default: "var(--osechic-shade-contrast)",
-      '[data-status="done"]': tokens["--osechi-color-green-contrast"],
-      '[data-status="failed"]': tokens["--osechi-color-red-contrast"],
-    },
+    "--status-icon-symbol-color": "var(--osechic-shade-contrast)",
     display: "inline-flex",
     flexShrink: 0,
     height: "var(--status-icon-size)",
@@ -181,6 +175,14 @@ const scenes = {
   cancelled: { dashedRing: 1, cross: 1 },
 } as const satisfies Record<Scene, Partial<Record<Shape, number>>>;
 
+const paletteOf = {
+  waiting: "primary",
+  running: "primary",
+  done: "green",
+  failed: "red",
+  cancelled: "primary",
+} as const satisfies Record<WorkStatus, OsechiColor>;
+
 const whole = 100;
 const turningShare = 30;
 const undrawn = 12;
@@ -252,7 +254,7 @@ export function StatusIcon(rawProps: StatusIconProps) {
       variables: { "status-icon-size": "size" },
       color: {
         filled: { color: "--status-icon-color", text: "--status-icon-symbol-color" },
-        orPrimary: true,
+        orPalette: () => paletteOf[props.status],
       },
       mod: () => [{ status: props.status }, sizeMod(props.size)],
       own: {

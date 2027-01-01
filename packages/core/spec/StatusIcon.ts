@@ -524,31 +524,40 @@ export const statusIconSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
-    {
-      id: "StatusIcon.color.status",
-      says: "without color, done is green, failed is red, running has the primary palette, and waiting and cancelled share one colour of their own",
-      about: "prop color",
-      fixture: icon({ status: "waiting" }),
-      assert: async (rendered) => {
+    ...(
+      [
+        ["status", "without color", {}],
+        ["primary-shade", "under a theme's primaryShade", { primaryShade: 9 }],
+        ["white-text", "under a theme without autoContrast", { autoContrast: false }],
+      ] as const
+    ).map(([id, when, theme]) => ({
+      id: `StatusIcon.color.${id}` as const,
+      says: `${when}, done is as color="green", failed as color="red", running has the primary palette, and waiting and cancelled share one colour of their own`,
+      about: "prop color" as const,
+      fixture: { ...icon({ status: "waiting" }), provider: { props: { theme } } },
+      assert: async (rendered: Rendered) => {
         const { root } = rendered;
         const painted = async (props: Props) => {
           await becomes(rendered, props);
-          return computed(shapeOf(root, "disc"), "fill");
+          return {
+            disc: computed(shapeOf(root, "disc"), "fill"),
+            symbol: computed(shapeOf(root, "check"), "stroke"),
+          };
         };
         const grey = await painted({ status: "waiting", color: undefined });
-        expect(await painted({ status: "cancelled" }), "cancelled").toBe(grey);
+        expect(await painted({ status: "cancelled" }), "cancelled").toEqual(grey);
         for (const [status, color] of [
           ["running", "blue"],
           ["done", "green"],
           ["failed", "red"],
         ] as const) {
           const unset = await painted({ status, color: undefined });
-          expect(unset, status).toBe(await painted({ status, color }));
-          expect(unset, `${status} is not grey`).not.toBe(grey);
+          expect(unset, status).toEqual(await painted({ status, color }));
+          expect(unset.disc, `${status} is not grey`).not.toBe(grey.disc);
         }
       },
-      status: "holds",
-    },
+      status: "holds" as const,
+    })),
     {
       id: "StatusIcon.color.variable",
       says: "--status-icon-color paints the shapes of every status, from the icon's style or from a page's own class",

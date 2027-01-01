@@ -132,13 +132,18 @@ test("a focus that lands on a disabled link leaves the tab stop where it was", a
       <Toolbar.Toggle component="a" href="#toolbar" disabled={disabled()}>
         Help
       </Toolbar.Toggle>
+      <Toolbar.Toggle>C</Toolbar.Toggle>
     </Toolbar>
   ));
+  named("A").focus();
+  await reaches("ArrowRight", "C");
   named("Help").focus();
   await new Promise((done) => setTimeout(done));
-  expect(stops()).toEqual(["A"]);
+  expect(stops()).toEqual(["C"]);
   setDisabled(false);
   flush();
+  await new Promise((done) => setTimeout(done));
+  expect(stops()).toEqual(["C"]);
   named("A").focus();
   await reaches("ArrowRight", "Help");
   expect(stops()).toEqual(["Help"]);

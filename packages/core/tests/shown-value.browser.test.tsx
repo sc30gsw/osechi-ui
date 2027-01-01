@@ -25,6 +25,7 @@ const {
   Checkbox,
   Editable,
   Cascader,
+  FileInput,
   Combobox,
   ComboboxPopover,
   createAccordion,
@@ -487,6 +488,27 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
         onInput={(event) => changed(event.currentTarget.value)}
       />
     )),
+  },
+  FileInput: {
+    alone: {
+      view: holding<File | null>(null, ({ given, changed }) => (
+        <FileInput
+          aria-label="FileInput"
+          data-testid="target"
+          placeholder="None"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        userEvent.upload(
+          target
+            .closest(".osechi-FileInput-root")
+            ?.querySelector('input[type="file"]') as HTMLInputElement,
+          new File(["a"], `${round}.png`),
+        ),
+      state: ({ textContent }) => textContent,
+    },
   },
   MaskInput: {
     alone: {

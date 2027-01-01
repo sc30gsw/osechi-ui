@@ -74,6 +74,7 @@ export {
 } from "#/src/EditableSubmitTrigger.tsx";
 export { EditableTextarea, type EditableTextareaProps } from "#/src/EditableTextarea.tsx";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
+export { FileInput, type FileInputProps } from "#/src/FileInput.tsx";
 export { FlatTreeNode, type FlatTreeNodeProps } from "#/src/FlatTreeNode.tsx";
 export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { FloatingIndicator, type FloatingIndicatorProps } from "#/src/FloatingIndicator.tsx";
@@ -133,6 +134,7 @@ export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { NavLink, type NavLinkProps } from "#/src/NavLink.tsx";
 export { Notification, type NotificationProps } from "#/src/Notification.tsx";
 export { NumberFormatter, type NumberFormatterProps } from "#/src/NumberFormatter.tsx";
+export { OverflowList, type OverflowListProps } from "#/src/OverflowList.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Pagination, type PaginationProps } from "#/src/Pagination.tsx";
 export { PaginationControl, type PaginationControlProps } from "#/src/PaginationControl.tsx";
@@ -393,6 +395,7 @@ export {
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
 export { type ClearSectionMode } from "#/src/field-right-section.tsx";
 export { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
+export { type FileInputValueProps } from "#/src/file-input-types.ts";
 export { FileSize, type FileSizeProps } from "#/src/file-size.tsx";
 export { findClosestNumber } from "#/src/find-closest-number.ts";
 export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";

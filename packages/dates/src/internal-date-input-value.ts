@@ -1,3 +1,4 @@
+import { inOnePress } from "@osechi/core/authoring";
 import { createEffect, createMemo, createSignal, untrack } from "solid-js";
 import {
   type DateInputEvent,
@@ -46,16 +47,20 @@ export function createDateInputValue(
     textBeside(before ?? null, value()),
   );
   const take = (event: DateInputEvent) =>
-    untrack(() => {
-      const step = dateInputAfter(dateOf(held.latest()), event, {
-        fixOnBlur: options.fixOnBlur,
-        canEmpty: canEmpty(),
-      });
-      if (step.typed !== undefined) setTyped(step.typed);
-      if (step.asked !== undefined) held.ask({ type: "default", value: written(step.asked) });
-      if (step.asked && event.kind === "type") controller().setDate(step.asked);
-      if (step.opened !== undefined) controller().setDropdownOpened(step.opened);
-    });
+    inOnePress(
+      () => {
+        const calendar = controller();
+        const step = dateInputAfter(dateOf(held.latest()), event, {
+          fixOnBlur: options.fixOnBlur,
+          canEmpty: canEmpty(),
+        });
+        if (step.typed !== undefined) setTyped(step.typed);
+        if (step.asked !== undefined) held.ask({ type: "default", value: written(step.asked) });
+        if (step.asked && event.kind === "type") calendar.setDate(step.asked);
+        if (step.opened !== undefined) calendar.setDropdownOpened(step.opened);
+      },
+      { landsAfterEachStep: () => !held.controlled() },
+    );
   const showThePageOf = (date: DateStringValue | null) =>
     untrack(() => {
       if (date !== null && toDateString(date) !== controller().getDate()) {

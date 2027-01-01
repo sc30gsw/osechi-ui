@@ -262,6 +262,8 @@ const withoutAKeyboardPattern = {
   "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",
   "packages/core/src/Divider.tsx": "a separator takes no focus",
   "packages/core/src/ProgressSection.tsx": "a progress bar takes no focus",
+  "packages/core/src/hover-card.tsx":
+    "it opens on hover and focus and not on a press, while the dialog and disclosure patterns want a button that opens it",
   "packages/core/src/Rating.tsx":
     "its arrow keys only show the next rating, and Space or Enter chooses it, while the radio pattern wants an arrow key to choose",
   "packages/core/src/rating-radio.tsx": "it is a radio of Rating, whose arrow keys do not choose",
@@ -588,6 +590,16 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/dates/src/internal-time-picker-dropdown.tsx",
     reason:
       "it reads whether the chosen number is in view as the value changes, so that a list scrolls only to a number that is out of view",
+  },
+  {
+    file: "packages/core/src/hover-card-keys.ts",
+    reason:
+      "it reads which controls of the card are visible at each press of Tab, to find the one that Tab goes to",
+  },
+  {
+    file: "packages/core/src/hover-card.tsx",
+    reason:
+      "it reads whether the target has a box as the browser tells that its place in view changed, to close the card of a target that is hidden",
   },
   {
     file: "packages/core/src/tooltip-hover.ts",

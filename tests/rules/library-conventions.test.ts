@@ -1726,14 +1726,23 @@ test.for(librarySourcesOf().map((file) => [relativePath(file), file] as const))(
     const propNames = new Set(
       analysedComponents.flatMap(({ props }) => props.map(({ name }) => name)),
     );
-    const isMerged = (owner: ts.Node) => {
-      const alias = program.checker.getTypeAtLocation(owner)?.getAliasSymbol();
-      return declarationsOfSymbol(alias).some(
+    const takesTheNameOfAProp = (owner: ts.Node, names: readonly string[]) => {
+      const merged = program.checker.getTypeAtLocation(owner);
+      const isMerged = declarationsOfSymbol(merged?.getAliasSymbol()).some(
         (declaration) =>
           ts.isTypeAliasDeclaration(declaration) &&
           declaration.name.text === mergedTypeName &&
           fileOf(declaration) === sharedDefaults,
       );
+      if (!isMerged) return false;
+      const given = merged?.getAliasTypeArguments()[0];
+      return names.some((name) => {
+        const declared =
+          given && declarationsOfSymbol(program.checker.getPropertyOfType(given, name));
+        return declared === undefined || declared.length === 0
+          ? propNames.has(name)
+          : declared.some((declaration) => propDeclarations.has(declaration));
+      });
     };
     const isProp = (node: ts.Node) => {
       if (
@@ -1742,9 +1751,7 @@ test.for(librarySourcesOf().map((file) => [relativePath(file), file] as const))(
         return true;
       }
       const read = memberRead(program, node);
-      return (
-        read !== undefined && isMerged(read.owner) && read.names.some((name) => propNames.has(name))
-      );
+      return read !== undefined && takesTheNameOfAProp(read.owner, read.names);
     };
     const source = program.sourceFile(file);
     if (source === undefined) throw new Error(`${relativePath(file)} is not in the program.`);

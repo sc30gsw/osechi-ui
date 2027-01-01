@@ -216,10 +216,10 @@ type WithoutParts = {
     : never;
 }[keyof LibraryExports];
 
-const followedInItsOwnTest = "TooltipGroup";
+const followedInTheirOwnTests = ["HoverCardGroup", "TooltipGroup"] as const;
 
 const followed: {
-  readonly [Name in Exclude<WithoutParts, typeof followedInItsOwnTest>]: Followed;
+  readonly [Name in Exclude<WithoutParts, (typeof followedInTheirOwnTests)[number]>]: Followed;
 } = {
   Combobox: {
     prop: "withOverlay",
@@ -281,6 +281,17 @@ const followed: {
     unset: true,
     shows: (child) => child !== null && child.contains(document.activeElement),
   },
+  HoverCard: {
+    prop: "withOverlay",
+    unset: false,
+    given: { initiallyOpened: true, transitionProps: { duration: 0 } },
+    shows: () => document.querySelector(`.${library.HoverCard.classes.overlay}`) !== null,
+  },
+  HoverCardTarget: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
+  },
   Menu: {
     prop: "withOverlay",
     unset: false,
@@ -326,7 +337,12 @@ const followed: {
   },
 };
 
-test.for(themed.filter((name) => !Object.hasOwn(followed, name) && name !== followedInItsOwnTest))(
+test.for(
+  themed.filter(
+    (name) =>
+      !Object.hasOwn(followed, name) && !followedInTheirOwnTests.some((own) => own === name),
+  ),
+)(
   "%s writes a default the provider's theme adds or changes after the first render, and drops one it removes",
   (name) => {
     const [theme, setTheme] = createSignal(firstTheme(name));

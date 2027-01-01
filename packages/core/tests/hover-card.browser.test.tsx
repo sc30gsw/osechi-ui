@@ -1,0 +1,574 @@
+import { createSignal, flush, Show } from "solid-js";
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
+import { server, userEvent } from "vite-plus/test/browser";
+import type { HoverCardProps, OsechiTheme } from "#/src/index.ts";
+import { atRest } from "#/tests/moments.ts";
+import {
+  library,
+  pointerRestsAway,
+  pointerRestsOn,
+  shown,
+  stateOf,
+} from "#/tests/tooltip-pages.tsx";
+import {
+  openSolidDiagnosticsGate,
+  type SolidDiagnosticsGate,
+} from "../../../tests/support/solid-diagnostics.ts";
+
+const { HoverCard, Link, Modal, OsechiProvider } = library;
+
+let gate: SolidDiagnosticsGate;
+
+beforeEach(async () => {
+  await pointerRestsAway();
+  gate = openSolidDiagnosticsGate({ exclusive: true });
+});
+
+afterEach(() => {
+  for (const node of document.querySelectorAll("[data-osechi-shared-portal-node]")) node.remove();
+  expect(gate.finishDescribed()).toEqual([]);
+});
+
+function timersByHand() {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  onTestFinished(() => void vi.useRealTimers());
+}
+
+function passes(milliseconds: number) {
+  vi.advanceTimersByTime(milliseconds);
+  flush();
+}
+
+const atOnce = { transitionProps: { duration: 0 } } as const;
+
+function cardPage(given: HoverCardProps = {}) {
+  const [props, setProps] = createSignal(given);
+  const [hasTarget, setHasTarget] = createSignal(true);
+  const said: string[] = [];
+  const says = (what: string) => () => void said.push(what);
+  const page = shown(() => (
+    <>
+      <button data-testid="before" type="button">
+        Before
+      </button>
+      <div style={{ position: "absolute", left: "150px", top: "120px" }}>
+        <HoverCard
+          closeDelay={0}
+          {...atOnce}
+          onOpen={says("open")}
+          onClose={says("close")}
+          onDismiss={says("dismiss")}
+          {...props()}
+        >
+          <HoverCard.Target>
+            <button
+              data-testid="target"
+              style={{ width: "100px", height: "40px" }}
+              hidden={!hasTarget()}
+              type="button"
+            >
+              Hana Sato
+            </button>
+          </HoverCard.Target>
+          <HoverCard.Dropdown data-testid="card">
+            <p style={{ width: "160px", margin: 0 }}>Designer</p>
+            <a data-testid="profile" href="#profile">
+              Profile
+            </a>{" "}
+            <button data-testid="follow" type="button" onClick={says("follow")}>
+              Follow
+            </button>
+          </HoverCard.Dropdown>
+        </HoverCard>
+      </div>
+      <button data-testid="after" type="button">
+        After
+      </button>
+    </>
+  ));
+  return {
+    ...page,
+    said,
+    setProps: (next: HoverCardProps) => {
+      setProps((held) => ({ ...held, ...next }));
+      flush();
+    },
+    hideTarget: () => {
+      setHasTarget(false);
+      flush();
+    },
+    ...stateOf(page.find, "card"),
+    [Symbol.dispose]: page[Symbol.dispose],
+  };
+}
+
+type Page = ReturnType<typeof cardPage>;
+
+const boxOf = (element: Element) => element.getBoundingClientRect();
+
+const reachesLinks = (keys: string) =>
+  userEvent.keyboard(server.browser === "webkit" ? `{Alt>}${keys}{/Alt}` : keys);
+const pressTab = () => reachesLinks("{Tab}");
+
+async function tabFromBefore(page: Page) {
+  page.get("before").focus();
+  await userEvent.keyboard("{Tab}");
+}
+
+async function tabToTheTarget(page: Page) {
+  await tabFromBefore(page);
+  expect(document.activeElement).toBe(page.get("target"));
+}
+
+function tap(element: Element) {
+  const touch = { bubbles: true, pointerType: "touch" } as const;
+  const { left, top, width, height } = boxOf(element);
+  const at = { bubbles: true, clientX: left + width / 2, clientY: top + height / 2 };
+  const before = [...document.querySelectorAll('[data-testid="target"], [data-testid="card"]')];
+  element.dispatchEvent(new PointerEvent("pointerdown", touch));
+  for (const part of before) {
+    if (part.contains(element)) {
+      part.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "touch" }));
+      part.dispatchEvent(new MouseEvent("mouseenter", at));
+    } else {
+      part.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "touch" }));
+      part.dispatchEvent(new MouseEvent("mouseleave", at));
+    }
+  }
+  element.dispatchEvent(new MouseEvent("mousemove", at));
+  element.dispatchEvent(new MouseEvent("mousedown", at));
+  element.dispatchEvent(new MouseEvent("click", at));
+  flush();
+}
+
+test("the pointer opens the card under its target and closes it as it leaves, with one call each", async () => {
+  using page = cardPage();
+  const target = page.get("target");
+  expect(page.find("card")).toBeNull();
+  expect(target.getAttribute("aria-haspopup")).toBe("dialog");
+  expect(target.getAttribute("aria-expanded")).toBe("false");
+  await pointerRestsOn(target);
+  await page.opens();
+  await atRest();
+  const card = page.get("card");
+  expect(boxOf(card).top - boxOf(target).bottom).toBeCloseTo(8, 0);
+  expect(card.getAttribute("role")).toBe("dialog");
+  expect(target.getAttribute("aria-expanded")).toBe("true");
+  expect(target.getAttribute("aria-controls")).toBe(card.id);
+  await pointerRestsAway();
+  await page.closes();
+  await expect.poll(() => page.find("card")).toBeNull();
+  expect(page.said).toEqual(["open", "close"]);
+});
+
+test("openDelay and closeDelay wait, and a pointer that leaves or comes back in time changes nothing", async () => {
+  timersByHand();
+  using page = cardPage({ openDelay: 60_000, closeDelay: 40_000 });
+  await pointerRestsOn(page.get("target"));
+  passes(30_000);
+  expect(page.isOpen()).toBe(false);
+  await pointerRestsAway();
+  passes(60_000);
+  expect(page.isOpen()).toBe(false);
+  await pointerRestsOn(page.get("target"));
+  passes(60_000);
+  await page.opens();
+  await pointerRestsAway();
+  passes(20_000);
+  await pointerRestsOn(page.get("target"));
+  passes(40_000);
+  expect(page.isOpen()).toBe(true);
+  await pointerRestsAway();
+  passes(40_000);
+  await page.closes();
+  expect(page.said).toEqual(["open", "close"]);
+});
+
+test("the card closes 150 milliseconds after the pointer left, unless closeDelay is given", async () => {
+  timersByHand();
+  using page = cardPage({ closeDelay: undefined });
+  await pointerRestsOn(page.get("target"));
+  await page.opens();
+  await pointerRestsAway();
+  passes(140);
+  expect(page.isOpen()).toBe(true);
+  passes(10);
+  await page.closes();
+});
+
+test("the pointer has closeDelay to reach the card, which then stays until the pointer left it for as long", async () => {
+  timersByHand();
+  using page = cardPage({ closeDelay: 600_000, offset: 30 });
+  await pointerRestsOn(page.get("target"));
+  await page.opens();
+  await pointerRestsAway();
+  passes(300_000);
+  await pointerRestsOn(page.get("card"));
+  passes(600_000);
+  expect(page.isOpen()).toBe(true);
+  await pointerRestsAway();
+  passes(300_000);
+  expect(page.isOpen()).toBe(true);
+  passes(300_000);
+  await page.closes();
+});
+
+test("interactive keeps the card while the pointer crosses the gap to it, however slowly, and nothing else does", async () => {
+  using page = cardPage({ interactive: true, offset: 40 });
+  await userEvent.hover(page.get("target"));
+  await page.opens();
+  await atRest();
+  const { left, width, bottom } = boxOf(page.get("target"));
+  const inTheGap = { x: left + width / 2, y: bottom + 20 };
+  await userEvent.hover(document.documentElement, { position: inTheGap });
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+  await pointerRestsOn(page.get("card"));
+  expect(page.isOpen()).toBe(true);
+  await pointerRestsAway();
+  await page.closes();
+  page.setProps({ interactive: false });
+  await userEvent.hover(page.get("target"));
+  await page.opens();
+  await atRest();
+  await userEvent.hover(document.documentElement, { position: inTheGap });
+  await page.closes();
+});
+
+test("focus from the keyboard opens the card at once and focus that goes on closes it, whatever the delays are", async () => {
+  using page = cardPage({ openDelay: 600_000, closeDelay: 600_000 });
+  await tabToTheTarget(page);
+  await page.opens();
+  page.get("after").focus();
+  await page.closes();
+});
+
+test("focus from a press opens nothing, and neither does focus with events.focus false", async () => {
+  using page = cardPage({ events: { hover: false } });
+  await userEvent.hover(page.get("target"));
+  await userEvent.click(page.get("target"));
+  await atRest();
+  expect(page.isOpen()).toBe(false);
+  page.setProps({ events: { focus: false } });
+  await pointerRestsAway();
+  await tabToTheTarget(page);
+  expect(page.isOpen()).toBe(false);
+  await pointerRestsOn(page.get("target"));
+  await page.opens();
+});
+
+test.for([true, false])(
+  "Tab goes from the target through the links of the card and on to what follows the target, with withinPortal %s",
+  async (withinPortal) => {
+    using page = cardPage({ withinPortal });
+    await tabToTheTarget(page);
+    await page.opens();
+    await pressTab();
+    expect(document.activeElement).toBe(page.get("profile"));
+    expect(page.isOpen()).toBe(true);
+    await reachesLinks("{Shift>}{Tab}{/Shift}");
+    expect(document.activeElement).toBe(page.get("target"));
+    expect(page.isOpen()).toBe(true);
+    await pressTab();
+    await pressTab();
+    expect(document.activeElement).toBe(page.get("follow"));
+    await pressTab();
+    expect(document.activeElement).toBe(page.get("after"));
+    await page.closes();
+    expect(page.said).toEqual(["open", "close"]);
+  },
+);
+
+test("Tab that leaves the card of the last target of the page does not come back into it", async () => {
+  using page = cardPage();
+  page.get("after").remove();
+  await tabToTheTarget(page);
+  await page.opens();
+  for (const _press of ["to the link", "to the button", "on"]) await pressTab();
+  await page.closes();
+  expect(page.said).toEqual(["open", "close"]);
+});
+
+test("a card with the focus stays as the pointer comes and goes, and closes as the focus leaves it", async () => {
+  using page = cardPage();
+  await tabToTheTarget(page);
+  await page.opens();
+  await pointerRestsOn(page.get("target"));
+  await pointerRestsAway();
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+  await pressTab();
+  await pointerRestsOn(page.get("card"));
+  await pointerRestsAway();
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+  page.get("after").focus();
+  await page.closes();
+});
+
+test("Escape closes the card wherever the focus is, tells onDismiss once, and it opens again once the pointer came back", async () => {
+  using page = cardPage();
+  await pointerRestsOn(page.get("target"));
+  await page.opens();
+  page.get("after").focus();
+  await userEvent.keyboard("{Escape}");
+  await page.closes();
+  await atRest();
+  expect(page.isOpen()).toBe(false);
+  expect(page.said).toEqual(["open", "dismiss", "close"]);
+  await pointerRestsAway();
+  await pointerRestsOn(page.get("target"));
+  await page.opens();
+});
+
+test("Escape in the card gives the focus back to the target, and the card stays closed", async () => {
+  using page = cardPage();
+  await tabToTheTarget(page);
+  await page.opens();
+  await pressTab();
+  await userEvent.keyboard("{Escape}");
+  await page.closes();
+  await atRest();
+  expect(document.activeElement).toBe(page.get("target"));
+  expect(page.isOpen()).toBe(false);
+  expect(page.said.filter((what) => what === "dismiss")).toHaveLength(1);
+});
+
+test("closeOnEscape false keeps the card at Escape", async () => {
+  using page = cardPage({ closeOnEscape: false });
+  await pointerRestsOn(page.get("target"));
+  await page.opens();
+  await userEvent.keyboard("{Escape}");
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+});
+
+test("a press outside closes the card and tells onDismiss once, and closeOnClickOutside false keeps it", async () => {
+  using page = cardPage({ initiallyOpened: true });
+  await page.opens();
+  await userEvent.click(page.get("follow"));
+  expect(page.isOpen()).toBe(true);
+  page.said.length = 0;
+  page.get("after").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  await page.closes();
+  page.get("after").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  expect(page.said).toEqual(["dismiss", "close"]);
+  using kept = cardPage({ initiallyOpened: true, closeOnClickOutside: false });
+  await kept.opens();
+  kept.get("after").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  await atRest();
+  expect(kept.isOpen()).toBe(true);
+});
+
+test("a tap opens nothing unless events.touch is on", async () => {
+  using page = cardPage();
+  tap(page.get("target"));
+  await atRest();
+  expect(page.isOpen()).toBe(false);
+});
+
+test("with events.touch a tap opens the card at once, one in it presses its button and leaves it open, and one outside closes it", async () => {
+  using page = cardPage({ events: { touch: true }, openDelay: 600_000, closeDelay: 600_000 });
+  tap(page.get("target"));
+  await page.opens();
+  tap(page.get("target"));
+  await atRest();
+  expect(page.isOpen()).toBe(true);
+  tap(page.get("follow"));
+  await atRest();
+  expect(page.said).toContain("follow");
+  expect(page.isOpen()).toBe(true);
+  tap(page.get("after"));
+  await page.closes();
+  tap(page.get("target"));
+  await page.opens();
+});
+
+test("role tooltip describes the target with the open card, beside what it says already, and has no dialog's attributes", async () => {
+  using page = cardPage({ role: "tooltip", id: "person" });
+  const target = page.get("target");
+  target.setAttribute("aria-describedby", "more");
+  expect(target.hasAttribute("aria-haspopup")).toBe(false);
+  expect(target.hasAttribute("aria-expanded")).toBe(false);
+  await pointerRestsOn(target);
+  await page.opens();
+  expect(page.get("card").getAttribute("role")).toBe("tooltip");
+  expect(page.get("card").id).toBe("person-dropdown");
+  await expect.poll(() => target.getAttribute("aria-describedby")).toBe("more person-dropdown");
+  await pointerRestsAway();
+  await page.closes();
+  expect(target.getAttribute("aria-describedby")).toBe("more");
+});
+
+test.for(["dialog", "tooltip"] as const)("withRoles false leaves role %s out", async (role) => {
+  using page = cardPage({ role, withRoles: false });
+  await pointerRestsOn(page.get("target"));
+  await page.opens();
+  expect(page.get("card").hasAttribute("role")).toBe(false);
+  for (const name of ["aria-haspopup", "aria-expanded", "aria-controls", "aria-describedby"]) {
+    expect(page.get("target").hasAttribute(name), name).toBe(false);
+  }
+});
+
+test("returnFocus gives the focus back only while events.focus is off", async () => {
+  using page = cardPage({ returnFocus: true, trapFocus: true, events: { focus: false } });
+  page.get("target").focus();
+  await pointerRestsOn(page.get("target"));
+  await expect.poll(() => page.get("card").contains(document.activeElement)).toBe(true);
+  page.get("before").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  await page.closes();
+  await expect.poll(() => document.activeElement).toBe(page.get("target"));
+});
+
+test("a card with trapFocus opened from the keyboard stays open as the focus goes in, and Tab stays inside", async () => {
+  using page = cardPage({ trapFocus: true });
+  await tabFromBefore(page);
+  await expect.poll(() => document.activeElement).toBe(page.get("profile"));
+  await pressTab();
+  await pressTab();
+  expect(page.get("card").contains(document.activeElement)).toBe(true);
+  expect(page.isOpen()).toBe(true);
+});
+
+test("disabled shows no card", async () => {
+  using page = cardPage({ disabled: true });
+  await pointerRestsOn(page.get("target"));
+  await atRest();
+  expect(page.find("card")).toBeNull();
+});
+
+test("the card closes as its target is hidden", async () => {
+  using page = cardPage({ initiallyOpened: true });
+  await page.opens();
+  page.hideTarget();
+  await page.closes();
+});
+
+const groupOf = (given: { openDelay?: number; closeDelay?: number }) => {
+  const page = shown(() => (
+    <HoverCard.Group {...given}>
+      {(["hana", "ren"] as const).map((name, at) => (
+        <HoverCard {...atOnce} openDelay={1} closeDelay={1}>
+          <HoverCard.Target>
+            <button
+              data-testid={name}
+              style={{ position: "absolute", left: `${60 + 160 * at}px`, top: "120px" }}
+              type="button"
+            >
+              {name}
+            </button>
+          </HoverCard.Target>
+          <HoverCard.Dropdown data-testid={`${name}-card`}>{name}</HoverCard.Dropdown>
+        </HoverCard>
+      ))}
+    </HoverCard.Group>
+  ));
+  return {
+    get: page.get,
+    hana: stateOf(page.find, "hana-card"),
+    ren: stateOf(page.find, "ren-card"),
+    [Symbol.dispose]: page[Symbol.dispose],
+  };
+};
+
+test("the first card of a group waits its openDelay, the next one opens at once in its place, and the last waits its closeDelay", async () => {
+  timersByHand();
+  using page = groupOf({ openDelay: 60_000, closeDelay: 40_000 });
+  await pointerRestsOn(page.get("hana"));
+  passes(30_000);
+  expect(page.hana.isOpen()).toBe(false);
+  passes(30_000);
+  await page.hana.opens();
+  await pointerRestsOn(page.get("ren"));
+  passes(0);
+  await page.ren.opens();
+  await page.hana.closes();
+  await pointerRestsAway();
+  passes(20_000);
+  expect(page.ren.isOpen()).toBe(true);
+  passes(20_000);
+  await page.ren.closes();
+});
+
+test("a group follows the delay that the provider's theme gives and removes", async () => {
+  timersByHand();
+  const waits: OsechiTheme = {
+    components: { HoverCardGroup: HoverCard.Group.extend({ defaultProps: { openDelay: 60_000 } }) },
+  };
+  const [theme, setTheme] = createSignal<OsechiTheme>(waits);
+  using page = shown(() => (
+    <OsechiProvider theme={theme()}>
+      <HoverCard.Group>
+        <HoverCard {...atOnce}>
+          <HoverCard.Target>
+            <button data-testid="target" type="button">
+              Target
+            </button>
+          </HoverCard.Target>
+          <HoverCard.Dropdown data-testid="card">Card</HoverCard.Dropdown>
+        </HoverCard>
+      </HoverCard.Group>
+    </OsechiProvider>
+  ));
+  const card = stateOf(page.find, "card");
+  await pointerRestsOn(page.get("target"));
+  passes(30_000);
+  expect(card.isOpen()).toBe(false);
+  await pointerRestsAway();
+  setTheme({});
+  flush();
+  await pointerRestsOn(page.get("target"));
+  passes(0);
+  await card.opens();
+});
+
+test("Escape in a Modal closes the card first and the Modal at the next press", async () => {
+  const [opened, setOpened] = createSignal(true);
+  using page = shown(() => (
+    <Modal label="Team" opened={opened()} onClose={() => setOpened(false)} {...atOnce}>
+      <HoverCard {...atOnce}>
+        <HoverCard.Target>
+          <button data-testid="target" type="button">
+            Hana Sato
+          </button>
+        </HoverCard.Target>
+        <HoverCard.Dropdown data-testid="card">Designer</HoverCard.Dropdown>
+      </HoverCard>
+    </Modal>
+  ));
+  const card = stateOf(page.find, "card");
+  await atRest();
+  page.get("target").focus({ focusVisible: true });
+  await card.opens();
+  await userEvent.keyboard("{Escape}");
+  await card.closes();
+  await atRest();
+  expect(opened()).toBe(true);
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(opened).toBe(false);
+});
+
+test("a target that the app takes away closes the card, and the one that replaces it opens it", async () => {
+  const [version, setVersion] = createSignal(1);
+  using page = shown(() => (
+    <HoverCard {...atOnce} initiallyOpened>
+      <HoverCard.Target>
+        <Show when={version()} keyed>
+          {(held) => (
+            <Link data-testid="target" href="#hana">
+              Hana {held}
+            </Link>
+          )}
+        </Show>
+      </HoverCard.Target>
+      <HoverCard.Dropdown data-testid="card">Designer</HoverCard.Dropdown>
+    </HoverCard>
+  ));
+  const card = stateOf(page.find, "card");
+  await card.opens();
+  setVersion(2);
+  flush();
+  await card.closes();
+  page.get("target").focus({ focusVisible: true });
+  await card.opens();
+});

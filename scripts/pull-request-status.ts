@@ -139,8 +139,14 @@ function finished({ name, conclusion }: CheckRun, head: string): string {
 }
 
 function readingWithoutRule(head: string, runs: readonly CheckRun[], recorded: boolean): Reading {
-  const ended = newestOf(runs.filter(({ status }) => status === "completed"));
-  const unfinished = newestOf(runs).filter(({ status }) => status !== "completed");
+  const newest = newestOf(runs);
+  const ended = newestOf(
+    runs.filter(
+      (run) =>
+        run.status === "completed" && (run.conclusion !== "cancelled" || newest.includes(run)),
+    ),
+  );
+  const unfinished = newest.filter(({ status }) => status !== "completed");
   return {
     blockers: ended.filter((run) => !hasPassed(run)).map((run) => `The ${finished(run, head)}`),
     pending: recorded
@@ -223,16 +229,13 @@ export function statusOf(input: {
     pending: [],
     notes: [],
   };
+  const isOpen = pull.state === "open";
   const readings = [
     own,
-    ...(required.length === 0 ? [] : [checkReading(head, required, runs)]),
-    ...(pull.state === "open"
-      ? [
-          mergeabilityReading(pull),
-          ...(required.length === 0 ? [readingWithoutRule(head, runs, recorded)] : []),
-          sourceReading(head, copy),
-        ]
-      : []),
+    ...(isOpen ? [mergeabilityReading(pull)] : []),
+    ...(required.length > 0 ? [checkReading(head, required, runs)] : []),
+    ...(isOpen && required.length === 0 ? [readingWithoutRule(head, runs, recorded)] : []),
+    ...(isOpen ? [sourceReading(head, copy)] : []),
   ];
   const blockers = readings.flatMap((reading) => reading.blockers);
   const pending = readings.flatMap((reading) => reading.pending);

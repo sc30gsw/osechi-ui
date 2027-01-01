@@ -191,6 +191,13 @@ describe("statusOf", () => {
 
   const noRule = { required: [], recorded: true } as const;
   const rerun = passing.map((run) => ({ ...run, id: run.id + 1_000_000 }));
+  const cancelled = rerun.map((run) => ({ ...run, conclusion: "cancelled" }));
+  const queued = rerun.map((run) => ({
+    ...run,
+    id: run.id + 1,
+    status: "queued",
+    conclusion: null,
+  }));
   const running = passing.map((run) => ({ ...run, status: "in_progress", conclusion: null }));
 
   test.each([
@@ -203,10 +210,16 @@ describe("statusOf", () => {
     { case: "a check that still runs", runs: running, verdict: "can merge" },
     { case: "a red check", runs: runsWithVerifyFailed, verdict: "blocked" },
     {
-      case: "a red check whose second run has not ended",
-      runs: [...runsWithVerifyFailed, ...rerun.map((run) => ({ ...run, status: "queued" }))],
+      case: "a red check whose second run was cancelled and whose third has not ended",
+      runs: [...runsWithVerifyFailed, ...cancelled, ...queued],
       verdict: "blocked",
     },
+    {
+      case: "a cancelled run that a later one replaces",
+      runs: [...passing, ...cancelled, ...queued],
+      verdict: "can merge",
+    },
+    { case: "a check whose last run was cancelled", runs: cancelled, verdict: "blocked" },
   ])(
     "without a rule that requires a check, $case gives: $verdict",
     { tags: ["rule:pull-request-status-names-blockers"] },

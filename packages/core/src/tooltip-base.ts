@@ -334,19 +334,17 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
     () => ask("outside-press"),
     ["pointerdown"],
     () => [floating.target(), floating.dropdown()],
-    () => shown() && !controlled(),
+    shown,
   );
-  createEffect(
-    () => shown() && !controlled(),
-    (listens) => {
-      if (listens) return hearEscape(() => ask("escape"));
-      return undefined;
-    },
-  );
+  createEffect(shown, (isShown) => {
+    if (isShown) return hearEscape(() => ask("escape"));
+    return undefined;
+  });
   describeWhile(shown, floating.target, panelId);
 
   const reopening = enterFromWhereItIs(shown, floating.dropdown);
   const settled = whenSettled(shown, (open) => {
+    reopening.hasLeft();
     const ended = open ? props.transitionProps?.onEntered : props.transitionProps?.onExited;
     callEach([open ? undefined : () => setLingers(false), ended]);
   });
@@ -354,10 +352,7 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
   const behaviour = createBehaviour(tooltip, () => ({
     open: shown(),
     type: "description" as const,
-    onOpenChangeComplete: (open) => {
-      if (!open) reopening.hasLeft();
-      settled(open);
-    },
+    onOpenChangeComplete: settled,
     onOpenChange: (open, details) => {
       details.cancel();
       if (details.reason === "escape-key") escapeOpenModals(details.event);

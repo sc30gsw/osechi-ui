@@ -38,10 +38,9 @@ export function createTooltipMotion(
 ): () => JSX.CSSProperties {
   return createLayerMotion(() => {
     const props = given();
-    const exitDuration = props?.duration ?? 100;
     return {
       ...layerTransitionWith(
-        { duration: 150, exitDuration, transition: growsFromTheTarget(side()) },
+        { duration: 150, exitDuration: 100, transition: growsFromTheTarget(side()) },
         props,
       ),
       ...(movesOn() ? betweenMembers : {}),

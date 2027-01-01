@@ -49,8 +49,8 @@ export default skillChecks({
         {
           file: kernel,
           replace:
-            '    case "change":\n      return stop.alive && !stop.keeps ? { ...stop, stopped: true } : stop;',
-          with: '    case "change":\n      return stop.alive ? { ...stop, stopped: true } : stop;',
+            "  change: (stop) => (stop.alive && !stop.keeps ? { ...stop, stopped: true } : stop),",
+          with: "  change: (stop) => (stop.alive ? { ...stop, stopped: true } : stop),",
         },
       ],
       steps: [modelRun("aChangeStopsNothingWhenKeptOrGone")],
@@ -62,8 +62,8 @@ export default skillChecks({
         {
           file: kernel,
           replace:
-            '    case "change":\n      return stop.alive && !stop.keeps ? { ...stop, stopped: true } : stop;',
-          with: '    case "change":\n      return !stop.keeps ? { ...stop, stopped: true } : stop;',
+            "  change: (stop) => (stop.alive && !stop.keeps ? { ...stop, stopped: true } : stop),",
+          with: "  change: (stop) => (!stop.keeps ? { ...stop, stopped: true } : stop),",
         },
       ],
       steps: [modelRun("aChangeStopsNothingWhenKeptOrGone")],
@@ -74,8 +74,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: '    case "serverChange":\n      return stop;',
-          with: '    case "serverChange":\n      return stop.alive && !stop.keeps ? { ...stop, stopped: true } : stop;',
+          replace: "  serverChange: (stop) => stop,",
+          with: "  serverChange: (stop) => (stop.alive && !stop.keeps ? { ...stop, stopped: true } : stop),",
         },
       ],
       steps: [modelRun("aChangeOnTheServerLeavesTheStop")],
@@ -86,8 +86,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: '    case "settle":\n      return stop.stopped ? { ...stop, stopped: false } : stop;',
-          with: '    case "settle":\n      return stop;',
+          replace: "  settle: (stop) => (stop.stopped ? { ...stop, stopped: false } : stop),",
+          with: "  settle: (stop) => stop,",
         },
       ],
       steps: [modelRun("aSettledStopIsOver")],
@@ -98,8 +98,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: '    case "unmount":\n      return { ...stop, alive: false, stopped: false };',
-          with: '    case "unmount":\n      return { ...stop, alive: false };',
+          replace: "  unmount: (stop) => ({ ...stop, alive: false, stopped: false }),",
+          with: "  unmount: (stop) => ({ ...stop, alive: false }),",
         },
       ],
       steps: [modelRun("aGoneSchemeHoldsNoStop")],

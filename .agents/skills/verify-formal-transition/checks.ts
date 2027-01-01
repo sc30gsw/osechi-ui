@@ -37,8 +37,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "calls: [starts, ends] };",
-          with: "calls: [ends] };",
+          replace: "calls: [starts, ends] }",
+          with: "calls: [ends] }",
         },
       ],
       steps: [modelRun("aChangeAtOnceTellsItsStartAndItsEndOnce")],

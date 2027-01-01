@@ -18,7 +18,7 @@ import { lookAttributes, memberLook } from "#/src/tabs-context.ts";
 import { requestOfAKeyThatStays } from "#/src/tabs-request.ts";
 import { countedAt, leftAt, progressOf } from "#/src/timer-span.ts";
 import { idleTimer, ticked } from "#/src/timer-states.ts";
-import { transitionStep } from "#/src/transition-states.ts";
+import { type TransitionRun, transitionStart, transitionStep } from "#/src/transition-states.ts";
 
 test("a hover with no delay, or a delay of zero, asks at once, and any other waits", () => {
   expect(askedAfter("open", undefined)).toEqual({ runs: "open", waits: undefined });
@@ -99,6 +99,45 @@ test("an edge is still held only while the scroll stays at it", () => {
 test("a transition at rest stays there and calls nothing", () => {
   const rest = { phase: "entered", stage: "rest" } as const;
   expect(transitionStep(rest, true, false)).toEqual({ ...rest, calls: [] });
+});
+
+test("a transition starts with its delay, then with a frame or at once, and not at all where it is there already", () => {
+  const start = (instant: boolean, delayed: boolean) =>
+    transitionStart("exited", true, { instant, delayed });
+  expect(start(false, true)).toEqual({ phase: "exited", stage: "delay" });
+  expect(start(false, false)).toEqual({ phase: "exited", stage: "first-frame" });
+  expect(start(true, false)).toEqual({ phase: "exited", stage: "at-once" });
+  expect(transitionStart("entered", true, { instant: false, delayed: true })).toEqual({
+    phase: "entered",
+    stage: "rest",
+  });
+});
+
+test("a transition waits, shows its hidden side for a frame, tells its start, and tells its end as it comes to rest", () => {
+  const stepsOf = (mounted: boolean, instant: boolean) => {
+    let run: TransitionRun = { phase: mounted ? "exited" : "entered", stage: "delay" };
+    const steps: string[] = [];
+    while (run.stage !== "rest") {
+      const { calls, ...next } = transitionStep(run, mounted, instant);
+      run = next;
+      steps.push([run.phase, run.stage, ...calls].join(" "));
+    }
+    return steps;
+  };
+  expect(stepsOf(true, false)).toEqual([
+    "exited first-frame",
+    "pre-entering second-frame",
+    "entering running onEnter",
+    "entered rest onEntered",
+  ]);
+  expect(stepsOf(false, false)).toEqual([
+    "entered first-frame",
+    "pre-exiting second-frame",
+    "exiting running onExit",
+    "exited rest onExited",
+  ]);
+  expect(stepsOf(true, true)).toEqual(["exited at-once", "entered rest onEnter onEntered"]);
+  expect(stepsOf(false, true)).toEqual(["entered at-once", "exited rest onExit onExited"]);
 });
 
 test("a key that moves nothing in a list is not handled, nor is any key in an empty list", () => {

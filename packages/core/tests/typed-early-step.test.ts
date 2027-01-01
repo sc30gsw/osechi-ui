@@ -38,6 +38,7 @@ test("a refused character is left out alone, and nothing is asked for when no ce
     cells: undefined,
     focus: undefined,
   });
+  expect(read("", ["1🍣2", "", "", ""], 0), "of two units").toEqual({ cells: "12__", focus: 2 });
   expect(read("", ["a", "", "", ""], 0), "alone").toEqual({ cells: undefined, focus: undefined });
 });
 

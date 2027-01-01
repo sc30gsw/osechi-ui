@@ -1,5 +1,4 @@
-import { createMutationObserverTarget } from "@osechi/primitives";
-import { type Accessor, createEffect, createSignal, onSettled, untrack } from "solid-js";
+import { type Accessor, createEffect, createSignal, onSettled } from "solid-js";
 
 /** @public */
 export type TooltipTarget = HTMLElement | string | (() => HTMLElement | null | undefined);
@@ -15,30 +14,23 @@ function firstMatch(selector: string): HTMLElement | undefined {
 export function createTargetElement(
   target: () => TooltipTarget | null | undefined,
 ): Accessor<HTMLElement | undefined> {
-  const [found, setFound] = createSignal<HTMLElement | undefined>(undefined, {
-    ownedWrite: true,
-  });
+  const [found, setFound] = createSignal<HTMLElement>();
   const [settled, setSettled] = createSignal(false);
   onSettled(() => {
     setSettled(true);
   });
-  const selector = () => {
-    const given = target();
-    return typeof given === "string" ? given : undefined;
-  };
-  const lookAgain = () => {
-    const wanted = untrack(selector);
-    if (wanted !== undefined) setFound(firstMatch(wanted));
-  };
-  createEffect(selector, lookAgain);
-  createMutationObserverTarget(
-    lookAgain,
-    { childList: true, subtree: true, attributeFilter: ["id", "class"] },
-    () => {
-      const given = selector();
-      return given === undefined ? undefined : document.documentElement;
-    },
-  );
+  createEffect(target, (given) => {
+    if (typeof given !== "string") return;
+    const look = () => setFound(firstMatch(given));
+    look();
+    const observer = new MutationObserver(look);
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ["id", "class"],
+    });
+    return () => observer.disconnect();
+  });
   return () => {
     const given = target();
     if (typeof given === "string") return found();
@@ -50,7 +42,7 @@ export function createTargetElement(
 const describedBy = "aria-describedby";
 
 const idsIn = (element: Element) =>
-  (element.getAttribute(describedBy) ?? "").split(/\s+/).filter(Boolean);
+  (element.getAttribute(describedBy) ?? "").split(/\s/).filter(Boolean);
 
 function writeIds(element: Element, ids: readonly string[]): void {
   if (ids.length === 0) element.removeAttribute(describedBy);
@@ -72,19 +64,17 @@ export function describeWhile(
     (described) => {
       if (described?.element === undefined) return;
       const { element: target, id: added } = described;
-      addId(target, added);
-      return () =>
+      const describe = () => addId(target, added);
+      describe();
+      const observer = new MutationObserver(describe);
+      observer.observe(target, { attributeFilter: [describedBy] });
+      return () => {
+        observer.disconnect();
         writeIds(
           target,
           idsIn(target).filter((each) => each !== added),
         );
+      };
     },
-  );
-  createMutationObserverTarget(
-    ([record]) => {
-      if (record?.target instanceof Element) addId(record.target, untrack(id));
-    },
-    { attributeFilter: [describedBy] },
-    () => (shown() ? element() : undefined),
   );
 }

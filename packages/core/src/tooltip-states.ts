@@ -93,8 +93,7 @@ const answers: Readonly<
     state.opened && closeOnClickOutside ? closes(state) : state,
   escape: (state, { closeOnEscape }) =>
     state.opened && closeOnEscape ? { ...closes(state), dismissed: true } : state,
-  "delay-ends": (state) =>
-    state.waits === undefined ? state : settled(state, state.waits === "open"),
+  "delay-ends": (state) => settled(state, state.waits === "open"),
   "agent-open": (state) => settled(state, true),
   "agent-close": closes,
   "group-moves-on": closes,

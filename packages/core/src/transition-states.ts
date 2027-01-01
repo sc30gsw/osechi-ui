@@ -41,22 +41,21 @@ export function transitionStep(
 ): TransitionStep {
   const starts = mounted ? "onEnter" : "onExit";
   const ends = mounted ? "onEntered" : "onExited";
-  switch (stage) {
-    case "rest":
-      return { phase, stage, calls: [] };
-    case "delay":
-      return { phase, stage: stageAfterTheDelay(instant), calls: [] };
-    case "at-once":
-      return { phase: settledPhase(mounted), stage: "rest", calls: [starts, ends] };
-    case "first-frame":
-      return { phase: mounted ? "pre-entering" : "pre-exiting", stage: "second-frame", calls: [] };
-    case "second-frame":
-      return { phase: mounted ? "entering" : "exiting", stage: "running", calls: [starts] };
-    case "running":
-      return { phase: settledPhase(mounted), stage: "rest", calls: [ends] };
-    default: {
-      const exhaustive: never = stage;
-      return exhaustive;
-    }
-  }
+  const steps: Readonly<Record<TransitionStage, TransitionStep>> = {
+    rest: { phase, stage, calls: [] },
+    delay: { phase, stage: stageAfterTheDelay(instant), calls: [] },
+    "at-once": { phase: settledPhase(mounted), stage: "rest", calls: [starts, ends] },
+    "first-frame": {
+      phase: mounted ? "pre-entering" : "pre-exiting",
+      stage: "second-frame",
+      calls: [],
+    },
+    "second-frame": {
+      phase: mounted ? "entering" : "exiting",
+      stage: "running",
+      calls: [starts],
+    },
+    running: { phase: settledPhase(mounted), stage: "rest", calls: [ends] },
+  };
+  return steps[stage];
 }

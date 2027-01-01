@@ -1,5 +1,5 @@
 import { render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createMemo, createSignal, flush, Loading } from "solid-js";
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
@@ -268,4 +268,71 @@ test("a theme's defaults of Transition leave the loader of a Button as it is", a
   setBusy(false);
   await expect.poll(loader).toBeNull();
   expect(heard, "the theme's handlers").toEqual([]);
+});
+
+test("a Transition named another than fade moves as its name says", () => {
+  const nextFrame = heldFrames();
+  using transition = mounted({ transition: "slide-left" });
+  transition.show(true);
+  nextFrame();
+  expect(transition.child()?.style.transform).toBe("translateX(100%)");
+});
+
+test("a Transition whose app hides it again as it starts shows nothing of its enter styles", () => {
+  const nextFrame = heldFrames();
+  const hides = { now: () => undefined as void };
+  using transition = mounted({ onEnter: () => hides.now() });
+  hides.now = () => transition.show(false);
+  transition.show(true);
+  nextFrame();
+  nextFrame();
+  expect(transition.child()?.style.opacity).toBe("0");
+});
+
+test("a Transition flipped while the page it comes with still loads shows what mounted says once it has loaded", async () => {
+  const load = Promise.withResolvers<string>();
+  const [shown, setShown] = createSignal(false);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const Later = () => {
+    const text = createMemo(() => load.promise);
+    return (
+      <>
+        <p>{text()}</p>
+        <Transition mounted={shown()} duration={0}>
+          {(style) => (
+            <div data-testid="child" style={style()}>
+              Content
+            </div>
+          )}
+        </Transition>
+        <Transition mounted={shown()} duration={20}>
+          {(style) => (
+            <div data-testid="moving" style={style()}>
+              Content
+            </div>
+          )}
+        </Transition>
+      </>
+    );
+  };
+  const dispose = render(
+    () => (
+      <Loading fallback="...">
+        <Later />
+      </Loading>
+    ),
+    host,
+  );
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
+  flush();
+  setShown(true);
+  flush();
+  load.resolve("Loaded");
+  await expect.poll(() => host.querySelector("p")?.textContent).toBe("Loaded");
+  expect(host.querySelector("[data-testid=child]")).not.toBeNull();
+  await expect.poll(() => host.querySelector("[data-testid=moving]")).not.toBeNull();
 });

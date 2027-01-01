@@ -78,3 +78,15 @@ test.each(["<input type='checkbox'>", "<input type='checkbox' checked>"])(
     expect(pressed.checked).toBe(pressed.defaultChecked);
   },
 );
+
+test("undoing a press on a radio gives the choice back to the one the page drew as chosen, and one that lost it undoes nothing", () => {
+  const [first, pressed] = page(
+    '<input type="radio" name="tea" checked><input type="radio" name="tea">',
+  ).querySelectorAll("input");
+  const chosen = () => [first.checked, pressed.checked];
+  pressed.checked = true;
+  undoEarlyPress(first);
+  expect(chosen()).toEqual([false, true]);
+  undoEarlyPress(pressed);
+  expect(chosen()).toEqual([true, false]);
+});

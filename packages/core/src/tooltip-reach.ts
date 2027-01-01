@@ -7,27 +7,18 @@ type Edge = { readonly at: number; readonly from: number; readonly to: number };
 
 const roundedAway = 1;
 
-function facingEdges(
-  target: Rect,
-  panel: Rect,
-  side: FloatingSide,
-): { readonly target: Edge; readonly panel: Edge } {
+type FacingEdges = { readonly target: Edge; readonly panel: Edge };
+
+function facingEdges(target: Rect, panel: Rect, side: FloatingSide): FacingEdges {
   const across = (box: Rect, at: number): Edge => ({ at, from: box.x, to: box.x + box.width });
   const along = (box: Rect, at: number): Edge => ({ at, from: box.y, to: box.y + box.height });
-  switch (side) {
-    case "top":
-      return { target: across(target, target.y), panel: across(panel, panel.y + panel.height) };
-    case "bottom":
-      return { target: across(target, target.y + target.height), panel: across(panel, panel.y) };
-    case "left":
-      return { target: along(target, target.x), panel: along(panel, panel.x + panel.width) };
-    case "right":
-      return { target: along(target, target.x + target.width), panel: along(panel, panel.x) };
-    default: {
-      const exhaustive: never = side;
-      return exhaustive;
-    }
-  }
+  const edges: Readonly<Record<FloatingSide, FacingEdges>> = {
+    top: { target: across(target, target.y), panel: across(panel, panel.y + panel.height) },
+    bottom: { target: across(target, target.y + target.height), panel: across(panel, panel.y) },
+    left: { target: along(target, target.x), panel: along(panel, panel.x + panel.width) },
+    right: { target: along(target, target.x + target.width), panel: along(panel, panel.x) },
+  };
+  return edges[side];
 }
 
 const isWithin = (value: number, from: number, to: number) =>

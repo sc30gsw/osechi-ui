@@ -482,15 +482,13 @@ const checkable: Pick<Story, "render"> = {
     <MenubarScene
       bar={{ defaultOpenIndex: 0 }}
       menu={args}
-      dropdown={{
-        children: (
-          <>
-            <Menu.Item>Reload</Menu.Item>
-            <Menu.CheckboxItem>Show the grid</Menu.CheckboxItem>
-            <Menu.CheckboxItem defaultChecked>Show the rulers</Menu.CheckboxItem>
-          </>
-        ),
-      }}
+      items={() => (
+        <>
+          <Menu.Item>Reload</Menu.Item>
+          <Menu.CheckboxItem>Show the grid</Menu.CheckboxItem>
+          <Menu.CheckboxItem defaultChecked>Show the rulers</Menu.CheckboxItem>
+        </>
+      )}
     />
   ),
 };
@@ -528,9 +526,8 @@ export const WithACheckIconForEveryItem: Story = {
   ...checkable,
   args: { checkIcon: () => <b>✦</b> },
   play: async () => {
+    const found = await shownDropdown();
     await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Show the grid" }));
-    await waitFor(async () =>
-      expect((await shownDropdown()).querySelectorAll("b")).toHaveLength(2),
-    );
+    await waitFor(() => expect(found.querySelectorAll("b")).toHaveLength(2));
   },
 };

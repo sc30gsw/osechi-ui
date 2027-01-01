@@ -47,8 +47,11 @@ declare module "@osechi/core" {
   }
 }
 
+const withNothingToOverhang = ":is(:last-child, :has(+ :is([data-resize-buffer], [data-utility])))";
 const canHover = "@media (hover: hover)";
+const forcedColors = "@media (forced-colors: active)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
+const touch = "@media (pointer: coarse)";
 const striped = "[data-striped]:not([data-selected])";
 const hovered = "[data-hover]:not([data-selected]):hover";
 const pressed = ":is([data-hover], [data-takes-press]):not([data-selected]):active";
@@ -184,6 +187,10 @@ const styles = stylex.create({
     "--data-grid-selection-hit-area": "0.5rem",
     "--data-grid-striped-color": tokens["--osechi-color-fill"],
     "--data-grid-text-overflow": { default: "ellipsis", '[data-text-overflow="clip"]': "clip" },
+    "--data-grid-resize-area": {
+      default: "0.75rem",
+      [touch]: "calc(2 * var(--data-grid-cell-padding-x))",
+    },
     "--data-grid-tick-size": { default: "1rem", "[data-with-column-borders]": 0 },
     "--data-grid-utility-border-width": {
       default: "var(--data-grid-column-border-width)",
@@ -280,10 +287,13 @@ const styles = stylex.create({
       '[data-align="end"]': "var(--data-grid-header-end-direction)",
     },
     "--data-grid-header-justify": { default: "flex-start", '[data-align="center"]': "center" },
-    "--data-grid-resize-handle-opacity": {
-      default: 0,
-      ":has(+ th:hover)": { default: null, [canHover]: 1 },
-      ":hover": { default: null, [canHover]: 1 },
+    "--data-grid-resize-overhang": {
+      default: "calc(var(--data-grid-resize-area) / 2)",
+      [withNothingToOverhang]: "0rem",
+    },
+    "--data-grid-resize-width": {
+      default: "var(--data-grid-resize-area)",
+      [withNothingToOverhang]: "var(--data-grid-cell-padding-x)",
     },
     backgroundColor: tokens["--osechi-color-surface-secondary"],
     color: tokens["--osechi-color-muted"],
@@ -291,6 +301,7 @@ const styles = stylex.create({
     borderBlockEndStyle: "solid",
     borderBlockEndWidth: { default: 0, "[data-header-group]": "0.0625rem" },
     fontWeight: tokens["--osechi-font-weight-medium"],
+    overflow: { default: "visible", [utilityCell.rowNumber]: "clip" },
     paddingBlock: 0,
     paddingInlineEnd: { default: 0, [utilityCell.rowNumber]: "var(--data-grid-cell-padding-x)" },
     paddingInlineStart: 0,
@@ -338,6 +349,7 @@ const styles = stylex.create({
     height: { default: null, ":is(button)": "100%" },
     justifyContent: "var(--data-grid-header-justify)",
     minWidth: 0,
+    overflowX: "clip",
     outlineColor: focusRing.color,
     outlineOffset: focusRing.inside,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
@@ -374,29 +386,36 @@ const styles = stylex.create({
   },
   resizeHandle: {
     "--data-grid-resize-bar-color": {
-      default: tokens["--osechi-color-separator"],
-      "[data-resizing]": focusRing.color,
+      default: tokens["--osechi-color-muted"],
+      [forcedColors]: "CanvasText",
+      ":hover": {
+        default: null,
+        [canHover]: { default: tokens["--osechi-color-text"], [forcedColors]: "CanvasText" },
+      },
+      "[data-resizing]": { default: focusRing.color, [forcedColors]: "Highlight" },
     },
+    WebkitTapHighlightColor: "transparent",
     WebkitUserSelect: "none",
+    alignItems: "center",
     bottom: 0,
     cursor: "col-resize",
-    insetInlineEnd: 0,
-    opacity: { default: "var(--data-grid-resize-handle-opacity)", "[data-resizing]": 1 },
+    display: "flex",
+    insetInlineEnd: "calc(-1 * var(--data-grid-resize-overhang))",
+    justifyContent: "center",
     position: "absolute",
     top: 0,
     touchAction: "none",
     userSelect: "none",
-    width: "0.5rem",
-    zIndex: 1,
+    width: "var(--data-grid-resize-width)",
+    zIndex: 2,
     "::before": {
       backgroundColor: "var(--data-grid-resize-bar-color)",
       borderRadius: "0.125rem",
-      bottom: "0.5rem",
       content: '""',
-      insetInlineEnd: "0.125rem",
-      position: "absolute",
-      top: "0.5rem",
-      width: "0.1875rem",
+      height: "min(1.5rem, 50%)",
+      transitionDuration: tokens["--osechi-duration-fast"],
+      transitionProperty: { default: "background-color", [reducedMotion]: "none" },
+      width: "0.25rem",
     },
   },
   resizeGuide: {

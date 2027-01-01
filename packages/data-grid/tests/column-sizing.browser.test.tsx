@@ -10,6 +10,7 @@ import {
 } from "@osechi/data-grid";
 import { createSignal, flush, merge } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
+import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
 import { drawn } from "#/tests/support/drawn.ts";
 
 type Person = { name: string; age: number; city: string; country: string };
@@ -25,6 +26,8 @@ const columns: readonly DataGridColumnDef<Person>[] = [
   { accessorKey: "city", header: "City" },
   { accessorKey: "country", header: "Country" },
 ];
+
+await builtStylesheetLoaded();
 
 const handleSelector = ".osechi-DataGrid-resizeHandle";
 const guideSelector = ".osechi-DataGrid-resizeGuide";
@@ -124,6 +127,27 @@ test("keeps the last column sized and appends a fill column with withLastColumnR
   expect(all("thead th")[3]?.querySelector(handleSelector)).not.toBeNull();
   expect(the(".osechi-DataGrid-root")).toHaveAttribute("data-last-column-resize-buffer");
 });
+
+test.each(["sm", "lg"] as const)(
+  "a handle at the end adds nothing to scroll and leaves the label of its header free at %s",
+  (size) => {
+    for (const tableLayout of ["fixed", "auto"] as const) {
+      const { all, the } = renderGrid(
+        { columns: columns.map((each) => ({ ...each, size: 300 })) },
+        { withLastColumnResizing: true, tableLayout, size },
+      );
+      const table = the("table").getBoundingClientRect();
+      const handle = must(all(handleSelector).at(-1), "last handle").getBoundingClientRect();
+      const label = must(all(".osechi-DataGrid-headerLabel").at(-1), "last label");
+      const header = must(label.closest("th"), "last header").getBoundingClientRect();
+      const padding = Number.parseFloat(
+        getComputedStyle(must(label.parentElement, "header cell")).paddingInlineEnd,
+      );
+      expect(handle.right, tableLayout).toBeLessThanOrEqual(table.right);
+      expect(handle.left, tableLayout).toBeGreaterThanOrEqual(header.right - padding - 0.5);
+    }
+  },
+);
 
 test("does not add a fill column or handle when resizing is disabled", () => {
   const { all } = renderGrid({ withColumnResizing: false }, { withLastColumnResizing: true });

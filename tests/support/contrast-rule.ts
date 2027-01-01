@@ -3,13 +3,15 @@ import type { PartContrast } from "#/tests/support/contrast-parts.ts";
 
 const betweenSelectors = /, (?![^(]*\))/;
 const pseudoClassAxeCannotRead = /:(?!not\(|is\()/;
-const innermostBrackets = /\([^()]*\)|\[[^\]]*\]/g;
+const innermostBrackets = /\([^()]*\)|\[[^[\]]*\]/g;
+const compoundsWithoutBrackets = /^[\w.:*> -]+$/;
 
 function classOfWhatItSelects(selector: string): string | undefined {
   const outside = selector.replace(innermostBrackets, "");
-  return outside === selector
+  if (outside !== selector) return classOfWhatItSelects(outside);
+  return compoundsWithoutBrackets.test(selector)
     ? /\.[\w-]+(?=[^ >]*$)/.exec(selector)?.[0]
-    : classOfWhatItSelects(outside);
+    : undefined;
 }
 
 const anyOf = (selectors: readonly string[]) => `:is(${selectors.join(", ")})`;
@@ -23,8 +25,20 @@ function byItsClass(selectors: readonly string[]): string {
   );
 }
 
+function labelsIn(
+  selectors: readonly string[],
+  condition: string,
+  labels: readonly string[],
+): string[] {
+  if (selectors.length === 0) return [];
+  const below = Map.groupBy(labels, (label) => /[ >].*$/.exec(label)?.[0] ?? "");
+  return [...below].map(([inside, own]) => {
+    const parts = own.map((label) => `.${label.slice(0, label.length - inside.length)}`);
+    return `${byItsClass(selectors)}${condition} ${anyOf(parts)}${inside}`;
+  });
+}
+
 export function colorContrastRuleOf(parts: readonly PartContrast[]) {
-  const inactiveText = parts.flatMap((part) => part.inactiveText ?? []);
   const excepted = [
     ...new Set(
       parts
@@ -35,25 +49,18 @@ export function colorContrastRuleOf(parts: readonly PartContrast[]) {
     ),
   ];
   const filled = excepted.filter((selector) => selector.includes(`[${variantAttribute}="filled"]`));
-  const labelsIn = (
-    selectors: readonly string[],
-    condition: string,
-    labels: readonly string[],
-  ): string[] =>
-    selectors.length === 0 || labels.length === 0
-      ? []
-      : [`${byItsClass(selectors)}${condition} ${anyOf(labels.map((label) => `.${label}`))}`];
-  const exceptedText = [
-    byItsClass([...excepted, ...inactiveText]),
+  const drawn = [...excepted, ...parts.flatMap(({ inactiveText = [] }) => inactiveText)];
+  const leftOut = [
+    ...(drawn.length === 0 ? [] : [byItsClass(drawn)]),
     ...labelsIn(
       excepted,
       "",
-      parts.flatMap((part) => part.labels ?? []),
+      parts.flatMap(({ labels = [] }) => labels),
     ),
     ...labelsIn(
       filled,
       "",
-      parts.flatMap((part) => part.labelsWhenFilled ?? []),
+      parts.flatMap(({ labelsWhenFilled = [] }) => labelsWhenFilled),
     ),
     ...parts.flatMap(({ labelsUnder }) =>
       labelsUnder === undefined
@@ -61,5 +68,8 @@ export function colorContrastRuleOf(parts: readonly PartContrast[]) {
         : labelsIn(excepted, labelsUnder.condition, labelsUnder.labels),
     ),
   ];
-  return { id: "color-contrast", selector: `*:not(${exceptedText.join(", ")})` };
+  return {
+    id: "color-contrast",
+    selector: leftOut.length === 0 ? "*" : `*:not(${leftOut.join(", ")})`,
+  };
 }

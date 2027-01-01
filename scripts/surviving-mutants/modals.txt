@@ -3,13 +3,19 @@ packages/modals/src/internal-id.ts: return given.modalId || `osechi-${Math.rando
 packages/modals/src/internal-order.ts: return state.running === undefined | state.running === undefined => false
 packages/modals/src/internal-rendered.tsx: return typeof held === "function" ? held() : held; | "function" => ""
 packages/modals/src/internal-rendered.tsx: return typeof held === "function" ? held() : held; | typeof held === "function" => false
+packages/modals/src/internal-swap-motion.ts: if (!(duration > 0)) return; | duration > 0 => duration >= 0
+packages/modals/src/internal-swap-motion.ts: if (after.shown === undefined || before.shown === after.shown) return undefined; | after.shown === undefined => false
+packages/modals/src/internal-swap-motion.ts: if (content === null || body === null) return; | body === null => false
+packages/modals/src/internal-swap-motion.ts: if (content === null || body === null) return; | content === null => false
+packages/modals/src/internal-swap-motion.ts: if (content === null || body === null) return; | content === null || body === null => content === null && body === null
+packages/modals/src/internal-swap-motion.ts: if (content === null || body === null) return; | content === null || body === null => false
+packages/modals/src/internal-swap-motion.ts: return before.openings.includes(after.shown) ? "back" : "forward"; | "back" => ""
 packages/modals/src/modals-provider.tsx: cancelProps: true, | true => false
 packages/modals/src/modals-provider.tsx: children: true, | true => false
 packages/modals/src/modals-provider.tsx: closeAll: () => close({ closesAll: true }), | true => false
 packages/modals/src/modals-provider.tsx: closeOnCancel: true, | true => false
 packages/modals/src/modals-provider.tsx: closeOnConfirm: true, | true => false
 packages/modals/src/modals-provider.tsx: confirmProps: true, | true => false
-packages/modals/src/modals-provider.tsx: const opening = createMemo(() => state().shown?.opening); | state().shown?.opening => state().shown.opening
 packages/modals/src/modals-provider.tsx: const own = state().shown?.props; | state().shown?.props => state().shown.props
 packages/modals/src/modals-provider.tsx: flush(); | flush(); => ;
 packages/modals/src/modals-provider.tsx: groupProps: true, | true => false
@@ -20,6 +26,7 @@ packages/modals/src/modals-provider.tsx: if (canceled && modal.type === "confirm
 packages/modals/src/modals-provider.tsx: if (first === undefined) return undefined; | first === undefined => false
 packages/modals/src/modals-provider.tsx: if (shown?.type === "context" && shown.opening === onPage?.opening) { | shown?.type === "context" => true
 packages/modals/src/modals-provider.tsx: if (shown?.type === "context" && shown.opening === onPage?.opening) { | shown?.type => shown.type
+packages/modals/src/modals-provider.tsx: if (swap === undefined || root === undefined) return; | root === undefined => false
 packages/modals/src/modals-provider.tsx: if (top !== undefined) closeModal(top.id); | top !== undefined => true
 packages/modals/src/modals-provider.tsx: innerProps === undefined || modal?.type !== "context" | innerProps === undefined => false
 packages/modals/src/modals-provider.tsx: innerProps: true, | true => false

@@ -1,8 +1,8 @@
 import { existsSync, globSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { VARIABLES_MODULE } from "#/packages/core/build-pipeline.mjs";
-import { STYLEX_MODULE } from "#/packages/core/stylex-module.mjs";
+import { VARIABLES_MODULE } from "#/packages/core/build-pipeline.ts";
+import { STYLEX_MODULE } from "#/packages/core/stylex-module.ts";
 import { fontSmoothing } from "#/packages/core/src/font-smoothing.ts";
 import { stylePropKeys, stylePropTable } from "#/packages/core/src/style-prop-table.ts";
 import {
@@ -252,6 +252,115 @@ test(
   },
 );
 
+const keyboardPatternTest = "packages/core/tests/keyboard-patterns.browser.test.tsx";
+const withoutAKeyboardPattern = {
+  "packages/carousel/src/Carousel.tsx":
+    "its indicators are tabs whose slides have the role group, and the tabs pattern wants a tabpanel",
+  "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",
+  "packages/core/src/Divider.tsx": "a separator takes no focus",
+  "packages/core/src/ProgressSection.tsx": "a progress bar takes no focus",
+  "packages/core/src/ScrollArea.tsx": "the browser scrolls it, and the SDK has no pattern for it",
+  "packages/core/src/SemiCircleProgress.tsx": "a progress bar takes no focus",
+  "packages/core/src/TabsIndicator.tsx": "it is a mark beside the tabs, which Tabs checks",
+  "packages/core/src/Toggle.tsx":
+    "a button that stays pressed is one control, and the SDK has no pattern for it",
+  "packages/core/src/button-behaviour.ts":
+    "a button is one control, and the SDK has no pattern for it",
+  "packages/core/src/tell-agent-of-text.ts":
+    "it tells an agent of a field that the browser draws, and adds no key",
+  "packages/core/src/tooltip-base.ts":
+    "a tooltip takes no focus, and the SDK has no pattern for it",
+};
+const headlessSeam = "packages/core/src/headless.ts";
+const headlessModules = ["#/src/headless.ts", authoringEntry];
+const attributesThatNameAControl = ["role", "type"];
+const patternRoles = [
+  "alertdialog",
+  "checkbox",
+  "combobox",
+  "dialog",
+  "listbox",
+  "menu",
+  "menubar",
+  "radio",
+  "radiogroup",
+  "range",
+  "slider",
+  "switch",
+  "tab",
+  "tablist",
+  "toolbar",
+  "tree",
+];
+
+const [{ dependency: sdk }] = importedThroughASeam;
+const sdkPrimitives = typedSource(join(repositoryRoot, headlessSeam)).statements.flatMap(
+  (statement) =>
+    ts.isExportDeclaration(statement) &&
+    statement.moduleSpecifier !== undefined &&
+    ts.isStringLiteral(statement.moduleSpecifier) &&
+    statement.moduleSpecifier.text.startsWith(`${sdk}/`) &&
+    statement.exportClause !== undefined &&
+    ts.isNamedExports(statement.exportClause)
+      ? statement.exportClause.elements.map(({ name }) => name.text)
+      : [],
+);
+
+function takesASdkPrimitive(node: ts.Node): boolean {
+  if (
+    !ts.isImportDeclaration(node) ||
+    isTypeOnlyImport(node.importClause) ||
+    !ts.isStringLiteral(node.moduleSpecifier) ||
+    !headlessModules.includes(node.moduleSpecifier.text)
+  ) {
+    return false;
+  }
+  const bindings = node.importClause?.namedBindings;
+  return (
+    bindings !== undefined &&
+    ts.isNamedImports(bindings) &&
+    bindings.elements.some(
+      ({ isTypeOnly, name, propertyName }) =>
+        !isTypeOnly && sdkPrimitives.includes((propertyName ?? name).text),
+    )
+  );
+}
+
+function namesAControl(node: ts.Node): boolean {
+  return (
+    (ts.isJsxAttribute(node) || ts.isPropertyAssignment(node)) &&
+    attributesThatNameAControl.includes(node.name.getText()) &&
+    node.initializer !== undefined &&
+    [node.initializer, ...descendants(node.initializer)].some(
+      (part) => ts.isStringLiteral(part) && patternRoles.includes(part.text),
+    )
+  );
+}
+
+const buildsAControl = (source: ts.SourceFile) =>
+  descendants(source).some((node) => takesASdkPrimitive(node) || namesAControl(node));
+
+const filesWithACase = descendants(parse(join(repositoryRoot, keyboardPatternTest))).flatMap(
+  (node) =>
+    ts.isPropertyAssignment(node) && node.name.getText() === "builtBy"
+      ? descendants(node.initializer).filter(ts.isStringLiteral)
+      : [],
+);
+
+test("every source of a library that takes a primitive of the SDK, or names the role or the input type of a keyboard pattern, is what a case of the keyboard pattern test is built by, or has a reason to have none", () => {
+  const built = librarySourceFiles
+    .filter((file) => buildsAControl(typedSource(file)))
+    .map(relativePath);
+  const known = [
+    ...filesWithACase.map(({ text }) => text),
+    ...Object.keys(withoutAKeyboardPattern),
+  ];
+
+  expect(sdkPrimitives).toContain("tabs");
+  expect(built.filter((file) => !known.includes(file))).toEqual([]);
+  expect(known.filter((file) => !built.includes(file))).toEqual([]);
+});
+
 const styleElement = "style";
 const styleSheetClass = "CSSStyleSheet";
 const adoptedStyleSheets = "adoptedStyleSheets";
@@ -384,9 +493,19 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads how far a closing layer has faded as it opens again, so that it enters from there",
   },
   {
+    file: "packages/core/src/create-tree-drag.ts",
+    reason:
+      "it reads the row under the pointer at each step of a drag, to tell whether the drop goes before it, after it or inside it",
+  },
+  {
     file: "packages/core/src/create-text-fit.ts",
     reason:
       "it measures the text at each change of the field, its text, its width or the fonts, in an engine whose stylesheet cannot size a field to its text or its placeholder",
+  },
+  {
+    file: "packages/core/src/drawer-gesture-target.ts",
+    reason:
+      "it reads at each press what is under the finger, how far it is scrolled and where the Drawer is, so that the pull starts from there",
   },
   {
     file: "packages/core/src/grow-to-content.ts",
@@ -402,6 +521,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/measured-style.ts",
     reason:
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
+  },
+  {
+    file: "packages/core/src/tree-item.ts",
+    reason:
+      "it reads at each arrow key which way the tree runs, so that the key opens towards the text",
   },
   {
     file: "packages/core/src/place-over-tab.ts",
@@ -804,6 +928,7 @@ type OtherOutline = {
   readonly file: string;
   readonly property: string;
   readonly value: string;
+  readonly color?: string;
   readonly alone: boolean;
   readonly reason: string;
 };
@@ -826,14 +951,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "its input lies unseen over the label, so the label takes the ring while the input has the focus of the keyboard",
   },
   {
-    file: "packages/core/src/color-slider.tsx",
+    file: "packages/core/src/color-slider-look.ts",
     property: "outlineStyle",
     value: '"none"',
     alone: true,
     reason: "the root has the focus and its thumb draws the ring, where the value is",
   },
   {
-    file: "packages/core/src/color-slider.tsx",
+    file: "packages/core/src/color-slider-look.ts",
     property: "outlineStyle",
     value: '"var(--color-slider-outline)"',
     alone: false,
@@ -885,6 +1010,67 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "its input lies unseen over the track, so the track takes the ring while the input has the focus of the keyboard",
   },
   {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outline",
+    value: '{default:null,":focus":"none"}',
+    alone: true,
+    reason: "the row of the node draws its ring, so that the ring leaves out the nodes in it",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[focused]:"solid"}',
+    color: '{default:focusRing.color,[selected]:primaryColors["9"]}',
+    alone: false,
+    reason:
+      "the row takes the ring while the node around it has the focus of the keyboard, in a colour that stands out from the background of a selected one",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[everyFocus]:"solid"}',
+    alone: true,
+    reason: "a theme shows the ring at every focus, which the node around the row takes",
+  },
+  {
+    file: "packages/core/src/FlatTreeNode.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "a theme shows no ring",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outline",
+    value: '{default:null,":focus":"none"}',
+    alone: true,
+    reason: "the row of the node draws its ring, so that the ring leaves out the nodes in it",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[focused]:"solid",[dropInside]:"solid"}',
+    color:
+      '{default:focusRing.color,[selected]:primaryColors["9"],[dropInside]:primaryColors["9"]}',
+    alone: false,
+    reason:
+      "the row takes the ring while the node around it has the focus of the keyboard, and marks the node that a drop goes into, in a colour that stands out from the background of a selected one",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[everyFocus]:"solid",[dropInside]:"solid"}',
+    alone: true,
+    reason: "a theme shows the ring at every focus, which the node around the row takes",
+  },
+  {
+    file: "packages/core/src/Tree.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[dropInside]:"solid"}',
+    alone: true,
+    reason: "a theme shows no ring, but the node that a drop goes into keeps its mark",
+  },
+  {
     file: "packages/core/src/tooltip-look.ts",
     property: "outline",
     value: '{default:null,[forcedColors]:"0.0625remsolidCanvasText"}',
@@ -932,6 +1118,7 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
     const wrong = [...new Set([...needed, ...outlines.keys()])].filter(
       (name) =>
         name !== other?.property &&
+        !(name === "outlineColor" && other?.color === outlines.get(name)) &&
         !focusRingDeclarations[name]?.includes(outlines.get(name) ?? ""),
     );
     if (wrong.length === 0) return [];
@@ -1342,7 +1529,7 @@ test(
             ]),
         ...runTimeImports.map(
           (statement) =>
-            `import only ${variablesFile}, or ${authoringEntry} outside the core, at run time, so build.mjs loads this module in plain Node: ${firstLine(statement)}`,
+            `import only ${variablesFile}, or ${authoringEntry} outside the core, at run time, so build.ts loads this module in plain Node: ${firstLine(statement)}`,
         ),
       ].map((problem) => `${relativePath(file)}: ${problem}.`);
     });
@@ -1352,29 +1539,29 @@ test(
   },
 );
 
-function mjsFilesThatWrite(directory: string, specifier: string): string[] {
+function buildScriptsThatWrite(directory: string, specifier: string): string[] {
   return readdirSync(directory)
-    .filter((entry) => entry.endsWith(".mjs"))
+    .filter((entry) => entry.endsWith(".ts"))
     .filter((entry) => readFileSync(join(directory, entry), "utf8").includes(specifier))
     .sort();
 }
 
 test(
-  "the StyleX specifier the component library's build scripts hold is written once, in stylex-module.mjs",
+  "the StyleX specifier the component library's build scripts hold is written once, in stylex-module.ts",
   { tags: ["rule:stylex-module-written-once"] },
   async () => {
-    expect(mjsFilesThatWrite(join(repositoryRoot, "packages/core"), STYLEX_MODULE)).toEqual([
-      "stylex-module.mjs",
+    expect(buildScriptsThatWrite(join(repositoryRoot, "packages/core"), STYLEX_MODULE)).toEqual([
+      "stylex-module.ts",
     ]);
     await inTemporaryTree(
       {
-        "build-declarations.mjs": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
-        "build-pipeline.mjs": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
+        "build-declarations.ts": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
+        "build-pipeline.ts": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
       },
       (root) => {
-        expect(mjsFilesThatWrite(root, STYLEX_MODULE)).toEqual([
-          "build-declarations.mjs",
-          "build-pipeline.mjs",
+        expect(buildScriptsThatWrite(root, STYLEX_MODULE)).toEqual([
+          "build-declarations.ts",
+          "build-pipeline.ts",
         ]);
       },
     );

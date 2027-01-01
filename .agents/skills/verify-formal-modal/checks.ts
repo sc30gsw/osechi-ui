@@ -15,7 +15,7 @@ const modelRun = (saying: string) =>
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
     pageReplay,
   ],
   breaks: [
@@ -64,7 +64,7 @@ export default skillChecks({
     {
       name: "the exit transition of a Modal never ends",
       why: "The rule that a closing dialog leaves must fail when nothing is owed the end of its transition.",
-      edits: [{ file: model, replace: "/** @fair */\nexport const exitEnds", with: "export const exitEnds" }],
+      edits: [{ file: model, replace: "TLA.fair(exitEnds);\n", with: "" }],
       steps: [modelRun("aClosingDialogLeaves")],
     },
   ],

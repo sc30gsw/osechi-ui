@@ -1,1 +1,1 @@
-export const HueSlider = { value: 120, "aria-label": "Hue" };
+export const HueSlider = { value: 210, "aria-label": "Hue" };

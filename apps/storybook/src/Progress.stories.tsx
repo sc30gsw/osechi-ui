@@ -1,9 +1,10 @@
 import { Button, Progress } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
+import { drawnUntil } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
@@ -59,7 +60,10 @@ export const ReportsAChange: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Finish the upload" }));
     await expect(filled).toHaveAttribute("aria-valuenow", "80");
     const { width } = trackOf(filled).getBoundingClientRect();
-    await waitFor(() => expect(filled.getBoundingClientRect().width / width).toBeCloseTo(0.8, 2));
+    await drawnUntil(
+      () => Math.abs(filled.getBoundingClientRect().width / width - 0.8) < 0.005,
+      "the bar does not fill 80% of its track",
+    );
   },
 };
 

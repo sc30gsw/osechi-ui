@@ -11,7 +11,7 @@ test("the server writes the value, its text and the place of the thumb", () => {
   ).toEqual(["slider", "90", "90°"]);
   const style = String(valuesOf(partElementOf(markup, "osechi-HueSlider-thumb"), "style")[0]);
   expect(style).toContain("--color-slider-at:25%");
-  expect(style).toContain("--color-slider-thumb:hsl(90, 100%, 50%)");
+  expect(style).toContain("background-color:hsl(90, 100%, 50%)");
 });
 
 test("the server writes no color that ends its declaration", () => {

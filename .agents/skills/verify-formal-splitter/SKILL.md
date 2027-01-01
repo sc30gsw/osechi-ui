@@ -1,6 +1,6 @@
 ---
 name: verify-formal-splitter
-description: Model-checks with TLC, on hand-written TLA+ models, the sizes of three panes of createSplitter as handles move, go to an end and are reset and panes collapse and expand, and one drag as two pointers press, move, release and cancel over a handle, replays every step of each model's state graph against the kernel in packages/primitives/src/internal-splitter-decisions.ts that createSplitter calls, and the drag against the primitive itself in the browser project. Use when a change edits createSplitter, packages/primitives/src/internal-splitter.ts, packages/primitives/src/internal-splitter-decisions.ts, packages/primitives/src/internal-splitter-sizes.ts, formal/splitter, tests/formal-splitter-differential.test.ts, tests/support/formal-splitter-successors.ts, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
+description: Model-checks with tla-ts, on models in TypeScript that call the kernel in packages/primitives/src/internal-splitter-decisions.ts, the sizes of three panes of createSplitter as handles move, go to an end and are reset and panes collapse and expand, and one drag as two pointers press, move, release and cancel over a handle, and replays every step of the drag's state graph against the primitive itself in the browser project. Use when a change edits createSplitter, packages/primitives/src/internal-splitter.ts, packages/primitives/src/internal-splitter-decisions.ts, packages/primitives/src/internal-splitter-sizes.ts, formal/splitter, packages/primitives/tests/create-splitter.browser.test.tsx, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal splitter
@@ -9,7 +9,7 @@ description: Model-checks with TLC, on hand-written TLA+ models, the sizes of th
 
 However handles move and panes collapse and expand, the panes of `createSplitter` fill the container, none is under its `min` unless it can collapse, and each collapse is told. A drag belongs to the pointer that pressed the handle: another one neither moves nor ends it, and each resize that starts ends once. Once the owner is gone, a handle still on the page starts none.
 
-`formal/splitter/SplitterPanes.tla` and `formal/splitter/SplitterDrag.tla` are the hand-written TLA+ specifications of that behaviour. TLC checks every rule of their `.cfg`. They restate the kernel in `packages/primitives/src/internal-splitter-decisions.ts`, through which `createSplitter` decides each resize and each step of a drag. `tests/formal-splitter-differential.test.ts` ties the two: from every state TLC reaches, the state the kernel gives for each step is the one the model takes. `packages/primitives/tests/create-splitter.browser.test.tsx` ties the drag model to the primitive: it takes every step from every state with dispatched pointer events, and compares the callbacks, the active handle, the waiting frame and the size.
+`formal/splitter/SplitterPanes.tla.ts` and `formal/splitter/SplitterDrag.tla.ts` are the models of that behaviour. Their steps call the kernel in `packages/primitives/src/internal-splitter-decisions.ts`, through which `createSplitter` decides each resize and each step of a drag. So tla-ts checks the models' rules on the code that ships. `packages/primitives/tests/create-splitter.browser.test.tsx` ties the drag model to the primitive: it takes every step from every state with dispatched pointer events, and compares the callbacks, the active handle, the waiting frame and the size.
 
 ## Covered code
 
@@ -18,8 +18,8 @@ However handles move and panes collapse and expand, the panes of `createSplitter
 | `packages/primitives/src/internal-splitter-decisions.ts`: `resizedPanes`, `panesAtEnd`, `reachOfHandle`, `resetPanes`, `fittedPanes`, `collapsedPane`, `expandedPane`, `gripAfter` | The pure kernel that decides the sizes and whose drag it is. |
 | `packages/primitives/src/internal-splitter-sizes.ts` | The units and the limits the kernel reads, in percentages. |
 | `packages/primitives/src/internal-splitter.ts`: `createSplitterPanes` | The listeners, the frames and the callbacks, which the browser replay drives. |
-| `formal/splitter` | The two models with their `.cfg`, their chart setups and their views. |
-| `tests/formal-splitter-differential.test.ts`, `tests/support/formal-splitter-successors.ts` | The kernel replays, and the number of states pinned, 811 and 142. |
+| `formal/splitter` | The two models, their chart setups and their views. |
+| `scripts/check-model.ts` | The command that checks each rule, and that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/primitives/spec/createSplitter.ts` | Its entries for a disposed owner, which the drag model does not go past. |
 | `packages/primitives/tests/create-splitter.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the drag's graph. |
 
@@ -28,6 +28,8 @@ However handles move and panes collapse and expand, the panes of `createSplitter
 ```sh
 node scripts/run-skill-checks.ts verify-formal-splitter
 ```
+
+When a kernel or a model changes, run `node scripts/check-model-guards.ts formal/splitter/SplitterDrag.tla.ts` and `node scripts/check-model-guards.ts formal/splitter/SplitterPanes.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
 
 ## What holds
 

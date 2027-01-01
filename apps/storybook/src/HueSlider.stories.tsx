@@ -43,6 +43,7 @@ export const Default: Story = {
 };
 
 export const Live: Story = {
+  args: { focusable: true },
   render: (props) => {
     const [value, setValue] = createSignal(180);
     return <HueSlider {...props} value={value()} onChange={(next) => setValue(next)} />;

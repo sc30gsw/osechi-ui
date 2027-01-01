@@ -8,7 +8,6 @@ import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import type { HiddenInputProps } from "#/src/input-field-props.ts";
-import { offFieldset } from "#/src/off-fieldset.stylex.ts";
 import {
   createParts,
   defaultsOf,
@@ -27,11 +26,17 @@ import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
+const inAnOffFieldset =
+  ":is(fieldset:disabled > :not(legend:first-of-type), fieldset:disabled > :not(legend:first-of-type) *)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const forcedColors = "@media (forced-colors: active)";
 
 const styles = stylex.create({
   root: {
+    "--angle-slider-cursor": {
+      default: tokens["--osechi-cursor-type"],
+      "[data-read-only]": "default",
+    },
     "--angle-slider-needle": "min(var(--thumb-size), var(--slider-size) / 2)",
     "--slider-size": "3.75rem",
     "--thumb-size": "calc(var(--slider-size) / 5)",
@@ -44,10 +49,9 @@ const styles = stylex.create({
     borderWidth: { default: 0, [forcedColors]: "0.0625rem" },
     boxSizing: "border-box",
     cursor: {
-      default: tokens["--osechi-cursor-type"],
-      "[data-read-only]": "default",
+      default: "var(--angle-slider-cursor)",
       "[data-disabled]": "not-allowed",
-      [offFieldset.inside]: "not-allowed",
+      [inAnOffFieldset]: "not-allowed",
     },
     display: "flex",
     height: "var(--slider-size)",
@@ -55,14 +59,14 @@ const styles = stylex.create({
     opacity: {
       default: 1,
       "[data-disabled]": statuses.disabledOpacity,
-      [offFieldset.inside]: statuses.disabledOpacity,
+      [inAnOffFieldset]: statuses.disabledOpacity,
     },
     outlineStyle: "none",
     position: "relative",
     touchAction: {
       default: "none",
       ":is([data-disabled], [data-read-only])": "auto",
-      [offFieldset.inside]: "auto",
+      [inAnOffFieldset]: "auto",
     },
     userSelect: "none",
     width: "var(--slider-size)",
@@ -118,7 +122,7 @@ const styles = stylex.create({
     pointerEvents: "none",
     position: "absolute",
     transform: "rotate(var(--angle-slider-at))",
-    visibility: { default: "visible", [offFieldset.inside]: "hidden" },
+    visibility: { default: "visible", [inAnOffFieldset]: "hidden" },
     "::before": {
       backgroundColor: { default: primaryColors["6"], [forcedColors]: "Highlight" },
       borderRadius: "9999px",
@@ -232,7 +236,7 @@ export function AngleSlider(rawProps: AngleSliderProps) {
   const isOff = () =>
     props.disabled === true ||
     props.readOnly === true ||
-    elements.root?.matches(offFieldset.inside) === true;
+    elements.root?.matches(inAnOffFieldset) === true;
   const take = (signal: SliderSignal) => {
     const { drag, change, end } = afterSignal(state.drag, signal, isOff());
     state.drag = drag;

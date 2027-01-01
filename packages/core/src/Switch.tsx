@@ -316,8 +316,10 @@ export type SwitchProps = ElementProps<
   {
     /** What the `Switch.Group` around it adds when it is turned on, and what a form sends as text, `"on"` unless given. */
     value?: SwitchValue;
-    /** The colour of the track while the switch is on, the theme's primary one unless given. The thumb and `onLabel` take the colour that meets its contrast, unless the theme's `autoContrast` is `false`. */
+    /** The colour of the track while the switch is on, the theme's primary one unless given. */
     color?: OsechiColor;
+    /** The theme's `autoContrast` unless given. On, the thumb and `onLabel` take the colour that meets its contrast on the track while the switch is on: a palette's own text, or black or white for a shade or any other colour. `false` makes them the theme's white. */
+    autoContrast?: boolean;
     variant?: SwitchVariant;
     /** The height of the track, from `xs` to `xl`, a number of pixels or any CSS length, `sm` unless given. The track is at least twice as wide, and the text of the label and of the messages grows with it. In a `Switch.Group`, the group's unless given. */
     size?: VariableProp<typeof switchVariables, "switch-height", SwitchSize>;
@@ -386,6 +388,7 @@ export function Switch(rawProps: SwitchProps) {
     },
     keep: [
       ...inlineFieldKeys,
+      "autoContrast",
       "color",
       "offLabel",
       "onLabel",

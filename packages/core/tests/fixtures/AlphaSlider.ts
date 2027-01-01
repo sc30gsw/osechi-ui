@@ -8,6 +8,7 @@ export const alphaSliderFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: {},
+    placedFromTheLeft: ["thumb"],
     behaviourWrites: {
       sliderOverlay: [
         "--color-slider-image",

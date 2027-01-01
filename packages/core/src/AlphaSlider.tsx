@@ -2,13 +2,13 @@ import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
 import { alphaSliderVariables } from "#/src/AlphaSlider.variables.ts";
 import { checkerboard } from "#/src/checkerboard.stylex.ts";
+import { colorSliderLook } from "#/src/color-slider-look.ts";
 import {
   colorSliderKeys,
   type ColorSliderOwnProps,
   colorSliderRings,
   ColorSliderTrack,
   createColorSlider,
-  colorSliderLook,
   gradientBetweenCaps,
   innerLine,
 } from "#/src/color-slider.tsx";
@@ -35,7 +35,7 @@ export type AlphaSliderProps = ElementProps<
   "div",
   typeof styles,
   ColorSliderOwnProps & {
-    /** The opacity, from 0 to 1. `onChange` and `onChangeEnd` get it with two decimals. */
+    /** The opacity, from 0 to 1. `onChange` and `onChangeEnd` get it rounded to two decimals. */
     value: number;
     /** Any CSS colour, written with no comment and no backslash, which the track fades into. */
     color: string;

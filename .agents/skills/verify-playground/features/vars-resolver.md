@@ -4,7 +4,7 @@
 
 ## Sub-features
 
-- A `Button`, and beside it a link that is no part of the library and takes its height, padding, font size and radius from the button's variables. `Make both large` changes the size of both.
+- A `Button`, and beside it a link that is no part of the library and takes its height, padding, font size, radius and colours from the button's variables. `Make both large` changes the size of both, and `Paint both green` their colours.
 
 ## How to get to it (user POV)
 
@@ -16,8 +16,9 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **The link follows the button.** `apps/playground/tests/vars-resolver.e2e.ts` compares four computed styles of the two before and after the change.
+- **The link follows the button.** `apps/playground/tests/vars-resolver.e2e.ts` compares the computed size and the computed colours of the two before and after each change.
 
 ## Gotchas
 
 - `packages/core/tests/vars-resolver.test.ts` holds each function to the variables its component writes.
+- `packages/core/tests/vars-resolver.browser.test.tsx` holds the colours that each function gives to the colours that its component paints, in two themes and both schemes.

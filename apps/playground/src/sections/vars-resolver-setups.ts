@@ -5,4 +5,7 @@ export const varsResolverTestIds = {
   link: "resolved-link",
 } as const;
 
-export const varsResolverSwitch = "Make both large";
+export const varsResolverSwitches = {
+  large: "Make both large",
+  color: "Paint both green",
+} as const;

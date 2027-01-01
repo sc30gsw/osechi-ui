@@ -21,9 +21,19 @@ const where = "the toolbar replay";
 const none = 0;
 const every = [1, 2, 3];
 
+const nextTask = () =>
+  new Promise<void>((done) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      done();
+    };
+    port2.postMessage(undefined);
+  });
+
 const settled = async () => {
   flush();
-  await new Promise<void>((done) => setTimeout(done));
+  await nextTask();
   flush();
 };
 

@@ -1,4 +1,5 @@
 import { expect, fireEvent, waitFor } from "storybook/test";
+import { drawnIn } from "#/popover-plays.ts";
 
 const longerThanASpeedLasts = 1000;
 
@@ -24,7 +25,6 @@ export async function pullRow(content: HTMLElement, x: number): Promise<void> {
 }
 
 export async function showsItsActions(actions: HTMLElement, isShown: boolean): Promise<void> {
-  await waitFor(() =>
-    isShown ? expect(actions).toBeVisible() : expect(actions).not.toBeVisible(),
-  );
+  if (isShown) await drawnIn(actions);
+  else await waitFor(() => expect(actions).not.toBeVisible());
 }

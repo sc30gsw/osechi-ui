@@ -5,6 +5,7 @@ import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import { configuratorOf } from "#/configurator-story.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { drawnIn } from "#/popover-plays.ts";
 import { pullRow, showsItsActions } from "#/swipe-actions-plays.ts";
 
 const rowDescription = "Press the left or the right arrow for actions";
@@ -139,7 +140,7 @@ export const WithAMenuAsASecondWay: Story = {
   ),
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "More for Ann" }));
-    await waitFor(() => expect(screen.getByRole("menuitem", { name: "Delete" })).toBeVisible());
+    await drawnIn(await screen.findByRole("menuitem", { name: "Delete" }));
     await expect(args.onOpenedChange).not.toHaveBeenCalled();
     await userEvent.keyboard("{Escape}");
   },

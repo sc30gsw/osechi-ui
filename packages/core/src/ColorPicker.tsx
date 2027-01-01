@@ -15,7 +15,7 @@ import {
 } from "#/src/color-channels.ts";
 import { nestedSliderLook } from "#/src/color-slider-look.ts";
 import { colorSliderRings, ColorSliderTrack, createColorSlider } from "#/src/color-slider.tsx";
-import { type ColorFormat, convertHsvaTo, readColor } from "#/src/color-values.ts";
+import { type ColorFormat, convertHsvaTo, hasOpacity, readColor } from "#/src/color-values.ts";
 import { colorPickerVariables } from "#/src/ColorPicker.variables.ts";
 import { ColorSwatch } from "#/src/ColorSwatch.tsx";
 import { isWritableValue } from "#/src/css-syntax.ts";
@@ -223,7 +223,7 @@ export function ColorPicker(rawProps: ColorPickerProps): JSX.Element {
     format: () => props.format,
     onChange: (text) => props.onChange?.(text),
   });
-  const hasAlpha = () => props.format.endsWith("a");
+  const hasAlpha = () => hasOpacity(props.format);
   const area = createColorArea({
     color: picked.color,
     focusable: () => props.focusable,

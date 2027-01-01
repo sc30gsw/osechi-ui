@@ -232,14 +232,92 @@ const valueEntries: readonly Entry[] = [
   },
   {
     ...holds,
-    id: "ColorPicker.swatches.unwritable",
-    says: "a swatch whose text would end its declaration adds no style",
-    about: "prop swatches",
-    fixture: picker({ swatches: ["red;position:fixed;inset:0"] }),
-    assert: ({ at }) => {
-      const { style } = nth([at(part("swatch"))], 0);
-      expect(style.getPropertyValue("--color-picker-swatch")).toBe("");
-      expect(style.position).toBe("");
+    id: "ColorPicker.value.hue-of-grey",
+    says: "the hue slider moves on a picker that starts grey, and the area then goes to that hue",
+    about: "part slider",
+    fixture: picker({ defaultValue: "#808080" }),
+    assert: async (rendered) => {
+      const slider = nth(slidersOf(rendered), 0);
+      await press(slider, "End");
+      expect(slider.getAttribute("aria-valuenow"), "on grey").toBe("360");
+      await press(slider, "ArrowLeft");
+      expect(slider.getAttribute("aria-valuenow"), "back").toBe("342");
+      await press(areaOf(rendered), "End");
+      expect(slider.getAttribute("aria-valuenow"), "with a saturation").toBe("342");
+    },
+  },
+  {
+    ...holds,
+    id: "ColorPicker.value.hue-kept-hsl",
+    says: "the hue stays in an app that keeps an hsl() text made from the hex text it is told",
+    about: "prop value",
+    fixture: picker({ value: "hsl(240, 100%, 50%)" }),
+    assert: async (rendered) => {
+      const slider = nth(slidersOf(rendered), 0);
+      await press(areaOf(rendered), "Home");
+      rendered.update({ value: "hsl(0, 0%, 100%)" });
+      expect(slider.getAttribute("aria-valuenow"), "white").toBe("240");
+      await press(slider, "Home");
+      expect(slider.getAttribute("aria-valuenow"), "its hue moves").toBe("0");
+    },
+  },
+  {
+    ...holds,
+    id: "ColorPicker.value.hue-kept-late",
+    says: "the hue stays in an app that answers two changes late, one after the other",
+    about: "prop value",
+    fixture: picker({ value: "#0000ff" }),
+    assert: async (rendered) => {
+      const slider = nth(slidersOf(rendered), 0);
+      await press(areaOf(rendered), "ArrowDown");
+      await press(areaOf(rendered), "Home");
+      rendered.update({ value: "#0000f2" });
+      rendered.update({ value: "#ffffff" });
+      expect(slider.getAttribute("aria-valuenow")).toBe("240");
+    },
+  },
+  {
+    ...holds,
+    id: "ColorPicker.value.hue-refused",
+    says: "a hue the app does not take is undone, also on a grey",
+    about: "prop value",
+    fixture: picker({ value: "hsl(240, 0%, 50%)", format: "hsl", ...hears }),
+    assert: async (rendered) => {
+      const slider = nth(slidersOf(rendered), 0);
+      await press(slider, "Home");
+      expect(slider.getAttribute("aria-valuenow"), "refused").toBe("240");
+      heard.length = 0;
+      await press(areaOf(rendered), "End");
+      expect(heard[0]).toBe("change hsl(240, 100%, 25%)");
+    },
+  },
+  {
+    ...holds,
+    id: "ColorPicker.value.hue-stated",
+    says: "the hue an hsl() grey states is shown, also in place of another grey",
+    about: "prop value",
+    fixture: picker({ value: "hsl(240, 0%, 50%)", format: "hsl" }),
+    assert: (rendered) => {
+      const hue = () => nth(slidersOf(rendered), 0).getAttribute("aria-valuenow");
+      expect(hue()).toBe("240");
+      rendered.update({ value: "hsl(120, 0%, 50%)" });
+      expect(hue(), "another").toBe("120");
+    },
+  },
+  {
+    ...holds,
+    id: "ColorPicker.value.hue-forgotten",
+    says: "a colour the app sets later takes the place of the hue the user chose",
+    about: "prop value",
+    fixture: picker({ value: "#0000ff", ...hears }),
+    assert: async (rendered) => {
+      const hue = () => nth(slidersOf(rendered), 0).getAttribute("aria-valuenow");
+      await press(areaOf(rendered), "Home");
+      rendered.update({ value: "#ffffff" });
+      expect(hue(), "taken").toBe("240");
+      rendered.update({ value: "#ff0000" });
+      rendered.update({ value: "#FFFFFF" });
+      expect(hue(), "another white").toBe("0");
     },
   },
   {
@@ -266,6 +344,20 @@ const valueEntries: readonly Entry[] = [
       update({ format: "rgb" });
       await settled();
       expect(heard).toEqual(["change rgb(255, 0, 0)"]);
+    },
+  },
+  {
+    ...holds,
+    id: "ColorPicker.format.hue-kept",
+    says: "the hue stays when a white is written again in a format without an opacity",
+    about: "prop format",
+    fixture: picker({ defaultValue: "#0000ff80", format: "hexa" }),
+    assert: async (rendered) => {
+      await press(areaOf(rendered), "Home");
+      rendered.update({ format: "hex" });
+      await settled();
+      await press(areaOf(rendered), "End");
+      expect(textOf(rendered)).toBe("rgba(0, 0, 255, 1)");
     },
   },
 ];

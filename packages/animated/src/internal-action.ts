@@ -10,24 +10,22 @@ import {
 const restingAction = { run: 0, status: "idle" } as const satisfies ActionState;
 
 type ActionGiven = {
-  /** Runs the action. When it returns a promise, the action is pending until that settles. */
   readonly run: () => unknown;
   /** The status the app holds, or `undefined` to leave it to the action. */
   readonly status: () => ActionStatus | undefined;
   /** How long `done` stays, in milliseconds, or `false` for ever. */
   readonly resetAfter: () => number | false;
-  /** Takes what the action threw or its promise was refused with. Without it the page reports the error. */
   readonly onError: () => ((error: unknown) => void) | undefined;
 };
 
 export type Action = {
   readonly status: Accessor<ActionStatus>;
-  /** Whether a press would start the action now. */
-  readonly takesAPress: () => boolean;
+  /** Whether `start` would run the action now. For event handlers: nothing tracks it, so markup reads `status`. */
+  readonly canStart: () => boolean;
   readonly start: () => void;
 };
 
-/** An action that runs once per press, and shows that it runs, that it is done or that it failed. */
+/** Runs an action and keeps its status. `start` does nothing while the action is pending or done. */
 export function createAction(given: ActionGiven): Action {
   const [own, setOwn] = createSignal<ActionStatus>(restingAction.status);
   const held: { state: ActionState; expiry: ReturnType<typeof setTimeout> | undefined } = {
@@ -42,8 +40,8 @@ export function createAction(given: ActionGiven): Action {
     if (status === before) return run;
     clearTimeout(held.expiry);
     setOwn(status);
-    const resetAfter = given.resetAfter();
-    if (status === "done" && resetAfter !== false) {
+    const resetAfter = status === "done" && given.resetAfter();
+    if (resetAfter !== false) {
       held.expiry = setTimeout(() => take({ kind: "expire" }), resetAfter);
     }
     return run;
@@ -86,5 +84,5 @@ export function createAction(given: ActionGiven): Action {
     );
   };
 
-  return { status: () => given.status() ?? own(), takesAPress: canStart, start };
+  return { status: () => given.status() ?? own(), canStart, start };
 }

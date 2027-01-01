@@ -1,4 +1,3 @@
-/** Where an action is: it waits for a press, it runs, or the last run ended. */
 export type ActionStatus = "idle" | "pending" | "done" | "failed";
 
 export type ActionState = { readonly run: number; readonly status: ActionStatus };

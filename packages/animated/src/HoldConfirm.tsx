@@ -27,7 +27,7 @@ import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import { children, createEffect, createSignal, createUniqueId, onCleanup, untrack } from "solid-js";
 import { createAction } from "#/src/internal-action.ts";
-import type { ActionStatus } from "#/src/internal-action-states.ts";
+import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
 import { type Arm, shortPressOn } from "#/src/internal-hold-confirm-states.ts";
 
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
@@ -38,6 +38,8 @@ const isFilled = ':is([data-variant="filled"], [data-variant="gradient"])';
 const isFull = ':is([data-holding], [data-status="pending"], [data-status="done"])';
 
 const isTintedAndFull = `:not(${isFilled})${isFull}`;
+
+const shadeOppositeToTheText = "oklch(from currentColor calc((0.6 - l) * 1000) 0 0 / 0.25)";
 
 const styles = stylex.create({
   root: {
@@ -55,7 +57,7 @@ const styles = stylex.create({
     "::before": {
       backgroundColor: {
         default: "color-mix(in srgb, currentColor 12%, transparent)",
-        [isFilled]: "oklch(from currentColor calc((0.6 - l) * 1000) 0 0 / 0.25)",
+        [isFilled]: shadeOppositeToTheText,
         [forcedColors]: "Highlight",
       },
       borderRadius: "inherit",
@@ -116,21 +118,21 @@ export type HoldConfirmProps = ElementProps<
   "button",
   typeof styles,
   {
-    /** Runs once each time the button is held for `holdDuration`, or is pressed a second time after a short press. When it returns a promise, the button is `pending` until that settles. */
+    /** Runs after a hold of `holdDuration`, or on a second press 0.5 to 3 seconds after a short one. The button is `pending` until its promise settles. */
     onConfirm: () => unknown;
     /** How long the button must be held, in milliseconds. */
     holdDuration?: number;
-    /** Says that the button must be held, or pressed twice. It describes the button to assistive technology, and takes the place of the label for 3 seconds after a short press. The button is as wide as the longest of its texts, so keep it short. */
+    /** Tells how to confirm. It describes the button to assistive technology, and takes the place of the label for 3 seconds after a short press. Keep it short: the longest text sets the width of the button. */
     hint: string;
-    /** Shown while the action runs, and read out. Without it a loader takes the place of the label, and nothing is read out. */
+    /** Shown beside a loader while the action runs, and read out. Without it only the loader shows. */
     pendingLabel?: JSX.Element;
-    /** Shown once the action is done, and read out. Without it a tick takes the place of the label, and nothing is read out. */
+    /** Shown beside a tick once the action is done, and read out. Without it only the tick shows. */
     doneLabel?: JSX.Element;
-    /** Shown once the action has failed, until the next try, and read out. Without it a cross takes the place of the label, and nothing is read out. */
+    /** Shown beside a cross once the action has failed, and read out. Without it only the cross shows. */
     failedLabel?: JSX.Element;
-    /** Where the action is, for an app that holds it. The button then shows what it is given, and the promise of `onConfirm` moves nothing. */
+    /** Where the action is, for an app that holds it. The promise of `onConfirm` and `resetAfter` then change nothing. */
     status?: ActionStatus;
-    /** How long `done` stays before the button can be used again, in milliseconds. `false` keeps it for ever. */
+    /** How long `done` stays before the button can be used again, in milliseconds. `false` keeps it for ever. Read when the action ends. */
     resetAfter?: number | false;
     /** Called with what `onConfirm` threw, or what its promise was refused with. Without it the page reports the error. */
     onError?: (error: unknown) => void;
@@ -150,7 +152,7 @@ export type HoldConfirmProps = ElementProps<
     size?: ButtonProps["size"];
     variant?: ButtonProps["variant"];
   },
-  Exclude<keyof typeof Button.classes, "root">
+  Exclude<keyof typeof Button.classes, "root" | "loader">
 >;
 
 const defaults = defaultsOf<HoldConfirmProps>("HoldConfirm")({
@@ -170,6 +172,8 @@ function armAt(armed: number | undefined, now: number): Arm {
 }
 
 type Message = "label" | "hint" | Exclude<ActionStatus, "idle">;
+
+const { loader: _loader, ...buttonClasses } = Button.classes;
 
 export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
@@ -198,7 +202,8 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
       "rightSection",
     ],
     mod: () => ({ status: action.status() }),
-    wraps: Object.keys(Button.classes),
+    wraps: Object.keys(buttonClasses),
+    winningStyle: () => ({ "--hold-delay": `${props.holdDuration}ms` }),
   });
   const action = createAction({
     run: () => props.onConfirm(),
@@ -219,26 +224,35 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
     arm(undefined);
     action.start();
   };
-  const pressShortly = (event: MouseEvent) => {
+  const isDisabled = (element: Element) => element.matches(":disabled, [data-disabled]");
+  const pressShortly = (event: MouseEvent & { readonly currentTarget: Element }) => {
     event.preventDefault();
+    if (isDisabled(event.currentTarget)) return;
     const now = performance.now();
-    const press = shortPressOn(armAt(armed(), now), action.takesAPress());
+    const press = shortPressOn(armAt(armed(), now), action.canStart());
     if (press === "confirms") confirm();
     else if (press === "arms") arm(now);
   };
 
   const [button, setButton] = createSignal<HTMLElement | undefined>(undefined);
-  const isDisabled = (element: HTMLElement) => element.matches(":disabled, [data-disabled]");
   createEffect(
     () => ({ element: button(), delay: props.holdDuration }),
     ({ element, delay }) => {
       if (element === undefined) return undefined;
-      return bindHold(element, {
+      const ignoreHeldEnter = (event: KeyboardEvent) => {
+        if (event.repeat && event.key === "Enter") event.preventDefault();
+      };
+      element.addEventListener("keydown", ignoreHeldEnter);
+      const release = bindHold(element, {
         delay,
-        disabled: () => isDisabled(element) || !action.takesAPress(),
+        disabled: () => isDisabled(element) || !action.canStart(),
         onPress: () => prepareAnnouncements(element.ownerDocument),
         onHold: confirm,
       });
+      return () => {
+        release();
+        element.removeEventListener("keydown", ignoreHeldEnter);
+      };
     },
   );
 
@@ -311,7 +325,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
       variant={props.variant}
       ref={untrack(() => [props.ref ?? [], setButton].flat())}
       aria-busy={action.status() === "pending" ? "true" : props["aria-busy"]}
-      aria-disabled={action.takesAPress() ? props["aria-disabled"] : "true"}
+      aria-disabled={takesAPress(action.status()) ? props["aria-disabled"] : "true"}
       aria-describedby={description()}
       onClick={pressShortly}
     >
@@ -319,7 +333,13 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
         {drawn("label", () => props.children)}
         {drawn("hint", () => props.hint)}
         {withIcon("pending", () => (
-          <Loader aria-hidden="true" color={loaderColor} size="1.25em" {...props.loaderProps} />
+          <Loader
+            aria-hidden="true"
+            color={loaderColor}
+            size="1.25em"
+            unstyled={props.unstyled}
+            {...props.loaderProps}
+          />
         ))}
         {withIcon("done", () => (
           <CheckIcon size="0.875em" />
@@ -333,7 +353,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
 }
 
 HoldConfirm.classes = {
-  ...stableClassesLike("HoldConfirm", Button.classes),
+  ...stableClassesLike("HoldConfirm", buttonClasses),
   messages: stableClass("HoldConfirm", "messages"),
   message: stableClass("HoldConfirm", "message"),
   icon: stableClass("HoldConfirm", "icon"),

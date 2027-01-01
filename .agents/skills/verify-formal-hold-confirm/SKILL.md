@@ -46,4 +46,6 @@ A break of the browser replay names the steps to take on the page.
 - How the UI SDK tells a hold from a move, a scroll or a lost focus. The `HoldConfirm` entries of `verify-component-spec` drive Escape, a lost focus and a move.
 - A press by a real pointer or key: the browser replay sends events by script. The drive `apps/playground/tests/hold-confirm.e2e.ts` presses with both.
 - What is left from the steps that led to a state. The replay takes the shortest way to each state, and a step that changes nothing in the model is no step of the graph. So the `HoldConfirm` entries of `verify-component-spec` check that a hold cannot begin while the action runs, and that a second press which confirms leaves nothing armed.
+- An app that takes the status from a button that waits for a second press, and gives it back in time. The button then still waits.
+- A key that the browser repeats while it is down. `apps/playground/tests/hold-confirm.e2e.ts` holds Enter over the end of `done`.
 - What is read out, and how the fill looks, which the `HoldConfirm` entries of `verify-component-spec` check.

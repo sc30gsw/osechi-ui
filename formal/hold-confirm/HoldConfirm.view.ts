@@ -49,7 +49,7 @@ const steps: Readonly<Record<string, string>> = {
   cancel: "you press Escape, or the press turns into a scroll",
   clickWithoutAPress: "assistive technology clicks the button",
   waitPastADoublePress: "half a second passes",
-  waitUntilTheSecondPressIsLate: "three seconds pass",
+  waitUntilTheSecondPressIsLate: "the time for a second press ends",
   waitUntilDoneEnds: "the time of done ends",
   theAppTakesTheStatusAndGivesItBack: "the app holds the status for a moment",
 };

@@ -13,7 +13,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { usePillGroup } from "#/src/pill-context.ts";
+import { type PillStylesContext, usePillGroup } from "#/src/pill-context.ts";
 import { usePillsInput } from "#/src/pills-input-context.ts";
 import { pillLength, type PillSize } from "#/src/pill-sizes.ts";
 import { pillVariables } from "#/src/Pill.variables.ts";
@@ -156,7 +156,9 @@ export type PillProps = ElementProps<
     onRemove?: () => void;
     /** The props of the remove button, a `CloseButton`. It is named `Remove`: with more than one pill, give each an `aria-label` that names its pill. */
     removeButtonProps?: Omit<CloseButtonProps, "size">;
-  }
+  },
+  never,
+  PillStylesContext
 >;
 
 const defaults = defaultsOf<PillProps>(pillVariables)({ variant: "default" });
@@ -169,6 +171,7 @@ export function Pill(rawProps: PillProps) {
   const size = () => props.size ?? group?.size();
   const isDisabled = () => props.disabled === true || group?.disabled() === true;
   const { root, part } = createParts(pillVariables, styles, props, {
+    context: () => ({ size: size() ?? undefined, withinInput: pillsInput !== null }),
     keep: [
       "children",
       "disabled",

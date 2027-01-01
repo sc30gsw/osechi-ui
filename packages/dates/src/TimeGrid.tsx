@@ -1,6 +1,7 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { SimpleGrid, type SimpleGridProps } from "@osechi/core";
 import {
+  agentRef,
   createConsumerValue,
   createParts,
   defaultsOf,
@@ -189,13 +190,17 @@ export function TimeGrid(rawProps: TimeGridProps): JSX.Element {
       disabled: props.disabled,
       withSeconds: withSeconds(),
     });
+  const tellAgent = agentRef("times", {
+    chosen: () => props.data.find(isChosen) ?? value(),
+    times: () => props.data,
+  });
   const choose = (time: string) => {
     const chosen = value();
     const next = props.allowDeselect && chosen !== null && isChosen(time) ? null : time;
     if (next !== chosen) setValue(next);
   };
   return (
-    <div {...root}>
+    <div {...root} ref={tellAgent}>
       <SimpleGrid
         unstyled={props.unstyled}
         {...part("simpleGrid", () => props.simpleGridProps ?? defaultGrid)}

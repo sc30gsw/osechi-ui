@@ -1,3 +1,4 @@
+import { clamp } from "#/src/clamp.ts";
 import {
   collapsedPanes,
   declaredSizes,
@@ -35,10 +36,6 @@ export type PanesChange = {
 type Move = { readonly handle: number; readonly delta: number };
 
 type Share = (room: readonly number[], wanted: number) => readonly number[];
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
 
 const nearestFirst: Share = (room, wanted) => {
   let shared = 0;
@@ -143,7 +140,7 @@ function borrowed(
       ? [move.handle, indexes.slice(move.handle + 1)]
       : [move.handle + 1, indexes.slice(0, move.handle + 1).toReversed()];
   const [held, { min, max }] = [panes.sizes[grower], panes.panels[grower]];
-  const wanted = Math.min(Math.max(Math.abs(move.delta), min - held), max - held);
+  const wanted = clamp(Math.abs(move.delta), min - held, max - held);
   const share = strategy === "nearest" ? nearestFirst : equally;
   const parts = share(
     givers.map((giver) => roomToGive(panes, giver)),

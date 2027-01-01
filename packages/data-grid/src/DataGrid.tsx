@@ -28,6 +28,7 @@ import { headerAttributes, headerKey } from "#/src/internal-header.ts";
 import { HeaderFiller, HeaderCell, type SortIcons } from "#/src/internal-header-cell.tsx";
 import { GridColumns } from "#/src/internal-grid-columns.tsx";
 import { GridScroller } from "#/src/internal-grid-scroller.tsx";
+import { isFiltered } from "#/src/internal-filtering.ts";
 import { createKeptFocus } from "#/src/internal-kept-focus.ts";
 import { MadeOnce } from "#/src/internal-made-once.tsx";
 import { createRowOrder } from "#/src/internal-row-order.ts";
@@ -666,6 +667,8 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
     if (typeof given !== "function") return given;
     return given({
       rowCount: table().options.rowCount ?? table().getCoreRowModel().rows.length,
+      filteredRowCount: table().getFilteredRowModel().rows.length,
+      isFiltered: isFiltered(table()),
       table: table(),
     });
   });

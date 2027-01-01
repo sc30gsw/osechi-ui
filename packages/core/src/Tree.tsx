@@ -325,17 +325,9 @@ export function Tree(rawProps: TreeProps) {
     move,
   });
 
-  const focusedValue = () =>
-    [...elements].find(([, item]) => item === item.ownerDocument.activeElement)?.[0];
-
   createEffect(
-    () => ({ data: props.data, shape: shapeOf(props.data), focused: focusedValue() }),
-    ({ data, focused }) => {
-      store.initialize(data);
-      const { activeElement, body } = document;
-      if (focused === undefined || (activeElement !== null && activeElement !== body)) return;
-      elements.get(focused)?.focus();
-    },
+    () => ({ data: props.data, shape: shapeOf(props.data) }),
+    ({ data }) => store.initialize(data),
   );
   createEffect(
     () => ({ data: props.data, state: store.expandedState() }),

@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { hearEscape } from "#/src/hear-escape.ts";
 import { children, createEffect, createSignal, latest, onCleanup, untrack } from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
+import { sizeOf } from "#/src/create-floating.ts";
 import { createDirection } from "#/src/direction.tsx";
 import { placementOf } from "#/src/floating-placement.ts";
 import type { FloatingPosition } from "#/src/floating-position.ts";
@@ -152,12 +153,12 @@ export function TooltipFloating(rawProps: TooltipFloatingProps): JSX.Element {
     }),
     ({ element, at, position, offset, rightToLeft }) => {
       if (element === undefined || at === undefined) return;
-      const { offsetWidth: width, offsetHeight: height } = element;
+      const size = sizeOf(element);
       const { clientWidth, clientHeight } = document.documentElement;
       const { x, y } = placementOf({
         anchor: { ...at, width: 0, height: 0 },
-        size: { width, height },
-        inner: { width, height },
+        size,
+        inner: size,
         viewport: { x: 0, y: 0, width: clientWidth, height: clientHeight },
         position,
         offset: { mainAxis: offset, crossAxis: 0 },

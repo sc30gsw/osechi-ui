@@ -24,6 +24,15 @@ test.each(fixtureNames)("%s calls its ref once", (name) => {
   expect(given).toHaveLength(1);
 });
 
+test.each(["Splitter", "Timeline", "TimelineItem"] as const)(
+  "%s calls its ref once, with its own element",
+  (name) => {
+    const { given, host } = refCalls((ref) => fixtureView(name, { ref }));
+    const { root } = Reflect.get(builtComponent(name), "classes");
+    expect(given).toEqual([host.querySelector(`.${root}`)]);
+  },
+);
+
 test.each(controls)("%s calls its ref with its form control", (name) => {
   const { given, host } = refCalls((ref) => fixtureView(name, { ref }));
   const { input } = Reflect.get(builtComponent(name), "classes");

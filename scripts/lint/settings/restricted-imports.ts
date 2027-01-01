@@ -28,6 +28,7 @@ const specNodeModules = [
   "input-members",
   "calendar-lists",
   "calendar-pages",
+  "picker-members",
   "field-members",
   "button-members",
   "inline-icon-members",
@@ -54,7 +55,7 @@ const specNodeModules = [
   "commands",
   "look/reference",
 ].map((module) => `packages/core/spec/${module}.ts`);
-const sharedLookModules = ["button-family", "inline-card"].map(
+const sharedLookModules = ["button-family", "inline-card", "picker-presets"].map(
   (module) => `packages/core/spec/look/${module}.ts`,
 );
 const specRunnerModuleNames = ["spec/runner.ts", "spec/computed.ts"];
@@ -97,6 +98,7 @@ const functionSpecDocumentImports = [
     "input-members",
     "calendar-lists",
     "calendar-pages",
+    "picker-members",
     "field-members",
     "button-members",
   ].map((module) => `\\#/spec/${module}.ts`),
@@ -125,6 +127,7 @@ const lookSpecDocumentImports = [
   "\\#/spec/look/reference.ts",
   "\\#/spec/look/button-family.ts",
   "\\#/spec/look/color-slider.ts",
+  "\\#/spec/look/picker-presets.ts",
   "\\#/spec/look/inline-card.ts",
 ];
 const specBrowserModules = [

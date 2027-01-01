@@ -1,6 +1,6 @@
 import { looks } from "#/spec/fixtures.ts";
 import type { LookFixture, LookSpec } from "#/spec/format.ts";
-import { schemes, statuses, visualReference } from "#/spec/look/reference.ts";
+import { edgedThumbShadow, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
 
 const thumb = { at: { part: "thumb" } } as const;
 const ring = { ...thumb, pseudo: "::after" } as const;
@@ -15,7 +15,7 @@ export const colorSliderLooks = (slider: LookFixture): LookSpec => [
   looks(slider, "outline-offset", statuses.focusRingOffset, undefined, ring),
   ...schemes.flatMap((scheme) => [
     looks(slider, "border-top-color", "white", undefined, { ...thumb, scheme }),
-    looks(slider, "box-shadow", visualReference[scheme].overlayShadow, undefined, {
+    looks(slider, "box-shadow", edgedThumbShadow(scheme), undefined, {
       ...thumb,
       scheme,
     }),

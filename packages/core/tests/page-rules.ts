@@ -1,7 +1,9 @@
 import type postcss from "postcss";
 import selectorParser from "postcss-selector-parser";
+import { noPartCondition } from "#/src/stable-class.ts";
+import { typographyClass } from "#/src/typography-class.ts";
 
-type Described = { text: string; namesAnElementType: boolean; requiresAClass: boolean };
+type Described = { text: string; selectsThePageOrAPart: boolean; requiresAClass: boolean };
 
 const branchingPseudoClasses = [":is", ":where"];
 const classAttribute = "class";
@@ -33,6 +35,29 @@ function requiresAClass(node: selectorParser.Node): boolean {
   return branches.length > 0 && branches.every((branch) => branch.nodes.some(requiresAClass));
 }
 
+const descendantCombinators = [" ", ">"];
+
+function reachesInTypography(selector: selectorParser.Selector): boolean {
+  const [first, ...rest] = selector.nodes;
+  return (
+    selectorParser.isClassName(first) &&
+    first.value === typographyClass &&
+    rest.some(selectorParser.isCombinator)
+  );
+}
+
+function leavesOutTheParts(selector: selectorParser.Selector): boolean {
+  const next = selector.nodes[1];
+  return (
+    selectorParser.isCombinator(next) &&
+    descendantCombinators.includes(next.value) &&
+    selector
+      .toString()
+      .replace(/::[\w-]+$/, "")
+      .endsWith(noPartCondition)
+  );
+}
+
 const describedBySelector = new Map<string, Described[]>();
 
 function selectorsOf(rule: postcss.Rule): Described[] {
@@ -42,7 +67,9 @@ function selectorsOf(rule: postcss.Rule): Described[] {
     .astSync(rule.selector)
     .map((selector) => ({
       text: selector.toString().trim(),
-      namesAnElementType: subjectOf(selector).some(namesAnElementType),
+      selectsThePageOrAPart: reachesInTypography(selector)
+        ? !leavesOutTheParts(selector)
+        : subjectOf(selector).some(namesAnElementType),
       requiresAClass: selector.nodes.some(requiresAClass),
     }));
   describedBySelector.set(rule.selector, described);
@@ -87,9 +114,9 @@ export function rulesThatStyleThePage(stylesheet: postcss.Root): string[] {
     if (node.type !== "rule" || around.some(isStyleRule) || around.some(isKeyframes)) return;
     const more = node.nodes.filter(declaresMoreThanAnUnclassedElementMayTake);
     for (const selector of selectorsOf(node)) {
-      if (selector.namesAnElementType) {
+      if (selector.selectsThePageOrAPart) {
         problems.push(
-          `${selector.text}: its subject names an element type. Select a class the library puts on its own element, and leave <body>, <html> and every other element of the page to the app.`,
+          `${selector.text}: it selects elements of the page or parts of the library by what they are. Select a class the library puts on its own element, or, inside .${typographyClass}, end the selector in ${noPartCondition}, and leave <body>, <html> and every other element of the page to the app.`,
         );
       }
       if (!selector.requiresAClass && more.length > 0) {

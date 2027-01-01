@@ -3,10 +3,10 @@ import { flush } from "solid-js";
 import { expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
-import { chooseByArrow } from "#/src/radio-arrows.ts";
 import { undoEarlyPress } from "#/src/undo-early-press.ts";
 
 const { Radio } = (await import("#/dist/index.js")) as typeof Library;
+const { chooseByArrow } = await import("#/dist/radio-arrows.js");
 
 function page(html: string): HTMLElement {
   const host = document.body.appendChild(document.createElement("div"));

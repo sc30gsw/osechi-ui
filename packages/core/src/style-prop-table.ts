@@ -440,7 +440,7 @@ export function breakpointRules(variables: readonly Variables[], set: Breakpoint
   const groups = [...variableReaderGroups(variables), ...stylePropReaderGroups()].map((group) =>
     group.filter(({ responsive }) => responsive),
   );
-  return [...readerRules(groups, set), ...visibilityRules(set)].join("\n");
+  return [...readerRules(groups, set), ...visibilityRules(set)].join("");
 }
 
 export function stylePropRules(variables: readonly Variables[]): string {

@@ -1,6 +1,11 @@
 import { expect, test } from "vite-plus/test";
 import { childRuleLayer } from "#/src/layers.ts";
-import { breakpointWidths, classesOfVariable, variableRules } from "#/src/style-prop-table.ts";
+import {
+  breakpointRules,
+  breakpointWidths,
+  classesOfVariable,
+  variableRules,
+} from "#/src/style-prop-table.ts";
 import { defineVariables } from "#/src/variables.ts";
 
 const registered = (name: string) => `@property --sx-${name}{syntax:"*";inherits:false}`;
@@ -54,6 +59,20 @@ test("a responsive variable has one class for each breakpoint, read in the query
       ),
     ].join("\n"),
   );
+});
+
+test("the rules of a theme's breakpoints hold each responsive variable and no other, with nothing between them", () => {
+  const variables = defineVariables("Card", {
+    "card-gap": { ...plain, responsive: true },
+    "card-size": plain,
+  });
+  const set = { id: "-own", widths: [["wide", "100em"]] } as const;
+  const rulesWith = (given: readonly ReturnType<typeof defineVariables>[]) =>
+    breakpointRules(given, set);
+  const rules = rulesWith([variables]);
+  expect(rules).toContain("card-gap");
+  expect(rules).not.toContain("card-size");
+  expect(rules).not.toMatch(/\}\s*[^\s@.}]/);
 });
 
 test("the rules of a longhand come after the ones of every shorthand, so the longhand wins", () => {

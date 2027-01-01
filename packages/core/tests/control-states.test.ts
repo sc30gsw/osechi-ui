@@ -70,6 +70,18 @@ test("Escape pressed outside the dropdown asks a popover for nothing, open or cl
   expect(answerTo("escape-elsewhere", false, settings)).toEqual(nothing);
 });
 
+test("a press outside dismisses an open popover and leaves the focus where the press puts it, and Escape gives it back", () => {
+  const settings = {
+    controlled: false,
+    disabled: false,
+    closeOnEscape: true,
+    closeOnClickOutside: true,
+  };
+  const dismissed = { asksFor: false, dismisses: true };
+  expect(answerTo("outside-press", true, settings)).toEqual({ ...dismissed, returnsFocus: false });
+  expect(answerTo("escape-inside", true, settings)).toEqual({ ...dismissed, returnsFocus: true });
+});
+
 test("an edge is still held only while the scroll stays at it", () => {
   const at = (start: boolean, end: boolean) => ({ start, end });
   expect(edgesStillHeld(at(true, true), at(false, true))).toEqual(at(false, true));

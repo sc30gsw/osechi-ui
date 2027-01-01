@@ -2,6 +2,7 @@ import { Checkbox, type CheckboxProps, Radio } from "@osechi/core";
 import { besideTheTheme } from "@osechi/core/authoring";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { createMemo, Match, omit, Show, Switch } from "solid-js";
+import { labelOf } from "#/src/internal-labels.ts";
 import { RowHandle } from "#/src/internal-row-handle.tsx";
 import type { RowOrder } from "#/src/internal-row-order.ts";
 import { selectRow } from "#/src/internal-row-selection.ts";
@@ -66,7 +67,7 @@ function SelectAllBox<Data extends RowData>(props: UtilityHeaderProps<Data>): JS
     <div {...props.part("selectAllCheckbox")}>
       <Checkbox
         {...besideTheTheme({ input: control.attributes })}
-        aria-label={props.labels?.selectAll ?? "Select all rows"}
+        aria-label={labelOf(props.labels, "selectAll")}
         checked={isAll()}
         classes={{ input: control.class }}
         indeterminate={!isAll() && props.table.getIsSomePageRowsSelected()}
@@ -85,7 +86,7 @@ function SelectRowBox<Data extends RowData>(props: UtilityCellProps<Data>): JSX.
   let withShift = false;
   const box = {
     get "aria-label"() {
-      return props.labels?.selectRow ?? "Select row";
+      return labelOf(props.labels, "selectRow");
     },
     get checked() {
       return isSelected();
@@ -136,7 +137,7 @@ export function UtilityHeader<Data extends RowData>(props: UtilityHeaderProps<Da
     <Switch>
       <Match when={props.name === "rowNumber"}>
         <div {...props.part("rowNumber")}>
-          <span {...props.part("headerLabel")}>{props.labels?.rowNumber ?? "#"}</span>
+          <span {...props.part("headerLabel")}>{labelOf(props.labels, "rowNumber")}</span>
         </div>
       </Match>
       <Match when={props.name === "select" && selectsSeveral(props.table)}>
@@ -158,7 +159,7 @@ export function UtilityCell<Data extends RowData>(props: UtilityCellProps<Data>)
       <Match when={props.name === "reorder"}>
         <RowHandle
           id={props.row.id}
-          label={props.labels?.dragToReorder ?? "Drag to reorder"}
+          label={labelOf(props.labels, "dragToReorder")}
           order={props.order}
           part={props.part}
         />

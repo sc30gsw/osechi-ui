@@ -134,6 +134,9 @@ type ProbeProps = ElementProps<
     closed?: "start" | "end";
     bag?: Omit<ComponentProps<"div">, "children"> & { children?: never };
     shape?: { width: number };
+    words?: { am: string; pm?: string | null; rule?: RegExp; sides?: readonly ("top" | number)[] };
+    rules?: Readonly<Record<string, RegExp>>;
+    kinds?: readonly string[] | Readonly<Record<string, boolean>>;
   }
 >;
 
@@ -188,6 +191,9 @@ test(
       closed: { literals: expect.arrayContaining(["start", "end"]), open: false },
       bag: { literals: [], open: false },
       shape: { literals: [], open: false },
+      words: { literals: [], open: false },
+      rules: { literals: [], open: false },
+      kinds: { literals: [], open: false },
     });
     expect(Probe.filter(({ shared }) => shared).map(({ name }) => name)).toEqual(
       expect.arrayContaining([
@@ -234,6 +240,47 @@ test(
       expect(entriesOf("bag")).not.toHaveProperty(name);
     }
     expect(entriesOf("shape")).toBeUndefined();
+  },
+);
+
+test(
+  "an object prop of the library's own says what its type takes, at every depth, and leaves out what JSON cannot write",
+  { tags: ["rule:configurator-served-specof"] },
+  () => {
+    const { Probe } = componentPropsOf([virtualFile(factsProbe, ".tsx")]);
+    const shapeOf = (prop: string) => Probe.find(({ name }) => name === prop)?.shape;
+
+    expect(shapeOf("words")).toEqual({
+      kind: "object",
+      required: ["am"],
+      members: {
+        am: { kind: "text" },
+        pm: {
+          kind: "either",
+          shapes: [{ kind: "one-of", literals: [null] }, { kind: "text" }],
+        },
+        sides: {
+          kind: "list",
+          of: {
+            kind: "either",
+            shapes: [{ kind: "one-of", literals: ["top"] }, { kind: "number" }],
+          },
+        },
+      },
+    });
+    expect(shapeOf("rules")).toEqual({ kind: "object", required: [], members: {} });
+    expect(shapeOf("kinds")).toEqual({
+      kind: "either",
+      shapes: expect.arrayContaining([
+        { kind: "list", of: { kind: "text" } },
+        {
+          kind: "object",
+          required: [],
+          members: {},
+          rest: { kind: "one-of", literals: [false, true] },
+        },
+      ]),
+    });
   },
 );
 

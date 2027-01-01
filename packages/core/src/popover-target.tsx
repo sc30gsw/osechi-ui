@@ -48,11 +48,7 @@ function bindTarget(
 ): PopoverTargetChildProps {
   const { root } = popover.behaviour.bind(
     {
-      root: merge(given, {
-        get id() {
-          return popover.targetId();
-        },
-      }),
+      root: given,
       part: () => ({}),
     },
     {

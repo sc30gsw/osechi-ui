@@ -28,7 +28,7 @@ import {
 } from "@osechi/core/authoring";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
-import { statuses } from "@osechi/core/authoring/statuses.stylex";
+import { shrinks, statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -106,7 +106,9 @@ const choiceLook = {
   paddingInline: "0.5rem",
   textAlign: "center",
   touchAction: "manipulation",
-  transform: { default: null, ":active:not([data-disabled])": "scale(0.98)" },
+  transform: { default: null, ":active:not([data-disabled])": shrinks.to98 },
+  "--osechic-press-x": "50%",
+  "--osechic-press-y": "50%",
   transitionDuration: "250ms",
   transitionProperty: {
     default: "transform",

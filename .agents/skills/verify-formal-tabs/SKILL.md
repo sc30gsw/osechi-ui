@@ -73,7 +73,7 @@ When a kernel or a model changes, run `node scripts/check-model-guards.ts` on `f
 
 The roving list reaches 32,880 states, the step over 8,352 and the controlled list 6,834, and each model's `.chart.ts` pins them, with its starts and its steps. The replay takes a few minutes in three engines. The generated sequences take about thirty seconds with one engine installed. With `CI` set all three engines must be installed.
 
-Read every result with pstack's `/statechart` skill: it gives the shortest path to each rule that breaks, in the view's words, and draws the model when every rule holds.
+Read every result with the statechart of the `tla` skill: it gives the shortest path to each invariant that breaks, which is a rule over one state, in the view's words, and draws the model when none breaks. Read the path of any other rule in the checker's output.
 
 ## The tool and why
 
@@ -114,7 +114,7 @@ The drive holds back the browser's own scroll of a key. A key the list leaves to
 
 ## Reading a failure
 
-- **tla-ts names a rule that broke.** Read the result with pstack's `/statechart` skill, which gives the shortest path in words. When the rule speaks of a kernel, read the kernel first: it is the code that ships. When it speaks of the restatement or of the rule itself, read the code before you change either.
+- **tla-ts names a rule that broke.** When the rule is an invariant, a rule over one state, read the result with the statechart of the `tla` skill, which gives the shortest path in words. The chart reports no other rule: read its path in the checker's output. When the rule speaks of a kernel, read the kernel first: it is the code that ships. When it speaks of the restatement or of the rule itself, read the code before you change either.
 - **The keyboard table fails.** A row disagrees with `afterKey` in `formal/tabs/roving-list.ts`, names a list of no setup or starts on a tab its list does not have enabled. Decide from the tabs pattern which is wrong.
 - **A replay fails.** Its name is the list, the state, the action and what the model expects, such as `in Account, with Overview selected and focus on Overview, press ArrowRight: with Members selected and focus on Members`. If the page is wrong, it is a bug in the component, the kernel's shell or a change in the SDK; fix it with this test and do not loosen the model. If the page is right, the model is wrong; say what was wrong when you fix it.
 - **`<model> has 0 initial states that match the setup, not one`.** The setup no longer fits the model's bounds or its variables, such as a list of five tabs.
@@ -137,7 +137,7 @@ The drive holds back the browser's own scroll of a key. A key the list leaves to
 - A new fact about a list, such as tabs that close: add it to `TabsSetup`, the spec, the models and `formal/tabs/setups.ts`, add an invariant that says it, and let the replay compare it.
 - A new way to change the selection: add an action to the models and a command class to `steps` in the generated check.
 - A new behaviour component: add its row to the table of behaviour components, its setups beside the section that renders them, and the checks for it. A list whose items take focus by arrow keys, such as a menu, a listbox or a radio group, describes each setup as a `RovingList` and reuses the spec in `formal/tabs/roving-list.ts`, adding a fact to it only where its pattern differs; anything else gets a spec of its own beside it.
-- New pure logic that a model should check: put it in a kernel module beside the component, call it from the component, and call it from a model in TypeScript, `formal/<area>/<Name>.tla.ts`, or, for a model in TLA+, from a replay, a `tests/support/formal-*successors.ts` module.
+- New pure logic that a model should check: put it in a kernel module beside the component, call it from the component, and call it from a model in TypeScript, `formal/<area>/<Name>.tla.ts`.
 - A new model: write `<Name>.tla.ts` under `formal`, in which each step is an exported function that calls the kernel and each rule is an exported function that returns whether it holds. Give it a view, `<Name>.view.ts`, and in `<Name>.chart.ts` the setup its chart draws and the starts, the states and the steps it reaches. Run `node scripts/check-model-guards.ts` on it, and add rules until it names no break. No list needs an entry.
 - Upgrading tla-ts, the SDK, Solid, Playwright or fast-check: change the catalog, and run the commands above. For the SDK, read its roving step against `sdkMoveIndex` in `formal/tabs/StepOver.tla.ts` again.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-formal-tabs --breaks`. Each break and why it must fail is in `checks.ts` beside this file.

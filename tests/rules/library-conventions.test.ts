@@ -211,6 +211,8 @@ function rootOfFragment(fragment: ts.JsxFragment): JsxTag[] {
 
 const placements = [
   "AroundAField",
+  "InSlot",
+  "InTheGrid",
   "OptionalPortal",
   "Panel",
   "PlacedInPersona",
@@ -235,15 +237,18 @@ function hasFallback({ attributes }: JsxTag): boolean {
 
 const anchoredLayer = "Popover";
 
+function drawnByACallback(child: ts.JsxChild): ts.Node | undefined {
+  const drawn = ts.isJsxExpression(child) ? child.expression : undefined;
+  if (drawn === undefined || !ts.isArrowFunction(drawn)) return undefined;
+  return ts.isParenthesizedExpression(drawn.body) ? unwrapped(drawn.body) : drawn.body;
+}
+
 function drawnInTheTarget(children: readonly ts.JsxChild[]): ts.Node | undefined {
   const [target] = rendered(children)
     .filter(ts.isJsxElement)
     .filter((child) => child.openingElement.tagName.getText() === `${anchoredLayer}.Target`);
   const [draws, ...others] = target === undefined ? [] : rendered(target.children);
-  if (draws === undefined || others.length > 0 || !ts.isJsxExpression(draws)) return undefined;
-  const drawn = draws.expression;
-  if (drawn === undefined || !ts.isArrowFunction(drawn)) return undefined;
-  return ts.isParenthesizedExpression(drawn.body) ? unwrapped(drawn.body) : drawn.body;
+  return draws === undefined || others.length > 0 ? undefined : drawnByACallback(draws);
 }
 
 const targetCall = "target()";
@@ -268,7 +273,9 @@ function inItsPlacement(returned: ts.Node): ts.Node {
   }
   if (hasFallback(returned.openingElement)) return returned;
   const [only, ...others] = rendered(returned.children);
-  return only === undefined || others.length > 0 ? returned : inItsPlacement(only);
+  return only === undefined || others.length > 0
+    ? returned
+    : inItsPlacement(drawnByACallback(only) ?? only);
 }
 
 function isInACallbackOfFor(returned: ts.Node): boolean {
@@ -1641,11 +1648,29 @@ function fallbacksIn(program: Program, source: ts.SourceFile, isProp: (node: ts.
   });
 }
 
-let analysed: { program: Program; components: LibraryComponent[] } | undefined;
+type Analysis = {
+  readonly program: Program;
+  readonly components: LibraryComponent[];
+  readonly sources: readonly ts.SourceFile[];
+  readonly holdingDefaults: readonly ts.Identifier[];
+};
+
+let analysed: Analysis | undefined;
 
 beforeAll(() => {
   const { program, elementFile } = openLibraryProgram();
-  analysed = { program, components: componentsIn(program, elementFile) };
+  const sources = librarySourcesOf().flatMap((file) => program.sourceFile(file) ?? []);
+  const values = sources.flatMap((source) =>
+    descendants(source).filter(
+      (node): node is ts.Identifier => ts.isIdentifier(node) && !isInTypePosition(node),
+    ),
+  );
+  analysed = {
+    program,
+    components: componentsIn(program, elementFile),
+    sources,
+    holdingDefaults: nodesHoldingDefaults(program, values),
+  };
 }, libraryAnalysisTimeout);
 
 afterAll(() => analysed?.program.dispose());
@@ -1659,8 +1684,12 @@ test(
   "a component's defaults have one source: each withDefaults call of the library takes a Defaults that defaultsOf made, whose type gives one literal for each prop, and merges it into the first parameter of a component's implementation or of a library function such an implementation passes its own first parameter to; each default is a prop of that component, and a variable that holds a Defaults is read only as the first argument of withDefaults, so the controls read every default from the type at those calls",
   { tags: ["rule:component-defaults-props-defaultsof"], timeout: 60_000 },
   () => {
-    const { program, components: analysedComponents } = analysis();
-    const sources = librarySourcesOf().flatMap((file) => program.sourceFile(file) ?? []);
+    const {
+      program,
+      components: analysedComponents,
+      sources,
+      holdingDefaults: holding,
+    } = analysis();
     const where = (node: ts.Node) => `${relativePath(fileOf(node))}:${lineOf(node)}`;
     const calls = sources.flatMap((source) =>
       descendants(source).filter(
@@ -1692,12 +1721,6 @@ test(
             `${where(call)}: ${name}: it gives a default to ${where(declaration)}, which is not one of its props, so the controls cannot show it.`,
         ),
     ]);
-    const identifiers = sources.flatMap((source) =>
-      descendants(source).filter(
-        (node): node is ts.Identifier => ts.isIdentifier(node) && !isInTypePosition(node),
-      ),
-    );
-    const holding = nodesHoldingDefaults(program, identifiers);
     const isDeclaredHere = (node: ts.Identifier) =>
       (ts.isVariableDeclaration(node.parent) ||
         ts.isParameterDeclaration(node.parent) ||

@@ -18,9 +18,9 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Each setting off, then on.** `apps/playground/tests/badge.e2e.ts` drives "each setting changes the badge that shows a review state, and turning it off brings the badge back": it hides the rest of the page, captions the state before and after each switch, and reads the height, colours, dot, gradient, radius, sections and width of the badge.
+- **Each setting off, then on.** `apps/playground/tests/badge.e2e.ts` drives "each setting changes the badge that shows a review state, and turning it off brings the badge back": it puts the dot in place of the left section, hides the rest of the page, captions the state before and after each switch, and reads the height, colours, dot, gradient, radius, sections and width of the badge.
 
 ## Gotchas
 
-- `Gradient` wins over `Dot`, and `Dot` over `Light`, when more than one is on. `White text` shows a difference only beside `Yellow colour`.
+- `Gradient` wins over `Dot`, and `Dot` over `Light`, when more than one is on. While `Dot` shows its dot, `Left section` draws nothing. `White text` shows a difference only beside `Yellow colour`.
 - `verify-component-spec` holds the full prop, part and `--badge-*` contract, and `verify-visual-spec` each variant's colours; this drive proves them live on the hydrated playground page.

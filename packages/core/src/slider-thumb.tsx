@@ -40,7 +40,7 @@ export function SliderThumb(props: ThumbProps): JSX.Element {
       {...own}
       {...props.attributes}
       role="slider"
-      ref={[props.given?.ref ?? [], props.onElement]}
+      ref={props.onElement}
       onFocus={(event) => {
         setFocused(true);
         callHandler(props.given?.onFocus, event);

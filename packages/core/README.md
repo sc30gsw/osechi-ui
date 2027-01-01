@@ -44,6 +44,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Drawer`, with `DrawerProps`, carries `Drawer.Root`, `Drawer.Overlay`, `Drawer.Content`, `Drawer.Header`, `Drawer.Title`, `Drawer.CloseButton`, `Drawer.Body`, `Drawer.Footer`
 - `Editable`, with `EditableProps`, carries `Editable.Area`, `Editable.Preview`, `Editable.Input`, `Editable.Textarea`, `Editable.Control`, `Editable.EditTrigger`, `Editable.SubmitTrigger`, `Editable.CancelTrigger`
 - `Fieldset`, with `FieldsetProps`
+- `FileInput`, with `FileInputProps`
 - `FlatTreeNode`, with `FlatTreeNodeProps`
 - `Flex`, with `FlexProps`
 - `FloatingIndicator`, with `FloatingIndicatorProps`
@@ -74,6 +75,7 @@ The package exports each component below with its props type, such as `Accordion
 - `NavLink`, with `NavLinkProps`
 - `Notification`, with `NotificationProps`
 - `NumberFormatter`, with `NumberFormatterProps`
+- `OverflowList`, with `OverflowListProps`
 - `Overlay`, with `OverlayProps`
 - `Pagination`, with `PaginationProps`, carries `Pagination.Root`, `Pagination.Control`, `Pagination.Dots`, `Pagination.First`, `Pagination.Last`, `Pagination.Next`, `Pagination.Previous`, `Pagination.Items`, `Pagination.Label`
 - `Paper`, with `PaperProps`
@@ -88,6 +90,7 @@ The package exports each component below with its props type, such as `Accordion
 - `RingProgress`, with `RingProgressProps`
 - `RollingNumber`, with `RollingNumberProps`
 - `ScrollArea`, with `ScrollAreaProps`, carries `ScrollArea.Autosize`
+- `SegmentedControl`, with `SegmentedControlProps`
 - `Select`, with `SelectProps`
 - `SemiCircleProgress`, with `SemiCircleProgressProps`
 - `SimpleGrid`, with `SimpleGridProps`
@@ -105,6 +108,7 @@ The package exports each component below with its props type, such as `Accordion
 - `TextInput`, with `TextInputProps`
 - `Textarea`, with `TextareaProps`
 - `ThemeIcon`, with `ThemeIconProps`
+- `Tilt`, with `TiltProps`, carries `Tilt.Layer`
 - `Timeline`, with `TimelineProps`, carries `Timeline.Item`
 - `Timer`, with `TimerProps`, carries `Timer.Segment`, `Timer.Separator`, `Timer.Control`, `Timer.parse`
 - `Title`, with `TitleProps`

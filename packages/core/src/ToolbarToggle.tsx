@@ -10,6 +10,7 @@ import {
 } from "#/src/parts.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
+import { useToolbar } from "#/src/toolbar-context.ts";
 import { createToolbarToggle } from "#/src/toolbar-toggle.ts";
 import { toolbarToggleLook } from "#/src/toolbar-toggle-look.ts";
 
@@ -40,7 +41,8 @@ export function ToolbarToggle<T extends ValidComponent = "button">(
 export function ToolbarToggle(props: ToolbarToggleProps): JSX.Element;
 export function ToolbarToggle(rawProps: ToolbarToggleProps) {
   const props = withDefaults(defaults, rawProps);
-  const toggle = createToolbarToggle("Toolbar.Toggle", props, {
+  const toolbar = useToolbar("Toolbar.Toggle");
+  const toggle = createToolbarToggle(toolbar, props, {
     drawnAs: props,
     active: () => props.active,
     disabled: () => props.disabled === true,

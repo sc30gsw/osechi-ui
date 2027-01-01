@@ -10,7 +10,7 @@ import {
 } from "#/src/parts.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { useToolbarToggleGroup } from "#/src/toolbar-context.ts";
+import { useToolbar, useToolbarToggleGroup } from "#/src/toolbar-context.ts";
 import { createToolbarToggle } from "#/src/toolbar-toggle.ts";
 import { toolbarToggleLook } from "#/src/toolbar-toggle-look.ts";
 
@@ -39,8 +39,9 @@ const defaults = defaultsOf<ToolbarToggleItemProps>("ToolbarToggleItem")({});
 
 export function ToolbarToggleItem(rawProps: ToolbarToggleItemProps) {
   const props = withDefaults(defaults, rawProps);
+  const toolbar = useToolbar("Toolbar.ToggleItem");
   const group = useToolbarToggleGroup("Toolbar.ToggleItem");
-  const toggle = createToolbarToggle("Toolbar.ToggleItem", props, {
+  const toggle = createToolbarToggle(toolbar, props, {
     drawnAs: { component: "button" },
     active: () => group.has(props.value),
     disabled: () => props.disabled === true || group.disabled(),

@@ -4,11 +4,10 @@ import type * as Library from "#/src/index.ts";
 import { flatPage, treePage } from "#/tests/tree-pages.tsx";
 import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
 import {
   booleanIn,
   numberIn,
-  numbersIn,
+  booleansIn,
   stringIn,
   type TlaValue,
   type Vars,
@@ -32,7 +31,7 @@ afterEach(() => {
 });
 
 type Modelled = Disposable & {
-  readonly take: (action: string, on: string) => void | Promise<void>;
+  readonly take: (action: string, on: string, key: string) => void | Promise<void>;
   readonly got: () => Vars;
   readonly told: (vars: Vars) => Vars;
 };
@@ -49,17 +48,19 @@ async function replay(
   const [start] = starts;
   using page = open();
   const trail: string[] = [];
-  const take = async ({ label, to }: GraphEdge) => {
+  const take = async ({ label, action, parameters, to }: GraphEdge) => {
     trail.push(label);
-    const [action, ...on] = label.split("_");
-    await page.take(action, on.join("_"));
+    const [on = "", key = ""] = parameters.map(String);
+    await page.take(action, on, key);
     const seen = page.got();
     const told = page.told(varsOf(graph, to));
     if (JSON.stringify(seen) !== JSON.stringify(told)) {
       expect(seen, trail.slice(-12).join(", ")).toEqual(told);
     }
   };
-  await takeEveryStep(graph, start, take, isAsked && (({ label }) => isAsked(label)));
+  const isPlayedHere = ({ label }: GraphEdge) => isAsked === undefined || isAsked(label);
+  expect([...graph.out.values()].flat().some(isPlayedHere)).toBe(true);
+  await takeEveryStep(graph, start, take, isPlayedHere);
 }
 
 const node = (value: number, more: Partial<Library.TreeNodeData> = {}) => ({
@@ -70,6 +71,9 @@ const node = (value: number, more: Partial<Library.TreeNodeData> = {}) => ({
 
 const ascending = (values: readonly string[]) =>
   values.map(Number).toSorted((one, other) => one - other);
+
+const nodesIn = (value: TlaValue) =>
+  booleansIn(value, where).flatMap((isIn, at) => (isIn ? [at + 1] : []));
 
 const keysData = [node(1, { children: [node(2, { children: [node(3)] })] }), node(4)];
 
@@ -119,8 +123,8 @@ function keysPage(page: Page): Modelled {
       ),
     }),
     told: (vars) => ({
-      expanded: numbersIn(vars.expanded, where),
-      selected: numbersIn(vars.selected, where),
+      expanded: nodesIn(vars.expanded),
+      selected: nodesIn(vars.selected),
       anchor: numberIn(vars.anchor, where),
       focused: numberIn(vars.focused, where),
       stops: [String(numberIn(vars.focused, where))],
@@ -140,7 +144,7 @@ test(
   { tags, timeout: 120_000 },
   () =>
     replay(
-      formalModels.treeKeys,
+      "formal/tree/TreeKeys.tla.ts",
       (vars) => !booleanIn(vars.multiple, where),
       () => keysPage(keysPages.Tree(false)),
     ),
@@ -150,17 +154,17 @@ const isNamed = (pattern: RegExp) => (label: string) => pattern.test(label);
 const notNamed = (pattern: RegExp) => (label: string) => !pattern.test(label);
 
 for (const [steps, isAsked] of [
-  ["press of a key without Shift", isNamed(/^press_/)],
-  ["press of a key with Shift", isNamed(/^shiftPress_/)],
-  ["click", isNamed(/^(click|shiftClick)_/)],
-  ["call from the app", notNamed(/^(press|shiftPress|click|shiftClick)_/)],
+  ["press of a key without Shift", isNamed(/^press\(/)],
+  ["press of a key with Shift", isNamed(/^shiftPress\(/)],
+  ["click", isNamed(/^(click|shiftClick)\(/)],
+  ["call from the app", notNamed(/^(press|shiftPress|click|shiftClick)\(/)],
 ] as const) {
   test(
     `Tree with several nodes selected at most takes every ${steps} of its model`,
     { tags, timeout: 120_000 },
     () =>
       replay(
-        formalModels.treeKeys,
+        "formal/tree/TreeKeys.tla.ts",
         (vars) => booleanIn(vars.multiple, where),
         () => keysPage(keysPages.Tree(true)),
         isAsked,
@@ -173,7 +177,7 @@ test(
   { tags, timeout: 120_000 },
   () =>
     replay(
-      formalModels.treeKeys,
+      "formal/tree/TreeKeys.tla.ts",
       (vars) => !booleanIn(vars.multiple, where),
       () => keysPage(keysPages["a list of FlatTreeNode"]()),
     ),
@@ -184,7 +188,7 @@ test(
   { tags, timeout: 120_000 },
   () =>
     replay(
-      formalModels.treeLoad,
+      "formal/tree/TreeLoad.tla.ts",
       () => true,
       () => {
         const heard = { asked: false, told: "nothing", known: false };
@@ -278,7 +282,7 @@ for (const byHandle of [false, true]) {
     { tags, timeout: 120_000 },
     () =>
       replay(
-        formalModels.treeDrag,
+        "formal/tree/TreeDrag.tla.ts",
         (vars) => booleanIn(vars.byHandle, where) === byHandle,
         () => {
           let refuses = false;
@@ -367,7 +371,7 @@ for (const [policy, refused] of Object.entries(refusedBy)) {
     { tags, timeout: 120_000 },
     () =>
       replay(
-        formalModels.treeMove,
+        "formal/tree/TreeMove.tla.ts",
         (vars) => stringIn(vars.policy, where) === policy,
         () => {
           let dropped: TlaValue[] = [];
@@ -385,9 +389,8 @@ for (const [policy, refused] of Object.entries(refusedBy)) {
             document.activeElement?.dispatchEvent(
               new KeyboardEvent("keydown", { key, ctrlKey, bubbles: true, cancelable: true }),
             );
-          const steps: Readonly<Record<string, (on: string) => unknown>> = {
-            pickUp: (on) => {
-              const [value, key] = on.split("_");
+          const steps: Readonly<Record<string, (on: string, key: string) => unknown>> = {
+            pickUp: (value, key) => {
               page.get(value).focus();
               press(key, true);
             },
@@ -399,9 +402,9 @@ for (const [policy, refused] of Object.entries(refusedBy)) {
             },
           };
           return {
-            take: (action, on) => {
+            take: (action, on, key) => {
               dropped = [];
-              steps[action](on);
+              steps[action](on, key);
               flush();
             },
             got: () => marksOf(page, dropped),

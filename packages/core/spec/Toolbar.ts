@@ -795,7 +795,7 @@ const memberSuites = memberNames.flatMap((name): MemberEntry[] => {
     outsideItsRoot(
       name,
       `Toolbar.${member}`,
-      name === "ToolbarToggleItem" ? "Toolbar.ToggleGroup" : "Toolbar",
+      "Toolbar",
       `Toolbar.${area}-context.outside` as ContractId,
     ),
   ];

@@ -8,7 +8,7 @@ import {
 } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { ifLoaded } from "#/src/if-loaded.ts";
-import { ToolbarJoins, useToolbar } from "#/src/toolbar-context.ts";
+import { type ToolbarContextValue, ToolbarJoins } from "#/src/toolbar-context.ts";
 
 type DrawnAs = Parameters<typeof isNativeButton>[0];
 
@@ -36,11 +36,10 @@ const ownKeys: ReadonlySet<PropertyKey> = new Set([
 ]);
 
 export function createToolbarToggle(
-  part: string,
+  toolbar: ToolbarContextValue,
   props: ToggleRootProps,
   { drawnAs, active, disabled, press }: ToggleRules,
 ) {
-  const toolbar = useToolbar(part);
   const joins = useContext(ToolbarJoins);
   const key = createUniqueId();
   const refuses = () => ifLoaded(disabled) ?? true;

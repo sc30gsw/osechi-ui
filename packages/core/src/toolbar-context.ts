@@ -12,7 +12,7 @@ export type ToolbarCarriedPart = "group" | "toggle" | "divider";
 
 export type ToolbarSize = VariableProp<typeof toolbarVariables, "toolbar-toggle-size">;
 
-type ToolbarContextValue = {
+export type ToolbarContextValue = {
   readonly behaviour: Behaviour<typeof toolbar>;
   readonly orientation: () => ToolbarOrientation;
   readonly size: () => ToolbarSize;

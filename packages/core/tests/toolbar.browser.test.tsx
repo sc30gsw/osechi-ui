@@ -1,5 +1,5 @@
 import { render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createSignal, Errored, flush } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -224,4 +224,17 @@ test("a value the app does not take leaves every item as it was", () => {
   named("Right").click();
   flush();
   expect([pressed(named("Left")), pressed(named("Right"))]).toEqual(["true", "false"]);
+});
+
+test("an item outside a group throws an error that names both", () => {
+  const { host } = mounted(() => (
+    <Toolbar aria-label="Align">
+      <Errored fallback={(error) => String(error())}>
+        <Toolbar.ToggleItem value="left">Left</Toolbar.ToggleItem>
+      </Errored>
+    </Toolbar>
+  ));
+  expect(host.textContent).toBe(
+    "Error: Toolbar.ToggleItem must be rendered inside Toolbar.ToggleGroup.",
+  );
 });

@@ -87,11 +87,12 @@ export const ControlSize: Story = {
 };
 
 export const Icons: Story = {
-  args: { startControlIcon: "←", endControlIcon: "→" },
+  args: { startControlIcon: "←", endControlIcon: "→", showStartControl: true },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("button", { name: "Scroll right" })).toHaveTextContent(
       "→",
     );
+    await expect(canvas.getByRole("button", { name: "Scroll left" })).toHaveTextContent("←");
   },
 };
 
@@ -103,7 +104,7 @@ export const WithoutControls: Story = {
 };
 
 export const BothControls: Story = {
-  args: { showStartControl: true, showEndControl: true },
+  args: { children: "Three teas", showStartControl: true, showEndControl: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Scroll left" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Scroll right" })).toBeVisible();
@@ -122,8 +123,8 @@ export const ControlProps: Story = {
   args: {
     showStartControl: true,
     showEndControl: true,
-    startControlProps: { "aria-label": "Earlier teas" },
-    endControlProps: { "aria-label": "Later teas" },
+    startControlProps: { "aria-label": "Earlier teas", style: { opacity: "0.4" } },
+    endControlProps: { "aria-label": "Later teas", style: { opacity: "0.4" } },
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Earlier teas" })).toBeVisible();

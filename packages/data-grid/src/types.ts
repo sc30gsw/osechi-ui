@@ -326,6 +326,18 @@ export type DataGridLabels = {
   rowMoved: (message: ReorderMessage) => string;
   /** The header of the column that counts the rows, `#` unless given. */
   rowNumber: string;
+  /** The text of the empty search field and its name, `Search...` unless given. */
+  globalFilterPlaceholder: string;
+  /** The number of selected rows, `{count} selected` unless given. */
+  selectionBarSelected: string;
+  /** The name of what selects no row any more, `Clear selection` unless given. */
+  selectionBarClear: string;
+  /** The number of rows, `{count} rows` unless given. */
+  rowCount: string;
+  /** The number of rows when it is one, `{count} row` unless given. */
+  rowCountOne: string;
+  /** The number of rows while filters leave some out, `{filtered} of {count} rows` unless given. */
+  rowCountFiltered: string;
 };
 
 /** What a function given as `emptyState` receives. */

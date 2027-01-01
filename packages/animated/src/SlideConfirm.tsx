@@ -26,6 +26,7 @@ import {
   createMemo,
   createSignal,
   createUniqueId,
+  latest,
   Match,
   onCleanup,
   onFlush,
@@ -220,6 +221,11 @@ const styles = stylex.create({
     transitionDuration: tokens["--osechi-duration-normal"],
     transitionProperty: {
       default: "opacity, visibility",
+      "[data-named]": {
+        default: "opacity",
+        "[data-sliding]": "none",
+        [reducedMotion]: "none",
+      },
       "[data-shown]": {
         default: "opacity",
         "[data-sliding]": "none",
@@ -488,7 +494,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
       >
         <span {...part("messages")}>
           {drawn("label", () => (
-            <Show when={!isBesideTheCross()}>{label()}</Show>
+            <Show when={!isBesideTheCross()}>{latest(label)}</Show>
           ))}
           {drawn("hint", () => props.hint)}
           {drawn("pending", given.pending)}
@@ -499,7 +505,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
                 <CrossIcon />
               </span>
               <Show when={isBesideTheCross()} fallback={given.failed()}>
-                {label()}
+                {latest(label)}
               </Show>
             </>
           ))}

@@ -549,6 +549,25 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.done-label.named-after-a-failure",
+    says: "without words for a status the button has its name at once when it leaves a failure",
+    about: "prop doneLabel",
+    fixture: button(),
+    assert: ({ root, update, all }) => {
+      for (const status of ["pending", "done", "idle"] as const) {
+        update({ status: "failed" });
+        expect(root.offsetWidth).toBeGreaterThan(0);
+        for (const motion of root.getAnimations({ subtree: true })) motion.finish();
+        update({ status });
+        const words = all({ part: "message" })
+          .filter((message) => getComputedStyle(message).visibility === "visible")
+          .map(({ textContent }) => textContent);
+        expect(words.join(""), status).toContain(label);
+      }
+    },
+    status: "holds",
+  },
+  {
     id: "SlideConfirm.failed-label.once",
     says: "a failure is read out once: when the hint of a later short press goes, failedLabel shows again and is not read again",
     about: "prop failedLabel",

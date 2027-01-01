@@ -194,3 +194,41 @@ test.for(["label", "failedLabel"] as const)(
     }
   },
 );
+
+test("a refused action fails at once while the text of its label still loads again", async () => {
+  const loads = [Promise.withResolvers<string>(), Promise.withResolvers<string>()];
+  const [version, setVersion] = createSignal(0);
+  const Payment = () => {
+    const total = createMemo(() => loads[version()].promise);
+    return (
+      <SlideConfirm
+        data-testid="button"
+        label={`Slide to pay ${total()}`}
+        hint={hint}
+        onConfirm={() => {
+          setVersion(1);
+          return Promise.reject(new Error("refused"));
+        }}
+        onError={() => undefined}
+      />
+    );
+  };
+  using page = shown(() => (
+    <Loading fallback="Loading">
+      <Payment />
+    </Loading>
+  ));
+  const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+  loads[0].resolve("5");
+  await pass(0);
+  const button = page.get("button");
+  const now = () => [button.dataset.status, button.querySelector("[data-shown]")?.textContent];
+  button.click();
+  await pass(600);
+  button.click();
+  await pass(0);
+  expect(now(), "while it loads").toEqual(["failed", "Slide to pay 5"]);
+  loads[1].resolve("6");
+  await pass(0);
+  expect(now(), "once it has loaded").toEqual(["failed", "Slide to pay 6"]);
+});

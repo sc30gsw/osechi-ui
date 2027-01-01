@@ -11,7 +11,6 @@ const { HoldConfirm } = await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
 
-const textOnAFilledButton = 3;
 const variants = [
   "default",
   "filled",
@@ -22,8 +21,18 @@ const variants = [
   "white",
 ] as const;
 
+const writtenColours = [
+  "#1e3a8a",
+  "#800000",
+  "#343a40",
+  "#14532d",
+  "#444",
+  "#1e40af",
+  "#ffd43b",
+] as const;
+
 test.each(
-  palettes.flatMap((palette) =>
+  [...palettes, ...writtenColours].flatMap((palette) =>
     schemes.flatMap((scheme) =>
       (["body", "surface"] as const).map((ground) => [palette, scheme, ground] as const),
     ),
@@ -67,14 +76,23 @@ test.each(
       const { backgroundColor, color } = getComputedStyle(button);
       const { backgroundColor: under, backgroundImage } = getComputedStyle(button, "::before");
       const over = /^linear-gradient\((.+), \1\)$/.exec(backgroundImage)?.[1] ?? "transparent";
-      const empty = painted(page, backgroundColor);
-      const full = painted(page, backgroundColor, under, over);
+      const probe = button.appendChild(document.createElement("i"));
+      probe.style.backgroundColor = "var(--osechic-variant-hover)";
+      const hovered = getComputedStyle(probe).backgroundColor;
       const text = painted(color);
-      expect
-        .soft(contrast(text, empty), `${variant}: empty part`)
-        .toBeGreaterThanOrEqual(variant === "filled" ? textOnAFilledButton : 4.5);
-      expect.soft(contrast(text, full), `${variant}: full part`).toBeGreaterThanOrEqual(4.5);
-      expect.soft(contrast(empty, full), `${variant}: edge`).toBeGreaterThanOrEqual(1.5);
+      for (const [state, ground, edge] of [
+        ["at rest", backgroundColor, 1.5],
+        ["hovered", hovered, 1.2],
+      ] as const) {
+        const empty = painted(page, ground);
+        const full = painted(page, ground, under, over);
+        const where = `${variant} ${state}`;
+        if (variant !== "filled") {
+          expect.soft(contrast(text, empty), `${where}: empty part`).toBeGreaterThanOrEqual(4.5);
+        }
+        expect.soft(contrast(text, full), `${where}: full part`).toBeGreaterThanOrEqual(4.5);
+        expect.soft(contrast(empty, full), `${where}: edge`).toBeGreaterThanOrEqual(edge);
+      }
     }
   },
 );

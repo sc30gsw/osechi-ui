@@ -42,7 +42,7 @@ export function bindHoldWithinTheElement(element: HTMLElement, given: HoldGiven)
         given.onPress();
         if ("pointerId" in event) endWhereItLeaves(event);
       },
-      onHold: () => given.onHold(),
+      onHold: given.onHold,
       onEnd: () => forgetThePress(),
     });
   let unbind = bind();

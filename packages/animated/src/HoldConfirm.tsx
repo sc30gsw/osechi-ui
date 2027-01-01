@@ -48,8 +48,8 @@ const inTheTextsHue = (lightness: number) =>
   `oklch(from ${variantColors.color} ${lightness} min(c, 0.17) h)`;
 const fillUnderTheText = `var(--osechic-in-dark, ${inTheTextsHue(0.65)}) var(--osechic-in-light, ${inTheTextsHue(0.5)})`;
 
-const onlyOnBlackAndWhite = "clamp(0, max(l - 0.8, 0.4 - l) * 1000, 1)";
-const greyOnBlackAndWhite = `oklch(from ${variantColors.background} calc(0.42 + clamp(0, (l - 0.6) * 1000, 1) * 0.23) min(c, 0.17) h / ${onlyOnBlackAndWhite})`;
+const onlyOnDarkAndLight = "clamp(0, max(l - 0.8, 0.4 - l) * 1000, 1)";
+const towardTheMiddle = `oklch(from ${variantColors.background} calc(0.54 + clamp(0, (l - 0.6) * 1000, 1) * 0.11) min(c, 0.17) h / ${onlyOnDarkAndLight})`;
 
 const styles = stylex.create({
   root: {
@@ -72,7 +72,7 @@ const styles = stylex.create({
       backgroundImage: {
         default: null,
         [isFilled]: {
-          default: `linear-gradient(${greyOnBlackAndWhite}, ${greyOnBlackAndWhite})`,
+          default: `linear-gradient(${towardTheMiddle}, ${towardTheMiddle})`,
           [forcedColors]: "none",
         },
       },
@@ -135,7 +135,7 @@ export type HoldConfirmProps = ElementProps<
   "button",
   typeof styles,
   {
-    /** Runs after a hold of `holdDuration`, or on a second press 0.5 to 3 seconds after a short one. The button is `pending` until its promise settles. */
+    /** Runs after a hold of `holdDuration`, or on a second press 0.5 to 3 seconds after a short one. The button is `pending` until its promise settles, for 300 ms at least. */
     onConfirm: () => unknown;
     /** How long the button must be held, in milliseconds. */
     holdDuration?: number;

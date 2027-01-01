@@ -324,6 +324,7 @@ const rootComponents: ReadonlyMap<string, string> = new Map([
   ["Loader", "LoaderRoot"],
   ["MultiSelect", "PillsControl"],
   ["MonthPicker", "PickerRoot"],
+  ["StatIcon", "StatIconRoot"],
   ["QuarterPicker", "PickerRoot"],
   ["WeekPicker", "PickerRoot"],
   ["Title", "TitleRoot"],

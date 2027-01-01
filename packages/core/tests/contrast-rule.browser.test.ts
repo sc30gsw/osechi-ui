@@ -49,6 +49,17 @@ test.each([
   expect(violations.flatMap(({ nodes }) => nodes.map(({ target }) => target))).toEqual([["p"]]);
 });
 
+test("an excused part excuses the text it isolates, and no other part's", async () => {
+  document.body.innerHTML = `<main style="background: #fff; color: #bbb"><div class="osechi-StatDiff-root"><bdi>+4.1%</bdi></div><div><bdi>Faint</bdi></div></main>`;
+  axe.configure({ rules: [colorContrastRule] });
+
+  const { violations } = await axe.run(document.body, { runOnly: [colorContrastRule.id] });
+
+  expect(violations.flatMap(({ nodes }) => nodes.map(({ target }) => target))).toEqual([
+    ["div:nth-child(2) > bdi"],
+  ]);
+});
+
 const matcherOfAxe = axe.utils as unknown as {
   readonly getFlattenedTree: (root: Element) => unknown;
   readonly querySelectorAll: (tree: unknown, selector: string) => unknown[];
@@ -81,6 +92,7 @@ test("the rule leaves out the same elements as a list of every exception and eve
   const everyOne = [
     ...drawn.flatMap((each) => [
       each,
+      `${each} > bdi`,
       `${each} .l`,
       `${each} .m *`,
       `${each} .l > i`,
@@ -96,6 +108,7 @@ test("the rule leaves out the same elements as a list of every exception and eve
     '<div class="b" data-variant="filled">',
     '<div class="c">',
     '<div class="m">',
+    "<bdi>",
     '<i class="l">',
     '<i class="o n">',
     '<i class="p" data-x>',

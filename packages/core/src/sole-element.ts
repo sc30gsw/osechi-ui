@@ -11,15 +11,14 @@ const panels = new WeakSet<object>();
 
 export function Panel(props: { readonly children: JSX.Element }): JSX.Element {
   const rendered = untrack(() => props.children);
-  if (typeof rendered === "object" && rendered !== null) panels.add(rendered);
+  panels.add(Object(rendered));
   return rendered;
 }
 
 const isPortalMarker = (rendered: unknown) =>
   !isServer && rendered instanceof Text && rendered.data === "";
 
-const isPanel = (rendered: unknown) =>
-  typeof rendered === "object" && rendered !== null && panels.has(rendered);
+const isPanel = (rendered: unknown) => panels.has(rendered as object);
 
 export const isContent = (rendered: unknown) =>
   rendersSomething(rendered) && !isPortalMarker(rendered) && !isPanel(rendered);
@@ -27,7 +26,7 @@ export const isContent = (rendered: unknown) =>
 export function soleOf(rendered: unknown, refusal: string): unknown {
   const found = [rendered].flat(Number.POSITIVE_INFINITY).filter(isContent);
   const [sole] = found;
-  if (found.length !== 1 || (typeof sole !== "object" && typeof sole !== "function")) {
+  if (found.length !== 1 || typeof sole !== "object") {
     throw new Error(refusal);
   }
   if (!isServer && !(sole instanceof Element)) throw new Error(refusal);

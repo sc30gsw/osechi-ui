@@ -41,7 +41,7 @@ const styles = stylex.create({
     "--pill-height": "1.375rem",
     alignItems: "center",
     backgroundColor: {
-      default: tokens["--osechi-color-default"],
+      default: `var(--osechi-color-surface-muted, ${tokens["--osechi-color-default"]})`,
       [contrast]: tokens["--osechi-color-surface"],
       [removeHovered]: {
         default: null,
@@ -130,6 +130,7 @@ const styles = stylex.create({
   remove: {
     display: { default: null, ":is(:disabled, [data-disabled])": "none" },
     "::after": {
+      insetBlock: `calc((${targetSize.minimum} - var(--cb-size)) / -2)`,
       insetInlineStart: `calc(-1 * ${overhangOnTheText})`,
       insetInlineEnd: `calc(${overhangOnTheText} - ${targetOverhang})`,
     },

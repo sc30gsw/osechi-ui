@@ -9,6 +9,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Accordion`, with `AccordionProps`, carries `Accordion.Item`, `Accordion.Control`, `Accordion.Panel`, `Accordion.Chevron`
 - `Affix`, with `AffixProps`
 - `Alert`, with `AlertProps`
+- `AlphaSlider`, with `AlphaSliderProps`
 - `AppShell`, with `AppShellProps`, carries `AppShell.Header`, `AppShell.Navbar`, `AppShell.Main`, `AppShell.Aside`, `AppShell.Footer`, `AppShell.Section`
 - `AspectRatio`, with `AspectRatioProps`
 - `Autocomplete`, with `AutocompleteProps`
@@ -52,6 +53,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Grid`, with `GridProps`, carries `Grid.Col`
 - `Group`, with `GroupProps`
 - `Highlight`, with `HighlightProps`
+- `HueSlider`, with `HueSliderProps`
 - `IconButton`, with `IconButtonProps`, carries `IconButton.Group`, `IconButton.GroupSection`
 - `Image`, with `ImageProps`
 - `ImageCropper`, with `ImageCropperProps`, carries `ImageCropper.Viewport`, `ImageCropper.Image`, `ImageCropper.Controls`

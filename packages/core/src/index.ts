@@ -5,6 +5,7 @@ export { AccordionItem, type AccordionItemProps } from "#/src/AccordionItem.tsx"
 export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.tsx";
 export { Affix, type AffixProps } from "#/src/Affix.tsx";
 export { Alert, type AlertProps } from "#/src/Alert.tsx";
+export { AlphaSlider, type AlphaSliderProps } from "#/src/AlphaSlider.tsx";
 export { AppShell, type AppShellProps } from "#/src/AppShell.tsx";
 export { AppShellAside, type AppShellAsideProps } from "#/src/AppShellAside.tsx";
 export { AppShellFooter, type AppShellFooterProps } from "#/src/AppShellFooter.tsx";
@@ -89,6 +90,7 @@ export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
 export { Group, type GroupProps } from "#/src/Group.tsx";
 export { Highlight, type HighlightProps } from "#/src/Highlight.tsx";
+export { HueSlider, type HueSliderProps } from "#/src/HueSlider.tsx";
 export { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
 export { IconButtonGroup, type IconButtonGroupProps } from "#/src/IconButtonGroup.tsx";
 export {

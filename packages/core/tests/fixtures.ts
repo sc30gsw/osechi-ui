@@ -57,6 +57,7 @@ type Fixture<Component> = {
   keptOff?: Partial<PropsOf<Component>>;
   shownWith?: { readonly [Key in keyof PropsOf<Component>]?: PropsOf<Component> };
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
+  drawnInTheCarrier?: readonly (keyof PropsOf<Component>)[];
   standalone?: true;
   ringDrawnBy?: ComponentName;
   within?: keyof LibraryExports;

@@ -88,6 +88,7 @@ The package exports each component below with its props type, such as `Accordion
 - `PinInput`, with `PinInputProps`
 - `PopoverDropdown`, with `PopoverDropdownProps`
 - `Progress`, with `ProgressProps`, carries `Progress.Root`, `Progress.Section`, `Progress.Label`
+- `QRCode`, with `QRCodeProps`
 - `Radio`, with `RadioProps`, carries `Radio.Group`, `Radio.Card`, `Radio.Indicator`
 - `Rating`, with `RatingProps`
 - `RingProgress`, with `RingProgressProps`
@@ -102,6 +103,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Space`, with `SpaceProps`
 - `Splitter`, with `SplitterProps`, carries `Splitter.Pane`
 - `Stack`, with `StackProps`
+- `Stepper`, with `StepperProps`, carries `Stepper.Step`, `Stepper.Completed`
 - `Switch`, with `SwitchProps`, carries `Switch.Group`
 - `Table`, with `TableProps`, carries `Table.Thead`, `Table.Tbody`, `Table.Tfoot`, `Table.Tr`, `Table.Th`, `Table.Td`, `Table.Caption`, `Table.ScrollContainer`, `Table.DataRenderer`
 - `TableOfContents`, with `TableOfContentsProps`
